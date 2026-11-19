@@ -791,12 +791,13 @@ public final class ParticleStand {
             switch (w) {
                 // at the eye: out of the muzzle as NTM's flamethrower fires (its receiver's offset 0.75 on, 0.0625 down, 0.25 aside)
                 case FLAMER, FIRE -> {
-                    // the stream scenes as the guns fire: no spread of the gun's (the bullets' own), Topaz two a tick, the
-                    // Daybreaker one in ten ticks
+                    // the stream scenes as the guns fire: the spread NTM's gun gives its bullet (Lego.calcSpread: the
+                    // flamethrowers' none of their own, the ammo's times 1: gas and Topaz 0.05, the rest none; the bullet
+                    // takes no other), Topaz two a tick, the Daybreaker one in ten ticks
                     boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-");
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
-                    float spread = own ? 0F : 0.05F;
+                    float spread = own ? streamConfig.spread : 0.05F;
                     for (int k = 0; k < n; k++) level.addFreshEntity(FP ? new EntityBulletBaseMK4(t, streamConfig, 10F, spread, -0.25, -0.0625, 0.75)
                             : new EntityBulletBaseMK4(t, streamConfig, 10F, spread, 0, -0.25, 0.5));
                 }
