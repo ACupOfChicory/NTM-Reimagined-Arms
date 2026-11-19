@@ -334,6 +334,20 @@ public final class VoxelFire {
             on[FireCubes.FIRE] |= now - b.vanilla <= MOB_TICKS;
             for (boolean o : on) if (o) active++;
             if (e == null || !e.isAlive() || active == 0) {
+                // a body that died burning: its fire burns down where it lies a second or two (the owner 11-19)
+                if (e instanceof LivingEntity le && !le.isAlive() && active > 0 && drawing() && !(firstPerson && e == mc.getCameraEntity())) {
+                    int r = on[FireCubes.FIRE] ? FireCubes.FIRE : on[FireCubes.BALEFIRE] ? FireCubes.BALEFIRE : FireCubes.BLACK;
+                    Corpse c = new Corpse();
+                    Vec3 p = e.getPosition(partial);
+                    c.x = p.x;
+                    c.y = p.y;
+                    c.z = p.z;
+                    c.w = e.getBbWidth();
+                    c.h = e.getBbHeight();
+                    c.ramp = r;
+                    c.life = RNG.range(1F, 2F);
+                    CORPSES.add(c);
+                }
                 it.remove();
                 continue;
             }
@@ -391,6 +405,37 @@ public final class VoxelFire {
                 }
                 SIM.spawn(p.x + px, p.y + py, p.z + pz, px * 0.6F, RNG.range(0.5F, 1.0F), pz * 0.6F, RNG.range(0.35F, 0.8F), p.y, r, RNG.next() * 100F, 1F, day);
             }
+        }
+    }
+
+    // a body that died burning: where it lay, its fire burning down (no damage: the look only)
+    private static final class Corpse {
+        double x, y, z;
+        float w, h, age, life, carry;
+        int ramp;
+    }
+
+    private static final java.util.List<Corpse> CORPSES = new java.util.ArrayList<>();
+
+    private static void corpses(ClientLevel level, float dt) {
+        for (int i = CORPSES.size() - 1; i >= 0; i--) {
+            Corpse c = CORPSES.get(i);
+            c.age += dt;
+            float k = 1F - c.age / c.life;
+            if (k <= 0F) {
+                CORPSES.remove(i);
+                continue;
+            }
+            float day = sky(level, c.x, c.y + 0.5, c.z) * daylight, half = c.w * 0.7F + 0.2F;
+            FireLight.candidate(c.x, c.y + 0.5, c.z, 1.5 * k, c.ramp);
+            c.carry += MOB_CUBES * Math.min(4F, (4F * c.w * c.h + c.w * c.w) / MOB_AREA) * 0.8F * k * dt * density();
+            int n = (int) c.carry;
+            c.carry -= n;
+            // the body down on the ground: lower and wider as it burns out
+            float top = c.h * 0.5F * k + 0.1F;
+            for (int j = 0; j < n; j++)
+                SIM.spawn(c.x + RNG.range(-half, half), c.y + FireCubes.LIFT + RNG.range(0F, top), c.z + RNG.range(-half, half), RNG.range(-0.15F, 0.15F),
+                        RNG.range(0.4F, 1.0F), RNG.range(-0.15F, 0.15F), RNG.range(0.35F, 0.8F) * (0.5F + 0.5F * k), c.y, c.ramp, RNG.next() * 100F, 1F, day);
         }
     }
 
@@ -698,6 +743,7 @@ public final class VoxelFire {
         FUEL.clear();
         PUDDLES.clear();
         BURNING.clear();
+        CORPSES.clear();
         FireStream.clearView();
         FireLight.clear();
         FireLdl.clear();
@@ -729,6 +775,7 @@ public final class VoxelFire {
                 walls(mc.level, dt);
                 BODIES.clear();
                 mobs(mc.level, dt, partial);
+                corpses(mc.level, dt);
                 lumps(mc.level, dt, partial);
             }
             FireStream.frame(mc.level, dt, partial, drawing());

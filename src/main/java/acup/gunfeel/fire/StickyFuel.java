@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import com.hbm.entity.effect.EntityFireLingering;
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.extprop.HbmLivingProps;
 import com.hbm.items.weapon.sedna.BulletConfig;
@@ -33,6 +34,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * does not (NTM's does not either).
  * <li>Touching passes none on; a living thing with lumps on it hitting another in melee passes it one (as vanilla's
  * burning zombie sets what it hits on fire).
+ * <li>A body with lumps on it dying lets them fall: a lingering fire of NTM's of their fuel where it lay, as wide as there
+ * were lumps, burning what time they had left (the owner 11-19). So does the Daybreaker hitting a living thing: its
+ * lingering fire at the thing's feet, as where it hits a block ({@link #entityFire}).
  * </ul>
  * Clients are told a thing's lumps when they change and when they start seeing it ({@link StickyFuelPayload}); they
  * draw them (VoxelFire). Nothing is saved with the world: lumps live seconds.
@@ -76,6 +80,54 @@ public final class StickyFuel {
             if (src.getEntity() instanceof LivingEntity a && src.getDirectEntity() == a && !e.getEntity().level().isClientSide()) melee(a, e.getEntity());
         });
         bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking.class, e -> tracking(e.getTarget(), e.getEntity()));
+        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class, e -> died(e.getEntity()));
+    }
+
+    /** The server: a living thing died; its lumps fall where it lay, a lingering fire of each fuel on it. */
+    static void died(LivingEntity e) {
+        if (!(e.level() instanceof ServerLevel level)) return;
+        List<Lump> lumps = STUCK.remove(e);
+        if (lumps == null || lumps.isEmpty() || !Feature.STICKY_FUEL.on()) return;
+        Vec3 at = ground(level, e.position(), e);
+        for (int kind = NAPALM; kind <= BALEFIRE; kind++) {
+            int n = 0, left = 0;
+            for (Lump l : lumps) if (l.kind == kind) {
+                n++;
+                left = Math.max(left, l.left);
+            }
+            if (n == 0 || left <= 0) continue;
+            // a lump half a block wide, a body's worth (a zombie's five) some two and a half
+            float width = Math.max(1F, Math.min(3.5F, 1F + 0.3F * n));
+            linger(level, at, width, 1F, left, kind == BALEFIRE ? EntityFireLingering.TYPE_BALEFIRE : EntityFireLingering.TYPE_DIESEL);
+        }
+        send(e, List.of());
+    }
+
+    /**
+     * The server: NTM's lingering fire of a bullet (XFactoryFlamer.spawnFire, MixinDaybreakerFire) for a hit on a living
+     * thing, which NTM's leaves out (only blocks): the Daybreaker's at the thing's feet. True when it was put there.
+     */
+    public static boolean entityFire(EntityBulletBaseMK4 bullet, net.minecraft.world.phys.HitResult hit, float width, float height, int duration, int type) {
+        if (!Feature.STICKY_FUEL.on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)) return false;
+        Entity t = eh.getEntity();
+        linger(level, ground(level, t.position(), t), width, height, duration, type);
+        return true;
+    }
+
+    // the ground under a place (8 blocks down at most; on a liquid's top), else the place
+    private static Vec3 ground(ServerLevel level, Vec3 p, Entity e) {
+        var hit = level.clip(new net.minecraft.world.level.ClipContext(p.add(0, 0.2, 0), p.add(0, -8, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.ANY, e));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !hit.isInside() ? hit.getLocation() : p;
+    }
+
+    // a lingering fire as NTM's spawnFire puts one: none if one is already there
+    private static void linger(ServerLevel level, Vec3 at, float width, float height, int duration, int type) {
+        AABB near = new AABB(at, at).inflate(width / 2 + 0.5, height / 2 + 0.5, width / 2 + 0.5);
+        if (!level.getEntitiesOfClass(EntityFireLingering.class, near).isEmpty()) return;
+        EntityFireLingering fire = new EntityFireLingering(level).setArea(width, height).setDuration(duration).setType(type);
+        fire.setPos(at.x, at.y, at.z);
+        level.addFreshEntity(fire);
     }
 
     /** What sticks of a bullet: {@link #NAPALM}, {@link #BALEFIRE} or -1 (diesel, gas, the Daybreaker's blasts). */
