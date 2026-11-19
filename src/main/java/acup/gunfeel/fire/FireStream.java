@@ -1043,6 +1043,8 @@ final class FireStream {
     static void clear() {
         SHOTS.clear();
         STAND_ENDS.clear();
+        // the server's hits too: a phase with NTM's look leaves all its hits unmatched, and the map stops at 4000
+        StickyFuel.STAND_IMPACTS.clear();
         LIVE.clear();
         SPOTS.clear();
         POOLS.clear();
