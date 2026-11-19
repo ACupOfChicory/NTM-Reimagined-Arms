@@ -742,11 +742,10 @@ final class FireStream {
         Direction face = hit.getDirection();
         if (face == Direction.UP) {
             puff(at.x, at.y + 0.06, at.z, STICK[s.fuel] ? 3 : 2, ramp, tx * 0.3F, 2F, tz * 0.3F, at.y, day);
-            // a thick fuel's lumps lie where it hit, smouldering (FireCubes' lump)
+            // a thick fuel's lumps lie where it hit while the fire there burns (VoxelFire.lump)
             if (STICK[s.fuel]) for (int k = 0; k < 2; k++) {
                 var r = VoxelFire.RNG;
-                VoxelFire.SIM.spawn(at.x + r.range(-0.15F, 0.15F), at.y + FireCubes.LIFT, at.z + r.range(-0.15F, 0.15F), 0F, 0F, 0F, 3F, at.y, ramp, r.next() * 100F, 0F, day,
-                        -HOLD[s.fuel]);
+                VoxelFire.lump(level, at.x + r.range(-0.08F, 0.08F), at.y + FireCubes.LIFT, at.z + r.range(-0.08F, 0.08F), at.y, ramp);
             }
             return;
         }
@@ -773,8 +772,10 @@ final class FireStream {
             }
             return;
         }
-        // the demo's: each drop that hit stuck there (nine a bullet: three spots of three)
+        // the demo's: each drop that hit stuck there (nine a bullet: three spots of three), running down; its lump where
+        // it hit (VoxelFire.lump)
         double foot = ground(level, at.x + nx * 0.1, at.y, at.z + nz * 0.1, b);
+        VoxelFire.lump(level, at.x + nx * 0.03, at.y, at.z + nz * 0.03, foot, ramp);
         for (int k = 0; k < 3; k++) {
             Spot w = new Spot();
             double along = (VoxelFire.RNG.next() - 0.5) * 0.3;

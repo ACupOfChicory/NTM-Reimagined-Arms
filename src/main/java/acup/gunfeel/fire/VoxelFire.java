@@ -1146,66 +1146,86 @@ public final class VoxelFire {
 
     /** The colour (its ramp's age) a lump of thick fuel is drawn in: yellow going orange. */
     static final float LUMP_HELD = 0.22F;
-    /** Seconds a lump lies in one place (each its own share of it): then it is burnt out there and another glows elsewhere. */
-    static final float LUMP_STAY = 2.5F;
+    /** Seconds a lump lies with no lingering fire of NTM's over it (its fire not seen yet, or none laid there). */
+    static final float LUMP_ALONE = 1.5F;
+    /** Lumps kept at most (the oldest go). */
+    static final int LUMPS_MOST = 600;
 
-    // a number's bits mixed through (splitmix64's end): the lumps' places off it do not line up (a multiple of one
-    // number a lump put them on two lines, the owner 11-19)
-    static long mix(long h) {
-        h ^= h >>> 30;
-        h *= 0xBF58476D1CE4E5B9L;
-        h ^= h >>> 27;
-        h *= 0x94D049BB133111EBL;
-        return h ^ h >>> 31;
+    // a lump of a thick fuel (napalm, balefire) where a piece of it hit a block: its place (out of the face), the
+    // ground under it, its ramp, its day; when it hit, its own beat, when it was last looked for under a fire and found
+    private static final class Lump {
+        double x, y, z, floor;
+        int ramp;
+        float day, born, seed, checked, covered;
     }
 
-    // a lump's place now: its own (mixed) number, and which of its stays this is (each lump's own phase, so they do not
-    // move all at once)
-    private static long lumpNow(long lump) {
-        float phase = (lump >>> 7 & 1023) / 1023F;
-        return mix(lump + (long) Math.floor(clock / LUMP_STAY + phase));
+    private static final java.util.List<Lump> LUMPS = new java.util.ArrayList<>();
+
+    /**
+     * A piece of thick fuel (a napalm or balefire bullet of the stream: FireStream) hit a block there (out of its face a
+     * little): a lump of it lies there as long as the fire there burns (the owner 11-19: where the piece hit, not
+     * anywhere), redder as it does; one hit again where it lies is new again.
+     */
+    static void lump(ClientLevel level, double x, double y, double z, double floor, int ramp) {
+        for (Lump l : LUMPS)
+            if (l.ramp == ramp && Math.abs(l.x - x) < 0.05 && Math.abs(l.y - y) < 0.05 && Math.abs(l.z - z) < 0.05) {
+                l.born = l.covered = clock;
+                return;
+            }
+        if (LUMPS.size() >= LUMPS_MOST) LUMPS.remove(0);
+        Lump l = new Lump();
+        l.x = x;
+        l.y = y;
+        l.z = z;
+        l.floor = floor;
+        l.ramp = ramp;
+        l.day = sky(level, x, y, z) * daylight;
+        l.born = l.covered = l.checked = clock;
+        l.seed = RNG.next();
+        LUMPS.add(l);
+    }
+
+    /** The stand's: the lumps lying now and how long the oldest has (s). */
+    public static String lumpReport() {
+        float oldest = 0F;
+        for (Lump l : LUMPS) oldest = Math.max(oldest, clock - l.born);
+        return String.format(java.util.Locale.ROOT, "lumps %d oldest %.1f", LUMPS.size(), oldest);
+    }
+
+    // a lump under one of NTM's lingering fires (its square and a little more; a wall's on its face)
+    private static boolean covered(Lump l) {
+        for (Puddle p : PUDDLES.values()) {
+            double r = p.w / 2.0 + 0.5;
+            if (Math.abs(l.x - p.x) <= r && Math.abs(l.z - p.z) <= r && Math.abs(l.y - p.y) <= Math.max(1.5, p.h)) return true;
+        }
+        return false;
     }
 
     // a lump's colour flickering about {@code held} (yellow to orange, its own beat), as burning fuel's glow does (the
     // owner 11-19: they did not change colour as the fire round them does)
-    private static float lumpGlow(long lump, float held) {
-        float beat = 3F + (lump >>> 20 & 255) / 255F * 4F, phase = (lump >>> 28 & 1023) / 1023F * 6.2832F;
+    private static float lumpGlow(float seed, float held) {
+        float beat = 3F + seed * 4F, phase = (seed * 7.31F) % 1F * 6.2832F;
         return held + 0.05F * net.minecraft.util.Mth.sin(clock * beat + phase);
     }
 
-    // the lumps of a thick fuel's (napalm's, balefire's) lingering fire, seen under its flames while it burns (the owner
-    // 11-19: its hot bits stay seen, not only flame): on the ground one cell in five, on a wall a few about where it hit;
-    // each a while in one place, then elsewhere; brighter where more fuel is left (on the ground) or the sooner (on a
-    // wall), flickering
+    // the lumps of thick fuel where its pieces hit, seen under their flames (the owner 11-19: its hot bits stay seen,
+    // not only flame): each where it hit while the lingering fire over it burns, flickering, redder as it burns on
+    // (NTM's lingering fires burn some 10 to 30 s); their fuel's running down the wall and its drips are the stream's
     private static void fuelLumps(ClientLevel level) {
-        float inv = 1F / FireFuel.PER_BLOCK;
-        for (Puddle p : PUDDLES.values()) {
-            if (p.ramp < 0 || p.w < 2.4F || p.w >= 5F || !inView(p.x, p.y, p.z, p.w * 0.5 + 1)) continue;
-            for (int k = 0; k < p.ground; k++) {
-                long lump = mix(p.keys[k]), hsh = lumpNow(lump);
-                if (Long.remainderUnsigned(hsh >>> 17, 5) != 0) continue;
-                int i = FUEL.find(p.keys[k]);
-                if (i < 0) continue;
-                float f = FUEL.fuel[i];
-                if (f <= 0.05F) continue;
-                double x = (FUEL.cx[i] + ((hsh >>> 33) & 1023) / 1023.0) * inv, z = (FUEL.cz[i] + ((hsh >>> 43) & 1023) / 1023.0) * inv;
-                SIM.spawn(x, FUEL.y[i] + FireCubes.LIFT, z, 0F, 0F, 0F, 1F, FUEL.y[i], FUEL.ramp[i], 0F, 0F, FUEL.sky[i] * daylight,
-                        lumpGlow(lump, LUMP_HELD + 0.2F * (1F - Math.min(1F, f))));
+        for (int i = LUMPS.size() - 1; i >= 0; i--) {
+            Lump l = LUMPS.get(i);
+            // (looked for under a fire twice a second, each at its own time)
+            if (clock - l.checked >= 0.5F || clock < l.checked) {
+                l.checked = clock;
+                if (covered(l)) l.covered = clock;
             }
-            if (!p.wall || !p.sticky || p.mask == null) continue;
-            float day = sky(level, p.x + p.nx * 0.5, p.y, p.z + p.nz * 0.5) * daylight;
-            // (redder as it burns on: NTM's lingering fires burn some 10 to 30 s)
-            float burnt = Math.min(1F, (level.getGameTime() - p.born) / 20F / 20F);
-            int n = (int) (p.w * 5);
-            long wall = mix(p.keys.length > 0 ? p.keys[0] : p.born);
-            for (int q = 0; q < n; q++) {
-                long lump = mix(wall + q), hsh = lumpNow(lump);
-                double u = ((hsh >>> 20 & 1023) / 1023.0 - 0.5) * p.w * 0.7, y = p.y + ((hsh >>> 40 & 1023) / 1023.0 - 0.5) * 0.4;
-                int c = column(p, u), r = (int) Math.floor((p.maskTop - y) * 8);
-                if (c < 0 || r < 0 || r >= 64 || (p.mask[c] >>> r & 1) == 0) continue;
-                SIM.spawn(p.x + p.nx * 0.03 + p.nz * u, y, p.z + p.nz * 0.03 - p.nx * u, 0F, 0F, 0F, 1F, p.foot, p.ramp, 0F, 0F, day,
-                        lumpGlow(lump, LUMP_HELD + 0.12F * burnt));
+            if (clock - l.covered > LUMP_ALONE || clock < l.covered) {
+                LUMPS.remove(i);
+                continue;
             }
+            if (!inView(l.x, l.y, l.z, 0.5)) continue;
+            float burnt = Math.min(1F, (clock - l.born) / 20F);
+            SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.floor, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD + 0.12F * burnt));
         }
     }
 
@@ -1404,6 +1424,7 @@ public final class VoxelFire {
         SIM.clear();
         FUEL.clear();
         PUDDLES.clear();
+        LUMPS.clear();
         BURNING.clear();
         CORPSES.clear();
         FireBody.clearSkins();

@@ -1586,8 +1586,8 @@ public final class ParticleStand {
             // where each bullet's stream ended here against where the server's bullet hit (on a block, on a mob)
             GunFeel.LOGGER.info("[particlestand] hits {} {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.streamHits(Minecraft.getInstance().level.getGameTime()));
             // the cubes born on a surface with nothing under or behind them, and the burning fuel's own cubes now
-            GunFeel.LOGGER.info("[particlestand] support {} {} {} fuel {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.supportReport(),
-                    acup.gunfeel.fire.VoxelFire.fuelCubes());
+            GunFeel.LOGGER.info("[particlestand] support {} {} {} fuel {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.supportReport(),
+                    acup.gunfeel.fire.VoxelFire.fuelCubes(), acup.gunfeel.fire.VoxelFire.lumpReport());
             var server = Minecraft.getInstance().getSingleplayerServer();
             String fires = server.submit(() -> {
                 StringBuilder b = new StringBuilder();
