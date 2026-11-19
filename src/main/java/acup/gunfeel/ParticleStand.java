@@ -142,13 +142,13 @@ public final class ParticleStand {
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
 
     // the flamethrowers' stream (FireStream): fire-s-<fuel>-<view>, each fuel and gun (Mister Topaz's napalm, the
-    // Daybreaker's napalm), from the thrower's eye (fp) and from its side (sd), by day; fpn and sn at night. A stone wall
-    // at z 22, nine and a half blocks on
+    // Daybreaker's napalm), from the thrower's eye (fp) and from its side (sd), by day; fpn and sn at night; fl and fln
+    // from its side, the thrower aiming 20 degrees down into the floor. A stone wall at z 22, nine and a half blocks on
     static final String[] STREAM_FUELS = {"diesel", "gas", "napalm", "bale", "topaz", "day"};
 
     private static java.util.stream.Stream<Scene> streamScenes() {
         List<Scene> l = new ArrayList<>();
-        for (String f : STREAM_FUELS) for (String v : new String[] {"fp", "fpn", "sd", "sn"})
+        for (String f : STREAM_FUELS) for (String v : new String[] {"fp", "fpn", "sd", "sn", "fl", "fln"})
             l.add(new Scene("fire-s-" + f + "-" + v, What.FIRE, 1, 30, 0, v.startsWith("fp"), ""));
         return l.stream();
     }
@@ -677,7 +677,7 @@ public final class ParticleStand {
                 for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-                    stand.snapTo(x, Y, GZ - 12, 0F, 0F);
+                    stand.snapTo(x, Y, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") ? 20F : 0F);
                     stand.setYHeadRot(0F);
                     stand.setNoGravity(true);
                     // the camera in it; the fire scenes' thrower never drawn
