@@ -1242,16 +1242,27 @@ public final class ParticleStand {
         // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
         if (r.scene.name.startsWith("fire-s-")) GunFeel.LOGGER.info("[particlestand] stream {} {} bullets {} spots {} cubes {}", file.getFileName(), at,
                 acup.gunfeel.fire.VoxelFire.streamShots(), acup.gunfeel.fire.VoxelFire.streamSpots(), acup.gunfeel.fire.VoxelFire.cubesLast);
-        // fire-k: the husk dead or not, the lingering fires on the server (its lumps' or the Daybreaker's), and where
-        if (r.scene.name.startsWith("fire-k-")) {
+        // fire-s, fire-k: the server's lingering fires (NTM's from the bullets' hits, the lumps', the Daybreaker's) and
+        // where, its bullets (how many, the nearest and farthest z, the lowest y), the husk dead or not
+        if (r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-s-")) {
             var server = Minecraft.getInstance().getSingleplayerServer();
             String fires = server.submit(() -> {
                 StringBuilder b = new StringBuilder();
-                for (Entity e : server.overworld().getEntities(ModEntities.FIRE_LINGERING.get(), e -> true))
+                ServerLevel level = server.overworld();
+                int n = 0;
+                double z0 = 1e9, z1 = -1e9, y0 = 1e9;
+                for (Entity e : level.getEntities(ModEntities.BULLET_MK4.get(), e -> true)) {
+                    n++;
+                    z0 = Math.min(z0, e.getZ());
+                    z1 = Math.max(z1, e.getZ());
+                    y0 = Math.min(y0, e.getY() - Y);
+                }
+                b.append(String.format(Locale.ROOT, " bullets %d z %.1f..%.1f ymin %.2f lingering", n, z0, z1, y0));
+                for (Entity e : level.getEntities(ModEntities.FIRE_LINGERING.get(), e -> true))
                     b.append(String.format(Locale.ROOT, " (%.1f %.2f %.1f)", e.getX(), e.getY() - Y, e.getZ()));
                 return b.toString();
             }).join();
-            GunFeel.LOGGER.info("[particlestand] kill {} {} husk_alive {} lingering{}", file.getFileName(), at,
+            GunFeel.LOGGER.info("[particlestand] server {} {} husk_alive {}{}", file.getFileName(), at,
                     STAND_MOBS.stream().anyMatch(Entity::isAlive), fires);
         }
         if (r.scene.name.startsWith("fire-stick")) for (Entity e : STAND_MOBS)
