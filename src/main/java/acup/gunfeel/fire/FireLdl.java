@@ -93,7 +93,7 @@ final class FireLdl {
             GunFeel.LOGGER.info("[fire] LambDynamicLights found: NTM's fires light through it");
         } catch (Throwable t) {
             ok = false;
-            GunFeel.LOGGER.info("[fire] no LambDynamicLights ({}): NTM's fires light by our own pass", t.toString());
+            GunFeel.LOGGER.info("[fire] no LambDynamicLights ({}): NTM's fires light by our own block light", t.toString());
         }
         return ok;
     }
@@ -106,7 +106,7 @@ final class FireLdl {
         }
         if (!ready()) return;
         double[] l = FireLight.lights();
-        int n = l.length / 8;
+        int n = l.length / FireLight.STRIDE;
         ticks++;
         // each light FireLight picked kept to the slot of the LDL light nearest it (its order changes frame to
         // frame), so a fire's light changes only when the fire moves a block or grows a step; no flicker (each change
@@ -115,7 +115,7 @@ final class FireLdl {
         int[] slotOf = new int[n];
         Arrays.fill(slotOf, -1);
         for (int i = 0; i < n; i++) {
-            int o = i * 8, best = -1;
+            int o = i * FireLight.STRIDE, best = -1;
             double bd = 9;
             for (int k = 0; k < POOL.length; k++) {
                 Light li = POOL[k];
@@ -133,7 +133,7 @@ final class FireLdl {
         }
         for (int k = 0; k < POOL.length; k++) if (POOL[k] != null && !taken[k]) drop(k);
         for (int i = 0; i < n; i++) {
-            int o = i * 8;
+            int o = i * FireLight.STRIDE;
             double lum = l[o + 3];
             int k = slotOf[i];
             if (k < 0) {

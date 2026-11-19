@@ -27,14 +27,16 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * <ul>
  * <li>NTM's lingering fires (napalm, phosphorus, the flamethrower's): they make no flame particles on the client
  * (MixinFireLinger); each lays fuel on the ground under its square ({@link FireFuel}) and the fuel burns as cubes.
- * <li>NTM's burning on living things (fire, phosphorus, balefire, black fire): the server's flame particles inside a
- * mob are not drawn (MixinFireFlame); the mob burns with cubes off its sides and top, as the demo's burning mob.
+ * <li>NTM's burning on living things (fire, phosphorus, balefire, black fire) and vanilla's fire on entities: the
+ * server's flame particles inside a mob are not drawn (MixinFireFlame), nor vanilla's fire (MixinEntityFireLook); the
+ * body burns with cubes off its model's parts (FireBody), its hitbox's sides and top when its pose is not known.
+ * <li>Napalm and balefire stuck on a body (StickyFuel) burn where they hit, on that part of its model.
  * <li>The rest of NTM's flame particles (the flamethrower's stream for now) keep NTM's look.
  * </ul>
  * The cubes ({@link FireCubes}) move on the CPU as the demo moves them and are drawn in one instanced draw, adding their
  * light to the frame with no sorting and no depth written, after the weather and the smoke (they glow through it).
- * The fires light the world ({@link FireLight}): through LambDynamicLights when it is there, else our own pass. With an
- * Iris shader pack on, NTM's own look (our passes are not the pack's).
+ * The fires light the world ({@link FireLight}): through LambDynamicLights when it is there, else our own block light
+ * ({@link FireBlockLight}). With an Iris shader pack on, NTM's own look (our cubes are not the pack's).
  */
 public final class VoxelFire {
     /** {@code new} this, {@code ntm} NTM's own, {@code off} none at all (the stand's frame with no fire). */
@@ -72,8 +74,18 @@ public final class VoxelFire {
         return drawing() && ("ldl".equals(light) || "auto".equals(light) && FireLdl.available());
     }
 
+    /** Without LambDynamicLights: our own block light (FireBlockLight). */
     static boolean ownLight() {
         return drawing() && ("own".equals(light) || "auto".equals(light) && !FireLdl.available());
+    }
+
+    /** The stand: sections our light marked to be built again; rebuilds Sodium was asked for (everyone's). */
+    public static long lightMarks() {
+        return FireBlockLight.marked;
+    }
+
+    public static long rebuilds() {
+        return FireBlockLight.rebuilds;
     }
 
     /** Cubes at most: the demo's puddle is some 2000, a 6x6 phosphorus fire some 12000. */
@@ -523,17 +535,19 @@ public final class VoxelFire {
 
     private static boolean failed;
 
-    /** The stand: GPU timestamps round the light pass and round the cubes (ParticleStand's). */
-    public static Runnable lightBegin = () -> {}, lightEnd = () -> {}, cubesBegin = () -> {}, cubesEnd = () -> {};
+    /** The stand: GPU timestamps round the cubes (ParticleStand's). */
+    public static Runnable cubesBegin = () -> {}, cubesEnd = () -> {};
 
     public static void init(IEventBus modBus) {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> {
             e.registerPipeline(FireDraw.GLOW);
             e.registerPipeline(FireDraw.DARK);
-            e.registerPipeline(FireLight.PIPELINE);
         });
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
-        bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> FireLdl.tick(ldlLight()));
+        bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
+            FireLdl.tick(ldlLight());
+            FireBlockLight.tick(ownLight() && !failed);
+        });
         // TEMPORARY, the owner's test jar (11-19): F9 switches the fire's look between NTM's and the new one, to compare
         // in play; goes once he has chosen
         bus.addListener(net.neoforged.neoforge.client.event.InputEvent.Key.class, e -> {
@@ -545,7 +559,6 @@ public final class VoxelFire {
                     : "ntm".equals(look) ? "как в NTM" : "новый, кубиками";
             mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Огонь NTM: " + shown + " (F9 — переключить)"), false);
         });
-        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterOpaqueFeatures.class, VoxelFire::afterOpaque);
         // after the smoke (SmokeRender's AfterWeather): the fire glows through it
         bus.addListener(EventPriority.LOW, false, RenderLevelStageEvent.AfterWeather.class, VoxelFire::afterWeather);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
@@ -565,19 +578,9 @@ public final class VoxelFire {
         BURNING.clear();
         FireLight.clear();
         FireLdl.clear();
+        FireBlockLight.drop(true);
     }
 
-    // the own light on the opaque world, before glass and water (last frame's lights)
-    private static void afterOpaque(RenderLevelStageEvent.AfterOpaqueFeatures e) {
-        if (failed || skip || !ownLight()) return;
-        try {
-            lightBegin.run();
-            FireLight.draw(new Matrix4f(e.getModelViewMatrix()), e.getLevelRenderState().cameraRenderState.pos, clock);
-            lightEnd.run();
-        } catch (RuntimeException ex) {
-            fail(ex);
-        }
-    }
 
     private static void afterWeather(RenderLevelStageEvent.AfterWeather e) {
         Minecraft mc = Minecraft.getInstance();
@@ -603,7 +606,7 @@ public final class VoxelFire {
             mobs(mc.level, dt, partial);
             lumps(mc.level, dt, partial);
         }
-        FireLight.pick(mc.level, cam);
+        FireLight.pick(cam);
         cellsLast = FUEL.count;
         lightsLast = FireLight.count();
         try {
