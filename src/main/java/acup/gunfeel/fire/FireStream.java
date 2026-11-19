@@ -661,6 +661,9 @@ final class FireStream {
     /** A client tick of an NTM bullet (MixinFireBullet): a flame bullet is known from its first; true if it is one. */
     static boolean tick(EntityBulletBaseMK4 b) {
         Shot s = SHOTS.get(b.getId());
+        // its config read now if not yet, as its tick does first thing (its first tick here comes before that: it was
+        // not known as a flame bullet in it, and the flames it made then were NTM's)
+        if (b.config == null) b.config = b.getBulletConfig();
         if (s == null) {
             int f = fuel(b.config);
             if (f < 0) return false;

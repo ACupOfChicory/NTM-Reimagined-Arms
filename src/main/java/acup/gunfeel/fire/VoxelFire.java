@@ -239,6 +239,8 @@ public final class VoxelFire {
      * ticks: a running, falling or thrown one is a block and more behind, and NTM's flames off it were drawn, the owner
      * 11-19).
      */
+    private static final double FLAME_LEAD = 6;
+
     public static boolean serverFlame(ClientLevel level, double x, double y, double z, int ntmType) {
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE, m = 0.4;
@@ -251,6 +253,11 @@ public final class VoxelFire {
             }
             // and a tick on (the flame is sent in the server's tick of it, its new place after that tick)
             b = b.expandTowards(e.getDeltaMovement());
+            // and on the way it went here the last tick, so many ticks: the server's copy is ahead of where this one
+            // goes to as well (its places are sent some ticks apart: the stand's running husk's flames were up to 1.1
+            // blocks past that)
+            double vx = e.getX() - e.xo, vy = e.getY() - e.yo, vz = e.getZ() - e.zo;
+            b = b.minmax(b.move(vx * FLAME_LEAD, vy * FLAME_LEAD, vz * FLAME_LEAD));
             // compared by hand (the prototype found AABB.inflate().contains() saying no inside the box in the stand's client)
             if (!(x > b.minX - m && x < b.maxX + m && y > b.minY - m && y < b.maxY + m && z > b.minZ - m && z < b.maxZ + m)) continue;
             double dx = e.getX() - x, dz = e.getZ() - z, d = dx * dx + dz * dz;
