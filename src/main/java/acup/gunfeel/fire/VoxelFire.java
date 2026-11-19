@@ -348,8 +348,8 @@ public final class VoxelFire {
         }
     }
 
-    // the demo's burning mob: off its model's parts' faces (by their area) when its pose is known, else off its hitbox's
-    // four sides and top; outwards and up
+    // the demo's burning mob: evenly over its model's outer skin when its pose is known (FireBody.even), else off its
+    // hitbox's four sides and top; outwards and up
     private static void mobs(ClientLevel level, float dt, float partial) {
         long now = level.getGameTime();
         Minecraft mc = Minecraft.getInstance();
@@ -403,7 +403,8 @@ public final class VoxelFire {
                 int r = 0, pick = RNG.nextInt(active);
                 for (int t = 0; t < 3; t++) if (on[t] && pick-- == 0) r = t;
                 if (body != null) {
-                    body.sample(RNG.next(), RNG.next(), RNG.next(), PT);
+                    // evenly over its outer skin (FireBody.even), by its faces' area its first frame
+                    if (!body.even(e.getId(), now, RNG, PT)) body.sample(RNG.next(), RNG.next(), RNG.next(), PT);
                     // as the demo's off its sides: out across the face a fifth of a block a second, along it as much
                     float sx = (float) PT[3] * 0.2F + RNG.range(-0.1F, 0.1F), sz = (float) PT[5] * 0.2F + RNG.range(-0.1F, 0.1F);
                     SIM.spawn(PT[0] + PT[3] * 0.02, PT[1] + PT[4] * 0.02, PT[2] + PT[5] * 0.02, sx, RNG.range(0.5F, 1.0F) + (float) Math.max(0, PT[4]) * 0.2F, sz,
@@ -968,6 +969,7 @@ public final class VoxelFire {
         PUDDLES.clear();
         BURNING.clear();
         CORPSES.clear();
+        FireBody.clearSkins();
         FireStream.clearView();
         FireLight.clear();
         FireLdl.clear();
@@ -998,6 +1000,7 @@ public final class VoxelFire {
                 ground(dt);
                 walls(mc.level, dt);
                 BODIES.clear();
+                FireBody.frame(mc.level.getGameTime());
                 mobs(mc.level, dt, partial);
                 corpses(mc.level, dt);
                 lumps(mc.level, dt, partial);
