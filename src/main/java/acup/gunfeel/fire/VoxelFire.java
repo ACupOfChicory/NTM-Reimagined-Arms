@@ -466,6 +466,11 @@ public final class VoxelFire {
         return r;
     }
 
+    /** The stand's: cubes alive now. */
+    public static int cubesAlive() {
+        return SIM.count();
+    }
+
     /** The stand's: the burning fuel's own cubes alive now (the stream's core, drops falling, lumps lying). */
     public static String fuelCubes() {
         int[] h = SIM.fuel();
