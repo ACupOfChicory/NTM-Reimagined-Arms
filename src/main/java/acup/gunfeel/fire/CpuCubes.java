@@ -25,9 +25,14 @@ final class CpuCubes implements FireCubeSim {
         this.maxDark = maxDark;
     }
 
+    /** The stand's: cubes born by ramp. */
+    static final long[] BORN = new long[8];
+
     @Override
     public boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float held) {
-        return cubes.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day, held);
+        if (!cubes.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day, held)) return false;
+        BORN[ramp & 7]++;
+        return true;
     }
 
     @Override

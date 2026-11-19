@@ -124,6 +124,25 @@ public final class VoxelFire {
         return replacing() && FireStream.tick(b);
     }
 
+    /** The stand's: the Daybreaker's fireballs' cubes (FireStream's), cubes born by ramp, the burning ground by ramp. */
+    public static long ballCubes;
+
+    public static long[] spawnedByRamp() {
+        return CpuCubes.BORN.clone();
+    }
+
+    public static String fuelReport() {
+        int[] cells = new int[8];
+        double[] fuel = new double[8];
+        for (int i = 0; i < FUEL.count; i++) {
+            cells[FUEL.ramp[i] & 7]++;
+            fuel[FUEL.ramp[i] & 7] += FUEL.fuel[i];
+        }
+        StringBuilder b = new StringBuilder("cells");
+        for (int r = 0; r < 5; r++) b.append(String.format(java.util.Locale.ROOT, " %d:%d/%.0f", r, cells[r], fuel[r]));
+        return b.toString();
+    }
+
     /** The stand: flame bullets drawn as the stream last frame, fuel stuck on walls. */
     public static int streamShots() {
         return FireStream.shotsLast;

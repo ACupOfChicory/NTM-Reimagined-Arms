@@ -166,6 +166,11 @@ public final class ParticleStand {
         // of NTM's, NTM's chemical plant, its large steam turbine, its diesel generator; from the side as fire-k
         // (here, not a field: SCENES is made before the fields below it)
         for (String f : new String[] {"slab", "stair", "fence", "pane", "barrel", "chem", "turbine", "diesel"}) l.add(new Scene("fire-h-" + f, What.FIRE, 1, 32, 0));
+        // fire over a burning fire (the owner 11-19: any fuel on any lies over it): fire-o-<fires><shot><d>, three lingering
+        // fires in a row (0 none, b the Daybreaker's balefire's, n its napalm's) d blocks on from where the Daybreaker's
+        // shell hits (b balefire, n napalm) at 4 s; s: a flamethrower's napalm sprayed onto them for 2 s instead
+        for (String o : new String[] {"0b", "0n", "bb1", "bb3", "bb6", "bn1", "bn3", "bn6", "nb1", "nb3", "nb6", "nn1", "nn3", "nn6", "0s", "ns", "bs"})
+            l.add(new Scene("fire-o-" + o, What.FIRE, o.endsWith("s") ? 1 : 0, 36, 0));
         return l.stream();
     }
 
@@ -244,7 +249,7 @@ public final class ParticleStand {
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
-        if (name.startsWith("fire-stick") || name.startsWith("fire-h-")) return XFactoryFlamer.flame_napalm;
+        if (name.startsWith("fire-stick") || name.startsWith("fire-h-") || name.startsWith("fire-o-")) return XFactoryFlamer.flame_napalm;
         if (!name.startsWith("fire-s-") && !name.startsWith("fire-k-")) return XFactoryFlamer.flame_diesel;
         // (fire-k's night ones end in n: no fuel's name does)
         return switch (name.split("-")[2].replaceAll("n$", "")) {
@@ -778,7 +783,8 @@ public final class ParticleStand {
                 for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-                    stand.snapTo(x, Y, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") ? 20F : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
+                    stand.snapTo(x, Y, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") || s.name.startsWith("fire-o-") ? 20F
+                            : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
                     stand.setYHeadRot(0F);
                     stand.setNoGravity(true);
                     // the camera in it; the fire scenes' thrower never drawn
@@ -820,6 +826,73 @@ public final class ParticleStand {
         level.addFreshEntity(f);
     }
 
+    // fire-o: where the shell hits, the fires' row d blocks on (the stream's: about where its bullets come down, pitch 20)
+    private static final double OX = 0.5, OZ = 16.5;
+    private static final double OVER_AT = 4;
+    private static boolean overShot;
+    private static int overMark;
+    private static long[] overSpawned;
+    private static long overBalls;
+
+    private static void over(ServerLevel level, String name) {
+        char fires = name.charAt(7);
+        boolean stream = name.endsWith("s");
+        double x = stream ? -0.5 : OX, z = stream ? 17 : OZ + Integer.parseInt(name.substring(9));
+        if (fires != '0') for (int i = -1; i <= 1; i++) {
+            if (fires == 'b') lingering(level, x + 8 * i, z, 7.5F, 2.5F, 1);
+            else lingering(level, x + 8 * i, z, 6F, 2F, 0);
+        }
+        overShot = false;
+        overMark = 0;
+        overSpawned = acup.gunfeel.fire.VoxelFire.spawnedByRamp();
+        overBalls = acup.gunfeel.fire.VoxelFire.ballCubes;
+    }
+
+    // fire-o: the Daybreaker's shell from three blocks over where it hits, straight down
+    private static void overShoot(String name) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.submit(() -> {
+            ServerLevel level = server.overworld();
+            var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
+            stand.snapTo(OX, Y + 3, OZ, 0F, 90F);
+            stand.setXRot(90F);
+            stand.setNoGravity(true);
+            stand.setInvisible(true);
+            level.addFreshEntity(stand);
+            STAND_MOBS.add(stand);
+            var c = name.charAt(8) == 'b' ? XFactoryFlamer.flame_daybreaker_balefire : XFactoryFlamer.flame_daybreaker_napalm;
+            level.addFreshEntity(new EntityBulletBaseMK4(stand, c, 10F, 0F, 0, 0, 0));
+        });
+    }
+
+    // fire-o's numbers at a moment: the server's lingering fires (type, where, ticks left), the client's cubes born by
+    // ramp since the last, the Daybreaker's fireballs' cubes since, its fuel by ramp
+    private static final double[] OVER_MARKS = {OVER_AT - 1, OVER_AT - 0.05, OVER_AT + 0.5, OVER_AT + 1, OVER_AT + 2, OVER_AT + 4, OVER_AT + 6};
+
+    private static void overMarks(Run r, double t) {
+        if (overMark >= OVER_MARKS.length || t < OVER_MARKS[overMark]) return;
+        double at = OVER_MARKS[overMark++];
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        String fires = server.submit(() -> {
+            StringBuilder b = new StringBuilder();
+            int[] n = new int[5];
+            for (Entity e : server.overworld().getEntities(ModEntities.FIRE_LINGERING.get(), e -> true)) {
+                var f = (com.hbm.entity.effect.EntityFireLingering) e;
+                n[Math.max(0, Math.min(4, f.getFireType()))]++;
+                b.append(String.format(Locale.ROOT, " (%d %.1f %.1f %d)", f.getFireType(), f.getX(), f.getZ(), f.maxAge - f.tickCount));
+            }
+            return "lingering " + (n[0] + n[1] + n[2] + n[3] + n[4]) + " fire " + n[0] + " bale " + n[1] + b;
+        }).join();
+        long[] now = acup.gunfeel.fire.VoxelFire.spawnedByRamp();
+        StringBuilder born = new StringBuilder();
+        for (int i = 0; i < now.length; i++) born.append(i == 0 ? "" : ",").append(now[i] - overSpawned[i]);
+        overSpawned = now;
+        long balls = acup.gunfeel.fire.VoxelFire.ballCubes - overBalls;
+        overBalls = acup.gunfeel.fire.VoxelFire.ballCubes;
+        GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] over %s t %.2f born %s ball %d cubes %d %s | %s", r.label(), at, born, balls,
+                acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.fuelReport(), fires));
+    }
+
     private static void fireScene(ServerLevel level, Scene s, Run r) {
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), night(s.name) ? "time set midnight" : "time set noon");
@@ -828,6 +901,10 @@ public final class ParticleStand {
         for (int x = -5; x < 5; x++) for (int z = 22; z < 32; z++) level.setBlock(new BlockPos(x, Y - 1, z), floor, 2);
         if (s.name.startsWith("fire-h-")) {
             shape(level, s.name, THROWERS.get(0));
+            return;
+        }
+        if (s.name.startsWith("fire-o-")) {
+            over(level, s.name);
             return;
         }
         if (s.name.startsWith("fire-s-")) {
@@ -1097,6 +1174,8 @@ public final class ParticleStand {
     private static Vec3 eye(Scene s) {
         // the stream from its side, seven blocks off, level with its middle
         if (s.name.startsWith("fire-s-") && !s.fp) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
+        // fire-o: from high on the near side, the row of fires and the hit in sight
+        if (s.name.startsWith("fire-o-")) return new Vec3(0.5, Y + 12, 4.5);
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
             // seven blocks short of the fires, a man's eye
             case "fire-pc", "fire-pn" -> new Vec3(0.5, Y + 1.62, 11.5);
@@ -1131,6 +1210,7 @@ public final class ParticleStand {
 
     private static float pitch(Scene s) {
         if (s.name.startsWith("fire-s-") && !s.fp) return 8F;
+        if (s.name.startsWith("fire-o-")) return 42F;
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
             case "fire-pc", "fire-pn" -> 14F;
             case "fire-pv", "fire-pvn" -> 28F;
@@ -1232,6 +1312,13 @@ public final class ParticleStand {
                 if (cur != null && t >= cur.to) close(r);
                 if (cur == null && window - 1 < w.length && t >= w[window - 1][0]) open(names[window - 1], w[window - 1][0], w[window - 1][1]);
                 if (r.scene.what == What.FIRE) fireFrame(r, t);
+                if (r.scene.name.startsWith("fire-o-")) {
+                    if (!r.scene.name.endsWith("s") && !overShot && t >= OVER_AT) {
+                        overShot = true;
+                        overShoot(r.scene.name);
+                    }
+                    overMarks(r, t);
+                }
                 double[] at = r.scene.stream() ? new double[] {6} : new double[] {1, 5};
                 if (!r.refused() && sampled < at.length && t >= at[sampled]) live(r, at[sampled++]);
                 double[] shots = shots(r);
@@ -1294,6 +1381,8 @@ public final class ParticleStand {
         if (r.scene.name.startsWith("fire-k-")) return new double[] {2.5, 8};
         // fire-h: the stream on the shape, its fire burnt up after it
         if (r.scene.name.startsWith("fire-h-")) return new double[] {1.5, 3.5};
+        // fire-o: the shell's fireball, its fire burning a while after
+        if (r.scene.name.startsWith("fire-o-")) return new double[] {OVER_AT + 0.3, OVER_AT + 3};
         if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
         return r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
     }
