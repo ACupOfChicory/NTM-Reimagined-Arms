@@ -43,7 +43,7 @@ public abstract class MixinFireFlame extends SingleQuadParticle {
                 || VoxelFire.composing == 0 && VoxelFire.serverFlame(this.level, this.x, this.y, this.z, this.type)) {
             gunfeel$hidden = true;
             this.remove();
-        }
+        } else if (acup.gunfeel.ParticleStandHooks.ON) VoxelFire.ntmFlameShown();
     }
 
     @Inject(method = "visualize", at = @At("HEAD"), cancellable = true)

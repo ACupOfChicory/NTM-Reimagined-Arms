@@ -136,6 +136,8 @@ public final class ParticleStand {
             // the fires' light without LDL (the owner 11-19), at night: a burning husk walking a ring (the light moving,
             // the worst for rebuilds); a fire behind a stone wall, seen from the other side (does the light come through)
             new Scene("fire-walkn", What.FIRE, 0, 19, 0), new Scene("fire-walln", What.FIRE, 0, 20, 0),
+            // the husk running its ring (in 2 s: a burning mob fleeing; the owner 11-19: NTM's flames seen off a burning one)
+            new Scene("fire-runn", What.FIRE, 0, 19, 0),
             // the fire with glass (a fire behind a pane, one before a pane) and a fire behind a smoke cloud, at night: run
             // with -PsmokeFabulous(=chain) too, for "Fabulous!"'s transparency (Flywheel's OIT, the vanilla chain)
             new Scene("fire-glassn", What.FIRE, 0, 21, 0), new Scene("fire-smoken", What.FIRE, 0, 22, 0),
@@ -786,7 +788,7 @@ public final class ParticleStand {
             walker = null;
             return;
         }
-        double a = 2 * Math.PI * (++walked % WALK_TICKS) / WALK_TICKS;
+        double a = 2 * Math.PI * (++walked % walkTicks) / walkTicks;
         float yaw = (float) Math.toDegrees(a);
         w.snapTo(0.5 + WALK_R * Math.cos(a), Y, 18.5 + WALK_R * Math.sin(a), yaw, 0F);
         w.setYBodyRot(yaw);
@@ -874,12 +876,12 @@ public final class ParticleStand {
     //   fire-bp, -bpn: forty small fires (2x1, 3x1, napalm) across the field, as the flamethrower leaves them
     //   fire-bb, -bbn: a hundred blocks of NTM's burning grass in the floor (not in X: the floor's concrete)
     private static final Set<String> NIGHT = Set.of("fire-on", "fire-pn", "fire-pvn", "fire-ptn", "fire-mobn", "fire-vann", "fire-stickn", "fire-bpn", "fire-bbn",
-            "fire-walkn", "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boomn", "fire-boomhn");
-    // fire-walkn's husk: a ring of WALK_R blocks round (0.5, 18.5) in WALK_TICKS
+            "fire-walkn", "fire-runn", "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boomn", "fire-boomhn");
+    // fire-walkn's husk: a ring of WALK_R blocks round (0.5, 18.5) in WALK_TICKS (fire-runn's in RUN_TICKS)
     private static LivingEntity walker;
-    private static int walked;
+    private static int walked, walkTicks;
     private static final double WALK_R = 3;
-    private static final int WALK_TICKS = 160;
+    private static final int WALK_TICKS = 160, RUN_TICKS = 40;
     private static final List<Entity> STAND_MOBS = new ArrayList<>();
 
     private static void lingering(ServerLevel level, double x, double z, float w, float h, int type) {
@@ -980,7 +982,7 @@ public final class ParticleStand {
                 lingering(level, 3.5, 19.5, 6F, 2F, 2);
                 lingering(level, -3.0, 18.0, 3F, 1F, 0);
             }
-            case "fire-walkn" -> {
+            case "fire-walkn", "fire-runn" -> {
                 var husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
                 husk.snapTo(0.5 + WALK_R, Y, 18.5, 0F, 0F);
                 husk.setNoAi(true);
@@ -991,6 +993,7 @@ public final class ParticleStand {
                 com.hbm.extprop.HbmLivingProps.getData(husk).fire = 600;
                 walker = husk;
                 walked = 0;
+                walkTicks = "fire-runn".equals(s.name) ? RUN_TICKS : WALK_TICKS;
             }
             case "fire-glassn" -> {
                 // on the left a fire behind a pane (2.5 blocks before it), on the right one before a pane (2.5 behind it)
@@ -1265,7 +1268,7 @@ public final class ParticleStand {
             case "fire-pv", "fire-pvn" -> new Vec3(11.5, Y + 4.5, 21.5);
             // high over the two fires, looking down at them from their near side
             case "fire-pt", "fire-ptn" -> new Vec3(0.5, Y + 11, 11.5);
-            case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> new Vec3(0.5, Y + 1.8, 12.5);
+            case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> new Vec3(0.5, Y + 1.8, 12.5);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
             case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> new Vec3(0.5, Y + 1.62, 11.5);
@@ -1300,7 +1303,7 @@ public final class ParticleStand {
             case "fire-pc", "fire-pn" -> 14F;
             case "fire-pv", "fire-pvn" -> 28F;
             case "fire-pt", "fire-ptn" -> 52F;
-            case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> 6F;
+            case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> 6F;
             case "fire-nm" -> 13F;
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> 6F;
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
@@ -1557,6 +1560,8 @@ public final class ParticleStand {
             Files.createDirectories(file.getParent());
         } catch (Exception ignored) {
         }
+        // NTM's flame particles drawn in the new look since the last shot (none are to be: the fire is cubes)
+        if (r.scene.what == What.FIRE) GunFeel.LOGGER.info("[particlestand] ntmflames {} {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.ntmFlamesShown());
         // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
         if (r.scene.name.startsWith("fire-s-")) GunFeel.LOGGER.info("[particlestand] stream {} {} bullets {} spots {} cubes {} {}", file.getFileName(), at,
                 acup.gunfeel.fire.VoxelFire.streamShots(), acup.gunfeel.fire.VoxelFire.streamSpots(), acup.gunfeel.fire.VoxelFire.cubesLast,

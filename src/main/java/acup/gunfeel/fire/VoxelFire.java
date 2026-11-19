@@ -173,6 +173,21 @@ public final class VoxelFire {
         return b.toString();
     }
 
+    // the stand's: NTM's flame particles let be drawn in the new look (MixinFireFlame)
+    static int ntmFlames;
+
+    /** The stand's: NTM's flame particle born and drawn in the new look (MixinFireFlame). */
+    public static void ntmFlameShown() {
+        if (drawing()) ntmFlames++;
+    }
+
+    /** The stand's: NTM's flame particles drawn in the new look since last asked. */
+    public static int ntmFlamesShown() {
+        int n = ntmFlames;
+        ntmFlames = 0;
+        return n;
+    }
+
     /** The stand's: the stream's core side to side since last asked (FireStream.wobbleReport). */
     public static String streamWobble() {
         return FireStream.wobbleReport();
