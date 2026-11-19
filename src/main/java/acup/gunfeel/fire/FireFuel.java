@@ -27,6 +27,11 @@ final class FireFuel {
     float[] fuel = new float[256], held = new float[256], base = new float[256], rise = new float[256], sky = new float[256];
     byte[] ramp = new byte[256];
     long[] key = new long[256];
+    /**
+     * Whether the cell was in the view last frame (VoxelFire.inView): 1 it was, 0 it was not (its cubes are warmed up as
+     * it comes in), 2 new since (seen first: it grows from nothing).
+     */
+    byte[] seen = new byte[256];
 
     FireFuel() {
         index.defaultReturnValue(-1);
@@ -55,6 +60,7 @@ final class FireFuel {
         held[i] = Float.NEGATIVE_INFINITY;
         ramp[i] = (byte) r;
         key[i] = k;
+        seen[i] = 2;
         index.put(k, i);
         return i;
     }
@@ -121,6 +127,7 @@ final class FireFuel {
         sky[i] = sky[last];
         ramp[i] = ramp[last];
         key[i] = key[last];
+        seen[i] = seen[last];
         index.put(key[i], i);
     }
 
@@ -136,6 +143,7 @@ final class FireFuel {
         sky = java.util.Arrays.copyOf(sky, n);
         ramp = java.util.Arrays.copyOf(ramp, n);
         key = java.util.Arrays.copyOf(key, n);
+        seen = java.util.Arrays.copyOf(seen, n);
     }
 
 
