@@ -78,8 +78,9 @@ import net.minecraft.world.phys.Vec3;
 // <dir>/runs.tsv (a row a window), groups.tsv, census.tsv, live.tsv (alive by class at a moment).
 // -PparticleScenes=he1,wp3 only those, -PparticleRounds=1 once.
 public final class ParticleStand {
-    static final String DIR = System.getProperty("ntmgunfeel.particleStand", "");
-    public static final boolean ENABLED = !DIR.isBlank();
+    // (the switch is ParticleStandHooks': the mixins read that one, so this class is made only in the stand)
+    static final String DIR = ParticleStandHooks.DIR;
+    public static final boolean ENABLED = ParticleStandHooks.ON;
     private static final int Y = 100;
     private static final double GX = 0.5, GZ = 24.5;
     private static final double PRE = 1.5;
