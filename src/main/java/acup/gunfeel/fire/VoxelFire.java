@@ -721,20 +721,20 @@ public final class VoxelFire {
         Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
         daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        FUEL.step(dt, clock);
-        puddles(mc.level);
-        if (drawing()) {
-            ground(dt);
-            walls(mc.level, dt);
-            BODIES.clear();
-            mobs(mc.level, dt, partial);
-            lumps(mc.level, dt, partial);
-        }
-        FireStream.frame(mc.level, dt, partial, drawing());
-        FireLight.pick(cam);
-        cellsLast = FUEL.count;
-        lightsLast = FireLight.count();
         try {
+            FUEL.step(dt, clock);
+            puddles(mc.level);
+            if (drawing()) {
+                ground(dt);
+                walls(mc.level, dt);
+                BODIES.clear();
+                mobs(mc.level, dt, partial);
+                lumps(mc.level, dt, partial);
+            }
+            FireStream.frame(mc.level, dt, partial, drawing());
+            FireLight.pick(cam);
+            cellsLast = FUEL.count;
+            lightsLast = FireLight.count();
             Matrix4f view = new Matrix4f(e.getModelViewMatrix());
             Vector3f look = new Matrix4f(view).invert().transformDirection(new Vector3f(0F, 0F, -1F)).normalize();
             FireCubeSim.Batch b = SIM.frame(dt, clock, cam.x, cam.y, cam.z, look.x, look.y, look.z, drawing() && !skip);
