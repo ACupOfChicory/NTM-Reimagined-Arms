@@ -1369,6 +1369,8 @@ public final class VoxelFire {
             FireLdl.tick(ldlLight());
             FireBlockLight.tick(ownLight() && !failed);
             Minecraft mc = Minecraft.getInstance();
+            // the shooters' aims a tick (the stream drawn on the aim it was fired at)
+            if (mc.level != null && !mc.isPaused() && replacing()) FireStream.aims(mc.level);
             if (mc.level != null && !mc.isPaused() && !failed && replacing() && drawingCubes()) unseen(mc.level);
             else if (!replacing()) KNOWN.clear();
         });
