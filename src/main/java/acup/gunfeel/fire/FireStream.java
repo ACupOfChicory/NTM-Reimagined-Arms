@@ -729,7 +729,7 @@ final class FireStream {
                 POOLS.remove(i);
                 continue;
             }
-            int idx = VoxelFire.FUEL.find(FireFuel.key(p.cx, p.cz, p.y));
+            int idx = VoxelFire.FUEL.find(FireFuel.key(p.cx, p.cz, p.y, p.ramp));
             if (idx < 0) {
                 idx = VoxelFire.FUEL.touch(p.cx, p.cz, p.y, p.ramp);
                 VoxelFire.FUEL.base[idx] = Math.min(1F, p.fuel);

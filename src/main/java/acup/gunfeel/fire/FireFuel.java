@@ -9,6 +9,8 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
  * cell, its fuel stays as it was laid (NTM's fire burns the same to its end, its damage too); once none does (the fire's
  * gone, its damage too), what is left burns away at {@link #DRAIN} a second (the coordinator 11-19: the look must not
  * lie about the damage). Fuel added on top (none yet: the stream's) burns down a twenty-fifth a second, the demo's.
+ * A cell is of one fuel's ramp: fires of two fuels over the same ground burn in cells of their own, both seen; fires of
+ * one fuel over one cell add up (to {@link #CAP}: the owner 11-19, fire on fire is thicker).
  * A cell also keeps its tongues' rise (a wide fire's are taller) and how much open sky is over it (its cubes' day).
  */
 final class FireFuel {
@@ -27,20 +29,23 @@ final class FireFuel {
     float[] fuel = new float[256], held = new float[256], base = new float[256], rise = new float[256], sky = new float[256];
     byte[] ramp = new byte[256];
     long[] key = new long[256];
+    // the fires over a cell: the game tick they were last added up in, their sum then, the sum of the tick before
+    long[] at = new long[256];
+    float[] sum = new float[256], last = new float[256];
 
     FireFuel() {
         index.defaultReturnValue(-1);
     }
 
-    /** A cell's key: its column (eighths of a block) and its ground's height in half blocks. */
-    static long key(int cellX, int cellZ, double ground) {
+    /** A cell's key: its column (eighths of a block), its ground's height in half blocks, its ramp. */
+    static long key(int cellX, int cellZ, double ground, int r) {
         long hy = (long) Math.floor(ground * 2.0);
-        return (cellX & 0x3FFFFFFL) << 38 | (cellZ & 0x3FFFFFFL) << 12 | hy & 0xFFFL;
+        return (cellX & 0xFFFFFFL) << 39 | (cellZ & 0xFFFFFFL) << 15 | (hy & 0xFFFL) << 3 | r & 7L;
     }
 
-    /** The cell at a column and ground height (made empty if new); its index. */
+    /** The cell of a ramp at a column and ground height (made empty if new); its index. */
     int touch(int cellX, int cellZ, double ground, int r) {
-        long k = key(cellX, cellZ, ground);
+        long k = key(cellX, cellZ, ground, r);
         int i = index.get(k);
         if (i >= 0) return i;
         if (count == fuel.length) grow();
@@ -53,6 +58,8 @@ final class FireFuel {
         rise[i] = 1F;
         sky[i] = 0F;
         held[i] = Float.NEGATIVE_INFINITY;
+        at[i] = Long.MIN_VALUE;
+        sum[i] = last[i] = 0F;
         ramp[i] = (byte) r;
         key[i] = k;
         index.put(k, i);
@@ -77,13 +84,21 @@ final class FireFuel {
     }
 
     /**
-     * A fire of NTM covers the cell now, burning up ({@code grow} 0..1 of its laid fuel: VoxelFire.spread): its fuel at
-     * that share of it at least.
+     * A fire of NTM covers the cell now (game tick {@code tick}), burning up ({@code grow} 0..1 of the fuel it laid
+     * there, {@code laid}: VoxelFire.spread): the fires over it this tick add up, its fuel at their sum at least. One of
+     * them gone (the sum of a tick less than the one before), its share goes with it.
      */
-    void hold(int i, float now, float grow) {
+    void hold(int i, float now, float laid, float grow, long tick) {
         held[i] = now;
-        float keep = Math.max(FLOOR, base[i]) * Math.max(0.02F, Math.min(1F, grow));
-        if (fuel[i] < keep) fuel[i] = keep;
+        if (at[i] != tick) {
+            float done = at[i] == tick - 1 ? sum[i] : 0F;
+            if (done > 0F && done < last[i]) fuel[i] = Math.max(done, fuel[i] - (last[i] - done));
+            last[i] = done;
+            sum[i] = 0F;
+            at[i] = tick;
+        }
+        sum[i] = Math.min(CAP, sum[i] + Math.max(FLOOR, laid) * Math.max(0.02F, Math.min(1F, grow)));
+        if (fuel[i] < sum[i]) fuel[i] = sum[i];
     }
 
     /** {@code dt} seconds burnt: everything down a twenty-fifth a second, what no fire holds fast; empty cells go. */
@@ -121,6 +136,9 @@ final class FireFuel {
         sky[i] = sky[last];
         ramp[i] = ramp[last];
         key[i] = key[last];
+        at[i] = at[last];
+        sum[i] = sum[last];
+        this.last[i] = this.last[last];
         index.put(key[i], i);
     }
 
@@ -136,6 +154,9 @@ final class FireFuel {
         sky = java.util.Arrays.copyOf(sky, n);
         ramp = java.util.Arrays.copyOf(ramp, n);
         key = java.util.Arrays.copyOf(key, n);
+        at = java.util.Arrays.copyOf(at, n);
+        sum = java.util.Arrays.copyOf(sum, n);
+        last = java.util.Arrays.copyOf(last, n);
     }
 
 
