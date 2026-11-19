@@ -145,8 +145,10 @@ final class FireStream {
                 dx = mx - aim.x * len;
                 dy = my - aim.y * len;
                 dz = mz - aim.z * len;
-                // (a turn of more than a tenth of a radian since it was fired: its own heading)
-                if (dx * dx + dy * dy + dz * dz > 0.01 * len * len) dx = dy = dz = 0;
+                // (a turn since it was fired: its own heading. Past a tenth of a radian, or three times the bullet's
+                // spread: gas and topaz spread 0.05 a side, and a tenth took one bullet in seven for a turn)
+                double turn = Math.max(0.1, 3 * (c == null ? 0 : c.spread));
+                if (dx * dx + dy * dy + dz * dz > turn * turn * len * len) dx = dy = dz = 0;
                 double off = Math.sqrt(dx * dx + dy * dy + dz * dz) / len;
                 OFF[fuel] = OFF[fuel] * 0.9F + (float) off * 0.1F;
             }
@@ -158,9 +160,11 @@ final class FireStream {
         double cx, cy, cz;
 
         // how far its drawing is put back onto the aim at t ticks (times its heading off it): all of it in flight, none
-        // at its end (the last 3 ticks to where it hit: its fire is where it hit)
+        // at its end (the last 2.5 blocks to where it hit, 1 to 3 ticks: its fire is where it hit; gas flies 2.5 a tick
+        // and 4 ticks, and 3 ticks of it were the whole stream on the bullets' own way)
         double onAim(float t) {
-            double keep = over ? Math.max(0, Math.min(1, 1 - (steps - t) / 3.0)) : 0;
+            double win = Math.max(1, Math.min(3, 2.5 / Math.max(0.1, mult)));
+            double keep = over ? Math.max(0, Math.min(1, 1 - (steps - t) / win)) : 0;
             keep = keep * keep * (3 - 2 * keep);
             return -mult * Math.max(0, t) * (1 - keep);
         }
