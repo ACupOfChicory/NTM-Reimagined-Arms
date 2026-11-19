@@ -443,6 +443,35 @@ public final class VoxelFire {
         }
     }
 
+    // ---------------------------------------------------------------- the stand's: fire on nothing
+
+    // cubes born on a surface since last asked: the burning ground's, a wall's fire's, fuel stuck on a wall's (FireStream's
+    // spots); all and those with nothing under them (the ground's) or behind them (a wall's)
+    private static final int[] STAND_SUPPORT = new int[6];
+
+    /** The stand's: a cube born at a surface, {@code kind} 0 on the ground at {@code y}, 1 a wall's, 2 a spot's (n its face's way out). */
+    static void standSupport(int kind, double x, double y, double z, double nx, double nz) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        boolean held = kind == 0 ? inside(level, new Vec3(x, y - 0.06, z)) : inside(level, new Vec3(x - nx * 0.08, y, z - nz * 0.08));
+        STAND_SUPPORT[kind * 2]++;
+        if (!held) STAND_SUPPORT[kind * 2 + 1]++;
+    }
+
+    /** The stand's: cubes born on a surface with nothing under or behind them since last asked, by kind (none/all). */
+    public static String supportReport() {
+        int[] s = STAND_SUPPORT;
+        String r = String.format(java.util.Locale.ROOT, "unheld ground %d/%d wall %d/%d spot %d/%d", s[1], s[0], s[3], s[2], s[5], s[4]);
+        java.util.Arrays.fill(s, 0);
+        return r;
+    }
+
+    /** The stand's: the burning fuel's own cubes alive now (the stream's core, drops falling, lumps lying). */
+    public static String fuelCubes() {
+        int[] h = SIM.fuel();
+        return String.format(java.util.Locale.ROOT, "core %d falling %d lying %d", h[0], h[1], h[2]);
+    }
+
     // ---------------------------------------------------------------- the stand's: how evenly a body burns
 
     // per body: its cubes born per cell (an eighth of a block, from its place), whether off its model
@@ -834,6 +863,7 @@ public final class VoxelFire {
                 float lat = RNG.range(-0.15F, 0.15F);
                 SIM.spawn(px, y, pz, p.nx * RNG.range(0.1F, 0.4F) + p.nz * lat, RNG.range(0.3F, 0.8F), p.nz * RNG.range(0.1F, 0.4F) - p.nx * lat,
                         RNG.range(0.4F, 1.0F), p.foot, p.ramp, RNG.next() * 100F, 1F, day);
+                if (acup.gunfeel.ParticleStandHooks.ON) standSupport(1, px, y, pz, p.nx, p.nz);
             }
             // burning drips off it
             if (p.sticky && RNG.next() < 1.5F * dt) {
@@ -875,6 +905,7 @@ public final class VoxelFire {
                 double x = (FUEL.cx[i] + RNG.next()) * inv, z = (FUEL.cz[i] + RNG.next()) * inv;
                 SIM.spawn(x, y + FireCubes.LIFT, z, RNG.range(-0.15F, 0.15F), RNG.range(0.4F, 1.0F), RNG.range(-0.15F, 0.15F), RNG.range(0.5F, 1.3F) * lifeK, y,
                         FUEL.ramp[i], RNG.next() * 100F, h, day);
+                if (acup.gunfeel.ParticleStandHooks.ON) standSupport(0, x, y, z, 0, 0);
             }
         }
     }

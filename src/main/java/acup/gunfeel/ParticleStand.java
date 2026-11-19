@@ -166,11 +166,23 @@ public final class ParticleStand {
         // of NTM's, NTM's chemical plant, its large steam turbine, its diesel generator; from the side as fire-k
         // (here, not a field: SCENES is made before the fields below it)
         for (String f : new String[] {"slab", "stair", "fence", "pane", "barrel", "chem", "turbine", "diesel"}) l.add(new Scene("fire-h-" + f, What.FIRE, 1, 32, 0));
+        // a block hanging three blocks up (1 or 3 wide), the stream at its side (s), each fuel, and napalm onto its top
+        // (t) and its bottom (b): fire-h-fb<wide><at>-<fuel> (the owner 11-19: fire in the air round it; only on it, and
+        // the burning drops off it)
+        for (String v : new String[] {"1s", "3s"}) for (String f : new String[] {"diesel", "gas", "napalm", "bale"}) l.add(new Scene("fire-h-fb" + v + "-" + f, What.FIRE, 1, 32, 0));
+        for (String v : new String[] {"1t", "1b"}) l.add(new Scene("fire-h-fb" + v + "-napalm", What.FIRE, 1, 32, 0));
         return l.stream();
     }
 
     // fire-h: the thrower's pitch, down onto a slab's or a step's top, else level at a face
     private static float shapePitch(String name) {
+        // fire-h-fb: level at the hanging block's side from two blocks up, down onto its top from four and a half, up at
+        // its bottom from the floor
+        if (name.startsWith("fire-h-fb")) return switch (name.charAt("fire-h-fb".length() + 1)) {
+            case 't' -> 22F;
+            case 'b' -> -18F;
+            default -> -2F;
+        };
         return switch (name.substring("fire-h-".length())) {
             case "slab" -> 13F;
             case "stair" -> 12F;
@@ -184,6 +196,12 @@ public final class ParticleStand {
     private static void shape(ServerLevel level, String name, LivingEntity thrower) {
         String what = name.substring("fire-h-".length());
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (what.startsWith("fb")) {
+            // stone hanging at Y + 3, its face toward the thrower at z 17: 1 wide over the thrower's x, or 3
+            int wide = what.charAt(2) - '0';
+            for (int x = -1 - wide / 2; x <= -1 + wide / 2; x++) level.setBlock(p.set(x, Y + 3, 17), Blocks.STONE.defaultBlockState(), 2);
+            return;
+        }
         switch (what) {
             case "slab" -> {
                 var slab = Blocks.SMOOTH_STONE_SLAB.defaultBlockState();
@@ -244,6 +262,12 @@ public final class ParticleStand {
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
+        if (name.startsWith("fire-h-fb")) return switch (name.substring(name.lastIndexOf('-') + 1)) {
+            case "diesel" -> XFactoryFlamer.flame_diesel;
+            case "gas" -> XFactoryFlamer.flame_gas;
+            case "bale" -> XFactoryFlamer.flame_balefire;
+            default -> XFactoryFlamer.flame_napalm;
+        };
         if (name.startsWith("fire-stick") || name.startsWith("fire-h-")) return XFactoryFlamer.flame_napalm;
         if (!name.startsWith("fire-s-") && !name.startsWith("fire-k-")) return XFactoryFlamer.flame_diesel;
         // (fire-k's night ones end in n: no fuel's name does)
@@ -778,7 +802,13 @@ public final class ParticleStand {
                 for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-                    stand.snapTo(x, Y, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") ? 20F : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
+                    // fire-h-fb: the thrower held up (it has no gravity) level with the hanging block's side, over its top
+                    double up = !s.name.startsWith("fire-h-fb") ? 0 : switch (s.name.charAt("fire-h-fb".length() + 1)) {
+                        case 't' -> 4.5;
+                        case 'b' -> 0;
+                        default -> 2.0;
+                    };
+                    stand.snapTo(x, Y + up, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") ? 20F : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
                     stand.setYHeadRot(0F);
                     stand.setNoGravity(true);
                     // the camera in it; the fire scenes' thrower never drawn
@@ -1095,6 +1125,8 @@ public final class ParticleStand {
 
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
     private static Vec3 eye(Scene s) {
+        // fire-h-fb: from the side as fire-h, level with the hanging block, its floor in sight
+        if (s.name.startsWith("fire-h-fb")) return new Vec3(GX + 5, Y + 3.4, GZ - 6.5);
         // the stream from its side, seven blocks off, level with its middle
         if (s.name.startsWith("fire-s-") && !s.fp) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
@@ -1130,6 +1162,7 @@ public final class ParticleStand {
     }
 
     private static float pitch(Scene s) {
+        if (s.name.startsWith("fire-h-fb")) return 14F;
         if (s.name.startsWith("fire-s-") && !s.fp) return 8F;
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
             case "fire-pc", "fire-pn" -> 14F;
@@ -1385,6 +1418,9 @@ public final class ParticleStand {
             // where the client's stream ended and the lingering fires drawn (on what, how high)
             GunFeel.LOGGER.info("[particlestand] client {} {} ends {} puddles{}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.streamEnds(),
                     acup.gunfeel.fire.VoxelFire.puddleReport(Y));
+            // the cubes born on a surface with nothing under or behind them, and the burning fuel's own cubes now
+            GunFeel.LOGGER.info("[particlestand] support {} {} {} fuel {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.supportReport(),
+                    acup.gunfeel.fire.VoxelFire.fuelCubes());
             var server = Minecraft.getInstance().getSingleplayerServer();
             String fires = server.submit(() -> {
                 StringBuilder b = new StringBuilder();

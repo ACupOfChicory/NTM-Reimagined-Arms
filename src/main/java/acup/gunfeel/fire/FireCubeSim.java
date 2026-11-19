@@ -34,6 +34,9 @@ interface FireCubeSim {
     /** Cubes alive. */
     int count();
 
+    /** The stand's: the burning fuel's own cubes alive (the stream's core, drops falling, lumps lying). */
+    int[] fuel();
+
     /** Cubes at most. */
     int capacity();
 

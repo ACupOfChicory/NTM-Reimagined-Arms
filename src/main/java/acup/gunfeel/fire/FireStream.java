@@ -711,6 +711,7 @@ final class FireStream {
                 VoxelFire.SIM.spawn(w.x + w.nx * 0.03 + w.nz * along, w.y + r.range(-0.08F, 0.08F), w.z + w.nz * 0.03 - w.nx * along,
                         w.nx * r.range(0.1F, 0.4F) + w.nz * lat, r.range(0.3F, 0.8F), w.nz * r.range(0.1F, 0.4F) - w.nx * lat, r.range(0.4F, 1.0F), w.foot, ramp,
                         r.next() * 100F, 1F, day);
+                if (acup.gunfeel.ParticleStandHooks.ON) VoxelFire.standSupport(2, w.x + w.nx * 0.03 + w.nz * along, w.y, w.z + w.nz * 0.03 - w.nx * along, w.nx, w.nz);
             }
             // a burning drip off it now and then
             w.drip += 0.6F * dt;

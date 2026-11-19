@@ -31,6 +31,17 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public int[] fuel() {
+        int[] n = new int[3];
+        for (int i = 0; i < cubes.count; i++) {
+            float h = cubes.held[i];
+            if (h > 0F) n[0]++;
+            else if (h < 0F) n[1]++;
+        }
+        return n;
+    }
+
+    @Override
     public int count() {
         return cubes.count;
     }
