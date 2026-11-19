@@ -149,7 +149,10 @@ public final class ParticleStand {
             new Scene("fire-boom", What.FIRE, 0, 34, 0), new Scene("fire-boomn", What.FIRE, 0, 35, 0),
             // the eye turned 90 and 180 degrees away from two lingering fires and a burning husk for 3 s and back (the
             // owner 11-19: the fire went out off screen and grew back slowly on return); run with EntityCulling too
-            new Scene("fire-turn90", What.FIRE, 0, 36, 0), new Scene("fire-turn180", What.FIRE, 0, 37, 0)), streamScenes())
+            new Scene("fire-turn90", What.FIRE, 0, 36, 0), new Scene("fire-turn180", What.FIRE, 0, 37, 0),
+            // forty lingering fires before the eye, it turned away from them 3 s and back (what they cost behind it, and
+            // how fast they are back)
+            new Scene("fire-turn180-many", What.FIRE, 0, 38, 0)), streamScenes())
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
 
     // the flamethrowers' stream (FireStream): fire-s-<fuel>-<view>, each fuel and gun (Mister Topaz's napalm, the
@@ -920,6 +923,9 @@ public final class ParticleStand {
                 lingering(level, -3.0, 18.5, 3F, 1F, 0);
                 lingering(level, 4.5, 18.5, 3F, 1F, 0);
             }
+            case "fire-turn180-many" -> {
+                for (int i = 0; i < 8; i++) for (int j = 0; j < 5; j++) lingering(level, -10.0 + 3 * i, 16.5 + 3 * j, 2.5F, 1F, (i + j) % 2);
+            }
             case "fire-turn90", "fire-turn180" -> {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
                 lingering(level, 4.0, 19.5, 2F, 1F, 1);
@@ -1180,7 +1186,7 @@ public final class ParticleStand {
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> new Vec3(0.5, Y + 1.8, 12.5);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
-            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-turn90", "fire-turn180" -> new Vec3(0.5, Y + 1.62, 11.5);
+            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
             // fire-h: as fire-k, a little higher (the slab's and the step's tops in sight)
@@ -1217,7 +1223,7 @@ public final class ParticleStand {
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
-            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-turn90", "fire-turn180" -> 10F;
+            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> 10F;
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
             default -> 15.4F;
         };
@@ -1259,7 +1265,7 @@ public final class ParticleStand {
         Run r = RUNS.get(run);
         double t = (now - startedAt) / 1e9 - PRE;
         // fire-turn: the eye turned away from 6 s to 9 s
-        turned = phase == 2 && r.scene.name.startsWith("fire-turn") && t >= 6 && t < 9 ? Float.parseFloat(r.scene.name.substring("fire-turn".length())) : 0F;
+        turned = phase == 2 && r.scene.name.startsWith("fire-turn") && t >= 6 && t < 9 ? Float.parseFloat(r.scene.name.substring("fire-turn".length()).split("-")[0]) : 0F;
         place(r.scene);
         switch (phase) {
             case 0 -> {
@@ -1375,8 +1381,9 @@ public final class ParticleStand {
         if (r.scene.name.startsWith("fire-k-")) return new double[] {2.5, 8};
         // fire-h: the stream on the shape, its fire burnt up after it
         if (r.scene.name.startsWith("fire-h-")) return new double[] {1.5, 3.5};
-        // fire-turn: settled before the eye turns away (at 6 s), on its return (9 s: the frame after), a second after
-        if (r.scene.name.startsWith("fire-turn")) return new double[] {5.9, 9.0, 10.0};
+        // fire-turn: settled before the eye turns away (at 6 s), turned away (8.5 s: nothing made behind it), on its
+        // return (9 s: the frame after), a second after
+        if (r.scene.name.startsWith("fire-turn")) return new double[] {5.9, 8.5, 9.0, 10.0};
         if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
         return r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
     }
@@ -1494,8 +1501,9 @@ public final class ParticleStand {
                     STAND_MOBS.stream().anyMatch(Entity::isAlive), fires);
         }
         // fire-turn: the cubes drawn (before the eye) and alive
-        if (r.scene.name.startsWith("fire-turn")) GunFeel.LOGGER.info("[particlestand] turn {} {} drawn {} alive {}", file.getFileName(), at,
-                acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.cubesAlive());
+        if (r.scene.name.startsWith("fire-turn")) GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] turn %s %s drawn %d alive %d build_ms %.3f avg %.3f",
+                file.getFileName(), at, acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.cubesAlive(), acup.gunfeel.fire.VoxelFire.buildNs / 1e6,
+                acup.gunfeel.fire.VoxelFire.buildMsAvg));
         // the burning bodies: how evenly their fire is born on them (VoxelFire.bodyReport)
         if (r.scene.name.startsWith("fire-mob") || r.scene.name.equals("fire-nm"))
             GunFeel.LOGGER.info("[particlestand] bodies {} {}{}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.bodyReport());

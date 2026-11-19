@@ -113,6 +113,8 @@ public final class VoxelFire {
     /** The stand: bodies burning this frame on their model's parts (the rest on their hitbox). */
     public static int modelLast;
     public static long buildNs;
+    /** The stand's: the frames' build lately (ms, a running mean over about ten). */
+    public static float buildMsAvg;
 
     /** Inside FlameCreator.composeEffectClient (the flame is the client's own: the flamethrower's bullets). */
     public static int composing;
@@ -1290,6 +1292,7 @@ public final class VoxelFire {
             fail(ex);
         }
         buildNs = System.nanoTime() - nowNs;
+        buildMsAvg += (buildNs / 1e6F - buildMsAvg) * 0.1F;
     }
 
     private static void fail(RuntimeException ex) {
