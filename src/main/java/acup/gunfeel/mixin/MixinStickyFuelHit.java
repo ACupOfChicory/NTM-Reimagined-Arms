@@ -18,6 +18,9 @@ public abstract class MixinStickyFuelHit {
     @Inject(method = "onImpact", at = @At("HEAD"))
     private void gunfeel$stick(HitResult mop, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
-        if (!self.level().isClientSide() && mop instanceof EntityHitResult hit) StickyFuel.hit(self, hit);
+        if (self.level().isClientSide()) return;
+        // the stand: where the server's bullet hit, held against where its stream ended on the client
+        if (acup.gunfeel.ParticleStandHooks.ON) StickyFuel.standImpact(self, mop);
+        if (mop instanceof EntityHitResult hit) StickyFuel.hit(self, hit);
     }
 }

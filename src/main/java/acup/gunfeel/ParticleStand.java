@@ -174,6 +174,9 @@ public final class ParticleStand {
         // the burning drops off it)
         for (String v : new String[] {"1s", "3s"}) for (String f : new String[] {"diesel", "gas", "napalm", "bale"}) l.add(new Scene("fire-h-fb" + v + "-" + f, What.FIRE, 1, 32, 0));
         for (String v : new String[] {"1t", "1b"}) l.add(new Scene("fire-h-fb" + v + "-napalm", What.FIRE, 1, 32, 0));
+        // the stream at a mob five blocks on, a vanilla one (v: a husk) and NTM's (n: a glyphid), gas and napalm:
+        // fire-h-m<v|n>-<fuel> (the owner 11-19: the stream ends where the server's bullet hit the mob's model)
+        for (String m : new String[] {"mv", "mn"}) for (String f : new String[] {"gas", "napalm"}) l.add(new Scene("fire-h-" + m + "-" + f, What.FIRE, 1, 32, 0));
         return l.stream();
     }
 
@@ -199,6 +202,26 @@ public final class ParticleStand {
     private static void shape(ServerLevel level, String name, LivingEntity thrower) {
         String what = name.substring("fire-h-".length());
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (what.startsWith("mv") || what.startsWith("mn")) {
+            // fire-h-m: the mob where fire-stick's husk is, facing the thrower, and the thrower aimed at its middle
+            // (a napalm bullet falls about 0.2 on the way: aimed that much higher)
+            var type = what.startsWith("mv") ? EntityTypes.HUSK : ModEntities.GLYPHID.get();
+            var mob = (net.minecraft.world.entity.Mob) type.create(level, EntitySpawnReason.COMMAND);
+            mob.snapTo(GX - 1, Y, GZ - 7, 180F, 0F);
+            mob.setYBodyRot(180F);
+            mob.setYHeadRot(180F);
+            mob.setNoAi(true);
+            mob.setInvulnerable(true);
+            mob.setSilent(true);
+            level.addFreshEntity(mob);
+            STAND_MOBS.add(mob);
+            double from = thrower.getEyeY() - 0.25, to = Y + mob.getBbHeight() * 0.5 + (what.endsWith("napalm") ? 0.2 : 0), way = (GZ - 7) - (thrower.getZ() + 0.5);
+            float pitch = (float) Math.toDegrees(Math.atan2(from - to, way));
+            thrower.setXRot(pitch);
+            thrower.xRotO = pitch;
+            GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] shape %s mob %s height %.2f pitch %.1f", what, type.toShortString(), mob.getBbHeight(), pitch));
+            return;
+        }
         if (what.startsWith("fb")) {
             // stone hanging at Y + 3, its face toward the thrower at z 17: 1 wide over the thrower's x, or 3
             int wide = what.charAt(2) - '0';
@@ -265,7 +288,7 @@ public final class ParticleStand {
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
-        if (name.startsWith("fire-h-fb")) return switch (name.substring(name.lastIndexOf('-') + 1)) {
+        if (name.startsWith("fire-h-fb") || name.startsWith("fire-h-m")) return switch (name.substring(name.lastIndexOf('-') + 1)) {
             case "diesel" -> XFactoryFlamer.flame_diesel;
             case "gas" -> XFactoryFlamer.flame_gas;
             case "bale" -> XFactoryFlamer.flame_balefire;
@@ -1143,6 +1166,8 @@ public final class ParticleStand {
     private static Vec3 eye(Scene s) {
         // fire-h-fb: from the side as fire-h, level with the hanging block, its floor in sight
         if (s.name.startsWith("fire-h-fb")) return new Vec3(GX + 5, Y + 3.4, GZ - 6.5);
+        // fire-h-m: as fire-stick's
+        if (s.name.startsWith("fire-h-m")) return new Vec3(GX + 5, Y + 1.6, GZ - 6);
         // the stream from its side, seven blocks off, level with its middle
         if (s.name.startsWith("fire-s-") && !s.fp) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
@@ -1179,6 +1204,7 @@ public final class ParticleStand {
 
     private static float pitch(Scene s) {
         if (s.name.startsWith("fire-h-fb")) return 14F;
+        if (s.name.startsWith("fire-h-m")) return 6F;
         if (s.name.startsWith("fire-s-") && !s.fp) return 8F;
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
             case "fire-pc", "fire-pn" -> 14F;
@@ -1441,6 +1467,8 @@ public final class ParticleStand {
             // where the client's stream ended and the lingering fires drawn (on what, how high)
             GunFeel.LOGGER.info("[particlestand] client {} {} ends {} puddles{}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.streamEnds(),
                     acup.gunfeel.fire.VoxelFire.puddleReport(Y));
+            // where each bullet's stream ended here against where the server's bullet hit (on a block, on a mob)
+            GunFeel.LOGGER.info("[particlestand] hits {} {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.streamHits(Minecraft.getInstance().level.getGameTime()));
             // the cubes born on a surface with nothing under or behind them, and the burning fuel's own cubes now
             GunFeel.LOGGER.info("[particlestand] support {} {} {} fuel {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.supportReport(),
                     acup.gunfeel.fire.VoxelFire.fuelCubes());

@@ -146,6 +146,19 @@ public final class StickyFuel {
         return Math.max(3, Math.min(16, Math.round(4F * w * h + w * w)));
     }
 
+    /**
+     * The stand's: each bullet's first hit on the server (x, y, z, 0 a block 1 a thing), by its id (FireStream.hitsReport
+     * holds the stream's ends against them).
+     */
+    public static final java.util.Map<Integer, double[]> STAND_IMPACTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The stand's: a bullet's hit on the server (MixinStickyFuelHit, only with the particle stand on). */
+    public static void standImpact(EntityBulletBaseMK4 bullet, net.minecraft.world.phys.HitResult hit) {
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || STAND_IMPACTS.size() >= 4000) return;
+        Vec3 at = hit.getLocation();
+        STAND_IMPACTS.putIfAbsent(bullet.getId(), new double[] {at.x, at.y, at.z, hit instanceof EntityHitResult ? 1 : 0});
+    }
+
     /** The server: a bullet hit a thing (MixinStickyFuelHit, before NTM's own onImpact). */
     public static void hit(EntityBulletBaseMK4 bullet, EntityHitResult hit) {
         if (!Feature.STICKY_FUEL.on() || !(hit.getEntity() instanceof LivingEntity living) || !(living.level() instanceof ServerLevel)) return;

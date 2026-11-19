@@ -153,6 +153,11 @@ public final class VoxelFire {
         return FireStream.wobbleReport();
     }
 
+    /** The stand's: the streams' ends against the server's hits, by the bullet (FireStream.hitsReport). */
+    public static String streamHits(long now) {
+        return FireStream.hitsReport(now);
+    }
+
     /** The stand's: where the streams ended since last asked (FireStream.ends). */
     public static String streamEnds() {
         return FireStream.ends();

@@ -12,6 +12,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -97,6 +98,11 @@ final class FireStream {
         int tk;
         // its own client tick's sweep (VoxelFire.unseen: one out of sight is ticked there)
         int swept = -1;
+        // who fired it (not met by its own bullet until NTM's guard is out), and the living thing or other it meets
+        // before a block (its id, -1: none) and where; that hit tested once more as the bullet comes to it
+        int owner = -1, mob = -1;
+        Vec3 mobAt;
+        boolean rechecked;
 
         Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, Vec3 aim) {
             this.e = e;
@@ -177,6 +183,16 @@ final class FireStream {
                 hit = h;
                 over = true;
             }
+            // a mob or a player in the way before it (NTM's test: their boxes 0.3 wider; the mod's: the models' parts'):
+            // the server's bullet hits it there and is gone (no flame goes through), so the stream ends on it
+            Vec3 m = meet(level, a, b, steps == 0, steps + 1 >= SELF_GUARD ? -1 : owner, this);
+            if (m != null) {
+                b = m;
+                hit = null;
+                mobAt = m;
+                rechecked = false;
+                over = true;
+            }
             path[j] = b.x;
             path[j + 1] = b.y;
             path[j + 2] = b.z;
@@ -190,6 +206,24 @@ final class FireStream {
         void at(ClientLevel level, float t) {
             // (3 ticks on: where it will hit is known before it does, its drawing put back onto it there)
             while (!over && steps < (int) t + 4) step(level);
+            // the mob it was to hit, tested again in the last tick before it (it was 3 ticks off): gone from there, its
+            // last step flown again
+            if (mobAt != null && !rechecked && t >= steps - 1 && steps > 0) {
+                rechecked = true;
+                int i = (steps - 1) * 3;
+                Vec3 a = new Vec3(path[i], path[i + 1], path[i + 2]);
+                Vec3 w = mobAt.subtract(a);
+                double len = w.length();
+                Vec3 b = len < 1e-6 ? mobAt : mobAt.add(w.scale(0.5 / len));
+                if (meet(level, a, b, steps == 1, steps >= SELF_GUARD ? -1 : owner, this) == null) {
+                    steps--;
+                    my += grav;
+                    over = false;
+                    mob = -1;
+                    mobAt = null;
+                    while (!over && steps < (int) t + 4) step(level);
+                }
+            }
             int k = Math.min((int) Math.floor(t), steps);
             double f = k >= steps ? 0 : t - k;
             int i = k * 3, j = Math.min(steps, k + 1) * 3;
@@ -271,6 +305,8 @@ final class FireStream {
                 mz = hz;
                 over = false;
                 hit = null;
+                mob = -1;
+                mobAt = null;
                 done = false;
                 tk = k1;
             }
@@ -358,6 +394,7 @@ final class FireStream {
                     // where it aimed as it fired (a tick before it was first seen; NTM's bullet takes its heading off the
                     // thrower's yaw and pitch)
                     shooter == null ? null : Vec3.directionFromRotation(shooter.xRotO, shooter.yRotO)));
+            s.owner = shooter == null ? -1 : shooter.getId();
         }
         s.swept = VoxelFire.sweep;
         if (b.level() instanceof ClientLevel level && b.getInterpolation() != null) s.seen(level, b.getInterpolation().position());
@@ -430,17 +467,25 @@ final class FireStream {
         int ramp = RAMP[s.fuel];
         float day = VoxelFire.sky(level, p.x, p.y, p.z) * VoxelFire.daylight;
         BlockHitResult hit = atHit ? s.hit : null;
-        boolean block = hit != null;
-        Vec3 at = block ? hit.getLocation() : p;
+        boolean block = hit != null, onMob = atHit && !block && s.mobAt != null;
+        Vec3 at = block ? hit.getLocation() : onMob ? s.mobAt : p;
         if (block) VoxelFire.fed(at.x, at.y, at.z);
         VoxelFire.impact(at.x, at.y, at.z);
-        if (acup.gunfeel.ParticleStandHooks.ON && ENDS.size() < 400) ENDS.add(String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f %s)", at.x, at.y, at.z,
-                block ? hit.getDirection().getSerializedName().charAt(0) : "air"));
+        if (acup.gunfeel.ParticleStandHooks.ON) {
+            if (ENDS.size() < 400) ENDS.add(String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f %s)", at.x, at.y, at.z,
+                    block ? hit.getDirection().getSerializedName().charAt(0) : onMob ? "mob" : "air"));
+            if (STAND_ENDS.size() < 4000) STAND_ENDS.put(b.getId(), new double[] {at.x, at.y, at.z, block ? 0 : onMob ? 1 : 2, level.getGameTime()});
+        }
         if (s.daybreaker) {
             fireball(level, at, ramp, day);
             return;
         }
         float tx = (float) vx * 20F, ty = (float) vy * 20F, tz = (float) vz * 20F;
+        if (onMob) {
+            // splashed on the body (its fuel stuck to it is the server's word: StickyFuel)
+            puff(at.x, at.y, at.z, 3, ramp, tx * 0.2F, ty * 0.2F + 0.5F, tz * 0.2F, ground(level, at.x, at.y, at.z, b), day);
+            return;
+        }
         if (!block) {
             puff(at.x, at.y, at.z, 3, ramp, tx, ty, tz, at.y - 3, day);
             return;
@@ -564,7 +609,7 @@ final class FireStream {
                 var why = s.e.getRemovalReason();
                 if (why != Entity.RemovalReason.KILLED && why != Entity.RemovalReason.DISCARDED) continue;
                 s.at(level, t + 2F);
-                if (s.ended(t + 2F) && s.hit != null) gone(s, level, true);
+                if (s.ended(t + 2F) && (s.hit != null || s.mobAt != null)) gone(s, level, true);
                 else {
                     s.at(level, t);
                     gone(s, level, false);
@@ -575,7 +620,7 @@ final class FireStream {
             // at its end before the server's word: what it hit, now (the server's bullet hits it this tick)
             if (s.ended(t)) {
                 s.done = true;
-                gone(s, level, s.hit != null);
+                gone(s, level, s.hit != null || s.mobAt != null);
                 continue;
             }
             s.younger = null;
@@ -876,6 +921,83 @@ final class FireStream {
     private static final List<String> ENDS = new ArrayList<>();
 
     /** The stand's: where the streams ended since last asked, a few of them; how many. */
+    /** NTM's guard: ticks before a bullet can hit its own shooter (the flamethrowers' selfDamageDelay). */
+    private static final int SELF_GUARD = 20;
+
+    /**
+     * Where the way from {@code a} to {@code b} first meets a mob, a player or another thing the server's bullet hits
+     * (pickable, alive, no projectile; not {@code owner}), null: none. NTM tests their boxes 0.3 wider; a mob or player
+     * whose model is caught, its parts' boxes (ModelHits, as the server's and Tracers' tests), and not its own box.
+     * {@code first}: the way's start may be inside one (at the gun).
+     */
+    static Vec3 meet(ClientLevel level, Vec3 a, Vec3 b, boolean first, int owner, Shot s) {
+        AABB area = new AABB(a, b).inflate(1.0);
+        java.util.function.Predicate<Entity> filter = e -> e.isPickable() && e.isAlive() && e.getId() != owner && e != s.e
+                && !(e instanceof net.minecraft.world.entity.projectile.Projectile) && !(e instanceof EntityBulletBaseMK4);
+        List<Entity> near = level.getEntities((Entity) null, area, filter);
+        if (near.isEmpty()) return null;
+        Vec3 best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Entity e : acup.gunfeel.ModelHits.candidates(level, null, near, area, filter)) {
+            AABB box = e.getBoundingBox();
+            // (a model's mob: its parts are tested, a miss of them is a miss)
+            if (!(box instanceof acup.gunfeel.ModelAABB) && acup.gunfeel.ModelHits.hasPose(e)) continue;
+            AABB wide = box.inflate(0.3);
+            java.util.Optional<Vec3> h = first && wide.contains(a) ? java.util.Optional.of(a) : wide.clip(a, b);
+            if (h.isEmpty()) continue;
+            double d = h.get().distanceToSqr(a);
+            if (d < bestD) {
+                bestD = d;
+                best = h.get();
+                s.mob = e.getId();
+            }
+        }
+        return best;
+    }
+
+    // the stand's: each flame bullet's end here (x, y, z, 0 a block 1 a mob 2 the air, the tick)
+    private static final java.util.Map<Integer, double[]> STAND_ENDS = new java.util.HashMap<>();
+
+    /**
+     * The stand's: the streams' ends here against the server's hits (StickyFuel.STAND_IMPACTS), by the bullet: how far
+     * off on blocks and on mobs, and the ends of another kind than the server's (a hit missed or one made up). An end
+     * the server has no hit for is waited for 40 ticks (its bullet may still fly there).
+     */
+    public static String hitsReport(long now) {
+        var server = StickyFuel.STAND_IMPACTS;
+        int[] n = new int[2], over = new int[2], airAir = {0}, airHit = {0}, hitNone = {0}, wrongKind = {0};
+        double[] sum = new double[2], max = new double[2];
+        for (var it = STAND_ENDS.entrySet().iterator(); it.hasNext();) {
+            var e = it.next();
+            double[] c = e.getValue(), h = server.get(e.getKey());
+            if (h == null) {
+                if (now - c[4] < 40) continue;
+                if (c[3] == 2) airAir[0]++;
+                else hitNone[0]++;
+                it.remove();
+                continue;
+            }
+            server.remove(e.getKey());
+            it.remove();
+            int kind = (int) h[3];
+            if (c[3] == 2) {
+                airHit[0]++;
+                continue;
+            }
+            if (c[3] != kind) {
+                wrongKind[0]++;
+                continue;
+            }
+            double d = Math.sqrt((c[0] - h[0]) * (c[0] - h[0]) + (c[1] - h[1]) * (c[1] - h[1]) + (c[2] - h[2]) * (c[2] - h[2]));
+            n[kind]++;
+            sum[kind] += d;
+            max[kind] = Math.max(max[kind], d);
+            if (d > 0.3) over[kind]++;
+        }
+        return String.format(java.util.Locale.ROOT, "block %d mean %.3f max %.3f over0.3 %d mob %d mean %.3f max %.3f over0.3 %d air_both %d missed_hit %d made_up_hit %d wrong_kind %d",
+                n[0], n[0] == 0 ? 0 : sum[0] / n[0], max[0], over[0], n[1], n[1] == 0 ? 0 : sum[1] / n[1], max[1], over[1], airAir[0], airHit[0], hitNone[0], wrongKind[0]);
+    }
+
     public static String ends() {
         int n = ENDS.size();
         String s = n + " " + String.join(" ", new java.util.LinkedHashSet<>(ENDS).stream().limit(10).toList());
@@ -885,6 +1007,7 @@ final class FireStream {
 
     static void clear() {
         SHOTS.clear();
+        STAND_ENDS.clear();
         LIVE.clear();
         SPOTS.clear();
         POOLS.clear();
