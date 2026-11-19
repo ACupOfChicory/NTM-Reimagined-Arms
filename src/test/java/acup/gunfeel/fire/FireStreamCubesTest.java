@@ -19,17 +19,24 @@ class FireStreamCubesTest {
     }
 
     @Test
-    void dropFallsAndBecomesATongue() {
+    void dropFallsAndLiesAsALump() {
         FireCubes c = new FireCubes(16);
         c.spawn(0, 3, 0, 1F, 0, 0, 3F, 0, FireCubes.FIRE, 0F, FireStream.FALL, 0F, -0.2F);
         float y0 = c.y[0];
         c.step(0.05F, 0F);
         assertTrue(c.y[0] < y0, "falls");
         assertTrue(c.x[0] > 0F, "goes on the way it was thrown");
-        for (int i = 0; i < 40 && c.held[0] != 0F; i++) c.step(0.05F, 0F);
-        assertEquals(0F, c.held[0], "on the ground it is fuel no more");
-        assertTrue(c.vy[0] > 0F && c.rise[0] == 1F, "a tongue rising off it");
+        for (int i = 0; i < 40 && c.rise[0] != 0F; i++) c.step(0.05F, 0F);
+        // on the ground a lump of burning fuel lies there smouldering (the owner 11-19: its hot bits stay seen)
+        assertTrue(c.held[0] < 0F && c.rise[0] == 0F, "a lump of fuel on the ground");
         assertTrue(c.y[0] >= FireCubes.LIFT - 1e-4F, "over the ground");
+        float x = c.x[0], y = c.y[0];
+        for (int i = 0; i < 20; i++) c.step(0.05F, 0F);
+        assertEquals(1, c.count, "still there a second on");
+        assertEquals(x, c.x[0], 0F, "where it fell");
+        assertEquals(y, c.y[0], 0F, "where it fell");
+        for (int i = 0; i < 60; i++) c.step(0.05F, 0F);
+        assertEquals(0, c.count, "burnt out within twice its least");
     }
 
     @Test

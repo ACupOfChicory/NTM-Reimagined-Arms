@@ -314,7 +314,19 @@ public final class VoxelFire {
             l.carry += LUMP_CUBES * l.n * dt * density();
             int k = (int) l.carry;
             l.carry -= k;
-            FireBody body = k > 0 ? body(e) : null;
+            FireBody body = drawing() ? body(e) : null;
+            // the lumps of fuel themselves, seen under their flames (the owner 11-19)
+            for (int i = 0; i < l.n; i++) {
+                int j = i * Lumps.L, part = body != null && l.at[j + 4] >= 0 ? body.find(l.parts[(int) l.at[j + 4]], (int) l.at[j + 5]) : -1;
+                if (part >= 0) body.at(part, l.at[j + 6], l.at[j + 7], l.at[j + 8], PT);
+                else {
+                    Vec3 at = StickyFuel.world(l.at[j], l.at[j + 1], l.at[j + 2], p.x, p.y, p.z, yaw, w, h);
+                    PT[0] = at.x;
+                    PT[1] = at.y;
+                    PT[2] = at.z;
+                }
+                SIM.spawn(PT[0], PT[1], PT[2], 0F, 0F, 0F, 1F, p.y, (int) l.at[j + 3], 0F, 0F, day, LUMP_HELD);
+            }
             for (int i = 0; i < k; i++) {
                 int j = RNG.nextInt(l.n) * Lumps.L, part = -1;
                 if (body != null && l.at[j + 4] >= 0) part = body.find(l.parts[(int) l.at[j + 4]], (int) l.at[j + 5]);
@@ -999,6 +1011,40 @@ public final class VoxelFire {
         }
     }
 
+    /** The colour (its ramp's age) a lump of thick fuel is drawn in: yellow going orange. */
+    static final float LUMP_HELD = 0.22F;
+
+    // the lumps of a thick fuel's (napalm's, balefire's) lingering fire, seen under its flames while it burns (the owner
+    // 11-19: its hot bits stay seen, not only flame): on the ground one cell in five (fixed by the cell), on a wall a few
+    // about where it hit; brighter where more fuel is left
+    private static void fuelLumps(ClientLevel level) {
+        float inv = 1F / FireFuel.PER_BLOCK;
+        for (Puddle p : PUDDLES.values()) {
+            if (p.ramp < 0 || p.w < 2.4F || p.w >= 5F) continue;
+            for (int k = 0; k < p.ground; k++) {
+                long hsh = p.keys[k] * 0x9E3779B97F4A7C15L;
+                if (Long.remainderUnsigned(hsh >>> 17, 5) != 0) continue;
+                int i = FUEL.find(p.keys[k]);
+                if (i < 0) continue;
+                float f = FUEL.fuel[i];
+                if (f <= 0.05F) continue;
+                double x = (FUEL.cx[i] + ((hsh >>> 33) & 1023) / 1023.0) * inv, z = (FUEL.cz[i] + ((hsh >>> 43) & 1023) / 1023.0) * inv;
+                SIM.spawn(x, FUEL.y[i] + FireCubes.LIFT, z, 0F, 0F, 0F, 1F, FUEL.y[i], FUEL.ramp[i], 0F, 0F, FUEL.sky[i] * daylight,
+                        LUMP_HELD + 0.2F * (1F - Math.min(1F, f)));
+            }
+            if (!p.wall || !p.sticky || p.mask == null) continue;
+            float day = sky(level, p.x + p.nx * 0.5, p.y, p.z + p.nz * 0.5) * daylight;
+            int n = (int) (p.w * 5);
+            for (int q = 0; q < n; q++) {
+                long hsh = (p.keys.length > 0 ? p.keys[0] : 1L) * 31 + q * 0x9E3779B97F4A7C15L;
+                double u = ((hsh >>> 20 & 1023) / 1023.0 - 0.5) * p.w * 0.7, y = p.y + ((hsh >>> 40 & 1023) / 1023.0 - 0.5) * 0.4;
+                int c = column(p, u), r = (int) Math.floor((p.maskTop - y) * 8);
+                if (c < 0 || r < 0 || r >= 64 || (p.mask[c] >>> r & 1) == 0) continue;
+                SIM.spawn(p.x + p.nx * 0.03 + p.nz * u, y, p.z + p.nz * 0.03 - p.nx * u, 0F, 0F, 0F, 1F, p.foot, p.ramp, 0F, 0F, day, LUMP_HELD);
+            }
+        }
+    }
+
     /** A wall fire's cubes' mean life (s). */
     private static final float WALL_LIFE = 0.7F;
 
@@ -1065,6 +1111,17 @@ public final class VoxelFire {
             p.bottom[c] = Math.max(p.foot, p.maskTop - (r + 1) / 8.0);
             p.footOk[c] = p.bottom[c] <= p.foot + 0.13;
         }
+    }
+
+    /**
+     * How far down a wall's face goes unbroken from a place on it ({@code nx, nz} its way out), to {@code foot} at most:
+     * a hanging block's bottom.
+     */
+    static double faceBottom(ClientLevel level, double x, double y, double z, double nx, double nz, double foot) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        double bx = x - nx * 0.09, bz = z - nz * 0.09, b = y;
+        while (b - 0.0625 > foot && solid(level, at, bx, b - 0.0625, bz)) b -= 0.0625;
+        return b - 0.0625 <= foot ? foot : b;
     }
 
     // a place within a block's collision shape (a full block's at once)
@@ -1202,6 +1259,7 @@ public final class VoxelFire {
             if (drawing()) {
                 warmUp();
                 ground(dt);
+                fuelLumps(mc.level);
                 walls(mc.level, dt);
                 BODIES.clear();
                 FireBody.frame(mc.level.getGameTime());

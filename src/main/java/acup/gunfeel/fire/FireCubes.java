@@ -31,6 +31,8 @@ final class FireCubes {
     static final float RISE = 2.2F, SWIRL = 1.4F, DRAG = 1.6F, DRAG_UP = 0.6F, ALPHA = 0.75F, GLOW = 1.4F;
     /** By day a cube's colour is this much less bright (laid over the world it need not outshine it). */
     static final float DAY_DIM = 0.4F;
+    /** A lump of burning fuel lying where it fell smoulders this long at least (s), up to twice it. */
+    static final float LUMP = 1.5F;
     /** How far over the ground a cube is held (the demo's 0.03). */
     static final float LIFT = 0.03F;
 
@@ -222,8 +224,10 @@ final class FireCubes {
         return true;
     }
 
-    // a drop of burning fuel: falls by its gravity (its rise), no swirl, no drag; on the ground a small tongue
+    // a drop of burning fuel: falls by its gravity (its rise), no swirl, no drag; on the ground a lump of it lies there
+    // smouldering a while (rise 0: the owner 11-19, napalm's hot bits stay seen, not gone at once into flame)
     private void drop(int i, float dt) {
+        if (rise[i] == 0F) return;
         float uy = vy[i] - rise[i] * dt;
         float px = x[i] + vx[i] * dt, py = y[i] + uy * dt, pz = z[i] + vz[i] * dt;
         x[i] = px;
@@ -231,13 +235,12 @@ final class FireCubes {
         float ground = floor[i] + LIFT;
         if (py < ground) {
             y[i] = ground;
-            held[i] = 0F;
             age[i] = 0F;
-            life[i] = 0.45F;
-            vx[i] *= 0.3F;
-            vz[i] *= 0.3F;
-            vy[i] = 1.5F;
-            rise[i] = 1F;
+            life[i] = LUMP + (seed[i] % 1F) * LUMP;
+            vx[i] = 0F;
+            vy[i] = 0F;
+            vz[i] = 0F;
+            rise[i] = 0F;
             return;
         }
         y[i] = py;
@@ -311,9 +314,15 @@ final class FireCubes {
             if (px * fx + py * fy + pz * fz < -0.06F) continue;
             int ramp = type[i];
             float[] lut = LUT[ramp];
-            float h = held[i];
-            int k4 = (int) ((h != 0F ? Math.abs(h) : Math.min(1F, age[i] / life[i])) * last + 0.5F) << 2;
-            float a = lut[k4 + 3];
+            float h = held[i], at, fade = 1F;
+            if (h == 0F) at = Math.min(1F, age[i] / life[i]);
+            else if (h < 0F && rise[i] == 0F) {
+                // a lump lying: its colour going from the fuel's to a dull red as it smoulders, out over its last 0.4 s
+                at = -h + (0.6F + h) * Math.min(1F, age[i] / life[i]);
+                fade = Math.min(1F, (life[i] - age[i]) / 0.4F);
+            } else at = Math.abs(h);
+            int k4 = (int) (at * last + 0.5F) << 2;
+            float a = lut[k4 + 3] * fade;
             float d2 = px * px + py * py + pz * pz;
             if (d2 < near2) a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);
             if (a <= 0.004F) continue;

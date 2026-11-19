@@ -44,9 +44,13 @@ final class FireStream {
     // leaves), stick, burn (s), the colour its core is held at
     static final int DIESEL = 0, GAS = 1, NAPALM = 2, BALEFIRE = 3;
     private static final int[] RAMP = {FireCubes.DIESEL, FireCubes.GAS, FireCubes.FIRE, FireCubes.BALEFIRE};
-    private static final float[] SPREAD = {0.02F, 0.05F, 0.004F, 0.004F}, CONE = {0.9F, 0.5F, 0.08F, 0.08F}, DIE = {1.2F, 0F, 0.25F, 0.25F},
+    // (napalm's and balefire's die: they hardly burn in flight, a tenth to a fifth of them, the owner 11-19; the demo's
+    // 0.25 a second)
+    private static final float[] SPREAD = {0.02F, 0.05F, 0.004F, 0.004F}, CONE = {0.9F, 0.5F, 0.08F, 0.08F}, DIE = {1.2F, 0F, 0.06F, 0.06F},
             FLAMES = {26F, 34F, 7F, 7F}, DROP = {0.07F, 0F, 0.11F, 0.11F}, BURN = {5F, 0F, 10F, 15F}, HOLD = {0.2F, 0.05F, 0.2F, 0.2F};
     private static final boolean[] STICK = {false, false, true, true};
+    /** Each fuel's bullets' heading off the aim lately (radians, a running mean): the stream's cone is this wide. */
+    private static final float[] OFF = new float[4];
     /** The demo's drops a block of stream (its 180 a second at 20 blocks a second). */
     static final int PER_BLOCK = 9;
     /** Drops a bullet's piece of core has at most (a fast sweep pulls a piece long). */
@@ -94,7 +98,7 @@ final class FireStream {
         // its own client tick's sweep (VoxelFire.unseen: one out of sight is ticked there)
         int swept = -1;
 
-        Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle) {
+        Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, Vec3 aim) {
             this.e = e;
             this.fuel = fuel;
             this.topaz = topaz;
@@ -128,6 +132,31 @@ final class FireStream {
             ox = muzzle == null ? 0 : muzzle.x - (sx - mx * mult);
             oy = muzzle == null ? 0 : muzzle.y - (sy - my * mult);
             oz = muzzle == null ? 0 : muzzle.z - (sz - mz * mult);
+            // its heading off the aim (NTM's spread of it): drawn on the aim, the stream does not go from side to side
+            // with each bullet's own (the owner 11-19: a straight stream, the spread left as it is)
+            double len = Math.sqrt(mx * mx + my * my + mz * mz);
+            if (aim != null && len > 1e-6 && !daybreaker) {
+                dx = mx - aim.x * len;
+                dy = my - aim.y * len;
+                dz = mz - aim.z * len;
+                // (a turn of more than a tenth of a radian since it was fired: its own heading)
+                if (dx * dx + dy * dy + dz * dz > 0.01 * len * len) dx = dy = dz = 0;
+                double off = Math.sqrt(dx * dx + dy * dy + dz * dz) / len;
+                OFF[fuel] = OFF[fuel] * 0.9F + (float) off * 0.1F;
+            }
+        }
+
+        /** Its heading off the aim (a tick's way, as the motion), 0 when it is not known. */
+        double dx, dy, dz;
+        /** Where it is drawn from where it is, now (at): on the aim. */
+        double cx, cy, cz;
+
+        // how far its drawing is put back onto the aim at t ticks (times its heading off it): all of it in flight, none
+        // at its end (the last 3 ticks to where it hit: its fire is where it hit)
+        double onAim(float t) {
+            double keep = over ? Math.max(0, Math.min(1, 1 - (steps - t) / 3.0)) : 0;
+            keep = keep * keep * (3 - 2 * keep);
+            return -mult * Math.max(0, t) * (1 - keep);
         }
 
         float age() {
@@ -159,7 +188,8 @@ final class FireStream {
 
         /** Where it is {@code t} ticks after first seen (flown on as far as that), and its tick's way there. */
         void at(ClientLevel level, float t) {
-            while (!over && steps < (int) t + 1) step(level);
+            // (3 ticks on: where it will hit is known before it does, its drawing put back onto it there)
+            while (!over && steps < (int) t + 4) step(level);
             int k = Math.min((int) Math.floor(t), steps);
             double f = k >= steps ? 0 : t - k;
             int i = k * 3, j = Math.min(steps, k + 1) * 3;
@@ -179,6 +209,10 @@ final class FireStream {
                 vy = my * mult;
                 vz = mz * mult;
             }
+            double back = onAim(t);
+            cx = dx * back;
+            cy = dy * back;
+            cz = dz * back;
         }
 
         /** Where it is {@code t} ticks after first seen, its flight followed no further than it is now (its end at most). */
@@ -269,7 +303,8 @@ final class FireStream {
 
     // burning fuel stuck on a wall (the demo's wallFuel): its place, the way out of the wall, its fuel, its speed down
     private static final class Spot {
-        double x, y, z, foot;
+        // where it is, the ground under it, the bottom of the face it runs down (over the ground: a hanging block's)
+        double x, y, z, foot, bottom;
         float nx, nz, f, v, burn;
         int fuel;
         float drip;
@@ -317,7 +352,12 @@ final class FireStream {
         if (s == null) {
             int f = fuel(b.config);
             if (f < 0) return false;
-            SHOTS.put(b.getId(), s = new Shot(b, f, topaz(b.config), daybreaker(b.config), b.level().getGameTime(), muzzle(b, 1F)));
+            var shooter = shooter(b, 1F);
+            SHOTS.put(b.getId(), s = new Shot(b, f, topaz(b.config), daybreaker(b.config), b.level().getGameTime(),
+                    shooter == null ? null : muzzleOf(shooter, 1F, net.minecraft.client.Minecraft.getInstance()),
+                    // where it aimed as it fired (a tick before it was first seen; NTM's bullet takes its heading off the
+                    // thrower's yaw and pitch)
+                    shooter == null ? null : Vec3.directionFromRotation(shooter.xRotO, shooter.yRotO)));
         }
         s.swept = VoxelFire.sweep;
         if (b.level() instanceof ClientLevel level && b.getInterpolation() != null) s.seen(level, b.getInterpolation().position());
@@ -336,10 +376,15 @@ final class FireStream {
      * eyes, as OverheatServer.muzzle has it). The shooter: the living thing whose eyes the bullet came out of.
      */
     static Vec3 muzzle(EntityBulletBaseMK4 b, float partial) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.world.entity.LivingEntity shooter = shooter(b, partial);
+        return shooter == null ? null : muzzleOf(shooter, partial, net.minecraft.client.Minecraft.getInstance());
+    }
+
+    /** Who fired a flame bullet: its thrower, else the living thing whose eyes it is nearest (none: null). */
+    static net.minecraft.world.entity.LivingEntity shooter(EntityBulletBaseMK4 b, float partial) {
         Vec3 at = new Vec3(b.getX(), b.getY(), b.getZ());
         net.minecraft.world.entity.LivingEntity shooter = b.getThrower();
-        if (shooter != null) return muzzleOf(shooter, partial, mc);
+        if (shooter != null) return shooter;
         // (no thrower on this side: the living thing whose eyes it is nearest, within its first tick's way and a bit)
         double reach = 1.5 + b.getDeltaMovement().length() * ((b.config == null ? 1F : b.config.velocity) + b.accel), best = reach * reach;
         for (net.minecraft.world.entity.LivingEntity l : b.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(reach))) {
@@ -349,8 +394,7 @@ final class FireStream {
                 shooter = l;
             }
         }
-        if (shooter == null) return null;
-        return muzzleOf(shooter, partial, mc);
+        return shooter;
     }
 
     static Vec3 muzzleOf(net.minecraft.world.entity.LivingEntity shooter, float partial, net.minecraft.client.Minecraft mc) {
@@ -391,6 +435,12 @@ final class FireStream {
         Direction face = hit.getDirection();
         if (face == Direction.UP) {
             puff(at.x, at.y + 0.06, at.z, STICK[s.fuel] ? 3 : 2, ramp, tx * 0.3F, 2F, tz * 0.3F, at.y, day);
+            // a thick fuel's lumps lie where it hit, smouldering (FireCubes' lump)
+            if (STICK[s.fuel]) for (int k = 0; k < 2; k++) {
+                var r = VoxelFire.RNG;
+                VoxelFire.SIM.spawn(at.x + r.range(-0.15F, 0.15F), at.y + FireCubes.LIFT, at.z + r.range(-0.15F, 0.15F), 0F, 0F, 0F, 3F, at.y, ramp, r.next() * 100F, 0F, day,
+                        -HOLD[s.fuel]);
+            }
             return;
         }
         float nx = face.getStepX(), nz = face.getStepZ();
@@ -405,6 +455,7 @@ final class FireStream {
                 w.y = at.y;
                 w.z = at.z + nz * 0.03;
                 w.foot = ground(level, at.x + nx * 0.1, at.y, at.z + nz * 0.1, b);
+                w.bottom = VoxelFire.faceBottom(level, w.x, w.y, w.z, nx, nz, w.foot);
                 w.nx = nx;
                 w.nz = nz;
                 w.f = DROP[s.fuel] * 6F * 2F;
@@ -424,6 +475,7 @@ final class FireStream {
             w.y = at.y + (VoxelFire.RNG.next() - 0.5) * 0.2;
             w.z = at.z + nz * 0.03 + nx * along;
             w.foot = foot;
+            w.bottom = VoxelFire.faceBottom(level, w.x, w.y, w.z, nx, nz, foot);
             w.nx = nx;
             w.nz = nz;
             w.f = DROP[s.fuel] * 6F * 3F;
@@ -564,19 +616,20 @@ final class FireStream {
         if (!ahead) s.last = age;
         // where it is drawn: bent toward the gun's muzzle near the gun
         float k0 = s.bend();
-        double bx0 = s.px + s.ox * k0, by0 = s.py + s.oy * k0, bz0 = s.pz + s.oz * k0;
+        double bx0 = s.px + s.ox * k0 + s.cx, by0 = s.py + s.oy * k0 + s.cy, bz0 = s.pz + s.oz * k0 + s.cz;
         // its piece: to the next bullet (bent as it is), or (the youngest, just out) back to the muzzle now
         double ex, ey, ez;
         if (ahead) {
             Vec3 a = s.point(level, s.ticks + 1F);
-            ex = a.x + s.ox * k0;
-            ey = a.y + s.oy * k0;
-            ez = a.z + s.oz * k0;
+            double k = s.onAim(s.ticks + 1F);
+            ex = a.x + s.ox * k0 + s.dx * k;
+            ey = a.y + s.oy * k0 + s.dy * k;
+            ez = a.z + s.oz * k0 + s.dz * k;
         } else if (s.younger != null) {
             float k1 = s.younger.bend();
-            ex = s.younger.px + s.younger.ox * k1;
-            ey = s.younger.py + s.younger.oy * k1;
-            ez = s.younger.pz + s.younger.oz * k1;
+            ex = s.younger.px + s.younger.ox * k1 + s.younger.cx;
+            ey = s.younger.py + s.younger.oy * k1 + s.younger.cy;
+            ez = s.younger.pz + s.younger.oz * k1 + s.younger.cz;
         } else {
             Vec3 m = s.ticks <= 2.5F ? muzzle(s.e, partial) : null;
             double mx = m != null ? m.x : s.sx + s.ox, my = m != null ? m.y : s.sy + s.oy, mz = m != null ? m.z : s.sz + s.oz;
@@ -617,7 +670,10 @@ final class FireStream {
         ux /= ul;
         uz /= ul;
         double wx = fy * uz, wy = fz * ux - fx * uz, wz = -fy * ux;
-        float flown = age * 20F, spread = SPREAD[f] * flown, cone = CONE[f] * 0.86F * (float) Math.pow(Math.max(0F, age - 0.15F), 1.5) + (s.topaz ? 0.05F : 0F);
+        // the spread across the stream: the demo's, and as wide as the bullets go off the aim (their mean a and a half,
+        // this one's own), so each bullet's fire is within the stream's cone drawn on the aim
+        float flown = age * 20F, off = (float) (Math.sqrt(s.dx * s.dx + s.dy * s.dy + s.dz * s.dz) * s.mult * s.ticks);
+        float spread = Math.max(SPREAD[f] * flown, Math.max(1.5F * OFF[f] * (float) s.mult * s.ticks, 1.1F * off)), cone = CONE[f] * 0.86F * (float) Math.pow(Math.max(0F, age - 0.15F), 1.5) + (s.topaz ? 0.05F : 0F);
         // the gas torch's tip curls up (the demo's 9 b/s² past 0.12 s)
         double curl = f == GAS ? 4.5 * Math.max(0F, age - 0.12F) * Math.max(0F, age - 0.12F) : 0;
         int n = Math.min(MOST, Math.max(1, (int) Math.round(len * PER_BLOCK)));
@@ -700,6 +756,13 @@ final class FireStream {
             w.v = Math.min(Math.max(1.2F, w.v), w.v + 0.15F * dt);
             w.y -= w.v * dt;
             float day = VoxelFire.sky(level, w.x + w.nx * 0.5, w.y, w.z + w.nz * 0.5) * VoxelFire.daylight;
+            // the face ends over the ground (a hanging block): it drips off its bottom, burning
+            if (w.y <= w.bottom + 0.08 && w.bottom > w.foot + 0.13) {
+                VoxelFire.SIM.spawn(w.x + w.nx * 0.06, w.bottom, w.z + w.nz * 0.06, w.nx * r.range(0.15F, 0.4F), 0F, w.nz * r.range(0.15F, 0.4F), 3F, w.foot, ramp,
+                        r.next() * 100F, FALL, day, -HOLD[w.fuel]);
+                SPOTS.remove(i);
+                continue;
+            }
             if (w.y <= w.foot + 0.08) {
                 float until = VoxelFire.clock + w.burn * 0.5F;
                 int c = FireFuel.PER_BLOCK;
@@ -713,6 +776,9 @@ final class FireStream {
                 SPOTS.remove(i);
                 continue;
             }
+            // the thick fuel's lump itself, seen under its flames (redder as it burns down)
+            if (STICK[w.fuel]) VoxelFire.SIM.spawn(w.x + w.nx * 0.03, w.y, w.z + w.nz * 0.03, 0F, 0F, 0F, 1F, w.foot, ramp, 0F, 0F, day,
+                    HOLD[w.fuel] + 0.12F * (1F - Math.min(1F, w.f)));
             float e = per * w.f;
             int m = (int) e;
             if (r.next() < e - m) m++;
@@ -752,12 +818,12 @@ final class FireStream {
 
     // the stand's: how the core goes side to side (the thrower aims along +z): the drawn core's x off the aim (the mean of
     // where the bullets were first seen) past the first 3 blocks, and between each bullet and the next one fired
-    private static double wobSq, wobLink;
+    private static double wobSq, wobLink, realSq;
     private static int wobN, wobLinks;
 
     // where the core is drawn across (x) at a bullet
     private static double coreX(Shot s) {
-        return s.px + s.ox * s.bend();
+        return s.px + s.ox * s.bend() + s.cx;
     }
 
     private static void wobble() {
@@ -773,8 +839,9 @@ final class FireStream {
             if (s.daybreaker) continue;
             double fx = s.px - s.path[0], fz = s.pz - s.path[2];
             if (fx * fx + fz * fz < 9) continue;
-            double d = coreX(s) - aim;
+            double d = coreX(s) - aim, real = s.px - aim;
             wobSq += d * d;
+            realSq += real * real;
             wobN++;
             if (s.younger != null) {
                 wobLink += Math.abs(coreX(s) - coreX(s.younger));
@@ -785,8 +852,9 @@ final class FireStream {
 
     /** The stand's: the core's side-to-side since last asked (FireStream.wobble). */
     static String wobbleReport() {
-        String r = String.format(java.util.Locale.ROOT, "lateral_rms %.3f link_dx %.3f n %d", wobN == 0 ? 0 : Math.sqrt(wobSq / wobN), wobLinks == 0 ? 0 : wobLink / wobLinks, wobN);
-        wobSq = wobLink = 0;
+        String r = String.format(java.util.Locale.ROOT, "lateral_rms %.3f link_dx %.3f bullets_rms %.3f n %d", wobN == 0 ? 0 : Math.sqrt(wobSq / wobN),
+                wobLinks == 0 ? 0 : wobLink / wobLinks, wobN == 0 ? 0 : Math.sqrt(realSq / wobN), wobN);
+        wobSq = wobLink = realSq = 0;
         wobN = wobLinks = 0;
         return r;
     }

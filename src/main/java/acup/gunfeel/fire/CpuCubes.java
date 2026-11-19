@@ -42,7 +42,7 @@ final class CpuCubes implements FireCubeSim {
         for (int i = 0; i < cubes.count; i++) {
             float h = cubes.held[i];
             if (h > 0F) n[0]++;
-            else if (h < 0F) n[1]++;
+            else if (h < 0F) n[cubes.rise[i] == 0F ? 2 : 1]++;
         }
         return n;
     }
