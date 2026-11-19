@@ -129,6 +129,30 @@ public final class VoxelFire {
         return FireStream.shotsLast;
     }
 
+    /**
+     * The stand's: the lingering fires drawn, each where it is (y over {@code y0}), at a wall or not, its cells, the lowest
+     * and highest ground of them and how burnt up it is.
+     */
+    public static String puddleReport(double y0) {
+        StringBuilder b = new StringBuilder();
+        for (Puddle p : PUDDLES.values()) {
+            if (p.ramp < 0) continue;
+            double lo = 1e9, hi = -1e9;
+            for (int k = 0; k < p.n; k++) {
+                lo = Math.min(lo, p.ky[k]);
+                hi = Math.max(hi, p.ky[k]);
+            }
+            b.append(String.format(java.util.Locale.ROOT, " (%.2f %.2f %.2f %s n %d ground %.3f..%.3f str %.2f)", p.x, p.y - y0, p.z,
+                    p.wall ? "wall" + (p.nx != 0 ? (p.nx > 0 ? "+x" : "-x") : p.nz > 0 ? "+z" : "-z") : "floor" + probes(p), p.n, lo - y0, hi - y0, p.strength));
+        }
+        return b.toString();
+    }
+
+    /** The stand's: where the streams ended since last asked (FireStream.ends). */
+    public static String streamEnds() {
+        return FireStream.ends();
+    }
+
     public static int streamSpots() {
         return FireStream.spotsLast;
     }
@@ -446,7 +470,8 @@ public final class VoxelFire {
     // ---------------------------------------------------------------- NTM's lingering fires
 
     private static final class Puddle {
-        double x, y, z, top;
+        // where it is drawn (on the face of what it is at), NTM's entity's place when laid
+        double x, y, z, top, ex, ez;
         float w, h;
         // a lingering fire at a wall (NTM's puts it where the bullet hit, half in the block): it burns on the wall's face,
         // its fuel run down (sticky: napalm, balefire) to its foot; the way out of the wall, the foot's height
@@ -456,12 +481,51 @@ public final class VoxelFire {
         float carry;
         int ramp = -1;
         long tick, laid;
-        // its cells: key, column (eighths of a block) and ground
+        // its cells: key, column (eighths of a block) and ground, how far out from its middle (0 there, 1 at its edge);
+        // those from ground on are at a wall's foot
         long[] keys = new long[0];
         int[] kx = new int[0], kz = new int[0];
         double[] ky = new double[0];
-        int n;
+        float[] out = new float[0];
+        int n, ground;
         double strength;
+        // when it was first seen (game ticks), the stream's bullets that hit in it since (it burns up the faster)
+        long born;
+        int hits;
+    }
+
+    /** Seconds a lingering fire takes to burn up from where it was laid to its full size, hit once. */
+    static final float SPREAD = 0.7F;
+    /** Seconds sooner it is full for each bullet of the stream that hits in it. */
+    static final float SPREAD_HIT = 0.04F;
+
+    /**
+     * How far burnt up a cell of a lingering fire is (0..1 of its laid fuel), {@code out} of the way from its middle to
+     * its edge, {@code tau} seconds into it (the owner 11-19: the fire grows over half a second or so where the stream
+     * hits, not all there at once): the burning reaches out from the middle, and burns harder, over SPREAD.
+     */
+    static float spread(float out, float tau) {
+        float r = smooth(tau / SPREAD), reach = 0.2F + 0.9F * r;
+        float c = Math.max(0F, Math.min(1F, (reach - out) / 0.25F));
+        return c * (0.3F + 0.7F * r);
+    }
+
+    static float smooth(float x) {
+        x = Math.max(0F, Math.min(1F, x));
+        return x * x * (3F - 2F * x);
+    }
+
+    // a lingering fire's time into it, seconds (its hits bring it on)
+    private static float tau(Puddle p, long now) {
+        return (now - p.born) / 20F + SPREAD_HIT * p.hits;
+    }
+
+    /** A bullet of the stream hit there (FireStream): the lingering fires it is in burn up the faster. */
+    static void fed(double x, double y, double z) {
+        for (Puddle p : PUDDLES.values()) {
+            double r = p.w / 2.0 + 0.5;
+            if (Math.abs(x - p.x) <= r && Math.abs(z - p.z) <= r && Math.abs(y - p.y) <= p.h / 2.0 + 1.5) p.hits++;
+        }
     }
 
     private static final Int2ObjectOpenHashMap<Puddle> PUDDLES = new Int2ObjectOpenHashMap<>();
@@ -473,7 +537,8 @@ public final class VoxelFire {
 
     /** Fuel a lingering fire lays when it is first seen: the wide ones (grenades, rockets) more than the stream's. */
     static float firstFuel(float width) {
-        return width >= 5F ? 1.0F : 0.6F;
+        // (the Daybreaker's blasts, 6 and 7.5 wide: thinner, so no dearer to draw than NTM's own)
+        return width >= 5F ? 0.7F : 0.6F;
     }
 
     /**
@@ -500,17 +565,21 @@ public final class VoxelFire {
         long now = level.getGameTime();
         p.tick = now;
         boolean fresh = p.ramp < 0 && p.n == 0 && p.laid == 0;
-        if (fresh || Math.abs(p.x - e.getX()) + Math.abs(p.z - e.getZ()) > 0.05 || now - p.laid >= 20 || p.w != width) {
+        if (fresh) p.born = now;
+        if (fresh || Math.abs(p.ex - e.getX()) + Math.abs(p.ez - e.getZ()) > 0.05 || now - p.laid >= 20 || p.w != width) {
             p.ramp = puddleRamp(type);
             if (p.ramp >= 0) lay(p, e, level, width, height, fresh);
             p.laid = now;
         }
         if (p.ramp < 0) return;
         double sum = 0;
+        float tau = tau(p, now), drop = p.wall ? (float) Math.max(0.0, p.y - p.foot) : 0F;
         for (int k = 0; k < p.n; k++) {
             int i = FUEL.find(p.keys[k]);
             if (i < 0) i = FUEL.touch(p.kx[k], p.kz[k], p.ky[k], p.ramp);
-            FUEL.hold(i, clock);
+            // a wall's foot burns once its fuel has run down there
+            float t = k >= p.ground ? tau - 0.25F - 0.3F * drop : tau;
+            FUEL.hold(i, clock, spread(p.out[k], t));
             sum += FUEL.fuel[i];
         }
         p.strength = sum / (FireFuel.PER_BLOCK * FireFuel.PER_BLOCK);
@@ -519,9 +588,9 @@ public final class VoxelFire {
     // its cells: the ground under each block of its square (NTM's flames go down to it the same way), not on water,
     // not over a drop; the first time, its fuel
     private static void lay(Puddle p, Entity e, ClientLevel level, float width, float height, boolean fresh) {
-        p.x = e.getX();
+        p.x = p.ex = e.getX();
         p.y = e.getY();
-        p.z = e.getZ();
+        p.z = p.ez = e.getZ();
         p.w = width;
         p.h = height;
         double half = Math.max(0.5, width / 2.0), reach = Math.max(1.0, height);
@@ -533,40 +602,46 @@ public final class VoxelFire {
             p.kx = new int[most];
             p.kz = new int[most];
             p.ky = new double[most];
+            p.out = new float[most];
         }
         p.n = 0;
         p.top = p.y;
         float base = firstFuel(width), rise = puddleRise(width);
         long seed = (long) Math.floor(p.x * 8) * 31 + (long) Math.floor(p.z * 8) * 1_000_003L + (long) Math.floor(p.y * 2);
         wall(p, level, e, width);
+        double hi = p.y + reach, lo = p.y - reach;
         for (int bx = bx0; bx <= bx1; bx++) for (int bz = bz0; bz <= bz1; bz++) {
-            Vec3 up = new Vec3(bx + 0.5, p.y + reach, bz + 0.5), down = new Vec3(bx + 0.5, p.y - reach, bz + 0.5);
-            BlockHitResult hit = level.clip(new ClipContext(up, down, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
-            // none, or the column's top inside a block (a fire at a wall: never in the wall)
-            if (hit.getType() != HitResult.Type.BLOCK || hit.isInside()) continue;
-            BlockPos at = hit.getBlockPos();
-            if (!level.getFluidState(at).isEmpty()) continue;
-            double ground = hit.getLocation().y;
-            p.top = Math.max(p.top, ground);
-            float open = sky(level, bx + 0.5, ground + 0.5, bz + 0.5);
+            double g0 = groundAt(level, e, bx + 0.5, bz + 0.5, hi, lo);
+            // a column whose top is not one flat face (a stair's, a fence's, a pane's, the side of a slab or of a
+            // machine): the ground under each cell of it
+            boolean uneven = false;
+            for (int q = 0; q < 4 && !uneven; q++) {
+                double g = groundAt(level, e, bx + ((q & 1) == 0 ? 0.0625 : 0.9375), bz + ((q & 2) == 0 ? 0.0625 : 0.9375), hi, lo);
+                uneven = Double.isNaN(g) != Double.isNaN(g0) || !Double.isNaN(g) && Math.abs(g - g0) > 1e-3;
+            }
+            if (!uneven && Double.isNaN(g0)) continue;
+            float open = sky(level, bx + 0.5, (Double.isNaN(g0) ? p.y : g0) + 0.5, bz + 0.5);
             for (int i = 0; i < c; i++) for (int j = 0; j < c; j++) {
                 int cx = bx * c + i, cz = bz * c + j;
-                float weight = FireFuel.blot((cx + 0.5) / c - p.x, (cz + 0.5) / c - p.z, half, cx, cz, seed);
+                double ux = (cx + 0.5) / c - p.x, uz = (cz + 0.5) / c - p.z;
+                float weight = FireFuel.blot(ux, uz, half, cx, cz, seed);
                 if (weight < 0F) continue;
+                double ground = uneven ? groundAt(level, e, (cx + 0.5) / c, (cz + 0.5) / c, hi, lo) : g0;
+                if (Double.isNaN(ground)) continue;
+                p.top = Math.max(p.top, ground);
                 int idx = FUEL.touch(cx, cz, ground, p.ramp);
-                if (fresh || FUEL.base[idx] == 0F) {
-                    float f = base * weight * (0.7F + 0.6F * RNG.next());
-                    FUEL.base[idx] = f;
-                    FUEL.add(idx, f);
-                }
+                // (its fuel comes as it burns up: puddle)
+                if (fresh || FUEL.base[idx] == 0F) FUEL.base[idx] = base * weight * (0.7F + 0.6F * RNG.next());
                 FUEL.rise[idx] = rise;
                 FUEL.sky[idx] = open;
                 p.keys[p.n] = FUEL.key[idx];
                 p.kx[p.n] = cx;
                 p.kz[p.n] = cz;
+                p.out[p.n] = (float) (Math.sqrt(ux * ux + uz * uz) / half);
                 p.ky[p.n++] = ground;
             }
         }
+        p.ground = p.n;
         if (p.wall) footCells(p, level, width, fresh, base, rise, seed);
     }
 
@@ -576,25 +651,90 @@ public final class VoxelFire {
         return (int) Math.ceil(width * c + 2) * (int) Math.ceil(0.75 * c + 1);
     }
 
-    // whether a lingering fire is at a wall: a block's side face where it is (a solid block a step one way, none the
-    // other); then the way out of it and the ground under it there
+    // whether a lingering fire is at a wall: a side face of a block's collision shape where it is (a ray across it from
+    // outside meets one there: a full block's, a fence's, a pane's, a machine's of NTM whose sides sit in from its
+    // block's); then the way out of it and the ground under it there
     private static void wall(Puddle p, ClientLevel level, Entity e, float width) {
         p.wall = false;
+        net.minecraft.core.Direction face = null;
+        Vec3 at = new Vec3(p.x, p.y + 0.05, p.z), on = null;
+        // NTM's put inside a shape (a machine of NTM's: the first bullet's hit, before its cells took bullets): on the
+        // face nearest it
+        boolean in = inside(level, at);
+        double out = in ? 0.8 : 0.3, best = in ? 0.8 * 0.8 : 0.15 * 0.15;
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-            BlockPos in = BlockPos.containing(p.x + d.getStepX() * 0.1, p.y + 0.05, p.z + d.getStepZ() * 0.1);
-            BlockPos out = BlockPos.containing(p.x - d.getStepX() * 0.1, p.y + 0.05, p.z - d.getStepZ() * 0.1);
-            if (level.getBlockState(in).getCollisionShape(level, in).isEmpty() || !level.getBlockState(out).getCollisionShape(level, out).isEmpty()) continue;
+            Vec3 a = at.subtract(d.getStepX() * out, 0, d.getStepZ() * out), b = at.add(d.getStepX() * 0.3, 0, d.getStepZ() * 0.3);
+            BlockHitResult h = level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+            if (h.getType() != HitResult.Type.BLOCK || h.isInside() || h.getDirection() != d.getOpposite()) continue;
+            double q = h.getLocation().distanceToSqr(at);
+            if (q <= best) {
+                best = q;
+                face = h.getDirection();
+                on = h.getLocation();
+            }
+        }
+        if (face != null) {
             p.wall = true;
-            p.nx = -d.getStepX();
-            p.nz = -d.getStepZ();
+            p.nx = face.getStepX();
+            p.nz = face.getStepZ();
+            if (in) {
+                p.x = on.x + p.nx * 0.01;
+                p.z = on.z + p.nz * 0.01;
+            }
             double ox = p.x + p.nx * 0.3, oz = p.z + p.nz * 0.3;
             BlockHitResult h = level.clip(new ClipContext(new Vec3(ox, p.y + 0.05, oz), new Vec3(ox, p.y - 6, oz), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.ANY, e));
             p.foot = h.getType() == HitResult.Type.BLOCK && !h.isInside() ? h.getLocation().y : p.y - 6;
             // NTM's napalm (2.5 wide) and balefire (3) stick; diesel (2) runs off; the big ones (the Daybreaker's) are blasts
             p.sticky = width >= 2.4F && width < 5F;
-            return;
         }
+    }
+
+    // a place inside a block's collision shape
+    private static boolean inside(ClientLevel level, Vec3 at) {
+        BlockPos b = BlockPos.containing(at);
+        var shape = level.getBlockState(b).getCollisionShape(level, b);
+        if (shape.isEmpty()) return false;
+        double x = at.x - b.getX(), y = at.y - b.getY(), z = at.z - b.getZ();
+        for (var box : shape.toAabbs()) if (box.contains(x, y, z)) return true;
+        return false;
+    }
+
+    /** The stand's: what the wall probes of a lingering fire not at a wall meet (why not). */
+    private static String probes(Puddle p) {
+        ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return "";
+        StringBuilder b = new StringBuilder();
+        Vec3 at = new Vec3(p.x, p.y + 0.05, p.z);
+        b.append(inside(level, at) ? " in" : " out");
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            Vec3 a = at.subtract(d.getStepX() * 0.3, 0, d.getStepZ() * 0.3), c = at.add(d.getStepX() * 0.3, 0, d.getStepZ() * 0.3);
+            BlockHitResult h = level.clip(new ClipContext(a, c, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+            b.append(String.format(java.util.Locale.ROOT, " %s:%s", d.getSerializedName().charAt(0), h.getType() != HitResult.Type.BLOCK ? "-"
+                    : h.getDirection().getSerializedName().charAt(0) + (h.isInside() ? "i" : "") + String.format(java.util.Locale.ROOT, "%.3f", Math.sqrt(h.getLocation().distanceToSqr(at)))));
+        }
+        BlockPos bp = BlockPos.containing(at);
+        b.append(" ").append(level.getBlockState(bp).getBlock()).append(" ").append(level.getBlockState(bp).getCollisionShape(level, bp).toAabbs());
+        return b.toString();
+    }
+
+    // the ground down a column (NaN: none, the column's top inside a block, as a fire at a wall: never in the wall; or water)
+    private static double groundAt(ClientLevel level, Entity e, double x, double z, double hi, double lo) {
+        BlockHitResult hit = level.clip(new ClipContext(new Vec3(x, hi, z), new Vec3(x, lo, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
+        if (hit.getType() != HitResult.Type.BLOCK || hit.isInside()) return Double.NaN;
+        if (!level.getFluidState(hit.getBlockPos()).isEmpty()) return Double.NaN;
+        return surface(level, hit, x, z);
+    }
+
+    // the top of what a column met (its collision shape's), lowered to its shape drawn where that is lower (a fence's or
+    // a wall's collision stands half a block over it): fire on what is seen
+    private static double surface(ClientLevel level, BlockHitResult hit, double x, double z) {
+        double y = hit.getLocation().y;
+        BlockPos at = hit.getBlockPos();
+        var shape = level.getBlockState(at).getShape(level, at);
+        if (shape.isEmpty()) return y;
+        BlockHitResult s = shape.clip(new Vec3(x, y + 0.01, z), new Vec3(x, at.getY() - 0.01, z), at);
+        return s != null && s.getLocation().y < y ? s.getLocation().y : y;
     }
 
     // a fire at a wall: its fuel run down to the foot burns there, along the wall (more for diesel, which does not stick)
@@ -614,17 +754,14 @@ public final class VoxelFire {
             float weight = FireFuel.blot(u * 0.75, o * 1.6, half * 0.75, cx, cz, seed);
             if (weight < 0F) continue;
             int idx = FUEL.touch(cx, cz, p.foot, p.ramp);
-            if (fresh || FUEL.base[idx] == 0F) {
-                float f = base * share * weight * (0.7F + 0.6F * RNG.next());
-                FUEL.base[idx] = f;
-                FUEL.add(idx, f);
-            }
+            if (fresh || FUEL.base[idx] == 0F) FUEL.base[idx] = base * share * weight * (0.7F + 0.6F * RNG.next());
             FUEL.rise[idx] = rise;
             FUEL.sky[idx] = open;
             if (p.n >= p.keys.length) return;
             p.keys[p.n] = FUEL.key[idx];
             p.kx[p.n] = cx;
             p.kz[p.n] = cz;
+            p.out[p.n] = (float) Math.min(1.0, Math.abs(u) / Math.max(0.25, half));
             p.ky[p.n++] = p.foot;
         }
     }
@@ -634,16 +771,19 @@ public final class VoxelFire {
         if (dt <= 0F) return;
         for (Puddle p : PUDDLES.values()) {
             if (!p.wall || p.ramp < 0) continue;
-            double drop = Math.max(0.1, p.y - p.foot);
+            double full = Math.max(0.1, p.y - p.foot);
             float day = sky(level, p.x + p.nx * 0.5, p.y, p.z + p.nz * 0.5) * daylight;
-            p.carry += (p.sticky ? 220F : 70F) * p.w * dt * density();
+            // burning up where it hit: wider, harder, its trail further down as it does (spread)
+            float g = smooth(tau(p, level.getGameTime()) / SPREAD), wide = 0.3F + 0.7F * g;
+            double drop = full * (0.15 + 0.85 * g);
+            p.carry += (p.sticky ? 220F : 70F) * p.w * (0.15F + 0.85F * g) * dt * density();
             int k = (int) p.carry;
             p.carry -= k;
             for (int i = 0; i < k; i++) {
-                double u = Math.max(-p.w / 2, Math.min(p.w / 2, (RNG.next() + RNG.next() + RNG.next() - 1.5) * p.w / 2.5)), v;
+                double u = Math.max(-p.w / 2, Math.min(p.w / 2, (RNG.next() + RNG.next() + RNG.next() - 1.5) * p.w / 2.5)) * wide, v;
                 float x = RNG.next();
                 // sticky: a blot where it hit and a trail down; diesel: a thin trail, most of it near the foot
-                if (p.sticky) v = x < 0.55F ? (RNG.next() + RNG.next() - 1F) * 0.3 : -drop * x * x;
+                if (p.sticky) v = x < 0.55F ? (RNG.next() + RNG.next() - 1F) * 0.3 * wide : -drop * x * x;
                 else v = -drop * Math.sqrt(x);
                 double y = Math.max(p.foot + 0.03, p.y + v);
                 double px = p.x + p.nx * 0.03 + p.nz * u, pz = p.z + p.nz * 0.03 - p.nx * u;

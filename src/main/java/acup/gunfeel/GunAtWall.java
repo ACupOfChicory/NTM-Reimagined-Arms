@@ -72,8 +72,10 @@ public final class GunAtWall {
     private static final Vector3f BACK_END = new Vector3f(), MUZZLE = new Vector3f(), FRONT_LOCAL = new Vector3f();
     private static float blocksPerUnit;
     private static Item measured;
-    // the muzzle as drawn the last frame (with every pose), in blocks, for the stand
+    // the muzzle as drawn the last frame (with every pose), in blocks, for the stand and the flamethrowers' stream
+    // (FireStream: it leaves the gun there); when it was
     private static final Vector3f DRAWN = new Vector3f();
+    private static long drawnAt;
     // the last frame's: how far into the wall, and how far forward the muzzle may reach (blocks, infinite: no wall)
     private static float lastInto, lastLimit = Float.POSITIVE_INFINITY;
     // each gun's third person scale, NaN where there is none
@@ -150,6 +152,7 @@ public final class GunAtWall {
         float k = fovScale(camera.getFov(), Tracers.hudFov(camera));
         Vector3f b = toView(view, back, k).mul(c), f = toView(view, front, k).mul(c);
         DRAWN.set(toView(view, drawnFront, k).mul(c));
+        drawnAt = DRAWN.isFinite() ? GunClock.nanos() : 0L;
         if (!b.isFinite() || !f.isFinite() || !(-f.z() > 1e-3F)) return;
         // the part of the gun before the eyes: a back end behind them (a launcher on the shoulder) may be in a wall
         // behind the player or in the floor
@@ -320,6 +323,16 @@ public final class GunAtWall {
 
     static Vector3f drawnMuzzle() {
         return new Vector3f(DRAWN);
+    }
+
+    /**
+     * The muzzle of the gun the player holds, in the world, as first person draws it this frame (its hands' field of
+     * view taken in), or null: not first person, or no gun drawn in the last quarter second.
+     */
+    public static @org.jspecify.annotations.Nullable Vec3 drawnMuzzleWorld() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || drawnAt == 0L || GunClock.nanos() - drawnAt > 250_000_000L || !mc.options.getCameraType().isFirstPerson()) return null;
+        return world(mc.gameRenderer.mainCamera(), DRAWN);
     }
 
     static float blocksPerUnitNow() {

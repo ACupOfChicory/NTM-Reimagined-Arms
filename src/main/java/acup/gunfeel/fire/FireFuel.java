@@ -76,6 +76,16 @@ final class FireFuel {
         if (fuel[i] < keep) fuel[i] = keep;
     }
 
+    /**
+     * A fire of NTM covers the cell now, burning up ({@code grow} 0..1 of its laid fuel: VoxelFire.spread): its fuel at
+     * that share of it at least.
+     */
+    void hold(int i, float now, float grow) {
+        held[i] = now;
+        float keep = Math.max(FLOOR, base[i]) * Math.max(0.02F, Math.min(1F, grow));
+        if (fuel[i] < keep) fuel[i] = keep;
+    }
+
     /** {@code dt} seconds burnt: everything down a twenty-fifth a second, what no fire holds fast; empty cells go. */
     void step(float dt, float now) {
         if (dt <= 0F) return;

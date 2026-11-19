@@ -154,7 +154,82 @@ public final class ParticleStand {
         // lies) and by the Daybreaker (its fire at the husk's feet), by day and (n) night, from the side as fire-stick
         for (String f : new String[] {"napalm", "diesel", "day"}) for (String v : new String[] {"", "n"})
             l.add(new Scene("fire-k-" + f + v, What.FIRE, 1, 31, 0));
+        // napalm sprayed for 2 s at a block whose collision is not a full block's, five blocks on (the owner 11-19: the
+        // stream ends where its bullets hit, the fire on what they hit): slabs, stairs, a fence, iron bars, a barrel
+        // of NTM's, NTM's chemical plant, its large steam turbine, its diesel generator; from the side as fire-k
+        // (here, not a field: SCENES is made before the fields below it)
+        for (String f : new String[] {"slab", "stair", "fence", "pane", "barrel", "chem", "turbine", "diesel"}) l.add(new Scene("fire-h-" + f, What.FIRE, 1, 32, 0));
         return l.stream();
+    }
+
+    // fire-h: the thrower's pitch, down onto a slab's or a step's top, else level at a face
+    private static float shapePitch(String name) {
+        return switch (name.substring("fire-h-".length())) {
+            case "slab" -> 13F;
+            case "stair" -> 12F;
+            // its front a block high
+            case "diesel" -> 11F;
+            default -> 3F;
+        };
+    }
+
+    // fire-h: the shape, its face at about z 17 (the thrower's x -0.5, z 12.5)
+    private static void shape(ServerLevel level, String name, LivingEntity thrower) {
+        String what = name.substring("fire-h-".length());
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        switch (what) {
+            case "slab" -> {
+                var slab = Blocks.SMOOTH_STONE_SLAB.defaultBlockState();
+                for (int x = -2; x <= 0; x++) for (int z = 15; z <= 19; z++) level.setBlock(p.set(x, Y, z), slab, 2);
+            }
+            case "stair" -> {
+                // the low step toward the thrower
+                var stair = Blocks.STONE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH);
+                for (int x = -2; x <= 0; x++) level.setBlock(p.set(x, Y, 17), stair, 2);
+                for (int x = -2; x <= 0; x++) level.setBlock(p.set(x, Y, 18), Blocks.STONE.defaultBlockState(), 2);
+            }
+            case "fence", "pane" -> {
+                // ones that neither burn (an oak fence does, NTM's napalm lights it) nor break (NTM's bullets break glass)
+                var b = ("fence".equals(what) ? Blocks.NETHER_BRICK_FENCE : Blocks.IRON_BARS).defaultBlockState();
+                for (int y = Y; y < Y + 3; y++) for (int x = -3; x <= 1; x++) level.setBlock(p.set(x, y, 17), b, 2);
+                // their links to each other
+                for (int y = Y; y < Y + 3; y++) for (int x = -3; x <= 1; x++)
+                    level.setBlock(p.set(x, y, 17), net.minecraft.world.level.block.Block.updateFromNeighbourShapes(b, level, p), 2);
+            }
+            case "barrel" -> {
+                for (int y = Y; y < Y + 2; y++) level.setBlock(p.set(-1, y, 17), com.hbm.blocks.ModBlocks.BARREL_STEEL.get().defaultBlockState(), 3);
+            }
+            case "chem", "turbine", "diesel" -> {
+                net.minecraft.world.level.block.Block b = switch (what) {
+                    case "chem" -> com.hbm.blocks.ModBlocks.MACHINE_CHEMICAL_PLANT.get();
+                    case "turbine" -> com.hbm.blocks.ModBlocks.MACHINE_LARGE_TURBINE.get();
+                    default -> com.hbm.blocks.ModBlocks.MACHINE_DIESEL.get();
+                };
+                // as a player at the thrower puts it down there facing it (NTM's setPlacedBy puts the machine's middle
+                // where it goes, its cells round it; a player's only)
+                BlockPos at = new BlockPos(-1, Y, "diesel".equals(what) ? 17 : 18);
+                try {
+                    var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+                    player.snapTo(-0.5, Y, 12.5, 0F, 0F);
+                    var st = b.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(level, player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.item.ItemStack(b), new net.minecraft.world.phys.BlockHitResult(new Vec3(-0.5, Y, at.getZ() + 0.5), net.minecraft.core.Direction.UP, at, false)));
+                    if (st == null) st = b.defaultBlockState();
+                    level.setBlock(at, st, 3);
+                    b.setPlacedBy(level, at, level.getBlockState(at), player, new net.minecraft.world.item.ItemStack(b));
+                } catch (Throwable t) {
+                    GunFeel.LOGGER.warn("[particlestand] shape {} not placed", what, t);
+                }
+            }
+            default -> {
+            }
+        }
+        // where the stream meets it (level at a man's chest, from the thrower) and its top over the middle
+        var collider = net.minecraft.world.level.ClipContext.Block.COLLIDER;
+        var dry = net.minecraft.world.level.ClipContext.Fluid.NONE;
+        BlockHitResult face = level.clip(new net.minecraft.world.level.ClipContext(new Vec3(-0.5, Y + 1.2, 13), new Vec3(-0.5, Y + 1.2, 26), collider, dry, thrower));
+        BlockHitResult top = level.clip(new net.minecraft.world.level.ClipContext(new Vec3(-0.5, Y + 6, 17.25), new Vec3(-0.5, Y - 1, 17.25), collider, dry, thrower));
+        GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] shape %s face z %.3f y %.2f %s top y %.3f %s", what, face.getLocation().z, face.getLocation().y - Y,
+                level.getBlockState(face.getBlockPos()).getBlock(), top.getLocation().y - Y, level.getBlockState(top.getBlockPos()).getBlock()));
     }
 
     private static boolean night(String name) {
@@ -162,7 +237,7 @@ public final class ParticleStand {
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
-        if (name.startsWith("fire-stick")) return XFactoryFlamer.flame_napalm;
+        if (name.startsWith("fire-stick") || name.startsWith("fire-h-")) return XFactoryFlamer.flame_napalm;
         if (!name.startsWith("fire-s-") && !name.startsWith("fire-k-")) return XFactoryFlamer.flame_diesel;
         // (fire-k's night ones end in n: no fuel's name does)
         return switch (name.split("-")[2].replaceAll("n$", "")) {
@@ -647,7 +722,7 @@ public final class ParticleStand {
                 case FLAMER, FIRE -> {
                     // the stream scenes as the guns fire: no spread of the gun's (the bullets' own), Topaz two a tick, the
                     // Daybreaker one in ten ticks
-                    boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-");
+                    boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-");
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? 0F : 0.05F;
@@ -682,7 +757,7 @@ public final class ParticleStand {
                 for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-                    stand.snapTo(x, Y, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") ? 20F : 0F);
+                    stand.snapTo(x, Y, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") ? 20F : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
                     stand.setYHeadRot(0F);
                     stand.setNoGravity(true);
                     // the camera in it; the fire scenes' thrower never drawn
@@ -730,6 +805,10 @@ public final class ParticleStand {
         // the field's floor where the burning grass goes back as it was (a run before may have left the grass)
         var floor = Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.LIME).defaultBlockState();
         for (int x = -5; x < 5; x++) for (int z = 22; z < 32; z++) level.setBlock(new BlockPos(x, Y - 1, z), floor, 2);
+        if (s.name.startsWith("fire-h-")) {
+            shape(level, s.name, THROWERS.get(0));
+            return;
+        }
         if (s.name.startsWith("fire-s-")) {
             // the stream's wall only
             var stone = Blocks.STONE.defaultBlockState();
@@ -979,6 +1058,8 @@ public final class ParticleStand {
             case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
+            // fire-h: as fire-k, a little higher (the slab's and the step's tops in sight)
+            case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> new Vec3(GX + 5, Y + 2.4, GZ - 6);
             // over the field
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> new Vec3(0.5, Y + 7, 8.5);
             // over the thrower's right shoulder, 13 blocks from the scene's middle (0, Y + 1, 18)
@@ -992,7 +1073,7 @@ public final class ParticleStand {
     private static float yaw(Scene s) {
         if (s.name.equals("fire-pv") || s.name.equals("fire-pvn")) return 110F;
         // at the husk (x -0.5, z 17.5, facing the thrower) from its right side, a block further from the thrower
-        if (s.name.startsWith("fire-stick") || s.name.startsWith("fire-k-")) return 99.5F;
+        if (s.name.startsWith("fire-stick") || s.name.startsWith("fire-k-") || s.name.startsWith("fire-h-")) return 99.5F;
         if (s.name.startsWith("fire-s-") && !s.fp) return 90F;
         return s.what == What.FIRE && (s.name.equals("fire-ov") || s.name.equals("fire-on")) ? 45F : 0F;
     }
@@ -1005,6 +1086,7 @@ public final class ParticleStand {
             case "fire-pt", "fire-ptn" -> 52F;
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> 6F;
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> 6F;
+            case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
             case "fire-glassn", "fire-smoken", "fire-smokebn" -> 10F;
@@ -1085,7 +1167,7 @@ public final class ParticleStand {
                 close(r);
                 if (r.scene.stream()) {
                     FP = r.scene.fp;
-                    streamLeft = r.scene.name.startsWith("fire-stick") || r.scene.name.startsWith("fire-k-") ? STICK_TICKS : STREAM_TICKS;
+                    streamLeft = r.scene.name.startsWith("fire-stick") || r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-h-") ? STICK_TICKS : STREAM_TICKS;
                     streaming = r.scene.what;
                     streamConfig = streamConfig(r.scene.name);
                     streamName = r.scene.name;
@@ -1158,6 +1240,8 @@ public final class ParticleStand {
         if (r.scene.name.startsWith("fire-stick")) return new double[] {1.5, 7};
         // fire-k: the body's fire a second after it died, and what is left
         if (r.scene.name.startsWith("fire-k-")) return new double[] {2.5, 8};
+        // fire-h: the stream on the shape, its fire burnt up after it
+        if (r.scene.name.startsWith("fire-h-")) return new double[] {1.5, 3.5};
         if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
         return r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
     }
@@ -1244,7 +1328,10 @@ public final class ParticleStand {
                 acup.gunfeel.fire.VoxelFire.streamShots(), acup.gunfeel.fire.VoxelFire.streamSpots(), acup.gunfeel.fire.VoxelFire.cubesLast);
         // fire-s, fire-k: the server's lingering fires (NTM's from the bullets' hits, the lumps', the Daybreaker's) and
         // where, its bullets (how many, the nearest and farthest z, the lowest y), the husk dead or not
-        if (r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-s-")) {
+        if (r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-h-")) {
+            // where the client's stream ended and the lingering fires drawn (on what, how high)
+            GunFeel.LOGGER.info("[particlestand] client {} {} ends {} puddles{}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.streamEnds(),
+                    acup.gunfeel.fire.VoxelFire.puddleReport(Y));
             var server = Minecraft.getInstance().getSingleplayerServer();
             String fires = server.submit(() -> {
                 StringBuilder b = new StringBuilder();

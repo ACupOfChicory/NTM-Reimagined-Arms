@@ -30,6 +30,13 @@ import net.minecraft.world.phys.Vec3;
  * <li>Mister Topaz: its fuel's, two bullets a tick, thicker. The Fritz: its fuel's. The Daybreaker: a ball of fire with a
  * tail, a fireball where it hits (its lingering fire after is NTM's, drawn as the burning ground).
  * </ul>
+ * Each bullet's flight is followed here as the server flies it ({@link Shot#step}): the client's own copy of an NTM
+ * bullet only follows the server's, some ticks behind it (its InterpolationHandler), so drawn on that the stream stopped
+ * short of what it hit and the hit itself was not seen. So the stream ends where the bullet hit, on the blocks'
+ * collision shapes (a slab's top, a stair's step, a fence, a pane, NTM's machines), as the server's bullet does, and the
+ * fuel sticks or splashes there. It leaves the gun at its muzzle (the gun drawn in first person: GunAtWall's), and
+ * bends onto the bullets' way over its first {@link #BEND} blocks.
+ * <p>
  * NTM's own flame particles off these bullets are not drawn while this draws (MixinFireFlame, MixinFireBullet).
  */
 final class FireStream {
@@ -48,20 +55,44 @@ final class FireStream {
     static final double JOIN = 2.5;
     /** The demo's gravity of a falling drop (NTM's 0.02 a tick²), blocks a second². */
     static final float FALL = 8F;
+    /** Ticks of a bullet's flight followed at most (NTM's longest flames live 200). */
+    static final int PATH = 200;
+    /** Blocks over which the stream bends from the gun's muzzle onto the bullets' way. */
+    static final float BEND = 2.5F;
 
-    private static final class Shot {
+    static final class Shot {
         final EntityBulletBaseMK4 e;
         final int fuel;
         final boolean topaz, daybreaker;
-        // where it was first seen (the nozzle), where it is this frame, a tick's way (blocks), its age (s) last frame
+        // where it was first seen (a tick out of the gun on the server), where it is this frame, a tick's way (blocks),
+        // where it was last frame, its age (s) last frame
         final double sx, sy, sz;
         double px, py, pz, vx, vy, vz, lx, ly, lz;
         float last = -1F;
         final long seed;
         float carry;
         Shot younger;
+        // the front of its stream (no older one joined to it): its piece goes on along its way to where it is a tick on
+        boolean front;
+        // its flight as the server's: a point a tick (path[0] where first seen), ticks flown so far, ended (it hit, or
+        // its life is out), the block it hit; its motion now, NTM's step a tick and fall; the client tick it was first
+        // seen, ticks since this frame; drawn to its end
+        final double[] path;
+        int steps;
+        boolean over;
+        BlockHitResult hit;
+        double mx, my, mz;
+        final double mult, grav;
+        long born;
+        float ticks;
+        boolean done;
+        // the gun's muzzle from where it was first seen (the stream leaves the gun, the bullet the eyes)
+        final double ox, oy, oz;
+        // the server's last place of it seen (its client copy's interpolation target) and where on the flight that is
+        double tx, ty, tz;
+        int tk;
 
-        Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker) {
+        Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle) {
             this.e = e;
             this.fuel = fuel;
             this.topaz = topaz;
@@ -72,11 +103,162 @@ final class FireStream {
             lx = sx;
             ly = sy;
             lz = sz;
+            px = sx;
+            py = sy;
+            pz = sz;
             seed = e.getId() * 0x9E3779B97F4A7C15L + 1;
+            this.born = born;
+            BulletConfig c = e.config;
+            mult = (c == null ? 1F : c.velocity) + e.accel;
+            grav = c == null ? 0 : c.gravity;
+            path = new double[3 * (Math.max(1, Math.min(PATH, c == null ? PATH : c.expires)) + 1)];
+            path[0] = sx;
+            path[1] = sy;
+            path[2] = sz;
+            Vec3 d = e.getDeltaMovement();
+            mx = d.x;
+            my = d.y;
+            mz = d.z;
+            // from where it left the gun on the server (a tick before it was first seen: path[0])
+            tx = sx;
+            ty = sy;
+            tz = sz;
+            ox = muzzle == null ? 0 : muzzle.x - (sx - mx * mult);
+            oy = muzzle == null ? 0 : muzzle.y - (sy - my * mult);
+            oz = muzzle == null ? 0 : muzzle.z - (sz - mz * mult);
         }
 
-        float age(float partial) {
-            return (e.tickCount + partial) / 20F;
+        float age() {
+            return ticks / 20F;
+        }
+
+        /**
+         * A tick of its flight as NTM's EntityThrowableNT.tick flies it on the server: a clip of the tick's way through
+         * the blocks' collision shapes (no fluids), the step, then its fall (no drag in the air: MK4's 1). Into water it
+         * ends (a flame).
+         */
+        void step(ClientLevel level) {
+            int i = steps * 3, j = i + 3;
+            Vec3 a = new Vec3(path[i], path[i + 1], path[i + 2]), b = a.add(mx * mult, my * mult, mz * mult);
+            BlockHitResult h = level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+            if (h.getType() == HitResult.Type.BLOCK) {
+                b = h.getLocation();
+                hit = h;
+                over = true;
+            }
+            path[j] = b.x;
+            path[j + 1] = b.y;
+            path[j + 2] = b.z;
+            steps++;
+            my -= grav;
+            if (j + 3 >= path.length || !over && level.getFluidState(net.minecraft.core.BlockPos.containing(b)).is(net.minecraft.tags.FluidTags.WATER))
+                over = true;
+        }
+
+        /** Where it is {@code t} ticks after first seen (flown on as far as that), and its tick's way there. */
+        void at(ClientLevel level, float t) {
+            while (!over && steps < (int) t + 1) step(level);
+            int k = Math.min((int) Math.floor(t), steps);
+            double f = k >= steps ? 0 : t - k;
+            int i = k * 3, j = Math.min(steps, k + 1) * 3;
+            px = path[i] + (path[j] - path[i]) * f;
+            py = path[i + 1] + (path[j + 1] - path[i + 1]) * f;
+            pz = path[i + 2] + (path[j + 2] - path[i + 2]) * f;
+            if (steps > 0) {
+                int a = Math.max(0, Math.min(k, steps - 1)) * 3;
+                double wx = path[a + 3] - path[a], wy = path[a + 4] - path[a + 1], wz = path[a + 5] - path[a + 2];
+                if (wx * wx + wy * wy + wz * wz > 1e-6) {
+                    vx = wx;
+                    vy = wy;
+                    vz = wz;
+                }
+            } else {
+                vx = mx * mult;
+                vy = my * mult;
+                vz = mz * mult;
+            }
+        }
+
+        /** Where it is {@code t} ticks after first seen, its flight followed no further than it is now (its end at most). */
+        Vec3 point(ClientLevel level, float t) {
+            while (!over && steps < (int) t + 1) step(level);
+            int k = Math.min((int) Math.floor(t), steps);
+            double f = k >= steps ? 0 : t - k;
+            int i = k * 3, j = Math.min(steps, k + 1) * 3;
+            return new Vec3(path[i] + (path[j] - path[i]) * f, path[i + 1] + (path[j + 1] - path[i + 1]) * f, path[i + 2] + (path[j + 2] - path[i + 2]) * f);
+        }
+
+        /**
+         * A place of the server's bullet (its client copy's interpolation target, new each server tick it moved): the
+         * flight followed through it. Off it (the client's copy took its motion from another tick than its place: a
+         * packet early or late), the flight from the last place on as the server's: the heading that went from that
+         * one to this one in so many ticks, its fall in them taken in, then on from this one.
+         */
+        void seen(ClientLevel level, Vec3 t) {
+            if (Math.abs(t.x - tx) + Math.abs(t.y - ty) + Math.abs(t.z - tz) < 1e-4) return;
+            double best = Double.MAX_VALUE;
+            int at = -1;
+            for (int k = tk; k <= tk + 6 && 3 * k + 2 < path.length; k++) {
+                while (!over && steps < k) step(level);
+                if (k > steps) break;
+                double dx = path[3 * k] - t.x, dy = path[3 * k + 1] - t.y, dz = path[3 * k + 2] - t.z, d = dx * dx + dy * dy + dz * dz;
+                if (d < best) {
+                    best = d;
+                    at = k;
+                }
+            }
+            if (at > tk && best < 0.02 * 0.02) {
+                tk = at;
+            } else {
+                double gx = t.x - tx, gy = t.y - ty, gz = t.z - tz;
+                int n = Math.max(1, (int) Math.round(Math.sqrt(gx * gx + gy * gy + gz * gz) / Math.max(0.05, mult * Math.sqrt(mx * mx + my * my + mz * mz))));
+                int k0 = tk, k1 = k0 + n;
+                if (3 * k1 + 2 >= path.length) return;
+                path[3 * k0] = tx;
+                path[3 * k0 + 1] = ty;
+                path[3 * k0 + 2] = tz;
+                // the heading at the last place: what took it here in n ticks, falling grav a tick
+                double hx = gx / (mult * n), hy = gy / (mult * n) + grav * (n - 1) / 2.0, hz = gz / (mult * n);
+                for (int i = 1; i <= n; i++) {
+                    int j = 3 * (k0 + i);
+                    path[j] = path[j - 3] + hx * mult;
+                    path[j + 1] = path[j - 2] + hy * mult;
+                    path[j + 2] = path[j - 1] + hz * mult;
+                    hy -= grav;
+                }
+                path[3 * k1] = t.x;
+                path[3 * k1 + 1] = t.y;
+                path[3 * k1 + 2] = t.z;
+                steps = k1;
+                mx = hx;
+                my = hy;
+                mz = hz;
+                over = false;
+                hit = null;
+                done = false;
+                tk = k1;
+            }
+            tx = t.x;
+            ty = t.y;
+            tz = t.z;
+            // drawn a tick or more off the server's: on its time again
+            long now = level.getGameTime();
+            if (Math.abs(now - born - tk) >= 2) born = now - tk;
+        }
+
+        /** At its flight's end now (it hit, or its life is out). */
+        boolean ended(float t) {
+            return over && t >= steps;
+        }
+
+        /** How far it is bent toward the gun's muzzle now: 1 at the gun, none past BEND blocks flown. */
+        float bend() {
+            // (path[0] is a tick out of the gun; a fast jet, the gas's, bends over its first two ticks' way)
+            double fx = px - path[0], fy = py - path[1], fz = pz - path[2];
+            float tick = (float) mult, d = (float) Math.sqrt(fx * fx + fy * fy + fz * fz) + tick, over = Math.max(BEND, 2F * tick);
+            if (d >= over) return 0F;
+            float x = d / over;
+            return 1F - x * x * (3F - 2F * x);
         }
     }
 
@@ -130,30 +312,63 @@ final class FireStream {
     /** A client tick of an NTM bullet (MixinFireBullet): a flame bullet is known from its first; true if it is one. */
     static boolean tick(EntityBulletBaseMK4 b) {
         Shot s = SHOTS.get(b.getId());
-        if (s != null) return true;
-        int f = fuel(b.config);
-        if (f < 0) return false;
-        SHOTS.put(b.getId(), new Shot(b, f, topaz(b.config), daybreaker(b.config)));
+        if (s == null) {
+            int f = fuel(b.config);
+            if (f < 0) return false;
+            SHOTS.put(b.getId(), s = new Shot(b, f, topaz(b.config), daybreaker(b.config), b.level().getGameTime(), muzzle(b, 1F)));
+        }
+        if (b.level() instanceof ClientLevel level && b.getInterpolation() != null) s.seen(level, b.getInterpolation().position());
         return true;
     }
 
-    // a flame bullet gone (the server's word): where it hit, its fuel stuck, splashed or a fireball
-    private static void gone(Shot s, ClientLevel level) {
-        EntityBulletBaseMK4 b = s.e;
-        Vec3 p = b.position();
-        double vx = s.vx, vy = s.vy, vz = s.vz;
-        if (vx * vx + vy * vy + vz * vz < 1e-6) {
-            Vec3 d = b.getDeltaMovement();
-            vx = d.x;
-            vy = d.y;
-            vz = d.z;
+    /**
+     * Where a flame bullet's stream leaves the gun: the muzzle of the gun the player holds as first person draws it
+     * (GunAtWall's, its hands' field of view taken in), else about where a held gun's is (a little down and right of the
+     * eyes, as OverheatServer.muzzle has it). The shooter: the living thing whose eyes the bullet came out of.
+     */
+    static Vec3 muzzle(EntityBulletBaseMK4 b, float partial) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        Vec3 at = new Vec3(b.getX(), b.getY(), b.getZ());
+        net.minecraft.world.entity.LivingEntity shooter = b.getThrower();
+        if (shooter != null) return muzzleOf(shooter, partial, mc);
+        // (no thrower on this side: the living thing whose eyes it is nearest, within its first tick's way and a bit)
+        double reach = 1.5 + b.getDeltaMovement().length() * ((b.config == null ? 1F : b.config.velocity) + b.accel), best = reach * reach;
+        for (net.minecraft.world.entity.LivingEntity l : b.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(reach))) {
+            double d = l.getEyePosition(partial).distanceToSqr(at);
+            if (d < best) {
+                best = d;
+                shooter = l;
+            }
         }
+        if (shooter == null) return null;
+        return muzzleOf(shooter, partial, mc);
+    }
+
+    static Vec3 muzzleOf(net.minecraft.world.entity.LivingEntity shooter, float partial, net.minecraft.client.Minecraft mc) {
+        if (shooter == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {
+            Vec3 drawn = acup.gunfeel.GunAtWall.drawnMuzzleWorld();
+            if (drawn != null) return drawn;
+        }
+        Vec3 look = shooter.getViewVector(partial);
+        Vec3 right = new Vec3(-look.z, 0, look.x);
+        right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
+        return shooter.getEyePosition(partial).add(look.scale(1.0)).add(right.scale(0.28)).add(0, -0.32, 0);
+    }
+
+    // a flame bullet's flight's end: where it hit (its flight's block, at its end), its fuel stuck, splashed or a
+    // fireball; in the air (its life out, or it hit a living thing: the server's word) a puff
+    private static void gone(Shot s, ClientLevel level, boolean atHit) {
+        EntityBulletBaseMK4 b = s.e;
+        Vec3 p = new Vec3(s.px, s.py, s.pz);
+        double vx = s.vx, vy = s.vy, vz = s.vz;
         int ramp = RAMP[s.fuel];
         float day = VoxelFire.sky(level, p.x, p.y, p.z) * VoxelFire.daylight;
-        Vec3 from = p.subtract(vx * 0.5, vy * 0.5, vz * 0.5), to = p.add(vx * 1.5, vy * 1.5, vz * 1.5);
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, b));
-        boolean block = hit.getType() == HitResult.Type.BLOCK;
+        BlockHitResult hit = atHit ? s.hit : null;
+        boolean block = hit != null;
         Vec3 at = block ? hit.getLocation() : p;
+        if (block) VoxelFire.fed(at.x, at.y, at.z);
+        if (acup.gunfeel.ParticleStandHooks.ON && ENDS.size() < 400) ENDS.add(String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f %s)", at.x, at.y, at.z,
+                block ? hit.getDirection().getSerializedName().charAt(0) : "air"));
         if (s.daybreaker) {
             fireball(level, at, ramp, day);
             return;
@@ -171,7 +386,25 @@ final class FireStream {
         float nx = face.getStepX(), nz = face.getStepZ();
         double ox = at.x + nx * 0.05, oz = at.z + nz * 0.05;
         puff(ox, at.y, oz, 5, ramp, nx * 2F, 0F, nz * 2F, ground(level, ox, at.y, oz, b), day);
-        if (!STICK[s.fuel] || face == Direction.DOWN) return;
+        if (face == Direction.DOWN || s.fuel == GAS) return;
+        if (!STICK[s.fuel]) {
+            // diesel does not stick: a little of it runs straight down the wall and burns a while at its foot
+            if (VoxelFire.RNG.next() < 0.5F) {
+                Spot w = new Spot();
+                w.x = at.x + nx * 0.03;
+                w.y = at.y;
+                w.z = at.z + nz * 0.03;
+                w.foot = ground(level, at.x + nx * 0.1, at.y, at.z + nz * 0.1, b);
+                w.nx = nx;
+                w.nz = nz;
+                w.f = DROP[s.fuel] * 6F * 2F;
+                w.v = VoxelFire.RNG.range(1.2F, 2.0F);
+                w.burn = 1.5F;
+                w.fuel = s.fuel;
+                SPOTS.add(w);
+            }
+            return;
+        }
         // the demo's: each drop that hit stuck there (nine a bullet: three spots of three)
         double foot = ground(level, at.x + nx * 0.1, at.y, at.z + nz * 0.1, b);
         for (int k = 0; k < 3; k++) {
@@ -234,42 +467,55 @@ final class FireStream {
     static void frame(ClientLevel level, float dt, float partial, boolean draw) {
         shotsLast = 0;
         LIVE.clear();
+        long now = level.getGameTime();
         for (var it = SHOTS.values().iterator(); it.hasNext();) {
             Shot s = it.next();
-            if (s.e.isRemoved() || s.e.level() != level) {
+            boolean removed = s.e.isRemoved();
+            if (s.e.level() != level || removed && !draw) {
                 it.remove();
-                // the server took it away (it hit, or burnt out), not a chunk unloaded
-                var why = s.e.getRemovalReason();
-                if (draw && s.e.level() == level && (why == Entity.RemovalReason.KILLED || why == Entity.RemovalReason.DISCARDED)) gone(s, level);
                 continue;
             }
             if (!draw) continue;
-            Vec3 p = s.e.getPosition(partial);
-            s.px = p.x;
-            s.py = p.y;
-            s.pz = p.z;
-            double vx = s.e.getX() - s.e.xo, vy = s.e.getY() - s.e.yo, vz = s.e.getZ() - s.e.zo;
-            if (vx * vx + vy * vy + vz * vz > 1e-6) {
-                s.vx = vx;
-                s.vy = vy;
-                s.vz = vz;
-            } else if (s.vx == 0 && s.vy == 0 && s.vz == 0) {
-                Vec3 d = s.e.getDeltaMovement();
-                s.vx = d.x;
-                s.vy = d.y;
-                s.vz = d.z;
+            float t = Math.max(0F, now - s.born + partial);
+            s.ticks = t;
+            if (s.done) {
+                if (removed) it.remove();
+                continue;
+            }
+            if (removed) {
+                it.remove();
+                // the server took it away (it hit, or burnt out), not a chunk unloaded: where its flight is, or the block
+                // it hits within two ticks more (the server's word a little early)
+                var why = s.e.getRemovalReason();
+                if (why != Entity.RemovalReason.KILLED && why != Entity.RemovalReason.DISCARDED) continue;
+                s.at(level, t + 2F);
+                if (s.ended(t + 2F) && s.hit != null) gone(s, level, true);
+                else {
+                    s.at(level, t);
+                    gone(s, level, false);
+                }
+                continue;
+            }
+            s.at(level, t);
+            // at its end before the server's word: what it hit, now (the server's bullet hits it this tick)
+            if (s.ended(t)) {
+                s.done = true;
+                gone(s, level, s.hit != null);
+                continue;
             }
             s.younger = null;
+            s.front = true;
             LIVE.add(s);
         }
         shotsLast = LIVE.size();
         if (!draw) return;
-        // each to the next fired: the youngest near where this one was a tick ago
+        // each to the next fired: the youngest near where this one was a tick ago (further for a fast one)
         for (Shot s : LIVE) {
             if (s.daybreaker) continue;
-            double tx = s.px - s.vx, ty = s.py - s.vy, tz = s.pz - s.vz, best = JOIN * JOIN;
+            double tx = s.px - s.vx, ty = s.py - s.vy, tz = s.pz - s.vz;
+            double join = JOIN * Math.max(1.0, Math.sqrt(s.vx * s.vx + s.vy * s.vy + s.vz * s.vz)), best = join * join;
             for (Shot o : LIVE) {
-                if (o == s || o.fuel != s.fuel || o.daybreaker || o.e.tickCount >= s.e.tickCount) continue;
+                if (o == s || o.fuel != s.fuel || o.daybreaker || o.born <= s.born) continue;
                 double dx = o.px - tx, dy = o.py - ty, dz = o.pz - tz, d = dx * dx + dy * dy + dz * dz;
                 if (d < best) {
                     best = d;
@@ -277,10 +523,15 @@ final class FireStream {
                 }
             }
         }
+        for (Shot s : LIVE) if (s.younger != null) s.younger.front = false;
         if (dt > 0F) for (Shot s : LIVE) {
             float day = VoxelFire.sky(level, s.px, s.py, s.pz) * VoxelFire.daylight;
             if (s.daybreaker) ball(s, dt, partial, day);
-            else core(s, dt, partial, day);
+            else {
+                core(s, dt, partial, day, level, false);
+                // the stream's front on to where its bullet is a tick on: to what it hits, not short of it
+                if (s.front) core(s, dt, partial, day, level, true);
+            }
             s.lx = s.px;
             s.ly = s.py;
             s.lz = s.pz;
@@ -295,35 +546,46 @@ final class FireStream {
 
     // a bullet's piece of the core: its drops from it to the next bullet fired (the nozzle for the youngest), tongues off
     // them, the drops that burn out or break off
-    private static void core(Shot s, float dt, float partial, float day) {
+    private static void core(Shot s, float dt, float partial, float day, ClientLevel level, boolean ahead) {
         var r = VoxelFire.RNG;
         int f = s.fuel, ramp = RAMP[f];
-        float age = s.age(partial), last = s.last < 0 ? age : s.last;
-        s.last = age;
-        // its piece: to the next bullet, or (the youngest, still at the nozzle) to where it was fired from
+        float age = s.age(), last = s.last < 0 ? age : s.last;
+        if (!ahead) s.last = age;
+        // where it is drawn: bent toward the gun's muzzle near the gun
+        float k0 = s.bend();
+        double bx0 = s.px + s.ox * k0, by0 = s.py + s.oy * k0, bz0 = s.pz + s.oz * k0;
+        // its piece: to the next bullet (bent as it is), or (the youngest, just out) back to the muzzle now
         double ex, ey, ez;
-        if (s.younger != null) {
-            ex = s.younger.px;
-            ey = s.younger.py;
-            ez = s.younger.pz;
+        if (ahead) {
+            Vec3 a = s.point(level, s.ticks + 1F);
+            ex = a.x + s.ox * k0;
+            ey = a.y + s.oy * k0;
+            ez = a.z + s.oz * k0;
+        } else if (s.younger != null) {
+            float k1 = s.younger.bend();
+            ex = s.younger.px + s.younger.ox * k1;
+            ey = s.younger.py + s.younger.oy * k1;
+            ez = s.younger.pz + s.younger.oz * k1;
         } else {
-            double bx = s.sx - s.px, by = s.sy - s.py, bz = s.sz - s.pz, len = Math.sqrt(bx * bx + by * by + bz * bz);
-            double most = s.e.tickCount <= 2 ? 1.0 : 0.5;
+            Vec3 m = s.ticks <= 2.5F ? muzzle(s.e, partial) : null;
+            double mx = m != null ? m.x : s.sx + s.ox, my = m != null ? m.y : s.sy + s.oy, mz = m != null ? m.z : s.sz + s.oz;
+            double bx = mx - bx0, by = my - by0, bz = mz - bz0, len = Math.sqrt(bx * bx + by * by + bz * bz);
+            double most = s.ticks <= 2.5F ? 1.0 + Math.sqrt(s.vx * s.vx + s.vy * s.vy + s.vz * s.vz) : 0.5;
             if (len > most) {
                 double k = most / len;
                 bx *= k;
                 by *= k;
                 bz *= k;
             }
-            ex = s.px + bx;
-            ey = s.py + by;
-            ez = s.pz + bz;
-            // the pilot tongue at the nozzle while it fires
-            if (f != BALEFIRE && s.e.tickCount <= 2 && r.next() < 60F * dt)
-                VoxelFire.SIM.spawn(s.sx + r.range(-0.04F, 0.04F), s.sy + r.range(-0.04F, 0.04F), s.sz + r.range(-0.04F, 0.04F), (float) s.vx * 2F + r.range(-0.2F, 0.2F),
-                        r.range(0.2F, 0.6F), (float) s.vz * 2F + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), s.sy - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, day);
+            ex = bx0 + bx;
+            ey = by0 + by;
+            ez = bz0 + bz;
+            // the pilot tongue at the muzzle while it fires
+            if (f != BALEFIRE && s.ticks <= 2.5F && r.next() < 60F * dt)
+                VoxelFire.SIM.spawn(mx + r.range(-0.04F, 0.04F), my + r.range(-0.04F, 0.04F), mz + r.range(-0.04F, 0.04F), (float) s.vx * 2F + r.range(-0.2F, 0.2F),
+                        r.range(0.2F, 0.6F), (float) s.vz * 2F + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), my - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, day);
         }
-        double dx = ex - s.px, dy = ey - s.py, dz = ez - s.pz, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double dx = ex - bx0, dy = ey - by0, dz = ez - bz0, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         // across the stream: two ways at right angles to it
         double fx = s.vx, fy = s.vy, fz = s.vz, fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
         if (fl < 1e-6) {
@@ -351,11 +613,12 @@ final class FireStream {
         float dieAfter = 0.1F, die = DIE[f];
         float tvx = (float) s.vx * 20F, tvy = (float) s.vy * 20F, tvz = (float) s.vz * 20F;
         for (int j = 0; j < n; j++) {
-            float t = (j + hash(s.seed, j, 0)) / n;
-            float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone;
-            float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * 0.5F;
-            double x = s.px + dx * t + ux * a + wx * b, y = s.py + dy * t + wy * b + curl, z = s.pz + dz * t + uz * a + wz * b;
-            if (die > 0F && flown > 2F) {
+            long seed = ahead ? s.seed ^ 0x5DEECE66DL : s.seed;
+            float t = (j + hash(seed, j, 0)) / n;
+            float a = (hash(seed, j, 1) * 2F - 1F) * spread + gauss(seed, j, 2) * cone;
+            float b = (hash(seed, j, 3) * 2F - 1F) * spread + gauss(seed, j, 4) * cone * 0.5F;
+            double x = bx0 + dx * t + ux * a + wx * b, y = by0 + dy * t + wy * b + curl, z = bz0 + dz * t + uz * a + wz * b;
+            if (!ahead && die > 0F && flown > 2F) {
                 // the drop's end in the air: past 2 blocks it goes at the demo's rate
                 float end = dieAfter + (float) (-Math.log(1F - hash(s.seed, j, 5) * 0.999F) / die);
                 if (age >= end) {
@@ -376,7 +639,7 @@ final class FireStream {
         s.carry -= k;
         for (int i = 0; i < k; i++) {
             float t = r.next();
-            double x = s.px + dx * t + ux * r.range(-spread - cone, spread + cone), y = s.py + dy * t + curl, z = s.pz + dz * t + uz * r.range(-spread - cone, spread + cone);
+            double x = bx0 + dx * t + ux * r.range(-spread - cone, spread + cone), y = by0 + dy * t + curl, z = bz0 + dz * t + uz * r.range(-spread - cone, spread + cone);
             VoxelFire.SIM.spawn(x + r.range(-0.05F, 0.05F), y + r.range(-0.05F, 0.05F), z + r.range(-0.05F, 0.05F), tvx * 0.2F + r.range(-0.6F, 0.6F),
                     tvy * 0.2F + r.range(0F, 1F), tvz * 0.2F + r.range(-0.6F, 0.6F), r.range(0.3F, 0.7F), y - 3, ramp, r.next() * 100F, 1F, day);
         }
@@ -423,7 +686,7 @@ final class FireStream {
             Spot w = SPOTS.get(i);
             int ramp = RAMP[w.fuel];
             w.f -= dt / w.burn;
-            w.v = Math.min(1.2F, w.v + 0.15F * dt);
+            w.v = Math.min(Math.max(1.2F, w.v), w.v + 0.15F * dt);
             w.y -= w.v * dt;
             float day = VoxelFire.sky(level, w.x + w.nx * 0.5, w.y, w.z + w.nz * 0.5) * VoxelFire.daylight;
             if (w.y <= w.foot + 0.08) {
@@ -473,6 +736,17 @@ final class FireStream {
             }
             VoxelFire.FUEL.hold(idx, VoxelFire.clock);
         }
+    }
+
+    // the stand's: where the streams ended (FireStream's, for its log)
+    private static final List<String> ENDS = new ArrayList<>();
+
+    /** The stand's: where the streams ended since last asked, a few of them; how many. */
+    public static String ends() {
+        int n = ENDS.size();
+        String s = n + " " + String.join(" ", new java.util.LinkedHashSet<>(ENDS).stream().limit(10).toList());
+        ENDS.clear();
+        return s;
     }
 
     static void clear() {
