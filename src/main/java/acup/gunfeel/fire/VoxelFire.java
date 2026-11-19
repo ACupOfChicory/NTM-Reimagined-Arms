@@ -403,6 +403,7 @@ public final class VoxelFire {
                     float sx = (float) PT[3] * 0.2F + RNG.range(-0.1F, 0.1F), sz = (float) PT[5] * 0.2F + RNG.range(-0.1F, 0.1F);
                     SIM.spawn(PT[0] + PT[3] * 0.02, PT[1] + PT[4] * 0.02, PT[2] + PT[5] * 0.02, sx, RNG.range(0.5F, 1.0F) + (float) Math.max(0, PT[4]) * 0.2F, sz,
                             RNG.range(0.35F, 0.8F), p.y, r, RNG.next() * 100F, 1F, day);
+                    if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, true, p, PT[0], PT[1], PT[2]);
                     continue;
                 }
                 int face = RNG.nextInt(5);
@@ -432,8 +433,46 @@ public final class VoxelFire {
                     }
                 }
                 SIM.spawn(p.x + px, p.y + py, p.z + pz, px * 0.6F, RNG.range(0.5F, 1.0F), pz * 0.6F, RNG.range(0.35F, 0.8F), p.y, r, RNG.next() * 100F, 1F, day);
+                if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, false, p, p.x + px, p.y + py, p.z + pz);
             }
         }
+    }
+
+    // ---------------------------------------------------------------- the stand's: how evenly a body burns
+
+    // per body: its cubes born per cell (an eighth of a block, from its place), whether off its model
+    private static final Int2ObjectOpenHashMap<it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap> STAND_CELLS = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<String> STAND_KIND = new Int2ObjectOpenHashMap<>();
+
+    private static void standCube(Entity e, boolean model, Vec3 p, double x, double y, double z) {
+        var m = STAND_CELLS.computeIfAbsent(e.getId(), k -> new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap());
+        long cx = (long) Math.floor((x - p.x) * 8) & 0xFFFFF, cy = (long) Math.floor((y - p.y) * 8) & 0xFFFFF, cz = (long) Math.floor((z - p.z) * 8) & 0xFFFFF;
+        m.addTo(cx << 40 | cy << 20 | cz, 1);
+        STAND_KIND.put(e.getId(), net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath() + (model ? " model" : " box"));
+    }
+
+    /**
+     * The stand's: how evenly each burning body's cubes were born on it since last asked, by cells of an eighth of a
+     * block: its cubes, cells, the most in a cell and the 90th percentile over the mean, the share of its cubes in its
+     * busiest tenth of cells (an even fire: about a tenth and a half; a fountain: much more).
+     */
+    public static String bodyReport() {
+        StringBuilder b = new StringBuilder();
+        for (var en : STAND_CELLS.int2ObjectEntrySet()) {
+            int[] c = en.getValue().values().toIntArray();
+            if (c.length == 0) continue;
+            java.util.Arrays.sort(c);
+            long sum = 0;
+            for (int v : c) sum += v;
+            double mean = sum / (double) c.length;
+            int top = Math.max(1, c.length / 10);
+            long topSum = 0;
+            for (int i = c.length - top; i < c.length; i++) topSum += c[i];
+            b.append(String.format(java.util.Locale.ROOT, " [%s cubes %d cells %d max/mean %.1f p90/mean %.2f top10 %.0f%%]", STAND_KIND.get(en.getIntKey()), sum, c.length,
+                    c[c.length - 1] / mean, c[(int) (c.length * 0.9)] / mean, 100.0 * topSum / sum));
+        }
+        STAND_CELLS.clear();
+        return b.toString();
     }
 
     // a body that died burning: where it lay, its fire burning down (no damage: the look only)

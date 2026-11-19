@@ -139,7 +139,11 @@ public final class ParticleStand {
             // the fire with glass (a fire behind a pane, one before a pane) and a fire behind a smoke cloud, at night: run
             // with -PsmokeFabulous(=chain) too, for "Fabulous!"'s transparency (Flywheel's OIT, the vanilla chain)
             new Scene("fire-glassn", What.FIRE, 0, 21, 0), new Scene("fire-smoken", What.FIRE, 0, 22, 0),
-            new Scene("fire-smokebn", What.FIRE, 0, 23, 0)), streamScenes())
+            new Scene("fire-smokebn", What.FIRE, 0, 23, 0),
+            // NTM's fire on NTM's mobs (glyphids, the nuclear creeper, the cyber crab, the undead soldier, the mask man)
+            // and two of vanilla's, held still in a row (the owner 11-19: a fountain of fire here and there on NTM's
+            // detailed models; it should burn evenly all over)
+            new Scene("fire-nm", What.FIRE, 0, 33, 0)), streamScenes())
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
 
     // the flamethrowers' stream (FireStream): fire-s-<fuel>-<view>, each fuel and gun (Mister Topaz's napalm, the
@@ -905,6 +909,28 @@ public final class ParticleStand {
                     }
                 }
             }
+            case "fire-nm" -> {
+                List<net.minecraft.world.entity.EntityType<?>> kinds = List.of(EntityTypes.HUSK, EntityTypes.SPIDER, ModEntities.GLYPHID.get(), ModEntities.GLYPHID_BRAWLER.get(),
+                        ModEntities.GLYPHID_BEHEMOTH.get(), ModEntities.CREEPER_NUCLEAR.get(), ModEntities.CYBER_CRAB.get(), ModEntities.UNDEAD_SOLDIER.get(),
+                        ModEntities.MASK_MAN.get());
+                double width = 0;
+                for (var k : kinds) width += k.getWidth() + 1.2;
+                double x = 0.5 - width / 2;
+                for (var k : kinds) {
+                    if (!(k.create(level, EntitySpawnReason.COMMAND) instanceof net.minecraft.world.entity.Mob m)) continue;
+                    m.snapTo(x + k.getWidth() / 2 + 0.6, Y, 18.5, 180F, 0F);
+                    m.setYBodyRot(180F);
+                    m.setYHeadRot(180F);
+                    m.setNoAi(true);
+                    m.setInvulnerable(true);
+                    m.setSilent(true);
+                    m.setPersistenceRequired();
+                    level.addFreshEntity(m);
+                    STAND_MOBS.add(m);
+                    com.hbm.extprop.HbmLivingProps.getData(m).fire = 600;
+                    x += k.getWidth() + 1.2;
+                }
+            }
             case "fire-bp", "fire-bpn" -> {
                 java.util.Random rnd = new java.util.Random(40);
                 for (int i = 0; i < 40; i++)
@@ -1055,6 +1081,8 @@ public final class ParticleStand {
             // high over the two fires, looking down at them from their near side
             case "fire-pt", "fire-ptn" -> new Vec3(0.5, Y + 11, 11.5);
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> new Vec3(0.5, Y + 1.8, 12.5);
+            // fire-nm's row from before it, a little high
+            case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
             case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
@@ -1085,6 +1113,7 @@ public final class ParticleStand {
             case "fire-pv", "fire-pvn" -> 28F;
             case "fire-pt", "fire-ptn" -> 52F;
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> 6F;
+            case "fire-nm" -> 13F;
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> 6F;
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
@@ -1352,6 +1381,9 @@ public final class ParticleStand {
             GunFeel.LOGGER.info("[particlestand] server {} {} husk_alive {}{}", file.getFileName(), at,
                     STAND_MOBS.stream().anyMatch(Entity::isAlive), fires);
         }
+        // the burning bodies: how evenly their fire is born on them (VoxelFire.bodyReport)
+        if (r.scene.name.startsWith("fire-mob") || r.scene.name.equals("fire-nm"))
+            GunFeel.LOGGER.info("[particlestand] bodies {} {}{}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.bodyReport());
         if (r.scene.name.startsWith("fire-stick")) for (Entity e : STAND_MOBS)
             if (e instanceof net.minecraft.world.entity.LivingEntity l) GunFeel.LOGGER.info("[particlestand] lumps {} {} server {} client {} on_parts {} model {}",
                     file.getFileName(), at, acup.gunfeel.fire.StickyFuel.count(l), acup.gunfeel.fire.VoxelFire.lumps(l.getId(), false),
