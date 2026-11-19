@@ -35,10 +35,14 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * off it, drops, fuel stuck on walls; NTM's flame particles off them not drawn.
  * </ul>
  * The cubes ({@link FireCubes}) move on the CPU as the demo moves them and are drawn in one instanced draw, adding their
- * light to the frame with no sorting and no depth written, after the weather and before the smoke (SmokeRender's
- * AfterWeather): a smoke cloud in front of a fire covers it as it covers NTM's flames (one behind it too, as theirs).
- * Glass and water in front hide it, as they hide NTM's flames, but with "Fabulous!"'s vanilla transparency chain: then
- * they are laid over it, as over the particles.
+ * light to the frame with no sorting and no depth written, after the opaque and the translucent features (mobs, the
+ * opaque particles) and before everything laid over the frame later: translucent terrain, Flywheel's order-independent
+ * transparency (NTM's explosions' clouds, translucent instances, its translucent terrain), the translucent particles,
+ * the weather and the smoke (SmokeRender's, AfterWeather). So an explosion's smoke and flash before a fire are laid
+ * over it and it shows through them (drawn after them it was hidden whole behind any in front, by the depth they and
+ * the OIT's composite write: the owner 11-19); a smoke cloud in front covers it as it covers NTM's flames. What is laid
+ * over the frame later is laid over the fire behind it too (glass, water, a cloud), as "Fabulous!"'s vanilla
+ * transparency chain lays it.
  * The fires light the world ({@link FireLight}): through LambDynamicLights when it is there, else our own block light
  * ({@link FireBlockLight}). With an Iris shader pack on, NTM's own look (our cubes are not the pack's).
  */
@@ -913,8 +917,9 @@ public final class VoxelFire {
                     : "ntm".equals(look) ? "как в NTM" : "новый, кубиками";
             mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Огонь NTM: " + shown + " (F9 — переключить)"), false);
         });
-        // before the smoke (SmokeRender's, at the normal priority): the smoke goes over the fire
-        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterWeather.class, VoxelFire::afterWeather);
+        // before the translucent terrain (with it Flywheel's OIT composite), the translucent particles and the smoke: they
+        // go over the fire
+        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterTranslucentFeatures.class, VoxelFire::afterFeatures);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
     }
 
@@ -939,7 +944,7 @@ public final class VoxelFire {
     }
 
 
-    private static void afterWeather(RenderLevelStageEvent.AfterWeather e) {
+    private static void afterFeatures(RenderLevelStageEvent.AfterTranslucentFeatures e) {
         Minecraft mc = Minecraft.getInstance();
         long nowNs = System.nanoTime();
         float dt = lastNs == 0 ? 0F : Math.min(0.05F, (nowNs - lastNs) / 1e9F);
