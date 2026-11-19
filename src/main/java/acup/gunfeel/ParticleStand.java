@@ -837,7 +837,7 @@ public final class ParticleStand {
     private static void over(ServerLevel level, String name) {
         char fires = name.charAt(7);
         boolean stream = name.endsWith("s");
-        double x = stream ? -0.5 : OX, z = stream ? 17 : OZ + Integer.parseInt(name.substring(9));
+        double x = stream ? -0.5 : OX, z = stream ? 17 : OZ + (name.length() > 9 ? Integer.parseInt(name.substring(9)) : 0);
         if (fires != '0') for (int i = -1; i <= 1; i++) {
             if (fires == 'b') lingering(level, x + 8 * i, z, 7.5F, 2.5F, 1);
             else lingering(level, x + 8 * i, z, 6F, 2F, 0);
