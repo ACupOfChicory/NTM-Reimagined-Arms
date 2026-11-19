@@ -1834,6 +1834,10 @@ STICKY_FUEL field com/hbm/items/weapon/sedna/BulletConfig onRicochet Ljava/util/
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer LAMBDA_IGNITE_BALEFIRE Ljava/util/function/BiConsumer;
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer LAMBDA_IGNITE_FIRE Ljava/util/function/BiConsumer;
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer LAMBDA_LINGER_NAPALM Ljava/util/function/BiConsumer;
+STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
+STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_diesel Lcom/hbm/items/weapon/sedna/BulletConfig;
+STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_gas Lcom/hbm/items/weapon/sedna/BulletConfig;
+STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_napalm Lcom/hbm/items/weapon/sedna/BulletConfig;
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setArea (FF)Lcom/hbm/entity/effect/EntityFireLingering;
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setDuration (I)Lcom/hbm/entity/effect/EntityFireLingering;

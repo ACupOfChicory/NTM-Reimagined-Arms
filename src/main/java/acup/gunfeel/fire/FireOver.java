@@ -25,7 +25,7 @@ public final class FireOver {
 
     /** A Daybreaker's shell. */
     public static boolean shell(com.hbm.entity.projectile.EntityBulletBaseMK4 bullet) {
-        return FireStream.daybreaker(bullet.config);
+        return StickyFuel.daybreaker(bullet.config);
     }
 
     /**

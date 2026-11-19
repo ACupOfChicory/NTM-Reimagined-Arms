@@ -110,7 +110,7 @@ public final class StickyFuel {
     public static boolean entityFire(EntityBulletBaseMK4 bullet, net.minecraft.world.phys.HitResult hit, float width, float height, int duration, int type) {
         // the Daybreaker's only: NTM's lingering fuels' fires (their ricochets) are for blocks and stay so
         if (!Feature.STICKY_FUEL.on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)
-                || !FireStream.daybreaker(bullet.config)) return false;
+                || !daybreaker(bullet.config)) return false;
         Entity t = eh.getEntity();
         linger(level, ground(level, t.position(), t), width, height, duration, type);
         return true;
@@ -138,6 +138,15 @@ public final class StickyFuel {
         if (c.onImpact == XFactoryFlamer.LAMBDA_IGNITE_BALEFIRE) return BALEFIRE;
         if (c.onImpact == XFactoryFlamer.LAMBDA_IGNITE_FIRE && c.onRicochet == XFactoryFlamer.LAMBDA_LINGER_NAPALM) return NAPALM;
         return -1;
+    }
+
+    /**
+     * Whether a bullet is the Daybreaker's shell. Here, not in FireStream: the server asks it (FireOver, this class),
+     * and FireStream is the client's (a dedicated server has no ClientLevel to make it with).
+     */
+    public static boolean daybreaker(com.hbm.items.weapon.sedna.BulletConfig c) {
+        return c == com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_daybreaker_diesel || c == com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_daybreaker_gas
+                || c == com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_daybreaker_napalm || c == com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_daybreaker_balefire;
     }
 
     /** Lumps a body holds at most: its box's sides and top in square blocks, 3 to 16 (a zombie or a player 5). */

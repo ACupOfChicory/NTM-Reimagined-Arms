@@ -378,8 +378,7 @@ final class FireStream {
     }
 
     static boolean daybreaker(BulletConfig c) {
-        return c == XFactoryFlamer.flame_daybreaker_diesel || c == XFactoryFlamer.flame_daybreaker_gas || c == XFactoryFlamer.flame_daybreaker_napalm
-                || c == XFactoryFlamer.flame_daybreaker_balefire;
+        return StickyFuel.daybreaker(c);
     }
 
     /** A client tick of an NTM bullet (MixinFireBullet): a flame bullet is known from its first; true if it is one. */
