@@ -705,7 +705,7 @@ final class FireStream {
             // the pilot tongue at the muzzle while it fires
             if (f != BALEFIRE && s.ticks <= 2.5F && r.next() < 60F * dt)
                 VoxelFire.SIM.spawn(mx + r.range(-0.04F, 0.04F), my + r.range(-0.04F, 0.04F), mz + r.range(-0.04F, 0.04F), (float) s.vx * 2F + r.range(-0.2F, 0.2F),
-                        r.range(0.2F, 0.6F), (float) s.vz * 2F + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), my - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, day);
+                        r.range(0.2F, 0.6F), (float) s.vz * 2F + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), my - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, 0F);
         }
         double dx = ex - bx0, dy = ey - by0, dz = ez - bz0, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         // across the stream: two ways at right angles to it
@@ -736,6 +736,9 @@ final class FireStream {
         double curl = f == GAS ? 4.5 * Math.max(0F, age - 0.12F) * Math.max(0F, age - 0.12F) : 0;
         int n = Math.min(MOST, Math.max(1, (int) Math.round(len * PER_BLOCK)));
         float dieAfter = 0.1F, die = DIE[f];
+        // the day's blinding near the gun (none at night, where it is light added anyway): how far from the gun this
+        // bullet is (a tick out of it when first seen), its piece's way toward the gun (or on, ahead)
+        float blind = s.daybreaker ? 0F : day, fromGun = (s.ticks + 1F) * (float) s.mult;
         float tvx = (float) s.vx * 20F, tvy = (float) s.vy * 20F, tvz = (float) s.vz * 20F;
         for (int j = 0; j < n; j++) {
             long seed = ahead ? s.seed ^ 0x5DEECE66DL : s.seed;
@@ -756,7 +759,14 @@ final class FireStream {
                     continue;
                 }
             }
-            VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, HOLD[f]);
+            // by day its first blocks out of the nozzle blinding (the owner 11-19: as in life, not a coloured strip):
+            // white-hot (the gas's blue-white), its light added to the frame as at night, a glow round it
+            float hot = blind > 0F ? blind * young(fromGun + (ahead ? t : -t) * (float) len) : 0F;
+            if (hot <= 0F) VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, HOLD[f]);
+            else {
+                VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day * (1F - hot), HOLD[f] + (WHITE - HOLD[f]) * hot);
+                halo(x, y, z, ramp, hot, r);
+            }
         }
         // tongues off the core: the demo's per drop, so per block of it
         s.carry += FLAMES[f] * PER_BLOCK * (float) len * dt * VoxelFire.density();
@@ -767,6 +777,31 @@ final class FireStream {
             double x = bx0 + dx * t + ux * r.range(-spread - cone, spread + cone), y = by0 + dy * t + curl, z = bz0 + dz * t + uz * r.range(-spread - cone, spread + cone);
             VoxelFire.SIM.spawn(x + r.range(-0.05F, 0.05F), y + r.range(-0.05F, 0.05F), z + r.range(-0.05F, 0.05F), tvx * 0.2F + r.range(-0.6F, 0.6F),
                     tvy * 0.2F + r.range(0F, 1F), tvz * 0.2F + r.range(-0.6F, 0.6F), r.range(0.3F, 0.7F), y - 3, ramp, r.next() * 100F, 1F, day);
+        }
+    }
+
+    /** The colour (a ramp's age) of the stream white-hot at the nozzle by day: its first, nearly white (gas: blue-white). */
+    static final float WHITE = 0.045F;
+    /** Glow cubes round each white-hot core cube (at its hottest), and their colour: the ramp's first, faint. */
+    static final float HALO = 3F, HALO_HELD = 0.015F;
+
+    // how hot (white, its light added) the stream is by day at a distance from the gun: all of it to 2.5 blocks, none
+    // past 4
+    static float young(float d) {
+        float x = Math.max(0F, Math.min(1F, (d - 2.5F) / 1.5F));
+        return 1F - x * x * (3F - 2F * x);
+    }
+
+    // a glow round a white-hot core cube: faint white cubes about it, a third of a block out at most, drawn a frame
+    // each (new each frame, so it shimmers); their light added by day too
+    private static void halo(double x, double y, double z, int ramp, float hot, VoxelFire.Rng r) {
+        float e = HALO * hot;
+        int m = (int) e;
+        if (r.next() < e - m) m++;
+        for (int i = 0; i < m; i++) {
+            float ax = r.range(-1F, 1F), ay = r.range(-1F, 1F), az = r.range(-1F, 1F), d2 = ax * ax + ay * ay + az * az;
+            if (d2 > 1F || d2 < 0.05F) continue;
+            VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD);
         }
     }
 
