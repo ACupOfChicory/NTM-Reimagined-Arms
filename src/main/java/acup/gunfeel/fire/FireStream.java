@@ -514,11 +514,9 @@ final class FireStream {
                 }
                 span = Math.max(span, 1 - d.dot(now));
             }
-            // kept while it turns by more than twice its spread a tick there (its spread then moves the lag found by
-            // less than half a tick: a gas jet's 0.05 a side took it a tick and a half off in a quick swing); 1 - cos:
-            // half the angle squared
-            double turn = Math.max(0.015, 2 * spread), rate = 1 - dir(born - at - 0.5).dot(dir(born - at + 0.5));
-            if (span > 0.03 * 0.03 / 2 && rate > turn * turn / 2) {
+            // (1 - cos: half the angle squared)
+            double turn = Math.max(0.03, 4 * spread);
+            if (span > turn * turn / 2) {
                 lags[iLag] = at;
                 iLag = (iLag + 1) % LAGS;
                 if (nLag < LAGS) nLag++;
@@ -535,8 +533,9 @@ final class FireStream {
          * Where a bullet fired at tick {@code t} left the gun: the eyes then and the gun's offset off them (its mean,
          * this bullet's, from where it was seen ({@code bx..}), taken in).
          */
-        /** How many ticks out of the gun the last bullet given to origin was first seen, less one (most are one). */
+        /** How many ticks further out of the gun than most the last bullet given to origin was first seen. */
         int lastLead;
+        private int leadsOnEnd;
 
         Vec3 origin(double t, double bx, double by, double bz, double mx, double my, double mz, double mult) {
             Vec3 e = eye(t);
@@ -544,18 +543,28 @@ final class FireStream {
             // into the aim's frame (NTM's offset: (side, up, on) turned by -pitch about x, then -yaw about y), as if it
             // was first seen k ticks out of the gun (one mostly, but now and then none or two: then its spread k ticks'
             // way off the line put every bullet's line a little aside, a gas stream's by some 0.1 of a block): the k
-            // that puts it as far on from the eyes as the bullets before it (the first: the gun's half a block)
+            // that puts it as far on from the eyes as the bullets before it (the first: one). Three on end that way
+            // say the first was not as most are: those are then the gun's.
             Vec3 own = null;
-            double best = Double.MAX_VALUE, on = offKnown ? sz : 0.5;
+            int lead = 0;
+            double best = Double.MAX_VALUE;
             for (int k = 0; k <= 3; k++) {
                 Vec3 o = new Vec3(bx - mx * mult * k - e.x, by - my * mult * k - e.y, bz - mz * mult * k - e.z).yRot(y).xRot(p);
-                if (Math.abs(o.z - on) < best) {
-                    best = Math.abs(o.z - on);
+                double miss = offKnown ? Math.abs(o.z - sz) : Math.abs(k - 1);
+                if (miss < best) {
+                    best = miss;
                     own = o;
-                    lastLead = k - 1;
+                    lead = k - 1;
                 }
             }
-            if (!offKnown || own.distanceToSqr(sx, sy, sz) > 1) {
+            if (lead != 0 && lead == lastLead && ++leadsOnEnd >= 3) {
+                own = own.add(new Vec3(mx * mult * lead, my * mult * lead, mz * mult * lead).yRot(y).xRot(p));
+                lead = 0;
+                offKnown = false;
+            }
+            if (lead == 0 || lead != lastLead) leadsOnEnd = lead == 0 ? 0 : 1;
+            lastLead = lead;
+            if (!offKnown || own.distanceToSqr(sx, sy, sz) > 4) {
                 sx = own.x;
                 sy = own.y;
                 sz = own.z;
