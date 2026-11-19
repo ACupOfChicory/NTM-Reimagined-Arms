@@ -103,6 +103,8 @@ final class FireStream {
         int owner = -1, mob = -1;
         Vec3 mobAt;
         boolean rechecked;
+        // the stand's: where it was drawn last frame (NaN: not yet)
+        double wasX = Double.NaN, wasY, wasZ;
 
         Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, Vec3 aim) {
             this.e = e;
@@ -913,46 +915,66 @@ final class FireStream {
         }
     }
 
-    // the stand's: how the core goes side to side (the thrower aims along +z): the drawn core's x off the aim (the mean of
-    // where the bullets were first seen) past the first 3 blocks, and between each bullet and the next one fired
-    private static double wobSq, wobLink, realSq;
-    private static int wobN, wobLinks;
-
-    // where the core is drawn across (x) at a bullet
-    private static double coreX(Shot s) {
-        return s.px + s.ox * s.bend() + s.cx;
-    }
+    // the stand's: how the core goes side to side (the thrower aims along +z): the drawn core's x off its mean past the
+    // first 3 blocks (its tip too) and the bullets' own; how far each bullet's drawn place went across its way since
+    // last frame (a still gun's: none; in a turn too, each is on its own line), the most of it; how far each is off the
+    // straight between the bullets either side of it (a zigzag)
+    private static double wobX, wobSq, realX, realSq, jumpSq, jumpMost, zigSum, zigMost, tipSum, tipMost;
+    private static int wobN, jumpN, zigN, tipN;
 
     private static void wobble() {
-        double aim = 0;
-        int n = 0;
-        for (Shot s : LIVE) if (!s.daybreaker) {
-            aim += s.sx;
-            n++;
-        }
-        if (n == 0) return;
-        aim /= n;
         for (Shot s : LIVE) {
             if (s.daybreaker) continue;
+            double k0 = s.bend(), x = s.px + s.ox * k0 + s.cx, y = s.py + s.oy * k0 + s.cy, z = s.pz + s.oz * k0 + s.cz;
             double fx = s.px - s.path[0], fz = s.pz - s.path[2];
-            if (fx * fx + fz * fz < 9) continue;
-            double d = coreX(s) - aim, real = s.px - aim;
-            wobSq += d * d;
-            realSq += real * real;
-            wobN++;
-            if (s.younger != null) {
-                wobLink += Math.abs(coreX(s) - coreX(s.younger));
-                wobLinks++;
+            boolean past = fx * fx + fz * fz >= 9;
+            if (past) {
+                wobX += x;
+                wobSq += x * x;
+                realX += s.px;
+                realSq += s.px * s.px;
+                wobN++;
+                if (!Double.isNaN(s.wasX)) {
+                    double ux = s.vx, uy = s.vy, uz = s.vz, ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+                    if (ul > 1e-6) {
+                        ux /= ul;
+                        uy /= ul;
+                        uz /= ul;
+                        double mx = x - s.wasX, my = y - s.wasY, mz = z - s.wasZ, on = mx * ux + my * uy + mz * uz;
+                        double ax = mx - on * ux, ay = my - on * uy, az = mz - on * uz, across = ax * ax + ay * ay + az * az;
+                        jumpSq += across;
+                        jumpMost = Math.max(jumpMost, Math.sqrt(across));
+                        jumpN++;
+                    }
+                }
+                Shot y1 = s.younger;
+                Shot o = null;
+                for (Shot q : LIVE) if (q.younger == s) o = q;
+                if (o != null && y1 != null) {
+                    double ox = o.px + o.cx - (y1.px + y1.cx), oy = o.py + o.cy - (y1.py + y1.cy), oz = o.pz + o.cz - (y1.pz + y1.cz), ol = ox * ox + oy * oy + oz * oz;
+                    double px = x - (y1.px + y1.cx), py = y - (y1.py + y1.cy), pz = z - (y1.pz + y1.cz);
+                    double f = ol < 1e-9 ? 0 : Math.max(0, Math.min(1, (px * ox + py * oy + pz * oz) / ol));
+                    double qx = px - ox * f, qy = py - oy * f, qz = pz - oz * f, off = Math.sqrt(qx * qx + qy * qy + qz * qz);
+                    zigSum += off;
+                    zigMost = Math.max(zigMost, off);
+                    zigN++;
+                }
             }
+            s.wasX = past ? x : Double.NaN;
+            s.wasY = y;
+            s.wasZ = z;
         }
     }
 
     /** The stand's: the core's side-to-side since last asked (FireStream.wobble). */
     static String wobbleReport() {
-        String r = String.format(java.util.Locale.ROOT, "lateral_rms %.3f link_dx %.3f bullets_rms %.3f n %d", wobN == 0 ? 0 : Math.sqrt(wobSq / wobN),
-                wobLinks == 0 ? 0 : wobLink / wobLinks, wobN == 0 ? 0 : Math.sqrt(realSq / wobN), wobN);
-        wobSq = wobLink = realSq = 0;
-        wobN = wobLinks = 0;
+        double mean = wobN == 0 ? 0 : wobX / wobN, rmean = wobN == 0 ? 0 : realX / wobN;
+        String r = String.format(java.util.Locale.ROOT,
+                "lateral_rms %.3f bullets_rms %.3f n %d across_rms %.4f across_most %.3f zig_mean %.4f zig_most %.3f tip_off_mean %.3f tip_off_most %.3f hits %d",
+                wobN == 0 ? 0 : Math.sqrt(Math.max(0, wobSq / wobN - mean * mean)), wobN == 0 ? 0 : Math.sqrt(Math.max(0, realSq / wobN - rmean * rmean)), wobN,
+                jumpN == 0 ? 0 : Math.sqrt(jumpSq / jumpN), jumpMost, zigN == 0 ? 0 : zigSum / zigN, zigMost, tipN == 0 ? 0 : tipSum / tipN, tipMost, tipN);
+        wobX = wobSq = realX = realSq = jumpSq = jumpMost = zigSum = zigMost = tipSum = tipMost = 0;
+        wobN = jumpN = zigN = tipN = 0;
         return r;
     }
 

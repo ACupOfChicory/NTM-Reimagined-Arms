@@ -167,6 +167,11 @@ public final class ParticleStand {
         List<Scene> l = new ArrayList<>();
         for (String f : new String[] {"diesel", "gas", "napalm", "bale", "topaz", "day"}) for (String v : new String[] {"fp", "fpn", "sd", "sn", "fl", "fln"})
             l.add(new Scene("fire-s-" + f + "-" + v, What.FIRE, 1, 30, 0, v.startsWith("fp"), ""));
+        // the stream fired by the camera's own player (its aim sent the server as a player's is, so a tick or two behind):
+        // fire-p-<fuel>-s its gun still, -w swung 30 degrees each side once a second (the owner 11-19: a still gun's
+        // stream does not move at all)
+        for (String f : new String[] {"diesel", "gas", "napalm", "bale", "topaz"}) for (String v : new String[] {"s", "w"})
+            l.add(new Scene("fire-p-" + f + "-" + v, What.FIRE, 1, 30, 0, true, ""));
         // a husk killed by the stream (napalm: its lumps fall into a lingering fire; diesel: its fire burns down where it
         // lies) and by the Daybreaker (its fire at the husk's feet), by day and (n) night, from the side as fire-stick
         for (String f : new String[] {"napalm", "diesel", "day"}) for (String v : new String[] {"", "n"})
@@ -307,7 +312,7 @@ public final class ParticleStand {
             default -> XFactoryFlamer.flame_napalm;
         };
         if (name.startsWith("fire-stick") || name.startsWith("fire-h-") || name.startsWith("fire-o-")) return XFactoryFlamer.flame_napalm;
-        if (!name.startsWith("fire-s-") && !name.startsWith("fire-k-")) return XFactoryFlamer.flame_diesel;
+        if (!name.startsWith("fire-s-") && !name.startsWith("fire-k-") && !name.startsWith("fire-p-")) return XFactoryFlamer.flame_diesel;
         // (fire-k's night ones end in n: no fuel's name does)
         return switch (name.split("-")[2].replaceAll("n$", "")) {
             case "gas" -> XFactoryFlamer.flame_gas;
@@ -807,7 +812,7 @@ public final class ParticleStand {
                     // the stream scenes as the guns fire: the spread NTM's gun gives its bullet (Lego.calcSpread: the
                     // flamethrowers' none of their own, the ammo's times 1: gas and Topaz 0.05, the rest none; the bullet
                     // takes no other), Topaz two a tick, the Daybreaker one in ten ticks
-                    boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-");
+                    boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-") || streamName.startsWith("fire-p-");
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
@@ -839,7 +844,9 @@ public final class ParticleStand {
             field(level);
             Scene s = r.scene;
             if (s.stream()) {
-                for (int i = 0; i < s.count; i++) {
+                // fire-p: the camera's own player fires
+                if (s.name.startsWith("fire-p-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
+                else for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
                     // fire-h-fb: the thrower held up (it has no gravity) level with the hanging block's side, over its top
@@ -971,7 +978,7 @@ public final class ParticleStand {
             over(level, s.name);
             return;
         }
-        if (s.name.startsWith("fire-s-")) {
+        if (s.name.startsWith("fire-s-") || s.name.startsWith("fire-p-")) {
             // the stream's wall only
             var stone = Blocks.STONE.defaultBlockState();
             for (int x = -8; x <= 8; x++) for (int y = Y; y < Y + 6; y++) level.setBlock(new BlockPos(x, y, 22), stone, 2);
@@ -1193,7 +1200,9 @@ public final class ParticleStand {
         var server = Minecraft.getInstance().getSingleplayerServer();
         server.submit(() -> {
             ServerLevel level = server.overworld();
-            THROWERS.forEach(Entity::discard);
+            THROWERS.forEach(t -> {
+                if (!(t instanceof net.minecraft.world.entity.player.Player)) t.discard();
+            });
             THROWERS.clear();
             STAND_MOBS.forEach(Entity::discard);
             STAND_MOBS.clear();
@@ -1352,6 +1361,8 @@ public final class ParticleStand {
         double t = (now - startedAt) / 1e9 - PRE;
         // fire-turn: the eye turned away from 6 s to 9 s
         turned = phase == 2 && r.scene.name.startsWith("fire-turn") && t >= 6 && t < 9 ? Float.parseFloat(r.scene.name.substring("fire-turn".length()).split("-")[0]) : 0F;
+        // fire-p-*-w: the gun swung 30 degrees each side once a second
+        if (r.scene.name.startsWith("fire-p-") && r.scene.name.endsWith("-w")) turned = (float) (30 * Math.sin(2 * Math.PI * Math.max(0, t)));
         place(r.scene);
         switch (phase) {
             case 0 -> {
@@ -1563,12 +1574,12 @@ public final class ParticleStand {
         // NTM's flame particles drawn in the new look since the last shot (none are to be: the fire is cubes)
         if (r.scene.what == What.FIRE) GunFeel.LOGGER.info("[particlestand] ntmflames {} {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.ntmFlamesShown());
         // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
-        if (r.scene.name.startsWith("fire-s-")) GunFeel.LOGGER.info("[particlestand] stream {} {} bullets {} spots {} cubes {} {}", file.getFileName(), at,
+        if (r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-p-")) GunFeel.LOGGER.info("[particlestand] stream {} {} bullets {} spots {} cubes {} {}", file.getFileName(), at,
                 acup.gunfeel.fire.VoxelFire.streamShots(), acup.gunfeel.fire.VoxelFire.streamSpots(), acup.gunfeel.fire.VoxelFire.cubesLast,
                 acup.gunfeel.fire.VoxelFire.streamWobble());
         // fire-s, fire-k: the server's lingering fires (NTM's from the bullets' hits, the lumps', the Daybreaker's) and
         // where, its bullets (how many, the nearest and farthest z, the lowest y), the husk dead or not
-        if (r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-h-")) {
+        if (r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-h-") || r.scene.name.startsWith("fire-p-")) {
             // where the client's stream ended and the lingering fires drawn (on what, how high)
             GunFeel.LOGGER.info("[particlestand] client {} {} ends {} puddles{}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.streamEnds(),
                     acup.gunfeel.fire.VoxelFire.puddleReport(Y));
