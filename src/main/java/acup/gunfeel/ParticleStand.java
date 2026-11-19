@@ -144,11 +144,10 @@ public final class ParticleStand {
     // the flamethrowers' stream (FireStream): fire-s-<fuel>-<view>, each fuel and gun (Mister Topaz's napalm, the
     // Daybreaker's napalm), from the thrower's eye (fp) and from its side (sd), by day; fpn and sn at night; fl and fln
     // from its side, the thrower aiming 20 degrees down into the floor. A stone wall at z 22, nine and a half blocks on
-    static final String[] STREAM_FUELS = {"diesel", "gas", "napalm", "bale", "topaz", "day"};
-
+    // (SCENES is made before the fields below it: the fuels here)
     private static java.util.stream.Stream<Scene> streamScenes() {
         List<Scene> l = new ArrayList<>();
-        for (String f : STREAM_FUELS) for (String v : new String[] {"fp", "fpn", "sd", "sn", "fl", "fln"})
+        for (String f : new String[] {"diesel", "gas", "napalm", "bale", "topaz", "day"}) for (String v : new String[] {"fp", "fpn", "sd", "sn", "fl", "fln"})
             l.add(new Scene("fire-s-" + f + "-" + v, What.FIRE, 1, 30, 0, v.startsWith("fp"), ""));
         return l.stream();
     }
