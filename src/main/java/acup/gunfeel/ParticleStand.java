@@ -133,7 +133,11 @@ public final class ParticleStand {
             new Scene("fire-stick", What.FIRE, 1, 17, 0), new Scene("fire-stickn", What.FIRE, 1, 18, 0),
             // the fires' light without LDL (the owner 11-19), at night: a burning husk walking a ring (the light moving,
             // the worst for rebuilds); a fire behind a stone wall, seen from the other side (does the light come through)
-            new Scene("fire-walkn", What.FIRE, 0, 19, 0), new Scene("fire-walln", What.FIRE, 0, 20, 0))
+            new Scene("fire-walkn", What.FIRE, 0, 19, 0), new Scene("fire-walln", What.FIRE, 0, 20, 0),
+            // the fire with glass (a fire behind a pane, one before a pane) and a fire behind a smoke cloud, at night: run
+            // with -PsmokeFabulous(=chain) too, for "Fabulous!"'s transparency (Flywheel's OIT, the vanilla chain)
+            new Scene("fire-glassn", What.FIRE, 0, 21, 0), new Scene("fire-smoken", What.FIRE, 0, 22, 0),
+            new Scene("fire-smokebn", What.FIRE, 0, 23, 0))
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
 
     // N the game's, X no particle, T N with the scene's trial
@@ -488,6 +492,11 @@ public final class ParticleStand {
         mc.options.pauseOnLostFocus = false;
         mc.options.enableVsync().set(false);
         mc.options.framerateLimit().set(260);
+        // -PsmokeFabulous(=chain): improved transparency, with Flywheel's OIT or (chain) the vanilla transparency chain
+        String fabulous = System.getProperty("ntmgunfeel.smokeFabulous", "false");
+        if (!fabulous.equals("false")) mc.options.improvedTransparency().set(true);
+        if (fabulous.equals("chain")) SmokeCloudStand.flywheelTerrainOff();
+        GunFeel.LOGGER.info("[particlestand] improved transparency {} ({})", mc.options.improvedTransparency().get(), fabulous);
         if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
         savedQuality = Config.smokeQuality;
         Config.smokeQuality = "high";
@@ -658,7 +667,7 @@ public final class ParticleStand {
     //   fire-bp, -bpn: forty small fires (2x1, 3x1, napalm) across the field, as the flamethrower leaves them
     //   fire-bb, -bbn: a hundred blocks of NTM's burning grass in the floor (not in X: the floor's concrete)
     private static final Set<String> NIGHT = Set.of("fire-on", "fire-pn", "fire-pvn", "fire-ptn", "fire-mobn", "fire-vann", "fire-stickn", "fire-bpn", "fire-bbn",
-            "fire-walkn", "fire-walln");
+            "fire-walkn", "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn");
     // fire-walkn's husk: a ring of WALK_R blocks round (0.5, 18.5) in WALK_TICKS
     private static LivingEntity walker;
     private static int walked;
@@ -694,6 +703,26 @@ public final class ParticleStand {
                 com.hbm.extprop.HbmLivingProps.getData(husk).fire = 600;
                 walker = husk;
                 walked = 0;
+            }
+            case "fire-glassn" -> {
+                // on the left a fire behind a pane (2.5 blocks before it), on the right one before a pane (2.5 behind it)
+                var glass = Blocks.STAINED_GLASS.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE).defaultBlockState();
+                for (int y = Y; y < Y + 4; y++) {
+                    for (int x = -7; x <= 0; x++) level.setBlock(new BlockPos(x, y, 16), glass, 2);
+                    for (int x = 1; x <= 8; x++) level.setBlock(new BlockPos(x, y, 21), glass, 2);
+                }
+                lingering(level, -3.0, 18.5, 3F, 1F, 0);
+                lingering(level, 4.5, 18.5, 3F, 1F, 0);
+            }
+            case "fire-smoken" -> {
+                // a smoke cloud between the eye and the fire
+                lingering(level, 0.5, 18.5, 3F, 1F, 0);
+                acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(0.5, Y + 0.5, 16.0), new Vec3(0, 0.2, -1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
+            }
+            case "fire-smokebn" -> {
+                // a smoke cloud behind the fire, going away from the eye
+                lingering(level, 0.5, 18.5, 3F, 1F, 0);
+                acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(0.5, Y + 0.5, 23.0), new Vec3(0, 0.2, 1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
             }
             case "fire-walln" -> {
                 // a fire 2.5 blocks behind a stone wall 13 wide and 5 high, the eye 4.5 blocks before it
@@ -885,7 +914,7 @@ public final class ParticleStand {
             // high over the two fires, looking down at them from their near side
             case "fire-pt", "fire-ptn" -> new Vec3(0.5, Y + 11, 11.5);
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> new Vec3(0.5, Y + 1.8, 12.5);
-            case "fire-walln" -> new Vec3(0.5, Y + 1.62, 11.5);
+            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
             // over the field
@@ -914,6 +943,7 @@ public final class ParticleStand {
             case "fire-stick", "fire-stickn" -> 6F;
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
+            case "fire-glassn", "fire-smoken", "fire-smokebn" -> 10F;
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
             default -> 15.4F;
         };

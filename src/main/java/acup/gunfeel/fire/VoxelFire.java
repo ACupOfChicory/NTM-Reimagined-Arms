@@ -34,7 +34,10 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * <li>The rest of NTM's flame particles (the flamethrower's stream for now) keep NTM's look.
  * </ul>
  * The cubes ({@link FireCubes}) move on the CPU as the demo moves them and are drawn in one instanced draw, adding their
- * light to the frame with no sorting and no depth written, after the weather and the smoke (they glow through it).
+ * light to the frame with no sorting and no depth written, after the weather and before the smoke (SmokeRender's
+ * AfterWeather): a smoke cloud in front of a fire covers it as it covers NTM's flames (one behind it too, as theirs).
+ * Glass and water in front hide it, as they hide NTM's flames, but with "Fabulous!"'s vanilla transparency chain: then
+ * they are laid over it, as over the particles.
  * The fires light the world ({@link FireLight}): through LambDynamicLights when it is there, else our own block light
  * ({@link FireBlockLight}). With an Iris shader pack on, NTM's own look (our cubes are not the pack's).
  */
@@ -560,7 +563,8 @@ public final class VoxelFire {
             mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Огонь NTM: " + shown + " (F9 — переключить)"), false);
         });
         // after the smoke (SmokeRender's AfterWeather): the fire glows through it
-        bus.addListener(EventPriority.LOW, false, RenderLevelStageEvent.AfterWeather.class, VoxelFire::afterWeather);
+        // before the smoke (SmokeRender's, at the normal priority): the smoke goes over the fire
+        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterWeather.class, VoxelFire::afterWeather);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
     }
 
