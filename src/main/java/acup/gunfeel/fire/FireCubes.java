@@ -2,6 +2,8 @@ package acup.gunfeel.fire;
 
 import java.nio.ByteBuffer;
 
+import org.lwjgl.system.MemoryUtil;
+
 import net.minecraft.util.Mth;
 
 /**
@@ -39,6 +41,28 @@ final class FireCubes {
     private static final float[][] RAMP_BLACK = {{0F, 0.75F, 0.6F, 0.85F}, {0.2F, 0.45F, 0.25F, 0.6F}, {0.5F, 0.2F, 0.08F, 0.3F}, {0.8F, 0.06F, 0.02F, 0.1F},
             {1F, 0.02F, 0.01F, 0.03F}};
     private static final float[][][] RAMPS = {RAMP_FIRE, RAMP_BALEFIRE, RAMP_BLACK};
+    /**
+     * The ramps' colours and the alpha by age, worked out once: {@link #LUT_N} steps of a cube's life, per step r, g, b,
+     * alpha (a step is a 256th of a second of a 1 s cube: no step to be seen).
+     */
+    static final int LUT_N = 256;
+    private static final float[][] LUT = new float[RAMPS.length][];
+
+    static {
+        float[] c = new float[3];
+        for (int r = 0; r < RAMPS.length; r++) {
+            float[] l = new float[LUT_N * 4];
+            for (int k = 0; k < LUT_N; k++) {
+                float t = k / (float) (LUT_N - 1);
+                colour(r, t, c);
+                l[k * 4] = c[0];
+                l[k * 4 + 1] = c[1];
+                l[k * 4 + 2] = c[2];
+                l[k * 4 + 3] = alpha(t);
+            }
+            LUT[r] = l;
+        }
+    }
 
     final int capacity;
     int count;
@@ -194,8 +218,6 @@ final class FireCubes {
         return v <= 0F ? 0 : v >= 1F ? 255 : (int) (v * 255F + 0.5F);
     }
 
-    private final float[] rgb = new float[3];
-
     /**
      * The living cubes into the frame's two buffers (native order), {@code cx, cy, cz} the camera, {@code fx, fy, fz}
      * the way it looks: glowing cubes to {@code glow} (premultiplied: colour times alpha times the demo's 1.4, its alpha
@@ -207,33 +229,36 @@ final class FireCubes {
         float ox = (float) (ax - cx), oy = (float) (ay - cy), oz = (float) (az - cz);
         int nGlow = 0, nDark = 0;
         int glowRoom = glow.remaining() / STRIDE, darkRoom = dark.remaining() / STRIDE;
-        float near2 = near * near;
+        // straight to the mapped memory (the buffers' own puts cost a third of the frame's fire at 13 000 cubes)
+        long glowAt = MemoryUtil.memAddress(glow), darkAt = MemoryUtil.memAddress(dark);
+        float near2 = near * near, last = LUT_N - 1;
         for (int i = 0; i < count; i++) {
             float px = x[i] + ox, py = y[i] + oy, pz = z[i] + oz;
             // behind the eye (a cube's half diagonal of slack)
             if (px * fx + py * fy + pz * fz < -0.06F) continue;
-            float t = age[i] / life[i];
-            float a = alpha(t);
+            int ramp = type[i];
+            float[] lut = LUT[ramp];
+            int k4 = (int) (Math.min(1F, age[i] / life[i]) * last + 0.5F) << 2;
+            float a = lut[k4 + 3];
             float d2 = px * px + py * py + pz * pz;
             if (d2 < near2) a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);
             if (a <= 0.004F) continue;
-            int ramp = type[i];
-            colour(ramp, t, rgb);
             int rgba;
-            ByteBuffer to;
+            long to;
             if (ramp == BLACK) {
                 if (nDark >= darkRoom) continue;
-                rgba = unit(rgb[0]) | unit(rgb[1]) << 8 | unit(rgb[2]) << 16 | unit(a) << 24;
-                to = dark;
-                nDark++;
+                rgba = unit(lut[k4]) | unit(lut[k4 + 1]) << 8 | unit(lut[k4 + 2]) << 16 | unit(a) << 24;
+                to = darkAt + (long) nDark++ * STRIDE;
             } else {
                 if (nGlow >= glowRoom) continue;
                 float d = day[i], k = a * (GLOW - DAY_DIM * d);
-                rgba = unit(rgb[0] * k) | unit(rgb[1] * k) << 8 | unit(rgb[2] * k) << 16 | unit(a * d) << 24;
-                to = glow;
-                nGlow++;
+                rgba = unit(lut[k4] * k) | unit(lut[k4 + 1] * k) << 8 | unit(lut[k4 + 2] * k) << 16 | unit(a * d) << 24;
+                to = glowAt + (long) nGlow++ * STRIDE;
             }
-            to.putFloat(px).putFloat(py).putFloat(pz).putInt(rgba);
+            MemoryUtil.memPutFloat(to, px);
+            MemoryUtil.memPutFloat(to + 4, py);
+            MemoryUtil.memPutFloat(to + 8, pz);
+            MemoryUtil.memPutInt(to + 12, rgba);
         }
         return (long) nDark << 32 | nGlow;
     }
