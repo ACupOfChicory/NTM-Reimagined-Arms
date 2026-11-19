@@ -110,6 +110,8 @@ final class FireStream {
         double qx, qy, qz, hx, hy, hz;
         int qSteps = -1;
         float qEnd = Float.MAX_VALUE;
+        // ticks it was first seen further out of the gun than most (its line's ticks are its own plus this)
+        int lead;
         // its drawn tick's way now (on the line; its own when not aimed)
         double lineVx, lineVy, lineVz;
         // ticks it is drawn behind its time (a jump of the server's word on its time taken over a few frames)
@@ -164,7 +166,8 @@ final class FireStream {
                 hz = a.z * len;
                 // where it left the gun: the eyes then and the gun's offset off them (a running mean of its bullets', in
                 // the aim's frame: the same for each, so a still gun's bullets are all on one line)
-                Vec3 o = aim.origin(fired, qx, qy, qz);
+                Vec3 o = aim.origin(fired, sx, sy, sz, mx, my, mz, mult);
+                lead = aim.lastLead;
                 qx = o.x;
                 qy = o.y;
                 qz = o.z;
@@ -200,7 +203,8 @@ final class FireStream {
          * or water (its bullet flown on beside what the line meets: the line is not drawn into it).
          */
         Vec3 lineAt(ClientLevel level, double t) {
-            while (qEnd == Float.MAX_VALUE && qSteps < (int) t + 1 && qSteps + 1 < PATH) {
+            t += lead;
+            while (qEnd == Float.MAX_VALUE && qSteps < (int) Math.floor(t) + 1 && qSteps + 1 < PATH) {
                 Vec3 a = line(qSteps), b = line(qSteps + 1);
                 BlockHitResult h = level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
                 if (h.getType() == HitResult.Type.BLOCK) {
@@ -300,7 +304,7 @@ final class FireStream {
                 cx = l.x - px;
                 cy = l.y - py;
                 cz = l.z - pz;
-                double on = Math.min(t, qEnd);
+                double on = Math.min(t + lead, qEnd);
                 lineVx = hx * mult;
                 lineVy = (hy - grav * Math.max(0, Math.floor(on))) * mult;
                 lineVz = hz * mult;
@@ -510,9 +514,11 @@ final class FireStream {
                 }
                 span = Math.max(span, 1 - d.dot(now));
             }
-            // (1 - cos: half the angle squared)
-            double turn = Math.max(0.03, 4 * spread);
-            if (span > turn * turn / 2) {
+            // kept while it turns by more than twice its spread a tick there (its spread then moves the lag found by
+            // less than half a tick: a gas jet's 0.05 a side took it a tick and a half off in a quick swing); 1 - cos:
+            // half the angle squared
+            double turn = Math.max(0.015, 2 * spread), rate = 1 - dir(born - at - 0.5).dot(dir(born - at + 0.5));
+            if (span > 0.03 * 0.03 / 2 && rate > turn * turn / 2) {
                 lags[iLag] = at;
                 iLag = (iLag + 1) % LAGS;
                 if (nLag < LAGS) nLag++;
@@ -529,12 +535,27 @@ final class FireStream {
          * Where a bullet fired at tick {@code t} left the gun: the eyes then and the gun's offset off them (its mean,
          * this bullet's, from where it was seen ({@code bx..}), taken in).
          */
-        Vec3 origin(double t, double bx, double by, double bz) {
+        /** How many ticks out of the gun the last bullet given to origin was first seen, less one (most are one). */
+        int lastLead;
+
+        Vec3 origin(double t, double bx, double by, double bz, double mx, double my, double mz, double mult) {
             Vec3 e = eye(t);
             float y = yawAt(t) * (float) (Math.PI / 180), p = pitchAt(t) * (float) (Math.PI / 180);
-            // into the aim's frame (NTM's offset: (side, up, on) turned by -pitch about x, then -yaw about y)
-            Vec3 own = new Vec3(bx - e.x, by - e.y, bz - e.z).yRot(y).xRot(p);
-            if (!offKnown || own.distanceToSqr(sx, sy, sz) > 4) {
+            // into the aim's frame (NTM's offset: (side, up, on) turned by -pitch about x, then -yaw about y), as if it
+            // was first seen k ticks out of the gun (one mostly, but now and then none or two: then its spread k ticks'
+            // way off the line put every bullet's line a little aside, a gas stream's by some 0.1 of a block): the k
+            // that puts it as far on from the eyes as the bullets before it (the first: the gun's half a block)
+            Vec3 own = null;
+            double best = Double.MAX_VALUE, on = offKnown ? sz : 0.5;
+            for (int k = 0; k <= 3; k++) {
+                Vec3 o = new Vec3(bx - mx * mult * k - e.x, by - my * mult * k - e.y, bz - mz * mult * k - e.z).yRot(y).xRot(p);
+                if (Math.abs(o.z - on) < best) {
+                    best = Math.abs(o.z - on);
+                    own = o;
+                    lastLead = k - 1;
+                }
+            }
+            if (!offKnown || own.distanceToSqr(sx, sy, sz) > 1) {
                 sx = own.x;
                 sy = own.y;
                 sz = own.z;
