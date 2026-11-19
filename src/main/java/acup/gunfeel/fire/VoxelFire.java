@@ -748,8 +748,8 @@ public final class VoxelFire {
             double u = (i + 0.5) / c, o = (j + 0.5) / c;
             double wx = p.x + p.nx * o + p.nz * u, wz = p.z + p.nz * o - p.nx * u;
             int cx = (int) Math.floor(wx * c), cz = (int) Math.floor(wz * c);
-            BlockPos at = BlockPos.containing(wx, p.foot + 0.05, wz);
-            if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) continue;
+            // not in what stands there (a fence's foot cells beside its post, not none in its block)
+            if (inside(level, new Vec3(wx, p.foot + 0.05, wz))) continue;
             // thickest under the hit, thinning along the wall and out from it, ragged
             float weight = FireFuel.blot(u * 0.75, o * 1.6, half * 0.75, cx, cz, seed);
             if (weight < 0F) continue;
