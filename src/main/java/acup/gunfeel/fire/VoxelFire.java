@@ -31,7 +31,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * server's flame particles inside a mob are not drawn (MixinFireFlame), nor vanilla's fire (MixinEntityFireLook); the
  * body burns with cubes off its model's parts (FireBody), its hitbox's sides and top when its pose is not known.
  * <li>Napalm and balefire stuck on a body (StickyFuel) burn where they hit, on that part of its model.
- * <li>The rest of NTM's flame particles (the flamethrower's stream for now) keep NTM's look.
+ * <li>The flamethrowers' stream on NTM's flame bullets ({@link FireStream}): its core where the bullets fly, tongues
+ * off it, drops, fuel stuck on walls; NTM's flame particles off them not drawn.
  * </ul>
  * The cubes ({@link FireCubes}) move on the CPU as the demo moves them and are drawn in one instanced draw, adding their
  * light to the frame with no sorting and no depth written, after the weather and before the smoke (SmokeRender's
@@ -101,7 +102,7 @@ public final class VoxelFire {
     /** The cubes: born here, moved and handed to the frame behind FireCubeSim (on the CPU now), drawn by FireDraw. */
     static final FireCubeSim SIM = new CpuCubes(MAX_CUBES, MAX_DARK);
     static final FireFuel FUEL = new FireFuel();
-    private static final Rng RNG = new Rng(0x5EEDL);
+    static final Rng RNG = new Rng(0x5EEDL);
 
     /** The fire's clock: seconds on screen, stopped while the game is paused. */
     static float clock;
@@ -115,6 +116,22 @@ public final class VoxelFire {
 
     /** Inside FlameCreator.composeEffectClient (the flame is the client's own: the flamethrower's bullets). */
     public static int composing;
+    /** Inside a flame bullet's client tick (MixinFireBullet): its flame is the stream's, FireStream's while ours is drawn. */
+    public static int streaming;
+
+    /** A client tick of NTM's bullet (MixinFireBullet): true if it is a flamethrower's (FireStream knows it then). */
+    public static boolean bulletTick(com.hbm.entity.projectile.EntityBulletBaseMK4 b) {
+        return replacing() && FireStream.tick(b);
+    }
+
+    /** The stand: flame bullets drawn as the stream last frame, fuel stuck on walls. */
+    public static int streamShots() {
+        return FireStream.shotsLast;
+    }
+
+    public static int streamSpots() {
+        return FireStream.spotsLast;
+    }
 
     private VoxelFire() {
     }
@@ -382,6 +399,12 @@ public final class VoxelFire {
     private static final class Puddle {
         double x, y, z, top;
         float w, h;
+        // a lingering fire at a wall (NTM's puts it where the bullet hit, half in the block): it burns on the wall's face,
+        // its fuel run down (sticky: napalm, balefire) to its foot; the way out of the wall, the foot's height
+        boolean wall, sticky;
+        float nx, nz;
+        double foot;
+        float carry;
         int ramp = -1;
         long tick, laid;
         // its cells: key, column (eighths of a block) and ground
@@ -455,7 +478,7 @@ public final class VoxelFire {
         double half = Math.max(0.5, width / 2.0), reach = Math.max(1.0, height);
         int c = FireFuel.PER_BLOCK;
         int bx0 = (int) Math.floor(p.x - half), bx1 = (int) Math.floor(p.x + half), bz0 = (int) Math.floor(p.z - half), bz1 = (int) Math.floor(p.z + half);
-        int most = (bx1 - bx0 + 1) * (bz1 - bz0 + 1) * c * c;
+        int most = (bx1 - bx0 + 1) * (bz1 - bz0 + 1) * c * c + wallCells(width);
         if (p.keys.length < most) {
             p.keys = new long[most];
             p.kx = new int[most];
@@ -465,10 +488,13 @@ public final class VoxelFire {
         p.n = 0;
         p.top = p.y;
         float base = firstFuel(width), rise = puddleRise(width);
+        long seed = (long) Math.floor(p.x * 8) * 31 + (long) Math.floor(p.z * 8) * 1_000_003L + (long) Math.floor(p.y * 2);
+        wall(p, level, e, width);
         for (int bx = bx0; bx <= bx1; bx++) for (int bz = bz0; bz <= bz1; bz++) {
             Vec3 up = new Vec3(bx + 0.5, p.y + reach, bz + 0.5), down = new Vec3(bx + 0.5, p.y - reach, bz + 0.5);
             BlockHitResult hit = level.clip(new ClipContext(up, down, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
-            if (hit.getType() != HitResult.Type.BLOCK) continue;
+            // none, or the column's top inside a block (a fire at a wall: never in the wall)
+            if (hit.getType() != HitResult.Type.BLOCK || hit.isInside()) continue;
             BlockPos at = hit.getBlockPos();
             if (!level.getFluidState(at).isEmpty()) continue;
             double ground = hit.getLocation().y;
@@ -476,7 +502,7 @@ public final class VoxelFire {
             float open = sky(level, bx + 0.5, ground + 0.5, bz + 0.5);
             for (int i = 0; i < c; i++) for (int j = 0; j < c; j++) {
                 int cx = bx * c + i, cz = bz * c + j;
-                float weight = FireFuel.shape((cx + 0.5) / c - p.x, (cz + 0.5) / c - p.z, half, cx, cz);
+                float weight = FireFuel.blot((cx + 0.5) / c - p.x, (cz + 0.5) / c - p.z, half, cx, cz, seed);
                 if (weight < 0F) continue;
                 int idx = FUEL.touch(cx, cz, ground, p.ramp);
                 if (fresh || FUEL.base[idx] == 0F) {
@@ -492,6 +518,97 @@ public final class VoxelFire {
                 p.ky[p.n++] = ground;
             }
         }
+        if (p.wall) footCells(p, level, width, fresh, base, rise, seed);
+    }
+
+    // cells along a wall's foot at most (FireFuel's per block, its width along, 0.75 out)
+    private static int wallCells(float width) {
+        int c = FireFuel.PER_BLOCK;
+        return (int) Math.ceil(width * c + 2) * (int) Math.ceil(0.75 * c + 1);
+    }
+
+    // whether a lingering fire is at a wall: a block's side face where it is (a solid block a step one way, none the
+    // other); then the way out of it and the ground under it there
+    private static void wall(Puddle p, ClientLevel level, Entity e, float width) {
+        p.wall = false;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos in = BlockPos.containing(p.x + d.getStepX() * 0.1, p.y + 0.05, p.z + d.getStepZ() * 0.1);
+            BlockPos out = BlockPos.containing(p.x - d.getStepX() * 0.1, p.y + 0.05, p.z - d.getStepZ() * 0.1);
+            if (level.getBlockState(in).getCollisionShape(level, in).isEmpty() || !level.getBlockState(out).getCollisionShape(level, out).isEmpty()) continue;
+            p.wall = true;
+            p.nx = -d.getStepX();
+            p.nz = -d.getStepZ();
+            double ox = p.x + p.nx * 0.3, oz = p.z + p.nz * 0.3;
+            BlockHitResult h = level.clip(new ClipContext(new Vec3(ox, p.y + 0.05, oz), new Vec3(ox, p.y - 6, oz), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.ANY, e));
+            p.foot = h.getType() == HitResult.Type.BLOCK && !h.isInside() ? h.getLocation().y : p.y - 6;
+            // NTM's napalm (2.5 wide) and balefire (3) stick; diesel (2) runs off; the big ones (the Daybreaker's) are blasts
+            p.sticky = width >= 2.4F && width < 5F;
+            return;
+        }
+    }
+
+    // a fire at a wall: its fuel run down to the foot burns there, along the wall (more for diesel, which does not stick)
+    private static void footCells(Puddle p, ClientLevel level, float width, boolean fresh, float base, float rise, long seed) {
+        if (p.y - p.foot > 6) return;
+        int c = FireFuel.PER_BLOCK;
+        double half = width / 2.0;
+        float share = p.sticky ? 0.5F : 0.9F, open = sky(level, p.x + p.nx * 0.5, p.foot + 0.5, p.z + p.nz * 0.5);
+        int along = (int) Math.ceil(width * c), out = (int) Math.ceil(0.75 * c);
+        for (int i = -along / 2; i <= along / 2; i++) for (int j = 0; j < out; j++) {
+            double u = (i + 0.5) / c, o = (j + 0.5) / c;
+            double wx = p.x + p.nx * o + p.nz * u, wz = p.z + p.nz * o - p.nx * u;
+            int cx = (int) Math.floor(wx * c), cz = (int) Math.floor(wz * c);
+            BlockPos at = BlockPos.containing(wx, p.foot + 0.05, wz);
+            if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty()) continue;
+            // thickest under the hit, thinning along the wall and out from it, ragged
+            float weight = FireFuel.blot(u * 0.75, o * 1.6, half * 0.75, cx, cz, seed);
+            if (weight < 0F) continue;
+            int idx = FUEL.touch(cx, cz, p.foot, p.ramp);
+            if (fresh || FUEL.base[idx] == 0F) {
+                float f = base * share * weight * (0.7F + 0.6F * RNG.next());
+                FUEL.base[idx] = f;
+                FUEL.add(idx, f);
+            }
+            FUEL.rise[idx] = rise;
+            FUEL.sky[idx] = open;
+            if (p.n >= p.keys.length) return;
+            p.keys[p.n] = FUEL.key[idx];
+            p.kx[p.n] = cx;
+            p.kz[p.n] = cz;
+            p.ky[p.n++] = p.foot;
+        }
+    }
+
+    // the fires at walls: on the wall's face where it hit, a trail of it run down, drips (the demo's wallFuel)
+    private static void walls(ClientLevel level, float dt) {
+        if (dt <= 0F) return;
+        for (Puddle p : PUDDLES.values()) {
+            if (!p.wall || p.ramp < 0) continue;
+            double drop = Math.max(0.1, p.y - p.foot);
+            float day = sky(level, p.x + p.nx * 0.5, p.y, p.z + p.nz * 0.5) * daylight;
+            p.carry += (p.sticky ? 220F : 70F) * p.w * dt * density();
+            int k = (int) p.carry;
+            p.carry -= k;
+            for (int i = 0; i < k; i++) {
+                double u = Math.max(-p.w / 2, Math.min(p.w / 2, (RNG.next() + RNG.next() + RNG.next() - 1.5) * p.w / 2.5)), v;
+                float x = RNG.next();
+                // sticky: a blot where it hit and a trail down; diesel: a thin trail, most of it near the foot
+                if (p.sticky) v = x < 0.55F ? (RNG.next() + RNG.next() - 1F) * 0.3 : -drop * x * x;
+                else v = -drop * Math.sqrt(x);
+                double y = Math.max(p.foot + 0.03, p.y + v);
+                double px = p.x + p.nx * 0.03 + p.nz * u, pz = p.z + p.nz * 0.03 - p.nx * u;
+                float lat = RNG.range(-0.15F, 0.15F);
+                SIM.spawn(px, y, pz, p.nx * RNG.range(0.1F, 0.4F) + p.nz * lat, RNG.range(0.3F, 0.8F), p.nz * RNG.range(0.1F, 0.4F) - p.nx * lat,
+                        RNG.range(0.4F, 1.0F), p.foot, p.ramp, RNG.next() * 100F, 1F, day);
+            }
+            // burning drips off it
+            if (p.sticky && RNG.next() < 1.5F * dt) {
+                double u = RNG.range(-0.4F, 0.4F) * p.w / 2;
+                SIM.spawn(p.x + p.nx * 0.06 + p.nz * u, p.y, p.z + p.nz * 0.06 - p.nx * u, p.nx * RNG.range(0.15F, 0.4F), 0F, p.nz * RNG.range(0.15F, 0.4F), 3F,
+                        p.foot, p.ramp, RNG.next() * 100F, FireStream.FALL, day, -0.2F);
+            }
+        }
     }
 
     private static void puddles(ClientLevel level) {
@@ -504,6 +621,7 @@ public final class VoxelFire {
                 continue;
             }
             if (p.ramp >= 0 && p.n > 0) FireLight.candidate(p.x, p.top + 0.6, p.z, p.strength, p.ramp);
+            if (p.ramp >= 0 && p.wall) FireLight.candidate(p.x + p.nx * 0.6, p.y, p.z + p.nz * 0.6, p.w * 0.3, p.ramp);
         }
     }
 
@@ -562,7 +680,6 @@ public final class VoxelFire {
                     : "ntm".equals(look) ? "как в NTM" : "новый, кубиками";
             mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Огонь NTM: " + shown + " (F9 — переключить)"), false);
         });
-        // after the smoke (SmokeRender's AfterWeather): the fire glows through it
         // before the smoke (SmokeRender's, at the normal priority): the smoke goes over the fire
         bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterWeather.class, VoxelFire::afterWeather);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
@@ -572,6 +689,7 @@ public final class VoxelFire {
     public static void clear() {
         clearView();
         STUCK.clear();
+        FireStream.clear();
     }
 
     // what is drawn gone; the lumps the server told of kept (they are its, told only when they change)
@@ -580,6 +698,7 @@ public final class VoxelFire {
         FUEL.clear();
         PUDDLES.clear();
         BURNING.clear();
+        FireStream.clearView();
         FireLight.clear();
         FireLdl.clear();
         FireBlockLight.drop(true);
@@ -606,10 +725,12 @@ public final class VoxelFire {
         puddles(mc.level);
         if (drawing()) {
             ground(dt);
+            walls(mc.level, dt);
             BODIES.clear();
             mobs(mc.level, dt, partial);
             lumps(mc.level, dt, partial);
         }
+        FireStream.frame(mc.level, dt, partial, drawing());
         FireLight.pick(cam);
         cellsLast = FUEL.count;
         lightsLast = FireLight.count();

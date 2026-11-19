@@ -20,7 +20,16 @@ interface FireCubeSim {
      * {@code rise} its buoyancy (1 the demo's); {@code day} 0 in the dark (its light added to the frame) to 1 under the
      * noon sky (laid over the frame).
      */
-    boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day);
+    default boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day) {
+        return spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day, 0F);
+    }
+
+    /**
+     * As above, {@code held} not 0: burning fuel in flight (the demo's kind 1), its colour held at age {@code |held|}
+     * and its alpha full. Above 0 the flamethrower's stream's core: drawn this frame only (where the bullets are now);
+     * below 0 a drop: it falls ({@code rise} its gravity, blocks a second²) and on the ground becomes a small tongue.
+     */
+    boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float held);
 
     /** Cubes alive. */
     int count();

@@ -87,6 +87,7 @@ public final class ParticleStand {
     // fire-stick's spray: 2 s of napalm (the flamethrower's bullet otherwise: diesel)
     private static final int STICK_TICKS = 40;
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig;
+    private static String streamName = "";
     private static final int ROUNDS = Integer.getInteger("ntmgunfeel.particleRounds", 3);
     private static final Set<String> ONLY = Set.copyOf(List.of(System.getProperty("ntmgunfeel.particleScenes", "").split(",")));
 
@@ -110,7 +111,7 @@ public final class ParticleStand {
         }
     }
 
-    private static final List<Scene> SCENES = java.util.stream.Stream.of(new Scene("he1", What.HE, 1, 15, 2.5),
+    private static final List<Scene> SCENES = java.util.stream.Stream.concat(java.util.stream.Stream.of(new Scene("he1", What.HE, 1, 15, 2.5),
             new Scene("he5", What.HE, 5, 15, 2.5), new Scene("wp1", What.WP, 1, 15, 2.5),
             new Scene("wp3", What.WP, 3, 15, 2.5), new Scene("flamer", What.FLAMER, 1, 0, 0),
             new Scene("flamerfp", What.FLAMER, 1, 0, 0, true, NEAR), new Scene("chem", What.CHEM, 1, 0, 0), new Scene("gunfire", What.GUNFIRE, 4, 0, 0),
@@ -137,8 +138,37 @@ public final class ParticleStand {
             // the fire with glass (a fire behind a pane, one before a pane) and a fire behind a smoke cloud, at night: run
             // with -PsmokeFabulous(=chain) too, for "Fabulous!"'s transparency (Flywheel's OIT, the vanilla chain)
             new Scene("fire-glassn", What.FIRE, 0, 21, 0), new Scene("fire-smoken", What.FIRE, 0, 22, 0),
-            new Scene("fire-smokebn", What.FIRE, 0, 23, 0))
+            new Scene("fire-smokebn", What.FIRE, 0, 23, 0)), streamScenes())
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
+
+    // the flamethrowers' stream (FireStream): fire-s-<fuel>-<view>, each fuel and gun (Mister Topaz's napalm, the
+    // Daybreaker's napalm), from the thrower's eye (fp) and from its side (sd), by day; fpn and sn at night. A stone wall
+    // at z 22, nine and a half blocks on
+    static final String[] STREAM_FUELS = {"diesel", "gas", "napalm", "bale", "topaz", "day"};
+
+    private static java.util.stream.Stream<Scene> streamScenes() {
+        List<Scene> l = new ArrayList<>();
+        for (String f : STREAM_FUELS) for (String v : new String[] {"fp", "fpn", "sd", "sn"})
+            l.add(new Scene("fire-s-" + f + "-" + v, What.FIRE, 1, 30, 0, v.startsWith("fp"), ""));
+        return l.stream();
+    }
+
+    private static boolean night(String name) {
+        return NIGHT.contains(name) || name.startsWith("fire-s-") && name.endsWith("n");
+    }
+
+    private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
+        if (name.startsWith("fire-stick")) return XFactoryFlamer.flame_napalm;
+        if (!name.startsWith("fire-s-")) return XFactoryFlamer.flame_diesel;
+        return switch (name.split("-")[2]) {
+            case "gas" -> XFactoryFlamer.flame_gas;
+            case "napalm" -> XFactoryFlamer.flame_napalm;
+            case "bale" -> XFactoryFlamer.flame_balefire;
+            case "topaz" -> XFactoryFlamer.flame_topaz_napalm;
+            case "day" -> XFactoryFlamer.flame_daybreaker_napalm;
+            default -> XFactoryFlamer.flame_diesel;
+        };
+    }
 
     // N the game's, X no particle, T N with the scene's trial
     private enum Mode { N, X, T }
@@ -609,8 +639,16 @@ public final class ParticleStand {
         for (LivingEntity t : THROWERS) {
             switch (w) {
                 // at the eye: out of the muzzle as NTM's flamethrower fires (its receiver's offset 0.75 on, 0.0625 down, 0.25 aside)
-                case FLAMER, FIRE -> level.addFreshEntity(FP ? new EntityBulletBaseMK4(t, streamConfig, 10F, 0.05F, -0.25, -0.0625, 0.75)
-                        : new EntityBulletBaseMK4(t, streamConfig, 10F, 0.05F, 0, -0.25, 0.5));
+                case FLAMER, FIRE -> {
+                    // the stream scenes as the guns fire: no spread of the gun's (the bullets' own), Topaz two a tick, the
+                    // Daybreaker one in ten ticks
+                    boolean own = streamName.startsWith("fire-s-");
+                    if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
+                    int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
+                    float spread = own ? 0F : 0.05F;
+                    for (int k = 0; k < n; k++) level.addFreshEntity(FP ? new EntityBulletBaseMK4(t, streamConfig, 10F, spread, -0.25, -0.0625, 0.75)
+                            : new EntityBulletBaseMK4(t, streamConfig, 10F, spread, 0, -0.25, 0.5));
+                }
                 case CHEM -> {
                     EntityChemical chem = new EntityChemical(ModEntities.CHEMICAL.get(), level, t, 0, 0, 0);
                     chem.setFluid(chlorine);
@@ -683,10 +721,16 @@ public final class ParticleStand {
 
     private static void fireScene(ServerLevel level, Scene s, Run r) {
         var server = level.getServer();
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), NIGHT.contains(s.name) ? "time set midnight" : "time set noon");
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), night(s.name) ? "time set midnight" : "time set noon");
         // the field's floor where the burning grass goes back as it was (a run before may have left the grass)
         var floor = Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.LIME).defaultBlockState();
         for (int x = -5; x < 5; x++) for (int z = 22; z < 32; z++) level.setBlock(new BlockPos(x, Y - 1, z), floor, 2);
+        if (s.name.startsWith("fire-s-")) {
+            // the stream's wall only
+            var stone = Blocks.STONE.defaultBlockState();
+            for (int x = -8; x <= 8; x++) for (int y = Y; y < Y + 6; y++) level.setBlock(new BlockPos(x, y, 22), stone, 2);
+            return;
+        }
         switch (s.name) {
             case "fire-pc", "fire-pn", "fire-pv", "fire-pvn", "fire-pt", "fire-ptn" -> {
                 lingering(level, 3.5, 19.5, 6F, 2F, 2);
@@ -907,6 +951,8 @@ public final class ParticleStand {
 
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
     private static Vec3 eye(Scene s) {
+        // the stream from its side, seven blocks off, level with its middle
+        if (s.name.startsWith("fire-s-") && !s.fp) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
             // seven blocks short of the fires, a man's eye
             case "fire-pc", "fire-pn" -> new Vec3(0.5, Y + 1.62, 11.5);
@@ -931,10 +977,12 @@ public final class ParticleStand {
         if (s.name.equals("fire-pv") || s.name.equals("fire-pvn")) return 110F;
         // at the husk (x -0.5, z 17.5, facing the thrower) from its right side, a block further from the thrower
         if (s.name.startsWith("fire-stick")) return 99.5F;
+        if (s.name.startsWith("fire-s-") && !s.fp) return 90F;
         return s.what == What.FIRE && (s.name.equals("fire-ov") || s.name.equals("fire-on")) ? 45F : 0F;
     }
 
     private static float pitch(Scene s) {
+        if (s.name.startsWith("fire-s-") && !s.fp) return 8F;
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
             case "fire-pc", "fire-pn" -> 14F;
             case "fire-pv", "fire-pvn" -> 28F;
@@ -1023,7 +1071,8 @@ public final class ParticleStand {
                     FP = r.scene.fp;
                     streamLeft = r.scene.name.startsWith("fire-stick") ? STICK_TICKS : STREAM_TICKS;
                     streaming = r.scene.what;
-                    streamConfig = r.scene.name.startsWith("fire-stick") ? XFactoryFlamer.flame_napalm : XFactoryFlamer.flame_diesel;
+                    streamConfig = streamConfig(r.scene.name);
+                    streamName = r.scene.name;
                 } else burst(r.scene);
                 phase = 2;
             }
@@ -1173,6 +1222,8 @@ public final class ParticleStand {
         } catch (Exception ignored) {
         }
         // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
+        if (r.scene.name.startsWith("fire-s-")) GunFeel.LOGGER.info("[particlestand] stream {} {} bullets {} spots {} cubes {}", file.getFileName(), at,
+                acup.gunfeel.fire.VoxelFire.streamShots(), acup.gunfeel.fire.VoxelFire.streamSpots(), acup.gunfeel.fire.VoxelFire.cubesLast);
         if (r.scene.name.startsWith("fire-stick")) for (Entity e : STAND_MOBS)
             if (e instanceof net.minecraft.world.entity.LivingEntity l) GunFeel.LOGGER.info("[particlestand] lumps {} {} server {} client {} on_parts {} model {}",
                     file.getFileName(), at, acup.gunfeel.fire.StickyFuel.count(l), acup.gunfeel.fire.VoxelFire.lumps(l.getId(), false),

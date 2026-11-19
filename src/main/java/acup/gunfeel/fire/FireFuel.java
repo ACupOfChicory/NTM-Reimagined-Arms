@@ -128,18 +128,38 @@ final class FireFuel {
         key = java.util.Arrays.copyOf(key, n);
     }
 
+
     /**
-     * How much of a lingering fire's square burns at a cell, 0..1, or -1 outside it: {@code dx, dz} the cell's centre
-     * from the fire's, {@code half} half its width. The square's corners rounded (a superellipse) and its edge ragged by
-     * the cell's own noise; the rim burns less.
+     * How much of a lingering fire burns at a cell, 0..1, or -1 none (the owner 11-19: a spot, not a square): a blot
+     * round the fire's middle, thickest there and thinning to its rim, the rim ragged (a wavy outline of the fire's own,
+     * {@code seed}, and each cell's noise), and splashes round it (the demo's addFuel: small rounds thrown about).
+     * {@code dx, dz} the cell's centre from the fire's, {@code half} half its width.
      */
-    static float shape(double dx, double dz, double half, int cellX, int cellZ) {
-        double u = Math.abs(dx) / half, v = Math.abs(dz) / half;
-        double u2 = u * u, v2 = v * v;
-        double r = Math.sqrt(Math.sqrt(u2 * u2 + v2 * v2));
-        double edge = 0.9 + 0.18 * noise(cellX, cellZ);
-        if (r >= edge) return -1F;
-        return (float) Math.max(0.4, Math.min(1.0, (edge - r) / 0.3));
+    static float blot(double dx, double dz, double half, int cellX, int cellZ, long seed) {
+        double r = Math.sqrt(dx * dx + dz * dz) / half, a = Math.atan2(dz, dx);
+        double edge = 0.78 + 0.12 * Math.sin(2 * a + rnd(seed, 1) * 6.283) + 0.08 * Math.sin(3 * a + rnd(seed, 2) * 6.283)
+                + 0.05 * Math.sin(5 * a + rnd(seed, 3) * 6.283) + 0.12 * (noise(cellX, cellZ) - 0.5);
+        double best = -1;
+        if (r < edge) {
+            double k = 1 - (r / edge) * (r / edge);
+            best = 0.25 + 0.75 * k * k;
+        }
+        int splashes = 4 + (int) (rnd(seed, 4) * 5);
+        for (int i = 0; i < splashes; i++) {
+            double sa = rnd(seed, 10 + i) * 6.283, sd = (0.75 + 0.5 * rnd(seed, 30 + i)) * half, sr = (0.1 + 0.18 * rnd(seed, 50 + i)) * half;
+            double ex = dx - Math.cos(sa) * sd, ez = dz - Math.sin(sa) * sd, d = Math.sqrt(ex * ex + ez * ez) / sr;
+            if (d < 1) best = Math.max(best, 0.5 * (1 - d * d) + 0.1);
+        }
+        return (float) best;
+    }
+
+    // a fire's own random 0..1 (its seed, the use)
+    static double rnd(long seed, int use) {
+        long h = seed * 0x9E3779B97F4A7C15L + use * 0xD1B54A32D192ED03L;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 29;
+        return (h >>> 11) * 0x1.0p-53;
     }
 
     /** A cell's own noise 0..1. */

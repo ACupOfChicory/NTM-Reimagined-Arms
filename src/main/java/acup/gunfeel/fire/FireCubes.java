@@ -19,8 +19,11 @@ import net.minecraft.util.Mth;
 final class FireCubes {
     /** A cube's edge: a sixteenth of a block. */
     static final float SIZE = 1F / 16F;
-    /** Colour ramps: NTM's fire (and phosphorus), balefire (green), black fire (dark, drawn over the frame, not added). */
-    static final int FIRE = 0, BALEFIRE = 1, BLACK = 2;
+    /**
+     * Colour ramps: NTM's fire (and phosphorus), balefire (green), black fire (dark, drawn over the frame, not added),
+     * the flamethrower's gas (blue at the nozzle, then yellow and orange) and diesel (yellow, sooty).
+     */
+    static final int FIRE = 0, BALEFIRE = 1, BLACK = 2, GAS = 3, DIESEL = 4;
     /** Bytes a cube takes in the frame's buffer (FireCubeSim's instance). */
     static final int STRIDE = FireCubeSim.STRIDE;
 
@@ -40,7 +43,12 @@ final class FireCubes {
     // NTM's black fire goes from white through purple to a dark navy (its particle's colour as it ages)
     private static final float[][] RAMP_BLACK = {{0F, 0.75F, 0.6F, 0.85F}, {0.2F, 0.45F, 0.25F, 0.6F}, {0.5F, 0.2F, 0.08F, 0.3F}, {0.8F, 0.06F, 0.02F, 0.1F},
             {1F, 0.02F, 0.01F, 0.03F}};
-    private static final float[][][] RAMPS = {RAMP_FIRE, RAMP_BALEFIRE, RAMP_BLACK};
+    // the demo's gas torch and diesel
+    private static final float[][] RAMP_GAS = {{0F, 0.55F, 0.75F, 1F}, {0.15F, 0.35F, 0.55F, 1F}, {0.35F, 1F, 0.85F, 0.45F}, {0.65F, 1F, 0.5F, 0.12F},
+            {1F, 0.4F, 0.12F, 0.04F}};
+    private static final float[][] RAMP_DIESEL = {{0F, 1F, 0.95F, 0.7F}, {0.15F, 1F, 0.75F, 0.25F}, {0.35F, 0.95F, 0.42F, 0.08F}, {0.55F, 0.45F, 0.14F, 0.05F},
+            {0.75F, 0.12F, 0.08F, 0.07F}, {1F, 0.05F, 0.05F, 0.05F}};
+    private static final float[][][] RAMPS = {RAMP_FIRE, RAMP_BALEFIRE, RAMP_BLACK, RAMP_GAS, RAMP_DIESEL};
     /**
      * The ramps' colours and the alpha by age, worked out once: {@link #LUT_N} steps of a cube's life, per step r, g, b,
      * alpha (a step is a 256th of a second of a 1 s cube: no step to be seen).
@@ -71,6 +79,8 @@ final class FireCubes {
     // its rise (the demo's "height": buoyancy times it), its day (0 in the dark: its light added to the frame; 1 under
     // the open noon sky: laid over the frame by its alpha, its colours read against the bright world; the owner 11-19)
     final float[] rise, day;
+    // burning fuel in flight (FireCubeSim's spawn): above 0 the stream's core, drawn one frame; below 0 a falling drop
+    final float[] held;
     final byte[] type;
     /** The anchor (whole blocks): positions are from it. */
     double ax, ay, az;
@@ -89,6 +99,7 @@ final class FireCubes {
         floor = new float[capacity];
         rise = new float[capacity];
         day = new float[capacity];
+        held = new float[capacity];
         type = new byte[capacity];
     }
 
@@ -96,7 +107,7 @@ final class FireCubes {
      * A new cube at a world point; false when full. {@code floor}: the world height it bounces off; {@code up} its rise
      * (1 the demo's); {@code dayK} its day (0..1).
      */
-    boolean spawn(double wx, double wy, double wz, float sx, float sy, float sz, float lifeS, double floorY, int ramp, float s, float up, float dayK) {
+    boolean spawn(double wx, double wy, double wz, float sx, float sy, float sz, float lifeS, double floorY, int ramp, float s, float up, float dayK, float hold) {
         if (count >= capacity || lifeS <= 0F) return false;
         int i = count++;
         x[i] = (float) (wx - ax);
@@ -111,6 +122,7 @@ final class FireCubes {
         floor[i] = (float) (floorY - ay);
         rise[i] = up;
         day[i] = dayK;
+        held[i] = hold;
         type[i] = (byte) ramp;
         return true;
     }
@@ -143,12 +155,22 @@ final class FireCubes {
         float lift = RISE * dt, swirl = SWIRL * dt, tx = t * 3F, tz = t * 2.6F;
         int i = 0;
         while (i < count) {
-            float a = age[i] + dt;
-            if (a >= life[i]) {
+            float a = age[i] + dt, h = held[i];
+            // the stream's core: drawn the frame it was put where the bullets are, gone the next
+            if (h > 0F && age[i] > 0F || a >= life[i]) {
                 kill(i);
                 continue;
             }
             age[i] = a;
+            if (h > 0F) {
+                i++;
+                continue;
+            }
+            if (h < 0F) {
+                drop(i, dt);
+                i++;
+                continue;
+            }
             float s = seed[i];
             float ux = vx[i] + Mth.sin(y[i] * 4F + tx + s) * swirl;
             float uy = vy[i] + lift * rise[i];
@@ -172,6 +194,28 @@ final class FireCubes {
         }
     }
 
+    // a drop of burning fuel: falls by its gravity (its rise), no swirl, no drag; on the ground a small tongue
+    private void drop(int i, float dt) {
+        float uy = vy[i] - rise[i] * dt;
+        float px = x[i] + vx[i] * dt, py = y[i] + uy * dt, pz = z[i] + vz[i] * dt;
+        x[i] = px;
+        z[i] = pz;
+        float ground = floor[i] + LIFT;
+        if (py < ground) {
+            y[i] = ground;
+            held[i] = 0F;
+            age[i] = 0F;
+            life[i] = 0.45F;
+            vx[i] *= 0.3F;
+            vz[i] *= 0.3F;
+            vy[i] = 1.5F;
+            rise[i] = 1F;
+            return;
+        }
+        y[i] = py;
+        vy[i] = uy;
+    }
+
     private void kill(int i) {
         int last = --count;
         if (i == last) return;
@@ -187,6 +231,7 @@ final class FireCubes {
         floor[i] = floor[last];
         rise[i] = rise[last];
         day[i] = day[last];
+        held[i] = held[last];
         type[i] = type[last];
     }
 
@@ -238,7 +283,8 @@ final class FireCubes {
             if (px * fx + py * fy + pz * fz < -0.06F) continue;
             int ramp = type[i];
             float[] lut = LUT[ramp];
-            int k4 = (int) (Math.min(1F, age[i] / life[i]) * last + 0.5F) << 2;
+            float h = held[i];
+            int k4 = (int) ((h != 0F ? Math.abs(h) : Math.min(1F, age[i] / life[i])) * last + 0.5F) << 2;
             float a = lut[k4 + 3];
             float d2 = px * px + py * py + pz * pz;
             if (d2 < near2) a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);

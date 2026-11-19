@@ -21,7 +21,7 @@ import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 // NTM's flame particle with NTM's fire as cubes (VoxelFire): one the server put into a burning living thing is not
-// drawn (the thing burns with cubes) and goes at once; the client's own (the flamethrower's stream) keep NTM's look.
+// drawn (the thing burns with cubes) and goes at once, as one off a flamethrower's bullet (FireStream draws the stream).
 // Not drawn: an empty Flywheel visual (it still owns its visual) and no vanilla quad when Flywheel is not there
 @Mixin(value = ParticleFlamethrower.class, remap = false)
 public abstract class MixinFireFlame extends SingleQuadParticle {
@@ -39,7 +39,8 @@ public abstract class MixinFireFlame extends SingleQuadParticle {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void gunfeel$fireBorn(CallbackInfo ci) {
         if (!VoxelFire.replacing()) return;
-        if (VoxelFire.hideAll() || VoxelFire.composing == 0 && VoxelFire.serverFlame(this.level, this.x, this.y, this.z, this.type)) {
+        if (VoxelFire.hideAll() || VoxelFire.streaming > 0 && VoxelFire.drawingCubes()
+                || VoxelFire.composing == 0 && VoxelFire.serverFlame(this.level, this.x, this.y, this.z, this.type)) {
             gunfeel$hidden = true;
             this.remove();
         }
