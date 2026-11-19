@@ -364,6 +364,19 @@ final class FireStream {
         return true;
     }
 
+    /**
+     * Whether a flame bullet followed here hits near a place (within {@code r} across, {@code up} up or down): a lingering
+     * fire there is its own, just made (its entity is seen before the bullet's end is).
+     */
+    static boolean hitsNear(double x, double y, double z, double r, double up) {
+        for (Shot s : SHOTS.values()) {
+            if (s.hit == null) continue;
+            Vec3 h = s.hit.getLocation();
+            if (Math.abs(h.x - x) <= r && Math.abs(h.z - z) <= r && Math.abs(h.y - y) <= up) return true;
+        }
+        return false;
+    }
+
     /** Whether a flame bullet's own client tick ran since the last sweep (VoxelFire.unseen). */
     static boolean ticked(EntityBulletBaseMK4 b) {
         Shot s = SHOTS.get(b.getId());

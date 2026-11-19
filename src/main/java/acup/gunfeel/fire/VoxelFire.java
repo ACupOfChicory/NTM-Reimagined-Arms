@@ -720,6 +720,7 @@ public final class VoxelFire {
     }
 
     private static boolean impactNear(double x, double y, double z) {
+        if (FireStream.hitsNear(x, y, z, 4, 3)) return true;
         for (int i = 0, n = Math.min(impacts, 32); i < n; i++) {
             int o = i * 4;
             if (clock - IMPACTS[o + 3] <= 2.0 && Math.abs(IMPACTS[o] - x) <= 4 && Math.abs(IMPACTS[o + 2] - z) <= 4 && Math.abs(IMPACTS[o + 1] - y) <= 3) return true;
