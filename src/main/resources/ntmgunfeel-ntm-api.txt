@@ -217,6 +217,10 @@ BALANCE method com/hbm/util/EntityDamageUtil getDTDR (Lnet/minecraft/world/entit
 BLAST_PARTICLES class com/hbm/blocks/bomb/BlockChargeC4
 BLAST_PARTICLES class com/hbm/blocks/bomb/BlockLandmineFat
 BLAST_PARTICLES class com/hbm/blocks/generic/BlockBurningEarth
+BLAST_PARTICLES class com/hbm/blocks/machine/MachineChemicalPlant
+BLAST_PARTICLES class com/hbm/blocks/machine/MachineDiesel
+BLAST_PARTICLES class com/hbm/blocks/machine/MachineLargeTurbine
+BLAST_PARTICLES class com/hbm/blocks/machine/storage/BlockFluidBarrel
 BLAST_PARTICLES class com/hbm/client/particle/ParticleFlamethrower
 BLAST_PARTICLES class com/hbm/client/particle/VisualParticle
 BLAST_PARTICLES class com/hbm/entity/effect/EntityFireLingering
@@ -228,9 +232,13 @@ BLAST_PARTICLES class com/hbm/entity/projectile/EntityBulletBaseMK4
 BLAST_PARTICLES class com/hbm/entity/projectile/EntityChemical
 BLAST_PARTICLES class com/hbm/items/weapon/sedna/BulletConfig
 BLAST_PARTICLES class com/hbm/particle/ParticleSpentCasing
+BLAST_PARTICLES field com/hbm/blocks/ModBlocks BARREL_STEEL Lcom/hbm/registration/RegistryHandle;
 BLAST_PARTICLES field com/hbm/blocks/ModBlocks BLOCK_C4 Lcom/hbm/registration/RegistryHandle;
 BLAST_PARTICLES field com/hbm/blocks/ModBlocks BURNING_EARTH Lcom/hbm/registration/RegistryHandle;
 BLAST_PARTICLES field com/hbm/blocks/ModBlocks CHARGE_C4 Lcom/hbm/registration/RegistryHandle;
+BLAST_PARTICLES field com/hbm/blocks/ModBlocks MACHINE_CHEMICAL_PLANT Lcom/hbm/registration/RegistryHandle;
+BLAST_PARTICLES field com/hbm/blocks/ModBlocks MACHINE_DIESEL Lcom/hbm/registration/RegistryHandle;
+BLAST_PARTICLES field com/hbm/blocks/ModBlocks MACHINE_LARGE_TURBINE Lcom/hbm/registration/RegistryHandle;
 BLAST_PARTICLES field com/hbm/blocks/ModBlocks MINE_FAT Lcom/hbm/registration/RegistryHandle;
 BLAST_PARTICLES field com/hbm/entity/ModEntities ARTILLERY_SHELL Lcom/hbm/registration/RegistryHandle;
 BLAST_PARTICLES field com/hbm/entity/ModEntities BULLET_MK4 Lcom/hbm/registration/RegistryHandle;
@@ -259,6 +267,7 @@ BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_na
 BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_napalm Lcom/hbm/items/weapon/sedna/BulletConfig;
 BLAST_PARTICLES method com/hbm/blocks/bomb/BlockChargeC4 explode (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;)Lcom/hbm/interfaces/IBomb$BombReturnCode;
 BLAST_PARTICLES method com/hbm/blocks/generic/BlockBurningEarth defaultBlockState ()Lnet/minecraft/world/level/block/state/BlockState;
+BLAST_PARTICLES method com/hbm/blocks/machine/storage/BlockFluidBarrel defaultBlockState ()Lnet/minecraft/world/level/block/state/BlockState;
 BLAST_PARTICLES method com/hbm/client/particle/VisualParticle ownsVisual ()Z
 BLAST_PARTICLES method com/hbm/client/particle/VisualParticle removeVisual ()V
 BLAST_PARTICLES method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
@@ -447,9 +456,6 @@ CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/w
 CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
 CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 tickCount I
 CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 ticksInAir I
-CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 xo D
-CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 yo D
-CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 zo D
 CORE field com/hbm/entity/projectile/EntityBulletBeamBase config Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/explosion/vanillant/ExplosionVNT exploder Lnet/minecraft/world/entity/Entity;
 CORE field com/hbm/explosion/vanillant/ExplosionVNT posX D
@@ -661,9 +667,9 @@ CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getBulletConfig ()Lcom
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getGravityVelocity ()D
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
+CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getInterpolation ()Lnet/minecraft/world/entity/InterpolationHandler;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getLookAngle ()Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getOwner ()Lnet/minecraft/world/entity/Entity;
-CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getPosition (F)Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getRemovalReason ()Lnet/minecraft/world/entity/Entity$RemovalReason;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getThrower ()Lnet/minecraft/world/entity/LivingEntity;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getX ()D
@@ -847,10 +853,12 @@ FLAMER_ARC class com/hbm/items/weapon/sedna/BulletConfig
 FLAMER_ARC field com/hbm/items/weapon/sedna/BulletConfig expires I
 FLAMER_ARC field com/hbm/items/weapon/sedna/BulletConfig gravity D
 FLAMER_ARC field com/hbm/items/weapon/sedna/BulletConfig velocity F
+FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_gas Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_nograv Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_nograv_bf Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_diesel Lcom/hbm/items/weapon/sedna/BulletConfig;
+FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_gas Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_napalm Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC method com/hbm/blockentity/turret/BlockEntityTurretBaseNT getBarrelLength ()D
 FLAMER_ARC method com/hbm/blockentity/turret/BlockEntityTurretBaseNT getTurretPos ()Lnet/minecraft/world/phys/Vec3;
@@ -1791,6 +1799,7 @@ SPRINT_FIRE method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext config
 SPRINT_FIRE method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext entity ()Lnet/minecraft/world/entity/LivingEntity;
 SPRINT_FIRE method com/hbm/items/weapon/sedna/Receiver getRefireOnHold (Lnet/minecraft/world/item/ItemStack;)Z
 SPRINT_FIRE method com/hbm/items/weapon/sedna/factory/Lego clickReceiver (Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext;I)V
+STICKY_FUEL class com/hbm/entity/effect/EntityFireLingering
 STICKY_FUEL class com/hbm/entity/projectile/EntityBulletBaseMK4
 STICKY_FUEL class com/hbm/items/weapon/sedna/BulletConfig
 STICKY_FUEL field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
@@ -1801,6 +1810,11 @@ STICKY_FUEL field com/hbm/items/weapon/sedna/BulletConfig onRicochet Ljava/util/
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer LAMBDA_IGNITE_BALEFIRE Ljava/util/function/BiConsumer;
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer LAMBDA_IGNITE_FIRE Ljava/util/function/BiConsumer;
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer LAMBDA_LINGER_NAPALM Ljava/util/function/BiConsumer;
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setArea (FF)Lcom/hbm/entity/effect/EntityFireLingering;
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setDuration (I)Lcom/hbm/entity/effect/EntityFireLingering;
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setPos (DDD)V
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setType (I)Lcom/hbm/entity/effect/EntityFireLingering;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 position ()Lnet/minecraft/world/phys/Vec3;
