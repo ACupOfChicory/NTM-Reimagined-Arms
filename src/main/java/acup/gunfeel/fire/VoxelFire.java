@@ -144,6 +144,9 @@ public final class VoxelFire {
         // vanilla's fire on it last seen (it burns as NTM's fire does)
         long vanilla = Long.MIN_VALUE / 2;
         float carry;
+        // it died burning: its fire left where it lies; the entry kept (and not drawn) till the body goes, so that its
+        // death's frames (vanilla's fire still on it) leave no more
+        boolean died;
     }
 
     private static final Int2ObjectOpenHashMap<Burn> BURNING = new Int2ObjectOpenHashMap<>();
@@ -335,7 +338,7 @@ public final class VoxelFire {
             for (boolean o : on) if (o) active++;
             if (e == null || !e.isAlive() || active == 0) {
                 // a body that died burning: its fire burns down where it lies a second or two (the owner 11-19)
-                if (e instanceof LivingEntity le && !le.isAlive() && active > 0 && drawing() && !(firstPerson && e == mc.getCameraEntity())) {
+                if (e instanceof LivingEntity le && !le.isAlive() && active > 0 && !b.died && drawing() && !(firstPerson && e == mc.getCameraEntity())) {
                     int r = on[FireCubes.FIRE] ? FireCubes.FIRE : on[FireCubes.BALEFIRE] ? FireCubes.BALEFIRE : FireCubes.BLACK;
                     Corpse c = new Corpse();
                     Vec3 p = e.getPosition(partial);
@@ -347,8 +350,9 @@ public final class VoxelFire {
                     c.ramp = r;
                     c.life = RNG.range(1F, 2F);
                     CORPSES.add(c);
+                    b.died = true;
                 }
-                it.remove();
+                if (!b.died || e == null) it.remove();
                 continue;
             }
             mobsLast++;

@@ -108,7 +108,9 @@ public final class StickyFuel {
      * thing, which NTM's leaves out (only blocks): the Daybreaker's at the thing's feet. True when it was put there.
      */
     public static boolean entityFire(EntityBulletBaseMK4 bullet, net.minecraft.world.phys.HitResult hit, float width, float height, int duration, int type) {
-        if (!Feature.STICKY_FUEL.on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)) return false;
+        // the Daybreaker's only: NTM's lingering fuels' fires (their ricochets) are for blocks and stay so
+        if (!Feature.STICKY_FUEL.on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)
+                || !FireStream.daybreaker(bullet.config)) return false;
         Entity t = eh.getEntity();
         linger(level, ground(level, t.position(), t), width, height, duration, type);
         return true;

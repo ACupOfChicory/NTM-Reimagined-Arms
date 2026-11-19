@@ -50,7 +50,7 @@ public enum Feature {
     NTM_GAS("ntm_gas", List.of("MistAccess", "MixinPhosgeneCreeper", "MixinChemthrowerCloud"), List.of("ChemClouds", "ChemStand")),
     NTM_WP("ntm_wp", List.of("MixinWpGrenade", "MixinWp40mm", "MixinWpRocket", "MixinWpArtillery", "MixinWpHimars"), List.of("WpSmoke", "WpStand")),
     NTM_FIRE("ntm_fire", List.of("MixinFireFlame", "MixinFireCompose", "MixinFireLinger", "MixinFireBullet"), List.of()),
-    STICKY_FUEL("sticky_fuel", List.of("MixinStickyFuelHit"), List.of("StickyFuel")),
+    STICKY_FUEL("sticky_fuel", List.of("MixinStickyFuelHit", "MixinDaybreakerFire"), List.of("StickyFuel")),
     // its mixin is the HUD's (MixinClientRegistry): not listed here, so the crosshair going off leaves the HUD on
     DYNAMIC_CROSSHAIR("dynamic_crosshair", List.of(), List.of("DynamicCrosshair", "CrosshairSpread", "CrosshairClass", "CrosshairStyle", "CrosshairStand")),
     OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat"));
