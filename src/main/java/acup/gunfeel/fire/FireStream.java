@@ -562,6 +562,7 @@ final class FireStream {
     private static void fireball(ClientLevel level, Vec3 at, int ramp, float day) {
         var r = VoxelFire.RNG;
         int n = (int) (360 * VoxelFire.density());
+        VoxelFire.ballCubes += n;
         for (int i = 0; i < n; i++) {
             float dx = r.range(-1F, 1F), dy = r.range(-1F, 1F), dz = r.range(-1F, 1F), len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-3F;
             float sp = r.range(1.5F, 5F) / len;
@@ -898,7 +899,7 @@ final class FireStream {
                 POOLS.remove(i);
                 continue;
             }
-            int idx = VoxelFire.FUEL.find(FireFuel.key(p.cx, p.cz, p.y));
+            int idx = VoxelFire.FUEL.find(FireFuel.key(p.cx, p.cz, p.y, p.ramp));
             if (idx < 0) {
                 idx = VoxelFire.FUEL.touch(p.cx, p.cz, p.y, p.ramp);
                 VoxelFire.FUEL.base[idx] = Math.min(1F, p.fuel);

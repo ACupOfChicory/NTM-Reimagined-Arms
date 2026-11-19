@@ -123,10 +123,10 @@ public final class StickyFuel {
         return hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !hit.isInside() ? hit.getLocation() : p;
     }
 
-    // a lingering fire as NTM's spawnFire puts one: none if one is already there
+    // a lingering fire as NTM's spawnFire puts one (a shell's: laid over burning ones as FireOver has it)
     private static void linger(ServerLevel level, Vec3 at, float width, float height, int duration, int type) {
         AABB near = new AABB(at, at).inflate(width / 2 + 0.5, height / 2 + 0.5, width / 2 + 0.5);
-        if (!level.getEntitiesOfClass(EntityFireLingering.class, near).isEmpty()) return;
+        if (!FireOver.blocking(level.getEntitiesOfClass(EntityFireLingering.class, near), true, at, duration, type).isEmpty()) return;
         EntityFireLingering fire = new EntityFireLingering(level).setArea(width, height).setDuration(duration).setType(type);
         fire.setPos(at.x, at.y, at.z);
         level.addFreshEntity(fire);

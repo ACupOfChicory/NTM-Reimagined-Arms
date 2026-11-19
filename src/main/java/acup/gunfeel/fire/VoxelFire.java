@@ -126,6 +126,25 @@ public final class VoxelFire {
         return replacing() && FireStream.tick(b);
     }
 
+    /** The stand's: the Daybreaker's fireballs' cubes (FireStream's), cubes born by ramp, the burning ground by ramp. */
+    public static long ballCubes;
+
+    public static long[] spawnedByRamp() {
+        return CpuCubes.BORN.clone();
+    }
+
+    public static String fuelReport() {
+        int[] cells = new int[8];
+        double[] fuel = new double[8];
+        for (int i = 0; i < FUEL.count; i++) {
+            cells[FUEL.ramp[i] & 7]++;
+            fuel[FUEL.ramp[i] & 7] += FUEL.fuel[i];
+        }
+        StringBuilder b = new StringBuilder("cells");
+        for (int r = 0; r < 5; r++) b.append(String.format(java.util.Locale.ROOT, " %d:%d/%.0f", r, cells[r], fuel[r]));
+        return b.toString();
+    }
+
     /** The stand: flame bullets drawn as the stream last frame, fuel stuck on walls. */
     public static int streamShots() {
         return FireStream.shotsLast;
@@ -652,6 +671,8 @@ public final class VoxelFire {
         int[] kx = new int[0], kz = new int[0];
         double[] ky = new double[0];
         float[] out = new float[0];
+        // the fuel it laid in each (FireFuel.hold: fires over one cell add up)
+        float[] fuel = new float[0];
         int n, ground;
         double strength;
         // when it was first seen (game ticks), the stream's bullets that hit in it since (it burns up the faster)
@@ -856,7 +877,7 @@ public final class VoxelFire {
             if (i < 0) i = FUEL.touch(p.kx[k], p.kz[k], p.ky[k], p.ramp);
             // a wall's foot burns once its fuel has run down there
             float t = k >= p.ground ? tau - 0.25F - 0.3F * drop : tau;
-            FUEL.hold(i, clock, spread(p.out[k], t));
+            FUEL.hold(i, clock, p.fuel[k], spread(p.out[k], t), now);
             sum += FUEL.fuel[i];
         }
         p.strength = sum / (FireFuel.PER_BLOCK * FireFuel.PER_BLOCK);
@@ -880,6 +901,7 @@ public final class VoxelFire {
             p.kz = new int[most];
             p.ky = new double[most];
             p.out = new float[most];
+            p.fuel = new float[most];
         }
         p.n = 0;
         p.top = p.y;
@@ -908,7 +930,7 @@ public final class VoxelFire {
                 p.top = Math.max(p.top, ground);
                 int idx = FUEL.touch(cx, cz, ground, p.ramp);
                 // (its fuel comes as it burns up: puddle)
-                if (fresh || FUEL.base[idx] == 0F) FUEL.base[idx] = base * weight * (0.7F + 0.6F * RNG.next());
+                p.fuel[p.n] = base * weight * jitter(cx, cz, seed);
                 FUEL.rise[idx] = rise;
                 FUEL.sky[idx] = open;
                 p.keys[p.n] = FUEL.key[idx];
@@ -920,6 +942,11 @@ public final class VoxelFire {
         }
         p.ground = p.n;
         if (p.wall) footCells(p, level, width, fresh, base, rise, seed);
+    }
+
+    // a cell's share of a fire's fuel, 0.7..1.3: its own for the fire (laid again the same)
+    private static float jitter(int cx, int cz, long seed) {
+        return 0.7F + 0.6F * (float) FireFuel.rnd(seed, (cx * 31 + cz) * 8 + 7);
     }
 
     // cells along a wall's foot at most (FireFuel's per block, its width along, 0.75 out)
@@ -1035,10 +1062,10 @@ public final class VoxelFire {
             float weight = FireFuel.blot(u * 0.75, o * 1.6, half * 0.75, cx, cz, seed);
             if (weight < 0F) continue;
             int idx = FUEL.touch(cx, cz, p.foot, p.ramp);
-            if (fresh || FUEL.base[idx] == 0F) FUEL.base[idx] = base * share * weight * (0.7F + 0.6F * RNG.next());
             FUEL.rise[idx] = rise;
             FUEL.sky[idx] = open;
             if (p.n >= p.keys.length) return;
+            p.fuel[p.n] = base * share * weight * jitter(cx, cz, seed);
             p.keys[p.n] = FUEL.key[idx];
             p.kx[p.n] = cx;
             p.kz[p.n] = cz;
