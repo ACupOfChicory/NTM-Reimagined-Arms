@@ -234,13 +234,23 @@ public final class VoxelFire {
 
     /**
      * A flame particle the server sent (NTM's burning puts one a tick into a burning mob, at a random point of its
-     * box): if it is in a living thing, that thing burns with cubes and the particle is not to be drawn (true).
+     * box where the server has it): if it is in a living thing, that thing burns with cubes and the particle is not to
+     * be drawn (true). The thing's box here and where the server has it now (its client copy goes there over a few
+     * ticks: a running, falling or thrown one is a block and more behind, and NTM's flames off it were drawn, the owner
+     * 11-19).
      */
     public static boolean serverFlame(ClientLevel level, double x, double y, double z, int ntmType) {
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE, m = 0.4;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(x - 3, y - 3, z - 3, x + 3, y + 3, z + 3))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(x - 4, y - 4, z - 4, x + 4, y + 4, z + 4))) {
             AABB b = e.getBoundingBox();
+            var lerp = e.getInterpolation();
+            if (lerp != null && lerp.hasActiveInterpolation()) {
+                Vec3 to = lerp.position();
+                b = b.minmax(b.move(to.x - e.getX(), to.y - e.getY(), to.z - e.getZ()));
+            }
+            // and a tick on (the flame is sent in the server's tick of it, its new place after that tick)
+            b = b.expandTowards(e.getDeltaMovement());
             // compared by hand (the prototype found AABB.inflate().contains() saying no inside the box in the stand's client)
             if (!(x > b.minX - m && x < b.maxX + m && y > b.minY - m && y < b.maxY + m && z > b.minZ - m && z < b.maxZ + m)) continue;
             double dx = e.getX() - x, dz = e.getZ() - z, d = dx * dx + dz * dz;
