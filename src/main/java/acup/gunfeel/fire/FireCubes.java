@@ -1,0 +1,240 @@
+package acup.gunfeel.fire;
+
+import java.nio.ByteBuffer;
+
+import net.minecraft.util.Mth;
+
+/**
+ * NTM's fire as cubes (the owner's pick 11-19, notes/owner-web/voxel-fire.html, look 2 "glowing"): cubes a sixteenth
+ * of a block, square to the world, never shrinking, moving smoothly, dying out by their alpha. Each moves as the demo
+ * moves its cubes: rising faster and faster, swirled sideways by the place it is at, slowed by the air, bouncing off
+ * the ground it was born on. Its colour cools from white through yellow, orange and red to soot as it ages.
+ * <p>
+ * Positions are kept against an anchor near the camera (floats stay exact); {@link #write} gives each living cube to
+ * the frame: its centre from the camera and its colour, already times its alpha (the cubes add their light, no sorting).
+ * Plain arrays and arithmetic, nothing of the GPU's: {@link CpuCubes} hands the result to the frame.
+ */
+final class FireCubes {
+    /** A cube's edge: a sixteenth of a block. */
+    static final float SIZE = 1F / 16F;
+    /** Colour ramps: NTM's fire (and phosphorus), balefire (green), black fire (dark, drawn over the frame, not added). */
+    static final int FIRE = 0, BALEFIRE = 1, BLACK = 2;
+    /** Bytes a cube takes in the frame's buffer (FireCubeSim's instance). */
+    static final int STRIDE = FireCubeSim.STRIDE;
+
+    // the demo's numbers (its defaults: height 1, speed 1, opacity 0.75)
+    static final float RISE = 2.2F, SWIRL = 1.4F, DRAG = 1.6F, DRAG_UP = 0.6F, ALPHA = 0.75F, GLOW = 1.4F;
+    /** By day a cube's colour is this much less bright (laid over the world it need not outshine it). */
+    static final float DAY_DIM = 0.4F;
+    /** How far over the ground a cube is held (the demo's 0.03). */
+    static final float LIFT = 0.03F;
+
+    // the demo's ramp: age 0..1 to colour (white, yellow, orange, red, dark red, soot)
+    private static final float[][] RAMP_FIRE = {{0F, 1F, 1F, 0.92F}, {0.12F, 1F, 0.92F, 0.45F}, {0.32F, 1F, 0.58F, 0.13F}, {0.55F, 0.9F, 0.24F, 0.05F},
+            {0.8F, 0.32F, 0.1F, 0.06F}, {1F, 0.12F, 0.09F, 0.08F}};
+    // NTM's balefire is green (its particle's hue 65..100 of 255): the same steps in green
+    private static final float[][] RAMP_BALEFIRE = {{0F, 0.88F, 1F, 0.82F}, {0.12F, 0.62F, 1F, 0.4F}, {0.32F, 0.3F, 0.95F, 0.12F}, {0.55F, 0.12F, 0.75F, 0.05F},
+            {0.8F, 0.05F, 0.28F, 0.05F}, {1F, 0.08F, 0.11F, 0.08F}};
+    // NTM's black fire goes from white through purple to a dark navy (its particle's colour as it ages)
+    private static final float[][] RAMP_BLACK = {{0F, 0.75F, 0.6F, 0.85F}, {0.2F, 0.45F, 0.25F, 0.6F}, {0.5F, 0.2F, 0.08F, 0.3F}, {0.8F, 0.06F, 0.02F, 0.1F},
+            {1F, 0.02F, 0.01F, 0.03F}};
+    private static final float[][][] RAMPS = {RAMP_FIRE, RAMP_BALEFIRE, RAMP_BLACK};
+
+    final int capacity;
+    int count;
+    // position from the anchor, speed (blocks a second), age and life (seconds), seed, the ground it bounces off
+    final float[] x, y, z, vx, vy, vz, age, life, seed, floor;
+    // its rise (the demo's "height": buoyancy times it), its day (0 in the dark: its light added to the frame; 1 under
+    // the open noon sky: laid over the frame by its alpha, its colours read against the bright world; the owner 11-19)
+    final float[] rise, day;
+    final byte[] type;
+    /** The anchor (whole blocks): positions are from it. */
+    double ax, ay, az;
+
+    FireCubes(int capacity) {
+        this.capacity = capacity;
+        x = new float[capacity];
+        y = new float[capacity];
+        z = new float[capacity];
+        vx = new float[capacity];
+        vy = new float[capacity];
+        vz = new float[capacity];
+        age = new float[capacity];
+        life = new float[capacity];
+        seed = new float[capacity];
+        floor = new float[capacity];
+        rise = new float[capacity];
+        day = new float[capacity];
+        type = new byte[capacity];
+    }
+
+    /**
+     * A new cube at a world point; false when full. {@code floor}: the world height it bounces off; {@code up} its rise
+     * (1 the demo's); {@code dayK} its day (0..1).
+     */
+    boolean spawn(double wx, double wy, double wz, float sx, float sy, float sz, float lifeS, double floorY, int ramp, float s, float up, float dayK) {
+        if (count >= capacity || lifeS <= 0F) return false;
+        int i = count++;
+        x[i] = (float) (wx - ax);
+        y[i] = (float) (wy - ay);
+        z[i] = (float) (wz - az);
+        vx[i] = sx;
+        vy[i] = sy;
+        vz[i] = sz;
+        age[i] = 0F;
+        life[i] = lifeS;
+        seed[i] = s;
+        floor[i] = (float) (floorY - ay);
+        rise[i] = up;
+        day[i] = dayK;
+        type[i] = (byte) ramp;
+        return true;
+    }
+
+    /** The anchor moved to (whole blocks) near the camera, the cubes kept where they are in the world. */
+    void anchor(double nx, double ny, double nz) {
+        float dx = (float) (ax - nx), dy = (float) (ay - ny), dz = (float) (az - nz);
+        for (int i = 0; i < count; i++) {
+            x[i] += dx;
+            y[i] += dy;
+            z[i] += dz;
+            floor[i] += dy;
+        }
+        ax = nx;
+        ay = ny;
+        az = nz;
+    }
+
+    void clear() {
+        count = 0;
+    }
+
+    /**
+     * The demo's step: {@code dt} seconds on, {@code t} the fire's clock (seconds) for the swirl. A cube past its life
+     * goes (the last one takes its place).
+     */
+    void step(float dt, float t) {
+        if (dt <= 0F) return;
+        float drag = (float) Math.exp(-DRAG * dt), dragUp = (float) Math.exp(-DRAG_UP * dt);
+        float lift = RISE * dt, swirl = SWIRL * dt, tx = t * 3F, tz = t * 2.6F;
+        int i = 0;
+        while (i < count) {
+            float a = age[i] + dt;
+            if (a >= life[i]) {
+                kill(i);
+                continue;
+            }
+            age[i] = a;
+            float s = seed[i];
+            float ux = vx[i] + Mth.sin(y[i] * 4F + tx + s) * swirl;
+            float uy = vy[i] + lift * rise[i];
+            float uz = vz[i] + Mth.cos(x[i] * 4F + tz + s * 1.7F) * swirl;
+            ux *= drag;
+            uz *= drag;
+            uy *= dragUp;
+            float px = x[i] + ux * dt, py = y[i] + uy * dt, pz = z[i] + uz * dt;
+            float ground = floor[i] + LIFT;
+            if (py < ground) {
+                py = ground;
+                uy = Math.abs(uy) * 0.3F;
+            }
+            x[i] = px;
+            y[i] = py;
+            z[i] = pz;
+            vx[i] = ux;
+            vy[i] = uy;
+            vz[i] = uz;
+            i++;
+        }
+    }
+
+    private void kill(int i) {
+        int last = --count;
+        if (i == last) return;
+        x[i] = x[last];
+        y[i] = y[last];
+        z[i] = z[last];
+        vx[i] = vx[last];
+        vy[i] = vy[last];
+        vz[i] = vz[last];
+        age[i] = age[last];
+        life[i] = life[last];
+        seed[i] = seed[last];
+        floor[i] = floor[last];
+        rise[i] = rise[last];
+        day[i] = day[last];
+        type[i] = type[last];
+    }
+
+    /** The demo's alpha at age 0..1: in over the first 5 %, out (squared) over the last 45 %. */
+    static float alpha(float t) {
+        float in = Math.min(1F, t / 0.05F), out = 1F - Math.max(0F, (t - 0.55F) / 0.45F);
+        return ALPHA * in * out * out;
+    }
+
+    /** A ramp's colour at age 0..1 into {@code out} (r, g, b). */
+    static void colour(int ramp, float t, float[] out) {
+        float[][] r = RAMPS[ramp];
+        for (int k = 1; k < r.length; k++) {
+            if (t > r[k][0]) continue;
+            float[] a = r[k - 1], b = r[k];
+            float f = (t - a[0]) / (b[0] - a[0]);
+            out[0] = a[1] + (b[1] - a[1]) * f;
+            out[1] = a[2] + (b[2] - a[2]) * f;
+            out[2] = a[3] + (b[3] - a[3]) * f;
+            return;
+        }
+        float[] last = r[r.length - 1];
+        out[0] = last[1];
+        out[1] = last[2];
+        out[2] = last[3];
+    }
+
+    private static int unit(float v) {
+        return v <= 0F ? 0 : v >= 1F ? 255 : (int) (v * 255F + 0.5F);
+    }
+
+    private final float[] rgb = new float[3];
+
+    /**
+     * The living cubes into the frame's two buffers (native order), {@code cx, cy, cz} the camera, {@code fx, fy, fz}
+     * the way it looks: glowing cubes to {@code glow} (premultiplied: colour times alpha times the demo's 1.4, its alpha
+     * times its day, so in the dark it is added to the frame and by day laid over it), black fire's (colour and alpha,
+     * laid over the frame) to {@code dark}. A cube behind the camera is left out, one
+     * within {@code near} blocks of the eye fades out. Returns the glowing count in the low 32 bits, the dark in the high.
+     */
+    long write(ByteBuffer glow, ByteBuffer dark, double cx, double cy, double cz, float fx, float fy, float fz, float near) {
+        float ox = (float) (ax - cx), oy = (float) (ay - cy), oz = (float) (az - cz);
+        int nGlow = 0, nDark = 0;
+        int glowRoom = glow.remaining() / STRIDE, darkRoom = dark.remaining() / STRIDE;
+        float near2 = near * near;
+        for (int i = 0; i < count; i++) {
+            float px = x[i] + ox, py = y[i] + oy, pz = z[i] + oz;
+            // behind the eye (a cube's half diagonal of slack)
+            if (px * fx + py * fy + pz * fz < -0.06F) continue;
+            float t = age[i] / life[i];
+            float a = alpha(t);
+            float d2 = px * px + py * py + pz * pz;
+            if (d2 < near2) a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);
+            if (a <= 0.004F) continue;
+            int ramp = type[i];
+            colour(ramp, t, rgb);
+            int rgba;
+            ByteBuffer to;
+            if (ramp == BLACK) {
+                if (nDark >= darkRoom) continue;
+                rgba = unit(rgb[0]) | unit(rgb[1]) << 8 | unit(rgb[2]) << 16 | unit(a) << 24;
+                to = dark;
+                nDark++;
+            } else {
+                if (nGlow >= glowRoom) continue;
+                float d = day[i], k = a * (GLOW - DAY_DIM * d);
+                rgba = unit(rgb[0] * k) | unit(rgb[1] * k) << 8 | unit(rgb[2] * k) << 16 | unit(a * d) << 24;
+                to = glow;
+                nGlow++;
+            }
+            to.putFloat(px).putFloat(py).putFloat(pz).putInt(rgba);
+        }
+        return (long) nDark << 32 | nGlow;
+    }
+}

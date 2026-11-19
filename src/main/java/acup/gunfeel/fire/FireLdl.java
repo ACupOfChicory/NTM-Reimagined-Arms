@@ -1,0 +1,194 @@
+package acup.gunfeel.fire;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Arrays;
+
+import acup.gunfeel.GunFeel;
+import net.minecraft.core.BlockPos;
+
+/**
+ * The fires' lights through LambDynamicLights (4.x, its DynamicLightBehavior API), by reflection: with LDL missing
+ * nothing happens. Up to 8 lights as {@link FireLight} picks them; every change makes LDL light the blocks again and
+ * rebuild the sections in the light's box (its cost is on the CPU and in the frame's worst times, the stand counts the
+ * changes), so a light changes twice a second at most: it moves by whole blocks, changes by whole levels, never
+ * flickers. A light: its level minus distance times LDL's falloff, as LDL's own line lights have it. (From the fire
+ * prototype of 11-18.)
+ */
+final class FireLdl {
+    private static boolean tried, ok;
+    private static Object manager;
+    private static Method add, remove;
+    private static Class<?> behaviour;
+    private static Constructor<?> box;
+    private static final Light[] POOL = new Light[FireLight.MAX];
+    /** The stand: light changes made (each a rebuild of LDL's sections round it). */
+    static int changes;
+    private static int ticks;
+
+    private FireLdl() {
+    }
+
+    static final class Light implements InvocationHandler {
+        volatile double x, y, z, lum;
+        volatile int bx, by, bz, reach;
+        volatile boolean changed, removed;
+        int lastChange = Integer.MIN_VALUE / 2;
+        Object proxy;
+
+        @Override
+        public Object invoke(Object p, Method m, Object[] a) throws Exception {
+            switch (m.getName()) {
+                case "lightAtPos": {
+                    BlockPos pos = (BlockPos) a[0];
+                    double fall = (Double) a[1];
+                    double dx = pos.getX() + 0.5 - x, dy = pos.getY() + 0.5 - y, dz = pos.getZ() + 0.5 - z;
+                    return Math.max(0.0, lum - Math.sqrt(dx * dx + dy * dy + dz * dz) * fall);
+                }
+                case "getBoundingBox":
+                    return box.newInstance(bx - reach, by - reach, bz - reach, bx + reach, by + reach, bz + reach);
+                case "hasChanged": {
+                    boolean c = changed;
+                    changed = false;
+                    return c;
+                }
+                case "isRemoved":
+                    return removed;
+                case "hashCode":
+                    return System.identityHashCode(p);
+                case "equals":
+                    return p == a[0];
+                case "toString":
+                    return "NTM fire light";
+                default:
+                    return null;
+            }
+        }
+    }
+
+    /** Whether LambDynamicLights is there (looked for once). */
+    static boolean available() {
+        return ready();
+    }
+
+    /** A light changes at most once in this many ticks. */
+    static final int MIN_TICKS = 10;
+
+    private static boolean ready() {
+        if (tried) return ok;
+        tried = true;
+        try {
+            Class<?> ldl = Class.forName("dev.lambdaurora.lambdynlights.LambDynLights");
+            Object inst = ldl.getField("INSTANCE").get(null);
+            manager = ldl.getMethod("dynamicLightBehaviorManager").invoke(inst);
+            behaviour = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior");
+            Class<?> mgr = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehaviorManager");
+            add = mgr.getMethod("add", behaviour);
+            remove = mgr.getMethod("remove", behaviour);
+            box = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior$BoundingBox").getConstructor(int.class, int.class,
+                    int.class, int.class, int.class, int.class);
+            ok = true;
+            GunFeel.LOGGER.info("[fire] LambDynamicLights found: NTM's fires light through it");
+        } catch (Throwable t) {
+            ok = false;
+            GunFeel.LOGGER.info("[fire] no LambDynamicLights ({}): NTM's fires light by our own pass", t.toString());
+        }
+        return ok;
+    }
+
+    /** Client tick: the lights FireLight picked last frame given to LDL (moved, added, taken away). */
+    static void tick(boolean on) {
+        if (!on) {
+            if (ok) clear();
+            return;
+        }
+        if (!ready()) return;
+        double[] l = FireLight.lights();
+        int n = l.length / 8;
+        ticks++;
+        // each light FireLight picked kept to the slot of the LDL light nearest it (its order changes frame to
+        // frame), so a fire's light changes only when the fire moves a block or grows a step; no flicker (each change
+        // rebuilds LDL's sections round it)
+        boolean[] taken = new boolean[POOL.length];
+        int[] slotOf = new int[n];
+        Arrays.fill(slotOf, -1);
+        for (int i = 0; i < n; i++) {
+            int o = i * 8, best = -1;
+            double bd = 9;
+            for (int k = 0; k < POOL.length; k++) {
+                Light li = POOL[k];
+                if (li == null || taken[k]) continue;
+                double dx = li.x - l[o], dy = li.y - l[o + 1], dz = li.z - l[o + 2], dd = dx * dx + dy * dy + dz * dz;
+                if (dd < bd) {
+                    bd = dd;
+                    best = k;
+                }
+            }
+            if (best >= 0) {
+                taken[best] = true;
+                slotOf[i] = best;
+            }
+        }
+        for (int k = 0; k < POOL.length; k++) if (POOL[k] != null && !taken[k]) drop(k);
+        for (int i = 0; i < n; i++) {
+            int o = i * 8;
+            double lum = l[o + 3];
+            int k = slotOf[i];
+            if (k < 0) {
+                for (k = 0; k < POOL.length && POOL[k] != null; k++);
+                if (k == POOL.length) continue;
+                Light li = new Light();
+                li.proxy = Proxy.newProxyInstance(behaviour.getClassLoader(), new Class<?>[] {behaviour}, li);
+                set(li, l, o, lum);
+                li.lastChange = ticks;
+                POOL[k] = li;
+                try {
+                    add.invoke(manager, li.proxy);
+                } catch (ReflectiveOperationException e) {
+                    GunFeel.LOGGER.warn("[fire] LDL refused a light", e);
+                }
+                changes++;
+                continue;
+            }
+            Light li = POOL[k];
+            if (ticks - li.lastChange < MIN_TICKS) continue;
+            boolean moved = li.bx != (int) Math.floor(l[o]) || li.by != (int) Math.floor(l[o + 1]) || li.bz != (int) Math.floor(l[o + 2]);
+            if (moved || li.lum != lum) {
+                set(li, l, o, lum);
+                li.changed = true;
+                li.lastChange = ticks;
+                changes++;
+            }
+        }
+    }
+
+    private static void set(Light li, double[] l, int o, double lum) {
+        li.x = l[o];
+        li.y = l[o + 1];
+        li.z = l[o + 2];
+        li.bx = (int) Math.floor(l[o]);
+        li.by = (int) Math.floor(l[o + 1]);
+        li.bz = (int) Math.floor(l[o + 2]);
+        li.reach = (int) Math.ceil(Math.min(15.0, lum));
+        li.lum = lum;
+    }
+
+    private static void drop(int k) {
+        Light li = POOL[k];
+        POOL[k] = null;
+        li.removed = true;
+        try {
+            remove.invoke(manager, li.proxy);
+        } catch (ReflectiveOperationException e) {
+            GunFeel.LOGGER.debug("[fire] LDL kept a light", e);
+        }
+        changes++;
+    }
+
+    static void clear() {
+        if (!ok) return;
+        for (int k = 0; k < POOL.length; k++) if (POOL[k] != null) drop(k);
+    }
+}

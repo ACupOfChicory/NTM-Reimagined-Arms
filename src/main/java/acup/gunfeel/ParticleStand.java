@@ -84,10 +84,13 @@ public final class ParticleStand {
     private static final double GX = 0.5, GZ = 24.5;
     private static final double PRE = 1.5;
     private static final int STREAM_TICKS = 200;
+    // fire-stick's spray: 2 s of napalm (the flamethrower's bullet otherwise: diesel)
+    private static final int STICK_TICKS = 40;
+    private static com.hbm.items.weapon.sedna.BulletConfig streamConfig;
     private static final int ROUNDS = Integer.getInteger("ntmgunfeel.particleRounds", 3);
     private static final Set<String> ONLY = Set.copyOf(List.of(System.getProperty("ntmgunfeel.particleScenes", "").split(",")));
 
-    private enum What { HE, WP, FLAMER, CHEM, GUNFIRE, C4_BLOCK, C4_CHARGE, ARTY, NUKE }
+    private enum What { HE, WP, FLAMER, CHEM, GUNFIRE, C4_BLOCK, C4_CHARGE, ARTY, NUKE, FIRE }
 
     private static final String NEAR = "near";
 
@@ -99,7 +102,7 @@ public final class ParticleStand {
         }
 
         boolean stream() {
-            return what == What.FLAMER || what == What.CHEM || what == What.GUNFIRE;
+            return what == What.FLAMER || what == What.CHEM || what == What.GUNFIRE || what == What.FIRE;
         }
 
         double end() {
@@ -112,15 +115,39 @@ public final class ParticleStand {
             new Scene("wp3", What.WP, 3, 15, 2.5), new Scene("flamer", What.FLAMER, 1, 0, 0),
             new Scene("flamerfp", What.FLAMER, 1, 0, 0, true, NEAR), new Scene("chem", What.CHEM, 1, 0, 0), new Scene("gunfire", What.GUNFIRE, 4, 0, 0),
             new Scene("c4block", What.C4_BLOCK, 1, 30, 4), new Scene("c4charge", What.C4_CHARGE, 1, 30, 4), new Scene("arty", What.ARTY, 1, 30, 4),
-            new Scene("nuke", What.NUKE, 1, 40, 6))
+            new Scene("nuke", What.NUKE, 1, 40, 6),
+            // the fire scenes (VoxelFire): one thrower; dist the camera: 0 behind the thrower, 1 over the scene, 2 the same at
+            // midnight
+            new Scene("fire-fp", What.FIRE, 1, 0, 0, true, ""), new Scene("fire-ov", What.FIRE, 1, 1, 0), new Scene("fire-on", What.FIRE, 1, 2, 0),
+            // stage 2: no thrower; NTM's fires close by, mobs burning, a field on fire (fires, NTM's burning grass), by day and night
+            new Scene("fire-pc", What.FIRE, 0, 3, 0), new Scene("fire-pn", What.FIRE, 0, 4, 0), new Scene("fire-mob", What.FIRE, 0, 5, 0),
+            new Scene("fire-bp", What.FIRE, 0, 6, 0), new Scene("fire-bpn", What.FIRE, 0, 7, 0), new Scene("fire-bb", What.FIRE, 0, 8, 0),
+            new Scene("fire-bbn", What.FIRE, 0, 9, 0),
+            // the two fires of fire-pc from their side and above (the owner 11-19: is it 3D from any side), from high over
+            // them, by day and night; the burning mobs at night
+            new Scene("fire-pv", What.FIRE, 0, 10, 0), new Scene("fire-pvn", What.FIRE, 0, 11, 0), new Scene("fire-pt", What.FIRE, 0, 12, 0),
+            new Scene("fire-ptn", What.FIRE, 0, 13, 0), new Scene("fire-mobn", What.FIRE, 0, 14, 0),
+            // vanilla's fire on six husks (MixinEntityFireLook), by day and night
+            new Scene("fire-van", What.FIRE, 0, 15, 0), new Scene("fire-vann", What.FIRE, 0, 16, 0),
+            // a flamethrower's napalm sprayed for 2 s at a husk, which it sticks to (StickyFuel), by day and night
+            new Scene("fire-stick", What.FIRE, 1, 17, 0), new Scene("fire-stickn", What.FIRE, 1, 18, 0))
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
 
     // N the game's, X no particle, T N with the scene's trial
     private enum Mode { N, X, T }
 
-    private record Run(Scene scene, Mode mode, int round) {
+    // look and light: VoxelFire's (the fire scenes' variants; "ntm" and "none" elsewhere)
+    private record Run(Scene scene, Mode mode, int round, String look, String light) {
+        Run(Scene scene, Mode mode, int round) {
+            this(scene, mode, round, "ntm", "none");
+        }
+
+        String variant() {
+            return mode == Mode.X ? "X" : look + ("none".equals(light) ? "" : "+" + light);
+        }
+
         String label() {
-            return scene.name + "-" + mode + "-" + round;
+            return scene.what == What.FIRE ? scene.name + "-" + variant() + "-" + round : scene.name + "-" + mode + "-" + round;
         }
 
         boolean refused() {
@@ -131,6 +158,9 @@ public final class ParticleStand {
             return mode == Mode.T ? scene.trial : "";
         }
     }
+
+    // the fire scene's variants: look[+light] (VoxelFire: look ntm or new, light auto, ldl, own or none), -PfireLooks
+    private static final List<String> FIRE_LOOKS = List.of(System.getProperty("ntmgunfeel.fireLooks", "ntm,new+auto").split(","));
 
     // ---------------------------------------------------------------- what the mixins feed (client thread)
 
@@ -150,16 +180,21 @@ public final class ParticleStand {
         long tickNs, extractNs, submitNs, prepareNs, executeNs, fwFrameNs, fwRenderNs;
         int ticks, extracts, fwFrames;
         // the GPU's time (GL_TIMESTAMP pairs) of the quad particles' draw and of Flywheel's, in drawn and in hidden frames
-        long gpuQuadsDrawn, gpuFwDrawn, gpuFwHidden;
+        long gpuQuadsDrawn, gpuFwDrawn, gpuFwHidden, gpuFireDrawn, gpuLightDrawn;
         int gpuDrawn, gpuHidden;
+        // NTM's fire as cubes (VoxelFire): its frame on the CPU, cubes drawn, its lights, mobs burning, LDL's light changes
+        long fireBuildNs, fireInst, fireLights, fireMobs, fireModel;
+        int fireFrames, ldlChanges0 = -1, ldlChanges1;
 
-        void gpu(boolean hid, long quads, long fw) {
+        void gpu(boolean hid, long quads, long fw, long fire, long light) {
             if (hid) {
                 gpuFwHidden += fw;
                 gpuHidden++;
             } else {
                 gpuQuadsDrawn += quads;
                 gpuFwDrawn += fw;
+                gpuFireDrawn += fire;
+                gpuLightDrawn += light;
                 gpuDrawn++;
             }
         }
@@ -297,10 +332,10 @@ public final class ParticleStand {
     // ---------------------------------------------------------------- the GPU's time (OpenGL only), read back frames later
 
     /** Parts timed on the GPU: the quad particles' draw (executeGroup), Flywheel's (render, renderOit). */
-    public static final int GPU_QUADS = 0, GPU_FLYWHEEL = 1;
+    public static final int GPU_QUADS = 0, GPU_FLYWHEEL = 1, GPU_FIRE = 2, GPU_LIGHT = 3;
     private static boolean gpu;
     private static final java.util.ArrayDeque<Integer> POOL = new java.util.ArrayDeque<>();
-    private static final int[] OPEN = {-1, -1};
+    private static final int[] OPEN = {-1, -1, -1, -1};
     private static final List<int[]> FRAME_QUERIES = new ArrayList<>();
 
     private record Pending(Acc acc, boolean hidden, List<int[]> queries) {
@@ -343,16 +378,18 @@ public final class ParticleStand {
                 }
             if (!ready && PENDING.size() < 8) break;
             PENDING.poll();
-            long quads = 0, fw = 0;
+            long quads = 0, fw = 0, fire = 0, light = 0;
             for (int[] q : p.queries) {
                 long d = org.lwjgl.opengl.GL33.glGetQueryObjecti64(q[2], org.lwjgl.opengl.GL15.GL_QUERY_RESULT)
                         - org.lwjgl.opengl.GL33.glGetQueryObjecti64(q[1], org.lwjgl.opengl.GL15.GL_QUERY_RESULT);
                 if (q[0] == GPU_QUADS) quads += d;
+                else if (q[0] == GPU_FIRE) fire += d;
+                else if (q[0] == GPU_LIGHT) light += d;
                 else fw += d;
                 POOL.add(q[1]);
                 POOL.add(q[2]);
             }
-            if (p.acc != null) p.acc.gpu(p.hidden, quads, fw);
+            if (p.acc != null) p.acc.gpu(p.hidden, quads, fw, fire, light);
         }
     }
 
@@ -452,10 +489,27 @@ public final class ParticleStand {
         savedQuality = Config.smokeQuality;
         Config.smokeQuality = "high";
         for (int r = 0; r < ROUNDS; r++) for (Scene s : SCENES) {
+            if (s.what == What.FIRE) {
+                boolean xFirst = r % 2 == 1;
+                // the first: a run not counted, so that the fire's shaders and buffers are made before anything is measured
+                if (r == 0 && RUNS.stream().noneMatch(x -> x.scene.what == What.FIRE)) RUNS.add(new Run(s, Mode.N, 0, "warm", "own"));
+                // X and every variant, the variants turned round by one each round
+                if (xFirst) RUNS.add(new Run(s, Mode.X, r, "off", "none"));
+                for (int k = 0; k < FIRE_LOOKS.size(); k++) {
+                    String[] v = FIRE_LOOKS.get((k + r) % FIRE_LOOKS.size()).split("\\+");
+                    RUNS.add(new Run(s, Mode.N, r, v[0], v.length > 1 ? v[1] : "none"));
+                }
+                if (!xFirst) RUNS.add(new Run(s, Mode.X, r, "off", "none"));
+                continue;
+            }
             List<Mode> modes = new ArrayList<>(s.trial.isEmpty() ? List.of(Mode.N, Mode.X) : List.of(Mode.N, Mode.T, Mode.X));
             if (r % 2 == 1) java.util.Collections.reverse(modes);
             for (Mode m : modes) RUNS.add(new Run(s, m, r));
         }
+        acup.gunfeel.fire.VoxelFire.lightBegin = () -> gpuBegin(GPU_LIGHT);
+        acup.gunfeel.fire.VoxelFire.lightEnd = () -> gpuEnd(GPU_LIGHT);
+        acup.gunfeel.fire.VoxelFire.cubesBegin = () -> gpuBegin(GPU_FIRE);
+        acup.gunfeel.fire.VoxelFire.cubesEnd = () -> gpuEnd(GPU_FIRE);
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
             ServerLevel level = server.overworld();
@@ -466,6 +520,8 @@ public final class ParticleStand {
             rules.set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME, false, server);
             rules.set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_WEATHER, false, server);
             rules.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, server);
+            // NTM's burning grass neither spreads nor burns out between runs
+            rules.set(net.minecraft.world.level.gamerules.GameRules.RANDOM_TICK_SPEED, 0, server);
             field(level);
             server.getPlayerList().getPlayers().getFirst().setGameMode(GameType.SPECTATOR);
             chlorine = BuiltInRegistries.FLUID.getValue(Identifier.fromNamespaceAndPath("hbm", "chlorine"));
@@ -481,7 +537,8 @@ public final class ParticleStand {
         }
         ROWS.add("run\twindow\tfps\tframe_ms\tdrawn_ms\tdrawn_p95\tdrawn_p99\tdrawn_n\thidden_ms\thidden_p95\thidden_n\talive_avg\talive_max"
                 + "\tspawned_s\trefused_s\ttick_ms\ttick_ms_s\textract_ms\tsubmit_ms\tprepare_ms\texecute_ms\tfw_frame_ms\tfw_render_ms\tload"
-                + "\tcpu_ms\tdrawn_cpu\thidden_cpu\tgpu_quads_ms\tgpu_fw_drawn_ms\tgpu_fw_hidden_ms\tgpu_n");
+                + "\tcpu_ms\tdrawn_cpu\thidden_cpu\tgpu_quads_ms\tgpu_fw_drawn_ms\tgpu_fw_hidden_ms\tgpu_n"
+                + "\tgpu_fire_ms\tgpu_light_ms\tfire_build_ms\tfire_inst\tfire_lights\tfire_mobs\tldl_changes_s\tfire_model");
         GROUPS.add("run\twindow\tgroup\talive_avg\ttick_us\textract_us\tsubmit_us");
         CENSUS_ROWS.add("run\tclass\torigin\tadded\tmade_by_ntm\tmade_by_ours\tmade_by_game\tmade_by_other\tmakers");
         LIVE.add("run\tt_s\tclass\talive\tflywheel\tasleep");
@@ -523,8 +580,8 @@ public final class ParticleStand {
         for (LivingEntity t : THROWERS) {
             switch (w) {
                 // at the eye: out of the muzzle as NTM's flamethrower fires (its receiver's offset 0.75 on, 0.0625 down, 0.25 aside)
-                case FLAMER -> level.addFreshEntity(FP ? new EntityBulletBaseMK4(t, XFactoryFlamer.flame_diesel, 10F, 0.05F, -0.25, -0.0625, 0.75)
-                        : new EntityBulletBaseMK4(t, XFactoryFlamer.flame_diesel, 10F, 0.05F, 0, -0.25, 0.5));
+                case FLAMER, FIRE -> level.addFreshEntity(FP ? new EntityBulletBaseMK4(t, streamConfig, 10F, 0.05F, -0.25, -0.0625, 0.75)
+                        : new EntityBulletBaseMK4(t, streamConfig, 10F, 0.05F, 0, -0.25, 0.5));
                 case CHEM -> {
                     EntityChemical chem = new EntityChemical(ModEntities.CHEMICAL.get(), level, t, 0, 0, 0);
                     chem.setFluid(chlorine);
@@ -556,8 +613,8 @@ public final class ParticleStand {
                     stand.snapTo(x, Y, GZ - 12, 0F, 0F);
                     stand.setYHeadRot(0F);
                     stand.setNoGravity(true);
-                    // the camera in it
-                    if (s.fp) stand.setInvisible(true);
+                    // the camera in it; the fire scenes' thrower never drawn
+                    if (s.fp || s.what == What.FIRE) stand.setInvisible(true);
                     level.addFreshEntity(stand);
                     THROWERS.add(stand);
                 }
@@ -565,8 +622,101 @@ public final class ParticleStand {
                     var stone = Blocks.STONE.defaultBlockState();
                     for (int x = -12; x <= 12; x++) for (int y = Y; y < Y + 6; y++) level.setBlock(new BlockPos(x, y, (int) GZ + 8), stone, 2);
                 }
+                if (s.what == What.FIRE) fireScene(level, s, r);
             }
         }).join();
+    }
+
+    // the fire scenes, at noon or (fire-on, -pn, -pvn, -ptn, -mobn, -bpn, -bbn) midnight.
+    //   fire-fp, -ov, -on: the thrower (the stream's armour stand) at (-0.5, Y, 12.5) firing +z into a stone wall at z 22;
+    //     NTM's phosphorus fire (a lingering fire, type 2, 6x6, as the WP grenade lays it) at (5.5, Y, 17.5); ten vanilla
+    //     fire blocks on netherrack at x -9..0, z 19 (vanilla's in every look; not in X: the frame without any fire)
+    //   fire-pc, -pn: NTM's phosphorus fire 6x6 at (3.5, Y, 19.5) and a napalm one 3x3 at (-3, Y, 18), seven blocks off
+    //   fire-pv, -pvn: the same from their side, above; fire-pt, -ptn: from high over them
+    //   fire-mob, -mobn: six husks held still at z 18, NTM's burning on them (fire, fire, phosphorus, phosphorus, balefire,
+    //     black fire); fire-van, -vann: the same husks on vanilla's fire
+    //   fire-bp, -bpn: forty small fires (2x1, 3x1, napalm) across the field, as the flamethrower leaves them
+    //   fire-bb, -bbn: a hundred blocks of NTM's burning grass in the floor (not in X: the floor's concrete)
+    private static final Set<String> NIGHT = Set.of("fire-on", "fire-pn", "fire-pvn", "fire-ptn", "fire-mobn", "fire-vann", "fire-stickn", "fire-bpn", "fire-bbn");
+    private static final List<Entity> STAND_MOBS = new ArrayList<>();
+
+    private static void lingering(ServerLevel level, double x, double z, float w, float h, int type) {
+        var f = new com.hbm.entity.effect.EntityFireLingering(level).setArea(w, h).setDuration(400).setType(type);
+        f.setPos(x, Y, z);
+        level.addFreshEntity(f);
+    }
+
+    private static void fireScene(ServerLevel level, Scene s, Run r) {
+        var server = level.getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), NIGHT.contains(s.name) ? "time set midnight" : "time set noon");
+        // the field's floor where the burning grass goes back as it was (a run before may have left the grass)
+        var floor = Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.LIME).defaultBlockState();
+        for (int x = -5; x < 5; x++) for (int z = 22; z < 32; z++) level.setBlock(new BlockPos(x, Y - 1, z), floor, 2);
+        switch (s.name) {
+            case "fire-pc", "fire-pn", "fire-pv", "fire-pvn", "fire-pt", "fire-ptn" -> {
+                lingering(level, 3.5, 19.5, 6F, 2F, 2);
+                lingering(level, -3.0, 18.0, 3F, 1F, 0);
+            }
+            case "fire-stick", "fire-stickn" -> {
+                // in the stream's way five blocks on, facing the thrower
+                var husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+                husk.snapTo(GX - 1, Y, GZ - 7, 180F, 0F);
+                husk.setYBodyRot(180F);
+                husk.setYHeadRot(180F);
+                husk.setNoAi(true);
+                husk.setInvulnerable(true);
+                husk.setSilent(true);
+                level.addFreshEntity(husk);
+                STAND_MOBS.add(husk);
+            }
+            case "fire-mob", "fire-mobn", "fire-van", "fire-vann" -> {
+                boolean vanilla = s.name.startsWith("fire-van");
+                for (int i = 0; i < 6; i++) {
+                    var husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+                    husk.snapTo(-5 + 2 * i + 0.5, Y, 18.5, 180F, 0F);
+                    husk.setNoAi(true);
+                    husk.setInvulnerable(true);
+                    husk.setSilent(true);
+                    level.addFreshEntity(husk);
+                    STAND_MOBS.add(husk);
+                    // vanilla's fire for the whole run (the husk does not burn in the sun, nor take its damage)
+                    if (vanilla) {
+                        husk.setRemainingFireTicks(20 * 600);
+                        continue;
+                    }
+                    var props = com.hbm.extprop.HbmLivingProps.getData(husk);
+                    switch (i) {
+                        case 0, 1 -> props.fire = 600;
+                        case 2, 3 -> props.phosphorus = 600;
+                        case 4 -> props.balefire = 600;
+                        default -> props.blackFire = 600;
+                    }
+                }
+            }
+            case "fire-bp", "fire-bpn" -> {
+                java.util.Random rnd = new java.util.Random(40);
+                for (int i = 0; i < 40; i++)
+                    lingering(level, -12 + rnd.nextDouble() * 24, 16 + rnd.nextDouble() * 24, rnd.nextBoolean() ? 2F : 3F, 1F, 0);
+            }
+            case "fire-bb", "fire-bbn" -> {
+                if (!r.refused()) {
+                    var grass = com.hbm.blocks.ModBlocks.BURNING_EARTH.get().defaultBlockState();
+                    for (int x = -5; x < 5; x++) for (int z = 22; z < 32; z++) level.setBlock(new BlockPos(x, Y - 1, z), grass, 2);
+                }
+            }
+            default -> {
+                var stone = Blocks.STONE.defaultBlockState();
+                for (int x = -8; x <= 8; x++) for (int y = Y; y < Y + 6; y++) level.setBlock(new BlockPos(x, y, 22), stone, 2);
+                if (!r.refused()) {
+                    var rack = Blocks.NETHERRACK.defaultBlockState();
+                    for (int x = -9; x <= 0; x++) {
+                        level.setBlock(new BlockPos(x, Y - 1, 19), rack, 2);
+                        level.setBlock(new BlockPos(x, Y, 19), Blocks.FIRE.defaultBlockState(), 2);
+                    }
+                }
+                lingering(level, 5.5, 17.5, 6F, 2F, 2);
+            }
+        }
     }
 
     // a burst through NTM's code: the grenade's explode (shell, filling, extras), C4's blast as its primed charge has it,
@@ -626,6 +776,8 @@ public final class ParticleStand {
             ServerLevel level = server.overworld();
             THROWERS.forEach(Entity::discard);
             THROWERS.clear();
+            STAND_MOBS.forEach(Entity::discard);
+            STAND_MOBS.clear();
             for (var type : List.of(ModEntities.FIRE_LINGERING.get(), ModEntities.CHEMICAL.get(), ModEntities.BULLET_MK4.get(), ModEntities.NUKE_TOREX.get(),
                     ModEntities.MIST.get())) for (Entity e : level.getEntities(type, e -> true)) e.discard();
             for (Entity e : level.getEntities(EntityTypes.ITEM, e -> true)) e.discard();
@@ -636,6 +788,7 @@ public final class ParticleStand {
             }
         }).join();
         purge();
+        acup.gunfeel.fire.VoxelFire.clear();
     }
 
     // every particle gone, its Flywheel visual too (a particle cleared without being removed keeps its visual drawn)
@@ -680,13 +833,43 @@ public final class ParticleStand {
 
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
     private static Vec3 eye(Scene s) {
+        if (s.what == What.FIRE && !s.fp) return switch (s.name) {
+            // seven blocks short of the fires, a man's eye
+            case "fire-pc", "fire-pn" -> new Vec3(0.5, Y + 1.62, 11.5);
+            case "fire-pv", "fire-pvn" -> new Vec3(11.5, Y + 4.5, 21.5);
+            // high over the two fires, looking down at them from their near side
+            case "fire-pt", "fire-ptn" -> new Vec3(0.5, Y + 11, 11.5);
+            case "fire-mob", "fire-mobn", "fire-van", "fire-vann" -> new Vec3(0.5, Y + 1.8, 12.5);
+            // from the side, six blocks off the husk
+            case "fire-stick", "fire-stickn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
+            // over the field
+            case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> new Vec3(0.5, Y + 7, 8.5);
+            // over the thrower's right shoulder, 13 blocks from the scene's middle (0, Y + 1, 18)
+            default -> new Vec3(9, Y + 4.5, 9);
+        };
         if (s.fp) return new Vec3(GX - 1, Y + 1.7775, GZ - 12);
         if (s.what == What.GUNFIRE) return new Vec3(GX + 1, Y + 2.2, GZ - 17);
         return s.stream() ? new Vec3(GX, Y + 1.62, GZ - 14.5) : new Vec3(GX, Y + s.up, GZ - s.dist);
     }
 
+    private static float yaw(Scene s) {
+        if (s.name.equals("fire-pv") || s.name.equals("fire-pvn")) return 110F;
+        // at the husk (x -0.5, z 17.5, facing the thrower) from its right side, a block further from the thrower
+        if (s.name.startsWith("fire-stick")) return 99.5F;
+        return s.what == What.FIRE && (s.name.equals("fire-ov") || s.name.equals("fire-on")) ? 45F : 0F;
+    }
+
     private static float pitch(Scene s) {
-        if (s.fp) return 0F;
+        if (s.what == What.FIRE && !s.fp) return switch (s.name) {
+            case "fire-pc", "fire-pn" -> 14F;
+            case "fire-pv", "fire-pvn" -> 28F;
+            case "fire-pt", "fire-ptn" -> 52F;
+            case "fire-mob", "fire-mobn", "fire-van", "fire-vann" -> 6F;
+            case "fire-stick", "fire-stickn" -> 6F;
+            case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
+            default -> 15.4F;
+        };
+        if (s.fp) return s.what == What.FIRE ? 4F : 0F;
         if (s.what == What.GUNFIRE) return 12F;
         return s.stream() ? 6F : (float) Math.toDegrees(Math.atan2(s.up - 1, s.dist));
     }
@@ -696,10 +879,11 @@ public final class ParticleStand {
         if (mc.player == null) return;
         Vec3 e = eye(s);
         float pitch = pitch(s);
+        if (s.what == What.FIRE) mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
         mc.player.setPos(e.x, e.y - mc.player.getEyeHeight(), e.z);
-        mc.player.setYRot(0F);
+        mc.player.setYRot(yaw(s));
         mc.player.setXRot(pitch);
-        mc.player.yRotO = 0F;
+        mc.player.yRotO = yaw(s);
         mc.player.xRotO = pitch;
         mc.player.setDeltaMovement(Vec3.ZERO);
     }
@@ -727,11 +911,15 @@ public final class ParticleStand {
                 float pitch = pitch(r.scene);
                 server.submit(() -> {
                     var sp = server.getPlayerList().getPlayers().getFirst();
-                    sp.teleportTo(server.overworld(), e.x, e.y - sp.getEyeHeight(), e.z, Set.of(), 0F, pitch, false);
+                    sp.teleportTo(server.overworld(), e.x, e.y - sp.getEyeHeight(), e.z, Set.of(), yaw(r.scene), pitch, false);
                 }).join();
                 // the last run's clouds gone from the client before the next begins
                 SmokeClouds known = SmokeClient.current();
                 if (known != null && !known.clouds().isEmpty() || now < warmUntil) return;
+                // the warm-up draws the new look, unmeasured
+                acup.gunfeel.fire.VoxelFire.look = "warm".equals(r.look) ? "new" : r.look;
+                acup.gunfeel.fire.VoxelFire.light = r.light;
+                acup.gunfeel.fire.VoxelFire.clear();
                 setUp(r);
                 purge();
                 CENSUS.clear();
@@ -755,8 +943,9 @@ public final class ParticleStand {
                 close(r);
                 if (r.scene.stream()) {
                     FP = r.scene.fp;
-                    streamLeft = STREAM_TICKS;
+                    streamLeft = r.scene.name.startsWith("fire-stick") ? STICK_TICKS : STREAM_TICKS;
                     streaming = r.scene.what;
+                    streamConfig = r.scene.name.startsWith("fire-stick") ? XFactoryFlamer.flame_napalm : XFactoryFlamer.flame_diesel;
                 } else burst(r.scene);
                 phase = 2;
             }
@@ -765,10 +954,12 @@ public final class ParticleStand {
                 String[] names = r.scene.stream() ? new String[] {"stream", "after"} : new String[] {"0-3s", "3-12s"};
                 if (cur != null && t >= cur.to) close(r);
                 if (cur == null && window - 1 < w.length && t >= w[window - 1][0]) open(names[window - 1], w[window - 1][0], w[window - 1][1]);
+                if (r.scene.what == What.FIRE) fireFrame(r, t);
                 double[] at = r.scene.stream() ? new double[] {6} : new double[] {1, 5};
                 if (!r.refused() && sampled < at.length && t >= at[sampled]) live(r, at[sampled++]);
-                double[] shots = r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
-                if (r.round == 0 && !r.refused() && shotLeft == 0 && shot < shots.length && t >= shots[shot]) shotLeft = 3;
+                double[] shots = shots(r);
+                // the fire scenes' X shot too: the frame with no fire, what the others are measured against (vox_shots.py)
+                if (r.round == 0 && (!r.refused() || r.scene.what == What.FIRE) && shotLeft == 0 && shot < shots.length && t >= shots[shot]) shotLeft = 3;
                 if (r.scene.what == What.GUNFIRE && r.mode == Mode.N) hole(r, t);
                 if (r.scene.what == What.WP && r.mode == Mode.N) probe(r, t);
                 if (t >= r.scene.end()) {
@@ -789,12 +980,36 @@ public final class ParticleStand {
         }
         // a shot: the drawing on for 3 frames, the second of them shot (the frame before this one, drawn)
         if (shotLeft > 0 && --shotLeft == 1) {
-            double[] shots = r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
+            double[] shots = shots(r);
             shoot(r, shots[shot++]);
         }
         // N and T: the drawing off every other 32 frames
         wasHidden = hide;
         hide = phase != 0 && !r.refused() && shotLeft == 0 && (frameNo++ / 32) % 2 == 1;
+        acup.gunfeel.fire.VoxelFire.skip = hide;
+    }
+
+    // the fire scene's frame: VoxelFire's own numbers into the window
+    private static void fireFrame(Run r, double t) {
+        Acc a = cur;
+        if (a == null || wasHidden) return;
+        a.fireBuildNs += acup.gunfeel.fire.VoxelFire.buildNs;
+        a.fireInst += acup.gunfeel.fire.VoxelFire.cubesLast;
+        a.fireLights += acup.gunfeel.fire.VoxelFire.lightsLast;
+        a.fireMobs += acup.gunfeel.fire.VoxelFire.mobsLast;
+        a.fireModel += acup.gunfeel.fire.VoxelFire.modelLast;
+        a.fireFrames++;
+        int ch = acup.gunfeel.fire.VoxelFire.ldlChanges();
+        if (a.ldlChanges0 < 0) a.ldlChanges0 = ch;
+        a.ldlChanges1 = ch;
+    }
+
+    // when a run is shot in its first round: the fire scenes the stream at 6 s and the fire left after it at 12.5 s
+    private static double[] shots(Run r) {
+        // fire-stick: while the napalm is sprayed and five seconds after (the lumps burning on, NTM's own fire 5 s)
+        if (r.scene.name.startsWith("fire-stick")) return new double[] {1.5, 7};
+        if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
+        return r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
     }
 
     private static int shot, shotLeft;
@@ -867,7 +1082,18 @@ public final class ParticleStand {
     }
 
     private static void shoot(Run r, double at) {
-        Path file = Path.of(DIR, String.format(Locale.ROOT, "%s-%s-%.1fs.png", r.scene.name, r.mode, at));
+        // the fire scenes': <dir>/shots/<scene>-<variant>-<stream|after>.png
+        Path file = r.scene.what == What.FIRE ? Path.of(DIR, "shots", r.scene.name + "-" + r.variant() + "-" + (at == shots(r)[0] ? "stream" : "after") + ".png")
+                : Path.of(DIR, String.format(Locale.ROOT, "%s-%s-%.1fs.png", r.scene.name, r.mode, at));
+        try {
+            Files.createDirectories(file.getParent());
+        } catch (Exception ignored) {
+        }
+        // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
+        if (r.scene.name.startsWith("fire-stick")) for (Entity e : STAND_MOBS)
+            if (e instanceof net.minecraft.world.entity.LivingEntity l) GunFeel.LOGGER.info("[particlestand] lumps {} {} server {} client {} on_parts {} model {}",
+                    file.getFileName(), at, acup.gunfeel.fire.StickyFuel.count(l), acup.gunfeel.fire.VoxelFire.lumps(l.getId(), false),
+                    acup.gunfeel.fire.VoxelFire.lumps(l.getId(), true), acup.gunfeel.fire.VoxelFire.modelLast);
         net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), image -> {
             try (image) {
                 image.writeToFile(file);
@@ -902,7 +1128,12 @@ public final class ParticleStand {
                 a.submitNs / 1e6 / nd, a.prepareNs / 1e6 / nd, a.executeNs / 1e6 / nd, a.fwFrameNs / 1e6 / Math.max(1, all.size()),
                 a.fwRenderNs / 1e6 / Math.max(1, all.size()), load, (sum(a.drawnCpu) + sum(a.hiddenCpu)) / 1e6 / Math.max(1, all.size()),
                 mean(a.drawnCpu), mean(a.hiddenCpu), a.gpuQuadsDrawn / 1e6 / Math.max(1, a.gpuDrawn), a.gpuFwDrawn / 1e6 / Math.max(1, a.gpuDrawn),
-                a.gpuFwHidden / 1e6 / Math.max(1, a.gpuHidden), a.gpuDrawn + a.gpuHidden);
+                a.gpuFwHidden / 1e6 / Math.max(1, a.gpuHidden), a.gpuDrawn + a.gpuHidden)
+                + String.format(Locale.ROOT, "\t%.4f\t%.4f\t%.4f\t%.1f\t%.2f\t%.0f\t%.1f", a.gpuFireDrawn / 1e6 / Math.max(1, a.gpuDrawn),
+                a.gpuLightDrawn / 1e6 / Math.max(1, a.gpuDrawn), a.fireBuildNs / 1e6 / Math.max(1, a.fireFrames), a.fireInst / (double) Math.max(1, a.fireFrames),
+                a.fireLights / (double) Math.max(1, a.fireFrames), a.fireMobs / (double) Math.max(1, a.fireFrames),
+                a.ldlChanges0 < 0 ? 0 : (a.ldlChanges1 - a.ldlChanges0) / secs)
+                + String.format(Locale.ROOT, "\t%.2f", a.fireModel / (double) Math.max(1, a.fireFrames));
         ROWS.add(row);
         GunFeel.LOGGER.info("[particlestand] {}", row);
         for (var e : a.groups.entrySet()) {
@@ -987,6 +1218,8 @@ public final class ParticleStand {
             if (f[0].contains("-X-")) ClientSmoke.check(alive == 0, "частицы: " + f[0] + " живых " + alive + " при запрете");
             // the Fat Mine's cloud is NTM's Torex, an entity: no particle
             // NTM's chemical thrower: its blobs are entities, the cloud the mod's: no particle
+            // the new fire's lingering fires and burning mobs make no particle
+            else if (f[0].startsWith("fire-") && !f[0].contains("-ntm-")) continue;
             else if (!f[0].startsWith("nuke-") && !f[0].startsWith("chem-")) ClientSmoke.check(alive > 0, "частицы: " + f[0] + " ни одной частицы");
         }
         ClientSmoke.finish();

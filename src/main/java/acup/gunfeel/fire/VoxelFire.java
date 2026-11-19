@@ -1,0 +1,661 @@
+package acup.gunfeel.fire;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import acup.gunfeel.GunFeel;
+import acup.gunfeel.compat.Feature;
+import acup.gunfeel.smoke.client.SmokeRender;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+/**
+ * NTM's fire drawn as glowing cubes (the owner's pick 11-19: notes/owner-web/voxel-fire.html, look 2), only the look:
+ * NTM's damage and burning are its own.
+ * <ul>
+ * <li>NTM's lingering fires (napalm, phosphorus, the flamethrower's): they make no flame particles on the client
+ * (MixinFireLinger); each lays fuel on the ground under its square ({@link FireFuel}) and the fuel burns as cubes.
+ * <li>NTM's burning on living things (fire, phosphorus, balefire, black fire): the server's flame particles inside a
+ * mob are not drawn (MixinFireFlame); the mob burns with cubes off its sides and top, as the demo's burning mob.
+ * <li>The rest of NTM's flame particles (the flamethrower's stream for now) keep NTM's look.
+ * </ul>
+ * The cubes ({@link FireCubes}) move on the CPU as the demo moves them and are drawn in one instanced draw, adding their
+ * light to the frame with no sorting and no depth written, after the weather and the smoke (they glow through it).
+ * The fires light the world ({@link FireLight}): through LambDynamicLights when it is there, else our own pass. With an
+ * Iris shader pack on, NTM's own look (our passes are not the pack's).
+ */
+public final class VoxelFire {
+    /** {@code new} this, {@code ntm} NTM's own, {@code off} none at all (the stand's frame with no fire). */
+    public static volatile String look = System.getProperty("ntmgunfeel.fireLook", "new");
+    /** {@code auto} LambDynamicLights when it is there, else our own; {@code ldl}; {@code own}; {@code none}. */
+    public static volatile String light = System.getProperty("ntmgunfeel.fireLight", "auto");
+    /** The stand's hidden frames: nothing drawn, everything still moving. */
+    public static volatile boolean skip;
+
+    /** NTM's look taken away: ours drawn, or none (the stand's X); never with a shader pack. */
+    public static boolean replacing() {
+        return Feature.NTM_FIRE.on() && !"ntm".equals(look) && !SmokeRender.irisPack();
+    }
+
+    static boolean drawing() {
+        return replacing() && "new".equals(look);
+    }
+
+    /** The stand: LambDynamicLights' light changes made so far. */
+    public static int ldlChanges() {
+        return FireLdl.changes;
+    }
+
+    /** Ours drawn (MixinFireLinger hands over the lingering fires only then). */
+    public static boolean drawingCubes() {
+        return drawing();
+    }
+
+    /** No fire at all (the stand's frame with none): every NTM flame particle hidden. */
+    public static boolean hideAll() {
+        return "off".equals(look);
+    }
+
+    static boolean ldlLight() {
+        return drawing() && ("ldl".equals(light) || "auto".equals(light) && FireLdl.available());
+    }
+
+    static boolean ownLight() {
+        return drawing() && ("own".equals(light) || "auto".equals(light) && !FireLdl.available());
+    }
+
+    /** Cubes at most: the demo's puddle is some 2000, a 6x6 phosphorus fire some 12000. */
+    static final int MAX_CUBES = 65536, MAX_DARK = 8192;
+    /** Cubes a second off a burning mob the size of the demo's (0.6 x 1.8: its sides and top 4.68 square blocks). */
+    static final float MOB_CUBES = 1800F, MOB_AREA = 4.68F;
+    /** Ticks a mob burns on after NTM's last flame in it (the server sends one a tick). */
+    static final int MOB_TICKS = 10;
+
+    /** The cubes: born here, moved and handed to the frame behind FireCubeSim (on the CPU now), drawn by FireDraw. */
+    static final FireCubeSim SIM = new CpuCubes(MAX_CUBES, MAX_DARK);
+    static final FireFuel FUEL = new FireFuel();
+    private static final Rng RNG = new Rng(0x5EEDL);
+
+    /** The fire's clock: seconds on screen, stopped while the game is paused. */
+    static float clock;
+    private static long lastNs;
+
+    // the stand's numbers, last frame
+    public static int cubesLast, cellsLast, lightsLast, mobsLast;
+    /** The stand: bodies burning this frame on their model's parts (the rest on their hitbox). */
+    public static int modelLast;
+    public static long buildNs;
+
+    /** Inside FlameCreator.composeEffectClient (the flame is the client's own: the flamethrower's bullets). */
+    public static int composing;
+
+    private VoxelFire() {
+    }
+
+    // ---------------------------------------------------------------- NTM's flames burning on mobs
+
+    private static final class Burn {
+        // the game time each ramp was last seen in it (NTM's burning)
+        final long[] seen = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
+        // vanilla's fire on it last seen (it burns as NTM's fire does)
+        long vanilla = Long.MIN_VALUE / 2;
+        float carry;
+    }
+
+    private static final Int2ObjectOpenHashMap<Burn> BURNING = new Int2ObjectOpenHashMap<>();
+
+    /** NTM's flame particle type to a ramp: 1 balefire, 4 black fire, the rest NTM's fire. */
+    static int ramp(int ntmType) {
+        return ntmType == 1 ? FireCubes.BALEFIRE : ntmType == 4 ? FireCubes.BLACK : FireCubes.FIRE;
+    }
+
+    /**
+     * A flame particle the server sent (NTM's burning puts one a tick into a burning mob, at a random point of its
+     * box): if it is in a living thing, that thing burns with cubes and the particle is not to be drawn (true).
+     */
+    public static boolean serverFlame(ClientLevel level, double x, double y, double z, int ntmType) {
+        LivingEntity best = null;
+        double bestD = Double.MAX_VALUE, m = 0.4;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(x - 3, y - 3, z - 3, x + 3, y + 3, z + 3))) {
+            AABB b = e.getBoundingBox();
+            // compared by hand (the prototype found AABB.inflate().contains() saying no inside the box in the stand's client)
+            if (!(x > b.minX - m && x < b.maxX + m && y > b.minY - m && y < b.maxY + m && z > b.minZ - m && z < b.maxZ + m)) continue;
+            double dx = e.getX() - x, dz = e.getZ() - z, d = dx * dx + dz * dz;
+            if (d < bestD) {
+                bestD = d;
+                best = e;
+            }
+        }
+        if (best == null) return false;
+        Burn b = BURNING.get(best.getId());
+        if (b == null) BURNING.put(best.getId(), b = new Burn());
+        b.seen[ramp(ntmType)] = level.getGameTime();
+        return true;
+    }
+
+    /**
+     * Vanilla's fire on an entity about to be drawn (MixinEntityFireLook): it burns with cubes instead; true when
+     * vanilla's is then not to be drawn.
+     */
+    public static boolean vanillaBurning(Entity e) {
+        if (!replacing() || !(e.level() instanceof ClientLevel level)) return false;
+        // the stand's frame with no fire: none
+        if (!drawing()) return hideAll();
+        Burn b = BURNING.get(e.getId());
+        if (b == null) BURNING.put(e.getId(), b = new Burn());
+        b.vanilla = level.getGameTime();
+        return true;
+    }
+
+    private static final boolean[] on = new boolean[3];
+
+    // ---------------------------------------------------------------- lumps of burning fuel stuck on bodies (StickyFuel)
+
+    /** Cubes a second off a lump: a sixth of the demo's burning mob. */
+    static final float LUMP_CUBES = MOB_CUBES / 6F;
+    /** A body with lumps on it burns all over at this much of its rate (the fire is where the lumps are). */
+    static final float LUMPED_BODY = 0.3F;
+
+    private static final class Lumps {
+        // per lump (L floats): x, y, z in the body's frame (StickyFuel's), its ramp, its part (an index in parts, -1
+        // none), which of the parts so named, its place along the part's edges
+        static final int L = 9;
+        float[] at = new float[0];
+        String[] parts = new String[0];
+        int n;
+        float carry;
+    }
+
+    /** The stand: lumps on a body the client knows of ({@code onParts}: of them those on a part of its model). */
+    public static int lumps(int entity, boolean onParts) {
+        Lumps l = STUCK.get(entity);
+        if (l == null) return 0;
+        if (!onParts) return l.n;
+        int k = 0;
+        for (int i = 0; i < l.n; i++) if (l.at[i * Lumps.L + 4] >= 0) k++;
+        return k;
+    }
+
+    // ---------------------------------------------------------------- bodies as drawn (FireBody)
+
+    private static final Int2ObjectOpenHashMap<Object> BODIES = new Int2ObjectOpenHashMap<>();
+    private static final Object NO_BODY = new Object();
+    private static final double[] PT = new double[6], MID = new double[3];
+
+    // a body's parts this frame (once for its burning and its lumps); null: its hitbox
+    private static FireBody body(LivingEntity e) {
+        Object b = BODIES.get(e.getId());
+        if (b == null) {
+            FireBody fb = FireBody.of(e);
+            BODIES.put(e.getId(), b = fb == null ? NO_BODY : fb);
+        }
+        return b == NO_BODY ? null : (FireBody) b;
+    }
+
+    private static final Int2ObjectOpenHashMap<Lumps> STUCK = new Int2ObjectOpenHashMap<>();
+
+    /** The server told the lumps on a body now (StickyFuelPayload); none: it has none left. */
+    public static void stuck(StickyFuelPayload p) {
+        int w = StickyFuelPayload.BYTES, n = p.lumps().length / w;
+        if (n == 0) {
+            STUCK.remove(p.entity());
+            return;
+        }
+        Lumps l = STUCK.get(p.entity());
+        if (l == null) STUCK.put(p.entity(), l = new Lumps());
+        l.at = new float[n * Lumps.L];
+        l.parts = p.parts().toArray(String[]::new);
+        l.n = n;
+        byte[] b = p.lumps();
+        for (int i = 0; i < n; i++) {
+            int o = i * w, j = i * Lumps.L;
+            l.at[j] = b[o] / 127F;
+            l.at[j + 1] = (b[o + 1] + 128) / 255F;
+            l.at[j + 2] = b[o + 2] / 127F;
+            l.at[j + 3] = b[o + 3] == StickyFuel.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE;
+            l.at[j + 4] = b[o + 4] >= 0 && b[o + 4] < l.parts.length ? b[o + 4] : -1;
+            l.at[j + 5] = b[o + 5];
+            for (int k = 0; k < 3; k++) l.at[j + 6 + k] = (b[o + 6 + k] & 0xFF) / 255F;
+        }
+    }
+
+    // each lump a small fire of its own on the body: cubes off it outwards and up; on the model's part it hit when the
+    // body's pose is known (it goes with that arm or leg), else on the body's frame
+    private static void lumps(ClientLevel level, float dt, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+        for (var it = STUCK.int2ObjectEntrySet().fastIterator(); it.hasNext();) {
+            var en = it.next();
+            Lumps l = en.getValue();
+            if (!(level.getEntity(en.getIntKey()) instanceof LivingEntity e) || !e.isAlive()) {
+                it.remove();
+                continue;
+            }
+            if (firstPerson && e == mc.getCameraEntity()) continue;
+            Vec3 p = e.getPosition(partial);
+            float yaw = net.minecraft.util.Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot), w = e.getBbWidth(), h = e.getBbHeight();
+            float day = sky(level, p.x, p.y + h * 0.9, p.z) * daylight;
+            l.carry += LUMP_CUBES * l.n * dt * density();
+            int k = (int) l.carry;
+            l.carry -= k;
+            FireBody body = k > 0 ? body(e) : null;
+            for (int i = 0; i < k; i++) {
+                int j = RNG.nextInt(l.n) * Lumps.L, part = -1;
+                if (body != null && l.at[j + 4] >= 0) part = body.find(l.parts[(int) l.at[j + 4]], (int) l.at[j + 5]);
+                double ax, ay, az, cx, cz;
+                float up = 0F;
+                if (part >= 0) {
+                    body.at(part, l.at[j + 6], l.at[j + 7], l.at[j + 8], PT);
+                    body.centre(part, MID);
+                    ax = PT[0];
+                    ay = PT[1];
+                    az = PT[2];
+                    cx = MID[0];
+                    cz = MID[2];
+                    // out from the part's middle (up off its top)
+                    double oy = ay - MID[1], ox = ax - cx, oz = az - cz, len = Math.sqrt(ox * ox + oy * oy + oz * oz);
+                    if (len > 1e-3) up = (float) (oy / len) * 0.3F;
+                } else {
+                    Vec3 at = StickyFuel.world(l.at[j], l.at[j + 1], l.at[j + 2], p.x, p.y, p.z, yaw, w, h);
+                    ax = at.x;
+                    ay = at.y;
+                    az = at.z;
+                    cx = p.x;
+                    cz = p.z;
+                }
+                // out from the body's (the part's) axis
+                double ox = ax - cx, oz = az - cz, r = Math.sqrt(ox * ox + oz * oz);
+                float nx = r > 1e-3 ? (float) (ox / r) : 0F, nz = r > 1e-3 ? (float) (oz / r) : 0F;
+                SIM.spawn(ax + RNG.range(-0.05F, 0.05F), ay + RNG.range(-0.05F, 0.05F), az + RNG.range(-0.05F, 0.05F), nx * 0.3F,
+                        RNG.range(0.5F, 1.0F) + Math.max(0F, up), nz * 0.3F, RNG.range(0.35F, 0.8F), p.y, (int) l.at[j + 3], RNG.next() * 100F, 1F, day);
+            }
+        }
+    }
+
+    // the demo's burning mob: off its model's parts' faces (by their area) when its pose is known, else off its hitbox's
+    // four sides and top; outwards and up
+    private static void mobs(ClientLevel level, float dt, float partial) {
+        long now = level.getGameTime();
+        Minecraft mc = Minecraft.getInstance();
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+        mobsLast = 0;
+        modelLast = 0;
+        for (var it = BURNING.int2ObjectEntrySet().fastIterator(); it.hasNext();) {
+            var en = it.next();
+            Burn b = en.getValue();
+            Entity e = level.getEntity(en.getIntKey());
+            // vanilla's fire burns as NTM's fire
+            int active = 0;
+            for (int t = 0; t < 3; t++) on[t] = now - b.seen[t] <= MOB_TICKS;
+            on[FireCubes.FIRE] |= now - b.vanilla <= MOB_TICKS;
+            for (boolean o : on) if (o) active++;
+            if (e == null || !e.isAlive() || active == 0) {
+                it.remove();
+                continue;
+            }
+            mobsLast++;
+            Vec3 p = e.getPosition(partial);
+            float w = e.getBbWidth(), h = e.getBbHeight();
+            if (firstPerson && e == mc.getCameraEntity()) continue;
+            float day = sky(level, p.x, p.y + h * 0.9, p.z) * daylight;
+            // vanilla's fire on an entity lights through ours too (the owner's LambDynamicLights does not light it: stand 11-19)
+            FireLight.candidate(p.x, p.y + h * 0.6, p.z, 1.5, on[FireCubes.FIRE] || !on[FireCubes.BALEFIRE] ? FireCubes.FIRE : FireCubes.BALEFIRE);
+            float area = 4F * w * h + w * w;
+            b.carry += MOB_CUBES * Math.min(4F, area / MOB_AREA) * dt * density() * (STUCK.containsKey(en.getIntKey()) ? LUMPED_BODY : 1F);
+            int k = (int) b.carry;
+            b.carry -= k;
+            float half = w * 0.5F;
+            FireBody body = k > 0 && e instanceof LivingEntity le ? body(le) : null;
+            if (body != null) modelLast++;
+            for (int i = 0; i < k; i++) {
+                // a ramp among those burning in it
+                int r = 0, pick = RNG.nextInt(active);
+                for (int t = 0; t < 3; t++) if (on[t] && pick-- == 0) r = t;
+                if (body != null) {
+                    body.sample(RNG.next(), RNG.next(), RNG.next(), PT);
+                    // as the demo's off its sides: out across the face a fifth of a block a second, along it as much
+                    float sx = (float) PT[3] * 0.2F + RNG.range(-0.1F, 0.1F), sz = (float) PT[5] * 0.2F + RNG.range(-0.1F, 0.1F);
+                    SIM.spawn(PT[0] + PT[3] * 0.02, PT[1] + PT[4] * 0.02, PT[2] + PT[5] * 0.02, sx, RNG.range(0.5F, 1.0F) + (float) Math.max(0, PT[4]) * 0.2F, sz,
+                            RNG.range(0.35F, 0.8F), p.y, r, RNG.next() * 100F, 1F, day);
+                    continue;
+                }
+                int face = RNG.nextInt(5);
+                float u = RNG.range(-half, half), yy = RNG.range(0.05F, h);
+                float px, py = yy, pz;
+                switch (face) {
+                    case 0 -> {
+                        px = half;
+                        pz = u;
+                    }
+                    case 1 -> {
+                        px = -half;
+                        pz = u;
+                    }
+                    case 2 -> {
+                        px = u;
+                        pz = half;
+                    }
+                    case 3 -> {
+                        px = u;
+                        pz = -half;
+                    }
+                    default -> {
+                        px = u;
+                        py = h;
+                        pz = RNG.range(-half, half);
+                    }
+                }
+                SIM.spawn(p.x + px, p.y + py, p.z + pz, px * 0.6F, RNG.range(0.5F, 1.0F), pz * 0.6F, RNG.range(0.35F, 0.8F), p.y, r, RNG.next() * 100F, 1F, day);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- NTM's lingering fires
+
+    private static final class Puddle {
+        double x, y, z, top;
+        float w, h;
+        int ramp = -1;
+        long tick, laid;
+        // its cells: key, column (eighths of a block) and ground
+        long[] keys = new long[0];
+        int[] kx = new int[0], kz = new int[0];
+        double[] ky = new double[0];
+        int n;
+        double strength;
+    }
+
+    private static final Int2ObjectOpenHashMap<Puddle> PUDDLES = new Int2ObjectOpenHashMap<>();
+
+    /** NTM's lingering fire's type to a ramp, or -1 (oxy: NTM shows nothing for it). */
+    static int puddleRamp(int type) {
+        return type == 3 ? -1 : type == 1 ? FireCubes.BALEFIRE : type == 4 ? FireCubes.BLACK : FireCubes.FIRE;
+    }
+
+    /** Fuel a lingering fire lays when it is first seen: the wide ones (grenades, rockets) more than the stream's. */
+    static float firstFuel(float width) {
+        return width >= 5F ? 1.0F : 0.6F;
+    }
+
+    /**
+     * A lingering fire's tongues' rise (the demo's "height"): taller the wider it is, the demo's at a 2 block one, half
+     * as tall again at 6 (the owner 11-19: taller tongues over the fire, not a carpet of sparks).
+     */
+    static float puddleRise(float width) {
+        return Math.max(1F, Math.min(1.7F, 0.8F + 0.12F * width));
+    }
+
+    /** The open sky over a place, 0..1 (its sky light), for its cubes' day. */
+    static float sky(ClientLevel level, double x, double y, double z) {
+        return level.getBrightness(net.minecraft.world.level.LightLayer.SKY, BlockPos.containing(x, y, z)) / 15F;
+    }
+
+    /** The sky's light this frame, 0 at night to 1 at noon (rain dims it): times a place's sky, its cubes' day. */
+    static float daylight = 1F;
+
+    /** A client tick of NTM's lingering fire (its own is not run: MixinFireLinger). */
+    public static void puddle(Entity e, float width, float height, int type) {
+        ClientLevel level = (ClientLevel) e.level();
+        Puddle p = PUDDLES.get(e.getId());
+        if (p == null) PUDDLES.put(e.getId(), p = new Puddle());
+        long now = level.getGameTime();
+        p.tick = now;
+        boolean fresh = p.ramp < 0 && p.n == 0 && p.laid == 0;
+        if (fresh || Math.abs(p.x - e.getX()) + Math.abs(p.z - e.getZ()) > 0.05 || now - p.laid >= 20 || p.w != width) {
+            p.ramp = puddleRamp(type);
+            if (p.ramp >= 0) lay(p, e, level, width, height, fresh);
+            p.laid = now;
+        }
+        if (p.ramp < 0) return;
+        double sum = 0;
+        for (int k = 0; k < p.n; k++) {
+            int i = FUEL.find(p.keys[k]);
+            if (i < 0) i = FUEL.touch(p.kx[k], p.kz[k], p.ky[k], p.ramp);
+            FUEL.hold(i, clock);
+            sum += FUEL.fuel[i];
+        }
+        p.strength = sum / (FireFuel.PER_BLOCK * FireFuel.PER_BLOCK);
+    }
+
+    // its cells: the ground under each block of its square (NTM's flames go down to it the same way), not on water,
+    // not over a drop; the first time, its fuel
+    private static void lay(Puddle p, Entity e, ClientLevel level, float width, float height, boolean fresh) {
+        p.x = e.getX();
+        p.y = e.getY();
+        p.z = e.getZ();
+        p.w = width;
+        p.h = height;
+        double half = Math.max(0.5, width / 2.0), reach = Math.max(1.0, height);
+        int c = FireFuel.PER_BLOCK;
+        int bx0 = (int) Math.floor(p.x - half), bx1 = (int) Math.floor(p.x + half), bz0 = (int) Math.floor(p.z - half), bz1 = (int) Math.floor(p.z + half);
+        int most = (bx1 - bx0 + 1) * (bz1 - bz0 + 1) * c * c;
+        if (p.keys.length < most) {
+            p.keys = new long[most];
+            p.kx = new int[most];
+            p.kz = new int[most];
+            p.ky = new double[most];
+        }
+        p.n = 0;
+        p.top = p.y;
+        float base = firstFuel(width), rise = puddleRise(width);
+        for (int bx = bx0; bx <= bx1; bx++) for (int bz = bz0; bz <= bz1; bz++) {
+            Vec3 up = new Vec3(bx + 0.5, p.y + reach, bz + 0.5), down = new Vec3(bx + 0.5, p.y - reach, bz + 0.5);
+            BlockHitResult hit = level.clip(new ClipContext(up, down, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
+            if (hit.getType() != HitResult.Type.BLOCK) continue;
+            BlockPos at = hit.getBlockPos();
+            if (!level.getFluidState(at).isEmpty()) continue;
+            double ground = hit.getLocation().y;
+            p.top = Math.max(p.top, ground);
+            float open = sky(level, bx + 0.5, ground + 0.5, bz + 0.5);
+            for (int i = 0; i < c; i++) for (int j = 0; j < c; j++) {
+                int cx = bx * c + i, cz = bz * c + j;
+                float weight = FireFuel.shape((cx + 0.5) / c - p.x, (cz + 0.5) / c - p.z, half, cx, cz);
+                if (weight < 0F) continue;
+                int idx = FUEL.touch(cx, cz, ground, p.ramp);
+                if (fresh || FUEL.base[idx] == 0F) {
+                    float f = base * weight * (0.7F + 0.6F * RNG.next());
+                    FUEL.base[idx] = f;
+                    FUEL.add(idx, f);
+                }
+                FUEL.rise[idx] = rise;
+                FUEL.sky[idx] = open;
+                p.keys[p.n] = FUEL.key[idx];
+                p.kx[p.n] = cx;
+                p.kz[p.n] = cz;
+                p.ky[p.n++] = ground;
+            }
+        }
+    }
+
+    private static void puddles(ClientLevel level) {
+        long now = level.getGameTime();
+        for (var it = PUDDLES.values().iterator(); it.hasNext();) {
+            Puddle p = it.next();
+            // gone (its cells burn away by themselves: FireFuel's drain)
+            if (now - p.tick > 2 || now < p.tick) {
+                it.remove();
+                continue;
+            }
+            if (p.ramp >= 0 && p.n > 0) FireLight.candidate(p.x, p.top + 0.6, p.z, p.strength, p.ramp);
+        }
+    }
+
+    // the cubes off the burning ground: as the demo's, more where more fuel is
+    private static void ground(float dt) {
+        float per = FireFuel.CUBES * dt * density(), inv = 1F / FireFuel.PER_BLOCK;
+        for (int i = 0; i < FUEL.count; i++) {
+            float f = FUEL.fuel[i];
+            if (f <= 0.02F) continue;
+            float e = per * f;
+            int m = (int) e;
+            if (RNG.next() < e - m) m++;
+            if (m == 0) continue;
+            double y = FUEL.y[i];
+            // the demo's: life by the fuel there, rise and life by the fire's height
+            float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, 1.5F)) * h, day = FUEL.sky[i] * daylight;
+            for (int s = 0; s < m; s++) {
+                double x = (FUEL.cx[i] + RNG.next()) * inv, z = (FUEL.cz[i] + RNG.next()) * inv;
+                SIM.spawn(x, y + FireCubes.LIFT, z, RNG.range(-0.15F, 0.15F), RNG.range(0.4F, 1.0F), RNG.range(-0.15F, 0.15F), RNG.range(0.5F, 1.3F) * lifeK, y,
+                        FUEL.ramp[i], RNG.next() * 100F, h, day);
+            }
+        }
+    }
+
+    /** Fewer cubes born as the pool fills (from three quarters full to full). */
+    static float density() {
+        float fill = SIM.count() / (float) SIM.capacity();
+        return fill < 0.75F ? 1F : Math.max(0F, (1F - fill) * 4F);
+    }
+
+    // ---------------------------------------------------------------- the frame
+
+    private static boolean failed;
+
+    /** The stand: GPU timestamps round the light pass and round the cubes (ParticleStand's). */
+    public static Runnable lightBegin = () -> {}, lightEnd = () -> {}, cubesBegin = () -> {}, cubesEnd = () -> {};
+
+    public static void init(IEventBus modBus) {
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> {
+            e.registerPipeline(FireDraw.GLOW);
+            e.registerPipeline(FireDraw.DARK);
+            e.registerPipeline(FireLight.PIPELINE);
+        });
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> FireLdl.tick(ldlLight()));
+        // TEMPORARY, the owner's test jar (11-19): F9 switches the fire's look between NTM's and the new one, to compare
+        // in play; goes once he has chosen
+        bus.addListener(net.neoforged.neoforge.client.event.InputEvent.Key.class, e -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (e.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS || e.getKey() != org.lwjgl.glfw.GLFW.GLFW_KEY_F9 || mc.gui.screen() != null) return;
+            look = "ntm".equals(look) ? "new" : "ntm";
+            clearView();
+            String shown = !Feature.NTM_FIRE.on() ? "как в NTM (новый выключен в настройках)" : SmokeRender.irisPack() ? "как в NTM (с шейдерами Iris новый не рисуется)"
+                    : "ntm".equals(look) ? "как в NTM" : "новый, кубиками";
+            mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Огонь NTM: " + shown + " (F9 — переключить)"), false);
+        });
+        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterOpaqueFeatures.class, VoxelFire::afterOpaque);
+        // after the smoke (SmokeRender's AfterWeather): the fire glows through it
+        bus.addListener(EventPriority.LOW, false, RenderLevelStageEvent.AfterWeather.class, VoxelFire::afterWeather);
+        bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
+    }
+
+    /** Everything gone (leaving a world; the stand between runs). */
+    public static void clear() {
+        clearView();
+        STUCK.clear();
+    }
+
+    // what is drawn gone; the lumps the server told of kept (they are its, told only when they change)
+    private static void clearView() {
+        SIM.clear();
+        FUEL.clear();
+        PUDDLES.clear();
+        BURNING.clear();
+        FireLight.clear();
+        FireLdl.clear();
+    }
+
+    // the own light on the opaque world, before glass and water (last frame's lights)
+    private static void afterOpaque(RenderLevelStageEvent.AfterOpaqueFeatures e) {
+        if (failed || skip || !ownLight()) return;
+        try {
+            lightBegin.run();
+            FireLight.draw(new Matrix4f(e.getModelViewMatrix()), e.getLevelRenderState().cameraRenderState.pos, clock);
+            lightEnd.run();
+        } catch (RuntimeException ex) {
+            fail(ex);
+        }
+    }
+
+    private static void afterWeather(RenderLevelStageEvent.AfterWeather e) {
+        Minecraft mc = Minecraft.getInstance();
+        long nowNs = System.nanoTime();
+        float dt = lastNs == 0 ? 0F : Math.min(0.05F, (nowNs - lastNs) / 1e9F);
+        lastNs = nowNs;
+        cubesLast = cellsLast = lightsLast = 0;
+        buildNs = 0;
+        if (failed || mc.level == null || !replacing()) {
+            if (SIM.count() > 0 || FUEL.count > 0) clearView();
+            return;
+        }
+        if (mc.isPaused()) dt = 0F;
+        clock += dt;
+        Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
+        daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        FUEL.step(dt, clock);
+        puddles(mc.level);
+        if (drawing()) {
+            ground(dt);
+            BODIES.clear();
+            mobs(mc.level, dt, partial);
+            lumps(mc.level, dt, partial);
+        }
+        FireLight.pick(mc.level, cam);
+        cellsLast = FUEL.count;
+        lightsLast = FireLight.count();
+        try {
+            Matrix4f view = new Matrix4f(e.getModelViewMatrix());
+            Vector3f look = new Matrix4f(view).invert().transformDirection(new Vector3f(0F, 0F, -1F)).normalize();
+            FireCubeSim.Batch b = SIM.frame(dt, clock, cam.x, cam.y, cam.z, look.x, look.y, look.z, drawing() && !skip);
+            cubesLast = b.total();
+            if (b.total() > 0) {
+                cubesBegin.run();
+                FireDraw.draw(b, view);
+                cubesEnd.run();
+            }
+        } catch (RuntimeException ex) {
+            fail(ex);
+        }
+        buildNs = System.nanoTime() - nowNs;
+    }
+
+    private static void fail(RuntimeException ex) {
+        failed = true;
+        GunFeel.LOGGER.error("[fire] NTM's fire's passes failed: NTM's own look until restart", ex);
+        look = "ntm";
+        clear();
+    }
+
+    // ---------------------------------------------------------------- a cheap random (xorshift64*)
+
+    static final class Rng {
+        private long s;
+
+        Rng(long seed) {
+            s = seed == 0 ? 1 : seed;
+        }
+
+        long nextLong() {
+            s ^= s >>> 12;
+            s ^= s << 25;
+            s ^= s >>> 27;
+            return s * 0x2545F4914F6CDD1DL;
+        }
+
+        /** 0..1 */
+        float next() {
+            return (nextLong() >>> 40) * 0x1.0p-24F;
+        }
+
+        float range(float a, float b) {
+            return a + next() * (b - a);
+        }
+
+        int nextInt(int n) {
+            return (int) ((nextLong() >>> 33) % n);
+        }
+    }
+}

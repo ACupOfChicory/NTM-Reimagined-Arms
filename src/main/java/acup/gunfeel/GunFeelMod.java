@@ -47,6 +47,8 @@ public final class GunFeelMod {
         if (Feature.NUCLEAR_BMG50.on()) acup.gunfeel.ammo.NuclearBmg.register(modBus);
         // Mister Topaz's and the Fritz turret's flame falls as the hand flamer's
         if (Feature.FLAMER_ARC.on()) acup.gunfeel.ammo.FlamerGravity.register(modBus);
+        // a flamethrower's napalm and balefire stick to what they hit and keep it burning (StickyFuel)
+        if (Feature.STICKY_FUEL.on()) acup.gunfeel.fire.StickyFuel.register();
         if (Feature.OVERHEAT.on() && dist.isClient()) acup.gunfeel.heat.client.OverheatClient.init();
         GunWeight.register();
         acup.gunfeel.ai.AiPose.register(modBus);
@@ -73,6 +75,7 @@ public final class GunFeelMod {
             if (Feature.ARMS.on()) GunEditor.register(modBus);
             if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
             acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);
+            acup.gunfeel.fire.VoxelFire.init(modBus);
             acup.gunfeel.ai.client.AiDebugClient.init();
             if (Feature.MOB_AI.on()) acup.gunfeel.ai.client.AiVoiceClient.init();
             if (Feature.SUPPRESSION.on()) Suppression.init(modBus);
@@ -209,6 +212,8 @@ public final class GunFeelMod {
                 r.playToClient(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.hitmarker.client.HitMarkerClient.receive(p)));
                 r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(GunHitClient::receive));
+                r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.stuck(p)));
                 r.playToClient(acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> {
                     if (Feature.RUBBER_SLUG.on()) ctx.enqueueWork(() -> acup.gunfeel.ammo.client.RubberClient.confuse(p));
                 });
@@ -239,6 +244,7 @@ public final class GunFeelMod {
                 r.playToClient(acup.gunfeel.shock.ShockPayloads.Shock.TYPE, acup.gunfeel.shock.ShockPayloads.Shock.CODEC);
                 r.playToClient(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC);
                 r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC);
+                r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC);
                 r.playToClient(acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC);
                 acup.gunfeel.smoke.SmokeNet.payloads(r);
                 acup.gunfeel.gas.GasSetup.payloads(r, false);

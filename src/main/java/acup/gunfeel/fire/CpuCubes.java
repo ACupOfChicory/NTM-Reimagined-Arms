@@ -1,0 +1,70 @@
+package acup.gunfeel.fire;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+import com.mojang.blaze3d.buffers.GpuBuffer;
+
+import net.minecraft.client.renderer.MappableRingBuffer;
+
+/**
+ * The cubes moved on the CPU ({@link FireCubes}: the demo's step) and written each frame into a ring of mapped buffers
+ * (the GPU reads one while the next is written).
+ */
+final class CpuCubes implements FireCubeSim {
+    /** A cube within this many blocks of the eye fades out. */
+    static final float NEAR = 0.35F;
+
+    private final FireCubes cubes;
+    private final int maxDark;
+    private MappableRingBuffer ring;
+    private boolean used;
+
+    CpuCubes(int capacity, int maxDark) {
+        cubes = new FireCubes(capacity);
+        this.maxDark = maxDark;
+    }
+
+    @Override
+    public boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day) {
+        return cubes.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day);
+    }
+
+    @Override
+    public int count() {
+        return cubes.count;
+    }
+
+    @Override
+    public int capacity() {
+        return cubes.capacity;
+    }
+
+    @Override
+    public Batch frame(float dt, float t, double cx, double cy, double cz, float fx, float fy, float fz, boolean out) {
+        // the anchor kept within 512 blocks of the camera (floats exact to a hundredth of a pixel there)
+        if (Math.abs(cx - cubes.ax) > 512 || Math.abs(cy - cubes.ay) > 512 || Math.abs(cz - cubes.az) > 512)
+            cubes.anchor(Math.floor(cx), Math.floor(cy), Math.floor(cz));
+        cubes.step(dt, t);
+        if (!out || cubes.count == 0) return Batch.NONE;
+        int darkAt = cubes.capacity * STRIDE;
+        if (ring == null) ring = new MappableRingBuffer(() -> "NTM fire cubes", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, (cubes.capacity + maxDark) * STRIDE);
+        // the last frame's buffer left to the GPU
+        if (used) ring.rotate();
+        used = true;
+        GpuBuffer buffer = ring.currentBuffer();
+        long n;
+        try (var mapped = buffer.map(false, true)) {
+            ByteBuffer all = mapped.data().order(ByteOrder.nativeOrder());
+            ByteBuffer glow = all.duplicate().order(ByteOrder.nativeOrder()).position(0).limit(darkAt);
+            ByteBuffer dark = all.duplicate().order(ByteOrder.nativeOrder()).position(darkAt).limit(all.capacity());
+            n = cubes.write(glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
+        }
+        return new Batch(buffer, 0, (int) n, darkAt, (int) (n >>> 32));
+    }
+
+    @Override
+    public void clear() {
+        cubes.clear();
+    }
+}

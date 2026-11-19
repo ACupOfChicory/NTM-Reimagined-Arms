@@ -1,0 +1,47 @@
+package acup.gunfeel.fire;
+
+import com.mojang.blaze3d.buffers.GpuBuffer;
+
+/**
+ * NTM's fire's cubes from where they are born to the frame's instance buffer: the motion is worked out behind this and
+ * nowhere else. On the CPU now ({@link CpuCubes}); moved to the GPU it would be another implementation of this alone,
+ * the emitters ({@link VoxelFire}) and the draw ({@link FireDraw}) left as they are (the owner 11-19: the CPU's until
+ * he says otherwise).
+ */
+interface FireCubeSim {
+    /**
+     * A cube's instance in the buffer: its centre from the camera (3 floats), its colour (RGBA8: glowing cubes'
+     * premultiplied by their alpha, their alpha times their day; black fire's with their alpha, laid over the frame).
+     */
+    int STRIDE = 16;
+
+    /**
+     * A new cube at a world point; false when there is no room. {@code floor}: the world height it bounces off;
+     * {@code rise} its buoyancy (1 the demo's); {@code day} 0 in the dark (its light added to the frame) to 1 under the
+     * noon sky (laid over the frame).
+     */
+    boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day);
+
+    /** Cubes alive. */
+    int count();
+
+    /** Cubes at most. */
+    int capacity();
+
+    /**
+     * The frame: {@code dt} seconds moved on ({@code t} the fire's clock, seconds) and, when {@code out}, the living
+     * cubes into the instance buffer as the camera at {@code cx, cy, cz} looking along {@code fx, fy, fz} sees them.
+     */
+    Batch frame(float dt, float t, double cx, double cy, double cz, float fx, float fy, float fz, boolean out);
+
+    void clear();
+
+    /** The frame's instances: glowing ones from {@code glowAt} (bytes), black fire's from {@code darkAt}. */
+    record Batch(GpuBuffer buffer, long glowAt, int glow, long darkAt, int dark) {
+        static final Batch NONE = new Batch(null, 0, 0, 0, 0);
+
+        int total() {
+            return glow + dark;
+        }
+    }
+}
