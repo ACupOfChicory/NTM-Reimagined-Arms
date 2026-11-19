@@ -152,7 +152,9 @@ public final class ParticleStand {
             new Scene("fire-turn90", What.FIRE, 0, 36, 0), new Scene("fire-turn180", What.FIRE, 0, 37, 0),
             // forty lingering fires before the eye, it turned away from them 3 s and back (what they cost behind it, and
             // how fast they are back)
-            new Scene("fire-turn180-many", What.FIRE, 0, 38, 0)), streamScenes())
+            new Scene("fire-turn180-many", What.FIRE, 0, 38, 0),
+            // NTM's small explosion only, every half second (both shots with its cloud before the fire)
+            new Scene("fire-boomh", What.FIRE, 0, 36, 0), new Scene("fire-boomhn", What.FIRE, 0, 37, 0)), streamScenes())
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
 
     // the flamethrowers' stream (FireStream): fire-s-<fuel>-<view>, each fuel and gun (Mister Topaz's napalm, the
@@ -764,15 +766,16 @@ public final class ParticleStand {
     // a round every 2 ticks with its casing)
     // fire-walkn: the husk a step on round its ring, burning (NTM's fire) all the way
     // fire-boom: every 15 ticks an explosion's particles before the fire (two blocks short of it, a block either side by
-    // turns), vanilla's and NTM's small one by turns
-    private static boolean booming;
+    // turns), vanilla's and NTM's small one by turns; fire-boomh: NTM's small one only, every 10 ticks
+    private static boolean booming, boomNtm;
     private static int booms;
 
     private static void boom(ServerLevel level) {
-        if (!booming || ++booms % 15 != 0) return;
-        int k = booms / 15;
+        int every = boomNtm ? 10 : 15;
+        if (!booming || ++booms % every != 0) return;
+        int k = booms / every;
         double x = 0.5 + (k % 2 == 0 ? -1 : 1), z = 16.5;
-        if (k % 4 < 2) level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, x, Y + 0.8, z, 3, 0.4, 0.3, 0.4, 0);
+        if (!boomNtm && k % 4 < 2) level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, x, Y + 0.8, z, 3, 0.4, 0.3, 0.4, 0);
         else com.hbm.particle.helper.ExplosionCreator.composeEffectSmall(level, x, Y + 0.8, z);
     }
 
@@ -871,7 +874,7 @@ public final class ParticleStand {
     //   fire-bp, -bpn: forty small fires (2x1, 3x1, napalm) across the field, as the flamethrower leaves them
     //   fire-bb, -bbn: a hundred blocks of NTM's burning grass in the floor (not in X: the floor's concrete)
     private static final Set<String> NIGHT = Set.of("fire-on", "fire-pn", "fire-pvn", "fire-ptn", "fire-mobn", "fire-vann", "fire-stickn", "fire-bpn", "fire-bbn",
-            "fire-walkn", "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boomn");
+            "fire-walkn", "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boomn", "fire-boomhn");
     // fire-walkn's husk: a ring of WALK_R blocks round (0.5, 18.5) in WALK_TICKS
     private static LivingEntity walker;
     private static int walked;
@@ -1015,10 +1018,11 @@ public final class ParticleStand {
                 STAND_MOBS.add(husk);
                 com.hbm.extprop.HbmLivingProps.getData(husk).fire = 600;
             }
-            case "fire-boom", "fire-boomn" -> {
+            case "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn" -> {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
                 booms = 0;
                 booming = true;
+                boomNtm = s.name.startsWith("fire-boomh");
             }
             case "fire-smoken" -> {
                 // a smoke cloud between the eye and the fire
@@ -1264,7 +1268,7 @@ public final class ParticleStand {
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn" -> new Vec3(0.5, Y + 1.8, 12.5);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
-            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> new Vec3(0.5, Y + 1.62, 11.5);
+            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
             // fire-h: as fire-k, a little higher (the slab's and the step's tops in sight)
@@ -1302,7 +1306,7 @@ public final class ParticleStand {
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
-            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> 10F;
+            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> 10F;
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
             default -> 15.4F;
         };
