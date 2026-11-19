@@ -110,7 +110,7 @@ final class FireStream {
         double qx, qy, qz, hx, hy, hz;
         int qSteps = -1;
         float qEnd = Float.MAX_VALUE;
-        // ticks it was first seen further out of the gun than most (its line's ticks are its own plus this)
+        // ticks out of the gun it was first seen (its line's ticks are its own plus this)
         int lead;
         // its drawn tick's way now (on the line; its own when not aimed)
         double lineVx, lineVy, lineVz;
@@ -166,11 +166,13 @@ final class FireStream {
                 hz = a.z * len;
                 // where it left the gun: the eyes then and the gun's offset off them (a running mean of its bullets', in
                 // the aim's frame: the same for each, so a still gun's bullets are all on one line)
+                // (its line's tick -1 a tick's way back from there on the aim, not on its own heading: that is its spread
+                // off the aim)
                 Vec3 o = aim.origin(fired, sx, sy, sz, mx, my, mz, mult);
                 lead = aim.lastLead;
-                qx = o.x;
-                qy = o.y;
-                qz = o.z;
+                qx = o.x - hx * mult;
+                qy = o.y - hy * mult;
+                qz = o.z - hz * mult;
                 dx = mx - hx;
                 dy = my - hy;
                 dz = mz - hz;
@@ -529,32 +531,33 @@ final class FireStream {
             return born - (double) lag;
         }
 
+        /** How many ticks out of the gun the last bullet given to origin was first seen (most: none). */
+        int lastLead;
+        private int leadsOnEnd;
+
         /**
          * Where a bullet fired at tick {@code t} left the gun: the eyes then and the gun's offset off them (its mean,
          * this bullet's, from where it was seen ({@code bx..}), taken in).
          */
-        /** How many ticks further out of the gun than most the last bullet given to origin was first seen. */
-        int lastLead;
-        private int leadsOnEnd;
-
         Vec3 origin(double t, double bx, double by, double bz, double mx, double my, double mz, double mult) {
             Vec3 e = eye(t);
             float y = yawAt(t) * (float) (Math.PI / 180), p = pitchAt(t) * (float) (Math.PI / 180);
             // into the aim's frame (NTM's offset: (side, up, on) turned by -pitch about x, then -yaw about y), as if it
-            // was first seen k ticks out of the gun (one mostly, but now and then none or two: then its spread k ticks'
-            // way off the line put every bullet's line a little aside, a gas stream's by some 0.1 of a block): the k
-            // that puts it as far on from the eyes as the bullets before it (the first: one). Three on end that way
-            // say the first was not as most are: those are then the gun's.
+            // was first seen k ticks out of the gun (none: it is known from its first tick here, where it is put as it
+            // leaves the gun, the stand's bullets all at the very same place; one or more if its first ticks here were
+            // missed: then its spread k ticks' way off the line would put its line aside, a gas stream's by some 0.1 of
+            // a block): the k that puts it as far on from the eyes as the bullets before it (the first: none). Three on
+            // end that way say the first was not as most are: those are then the gun's.
             Vec3 own = null;
             int lead = 0;
             double best = Double.MAX_VALUE;
             for (int k = 0; k <= 3; k++) {
                 Vec3 o = new Vec3(bx - mx * mult * k - e.x, by - my * mult * k - e.y, bz - mz * mult * k - e.z).yRot(y).xRot(p);
-                double miss = offKnown ? Math.abs(o.z - sz) : Math.abs(k - 1);
+                double miss = offKnown ? Math.abs(o.z - sz) : k;
                 if (miss < best) {
                     best = miss;
                     own = o;
-                    lead = k - 1;
+                    lead = k;
                 }
             }
             if (lead != 0 && lead == lastLead && ++leadsOnEnd >= 3) {
