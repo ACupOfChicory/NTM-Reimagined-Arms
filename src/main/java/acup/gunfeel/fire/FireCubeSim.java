@@ -31,6 +31,13 @@ interface FireCubeSim {
      */
     boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float held);
 
+    /**
+     * As {@link #spawn}, a cube {@code age} seconds into its life already, where it would have moved by then: a fire
+     * first seen already burning ({@code t} the fire's clock).
+     */
+    boolean spawnAged(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float age,
+            float t);
+
     /** Cubes alive. */
     int count();
 

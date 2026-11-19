@@ -171,27 +171,55 @@ final class FireCubes {
                 i++;
                 continue;
             }
-            float s = seed[i];
-            float ux = vx[i] + Mth.sin(y[i] * 4F + tx + s) * swirl;
-            float uy = vy[i] + lift * rise[i];
-            float uz = vz[i] + Mth.cos(x[i] * 4F + tz + s * 1.7F) * swirl;
-            ux *= drag;
-            uz *= drag;
-            uy *= dragUp;
-            float px = x[i] + ux * dt, py = y[i] + uy * dt, pz = z[i] + uz * dt;
-            float ground = floor[i] + LIFT;
-            if (py < ground) {
-                py = ground;
-                uy = Math.abs(uy) * 0.3F;
-            }
-            x[i] = px;
-            y[i] = py;
-            z[i] = pz;
-            vx[i] = ux;
-            vy[i] = uy;
-            vz[i] = uz;
+            move(i, dt, drag, dragUp, lift, swirl, tx, tz);
             i++;
         }
+    }
+
+    // the demo's motion of a burning cube over dt (drag, dragUp, lift, swirl its numbers for dt; tx, tz the swirl's phase)
+    private void move(int i, float dt, float drag, float dragUp, float lift, float swirl, float tx, float tz) {
+        float s = seed[i];
+        float ux = vx[i] + Mth.sin(y[i] * 4F + tx + s) * swirl;
+        float uy = vy[i] + lift * rise[i];
+        float uz = vz[i] + Mth.cos(x[i] * 4F + tz + s * 1.7F) * swirl;
+        ux *= drag;
+        uz *= drag;
+        uy *= dragUp;
+        float px = x[i] + ux * dt, py = y[i] + uy * dt, pz = z[i] + uz * dt;
+        float ground = floor[i] + LIFT;
+        if (py < ground) {
+            py = ground;
+            uy = Math.abs(uy) * 0.3F;
+        }
+        x[i] = px;
+        y[i] = py;
+        z[i] = pz;
+        vx[i] = ux;
+        vy[i] = uy;
+        vz[i] = uz;
+    }
+
+    // a 30th of a second's step for an aged cube
+    private static final float AGED = 1F / 30F, AGED_DRAG = (float) Math.exp(-DRAG * AGED), AGED_UP = (float) Math.exp(-DRAG_UP * AGED);
+
+    /**
+     * A burning cube {@code ageS} seconds into its life already, moved as the step would have moved it (in steps of a
+     * 30th of a second; {@code t} the fire's clock now); false when full.
+     */
+    boolean spawnAged(double wx, double wy, double wz, float sx, float sy, float sz, float lifeS, double floorY, int ramp, float s, float up, float dayK, float ageS,
+            float t) {
+        if (!spawn(wx, wy, wz, sx, sy, sz, lifeS, floorY, ramp, s, up, dayK, 0F)) return false;
+        int i = count - 1;
+        float left = Math.min(ageS, lifeS * 0.98F), at = t - left;
+        while (left > 1e-4F) {
+            float dt = Math.min(AGED, left);
+            boolean whole = dt == AGED;
+            move(i, dt, whole ? AGED_DRAG : (float) Math.exp(-DRAG * dt), whole ? AGED_UP : (float) Math.exp(-DRAG_UP * dt), RISE * dt, SWIRL * dt, at * 3F, at * 2.6F);
+            age[i] += dt;
+            at += dt;
+            left -= dt;
+        }
+        return true;
     }
 
     // a drop of burning fuel: falls by its gravity (its rise), no swirl, no drag; on the ground a small tongue

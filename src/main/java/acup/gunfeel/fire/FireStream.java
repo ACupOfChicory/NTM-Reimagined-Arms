@@ -91,6 +91,8 @@ final class FireStream {
         // the server's last place of it seen (its client copy's interpolation target) and where on the flight that is
         double tx, ty, tz;
         int tk;
+        // its own client tick's sweep (VoxelFire.unseen: one out of sight is ticked there)
+        int swept = -1;
 
         Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle) {
             this.e = e;
@@ -317,8 +319,15 @@ final class FireStream {
             if (f < 0) return false;
             SHOTS.put(b.getId(), s = new Shot(b, f, topaz(b.config), daybreaker(b.config), b.level().getGameTime(), muzzle(b, 1F)));
         }
+        s.swept = VoxelFire.sweep;
         if (b.level() instanceof ClientLevel level && b.getInterpolation() != null) s.seen(level, b.getInterpolation().position());
         return true;
+    }
+
+    /** Whether a flame bullet's own client tick ran since the last sweep (VoxelFire.unseen). */
+    static boolean ticked(EntityBulletBaseMK4 b) {
+        Shot s = SHOTS.get(b.getId());
+        return s != null && s.swept == VoxelFire.sweep;
     }
 
     /**
@@ -367,6 +376,7 @@ final class FireStream {
         boolean block = hit != null;
         Vec3 at = block ? hit.getLocation() : p;
         if (block) VoxelFire.fed(at.x, at.y, at.z);
+        VoxelFire.impact(at.x, at.y, at.z);
         if (acup.gunfeel.ParticleStandHooks.ON && ENDS.size() < 400) ENDS.add(String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f %s)", at.x, at.y, at.z,
                 block ? hit.getDirection().getSerializedName().charAt(0) : "air"));
         if (s.daybreaker) {

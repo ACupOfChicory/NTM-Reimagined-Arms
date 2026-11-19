@@ -31,6 +31,12 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public boolean spawnAged(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float age,
+            float t) {
+        return cubes.spawnAged(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day, age, t);
+    }
+
+    @Override
     public int[] fuel() {
         int[] n = new int[3];
         for (int i = 0; i < cubes.count; i++) {
