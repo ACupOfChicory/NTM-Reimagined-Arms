@@ -1121,16 +1121,43 @@ public final class VoxelFire {
 
     /** The colour (its ramp's age) a lump of thick fuel is drawn in: yellow going orange. */
     static final float LUMP_HELD = 0.22F;
+    /** Seconds a lump lies in one place (each its own share of it): then it is burnt out there and another glows elsewhere. */
+    static final float LUMP_STAY = 2.5F;
+
+    // a number's bits mixed through (splitmix64's end): the lumps' places off it do not line up (a multiple of one
+    // number a lump put them on two lines, the owner 11-19)
+    static long mix(long h) {
+        h ^= h >>> 30;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 27;
+        h *= 0x94D049BB133111EBL;
+        return h ^ h >>> 31;
+    }
+
+    // a lump's place now: its own (mixed) number, and which of its stays this is (each lump's own phase, so they do not
+    // move all at once)
+    private static long lumpNow(long lump) {
+        float phase = (lump >>> 7 & 1023) / 1023F;
+        return mix(lump + (long) Math.floor(clock / LUMP_STAY + phase));
+    }
+
+    // a lump's colour flickering about {@code held} (yellow to orange, its own beat), as burning fuel's glow does (the
+    // owner 11-19: they did not change colour as the fire round them does)
+    private static float lumpGlow(long lump, float held) {
+        float beat = 3F + (lump >>> 20 & 255) / 255F * 4F, phase = (lump >>> 28 & 1023) / 1023F * 6.2832F;
+        return held + 0.05F * net.minecraft.util.Mth.sin(clock * beat + phase);
+    }
 
     // the lumps of a thick fuel's (napalm's, balefire's) lingering fire, seen under its flames while it burns (the owner
-    // 11-19: its hot bits stay seen, not only flame): on the ground one cell in five (fixed by the cell), on a wall a few
-    // about where it hit; brighter where more fuel is left
+    // 11-19: its hot bits stay seen, not only flame): on the ground one cell in five, on a wall a few about where it hit;
+    // each a while in one place, then elsewhere; brighter where more fuel is left (on the ground) or the sooner (on a
+    // wall), flickering
     private static void fuelLumps(ClientLevel level) {
         float inv = 1F / FireFuel.PER_BLOCK;
         for (Puddle p : PUDDLES.values()) {
             if (p.ramp < 0 || p.w < 2.4F || p.w >= 5F || !inView(p.x, p.y, p.z, p.w * 0.5 + 1)) continue;
             for (int k = 0; k < p.ground; k++) {
-                long hsh = p.keys[k] * 0x9E3779B97F4A7C15L;
+                long lump = mix(p.keys[k]), hsh = lumpNow(lump);
                 if (Long.remainderUnsigned(hsh >>> 17, 5) != 0) continue;
                 int i = FUEL.find(p.keys[k]);
                 if (i < 0) continue;
@@ -1138,17 +1165,21 @@ public final class VoxelFire {
                 if (f <= 0.05F) continue;
                 double x = (FUEL.cx[i] + ((hsh >>> 33) & 1023) / 1023.0) * inv, z = (FUEL.cz[i] + ((hsh >>> 43) & 1023) / 1023.0) * inv;
                 SIM.spawn(x, FUEL.y[i] + FireCubes.LIFT, z, 0F, 0F, 0F, 1F, FUEL.y[i], FUEL.ramp[i], 0F, 0F, FUEL.sky[i] * daylight,
-                        LUMP_HELD + 0.2F * (1F - Math.min(1F, f)));
+                        lumpGlow(lump, LUMP_HELD + 0.2F * (1F - Math.min(1F, f))));
             }
             if (!p.wall || !p.sticky || p.mask == null) continue;
             float day = sky(level, p.x + p.nx * 0.5, p.y, p.z + p.nz * 0.5) * daylight;
+            // (redder as it burns on: NTM's lingering fires burn some 10 to 30 s)
+            float burnt = Math.min(1F, (level.getGameTime() - p.born) / 20F / 20F);
             int n = (int) (p.w * 5);
+            long wall = mix(p.keys.length > 0 ? p.keys[0] : p.born);
             for (int q = 0; q < n; q++) {
-                long hsh = (p.keys.length > 0 ? p.keys[0] : 1L) * 31 + q * 0x9E3779B97F4A7C15L;
+                long lump = mix(wall + q), hsh = lumpNow(lump);
                 double u = ((hsh >>> 20 & 1023) / 1023.0 - 0.5) * p.w * 0.7, y = p.y + ((hsh >>> 40 & 1023) / 1023.0 - 0.5) * 0.4;
                 int c = column(p, u), r = (int) Math.floor((p.maskTop - y) * 8);
                 if (c < 0 || r < 0 || r >= 64 || (p.mask[c] >>> r & 1) == 0) continue;
-                SIM.spawn(p.x + p.nx * 0.03 + p.nz * u, y, p.z + p.nz * 0.03 - p.nx * u, 0F, 0F, 0F, 1F, p.foot, p.ramp, 0F, 0F, day, LUMP_HELD);
+                SIM.spawn(p.x + p.nx * 0.03 + p.nz * u, y, p.z + p.nz * 0.03 - p.nx * u, 0F, 0F, 0F, 1F, p.foot, p.ramp, 0F, 0F, day,
+                        lumpGlow(lump, LUMP_HELD + 0.12F * burnt));
             }
         }
     }
