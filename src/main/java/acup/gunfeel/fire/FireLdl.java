@@ -6,7 +6,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 
-import acup.gunfeel.GunFeel;
+import acup.gunfeel.DebugLog;
 import net.minecraft.core.BlockPos;
 
 /**
@@ -90,10 +90,10 @@ final class FireLdl {
             box = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior$BoundingBox").getConstructor(int.class, int.class,
                     int.class, int.class, int.class, int.class);
             ok = true;
-            GunFeel.LOGGER.info("[fire] LambDynamicLights found: NTM's fires light through it");
+            DebugLog.LOGGER.info("[fire] LambDynamicLights found: NTM's fires light through it");
         } catch (Throwable t) {
             ok = false;
-            GunFeel.LOGGER.info("[fire] no LambDynamicLights ({}): NTM's fires light by our own block light", t.toString());
+            DebugLog.LOGGER.info("[fire] no LambDynamicLights ({}): NTM's fires light by our own block light", t.toString());
         }
         return ok;
     }
@@ -147,7 +147,7 @@ final class FireLdl {
                 try {
                     add.invoke(manager, li.proxy);
                 } catch (ReflectiveOperationException e) {
-                    GunFeel.LOGGER.warn("[fire] LDL refused a light", e);
+                    DebugLog.LOGGER.warn("[fire] LDL refused a light", e);
                 }
                 changes++;
                 continue;
@@ -182,7 +182,7 @@ final class FireLdl {
         try {
             remove.invoke(manager, li.proxy);
         } catch (ReflectiveOperationException e) {
-            GunFeel.LOGGER.debug("[fire] LDL kept a light", e);
+            DebugLog.LOGGER.debug("[fire] LDL kept a light", e);
         }
         changes++;
     }
