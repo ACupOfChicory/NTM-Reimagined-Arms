@@ -524,6 +524,7 @@ final class FireStream {
             }
         }
         for (Shot s : LIVE) if (s.younger != null) s.younger.front = false;
+        if (acup.gunfeel.ParticleStandHooks.ON) wobble();
         if (dt > 0F) for (Shot s : LIVE) {
             float day = VoxelFire.sky(level, s.px, s.py, s.pz) * VoxelFire.daylight;
             if (s.daybreaker) ball(s, dt, partial, day);
@@ -736,6 +737,47 @@ final class FireStream {
             }
             VoxelFire.FUEL.hold(idx, VoxelFire.clock);
         }
+    }
+
+    // the stand's: how the core goes side to side (the thrower aims along +z): the drawn core's x off the aim (the mean of
+    // where the bullets were first seen) past the first 3 blocks, and between each bullet and the next one fired
+    private static double wobSq, wobLink;
+    private static int wobN, wobLinks;
+
+    // where the core is drawn across (x) at a bullet
+    private static double coreX(Shot s) {
+        return s.px + s.ox * s.bend();
+    }
+
+    private static void wobble() {
+        double aim = 0;
+        int n = 0;
+        for (Shot s : LIVE) if (!s.daybreaker) {
+            aim += s.sx;
+            n++;
+        }
+        if (n == 0) return;
+        aim /= n;
+        for (Shot s : LIVE) {
+            if (s.daybreaker) continue;
+            double fx = s.px - s.path[0], fz = s.pz - s.path[2];
+            if (fx * fx + fz * fz < 9) continue;
+            double d = coreX(s) - aim;
+            wobSq += d * d;
+            wobN++;
+            if (s.younger != null) {
+                wobLink += Math.abs(coreX(s) - coreX(s.younger));
+                wobLinks++;
+            }
+        }
+    }
+
+    /** The stand's: the core's side-to-side since last asked (FireStream.wobble). */
+    static String wobbleReport() {
+        String r = String.format(java.util.Locale.ROOT, "lateral_rms %.3f link_dx %.3f n %d", wobN == 0 ? 0 : Math.sqrt(wobSq / wobN), wobLinks == 0 ? 0 : wobLink / wobLinks, wobN);
+        wobSq = wobLink = 0;
+        wobN = wobLinks = 0;
+        return r;
     }
 
     // the stand's: where the streams ended (FireStream's, for its log)

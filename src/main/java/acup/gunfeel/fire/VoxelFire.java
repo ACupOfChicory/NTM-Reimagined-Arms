@@ -148,6 +148,11 @@ public final class VoxelFire {
         return b.toString();
     }
 
+    /** The stand's: the stream's core side to side since last asked (FireStream.wobbleReport). */
+    public static String streamWobble() {
+        return FireStream.wobbleReport();
+    }
+
     /** The stand's: where the streams ended since last asked (FireStream.ends). */
     public static String streamEnds() {
         return FireStream.ends();
