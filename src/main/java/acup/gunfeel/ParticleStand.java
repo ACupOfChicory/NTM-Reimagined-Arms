@@ -1382,8 +1382,8 @@ public final class ParticleStand {
         // fire-h: the stream on the shape, its fire burnt up after it
         if (r.scene.name.startsWith("fire-h-")) return new double[] {1.5, 3.5};
         // fire-turn: settled before the eye turns away (at 6 s), turned away (8.5 s: nothing made behind it), on its
-        // return (9 s: the frame after), a second after
-        if (r.scene.name.startsWith("fire-turn")) return new double[] {5.9, 8.5, 9.0, 10.0};
+        // return (it turns back at the 9 s tick: 9.06 s is a frame or two after), a quarter of a second and a second after
+        if (r.scene.name.startsWith("fire-turn")) return new double[] {5.9, 8.5, 9.06, 9.25, 10.0};
         if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
         return r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
     }
