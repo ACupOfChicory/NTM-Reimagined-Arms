@@ -197,6 +197,8 @@ public final class ParticleStand {
         // then fires the Daybreaker of that fuel into the middle of it five times a second apart, the very spot each time;
         // fire-d-day the five shells only (its own fires the burning ground), fire-d-mix napalm's ground and balefire's shells
         for (String f : new String[] {"napalm", "diesel", "bale", "day", "mix"}) l.add(new Scene("fire-d-" + f, What.FIRE, 1, 30, 0, true, ""));
+        // and with the flare's cap before the owner's +2 (11-20): fire-d-<fuel>-f1
+        for (String f : new String[] {"napalm", "diesel", "bale"}) l.add(new Scene("fire-d-" + f + "-f1", What.FIRE, 1, 30, 0, true, ""));
         // the gas into a glass wall d blocks on (the owner 11-20: from afar its fire went through the glass, near it
         // stopped): fire-g-<d>, the camera's own player fires, its gun still
         for (String d : new String[] {"3", "8", "10", "15"}) l.add(new Scene("fire-g-" + d, What.FIRE, 1, 30, 0, true, ""));
@@ -349,7 +351,7 @@ public final class ParticleStand {
         };
         if (name.startsWith("fire-stick") || name.startsWith("fire-h-") || name.startsWith("fire-o-")) return XFactoryFlamer.flame_napalm;
         if (name.startsWith("fire-g-")) return XFactoryFlamer.flame_gas;
-        if (name.startsWith("fire-d-")) return switch (name.substring(7)) {
+        if (name.startsWith("fire-d-")) return switch (dFuel(name)) {
             case "diesel" -> XFactoryFlamer.flame_diesel;
             case "bale" -> XFactoryFlamer.flame_balefire;
             default -> XFactoryFlamer.flame_napalm;
@@ -1080,8 +1082,14 @@ public final class ParticleStand {
         return z;
     }
 
+    // fire-d: the fuel of a scene's name (fire-d-<fuel>[-f1])
+    private static String dFuel(String name) {
+        String f = name.substring(7);
+        return f.endsWith("-f1") ? f.substring(0, f.length() - 3) : f;
+    }
+
     private static com.hbm.items.weapon.sedna.BulletConfig dShell(String name) {
-        return switch (name.substring(7)) {
+        return switch (dFuel(name)) {
             case "diesel" -> XFactoryFlamer.flame_daybreaker_diesel;
             case "bale", "mix" -> XFactoryFlamer.flame_daybreaker_balefire;
             default -> XFactoryFlamer.flame_daybreaker_napalm;
@@ -1108,7 +1116,7 @@ public final class ParticleStand {
         if (dMark >= D_MARKS.length || t < D_MARKS[dMark]) return;
         double at = D_MARKS[dMark++];
         String name = r.scene.name;
-        int type = name.endsWith("bale") || name.endsWith("mix") ? 1 : 0;
+        int type = dFuel(name).equals("bale") || dFuel(name).equals("mix") ? 1 : 0;
         int last = -1;
         for (int k = D_SHOTS - 1; k >= 0 && last < 0; k--) last = D_IDS[k];
         int lastId = last;
@@ -1355,6 +1363,7 @@ public final class ParticleStand {
             return;
         }
         if (s.name.startsWith("fire-d-")) {
+            acup.gunfeel.fire.VoxelFire.standFlare(s.name.endsWith("-f1") ? 1F : 2F);
             dSetUp();
             return;
         }
@@ -1613,6 +1622,7 @@ public final class ParticleStand {
             acup.gunfeel.fire.FireLumps.clear();
             acup.gunfeel.fire.FireLumps.standOff = false;
             acup.gunfeel.fire.VoxelFire.standDepth(true);
+            acup.gunfeel.fire.VoxelFire.standFlare(2F);
             luScene = null;
             for (var type : List.of(ModEntities.FIRE_LINGERING.get(), ModEntities.CHEMICAL.get(), ModEntities.BULLET_MK4.get(), ModEntities.NUKE_TOREX.get(),
                     ModEntities.MIST.get())) for (Entity e : level.getEntities(type, e -> true)) e.discard();
@@ -1833,8 +1843,11 @@ public final class ParticleStand {
                 phase = 2;
             }
             case 2 -> {
-                double[][] w = r.scene.stream() ? new double[][] {{2, 10}, {10, 15}} : new double[][] {{0, 3}, {3, 12}};
-                String[] names = r.scene.stream() ? new String[] {"stream", "after"} : new String[] {"0-3s", "3-12s"};
+                // fire-d: the fourth and fifth shells' flare a window of its own (the frame's cost at its peak)
+                boolean dPeak = r.scene.name.startsWith("fire-d-");
+                double[][] w = dPeak ? new double[][] {{2, D_AT + 3}, {D_AT + 3, D_AT + 5.5}, {D_AT + 5.5, 15}}
+                        : r.scene.stream() ? new double[][] {{2, 10}, {10, 15}} : new double[][] {{0, 3}, {3, 12}};
+                String[] names = dPeak ? new String[] {"stream", "peak", "after"} : r.scene.stream() ? new String[] {"stream", "after"} : new String[] {"0-3s", "3-12s"};
                 if (cur != null && t >= cur.to) close(r);
                 if (cur == null && window - 1 < w.length && t >= w[window - 1][0]) open(names[window - 1], w[window - 1][0], w[window - 1][1]);
                 if (r.scene.what == What.FIRE) {

@@ -1666,6 +1666,11 @@ public final class VoxelFire {
     /** The stand's: cells a Daybreaker's shell flared up (FireFuel.FLARE), all told. */
     public static long flaredCells;
 
+    /** The stand's: a Daybreaker shell's flare's cap over the fuel's (FireFuel.FLARE; 1 the one before). */
+    public static void standFlare(float cap) {
+        FireFuel.flare = cap;
+    }
+
     /**
      * A Daybreaker's shell bursting at a place: the burning ground of its fire's ramp within {@code reach} of it flares
      * up (FireFuel.flare), most in the middle, half at the edge: fire on fire is seen at every shot, the spot's
@@ -1677,7 +1682,7 @@ public final class VoxelFire {
             if (FUEL.ramp[i] != ramp || FUEL.fuel[i] <= 0.02F || Math.abs(FUEL.y[i] - y) > 1.5) continue;
             double dx = (FUEL.cx[i] + 0.5) * inv - x, dz = (FUEL.cz[i] + 0.5) * inv - z, d2 = dx * dx + dz * dz;
             if (d2 > reach * reach) continue;
-            FUEL.flare(i, FireFuel.FLARE * (1F - 0.5F * (float) Math.sqrt(d2) / reach));
+            FUEL.flare(i, FireFuel.flare * (1F - 0.5F * (float) Math.sqrt(d2) / reach));
             flaredCells++;
         }
     }
