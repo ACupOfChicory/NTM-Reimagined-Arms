@@ -37,10 +37,10 @@ final class FireStreamDrops {
     // thicker than the first stream (the owner on X2205, 11-20: «слишком тонкая, у всех. У газа особенно»): each drop off
     // the line by a core of its own (sd, blocks) besides the first stream's spread and cone, the cone wider by this,
     // and as many more drops a block as keep the thicker core filled
-    static final float[] CORE = {0.05F, 0.09F, 0.045F, 0.045F}, WIDER = {1.5F, 2F, 1.5F, 1.5F};
-    static final int[] DROPS = {13, 18, 13, 13};
+    static final float[] CORE = {0.12F, 0.24F, 0.11F, 0.11F}, WIDER = {1.5F, 2F, 1.5F, 1.5F};
+    static final int[] DROPS = {18, 25, 18, 18};
     /** Drops a slice has at most (a fast fuel's tick is a long way). */
-    static final int MOST = 48;
+    static final int MOST = 63;
     /** A slice: a tick of firing, seconds. */
     static final double SLICE = 0.05;
     /** The pilot tongue at the muzzle while firing, a second. */
@@ -314,10 +314,20 @@ final class FireStreamDrops {
         uz /= ul;
         double wx = fy * uz, wy = fz * ux - fx * uz, wz = -fy * ux;
         float spread = spread(s, age), cone = cone(s, age);
-        float core = CORE[s.fuel];
-        float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone + gauss(s.seed, j, 6) * core;
-        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * 0.5F + gauss(s.seed, j, 7) * core;
-        return new Vec3(base.x + ux * a + wx * b, base.y + wy * b, base.z + uz * a + wz * b);
+        float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone;
+        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * 0.5F;
+        // its core: across its aim (fixed once out), so as its way bends it keeps its place off the line
+        float core = CORE[s.fuel], ca = gauss(s.seed, j, 6) * core, cb = gauss(s.seed, j, 7) * core;
+        double px = dir.z, pz = -dir.x, pl = Math.sqrt(px * px + pz * pz);
+        if (pl < 1e-6) {
+            px = 1;
+            pz = 0;
+            pl = 1;
+        }
+        px /= pl;
+        pz /= pl;
+        double qx = dir.y * pz, qy = dir.z * px - dir.x * pz, qz = -dir.y * px;
+        return new Vec3(base.x + ux * a + wx * b + px * ca + qx * cb, base.y + wy * b + qy * cb, base.z + uz * a + wz * b + pz * ca + qz * cb);
     }
 
     // where drop j of a slice is, age seconds after it was let out

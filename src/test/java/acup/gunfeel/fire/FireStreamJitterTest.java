@@ -56,8 +56,9 @@ class FireStreamJitterTest {
                 Vec3 p = last.get(e.getKey());
                 if (p == null) continue;
                 out[0]++;
-                // its own way this frame, the cone's widening, a swung muzzle's turn at the youngest
-                if (e.getValue().distanceTo(p) > speed.get(e.getKey()) * dt + 0.05) out[1]++;
+                // its own way this frame, the cone's widening (the thicker stream's: a far diesel drop 2.4 s out widens
+                // 0.05 a frame at 30 fps), a swung muzzle's turn at the youngest
+                if (e.getValue().distanceTo(p) > speed.get(e.getKey()) * dt + 0.06) out[1]++;
             }
             if (t > 1 && t <= firing) gaps.add(gap[0]);
             if (t > 1 && t <= firing) {
