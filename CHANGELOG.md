@@ -13,7 +13,7 @@
   pack on, NTM's own look is kept.
 - NTM's fire lights the world around it: through LambDynamicLights when it is
   installed, otherwise through the blocks' own light.
-- The flamethrowers' stream is a rope of burning fuel that flies the same arc
+- The flamethrowers' stream is a thick rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
   your aim smoothly as you swing, widens into its fuel's cone, sheds flames, and
   ends where the bullets hit, on blocks of any shape and on a mob's or player's
