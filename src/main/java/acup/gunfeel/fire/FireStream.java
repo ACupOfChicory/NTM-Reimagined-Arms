@@ -55,7 +55,7 @@ final class FireStream {
     /** The demo's drops a block of stream (its 180 a second at 20 blocks a second). */
     static final int PER_BLOCK = 9;
     /** Drops a bullet's piece of core has at most (a fast sweep pulls a piece long). */
-    static final int MOST = 30;
+    static final int MOST = 60;
     /** The next bullet fired is joined to this one when within this far (blocks) of where this one was a tick ago. */
     static final double JOIN = 2.5;
     /** The demo's gravity of a falling drop (NTM's 0.02 a tick²), blocks a second². */
@@ -1000,7 +1000,9 @@ final class FireStream {
             Vec3 m = s.ticks <= 2.5F ? muzzle(s.e, partial) : null;
             double mx = m != null ? m.x : s.qx + s.ox, my = m != null ? m.y : s.qy + s.oy, mz = m != null ? m.z : s.qz + s.oz;
             double bx = mx - bx0, by = my - by0, bz = mz - bz0, len = Math.sqrt(bx * bx + by * by + bz * bz);
-            double most = s.ticks <= 2.5F ? 1.0 + Math.sqrt(s.lineVx * s.lineVx + s.lineVy * s.lineVy + s.lineVz * s.lineVz) : 0.5;
+            // (as far as the youngest goes before the next is fired: two ticks' way, the gas's five blocks; a tick's
+            // left a gap at the gun growing to a block and a half each tick, the owner 11-20: as if it fired blocks)
+            double most = s.ticks <= 2.5F ? 1.0 + 2.0 * Math.sqrt(s.lineVx * s.lineVx + s.lineVy * s.lineVy + s.lineVz * s.lineVz) : 0.5;
             if (len > most) {
                 double k = most / len;
                 bx *= k;
