@@ -1344,19 +1344,51 @@ public final class VoxelFire {
     private static void changed(ClientLevel level) {
         if (CHANGED.isEmpty()) return;
         CHANGED_SET.clear();
+        // where fire is: its cells (their cubes risen up to some blocks over them), its lumps, its lingering fires (a
+        // wall's up its face); a block changed elsewhere (a crop grown, a door, a machine lit) left at once
+        double fx0 = Double.MAX_VALUE, fy0 = Double.MAX_VALUE, fz0 = Double.MAX_VALUE, fx1 = -Double.MAX_VALUE, fy1 = -Double.MAX_VALUE, fz1 = -Double.MAX_VALUE;
+        float inv = 1F / FireFuel.PER_BLOCK;
+        for (int i = 0; i < FUEL.count; i++) {
+            double x = FUEL.cx[i] * inv, z = FUEL.cz[i] * inv, y = FUEL.y[i];
+            fx0 = Math.min(fx0, x);
+            fx1 = Math.max(fx1, x);
+            fz0 = Math.min(fz0, z);
+            fz1 = Math.max(fz1, z);
+            fy0 = Math.min(fy0, y);
+            fy1 = Math.max(fy1, y);
+        }
+        for (Lump l : LUMPS.values()) {
+            fx0 = Math.min(fx0, l.x);
+            fx1 = Math.max(fx1, l.x);
+            fz0 = Math.min(fz0, l.z);
+            fz1 = Math.max(fz1, l.z);
+            fy0 = Math.min(fy0, l.y);
+            fy1 = Math.max(fy1, l.y);
+        }
+        for (Puddle p : PUDDLES.values()) {
+            double r = p.w / 2.0;
+            fx0 = Math.min(fx0, p.x - r);
+            fx1 = Math.max(fx1, p.x + r);
+            fz0 = Math.min(fz0, p.z - r);
+            fz1 = Math.max(fz1, p.z + r);
+            fy0 = Math.min(fy0, p.y - Math.max(1.0, p.h));
+            fy1 = Math.max(fy1, Math.max(p.top, p.y));
+        }
         int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
         for (int i = 0; i < CHANGED.size(); i++) {
             long at = CHANGED.getLong(i);
+            int bx = BlockPos.getX(at), by = BlockPos.getY(at), bz = BlockPos.getZ(at);
+            if (bx + 2 < fx0 || bx - 1 > fx1 || bz + 2 < fz0 || bz - 1 > fz1 || by + 3 < fy0 || by - 4 > fy1) continue;
             CHANGED_SET.add(at);
-            int x = BlockPos.getX(at), y = BlockPos.getY(at), z = BlockPos.getZ(at);
-            x0 = Math.min(x0, x);
-            y0 = Math.min(y0, y);
-            z0 = Math.min(z0, z);
-            x1 = Math.max(x1, x);
-            y1 = Math.max(y1, y);
-            z1 = Math.max(z1, z);
+            x0 = Math.min(x0, bx);
+            y0 = Math.min(y0, by);
+            z0 = Math.min(z0, bz);
+            x1 = Math.max(x1, bx);
+            y1 = Math.max(y1, by);
+            z1 = Math.max(z1, bz);
         }
         CHANGED.clear();
+        if (CHANGED_SET.isEmpty()) return;
         for (var it = LUMPS.values().iterator(); it.hasNext();) {
             Lump l = it.next();
             if (l.face >= 0 && (CHANGED_SET.contains(l.on) || CHANGED_SET.contains(l.in))) it.remove();

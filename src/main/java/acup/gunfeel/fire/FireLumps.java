@@ -57,6 +57,8 @@ public final class FireLumps {
     static final int FALL_TICKS = 60;
     /** A drop lands this close to a lump of its kind lying: that one is new again. */
     static final double SAME = 0.25;
+    /** Ticks a lump made new again goes untold at most (the client forgets one not told of for 17 s). */
+    static final int RETELL = 100;
     /** Ticks between a lump's looks for the lingering fire it lies in and for what stands in it. */
     static final int LOOK = 10, BURN = 4;
     /** NTM's lingering fire's numbers for a living thing in it: napalm's (TYPE_DIESEL) fire, balefire's. */
@@ -73,6 +75,9 @@ public final class FireLumps {
         byte face = -1;
         EntityFireLingering fire;
         boolean hadFire;
+        // the one whose stream shed it (a drop falls past them), the game tick the players were last told of it
+        int owner = -1;
+        long told;
     }
 
     private static final class State {
@@ -152,6 +157,7 @@ public final class FireLumps {
         l.vy = v.y * 0.6;
         l.vz = v.z * 0.6;
         l.falling = true;
+        l.owner = bullet.getOwner() != null ? bullet.getOwner().getId() : -1;
         st.lumps.put(l.id, l);
         standShed++;
         event(st, l, FireLumpsPayload.BORN);
@@ -185,6 +191,10 @@ public final class FireLumps {
                 o.life = Math.max(o.life, StickyFuel.LIFE[kind]);
                 o.age = 0;
                 if (l != null) gone(st, l);
+                if (level.getGameTime() - o.told >= RETELL) {
+                    o.told = level.getGameTime();
+                    event(st, o, FireLumpsPayload.LANDED);
+                }
                 return;
             }
         }
@@ -216,6 +226,7 @@ public final class FireLumps {
         FireBlockWatch.server++;
         // the lingering fire it lies in: looked for next tick (NTM lays its own after this hit's onImpact)
         l.age = LOOK - 1 - (l.id % LOOK);
+        l.told = level.getGameTime();
         event(st, l, fresh ? FireLumpsPayload.BORN : FireLumpsPayload.LANDED);
     }
 
@@ -288,7 +299,7 @@ public final class FireLumps {
         LivingEntity mob = null;
         double best = Double.MAX_VALUE;
         Vec3 at = null;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(0.15), LivingEntity::isAlive)) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(0.15), e -> e.isAlive() && !e.isSpectator() && e.getId() != l.owner)) {
             var hit = e.getBoundingBox().inflate(0.1).clip(from, end);
             if (hit.isEmpty()) continue;
             double d = hit.get().distanceToSqr(from);
@@ -354,7 +365,7 @@ public final class FireLumps {
         }
         if ((l.age + l.id) % BURN != 0) return;
         AABB box = new AABB(l.x - 0.35, l.y - 0.2, l.z - 0.35, l.x + 0.35, l.y + 0.6, l.z + 0.35);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive)) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !e.isSpectator())) {
             HbmLivingProps props = HbmLivingProps.getData(e);
             if (l.kind == StickyFuel.NAPALM) {
                 if (props.fire < NTM_FIRE) props.fire = NTM_FIRE;
