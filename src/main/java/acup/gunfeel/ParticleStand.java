@@ -1923,7 +1923,7 @@ public final class ParticleStand {
             shoot(r, shots[shot++]);
         }
         // the gas's burst: 60 frames on end, each drawn (at 60 a second, as a player's game), from BURST_AT
-        if (phase == 0 && r.round == 0 && r.scene.name.startsWith("fire-p-gas-") && burstShot < 0 && t >= BURST_AT) {
+        if (phase == 0 && r.round == 0 && r.scene.name.startsWith("fire-p-gas-") && burstShot < 0 && t >= BURST_AT && t < BURST_AT + 0.5) {
             burstShot = 0;
             Minecraft.getInstance().options.framerateLimit().set(60);
         } else if (burstShot >= 0 && burstShot < BURST) {
