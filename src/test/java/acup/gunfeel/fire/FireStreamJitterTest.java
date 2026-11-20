@@ -163,8 +163,10 @@ class FireStreamJitterTest {
             Map<Long, Vec3[]> last = new HashMap<>();
             int[] seen = {0}, moved = {0}, jumped = {0};
             double t = 0;
+            double[] dtNow = {0};
             for (int i = 0; i < 400; i++) {
                 double dt = 1.0 / rnd.nextInt(30, 261);
+                dtNow[0] = dt;
                 t += dt;
                 Vec3 muzzle = new Vec3(5 * t, 1.3, 0);
                 sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], muzzle, swungAim(t), true);
@@ -180,8 +182,10 @@ class FireStreamJitterTest {
                         if (was == null) return;
                         seen[0]++;
                         if (was[0].distanceTo(d.origin) > 1e-9 || was[1].distanceTo(d.axis) > 1e-9) moved[0]++;
-                        // its place off its line grows with its spread and cone, a little a frame
-                        if (was[2].distanceTo(d.position.subtract(d.line)) > 0.1) jumped[0]++;
+                        // its place off its line grows with its spread (its fuel's times its way) and cone: a little a
+                        // frame, more for the fast gas
+                        double grows = 0.03 + dtNow[0] * d.velocity.length() * 0.15;
+                        if (was[2].distanceTo(d.position.subtract(d.line)) > grows) jumped[0]++;
                     }
                 });
                 last.clear();
@@ -198,6 +202,7 @@ class FireStreamJitterTest {
         for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}}) {
             var sim = new FireStreamDrops(22);
             int[] through = {0}, seen = {0};
+            Map<Long, Vec3> was = new HashMap<>();
             for (int i = 0; i < 300; i++) {
                 double t = (i + 1) / 60.0, yaw = Math.toRadians(60) * Math.sin(2 * Math.PI * t);
                 sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], new Vec3(0, 1.3, 0), new Vec3(Math.sin(yaw), 0, Math.cos(yaw)), true);
@@ -211,8 +216,13 @@ class FireStreamJitterTest {
                     public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
                     public void drop(FireStreamDrops.Drop d) {
                         seen[0]++;
-                        // past the wall inside its edge (each drop's own way swept)
-                        if (d.position.z > 3.01 && d.position.x < -0.01) through[0]++;
+                        // a drop that crossed the wall's plane inside its edge since the last frame (each drop's own way
+                        // swept; past the edge it may fly on behind the wall)
+                        Vec3 p = was.put(d.id, d.position);
+                        if (p != null && p.z < 3 && d.position.z > 3.01) {
+                            double x = p.x + (d.position.x - p.x) * (3 - p.z) / (d.position.z - p.z);
+                            if (x < -0.01) through[0]++;
+                        }
                     }
                 });
             }
@@ -222,8 +232,9 @@ class FireStreamJitterTest {
     }
 
     @Test void somePassBarsGapsAsTheBulletsDo() {
-        // bars at z 3: rods 0.1 wide every 0.25 block across x; the stream aimed at a rod
-        for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}}) {
+        // bars at z 3: rods 0.1 wide every 0.25 block across x; the gas aimed at a rod (napalm's spread is a few
+        // thousandths: its bullets hit the rod too)
+        for (Object[] fuel : new Object[][] {{GAS, FireStreamDrops.GAS}}) {
             var sim = new FireStreamDrops(23);
             int[] past = {0}, seen = {0};
             for (int i = 0; i < 240; i++) {

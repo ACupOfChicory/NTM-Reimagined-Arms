@@ -778,6 +778,8 @@ CORE method com/hbm/items/weapon/sedna/Receiver getDelayAfterFire (Lnet/minecraf
 CORE method com/hbm/items/weapon/sedna/Receiver getFireSound (Lnet/minecraft/world/item/ItemStack;)Ljava/util/function/Supplier;
 CORE method com/hbm/items/weapon/sedna/Receiver getFireVolume (Lnet/minecraft/world/item/ItemStack;)F
 CORE method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/IMagazine;
+CORE method com/hbm/items/weapon/sedna/Receiver getProjectileOffset (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/phys/Vec3;
+CORE method com/hbm/items/weapon/sedna/Receiver getProjectileOffsetScoped (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/items/weapon/sedna/Receiver getRefireOnHold (Lnet/minecraft/world/item/ItemStack;)Z
 CORE method com/hbm/items/weapon/sedna/factory/Lego standardExplode (Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/HitResult;F)V
 CORE method com/hbm/items/weapon/sedna/mags/IMagazine getAmount (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)I
