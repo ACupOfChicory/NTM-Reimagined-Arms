@@ -849,7 +849,15 @@ public final class ParticleStand {
         What w = streaming;
         if (w == null || streamLeft <= 0 || THROWERS.isEmpty()) return;
         int tick = STREAM_TICKS - streamLeft;
+        // fire-lu-end, -cost: the thrower swung 25 degrees each side every two seconds (its lumps lie apart)
+        boolean swing = "fire-lu-end".equals(streamName) || streamName.startsWith("fire-lu-cost");
         for (LivingEntity t : THROWERS) {
+            if (swing) {
+                float yaw = 25F * (float) Math.sin(2 * Math.PI * tick / 40.0);
+                t.setYRot(yaw);
+                t.setYHeadRot(yaw);
+                t.yRotO = yaw;
+            }
             switch (w) {
                 // at the eye: out of the muzzle as NTM's flamethrower fires (its receiver's offset 0.75 on, 0.0625 down, 0.25 aside)
                 case FLAMER, FIRE -> {

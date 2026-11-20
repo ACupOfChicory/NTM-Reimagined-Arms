@@ -55,8 +55,11 @@ public final class FireLumps {
     static final double GRAV = 8.0 / 400.0;
     /** Ticks a drop falls at most. */
     static final int FALL_TICKS = 60;
-    /** A drop lands this close to a lump of its kind lying: that one is new again. */
-    static final double SAME = 0.25;
+    /**
+     * A piece lands this close to a lump of its kind lying: that one is new again (the client's lumps', 11-19: a still
+     * stream's hits lie in a cluster of some, not one).
+     */
+    static final double SAME = 0.06;
     /** Ticks a lump made new again goes untold at most (the client forgets one not told of for 17 s). */
     static final int RETELL = 100;
     /** Ticks between a lump's looks for the lingering fire it lies in and for what stands in it. */
