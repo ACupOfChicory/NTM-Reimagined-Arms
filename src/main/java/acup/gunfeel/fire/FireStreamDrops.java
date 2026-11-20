@@ -439,9 +439,13 @@ final class FireStreamDrops {
             if (born > s.stop || born > now) continue;
             double checked = s.dropChecked[j], age = Math.min(now - born, Math.min(s.flight.life(), s.wet));
             if (age <= checked || burnt(s, j, checked)) continue;
-            // its first way from the line at the muzzle: its core puts it off the line from the start (through a pane
-            // or bars beside the muzzle else)
-            Vec3 from = checked == 0 ? line(s, u, 0) : dropAt(s, j, checked), to = dropAt(s, j, age);
+            // its first way: out from the line at the muzzle to where its core puts it (through a pane or bars beside
+            // the muzzle else), then on
+            if (checked == 0 && world.hit(line(s, u, 0), dropAt(s, j, 0), s.owner) != null) {
+                s.dropEnd[j] = 0;
+                continue;
+            }
+            Vec3 from = dropAt(s, j, checked), to = dropAt(s, j, age);
             Hit hit = world.hit(from, to, s.owner);
             if (hit != null) {
                 double span = to.distanceTo(from);

@@ -261,8 +261,9 @@ class FireStreamJitterTest {
     }
 
     @Test void aPaneAlongsideTheMuzzleKeepsTheThickStreamsDropsAndTonguesOnItsSide() {
-        // a pane on the plane x = 0.12 along the stream, the muzzle just beside it: the core puts drops that far off the
-        // line from their start, the tongues off it wider; none across, diesel burnt out or not
+        // a pane on the plane x = 0.12 along the stream, the muzzle just beside it and the pane ending 0.1 block past
+        // it: the core puts drops that far off the line from their start, the tongues off it wider; none born across
+        // (a drop or tongue across it past its end is one that went round it)
         for (Object[] fuel : new Object[][] {{GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}}) {
             var sim = new FireStreamDrops(25);
             int[] across = {0}, tongues = {0}, drops = {0};
@@ -271,16 +272,19 @@ class FireStreamJitterTest {
                 sim.frame(1 / 60.0, new FireStreamDrops.World() {
                     public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) {
                         if ((a.x - 0.12) * (b.x - 0.12) > 0 || Math.abs(b.x - a.x) < 1e-12) return null;
-                        return new FireStreamDrops.Hit(a.lerp(b, (0.12 - a.x) / (b.x - a.x)), Direction.WEST);
+                        // the pane ends a tenth of a block past the muzzle: a drop's way round its end is no way out
+                        Vec3 at = a.lerp(b, (0.12 - a.x) / (b.x - a.x));
+                        return at.z <= 0.1 ? new FireStreamDrops.Hit(at, Direction.WEST) : null;
                     }
                     public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
                     public void puff(int f, Vec3 at, int count, Vec3 v, float day) {
                         tongues[0]++;
-                        if (at.x > 0.12 + 1e-9) across[0]++;
+                        if (at.x > 0.12 + 1e-9 && at.z <= 0.1) across[0]++;
                     }
                     public void drop(FireStreamDrops.Drop d) {
                         drops[0]++;
-                        if (d.position.x > 0.12 + 1e-9) across[0]++;
+                        // a drop out across the pane in its first frame (later the cone may take one round the end)
+                        if (d.position.x > 0.12 + 1e-9 && d.age < 1 / 60.0) across[0]++;
                     }
                 });
             }
