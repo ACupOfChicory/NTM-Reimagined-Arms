@@ -1857,6 +1857,7 @@ STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setPos (DDD)V
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setType (I)Lcom/hbm/entity/effect/EntityFireLingering;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
+STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getOwner ()Lnet/minecraft/world/entity/Entity;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getX ()D
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getY ()D
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getZ ()D
