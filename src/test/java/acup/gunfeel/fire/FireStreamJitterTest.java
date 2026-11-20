@@ -37,16 +37,40 @@ public class FireStreamJitterTest {
     public static double distance;
     public static boolean mob;
     public static boolean removeHits;
+    private static boolean networkScene, swinging;
+    private static double renderTick;
+    private static int stopAt = Integer.MAX_VALUE;
+    private static FireStreamProbe.Frame lastCaptured;
+    private static final java.util.IdentityHashMap<Object, Double> removals = new java.util.IdentityHashMap<>();
+    private static Object activeShot;
+    private static Int2ObjectOpenHashMap<Object> liveShots;
+    private static final java.util.IdentityHashMap<Object, Integer> packetIds = new java.util.IdentityHashMap<>();
+    public static boolean isBullet(Object e) { return true; }
+    public static boolean isLinger(Object e) { return false; }
+    public static void linger(Object e) { }
+    public static boolean ticked(Object e) { return liveShots.containsKey(packetIds.get(e).intValue()); }
+    public static boolean knownTick(Object e) { liveShots.put(packetIds.get(e).intValue(), e); return true; }
+    public static Object config(Object e) { return null; }
+    public static com.hbm.entity.projectile.EntityBulletBaseMK4 entity(Object shot) { activeShot = shot; return null; }
     private static boolean bypassTerminal;
     public static int impacts, clipHits, meetHits, contactPuffs;
     public static long time(Object level) { return tick; }
     public static void begin(double dt, float clock) { if (FireStreamProbe.capture != null) FireStreamProbe.capture.begin(dt); }
-    public static boolean removed(Object e) { return removeHits; }
+    public static boolean removed(Object e) { return removeHits || networkScene && renderTick >= removals.getOrDefault(e == null ? activeShot : e, Double.POSITIVE_INFINITY); }
     public static boolean notEnded(Object e, float t) { return false; }
     public static net.minecraft.world.entity.Entity.RemovalReason reason(Object e) { return net.minecraft.world.entity.Entity.RemovalReason.KILLED; }
     public static net.minecraft.world.level.Level level(Object e) { return null; }
-    public static int id(Object e) { return 1; }
-    public static Vec3 muzzle(Object e, float partial) { return Vec3.ZERO; }
+    public static int id(Object e) { return packetIds.getOrDefault(e == null ? activeShot : e, 1); }
+    public static Vec3 muzzle(Object e, float partial) { return muzzleAt(renderTick); }
+    private static Vec3 directionAt(double t) {
+        double yaw = swinging ? Math.toRadians(30) * Math.sin(2 * Math.PI * t / 20) : 0;
+        return new Vec3(Math.sin(yaw), 0, Math.cos(yaw));
+    }
+    private static Vec3 muzzleAt(double t) {
+        if (!networkScene) return Vec3.ZERO;
+        Vec3 d = directionAt(t);
+        return new Vec3(-0.28 * d.z, -0.32, 0.28 * d.x).add(d);
+    }
     public static Object fluid(Object level, Object pos) { return null; }
     public static boolean water(Object state, Object tag) { return false; }
     public static void impact(double x, double y, double z) { impacts++; }
@@ -107,6 +131,29 @@ public class FireStreamJitterTest {
                         new VarInsnNode(Opcodes.DLOAD, 4), new MethodInsnNode(Opcodes.INVOKESTATIC, probe, "impact", "(DDD)V", false), new InsnNode(Opcodes.RETURN));
                 else if (m.name.equals("faceBottom")) body(m, new InsnNode(Opcodes.DCONST_0), new InsnNode(Opcodes.DRETURN));
             }
+            for (var m : n.methods) if (m.name.equals("unseen")) for (var insn : m.instructions.toArray()) {
+                if (insn instanceof FrameNode f) {
+                    for (List<Object> values : java.util.Arrays.asList(f.local, f.stack)) if (values != null) for (int i = 0; i < values.size(); i++)
+                        if (values.get(i) instanceof String s && (s.equals("net/minecraft/world/entity/Entity") || s.startsWith("com/hbm/entity/"))) values.set(i, "java/lang/Object");
+                } else if (insn instanceof TypeInsnNode t) {
+                    if (t.getOpcode() == Opcodes.CHECKCAST && (t.desc.equals("net/minecraft/world/entity/Entity") || t.desc.startsWith("com/hbm/entity/"))) t.desc = "java/lang/Object";
+                    else if (t.getOpcode() == Opcodes.INSTANCEOF && t.desc.startsWith("com/hbm/entity/")) m.instructions.set(t,
+                            new MethodInsnNode(Opcodes.INVOKESTATIC, probe, t.desc.endsWith("EntityBulletBaseMK4") ? "isBullet" : "isLinger", "(Ljava/lang/Object;)Z", false));
+                } else if (insn instanceof FieldInsnNode f && f.name.equals("config")) m.instructions.set(f,
+                        new MethodInsnNode(Opcodes.INVOKESTATIC, probe, "config", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+                else if (insn instanceof MethodInsnNode c) {
+                    if (c.owner.equals("net/minecraft/world/entity/Entity")) {
+                        c.setOpcode(Opcodes.INVOKESTATIC); c.owner = probe;
+                        c.name = switch (c.name) { case "isRemoved" -> "removed"; case "getId" -> "id"; default -> c.name; };
+                        c.desc = "(Ljava/lang/Object;)" + c.desc.substring(c.desc.indexOf(')') + 1);
+                    } else if (c.owner.equals(STREAM)) {
+                        c.owner = probe; if (c.name.equals("tick")) c.name = "knownTick";
+                        c.desc = "(Ljava/lang/Object;)Z";
+                    } else if (c.owner.equals(n.name) && c.name.equals("linger")) {
+                        c.owner = probe; c.desc = "(Ljava/lang/Object;)V";
+                    }
+                }
+            }
         }
         if (name.equals(ROOT + "FireStream") || name.startsWith(ROOT + "FireStream$")) for (var m : n.methods) {
             if (m.name.equals("spots")) { body(m, new InsnNode(Opcodes.RETURN)); continue; }
@@ -117,6 +164,10 @@ public class FireStreamJitterTest {
                 m.instructions.insert(observe);
             }
             for (var insn : m.instructions.toArray()) {
+                if (insn instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.owner.equals(STREAM + "$Shot") && f.name.equals("e")) {
+                    m.instructions.set(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, probe, "entity", "(Ljava/lang/Object;)Lcom/hbm/entity/projectile/EntityBulletBaseMK4;", false));
+                    continue;
+                }
                 if (insn instanceof FieldInsnNode f && f.owner.equals("acup/gunfeel/ParticleStandHooks") && f.name.equals("ON")) {
                     m.instructions.set(insn, new InsnNode(Opcodes.ICONST_1));
                     continue;
@@ -196,7 +247,7 @@ public class FireStreamJitterTest {
         }
         throw new AssertionError("Не найдена конфигурация напалма NTM");
     }
-    private record Result(FireStreamProbe.Summary summary, int impacts, int clips, int meets) { }
+    private record Result(FireStreamProbe.Summary summary, int impacts, int clips, int meets, double coverageGap) { }
     private static Result simulate(int fuel, int fps, double wall, boolean targetMob, int delay) throws Throwable {
         distance = wall;
         mob = targetMob;
@@ -207,44 +258,167 @@ public class FireStreamJitterTest {
         Class<?> stream = loader.loadClass(ROOT + "FireStream"), shot = loader.loadClass(ROOT + "FireStream$Shot");
         Field sf = stream.getDeclaredField("SHOTS"); sf.setAccessible(true);
         @SuppressWarnings("unchecked") var shots = (Int2ObjectOpenHashMap<Object>) sf.get(null);
+        liveShots = shots;
+        Class<?> voxel = loader.loadClass(ROOT + "VoxelFire");
+        Field knownField = voxel.getDeclaredField("KNOWN"); knownField.setAccessible(true);
+        var known = new Int2ObjectOpenHashMap<Object>();
+        U.putObject(U.staticFieldBase(knownField), U.staticFieldOffset(knownField), known);
+        var unseen = voxel.getDeclaredMethod("unseen", net.minecraft.client.multiplayer.ClientLevel.class); unseen.setAccessible(true);
+        var seen = shot.getDeclaredMethod("seen", net.minecraft.client.multiplayer.ClientLevel.class, Vec3.class); seen.setAccessible(true);
+        Field simField = voxel.getDeclaredField("SIM"); simField.setAccessible(true);
+        Object sim = simField.get(null);
+        var cubesMethod = sim.getClass().getDeclaredMethod("cubes"); cubesMethod.setAccessible(true);
+        Object cubes = cubesMethod.invoke(sim);
+        var step = cubes.getClass().getDeclaredMethod("step", float.class, float.class); step.setAccessible(true);
         var frame = stream.getDeclaredMethod("frame", net.minecraft.client.multiplayer.ClientLevel.class, float.class, float.class, boolean.class);
         frame.setAccessible(true);
         var cap = new FireStreamProbe.Capture();
         cap.geometry(0, 0, 0, 0, 0, 1, Double.isFinite(wall) ? wall : simulateForDensityLength);
         FireStreamProbe.capture = cap;
         int emitted = -1;
+        removals.clear();
+        packetIds.clear();
+        long lastTick = -1;
+        double coverageGap = 0;
         try {
             // 2 секунды измерения после заполнения струи; сервер присылает новую пулю раз в тик.
             for (int k = 0; k < 3 * fps; k++) {
                 double t = k * 20.0 / fps;
+                renderTick = t;
                 tick = (long) Math.floor(t + 1e-7);
-                while (emitted < tick) {
+                Vec3 currentMuzzle = muzzleAt(t), currentDir = directionAt(t);
+                cap.geometry(currentMuzzle.x, currentMuzzle.y, currentMuzzle.z, currentDir.x, currentDir.y, currentDir.z,
+                        Double.isFinite(wall) ? wall : simulateForDensityLength);
+                distance = Double.isFinite(wall) ? wall + currentMuzzle.z : wall;
+                while (emitted < tick - (networkScene ? delay : 0) && emitted + 1 < stopAt) {
                     emitted++;
                     Object s = U.allocateInstance(shot);
                     put(s, "fuel", fuel); put(s, "mult", cfg.speed); put(s, "grav", cfg.gravity);
                     put(s, "mx", 0.0); put(s, "mz", 1.0); put(s, "hz", 1.0); put(s, "aimed", true);
                     put(s, "born", (long) emitted); put(s, "owner", 10); put(s, "mob", -1);
+                    for (Field f : shot.getDeclaredFields()) if (f.getName().equals("firstSeen")) {
+                        f.setAccessible(true); f.setLong(s, emitted + (networkScene ? delay : 0));
+                    }
                     put(s, "last", -1F); put(s, "wasX", Double.NaN); put(s, "seed", emitted * 0x9E3779B97F4A7C15L + 1);
                     put(s, "qSteps", -1); put(s, "qEnd", Float.MAX_VALUE);
                     double start = Math.min(cfg.speed * (1 + delay), wall);
                     double[] path = new double[3 * (cfg.life + 1)]; path[2] = start;
                     put(s, "path", path); put(s, "pz", start); put(s, "sz", start);
                     put(s, "lead", delay);
-                    if (start >= wall) {
+                    if (networkScene) {
+                        // The spawn packet keeps the launch position; first client tick is delayed. Later move
+                        // packets go through seen(), which may change born/slip. The muzzle is not the eyes.
+                        Vec3 dir = directionAt(emitted), origin = new Vec3(-0.25 * dir.z, -0.0625, 0.25 * dir.x).add(dir.scale(0.75));
+                        Vec3 q = origin.subtract(dir.scale(cfg.speed)), offset = muzzleAt(emitted + delay).subtract(q);
+                        path[0] = origin.x; path[1] = origin.y; path[2] = origin.z;
+                        put(s, "born", (long) emitted + delay); put(s, "lead", 0);
+                        put(s, "mx", dir.x); put(s, "mz", dir.z); put(s, "hx", dir.x); put(s, "hz", dir.z);
+                        put(s, "qx", q.x); put(s, "qy", q.y); put(s, "qz", q.z);
+                        put(s, "ox", offset.x); put(s, "oy", offset.y); put(s, "oz", offset.z);
+                        put(s, "px", origin.x); put(s, "py", origin.y); put(s, "pz", origin.z);
+                        put(s, "tx", origin.x); put(s, "ty", origin.y); put(s, "tz", origin.z);
+                        put(s, "over", false); put(s, "hit", null); put(s, "mobAt", null);
+                        double flight = Double.isFinite(wall) ? Math.max(0, (distance - origin.z) / (cfg.speed * dir.z)) : cfg.life;
+                        removals.put(s, emitted + Math.ceil(flight) + delay - 1);
+                    }
+                    if (!networkScene && start >= wall) {
                         put(s, "over", true);
                         Vec3 end = new Vec3(0, 0, cfg.speed * (1 + delay));
                         if (targetMob) put(s, "mobAt", meet(null, Vec3.ZERO, end, true, 10, s));
                         else put(s, "hit", clip(null, Vec3.ZERO, end));
                     }
-                    shots.put(emitted, s);
+                    packetIds.put(s, emitted);
+                    if (networkScene) known.put(emitted, s);
+                    else shots.put(emitted, s);
+                }
+                if (networkScene && tick != lastTick) {
+                    lastTick = tick;
+                    unseen.invoke(null, new Object[] {null});
+                    for (var entry : shots.int2ObjectEntrySet()) {
+                        Object s = entry.getValue();
+                        if (removed(s)) continue;
+                        if (tick % 7 < 2 && tick > entry.getIntKey() + delay) continue;
+                        int advance = Math.floorMod(entry.getIntKey(), delay + 1);
+                        int flown = Math.max(0, (int) tick - delay - entry.getIntKey() + advance);
+                        if (flown == 0) continue;
+                        Vec3 dir = directionAt(entry.getIntKey()), origin = new Vec3(-0.25 * dir.z, -0.0625, 0.25 * dir.x).add(dir.scale(0.75));
+                        Vec3 target = origin.add(dir.scale(cfg.speed * flown)).add(0, -cfg.speed * cfg.gravity * flown * (flown - 1) / 2, 0);
+                        seen.invoke(s, null, target);
+                    }
                 }
                 try { frame.invoke(null, null, 1F / fps, (float) (t - tick), true); }
                 catch (InvocationTargetException e) { throw e.getCause(); }
+                step.invoke(cubes, 1F / fps, (float) t / 20);
+                int coreCount = 0;
+                float[] held = (float[]) get(cubes, "held");
+                for (int i = 0, count = (int) get(cubes, "count"); i < count; i++) if (held[i] > 0) coreCount++;
+                assertEquals(cap.frames.getLast().cubes().size(), coreCount, "Зонд считает ядро, действительно созданное в CpuCubes");
+                if (networkScene && Double.isFinite(wall) && k >= fps) {
+                    var captured = cap.frames.getLast();
+                    var on = new ArrayList<Double>();
+                    for (var cube : captured.cubes()) {
+                        var p = cube.position();
+                        double dx = p.x() - currentMuzzle.x, dy = p.y() - currentMuzzle.y, dz = p.z() - currentMuzzle.z;
+                        double along = dx * currentDir.x + dy * currentDir.y + dz * currentDir.z;
+                        if (along >= 0 && along <= wall && dx * dx + dy * dy + dz * dz - along * along <= 0.25) on.add(along);
+                    }
+                    on.sort(Double::compare);
+                    double previous = 0;
+                    for (double at : on) { coverageGap = Math.max(coverageGap, at - previous); previous = at; }
+                    coverageGap = Math.max(coverageGap, wall - previous);
+                }
                 if (k < fps) cap.frames.clear();
             }
-            if (!bypassTerminal && Double.isFinite(wall)) assertTrue(contactPuffs > 0, "Нет брызг/огня у точки удара " + wall + "/" + targetMob);
-            return new Result(cap.summary(), impacts, clipHits, meetHits);
+            if (!networkScene && !bypassTerminal && Double.isFinite(wall)) assertTrue(contactPuffs > 0, "Нет брызг/огня у точки удара " + wall + "/" + targetMob);
+            lastCaptured = cap.frames.getLast();
+            return new Result(cap.summary(), impacts, clipHits, meetHits, coverageGap);
         } finally { FireStreamProbe.capture = null; }
+    }
+
+    @Test void noMorePacketsLetsTheTailLeaveTheNozzle() throws Throwable {
+        networkScene = true;
+        stopAt = 20;
+        try {
+            for (int f : new int[] {FireStream.GAS, FireStream.NAPALM}) {
+                simulate(f, 60, Double.POSITIVE_INFINITY, false, 2);
+                assertEquals(0, FireStreamProbe.measure(null, lastCaptured).corePerBlock(), "После прекращения огня ядро уходит от дула");
+            }
+        } finally { networkScene = false; stopAt = Integer.MAX_VALUE; }
+    }
+
+    @Test void networkStand() throws Throwable {
+        networkScene = true;
+        List<String> rows = new ArrayList<>(), failures = new ArrayList<>();
+        rows.add("fuel\tfps\ttarget\t" + FireStreamProbe.HEADER.substring(FireStreamProbe.HEADER.indexOf("frames")) + "\timpacts\tclip_hits\tmeet_hits");
+        try {
+            for (int f : new int[] {FireStream.GAS, FireStream.NAPALM}) for (int fps : new int[] {60, 260})
+                for (int delay : new int[] {1, 2}) {
+                    for (boolean swing : new boolean[] {false, true}) {
+                        swinging = swing;
+                        Result r = simulate(f, fps, Double.POSITIVE_INFINITY, false, delay);
+                        String label = (swing ? "w" : "s") + "-delay" + delay;
+                        row(rows, f, fps, label, r);
+                        if (r.summary.teleportPercent() > 0 || r.summary.newBulletTeleportPercent() > 0) failures.add(label + " телепорты " + r.summary);
+                        if (r.summary.gapP95() > 0.12) failures.add(label + " дуло " + r.summary.gapP95());
+                        if (r.summary.gapMax() > 0.12) failures.add(label + " пустой участок у дула " + r.summary.gapMax());
+                        if (!swing && r.summary.cv() > (f == FireStream.GAS ? 0.31 : 0.29)) failures.add(label + " CV " + r.summary.cv());
+                        if (!swing && fps == 260 && r.summary.l1() > (f == FireStream.GAS ? 0.25 : 0.07)) failures.add(label + " L1 " + r.summary.l1());
+                    }
+                    swinging = false;
+                    for (double d : new double[] {0.5, 1, 2, 3, 4, 5, -1}) {
+                        Result r = simulate(f, fps, Math.abs(d), d < 0, delay);
+                        String label = (d < 0 ? "m1" : "w" + d) + "-delay" + delay;
+                        row(rows, f, fps, label, r);
+                        if (r.summary.corePerBlock() < (f == FireStream.NAPALM && d == 5 ? 8.8 : 7)) failures.add(f + "/" + fps + "/" + label + " плотность " + r.summary.corePerBlock());
+                        if (r.summary.gapP95() > 0.12) failures.add(label + " дуло " + r.summary.gapP95());
+                        if (r.summary.teleportPercent() > 0) failures.add(label + " телепорты");
+                        if (r.coverageGap > 0.18) failures.add(label + " разрыв внутри струи " + r.coverageGap);
+                    }
+                }
+        } finally { networkScene = swinging = false; }
+        Path out = Path.of("notes/stream-jitter"); Files.createDirectories(out);
+        Files.write(out.resolve("network-metrics.tsv"), rows);
+        assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 
     @Test void jitterAndNearHits() throws Throwable {

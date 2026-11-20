@@ -90,6 +90,7 @@ final class FireStream {
         double mx, my, mz;
         final double mult, grav;
         long born;
+        final long firstSeen;
         float ticks;
         boolean done;
         // the gun's muzzle from where it was first seen (the stream leaves the gun, the bullet the eyes)
@@ -138,6 +139,7 @@ final class FireStream {
             pz = sz;
             seed = e.getId() * 0x9E3779B97F4A7C15L + 1;
             this.born = born;
+            firstSeen = born;
             BulletConfig c = e.config;
             mult = (c == null ? 1F : c.velocity) + e.accel;
             grav = c == null ? 0 : c.gravity;
@@ -628,6 +630,16 @@ final class FireStream {
 
     private static final Int2ObjectOpenHashMap<Shot> SHOTS = new Int2ObjectOpenHashMap<>();
     private static final List<Shot> LIVE = new ArrayList<>();
+    // A spatial sample keeps its identity while the bullets defining the curve arrive and leave. In particular,
+    // the nozzle's samples are not handed to a different bullet each time the server sends a spawn packet.
+    private record CoreId(int owner, int fuel, long unknown) { }
+    private static final java.util.Map<CoreId, Core> CORES = new java.util.HashMap<>();
+    private static final class Core {
+        final List<Shot> shots = new ArrayList<>();
+        final List<Vec3> previous = new ArrayList<>();
+        Vec3 muzzle;
+        long seed;
+    }
 
     // burning fuel stuck on a wall (the demo's wallFuel): its place, the way out of the wall, its fuel, its speed down
     private static final class Spot {
@@ -1000,6 +1012,7 @@ final class FireStream {
         }
         for (Shot s : LIVE) if (s.younger != null) s.younger.front = false;
         if (acup.gunfeel.ParticleStandHooks.ON) wobble();
+        if (dt > 0F) cores(level, dt, partial);
         if (dt > 0F) for (Shot s : LIVE) {
             // a hit close to the gun is drawn from the nozzle until the next bullet, not laid over it
             if (nozzleHit(s, s.ticks) && s.younger != null) continue;
@@ -1036,6 +1049,110 @@ final class FireStream {
         Vec3 p = tick < 0 ? new Vec3(s.qx + s.hx * s.mult * (tick + 1), s.qy + s.hy * s.mult * (tick + 1), s.qz + s.hz * s.mult * (tick + 1))
                 : s.aimed ? s.lineAt(level, tick - s.lead) : s.point(level, tick);
         return p.add(s.ox * k, s.oy * k, s.oz * k);
+    }
+
+    private static CoreId coreKey(Shot s) {
+        return new CoreId(s.owner, s.fuel, s.owner < 0 ? s.seed : 0);
+    }
+
+    private static boolean sampledCore(Shot s) {
+        return !s.daybreaker && (s.fuel == GAS || s.fuel == NAPALM);
+    }
+
+    // Join the flight samples once, then sample by distance, not by a changing fraction of each bullet's piece.
+    // The half-cell at the nozzle is always present, including when a whole server tick's flight hit a near wall.
+    private static void cores(ClientLevel level, float dt, float partial) {
+        for (Core c : CORES.values()) c.shots.clear();
+        for (Shot s : LIVE) if (sampledCore(s)) {
+            Core c = CORES.computeIfAbsent(coreKey(s), k -> new Core());
+            if (c.shots.isEmpty() && c.previous.isEmpty()) c.seed = s.seed;
+            c.shots.add(s);
+        }
+        for (var it = CORES.values().iterator(); it.hasNext();) {
+            Core c = it.next();
+            if (c.shots.isEmpty()) { it.remove(); continue; }
+            // seen() adjusts born/slip as move packets catch up. It must not reorder the source's bullets.
+            c.shots.sort(java.util.Comparator.comparingLong((Shot s) -> s.firstSeen).reversed());
+            Shot youngest = c.shots.getFirst();
+            double idle = Math.max(0, level.getGameTime() + partial - youngest.firstSeen - 2.5);
+            Vec3 muzzle = idle == 0 ? muzzle(youngest.e, partial) : c.muzzle;
+            if (muzzle == null) muzzle = new Vec3(youngest.qx + youngest.ox, youngest.qy + youngest.oy, youngest.qz + youngest.oz);
+            List<Vec3> curve = new ArrayList<>();
+            curve.add(muzzle);
+            Vec3 forward = new Vec3(youngest.lineVx, youngest.lineVy, youngest.lineVz).normalize();
+            for (Shot s : c.shots) {
+                Vec3 p = corePoint(s, level, s.ticks + s.lead);
+                Vec3 end = s.mobAt != null ? s.mobAt : s.hit != null ? s.hit.getLocation() : null;
+                if (end != null && s.done) p = end;
+                // A late spawn can still be behind the visible barrel. It must not fold the curve back into it.
+                if (p.subtract(curve.getLast()).dot(forward) > 1e-5) curve.add(p);
+                if (end != null && s.done) break;
+            }
+            Shot oldest = c.shots.getLast();
+            if (!oldest.done) {
+                Vec3 p = corePoint(oldest, level, oldest.ticks + oldest.lead + 1F);
+                if (p.subtract(curve.getLast()).dot(forward) > 1e-5) curve.add(p);
+            }
+            if (curve.size() < 2) continue;
+            // Clip from the muzzle as well: path[0] may already be beyond a close target when first known.
+            List<Vec3> clipped = new ArrayList<>();
+            clipped.add(muzzle);
+            for (int i = 1; i < curve.size(); i++) {
+                Vec3 a = clipped.getLast(), b = curve.get(i);
+                BlockHitResult hit = PassableClip.clip(level, a, b);
+                boolean stop = hit.getType() == HitResult.Type.BLOCK;
+                if (stop) b = hit.getLocation();
+                Vec3 m = meet(level, a, b, i == 1, youngest.owner, youngest);
+                if (m != null) { b = m; stop = true; }
+                clipped.add(b);
+                if (stop) break;
+            }
+            Vec3 motion = c.muzzle == null ? Vec3.ZERO : muzzle.subtract(c.muzzle);
+            int index = 0;
+            double traversed = 0, next = 0.5 / PER_BLOCK;
+            float day = VoxelFire.sky(level, muzzle.x, muzzle.y, muzzle.z) * VoxelFire.daylight;
+            for (int segment = 1; segment < clipped.size(); segment++) {
+                Vec3 a = clipped.get(segment - 1), b = clipped.get(segment);
+                double length = a.distanceTo(b);
+                while (next < traversed + length && index < PATH * MOST) {
+                    double u = (next - traversed) / length;
+                    Vec3 p = a.lerp(b, u);
+                    float age = (float) (next / Math.max(1e-6, youngest.mult * 20));
+                    float spread = spreadOf(youngest.fuel, age, youngest.mult, age * 20), cone = coneOf(youngest.fuel, age, youngest.topaz);
+                    Vec3 tangent = b.subtract(a).normalize(), right = new Vec3(tangent.z, 0, -tangent.x).normalize();
+                    if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
+                    Vec3 up = tangent.cross(right);
+                    double across = (hash(c.seed, index, 1) * 2 - 1) * spread + gauss(c.seed, index, 2) * cone;
+                    double vertical = (hash(c.seed, index, 3) * 2 - 1) * spread + gauss(c.seed, index, 4) * cone * 0.5;
+                    p = p.add(right.scale(across)).add(up.scale(vertical)).add(0, curlOf(youngest.fuel, age), 0);
+                    double weight = Math.max(0, 1 - next / Math.max(BEND, 2 * youngest.mult));
+                    double falling = youngest.hy - youngest.grav * Math.max(0, Math.floor(age * 20 - 1));
+                    double speed = 20 * youngest.mult * Math.sqrt(youngest.hx * youngest.hx + falling * falling + youngest.hz * youngest.hz);
+                    double velocity = speed + motion.length() * weight / dt;
+                    if (index < c.previous.size()) {
+                        Vec3 old = c.previous.get(index).add(motion.scale(weight));
+                        Vec3 delta = p.subtract(old);
+                        // Packet changes alter the target curve, not the rendered sample's physical speed.
+                        if (delta.lengthSqr() > speed * speed * dt * dt) p = old.add(delta.normalize().scale(speed * dt));
+                        c.previous.set(index, p);
+                    } else c.previous.add(p);
+                    // No more spawn packets: the tail leaves the nozzle too, instead of feeding it for the whole
+                    // life of the last bullet. Its samples keep their indices while that empty tail grows.
+                    if (next >= idle * youngest.mult) {
+                        if (acup.gunfeel.ParticleStandHooks.ON) FireStreamProbe.cube(c.seed, index, false, p.x, p.y, p.z, velocity, velocity);
+                        float hot = day * young((float) next);
+                        int ramp = RAMP[youngest.fuel];
+                        VoxelFire.SIM.spawn(p.x, p.y, p.z, 0F, 0F, 0F, 1F, p.y - 1, ramp, 0F, 0F, day * (1 - hot), HOLD[youngest.fuel] + (WHITE - HOLD[youngest.fuel]) * hot);
+                        if (hot > 0) halo(p.x, p.y, p.z, ramp, hot, VoxelFire.RNG);
+                    }
+                    next += 1.0 / PER_BLOCK;
+                    index++;
+                }
+                traversed += length;
+            }
+            while (c.previous.size() > index) c.previous.removeLast();
+            c.muzzle = muzzle;
+        }
     }
 
     // a bullet's piece of the core: its drops from it to the next bullet fired (the nozzle for the youngest), tongues off
@@ -1163,16 +1280,19 @@ final class FireStream {
             // by day its first blocks out of the nozzle blinding (the owner 11-19: as in life, not a coloured strip):
             // white-hot (the gas's blue-white), its light added to the frame as at night, a glow round it
             float hot = blind > 0F ? blind * young(nozzle ? u * (float) len : fromGun - (float) s.mult + (ahead ? t : -t) * (float) len) : 0F;
-            if (acup.gunfeel.ParticleStandHooks.ON) {
-                Shot o = s.younger;
-                double v0 = 20 * Math.sqrt(s.lineVx * s.lineVx + s.lineVy * s.lineVy + s.lineVz * s.lineVz);
-                double v1 = o == null || ahead ? v0 : 20 * Math.sqrt(o.lineVx * o.lineVx + o.lineVy * o.lineVy + o.lineVz * o.lineVz);
-                FireStreamProbe.cube(s.seed, nozzle ? j + MOST : j, ahead, x, y, z, v0, v1);
-            }
-            if (hot <= 0F) VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, HOLD[f]);
-            else {
-                VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day * (1F - hot), HOLD[f] + (WHITE - HOLD[f]) * hot);
-                halo(x, y, z, ramp, hot, r);
+            // The joined curve above owns gas and napalm's visible core; their shedding times stay here.
+            if (!sampledCore(s)) {
+                if (acup.gunfeel.ParticleStandHooks.ON) {
+                    Shot o = s.younger;
+                    double v0 = 20 * Math.sqrt(s.lineVx * s.lineVx + s.lineVy * s.lineVy + s.lineVz * s.lineVz);
+                    double v1 = o == null || ahead ? v0 : 20 * Math.sqrt(o.lineVx * o.lineVx + o.lineVy * o.lineVy + o.lineVz * o.lineVz);
+                    FireStreamProbe.cube(s.seed, nozzle ? j + MOST : j, ahead, x, y, z, v0, v1);
+                }
+                if (hot <= 0F) VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, HOLD[f]);
+                else {
+                    VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day * (1F - hot), HOLD[f] + (WHITE - HOLD[f]) * hot);
+                    halo(x, y, z, ramp, hot, r);
+                }
             }
         }
         // tongues off the core: the demo's per drop, so per block of it
@@ -1546,12 +1666,14 @@ final class FireStream {
         // the server's hits too: a phase with NTM's look leaves all its hits unmatched, and the map stops at 4000
         StickyFuel.STAND_IMPACTS.clear();
         LIVE.clear();
+        CORES.clear();
         SPOTS.clear();
         POOLS.clear();
     }
 
     /** What is drawn gone; the bullets known kept (they are NTM's). */
     static void clearView() {
+        CORES.clear();
         SPOTS.clear();
         POOLS.clear();
         for (Shot s : SHOTS.values()) s.last = -1F;

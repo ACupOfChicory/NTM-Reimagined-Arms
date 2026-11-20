@@ -828,6 +828,10 @@ public final class VoxelFire {
     private static void unseen(ClientLevel level) {
         for (var it = KNOWN.values().iterator(); it.hasNext();) {
             Entity e = it.next();
+            // A spawn and its removal can arrive before the first client tick (a close flame hit). The stream
+            // still needs that flight; forgetting it here left the nozzle empty for gas within one server step.
+            if (e.isRemoved() && e.level() == level && e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b && !FireStream.ticked(b))
+                FireStream.tick(b);
             if (e.isRemoved() || e.level() != level) {
                 it.remove();
                 continue;
