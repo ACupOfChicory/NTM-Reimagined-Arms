@@ -251,6 +251,8 @@ BLAST_PARTICLES field com/hbm/entity/ModEntities UNDEAD_SOLDIER Lcom/hbm/registr
 BLAST_PARTICLES field com/hbm/entity/effect/EntityFireLingering maxAge I
 BLAST_PARTICLES field com/hbm/entity/effect/EntityFireLingering tickCount I
 BLAST_PARTICLES field com/hbm/entity/effect/EntityNukeTorex cloudlets Ljava/util/List;
+BLAST_PARTICLES field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
+BLAST_PARTICLES field com/hbm/entity/projectile/EntityBulletBaseMK4 tickCount I
 BLAST_PARTICLES field com/hbm/extprop/HbmLivingProps balefire I
 BLAST_PARTICLES field com/hbm/extprop/HbmLivingProps blackFire I
 BLAST_PARTICLES field com/hbm/extprop/HbmLivingProps fire I
@@ -297,8 +299,11 @@ BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell discard ()
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell setDeltaMovement (Lnet/minecraft/world/phys/Vec3;)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell setPos (DDD)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 <init> (Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/items/weapon/sedna/BulletConfig;FFDDD)V
+BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 getZ ()D
+BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 isRemoved ()Z
+BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 position ()Lnet/minecraft/world/phys/Vec3;
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 setPos (Lnet/minecraft/world/phys/Vec3;)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityChemical <init> (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityChemical setFluid (Lnet/minecraft/world/level/material/Fluid;)Lcom/hbm/entity/projectile/EntityChemical;
