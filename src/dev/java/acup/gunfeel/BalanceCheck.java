@@ -100,6 +100,7 @@ public final class BalanceCheck {
         /** the pass team: more shooters beside the mannequin, each its own damage cap on the target */
         final List<Mannequin> team = new ArrayList<>();
         FakePlayer target, gunner;
+        FlRun fl;
         Mob fbi;
         /** the FBI agent firing in a pair of 1b (null: the mannequin) */
         LivingEntity fbiShooter;
@@ -144,6 +145,7 @@ public final class BalanceCheck {
 
         /** every tick, before the lane's step: what the level does not do for the fake player and the agent */
         void pre() {
+            if (fl != null) return;
             if (target != null) target.invulnerableTime = 0;
             if (healing && target != null && target.tickCount == targetTicks) BalanceKit.tickHeal(target);
             if (target != null) targetTicks = target.tickCount;
@@ -394,6 +396,7 @@ public final class BalanceCheck {
 
     /** the keys back, the sprint stopped, the lines written; the run's ticks and its real time in the file */
     private static void end(net.minecraft.server.MinecraftServer server, String file, boolean pass, long ticks, long began) {
+        flUnhook();
         StandSprint.stop(server);
         if (L != null) L.buf = null;
         flush(BUFS.size());
@@ -554,7 +557,7 @@ public final class BalanceCheck {
         return out;
     }
 
-    /** the passes to run (ntmgunfeel.checkBalance.only, by commas: 2, 1g, 1v, 1a, 1b, dns, kit, db, hi, expl, esp, pool, pep, hot, mx, team, cheese; none: all) */
+    /** the passes to run (ntmgunfeel.checkBalance.only, by commas; fl, rf and other long passes: by name only) */
     private static boolean only(String pass) {
         String only = System.getProperty("ntmgunfeel.checkBalance.only", "").trim();
         return only.isEmpty() || java.util.Arrays.asList(only.split("\\s*,\\s*")).contains(pass);
@@ -565,7 +568,7 @@ public final class BalanceCheck {
         if (Boolean.getBoolean(PROPERTY + ".testLog")) line("#\ttest log " + TestLog.set(false, true));
         String asked = System.getProperty("ntmgunfeel.checkBalance.only", "").trim();
         for (String p : asked.isEmpty() ? new String[0] : asked.split("\\s*,\\s*"))
-            if (!List.of("2", "1g", "1v", "1a", "1b", "dns", "kit", "db", "hi", "expl", "esp", "pool", "pep", "hot", "mx", "team", "cheese", "frag", "bx", "rg", "lg", "ps", "tb", "g4", "aim", "rf", "bot", "ntm").contains(p)) throw new IllegalArgumentException("no pass " + p);
+            if (!List.of("2", "1g", "1v", "1a", "1b", "dns", "kit", "db", "hi", "expl", "esp", "pool", "pep", "hot", "fl", "mx", "team", "cheese", "frag", "bx", "rg", "lg", "ps", "tb", "g4", "aim", "rf", "bot", "ntm").contains(p)) throw new IllegalArgumentException("no pass " + p);
         // the passes before the pool of DNS and FAU check their ratings: the pool off (X858) but in the pass "pool"
         // the passes check the machine of X908 (formula C, the gun table): the final scheme off, its cells and team lines
         // turn it on by a key line (balance.final true)
@@ -600,6 +603,7 @@ public final class BalanceCheck {
         // Fable №3: NTM's aim of the guns (0.1), fights by distance (stage 4); asked by name only
         if (List.of(asked.split("\\s*,\\s*")).contains("aim")) pass("aim", BalanceCheck::planAim);
         if (List.of(asked.split("\\s*,\\s*")).contains("rf")) pass("rf", BalanceCheck::planFights);
+        if (List.of(asked.split("\\s*,\\s*")).contains("fl")) pass("fl", BalanceCheck::planFlamers);
         // the one switch (owner 2026-11-13): balance = ntm; asked by name only, last (it clears the run's keys)
         if (List.of(asked.split("\\s*,\\s*")).contains("ntm")) pass("ntm", BalanceCheck::planNtm);
     }
@@ -894,6 +898,423 @@ public final class BalanceCheck {
             });
         });
         wait(20);
+    }
+
+    // ---------------------------------------------------------------- flamethrowers as shipped
+
+    private static final int FL_LIMIT = 180 * 20;
+    // final_table.tsv, in column order; the right column is NTM's full-set item prefix.
+    private static final String[][] FL_SETS = {{"none", "-/-/-/-"}, {"steel", "steel"}, {"taurun", "taurun"}, {"titan", "titanium"},
+            {"diesel", "dieselsuit"}, {"t51", "t51"}, {"ajr", "ajr"}, {"hev", "hev"}, {"sec", "security"}, {"steam", "steamsuit"},
+            {"bismuth", "bismuth"}, {"bj", "bj"}, {"ncrpa", "ncrpa"}, {"star", "starmetal"}, {"trench", "trenchmaster"},
+            {"cmb", "cmb"}, {"rpa", "rpa"}, {"schrab", "schrabidium"}, {"dns", "dns"}, {"fau", "fau"}, {"euph", "euphemium"}};
+    private record FlCase(String gun, String fuel, String set, String worn, boolean head, int every, boolean owner) {
+    }
+
+    private static final class FlRun {
+        final FlCase cell;
+        final String mode;
+        final List<java.util.Map<String, double[]>> damage = List.of(new java.util.TreeMap<>(), new java.util.TreeMap<>(),
+                new java.util.TreeMap<>(), new java.util.TreeMap<>());
+        final java.util.Set<Integer> projectiles = new java.util.HashSet<>(), contacts = new java.util.HashSet<>();
+        final List<net.minecraft.world.entity.Entity> spawned = new ArrayList<>();
+        FakePlayer shooter;
+        net.minecraft.world.Container supply;
+        ItemStack stack = ItemStack.EMPTY;
+        Object turret;
+        Vec3 position;
+        long pressed, first = -1, death = -1, lastTick = -1;
+        int playerTick, fire, balefire, vanillaFire, triggers, refills;
+        double radiation;
+        boolean active;
+
+        /** A measured fight (26.2: flCase creates it on its lane). */
+        FlRun(FlCase cell, String mode) {
+            this.cell = cell;
+            this.mode = mode;
+        }
+
+        /** One contact per emitted projectile, even through immunity (26.2: impact observer or target hurt). */
+        void contact(net.minecraft.world.entity.Entity projectile) {
+            if (projectile == null || !projectiles.contains(projectile.getId())) return;
+            contacts.add(projectile.getId());
+            if (first < 0) first = level.getGameTime();
+        }
+
+        /** Damage sums before protection and after it (26.2: FlTarget and LivingDamageEvent.Post). */
+        void hurt(net.minecraft.world.damagesource.DamageSource source, float amount, boolean raw) {
+            String type = source.typeHolder().unwrapKey().map(k -> k.identifier().toString()).orElse(source.getMsgId());
+            int bucket = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? 2
+                    : source.getMsgId().equals("onFire") || source.getMsgId().equals("inFire") ? 1
+                    : source.getDirectEntity() != null && projectiles.contains(source.getDirectEntity().getId()) ? 0 : 3;
+            damage.get(bucket).computeIfAbsent(type, k -> new double[2])[raw ? 0 : 1] += amount;
+            contact(source.getDirectEntity());
+            if (first < 0 && amount > 0) first = level.getGameTime();
+        }
+    }
+
+    private static final class FlTarget extends FakePlayer {
+        /** A fresh survival target (26.2: flStart replaces the previous fake player). */
+        FlTarget(GameProfile profile) {
+            super(level, profile);
+        }
+
+        /** Friendly fire allowed on this target (26.2: ServerPlayer.hurtServer). */
+        @Override
+        public boolean canHarmPlayer(net.minecraft.world.entity.player.Player other) {
+            return true;
+        }
+
+        /** Skip the absent client's spawn protection (26.2: same survival guard as LogVictim). */
+        @Override
+        public boolean isInvulnerableTo(ServerLevel world, net.minecraft.world.damagesource.DamageSource source) {
+            return isInvulnerableToBase(source);
+        }
+
+        /** Deliver death to NTM's effect cleanup (26.2: FakePlayer otherwise drops the living death event). */
+        @Override
+        public void die(net.minecraft.world.damagesource.DamageSource source) {
+            net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, source);
+        }
+
+        /** Observe raw attempts, including rejected damage (26.2: NTM calls hurtServer before protection). */
+        @Override
+        public boolean hurtServer(ServerLevel world, net.minecraft.world.damagesource.DamageSource source, float amount) {
+            Lane lane = laneOf(this);
+            FlRun run = lane == null ? null : lane.fl;
+            if (run != null && run.active) run.hurt(source, amount, true);
+            boolean accepted = super.hurtServer(world, source, amount);
+            if (run != null && run.active && getHealth() <= 0 && run.death < 0) run.death = world.getGameTime();
+            return accepted;
+        }
+    }
+
+    private static int flPlanned, flFinished, flKilled;
+    private static final java.util.Map<BulletConfig, java.util.function.BiConsumer<com.hbm.entity.projectile.EntityBulletBaseMK4,
+            net.minecraft.world.phys.HitResult>> FL_IMPACTS = new java.util.IdentityHashMap<>();
+
+    /** The complete fire matrix (26.2: plan selects fl by balanceOnly, with both balance switch values). */
+    private static void planFlamers() {
+        flPlanned = flFinished = flKilled = 0;
+        List<FlCase> cells = new ArrayList<>();
+        for (String gun : new String[] {"gun_flamer", "gun_flamer_topaz", "gun_flamer_daybreaker"})
+            for (String fuel : new String[] {"diesel", "gas", "napalm", "balefire"})
+                for (String[] set : FL_SETS) for (boolean head : new boolean[] {false, true})
+                    cells.add(new FlCase(gun, "ammo_standard_flame_" + fuel, set[0], set[1], head, 1, false));
+        for (String gun : new String[] {"turret_fritz", "gun_chemthrower"})
+            for (String fuel : gun.equals("turret_fritz") ? new String[] {"diesel", "balefire_fuel", "kerosene", "nitan"}
+                    : new String[] {"diesel", "gasoline", "balefire_fuel"})
+                for (String[] set : FL_SETS) if (List.of("none", "steel", "hev", "schrab").contains(set[0]))
+                    for (boolean head : new boolean[] {false, true}) cells.add(new FlCase(gun, fuel, set[0], set[1], head, 1, false));
+        for (int k : new int[] {1, 2, 5}) cells.add(new FlCase("gun_flamer", "ammo_standard_flame_balefire", "hev", "hev", true, k, true));
+        flPlanned = cells.size() * 2;
+        line("#\t--- fl: 4 блока, предел 180 с, настоящий магазин, тикающий игрок; " + flPlanned + " случаев");
+        line("#\tfl\tоружие\tтопливо\tнабор\tзона\tTTK первого попадания с\tTTK нажатия с\tP попаданий/снарядов\tструя: тип raw итог\tгорение: тип raw итог\tвзрыв: тип raw итог\tпрочее: тип raw итог\tрежим\tk\tитог");
+        line("#\tfl: > означает правое цензурирование; P считает контакты, включая нулевой урон; Topaz — каждый снаряд отдельно.");
+        line("#\tfl: k — доля разрешённых тактов 1/k, не подмена измеренного P; химомёт пополняется машиной без задержки, Fritz — баком.");
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, e -> flSpawn(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, LivingDamageEvent.Post.class, e -> {
+            Lane lane = laneOf(e.getEntity());
+            if (lane != null && lane.fl != null && lane.fl.active) lane.fl.hurt(e.getSource(), e.getInflictedDamage(), false);
+        });
+        java.util.Map<String, String> saved = new java.util.TreeMap<>();
+        STEPS.add(() -> saved.putAll(KEYS));
+        for (String mode : new String[] {"NTM", "main"}) {
+            STEPS.add(() -> keysOnly("balance", mode.equals("NTM") ? "ntm" : "arms"));
+            wait(30);
+            List<Runnable> cases = new ArrayList<>();
+            for (FlCase cell : cells) cases.add(() -> flCase(cell, mode));
+            parallel(cases);
+        }
+        STEPS.add(() -> {
+            flUnhook();
+            eachLane(() -> {
+                L.aimHead = false;
+                L.shooter.setInvulnerable(false);
+                L.shooter.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5, 0F, 0F);
+                L.shooter.setDeltaMovement(Vec3.ZERO);
+                L.gunner.snapTo(L.o.getX() + 4.5, L.o.getY(), L.o.getZ() + 0.5, 0F, 0F);
+                flPlayer();
+                begin(L.target);
+                L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
+            });
+            KEYS.clear();
+            saved.forEach(KEYS::put);
+            keys("balance", saved.getOrDefault("balance", "arms"));
+            if (flFinished != flPlanned) throw new IllegalStateException("fl: зависание, " + flFinished + "/" + flPlanned);
+            line("OK\tfl: " + flPlanned + " случаев, " + flFinished + " досчитано");
+            line("#\tfl: убито " + flKilled + ", предел 180 с " + (flFinished - flKilled));
+        });
+    }
+
+    /** A bounded fight using one repeated queue step (26.2: parallel assigns a case to a lane). */
+    private static void flCase(FlCase cell, String mode) {
+        STEPS.add(() -> flStart(cell, mode));
+        STEPS.add(() -> {
+            FlRun run = L.fl;
+            long now = level.getGameTime();
+            if (run.death >= 0 || !L.target.isAlive() || now - run.pressed >= FL_LIMIT) {
+                flFinish();
+                return;
+            }
+            if (now <= run.lastTick) throw new IllegalStateException("fl: остановились такты игры");
+            run.lastTick = now;
+            flPin(run);
+            // FakePlayer.tick is empty; doTick invokes Player.tick and its living/player events.
+            if (L.target.tickCount == run.playerTick) L.target.tickCount++;
+            if (L.target.invulnerableTime > 0) L.target.invulnerableTime--;
+            L.target.doTick();
+            if (L.target.tickCount <= run.playerTick) throw new IllegalStateException("fl: игрок не тикает");
+            run.playerTick = L.target.tickCount;
+            Reads.sample(run, L.target);
+            if ((now - run.pressed) % 20 == 0) run.spawned.removeIf(net.minecraft.world.entity.Entity::isRemoved);
+            flPin(run);
+            if (L.target.isAlive()) Reads.shoot(run, (int) (now - run.pressed) % cell.every() == 0);
+            L.hold = true;
+        });
+    }
+
+    /** Fix the firing lane without suppressing damage or effects (26.2: flCase before and after the player tick). */
+    private static void flPin(FlRun run) {
+        L.target.snapTo(run.position.x, run.position.y, run.position.z, 180F, 0F);
+        L.target.setDeltaMovement(Vec3.ZERO);
+        L.target.setOnGround(true);
+        L.target.fallDistance = 0;
+        L.target.getFoodData().setFoodLevel(20);
+        L.target.getFoodData().setSaturation(0);
+        if (run.shooter != null) run.shooter.setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** A clean fake player, including all NTM attachments (26.2: flStart and stage cleanup). */
+    private static void flPlayer() {
+        L.worn.forEach(Runnable::run);
+        L.worn.clear();
+        L.target.discard();
+        L.target = new FlTarget(new GameProfile(UUID.randomUUID(), "balanceFl" + L.index));
+        L.target.setGameMode(GameType.SURVIVAL);
+        level.addNewPlayer(L.target);
+        L.target.connection.markClientLoaded();
+        L.target.setInvulnerable(false);
+    }
+
+    /** Reset every target-owned effect with a fresh player (26.2: flCase's first step). */
+    private static void flStart(FlCase cell, String mode) {
+        flPlayer();
+        dress(L.target, cell.worn(), true);
+        wearAttributes(L.target);
+        begin(L.target);
+        EuphImmunity.forget(L.target);
+        L.aimHead = cell.head();
+        L.shooter.setInvulnerable(true);
+        L.shooter.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        L.shooter.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5, 0F, 0F);
+        L.gunner.snapTo(L.o.getX() + 20.5, L.o.getY(), L.o.getZ() - 20.5, 0F, 0F);
+        for (int x = -8; x <= 8; x++) for (int z = -6; z <= 16; z++) {
+            level.setBlockAndUpdate(L.o.offset(x, -1, z), Blocks.BEDROCK.defaultBlockState());
+            for (int y = 0; y <= 8; y++) if (!level.isEmptyBlock(L.o.offset(x, y, z)))
+                level.setBlockAndUpdate(L.o.offset(x, y, z), Blocks.AIR.defaultBlockState());
+        }
+        FlRun run = new FlRun(cell, mode);
+        L.fl = run;
+        run.position = new Vec3(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST);
+        L.shooter.snapTo(L.o.getX() - 10.5, L.o.getY(), L.o.getZ() - 4.5, 0F, 0F);
+        if (!cell.gun().equals("turret_fritz")) {
+            run.shooter = new FlTarget(new GameProfile(UUID.randomUUID(), "balanceFlGun" + L.index));
+            run.shooter.setGameMode(GameType.SURVIVAL);
+            run.shooter.setInvulnerable(true);
+            run.shooter.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5, 0F, 0F);
+            level.addNewPlayer(run.shooter);
+            run.shooter.connection.markClientLoaded();
+            run.supply = run.shooter.getInventory();
+        }
+        Reads.equip(run);
+        flPin(run);
+        run.playerTick = L.target.tickCount;
+        run.pressed = level.getGameTime() + 1;
+        run.active = true;
+    }
+
+    /** Track actual projectiles and delegate every original impact (26.2: EntityJoinLevelEvent in fl only). */
+    private static void flSpawn(net.minecraft.world.entity.Entity entity) {
+        if (LANES == null || entity.level() != level) return;
+        for (Lane lane : LANES) {
+            FlRun run = lane.fl;
+            if (run == null || !run.active || entity instanceof LivingEntity
+                    || Math.abs(entity.getX() - lane.o.getX()) > 24 || Math.abs(entity.getZ() - lane.o.getZ()) > 24) continue;
+            run.spawned.add(entity);
+            String kind = entity.getClass().getSimpleName();
+            if (!kind.equals("EntityBulletBaseMK4") && !kind.equals("EntityChemical")) return;
+            run.projectiles.add(entity.getId());
+            if (entity instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 bullet) Reads.observe(bullet.config);
+            return;
+        }
+    }
+
+    /** Remove observers even after a failed run (26.2: fl completion and end). */
+    private static void flUnhook() {
+        FL_IMPACTS.forEach((config, original) -> config.onImpact = original);
+        FL_IMPACTS.clear();
+    }
+
+    /** A type/raw/final column with no verdict (26.2: flFinish writes one line per fight). */
+    private static String flDamage(java.util.Map<String, double[]> sums) {
+        return sums.isEmpty() ? "-" : String.join(";", sums.entrySet().stream()
+                .map(e -> e.getKey() + ":raw=" + f((float) e.getValue()[0]) + ",итог=" + f((float) e.getValue()[1])).toList());
+    }
+
+    /** Log and isolate a completed or censored case (26.2: flCase at death or 3600 ticks). */
+    private static void flFinish() {
+        FlRun run = L.fl;
+        Reads.sample(run, L.target);
+        long ended = run.death >= 0 ? run.death : level.getGameTime();
+        boolean killed = run.death >= 0 || !L.target.isAlive();
+        String first = run.first < 0 ? "-" : (killed ? "" : ">") + f((ended - run.first) / 20F);
+        String pressed = (killed ? "" : ">=") + f((ended - run.pressed) / 20F);
+        String p = run.projectiles.isEmpty() ? "-" : f((float) run.contacts.size() / run.projectiles.size());
+        String timing = first + "\t" + pressed + "\t" + p;
+        String id = run.cell.gun() + "\t" + run.cell.fuel() + "\t" + run.cell.set() + "\t" + (run.cell.head() ? "голова" : "тело");
+        line("#\tfl\t" + id + "\t" + timing + "\t" + flDamage(run.damage.get(0)) + "\t" + flDamage(run.damage.get(1))
+                + "\t" + flDamage(run.damage.get(2)) + "\t" + flDamage(run.damage.get(3)) + "\t" + run.mode + "\t" + run.cell.every()
+                + "\t" + (killed ? "смерть" : "предел") + ";попаданий=" + run.contacts.size() + ";снарядов=" + run.projectiles.size()
+                + ";циклов=" + run.triggers + ";пополнений=" + run.refills + ";fire.max=" + run.fire + ";balefire.max=" + run.balefire
+                + ";vanillaFire.max=" + run.vanillaFire + ";rad.max=" + f((float) run.radiation));
+        if (run.cell.owner()) line("#\tfl-минута владельца\t" + id + "\t" + timing + "\t" + run.mode + "\tk=" + run.cell.every());
+        run.active = false;
+        if (run.shooter != null) run.shooter.discard();
+        run.spawned.forEach(net.minecraft.world.entity.Entity::discard);
+        L.target.clearFire();
+        flFinished++;
+        if (killed) flKilled++;
+        L.fl = null;
+    }
+
+    /** Stand-only NTM access (26.2: the fl planner and its repeated fight step). */
+    private static final class Reads {
+        /** An NTM field without extending the runtime API pin (26.2: stand instrumentation only). */
+        static java.lang.reflect.Field field(Object owner, String name) throws ReflectiveOperationException {
+            return owner.getClass().getField(name);
+        }
+
+        /** A stand-only NTM call (26.2: turret and fluid instrumentation). */
+        static Object call(Object owner, String name, Class<?>[] types, Object... args) throws ReflectiveOperationException {
+            return owner.getClass().getMethod(name, types).invoke(owner, args);
+        }
+
+        /** Sample fire before it is decremented again (26.2: flCase and impact observers). */
+        static void sample(FlRun run, LivingEntity target) {
+            try {
+                Object props = com.hbm.extprop.HbmLivingProps.getData(target);
+                run.fire = Math.max(run.fire, field(props, "fire").getInt(props));
+                run.balefire = Math.max(run.balefire, field(props, "balefire").getInt(props));
+                run.radiation = Math.max(run.radiation, field(props, "radiation").getDouble(props));
+                run.vanillaFire = Math.max(run.vanillaFire, target.getRemainingFireTicks());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("fl: состояние NTM", e);
+            }
+        }
+
+        /** Keep NTM's impact intact while counting immune contacts (26.2: flSpawn installs once per config). */
+        static void observe(BulletConfig config) {
+            if (FL_IMPACTS.containsKey(config)) return;
+            var original = config.onImpact;
+            FL_IMPACTS.put(config, original);
+            config.onImpact = (bullet, hit) -> {
+                Lane lane = hit instanceof net.minecraft.world.phys.EntityHitResult entityHit ? laneOf(entityHit.getEntity()) : null;
+                FlRun run = lane == null ? null : lane.fl;
+                if (run != null && run.active) run.contact(bullet);
+                if (original != null) original.accept(bullet, hit);
+                if (run != null && run.active) sample(run, lane.target);
+            };
+        }
+
+        /** Fill the real magazine or a real Fritz instance (26.2: flStart, no replacement projectiles). */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        static void equip(FlRun run) {
+            try {
+                if (run.cell.gun().equals("turret_fritz")) {
+                    var state = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("hbm", "turret_fritz")).defaultBlockState();
+                    Class<?> type = Class.forName("com.hbm.blockentity.turret.BlockEntityTurretFritz");
+                    run.turret = type.getConstructor(BlockPos.class, net.minecraft.world.level.block.state.BlockState.class).newInstance(L.o, state);
+                    ((net.minecraft.world.level.block.entity.BlockEntity) run.turret).setLevel(level);
+                    Vec3 pivot = (Vec3) call(run.turret, "getTurretPos", new Class<?>[0]);
+                    run.position = new Vec3(pivot.x, L.o.getY(), pivot.z + DIST);
+                    Object tank = field(run.turret, "tank").get(run.turret);
+                    var fluid = BuiltInRegistries.FLUID.getValue(Identifier.fromNamespaceAndPath("hbm", run.cell.fuel()));
+                    call(tank, "setTankType", new Class<?>[] {net.minecraft.world.level.material.Fluid.class}, fluid);
+                    call(tank, "setFill", new Class<?>[] {int.class}, 16000);
+                    field(run.turret, "target").set(run.turret, L.target);
+                } else {
+                    var gun = (ItemGunBaseNT) item(run.cell.gun());
+                    run.stack = new ItemStack(gun);
+                    var magazine = gun.getConfig(run.stack, 0).getReceivers(run.stack)[0].getMagazine(run.stack);
+                    if (run.cell.gun().equals("gun_chemthrower")) {
+                        ((com.hbm.items.weapon.sedna.mags.IMagazine) magazine).setType(run.stack,
+                                BuiltInRegistries.FLUID.getValue(Identifier.fromNamespaceAndPath("hbm", run.cell.fuel())));
+                    } else {
+                        BulletConfig ammo = ammoNamed(gun, run.cell.fuel().substring("ammo_standard_".length()));
+                        if (ammo == null) throw new IllegalStateException("fl: нет " + run.cell.fuel() + " у " + run.cell.gun());
+                        magazine.setType(run.stack, ammo);
+                        run.supply.setItem(1, ammo.ammoStack().copyWithCount(64));
+                    }
+                    magazine.setAmount(run.stack, magazine.getCapacity(run.stack));
+                    ItemGunBaseNT.setState(run.stack, 0, ItemGunBaseNT.GunState.IDLE);
+                    ItemGunBaseNT.setTimer(run.stack, 0, 0);
+                    ItemGunBaseNT.setIsDrawn(run.stack, true);
+                    ItemGunBaseNT.setIsEquipped(run.stack, true);
+                    run.shooter.setItemSlot(EquipmentSlot.MAINHAND, run.stack);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("fl: оснащение NTM", e);
+            }
+        }
+
+        /** Hold the NTM fire key and advance its state machine (26.2: flCase once per game tick). */
+        static void shoot(FlRun run, boolean pressed) {
+            try {
+                if (run.turret != null) {
+                    Vec3 pivot = (Vec3) call(run.turret, "getTurretPos", new Class<?>[0]);
+                    Vec3 delta = new Vec3(L.target.getX(), run.cell.head() ? L.target.getEyeY() : L.target.getY() + 0.9, L.target.getZ()).subtract(pivot);
+                    field(run.turret, "rotationYaw").setDouble(run.turret, -Math.atan2(delta.x, delta.z));
+                    field(run.turret, "rotationPitch").setDouble(run.turret, Math.asin(delta.y / delta.length()));
+                    Object tank = field(run.turret, "tank").get(run.turret);
+                    if ((int) call(tank, "getFill", new Class<?>[0]) < 2) {
+                        call(tank, "setFill", new Class<?>[] {int.class}, 16000);
+                        run.refills++;
+                    }
+                    call(run.turret, "updateFiringTick", new Class<?>[0]);
+                    run.triggers++;
+                    return;
+                }
+                var gun = (ItemGunBaseNT) run.stack.getItem();
+                var magazine = gun.getConfig(run.stack, 0).getReceivers(run.stack)[0].getMagazine(run.stack);
+                boolean chem = run.cell.gun().equals("gun_chemthrower");
+                if (chem && magazine.getAmount(run.stack, run.supply) < 3) {
+                    magazine.setAmount(run.stack, magazine.getCapacity(run.stack));
+                    run.refills++;
+                }
+                aim(run.shooter, L.target);
+                // FakePlayer.tick is empty: the held stack advances exactly once here.
+                int before = run.projectiles.size();
+                if (!pressed) gun.handleKeybind(run.shooter, run.supply, run.stack, EnumKeybind.GUN_PRIMARY, false);
+                int rounds = magazine.getAmount(run.stack, run.supply);
+                gun.inventoryTick(run.stack, level, run.shooter, EquipmentSlot.MAINHAND);
+                if (magazine.getAmount(run.stack, run.supply) > rounds) run.refills++;
+                // NTM ends a reload in IDLE; a held key needs a fresh press there.
+                if (pressed && magazine.getAmount(run.stack, run.supply) > 0
+                        && ((Enum<?>) ItemGunBaseNT.class.getMethod("getState", ItemStack.class, int.class).invoke(null, run.stack, 0)).name().equals("IDLE"))
+                    gun.handleKeybind(run.shooter, run.supply, run.stack, EnumKeybind.GUN_PRIMARY, false);
+                gun.handleKeybind(run.shooter, run.supply, run.stack, EnumKeybind.GUN_PRIMARY, pressed);
+                if (!chem && magazine.getAmount(run.stack, run.supply) == 0) {
+                    var reloadKey = Enum.valueOf(EnumKeybind.class, "RELOAD");
+                    gun.handleKeybind(run.shooter, run.supply, run.stack, reloadKey, true);
+                    gun.handleKeybind(run.shooter, run.supply, run.stack, reloadKey, false);
+                    if (!run.supply.getItem(1).isEmpty()) run.supply.getItem(1).setCount(64);
+                }
+                if (run.projectiles.size() > before) run.triggers++;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("fl: стрельба NTM", e);
+            }
+        }
     }
 
     // ---------------------------------------------------------------- the model's cells, one by one
