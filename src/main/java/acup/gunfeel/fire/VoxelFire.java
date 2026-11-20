@@ -1275,8 +1275,12 @@ public final class VoxelFire {
         float inv = 1F / FireFuel.PER_BLOCK;
         for (int i = 0; i < FUEL.count; i++) {
             double x = (FUEL.cx[i] + 0.5) * inv, z = (FUEL.cz[i] + 0.5) * inv, y = FUEL.y[i];
-            if (x >= x0 && x < x1 && z >= z0 && z < z1 && y >= y0 - 1e-3 && y <= y1 + 1e-3) n[0]++;
+            if (x >= x0 && x < x1 && z >= z0 && z < z1 && y >= y0 - 1e-3 && y <= y1 + 1e-3) {
+                n[0]++;
+                if (n[0] <= 6) acup.gunfeel.GunFeel.LOGGER.info("[particlestand] cellin x {} z {} y {} ramp {} fuel {} held {}", x, z, y, FUEL.ramp[i], FUEL.fuel[i], FUEL.held[i]);
+            }
         }
+        for (Puddle p : PUDDLES.values()) acup.gunfeel.GunFeel.LOGGER.info("[particlestand] puddlein x {} y {} z {} w {} h {} wall {} n {} ramp {} out {} broken {} held {}", p.ex, p.y, p.ez, p.w, p.h, p.wall, p.n, p.ramp, p.putOut, p.broken, p.held);
         if (SIM instanceof CpuCubes c) {
             FireCubes q = c.cubes();
             for (int i = 0; i < q.count; i++) {
