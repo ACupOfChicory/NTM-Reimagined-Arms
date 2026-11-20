@@ -439,7 +439,9 @@ final class FireStreamDrops {
             if (born > s.stop || born > now) continue;
             double checked = s.dropChecked[j], age = Math.min(now - born, Math.min(s.flight.life(), s.wet));
             if (age <= checked || burnt(s, j, checked)) continue;
-            Vec3 from = dropAt(s, j, checked), to = dropAt(s, j, age);
+            // its first way from the line at the muzzle: its core puts it off the line from the start (through a pane
+            // or bars beside the muzzle else)
+            Vec3 from = checked == 0 ? line(s, u, 0) : dropAt(s, j, checked), to = dropAt(s, j, age);
             Hit hit = world.hit(from, to, s.owner);
             if (hit != null) {
                 double span = to.distanceTo(from);
@@ -530,13 +532,18 @@ final class FireStreamDrops {
             for (int t = 0; t < k; t++) {
                 double u = random.nextDouble(), born = moment(s, u), age = now - born;
                 int j = Math.min(s.n - 1, (int) (u * s.n));
-                if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life()) continue;
+                if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life() || burnt(s, j, age)) continue;
                 Vec3 dir = aim(s, u);
                 Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
                 // the first stream's: across its way level, each of x and z its own random within spread and cone
                 double w = spread(s, age) + cone(s, age) + 2 * CORE[s.fuel];
                 double ux = v.z, uz = -v.x, ul = Math.sqrt(ux * ux + uz * uz);
-                if (w > 0 && ul > 1e-6) base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
+                if (w > 0 && ul > 1e-6) {
+                    Vec3 on = base;
+                    base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
+                    // none off the line through a wall or past a block's edge
+                    if (world.hit(on, base, s.owner) != null) continue;
+                }
                 puff(s.fuel, base, 1, v, day, world);
             }
         }

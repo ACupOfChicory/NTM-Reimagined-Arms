@@ -1461,6 +1461,7 @@ public final class ParticleStand {
     private static final Map<Integer, Vec3[]> ARC = new HashMap<>();
     private static final double[][] ARC_OFF = new double[2][2];
     private static final double[] GAS_RISE = new double[2];
+    private static int ARC_SEEN;
 
     private static void bulletArcs(ServerLevel level) {
         if (luScene != null || !streamName.startsWith("fire-")) return;
@@ -1468,7 +1469,10 @@ public final class ParticleStand {
             if (!(e instanceof EntityBulletBaseMK4 b) || b.config == null || b.config != streamConfig) continue;
             Vec3[] at = ARC.get(b.getId());
             if (b.tickCount == 0) {
-                if (at == null && b.getDeltaMovement().lengthSqr() > 1e-12) ARC.put(b.getId(), new Vec3[] {b.position(), b.getDeltaMovement()});
+                if (at == null && b.getDeltaMovement().lengthSqr() > 1e-12) {
+                    ARC.put(b.getId(), new Vec3[] {b.position(), b.getDeltaMovement()});
+                    ARC_SEEN++;
+                }
                 continue;
             }
             if (at == null) continue;
@@ -1509,6 +1513,7 @@ public final class ParticleStand {
         gPlane = 0;
         gServerPast = 0;
         ARC.clear();
+        ARC_SEEN = 0;
         for (double[] o : ARC_OFF) java.util.Arrays.fill(o, 0);
         java.util.Arrays.fill(GAS_RISE, 0);
         if (streamNear(s.name)) {
@@ -2344,6 +2349,8 @@ public final class ParticleStand {
         // the server's bullets fly the stream's arc (to the hundredth of a block), the gas's rising as the demo's (4.5 (t −
         // 0.12)² at 20 b/s: 0.65 block 10 blocks out)
         if (r.look.equals("new") || r.look.equals("warm")) {
+            // the server's bullets seen as they were made (none: the check above would say nothing)
+            if (streamName.startsWith("fire-p-") && luScene == null) streamCheck(r, "bullets_on_arc_seen", ARC_SEEN, ARC_SEEN > 0);
             for (int i = 0; i < 2; i++) if (ARC_OFF[i][0] >= 5) streamCheck(r, "bullets_on_arc_" + (i == 0 ? 5 : 10), ARC_OFF[i][1], ARC_OFF[i][1] <= 0.01);
             if (GAS_RISE[0] >= 5) {
                 double rise = GAS_RISE[1] / GAS_RISE[0];
