@@ -25,6 +25,11 @@ final class CpuCubes implements FireCubeSim {
         this.maxDark = maxDark;
     }
 
+    /** The stand's: the cubes themselves (where they are, of what ramp, held or free). */
+    FireCubes cubes() {
+        return cubes;
+    }
+
     /** The stand's: cubes born by ramp. */
     static final long[] BORN = new long[8];
 

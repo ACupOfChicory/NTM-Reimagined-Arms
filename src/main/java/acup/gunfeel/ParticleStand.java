@@ -178,6 +178,9 @@ public final class ParticleStand {
         // then fires the Daybreaker of that fuel into the middle of it five times a second apart, the very spot each time;
         // fire-d-day the five shells only (its own fires the burning ground), fire-d-mix napalm's ground and balefire's shells
         for (String f : new String[] {"napalm", "diesel", "bale", "day", "mix"}) l.add(new Scene("fire-d-" + f, What.FIRE, 1, 30, 0, true, ""));
+        // the gas into a glass wall d blocks on (the owner 11-20: from afar its fire went through the glass, near it
+        // stopped): fire-g-<d>, the camera's own player fires, its gun still
+        for (String d : new String[] {"3", "8", "10", "15"}) l.add(new Scene("fire-g-" + d, What.FIRE, 1, 30, 0, true, ""));
         // a husk killed by the stream (napalm: its lumps fall into a lingering fire; diesel: its fire burns down where it
         // lies) and by the Daybreaker (its fire at the husk's feet), by day and (n) night, from the side as fire-stick
         for (String f : new String[] {"napalm", "diesel", "day"}) for (String v : new String[] {"", "n"})
@@ -318,6 +321,7 @@ public final class ParticleStand {
             default -> XFactoryFlamer.flame_napalm;
         };
         if (name.startsWith("fire-stick") || name.startsWith("fire-h-") || name.startsWith("fire-o-")) return XFactoryFlamer.flame_napalm;
+        if (name.startsWith("fire-g-")) return XFactoryFlamer.flame_gas;
         if (name.startsWith("fire-d-")) return switch (name.substring(7)) {
             case "diesel" -> XFactoryFlamer.flame_diesel;
             case "bale" -> XFactoryFlamer.flame_balefire;
@@ -735,6 +739,7 @@ public final class ParticleStand {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Pre.class, e -> {
             if (e.getLevel() instanceof ServerLevel level && level == level.getServer().overworld()) {
                 stream(level);
+                gasPast(level);
                 walk();
                 boom(level);
             }
@@ -824,7 +829,7 @@ public final class ParticleStand {
                     // flamethrowers' none of their own, the ammo's times 1: gas and Topaz 0.05, the rest none; the bullet
                     // takes no other), Topaz two a tick, the Daybreaker one in ten ticks
                     boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-") || streamName.startsWith("fire-p-")
-                            || streamName.startsWith("fire-d-");
+                            || streamName.startsWith("fire-d-") || streamName.startsWith("fire-g-");
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
@@ -857,7 +862,7 @@ public final class ParticleStand {
             Scene s = r.scene;
             if (s.stream()) {
                 // fire-p: the camera's own player fires
-                if (s.name.startsWith("fire-p-") || s.name.startsWith("fire-d-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
+                if (s.name.startsWith("fire-p-") || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
                 else for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
@@ -1099,7 +1104,30 @@ public final class ParticleStand {
                 born - balls, balls, flared, acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.fuelReport(), fires));
     }
 
+    // fire-g: the glass wall's far face (0: none), the server's flame bullets seen past it (ticks)
+    private static double gPlane;
+    private static int gServerPast;
+
+    private static void gasPast(ServerLevel level) {
+        if (gPlane <= 0) return;
+        for (Entity e : level.getEntities(ModEntities.BULLET_MK4.get(), e -> e.getZ() > gPlane)) gServerPast++;
+    }
+
+    // the stream's shape (VoxelFire.shapeSample) each frame while it is fired, its gun still: fire-p-<fuel>-s, fire-s-<fuel>-*
+    // (the stand's thrower), fire-g
+    private static void shapeFrame(Run r, double t) {
+        String n = r.scene.name;
+        boolean still = n.startsWith("fire-p-") && n.endsWith("-s") || n.startsWith("fire-s-") || n.startsWith("fire-g-");
+        if (!still || t < 2 || t >= 10 || THROWERS.isEmpty()) return;
+        LivingEntity th = THROWERS.get(0);
+        Vec3 eye = th.getEyePosition();
+        String fuel = n.startsWith("fire-g-") ? "gas" : n.split("-")[2].replaceAll("n$", "");
+        acup.gunfeel.fire.VoxelFire.shapeSample(eye.x, eye.y, eye.z, th.getYRot(), th.getXRot(), acup.gunfeel.fire.VoxelFire.rampOf(fuel), gPlane);
+    }
+
     private static void fireScene(ServerLevel level, Scene s, Run r) {
+        gPlane = 0;
+        gServerPast = 0;
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), night(s.name) ? "time set midnight" : "time set noon");
         // the field's floor where the burning grass goes back as it was (a run before may have left the grass)
@@ -1115,6 +1143,14 @@ public final class ParticleStand {
         }
         if (s.name.startsWith("fire-d-")) {
             dSetUp();
+            return;
+        }
+        if (s.name.startsWith("fire-g-")) {
+            // the glass wall across the gas's way, its near face d blocks on from the eye
+            int wz = (int) Math.floor(GZ - 12 + Integer.parseInt(s.name.substring(7)));
+            var glass = Blocks.GLASS.defaultBlockState();
+            for (int x = -6; x <= 6; x++) for (int y = Y; y < Y + 5; y++) level.setBlock(new BlockPos(x, y, wz), glass, 2);
+            gPlane = wz + 1;
             return;
         }
         if (s.name.startsWith("fire-s-") || s.name.startsWith("fire-p-")) {
@@ -1563,7 +1599,10 @@ public final class ParticleStand {
                 String[] names = r.scene.stream() ? new String[] {"stream", "after"} : new String[] {"0-3s", "3-12s"};
                 if (cur != null && t >= cur.to) close(r);
                 if (cur == null && window - 1 < w.length && t >= w[window - 1][0]) open(names[window - 1], w[window - 1][0], w[window - 1][1]);
-                if (r.scene.what == What.FIRE) fireFrame(r, t);
+                if (r.scene.what == What.FIRE) {
+                    fireFrame(r, t);
+                    shapeFrame(r, t);
+                }
                 if (r.scene.name.startsWith("fire-o-")) {
                     if (!r.scene.name.endsWith("s") && !overShot && t >= OVER_AT) {
                         overShot = true;
@@ -1728,6 +1767,8 @@ public final class ParticleStand {
         // NTM's flame particles drawn in the new look since the last shot (none are to be: the fire is cubes)
         if (r.scene.what == What.FIRE) GunFeel.LOGGER.info("[particlestand] ntmflames {} {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.ntmFlamesShown());
         // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
+        if (r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-"))
+            GunFeel.LOGGER.info("[particlestand] shape {} {} {} server_past {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.shapeReport(), gServerPast);
         if (r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-p-")) GunFeel.LOGGER.info("[particlestand] stream {} {} bullets {} spots {} cubes {} {}", file.getFileName(), at,
                 acup.gunfeel.fire.VoxelFire.streamShots(), acup.gunfeel.fire.VoxelFire.streamSpots(), acup.gunfeel.fire.VoxelFire.cubesLast,
                 acup.gunfeel.fire.VoxelFire.streamWobble());

@@ -1373,6 +1373,114 @@ public final class VoxelFire {
         }
     }
 
+    // the stand's: the stream's shape, frame by frame (the owner 11-20: the gas a flat sheet, out in blocks): its cubes of
+    // a ramp in the aim's frame, in quarter blocks on from the eye to 12; across it level (h) and up (v), the core's
+    // (held, drawn a frame) and all; along it, bins between the first and the last with three cubes or more under a
+    // quarter of their median (a gap), and how uneven they are (spread over mean); behind a plane (z, a glass wall's far
+    // face), the cubes there by kind: the core, a drop, the free ones (tongues, puffs)
+    private static final int SHAPE_BINS = 48;
+    private static final int[] SH_N = new int[SHAPE_BINS];
+    private static double shCoreH, shCoreV, shAllH, shAllV;
+    private static long shCoreN, shAllN, shFrames, shPast, shPastCore, shPastDrop, shPastFree, shPastMost;
+    private static double shGaps, shUneven;
+
+    /** The stand's: the ramp of a fuel's stream by its scene name's word (gas, diesel, napalm, bale, topaz). */
+    public static int rampOf(String fuel) {
+        return switch (fuel) {
+            case "gas" -> FireCubes.GAS;
+            case "diesel" -> FireCubes.DIESEL;
+            case "bale" -> FireCubes.BALEFIRE;
+            default -> FireCubes.FIRE;
+        };
+    }
+
+    public static void shapeSample(double ex, double ey, double ez, float yaw, float pitch, int ramp, double plane) {
+        if (!(SIM instanceof CpuCubes cpu)) return;
+        FireCubes c = cpu.cubes();
+        double ry = Math.toRadians(yaw), rp = Math.toRadians(pitch);
+        double dx = -Math.sin(ry) * Math.cos(rp), dy = -Math.sin(rp), dz = Math.cos(ry) * Math.cos(rp);
+        double ux = Math.cos(ry), uz = Math.sin(ry);
+        double wx = dy * uz, wy = dz * ux - dx * uz, wz = -dy * ux;
+        double[] cH = new double[SHAPE_BINS], cH2 = new double[SHAPE_BINS], cV = new double[SHAPE_BINS], cV2 = new double[SHAPE_BINS];
+        double[] aH = new double[SHAPE_BINS], aH2 = new double[SHAPE_BINS], aV = new double[SHAPE_BINS], aV2 = new double[SHAPE_BINS];
+        int[] cn = new int[SHAPE_BINS];
+        java.util.Arrays.fill(SH_N, 0);
+        long past = 0;
+        for (int i = 0; i < c.count; i++) {
+            if (c.type[i] != ramp) continue;
+            double x = c.ax + c.x[i], y = c.ay + c.y[i], z = c.az + c.z[i];
+            float h = c.held[i];
+            if (plane > 0 && z > plane) {
+                past++;
+                if (h > 0F) shPastCore++;
+                else if (h < 0F) shPastDrop++;
+                else shPastFree++;
+            }
+            double px = x - ex, py = y - ey, pz = z - ez, on = px * dx + py * dy + pz * dz;
+            int b = (int) Math.floor(on * 4);
+            if (b < 0 || b >= SHAPE_BINS) continue;
+            double hh = px * ux + pz * uz, vv = px * wx + py * wy + pz * wz;
+            SH_N[b]++;
+            aH[b] += hh;
+            aH2[b] += hh * hh;
+            aV[b] += vv;
+            aV2[b] += vv * vv;
+            if (h > 0F) {
+                cn[b]++;
+                cH[b] += hh;
+                cH2[b] += hh * hh;
+                cV[b] += vv;
+                cV2[b] += vv * vv;
+            }
+        }
+        shPast += past;
+        shPastMost = Math.max(shPastMost, past);
+        int first = -1, last = -1;
+        for (int b = 0; b < SHAPE_BINS; b++) {
+            if (SH_N[b] >= 3) {
+                if (first < 0) first = b;
+                last = b;
+            }
+            if (SH_N[b] > 0) {
+                shAllH += aH2[b] - aH[b] * aH[b] / SH_N[b];
+                shAllV += aV2[b] - aV[b] * aV[b] / SH_N[b];
+                shAllN += SH_N[b];
+            }
+            if (cn[b] > 0) {
+                shCoreH += cH2[b] - cH[b] * cH[b] / cn[b];
+                shCoreV += cV2[b] - cV[b] * cV[b] / cn[b];
+                shCoreN += cn[b];
+            }
+        }
+        if (first < 0 || last - first < 4) return;
+        int[] in = java.util.Arrays.copyOfRange(SH_N, first, last + 1);
+        int[] sorted = in.clone();
+        java.util.Arrays.sort(sorted);
+        double median = sorted[sorted.length / 2], mean = 0, sq = 0;
+        int gaps = 0;
+        for (int v : in) {
+            if (v < 0.25 * median) gaps++;
+            mean += v;
+            sq += (double) v * v;
+        }
+        mean /= in.length;
+        shGaps += gaps / (double) in.length;
+        shUneven += mean > 0 ? Math.sqrt(Math.max(0, sq / in.length - mean * mean)) / mean : 0;
+        shFrames++;
+    }
+
+    public static String shapeReport() {
+        String r = String.format(java.util.Locale.ROOT,
+                "shape core_h %.3f core_v %.3f core_v/h %.2f all_h %.3f all_v %.3f all_v/h %.2f gaps %.3f uneven %.3f frames %d past %.1f past_most %d past_core %d past_drop %d past_free %d",
+                shCoreN == 0 ? 0 : Math.sqrt(shCoreH / shCoreN), shCoreN == 0 ? 0 : Math.sqrt(shCoreV / shCoreN), shCoreH <= 0 ? 0 : Math.sqrt(shCoreV / shCoreH),
+                shAllN == 0 ? 0 : Math.sqrt(shAllH / shAllN), shAllN == 0 ? 0 : Math.sqrt(shAllV / shAllN), shAllH <= 0 ? 0 : Math.sqrt(shAllV / shAllH),
+                shFrames == 0 ? 0 : shGaps / shFrames, shFrames == 0 ? 0 : shUneven / shFrames, shFrames, shFrames == 0 ? 0 : shPast / (double) shFrames, shPastMost,
+                shPastCore, shPastDrop, shPastFree);
+        shCoreH = shCoreV = shAllH = shAllV = shGaps = shUneven = 0;
+        shCoreN = shAllN = shFrames = shPast = shPastCore = shPastDrop = shPastFree = shPastMost = 0;
+        return r;
+    }
+
     /** The stand's: cells a Daybreaker's shell flared up (FireFuel.FLARE), all told. */
     public static long flaredCells;
 
