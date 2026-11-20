@@ -782,6 +782,7 @@ public final class ParticleStand {
                 stream(level);
                 luTick(level);
                 gasPast(level);
+                bulletArcs(level);
                 walk();
                 boom(level);
             }
@@ -1453,6 +1454,38 @@ public final class ParticleStand {
         return n;
     }
 
+    // the server's flame bullets against the stream's arc (FireBulletFlight, what the drops fly): each from where and
+    // which way it was made (its spread in that), ticked on; the most off it and the gas's rise off its straight way
+    // near 5 and 10 blocks out (ARC: id → {start, heading}; ARC_OFF: {count, most off} at 5, 10; GAS_RISE: {count, sum})
+    private static final Map<Integer, Vec3[]> ARC = new HashMap<>();
+    private static final double[][] ARC_OFF = new double[2][2];
+    private static final double[] GAS_RISE = new double[2];
+
+    private static void bulletArcs(ServerLevel level) {
+        if (luScene != null || !streamName.startsWith("fire-")) return;
+        for (Entity e : level.getEntities(ModEntities.BULLET_MK4.get(), e -> true)) {
+            if (!(e instanceof EntityBulletBaseMK4 b) || b.config == null || b.config != streamConfig) continue;
+            Vec3[] at = ARC.get(b.getId());
+            if (b.tickCount == 0) {
+                if (at == null && b.getDeltaMovement().lengthSqr() > 1e-12) ARC.put(b.getId(), new Vec3[] {b.position(), b.getDeltaMovement().normalize()});
+                continue;
+            }
+            if (at == null) continue;
+            var flight = acup.gunfeel.fire.FireBulletFlight.of(b.config);
+            double seconds = b.tickCount / 20.0, out = seconds * flight.speed();
+            int bin = Math.abs(out - 5) <= 1.25 ? 0 : Math.abs(out - 10) <= 1.25 ? 1 : -1;
+            if (bin < 0) continue;
+            Vec3 model = flight.at(at[0], at[1].scale(flight.speed()), seconds);
+            ARC_OFF[bin][0]++;
+            ARC_OFF[bin][1] = Math.max(ARC_OFF[bin][1], model.distanceTo(b.position()));
+            if (bin == 1 && flight.risingGas()) {
+                GAS_RISE[0]++;
+                GAS_RISE[1] += b.position().y - (at[0].y + at[1].y * out);
+            }
+        }
+        ARC.keySet().removeIf(id -> !(level.getEntity(id) instanceof EntityBulletBaseMK4 b) || b.isRemoved());
+    }
+
     private static void gasPast(ServerLevel level) {
         if (gPlane <= 0) return;
         for (Entity e : level.getEntities(ModEntities.BULLET_MK4.get(), e -> e.getZ() > gPlane)) gServerPast++;
@@ -1474,6 +1507,9 @@ public final class ParticleStand {
         acup.gunfeel.fire.VoxelFire.standDepth(!s.name.endsWith("nd"));
         gPlane = 0;
         gServerPast = 0;
+        ARC.clear();
+        for (double[] o : ARC_OFF) java.util.Arrays.fill(o, 0);
+        java.util.Arrays.fill(GAS_RISE, 0);
         if (streamNear(s.name)) {
             Vec3 e = eye(s);
             if (s.name.endsWith("-m1")) {
@@ -2304,6 +2340,15 @@ public final class ParticleStand {
         if (t < 10) return;
         STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t" + c.summary().tsv() + "\t-\tNaN\t-");
         streamChecks(r, c);
+        // the server's bullets fly the stream's arc (to the hundredth of a block), the gas's rising as the demo's (4.5 (t −
+        // 0.12)² at 20 b/s: 0.65 block 10 blocks out)
+        if (r.look.equals("new") || r.look.equals("warm")) {
+            for (int i = 0; i < 2; i++) if (ARC_OFF[i][0] >= 5) streamCheck(r, "bullets_on_arc_" + (i == 0 ? 5 : 10), ARC_OFF[i][1], ARC_OFF[i][1] <= 0.01);
+            if (GAS_RISE[0] >= 5) {
+                double rise = GAS_RISE[1] / GAS_RISE[0];
+                streamCheck(r, "gas_rises_10", rise, Math.abs(rise - 4.5 * 0.38 * 0.38) <= 0.1);
+            }
+        }
         // the stream goes where the bullets fly: they lie about its line (their spread both ways) near 5, 10, 20 blocks
         if (r.look.equals("new") || r.look.equals("warm")) for (int i = 0; i < acup.gunfeel.fire.FireStreamProbe.FOLLOW_AT.length; i++) {
             double[] f = c.follow(i);
