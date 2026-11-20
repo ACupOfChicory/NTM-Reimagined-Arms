@@ -25,7 +25,10 @@ import net.minecraft.resources.Identifier;
  * The cubes' draw: one instanced draw of a frame's {@link FireCubeSim.Batch} (fire_cubes: each instance a cube of 36
  * vertices, the back faces culled), no sorting and no depth written. The glowing ones premultiplied (source + frame
  * times one less its alpha): with alpha 0, in the dark, added to the frame; by day laid over it. Black fire's laid over
- * it by their alpha.
+ * it by their alpha. Then their depth ({@link #DEPTH}): the bright ones' only, after all the colour (the fire is not
+ * hidden behind itself: a far fire seen through a near one), so that translucent things drawn after it are hidden
+ * behind it (the owner 11-20: under CrankShaft a slime's outer layer, drawn late in its OIT, was seen through the fire
+ * however far behind it).
  */
 final class FireDraw {
     static final VertexFormat FORMAT = VertexFormat.builder(1).addAttribute("Center", GpuFormat.RGB32_FLOAT).addAttribute("Color", GpuFormat.RGBA8_UNORM)
@@ -38,6 +41,10 @@ final class FireDraw {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES).build();
     static final RenderPipeline DARK = GLOW.toBuilder().withLocation(id("pipeline/fire_cubes_dark"))
             .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR)).build();
+
+    static final RenderPipeline DEPTH = GLOW.toBuilder().withLocation(id("pipeline/fire_cubes_depth")).withFragmentShader(id("core/fire_cubes_depth"))
+            .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true)).build();
 
     private FireDraw() {
     }
@@ -64,6 +71,17 @@ final class FireDraw {
                 pass.setPipeline(DARK);
                 RenderSystem.bindDefaultUniforms(pass);
                 pass.setUniform("DynamicTransforms", transforms);
+                pass.setVertexBuffer(0, b.buffer().slice(b.darkAt(), (long) b.dark() * FireCubeSim.STRIDE));
+                pass.draw(36, b.dark(), 0, 0);
+            }
+            pass.setPipeline(DEPTH);
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transforms);
+            if (b.glow() > 0) {
+                pass.setVertexBuffer(0, b.buffer().slice(b.glowAt(), (long) b.glow() * FireCubeSim.STRIDE));
+                pass.draw(36, b.glow(), 0, 0);
+            }
+            if (b.dark() > 0) {
                 pass.setVertexBuffer(0, b.buffer().slice(b.darkAt(), (long) b.dark() * FireCubeSim.STRIDE));
                 pass.draw(36, b.dark(), 0, 0);
             }

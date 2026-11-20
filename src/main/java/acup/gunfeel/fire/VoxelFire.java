@@ -1517,6 +1517,7 @@ public final class VoxelFire {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> {
             e.registerPipeline(FireDraw.GLOW);
             e.registerPipeline(FireDraw.DARK);
+            e.registerPipeline(FireDraw.DEPTH);
         });
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
