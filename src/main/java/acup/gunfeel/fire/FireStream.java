@@ -118,6 +118,8 @@ final class FireStream {
         float slip;
         // the stand's: where it was drawn last frame (NaN: not yet)
         double wasX = Double.NaN, wasY, wasZ;
+        // blocks free ahead of where it is drawn, along its line (this frame's): the cubes off it fly no further
+        double free = Double.MAX_VALUE;
 
         Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, Aim aim) {
             this.e = e;
@@ -773,6 +775,16 @@ final class FireStream {
             return;
         }
         if (!block) {
+            // its puff on its way no further than the block ahead (a gas bullet's life ends short of a glass wall: its
+            // puff went on through it)
+            float sp = (float) Math.sqrt(tx * tx + ty * ty + tz * tz), most = 0.7F * (0.2F * sp + 0.6F);
+            if (sp > 1e-3F && most > 0.05F) {
+                double room = freeAhead(level, at.x, at.y, at.z, tx, ty, tz, most + 0.1, b) - 0.05;
+                float k = (float) Math.max(0.0, Math.min(1.0, room / most));
+                tx *= k;
+                ty *= k;
+                tz *= k;
+            }
             puff(at.x, at.y, at.z, 3, ramp, tx, ty, tz, at.y - 3, day);
             return;
         }
@@ -925,6 +937,9 @@ final class FireStream {
             LIVE.add(s);
         }
         shotsLast = LIVE.size();
+        // what is free ahead of each: its tongues, quick (the gas's ten blocks a second), go no further than the first
+        // block there (the owner 11-20: from afar the gas's fire went through glass)
+        for (Shot s : LIVE) if (!s.daybreaker) s.free = freeAhead(level, s.px + s.cx, s.py + s.cy, s.pz + s.cz, s.lineVx, s.lineVy, s.lineVz, TONGUE_REACH, s.e);
         if (!draw) return;
         // each to the next fired: the youngest near where this one was a tick ago (further for a fast one)
         for (Shot s : LIVE) {
@@ -1026,12 +1041,18 @@ final class FireStream {
         ux /= ul;
         uz /= ul;
         double wx = fy * uz, wy = fz * ux - fx * uz, wz = -fy * ux;
-        // the spread across the stream: the demo's, and as wide as the bullets go off the aim (their mean a and a half:
-        // the same for each bullet, so the cone does not go with any one's spread)
+        // the spread across the stream, its cone and (gas) its tip's curl, at this bullet and at its piece's other end (the
+        // next bullet's, the muzzle's, a tick on): between them they go as the age does, not a step at each bullet (the
+        // owner 11-20: the gas, a bullet two and a half blocks on a tick, went out in blocks)
         float flown = age * 20F;
-        float spread = Math.max(SPREAD[f] * flown, 1.5F * OFF[f] * (float) s.mult * s.ticks), cone = CONE[f] * 0.86F * (float) Math.pow(Math.max(0F, age - 0.15F), 1.5) + (s.topaz ? 0.05F : 0F);
-        // the gas torch's tip curls up (the demo's 9 b/s² past 0.12 s)
-        double curl = f == GAS ? 4.5 * Math.max(0F, age - 0.12F) * Math.max(0F, age - 0.12F) : 0;
+        float age1 = ahead ? age + 0.05F : s.younger != null ? s.younger.age() : 0F;
+        float ticks1 = ahead ? s.ticks + 1F : s.younger != null ? s.younger.ticks : 0F;
+        double mult1 = ahead || s.younger == null ? s.mult : s.younger.mult;
+        float spread0 = spreadOf(f, age, s.mult, s.ticks), spread1 = spreadOf(f, age1, mult1, ticks1);
+        float cone0 = coneOf(f, age, s.topaz), cone1 = coneOf(f, age1, s.topaz);
+        double curl0 = curlOf(f, age), curl1 = curlOf(f, age1);
+        float spread = Math.max(spread0, spread1), cone = Math.max(cone0, cone1);
+        boolean gas = f == GAS;
         int n = Math.min(MOST, Math.max(1, (int) Math.round(len * PER_BLOCK)));
         float dieAfter = 0.1F, die = DIE[f];
         // the day's blinding near the gun (none at night, where it is light added anyway): how far from the gun this
@@ -1040,9 +1061,19 @@ final class FireStream {
         float tvx = (float) s.lineVx * 20F, tvy = (float) s.lineVy * 20F, tvz = (float) s.lineVz * 20F;
         for (int j = 0; j < n; j++) {
             long seed = ahead ? s.seed ^ 0x5DEECE66DL : s.seed;
-            float t = (j + hash(seed, j, 0)) / n;
-            float a = (hash(seed, j, 1) * 2F - 1F) * spread + gauss(seed, j, 2) * cone;
-            float b = (hash(seed, j, 3) * 2F - 1F) * spread + gauss(seed, j, 4) * cone * 0.5F;
+            // gas: a round torch, its drops laid anew each frame (a fixed pattern going two and a half blocks a tick showed
+            // as blocks); the liquids' drops kept (each its own fate: burning out, breaking off)
+            float t = gas ? (j + r.next()) / n : (j + hash(seed, j, 0)) / n;
+            float sp = spread0 + (spread1 - spread0) * t, cn = cone0 + (cone1 - cone0) * t, a, b;
+            if (gas) {
+                float rho = sp * (float) Math.sqrt(r.next()), th = r.next() * 6.2831855F;
+                a = rho * (float) Math.cos(th) + r.range(-1F, 1F) * cn;
+                b = rho * (float) Math.sin(th) + r.range(-1F, 1F) * cn;
+            } else {
+                a = (hash(seed, j, 1) * 2F - 1F) * sp + gauss(seed, j, 2) * cn;
+                b = (hash(seed, j, 3) * 2F - 1F) * sp + gauss(seed, j, 4) * cn * 0.5F;
+            }
+            double curl = curl0 + (curl1 - curl0) * t;
             double x = bx0 + dx * t + ux * a + wx * b, y = by0 + dy * t + wy * b + curl, z = bz0 + dz * t + uz * a + wz * b;
             if (!ahead && die > 0F && flown > 2F) {
                 // the drop's end in the air: past 2 blocks it goes at the demo's rate
@@ -1072,10 +1103,50 @@ final class FireStream {
         s.carry -= k;
         for (int i = 0; i < k; i++) {
             float t = r.next();
-            double x = bx0 + dx * t + ux * r.range(-spread - cone, spread + cone), y = by0 + dy * t + curl, z = bz0 + dz * t + uz * r.range(-spread - cone, spread + cone);
-            VoxelFire.SIM.spawn(x + r.range(-0.05F, 0.05F), y + r.range(-0.05F, 0.05F), z + r.range(-0.05F, 0.05F), tvx * 0.2F + r.range(-0.6F, 0.6F),
-                    tvy * 0.2F + r.range(0F, 1F), tvz * 0.2F + r.range(-0.6F, 0.6F), r.range(0.3F, 0.7F), y - 3, ramp, r.next() * 100F, 1F, day);
+            // across all the stream, not in its level only (the owner 11-20: the gas's were a flat sheet, a line seen
+            // from behind the gun)
+            float reach = spread0 + (spread1 - spread0) * t + cone0 + (cone1 - cone0) * t, rho = reach * (float) Math.sqrt(r.next()), th = r.next() * 6.2831855F;
+            float a = rho * (float) Math.cos(th), b = rho * (float) Math.sin(th);
+            double curl = curl0 + (curl1 - curl0) * t;
+            double x = bx0 + dx * t + ux * a + wx * b, y = by0 + dy * t + wy * b + curl, z = bz0 + dz * t + uz * a + wz * b;
+            float vx = tvx * 0.2F + r.range(-0.6F, 0.6F), vy = tvy * 0.2F + r.range(0F, 1F), vz = tvz * 0.2F + r.range(-0.6F, 0.6F), life = r.range(0.3F, 0.7F);
+            // its way on along the stream no further than the block ahead (its piece runs back to the gun, or ahead on)
+            double room = s.free + (ahead ? -t : t) * len - 0.05, on = vx * fx + vy * fy + vz * fz;
+            if (on * life > room) {
+                double cut = on - Math.max(0.0, room) / life;
+                vx -= (float) (fx * cut);
+                vy -= (float) (fy * cut);
+                vz -= (float) (fz * cut);
+            }
+            VoxelFire.SIM.spawn(x + r.range(-0.05F, 0.05F), y + r.range(-0.05F, 0.05F), z + r.range(-0.05F, 0.05F), vx, vy, vz, life, y - 3, ramp, r.next() * 100F, 1F, day);
         }
+    }
+
+    /** Blocks a cube off the stream may fly on ahead of it at most (a gas tongue's: ten blocks a second, 0.7 s). */
+    static final double TONGUE_REACH = 8;
+
+    // how far from a place on along a way (vx, vy, vz) the first block's collision shape is, at most {@code most}
+    private static double freeAhead(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, double most, Entity e) {
+        double l = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (l < 1e-9) return most;
+        Vec3 from = new Vec3(x, y, z), to = from.add(vx / l * most, vy / l * most, vz / l * most);
+        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+        return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().distanceTo(from) : most;
+    }
+
+    // the stream's spread across at an age (the demo's, and as wide as the bullets go off the aim: their mean a and a
+    // half, the same for each bullet, so the cone does not go with any one's spread)
+    private static float spreadOf(int f, float age, double mult, float ticks) {
+        return Math.max(SPREAD[f] * age * 20F, 1.5F * OFF[f] * (float) mult * ticks);
+    }
+
+    private static float coneOf(int f, float age, boolean topaz) {
+        return CONE[f] * 0.86F * (float) Math.pow(Math.max(0F, age - 0.15F), 1.5) + (topaz ? 0.05F : 0F);
+    }
+
+    // the gas torch's tip curls up (the demo's 9 b/s² past 0.12 s)
+    private static double curlOf(int f, float age) {
+        return f == GAS ? 4.5 * Math.max(0F, age - 0.12F) * Math.max(0F, age - 0.12F) : 0;
     }
 
     // the stand's: how far the hits were from the stream's end drawn (its spread at its end, a wrong lag in a turn)

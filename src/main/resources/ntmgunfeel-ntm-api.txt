@@ -301,6 +301,7 @@ BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell setDeltaMo
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell setPos (DDD)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 <init> (Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/items/weapon/sedna/BulletConfig;FFDDD)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
+BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 getZ ()D
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityChemical <init> (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityChemical setFluid (Lnet/minecraft/world/level/material/Fluid;)Lcom/hbm/entity/projectile/EntityChemical;
 BLAST_PARTICLES method com/hbm/extprop/HbmLivingProps getData (Lnet/minecraft/world/entity/LivingEntity;)Lcom/hbm/extprop/HbmLivingProps;
