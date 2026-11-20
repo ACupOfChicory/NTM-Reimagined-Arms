@@ -81,12 +81,13 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
     }
 
     // a bullet that blows up where it hits (explosive buckshot) breaks the glass it hits, as a plain bullet does (NTM
-    // breaks blocks that sound like glass and glowstone), and blows up there: an impact fuze goes off on the glass
+    // breaks blocks that sound like glass and glowstone), and blows up there: an impact fuze goes off on the glass. Not
+    // a flamethrower's stream (StickyFuel.stream): a flame, it lays its fire on the glass
     @Inject(method = "onImpact", at = @At("HEAD"))
     private void gunfeel$shatter(net.minecraft.world.phys.HitResult mop, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
         if (config == null || config.onImpact == null || self.level().isClientSide()
-                || !(mop instanceof net.minecraft.world.phys.BlockHitResult hit)) return;
+                || !(mop instanceof net.minecraft.world.phys.BlockHitResult hit) || acup.gunfeel.fire.StickyFuel.stream(config)) return;
         net.minecraft.world.level.block.state.BlockState state = self.level().getBlockState(hit.getBlockPos());
         if (state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT
                 || state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE))
@@ -94,12 +95,13 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
     }
 
     // bullet rules (ntm-gunfeel-bullets.txt): a plain bullet breaks the block it hits when a "break" rule says so, then
-    // stops there or, with "pass", flies on; an explosive bullet breaks it and still goes off as NTM has it
+    // stops there or, with "pass", flies on; an explosive bullet breaks it and still goes off as NTM has it. A
+    // flamethrower's stream wears no block (StickyFuel.stream)
     @Inject(method = "onImpact", at = @At("HEAD"), cancellable = true)
     private void gunfeel$breakBlock(net.minecraft.world.phys.HitResult mop, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
         if (config == null || self.level().isClientSide() || !(mop instanceof net.minecraft.world.phys.BlockHitResult hit)
-                || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+                || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || acup.gunfeel.fire.StickyFuel.stream(config)) return;
         int got = acup.gunfeel.BulletServer.blockHit(self, hit);
         if (got == 0 || config.onImpact != null) return;
         Vec3 at = hit.getLocation();

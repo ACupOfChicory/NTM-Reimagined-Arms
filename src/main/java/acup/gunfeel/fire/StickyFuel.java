@@ -132,6 +132,15 @@ public final class StickyFuel {
         level.addFreshEntity(fire);
     }
 
+    /**
+     * A flamethrower's stream bullet (diesel, gas, napalm, balefire; the Topaz's too), not the Daybreaker's shell: a
+     * flame, not a projectile. NTM's own breaks no block it hits; the bullet rules' wear and the explosive bullet's
+     * shattered glass (MixinBulletServer) are not for it (the owner 11-20: the gas went through glass, breaking it).
+     */
+    public static boolean stream(BulletConfig c) {
+        return c != null && !daybreaker(c) && (c.onImpact == XFactoryFlamer.LAMBDA_IGNITE_FIRE || c.onImpact == XFactoryFlamer.LAMBDA_IGNITE_BALEFIRE);
+    }
+
     /** What sticks of a bullet: {@link #NAPALM}, {@link #BALEFIRE} or -1 (diesel, gas, the Daybreaker's blasts). */
     static int kind(BulletConfig c) {
         if (c == null) return -1;

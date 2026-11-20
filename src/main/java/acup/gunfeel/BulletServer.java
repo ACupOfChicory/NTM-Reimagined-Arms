@@ -134,7 +134,8 @@ public final class BulletServer {
 
     // the bullet flew through a block it always flies through ("through"): counts as a hit on it
     public static void passed(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
-        if (!(bullet.level() instanceof ServerLevel level)) return;
+        // a flamethrower's stream wears no block (StickyFuel.stream)
+        if (!(bullet.level() instanceof ServerLevel level) || acup.gunfeel.fire.StickyFuel.stream(bullet.config)) return;
         BlockPos pos = hit.getBlockPos().immutable();
         BlockState state = level.getBlockState(pos);
         if (TestLog.server) TestLog.s(bullet.getId(), "through", "block", state, "pos", pos, "at", hit.getLocation());
