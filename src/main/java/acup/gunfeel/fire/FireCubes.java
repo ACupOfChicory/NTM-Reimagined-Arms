@@ -81,6 +81,8 @@ final class FireCubes {
     // its rise (the demo's "height": buoyancy times it), its day (0 in the dark: its light added to the frame; 1 under
     // the open noon sky: laid over the frame by its alpha, its colours read against the bright world; the owner 11-19)
     final float[] rise, day;
+    // A stream tongue uses its fuel's distance clock; all other cubes use real seconds.
+    final float[] timeScale;
     // burning fuel (FireCubeSim's spawn): above 0 an externally managed render snapshot; below 0 a falling drop
     final float[] held;
     final byte[] type;
@@ -103,6 +105,7 @@ final class FireCubes {
         floor = new float[capacity];
         rise = new float[capacity];
         day = new float[capacity];
+        timeScale = new float[capacity];
         held = new float[capacity];
         type = new byte[capacity];
         stream = new boolean[capacity];
@@ -130,6 +133,7 @@ final class FireCubes {
         held[i] = hold;
         type[i] = (byte) ramp;
         stream[i] = false;
+        timeScale[i] = 1F;
         return true;
     }
 
@@ -161,7 +165,8 @@ final class FireCubes {
         float lift = RISE * dt, swirl = SWIRL * dt, tx = t * 3F, tz = t * 2.6F;
         int i = 0;
         while (i < count) {
-            float a = age[i] + dt, h = held[i];
+            float step = dt * timeScale[i];
+            float a = age[i] + step, h = held[i];
             // External snapshots are drawn once; their owner advances the persistent particle.
             if (h > 0F && age[i] > 0F || a >= life[i]) {
                 kill(i);
@@ -177,7 +182,9 @@ final class FireCubes {
                 i++;
                 continue;
             }
-            move(i, dt, drag, dragUp, lift, swirl, tx, tz);
+            if (timeScale[i] == 1F) move(i, dt, drag, dragUp, lift, swirl, tx, tz);
+            else move(i, step, (float) Math.exp(-DRAG * step), (float) Math.exp(-DRAG_UP * step),
+                    RISE * step, SWIRL * step, tx * timeScale[i], tz * timeScale[i]);
             i++;
         }
     }
@@ -326,6 +333,7 @@ final class FireCubes {
         held[i] = held[last];
         type[i] = type[last];
         stream[i] = stream[last];
+        timeScale[i] = timeScale[last];
     }
 
     /** The demo's alpha at age 0..1: in over the first 5 %, out (squared) over the last 45 %. */

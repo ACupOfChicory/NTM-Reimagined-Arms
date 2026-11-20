@@ -200,6 +200,7 @@ neoForge {
             // -PfireLook=new|ntm|off / -PfireLight=auto|ldl|own|none NTM's fire's look and light outside the stand
             providers.gradleProperty("fireLooks").orNull?.let { systemProperty("ntmgunfeel.fireLooks", it) }
             providers.gradleProperty("streamFrames").orNull?.let { systemProperty("ntmgunfeel.streamFrames", it) }
+            providers.gradleProperty("streamFramesAt").orNull?.let { systemProperty("ntmgunfeel.streamFramesAt", it) }
             providers.gradleProperty("fireLook").orNull?.let { systemProperty("ntmgunfeel.fireLook", it) }
             providers.gradleProperty("fireLight").orNull?.let { systemProperty("ntmgunfeel.fireLight", it) }
             // -PminiNukeStand=<dir>: NTM's small nuclear blasts, its particles against the bombs' cloud (MiniNukeStand)

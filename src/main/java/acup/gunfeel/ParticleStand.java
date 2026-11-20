@@ -883,8 +883,13 @@ public final class ParticleStand {
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
-                    for (int k = 0; k < n; k++) level.addFreshEntity(FP ? new EntityBulletBaseMK4(t, streamConfig, 10F, spread, -0.25, -0.0625, 0.75)
-                            : new EntityBulletBaseMK4(t, streamConfig, 10F, spread, 0, -0.25, 0.5));
+                    for (int k = 0; k < n; k++) {
+                        var bullet = FP ? new EntityBulletBaseMK4(t, streamConfig, 10F, spread, -0.25, -0.0625, 0.75)
+                                : new EntityBulletBaseMK4(t, streamConfig, 10F, spread, 0, -0.25, 0.5);
+                        // Both looks start at the demo's muzzle, including NTM's server-owned impacts.
+                        if (demo(streamName)) bullet.setPos(demoPoint(-2.15, 1.2, 0));
+                        level.addFreshEntity(bullet);
+                    }
                 }
                 case CHEM -> {
                     EntityChemical chem = new EntityChemical(ModEntities.CHEMICAL.get(), level, t, 0, 0, 0);
@@ -912,7 +917,7 @@ public final class ParticleStand {
             Scene s = r.scene;
             if (s.stream()) {
                 // fire-p: the camera's own player fires
-                if ((s.name.startsWith("fire-p-") && !s.name.endsWith("-two")) || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
+                if ((s.name.startsWith("fire-p-") && !s.name.endsWith("-two") && !demo(s.name)) || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
                 else for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
@@ -925,7 +930,12 @@ public final class ParticleStand {
                     boolean down = s.name.startsWith("fire-s-") && s.name.contains("-fl") || s.name.startsWith("fire-o-")
                             || s.name.startsWith("fire-lu-") && !"fire-lu-wall".equals(s.name) && !"fire-lu-mob".equals(s.name);
                     stand.snapTo(x, Y + up, GZ - 12, 0F, down ? 20F : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
-                    stand.setYHeadRot(0F);
+                    if (demo(s.name)) {
+                        Vec3 look = new Vec3(Math.cos(Math.toRadians(5)), Math.sin(Math.toRadians(5)), 0);
+                        Vec3 feet = demoPoint(-2.15, 1.2, 0).subtract(look).add(0, 0.32 - stand.getEyeHeight(), -0.28);
+                        stand.snapTo(feet.x, feet.y, feet.z, -90F, -5F);
+                    }
+                    stand.setYHeadRot(stand.getYRot());
                     stand.setNoGravity(true);
                     // the camera in it; the fire scenes' thrower never drawn
                     if (s.fp || s.what == What.FIRE) stand.setInvisible(true);
@@ -1470,7 +1480,7 @@ public final class ParticleStand {
                 s.name.endsWith("-rain") ? "weather rain 300" : "weather clear 300");
         if (demo(s.name)) {
             for (int z = -3; z <= 3; z++) for (int y = Y; y < Y + 4; y++)
-                level.setBlock(new BlockPos(9, y, (int) GZ + z), Blocks.STONE.defaultBlockState(), 2);
+                level.setBlock(BlockPos.containing(demoPoint(9, y - Y, z)), Blocks.STONE.defaultBlockState(), 2);
             return;
         }
         if (s.name.endsWith("-fence") && s.name.startsWith("fire-p-")) {
@@ -1749,8 +1759,8 @@ public final class ParticleStand {
     private static void tearDown() {
         var mc = Minecraft.getInstance();
         acup.gunfeel.fire.VoxelFire.standStream(false, null, null);
-        if (demoCamera != null) { mc.setCameraEntity(mc.player); demoCamera = null; }
         if (demoFov != null) { mc.options.fov().set(demoFov); demoFov = null; }
+        if (demoFovEffect != null) { mc.options.fovEffectScale().set(demoFovEffect); demoFovEffect = null; }
         burstShot = -1;
         Minecraft.getInstance().options.framerateLimit().set(260);
         streamLeft = 0;
@@ -1829,10 +1839,7 @@ public final class ParticleStand {
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
     private static Vec3 eye(Scene s) {
         if (s.name.equals("fire-p-gas-two")) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
-        if (demo(s.name)) {
-            Vec3 look = new Vec3(Math.cos(Math.toRadians(5)), Math.sin(Math.toRadians(5)), 0);
-            return new Vec3(-2.15, Y + 1.2, GZ).subtract(look).add(0, 0.32, -0.28);
-        }
+        if (demo(s.name)) return demoPoint(1.5, 3.2, 10.5);
         if (streamNear(s.name)) return new Vec3(GX - 1, Y + 1.7775, 16 - streamDistance(s.name) - 1);
         // fire-h-fb: from the side as fire-h, level with the hanging block, its floor in sight
         if (s.name.startsWith("fire-h-fb")) return new Vec3(GX + 5, Y + 3.4, GZ - 6.5);
@@ -1869,7 +1876,10 @@ public final class ParticleStand {
     }
 
     private static float yaw(Scene s) {
-        if (demo(s.name)) return -90F;
+        if (demo(s.name)) {
+            Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(eye(s));
+            return (float) Math.toDegrees(Math.atan2(-toward.x, toward.z));
+        }
         if (s.name.equals("fire-pv") || s.name.equals("fire-pvn")) return 110F;
         // at the husk (x -0.5, z 17.5, facing the thrower) from its right side, a block further from the thrower
         if (s.name.startsWith("fire-stick") || s.name.startsWith("fire-k-") || s.name.startsWith("fire-h-")) return 99.5F;
@@ -1878,7 +1888,10 @@ public final class ParticleStand {
     }
 
     private static float pitch(Scene s) {
-        if (demo(s.name)) return -5F;
+        if (demo(s.name)) {
+            Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(eye(s));
+            return (float) -Math.toDegrees(Math.atan2(toward.y, toward.horizontalDistance()));
+        }
         if (streamNear(s.name)) return 0F;
         if (s.name.startsWith("fire-h-fb")) return 14F;
         if (s.name.startsWith("fire-h-m")) return 6F;
@@ -1907,9 +1920,11 @@ public final class ParticleStand {
 
     // fire-turn: the eye's turn away now (degrees)
     private static float turned;
-    private static LivingEntity demoCamera;
     private static Integer demoFov;
+    private static Double demoFovEffect;
     private static boolean demo(String name) { return name.startsWith("fire-p-") && name.endsWith("-demo"); }
+    // Align the scene's x origin to a block face, so its wall really starts at local x = 9.
+    private static Vec3 demoPoint(double x, double y, double z) { return new Vec3(Math.floor(GX) + x, Y + y, GZ + z); }
 
     private static void place(Scene s) {
         Minecraft mc = Minecraft.getInstance();
@@ -1925,20 +1940,18 @@ public final class ParticleStand {
         mc.player.setDeltaMovement(Vec3.ZERO);
         if (demo(s.name)) {
             if (demoFov == null) demoFov = mc.options.fov().get();
+            if (demoFovEffect == null) demoFovEffect = mc.options.fovEffectScale().get();
             // Minecraft's FOV option is vertical, as the demo's PerspectiveCamera(60).
             mc.options.fov().set(60);
-            if (demoCamera == null || demoCamera.level() != mc.level)
-                demoCamera = EntityTypes.ARMOR_STAND.create(mc.level, EntitySpawnReason.COMMAND);
-            Vec3 camera = new Vec3(1.5, Y + 3.2, GZ + 10.5), target = new Vec3(3.5, Y + 0.6, GZ);
-            Vec3 toward = target.subtract(camera);
-            float cyaw = (float) Math.toDegrees(Math.atan2(-toward.x, toward.z));
-            float cpitch = (float) -Math.toDegrees(Math.atan2(toward.y, toward.horizontalDistance()));
-            demoCamera.snapTo(camera.x, camera.y - demoCamera.getEyeHeight(), camera.z, cyaw, cpitch);
-            demoCamera.yRotO = cyaw; demoCamera.xRotO = cpitch;
-            mc.setCameraEntity(demoCamera);
-        } else if (demoCamera != null) {
-            mc.setCameraEntity(mc.player); demoCamera = null;
-            if (demoFov != null) { mc.options.fov().set(demoFov); demoFov = null; }
+            mc.options.fovEffectScale().set(0.0);
+            // The stand's spectator player flies at the camera, while a world entity fires.
+            mc.player.getAbilities().flying = true;
+            mc.player.setYHeadRot(yaw(s));
+            mc.player.yHeadRotO = yaw(s);
+            mc.setCameraEntity(mc.player);
+        } else if (demoFov != null) {
+            mc.options.fov().set(demoFov); demoFov = null;
+            mc.options.fovEffectScale().set(demoFovEffect); demoFovEffect = null;
         }
     }
 
@@ -1971,8 +1984,7 @@ public final class ParticleStand {
         }
         place(r.scene);
         acup.gunfeel.fire.VoxelFire.standStream(phase == 2 && streamLeft > 0 && (r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-")
-                || r.scene.name.startsWith("fire-d-")) && !r.scene.name.endsWith("-two"), streamConfig,
-                demo(r.scene.name) ? new Vec3(-2.15, Y + 1.2, GZ) : null);
+                || r.scene.name.startsWith("fire-d-")) && !r.scene.name.endsWith("-two") && !demo(r.scene.name), streamConfig, null);
         switch (phase) {
             case 0 -> {
                 var server = Minecraft.getInstance().getSingleplayerServer();
@@ -2111,7 +2123,7 @@ public final class ParticleStand {
             if (!wasHidden) burst(r, burstShot++, t, dt);
             if (burstShot == BURST) Minecraft.getInstance().options.framerateLimit().set(260);
         }
-        boolean consecutive = phase == 2 && r.scene.name.startsWith("fire-p-") && STREAM_FRAMES > 0 && t >= 2 && streamFrame < STREAM_FRAMES;
+        boolean consecutive = phase == 2 && r.scene.name.startsWith("fire-p-") && STREAM_FRAMES > 0 && t >= STREAM_FRAMES_AT && streamFrame < STREAM_FRAMES;
         if (consecutive && !wasHidden) streamScreenshot(r, streamFrame++);
         // N and T: the drawing off every other 32 frames
         wasHidden = hide;
@@ -2239,6 +2251,7 @@ public final class ParticleStand {
     private static final double BURST_AT = 4.0;
     private static final int BURST = 60;
     private static final int STREAM_FRAMES = Math.max(0, Integer.getInteger("ntmgunfeel.streamFrames", 0));
+    private static final double STREAM_FRAMES_AT = Math.max(0, Double.parseDouble(System.getProperty("ntmgunfeel.streamFramesAt", "2")));
     private static int streamFrame;
     private static boolean streamWritten;
     private static final List<String> STREAM_ROWS = new ArrayList<>(List.of(acup.gunfeel.fire.FireStreamProbe.HEADER));
@@ -2262,7 +2275,10 @@ public final class ParticleStand {
         Vec3 dir = mc.player.getViewVector(1F), right = new Vec3(-dir.z, 0, dir.x).normalize();
         Vec3 muzzle = GunAtWall.drawnMuzzleWorld();
         if (muzzle == null) muzzle = mc.player.getEyePosition().add(dir).add(right.scale(0.28)).add(0, -0.32, 0);
-        if (demo(r.scene.name)) muzzle = new Vec3(-2.15, Y + 1.2, GZ);
+        if (demo(r.scene.name)) {
+            muzzle = demoPoint(-2.15, 1.2, 0);
+            dir = new Vec3(Math.cos(Math.toRadians(5)), Math.sin(Math.toRadians(5)), 0);
+        }
         c.geometry(muzzle.x, muzzle.y, muzzle.z, dir.x, dir.y, dir.z, streamNear(r.scene.name) ? streamDistance(r.scene.name) : demo(r.scene.name) ? 11.15 : 8);
         if (t < 10) return;
         STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t" + c.summary().tsv() + "\t-\tNaN\t-");

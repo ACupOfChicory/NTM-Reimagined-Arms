@@ -36,6 +36,9 @@ interface FireCubeSim {
         return spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, day);
     }
 
+    /** The same tongue on the fuel's distance clock (gas at 50 blocks/s runs 2.5 times faster). */
+    boolean spawnTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day, float timeScale);
+
     /**
      * As {@link #spawn}, a cube {@code age} seconds into its life already, where it would have moved by then: a fire
      * first seen already burning ({@code t} the fire's clock).

@@ -9,6 +9,26 @@ import org.junit.jupiter.api.Test;
 // fires' blot (a spot, not a square)
 class FireStreamCubesTest {
     @Test
+    void fastGasTongueKeepsDemoMotionAndFadeOnItsDistanceClock() {
+        var demo = new CpuCubes(4, 0);
+        var gas = new CpuCubes(4, 0);
+        demo.spawnTongue(3, 1, 0, 4F, 0.5F, 0.1F, 0.5F, -2, FireCubes.GAS, 42, 0, 1F);
+        gas.spawnTongue(3, 1, 0, 4F, 0.5F, 0.1F, 0.5F, -2, FireCubes.GAS, 42, 0, 2.5F);
+        FireCubes a = demo.cubes(), b = gas.cubes();
+        for (int step = 1; step <= 60; step++) {
+            a.step(1 / 100F, step / 100F);
+            b.step(1 / 250F, step / 250F);
+            assertEquals(a.count, b.count);
+            if (a.count == 0) continue;
+            assertEquals(a.x[0], b.x[0], 1e-5F);
+            assertEquals(a.y[0], b.y[0], 1e-5F);
+            assertEquals(a.z[0], b.z[0], 1e-5F);
+            assertEquals(a.age[0] / a.life[0], b.age[0] / b.life[0], 1e-5F);
+        }
+        assertEquals(0, b.count);
+    }
+
+    @Test
     void externalSnapshotIsDrawnOneFrame() {
         FireCubes c = new FireCubes(16);
         c.spawn(1, 2, 3, 0, 0, 0, 1F, 0, FireCubes.FIRE, 0F, 0F, 0F, 0.2F);

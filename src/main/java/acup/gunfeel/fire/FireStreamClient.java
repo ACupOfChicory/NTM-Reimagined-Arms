@@ -101,7 +101,7 @@ final class FireStreamClient {
                 return false;
             }
             public void puff(FireStreamDrops.Drop d, Vec3 at, int count, Vec3 velocity) {
-                FireStreamClient.puff(level, at, count, FireStream.RAMP[d.fuel], velocity);
+                FireStreamClient.puff(level, at, count, FireStream.RAMP[d.fuel], velocity.scale(1 / d.timeScale), (float) d.timeScale);
             }
             public void ended(FireStreamDrops.Drop d, FireStreamDrops.Hit hit) {
                 if (hit != null) VoxelFire.impact(d.position.x, d.position.y, d.position.z);
@@ -110,7 +110,7 @@ final class FireStreamClient {
         };
     }
 
-    private static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v) {
+    private static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v, float timeScale) {
         var r = VoxelFire.RNG;
         var floorHit = level.clip(new ClipContext(at, at.add(0, -6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
                 net.minecraft.world.phys.shapes.CollisionContext.empty()));
@@ -121,8 +121,8 @@ final class FireStreamClient {
             if (PassableClip.clip(level, at, p).getType() == HitResult.Type.BLOCK) p = at;
             float vx = (float) v.x * 0.2F + r.range(-0.6F, 0.6F), vy = (float) v.y * 0.2F + r.range(0, 1), vz = (float) v.z * 0.2F + r.range(-0.6F, 0.6F);
             float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
-            VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day);
-            if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed);
+            VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, timeScale);
+            if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, timeScale);
         }
     }
 

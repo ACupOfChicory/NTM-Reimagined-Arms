@@ -49,8 +49,14 @@ final class CpuCubes implements FireCubeSim {
 
     @Override
     public boolean spawnTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day) {
+        return spawnTongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, day, 1F);
+    }
+
+    @Override
+    public boolean spawnTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day, float timeScale) {
         if (!spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, day, 0F)) return false;
         cubes.stream[cubes.count - 1] = true;
+        cubes.timeScale[cubes.count - 1] = timeScale;
         return true;
     }
 

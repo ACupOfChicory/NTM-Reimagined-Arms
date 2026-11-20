@@ -88,12 +88,12 @@ class FireStreamJitterTest {
                 Result r = simulate(fuel, fps, lag, swing, Double.POSITIVE_INFINITY, false);
                 rows.add(row(fuel, fps, lag, swing, "air", r));
                 if (r.teleports != 0 || r.shared == 0 || r.summary.gapP95() > (fuel == FireStream.GAS ? 0.30 : 0.13)
-                        || Math.abs(r.summary.dropsPerSecond() - 180) > 1) failures.add(rows.getLast());
+                        || Math.abs(r.summary.dropsPerSecond() - (fuel == FireStream.GAS ? 450 : 180)) > 1) failures.add(rows.getLast());
             }
             for (double distance : new double[] {0.5, 1, 2, 3, 4, 5, -1}) {
                 Result r = simulate(fuel, fps, 2, false, distance < 0 ? 1 : distance, distance < 0);
                 rows.add(row(fuel, fps, 2, false, distance < 0 ? "mob1" : "wall" + distance, r));
-                double expected = 180 / (fuel == FireStream.GAS ? FlamerArc.GAS_SPEED * 20 : 20);
+                double expected = 9;
                 if (r.teleports != 0 || r.hits == 0 || r.summary.corePerBlock() < expected * 0.7) failures.add(rows.getLast());
             }
         }

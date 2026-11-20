@@ -154,8 +154,13 @@ public final class FireStreamProbe {
             return w[0] == 0 ? Double.NaN : Math.sqrt(Math.max(0, (w[3] + w[4]) / w[0] - sq(w[1] / w[0]) - sq(w[2] / w[0])));
         }
         public void tongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed) {
-            tongueSim.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, 0F, 0F);
-            if (tongueSim.count > 0) tongueSim.stream[tongueSim.count - 1] = true;
+            tongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F);
+        }
+        public void tongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float timeScale) {
+            if (tongueSim.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, 0F, 0F)) {
+                tongueSim.stream[tongueSim.count - 1] = true;
+                tongueSim.timeScale[tongueSim.count - 1] = timeScale;
+            }
         }
         public void obstacles(FireLumpsMotion.Clip clip) { tongueSim.obstacles = clip; }
         public void end() {
@@ -208,7 +213,7 @@ public final class FireStreamProbe {
     public static void cube(long id, int j, boolean ahead, double x, double y, double z, double v0, double v1) {
         if (capture != null) capture.cube(id, j, ahead, x, y, z, v0, v1);
     }
-    public static void tongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed) {
-        if (capture != null) capture.tongue(x, y, z, vx, vy, vz, life, floor, ramp, seed);
+    public static void tongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float timeScale) {
+        if (capture != null) capture.tongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, timeScale);
     }
 }
