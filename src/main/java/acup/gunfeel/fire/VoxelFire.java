@@ -17,6 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -1187,8 +1188,7 @@ public final class VoxelFire {
             int k = (int) p.carry;
             p.carry -= k;
             for (int i = 0; i < k; i++) wallCube(p, wide, g, day, -1F);
-            // Капли густого топлива приходят от FireLumps: второй клиентский источник
-            // оставлял бы на полу комки без собственного огня и серверного поджога.
+            // Thick fuel's drops come from FireLumps; another client source would leave unburning, harmless lumps.
         }
     }
 
@@ -1196,15 +1196,10 @@ public final class VoxelFire {
     static final float LUMP_HELD = 0.22F;
     /** Cubes a second off a lump lying: its own small fire. */
     static final float LUMP_FIRE = 40F;
-    /**
-     * Seconds a lump is kept at most with no word of it from the server (its chunk left the player's sight as it went
-     * out: the server's lumps live 15 s at most).
-     */
-    static final float LUMP_STALE = 17F;
     /** Lumps kept at most. */
     static final int LUMPS_MOST = 600;
 
-    // a lump of thick fuel the server told of (FireLumps): its place, its way (a second) while it falls, the face it lies
+    // a lump of thick fuel the server told of (FireLumps): its drawn place, its way (a second) while it falls, the face it lies
     // on (a Direction's ordinal; -1 falling), the block it lies on and the one it is in, its ramp, its day; when it was
     // told of, its own beat, its fire's cubes owed
     static final class Lump {
@@ -1215,6 +1210,10 @@ public final class VoxelFire {
         long on, in;
         int ramp;
         float day, born, seed, carry;
+        final FireLumpsMotion.Body motion = new FireLumpsMotion.Body(), next = new FireLumpsMotion.Body();
+        double phase, errorX, errorY, errorZ;
+        float correcting;
+        boolean nextReady;
     }
 
     private static final Int2ObjectOpenHashMap<Lump> LUMPS = new Int2ObjectOpenHashMap<>();
@@ -1238,33 +1237,73 @@ public final class VoxelFire {
                 continue;
             }
             Lump l = LUMPS.get(e.id());
+            boolean fresh = l == null;
             if (l == null) {
                 if (LUMPS.size() >= LUMPS_MOST) continue;
                 LUMPS.put(e.id(), l = new Lump());
                 l.seed = RNG.next();
                 l.born = clock;
             }
-            l.x = e.x();
-            l.y = e.y();
-            l.z = e.z();
+            lumpEvent(l, e, fresh);
             l.ramp = e.kind() == StickyFuel.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE;
-            l.face = e.face();
-            l.sliding = e.type() == FireLumpsPayload.SLIDING;
-            if (l.face < 0 || l.sliding) {
-                l.vx = e.vx() * 20F;
-                l.vy = e.vy() * 20F;
-                l.vz = e.vz() * 20F;
-            } else {
-                l.vx = l.vy = l.vz = 0F;
-                l.face = Math.min(l.face, 5);
+            if (l.face >= 0 && !l.sliding) {
                 var d = net.minecraft.core.Direction.from3DDataValue(l.face);
-                l.on = BlockPos.containing(l.x - d.getStepX() * 0.05, l.y - d.getStepY() * 0.05, l.z - d.getStepZ() * 0.05).asLong();
-                l.in = BlockPos.containing(l.x, l.y + 0.01, l.z).asLong();
+                l.on = BlockPos.containing(e.x() - d.getStepX() * 0.05, e.y() - d.getStepY() * 0.05, e.z() - d.getStepZ() * 0.05).asLong();
+                l.in = BlockPos.containing(e.x(), e.y() + 0.01, e.z()).asLong();
                 // (told again: as new)
                 l.born = clock;
             }
             l.day = sky(level, l.x, l.y + 0.1, l.z) * daylight;
         }
+    }
+
+    // A state event replaces prediction; its old drawn place is kept as an offset, then eased to the new path.
+    static void lumpEvent(Lump l, FireLumpsPayload.Event e, boolean fresh) {
+        l.errorX = fresh ? 0 : l.x - e.x();
+        l.errorY = fresh ? 0 : l.y - e.y();
+        l.errorZ = fresh ? 0 : l.z - e.z();
+        l.correcting = fresh ? 0 : FireLumpsMotion.CORRECT_SECONDS;
+        l.motion.x = e.x(); l.motion.y = e.y(); l.motion.z = e.z();
+        l.motion.vx = e.vx(); l.motion.vy = e.vy(); l.motion.vz = e.vz();
+        l.motion.face = e.face();
+        l.motion.sliding = e.type() == FireLumpsPayload.SLIDING;
+        l.face = l.motion.face;
+        l.sliding = l.motion.sliding;
+        l.phase = 0;
+        l.nextReady = false;
+        if (fresh) { l.x = e.x(); l.y = e.y(); l.z = e.z(); }
+    }
+
+    // Fixed server ticks, with the next tick interpolated for any frame rate; collision queries are the same sweeps.
+    static void lumpAdvance(Lump l, float dt, FireLumpsMotion.Clip world) {
+        l.phase += dt * FireLumpsMotion.TICKS;
+        for (;;) {
+            if (!l.nextReady) {
+                l.next.set(l.motion);
+                if (l.next.face < 0 || l.next.sliding) FireLumpsMotion.step(l.next, world);
+                l.nextReady = true;
+            }
+            if (l.phase < 1) break;
+            l.motion.set(l.next);
+            l.phase -= 1;
+            l.nextReady = false;
+        }
+        double length = Math.sqrt(l.errorX * l.errorX + l.errorY * l.errorY + l.errorZ * l.errorZ);
+        if (length > 0) {
+            double share = l.correcting > 0 ? Math.min(1, dt / l.correcting) : 1;
+            // A large discrepancy takes longer rather than moving the correction more than a tenth in one frame.
+            share = Math.min(share, FireLumpsMotion.CORRECT_STEP / length);
+            l.errorX *= 1 - share; l.errorY *= 1 - share; l.errorZ *= 1 - share;
+        }
+        l.correcting = Math.max(0, l.correcting - dt);
+        l.x = l.motion.x + (l.next.x - l.motion.x) * l.phase + l.errorX;
+        l.y = l.motion.y + (l.next.y - l.motion.y) * l.phase + l.errorY;
+        l.z = l.motion.z + (l.next.z - l.motion.z) * l.phase + l.errorZ;
+        l.vx = (float) (l.motion.vx * FireLumpsMotion.TICKS);
+        l.vy = (float) (l.motion.vy * FireLumpsMotion.TICKS);
+        l.vz = (float) (l.motion.vz * FireLumpsMotion.TICKS);
+        l.face = l.motion.face;
+        l.sliding = l.motion.sliding;
     }
 
     /**
@@ -1332,15 +1371,12 @@ public final class VoxelFire {
         }
         for (var it = LUMPS.values().iterator(); it.hasNext();) {
             Lump l = it.next();
-            if (clock - l.born > LUMP_STALE || clock < l.born || !level.hasChunk(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4)) {
+            if (clock < l.born || !level.hasChunk(net.minecraft.util.Mth.floor(l.motion.x) >> 4, net.minecraft.util.Mth.floor(l.motion.z) >> 4)) {
                 it.remove();
                 continue;
             }
+            lumpAdvance(l, dt, (from, to) -> level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())));
             if (l.face < 0 || l.sliding) {
-                l.vy -= (l.sliding ? 0.15F : FireStream.FALL) * dt;
-                l.x += l.vx * dt;
-                l.y += l.vy * dt;
-                l.z += l.vz * dt;
                 if (inView(l.x, l.y, l.z, 0.5)) SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.y - 1, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD));
                 int emitted = lumpFlames(l, dt, density());
                 if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(l.sliding ? FireDripProbe.WALL : FireDripProbe.FLIGHT, emitted);
@@ -1365,7 +1401,7 @@ public final class VoxelFire {
         }
     }
 
-    // Общий испускатель: вызывается и в кадре, и в зонде без игрового мира.
+    // The shared emitter, used both in a frame and by the probe with no game world.
     static int lumpFlames(Lump l, float dt, float density) {
         boolean moving = l.face < 0 || l.sliding;
         boolean up = l.face == 1;

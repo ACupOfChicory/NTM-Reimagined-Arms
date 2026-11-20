@@ -2,7 +2,7 @@ package acup.gunfeel.fire;
 
 import acup.gunfeel.ParticleStandHooks;
 
-/** Число новых языков пламени каждого комка за кадр; тело топлива не считается огнём. */
+/** New flame cubes per lump per frame; the fuel's body is not counted as fire. */
 public final class FireDripProbe {
     public static final int FLIGHT = 0, WALL = 1, GROUND = 2;
     private static final long[] counts = new long[3], cubes = new long[3];
@@ -17,7 +17,7 @@ public final class FireDripProbe {
         min[state] = Math.min(min[state], emitted);
     }
 
-    /** Стенд забирает кадр, включая капли, не выпустившие ни одного кубика. */
+    /** Takes the stand's frame, including drops that emitted no cubes. */
     public static long[] take() {
         long[] frame = new long[9];
         for (int i = 0; i < 3; i++) {

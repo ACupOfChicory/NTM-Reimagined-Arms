@@ -47,13 +47,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * draws each with its fire. Nothing is saved: lumps live seconds.
  */
 public final class FireLumps {
-    /** Lumps a level keeps at most (the oldest lying go). */
+    /** Lumps a level keeps at most, including falling drops (the oldest lying go for impacts only). */
     public static final int MOST = 256;
     /** A bullet of the stream sheds a drop a tick this likely past {@link #SHED_AFTER} blocks flown. */
     static final float SHED = 9F * 0.06F / 20F;
     static final double SHED_AFTER = 2.0;
-    /** A drop's fall a tick each tick (blocks): the client's (FireStream.FALL, 8 a second a second), NTM's napalm's. */
-    static final double GRAV = 8.0 / 400.0;
     /** Ticks a drop falls at most. */
     static final int FALL_TICKS = 60;
     /**
@@ -61,29 +59,22 @@ public final class FireLumps {
      * stream's hits lie in a cluster of some, not one).
      */
     static final double SAME = 0.06;
-    /** Ticks a lump made new again goes untold at most (the client forgets one not told of for 17 s). */
-    static final int RETELL = 100;
     /** Ticks between a lump's looks for the lingering fire it lies in and for what stands in it. */
     static final int LOOK = 10, BURN = 4;
     /** NTM's lingering fire's numbers for a living thing in it: napalm's (TYPE_DIESEL) fire, balefire's. */
     static final int NTM_FIRE = 60, NTM_BALEFIRE = 100;
-    static final int WALL_WAIT = 8;
-
-    static final class Lump {
+    static final class Lump extends FireLumpsMotion.Body {
         int id;
         byte kind;
-        double x, y, z, vx, vy, vz;
-        boolean falling, sliding;
-        int wallAge;
+        boolean falling, drop;
+        int wallAge, drips;
         int life, age;
         // lying: the block it lies on (against), the block it is in, its chunk, the face (out of the block it lies on)
         long on, in, chunk;
-        byte face = -1;
         EntityFireLingering fire;
         boolean hadFire;
-        // the one whose stream shed it (a drop falls past them), the game tick the players were last told of it
+        // the one whose stream shed it (a drop falls past them)
         int owner = -1;
-        long told;
     }
 
     static final class State {
@@ -110,7 +101,7 @@ public final class FireLumps {
     private FireLumps() {
     }
 
-    /** Запросы настоящего мира; зонд подставляет стену, пол и получателя поджога. */
+    /** Queries of the real world; the probe supplies a wall, a floor and a target to burn. */
     interface World {
         long time();
         BlockHitResult clip(Vec3 from, Vec3 to);
@@ -188,6 +179,7 @@ public final class FireLumps {
         Vec3 v = bullet.getDeltaMovement();
         if (bullet.tickCount * v.length() < SHED_AFTER || level.getRandom().nextFloat() >= SHED) return;
         State st = state(level);
+        if (st.lumps.size() >= MOST) return;
         Lump l = new Lump();
         l.id = nextId++;
         l.kind = (byte) kind;
@@ -240,19 +232,16 @@ public final class FireLumps {
                 o.life = Math.max(o.life, StickyFuel.LIFE[kind]);
                 o.age = 0;
                 if (l != null) gone(st, l);
-                if (world.time() - o.told >= RETELL) {
-                    o.told = world.time();
-                    event(st, o, FireLumpsPayload.LANDED);
-                }
                 return;
             }
         }
-        if (st.lying >= MOST) {
+        boolean fresh = l == null;
+        if (fresh && st.lumps.size() >= MOST) {
             Lump oldest = null;
             for (Lump o : st.lumps.values()) if (!o.falling && (oldest == null || o.age > oldest.age)) oldest = o;
             if (oldest != null) gone(st, oldest);
+            else return;
         }
-        boolean fresh = l == null;
         if (fresh) {
             l = new Lump();
             l.id = nextId++;
@@ -265,7 +254,8 @@ public final class FireLumps {
         l.vx = l.vy = l.vz = 0;
         l.falling = false;
         l.sliding = false;
-        l.wallAge = 0;
+        // Refreshing an impact never resets its lifetime allowance of one or two drops.
+        if (fresh) l.wallAge = l.drips = 0;
         l.face = (byte) face.ordinal();
         l.on = on.asLong();
         l.in = BlockPos.containing(x, y + 0.01, z).asLong();
@@ -277,7 +267,6 @@ public final class FireLumps {
         FireBlockWatch.server++;
         // the lingering fire it lies in: looked for next tick (NTM lays its own after this hit's onImpact)
         l.age = LOOK - 1 - (l.id % LOOK);
-        l.told = world.time();
         l.fire = null;
         l.hadFire = false;
         event(st, l, fresh ? FireLumpsPayload.BORN : FireLumpsPayload.LANDED);
@@ -305,7 +294,7 @@ public final class FireLumps {
 
     private static FireLumpsPayload.Event eventOf(Lump l, byte type) {
         return new FireLumpsPayload.Event(l.sliding ? FireLumpsPayload.SLIDING : type, l.id, l.kind, l.x, l.y, l.z,
-                (float) l.vx, (float) l.vy, (float) l.vz, l.falling && !l.sliding ? -1 : l.face);
+                (float) l.vx, (float) l.vy, (float) l.vz, (byte) (l.falling && !l.sliding ? -1 : l.face));
     }
 
     // a player began to see a chunk: the lumps lying in it, with this tick's
@@ -350,21 +339,11 @@ public final class FireLumps {
             gone(st, l);
             return;
         }
-        if (l.sliding) {
-            Direction d = Direction.from3DDataValue(l.face);
-            Vec3 at = new Vec3(l.x, l.y - 0.04, l.z);
-            BlockHitResult support = world.clip(at, at.add(-d.getStepX() * 0.1, 0, -d.getStepZ() * 0.1));
-            if (support.getType() != HitResult.Type.BLOCK) {
-                l.sliding = false;
-                l.age = 0;
-                l.vx = d.getStepX() * 0.008;
-                l.vz = d.getStepZ() * 0.008;
-            }
-        }
-        l.vy -= l.sliding ? 0.15 / 400 : GRAV;
-        Vec3 from = new Vec3(l.x, l.y, l.z), to = from.add(l.vx, l.vy, l.vz);
-        BlockHitResult block = world.clip(from, to);
-        Vec3 end = block.getType() == HitResult.Type.BLOCK ? block.getLocation() : to;
+        boolean sliding = l.sliding;
+        Vec3 from = new Vec3(l.x, l.y, l.z);
+        BlockHitResult block = FireLumpsMotion.step(l, world::clip);
+        Vec3 end = block.getType() == HitResult.Type.BLOCK ? block.getLocation() : new Vec3(l.x, l.y, l.z);
+        if (sliding && !l.sliding) l.age = 0;
         LivingEntity mob = null;
         double best = Double.MAX_VALUE;
         Vec3 at = null;
@@ -393,23 +372,16 @@ public final class FireLumps {
         if (block.getType() == HitResult.Type.BLOCK && !block.isInside()) {
             Direction face = block.getDirection();
             if (face == Direction.DOWN) {
-                l.x = end.x;
-                l.y = end.y - 0.05;
-                l.z = end.z;
-                l.vx = l.vz = l.vy = 0;
+                // A ceiling stops a rising drop; the next tick's gravity takes it away.
+                event(st, l, FireLumpsPayload.FALLING);
                 return;
             }
-            Vec3 p = end.add(face.getStepX() * 0.03, 0, face.getStepZ() * 0.03);
             l.age = 0;
             if (ParticleStandHooks.ON) standLanded++;
-            lie(world, st, l, l.kind, p.x, p.y, p.z, block.getBlockPos(), face);
+            lie(world, st, l, l.kind, l.x, l.y, l.z, block.getBlockPos(), face);
             return;
         }
-        l.x = to.x;
-        l.y = to.y;
-        l.z = to.z;
-        // Положение авторитетно: поправка раз в тик, в том числе при отрыве от стены.
-        event(st, l, FireLumpsPayload.MOVED);
+        if (sliding && !l.sliding) event(st, l, FireLumpsPayload.FALLING);
     }
 
     // a lying lump's tick: it goes out with the lingering fire it lies in (looked for every LOOK ticks), at its own time
@@ -440,25 +412,35 @@ public final class FireLumps {
             gone(st, l);
             return;
         }
-        if (l.face >= 2 && ++l.wallAge >= WALL_WAIT) {
-            IntArrayList ids = st.byChunk.get(l.chunk);
-            if (ids != null) {
-                ids.rem(l.id);
-                if (ids.isEmpty()) st.byChunk.remove(l.chunk);
-            }
-            st.lying--;
-            FireBlockWatch.server--;
-            l.falling = l.sliding = true;
-            l.age = 0;
-            l.vy = -0.015;
-            l.fire = null;
-            l.hadFire = false;
-            event(st, l, FireLumpsPayload.SLIDING);
-            return;
-        }
+        if (l.face >= 2 && !l.drop && ++l.wallAge >= dripAt(l.id, l.drips)) drip(st, l);
         if ((l.age + l.id) % BURN != 0) return;
         AABB box = new AABB(l.x - 0.35, l.y - 0.2, l.z - 0.35, l.x + 0.35, l.y + 0.6, l.z + 0.35);
         world.burn(box, l.kind == StickyFuel.NAPALM ? NTM_FIRE : 0, l.kind == StickyFuel.BALEFIRE ? NTM_BALEFIRE : 0);
+    }
+
+    // A stable hash gives each impact its own delay and lifetime allowance, without the level's random stream.
+    static int dripAt(int id, int drips) {
+        int hash = id * 0x9e3779b9;
+        hash ^= hash >>> 16;
+        int count = 1 + (hash & 1);
+        return drips >= count ? Integer.MAX_VALUE : 10 + Math.floorMod(hash, 31) + drips * 40;
+    }
+
+    private static void drip(State st, Lump wall) {
+        if (st.lumps.size() >= MOST) return;
+        Lump d = new Lump();
+        d.id = nextId++;
+        d.kind = wall.kind;
+        d.x = wall.x; d.y = wall.y; d.z = wall.z;
+        d.face = wall.face;
+        d.vy = FireLumpsMotion.SLIDE_START;
+        d.falling = d.sliding = d.drop = true;
+        d.life = StickyFuel.LIFE[d.kind];
+        d.owner = wall.owner;
+        st.lumps.put(d.id, d);
+        wall.drips++;
+        if (ParticleStandHooks.ON) standShed++;
+        event(st, d, FireLumpsPayload.SLIDING);
     }
 
     // the lingering fire of NTM's of the lump's fuel it lies in (the most time left), or null

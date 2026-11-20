@@ -858,8 +858,8 @@ final class FireStream {
             }
             return;
         }
-        // Густое топливо на стене, его стекание и падение ведёт сервер (FireLumps).
-        // Клиентские Spot создали бы второй комок, не умеющий поджигать на полу.
+        // Thick fuel on a wall and its drops are the server's (FireLumps).
+        // Client spots would duplicate them with lumps that cannot burn a mob on the floor.
     }
 
     // the ground under a place (a clip down 6 blocks), or 6 under it

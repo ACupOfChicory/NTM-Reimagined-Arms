@@ -10,12 +10,11 @@ import net.minecraft.resources.Identifier;
 
 /**
  * The server to a player, once a tick at most: what became of the lumps of thick fuel it sees (FireLumps), all of the
- * tick in one: one born (falling: its way; lying: the face it is on), one landed, one gone.
+ * tick in one: born, sliding, detached, landed, gone. Moving states include velocity; lying ones include their face.
  */
 public record FireLumpsPayload(List<Event> events) implements CustomPacketPayload {
-    public static final byte BORN = 0, LANDED = 1, GONE = 2, MOVED = 3, SLIDING = 4;
-    // MOVED: поправка полёта. SLIDING: положение и скорость на грани стены;
-    // лицо стены сохраняется, скорость передаётся так же, как у свободной капли.
+    public static final byte BORN = 0, LANDED = 1, GONE = 2, FALLING = 3, SLIDING = 4;
+    // FALLING: a drop detached; SLIDING: a drop began running down a wall, its face and velocity retained.
     /** Events one payload carries at most. */
     public static final int MOST = 1024;
     public static final Type<FireLumpsPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("ntmgunfeel", "fire_lumps"));
