@@ -713,6 +713,9 @@ public final class VoxelFire {
         // something solid touched its square once (FireBlockWatch.touches); put out (it no longer does: the server's
         // FireSupport puts NTM's out the same tick), its cells and cubes gone then
         boolean held, putOut;
+        // a block under it was broken (it still stands on the rest): its fire laid no lower than it is, not down into
+        // the hole (NTM's fire burns where it is)
+        boolean broken;
         int warmed;
         // its cells: key, column (eighths of a block) and ground, how far out from its middle (0 there, 1 at its edge);
         // those from ground on are at a wall's foot
@@ -958,7 +961,7 @@ public final class VoxelFire {
         float base = firstFuel(width), rise = puddleRise(width);
         long seed = (long) Math.floor(p.x * 8) * 31 + (long) Math.floor(p.z * 8) * 1_000_003L + (long) Math.floor(p.y * 2);
         wall(p, level, e, width);
-        double hi = p.y + reach, lo = p.y - reach;
+        double hi = p.y + reach, lo = p.broken ? p.y - 0.25 : p.y - reach;
         for (int bx = bx0; bx <= bx1; bx++) for (int bz = bz0; bz <= bz1; bz++) {
             double g0 = groundAt(level, e, bx + 0.5, bz + 0.5, hi, lo);
             // a column whose top is not one flat face (a stair's, a fence's, a pane's, the side of a slab or of a
@@ -1448,6 +1451,7 @@ public final class VoxelFire {
                 continue;
             }
             if (KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.EntityFireLingering e && !e.isRemoved()) {
+                p.broken = true;
                 lay(p, e, level, p.w, p.h, false);
                 p.laid = level.getGameTime();
             }
