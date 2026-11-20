@@ -14,20 +14,22 @@ public final class FireStreamProbe {
         double distance(Position p) { return Math.sqrt(sq(x - p.x) + sq(y - p.y) + sq(z - p.z)); }
     }
     public record Id(long bullet, int cube, boolean ahead) { }
-    public record Cube(Id id, Position position, double speed0, double speed1) { }
+    public record Cube(Id id, Position position, double speed0, double speed1, double age, int owner) { }
     public record Frame(long number, double time, double dt, Position muzzle, Position axis, double length,
             boolean newBullet, List<Cube> cubes, List<Position> tongues) { }
     public record Metrics(long shared, long teleports, double gap, double cv, double l1,
             int core, double corePerBlock, double tonguesPerBlock) { }
     public record Summary(int frames, double teleportPercent, double newBulletTeleportPercent,
             double gapMean, double gapP95, double gapMax, double cv, double l1,
-            double core, double corePerBlock, double tonguesPerBlock) {
+            double core, double corePerBlock, double tonguesPerBlock, double dropsPerSecond, double tonguesPerSecond,
+            double endLength, double width5, double width10) {
         public String tsv() {
-            return String.format(Locale.ROOT, "%d\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f",
-                    frames, teleportPercent, newBulletTeleportPercent, gapMean, gapP95, gapMax, cv, l1, core, corePerBlock, tonguesPerBlock);
+            return String.format(Locale.ROOT, "%d\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f\t%.6f",
+                    frames, teleportPercent, newBulletTeleportPercent, gapMean, gapP95, gapMax, cv, l1, core, corePerBlock, tonguesPerBlock,
+                    dropsPerSecond, tonguesPerSecond, endLength, width5, width10);
         }
     }
-    public static final String HEADER = "scene\tvariant\tframes\tteleport_pct\tnew_bullet_teleport_pct\tmuzzle_mean\tmuzzle_p95\tmuzzle_max\tcv_mean\tl1_mean\tcore_mean\tcore_per_block\ttongues_per_block";
+    public static final String HEADER = "scene\tvariant\tframes\tteleport_pct\tnew_bullet_teleport_pct\tmuzzle_mean\tmuzzle_p95\tmuzzle_max\tcv_mean\tl1_mean\tcore_mean\tcore_per_block\ttongues_per_block\tdrops_per_s\ttongues_per_s\tend_length\tcone_sd_5\tcone_sd_10\tcheck\tvalue\tresult";
     public static Capture capture;
 
     private FireStreamProbe() { }
@@ -35,7 +37,7 @@ public final class FireStreamProbe {
 
     /** Плотность вдоль оси: 32 корзины по четверти блока, независимо от поперечного разброса. */
     public static double[] profile(Frame f) {
-        double[] bins = new double[32];
+        double[] bins = new double[Math.max(1, (int) Math.ceil(Math.min(8, f.length) * 4))];
         for (Cube c : f.cubes) {
             double on = along(c.position, f);
             int i = (int) Math.floor(on * 4);
@@ -66,7 +68,7 @@ public final class FireStreamProbe {
         double gap = Double.POSITIVE_INFINITY;
         int inside = 0, tongues = 0;
         for (Cube c : now.cubes) {
-            gap = Math.min(gap, c.position.distance(now.muzzle));
+            if (c.age <= now.dt + 1e-8) gap = Math.min(gap, c.position.distance(now.muzzle));
             if (inCylinder(c.position, now)) inside++;
         }
         for (Position p : now.tongues) if (inCylinder(p, now)) tongues++;
@@ -96,7 +98,11 @@ public final class FireStreamProbe {
         private double length = 8, time, dt;
         private float simulationDt, simulationClock;
         private long wallTime;
-        private boolean fresh;
+        private boolean fresh, pendingFresh, inFrame;
+        private long emitted, emittedTongues, ended;
+        private double endLength;
+        // Transverse moments in each drop's birth frame; a sweeping nozzle does not widen its cone artificially.
+        private final double[][] widths = new double[2][6];
         public void geometry(double x, double y, double z, double vx, double vy, double vz, double length) {
             muzzle = new Position(x, y, z);
             double n = Math.sqrt(vx * vx + vy * vy + vz * vz);
@@ -110,7 +116,9 @@ public final class FireStreamProbe {
             simulationClock = (float) time;
             cubes.clear();
             tongues.clear();
-            fresh = false;
+            fresh = pendingFresh;
+            pendingFresh = false;
+            inFrame = true;
         }
         private void realtime(double firstDt, float clock) {
             long now = System.nanoTime();
@@ -119,14 +127,39 @@ public final class FireStreamProbe {
             simulationDt = (float) firstDt;
             simulationClock = clock;
         }
-        public void bullet(long id) { if (seen.add(id)) fresh = true; }
+        public void bullet(long id) {
+            if (!seen.add(id)) return;
+            if (inFrame) fresh = true; else pendingFresh = true;
+        }
         public void cube(long id, int j, boolean ahead, double x, double y, double z, double v0, double v1) {
-            cubes.add(new Cube(new Id(id, j, ahead), new Position(x, y, z), v0, v1));
+            cubes.add(new Cube(new Id(id, j, ahead), new Position(x, y, z), v0, v1, 0, -1));
+        }
+        void drop(FireStreamDrops.Drop d) {
+            cubes.add(new Cube(new Id(d.id, 0, false), new Position(d.position.x, d.position.y, d.position.z),
+                    d.previousSpeed, d.velocity.length(), d.age, d.owner));
+            var offset = d.position.subtract(d.origin);
+            double along = offset.dot(d.axis);
+            var right = new net.minecraft.world.phys.Vec3(d.axis.z, 0, -d.axis.x).normalize();
+            var up = right.cross(d.axis);
+            for (int i = 0; i < 2; i++) if (Math.abs(along - (i == 0 ? 5 : 10)) <= 0.25) {
+                double x = offset.dot(right), y = offset.dot(up);
+                double[] w = widths[i];
+                w[0]++; w[1] += x; w[2] += y; w[3] += x * x; w[4] += y * y;
+            }
+        }
+        void ended(FireStreamDrops.Drop d) { ended++; endLength += d.position.distanceTo(d.origin); }
+        public void rates(long drops, long tongues) { emitted += drops; emittedTongues += tongues; }
+        private double width(int i) {
+            double[] w = widths[i];
+            return w[0] == 0 ? Double.NaN : Math.sqrt(Math.max(0, (w[3] + w[4]) / w[0] - sq(w[1] / w[0]) - sq(w[2] / w[0])));
         }
         public void tongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed) {
             tongueSim.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, 0F, 0F);
+            if (tongueSim.count > 0) tongueSim.stream[tongueSim.count - 1] = true;
         }
+        public void obstacles(FireLumpsMotion.Clip clip) { tongueSim.obstacles = clip; }
         public void end() {
+            inFrame = false;
             // Та же чистая симуляция, что в CpuCubes: считаем живые языки, а не только рождения этого кадра.
             tongueSim.step(simulationDt, simulationClock);
             for (int i = 0; i < tongueSim.count; i++) tongues.add(new Position(tongueSim.ax + tongueSim.x[i], tongueSim.ay + tongueSim.y[i], tongueSim.az + tongueSim.z[i]));
@@ -135,7 +168,7 @@ public final class FireStreamProbe {
         public Summary summary() {
             long shared = 0, teleports = 0, freshShared = 0, freshTeleports = 0;
             double gap = 0, max = 0, cv = 0, l1 = 0, core = 0, inside = 0, tongues = 0;
-            double[] gaps = new double[frames.size()];
+            List<Double> gaps = new ArrayList<>();
             Frame prev = null;
             for (int i = 0; i < frames.size(); i++) {
                 Frame f = frames.get(i);
@@ -143,9 +176,13 @@ public final class FireStreamProbe {
                 shared += m.shared;
                 teleports += m.teleports;
                 if (f.newBullet) { freshShared += m.shared; freshTeleports += m.teleports; }
-                gap += m.gap;
-                gaps[i] = m.gap;
-                max = Math.max(max, m.gap);
+                // At FPS > 180, frames without a birth have no drop younger than a frame.
+                // They are excluded from this conditional metric, not counted as zero distance.
+                if (Double.isFinite(m.gap)) {
+                    gap += m.gap;
+                    gaps.add(m.gap);
+                    max = Math.max(max, m.gap);
+                }
                 cv += m.cv;
                 l1 += m.l1;
                 core += m.core;
@@ -153,15 +190,20 @@ public final class FireStreamProbe {
                 tongues += m.tonguesPerBlock;
                 prev = f;
             }
-            java.util.Arrays.sort(gaps);
+            gaps.sort(Double::compare);
             int n = frames.size();
             return new Summary(n, shared == 0 ? 0 : 100.0 * teleports / shared, freshShared == 0 ? 0 : 100.0 * freshTeleports / freshShared,
-                    n == 0 ? 0 : gap / n, n == 0 ? 0 : gaps[(int) Math.ceil(n * 0.95) - 1], max, n == 0 ? 0 : cv / n,
-                    n < 2 ? 0 : l1 / (n - 1), n == 0 ? 0 : core / n, n == 0 ? 0 : inside / n, n == 0 ? 0 : tongues / n);
+                    gaps.isEmpty() ? Double.NaN : gap / gaps.size(), gaps.isEmpty() ? Double.NaN : gaps.get((int) Math.ceil(gaps.size() * 0.95) - 1),
+                    gaps.isEmpty() ? Double.NaN : max, n == 0 ? 0 : cv / n,
+                    n < 2 ? 0 : l1 / (n - 1), n == 0 ? 0 : core / n, n == 0 ? 0 : inside / n, n == 0 ? 0 : tongues / n,
+                    time == 0 ? 0 : emitted / time, time == 0 ? 0 : emittedTongues / time, ended == 0 ? Double.NaN : endLength / ended, width(0), width(1));
         }
     }
     public static void begin(double dt, float clock) { if (capture != null) capture.realtime(dt, clock); }
     public static void bullet(long id) { if (capture != null) capture.bullet(id); }
+    static void drop(FireStreamDrops.Drop d) { if (capture != null) capture.drop(d); }
+    static void ended(FireStreamDrops.Drop d) { if (capture != null) capture.ended(d); }
+    static void rates(long drops, long tongues) { if (capture != null) capture.rates(drops, tongues); }
     public static void end() { if (capture != null) capture.end(); }
     public static void cube(long id, int j, boolean ahead, double x, double y, double z, double v0, double v1) {
         if (capture != null) capture.cube(id, j, ahead, x, y, z, v0, v1);

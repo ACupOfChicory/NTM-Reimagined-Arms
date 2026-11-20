@@ -26,10 +26,15 @@ interface FireCubeSim {
 
     /**
      * As above, {@code held} not 0: burning fuel in flight (the demo's kind 1), its colour held at age {@code |held|}
-     * and its alpha full. Above 0 the flamethrower's stream's core: drawn this frame only (where the bullets are now);
+     * and its alpha full. Above 0 a render snapshot managed by the stream or Daybreaker: drawn this frame only;
      * below 0 a drop: it falls ({@code rise} its gravity, blocks a second²) and on the ground becomes a small tongue.
      */
     boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float held);
+
+    /** A stream's ordinary tongue, swept against the same blocks as its fuel drop. */
+    default boolean spawnTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day) {
+        return spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, day);
+    }
 
     /**
      * As {@link #spawn}, a cube {@code age} seconds into its life already, where it would have moved by then: a fire

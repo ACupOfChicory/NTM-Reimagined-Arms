@@ -81,9 +81,11 @@ final class FireCubes {
     // its rise (the demo's "height": buoyancy times it), its day (0 in the dark: its light added to the frame; 1 under
     // the open noon sky: laid over the frame by its alpha, its colours read against the bright world; the owner 11-19)
     final float[] rise, day;
-    // burning fuel in flight (FireCubeSim's spawn): above 0 the stream's core, drawn one frame; below 0 a falling drop
+    // burning fuel (FireCubeSim's spawn): above 0 an externally managed render snapshot; below 0 a falling drop
     final float[] held;
     final byte[] type;
+    final boolean[] stream;
+    FireLumpsMotion.Clip obstacles;
     /** The anchor (whole blocks): positions are from it. */
     double ax, ay, az;
 
@@ -103,6 +105,7 @@ final class FireCubes {
         day = new float[capacity];
         held = new float[capacity];
         type = new byte[capacity];
+        stream = new boolean[capacity];
     }
 
     /**
@@ -126,6 +129,7 @@ final class FireCubes {
         day[i] = dayK;
         held[i] = hold;
         type[i] = (byte) ramp;
+        stream[i] = false;
         return true;
     }
 
@@ -158,7 +162,7 @@ final class FireCubes {
         int i = 0;
         while (i < count) {
             float a = age[i] + dt, h = held[i];
-            // the stream's core: drawn the frame it was put where the bullets are, gone the next
+            // External snapshots are drawn once; their owner advances the persistent particle.
             if (h > 0F && age[i] > 0F || a >= life[i]) {
                 kill(i);
                 continue;
@@ -189,6 +193,21 @@ final class FireCubes {
         uy *= dragUp;
         float px = x[i] + ux * dt, py = y[i] + uy * dt, pz = z[i] + uz * dt;
         float ground = floor[i] + LIFT;
+        if (stream[i] && obstacles != null) {
+            var from = new net.minecraft.world.phys.Vec3(ax + x[i], ay + y[i], az + z[i]);
+            var to = new net.minecraft.world.phys.Vec3(ax + px, ay + py, az + pz);
+            var hit = obstacles.clip(from, to);
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                var d = hit.getDirection();
+                px = (float) (hit.getLocation().x - ax) + d.getStepX() * 0.02F;
+                py = (float) (hit.getLocation().y - ay) + d.getStepY() * 0.02F;
+                pz = (float) (hit.getLocation().z - az) + d.getStepZ() * 0.02F;
+                if (d.getStepX() != 0) ux = -ux * 0.15F;
+                if (d.getStepZ() != 0) uz = -uz * 0.15F;
+                if (d.getStepY() != 0) uy = Math.abs(uy) * 0.3F * d.getStepY();
+                else uy += 1F;
+            }
+        }
         if (py < ground) {
             py = ground;
             uy = Math.abs(uy) * 0.3F;
@@ -306,6 +325,7 @@ final class FireCubes {
         day[i] = day[last];
         held[i] = held[last];
         type[i] = type[last];
+        stream[i] = stream[last];
     }
 
     /** The demo's alpha at age 0..1: in over the first 5 %, out (squared) over the last 45 %. */

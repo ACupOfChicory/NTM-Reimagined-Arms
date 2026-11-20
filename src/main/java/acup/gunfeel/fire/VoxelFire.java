@@ -160,9 +160,17 @@ public final class VoxelFire {
         return b.toString();
     }
 
-    /** The stand: flame bullets drawn as the stream last frame, fuel stuck on walls. */
+    /** The stand: independent stream drops drawn last frame. */
     public static int streamShots() {
         return FireStream.shotsLast;
+    }
+
+    /** The stand's player fires even when its camera is detached. */
+    public static void standStream(boolean firing, com.hbm.items.weapon.sedna.BulletConfig config, Vec3 muzzle) {
+        if (!acup.gunfeel.ParticleStandHooks.ON) return;
+        FireStreamClient.standFiring = firing;
+        FireStreamClient.standConfig = config;
+        FireStreamClient.standMuzzle = muzzle;
     }
 
     /**
@@ -1206,7 +1214,7 @@ public final class VoxelFire {
         double x, y, z;
         float vx, vy, vz;
         int face = -1;
-        boolean sliding;
+        boolean sliding, standWallDrop;
         long on, in;
         int ramp;
         float day, born, seed, carry;
@@ -1245,6 +1253,7 @@ public final class VoxelFire {
                 l.born = clock;
             }
             lumpEvent(l, e, fresh);
+            if (acup.gunfeel.ParticleStandHooks.ON && e.type() == FireLumpsPayload.SLIDING) l.standWallDrop = true;
             l.ramp = e.kind() == StickyFuel.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE;
             if (l.face >= 0 && !l.sliding) {
                 var d = net.minecraft.core.Direction.from3DDataValue(l.face);
@@ -1397,7 +1406,10 @@ public final class VoxelFire {
             float burnt = Math.min(1F, (clock - l.born) / 20F);
             SIM.spawn(l.x, ly, l.z, 0F, 0F, 0F, 1F, floor, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD + 0.12F * burnt));
             int emitted = lumpFlames(l, dt, density());
-            if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(up ? FireDripProbe.GROUND : FireDripProbe.WALL, emitted);
+            if (acup.gunfeel.ParticleStandHooks.ON) {
+                FireDripProbe.sample(up ? FireDripProbe.GROUND : FireDripProbe.WALL, emitted);
+                if (up && l.standWallDrop) standWallDropFloorCubes += emitted;
+            }
         }
     }
 
@@ -1421,6 +1433,9 @@ public final class VoxelFire {
                     RNG.next() * 100F, 1F, l.day)) emitted++;
         return emitted;
     }
+
+    /** The stand: tongues emitted on the floor by drops first observed sliding off a wall. */
+    public static long standWallDropFloorCubes;
 
     // ---------------------------------------------------------------- blocks changed (FireBlockWatch)
 
@@ -1864,6 +1879,7 @@ public final class VoxelFire {
 
     /** Everything gone (leaving a world; the stand between runs). */
     public static void clear() {
+        standWallDropFloorCubes = 0;
         clearView();
         STUCK.clear();
         LUMPS.clear();

@@ -223,49 +223,4 @@ public class FireStreamCorrectionTest {
         assertEquals(4.0, get(s, "px"));
     }
 
-    private static Object[] frame(int firstOwner, int secondOwner) throws Exception {
-        Class<?> type = probeClass();
-        Object older = shot(type, 5), younger = shot(type, 5);
-        put(older, "owner", firstOwner);
-        put(younger, "owner", secondOwner);
-        put(older, "born", 4L);
-        put(younger, "born", 5L);
-        put(older, "steps", 4);
-        put(younger, "steps", 4);
-        double[] a = (double[]) get(older, "path"), b = (double[]) get(younger, "path");
-        for (int i = 0; i < 5; i++) {
-            a[3 * i] = 2 + i;
-            b[3 * i] = 1 + i;
-        }
-        Class<?> stream = type.getClassLoader().loadClass("acup.gunfeel.fire.FireStream");
-        Field field = stream.getDeclaredField("SHOTS");
-        field.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        var shots = (Int2ObjectOpenHashMap<Object>) field.get(null);
-        shots.put(1, older);
-        shots.put(2, younger);
-        var frame = java.util.Arrays.stream(stream.getDeclaredMethods()).filter(m -> m.getName().equals("frame")).findFirst().orElseThrow();
-        frame.setAccessible(true);
-        frame.invoke(null, null, 0F, 0F, true);
-        return new Object[] {older, younger};
-    }
-
-    @Test
-    void crossingStreamsOfTwoShootersStaySeparate() throws Exception {
-        Object[] shots = frame(10, 20);
-        assertNull(get(shots[0], "younger"), "Близкие пули разных стрелков не образуют перемычку");
-        assertTrue((boolean) get(shots[1], "front"));
-    }
-
-    @Test
-    void consecutiveShotsOfOneShooterStillJoin() throws Exception {
-        Object[] shots = frame(10, 10);
-        assertSame(shots[1], get(shots[0], "younger"));
-    }
-
-    @Test
-    void unknownShootersDoNotJoin() throws Exception {
-        Object[] shots = frame(-1, -1);
-        assertNull(get(shots[0], "younger"));
-    }
 }

@@ -5,11 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-// the stream's burning fuel in FireCubes (the core drawn one frame, a drop falling to a tongue) and the lingering
+// Burning fuel snapshots in FireCubes, a drop falling to a tongue, and the lingering
 // fires' blot (a spot, not a square)
 class FireStreamCubesTest {
     @Test
-    void coreIsDrawnOneFrame() {
+    void externalSnapshotIsDrawnOneFrame() {
         FireCubes c = new FireCubes(16);
         c.spawn(1, 2, 3, 0, 0, 0, 1F, 0, FireCubes.FIRE, 0F, 0F, 0F, 0.2F);
         c.step(1 / 60F, 0F);

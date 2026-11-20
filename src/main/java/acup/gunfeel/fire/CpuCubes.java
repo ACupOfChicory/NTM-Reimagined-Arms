@@ -48,6 +48,13 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public boolean spawnTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day) {
+        if (!spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, day, 0F)) return false;
+        cubes.stream[cubes.count - 1] = true;
+        return true;
+    }
+
+    @Override
     public int[] fuel() {
         int[] n = new int[3];
         for (int i = 0; i < cubes.count; i++) {
@@ -83,6 +90,8 @@ final class CpuCubes implements FireCubeSim {
         // the anchor kept within 512 blocks of the camera (floats exact to a hundredth of a pixel there)
         if (Math.abs(cx - cubes.ax) > 512 || Math.abs(cy - cubes.ay) > 512 || Math.abs(cz - cubes.az) > 512)
             cubes.anchor(Math.floor(cx), Math.floor(cy), Math.floor(cz));
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
         cubes.step(dt, t);
         if (!out || cubes.count == 0) return Batch.NONE;
         int darkAt = cubes.capacity * STRIDE;

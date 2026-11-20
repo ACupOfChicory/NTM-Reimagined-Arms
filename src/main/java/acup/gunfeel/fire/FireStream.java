@@ -12,59 +12,19 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * The flamethrowers' stream as the owner's demo draws it (notes/owner-web/voxel-fire.html, scene "Огнемёт": AMMO,
- * BYTYP, kind 1), on NTM's own flame bullets (their flight, their damage, as NTM's: the fire is where the bullets are).
- * <ul>
- * <li>The core: burning fuel along the bullets, from each to the next one fired (one a tick, a block apart), the
- * demo's nine drops a block, put each frame where the bullets are; the youngest from the nozzle.
- * <li>Tongues shed off the core rise as the burning ground's do; the core itself falls with the bullets.
- * <li>Each fuel as the demo's: diesel spreads into a cone and burns out in the air in puffs; napalm a narrow rope, its
- * drops breaking off and falling, sticking to a wall it hits and running down it, dripping, pooling at its foot;
- * balefire as napalm, green; gas a torch whose tip curls up, nothing left behind. A pilot tongue at the nozzle but for
- * balefire.
- * <li>Mister Topaz: its fuel's, two bullets a tick, thicker. The Fritz: its fuel's. The Daybreaker: a ball of fire with a
- * tail, a fireball where it hits (its lingering fire after is NTM's, drawn as the burning ground).
- * </ul>
- * Each bullet's flight is followed here as the server flies it ({@link Shot#step}): the client's own copy of an NTM
- * bullet only follows the server's, some ticks behind it (its InterpolationHandler), so drawn on that the stream stopped
- * short of what it hit and the hit itself was not seen. So the stream ends where the bullet hit, on the blocks'
- * collision shapes (a slab's top, a stair's step, a fence, a pane, NTM's machines), as the server's bullet does, and the
- * fuel sticks or splashes there. It leaves the gun at its muzzle (the gun drawn in first person: GunAtWall's), and
- * bends onto the bullets' way over its first {@link #BEND} blocks.
- * <p>
- * NTM's own flame particles off these bullets are not drawn while this draws (MixinFireFlame, MixinFireBullet).
- */
+/** Independent client fuel drops, and the Daybreaker's existing projectile drawing. */
 final class FireStream {
-    // the demo's AMMO by fuel: ramp, spread (rad), cone, die (/s past 2 blocks), flames (/s a drop), drop (fuel a drop
-    // leaves), stick, burn (s), the colour its core is held at
     static final int DIESEL = 0, GAS = 1, NAPALM = 2, BALEFIRE = 3;
-    private static final int[] RAMP = {FireCubes.DIESEL, FireCubes.GAS, FireCubes.FIRE, FireCubes.BALEFIRE};
-    // (napalm's and balefire's die: they hardly burn in flight, a tenth to a fifth of them, the owner 11-19; the demo's
-    // 0.25 a second)
-    private static final float[] SPREAD = {0.02F, 0.05F, 0.004F, 0.004F}, CONE = {0.9F, 0.5F, 0.08F, 0.08F}, DIE = {1.2F, 0F, 0.06F, 0.06F},
-            FLAMES = {26F, 34F, 7F, 7F}, DROP = {0.07F, 0F, 0.11F, 0.11F}, BURN = {5F, 0F, 10F, 15F}, HOLD = {0.2F, 0.05F, 0.2F, 0.2F};
-    private static final boolean[] STICK = {false, false, true, true};
-    /** Each fuel's bullets' heading off the aim lately (radians, a running mean): the stream's cone is this wide. */
-    private static final float[] OFF = new float[4];
-    /** The demo's drops a block of stream (its 180 a second at 20 blocks a second). */
-    static final int PER_BLOCK = 9;
-    /** Drops a bullet's piece of core has at most (a fast sweep pulls a piece long). */
-    static final int MOST = 60;
-    /** The next bullet fired is joined to this one when within this far (blocks) of where this one was a tick ago. */
-    static final double JOIN = 2.5;
-    /** The demo's gravity of a falling drop (NTM's 0.02 a tick²), blocks a second². */
+    static final int[] RAMP = {FireCubes.DIESEL, FireCubes.GAS, FireCubes.FIRE, FireCubes.BALEFIRE};
     static final float FALL = 8F;
-    /** Ticks of a bullet's flight followed at most (NTM's longest flames live 200). */
     static final int PATH = 200;
-    /** Blocks over which the stream bends from the gun's muzzle onto the bullets' way. */
     static final float BEND = 2.5F;
+    private static final float[] OFF = new float[4];
 
     static final class Shot {
         final EntityBulletBaseMK4 e;
@@ -77,9 +37,6 @@ final class FireStream {
         float last = -1F;
         final long seed;
         float carry;
-        Shot younger;
-        // the front of its stream (no older one joined to it): its piece goes on along its way to where it is a tick on
-        boolean front;
         // its flight as the server's: a point a tick (path[0] where first seen), ticks flown so far, ended (it hit, or
         // its life is out), the block it hit; its motion now, NTM's step a tick and fall; the client tick it was first
         // seen, ticks since this frame; drawn to its end
@@ -630,58 +587,9 @@ final class FireStream {
 
     private static final Int2ObjectOpenHashMap<Shot> SHOTS = new Int2ObjectOpenHashMap<>();
     private static final List<Shot> LIVE = new ArrayList<>();
-    // A spatial sample keeps its identity while the bullets defining the curve arrive and leave. In particular,
-    // the nozzle's samples are not handed to a different bullet each time the server sends a spawn packet.
-    private record CoreId(int owner, int fuel, long unknown) { }
-    private static final java.util.Map<CoreId, Core> CORES = new java.util.HashMap<>();
-    private static final class Core {
-        final List<Shot> shots = new ArrayList<>();
-        final List<Vec3> previous = new ArrayList<>();
-        Vec3 muzzle;
-        long seed;
-    }
-
-    // burning fuel stuck on a wall (the demo's wallFuel): its place, the way out of the wall, its fuel, its speed down
-    private static final class Spot {
-        // where it is, the ground under it, the bottom of the face it runs down (over the ground: a hanging block's)
-        double x, y, z, foot, bottom;
-        float nx, nz, f, v, burn;
-        int fuel;
-        float drip;
-    }
-
-    private static final List<Spot> SPOTS = new ArrayList<>();
-
-    // fuel run down to a wall's foot (the demo's pool there): a cell of the burning ground held till then
-    private record Pool(int cx, int cz, double y, int ramp, float until, float fuel) {
-    }
-
-    private static final List<Pool> POOLS = new ArrayList<>();
-
-    /**
-     * Blocks whose shape changed (VoxelFire.changed): the burning on a broken wall's face and the pools at its foot go
-     * with it (they would lay their fire again over the air each frame).
-     */
-    static void blocksChanged(it.unimi.dsi.fastutil.longs.LongSet blocks) {
-        for (int i = POOLS.size() - 1; i >= 0; i--) {
-            Pool p = POOLS.get(i);
-            int bx = Math.floorDiv(p.cx(), FireFuel.PER_BLOCK), bz = Math.floorDiv(p.cz(), FireFuel.PER_BLOCK);
-            if (blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(p.y() - 1e-3), bz))
-                    || blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(p.y() + 1e-3), bz))) POOLS.remove(i);
-        }
-        for (int i = SPOTS.size() - 1; i >= 0; i--) {
-            Spot s = SPOTS.get(i);
-            long wall = net.minecraft.core.BlockPos.asLong((int) Math.floor(s.x - s.nx * 0.1), (int) Math.floor(s.y), (int) Math.floor(s.z - s.nz * 0.1));
-            long foot = net.minecraft.core.BlockPos.asLong((int) Math.floor(s.x), (int) Math.floor(s.foot - 1e-3), (int) Math.floor(s.z));
-            if (blocks.contains(wall) || blocks.contains(foot)) SPOTS.remove(i);
-        }
-    }
-
-    /** Stand numbers: flame bullets drawn last frame, wall spots. */
     static int shotsLast, spotsLast;
-
-    private FireStream() {
-    }
+    private FireStream() { }
+    static void blocksChanged(it.unimi.dsi.fastutil.longs.LongSet blocks) { }
 
     /** NTM's flame bullet's fuel, or -1 for a bullet not the flamethrowers'. */
     static int fuel(BulletConfig c) {
@@ -706,10 +614,10 @@ final class FireStream {
 
     /** A client tick of an NTM bullet (MixinFireBullet): a flame bullet is known from its first; true if it is one. */
     static boolean tick(EntityBulletBaseMK4 b) {
-        Shot s = SHOTS.get(b.getId());
-        // its config read now if not yet, as its tick does first thing (its first tick here comes before that: it was
-        // not known as a flame bullet in it, and the flames it made then were NTM's)
         if (b.config == null) b.config = b.getBulletConfig();
+        if (fuel(b.config) < 0) return false;
+        if (!daybreaker(b.config)) return FireStreamClient.tick(b);
+        Shot s = SHOTS.get(b.getId());
         if (s == null) {
             int f = fuel(b.config);
             if (f < 0) return false;
@@ -742,7 +650,7 @@ final class FireStream {
     /** Whether a flame bullet's own client tick ran since the last sweep (VoxelFire.unseen). */
     static boolean ticked(EntityBulletBaseMK4 b) {
         Shot s = SHOTS.get(b.getId());
-        return s != null && s.swept == VoxelFire.sweep;
+        return s != null && s.swept == VoxelFire.sweep || FireStreamClient.ticked(b);
     }
 
     /**
@@ -795,8 +703,6 @@ final class FireStream {
         BlockHitResult hit = atHit ? s.hit : null;
         boolean block = hit != null, onMob = atHit && !block && s.mobAt != null;
         Vec3 at = block ? hit.getLocation() : onMob ? s.mobAt : p;
-        // from the stream's end to where its bullet hit (its spread off the line), a splash on the way
-        if ((block || onMob) && s.aimed) splash(p, at, ramp, day);
         if (block) VoxelFire.fed(at.x, at.y, at.z);
         VoxelFire.impact(at.x, at.y, at.z);
         if (acup.gunfeel.ParticleStandHooks.ON) {
@@ -804,76 +710,8 @@ final class FireStream {
                     block ? hit.getDirection().getSerializedName().charAt(0) : onMob ? "mob" : "air"));
             if (STAND_ENDS.size() < 4000) STAND_ENDS.put(b.getId(), new double[] {at.x, at.y, at.z, block ? 0 : onMob ? 1 : 2, level.getGameTime()});
         }
-        if (s.daybreaker) {
-            fireball(level, at, ramp, day);
-            if (block || onMob) flare(at, s.fuel);
-            return;
-        }
-        float tx = (float) vx * 20F, ty = (float) vy * 20F, tz = (float) vz * 20F;
-        if (onMob) {
-            // splashed on the body (its fuel stuck to it is the server's word: StickyFuel)
-            puff(at.x, at.y, at.z, 3, ramp, tx * 0.2F, ty * 0.2F + 0.5F, tz * 0.2F, ground(level, at.x, at.y, at.z, b), day);
-            return;
-        }
-        if (!block) {
-            // its puff on its way no further than the block ahead (a gas bullet's life ends short of a glass wall: its
-            // puff went on through it)
-            float sp = (float) Math.sqrt(tx * tx + ty * ty + tz * tz), most = 0.7F * (0.2F * sp + 0.6F);
-            if (sp > 1e-3F && most > 0.05F) {
-                double room = freeAhead(level, at.x, at.y, at.z, tx, ty, tz, most + 0.1, b) - 0.05;
-                float k = (float) Math.max(0.0, Math.min(1.0, room / most));
-                tx *= k;
-                ty *= k;
-                tz *= k;
-            }
-            puff(at.x, at.y, at.z, 3, ramp, tx, ty, tz, at.y - 3, day);
-            return;
-        }
-        Direction face = hit.getDirection();
-        if (face == Direction.UP) {
-            // (a thick fuel's lumps lying there are the server's: FireLumps, VoxelFire.lumps)
-            puff(at.x, at.y + 0.06, at.z, STICK[s.fuel] ? 3 : 2, ramp, tx * 0.3F, 2F, tz * 0.3F, at.y, day);
-            return;
-        }
-        float nx = face.getStepX(), nz = face.getStepZ();
-        double ox = at.x + nx * 0.05, oz = at.z + nz * 0.05;
-        puff(ox, at.y, oz, 5, ramp, nx * 2F, 0F, nz * 2F, ground(level, ox, at.y, oz, b), day);
-        if (face == Direction.DOWN || s.fuel == GAS) return;
-        if (!STICK[s.fuel]) {
-            // diesel does not stick: a little of it runs straight down the wall and burns a while at its foot
-            if (VoxelFire.RNG.next() < 0.5F) {
-                Spot w = new Spot();
-                w.x = at.x + nx * 0.03;
-                w.y = at.y;
-                w.z = at.z + nz * 0.03;
-                w.foot = ground(level, at.x + nx * 0.1, at.y, at.z + nz * 0.1, b);
-                w.bottom = VoxelFire.faceBottom(level, w.x, w.y, w.z, nx, nz, w.foot);
-                w.nx = nx;
-                w.nz = nz;
-                w.f = DROP[s.fuel] * 6F * 2F;
-                w.v = VoxelFire.RNG.range(1.2F, 2.0F);
-                w.burn = 1.5F;
-                w.fuel = s.fuel;
-                SPOTS.add(w);
-            }
-            return;
-        }
-        // Thick fuel on a wall and its drops are the server's (FireLumps).
-        // Client spots would duplicate them with lumps that cannot burn a mob on the floor.
-    }
-
-    // the ground under a place (a clip down 6 blocks), or 6 under it
-    private static double ground(ClientLevel level, double x, double y, double z, Entity e) {
-        BlockHitResult h = level.clip(new ClipContext(new Vec3(x, y, z), new Vec3(x, y - 6, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
-        return h.getType() == HitResult.Type.BLOCK ? h.getLocation().y : y - 6;
-    }
-
-    // the demo's puff: tongues off a point, drifting a fifth of the way they were going
-    private static void puff(double x, double y, double z, int k, int ramp, float vx, float vy, float vz, double floor, float day) {
-        var r = VoxelFire.RNG;
-        for (int i = 0; i < k; i++)
-            VoxelFire.SIM.spawn(x + r.range(-0.05F, 0.05F), y + r.range(-0.05F, 0.05F), z + r.range(-0.05F, 0.05F), vx * 0.2F + r.range(-0.6F, 0.6F),
-                    vy * 0.2F + r.range(0F, 1F), vz * 0.2F + r.range(-0.6F, 0.6F), r.range(0.3F, 0.7F), floor, ramp, r.next() * 100F, 1F, day);
+        fireball(level, at, ramp, day);
+        if (block || onMob) flare(at, s.fuel);
     }
 
     // the Daybreaker's fireball where it hit
@@ -897,495 +735,40 @@ final class FireStream {
         VoxelFire.flare(at.x, at.y, at.z, fuel == BALEFIRE ? 3.75F : 3F, fuel == BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
     }
 
-    // a fixed random of a drop (0..1): the bullet's seed, the drop, the use
-    private static float hash(long seed, int drop, int use) {
-        long h = seed ^ (drop * 0xBF58476D1CE4E5B9L) ^ (use * 0x94D049BB133111EBL);
-        h ^= h >>> 31;
-        h *= 0x7FB5D5A4F2B2DCB1L;
-        h ^= h >>> 29;
-        return (h >>> 40) * 0x1.0p-24F;
-    }
-
-    /**
-     * The frame: the stream's core where the bullets are, its tongues, drops and stuck fuel; {@code draw} false (NTM's
-     * look) only the bullets gone forgotten.
-     */
     static void frame(ClientLevel level, float dt, float partial, boolean draw) {
-        if (acup.gunfeel.ParticleStandHooks.ON && draw) FireStreamProbe.begin(dt, VoxelFire.clock);
-        shotsLast = 0;
-        LIVE.clear();
         long now = level.getGameTime();
+        LIVE.clear();
         for (var it = SHOTS.values().iterator(); it.hasNext();) {
             Shot s = it.next();
             boolean removed = s.e.isRemoved();
-            if (s.e.level() != level || removed && !draw) {
-                it.remove();
-                continue;
-            }
+            if (s.e.level() != level || removed && !draw) { it.remove(); continue; }
             if (!draw) continue;
-            if (acup.gunfeel.ParticleStandHooks.ON) FireStreamProbe.bullet(s.seed);
-            // (a jump of its time taken over a fifth of a second)
             if (s.slip != 0F) s.slip = Math.signum(s.slip) * Math.max(0F, Math.abs(s.slip) - 10F * dt);
             float t = Math.max(0F, now - s.born + partial + s.slip);
             s.ticks = t;
-            if (s.done) {
-                if (nozzleHit(s, t)) {
-                    s.younger = null;
-                    s.front = false;
-                    LIVE.add(s);
-                } else if (removed) it.remove();
-                continue;
-            }
+            if (s.done) { if (removed) it.remove(); continue; }
             if (removed) {
-                // the server took it away (it hit, or burnt out), not a chunk unloaded: where its flight is, or the block
-                // it hits within two ticks more (the server's word a little early)
                 var why = s.e.getRemovalReason();
                 if (why != Entity.RemovalReason.KILLED && why != Entity.RemovalReason.DISCARDED) { it.remove(); continue; }
                 s.at(level, t + 2F);
-                if (s.ended(t + 2F) && (s.hit != null || s.mobAt != null)) {
-                    gone(s, level, true);
-                    s.done = true;
-                    if (nozzleHit(s, t)) {
-                        s.younger = null;
-                        s.front = false;
-                        LIVE.add(s);
-                    } else it.remove();
-                }
-                else {
-                    s.at(level, t);
-                    gone(s, level, false);
-                    it.remove();
-                }
+                if (s.ended(t + 2F) && (s.hit != null || s.mobAt != null)) { gone(s, level, true); s.done = true; }
+                else { s.at(level, t); gone(s, level, false); it.remove(); }
                 continue;
             }
             s.at(level, t);
-            // at its end before the server's word: what it hit, now (the server's bullet hits it this tick)
-            if (s.ended(t)) {
-                s.done = true;
-                gone(s, level, s.hit != null || s.mobAt != null);
-                if (nozzleHit(s, t)) {
-                    s.younger = null;
-                    s.front = false;
-                    LIVE.add(s);
-                }
-                continue;
-            }
-            s.younger = null;
-            s.front = true;
+            if (s.ended(t)) { s.done = true; gone(s, level, s.hit != null || s.mobAt != null); continue; }
             LIVE.add(s);
         }
-        shotsLast = LIVE.size();
-        // what is free ahead of each: its tongues, quick (the gas's ten blocks a second), go no further than the first
-        // block there (the owner 11-20: from afar the gas's fire went through glass)
-        for (Shot s : LIVE) if (!s.daybreaker) s.free = freeAhead(level, s.px + s.cx, s.py + s.cy, s.pz + s.cz, s.lineVx, s.lineVy, s.lineVz, TONGUE_REACH, s.e);
         if (!draw) return;
-        // each to the next fired: the youngest near where this one was a tick ago (further for a fast one)
-        for (Shot s : LIVE) {
-            if (s.daybreaker) continue;
-            double tx = s.px + s.cx - s.lineVx, ty = s.py + s.cy - s.lineVy, tz = s.pz + s.cz - s.lineVz;
-            double join = JOIN * Math.max(1.0, Math.sqrt(s.lineVx * s.lineVx + s.lineVy * s.lineVy + s.lineVz * s.lineVz)), best = join * join;
-            for (Shot o : LIVE) {
-                if (o == s || s.owner < 0 || o.owner != s.owner || o.fuel != s.fuel || o.daybreaker || o.born <= s.born) continue;
-                double dx = o.px + o.cx - tx, dy = o.py + o.cy - ty, dz = o.pz + o.cz - tz, d = dx * dx + dy * dy + dz * dz;
-                if (d < best) {
-                    best = d;
-                    s.younger = o;
-                }
-            }
+        if (dt > 0) for (Shot s : LIVE) {
+            ball(s, dt, partial, VoxelFire.sky(level, s.px, s.py, s.pz) * VoxelFire.daylight);
+            s.lx = s.px; s.ly = s.py; s.lz = s.pz;
         }
-        for (Shot s : LIVE) if (s.younger != null) s.younger.front = false;
-        if (acup.gunfeel.ParticleStandHooks.ON) wobble();
-        if (dt > 0F) cores(level, dt, partial);
-        if (dt > 0F) for (Shot s : LIVE) {
-            // a hit close to the gun is drawn from the nozzle until the next bullet, not laid over it
-            if (nozzleHit(s, s.ticks) && s.younger != null) continue;
-            float day = VoxelFire.sky(level, s.px, s.py, s.pz) * VoxelFire.daylight;
-            if (s.daybreaker) ball(s, dt, partial, day);
-            else {
-                core(s, dt, partial, day, level, false);
-                // the stream's front on to where its bullet is a tick on: to what it hits, not short of it
-                if (s.front && !nozzleHit(s, s.ticks)) core(s, dt, partial, day, level, true);
-            }
-            s.lx = s.px;
-            s.ly = s.py;
-            s.lz = s.pz;
-        }
-        spots(level, dt);
-        // a light every few bullets (FireLight joins those near)
         for (int i = 0; i < LIVE.size(); i += 3) {
             Shot s = LIVE.get(i);
-            FireLight.candidate(s.px + s.cx, s.py + s.cy, s.pz + s.cz, s.daybreaker ? 1.0 : 0.4, RAMP[s.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
+            FireLight.candidate(s.px + s.cx, s.py + s.cy, s.pz + s.cz, 1.0, RAMP[s.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
         }
-        if (acup.gunfeel.ParticleStandHooks.ON) FireStreamProbe.end();
-    }
-
-    private static boolean nozzleHit(Shot s, float t) {
-        Vec3 at = s.mobAt != null ? s.mobAt : s.hit != null ? s.hit.getLocation() : null;
-        return !s.daybreaker && t <= s.steps + 2.5F && at != null
-                && at.distanceToSqr(new Vec3(s.qx + s.ox, s.qy + s.oy, s.qz + s.oz)) <= 36;
-    }
-
-    // a drop's place belongs to when it left the nozzle, not to when its bullet's packet came
-    private static Vec3 corePoint(Shot s, ClientLevel level, float tick) {
-        double d = Math.max(0, (tick + 1) * s.mult), bend = Math.max(BEND, 2 * s.mult);
-        double u = Math.min(1, d / bend), k = 1 - u * u * (3 - 2 * u);
-        Vec3 p = tick < 0 ? new Vec3(s.qx + s.hx * s.mult * (tick + 1), s.qy + s.hy * s.mult * (tick + 1), s.qz + s.hz * s.mult * (tick + 1))
-                : s.aimed ? s.lineAt(level, tick - s.lead) : s.point(level, tick);
-        return p.add(s.ox * k, s.oy * k, s.oz * k);
-    }
-
-    private static CoreId coreKey(Shot s) {
-        return new CoreId(s.owner, s.fuel, s.owner < 0 ? s.seed : 0);
-    }
-
-    private static boolean sampledCore(Shot s) {
-        return !s.daybreaker && (s.fuel == GAS || s.fuel == NAPALM);
-    }
-
-    // Join the flight samples once, then sample by distance, not by a changing fraction of each bullet's piece.
-    // The half-cell at the nozzle is always present, including when a whole server tick's flight hit a near wall.
-    private static void cores(ClientLevel level, float dt, float partial) {
-        for (Core c : CORES.values()) c.shots.clear();
-        for (Shot s : LIVE) if (sampledCore(s)) {
-            Core c = CORES.computeIfAbsent(coreKey(s), k -> new Core());
-            if (c.shots.isEmpty() && c.previous.isEmpty()) c.seed = s.seed;
-            c.shots.add(s);
-        }
-        for (var it = CORES.values().iterator(); it.hasNext();) {
-            Core c = it.next();
-            if (c.shots.isEmpty()) { it.remove(); continue; }
-            // seen() adjusts born/slip as move packets catch up. It must not reorder the source's bullets.
-            c.shots.sort(java.util.Comparator.comparingLong((Shot s) -> s.firstSeen).reversed());
-            Shot youngest = c.shots.getFirst();
-            double idle = Math.max(0, level.getGameTime() + partial - youngest.firstSeen - 2.5);
-            Vec3 muzzle = idle == 0 ? muzzle(youngest.e, partial) : c.muzzle;
-            if (muzzle == null) muzzle = new Vec3(youngest.qx + youngest.ox, youngest.qy + youngest.oy, youngest.qz + youngest.oz);
-            List<Vec3> curve = new ArrayList<>();
-            curve.add(muzzle);
-            Vec3 forward = new Vec3(youngest.lineVx, youngest.lineVy, youngest.lineVz).normalize();
-            for (Shot s : c.shots) {
-                Vec3 p = corePoint(s, level, s.ticks + s.lead);
-                Vec3 end = s.mobAt != null ? s.mobAt : s.hit != null ? s.hit.getLocation() : null;
-                if (end != null && s.done) p = end;
-                // A late spawn can still be behind the visible barrel. It must not fold the curve back into it.
-                if (p.subtract(curve.getLast()).dot(forward) > 1e-5) curve.add(p);
-                if (end != null && s.done) break;
-            }
-            Shot oldest = c.shots.getLast();
-            if (!oldest.done) {
-                Vec3 p = corePoint(oldest, level, oldest.ticks + oldest.lead + 1F);
-                if (p.subtract(curve.getLast()).dot(forward) > 1e-5) curve.add(p);
-            }
-            if (curve.size() < 2) continue;
-            // Clip from the muzzle as well: path[0] may already be beyond a close target when first known.
-            List<Vec3> clipped = new ArrayList<>();
-            clipped.add(muzzle);
-            for (int i = 1; i < curve.size(); i++) {
-                Vec3 a = clipped.getLast(), b = curve.get(i);
-                BlockHitResult hit = PassableClip.clip(level, a, b);
-                boolean stop = hit.getType() == HitResult.Type.BLOCK;
-                if (stop) b = hit.getLocation();
-                Vec3 m = meet(level, a, b, i == 1, youngest.owner, youngest);
-                if (m != null) { b = m; stop = true; }
-                clipped.add(b);
-                if (stop) break;
-            }
-            Vec3 motion = c.muzzle == null ? Vec3.ZERO : muzzle.subtract(c.muzzle);
-            int index = 0;
-            double traversed = 0, next = 0.5 / PER_BLOCK;
-            float day = VoxelFire.sky(level, muzzle.x, muzzle.y, muzzle.z) * VoxelFire.daylight;
-            for (int segment = 1; segment < clipped.size(); segment++) {
-                Vec3 a = clipped.get(segment - 1), b = clipped.get(segment);
-                double length = a.distanceTo(b);
-                while (next < traversed + length && index < PATH * MOST) {
-                    double u = (next - traversed) / length;
-                    Vec3 p = a.lerp(b, u);
-                    float age = (float) (next / Math.max(1e-6, youngest.mult * 20));
-                    float spread = spreadOf(youngest.fuel, age, youngest.mult, age * 20), cone = coneOf(youngest.fuel, age, youngest.topaz);
-                    Vec3 tangent = b.subtract(a).normalize(), right = new Vec3(tangent.z, 0, -tangent.x).normalize();
-                    if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
-                    Vec3 up = tangent.cross(right);
-                    double across = (hash(c.seed, index, 1) * 2 - 1) * spread + gauss(c.seed, index, 2) * cone;
-                    double vertical = (hash(c.seed, index, 3) * 2 - 1) * spread + gauss(c.seed, index, 4) * cone * 0.5;
-                    p = p.add(right.scale(across)).add(up.scale(vertical)).add(0, curlOf(youngest.fuel, age), 0);
-                    double weight = Math.max(0, 1 - next / Math.max(BEND, 2 * youngest.mult));
-                    double falling = youngest.hy - youngest.grav * Math.max(0, Math.floor(age * 20 - 1));
-                    double speed = 20 * youngest.mult * Math.sqrt(youngest.hx * youngest.hx + falling * falling + youngest.hz * youngest.hz);
-                    double velocity = speed + motion.length() * weight / dt;
-                    if (index < c.previous.size()) {
-                        Vec3 old = c.previous.get(index).add(motion.scale(weight));
-                        Vec3 delta = p.subtract(old);
-                        // Packet changes alter the target curve, not the rendered sample's physical speed.
-                        if (delta.lengthSqr() > speed * speed * dt * dt) p = old.add(delta.normalize().scale(speed * dt));
-                        c.previous.set(index, p);
-                    } else c.previous.add(p);
-                    // No more spawn packets: the tail leaves the nozzle too, instead of feeding it for the whole
-                    // life of the last bullet. Its samples keep their indices while that empty tail grows.
-                    if (next >= idle * youngest.mult) {
-                        if (acup.gunfeel.ParticleStandHooks.ON) FireStreamProbe.cube(c.seed, index, false, p.x, p.y, p.z, velocity, velocity);
-                        float hot = day * young((float) next);
-                        int ramp = RAMP[youngest.fuel];
-                        VoxelFire.SIM.spawn(p.x, p.y, p.z, 0F, 0F, 0F, 1F, p.y - 1, ramp, 0F, 0F, day * (1 - hot), HOLD[youngest.fuel] + (WHITE - HOLD[youngest.fuel]) * hot);
-                        if (hot > 0) halo(p.x, p.y, p.z, ramp, hot, VoxelFire.RNG);
-                    }
-                    next += 1.0 / PER_BLOCK;
-                    index++;
-                }
-                traversed += length;
-            }
-            while (c.previous.size() > index) c.previous.removeLast();
-            c.muzzle = muzzle;
-        }
-    }
-
-    // a bullet's piece of the core: its drops from it to the next bullet fired (the nozzle for the youngest), tongues off
-    // them, the drops that burn out or break off
-    private static void core(Shot s, float dt, float partial, float day, ClientLevel level, boolean ahead) {
-        var r = VoxelFire.RNG;
-        int f = s.fuel, ramp = RAMP[f];
-        float age = s.age(), last = s.last < 0 ? age : s.last;
-        if (!ahead) s.last = age;
-        // where it is drawn: bent toward the gun's muzzle near the gun
-        float k0 = s.bend();
-        double bx0 = s.px + s.ox * k0 + s.cx, by0 = s.py + s.oy * k0 + s.cy, bz0 = s.pz + s.oz * k0 + s.cz;
-        boolean nozzle = nozzleHit(s, s.ticks);
-        // its piece: to the next bullet (bent as it is), or (the youngest, just out) back to the muzzle now
-        double ex, ey, ez;
-        if (ahead) {
-            // (no further than its bullet goes: where it ends, it ends)
-            float on = s.over ? Math.min(s.ticks + 1F, s.steps) : s.ticks + 1F;
-            Vec3 a = s.aimed ? s.lineAt(level, on) : s.point(level, on);
-            ex = a.x + s.ox * k0;
-            ey = a.y + s.oy * k0;
-            ez = a.z + s.oz * k0;
-        } else {
-            Vec3 m = s.younger == null && s.ticks <= 2.5F ? muzzle(s.e, partial) : null;
-            double mx = m != null ? m.x : s.qx + s.ox, my = m != null ? m.y : s.qy + s.oy, mz = m != null ? m.z : s.qz + s.oz;
-            if (nozzle) {
-                Vec3 at = s.mobAt != null ? s.mobAt : s.hit.getLocation();
-                Vec3 d = at.subtract(mx, my, mz).normalize().scale((double) MOST / PER_BLOCK);
-                bx0 = mx + d.x; by0 = my + d.y; bz0 = mz + d.z;
-                ex = mx; ey = my; ez = mz;
-            } else {
-                Vec3 b = corePoint(s, level, s.ticks - 1);
-                Vec3 e = s.younger != null && s.younger.born - s.born == 1
-                        ? corePoint(s.younger, level, s.younger.ticks - 1) : corePoint(s, level, s.ticks - 2);
-                bx0 = b.x; by0 = b.y; bz0 = b.z;
-                ex = e.x; ey = e.y; ez = e.z;
-            }
-            // the pilot tongue at the muzzle while it fires
-            if (s.younger == null && f != BALEFIRE && s.ticks <= 2.5F && r.next() < 60F * dt)
-                VoxelFire.SIM.spawn(mx + r.range(-0.04F, 0.04F), my + r.range(-0.04F, 0.04F), mz + r.range(-0.04F, 0.04F), (float) s.lineVx * 2F + r.range(-0.2F, 0.2F),
-                        r.range(0.2F, 0.6F), (float) s.lineVz * 2F + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), my - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, 0F);
-        }
-        if (ahead) {
-            Vec3 b = corePoint(s, level, s.ticks - 1);
-            bx0 = b.x; by0 = b.y; bz0 = b.z;
-        }
-        double dx = ex - bx0, dy = ey - by0, dz = ez - bz0, len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 1e-6) return;
-        // across the stream: two ways at right angles to it (its line's)
-        double fx = s.lineVx, fy = s.lineVy, fz = s.lineVz, fl = Math.sqrt(fx * fx + fy * fy + fz * fz);
-        if (fl < 1e-6) {
-            fx = 0;
-            fy = 0;
-            fz = 1;
-            fl = 1;
-        }
-        fx /= fl;
-        fy /= fl;
-        fz /= fl;
-        double ux = fz, uz = -fx, ul = Math.sqrt(ux * ux + uz * uz);
-        if (ul < 1e-6) {
-            ux = 1;
-            uz = 0;
-            ul = 1;
-        }
-        ux /= ul;
-        uz /= ul;
-        double wx = fy * uz, wy = fz * ux - fx * uz, wz = -fy * ux;
-        // the spread across the stream, its cone and (gas) its tip's curl, at this bullet and at its piece's other end (the
-        // next bullet's, the muzzle's, a tick on): between them they go as the age does, not a step at each bullet (the
-        // owner 11-20: the gas, a bullet two and a half blocks on a tick, went out in blocks)
-        float flown = age * 20F;
-        float age1 = nozzle ? 0F : ahead ? age + 0.05F : Math.max(0, age - 0.05F);
-        float ticks1 = age1 * 20F;
-        double mult1 = ahead || s.younger == null ? s.mult : s.younger.mult;
-        float spread0 = spreadOf(f, age, s.mult, s.ticks), spread1 = spreadOf(f, age1, mult1, ticks1);
-        float cone0 = coneOf(f, age, s.topaz), cone1 = coneOf(f, age1, s.topaz);
-        double curl0 = curlOf(f, age), curl1 = curlOf(f, age1);
-        float spread = Math.max(spread0, spread1), cone = Math.max(cone0, cone1);
-        boolean gas = f == GAS;
-        int n = nozzle ? MOST : Math.min(MOST, Math.max(1, Math.round((float) s.mult * PER_BLOCK * (ahead ? 2 : 1))));
-        float dieAfter = 0.1F, die = DIE[f];
-        // the day's blinding near the gun (none at night, where it is light added anyway): how far from the gun this
-        // bullet is (a tick out of it when first seen), its piece's way toward the gun (or on, ahead)
-        float blind = s.daybreaker ? 0F : day, fromGun = (s.ticks + 1F) * (float) s.mult;
-        float tvx = (float) s.lineVx * 20F, tvy = (float) s.lineVy * 20F, tvz = (float) s.lineVz * 20F;
-        double visible = nozzle ? (s.mobAt != null ? s.mobAt : s.hit.getLocation()).distanceTo(new Vec3(ex, ey, ez))
-                : !ahead && s.ticks < 1 ? len * s.ticks : len;
-        if (nozzle) {
-            float fullAge = (float) (len / Math.max(1e-6, s.mult * 20));
-            spread0 = spreadOf(f, fullAge, s.mult, fullAge * 20);
-            spread1 = 0F;
-            cone0 = coneOf(f, fullAge, s.topaz);
-            cone1 = coneOf(f, 0, s.topaz);
-            curl0 = curlOf(f, fullAge);
-            curl1 = 0;
-        }
-        for (int j = 0; j < n; j++) {
-            long seed = ahead ? s.seed ^ 0x5DEECE66DL : s.seed;
-            // each drop's fixed share of its piece; what has not left the nozzle yet is not drawn
-            float u = (j + 0.5F) / n;
-            float t = ahead ? u : 1F - u;
-            if (nozzle && u * len > visible) continue;
-            if (!ahead && !nozzle && s.ticks < 1 && u < 1F - s.ticks) continue;
-            float sp = spread0 + (spread1 - spread0) * t, cn = cone0 + (cone1 - cone0) * t, a, b;
-            if (gas) {
-                float rho = sp * (float) Math.sqrt(hash(seed, j, 1)), th = hash(seed, j, 2) * 6.2831855F;
-                a = rho * (float) Math.cos(th) + (hash(seed, j, 3) * 2F - 1F) * cn;
-                b = rho * (float) Math.sin(th) + (hash(seed, j, 4) * 2F - 1F) * cn;
-            } else {
-                a = (hash(seed, j, 1) * 2F - 1F) * sp + gauss(seed, j, 2) * cn;
-                b = (hash(seed, j, 3) * 2F - 1F) * sp + gauss(seed, j, 4) * cn * 0.5F;
-            }
-            double curl = curl0 + (curl1 - curl0) * t;
-            double x = bx0 + dx * t + ux * a + wx * b, y = by0 + dy * t + wy * b + curl, z = bz0 + dz * t + uz * a + wz * b;
-            if (!ahead && die > 0F && flown > 2F) {
-                // the drop's end in the air: past 2 blocks it goes at the demo's rate
-                float end = dieAfter + (float) (-Math.log(1F - hash(s.seed, j, 5) * 0.999F) / die);
-                if (age >= end) {
-                    // (a thick fuel's drops that fall off are the server's lumps: FireLumps, VoxelFire.lumps)
-                    if (last < end) puff(x, y, z, STICK[f] ? 2 : 4, ramp, tvx, tvy, tvz, y - 3, day);
-                    continue;
-                }
-            }
-            // by day its first blocks out of the nozzle blinding (the owner 11-19: as in life, not a coloured strip):
-            // white-hot (the gas's blue-white), its light added to the frame as at night, a glow round it
-            float hot = blind > 0F ? blind * young(nozzle ? u * (float) len : fromGun - (float) s.mult + (ahead ? t : -t) * (float) len) : 0F;
-            // The joined curve above owns gas and napalm's visible core; their shedding times stay here.
-            if (!sampledCore(s)) {
-                if (acup.gunfeel.ParticleStandHooks.ON) {
-                    Shot o = s.younger;
-                    double v0 = 20 * Math.sqrt(s.lineVx * s.lineVx + s.lineVy * s.lineVy + s.lineVz * s.lineVz);
-                    double v1 = o == null || ahead ? v0 : 20 * Math.sqrt(o.lineVx * o.lineVx + o.lineVy * o.lineVy + o.lineVz * o.lineVz);
-                    FireStreamProbe.cube(s.seed, nozzle ? j + MOST : j, ahead, x, y, z, v0, v1);
-                }
-                if (hot <= 0F) VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, HOLD[f]);
-                else {
-                    VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day * (1F - hot), HOLD[f] + (WHITE - HOLD[f]) * hot);
-                    halo(x, y, z, ramp, hot, r);
-                }
-            }
-        }
-        // tongues off the core: the demo's per drop, so per block of it
-        s.carry += FLAMES[f] * PER_BLOCK * (float) visible * dt * VoxelFire.density();
-        int k = (int) s.carry;
-        s.carry -= k;
-        for (int i = 0; i < k; i++) {
-            float t = ahead ? r.next() : 1F - r.next() * (float) (visible / len);
-            // across all the stream, not in its level only (the owner 11-20: the gas's were a flat sheet, a line seen
-            // from behind the gun)
-            float reach = spread0 + (spread1 - spread0) * t + cone0 + (cone1 - cone0) * t, rho = reach * (float) Math.sqrt(r.next()), th = r.next() * 6.2831855F;
-            float a = rho * (float) Math.cos(th), b = rho * (float) Math.sin(th);
-            double curl = curl0 + (curl1 - curl0) * t;
-            double x = bx0 + dx * t + ux * a + wx * b, y = by0 + dy * t + wy * b + curl, z = bz0 + dz * t + uz * a + wz * b;
-            float vx = tvx * 0.2F + r.range(-0.6F, 0.6F), vy = tvy * 0.2F + r.range(0F, 1F), vz = tvz * 0.2F + r.range(-0.6F, 0.6F), life = r.range(0.3F, 0.7F);
-            // its way on along the stream no further than the block ahead (its piece runs back to the gun, or ahead on)
-            double behind = (s.px + s.cx - bx0) * fx + (s.py + s.cy - by0) * fy + (s.pz + s.cz - bz0) * fz;
-            double room = (nozzle ? visible - (1 - t) * len : s.free + behind + (ahead ? -t : t) * len) - 0.05, on = vx * fx + vy * fy + vz * fz;
-            if (on * life > room) {
-                double cut = on - Math.max(0.0, room) / life;
-                vx -= (float) (fx * cut);
-                vy -= (float) (fy * cut);
-                vz -= (float) (fz * cut);
-            }
-            double tongueX = x + r.range(-0.05F, 0.05F), tongueY = y + r.range(-0.05F, 0.05F), tongueZ = z + r.range(-0.05F, 0.05F);
-            float tongueSeed = r.next() * 100F;
-            if (acup.gunfeel.ParticleStandHooks.ON) FireStreamProbe.tongue(tongueX, tongueY, tongueZ, vx, vy, vz, life, y - 3, ramp, tongueSeed);
-            VoxelFire.SIM.spawn(tongueX, tongueY, tongueZ, vx, vy, vz, life, y - 3, ramp, tongueSeed, 1F, day);
-        }
-    }
-
-    /** Blocks a cube off the stream may fly on ahead of it at most (a gas tongue's: ten blocks a second, 0.7 s). */
-    static final double TONGUE_REACH = 8;
-
-    // how far from a place on along a way (vx, vy, vz) the first block's collision shape is, at most {@code most}
-    private static double freeAhead(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, double most, Entity e) {
-        double l = Math.sqrt(vx * vx + vy * vy + vz * vz);
-        if (l < 1e-9) return most;
-        Vec3 from = new Vec3(x, y, z), to = from.add(vx / l * most, vy / l * most, vz / l * most);
-        BlockHitResult hit = PassableClip.clip(level, from, to);
-        return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().distanceTo(from) : most;
-    }
-
-    // the stream's spread across at an age (the demo's, and as wide as the bullets go off the aim: their mean a and a
-    // half, the same for each bullet, so the cone does not go with any one's spread)
-    private static float spreadOf(int f, float age, double mult, float ticks) {
-        return Math.max(SPREAD[f] * age * 20F, 1.5F * OFF[f] * (float) mult * ticks);
-    }
-
-    private static float coneOf(int f, float age, boolean topaz) {
-        return CONE[f] * 0.86F * (float) Math.pow(Math.max(0F, age - 0.15F), 1.5) + (topaz ? 0.05F : 0F);
-    }
-
-    // the gas torch's tip curls up (the demo's 9 b/s² past 0.12 s)
-    private static double curlOf(int f, float age) {
-        return f == GAS ? 4.5 * Math.max(0F, age - 0.12F) * Math.max(0F, age - 0.12F) : 0;
-    }
-
-    // the stand's: how far the hits were from the stream's end drawn (its spread at its end, a wrong lag in a turn)
-    private static double tipSum, tipMost;
-    private static int tipN;
-
-    // a splash from where the stream's end is drawn to where its bullet hit: a few short-lived cubes on the way, on to it
-    private static void splash(Vec3 from, Vec3 to, int ramp, float day) {
-        double d = from.distanceTo(to);
-        if (acup.gunfeel.ParticleStandHooks.ON) {
-            tipSum += d;
-            tipMost = Math.max(tipMost, d);
-            tipN++;
-        }
-        if (d < 0.12) return;
-        var r = VoxelFire.RNG;
-        int n = Math.min(6, (int) Math.round(d * PER_BLOCK * 0.6));
-        float k = (float) (4.0 / d);
-        for (int i = 0; i < n; i++) {
-            double f = (i + r.next()) / Math.max(1, n);
-            double x = from.x + (to.x - from.x) * f, y = from.y + (to.y - from.y) * f, z = from.z + (to.z - from.z) * f;
-            VoxelFire.SIM.spawn(x, y, z, (float) (to.x - from.x) * k * 0.25F, (float) (to.y - from.y) * k * 0.25F, (float) (to.z - from.z) * k * 0.25F, r.range(0.15F, 0.3F),
-                    y - 1, ramp, r.next() * 100F, 0F, day);
-        }
-    }
-
-    /** The colour (a ramp's age) of the stream white-hot at the nozzle by day: its first, nearly white (gas: blue-white). */
-    static final float WHITE = 0.045F;
-    /** Glow cubes round each white-hot core cube (at its hottest), and their colour: the ramp's first, faint. */
-    static final float HALO = 3F, HALO_HELD = 0.015F;
-
-    // how hot (white, its light added) the stream is by day at a distance from the gun: all of it to 2.5 blocks, none
-    // past 4
-    static float young(float d) {
-        float x = Math.max(0F, Math.min(1F, (d - 2.5F) / 1.5F));
-        return 1F - x * x * (3F - 2F * x);
-    }
-
-    // a glow round a white-hot core cube: faint white cubes about it, a third of a block out at most, drawn a frame
-    // each (new each frame, so it shimmers); their light added by day too
-    private static void halo(double x, double y, double z, int ramp, float hot, VoxelFire.Rng r) {
-        float e = HALO * hot;
-        int m = (int) e;
-        if (r.next() < e - m) m++;
-        for (int i = 0; i < m; i++) {
-            float ax = r.range(-1F, 1F), ay = r.range(-1F, 1F), az = r.range(-1F, 1F), d2 = ax * ax + ay * ay + az * az;
-            if (d2 > 1F || d2 < 0.05F) continue;
-            VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD);
-        }
-    }
-
-    // about a normal spread (-2..2): three fixed randoms of a drop summed
-    private static float gauss(long seed, int drop, int use) {
-        return (hash(seed, drop, use) + hash(seed, drop, use + 10) + hash(seed, drop, use + 20)) * 2F - 3F;
+        FireStreamClient.frame(level, dt, partial);
     }
 
     // the Daybreaker's shot: a ball of fire with a tail along the way it came this frame
@@ -1409,149 +792,8 @@ final class FireStream {
         }
     }
 
-    // fuel stuck on walls: burns there, runs down faster and faster, drips; at the wall's foot a small pool
-    private static void spots(ClientLevel level, float dt) {
-        var r = VoxelFire.RNG;
-        spotsLast = SPOTS.size();
-        if (dt <= 0F) return;
-        float per = FireFuel.CUBES * dt * VoxelFire.density() * 1.5F;
-        for (int i = SPOTS.size() - 1; i >= 0; i--) {
-            Spot w = SPOTS.get(i);
-            int ramp = RAMP[w.fuel];
-            w.f -= dt / w.burn;
-            w.v = Math.min(Math.max(1.2F, w.v), w.v + 0.15F * dt);
-            w.y -= w.v * dt;
-            float day = VoxelFire.sky(level, w.x + w.nx * 0.5, w.y, w.z + w.nz * 0.5) * VoxelFire.daylight;
-            // the face ends over the ground (a hanging block): it drips off its bottom, burning
-            if (w.y <= w.bottom + 0.08 && w.bottom > w.foot + 0.13) {
-                VoxelFire.SIM.spawn(w.x + w.nx * 0.06, w.bottom, w.z + w.nz * 0.06, w.nx * r.range(0.15F, 0.4F), 0F, w.nz * r.range(0.15F, 0.4F), 3F, w.foot, ramp,
-                        r.next() * 100F, FALL, day, -HOLD[w.fuel]);
-                SPOTS.remove(i);
-                continue;
-            }
-            if (w.y <= w.foot + 0.08) {
-                float until = VoxelFire.clock + w.burn * 0.5F;
-                int c = FireFuel.PER_BLOCK;
-                double px = w.x + w.nx * r.range(0.1F, 0.35F), pz = w.z + w.nz * r.range(0.1F, 0.35F);
-                for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++)
-                    POOLS.add(new Pool((int) Math.floor(px * c) + a, (int) Math.floor(pz * c) + b, w.foot, ramp, until, Math.max(0F, w.f) * 0.5F));
-                SPOTS.remove(i);
-                continue;
-            }
-            if (w.f <= 0F) {
-                SPOTS.remove(i);
-                continue;
-            }
-            // the thick fuel's lump itself, seen under its flames (redder as it burns down)
-            if (STICK[w.fuel]) VoxelFire.SIM.spawn(w.x + w.nx * 0.03, w.y, w.z + w.nz * 0.03, 0F, 0F, 0F, 1F, w.foot, ramp, 0F, 0F, day,
-                    HOLD[w.fuel] + 0.12F * (1F - Math.min(1F, w.f)));
-            float e = per * w.f;
-            int m = (int) e;
-            if (r.next() < e - m) m++;
-            int emitted = 0;
-            for (int k = 0; k < m; k++) {
-                float along = r.range(-0.08F, 0.08F), lat = r.range(-0.15F, 0.15F);
-                if (VoxelFire.SIM.spawn(w.x + w.nx * 0.03 + w.nz * along, w.y + r.range(-0.08F, 0.08F), w.z + w.nz * 0.03 - w.nx * along,
-                        w.nx * r.range(0.1F, 0.4F) + w.nz * lat, r.range(0.3F, 0.8F), w.nz * r.range(0.1F, 0.4F) - w.nx * lat, r.range(0.4F, 1.0F), w.foot, ramp,
-                        r.next() * 100F, 1F, day)) emitted++;
-                if (acup.gunfeel.ParticleStandHooks.ON) VoxelFire.standSupport(2, w.x + w.nx * 0.03 + w.nz * along, w.y, w.z + w.nz * 0.03 - w.nx * along, w.nx, w.nz);
-            }
-            if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(FireDripProbe.WALL, emitted);
-            // a burning drip off it now and then
-            w.drip += 0.6F * dt;
-            if (w.drip >= 1F || r.next() < 0.6F * dt) {
-                w.drip = 0F;
-                VoxelFire.SIM.spawn(w.x + w.nx * 0.06, w.y, w.z + w.nz * 0.06, w.nx * r.range(0.15F, 0.4F), 0F, w.nz * r.range(0.15F, 0.4F), 3F, w.foot, ramp,
-                        r.next() * 100F, FALL, day, -HOLD[w.fuel]);
-            }
-            if (i % 3 == 0) FireLight.candidate(w.x + w.nx * 0.5, w.y, w.z + w.nz * 0.5, 0.3, ramp == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
-        }
-        // the pools at the walls' feet: their cells of the burning ground held till they burn out
-        for (int i = POOLS.size() - 1; i >= 0; i--) {
-            Pool p = POOLS.get(i);
-            if (VoxelFire.clock > p.until) {
-                POOLS.remove(i);
-                continue;
-            }
-            int idx = VoxelFire.FUEL.find(FireFuel.key(p.cx, p.cz, p.y, p.ramp));
-            if (idx < 0) {
-                idx = VoxelFire.FUEL.touch(p.cx, p.cz, p.y, p.ramp);
-                VoxelFire.FUEL.base[idx] = Math.min(1F, p.fuel);
-                VoxelFire.FUEL.add(idx, p.fuel);
-                VoxelFire.FUEL.sky[idx] = VoxelFire.sky(level, (p.cx + 0.5) / FireFuel.PER_BLOCK, p.y + 0.5, (p.cz + 0.5) / FireFuel.PER_BLOCK);
-            }
-            VoxelFire.FUEL.hold(idx, VoxelFire.clock);
-        }
-    }
-
-    // the stand's: how the core goes side to side (the thrower aims along +z): the drawn core's x off its mean past the
-    // first 3 blocks (its tip too) and the bullets' own; how far each bullet's drawn place went across its way since
-    // last frame (a still gun's: none; in a turn too, each is on its own line), the most of it; how far each is off the
-    // straight between the bullets either side of it (a zigzag)
-    private static double wobX, wobSq, realX, realSq, jumpSq, jumpMost, zigSum, zigMost;
-    private static int wobN, jumpN, zigN;
-
-    private static void wobble() {
-        for (Shot s : LIVE) {
-            if (s.daybreaker) continue;
-            double k0 = s.bend(), x = s.px + s.ox * k0 + s.cx, y = s.py + s.oy * k0 + s.cy, z = s.pz + s.oz * k0 + s.cz;
-            double fx = s.px - s.path[0], fz = s.pz - s.path[2];
-            boolean past = fx * fx + fz * fz >= 9;
-            if (past) {
-                wobX += x;
-                wobSq += x * x;
-                realX += s.px;
-                realSq += s.px * s.px;
-                wobN++;
-                if (!Double.isNaN(s.wasX)) {
-                    double ux = s.lineVx, uy = s.lineVy, uz = s.lineVz, ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
-                    if (ul > 1e-6) {
-                        ux /= ul;
-                        uy /= ul;
-                        uz /= ul;
-                        double mx = x - s.wasX, my = y - s.wasY, mz = z - s.wasZ, on = mx * ux + my * uy + mz * uz;
-                        double ax = mx - on * ux, ay = my - on * uy, az = mz - on * uz, across = ax * ax + ay * ay + az * az;
-                        jumpSq += across;
-                        jumpMost = Math.max(jumpMost, Math.sqrt(across));
-                        jumpN++;
-                    }
-                }
-                Shot y1 = s.younger;
-                Shot o = null;
-                for (Shot q : LIVE) if (q.younger == s) o = q;
-                if (o != null && y1 != null) {
-                    double ox = o.px + o.cx - (y1.px + y1.cx), oy = o.py + o.cy - (y1.py + y1.cy), oz = o.pz + o.cz - (y1.pz + y1.cz), ol = ox * ox + oy * oy + oz * oz;
-                    double px = x - (y1.px + y1.cx), py = y - (y1.py + y1.cy), pz = z - (y1.pz + y1.cz);
-                    double f = ol < 1e-9 ? 0 : Math.max(0, Math.min(1, (px * ox + py * oy + pz * oz) / ol));
-                    double qx = px - ox * f, qy = py - oy * f, qz = pz - oz * f, off = Math.sqrt(qx * qx + qy * qy + qz * qz);
-                    zigSum += off;
-                    zigMost = Math.max(zigMost, off);
-                    zigN++;
-                }
-            }
-            s.wasX = past ? x : Double.NaN;
-            s.wasY = y;
-            s.wasZ = z;
-        }
-    }
-
-    /** The stand's: the core's side-to-side since last asked (FireStream.wobble). */
     static String wobbleReport() {
-        double mean = wobN == 0 ? 0 : wobX / wobN, rmean = wobN == 0 ? 0 : realX / wobN;
-        String r = String.format(java.util.Locale.ROOT,
-                "lateral_rms %.3f bullets_rms %.3f n %d across_rms %.4f across_most %.3f zig_mean %.4f zig_most %.3f tip_off_mean %.3f tip_off_most %.3f hits %d",
-                wobN == 0 ? 0 : Math.sqrt(Math.max(0, wobSq / wobN - mean * mean)), wobN == 0 ? 0 : Math.sqrt(Math.max(0, realSq / wobN - rmean * rmean)), wobN,
-                jumpN == 0 ? 0 : Math.sqrt(jumpSq / jumpN), jumpMost, zigN == 0 ? 0 : zigSum / zigN, zigMost, tipN == 0 ? 0 : tipSum / tipN, tipMost, tipN);
-        wobX = wobSq = realX = realSq = jumpSq = jumpMost = zigSum = zigMost = tipSum = tipMost = 0;
-        wobN = jumpN = zigN = tipN = 0;
-        return r + " lag " + lagReport();
-    }
-
-    // the stand's: each shooter's lag (ticks) and how many bullets it was found off
-    private static String lagReport() {
-        StringBuilder b = new StringBuilder();
-        for (var en : AIM.int2ObjectEntrySet()) b.append(String.format(java.util.Locale.ROOT, "%d:%.1f/%d ", en.getIntKey(), en.getValue().lag, en.getValue().nLag));
-        return b.toString().trim();
+        return FireStreamClient.report();
     }
 
     // the stand's: where the streams ended (FireStream's, for its log)
@@ -1651,16 +893,12 @@ final class FireStream {
         // the server's hits too: a phase with NTM's look leaves all its hits unmatched, and the map stops at 4000
         StickyFuel.STAND_IMPACTS.clear();
         LIVE.clear();
-        CORES.clear();
-        SPOTS.clear();
-        POOLS.clear();
+        FireStreamClient.clear();
     }
 
     /** What is drawn gone; the bullets known kept (they are NTM's). */
     static void clearView() {
-        CORES.clear();
-        SPOTS.clear();
-        POOLS.clear();
+        FireStreamClient.clear();
         for (Shot s : SHOTS.values()) s.last = -1F;
     }
 }

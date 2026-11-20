@@ -185,6 +185,12 @@ public final class ParticleStand {
     // (SCENES is made before the fields below it: the fuels here)
     private static java.util.stream.Stream<Scene> streamScenes() {
         List<Scene> l = new ArrayList<>();
+        for (String fuel : new String[] {"napalm", "gas", "diesel"})
+            l.add(new Scene("fire-p-" + fuel + "-demo", What.FIRE, 1, 30, 0, true, ""));
+        for (String target : new String[] {"fence", "bars", "minecart", "boat", "two"})
+            l.add(new Scene("fire-p-gas-" + target, What.FIRE, target.equals("two") ? 2 : 1, 30, 0, !target.equals("two"), ""));
+        for (String weather : new String[] {"water", "rain"})
+            l.add(new Scene("fire-p-napalm-" + weather, What.FIRE, 1, 30, 0, true, ""));
         for (String f : new String[] {"diesel", "gas", "napalm", "bale", "topaz", "day"}) for (String v : new String[] {"fp", "fpn", "sd", "sn", "fl", "fln"})
             l.add(new Scene("fire-s-" + f + "-" + v, What.FIRE, 1, 30, 0, v.startsWith("fp"), ""));
         // the stream fired by the camera's own player (its aim sent the server as a player's is, so a tick or two behind):
@@ -342,6 +348,7 @@ public final class ParticleStand {
     }
 
     private static boolean night(String name) {
+        if (demo(name)) return true;
         return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name) || "fire-c-n".equals(name) || name.startsWith("fire-lt-")
                 || name.startsWith("fire-lu-") || name.startsWith("fire-dc-") || name.startsWith("fire-p-") && name.endsWith("n");
     }
@@ -905,7 +912,7 @@ public final class ParticleStand {
             Scene s = r.scene;
             if (s.stream()) {
                 // fire-p: the camera's own player fires
-                if (s.name.startsWith("fire-p-") || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
+                if ((s.name.startsWith("fire-p-") && !s.name.endsWith("-two")) || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
                 else for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
@@ -1195,6 +1202,10 @@ public final class ParticleStand {
             if (i < 2) row.append('\t').append(dripCounts[i] == 0 ? "нет" : dripMin[i]);
         }
         DRIPS.add(row.toString());
+        if (r.scene.name.equals("fire-lu-wall") && (r.look.equals("new") || r.look.equals("warm"))) {
+            long floorCubes = acup.gunfeel.fire.VoxelFire.standWallDropFloorCubes;
+            streamCheck(r, "wall_drops_burn_on_floor", floorCubes, floorCubes > 0);
+        }
     }
     // the scene (the server's tick reads it), its clock (the client's frame sets it)
     private static volatile String luScene;
@@ -1455,6 +1466,32 @@ public final class ParticleStand {
         }
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), night(s.name) ? "time set midnight" : "time set noon");
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                s.name.endsWith("-rain") ? "weather rain 300" : "weather clear 300");
+        if (demo(s.name)) {
+            for (int z = -3; z <= 3; z++) for (int y = Y; y < Y + 4; y++)
+                level.setBlock(new BlockPos(9, y, (int) GZ + z), Blocks.STONE.defaultBlockState(), 2);
+            return;
+        }
+        if (s.name.endsWith("-fence") && s.name.startsWith("fire-p-")) {
+            for (int x = -5; x <= 5; x++) level.setBlock(new BlockPos(x, Y + 1, 16), Blocks.OAK_FENCE.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.FenceBlock.EAST, true).setValue(net.minecraft.world.level.block.FenceBlock.WEST, true), 2);
+        }
+        if (s.name.endsWith("-bars") && s.name.startsWith("fire-p-")) {
+            for (int x = -5; x <= 5; x++) level.setBlock(new BlockPos(x, Y + 1, 16), Blocks.IRON_BARS.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.IronBarsBlock.EAST, true).setValue(net.minecraft.world.level.block.IronBarsBlock.WEST, true), 2);
+        }
+        if (s.name.endsWith("-water")) {
+            for (int x = -5; x <= 5; x++) for (int y = Y; y < Y + 5; y++)
+                level.setBlock(new BlockPos(x, y, 16), Blocks.WATER.defaultBlockState(), 2);
+        }
+        if (s.name.endsWith("-minecart") || s.name.endsWith("-boat")) {
+            boolean boat = s.name.endsWith("-boat");
+            Entity target = (boat ? EntityTypes.OAK_BOAT : EntityTypes.MINECART).create(level, EntitySpawnReason.COMMAND);
+            target.snapTo(-0.78, Y + 1.1, 16.5, 0, 0);
+            target.setNoGravity(true); target.setInvulnerable(true);
+            level.addFreshEntity(target); STAND_MOBS.add(target);
+        }
         // the field's floor where the burning grass goes back as it was (a run before may have left the grass)
         var floor = Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.LIME).defaultBlockState();
         for (int x = -5; x < 5; x++) for (int z = 22; z < 32; z++) level.setBlock(new BlockPos(x, Y - 1, z), floor, 2);
@@ -1710,6 +1747,10 @@ public final class ParticleStand {
     }
 
     private static void tearDown() {
+        var mc = Minecraft.getInstance();
+        acup.gunfeel.fire.VoxelFire.standStream(false, null, null);
+        if (demoCamera != null) { mc.setCameraEntity(mc.player); demoCamera = null; }
+        if (demoFov != null) { mc.options.fov().set(demoFov); demoFov = null; }
         burstShot = -1;
         Minecraft.getInstance().options.framerateLimit().set(260);
         streamLeft = 0;
@@ -1787,6 +1828,11 @@ public final class ParticleStand {
 
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
     private static Vec3 eye(Scene s) {
+        if (s.name.equals("fire-p-gas-two")) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
+        if (demo(s.name)) {
+            Vec3 look = new Vec3(Math.cos(Math.toRadians(5)), Math.sin(Math.toRadians(5)), 0);
+            return new Vec3(-2.15, Y + 1.2, GZ).subtract(look).add(0, 0.32, -0.28);
+        }
         if (streamNear(s.name)) return new Vec3(GX - 1, Y + 1.7775, 16 - streamDistance(s.name) - 1);
         // fire-h-fb: from the side as fire-h, level with the hanging block, its floor in sight
         if (s.name.startsWith("fire-h-fb")) return new Vec3(GX + 5, Y + 3.4, GZ - 6.5);
@@ -1823,6 +1869,7 @@ public final class ParticleStand {
     }
 
     private static float yaw(Scene s) {
+        if (demo(s.name)) return -90F;
         if (s.name.equals("fire-pv") || s.name.equals("fire-pvn")) return 110F;
         // at the husk (x -0.5, z 17.5, facing the thrower) from its right side, a block further from the thrower
         if (s.name.startsWith("fire-stick") || s.name.startsWith("fire-k-") || s.name.startsWith("fire-h-")) return 99.5F;
@@ -1831,6 +1878,7 @@ public final class ParticleStand {
     }
 
     private static float pitch(Scene s) {
+        if (demo(s.name)) return -5F;
         if (streamNear(s.name)) return 0F;
         if (s.name.startsWith("fire-h-fb")) return 14F;
         if (s.name.startsWith("fire-h-m")) return 6F;
@@ -1859,6 +1907,9 @@ public final class ParticleStand {
 
     // fire-turn: the eye's turn away now (degrees)
     private static float turned;
+    private static LivingEntity demoCamera;
+    private static Integer demoFov;
+    private static boolean demo(String name) { return name.startsWith("fire-p-") && name.endsWith("-demo"); }
 
     private static void place(Scene s) {
         Minecraft mc = Minecraft.getInstance();
@@ -1872,6 +1923,23 @@ public final class ParticleStand {
         mc.player.yRotO = yaw(s) + turned;
         mc.player.xRotO = pitch + tilt;
         mc.player.setDeltaMovement(Vec3.ZERO);
+        if (demo(s.name)) {
+            if (demoFov == null) demoFov = mc.options.fov().get();
+            // Minecraft's FOV option is vertical, as the demo's PerspectiveCamera(60).
+            mc.options.fov().set(60);
+            if (demoCamera == null || demoCamera.level() != mc.level)
+                demoCamera = EntityTypes.ARMOR_STAND.create(mc.level, EntitySpawnReason.COMMAND);
+            Vec3 camera = new Vec3(1.5, Y + 3.2, GZ + 10.5), target = new Vec3(3.5, Y + 0.6, GZ);
+            Vec3 toward = target.subtract(camera);
+            float cyaw = (float) Math.toDegrees(Math.atan2(-toward.x, toward.z));
+            float cpitch = (float) -Math.toDegrees(Math.atan2(toward.y, toward.horizontalDistance()));
+            demoCamera.snapTo(camera.x, camera.y - demoCamera.getEyeHeight(), camera.z, cyaw, cpitch);
+            demoCamera.yRotO = cyaw; demoCamera.xRotO = cpitch;
+            mc.setCameraEntity(demoCamera);
+        } else if (demoCamera != null) {
+            mc.setCameraEntity(mc.player); demoCamera = null;
+            if (demoFov != null) { mc.options.fov().set(demoFov); demoFov = null; }
+        }
     }
 
     static void frame() {
@@ -1902,6 +1970,9 @@ public final class ParticleStand {
             tilt = (spraying ? dStreamPitch + (float) (4 * Math.sin(2 * Math.PI * 1.1 * u)) : dShellPitch) - pitch(r.scene);
         }
         place(r.scene);
+        acup.gunfeel.fire.VoxelFire.standStream(phase == 2 && streamLeft > 0 && (r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-")
+                || r.scene.name.startsWith("fire-d-")) && !r.scene.name.endsWith("-two"), streamConfig,
+                demo(r.scene.name) ? new Vec3(-2.15, Y + 1.2, GZ) : null);
         switch (phase) {
             case 0 -> {
                 var server = Minecraft.getInstance().getSingleplayerServer();
@@ -2180,7 +2251,7 @@ public final class ParticleStand {
         return v.equals("05") ? 0.5 : Double.parseDouble(v);
     }
     private static void streamMeasure(Run r, double t) {
-        if (!r.scene.name.startsWith("fire-p-") || streamWritten) return;
+        if ((!r.scene.name.startsWith("fire-p-") && !r.scene.name.startsWith("fire-g-")) || streamWritten) return;
         var c = acup.gunfeel.fire.FireStreamProbe.capture;
         if (c == null) {
             if (t < 2 || t >= 10) return;
@@ -2191,13 +2262,59 @@ public final class ParticleStand {
         Vec3 dir = mc.player.getViewVector(1F), right = new Vec3(-dir.z, 0, dir.x).normalize();
         Vec3 muzzle = GunAtWall.drawnMuzzleWorld();
         if (muzzle == null) muzzle = mc.player.getEyePosition().add(dir).add(right.scale(0.28)).add(0, -0.32, 0);
-        c.geometry(muzzle.x, muzzle.y, muzzle.z, dir.x, dir.y, dir.z, streamNear(r.scene.name) ? streamDistance(r.scene.name) : 8);
+        if (demo(r.scene.name)) muzzle = new Vec3(-2.15, Y + 1.2, GZ);
+        c.geometry(muzzle.x, muzzle.y, muzzle.z, dir.x, dir.y, dir.z, streamNear(r.scene.name) ? streamDistance(r.scene.name) : demo(r.scene.name) ? 11.15 : 8);
         if (t < 10) return;
-        STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t" + c.summary().tsv());
+        STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t" + c.summary().tsv() + "\t-\tNaN\t-");
+        streamChecks(r, c);
         try { Files.write(Path.of(DIR, "stream.tsv"), STREAM_ROWS); }
         catch (Exception e) { GunFeel.LOGGER.error("[particlestand] stream.tsv", e); }
         acup.gunfeel.fire.FireStreamProbe.capture = null;
         streamWritten = true;
+    }
+
+    private static void streamCheck(Run r, String name, double value, boolean ok) {
+        STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t"
+                + String.join("\t", java.util.Collections.nCopies(16, "NaN")) + "\t" + name + "\t" + value + "\t" + (ok ? "OK" : "FAIL"));
+        ClientSmoke.check(ok, r.label() + " " + name + " " + value);
+    }
+
+    private static void streamChecks(Run r, acup.gunfeel.fire.FireStreamProbe.Capture c) {
+        if (!r.look.equals("new") && !r.look.equals("warm")) return;
+        String name = r.scene.name;
+        long past = c.frames.stream().flatMap(f -> f.cubes().stream()).filter(d -> d.position().z() > 17.6).count();
+        if (name.startsWith("fire-g-")) {
+            long crossed = c.frames.stream().mapToLong(f -> f.cubes().stream().filter(d -> d.position().z() > gPlane + 0.05).count()
+                    + f.tongues().stream().filter(p -> p.z() > gPlane + 0.05).count()).sum();
+            streamCheck(r, "gas_glass_no_crossing", crossed, crossed == 0 && !c.frames.isEmpty() && glassLeft() > 0);
+        }
+        for (String target : new String[] {"fence", "bars", "minecart", "boat"}) if (name.endsWith("-" + target))
+            streamCheck(r, "passes_" + target, past, past > 0);
+        if (name.endsWith("-water")) {
+            long crossed = c.frames.stream().flatMap(f -> f.cubes().stream()).filter(d -> d.position().z() > 17.05).count();
+            streamCheck(r, "napalm_water_out", crossed, crossed == 0 && c.summary().dropsPerSecond() > 0);
+        }
+        if (name.endsWith("-rain")) {
+            long alive = c.frames.stream().mapToLong(f -> f.cubes().size()).sum();
+            boolean raining = Minecraft.getInstance().level.isRainingAt(BlockPos.containing(Minecraft.getInstance().player.getEyePosition()));
+            streamCheck(r, "napalm_rain_out", alive, alive == 0 && c.summary().dropsPerSecond() > 0 && raining);
+        }
+        if (name.endsWith("-two")) {
+            Map<Integer, Long> owners = new java.util.HashMap<>();
+            Map<Integer, acup.gunfeel.fire.FireStreamProbe.Position> muzzles = new java.util.HashMap<>();
+            for (var f : c.frames) for (var d : f.cubes()) {
+                owners.merge(d.owner(), 1L, Long::sum);
+                if (d.age() <= f.dt()) muzzles.put(d.owner(), d.position());
+            }
+            long minimum = owners.values().stream().mapToLong(Long::longValue).min().orElse(0);
+            double separation = 0;
+            if (muzzles.size() >= 2) {
+                var a = muzzles.values().iterator(); var p = a.next(); var q = a.next();
+                separation = Math.sqrt(Math.pow(p.x() - q.x(), 2) + Math.pow(p.y() - q.y(), 2) + Math.pow(p.z() - q.z(), 2));
+            }
+            streamCheck(r, "two_shooters_drops_each", minimum, owners.size() == 2 && minimum > 0);
+            streamCheck(r, "two_muzzles_distance", separation, separation > 1);
+        }
     }
 
     private static void streamScreenshot(Run r, int i) {
@@ -2420,6 +2537,7 @@ public final class ParticleStand {
             Files.write(Path.of(DIR, "census.tsv"), CENSUS_ROWS);
             Files.write(Path.of(DIR, "live.tsv"), LIVE);
             Files.write(Path.of(DIR, "drips.tsv"), DRIPS);
+            Files.write(Path.of(DIR, "stream.tsv"), STREAM_ROWS);
         } catch (Exception e) {
             ClientSmoke.check(false, "частицы: запись " + e);
         }
