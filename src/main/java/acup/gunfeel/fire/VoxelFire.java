@@ -1651,6 +1651,43 @@ public final class VoxelFire {
         shFrames++;
     }
 
+    /**
+     * The stand's: the stream's cross-sections 1.5, 3, 5 and 7 blocks on from the eye along its aim: the cubes of a ramp
+     * in a slab half a block thick, how many, their middle across (h level, v up) and their spread round it (rms), each
+     * {@code d:n,h,v,w} (fire-p-gas-*'s burst: how the stream at one distance goes from frame to frame).
+     */
+    public static String sliceSample(double ex, double ey, double ez, float yaw, float pitch, int ramp) {
+        if (!(SIM instanceof CpuCubes cpu)) return "";
+        FireCubes c = cpu.cubes();
+        double ry = Math.toRadians(yaw), rp = Math.toRadians(pitch);
+        double dx = -Math.sin(ry) * Math.cos(rp), dy = -Math.sin(rp), dz = Math.cos(ry) * Math.cos(rp);
+        double ux = Math.cos(ry), uz = Math.sin(ry);
+        double wx = dy * uz, wy = dz * ux - dx * uz, wz = -dy * ux;
+        double[] at = {1.5, 3, 5, 7};
+        double[] n = new double[4], h = new double[4], v = new double[4], h2 = new double[4], v2 = new double[4];
+        for (int i = 0; i < c.count; i++) {
+            if (c.type[i] != ramp) continue;
+            double px = c.ax + c.x[i] - ex, py = c.ay + c.y[i] - ey, pz = c.az + c.z[i] - ez, on = px * dx + py * dy + pz * dz;
+            for (int k = 0; k < 4; k++) {
+                if (Math.abs(on - at[k]) >= 0.25) continue;
+                double hh = px * ux + pz * uz, vv = px * wx + py * wy + pz * wz;
+                n[k]++;
+                h[k] += hh;
+                v[k] += vv;
+                h2[k] += hh * hh;
+                v2[k] += vv * vv;
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; k < 4; k++) {
+            if (k > 0) sb.append(' ');
+            double m = Math.max(1, n[k]), mh = h[k] / m, mv = v[k] / m;
+            double w = Math.sqrt(Math.max(0, h2[k] / m - mh * mh + v2[k] / m - mv * mv));
+            sb.append(String.format(java.util.Locale.ROOT, "%.1f:%d,%.3f,%.3f,%.3f", at[k], (int) n[k], mh, mv, w));
+        }
+        return sb.toString();
+    }
+
     public static String shapeReport() {
         String r = String.format(java.util.Locale.ROOT,
                 "shape core_h %.3f core_v %.3f core_v/h %.2f all_h %.3f all_v %.3f all_v/h %.2f gaps %.3f uneven %.3f frames %d past %.1f past_most %d past_core %d past_drop %d past_free %d",
