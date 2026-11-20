@@ -275,13 +275,36 @@ class FireStreamJitterTest {
                     if (d.id < 0) return;
                     if (d.line.z < 0.3) nearMuzzle[0] = Math.min(nearMuzzle[0], d.line.distanceTo(muzzle));
                     if (d.line.z > FireStreamDrops.JOIN) {
+                        // on the bullets' line: off it only along it (it left from the muzzle's plane)
                         Vec3 bullet = NAPALM.at(spawn, new Vec3(0, 0, 1).scale(NAPALM.speed()), d.age);
-                        offFar[0] = Math.max(offFar[0], d.line.distanceTo(bullet));
+                        offFar[0] = Math.max(offFar[0], Math.hypot(d.line.x - bullet.x, d.line.y - bullet.y));
                     }
                 }
             });
         }
         assertTrue(nearMuzzle[0] < 0.15, "the stream at the muzzle: " + nearMuzzle[0]);
         assertEquals(0, offFar[0], 1e-9, "the stream on the bullets' line past " + FireStreamDrops.JOIN + " blocks");
+    }
+
+    @Test void itsFirstDropsDoNotBunchAtAMuzzleAheadOfTheBullets() {
+        // the muzzle half a block on from where NTM lets the bullets out: the drops a block out of it as many as further
+        var sim = new FireStreamDrops(25);
+        Vec3 muzzle = new Vec3(0.3, 1.0, 1.0), spawn = new Vec3(0, 1.3, 0.5);
+        int[] near = {0}, far = {0};
+        for (int i = 0; i < 120; i++) {
+            var e = sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, muzzle, new Vec3(0, 0, 1), true);
+            e.spawn = spawn;
+            sim.frame(1 / 60.0, new FireStreamDrops.World() {
+                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
+                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
+                public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                public void drop(FireStreamDrops.Drop d) {
+                    if (d.id < 0 || sim.time < 1) return;
+                    if (d.position.z >= 1 && d.position.z < 2) near[0]++;
+                    else if (d.position.z >= 4 && d.position.z < 5) far[0]++;
+                }
+            });
+        }
+        assertEquals(1, near[0] / (double) far[0], 0.15, "drops a block out of the muzzle against 3 blocks on: " + near[0] + " / " + far[0]);
     }
 }

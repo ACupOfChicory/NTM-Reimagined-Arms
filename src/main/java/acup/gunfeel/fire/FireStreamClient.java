@@ -55,7 +55,7 @@ final class FireStreamClient {
                 if (shooter != mc.player) {
                     SIM.source(shooter.getId(), FireStream.fuel(b.config), FireStream.topaz(b.config), FireBulletFlight.of(b.config),
                             FireStream.muzzleOf(shooter, 1F, mc), shooter.getViewVector(1F), true);
-                    e.spawn = spawnOf(shooter, 1F);
+                    e.spawn = standBulletsAtMuzzle ? null : spawnOf(shooter, 1F);
                     e.remote = true;
                     e.lastPacket = SIM.time;
                 }
@@ -75,6 +75,8 @@ final class FireStreamClient {
     static boolean standFiring;
     static BulletConfig standConfig;
     static Vec3 standMuzzle;
+    static boolean standBulletsAtMuzzle;
+    static Vec3 standOffset;
 
     // the player's own stream: its fire key held with a flame fuel loaded and not reloading, from its muzzle along its
     // aim now; held a while with none of its bullets coming, not
@@ -103,7 +105,7 @@ final class FireStreamClient {
         }
         if (muzzle == null) muzzle = FireStream.muzzleOf(mc.player, partial, mc);
         e = SIM.source(owner, FireStream.fuel(config), FireStream.topaz(config), FireBulletFlight.of(config), muzzle, mc.player.getViewVector(partial), true);
-        e.spawn = spawnOf(mc.player, partial);
+        e.spawn = standBulletsAtMuzzle ? null : spawnOf(mc.player, partial);
         e.remote = false;
         e.lastPacket = SIM.time;
         if (e.keyedSince < 0) e.keyedSince = SIM.time;
@@ -116,15 +118,16 @@ final class FireStreamClient {
      */
     static Vec3 spawnOf(LivingEntity shooter, float partial) {
         Vec3 eye = shooter.getEyePosition(partial);
+        // the player's own turned as it is drawn; another's as NTM reads it
+        boolean own = shooter == Minecraft.getInstance().player;
+        float yaw = own ? shooter.getViewYRot(partial) : shooter.getYRot(), pitch = own ? shooter.getViewXRot(partial) : shooter.getXRot();
+        if (ParticleStandHooks.ON && standOffset != null) return eye.add(standOffset.xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD));
         var stack = shooter.getMainHandItem();
         if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return eye;
         try {
             var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
             Vec3 off = ItemGunBaseNT.getIsAiming(stack) ? receiver.getProjectileOffsetScoped(stack) : receiver.getProjectileOffset(stack);
             if (off == null) return eye;
-            // the player's own turned as it is drawn; another's as NTM reads it
-            boolean own = shooter == Minecraft.getInstance().player;
-            float yaw = own ? shooter.getViewYRot(partial) : shooter.getYRot(), pitch = own ? shooter.getViewXRot(partial) : shooter.getXRot();
             return eye.add(new Vec3(off.z, off.y, off.x).xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD));
         } catch (RuntimeException e) {
             // a gun whose config wants more than the stack
@@ -232,7 +235,7 @@ final class FireStreamClient {
             if (level.getEntity(e.owner) instanceof LivingEntity shooter && shooter != mc.player) {
                 e.muzzle = FireStream.muzzleOf(shooter, partial, mc);
                 e.direction = shooter.getViewVector(partial);
-                e.spawn = spawnOf(shooter, partial);
+                e.spawn = standBulletsAtMuzzle ? null : spawnOf(shooter, partial);
                 e.firing = SIM.time - e.lastPacket <= REMOTE_WAIT;
             } else {
                 e.firing = false;
@@ -266,5 +269,7 @@ final class FireStreamClient {
         streamLevel = null;
         standFiring = false;
         standMuzzle = null;
+        standBulletsAtMuzzle = false;
+        standOffset = null;
     }
 }

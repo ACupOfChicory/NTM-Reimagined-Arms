@@ -267,12 +267,15 @@ final class FireStreamDrops {
      */
     static Vec3 line(Slice s, double u, double age) {
         double when = moment(s, u);
-        Vec3 muzzle = s.pose(when, MUZZLE), spawn = s.pose(when, SPAWN);
-        Vec3 arc = s.flight.at(spawn, aim(s, u).scale(s.flight.speed()), age);
+        Vec3 muzzle = s.pose(when, MUZZLE), spawn = s.pose(when, SPAWN), aim = aim(s, u);
+        // along the aim it leaves from the muzzle's (the bullets' start brought level with it: drawn back onto theirs,
+        // its first drops would crawl and bunch), across it it is drawn onto their line
+        double ox = muzzle.x - spawn.x, oy = muzzle.y - spawn.y, oz = muzzle.z - spawn.z, along = ox * aim.x + oy * aim.y + oz * aim.z;
+        Vec3 arc = s.flight.at(spawn.add(aim.x * along, aim.y * along, aim.z * along), aim.scale(s.flight.speed()), age);
         double left = 1 - age * s.flight.speed() / JOIN;
         if (left <= 0) return arc;
         left *= left;
-        return arc.add((muzzle.x - spawn.x) * left, (muzzle.y - spawn.y) * left, (muzzle.z - spawn.z) * left);
+        return arc.add((ox - aim.x * along) * left, (oy - aim.y * along) * left, (oz - aim.z * along) * left);
     }
 
     // a drop's offset across the line (the first stream's): its fuel's spread times the way flown, and its cone

@@ -2003,6 +2003,9 @@ public final class ParticleStand {
         place(r.scene);
         acup.gunfeel.fire.VoxelFire.standStream(phase == 2 && streamLeft > 0 && (r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-")
                 || r.scene.name.startsWith("fire-d-")) && !r.scene.name.endsWith("-two") && !demo(r.scene.name), streamConfig, null);
+        acup.gunfeel.fire.VoxelFire.standBulletsAtMuzzle(demo(r.scene.name));
+        // its bullets made at the offsets of the throwers' shots (FLAMER, FIRE)
+        acup.gunfeel.fire.VoxelFire.standBulletOffset(FP ? new Vec3(-0.25, -0.0625, 0.75) : new Vec3(0, -0.25, 0.5));
         switch (phase) {
             case 0 -> {
                 var server = Minecraft.getInstance().getSingleplayerServer();
@@ -2306,6 +2309,8 @@ public final class ParticleStand {
             double[] f = c.follow(i);
             if (f[0] < 20) continue;
             double off = Math.sqrt(f[1] * f[1] + f[2] * f[2]);
+            GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] follow %s at %d: bullets %.0f, off the stream aside %.3f up %.3f, |off| %.3f",
+                    r.label(), acup.gunfeel.fire.FireStreamProbe.FOLLOW_AT[i], f[0], f[1], f[2], f[3]));
             streamCheck(r, "drops_follow_bullet_" + acup.gunfeel.fire.FireStreamProbe.FOLLOW_AT[i], off, off <= 0.15);
         }
         try { Files.write(Path.of(DIR, "stream.tsv"), STREAM_ROWS); }

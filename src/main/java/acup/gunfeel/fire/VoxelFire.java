@@ -173,6 +173,16 @@ public final class VoxelFire {
         FireStreamClient.standMuzzle = muzzle;
     }
 
+    /** The stand's demo scenes move their bullets to the demo's muzzle: the stream joins them there, not at NTM's start. */
+    public static void standBulletsAtMuzzle(boolean at) {
+        if (acup.gunfeel.ParticleStandHooks.ON) FireStreamClient.standBulletsAtMuzzle = at;
+    }
+
+    /** The stand makes its stream scenes' bullets itself, at this offset (EntityBulletBaseMK4's: aside, up, on). */
+    public static void standBulletOffset(Vec3 offset) {
+        if (acup.gunfeel.ParticleStandHooks.ON) FireStreamClient.standOffset = offset;
+    }
+
     /**
      * The stand's: the lingering fires drawn, each where it is (y over {@code y0}), at a wall or not, its cells, the lowest
      * and highest ground of them and how burnt up it is.
