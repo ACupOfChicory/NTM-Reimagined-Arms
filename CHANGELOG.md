@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+- NTM's fire has a new look. Lingering fires (napalm, phosphorus, balefire and
+  the rest), burning mobs and players, and the flamethrowers' stream are drawn
+  as small glowing cubes that rise, swirl and fade from white through yellow and
+  orange to red and soot. The more fuel lands on a spot, the bigger its fire; it
+  burns down as the fuel burns off. A burning body burns over its model, not its
+  box. By day the stream is white-hot for its first few blocks out of the
+  nozzle. Vanilla's fire on burning entities is drawn the same way. Smoke and an
+  explosion's flash in front of a fire are drawn over it. With an Iris shader
+  pack on, NTM's own look is kept.
+- NTM's fire lights the world around it: through LambDynamicLights when it is
+  installed, otherwise through the blocks' own light.
+- The flamethrowers' stream follows its bullets as the server flies them: it
+  leaves the gun at the muzzle, goes where you aimed, and ends where the bullets
+  hit, on blocks of any shape and on a mob's or player's model. The gas jet is a
+  round torch rather than a flat sheet.
+- Napalm and balefire from a flamethrower stick to what they hit and keep it
+  burning: 10 s for napalm, 15 s for balefire. Water and rain put napalm out.
+  Each piece that hits a wall or the ground leaves a burning lump there, which
+  burns whoever stands in it and goes out with its fire. A mob that dies with
+  napalm or balefire on it leaves that fuel burning where it lay. A Daybreaker
+  shell that hits a mob leaves its fire at the mob's feet.
+- New fire now starts over ground that is already burning: another fuel's fire
+  always starts its own, and a Daybreaker shell hitting ground burning with its
+  own fuel flares the fire there up, to as much as twice its size, for about
+  three seconds.
+- NTM's lingering fire goes out when the block it burns on, or the wall it hangs
+  on, is broken.
+
 ## X2100
 
 - Fixed a possible game crash (JVM) while smoke is being drawn.
