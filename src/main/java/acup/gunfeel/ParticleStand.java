@@ -1116,6 +1116,15 @@ public final class ParticleStand {
     private static double gPlane;
     private static int gServerPast;
 
+    // fire-g: the glass wall's blocks still there, of 65 (-1: no wall)
+    private static int glassLeft() {
+        if (gPlane <= 0) return -1;
+        var level = Minecraft.getInstance().level;
+        int n = 0;
+        for (int x = -6; x <= 6; x++) for (int y = Y; y < Y + 5; y++) if (level.getBlockState(new BlockPos(x, y, (int) gPlane - 1)).is(Blocks.GLASS)) n++;
+        return n;
+    }
+
     private static void gasPast(ServerLevel level) {
         if (gPlane <= 0) return;
         for (Entity e : level.getEntities(ModEntities.BULLET_MK4.get(), e -> e.getZ() > gPlane)) gServerPast++;
@@ -1796,7 +1805,8 @@ public final class ParticleStand {
         if (r.scene.what == What.FIRE) GunFeel.LOGGER.info("[particlestand] ntmflames {} {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.ntmFlamesShown());
         // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
         if (r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-"))
-            GunFeel.LOGGER.info("[particlestand] shape {} {} {} server_past {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.shapeReport(), gServerPast);
+            GunFeel.LOGGER.info("[particlestand] shape {} {} {} server_past {} glass {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.shapeReport(), gServerPast,
+                    glassLeft());
         if (r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-p-")) GunFeel.LOGGER.info("[particlestand] stream {} {} bullets {} spots {} cubes {} {}", file.getFileName(), at,
                 acup.gunfeel.fire.VoxelFire.streamShots(), acup.gunfeel.fire.VoxelFire.streamSpots(), acup.gunfeel.fire.VoxelFire.cubesLast,
                 acup.gunfeel.fire.VoxelFire.streamWobble());
