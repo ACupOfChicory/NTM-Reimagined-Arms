@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import acup.gunfeel.ParticleStandHooks;
 import acup.gunfeel.fire.FireBlockLight;
 
 /**
@@ -17,6 +18,6 @@ import acup.gunfeel.fire.FireBlockLight;
 public abstract class MixinSodiumRebuilds {
     @Inject(method = "scheduleRebuild(IIIZ)V", at = @At("HEAD"), require = 0)
     private void gunfeel$count(int x, int y, int z, boolean important, CallbackInfo ci) {
-        FireBlockLight.rebuilds++;
+        if (ParticleStandHooks.ON) FireBlockLight.rebuilds++;
     }
 }

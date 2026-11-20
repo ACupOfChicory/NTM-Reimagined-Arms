@@ -5,6 +5,7 @@ import java.nio.ByteOrder;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 
+import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.client.renderer.MappableRingBuffer;
 
 /**
@@ -36,7 +37,7 @@ final class CpuCubes implements FireCubeSim {
     @Override
     public boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float held) {
         if (!cubes.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day, held)) return false;
-        BORN[ramp & 7]++;
+        if (ParticleStandHooks.ON) BORN[ramp & 7]++;
         return true;
     }
 

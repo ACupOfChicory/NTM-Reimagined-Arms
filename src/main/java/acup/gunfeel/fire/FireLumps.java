@@ -9,6 +9,7 @@ import com.hbm.entity.effect.EntityFireLingering;
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.extprop.HbmLivingProps;
 
+import acup.gunfeel.ParticleStandHooks;
 import acup.gunfeel.compat.Feature;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -162,7 +163,7 @@ public final class FireLumps {
         l.falling = true;
         l.owner = bullet.getOwner() != null ? bullet.getOwner().getId() : -1;
         st.lumps.put(l.id, l);
-        standShed++;
+        if (ParticleStandHooks.ON) standShed++;
         event(st, l, FireLumpsPayload.BORN);
     }
 
@@ -170,12 +171,16 @@ public final class FireLumps {
     private static void changing(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState now) {
         State st = STATES.get(level);
         if (st == null) return;
-        IntArrayList ids = st.byChunk.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
-        if (ids == null) return;
         long at = pos.asLong();
-        for (int i = ids.size() - 1; i >= 0; i--) {
-            Lump l = st.lumps.get(ids.getInt(i));
-            if (l != null && (l.on == at || l.in == at)) gone(st, l);
+        // a lump just past its support's face or edge may lie in the next chunk
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        for (int x = cx - 1; x <= cx + 1; x++) for (int z = cz - 1; z <= cz + 1; z++) {
+            IntArrayList ids = st.byChunk.get(ChunkPos.pack(x, z));
+            if (ids == null) continue;
+            for (int i = ids.size() - 1; i >= 0; i--) {
+                Lump l = st.lumps.get(ids.getInt(i));
+                if (l != null && (l.on == at || l.in == at)) gone(st, l);
+            }
         }
     }
 
@@ -273,7 +278,7 @@ public final class FireLumps {
     /** The server's tick: lumps fall, lie, burn what stands in them, go out; the players told, each once. */
     static void tick() {
         if (STATES.isEmpty()) return;
-        long t0 = System.nanoTime();
+        long t0 = ParticleStandHooks.ON ? System.nanoTime() : 0;
         for (var en : STATES.entrySet()) {
             ServerLevel level = en.getKey();
             State st = en.getValue();
@@ -285,7 +290,7 @@ public final class FireLumps {
             }
             send(level, st);
         }
-        standNanos += System.nanoTime() - t0;
+        if (ParticleStandHooks.ON) standNanos += System.nanoTime() - t0;
     }
 
     // a falling drop's tick: on as NTM's bullet falls; the living thing it meets first gets it stuck on (StickyFuel),
@@ -315,7 +320,7 @@ public final class FireLumps {
         if (mob != null) {
             if (StickyFuel.takes(mob, l.kind)) {
                 StickyFuel.stick(mob, at, l.kind);
-                standStuck++;
+                if (ParticleStandHooks.ON) standStuck++;
             }
             gone(st, l);
             return;
@@ -335,7 +340,7 @@ public final class FireLumps {
             }
             Vec3 p = end.add(face.getStepX() * 0.03, 0, face.getStepZ() * 0.03);
             l.age = 0;
-            standLanded++;
+            if (ParticleStandHooks.ON) standLanded++;
             lie(level, st, l, l.kind, p.x, p.y, p.z, block.getBlockPos(), face);
             return;
         }
@@ -348,6 +353,13 @@ public final class FireLumps {
     // at the latest; what stands in it burns as in NTM's lingering fire of its fuel (every BURN ticks)
     private static void lying(ServerLevel level, State st, Lump l) {
         l.age++;
+        if (l.kind == StickyFuel.NAPALM) {
+            BlockPos at = BlockPos.containing(l.x, l.y, l.z);
+            if (level.getFluidState(at).is(FluidTags.WATER) || level.isRainingAt(at)) {
+                gone(st, l);
+                return;
+            }
+        }
         if (l.fire != null && l.fire.isRemoved()) {
             gone(st, l);
             return;
@@ -373,7 +385,7 @@ public final class FireLumps {
             if (l.kind == StickyFuel.NAPALM) {
                 if (props.fire < NTM_FIRE) props.fire = NTM_FIRE;
             } else if (props.balefire < NTM_BALEFIRE) props.balefire = NTM_BALEFIRE;
-            standBurnt++;
+            if (ParticleStandHooks.ON) standBurnt++;
         }
     }
 

@@ -23,10 +23,10 @@
   burns whoever stands in it and goes out with its fire. A mob that dies with
   napalm or balefire on it leaves that fuel burning where it lay. A Daybreaker
   shell that hits a mob leaves its fire at the mob's feet.
-- New fire now starts over ground that is already burning: another fuel's fire
-  always starts its own, and a Daybreaker shell hitting ground burning with its
-  own fuel flares the fire there up, to as much as twice its size, for about
-  three seconds.
+- New fire now starts over ground that is already burning: fire of another kind
+  (balefire on ordinary fire, or the other way round) always starts its own, and
+  a Daybreaker shell hitting ground burning with its own fire flares the fire
+  there up, to as much as twice its size, for about three seconds.
 - NTM's lingering fire goes out when the block it burns on, or the wall it hangs
   on, is broken.
 

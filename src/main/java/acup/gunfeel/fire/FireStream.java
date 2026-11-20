@@ -7,6 +7,7 @@ import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 
+import acup.gunfeel.PassableClip;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
@@ -210,7 +211,7 @@ final class FireStream {
             t += lead;
             while (qEnd == Float.MAX_VALUE && qSteps < (int) Math.floor(t) + 1 && qSteps + 1 < PATH) {
                 Vec3 a = line(qSteps), b = line(qSteps + 1);
-                BlockHitResult h = level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+                BlockHitResult h = PassableClip.clip(level, a, b);
                 if (h.getType() == HitResult.Type.BLOCK) {
                     double d = b.distanceTo(a);
                     qEnd = (float) (qSteps + (d < 1e-6 ? 0 : h.getLocation().distanceTo(a) / d));
@@ -237,7 +238,7 @@ final class FireStream {
         void step(ClientLevel level) {
             int i = steps * 3, j = i + 3;
             Vec3 a = new Vec3(path[i], path[i + 1], path[i + 2]), b = a.add(mx * mult, my * mult, mz * mult);
-            BlockHitResult h = level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+            BlockHitResult h = PassableClip.clip(level, a, b);
             if (h.getType() == HitResult.Type.BLOCK) {
                 b = h.getLocation();
                 hit = h;
@@ -275,13 +276,20 @@ final class FireStream {
                 Vec3 w = mobAt.subtract(a);
                 double len = w.length();
                 Vec3 b = len < 1e-6 ? mobAt : mobAt.add(w.scale(0.5 / len));
-                if (meet(level, a, b, steps == 1, steps >= SELF_GUARD ? -1 : owner, this) == null) {
+                Vec3 m = meet(level, a, b, steps == 1, steps >= SELF_GUARD ? -1 : owner, this);
+                if (m == null) {
                     steps--;
                     my += grav;
                     over = false;
                     mob = -1;
                     mobAt = null;
                     while (!over && steps < (int) t + 4) step(level);
+                } else {
+                    mobAt = m;
+                    int end = steps * 3;
+                    path[end] = m.x;
+                    path[end + 1] = m.y;
+                    path[end + 2] = m.z;
                 }
             }
             int k = Math.min((int) Math.floor(t), steps);
@@ -374,12 +382,14 @@ final class FireStream {
                 mx = hx;
                 my = hy;
                 mz = hz;
-                over = false;
+                over = 3 * (k1 + 1) >= path.length;
                 hit = null;
                 mob = -1;
                 mobAt = null;
                 done = false;
                 tk = k1;
+                qSteps = -1;
+                qEnd = Float.MAX_VALUE;
             }
             tx = t.x;
             ty = t.y;
@@ -961,7 +971,7 @@ final class FireStream {
             double tx = s.px + s.cx - s.lineVx, ty = s.py + s.cy - s.lineVy, tz = s.pz + s.cz - s.lineVz;
             double join = JOIN * Math.max(1.0, Math.sqrt(s.lineVx * s.lineVx + s.lineVy * s.lineVy + s.lineVz * s.lineVz)), best = join * join;
             for (Shot o : LIVE) {
-                if (o == s || o.fuel != s.fuel || o.daybreaker || o.born <= s.born) continue;
+                if (o == s || s.owner < 0 || o.owner != s.owner || o.fuel != s.fuel || o.daybreaker || o.born <= s.born) continue;
                 double dx = o.px + o.cx - tx, dy = o.py + o.cy - ty, dz = o.pz + o.cz - tz, d = dx * dx + dy * dy + dz * dz;
                 if (d < best) {
                     best = d;
@@ -1142,7 +1152,7 @@ final class FireStream {
         double l = Math.sqrt(vx * vx + vy * vy + vz * vz);
         if (l < 1e-9) return most;
         Vec3 from = new Vec3(x, y, z), to = from.add(vx / l * most, vy / l * most, vz / l * most);
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+        BlockHitResult hit = PassableClip.clip(level, from, to);
         return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().distanceTo(from) : most;
     }
 
@@ -1394,7 +1404,9 @@ final class FireStream {
      */
     static Vec3 meet(ClientLevel level, Vec3 a, Vec3 b, boolean first, int owner, Shot s) {
         AABB area = new AABB(a, b).inflate(1.0);
+        // NTM's fire hurts a thing not living and flies on (its bullet not removed); a Daybreaker's shell goes in its onImpact
         java.util.function.Predicate<Entity> filter = e -> e.isPickable() && e.isAlive() && e.getId() != owner && e != s.e
+                && (s.daybreaker || e instanceof net.minecraft.world.entity.LivingEntity)
                 && !(e instanceof net.minecraft.world.entity.projectile.Projectile) && !(e instanceof EntityBulletBaseMK4);
         List<Entity> near = level.getEntities((Entity) null, area, filter);
         if (near.isEmpty()) return null;

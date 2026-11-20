@@ -346,6 +346,8 @@ public final class VoxelFire {
 
     /** The server told the lumps on a body now (StickyFuelPayload); none: it has none left. */
     public static void stuck(StickyFuelPayload p) {
+        // with a shader pack no lumps are drawn and lumps() never drops the bodies gone: none kept
+        if (SmokeRender.irisPack()) return;
         int w = StickyFuelPayload.BYTES, n = p.lumps().length / w;
         if (n == 0) {
             STUCK.remove(p.entity());
@@ -372,6 +374,7 @@ public final class VoxelFire {
     // each lump a small fire of its own on the body: cubes off it outwards and up; on the model's part it hit when the
     // body's pose is known (it goes with that arm or leg), else on the body's frame
     private static void lumps(ClientLevel level, float dt, float partial) {
+        if (dt <= 0F) return;
         Minecraft mc = Minecraft.getInstance();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         for (var it = STUCK.int2ObjectEntrySet().fastIterator(); it.hasNext();) {
@@ -1324,6 +1327,7 @@ public final class VoxelFire {
     // lying, each seen under its own small fire (the owner 11-19: its hot bits stay seen, not only flame), flickering,
     // redder as it burns on, till the server says it is gone (with the lingering fire it lies in at the latest)
     private static void fuelLumps(ClientLevel level, float dt) {
+        if (dt <= 0F) return;
         if (level != lumpsLevel) {
             LUMPS.clear();
             lumpsLevel = level;
@@ -1808,6 +1812,7 @@ public final class VoxelFire {
         clearView();
         STUCK.clear();
         LUMPS.clear();
+        lumpsLevel = null;
         CHANGED.clear();
         FireStream.clear();
     }
