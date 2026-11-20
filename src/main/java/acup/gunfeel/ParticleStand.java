@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -172,6 +173,11 @@ public final class ParticleStand {
         // stream does not move at all)
         for (String f : new String[] {"diesel", "gas", "napalm", "bale", "topaz"}) for (String v : new String[] {"s", "w"})
             l.add(new Scene("fire-p-" + f + "-" + v, What.FIRE, 1, 30, 0, true, ""));
+        // the Daybreaker into burning ground (the owner 11-20: its fire did not lie over it): fire-d-<fuel>, the camera's own
+        // player sets the ground eleven blocks on burning with its stream (napalm, diesel, balefire) swung about for 2.5 s,
+        // then fires the Daybreaker of that fuel into the middle of it five times a second apart, the very spot each time;
+        // fire-d-day the five shells only (its own fires the burning ground), fire-d-mix napalm's ground and balefire's shells
+        for (String f : new String[] {"napalm", "diesel", "bale", "day", "mix"}) l.add(new Scene("fire-d-" + f, What.FIRE, 1, 30, 0, true, ""));
         // a husk killed by the stream (napalm: its lumps fall into a lingering fire; diesel: its fire burns down where it
         // lies) and by the Daybreaker (its fire at the husk's feet), by day and (n) night, from the side as fire-stick
         for (String f : new String[] {"napalm", "diesel", "day"}) for (String v : new String[] {"", "n"})
@@ -312,6 +318,11 @@ public final class ParticleStand {
             default -> XFactoryFlamer.flame_napalm;
         };
         if (name.startsWith("fire-stick") || name.startsWith("fire-h-") || name.startsWith("fire-o-")) return XFactoryFlamer.flame_napalm;
+        if (name.startsWith("fire-d-")) return switch (name.substring(7)) {
+            case "diesel" -> XFactoryFlamer.flame_diesel;
+            case "bale" -> XFactoryFlamer.flame_balefire;
+            default -> XFactoryFlamer.flame_napalm;
+        };
         if (!name.startsWith("fire-s-") && !name.startsWith("fire-k-") && !name.startsWith("fire-p-")) return XFactoryFlamer.flame_diesel;
         // (fire-k's night ones end in n: no fuel's name does)
         return switch (name.split("-")[2].replaceAll("n$", "")) {
@@ -812,7 +823,8 @@ public final class ParticleStand {
                     // the stream scenes as the guns fire: the spread NTM's gun gives its bullet (Lego.calcSpread: the
                     // flamethrowers' none of their own, the ammo's times 1: gas and Topaz 0.05, the rest none; the bullet
                     // takes no other), Topaz two a tick, the Daybreaker one in ten ticks
-                    boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-") || streamName.startsWith("fire-p-");
+                    boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-") || streamName.startsWith("fire-p-")
+                            || streamName.startsWith("fire-d-");
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
@@ -845,7 +857,7 @@ public final class ParticleStand {
             Scene s = r.scene;
             if (s.stream()) {
                 // fire-p: the camera's own player fires
-                if (s.name.startsWith("fire-p-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
+                if (s.name.startsWith("fire-p-") || s.name.startsWith("fire-d-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
                 else for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
@@ -964,6 +976,129 @@ public final class ParticleStand {
                 acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.fuelReport(), fires));
     }
 
+    // fire-d: the stream's ticks, when the first shell goes, how many; the eye's pitch spraying and for the shells (each
+    // fired to come down D_FAR blocks on), the eye's tilt off the scene's pitch now
+    private static final int D_STREAM = 50, D_SHOTS = 5;
+    private static final double D_AT = 4, D_FAR = 11;
+    private static float dStreamPitch, dShellPitch, tilt;
+    private static int dShots, dMark;
+    private static final int[] D_IDS = new int[D_SHOTS];
+    private static long[] dSpawned;
+    private static long dBalls, dFlared;
+    private static final Map<Integer, Integer> D_LEFT = new HashMap<>();
+    private static final double[] D_MARKS;
+
+    static {
+        List<Double> m = new ArrayList<>(List.of(D_AT - 0.5, D_AT - 0.05));
+        for (int k = 0; k < D_SHOTS; k++) {
+            m.add(D_AT + k + 0.5);
+            m.add(D_AT + k + 0.95);
+        }
+        m.add(D_AT + 7);
+        m.add(D_AT + 10);
+        D_MARKS = m.stream().mapToDouble(Double::doubleValue).toArray();
+    }
+
+    private static void dSetUp() {
+        // from the eye (its muzzle a sixteenth down and three quarters on), NTM's flame bullets: a block a tick and 0.02
+        // of fall; the Daybreaker's shells two and 0.035
+        double h = 1.7775 - 0.0625;
+        dStreamPitch = landPitch(1.0, 0.02, h, D_FAR);
+        dShellPitch = landPitch(2.0, 0.035, h, D_FAR);
+        dShots = 0;
+        dMark = 0;
+        java.util.Arrays.fill(D_IDS, -1);
+        D_LEFT.clear();
+        dSpawned = acup.gunfeel.fire.VoxelFire.spawnedByRamp();
+        dBalls = acup.gunfeel.fire.VoxelFire.ballCubes;
+        dFlared = acup.gunfeel.fire.VoxelFire.flaredCells;
+        GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] dshot aim stream %.2f shell %.2f", dStreamPitch, dShellPitch));
+    }
+
+    // the pitch (degrees down) a bullet of speed v and fall g a tick, fired h over flat ground, comes down d blocks on at
+    static float landPitch(double v, double g, double h, double d) {
+        double lo = -30, hi = 60;
+        for (int it = 0; it < 40; it++) {
+            double mid = (lo + hi) / 2;
+            if (landAt(v, g, h, mid) > d) lo = mid;
+            else hi = mid;
+        }
+        return (float) ((lo + hi) / 2);
+    }
+
+    private static double landAt(double v, double g, double h, double pitch) {
+        double a = Math.toRadians(pitch), vy = -v * Math.sin(a), vz = v * Math.cos(a), y = h - 0.75 * Math.sin(a), z = 0.75 * Math.cos(a);
+        for (int k = 0; k < 400; k++) {
+            y += vy;
+            z += vz;
+            vy -= g;
+            if (y <= 0) return z;
+        }
+        return z;
+    }
+
+    private static com.hbm.items.weapon.sedna.BulletConfig dShell(String name) {
+        return switch (name.substring(7)) {
+            case "diesel" -> XFactoryFlamer.flame_daybreaker_diesel;
+            case "bale", "mix" -> XFactoryFlamer.flame_daybreaker_balefire;
+            default -> XFactoryFlamer.flame_daybreaker_napalm;
+        };
+    }
+
+    // fire-d: the camera's player fires the next shell (as the stream's: from its muzzle, its gun's spread)
+    private static void dShoot(Run r, double t) {
+        if (dShots >= D_SHOTS || t < D_AT + dShots) return;
+        int k = dShots++;
+        var c = dShell(r.scene.name);
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.submit(() -> {
+            var b = new EntityBulletBaseMK4(server.getPlayerList().getPlayers().getFirst(), c, 10F, c.spread, -0.25, -0.0625, 0.75);
+            server.overworld().addFreshEntity(b);
+            D_IDS[k] = b.getId();
+        });
+    }
+
+    // fire-d's numbers at a moment: the ground's cubes born since the last (the fireballs' left out), the fireballs', the
+    // cells the shells flared, the cubes drawn, the fuel by ramp; the server's lingering fires of the shells' type: all,
+    // on the last shell's spot, new since the last, burning on longer since the last; where the last shell hit
+    private static void dMarks(Run r, double t) {
+        if (dMark >= D_MARKS.length || t < D_MARKS[dMark]) return;
+        double at = D_MARKS[dMark++];
+        String name = r.scene.name;
+        int type = name.endsWith("bale") || name.endsWith("mix") ? 1 : 0;
+        int last = -1;
+        for (int k = D_SHOTS - 1; k >= 0 && last < 0; k--) last = D_IDS[k];
+        int lastId = last;
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        String fires = server.submit(() -> {
+            double[] hit = lastId < 0 ? null : acup.gunfeel.fire.StickyFuel.STAND_IMPACTS.get(lastId);
+            double hx = hit == null ? GX - 1 : hit[0], hz = hit == null ? GZ - 12 + D_FAR : hit[2];
+            int n = 0, spot = 0, fresh = 0, longer = 0;
+            for (Entity e : server.overworld().getEntities(ModEntities.FIRE_LINGERING.get(), e -> true)) {
+                var f = (com.hbm.entity.effect.EntityFireLingering) e;
+                if (f.getFireType() != type) continue;
+                n++;
+                double dx = f.getX() - hx, dz = f.getZ() - hz;
+                if (dx * dx + dz * dz < 1) spot++;
+                int left = f.maxAge - f.tickCount;
+                Integer was = D_LEFT.put(f.getId(), left);
+                if (was == null) fresh++;
+                else if (left > was + 5) longer++;
+            }
+            return String.format(Locale.ROOT, "type %d fires %d spot %d new %d longer %d hit %s", type, n, spot, fresh, longer,
+                    hit == null ? "-" : String.format(Locale.ROOT, "(%.2f %.2f %.2f)", hit[0], hit[1], hit[2]));
+        }).join();
+        long[] now = acup.gunfeel.fire.VoxelFire.spawnedByRamp();
+        long born = 0;
+        for (int i = 0; i < now.length; i++) born += now[i] - dSpawned[i];
+        dSpawned = now;
+        long balls = acup.gunfeel.fire.VoxelFire.ballCubes - dBalls, flared = acup.gunfeel.fire.VoxelFire.flaredCells - dFlared;
+        dBalls = acup.gunfeel.fire.VoxelFire.ballCubes;
+        dFlared = acup.gunfeel.fire.VoxelFire.flaredCells;
+        GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] dshot %s t %.2f shots %d ground %d ball %d flared %d cubes %d %s | %s", r.label(), at, dShots,
+                born - balls, balls, flared, acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.fuelReport(), fires));
+    }
+
     private static void fireScene(ServerLevel level, Scene s, Run r) {
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), night(s.name) ? "time set midnight" : "time set noon");
@@ -976,6 +1111,10 @@ public final class ParticleStand {
         }
         if (s.name.startsWith("fire-o-")) {
             over(level, s.name);
+            return;
+        }
+        if (s.name.startsWith("fire-d-")) {
+            dSetUp();
             return;
         }
         if (s.name.startsWith("fire-s-") || s.name.startsWith("fire-p-")) {
@@ -1338,9 +1477,9 @@ public final class ParticleStand {
         if (s.what == What.FIRE) mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
         mc.player.setPos(e.x, e.y - mc.player.getEyeHeight(), e.z);
         mc.player.setYRot(yaw(s) + turned);
-        mc.player.setXRot(pitch);
+        mc.player.setXRot(pitch + tilt);
         mc.player.yRotO = yaw(s) + turned;
-        mc.player.xRotO = pitch;
+        mc.player.xRotO = pitch + tilt;
         mc.player.setDeltaMovement(Vec3.ZERO);
     }
 
@@ -1363,6 +1502,14 @@ public final class ParticleStand {
         turned = phase == 2 && r.scene.name.startsWith("fire-turn") && t >= 6 && t < 9 ? Float.parseFloat(r.scene.name.substring("fire-turn".length()).split("-")[0]) : 0F;
         // fire-p-*-w: the gun swung 30 degrees each side once a second
         if (r.scene.name.startsWith("fire-p-") && r.scene.name.endsWith("-w")) turned = (float) (30 * Math.sin(2 * Math.PI * Math.max(0, t)));
+        // fire-d: the stream swung over the ground, then the Daybreaker's aim held on the spot
+        tilt = 0F;
+        if (r.scene.name.startsWith("fire-d-")) {
+            boolean spraying = t < D_STREAM / 20.0 + 0.3;
+            double u = Math.max(0, t);
+            turned = spraying ? (float) (20 * Math.sin(2 * Math.PI * 0.4 * u)) : 0F;
+            tilt = (spraying ? dStreamPitch + (float) (4 * Math.sin(2 * Math.PI * 1.1 * u)) : dShellPitch) - pitch(r.scene);
+        }
         place(r.scene);
         switch (phase) {
             case 0 -> {
@@ -1403,7 +1550,8 @@ public final class ParticleStand {
                 close(r);
                 if (r.scene.stream()) {
                     FP = r.scene.fp;
-                    streamLeft = r.scene.name.startsWith("fire-stick") || r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-h-") ? STICK_TICKS : STREAM_TICKS;
+                    streamLeft = r.scene.name.startsWith("fire-stick") || r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-h-") ? STICK_TICKS
+                            : r.scene.name.startsWith("fire-d-") ? (r.scene.name.equals("fire-d-day") ? 0 : D_STREAM) : STREAM_TICKS;
                     streaming = r.scene.what;
                     streamConfig = streamConfig(r.scene.name);
                     streamName = r.scene.name;
@@ -1422,6 +1570,10 @@ public final class ParticleStand {
                         overShoot(r.scene.name);
                     }
                     overMarks(r, t);
+                }
+                if (r.scene.name.startsWith("fire-d-")) {
+                    dShoot(r, t);
+                    dMarks(r, t);
                 }
                 double[] at = r.scene.stream() ? new double[] {6} : new double[] {1, 5};
                 if (!r.refused() && sampled < at.length && t >= at[sampled]) live(r, at[sampled++]);
@@ -1490,6 +1642,8 @@ public final class ParticleStand {
         if (r.scene.name.startsWith("fire-turn")) return new double[] {5.9, 8.5, 9.06, 9.25, 10.0};
         // fire-o: the shell's fireball, its fire burning a while after
         if (r.scene.name.startsWith("fire-o-")) return new double[] {OVER_AT + 0.3, OVER_AT + 3};
+        // fire-d: before and after the first shell and the fourth (the spot's fires at their most)
+        if (r.scene.name.startsWith("fire-d-")) return new double[] {D_AT - 0.1, D_AT + 0.6, D_AT + 2.9, D_AT + 3.6};
         if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
         return r.scene.stream() ? new double[] {6} : new double[] {0.5, 2};
     }

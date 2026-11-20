@@ -1373,6 +1373,9 @@ public final class VoxelFire {
         }
     }
 
+    /** The stand's: cells a Daybreaker's shell flared up (FireFuel.FLARE), all told. */
+    public static long flaredCells;
+
     /** Fewer cubes born as the pool fills (from three quarters full to full). */
     static float density() {
         float fill = SIM.count() / (float) SIM.capacity();
