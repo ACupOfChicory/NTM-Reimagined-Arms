@@ -93,6 +93,11 @@ final class FireLight {
         return count;
     }
 
+    /** The grid in use (the stand; -1: lights gathered by their order, no grid). */
+    static int grid() {
+        return -1;
+    }
+
     static void clear() {
         count = 0;
         candidates = 0;

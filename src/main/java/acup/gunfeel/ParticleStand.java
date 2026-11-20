@@ -151,6 +151,10 @@ public final class ParticleStand {
             // a fire and, from 4 s, one seven blocks behind it, at night or by day: fire-ff-<n|d> (the owner 11-20: the far
             // fire is not to be seen through a dense near one)
             new Scene("fire-ff-n", What.FIRE, 0, 24, 0), new Scene("fire-ff-d", What.FIRE, 0, 24, 0),
+            // many small fires at night, seen from high (the owner 11-20: with many single fires on the screen the light
+            // flickered): fire-lt-<30|60|100>, a grid of them three blocks apart; how many blocks the fires' lights light
+            // otherwise frame to frame, from 5 s to 12 s, the fires still
+            new Scene("fire-lt-30", What.FIRE, 0, 24, 0), new Scene("fire-lt-60", What.FIRE, 0, 24, 0), new Scene("fire-lt-100", What.FIRE, 0, 24, 0),
             // NTM's fire on NTM's mobs (glyphids, the nuclear creeper, the cyber crab, the undead soldier, the mask man)
             // and two of vanilla's, held still in a row (the owner 11-19: a fountain of fire here and there on NTM's
             // detailed models; it should burn evenly all over)
@@ -318,7 +322,7 @@ public final class ParticleStand {
     }
 
     private static boolean night(String name) {
-        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name);
+        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name) || name.startsWith("fire-lt-");
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
@@ -1114,6 +1118,9 @@ public final class ParticleStand {
 
     // fire-sl: the slime come
     private static boolean slimed;
+    // fire-lt: frames counted, blocks lit otherwise (sum), frames with any, the most in one, the most lights
+    private static long ltSum;
+    private static int ltFrames, ltChanged, ltMost, ltLights;
 
     // fire-g: the glass wall's far face (0: none), the server's flame bullets seen past it (ticks)
     private static double gPlane;
@@ -1232,6 +1239,15 @@ public final class ParticleStand {
             case "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d" -> {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
                 slimed = false;
+            }
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100" -> {
+                int n = Integer.parseInt(s.name.substring(8)), cols = n == 30 ? 6 : 10;
+                for (int k = 0; k < n; k++) lingering(level, -13.5 + 3 * (k % cols), 14.5 + 3 * (k / cols), 1.5F, 1F, 0);
+                ltSum = 0;
+                ltFrames = 0;
+                ltChanged = 0;
+                ltMost = 0;
+                ltLights = 0;
             }
             case "fire-smoken" -> {
                 // a smoke cloud between the eye and the fire
@@ -1481,6 +1497,7 @@ public final class ParticleStand {
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> new Vec3(0.5, Y + 1.8, 12.5);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100" -> new Vec3(0.5, Y + 12, 6.5);
             case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many",
                     "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
@@ -1516,6 +1533,7 @@ public final class ParticleStand {
             case "fire-pt", "fire-ptn" -> 52F;
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> 6F;
             case "fire-nm" -> 13F;
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100" -> 38F;
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> 6F;
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
@@ -1641,6 +1659,16 @@ public final class ParticleStand {
                 if (r.scene.name.startsWith("fire-d-")) {
                     dShoot(r, t);
                     dMarks(r, t);
+                }
+                if (r.scene.name.startsWith("fire-lt-") && t >= 4.5 && t < 12) {
+                    int c = acup.gunfeel.fire.VoxelFire.lightFieldChanges(-20, 8, 20, 48, Y);
+                    if (t >= 5 && c >= 0) {
+                        ltFrames++;
+                        ltSum += c;
+                        if (c > 0) ltChanged++;
+                        ltMost = Math.max(ltMost, c);
+                        ltLights = Math.max(ltLights, acup.gunfeel.fire.VoxelFire.lightsLast);
+                    }
                 }
                 if (r.scene.name.startsWith("fire-ff-") && !slimed && t >= 4) {
                     slimed = true;
@@ -1812,6 +1840,9 @@ public final class ParticleStand {
         // NTM's flame particles drawn in the new look since the last shot (none are to be: the fire is cubes)
         if (r.scene.what == What.FIRE) GunFeel.LOGGER.info("[particlestand] ntmflames {} {} {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.ntmFlamesShown());
         // fire-stick: the lumps stuck on the husk (the server's; the client's, of them on its model's parts)
+        if (r.scene.name.startsWith("fire-lt-")) GunFeel.LOGGER.info(String.format(Locale.ROOT,
+                "[particlestand] light %s %.1f frames %d changed_frames %d blocks_changed %d most %d lights %d grid %d ldl_changes %d", file.getFileName(), at,
+                ltFrames, ltChanged, ltSum, ltMost, ltLights, acup.gunfeel.fire.VoxelFire.lightGrid(), acup.gunfeel.fire.VoxelFire.ldlChanges()));
         if (r.scene.name.startsWith("fire-s-") || r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-"))
             GunFeel.LOGGER.info("[particlestand] shape {} {} {} server_past {} glass {}", file.getFileName(), at, acup.gunfeel.fire.VoxelFire.shapeReport(), gServerPast,
                     glassLeft());

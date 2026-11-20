@@ -68,6 +68,16 @@ public final class VoxelFire {
         return FireLdl.changes;
     }
 
+    /** The stand: the blocks the fires' LDL lights light otherwise than at the last call (FireLdl.fieldChanges). */
+    public static int lightFieldChanges(int x0, int z0, int x1, int z1, int y) {
+        return FireLdl.fieldChanges(x0, z0, x1, z1, y);
+    }
+
+    /** The stand: the fires' lights' grid (FireLight.grid). */
+    public static int lightGrid() {
+        return FireLight.grid();
+    }
+
     /** Ours drawn (MixinFireLinger hands over the lingering fires only then). */
     public static boolean drawingCubes() {
         return drawing();

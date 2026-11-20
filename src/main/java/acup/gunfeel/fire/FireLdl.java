@@ -44,6 +44,7 @@ final class FireLdl {
                 case "lightAtPos": {
                     BlockPos pos = (BlockPos) a[0];
                     double fall = (Double) a[1];
+                    falloff = fall;
                     double dx = pos.getX() + 0.5 - x, dy = pos.getY() + 0.5 - y, dz = pos.getZ() + 0.5 - z;
                     return Math.max(0.0, lum - Math.sqrt(dx * dx + dy * dy + dz * dz) * fall);
                 }
@@ -187,7 +188,37 @@ final class FireLdl {
         changes++;
     }
 
+    // LDL's falloff, as it last asked a light (the stand's field)
+    private static volatile double falloff = 1.0;
+    private static int[] field;
+
+    /**
+     * The stand: of the blocks x0..x1, z0..z1 at height y, how many the lights given to LDL light at another whole level
+     * than at the last call (-1 the first): each block the most of the lights' lightAtPos, as LDL takes it.
+     */
+    static int fieldChanges(int x0, int z0, int x1, int z1, int y) {
+        int w = x1 - x0 + 1, h = z1 - z0 + 1;
+        int[] now = new int[w * h];
+        double fall = falloff;
+        for (Light li : POOL) {
+            if (li == null) continue;
+            for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) {
+                double dx = x0 + i + 0.5 - li.x, dy = y + 0.5 - li.y, dz = z0 + j + 0.5 - li.z;
+                int v = (int) Math.max(0.0, li.lum - Math.sqrt(dx * dx + dy * dy + dz * dz) * fall);
+                if (v > now[i * h + j]) now[i * h + j] = v;
+            }
+        }
+        int n = -1;
+        if (field != null && field.length == now.length) {
+            n = 0;
+            for (int i = 0; i < now.length; i++) if (now[i] != field[i]) n++;
+        }
+        field = now;
+        return n;
+    }
+
     static void clear() {
+        field = null;
         if (!ok) return;
         for (int k = 0; k < POOL.length; k++) if (POOL[k] != null) drop(k);
     }
