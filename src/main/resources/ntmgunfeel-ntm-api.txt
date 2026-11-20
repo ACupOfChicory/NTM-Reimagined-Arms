@@ -689,6 +689,7 @@ CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getInterpolation ()Lnet/minecraft/world/entity/InterpolationHandler;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getLookAngle ()Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getOwner ()Lnet/minecraft/world/entity/Entity;
+CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getPosition (F)Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getRemovalReason ()Lnet/minecraft/world/entity/Entity$RemovalReason;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getThrower ()Lnet/minecraft/world/entity/LivingEntity;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getX ()D
@@ -869,9 +870,14 @@ DYNAMIC_CROSSHAIR method com/hbm/items/weapon/sedna/factory/Lego calcSpread (Lco
 DYNAMIC_CROSSHAIR method com/hbm/items/weapon/sedna/mags/IMagazine getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Ljava/lang/Object;
 FLAMER_ARC class com/hbm/blockentity/turret/BlockEntityTurretBaseNT
 FLAMER_ARC class com/hbm/blockentity/turret/BlockEntityTurretFritz
+FLAMER_ARC class com/hbm/entity/projectile/EntityBulletBaseMK4
 FLAMER_ARC class com/hbm/items/weapon/sedna/BulletConfig
+FLAMER_ARC field com/hbm/entity/projectile/EntityBulletBaseMK4 accel D
+FLAMER_ARC field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
+FLAMER_ARC field com/hbm/entity/projectile/EntityBulletBaseMK4 tickCount I
 FLAMER_ARC field com/hbm/items/weapon/sedna/BulletConfig expires I
 FLAMER_ARC field com/hbm/items/weapon/sedna/BulletConfig gravity D
+FLAMER_ARC field com/hbm/items/weapon/sedna/BulletConfig spread F
 FLAMER_ARC field com/hbm/items/weapon/sedna/BulletConfig velocity F
 FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_gas Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_nograv Lcom/hbm/items/weapon/sedna/BulletConfig;
@@ -883,6 +889,8 @@ FLAMER_ARC field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_n
 FLAMER_ARC method com/hbm/blockentity/turret/BlockEntityTurretBaseNT getBarrelLength ()D
 FLAMER_ARC method com/hbm/blockentity/turret/BlockEntityTurretBaseNT getTurretPos ()Lnet/minecraft/world/phys/Vec3;
 FLAMER_ARC method com/hbm/blockentity/turret/BlockEntityTurretBaseNT turnTowardsAngle (DD)V
+FLAMER_ARC method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
+FLAMER_ARC method com/hbm/entity/projectile/EntityBulletBaseMK4 setDeltaMovement (Lnet/minecraft/world/phys/Vec3;)V
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setGrav (D)Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setLife (I)Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setVel (F)Lcom/hbm/items/weapon/sedna/BulletConfig;

@@ -1416,6 +1416,22 @@ public final class ParticleStand {
                 "[particlestand] lumps %s ticks %d tick_ms %.3f lumps_ms %.4f shed %d landed %d stuck %d burnt %d fires_out %.2f lumps_out %.2f after_fire %d after_fire_alone %d client_after %d %s",
                 r.label(), luTicks, ms, lumpMs, acup.gunfeel.fire.FireLumps.standShed, acup.gunfeel.fire.FireLumps.standLanded, acup.gunfeel.fire.FireLumps.standStuck,
                 acup.gunfeel.fire.FireLumps.standBurnt, luFireOut, luLumpOut, luAfterFire, luAfterFireAlone, luClientAfter, mob));
+        // napalm's lumps kept (the owner 11-20): stuck on the husks they hit and burning them, a husk on a lump lying alone
+        // set on fire, none left once the fires are out
+        if (r.look.equals("new") || r.look.equals("warm")) {
+            if ("fire-lu-mob".equals(name)) {
+                int[] m = server.submit(() -> {
+                    int stuck = 0;
+                    for (LivingEntity h : LU_HUSKS) if (acup.gunfeel.fire.StickyFuel.count(h) > 0) stuck++;
+                    LivingEntity lone = luLoneHusk;
+                    return new int[] {stuck, lone == null ? -1 : Math.max(com.hbm.extprop.HbmLivingProps.getData(lone).fire, lone.isOnFire() ? 1 : 0)};
+                }).join();
+                streamCheck(r, "lumps_stuck_on_husks", m[0], m[0] > 0);
+                streamCheck(r, "lump_sets_husk_on_fire", m[1], m[1] > 0);
+            }
+            if ("fire-lu-end".equals(name))
+                streamCheck(r, "lumps_out_with_fire", luAfterFire + luClientAfter, luLumpOut >= 0 && luAfterFire == 0 && luClientAfter == 0);
+        }
         luScene = null;
     }
     // fire-lt: frames counted, blocks lit otherwise (sum), frames with any, the most in one, the most lights
@@ -2092,7 +2108,7 @@ public final class ParticleStand {
                 if (r.round == 0 && (!r.refused() || r.scene.what == What.FIRE) && shotLeft == 0 && shot < shots.length && t >= shots[shot]) shotLeft = 3;
                 if (r.scene.what == What.GUNFIRE && r.mode == Mode.N) hole(r, t);
                 if (r.scene.what == What.WP && r.mode == Mode.N) probe(r, t);
-                if (t >= r.scene.end() && !(r.scene.name.startsWith("fire-p-") && streamFrame < STREAM_FRAMES)) {
+                if (t >= r.scene.end() && !((r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-s-")) && streamFrame < STREAM_FRAMES)) {
                     if (cur != null) close(r);
                     if (r.scene.name.startsWith("fire-lu-")) luEnd(r);
                     if (r.scene.what == What.FIRE) dripEnd(r);
@@ -2123,7 +2139,7 @@ public final class ParticleStand {
             if (!wasHidden) burst(r, burstShot++, t, dt);
             if (burstShot == BURST) Minecraft.getInstance().options.framerateLimit().set(260);
         }
-        boolean consecutive = phase == 2 && r.scene.name.startsWith("fire-p-") && STREAM_FRAMES > 0 && t >= STREAM_FRAMES_AT && streamFrame < STREAM_FRAMES;
+        boolean consecutive = phase == 2 && (r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-s-")) && STREAM_FRAMES > 0 && t >= STREAM_FRAMES_AT && streamFrame < STREAM_FRAMES;
         if (consecutive && !wasHidden) streamScreenshot(r, streamFrame++);
         // N and T: the drawing off every other 32 frames
         wasHidden = hide;
@@ -2283,6 +2299,13 @@ public final class ParticleStand {
         if (t < 10) return;
         STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t" + c.summary().tsv() + "\t-\tNaN\t-");
         streamChecks(r, c);
+        // the stream goes where the bullets fly: they lie about its line (their spread both ways) near 5, 10, 20 blocks
+        if (r.look.equals("new") || r.look.equals("warm")) for (int i = 0; i < acup.gunfeel.fire.FireStreamProbe.FOLLOW_AT.length; i++) {
+            double[] f = c.follow(i);
+            if (f[0] < 20) continue;
+            double off = Math.sqrt(f[1] * f[1] + f[2] * f[2]);
+            streamCheck(r, "drops_follow_bullet_" + acup.gunfeel.fire.FireStreamProbe.FOLLOW_AT[i], off, off <= 0.15);
+        }
         try { Files.write(Path.of(DIR, "stream.tsv"), STREAM_ROWS); }
         catch (Exception e) { GunFeel.LOGGER.error("[particlestand] stream.tsv", e); }
         acup.gunfeel.fire.FireStreamProbe.capture = null;
@@ -2293,6 +2316,8 @@ public final class ParticleStand {
         STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t"
                 + String.join("\t", java.util.Collections.nCopies(16, "NaN")) + "\t" + name + "\t" + value + "\t" + (ok ? "OK" : "FAIL"));
         ClientSmoke.check(ok, r.label() + " " + name + " " + value);
+        try { Files.write(Path.of(DIR, "stream.tsv"), STREAM_ROWS); }
+        catch (Exception e) { GunFeel.LOGGER.error("[particlestand] stream.tsv", e); }
     }
 
     private static void streamChecks(Run r, acup.gunfeel.fire.FireStreamProbe.Capture c) {

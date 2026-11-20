@@ -17,26 +17,46 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** World and input adapter for the demo's independent particles. */
+/**
+ * The stream's world and who fires it (FireStreamDrops): the player's own stream from its fire key and its aim now (no
+ * wait for its bullets to come back from the server: the stream leaves the muzzle when the key is pressed); another's
+ * while its flame bullets come, from its muzzle along its look (the bullets' heading is its yaw and pitch, but each
+ * off by its random spread: the stream does not follow that).
+ */
 final class FireStreamClient {
     static final FireStreamDrops SIM = new FireStreamDrops(0x5EED);
-    private static final float[] HELD = {0.2F, 0.05F, 0.2F, 0.2F};
+    /** The player's own: held this long (s) with none of its flame bullets seen, the gun is not firing (overheated, jammed). */
+    static final double OWN_WAIT = 0.35;
+    /** Another's: firing while one of its flame bullets was seen within this (s). */
+    static final double REMOTE_WAIT = 0.15;
     private static final Int2ObjectOpenHashMap<Packet> PACKETS = new Int2ObjectOpenHashMap<>();
+
     private static final class Packet {
         final EntityBulletBaseMK4 bullet;
+        final int owner;
         int sweep;
-        Packet(EntityBulletBaseMK4 bullet) { this.bullet = bullet; }
+        Packet(EntityBulletBaseMK4 bullet, int owner) {
+            this.bullet = bullet;
+            this.owner = owner;
+        }
     }
 
+    /** A flame bullet's client tick (not the Daybreaker's): it tells who fires and with what; true. */
     static boolean tick(EntityBulletBaseMK4 b) {
         Packet p = PACKETS.get(b.getId());
         if (p == null) {
-            PACKETS.put(b.getId(), p = new Packet(b));
             LivingEntity shooter = FireStream.shooter(b, 1F);
+            PACKETS.put(b.getId(), p = new Packet(b, shooter == null ? -1 : shooter.getId()));
             if (shooter != null) {
-                Vec3 direction = b.getDeltaMovement().normalize();
-                if (direction.lengthSqr() < 1e-9) direction = shooter.getViewVector(1F);
-                SIM.packet(shooter.getId(), FireStream.fuel(b.config), FireStream.muzzleOf(shooter, 1F, Minecraft.getInstance()), direction, speed(b.config, b));
+                var mc = Minecraft.getInstance();
+                var e = SIM.emitter(shooter.getId());
+                e.lastBullet = SIM.time;
+                if (shooter != mc.player) {
+                    SIM.source(shooter.getId(), FireStream.fuel(b.config), FireStream.topaz(b.config), FireBulletFlight.of(b.config),
+                            FireStream.muzzleOf(shooter, 1F, mc), shooter.getViewVector(1F), true);
+                    e.remote = true;
+                    e.lastPacket = SIM.time;
+                }
             }
             if (ParticleStandHooks.ON) FireStreamProbe.bullet(b.getId());
         }
@@ -49,36 +69,42 @@ final class FireStreamClient {
         return p != null && p.sweep == VoxelFire.sweep;
     }
 
-    static double speed(BulletConfig config, EntityBulletBaseMK4 bullet) {
-        double heading = bullet == null ? 1 : bullet.getDeltaMovement().length();
-        return Math.max(0.01, heading * (config == null ? 1 : config.velocity) * 20);
-    }
-
-    // The stand drives input explicitly because its camera can be detached from its shooting player.
+    // The stand drives its player's fire key itself (its camera may be detached from the player that shoots).
     static boolean standFiring;
     static BulletConfig standConfig;
     static Vec3 standMuzzle;
 
+    // the player's own stream: its fire key held with a flame fuel loaded and not reloading, from its muzzle along its
+    // aim now; held a while with none of its bullets coming, not
     private static void local(float partial) {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return;
         int owner = mc.player.getId();
-        var old = SIM.emitters.get(owner);
-        if (old != null) { old.firing = false; old.remote = false; }
+        BulletConfig config = null;
+        Vec3 muzzle = null;
         if (ParticleStandHooks.ON && standFiring && standConfig != null && !FireStream.daybreaker(standConfig)) {
-            SIM.source(owner, FireStream.fuel(standConfig), standMuzzle != null ? standMuzzle : FireStream.muzzleOf(mc.player, 1F, mc),
-                    mc.player.getViewVector(1F), speed(standConfig, null), true).lastPacket = SIM.time;
+            config = standConfig;
+            muzzle = standMuzzle;
+        } else if (mc.options.keyAttack.isDown() && mc.gui.screen() == null && !mc.player.isSpectator()) {
+            var stack = mc.player.getMainHandItem();
+            var mag = acup.gunfeel.AmmoLock.primary(stack);
+            if (mag != null && mag.getAmount(stack, mc.player.getInventory()) > 0 && ItemGunBaseNT.getState(stack, 0) != ItemGunBaseNT.GunState.RELOADING
+                    && mag.getType(stack, mc.player.getInventory()) instanceof BulletConfig c && FireStream.fuel(c) >= 0 && !FireStream.daybreaker(c)) config = c;
+        }
+        var e = SIM.emitters.get(owner);
+        if (config == null) {
+            if (e != null) {
+                e.firing = false;
+                e.keyedSince = -1;
+            }
             return;
         }
-        if (!mc.options.keyAttack.isDown() || mc.gui.screen() != null || mc.player.isSpectator()) return;
-        var stack = mc.player.getMainHandItem();
-        var mag = acup.gunfeel.AmmoLock.primary(stack);
-        if (mag == null || mag.getAmount(stack, mc.player.getInventory()) <= 0
-                || ItemGunBaseNT.getState(stack, 0) == ItemGunBaseNT.GunState.RELOADING) return;
-        if (!(mag.getType(stack, mc.player.getInventory()) instanceof BulletConfig config)
-                || FireStream.fuel(config) < 0 || FireStream.daybreaker(config)) return;
-        SIM.source(owner, FireStream.fuel(config), FireStream.muzzleOf(mc.player, 1F, mc), mc.player.getViewVector(1F), speed(config, null), true)
-                .lastPacket = SIM.time;
+        if (muzzle == null) muzzle = FireStream.muzzleOf(mc.player, partial, mc);
+        e = SIM.source(owner, FireStream.fuel(config), FireStream.topaz(config), FireBulletFlight.of(config), muzzle, mc.player.getViewVector(partial), true);
+        e.remote = false;
+        e.lastPacket = SIM.time;
+        if (e.keyedSince < 0) e.keyedSince = SIM.time;
+        if (SIM.time - e.keyedSince > OWN_WAIT && SIM.time - e.lastBullet > OWN_WAIT) e.firing = false;
     }
 
     static FireStreamDrops.World world(ClientLevel level) {
@@ -91,18 +117,46 @@ final class FireStreamClient {
                     targets.add(new FireStreamContact.Target(e.getId(), true, e.getBoundingBox()));
                 return FireStreamContact.hit(from, to, owner, h, targets);
             }
+
             public boolean wet(Vec3 from, Vec3 to, int fuel) {
                 int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 16));
                 for (int i = 0; i <= steps; i++) {
                     BlockPos p = BlockPos.containing(from.lerp(to, i / (double) steps));
-                    // rain does not put out a drop in flight (its bullet flies on and burns): only lying napalm goes out in it (FireLumps)
+                    // rain does not put out the stream (its bullets fly on and burn): only lying napalm goes out in it (FireLumps)
                     if (level.getFluidState(p).is(FluidTags.WATER)) return true;
                 }
                 return false;
             }
-            public void puff(FireStreamDrops.Drop d, Vec3 at, int count, Vec3 velocity) {
-                FireStreamClient.puff(level, at, count, FireStream.RAMP[d.fuel], velocity.scale(1 / d.timeScale), (float) d.timeScale);
+
+            public float day(Vec3 at) {
+                return VoxelFire.sky(level, at.x, at.y, at.z) * VoxelFire.daylight;
             }
+
+            public void drop(FireStreamDrops.Drop d) {
+                Vec3 p = d.position;
+                // one frame's cube, held at its fuel's colour (the first stream's core)
+                VoxelFire.SIM.spawn(p.x, p.y, p.z, 0F, 0F, 0F, 1F, p.y - 1, FireStream.RAMP[d.fuel], 0F, 0F, d.day, FireStreamDrops.HOLD[d.fuel]);
+                if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
+                // a light every few slices (FireLight joins those near)
+                if (d.id % 192 == 0) FireLight.candidate(p.x, p.y, p.z, 0.4, FireStream.RAMP[d.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
+            }
+
+            public void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day) {
+                FireStreamClient.puff(level, at, count, FireStream.RAMP[fuel], velocity, day);
+            }
+
+            public void fall(int fuel, Vec3 at, Vec3 v, float day) {
+                var r = VoxelFire.RNG;
+                VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, floor(level, at), FireStream.RAMP[fuel], r.next() * 100F,
+                        FireStream.FALL, day, -FireStreamDrops.HOLD[fuel]);
+            }
+
+            public void pilot(Vec3 at, Vec3 v, float day) {
+                var r = VoxelFire.RNG;
+                VoxelFire.SIM.spawn(at.x + r.range(-0.04F, 0.04F), at.y + r.range(-0.04F, 0.04F), at.z + r.range(-0.04F, 0.04F), (float) v.x + r.range(-0.2F, 0.2F),
+                        r.range(0.2F, 0.6F), (float) v.z + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), at.y - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, day);
+            }
+
             public void ended(FireStreamDrops.Drop d, FireStreamDrops.Hit hit) {
                 if (hit != null) VoxelFire.impact(d.position.x, d.position.y, d.position.z);
                 if (ParticleStandHooks.ON) FireStreamProbe.ended(d);
@@ -110,19 +164,24 @@ final class FireStreamClient {
         };
     }
 
-    private static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v, float timeScale) {
-        var r = VoxelFire.RNG;
-        var floorHit = level.clip(new ClipContext(at, at.add(0, -6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
+    // the ground under a place (6 blocks down at most)
+    private static double floor(ClientLevel level, Vec3 at) {
+        var h = level.clip(new ClipContext(at, at.add(0, -6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
                 net.minecraft.world.phys.shapes.CollisionContext.empty()));
-        double floor = floorHit.getType() == HitResult.Type.BLOCK ? floorHit.getLocation().y : at.y - 6;
-        float day = VoxelFire.sky(level, at.x, at.y, at.z) * VoxelFire.daylight;
+        return h.getType() == HitResult.Type.BLOCK ? h.getLocation().y : at.y - 6;
+    }
+
+    // the demo's puff: tongues off a point, drifting a fifth of the way they were going; none through a block
+    private static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v, float day) {
+        var r = VoxelFire.RNG;
+        double floor = floor(level, at);
         for (int i = 0; i < count; i++) {
             Vec3 p = at.add(r.range(-0.05F, 0.05F), r.range(-0.05F, 0.05F), r.range(-0.05F, 0.05F));
             if (PassableClip.clip(level, at, p).getType() == HitResult.Type.BLOCK) p = at;
             float vx = (float) v.x * 0.2F + r.range(-0.6F, 0.6F), vy = (float) v.y * 0.2F + r.range(0, 1), vz = (float) v.z * 0.2F + r.range(-0.6F, 0.6F);
             float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
-            VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, timeScale);
-            if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, timeScale);
+            VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F);
+            if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
         }
     }
 
@@ -134,27 +193,43 @@ final class FireStreamClient {
         }
         PACKETS.values().removeIf(p -> p.bullet.isRemoved() || p.bullet.level() != level);
         var mc = Minecraft.getInstance();
+        // others: from their muzzle along their look now, while their bullets come
         for (var e : SIM.emitters.values()) {
-            e.firing = SIM.time - e.lastPacket <= 0.15;
-            if (level.getEntity(e.owner) instanceof LivingEntity shooter) e.muzzle = FireStream.muzzleOf(shooter, partial, mc);
-            else { e.firing = false; e.remote = false; }
+            if (!e.remote) continue;
+            if (level.getEntity(e.owner) instanceof LivingEntity shooter && shooter != mc.player) {
+                e.muzzle = FireStream.muzzleOf(shooter, partial, mc);
+                e.direction = shooter.getViewVector(partial);
+                e.firing = SIM.time - e.lastPacket <= REMOTE_WAIT;
+            } else {
+                e.firing = false;
+                e.remote = false;
+            }
         }
         local(partial);
-        long emitted = SIM.emitted, tongues = SIM.tongues;
+        SIM.density = VoxelFire.density();
+        long emitted = SIM.emitted, tongues = SIM.tongues, drawn = SIM.drawn;
         SIM.frame(dt, world(level));
-        if (ParticleStandHooks.ON) FireStreamProbe.rates(SIM.emitted - emitted, SIM.tongues - tongues);
-        for (var d : SIM.drops) {
-            Vec3 p = d.position;
-            float day = VoxelFire.sky(level, p.x, p.y, p.z) * VoxelFire.daylight;
-            // A render snapshot of a persistent particle; the demo holds its fuel's ramp at 0.05 / 0.2.
-            VoxelFire.SIM.spawn(p.x, p.y, p.z, 0, 0, 0, 1, p.y - 1, FireStream.RAMP[d.fuel], 0, 0, day, HELD[d.fuel]);
-            if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
-            if (d.id % 27 == 0) FireLight.candidate(p.x, p.y, p.z, 0.4, FireStream.RAMP[d.fuel]);
+        FireStream.shotsLast = (int) (SIM.drawn - drawn);
+        FireStream.spotsLast = 0;
+        if (ParticleStandHooks.ON) {
+            FireStreamProbe.rates(SIM.emitted - emitted, SIM.tongues - tongues);
+            // the bullets against the stream's line: the stream goes where they fly
+            for (Packet p : PACKETS.values()) {
+                double[] o = SIM.against(p.owner, p.bullet.getPosition(partial));
+                if (o != null) FireStreamProbe.follow(o[0], o[1], o[2]);
+            }
+            FireStreamProbe.end();
         }
-        FireStream.shotsLast = SIM.drops.size(); FireStream.spotsLast = 0;
-        if (ParticleStandHooks.ON) FireStreamProbe.end();
     }
 
-    static String report() { return "drops " + SIM.drops.size() + " emitters " + SIM.emitters.values().stream().filter(e -> e.firing).count(); }
-    static void clear() { SIM.clear(); PACKETS.clear(); standFiring = false; standMuzzle = null; }
+    static String report() {
+        return "slices " + SIM.slices.size() + " emitters " + SIM.emitters.values().stream().filter(e -> e.firing).count();
+    }
+
+    static void clear() {
+        SIM.clear();
+        PACKETS.clear();
+        standFiring = false;
+        standMuzzle = null;
+    }
 }

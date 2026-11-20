@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Зонд стенда. Из игры вызывается только под ParticleStandHooks.ON; расчёты не требуют мира. */
+/** The stand's probe of the stream: the game calls it only under ParticleStandHooks.ON; its sums need no world. */
 public final class FireStreamProbe {
     public record Position(double x, double y, double z) {
         double distance(Position p) { return Math.sqrt(sq(x - p.x) + sq(y - p.y) + sq(z - p.z)); }
@@ -31,11 +31,12 @@ public final class FireStreamProbe {
     }
     public static final String HEADER = "scene\tvariant\tframes\tteleport_pct\tnew_bullet_teleport_pct\tmuzzle_mean\tmuzzle_p95\tmuzzle_max\tcv_mean\tl1_mean\tcore_mean\tcore_per_block\ttongues_per_block\tdrops_per_s\ttongues_per_s\tend_length\tcone_sd_5\tcone_sd_10\tcheck\tvalue\tresult";
     public static Capture capture;
+    public static final int[] FOLLOW_AT = {5, 10, 20};
 
     private FireStreamProbe() { }
     private static double sq(double a) { return a * a; }
 
-    /** Плотность вдоль оси: 32 корзины по четверти блока, независимо от поперечного разброса. */
+    /** The density along the axis: bins of a quarter block (up to 8 blocks), whatever the spread across. */
     public static double[] profile(Frame f) {
         double[] bins = new double[Math.max(1, (int) Math.ceil(Math.min(8, f.length) * 4))];
         for (Cube c : f.cubes) {
@@ -148,6 +149,19 @@ public final class FireStreamProbe {
             }
         }
         void ended(FireStreamDrops.Drop d) { ended++; endLength += d.position.distanceTo(d.origin); }
+        // the bullets against the stream's line near 5, 10 and 20 blocks out: {count, across sum, up sum, |offset| sum}
+        private final double[][] follow = new double[3][4];
+        void follow(double along, double side, double up) {
+            for (int i = 0; i < 3; i++) if (Math.abs(along - FOLLOW_AT[i]) <= 1) {
+                double[] f = follow[i];
+                f[0]++; f[1] += side; f[2] += up; f[3] += Math.sqrt(side * side + up * up);
+            }
+        }
+        /** The bullets near {@code FOLLOW_AT[i]} blocks out: {count, mean across, mean up, mean distance} from the line. */
+        public double[] follow(int i) {
+            double[] f = follow[i];
+            return f[0] == 0 ? new double[] {0, Double.NaN, Double.NaN, Double.NaN} : new double[] {f[0], f[1] / f[0], f[2] / f[0], f[3] / f[0]};
+        }
         public void rates(long drops, long tongues) { emitted += drops; emittedTongues += tongues; }
         private double width(int i) {
             double[] w = widths[i];
@@ -165,7 +179,7 @@ public final class FireStreamProbe {
         public void obstacles(FireLumpsMotion.Clip clip) { tongueSim.obstacles = clip; }
         public void end() {
             inFrame = false;
-            // Та же чистая симуляция, что в CpuCubes: считаем живые языки, а не только рождения этого кадра.
+            // the same pure simulation as CpuCubes': the tongues alive counted, not only this frame's births
             tongueSim.step(simulationDt, simulationClock);
             for (int i = 0; i < tongueSim.count; i++) tongues.add(new Position(tongueSim.ax + tongueSim.x[i], tongueSim.ay + tongueSim.y[i], tongueSim.az + tongueSim.z[i]));
             frames.add(new Frame(frames.size(), time, dt, muzzle, axis, length, fresh, List.copyOf(cubes), List.copyOf(tongues)));
@@ -208,6 +222,7 @@ public final class FireStreamProbe {
     public static void bullet(long id) { if (capture != null) capture.bullet(id); }
     static void drop(FireStreamDrops.Drop d) { if (capture != null) capture.drop(d); }
     static void ended(FireStreamDrops.Drop d) { if (capture != null) capture.ended(d); }
+    static void follow(double along, double side, double up) { if (capture != null) capture.follow(along, side, up); }
     static void rates(long drops, long tongues) { if (capture != null) capture.rates(drops, tongues); }
     public static void end() { if (capture != null) capture.end(); }
     public static void cube(long id, int j, boolean ahead, double x, double y, double z, double v0, double v1) {
