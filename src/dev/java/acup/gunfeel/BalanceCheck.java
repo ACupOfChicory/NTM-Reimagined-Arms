@@ -977,13 +977,17 @@ public final class BalanceCheck {
             net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, source);
         }
 
-        /** Observe raw attempts, including rejected damage (26.2: NTM calls hurtServer before protection). */
+        /** Raw damage of accepted hurts only: NTM's attackEntityFromIgnoreIFrame retries a refused hurt with lastHurt
+         *  added, so counting attempts summed refusals and retries (the chemthrower's 260 a hit); a refused one is a contact. */
         @Override
         public boolean hurtServer(ServerLevel world, net.minecraft.world.damagesource.DamageSource source, float amount) {
             Lane lane = laneOf(this);
             FlRun run = lane == null ? null : lane.fl;
-            if (run != null && run.active) run.hurt(source, amount, true);
             boolean accepted = super.hurtServer(world, source, amount);
+            if (run != null && run.active) {
+                if (accepted) run.hurt(source, amount, true);
+                else run.contact(source.getDirectEntity());
+            }
             if (run != null && run.active && getHealth() <= 0 && run.death < 0) run.death = world.getGameTime();
             return accepted;
         }
