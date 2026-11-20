@@ -194,6 +194,9 @@ public final class ParticleStand {
             l.add(new Scene("fire-p-" + f + "-" + v, What.FIRE, 1, 30, 0, true, ""));
         // and the gas's at night: fire-p-gas-sn, -wn (the gas's from the 4th second 60 frames on end at 60 a second: burst)
         for (String v : new String[] {"sn", "wn"}) l.add(new Scene("fire-p-gas-" + v, What.FIRE, 1, 30, 0, true, ""));
+        for (String f : new String[] {"gas", "napalm"})
+            for (String v : new String[] {"w05", "w1", "w2", "w3", "w4", "w5", "m1"})
+                l.add(new Scene("fire-p-" + f + "-" + v, What.FIRE, 1, 30, 0, true, ""));
         // the Daybreaker into burning ground (the owner 11-20: its fire did not lie over it): fire-d-<fuel>, the camera's own
         // player sets the ground eleven blocks on burning with its stream (napalm, diesel, balefire) swung about for 2.5 s,
         // then fires the Daybreaker of that fuel into the middle of it five times a second apart, the very spot each time;
@@ -1399,6 +1402,24 @@ public final class ParticleStand {
         acup.gunfeel.fire.VoxelFire.standDepth(!s.name.endsWith("nd"));
         gPlane = 0;
         gServerPast = 0;
+        if (streamNear(s.name)) {
+            Vec3 e = eye(s);
+            if (s.name.endsWith("-m1")) {
+                var husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+                // the body's front a block from the muzzle; still, alive the whole run
+                husk.snapTo(e.x - 0.28, Y, e.z + 2 + husk.getBbWidth() / 2, 180F, 0F);
+                husk.setNoAi(true);
+                husk.setNoGravity(true);
+                husk.setInvulnerable(true);
+                husk.setSilent(true);
+                level.addFreshEntity(husk);
+                STAND_MOBS.add(husk);
+            } else {
+                for (int x = -6; x <= 6; x++) for (int y = Y; y < Y + 6; y++)
+                    level.setBlock(new BlockPos(x, y, 16), Blocks.STONE.defaultBlockState(), 2);
+            }
+            return;
+        }
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), night(s.name) ? "time set midnight" : "time set noon");
         // the field's floor where the burning grass goes back as it was (a run before may have left the grass)
@@ -1733,6 +1754,7 @@ public final class ParticleStand {
 
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
     private static Vec3 eye(Scene s) {
+        if (streamNear(s.name)) return new Vec3(GX - 1, Y + 1.7775, 16 - streamDistance(s.name) - 1);
         // fire-h-fb: from the side as fire-h, level with the hanging block, its floor in sight
         if (s.name.startsWith("fire-h-fb")) return new Vec3(GX + 5, Y + 3.4, GZ - 6.5);
         // fire-h-m: as fire-stick's
@@ -1776,6 +1798,7 @@ public final class ParticleStand {
     }
 
     private static float pitch(Scene s) {
+        if (streamNear(s.name)) return 0F;
         if (s.name.startsWith("fire-h-fb")) return 14F;
         if (s.name.startsWith("fire-h-m")) return 6F;
         if (s.name.startsWith("fire-s-") && !s.fp || s.name.startsWith("fire-lu-")) return 8F;
@@ -1874,6 +1897,8 @@ public final class ParticleStand {
                 holeStep = 0;
                 probeStep = 0;
                 frameNo = 0;
+                streamFrame = 0;
+                streamWritten = false;
                 window = 0;
                 sampled = 0;
                 startedAt = now;
@@ -1903,6 +1928,7 @@ public final class ParticleStand {
                 if (cur != null && t >= cur.to) close(r);
                 if (cur == null && window - 1 < w.length && t >= w[window - 1][0]) open(names[window - 1], w[window - 1][0], w[window - 1][1]);
                 if (r.scene.what == What.FIRE) {
+                    streamMeasure(r, t);
                     fireFrame(r, t);
                     shapeFrame(r, t);
                 }
@@ -1948,7 +1974,7 @@ public final class ParticleStand {
                 if (r.round == 0 && (!r.refused() || r.scene.what == What.FIRE) && shotLeft == 0 && shot < shots.length && t >= shots[shot]) shotLeft = 3;
                 if (r.scene.what == What.GUNFIRE && r.mode == Mode.N) hole(r, t);
                 if (r.scene.what == What.WP && r.mode == Mode.N) probe(r, t);
-                if (t >= r.scene.end()) {
+                if (t >= r.scene.end() && !(r.scene.name.startsWith("fire-p-") && streamFrame < STREAM_FRAMES)) {
                     if (cur != null) close(r);
                     if (r.scene.name.startsWith("fire-lu-")) luEnd(r);
                     censusRows(r);
@@ -1978,9 +2004,11 @@ public final class ParticleStand {
             if (!wasHidden) burst(r, burstShot++, t, dt);
             if (burstShot == BURST) Minecraft.getInstance().options.framerateLimit().set(260);
         }
+        boolean consecutive = phase == 2 && r.scene.name.startsWith("fire-p-") && STREAM_FRAMES > 0 && t >= 2 && streamFrame < STREAM_FRAMES;
+        if (consecutive && !wasHidden) streamScreenshot(r, streamFrame++);
         // N and T: the drawing off every other 32 frames
         wasHidden = hide;
-        hide = phase != 0 && !r.refused() && shotLeft == 0 && !(burstShot >= 0 && burstShot < BURST) && (frameNo++ / 32) % 2 == 1;
+        hide = phase != 0 && !r.refused() && shotLeft == 0 && !r.scene.name.startsWith("fire-p-") && !consecutive && !(burstShot >= 0 && burstShot < BURST) && (frameNo++ / 32) % 2 == 1;
         acup.gunfeel.fire.VoxelFire.skip = hide;
     }
 
@@ -2103,6 +2131,50 @@ public final class ParticleStand {
     /** The gas's burst (fire-p-gas-*): from BURST_AT, BURST frames on end; the next of them to shoot (-1: none yet). */
     private static final double BURST_AT = 4.0;
     private static final int BURST = 60;
+    private static final int STREAM_FRAMES = Math.max(0, Integer.getInteger("ntmgunfeel.streamFrames", 0));
+    private static int streamFrame;
+    private static boolean streamWritten;
+    private static final List<String> STREAM_ROWS = new ArrayList<>(List.of(acup.gunfeel.fire.FireStreamProbe.HEADER));
+
+    private static boolean streamNear(String n) {
+        return n.startsWith("fire-p-") && n.matches(".*-(w(05|[1-5])|m1)$");
+    }
+    private static double streamDistance(String n) {
+        String v = n.substring(n.lastIndexOf('-') + 2);
+        return v.equals("05") ? 0.5 : Double.parseDouble(v);
+    }
+    private static void streamMeasure(Run r, double t) {
+        if (!r.scene.name.startsWith("fire-p-") || streamWritten) return;
+        var c = acup.gunfeel.fire.FireStreamProbe.capture;
+        if (c == null) {
+            if (t < 2 || t >= 10) return;
+            c = new acup.gunfeel.fire.FireStreamProbe.Capture();
+            acup.gunfeel.fire.FireStreamProbe.capture = c;
+        }
+        var mc = Minecraft.getInstance();
+        Vec3 dir = mc.player.getViewVector(1F), right = new Vec3(-dir.z, 0, dir.x).normalize();
+        Vec3 muzzle = GunAtWall.drawnMuzzleWorld();
+        if (muzzle == null) muzzle = mc.player.getEyePosition().add(dir).add(right.scale(0.28)).add(0, -0.32, 0);
+        c.geometry(muzzle.x, muzzle.y, muzzle.z, dir.x, dir.y, dir.z, streamNear(r.scene.name) ? streamDistance(r.scene.name) : 8);
+        if (t < 10) return;
+        STREAM_ROWS.add(r.scene.name + "\t" + r.variant() + "-r" + r.round + "\t" + c.summary().tsv());
+        try { Files.write(Path.of(DIR, "stream.tsv"), STREAM_ROWS); }
+        catch (Exception e) { GunFeel.LOGGER.error("[particlestand] stream.tsv", e); }
+        acup.gunfeel.fire.FireStreamProbe.capture = null;
+        streamWritten = true;
+    }
+
+    private static void streamScreenshot(Run r, int i) {
+        Path file = Path.of(DIR, "frames", r.scene.name, String.format(Locale.ROOT, "%s-r%d-%05d.png", r.variant(), r.round, i));
+        net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), image -> {
+            var copy = new com.mojang.blaze3d.platform.NativeImage(image.getWidth(), image.getHeight(), false);
+            try (image) { copy.copyFrom(image); }
+            BURST_IO.execute(() -> {
+                try (copy) { Files.createDirectories(file.getParent()); copy.writeToFile(file); }
+                catch (Exception e) { GunFeel.LOGGER.error("[particlestand] {}", file, e); }
+            });
+        });
+    }
     private static int burstShot = -1;
     private static final java.util.concurrent.ExecutorService BURST_IO = java.util.concurrent.Executors.newSingleThreadExecutor(k -> {
         Thread th = new Thread(k, "particlestand-burst");
