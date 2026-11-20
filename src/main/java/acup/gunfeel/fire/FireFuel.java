@@ -156,6 +156,18 @@ final class FireFuel {
         return n;
     }
 
+    /** The cells of these keys (the first {@code n}) gone; how many were. */
+    int dropKeys(long[] keys, int n) {
+        int out = 0;
+        for (int k = 0; k < n; k++) {
+            int i = find(keys[k]);
+            if (i < 0) continue;
+            remove(i);
+            out++;
+        }
+        return out;
+    }
+
     void clear() {
         count = 0;
         index.clear();

@@ -710,6 +710,9 @@ public final class VoxelFire {
         // cell warmed on), its wall's too
         int swept = -1;
         boolean warm, wallWarm, wallSeen = true;
+        // something solid touched its square once (FireBlockWatch.touches); put out (it no longer does: the server's
+        // FireSupport puts NTM's out the same tick), its cells and cubes gone then
+        boolean held, putOut;
         int warmed;
         // its cells: key, column (eighths of a block) and ground, how far out from its middle (0 there, 1 at its edge);
         // those from ground on are at a wall's foot
@@ -900,6 +903,7 @@ public final class VoxelFire {
         if (p == null) PUDDLES.put(e.getId(), p = new Puddle());
         long now = level.getGameTime();
         p.tick = now;
+        if (p.putOut) return;
         boolean fresh = p.ramp < 0 && p.n == 0 && p.laid == 0;
         if (fresh) p.born = now;
         // first seen already burning (no bullet or body ended near it just now: it came into the client's sight, the
@@ -988,7 +992,29 @@ public final class VoxelFire {
         }
         p.ground = p.n;
         if (p.wall) footCells(p, level, width, fresh, base, rise, seed);
+        if (!p.held) p.held = FireBlockWatch.touches(level, square(p), null, null);
     }
+
+    // NTM's square of a lingering fire (x and z width/2 round it, y to y + height), FireSupport.TOUCH round
+    private static AABB square(Puddle p) {
+        double w = p.w / 2.0 + FireSupport.TOUCH;
+        return new AABB(p.ex - w, p.y - FireSupport.TOUCH, p.ez - w, p.ex + w, p.y + p.h + FireSupport.TOUCH, p.ez + w);
+    }
+
+    // a lingering fire whose ground or wall was broken: its cells and the cubes off them gone at once (the server puts
+    // NTM's out: FireSupport)
+    private static void putOut(Puddle p) {
+        p.putOut = true;
+        changedCells += FUEL.dropKeys(p.keys, p.n);
+        double r = p.w / 2.0 + 0.3;
+        changedCubes += SIM.killIn(Math.min(p.x, p.ex) - r, Math.min(p.y, p.foot) - Math.max(1.0, p.h) - 0.1, Math.min(p.z, p.ez) - r, Math.max(p.x, p.ex) + r,
+                Math.max(p.top, p.y) + 3, Math.max(p.z, p.ez) + r, p.ramp);
+        p.n = p.ground = 0;
+        standOut++;
+    }
+
+    /** The stand's: lingering fires the client put out (putOut). */
+    public static int standOut;
 
     // a cell's share of a fire's fuel, 0.7..1.3: its own for the fire (laid again the same)
     private static float jitter(int cx, int cz, long seed) {
@@ -1411,7 +1437,12 @@ public final class VoxelFire {
                     break;
                 }
             }
-            if (near && KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.EntityFireLingering e && !e.isRemoved()) {
+            if (!near || p.putOut) continue;
+            if (p.held && !FireBlockWatch.touches(level, square(p), null, null)) {
+                putOut(p);
+                continue;
+            }
+            if (KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.EntityFireLingering e && !e.isRemoved()) {
                 lay(p, e, level, p.w, p.h, false);
                 p.laid = level.getGameTime();
             }
