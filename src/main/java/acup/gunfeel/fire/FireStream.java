@@ -858,25 +858,8 @@ final class FireStream {
             }
             return;
         }
-        // the demo's: each drop that hit stuck there (nine a bullet: three spots of three), running down (its lump where it
-        // hit is the server's: FireLumps)
-        double foot = ground(level, at.x + nx * 0.1, at.y, at.z + nz * 0.1, b);
-        for (int k = 0; k < 3; k++) {
-            Spot w = new Spot();
-            double along = (VoxelFire.RNG.next() - 0.5) * 0.3;
-            w.x = at.x + nx * 0.03 - nz * along;
-            w.y = at.y + (VoxelFire.RNG.next() - 0.5) * 0.2;
-            w.z = at.z + nz * 0.03 + nx * along;
-            w.foot = foot;
-            w.bottom = VoxelFire.faceBottom(level, w.x, w.y, w.z, nx, nz, foot);
-            w.nx = nx;
-            w.nz = nz;
-            w.f = DROP[s.fuel] * 6F * 3F;
-            w.v = VoxelFire.RNG.range(0.2F, 0.5F);
-            w.burn = BURN[s.fuel];
-            w.fuel = s.fuel;
-            SPOTS.add(w);
-        }
+        // Густое топливо на стене, его стекание и падение ведёт сервер (FireLumps).
+        // Клиентские Spot создали бы второй комок, не умеющий поджигать на полу.
     }
 
     // the ground under a place (a clip down 6 blocks), or 6 under it
@@ -1465,13 +1448,15 @@ final class FireStream {
             float e = per * w.f;
             int m = (int) e;
             if (r.next() < e - m) m++;
+            int emitted = 0;
             for (int k = 0; k < m; k++) {
                 float along = r.range(-0.08F, 0.08F), lat = r.range(-0.15F, 0.15F);
-                VoxelFire.SIM.spawn(w.x + w.nx * 0.03 + w.nz * along, w.y + r.range(-0.08F, 0.08F), w.z + w.nz * 0.03 - w.nx * along,
+                if (VoxelFire.SIM.spawn(w.x + w.nx * 0.03 + w.nz * along, w.y + r.range(-0.08F, 0.08F), w.z + w.nz * 0.03 - w.nx * along,
                         w.nx * r.range(0.1F, 0.4F) + w.nz * lat, r.range(0.3F, 0.8F), w.nz * r.range(0.1F, 0.4F) - w.nx * lat, r.range(0.4F, 1.0F), w.foot, ramp,
-                        r.next() * 100F, 1F, day);
+                        r.next() * 100F, 1F, day)) emitted++;
                 if (acup.gunfeel.ParticleStandHooks.ON) VoxelFire.standSupport(2, w.x + w.nx * 0.03 + w.nz * along, w.y, w.z + w.nz * 0.03 - w.nx * along, w.nx, w.nz);
             }
+            if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(FireDripProbe.WALL, emitted);
             // a burning drip off it now and then
             w.drip += 0.6F * dt;
             if (w.drip >= 1F || r.next() < 0.6F * dt) {

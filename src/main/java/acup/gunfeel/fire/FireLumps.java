@@ -67,12 +67,14 @@ public final class FireLumps {
     static final int LOOK = 10, BURN = 4;
     /** NTM's lingering fire's numbers for a living thing in it: napalm's (TYPE_DIESEL) fire, balefire's. */
     static final int NTM_FIRE = 60, NTM_BALEFIRE = 100;
+    static final int WALL_WAIT = 8;
 
     static final class Lump {
         int id;
         byte kind;
         double x, y, z, vx, vy, vz;
-        boolean falling;
+        boolean falling, sliding;
+        int wallAge;
         int life, age;
         // lying: the block it lies on (against), the block it is in, its chunk, the face (out of the block it lies on)
         long on, in, chunk;
@@ -84,7 +86,7 @@ public final class FireLumps {
         long told;
     }
 
-    private static final class State {
+    static final class State {
         final Int2ObjectOpenHashMap<Lump> lumps = new Int2ObjectOpenHashMap<>();
         final Long2ObjectOpenHashMap<IntArrayList> byChunk = new Long2ObjectOpenHashMap<>();
         // this tick's: what happened, its chunk
@@ -106,6 +108,41 @@ public final class FireLumps {
     public static boolean standOff;
 
     private FireLumps() {
+    }
+
+    /** Запросы настоящего мира; зонд подставляет стену, пол и получателя поджога. */
+    interface World {
+        long time();
+        BlockHitResult clip(Vec3 from, Vec3 to);
+        boolean wet(Vec3 at, boolean rain);
+        List<LivingEntity> mobs(AABB box, int owner);
+        EntityFireLingering fire(Lump l);
+        void burn(AABB box, int fire, int balefire);
+    }
+
+    private static World world(ServerLevel level) {
+        return new World() {
+            public long time() { return level.getGameTime(); }
+            public BlockHitResult clip(Vec3 from, Vec3 to) {
+                return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+            }
+            public boolean wet(Vec3 at, boolean rain) {
+                BlockPos p = BlockPos.containing(at);
+                return level.getFluidState(p).is(FluidTags.WATER) || rain && level.isRainingAt(p);
+            }
+            public List<LivingEntity> mobs(AABB box, int owner) {
+                return level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !e.isSpectator() && e.getId() != owner);
+            }
+            public EntityFireLingering fire(Lump l) { return fireOver(level, l); }
+            public void burn(AABB box, int fire, int balefire) {
+                for (LivingEntity e : mobs(box, -1)) {
+                    HbmLivingProps props = HbmLivingProps.getData(e);
+                    props.fire = Math.max(props.fire, fire);
+                    props.balefire = Math.max(props.balefire, balefire);
+                    if (ParticleStandHooks.ON) standBurnt++;
+                }
+            }
+        };
     }
 
     /** The server's side: the lumps' tick, chunks first seen, levels gone. */
@@ -190,17 +227,21 @@ public final class FireLumps {
 
     // a lump lies down there (falling one landed, or new where a bullet hit): one of its kind lying close is new again
     private static void lie(ServerLevel level, State st, Lump l, int kind, double x, double y, double z, BlockPos on, Direction face) {
+        lie(world(level), st, l, kind, x, y, z, on, face);
+    }
+
+    static void lie(World world, State st, Lump l, int kind, double x, double y, double z, BlockPos on, Direction face) {
         IntArrayList near = st.byChunk.get(ChunkPos.pack(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4));
         if (near != null) for (int i = 0; i < near.size(); i++) {
             Lump o = st.lumps.get(near.getInt(i));
-            if (o == null || o.kind != kind) continue;
+            if (o == null || o.kind != kind || o.face != face.ordinal()) continue;
             double dx = o.x - x, dy = o.y - y, dz = o.z - z;
             if (dx * dx + dy * dy + dz * dz < SAME * SAME) {
                 o.life = Math.max(o.life, StickyFuel.LIFE[kind]);
                 o.age = 0;
                 if (l != null) gone(st, l);
-                if (level.getGameTime() - o.told >= RETELL) {
-                    o.told = level.getGameTime();
+                if (world.time() - o.told >= RETELL) {
+                    o.told = world.time();
                     event(st, o, FireLumpsPayload.LANDED);
                 }
                 return;
@@ -223,6 +264,8 @@ public final class FireLumps {
         l.z = z;
         l.vx = l.vy = l.vz = 0;
         l.falling = false;
+        l.sliding = false;
+        l.wallAge = 0;
         l.face = (byte) face.ordinal();
         l.on = on.asLong();
         l.in = BlockPos.containing(x, y + 0.01, z).asLong();
@@ -234,7 +277,9 @@ public final class FireLumps {
         FireBlockWatch.server++;
         // the lingering fire it lies in: looked for next tick (NTM lays its own after this hit's onImpact)
         l.age = LOOK - 1 - (l.id % LOOK);
-        l.told = level.getGameTime();
+        l.told = world.time();
+        l.fire = null;
+        l.hadFire = false;
         event(st, l, fresh ? FireLumpsPayload.BORN : FireLumpsPayload.LANDED);
     }
 
@@ -259,7 +304,8 @@ public final class FireLumps {
     }
 
     private static FireLumpsPayload.Event eventOf(Lump l, byte type) {
-        return new FireLumpsPayload.Event(type, l.id, l.kind, l.x, l.y, l.z, (float) l.vx, (float) l.vy, (float) l.vz, l.falling ? -1 : l.face);
+        return new FireLumpsPayload.Event(l.sliding ? FireLumpsPayload.SLIDING : type, l.id, l.kind, l.x, l.y, l.z,
+                (float) l.vx, (float) l.vy, (float) l.vz, l.falling && !l.sliding ? -1 : l.face);
     }
 
     // a player began to see a chunk: the lumps lying in it, with this tick's
@@ -267,12 +313,14 @@ public final class FireLumps {
         State st = STATES.get(level);
         if (st == null) return;
         IntArrayList ids = st.byChunk.get(pos.pack());
-        if (ids == null) return;
         List<FireLumpsPayload.Event> owed = st.owed.computeIfAbsent(player, k -> new ArrayList<>());
-        for (int i = 0; i < ids.size(); i++) {
+        if (ids != null) for (int i = 0; i < ids.size(); i++) {
             Lump l = st.lumps.get(ids.getInt(i));
             if (l != null) owed.add(eventOf(l, FireLumpsPayload.BORN));
         }
+        for (Lump l : st.lumps.values()) if (l.falling
+                && ChunkPos.pack(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4) == pos.pack())
+            owed.add(eventOf(l, FireLumpsPayload.BORN));
     }
 
     /** The server's tick: lumps fall, lie, burn what stands in them, go out; the players told, each once. */
@@ -283,9 +331,11 @@ public final class FireLumps {
             ServerLevel level = en.getKey();
             State st = en.getValue();
             if (!st.lumps.isEmpty()) {
+                World world = world(level);
                 for (Lump l : new ArrayList<>(st.lumps.values())) {
-                    if (l.falling) fall(level, st, l);
-                    else lying(level, st, l);
+                    if (!st.lumps.containsKey(l.id)) continue;
+                    if (l.falling) fall(world, st, l);
+                    else lying(world, st, l);
                 }
             }
             send(level, st);
@@ -295,19 +345,30 @@ public final class FireLumps {
 
     // a falling drop's tick: on as NTM's bullet falls; the living thing it meets first gets it stuck on (StickyFuel),
     // else the block it meets it lies on (a ceiling's: it falls straight on); water puts napalm out
-    private static void fall(ServerLevel level, State st, Lump l) {
-        if (++l.age > FALL_TICKS) {
+    static void fall(World world, State st, Lump l) {
+        if (++l.age > (l.sliding ? StickyFuel.LIFE[l.kind] : FALL_TICKS) || l.sliding && --l.life <= 0) {
             gone(st, l);
             return;
         }
-        l.vy -= GRAV;
+        if (l.sliding) {
+            Direction d = Direction.from3DDataValue(l.face);
+            Vec3 at = new Vec3(l.x, l.y - 0.04, l.z);
+            BlockHitResult support = world.clip(at, at.add(-d.getStepX() * 0.1, 0, -d.getStepZ() * 0.1));
+            if (support.getType() != HitResult.Type.BLOCK) {
+                l.sliding = false;
+                l.age = 0;
+                l.vx = d.getStepX() * 0.008;
+                l.vz = d.getStepZ() * 0.008;
+            }
+        }
+        l.vy -= l.sliding ? 0.15 / 400 : GRAV;
         Vec3 from = new Vec3(l.x, l.y, l.z), to = from.add(l.vx, l.vy, l.vz);
-        BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        BlockHitResult block = world.clip(from, to);
         Vec3 end = block.getType() == HitResult.Type.BLOCK ? block.getLocation() : to;
         LivingEntity mob = null;
         double best = Double.MAX_VALUE;
         Vec3 at = null;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(0.15), e -> e.isAlive() && !e.isSpectator() && e.getId() != l.owner)) {
+        for (LivingEntity e : world.mobs(new AABB(from, end).inflate(0.15), l.owner)) {
             var hit = e.getBoundingBox().inflate(0.1).clip(from, end);
             if (hit.isEmpty()) continue;
             double d = hit.get().distanceToSqr(from);
@@ -325,7 +386,7 @@ public final class FireLumps {
             gone(st, l);
             return;
         }
-        if (l.kind == StickyFuel.NAPALM && level.getFluidState(BlockPos.containing(end)).is(FluidTags.WATER)) {
+        if (l.kind == StickyFuel.NAPALM && world.wet(end, false)) {
             gone(st, l);
             return;
         }
@@ -341,21 +402,22 @@ public final class FireLumps {
             Vec3 p = end.add(face.getStepX() * 0.03, 0, face.getStepZ() * 0.03);
             l.age = 0;
             if (ParticleStandHooks.ON) standLanded++;
-            lie(level, st, l, l.kind, p.x, p.y, p.z, block.getBlockPos(), face);
+            lie(world, st, l, l.kind, p.x, p.y, p.z, block.getBlockPos(), face);
             return;
         }
         l.x = to.x;
         l.y = to.y;
         l.z = to.z;
+        // Положение авторитетно: поправка раз в тик, в том числе при отрыве от стены.
+        event(st, l, FireLumpsPayload.MOVED);
     }
 
     // a lying lump's tick: it goes out with the lingering fire it lies in (looked for every LOOK ticks), at its own time
     // at the latest; what stands in it burns as in NTM's lingering fire of its fuel (every BURN ticks)
-    private static void lying(ServerLevel level, State st, Lump l) {
+    static void lying(World world, State st, Lump l) {
         l.age++;
         if (l.kind == StickyFuel.NAPALM) {
-            BlockPos at = BlockPos.containing(l.x, l.y, l.z);
-            if (level.getFluidState(at).is(FluidTags.WATER) || level.isRainingAt(at)) {
+            if (world.wet(new Vec3(l.x, l.y, l.z), true)) {
                 gone(st, l);
                 return;
             }
@@ -365,7 +427,7 @@ public final class FireLumps {
             return;
         }
         if (l.age % LOOK == 0) {
-            if (l.fire == null) l.fire = fireOver(level, l);
+            if (l.fire == null) l.fire = world.fire(l);
             if (l.fire != null) {
                 l.hadFire = true;
                 l.life = Math.min(l.life, l.fire.maxAge - l.fire.tickCount);
@@ -378,15 +440,25 @@ public final class FireLumps {
             gone(st, l);
             return;
         }
+        if (l.face >= 2 && ++l.wallAge >= WALL_WAIT) {
+            IntArrayList ids = st.byChunk.get(l.chunk);
+            if (ids != null) {
+                ids.rem(l.id);
+                if (ids.isEmpty()) st.byChunk.remove(l.chunk);
+            }
+            st.lying--;
+            FireBlockWatch.server--;
+            l.falling = l.sliding = true;
+            l.age = 0;
+            l.vy = -0.015;
+            l.fire = null;
+            l.hadFire = false;
+            event(st, l, FireLumpsPayload.SLIDING);
+            return;
+        }
         if ((l.age + l.id) % BURN != 0) return;
         AABB box = new AABB(l.x - 0.35, l.y - 0.2, l.z - 0.35, l.x + 0.35, l.y + 0.6, l.z + 0.35);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !e.isSpectator())) {
-            HbmLivingProps props = HbmLivingProps.getData(e);
-            if (l.kind == StickyFuel.NAPALM) {
-                if (props.fire < NTM_FIRE) props.fire = NTM_FIRE;
-            } else if (props.balefire < NTM_BALEFIRE) props.balefire = NTM_BALEFIRE;
-            if (ParticleStandHooks.ON) standBurnt++;
-        }
+        world.burn(box, l.kind == StickyFuel.NAPALM ? NTM_FIRE : 0, l.kind == StickyFuel.BALEFIRE ? NTM_BALEFIRE : 0);
     }
 
     // the lingering fire of NTM's of the lump's fuel it lies in (the most time left), or null

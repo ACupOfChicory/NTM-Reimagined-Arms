@@ -13,7 +13,9 @@ import net.minecraft.resources.Identifier;
  * tick in one: one born (falling: its way; lying: the face it is on), one landed, one gone.
  */
 public record FireLumpsPayload(List<Event> events) implements CustomPacketPayload {
-    public static final byte BORN = 0, LANDED = 1, GONE = 2;
+    public static final byte BORN = 0, LANDED = 1, GONE = 2, MOVED = 3, SLIDING = 4;
+    // MOVED: поправка полёта. SLIDING: положение и скорость на грани стены;
+    // лицо стены сохраняется, скорость передаётся так же, как у свободной капли.
     /** Events one payload carries at most. */
     public static final int MOST = 1024;
     public static final Type<FireLumpsPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("ntmgunfeel", "fire_lumps"));
@@ -41,7 +43,7 @@ public record FireLumpsPayload(List<Event> events) implements CustomPacketPayloa
             b.writeDouble(e.y());
             b.writeDouble(e.z());
             b.writeByte(e.face());
-            if (e.face() < 0) {
+            if (e.face() < 0 || e.type() == SLIDING) {
                 b.writeFloat(e.vx());
                 b.writeFloat(e.vy());
                 b.writeFloat(e.vz());
@@ -64,7 +66,7 @@ public record FireLumpsPayload(List<Event> events) implements CustomPacketPayloa
             double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
             byte face = b.readByte();
             float vx = 0F, vy = 0F, vz = 0F;
-            if (face < 0) {
+            if (face < 0 || type == SLIDING) {
                 vx = b.readFloat();
                 vy = b.readFloat();
                 vz = b.readFloat();

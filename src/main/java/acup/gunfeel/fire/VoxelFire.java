@@ -1187,16 +1187,8 @@ public final class VoxelFire {
             int k = (int) p.carry;
             p.carry -= k;
             for (int i = 0; i < k; i++) wallCube(p, wide, g, day, -1F);
-            // burning drips off it: where it hit, and off the bottom of a face that ends over the ground (a hanging
-            // block's)
-            if (p.sticky && RNG.next() < 1.5F * dt) {
-                double u = RNG.range(-0.4F, 0.4F) * p.w / 2, y = p.y;
-                int c = column(p, u);
-                if (c < 0 || Double.isNaN(p.bottom[c])) continue;
-                if (!p.footOk[c] && RNG.next() < 0.5F) y = p.bottom[c];
-                SIM.spawn(p.x + p.nx * 0.06 + p.nz * u, y, p.z + p.nz * 0.06 - p.nx * u, p.nx * RNG.range(0.15F, 0.4F), 0F, p.nz * RNG.range(0.15F, 0.4F), 3F,
-                        p.foot, p.ramp, RNG.next() * 100F, FireStream.FALL, day, -0.2F);
-            }
+            // Капли густого топлива приходят от FireLumps: второй клиентский источник
+            // оставлял бы на полу комки без собственного огня и серверного поджога.
         }
     }
 
@@ -1215,10 +1207,11 @@ public final class VoxelFire {
     // a lump of thick fuel the server told of (FireLumps): its place, its way (a second) while it falls, the face it lies
     // on (a Direction's ordinal; -1 falling), the block it lies on and the one it is in, its ramp, its day; when it was
     // told of, its own beat, its fire's cubes owed
-    private static final class Lump {
+    static final class Lump {
         double x, y, z;
         float vx, vy, vz;
         int face = -1;
+        boolean sliding;
         long on, in;
         int ramp;
         float day, born, seed, carry;
@@ -1256,7 +1249,8 @@ public final class VoxelFire {
             l.z = e.z();
             l.ramp = e.kind() == StickyFuel.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE;
             l.face = e.face();
-            if (l.face < 0) {
+            l.sliding = e.type() == FireLumpsPayload.SLIDING;
+            if (l.face < 0 || l.sliding) {
                 l.vx = e.vx() * 20F;
                 l.vy = e.vy() * 20F;
                 l.vz = e.vz() * 20F;
@@ -1292,7 +1286,7 @@ public final class VoxelFire {
                 if (x >= x0 && x < x1 && z >= z0 && z < z1 && y >= y0 && y < y1 + 1.5) n[1]++;
             }
         }
-        for (Lump l : LUMPS.values()) if (l.face >= 0 && l.x >= x0 && l.x < x1 && l.z >= z0 && l.z < z1 && l.y >= y0 - 0.1 && l.y <= y1 + 0.1) n[2]++;
+        for (Lump l : LUMPS.values()) if (l.face >= 0 && !l.sliding && l.x >= x0 && l.x < x1 && l.z >= z0 && l.z < z1 && l.y >= y0 - 0.1 && l.y <= y1 + 0.1) n[2]++;
         return n;
     }
 
@@ -1304,7 +1298,7 @@ public final class VoxelFire {
     /** The stand's: lumps lying the client knows of. */
     public static int lumpsLying() {
         int n = 0;
-        for (Lump l : LUMPS.values()) if (l.face >= 0) n++;
+        for (Lump l : LUMPS.values()) if (l.face >= 0 && !l.sliding) n++;
         return n;
     }
 
@@ -1313,7 +1307,7 @@ public final class VoxelFire {
         float oldest = 0F;
         int lying = 0;
         for (Lump l : LUMPS.values())
-            if (l.face >= 0) {
+            if (l.face >= 0 && !l.sliding) {
                 lying++;
                 oldest = Math.max(oldest, clock - l.born);
             }
@@ -1342,15 +1336,20 @@ public final class VoxelFire {
                 it.remove();
                 continue;
             }
-            if (l.face < 0) {
-                l.vy -= FireStream.FALL * dt;
+            if (l.face < 0 || l.sliding) {
+                l.vy -= (l.sliding ? 0.15F : FireStream.FALL) * dt;
                 l.x += l.vx * dt;
                 l.y += l.vy * dt;
                 l.z += l.vz * dt;
                 if (inView(l.x, l.y, l.z, 0.5)) SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.y - 1, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD));
+                int emitted = lumpFlames(l, dt, density());
+                if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(l.sliding ? FireDripProbe.WALL : FireDripProbe.FLIGHT, emitted);
                 continue;
             }
-            if (!inView(l.x, l.y, l.z, 1.0)) continue;
+            if (!inView(l.x, l.y, l.z, 1.0)) {
+                if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(l.face == 1 ? FireDripProbe.GROUND : FireDripProbe.WALL, 0);
+                continue;
+            }
             boolean up = l.face == 1;
             float nx = 0F, nz = 0F;
             if (!up) {
@@ -1361,14 +1360,30 @@ public final class VoxelFire {
             double ly = up ? l.y + FireCubes.LIFT : l.y, floor = up ? l.y : l.y - 2;
             float burnt = Math.min(1F, (clock - l.born) / 20F);
             SIM.spawn(l.x, ly, l.z, 0F, 0F, 0F, 1F, floor, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD + 0.12F * burnt));
-            l.carry += LUMP_FIRE * dt * density();
-            int k = (int) l.carry;
-            l.carry -= k;
-            for (int i = 0; i < k; i++)
-                SIM.spawn(l.x + nx * 0.04 + RNG.range(-0.06F, 0.06F), ly + RNG.range(0F, 0.05F), l.z + nz * 0.04 + RNG.range(-0.06F, 0.06F),
-                        nx * 0.25F + RNG.range(-0.1F, 0.1F), RNG.range(0.5F, 1.0F), nz * 0.25F + RNG.range(-0.1F, 0.1F), RNG.range(0.35F, 0.8F), floor, l.ramp,
-                        RNG.next() * 100F, 1F, l.day);
+            int emitted = lumpFlames(l, dt, density());
+            if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(up ? FireDripProbe.GROUND : FireDripProbe.WALL, emitted);
         }
+    }
+
+    // Общий испускатель: вызывается и в кадре, и в зонде без игрового мира.
+    static int lumpFlames(Lump l, float dt, float density) {
+        boolean moving = l.face < 0 || l.sliding;
+        boolean up = l.face == 1;
+        var d = net.minecraft.core.Direction.from3DDataValue(Math.max(0, l.face));
+        float nx = up ? 0 : d.getStepX(), nz = up ? 0 : d.getStepZ();
+        double ly = up ? l.y + FireCubes.LIFT : l.y, floor = up ? l.y : l.y - 2;
+        l.carry += (moving ? LUMP_FIRE * 0.5F : LUMP_FIRE) * dt * density;
+        int k = (int) l.carry;
+        l.carry -= k;
+        int emitted = 0;
+        for (int i = 0; i < k; i++)
+            if (SIM.spawn(l.x + nx * 0.04 + RNG.range(-0.06F, 0.06F), ly + RNG.range(0F, 0.05F), l.z + nz * 0.04 + RNG.range(-0.06F, 0.06F),
+                    (moving ? -l.vx * 0.08F : nx * 0.25F) + RNG.range(-0.1F, 0.1F),
+                    RNG.range(0.5F, 1.0F) + (moving ? Math.min(0.4F, -l.vy * 0.04F) : 0F),
+                    (moving ? -l.vz * 0.08F : nz * 0.25F) + RNG.range(-0.1F, 0.1F),
+                    moving ? RNG.range(0.2F, 0.4F) : RNG.range(0.35F, 0.8F), floor, l.ramp,
+                    RNG.next() * 100F, 1F, l.day)) emitted++;
+        return emitted;
     }
 
     // ---------------------------------------------------------------- blocks changed (FireBlockWatch)
@@ -1431,7 +1446,7 @@ public final class VoxelFire {
         if (CHANGED_SET.isEmpty()) return;
         for (var it = LUMPS.values().iterator(); it.hasNext();) {
             Lump l = it.next();
-            if (l.face >= 0 && (CHANGED_SET.contains(l.on) || CHANGED_SET.contains(l.in))) it.remove();
+            if (l.face >= 0 && !l.sliding && (CHANGED_SET.contains(l.on) || CHANGED_SET.contains(l.in))) it.remove();
         }
         FireStream.blocksChanged(CHANGED_SET);
         int cells = FUEL.dropOn(CHANGED_SET), cubes = SIM.killOver(CHANGED_SET);

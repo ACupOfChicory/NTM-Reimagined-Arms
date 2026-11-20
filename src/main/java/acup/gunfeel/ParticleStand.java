@@ -1163,6 +1163,39 @@ public final class ParticleStand {
     /** fire-lu: when the floor or wall is broken (s); the scenes whose stream is 3 s. */
     private static final double LU_BREAK = 5.0;
     private static final Set<String> LU_SHORT = Set.of("fire-lu-floor", "fire-lu-wall", "fire-lu-end");
+    private static final List<String> DRIPS = new ArrayList<>(List.of(
+            "сцена\tкадров\tполёт_ср\tкубиков_полёт_ср\tкубиков_полёт_мин\tстена_ср\tкубиков_стена_ср\tкубиков_стена_мин\tпол_ср\tкубиков_пол_ср"));
+    private static final long[] dripCounts = new long[3], dripCubes = new long[3];
+    private static final long[] dripMin = new long[3];
+    private static int dripFrames;
+
+    private static void dripReset() {
+        acup.gunfeel.fire.FireDripProbe.take();
+        java.util.Arrays.fill(dripCounts, 0);
+        java.util.Arrays.fill(dripCubes, 0);
+        java.util.Arrays.fill(dripMin, Integer.MAX_VALUE);
+        dripFrames = 0;
+    }
+
+    private static void dripFrame() {
+        long[] f = acup.gunfeel.fire.FireDripProbe.take();
+        dripFrames++;
+        for (int i = 0; i < 3; i++) {
+            dripCounts[i] += f[3 * i];
+            dripCubes[i] += f[3 * i + 1];
+            if (f[3 * i] > 0) dripMin[i] = Math.min(dripMin[i], f[3 * i + 2]);
+        }
+    }
+
+    private static void dripEnd(Run r) {
+        StringBuilder row = new StringBuilder(r.label()).append('\t').append(dripFrames);
+        for (int i = 0; i < 3; i++) {
+            row.append(String.format(Locale.ROOT, "\t%.4f\t%.4f", dripCounts[i] / (double) Math.max(1, dripFrames),
+                    dripCubes[i] / (double) Math.max(1, dripCounts[i])));
+            if (i < 2) row.append('\t').append(dripCounts[i] == 0 ? "нет" : dripMin[i]);
+        }
+        DRIPS.add(row.toString());
+    }
     // the scene (the server's tick reads it), its clock (the client's frame sets it)
     private static volatile String luScene;
     private static volatile double luT;
@@ -1901,6 +1934,7 @@ public final class ParticleStand {
                 streamWritten = false;
                 window = 0;
                 sampled = 0;
+                dripReset();
                 startedAt = now;
                 phase = 1;
             }
@@ -1920,6 +1954,7 @@ public final class ParticleStand {
                 phase = 2;
             }
             case 2 -> {
+                if (r.scene.what == What.FIRE) dripFrame();
                 // fire-d: the fourth and fifth shells' flare a window of its own (the frame's cost at its peak)
                 boolean dPeak = r.scene.name.startsWith("fire-d-");
                 double[][] w = dPeak ? new double[][] {{2, D_AT + 3}, {D_AT + 3, D_AT + 5.5}, {D_AT + 5.5, 15}}
@@ -1977,6 +2012,7 @@ public final class ParticleStand {
                 if (t >= r.scene.end() && !(r.scene.name.startsWith("fire-p-") && streamFrame < STREAM_FRAMES)) {
                     if (cur != null) close(r);
                     if (r.scene.name.startsWith("fire-lu-")) luEnd(r);
+                    if (r.scene.what == What.FIRE) dripEnd(r);
                     censusRows(r);
                     write();
                     tearDown();
@@ -2383,6 +2419,7 @@ public final class ParticleStand {
             Files.write(Path.of(DIR, "groups.tsv"), GROUPS);
             Files.write(Path.of(DIR, "census.tsv"), CENSUS_ROWS);
             Files.write(Path.of(DIR, "live.tsv"), LIVE);
+            Files.write(Path.of(DIR, "drips.tsv"), DRIPS);
         } catch (Exception e) {
             ClientSmoke.check(false, "частицы: запись " + e);
         }
