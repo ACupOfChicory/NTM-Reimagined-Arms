@@ -1437,6 +1437,8 @@ public final class VoxelFire {
                     break;
                 }
             }
+            if (acup.gunfeel.ParticleStandHooks.ON) acup.gunfeel.GunFeel.LOGGER.info("[particlestand] putout? id {} near {} out {} held {} touches {} y {} h {} w {} ex {} ez {}", en.getIntKey(), near, p.putOut, p.held,
+                    FireBlockWatch.touches(level, square(p), null, null), p.y, p.h, p.w, p.ex, p.ez);
             if (!near || p.putOut) continue;
             if (p.held && !FireBlockWatch.touches(level, square(p), null, null)) {
                 putOut(p);
