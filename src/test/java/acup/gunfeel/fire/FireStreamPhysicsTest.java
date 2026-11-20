@@ -102,7 +102,7 @@ class FireStreamPhysicsTest {
         }
     }
 
-    @Test void theFirstStreamsLookNineDropsABlockDieselBurnsOutNapalmDrips() {
+    @Test void theFirstStreamsLookThickerDieselBurnsOutNapalmDrips() {
         int[] events = new int[3];
         for (int fuel : new int[] {FireStreamDrops.DIESEL, FireStreamDrops.NAPALM}) {
             var sim = new FireStreamDrops(5);
@@ -115,12 +115,12 @@ class FireStreamPhysicsTest {
                     public void fall(int f, Vec3 at, Vec3 v, float day) { events[1]++; }
                 });
             }
-            assertEquals(9, sim.slices.getFirst().n);
+            assertEquals(FireStreamDrops.DROPS[fuel], sim.slices.getFirst().n, "drops a block at 20 b/s");
         }
         assertTrue(events[0] > 0, "diesel burns out in the air");
         assertTrue(events[1] > 0, "napalm's pieces break off and fall");
         var gas = new FireStreamDrops.Slice(1, 1, FireStreamDrops.GAS, false, GAS, 0, Vec3.ZERO, new Vec3(0, 0, 1));
-        assertEquals(Math.round(GAS.speed() * FireStreamDrops.SLICE * FireStreamDrops.PER_BLOCK), gas.n, "gas as dense a block as the demo's");
+        assertEquals(Math.round(GAS.speed() * FireStreamDrops.SLICE * FireStreamDrops.DROPS[FireStreamDrops.GAS]), gas.n, "gas as dense a block as the demo's");
     }
 
     @Test void endsAtAWallWithAPuffBackOffIt() {

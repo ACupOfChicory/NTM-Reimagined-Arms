@@ -32,10 +32,15 @@ final class FireStreamDrops {
     static final float[] SPREAD = {0.02F, 0.05F, 0.004F, 0.004F}, CONE = {0.9F, 0.5F, 0.08F, 0.08F}, DIE = {1.2F, 0F, 0.25F, 0.25F},
             FLAMES = {26F, 34F, 7F, 7F}, HOLD = {0.2F, 0.05F, 0.2F, 0.2F};
     static final boolean[] STICK = {false, false, true, true};
-    /** The demo's drops a block of stream (its 180 a second at 20 blocks a second). */
+    /** The demo's drops a block of stream (its 180 a second at 20 blocks a second): its tongues go by these. */
     static final int PER_BLOCK = 9;
+    // thicker than the first stream (the owner on X2205, 11-20: «слишком тонкая, у всех. У газа особенно»): each drop off
+    // the line by a core of its own (sd, blocks) besides the first stream's spread and cone, the cone wider by this,
+    // and as many more drops a block as keep the thicker core filled
+    static final float[] CORE = {0.05F, 0.09F, 0.045F, 0.045F}, WIDER = {1.5F, 2F, 1.5F, 1.5F};
+    static final int[] DROPS = {13, 18, 13, 13};
     /** Drops a slice has at most (a fast fuel's tick is a long way). */
-    static final int MOST = 40;
+    static final int MOST = 48;
     /** A slice: a tick of firing, seconds. */
     static final double SLICE = 0.05;
     /** The pilot tongue at the muzzle while firing, a second. */
@@ -119,7 +124,7 @@ final class FireStreamDrops {
             this.muzzle = muzzle;
             this.direction = direction;
             seed = id * 0x9E3779B97F4A7C15L + 1;
-            n = Math.min(MOST, Math.max(1, (int) Math.round(flight.speed() * SLICE * PER_BLOCK)));
+            n = Math.min(MOST, Math.max(1, (int) Math.round(flight.speed() * SLICE * DROPS[fuel])));
             born1 = born + SLICE;
             dropChecked = new double[n];
             dropEnd = new double[n];
@@ -290,7 +295,7 @@ final class FireStreamDrops {
     }
 
     private static float cone(Slice s, double age) {
-        return CONE[s.fuel] * 0.86F * (float) Math.pow(Math.max(0.0, shapeAge(s, age) - 0.15), 1.5) + (s.topaz ? 0.05F : 0F);
+        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) Math.pow(Math.max(0.0, shapeAge(s, age) - 0.15), 1.5) + (s.topaz ? 0.05F : 0F);
     }
 
     // drop j of a slice, age seconds after it was let out, off its line base going v: its fuel's spread and cone across
@@ -308,8 +313,9 @@ final class FireStreamDrops {
         uz /= ul;
         double wx = fy * uz, wy = fz * ux - fx * uz, wz = -fy * ux;
         float spread = spread(s, age), cone = cone(s, age);
-        float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone;
-        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * 0.5F;
+        float core = CORE[s.fuel];
+        float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone + gauss(s.seed, j, 6) * core;
+        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * 0.5F + gauss(s.seed, j, 7) * core;
         return new Vec3(base.x + ux * a + wx * b, base.y + wy * b, base.z + uz * a + wz * b);
     }
 
@@ -515,7 +521,7 @@ final class FireStreamDrops {
                 Vec3 dir = aim(s, u);
                 Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
                 // the first stream's: across its way level, each of x and z its own random within spread and cone
-                double w = spread(s, age) + cone(s, age);
+                double w = spread(s, age) + cone(s, age) + 2 * CORE[s.fuel];
                 double ux = v.z, uz = -v.x, ul = Math.sqrt(ux * ux + uz * uz);
                 if (w > 0 && ul > 1e-6) base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
                 puff(s.fuel, base, 1, v, day, world);
