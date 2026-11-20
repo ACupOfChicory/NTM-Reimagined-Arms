@@ -143,6 +143,11 @@ public final class ParticleStand {
             // with -PsmokeFabulous(=chain) too, for "Fabulous!"'s transparency (Flywheel's OIT, the vanilla chain)
             new Scene("fire-glassn", What.FIRE, 0, 21, 0), new Scene("fire-smoken", What.FIRE, 0, 22, 0),
             new Scene("fire-smokebn", What.FIRE, 0, 23, 0),
+            // a slime (a translucent mob: CrankShaft's OIT draws its outer layer late) and a fire: fire-sl-<b|f><n|f>[d], the
+            // slime behind the fire (b: 2.5 blocks behind its middle; f: 8.5) or before it (f), at night or (d) by day;
+            // it comes at 4 s (the owner 11-20: slimes were seen through the fire, however far behind it)
+            new Scene("fire-sl-bn", What.FIRE, 0, 24, 0), new Scene("fire-sl-bf", What.FIRE, 0, 24, 0), new Scene("fire-sl-fn", What.FIRE, 0, 24, 0),
+            new Scene("fire-sl-bnd", What.FIRE, 0, 24, 0), new Scene("fire-sl-fnd", What.FIRE, 0, 24, 0),
             // NTM's fire on NTM's mobs (glyphids, the nuclear creeper, the cyber crab, the undead soldier, the mask man)
             // and two of vanilla's, held still in a row (the owner 11-19: a fountain of fire here and there on NTM's
             // detailed models; it should burn evenly all over)
@@ -310,7 +315,7 @@ public final class ParticleStand {
     }
 
     private static boolean night(String name) {
-        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n");
+        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d");
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
@@ -1104,6 +1109,9 @@ public final class ParticleStand {
                 born - balls, balls, flared, acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.fuelReport(), fires));
     }
 
+    // fire-sl: the slime come
+    private static boolean slimed;
+
     // fire-g: the glass wall's far face (0: none), the server's flame bullets seen past it (ticks)
     private static double gPlane;
     private static int gServerPast;
@@ -1208,6 +1216,10 @@ public final class ParticleStand {
                 booms = 0;
                 booming = true;
                 boomNtm = s.name.startsWith("fire-boomh");
+            }
+            case "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd" -> {
+                lingering(level, 0.5, 18.5, 3F, 1F, 0);
+                slimed = false;
             }
             case "fire-smoken" -> {
                 // a smoke cloud between the eye and the fire
@@ -1386,6 +1398,8 @@ public final class ParticleStand {
             for (var type : List.of(ModEntities.FIRE_LINGERING.get(), ModEntities.CHEMICAL.get(), ModEntities.BULLET_MK4.get(), ModEntities.NUKE_TOREX.get(),
                     ModEntities.MIST.get())) for (Entity e : level.getEntities(type, e -> true)) e.discard();
             for (Entity e : level.getEntities(EntityTypes.ITEM, e -> true)) e.discard();
+            // fire-sl's slime (summoned)
+            for (Entity e : level.getEntities(EntityTypes.SLIME, e -> true)) e.discard();
             SmokeClouds all = SmokeClouds.get(level);
             if (all != null) for (var c : all.clouds()) {
                 all.remove(c.id);
@@ -1455,7 +1469,8 @@ public final class ParticleStand {
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> new Vec3(0.5, Y + 1.8, 12.5);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
-            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> new Vec3(0.5, Y + 1.62, 11.5);
+            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many",
+                    "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
             // fire-h: as fire-k, a little higher (the slab's and the step's tops in sight)
@@ -1493,7 +1508,8 @@ public final class ParticleStand {
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
-            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many" -> 10F;
+            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many",
+                    "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd" -> 10F;
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
             default -> 15.4F;
         };
@@ -1614,6 +1630,14 @@ public final class ParticleStand {
                     dShoot(r, t);
                     dMarks(r, t);
                 }
+                if (r.scene.name.startsWith("fire-sl-") && !slimed && t >= 4) {
+                    slimed = true;
+                    String n = r.scene.name;
+                    double z = n.startsWith("fire-sl-bf") ? 27.0 : n.startsWith("fire-sl-b") ? 21.0 : 15.5;
+                    var server = Minecraft.getInstance().getSingleplayerServer();
+                    server.submit(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                            String.format(Locale.ROOT, "summon minecraft:slime 0.5 %d %.1f {Size:3,NoAI:1b,Invulnerable:1b,Silent:1b,Rotation:[180f,0f]}", Y, z)));
+                }
                 double[] at = r.scene.stream() ? new double[] {6} : new double[] {1, 5};
                 if (!r.refused() && sampled < at.length && t >= at[sampled]) live(r, at[sampled++]);
                 double[] shots = shots(r);
@@ -1681,6 +1705,8 @@ public final class ParticleStand {
         if (r.scene.name.startsWith("fire-turn")) return new double[] {5.9, 8.5, 9.06, 9.25, 10.0};
         // fire-o: the shell's fireball, its fire burning a while after
         if (r.scene.name.startsWith("fire-o-")) return new double[] {OVER_AT + 0.3, OVER_AT + 3};
+        // fire-sl: the fire alone, then the slime with it
+        if (r.scene.name.startsWith("fire-sl-")) return new double[] {3, 5, 6};
         // fire-d: before and after the first shell and the fourth (the spot's fires at their most)
         if (r.scene.name.startsWith("fire-d-")) return new double[] {D_AT - 0.1, D_AT + 0.6, D_AT + 2.9, D_AT + 3.6};
         if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
@@ -1758,7 +1784,9 @@ public final class ParticleStand {
 
     private static void shoot(Run r, double at) {
         // the fire scenes': <dir>/shots/<scene>-<variant>-<stream|after>.png
-        Path file = r.scene.what == What.FIRE ? Path.of(DIR, "shots", r.scene.name + "-" + r.variant() + "-" + (at == shots(r)[0] ? "stream" : "after") + ".png")
+        // (more than two: each by its time)
+        Path file = r.scene.what == What.FIRE ? Path.of(DIR, "shots", r.scene.name + "-" + r.variant() + "-"
+                + (shots(r).length > 2 ? String.format(Locale.ROOT, "%.1fs", at) : at == shots(r)[0] ? "stream" : "after") + ".png")
                 : Path.of(DIR, String.format(Locale.ROOT, "%s-%s-%.1fs.png", r.scene.name, r.mode, at));
         try {
             Files.createDirectories(file.getParent());
