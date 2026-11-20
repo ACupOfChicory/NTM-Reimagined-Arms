@@ -1455,7 +1455,8 @@ public final class ParticleStand {
     }
 
     // the server's flame bullets against the stream's arc (FireBulletFlight, what the drops fly): each from where and
-    // which way it was made (its spread in that), ticked on; the most off it and the gas's rise off its straight way
+    // which way it was made, ticked on (its heading as NTM made it: its spread turns it and changes its length, so each
+    // gas bullet flies a few hundredths faster or slower than the stream, its mean); the most off it and the gas's rise off its straight way
     // near 5 and 10 blocks out (ARC: id → {start, heading}; ARC_OFF: {count, most off} at 5, 10; GAS_RISE: {count, sum})
     private static final Map<Integer, Vec3[]> ARC = new HashMap<>();
     private static final double[][] ARC_OFF = new double[2][2];
@@ -1467,12 +1468,12 @@ public final class ParticleStand {
             if (!(e instanceof EntityBulletBaseMK4 b) || b.config == null || b.config != streamConfig) continue;
             Vec3[] at = ARC.get(b.getId());
             if (b.tickCount == 0) {
-                if (at == null && b.getDeltaMovement().lengthSqr() > 1e-12) ARC.put(b.getId(), new Vec3[] {b.position(), b.getDeltaMovement().normalize()});
+                if (at == null && b.getDeltaMovement().lengthSqr() > 1e-12) ARC.put(b.getId(), new Vec3[] {b.position(), b.getDeltaMovement()});
                 continue;
             }
             if (at == null) continue;
             var flight = acup.gunfeel.fire.FireBulletFlight.of(b.config);
-            double seconds = b.tickCount / 20.0, out = seconds * flight.speed();
+            double seconds = b.tickCount / 20.0, out = seconds * flight.speed() * at[1].length();
             int bin = Math.abs(out - 5) <= 1.25 ? 0 : Math.abs(out - 10) <= 1.25 ? 1 : -1;
             if (bin < 0) continue;
             Vec3 model = flight.at(at[0], at[1].scale(flight.speed()), seconds);
@@ -1480,7 +1481,7 @@ public final class ParticleStand {
             ARC_OFF[bin][1] = Math.max(ARC_OFF[bin][1], model.distanceTo(b.position()));
             if (bin == 1 && flight.risingGas()) {
                 GAS_RISE[0]++;
-                GAS_RISE[1] += b.position().y - (at[0].y + at[1].y * out);
+                GAS_RISE[1] += b.position().y - (at[0].y + at[1].y * seconds * flight.speed());
             }
         }
         ARC.keySet().removeIf(id -> !(level.getEntity(id) instanceof EntityBulletBaseMK4 b) || b.isRemoved());
