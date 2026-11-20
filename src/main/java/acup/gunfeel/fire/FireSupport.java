@@ -100,8 +100,6 @@ public final class FireSupport {
             if (f.isRemoved()) continue;
             AABB b = square(f);
             if (!b.intersects(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1)) continue;
-            if (acup.gunfeel.ParticleStandHooks.ON) acup.gunfeel.GunFeel.LOGGER.info("[particlestand] support id {} at {} before {} after {} y {} box {}", f.getId(), pos,
-                    FireBlockWatch.touches(level, b, null, null), FireBlockWatch.touches(level, b, pos, now), f.getY(), b);
             if (!FireBlockWatch.touches(level, b, null, null) || FireBlockWatch.touches(level, b, pos, now)) continue;
             if (out == null) out = new ArrayList<>(2);
             out.add(f);
