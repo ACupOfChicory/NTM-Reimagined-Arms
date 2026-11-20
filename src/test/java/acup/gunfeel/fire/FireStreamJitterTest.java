@@ -283,8 +283,9 @@ class FireStreamJitterTest {
                     }
                     public void drop(FireStreamDrops.Drop d) {
                         drops[0]++;
-                        // a drop out across the pane in its first frame (later the cone may take one round the end)
-                        if (d.position.x > 0.12 + 1e-9 && d.age < 1 / 60.0) across[0]++;
+                        // a drop out across the pane in its first frame: farther than its cone grows that soon (round the
+                        // pane's end the cone may take one past 0.12 lawfully)
+                        if (d.position.x > 0.16 && d.age < 1 / 60.0) across[0]++;
                     }
                 });
             }
