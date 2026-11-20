@@ -1429,6 +1429,7 @@ public final class VoxelFire {
             Lump l = it.next();
             if (l.face >= 0 && (CHANGED_SET.contains(l.on) || CHANGED_SET.contains(l.in))) it.remove();
         }
+        FireStream.blocksChanged(CHANGED_SET);
         int cells = FUEL.dropOn(CHANGED_SET), cubes = SIM.killOver(CHANGED_SET);
         if (cells > 0 || cubes > 0) changedBlocks += CHANGED_SET.size();
         changedCells += cells;

@@ -636,6 +636,25 @@ final class FireStream {
 
     private static final List<Pool> POOLS = new ArrayList<>();
 
+    /**
+     * Blocks whose shape changed (VoxelFire.changed): the burning on a broken wall's face and the pools at its foot go
+     * with it (they would lay their fire again over the air each frame).
+     */
+    static void blocksChanged(it.unimi.dsi.fastutil.longs.LongSet blocks) {
+        for (int i = POOLS.size() - 1; i >= 0; i--) {
+            Pool p = POOLS.get(i);
+            int bx = Math.floorDiv(p.cx(), FireFuel.PER_BLOCK), bz = Math.floorDiv(p.cz(), FireFuel.PER_BLOCK);
+            if (blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(p.y() - 1e-3), bz))
+                    || blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(p.y() + 1e-3), bz))) POOLS.remove(i);
+        }
+        for (int i = SPOTS.size() - 1; i >= 0; i--) {
+            Spot s = SPOTS.get(i);
+            long wall = net.minecraft.core.BlockPos.asLong((int) Math.floor(s.x - s.nx * 0.1), (int) Math.floor(s.y), (int) Math.floor(s.z - s.nz * 0.1));
+            long foot = net.minecraft.core.BlockPos.asLong((int) Math.floor(s.x), (int) Math.floor(s.foot - 1e-3), (int) Math.floor(s.z));
+            if (blocks.contains(wall) || blocks.contains(foot)) SPOTS.remove(i);
+        }
+    }
+
     /** Stand numbers: flame bullets drawn last frame, wall spots. */
     static int shotsLast, spotsLast;
 
