@@ -23,15 +23,14 @@ import net.minecraft.resources.Identifier;
 
 /**
  * The cubes' draw: one instanced draw of a frame's {@link FireCubeSim.Batch} (fire_cubes: each instance a cube of 36
- * vertices, the back faces culled), no sorting. First the stronger cubes' depth put back 1.5 blocks ({@link #BACK}): a
- * dense fire hides the fire further behind it, its own cubes, one behind another, still all add up (the owner 11-20: a
- * far fire was seen through a near one). Then the colour, its depth not written: the glowing ones premultiplied (source
- * + frame times one less its alpha): with alpha 0, in the dark, added to the frame; by day laid over it. Black fire's
- * laid over it by their alpha. Then the cubes' own depth ({@link #DEPTH}), so that translucent things drawn
- * after the fire are hidden behind it (the owner 11-20: under CrankShaft a slime's outer layer, drawn late in its OIT,
- * was seen through the fire however far behind it). The depth passes draw no colour; the one before it only
- * cubes of some strength (fire_cubes_back.fsh), the one after it all but those nearly out (fire_cubes_depth.fsh): a
- * bright pixel of the fire at night is many faint cubes.
+ * vertices, the back faces culled), no sorting. The colour, its depth not written (a far fire is seen through a near
+ * one: its depth put back before the colour, to hide it, cost a fire's draw again, the owner 11-20 would have it only
+ * free): the glowing ones premultiplied (source + frame times one less its alpha): with alpha 0, in the dark, added to
+ * the frame; by day laid over it. Black fire's laid over it by their alpha. Then the cubes' own depth
+ * ({@link #DEPTH}), so that translucent things drawn after the fire are hidden behind it (the owner 11-20: under
+ * CrankShaft a slime's outer layer, drawn late in its OIT, was seen through the fire however far behind it); no
+ * colour, all cubes but those nearly out (fire_cubes_depth.fsh): a bright pixel of the fire at night is many faint
+ * cubes.
  */
 final class FireDraw {
     static final VertexFormat FORMAT = VertexFormat.builder(1).addAttribute("Center", GpuFormat.RGB32_FLOAT).addAttribute("Color", GpuFormat.RGBA8_UNORM)
@@ -49,10 +48,7 @@ final class FireDraw {
             .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true)).build();
 
-    static final RenderPipeline BACK = DEPTH.toBuilder().withLocation(id("pipeline/fire_cubes_back")).withVertexShader(id("core/fire_cubes_back"))
-            .withFragmentShader(id("core/fire_cubes_back")).build();
-
-    /** The stand's: the depth passes left out (what they cost: fire-dc-*nd, fire-lu-costnd). */
+    /** The stand's: the depth pass left out (what it costs: fire-dc-*nd, fire-lu-costnd). */
     static volatile boolean standNoDepth;
 
     private FireDraw() {
@@ -69,7 +65,6 @@ final class FireDraw {
         var transforms = RenderSystem.getDynamicUniforms().writeTransform(view);
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "NTM fire cubes", main.getColorTextureView(),
                 Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
-            if (!standNoDepth) depth(pass, BACK, b, transforms);
             if (b.glow() > 0) {
                 pass.setPipeline(GLOW);
                 RenderSystem.bindDefaultUniforms(pass);
@@ -88,7 +83,7 @@ final class FireDraw {
         }
     }
 
-    // the cubes' depth, glowing and black, by a depth pipeline (BACK, DEPTH)
+    // the cubes' depth, glowing and black (DEPTH)
     private static void depth(RenderPass pass, RenderPipeline pipeline, FireCubeSim.Batch b, com.mojang.blaze3d.buffers.GpuBufferSlice transforms) {
         pass.setPipeline(pipeline);
         RenderSystem.bindDefaultUniforms(pass);
