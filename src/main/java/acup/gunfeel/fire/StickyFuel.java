@@ -181,9 +181,20 @@ public final class StickyFuel {
     public static void hit(EntityBulletBaseMK4 bullet, EntityHitResult hit) {
         if (!Feature.STICKY_FUEL.on() || !(hit.getEntity() instanceof LivingEntity living) || !(living.level() instanceof ServerLevel)) return;
         int kind = kind(bullet.config);
-        if (kind < 0 || !living.isAlive() || living.fireImmune() && kind == NAPALM) return;
-        if (kind == NAPALM && living.isInWaterOrRain()) return;
-        Vec3 at = where(bullet, living);
+        if (kind < 0 || !takes(living, kind)) return;
+        stick(living, where(bullet, living), kind);
+    }
+
+    // a living thing a lump of this kind sticks to: alive, napalm not on the fire-proof nor in water or rain
+    static boolean takes(LivingEntity living, int kind) {
+        return living.isAlive() && !(living.fireImmune() && kind == NAPALM) && !(kind == NAPALM && living.isInWaterOrRain());
+    }
+
+    /**
+     * The server: a piece of thick fuel hit a living thing at {@code at} (a bullet of the stream, a lump falling off it:
+     * FireLumps): a lump of it sticks there, or one of its kind a quarter block off it is new again.
+     */
+    static void stick(LivingEntity living, Vec3 at, int kind) {
         Lump n = local(living, at);
         attach(living, at, n);
         n.kind = (byte) kind;

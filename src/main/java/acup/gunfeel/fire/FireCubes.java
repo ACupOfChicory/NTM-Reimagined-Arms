@@ -247,6 +247,33 @@ final class FireCubes {
         vy[i] = uy;
     }
 
+    /**
+     * The cubes off one of {@code blocks}: risen off its ground (their floor on or in it, they over it), or on its face
+     * (a wall's fire's, a tenth of a block out at most): gone (the block changed: the owner 11-20, a broken burning
+     * block's fire burnt on in the air); how many.
+     */
+    int killOver(it.unimi.dsi.fastutil.longs.LongSet blocks) {
+        int n = 0, i = 0;
+        while (i < count) {
+            if (held[i] <= 0F) {
+                double wx = ax + x[i], wy = ay + y[i], wz = az + z[i], f = ay + floor[i];
+                int bx = (int) Math.floor(wx), by = (int) Math.floor(wy), bz = (int) Math.floor(wz);
+                if (blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(f - 1e-3), bz))
+                        || blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(f + 1e-3), bz))
+                        || blocks.contains(net.minecraft.core.BlockPos.asLong((int) Math.floor(wx + 0.1), by, bz))
+                        || blocks.contains(net.minecraft.core.BlockPos.asLong((int) Math.floor(wx - 0.1), by, bz))
+                        || blocks.contains(net.minecraft.core.BlockPos.asLong(bx, by, (int) Math.floor(wz + 0.1)))
+                        || blocks.contains(net.minecraft.core.BlockPos.asLong(bx, by, (int) Math.floor(wz - 0.1)))) {
+                    kill(i);
+                    n++;
+                    continue;
+                }
+            }
+            i++;
+        }
+        return n;
+    }
+
     private void kill(int i) {
         int last = --count;
         if (i == last) return;

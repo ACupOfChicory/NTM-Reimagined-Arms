@@ -1163,59 +1163,122 @@ public final class VoxelFire {
 
     /** The colour (its ramp's age) a lump of thick fuel is drawn in: yellow going orange. */
     static final float LUMP_HELD = 0.22F;
-    /** Seconds a lump lies with no lingering fire of NTM's over it (its fire not seen yet, or none laid there). */
-    static final float LUMP_ALONE = 1.5F;
-    /** Lumps kept at most (the oldest go). */
+    /** Cubes a second off a lump lying: its own small fire. */
+    static final float LUMP_FIRE = 40F;
+    /**
+     * Seconds a lump is kept at most with no word of it from the server (its chunk left the player's sight as it went
+     * out: the server's lumps live 15 s at most).
+     */
+    static final float LUMP_STALE = 17F;
+    /** Lumps kept at most. */
     static final int LUMPS_MOST = 600;
 
-    // a lump of a thick fuel (napalm, balefire) where a piece of it hit a block: its place (out of the face), the
-    // ground under it, its ramp, its day; when it hit, its own beat, when it was last looked for under a fire and found
+    // a lump of thick fuel the server told of (FireLumps): its place, its way (a second) while it falls, the face it lies
+    // on (a Direction's ordinal; -1 falling), the block it lies on and the one it is in, its ramp, its day; when it was
+    // told of, its own beat, its fire's cubes owed
     private static final class Lump {
-        double x, y, z, floor;
+        double x, y, z;
+        float vx, vy, vz;
+        int face = -1;
+        long on, in;
         int ramp;
-        float day, born, seed, checked, covered;
+        float day, born, seed, carry;
     }
 
-    private static final java.util.List<Lump> LUMPS = new java.util.ArrayList<>();
+    private static final Int2ObjectOpenHashMap<Lump> LUMPS = new Int2ObjectOpenHashMap<>();
+    private static ClientLevel lumpsLevel;
 
     /**
-     * A piece of thick fuel (a napalm or balefire bullet of the stream: FireStream) hit a block there (out of its face a
-     * little): a lump of it lies there as long as the fire there burns (the owner 11-19: where the piece hit, not
-     * anywhere), redder as it does; one hit again where it lies is new again.
+     * The server told what became of the lumps of thick fuel the player sees this tick (FireLumpsPayload; the owner 11-20:
+     * the lumps were the client's own picture, hurting nothing, outliving the fire, left on a broken block): born
+     * (falling, or lying where a piece of the stream hit), landed, gone.
      */
-    static void lump(ClientLevel level, double x, double y, double z, double floor, int ramp) {
-        for (Lump l : LUMPS)
-            if (l.ramp == ramp && Math.abs(l.x - x) < 0.05 && Math.abs(l.y - y) < 0.05 && Math.abs(l.z - z) < 0.05) {
-                l.born = l.covered = clock;
-                return;
+    public static void lumps(FireLumpsPayload p) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        if (level != lumpsLevel) {
+            LUMPS.clear();
+            lumpsLevel = level;
+        }
+        for (FireLumpsPayload.Event e : p.events()) {
+            if (e.type() == FireLumpsPayload.GONE) {
+                LUMPS.remove(e.id());
+                continue;
             }
-        if (LUMPS.size() >= LUMPS_MOST) LUMPS.remove(0);
-        Lump l = new Lump();
-        l.x = x;
-        l.y = y;
-        l.z = z;
-        l.floor = floor;
-        l.ramp = ramp;
-        l.day = sky(level, x, y, z) * daylight;
-        l.born = l.covered = l.checked = clock;
-        l.seed = RNG.next();
-        LUMPS.add(l);
+            Lump l = LUMPS.get(e.id());
+            if (l == null) {
+                if (LUMPS.size() >= LUMPS_MOST) continue;
+                LUMPS.put(e.id(), l = new Lump());
+                l.seed = RNG.next();
+                l.born = clock;
+            }
+            l.x = e.x();
+            l.y = e.y();
+            l.z = e.z();
+            l.ramp = e.kind() == StickyFuel.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE;
+            l.face = e.face();
+            if (l.face < 0) {
+                l.vx = e.vx() * 20F;
+                l.vy = e.vy() * 20F;
+                l.vz = e.vz() * 20F;
+            } else {
+                l.vx = l.vy = l.vz = 0F;
+                l.face = Math.min(l.face, 5);
+                var d = net.minecraft.core.Direction.from3DDataValue(l.face);
+                l.on = BlockPos.containing(l.x - d.getStepX() * 0.05, l.y - d.getStepY() * 0.05, l.z - d.getStepZ() * 0.05).asLong();
+                l.in = BlockPos.containing(l.x, l.y + 0.01, l.z).asLong();
+                // (told again: as new)
+                l.born = clock;
+            }
+            l.day = sky(level, l.x, l.y + 0.1, l.z) * daylight;
+        }
     }
 
-    /** The stand's: the lumps lying now and how long the oldest has (s). */
+    /**
+     * The stand's: in a box (blocks, the far corner out), {the cells of fire, the cubes (not the stream's core), the
+     * lumps lying}.
+     */
+    public static int[] standIn(double x0, double y0, double z0, double x1, double y1, double z1) {
+        int[] n = new int[3];
+        float inv = 1F / FireFuel.PER_BLOCK;
+        for (int i = 0; i < FUEL.count; i++) {
+            double x = (FUEL.cx[i] + 0.5) * inv, z = (FUEL.cz[i] + 0.5) * inv, y = FUEL.y[i];
+            if (x >= x0 && x < x1 && z >= z0 && z < z1 && y >= y0 - 1e-3 && y <= y1 + 1e-3) n[0]++;
+        }
+        if (SIM instanceof CpuCubes c) {
+            FireCubes q = c.cubes();
+            for (int i = 0; i < q.count; i++) {
+                if (q.held[i] > 0F) continue;
+                double x = q.ax + q.x[i], y = q.ay + q.y[i], z = q.az + q.z[i];
+                if (x >= x0 && x < x1 && z >= z0 && z < z1 && y >= y0 && y < y1 + 1.5) n[1]++;
+            }
+        }
+        for (Lump l : LUMPS.values()) if (l.face >= 0 && l.x >= x0 && l.x < x1 && l.z >= z0 && l.z < z1 && l.y >= y0 - 0.1 && l.y <= y1 + 0.1) n[2]++;
+        return n;
+    }
+
+    /** The stand's: the fire's depth passes drawn or not (FireDraw: what they cost). */
+    public static void standDepth(boolean on) {
+        FireDraw.standNoDepth = !on;
+    }
+
+    /** The stand's: lumps lying the client knows of. */
+    public static int lumpsLying() {
+        int n = 0;
+        for (Lump l : LUMPS.values()) if (l.face >= 0) n++;
+        return n;
+    }
+
+    /** The stand's: the lumps the client knows of, lying and falling, and how long the oldest has lain (s). */
     public static String lumpReport() {
         float oldest = 0F;
-        for (Lump l : LUMPS) oldest = Math.max(oldest, clock - l.born);
-        return String.format(java.util.Locale.ROOT, "lumps %d oldest %.1f", LUMPS.size(), oldest);
-    }
-
-    // a lump under one of NTM's lingering fires (its square and a little more; a wall's on its face)
-    private static boolean covered(Lump l) {
-        for (Puddle p : PUDDLES.values()) {
-            double r = p.w / 2.0 + 0.5;
-            if (Math.abs(l.x - p.x) <= r && Math.abs(l.z - p.z) <= r && Math.abs(l.y - p.y) <= Math.max(1.5, p.h)) return true;
-        }
-        return false;
+        int lying = 0;
+        for (Lump l : LUMPS.values())
+            if (l.face >= 0) {
+                lying++;
+                oldest = Math.max(oldest, clock - l.born);
+            }
+        return String.format(java.util.Locale.ROOT, "lumps %d oldest %.1f falling %d", lying, oldest, LUMPS.size() - lying);
     }
 
     // a lump's colour flickering about {@code held} (yellow to orange, its own beat), as burning fuel's glow does (the
@@ -1225,24 +1288,101 @@ public final class VoxelFire {
         return held + 0.05F * net.minecraft.util.Mth.sin(clock * beat + phase);
     }
 
-    // the lumps of thick fuel where its pieces hit, seen under their flames (the owner 11-19: its hot bits stay seen,
-    // not only flame): each where it hit while the lingering fire over it burns, flickering, redder as it burns on
-    // (NTM's lingering fires burn some 10 to 30 s); their fuel's running down the wall and its drips are the stream's
-    private static void fuelLumps(ClientLevel level) {
-        for (int i = LUMPS.size() - 1; i >= 0; i--) {
-            Lump l = LUMPS.get(i);
-            // (looked for under a fire twice a second, each at its own time)
-            if (clock - l.checked >= 0.5F || clock < l.checked) {
-                l.checked = clock;
-                if (covered(l)) l.covered = clock;
-            }
-            if (clock - l.covered > LUMP_ALONE || clock < l.covered) {
-                LUMPS.remove(i);
+    // the lumps of thick fuel the server told of: falling as its do (FireLumps.fall) till it says where they landed;
+    // lying, each seen under its own small fire (the owner 11-19: its hot bits stay seen, not only flame), flickering,
+    // redder as it burns on, till the server says it is gone (with the lingering fire it lies in at the latest)
+    private static void fuelLumps(ClientLevel level, float dt) {
+        if (level != lumpsLevel) {
+            LUMPS.clear();
+            lumpsLevel = level;
+        }
+        for (var it = LUMPS.values().iterator(); it.hasNext();) {
+            Lump l = it.next();
+            if (clock - l.born > LUMP_STALE || clock < l.born || !level.hasChunk(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4)) {
+                it.remove();
                 continue;
             }
-            if (!inView(l.x, l.y, l.z, 0.5)) continue;
+            if (l.face < 0) {
+                l.vy -= FireStream.FALL * dt;
+                l.x += l.vx * dt;
+                l.y += l.vy * dt;
+                l.z += l.vz * dt;
+                if (inView(l.x, l.y, l.z, 0.5)) SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.y - 1, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD));
+                continue;
+            }
+            if (!inView(l.x, l.y, l.z, 1.0)) continue;
+            boolean up = l.face == 1;
+            float nx = 0F, nz = 0F;
+            if (!up) {
+                var d = net.minecraft.core.Direction.from3DDataValue(l.face);
+                nx = d.getStepX();
+                nz = d.getStepZ();
+            }
+            double ly = up ? l.y + FireCubes.LIFT : l.y, floor = up ? l.y : l.y - 2;
             float burnt = Math.min(1F, (clock - l.born) / 20F);
-            SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.floor, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD + 0.12F * burnt));
+            SIM.spawn(l.x, ly, l.z, 0F, 0F, 0F, 1F, floor, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD + 0.12F * burnt));
+            l.carry += LUMP_FIRE * dt * density();
+            int k = (int) l.carry;
+            l.carry -= k;
+            for (int i = 0; i < k; i++)
+                SIM.spawn(l.x + nx * 0.04 + RNG.range(-0.06F, 0.06F), ly + RNG.range(0F, 0.05F), l.z + nz * 0.04 + RNG.range(-0.06F, 0.06F),
+                        nx * 0.25F + RNG.range(-0.1F, 0.1F), RNG.range(0.5F, 1.0F), nz * 0.25F + RNG.range(-0.1F, 0.1F), RNG.range(0.35F, 0.8F), floor, l.ramp,
+                        RNG.next() * 100F, 1F, l.day);
+        }
+    }
+
+    // ---------------------------------------------------------------- blocks changed (FireBlockWatch)
+
+    private static final it.unimi.dsi.fastutil.longs.LongArrayList CHANGED = new it.unimi.dsi.fastutil.longs.LongArrayList();
+    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet CHANGED_SET = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    /** The stand's: blocks changed under the fire so far, the cells and cubes they took. */
+    public static int changedBlocks, changedCells, changedCubes;
+
+    // blocks changed since the last frame (the game's packets, before it): the lumps lying on or in one go, the fire on
+    // it at once (its cells, its cubes), the lingering fires over it laid again on what is there now (the owner 11-20: a
+    // broken burning block's fire burnt on in the air)
+    private static void changed(ClientLevel level) {
+        if (CHANGED.isEmpty()) return;
+        CHANGED_SET.clear();
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (int i = 0; i < CHANGED.size(); i++) {
+            long at = CHANGED.getLong(i);
+            CHANGED_SET.add(at);
+            int x = BlockPos.getX(at), y = BlockPos.getY(at), z = BlockPos.getZ(at);
+            x0 = Math.min(x0, x);
+            y0 = Math.min(y0, y);
+            z0 = Math.min(z0, z);
+            x1 = Math.max(x1, x);
+            y1 = Math.max(y1, y);
+            z1 = Math.max(z1, z);
+        }
+        CHANGED.clear();
+        for (var it = LUMPS.values().iterator(); it.hasNext();) {
+            Lump l = it.next();
+            if (l.face >= 0 && (CHANGED_SET.contains(l.on) || CHANGED_SET.contains(l.in))) it.remove();
+        }
+        int cells = FUEL.dropOn(CHANGED_SET), cubes = SIM.killOver(CHANGED_SET);
+        if (cells > 0 || cubes > 0) changedBlocks += CHANGED_SET.size();
+        changedCells += cells;
+        changedCubes += cubes;
+        for (var it = PUDDLES.int2ObjectEntrySet().fastIterator(); it.hasNext();) {
+            var en = it.next();
+            Puddle p = en.getValue();
+            if (p.ramp < 0) continue;
+            double r = p.w / 2.0 + 1.5, lo = Math.min(p.y, p.foot) - Math.max(1.0, p.h) - 1, hi = Math.max(p.top, p.y) + 1;
+            if (x1 + 1 < p.x - r || x0 > p.x + r || z1 + 1 < p.z - r || z0 > p.z + r || y1 + 1 < lo || y0 > hi) continue;
+            boolean near = false;
+            for (long at : CHANGED_SET) {
+                int x = BlockPos.getX(at), y = BlockPos.getY(at), z = BlockPos.getZ(at);
+                if (x + 1 >= p.x - r && x <= p.x + r && z + 1 >= p.z - r && z <= p.z + r && y + 1 >= lo && y <= hi) {
+                    near = true;
+                    break;
+                }
+            }
+            if (near && KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.EntityFireLingering e && !e.isRemoved()) {
+                lay(p, e, level, p.w, p.h, false);
+                p.laid = level.getGameTime();
+            }
         }
     }
 
@@ -1556,12 +1696,18 @@ public final class VoxelFire {
         // go over the fire
         bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterTranslucentFeatures.class, VoxelFire::afterFeatures);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
+        FireBlockWatch.onClient = at -> {
+            // (no frame drawn for long: those since forgotten)
+            if (CHANGED.size() < 65536) CHANGED.add(at);
+        };
     }
 
     /** Everything gone (leaving a world; the stand between runs). */
     public static void clear() {
         clearView();
         STUCK.clear();
+        LUMPS.clear();
+        CHANGED.clear();
         FireStream.clear();
     }
 
@@ -1570,7 +1716,6 @@ public final class VoxelFire {
         SIM.clear();
         FUEL.clear();
         PUDDLES.clear();
-        LUMPS.clear();
         BURNING.clear();
         CORPSES.clear();
         FireBody.clearSkins();
@@ -1591,6 +1736,8 @@ public final class VoxelFire {
         buildNs = 0;
         if (failed || mc.level == null || !replacing()) {
             if (SIM.count() > 0 || FUEL.count > 0) clearView();
+            FireBlockWatch.client = 0;
+            CHANGED.clear();
             return;
         }
         if (mc.isPaused()) dt = 0F;
@@ -1602,12 +1749,13 @@ public final class VoxelFire {
         Vector3f look = new Matrix4f(view).invert().transformDirection(new Vector3f(0F, 0F, -1F)).normalize();
         view(mc, cam, look);
         try {
+            changed(mc.level);
             FUEL.step(dt, clock);
             puddles(mc.level);
             if (drawing()) {
                 warmUp();
                 ground(dt);
-                fuelLumps(mc.level);
+                fuelLumps(mc.level, dt);
                 walls(mc.level, dt);
                 BODIES.clear();
                 FireBody.frame(mc.level.getGameTime());
@@ -1629,6 +1777,8 @@ public final class VoxelFire {
         } catch (RuntimeException ex) {
             fail(ex);
         }
+        // (the blocks changing looked at while there is fire on them)
+        FireBlockWatch.client = LUMPS.isEmpty() && FUEL.count == 0 && SIM.count() == 0 ? 0 : 1;
         buildNs = System.nanoTime() - nowNs;
         buildMsAvg += (buildNs / 1e6F - buildMsAvg) * 0.1F;
     }

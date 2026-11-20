@@ -649,6 +649,7 @@ CORE method com/hbm/entity/effect/EntityFireLingering discard ()V
 CORE method com/hbm/entity/effect/EntityFireLingering getEntityData ()Lnet/minecraft/network/syncher/SynchedEntityData;
 CORE method com/hbm/entity/effect/EntityFireLingering getFireType ()I
 CORE method com/hbm/entity/effect/EntityFireLingering getId ()I
+CORE method com/hbm/entity/effect/EntityFireLingering isRemoved ()Z
 CORE method com/hbm/entity/grenade/EntityGrenadeBouncyGeneric getGrenade ()Lcom/hbm/items/weapon/ItemGenericGrenade;
 CORE method com/hbm/entity/grenade/EntityGrenadeBouncyGeneric getX ()D
 CORE method com/hbm/entity/grenade/EntityGrenadeBouncyGeneric getY ()D
@@ -1828,7 +1829,10 @@ SPRINT_FIRE method com/hbm/items/weapon/sedna/factory/Lego clickReceiver (Lnet/m
 STICKY_FUEL class com/hbm/entity/effect/EntityFireLingering
 STICKY_FUEL class com/hbm/entity/projectile/EntityBulletBaseMK4
 STICKY_FUEL class com/hbm/items/weapon/sedna/BulletConfig
+STICKY_FUEL field com/hbm/entity/effect/EntityFireLingering maxAge I
+STICKY_FUEL field com/hbm/entity/effect/EntityFireLingering tickCount I
 STICKY_FUEL field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
+STICKY_FUEL field com/hbm/entity/projectile/EntityBulletBaseMK4 tickCount I
 STICKY_FUEL field com/hbm/extprop/HbmLivingProps balefire I
 STICKY_FUEL field com/hbm/extprop/HbmLivingProps fire I
 STICKY_FUEL field com/hbm/items/weapon/sedna/BulletConfig onImpact Ljava/util/function/BiConsumer;
@@ -1841,12 +1845,22 @@ STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybre
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_gas Lcom/hbm/items/weapon/sedna/BulletConfig;
 STICKY_FUEL field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_napalm Lcom/hbm/items/weapon/sedna/BulletConfig;
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering getEntityData ()Lnet/minecraft/network/syncher/SynchedEntityData;
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering getFireType ()I
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering getX ()D
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering getY ()D
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering getZ ()D
+STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering isRemoved ()Z
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setArea (FF)Lcom/hbm/entity/effect/EntityFireLingering;
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setDuration (I)Lcom/hbm/entity/effect/EntityFireLingering;
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setPos (DDD)V
 STICKY_FUEL method com/hbm/entity/effect/EntityFireLingering setType (I)Lcom/hbm/entity/effect/EntityFireLingering;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
+STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getX ()D
+STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getY ()D
+STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 getZ ()D
+STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 isRemoved ()Z
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
 STICKY_FUEL method com/hbm/entity/projectile/EntityBulletBaseMK4 position ()Lnet/minecraft/world/phys/Vec3;
 STICKY_FUEL method com/hbm/extprop/HbmLivingProps getData (Lnet/minecraft/world/entity/LivingEntity;)Lcom/hbm/extprop/HbmLivingProps;

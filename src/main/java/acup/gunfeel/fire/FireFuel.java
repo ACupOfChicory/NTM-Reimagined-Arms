@@ -138,6 +138,22 @@ final class FireFuel {
         }
     }
 
+    /** The cells on or in one of {@code blocks} (their ground its top or within it) gone; how many. */
+    int dropOn(it.unimi.dsi.fastutil.longs.LongSet blocks) {
+        int n = 0, i = 0;
+        while (i < count) {
+            int bx = Math.floorDiv(cx[i], PER_BLOCK), bz = Math.floorDiv(cz[i], PER_BLOCK);
+            if (blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(y[i] - 1e-3), bz))
+                    || blocks.contains(net.minecraft.core.BlockPos.asLong(bx, (int) Math.floor(y[i] + 1e-3), bz))) {
+                remove(i);
+                n++;
+                continue;
+            }
+            i++;
+        }
+        return n;
+    }
+
     void clear() {
         count = 0;
         index.clear();

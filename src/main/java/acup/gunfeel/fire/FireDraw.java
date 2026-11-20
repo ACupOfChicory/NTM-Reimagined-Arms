@@ -52,6 +52,9 @@ final class FireDraw {
     static final RenderPipeline BACK = DEPTH.toBuilder().withLocation(id("pipeline/fire_cubes_back")).withVertexShader(id("core/fire_cubes_back"))
             .withFragmentShader(id("core/fire_cubes_back")).build();
 
+    /** The stand's: the depth passes left out (what they cost: fire-dc-*nd, fire-lu-costnd). */
+    static volatile boolean standNoDepth;
+
     private FireDraw() {
     }
 
@@ -66,7 +69,7 @@ final class FireDraw {
         var transforms = RenderSystem.getDynamicUniforms().writeTransform(view);
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "NTM fire cubes", main.getColorTextureView(),
                 Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
-            depth(pass, BACK, b, transforms);
+            if (!standNoDepth) depth(pass, BACK, b, transforms);
             if (b.glow() > 0) {
                 pass.setPipeline(GLOW);
                 RenderSystem.bindDefaultUniforms(pass);
@@ -81,7 +84,7 @@ final class FireDraw {
                 pass.setVertexBuffer(0, b.buffer().slice(b.darkAt(), (long) b.dark() * FireCubeSim.STRIDE));
                 pass.draw(36, b.dark(), 0, 0);
             }
-            depth(pass, DEPTH, b, transforms);
+            if (!standNoDepth) depth(pass, DEPTH, b, transforms);
         }
     }
 

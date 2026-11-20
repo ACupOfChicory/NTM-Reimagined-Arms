@@ -41,6 +41,9 @@ interface FireCubeSim {
     /** Cubes alive. */
     int count();
 
+    /** The cubes risen off the ground of one of {@code blocks} gone (FireCubes.killOver); how many. */
+    int killOver(it.unimi.dsi.fastutil.longs.LongSet blocks);
+
     /** The stand's: the burning fuel's own cubes alive (the stream's core, drops falling, lumps lying). */
     int[] fuel();
 

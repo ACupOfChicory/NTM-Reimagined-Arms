@@ -53,6 +53,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 // runCheckClient -PparticleStand=<dir>: what particles cost a frame, source by source, through NTM's (and the mod's)
@@ -109,7 +110,7 @@ public final class ParticleStand {
         }
 
         double end() {
-            return stream() ? 15 : what == What.WP ? 14 : 12;
+            return stream() ? ("fire-lu-end".equals(name) ? 20 : 15) : what == What.WP ? 14 : 12;
         }
     }
 
@@ -170,6 +171,10 @@ public final class ParticleStand {
             // forty lingering fires before the eye, it turned away from them 3 s and back (what they cost behind it, and
             // how fast they are back)
             new Scene("fire-turn180-many", What.FIRE, 0, 38, 0),
+            // what the fire's depth passes cost (FireDraw), with them and without (nd): forty lingering fires as
+            // fire-turn180-many's, the eye still; a hundred small ones as fire-lt-100's (and fire-lu-cost, -costnd: a stream)
+            new Scene("fire-dc-many", What.FIRE, 0, 38, 0), new Scene("fire-dc-manynd", What.FIRE, 0, 38, 0),
+            new Scene("fire-dc-lt", What.FIRE, 0, 24, 0), new Scene("fire-dc-ltnd", What.FIRE, 0, 24, 0),
             // NTM's small explosion only, every half second (both shots with its cloud before the fire)
             new Scene("fire-boomh", What.FIRE, 0, 36, 0), new Scene("fire-boomhn", What.FIRE, 0, 37, 0)), streamScenes())
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
@@ -217,6 +222,12 @@ public final class ParticleStand {
         // shell hits (b balefire, n napalm) at 4 s; s: a flamethrower's napalm sprayed onto them for 2 s instead
         for (String o : new String[] {"0b", "0n", "bb1", "bb3", "bb6", "bn1", "bn3", "bn6", "nb1", "nb3", "nb6", "nn1", "nn3", "nn6", "0s", "ns", "bs"})
             l.add(new Scene("fire-o-" + o, What.FIRE, o.endsWith("s") ? 1 : 0, 36, 0));
+        // napalm's lumps, the server's (FireLumps; the owner 11-20: they hurt nothing, outlived the fire, stayed on a broken
+        // block), at night from the stream's side: fire-lu-floor, -wall: 3 s of napalm into the floor (20 degrees down) or
+        // at the wall, at 5 s the burning floor (a pit two deep) or the wall and the floor at its foot broken; fire-lu-end:
+        // 3 s into the floor, till its fires are out (20 s); fire-lu-mob: 10 s at the wall from 1.5 blocks up over three
+        // husks, at 4 s a fourth on a lump lying alone; fire-lu-cost, -cost0: 10 s into the floor, the lumps on and off
+        for (String v : new String[] {"floor", "wall", "end", "mob", "cost", "cost0", "costnd"}) l.add(new Scene("fire-lu-" + v, What.FIRE, 1, 30, 0));
         return l.stream();
     }
 
@@ -324,10 +335,12 @@ public final class ParticleStand {
     }
 
     private static boolean night(String name) {
-        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name) || "fire-c-n".equals(name) || name.startsWith("fire-lt-");
+        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name) || "fire-c-n".equals(name) || name.startsWith("fire-lt-")
+                || name.startsWith("fire-lu-") || name.startsWith("fire-dc-");
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
+        if (name.startsWith("fire-lu-")) return XFactoryFlamer.flame_napalm;
         if (name.startsWith("fire-h-fb") || name.startsWith("fire-h-m")) return switch (name.substring(name.lastIndexOf('-') + 1)) {
             case "diesel" -> XFactoryFlamer.flame_diesel;
             case "gas" -> XFactoryFlamer.flame_gas;
@@ -753,6 +766,7 @@ public final class ParticleStand {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Pre.class, e -> {
             if (e.getLevel() instanceof ServerLevel level && level == level.getServer().overworld()) {
                 stream(level);
+                luTick(level);
                 gasPast(level);
                 walk();
                 boom(level);
@@ -843,7 +857,7 @@ public final class ParticleStand {
                     // flamethrowers' none of their own, the ammo's times 1: gas and Topaz 0.05, the rest none; the bullet
                     // takes no other), Topaz two a tick, the Daybreaker one in ten ticks
                     boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-") || streamName.startsWith("fire-p-")
-                            || streamName.startsWith("fire-d-") || streamName.startsWith("fire-g-");
+                            || streamName.startsWith("fire-d-") || streamName.startsWith("fire-g-") || streamName.startsWith("fire-lu-");
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
@@ -881,12 +895,14 @@ public final class ParticleStand {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
                     // fire-h-fb: the thrower held up (it has no gravity) level with the hanging block's side, over its top
-                    double up = !s.name.startsWith("fire-h-fb") ? 0 : switch (s.name.charAt("fire-h-fb".length() + 1)) {
+                    double up = "fire-lu-mob".equals(s.name) ? 1.5 : !s.name.startsWith("fire-h-fb") ? 0 : switch (s.name.charAt("fire-h-fb".length() + 1)) {
                         case 't' -> 4.5;
                         case 'b' -> 0;
                         default -> 2.0;
                     };
-                    stand.snapTo(x, Y + up, GZ - 12, 0F, s.name.startsWith("fire-s-") && s.name.contains("-fl") || s.name.startsWith("fire-o-") ? 20F : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
+                    boolean down = s.name.startsWith("fire-s-") && s.name.contains("-fl") || s.name.startsWith("fire-o-")
+                            || s.name.startsWith("fire-lu-") && !"fire-lu-wall".equals(s.name) && !"fire-lu-mob".equals(s.name);
+                    stand.snapTo(x, Y + up, GZ - 12, 0F, down ? 20F : s.name.startsWith("fire-h-") ? shapePitch(s.name) : 0F);
                     stand.setYHeadRot(0F);
                     stand.setNoGravity(true);
                     // the camera in it; the fire scenes' thrower never drawn
@@ -1120,6 +1136,165 @@ public final class ParticleStand {
 
     // fire-sl: the slime come
     private static boolean slimed;
+
+    // ---------------------------------------------------------------- fire-lu: napalm's lumps (FireLumps)
+
+    /** fire-lu: when the floor or wall is broken (s); the scenes whose stream is 3 s. */
+    private static final double LU_BREAK = 5.0;
+    private static final Set<String> LU_SHORT = Set.of("fire-lu-floor", "fire-lu-wall", "fire-lu-end");
+    // the scene (the server's tick reads it), its clock (the client's frame sets it)
+    private static volatile String luScene;
+    private static volatile double luT;
+    private static boolean luBroken, luLone;
+    private static int luLogged;
+    // the server's: ticks measured (1..11 s), their time and the lumps' (ns); the lingering fires and the lumps now; the
+    // last tick (s) any fire burnt; the most lumps lying (the server's) once none did; when the last lump went
+    private static volatile long luTicks, luTickNs, luLumpNs, luLumpNs0;
+    private static volatile int luFires, luLying, luAlone, luAfterFire, luAfterFireAlone;
+    private static volatile double luFireOut = -1, luLumpOut = -1;
+    // the client's: the most lumps lying once the server's fires were out half a second
+    private static int luClientAfter;
+    private static LivingEntity luLoneHusk;
+    private static final List<LivingEntity> LU_HUSKS = new ArrayList<>();
+
+    private static void luSetUp(ServerLevel level, String name) {
+        luScene = name;
+        luT = 0;
+        luBroken = false;
+        luLone = false;
+        luLogged = 0;
+        luTicks = luTickNs = luLumpNs = 0;
+        luFires = luLying = luAlone = luAfterFire = luAfterFireAlone = 0;
+        luFireOut = luLumpOut = -1;
+        luClientAfter = 0;
+        luLoneHusk = null;
+        LU_HUSKS.clear();
+        acup.gunfeel.fire.FireLumps.clear();
+        acup.gunfeel.fire.FireLumps.standOff = "fire-lu-cost0".equals(name);
+        if ("fire-lu-mob".equals(name)) for (double z : new double[] {15.5, 17.5, 19.5}) LU_HUSKS.add(luHusk(level, -0.5, z));
+    }
+
+    private static LivingEntity luHusk(ServerLevel level, double x, double z) {
+        var husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+        husk.snapTo(x, Y, z, 180F, 0F);
+        husk.setNoAi(true);
+        husk.setInvulnerable(true);
+        husk.setSilent(true);
+        husk.setPersistenceRequired();
+        level.addFreshEntity(husk);
+        STAND_MOBS.add(husk);
+        return husk;
+    }
+
+    // fire-lu: the broken blocks (blocks: x0, y0, z0, x1, y1, z1, the far corner in), one or two boxes
+    private static int[][] luBoxes(String name) {
+        // the floor where the stream (20 degrees down from x -0.5, z 12.5) burns, a pit two deep; the wall where it hits and
+        // the floor at its foot
+        if ("fire-lu-floor".equals(name)) return new int[][] {{-3, Y - 2, 14, 1, Y - 1, 20}};
+        return new int[][] {{-3, Y, 22, 1, Y + 3, 22}, {-3, Y - 2, 19, 1, Y - 1, 21}};
+    }
+
+    // the server's tick in fire-lu: its time and the lumps' (1..11 s), the fires and lumps now, the lumps after the fires
+    private static void luTick(ServerLevel level) {
+        String name = luScene;
+        if (name == null) return;
+        double t = luT;
+        var server = level.getServer();
+        if (t >= 1 && t < 11) {
+            long[] tt = server.getTickTimesNanos();
+            luTickNs += tt[Math.floorMod(server.getTickCount() - 1, tt.length)];
+            luTicks++;
+            luLumpNs = acup.gunfeel.fire.FireLumps.standNanos - luLumpNs0;
+        } else if (t < 1) luLumpNs0 = acup.gunfeel.fire.FireLumps.standNanos;
+        if (server.getTickCount() % 5 != 0) return;
+        int fires = level.getEntities(ModEntities.FIRE_LINGERING.get(), e -> true).size();
+        int[] n = acup.gunfeel.fire.FireLumps.standLying(level, null);
+        luFires = fires;
+        luLying = n[0];
+        luAlone = n[2];
+        if (fires > 0) luFireOut = t;
+        if (n[0] > 0) luLumpOut = t;
+        if (t > 3.5 && fires == 0 && luFireOut >= 0) {
+            luAfterFire = Math.max(luAfterFire, n[1]);
+            luAfterFireAlone = Math.max(luAfterFireAlone, n[2]);
+        }
+        // fire-lu-mob: at 4 s a husk on a lump lying alone
+        if ("fire-lu-mob".equals(name) && t >= 4 && !luLone) {
+            Vec3 at = acup.gunfeel.fire.FireLumps.standLone(level);
+            if (at != null) {
+                luLone = true;
+                luLoneHusk = luHusk(level, at.x, at.z);
+            }
+        }
+    }
+
+    // the client's frame in fire-lu: the break (the server's), the box's fire before and after it; the client's lumps
+    // after the fires
+    private static void luFrame(Run r, double t) {
+        String name = r.scene.name;
+        luT = t;
+        if (luFireOut >= 0 && luFires == 0 && t > luFireOut + 0.5 && t > 3.5) luClientAfter = Math.max(luClientAfter, acup.gunfeel.fire.VoxelFire.lumpsLying());
+        if (!"fire-lu-floor".equals(name) && !"fire-lu-wall".equals(name)) return;
+        double[] marks = {LU_BREAK - 0.2, LU_BREAK + 0.15, LU_BREAK + 0.6, LU_BREAK + 2};
+        if (luLogged < marks.length && t >= marks[luLogged]) {
+            luLog(r, marks[luLogged]);
+            luLogged++;
+        }
+        if (!luBroken && t >= LU_BREAK) {
+            luBroken = true;
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            int[][] boxes = luBoxes(name);
+            server.submit(() -> {
+                var air = Blocks.AIR.defaultBlockState();
+                ServerLevel level = server.overworld();
+                for (int[] b : boxes) for (int x = b[0]; x <= b[3]; x++) for (int y = b[1]; y <= b[4]; y++) for (int z = b[2]; z <= b[5]; z++)
+                    level.setBlock(new BlockPos(x, y, z), air, 3);
+            }).join();
+        }
+    }
+
+    // fire-lu: the fire over the broken blocks now, the client's (cells, cubes, lumps) and the server's lumps
+    private static void luLog(Run r, double at) {
+        int[] c = {0, 0, 0};
+        AABB[] boxes = luAabbs(r.scene.name);
+        for (AABB b : boxes) {
+            int[] k = acup.gunfeel.fire.VoxelFire.standIn(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+            for (int i = 0; i < 3; i++) c[i] += k[i];
+        }
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        int[] sv = server.submit(() -> {
+            int[] n = new int[1];
+            for (AABB b : boxes) n[0] += acup.gunfeel.fire.FireLumps.standLying(server.overworld(), b.inflate(0.1, 1.1, 0.1))[0];
+            return n;
+        }).join();
+        GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] lumpbreak %s %.2f cells %d cubes %d lumps %d server_lumps %d %s", r.label(), at, c[0], c[1], c[2], sv[0],
+                acup.gunfeel.fire.VoxelFire.lumpReport()));
+    }
+
+    // fire-lu: the boxes over the broken blocks, the fire's (the floor's top, the wall's face)
+    private static AABB[] luAabbs(String name) {
+        int[][] b = luBoxes(name);
+        AABB[] a = new AABB[b.length];
+        for (int i = 0; i < b.length; i++) a[i] = new AABB(b[i][0], b[i][1], b[i][2], b[i][3] + 1, b[i][4] + 1, b[i][5] + 1);
+        return a;
+    }
+
+    private static void luEnd(Run r) {
+        String name = r.scene.name;
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        String mob = server.submit(() -> {
+            StringBuilder b = new StringBuilder();
+            for (LivingEntity h : LU_HUSKS) b.append(' ').append(acup.gunfeel.fire.StickyFuel.count(h));
+            LivingEntity lone = luLoneHusk;
+            return "on_husks" + b + " lone_husk " + (lone == null ? "none" : "fire " + com.hbm.extprop.HbmLivingProps.getData(lone).fire + " burning " + lone.isOnFire());
+        }).join();
+        double ms = luTicks == 0 ? 0 : luTickNs / 1e6 / luTicks, lumpMs = luTicks == 0 ? 0 : luLumpNs / 1e6 / luTicks;
+        GunFeel.LOGGER.info(String.format(Locale.ROOT,
+                "[particlestand] lumps %s ticks %d tick_ms %.3f lumps_ms %.4f shed %d landed %d stuck %d burnt %d fires_out %.2f lumps_out %.2f after_fire %d after_fire_alone %d client_after %d %s",
+                r.label(), luTicks, ms, lumpMs, acup.gunfeel.fire.FireLumps.standShed, acup.gunfeel.fire.FireLumps.standLanded, acup.gunfeel.fire.FireLumps.standStuck,
+                acup.gunfeel.fire.FireLumps.standBurnt, luFireOut, luLumpOut, luAfterFire, luAfterFireAlone, luClientAfter, mob));
+        luScene = null;
+    }
     // fire-lt: frames counted, blocks lit otherwise (sum), frames with any, the most in one, the most lights
     private static long ltSum;
     private static int ltFrames, ltChanged, ltMost, ltLights;
@@ -1155,6 +1330,7 @@ public final class ParticleStand {
     }
 
     private static void fireScene(ServerLevel level, Scene s, Run r) {
+        acup.gunfeel.fire.VoxelFire.standDepth(!s.name.endsWith("nd"));
         gPlane = 0;
         gServerPast = 0;
         var server = level.getServer();
@@ -1182,7 +1358,8 @@ public final class ParticleStand {
             gPlane = wz + 1;
             return;
         }
-        if (s.name.startsWith("fire-s-") || s.name.startsWith("fire-p-")) {
+        if (s.name.startsWith("fire-lu-")) luSetUp(level, s.name);
+        if (s.name.startsWith("fire-s-") || s.name.startsWith("fire-p-") || s.name.startsWith("fire-lu-")) {
             // the stream's wall only
             var stone = Blocks.STONE.defaultBlockState();
             for (int x = -8; x <= 8; x++) for (int y = Y; y < Y + 6; y++) level.setBlock(new BlockPos(x, y, 22), stone, 2);
@@ -1216,7 +1393,7 @@ public final class ParticleStand {
                 lingering(level, -3.0, 18.5, 3F, 1F, 0);
                 lingering(level, 4.5, 18.5, 3F, 1F, 0);
             }
-            case "fire-turn180-many" -> {
+            case "fire-turn180-many", "fire-dc-many", "fire-dc-manynd" -> {
                 for (int i = 0; i < 8; i++) for (int j = 0; j < 5; j++) lingering(level, -10.0 + 3 * i, 16.5 + 3 * j, 2.5F, 1F, (i + j) % 2);
             }
             case "fire-turn90", "fire-turn180" -> {
@@ -1242,8 +1419,8 @@ public final class ParticleStand {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
                 slimed = false;
             }
-            case "fire-lt-30", "fire-lt-60", "fire-lt-100" -> {
-                int n = Integer.parseInt(s.name.substring(8)), cols = n == 30 ? 6 : 10;
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-dc-lt", "fire-dc-ltnd" -> {
+                int n = s.name.startsWith("fire-dc-") ? 100 : Integer.parseInt(s.name.substring(8)), cols = n == 30 ? 6 : 10;
                 for (int k = 0; k < n; k++) lingering(level, -13.5 + 3 * (k % cols), 14.5 + 3 * (k / cols), 1.5F, 1F, 0);
                 ltSum = 0;
                 ltFrames = 0;
@@ -1425,6 +1602,10 @@ public final class ParticleStand {
             STAND_MOBS.clear();
             walker = null;
             booming = false;
+            acup.gunfeel.fire.FireLumps.clear();
+            acup.gunfeel.fire.FireLumps.standOff = false;
+            acup.gunfeel.fire.VoxelFire.standDepth(true);
+            luScene = null;
             for (var type : List.of(ModEntities.FIRE_LINGERING.get(), ModEntities.CHEMICAL.get(), ModEntities.BULLET_MK4.get(), ModEntities.NUKE_TOREX.get(),
                     ModEntities.MIST.get())) for (Entity e : level.getEntities(type, e -> true)) e.discard();
             for (Entity e : level.getEntities(EntityTypes.ITEM, e -> true)) e.discard();
@@ -1487,7 +1668,7 @@ public final class ParticleStand {
         // fire-h-m: as fire-stick's
         if (s.name.startsWith("fire-h-m")) return new Vec3(GX + 5, Y + 1.6, GZ - 6);
         // the stream from its side, seven blocks off, level with its middle
-        if (s.name.startsWith("fire-s-") && !s.fp) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
+        if (s.name.startsWith("fire-s-") && !s.fp || s.name.startsWith("fire-lu-")) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
         // fire-o: from high on the near side, the row of fires and the hit in sight
         if (s.name.startsWith("fire-o-")) return new Vec3(0.5, Y + 12, 4.5);
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
@@ -1499,8 +1680,8 @@ public final class ParticleStand {
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> new Vec3(0.5, Y + 1.8, 12.5);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
-            case "fire-lt-30", "fire-lt-60", "fire-lt-100" -> new Vec3(0.5, Y + 12, 6.5);
-            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many",
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-dc-lt", "fire-dc-ltnd" -> new Vec3(0.5, Y + 12, 6.5);
+            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many", "fire-dc-many", "fire-dc-manynd",
                     "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
@@ -1520,14 +1701,14 @@ public final class ParticleStand {
         if (s.name.equals("fire-pv") || s.name.equals("fire-pvn")) return 110F;
         // at the husk (x -0.5, z 17.5, facing the thrower) from its right side, a block further from the thrower
         if (s.name.startsWith("fire-stick") || s.name.startsWith("fire-k-") || s.name.startsWith("fire-h-")) return 99.5F;
-        if (s.name.startsWith("fire-s-") && !s.fp) return 90F;
+        if (s.name.startsWith("fire-s-") && !s.fp || s.name.startsWith("fire-lu-")) return 90F;
         return s.what == What.FIRE && (s.name.equals("fire-ov") || s.name.equals("fire-on")) ? 45F : 0F;
     }
 
     private static float pitch(Scene s) {
         if (s.name.startsWith("fire-h-fb")) return 14F;
         if (s.name.startsWith("fire-h-m")) return 6F;
-        if (s.name.startsWith("fire-s-") && !s.fp) return 8F;
+        if (s.name.startsWith("fire-s-") && !s.fp || s.name.startsWith("fire-lu-")) return 8F;
         if (s.name.startsWith("fire-o-")) return 42F;
         if (s.what == What.FIRE && !s.fp) return switch (s.name) {
             case "fire-pc", "fire-pn" -> 14F;
@@ -1535,12 +1716,12 @@ public final class ParticleStand {
             case "fire-pt", "fire-ptn" -> 52F;
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> 6F;
             case "fire-nm" -> 13F;
-            case "fire-lt-30", "fire-lt-60", "fire-lt-100" -> 38F;
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-dc-lt", "fire-dc-ltnd" -> 38F;
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> 6F;
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
-            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many",
+            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many", "fire-dc-many", "fire-dc-manynd",
                     "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> 10F;
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
             default -> 15.4F;
@@ -1635,7 +1816,8 @@ public final class ParticleStand {
                 if (r.scene.stream()) {
                     FP = r.scene.fp;
                     streamLeft = r.scene.name.startsWith("fire-stick") || r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-h-") ? STICK_TICKS
-                            : r.scene.name.startsWith("fire-d-") ? (r.scene.name.equals("fire-d-day") ? 0 : D_STREAM) : STREAM_TICKS;
+                            : r.scene.name.startsWith("fire-d-") ? (r.scene.name.equals("fire-d-day") ? 0 : D_STREAM)
+                            : LU_SHORT.contains(r.scene.name) ? 60 : STREAM_TICKS;
                     streaming = r.scene.what;
                     streamConfig = streamConfig(r.scene.name);
                     streamName = r.scene.name;
@@ -1672,6 +1854,7 @@ public final class ParticleStand {
                         ltLights = Math.max(ltLights, acup.gunfeel.fire.VoxelFire.lightsLast);
                     }
                 }
+                if (r.scene.name.startsWith("fire-lu-")) luFrame(r, t);
                 if (r.scene.name.startsWith("fire-ff-") && !slimed && t >= 4) {
                     slimed = true;
                     var server = Minecraft.getInstance().getSingleplayerServer();
@@ -1694,6 +1877,7 @@ public final class ParticleStand {
                 if (r.scene.what == What.WP && r.mode == Mode.N) probe(r, t);
                 if (t >= r.scene.end()) {
                     if (cur != null) close(r);
+                    if (r.scene.name.startsWith("fire-lu-")) luEnd(r);
                     censusRows(r);
                     write();
                     tearDown();
@@ -1752,6 +1936,12 @@ public final class ParticleStand {
         if (r.scene.name.startsWith("fire-turn")) return new double[] {5.9, 8.5, 9.06, 9.25, 10.0};
         // fire-o: the shell's fireball, its fire burning a while after
         if (r.scene.name.startsWith("fire-o-")) return new double[] {OVER_AT + 0.3, OVER_AT + 3};
+        // fire-lu: before the break and after it (a frame or two, half a second, two seconds); fire-lu-end: burning, going
+        // out, out
+        if ("fire-lu-floor".equals(r.scene.name) || "fire-lu-wall".equals(r.scene.name)) return new double[] {LU_BREAK - 0.2, LU_BREAK + 0.15, LU_BREAK + 0.6, LU_BREAK + 2};
+        if ("fire-lu-end".equals(r.scene.name)) return new double[] {2.5, 9, 14, 17};
+        if ("fire-lu-mob".equals(r.scene.name)) return new double[] {3, 6};
+        if (r.scene.name.startsWith("fire-lu-")) return new double[] {6};
         // fire-sl: the fire alone, then the slime with it
         if (r.scene.name.startsWith("fire-sl-") || r.scene.name.startsWith("fire-ff-") || r.scene.name.startsWith("fire-c-")) return new double[] {3, 5, 6};
         // fire-d: before and after the first shell, the fourth and the fifth (the spot's fires at their most)

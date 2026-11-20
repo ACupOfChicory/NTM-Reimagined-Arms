@@ -790,12 +790,8 @@ final class FireStream {
         }
         Direction face = hit.getDirection();
         if (face == Direction.UP) {
+            // (a thick fuel's lumps lying there are the server's: FireLumps, VoxelFire.lumps)
             puff(at.x, at.y + 0.06, at.z, STICK[s.fuel] ? 3 : 2, ramp, tx * 0.3F, 2F, tz * 0.3F, at.y, day);
-            // a thick fuel's lumps lie where it hit while the fire there burns (VoxelFire.lump)
-            if (STICK[s.fuel]) for (int k = 0; k < 2; k++) {
-                var r = VoxelFire.RNG;
-                VoxelFire.lump(level, at.x + r.range(-0.08F, 0.08F), at.y + FireCubes.LIFT, at.z + r.range(-0.08F, 0.08F), at.y, ramp);
-            }
             return;
         }
         float nx = face.getStepX(), nz = face.getStepZ();
@@ -821,10 +817,9 @@ final class FireStream {
             }
             return;
         }
-        // the demo's: each drop that hit stuck there (nine a bullet: three spots of three), running down; its lump where
-        // it hit (VoxelFire.lump)
+        // the demo's: each drop that hit stuck there (nine a bullet: three spots of three), running down (its lump where it
+        // hit is the server's: FireLumps)
         double foot = ground(level, at.x + nx * 0.1, at.y, at.z + nz * 0.1, b);
-        VoxelFire.lump(level, at.x + nx * 0.03, at.y, at.z + nz * 0.03, foot, ramp);
         for (int k = 0; k < 3; k++) {
             Spot w = new Spot();
             double along = (VoxelFire.RNG.next() - 0.5) * 0.3;
@@ -1079,12 +1074,8 @@ final class FireStream {
                 // the drop's end in the air: past 2 blocks it goes at the demo's rate
                 float end = dieAfter + (float) (-Math.log(1F - hash(s.seed, j, 5) * 0.999F) / die);
                 if (age >= end) {
-                    if (last < end) {
-                        if (STICK[f]) {
-                            puff(x, y, z, 2, ramp, tvx, tvy, tvz, y - 3, day);
-                            VoxelFire.SIM.spawn(x, y, z, tvx * 0.6F, tvy * 0.6F, tvz * 0.6F, 3F, ground(s, x, y, z), ramp, r.next() * 100F, FALL, day, -HOLD[f]);
-                        } else puff(x, y, z, 4, ramp, tvx, tvy, tvz, y - 3, day);
-                    }
+                    // (a thick fuel's drops that fall off are the server's lumps: FireLumps, VoxelFire.lumps)
+                    if (last < end) puff(x, y, z, STICK[f] ? 2 : 4, ramp, tvx, tvy, tvz, y - 3, day);
                     continue;
                 }
             }
@@ -1196,11 +1187,6 @@ final class FireStream {
             if (d2 > 1F || d2 < 0.05F) continue;
             VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD);
         }
-    }
-
-    // a drop's ground: under the bullet's place, found once a bullet (its last frame's: drops break off rarely)
-    private static double ground(Shot s, double x, double y, double z) {
-        return ground((ClientLevel) s.e.level(), x, y, z, s.e);
     }
 
     // about a normal spread (-2..2): three fixed randoms of a drop summed

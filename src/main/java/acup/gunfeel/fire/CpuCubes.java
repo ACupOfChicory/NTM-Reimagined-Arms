@@ -58,6 +58,11 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public int killOver(it.unimi.dsi.fastutil.longs.LongSet blocks) {
+        return cubes.killOver(blocks);
+    }
+
+    @Override
     public int count() {
         return cubes.count;
     }
