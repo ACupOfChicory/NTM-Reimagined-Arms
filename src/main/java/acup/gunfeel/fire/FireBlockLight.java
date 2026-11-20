@@ -136,7 +136,7 @@ public final class FireBlockLight {
             changed = true;
         }
         for (int i = 0; i < n; i++) {
-            int o = i * FireLight.STRIDE, lvl = Math.max(1, Math.min(CAP, (int) l[o + 3] - DIM)), k = slotOf[i];
+            int o = i * FireLight.STRIDE, lvl = Math.max(1, Math.min(CAP, (int) Math.round(l[o + 3]) - DIM)), k = slotOf[i];
             if (k < 0) {
                 for (k = 0; k < FireLight.MAX && USED[k]; k++);
                 if (k == FireLight.MAX) continue;

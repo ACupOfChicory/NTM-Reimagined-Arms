@@ -13,8 +13,8 @@ import net.minecraft.core.BlockPos;
  * The fires' lights through LambDynamicLights (4.x, its DynamicLightBehavior API), by reflection: with LDL missing
  * nothing happens. Up to 8 lights as {@link FireLight} picks them; every change makes LDL light the blocks again and
  * rebuild the sections in the light's box (its cost is on the CPU and in the frame's worst times, the stand counts the
- * changes), so a light changes twice a second at most: it moves by whole blocks, changes by whole levels, never
- * flickers. A light: its level minus distance times LDL's falloff, as LDL's own line lights have it. (From the fire
+ * changes), so a light changes twice a second at most: it moves only when its fire's middle is more than {@link #MOVE}
+ * blocks off, its level only when the fire's is more than {@link #BAND} off it, by whole levels; never flickers. A light: its level minus distance times LDL's falloff, as LDL's own line lights have it. (From the fire
  * prototype of 11-18.)
  */
 final class FireLdl {
@@ -76,6 +76,10 @@ final class FireLdl {
 
     /** A light changes at most once in this many ticks. */
     static final int MIN_TICKS = 10;
+    /** Blocks its fire's middle moves before a light moves. */
+    static final double MOVE = 1.0;
+    /** Levels its fire's level (a fraction) goes off it before a light takes the new one. */
+    static final double BAND = 0.75;
 
     private static boolean ready() {
         if (tried) return ok;
@@ -135,14 +139,14 @@ final class FireLdl {
         for (int k = 0; k < POOL.length; k++) if (POOL[k] != null && !taken[k]) drop(k);
         for (int i = 0; i < n; i++) {
             int o = i * FireLight.STRIDE;
-            double lum = l[o + 3];
+            double level = l[o + 3];
             int k = slotOf[i];
             if (k < 0) {
                 for (k = 0; k < POOL.length && POOL[k] != null; k++);
                 if (k == POOL.length) continue;
                 Light li = new Light();
                 li.proxy = Proxy.newProxyInstance(behaviour.getClassLoader(), new Class<?>[] {behaviour}, li);
-                set(li, l, o, lum);
+                set(li, l, o, Math.round(level));
                 li.lastChange = ticks;
                 POOL[k] = li;
                 try {
@@ -155,7 +159,9 @@ final class FireLdl {
             }
             Light li = POOL[k];
             if (ticks - li.lastChange < MIN_TICKS) continue;
-            boolean moved = li.bx != (int) Math.floor(l[o]) || li.by != (int) Math.floor(l[o + 1]) || li.bz != (int) Math.floor(l[o + 2]);
+            double dx = li.x - l[o], dy = li.y - l[o + 1], dz = li.z - l[o + 2];
+            boolean moved = dx * dx + dy * dy + dz * dz > MOVE * MOVE;
+            double lum = Math.abs(level - li.lum) > BAND ? Math.round(level) : li.lum;
             if (moved || li.lum != lum) {
                 set(li, l, o, lum);
                 li.changed = true;
