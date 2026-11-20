@@ -13,6 +13,7 @@ import com.hbm.items.weapon.sedna.mags.IMagazine;
 import com.hbm.items.weapon.sedna.mags.MagazineBelt;
 
 import acup.gunfeel.AmmoLock;
+import acup.gunfeel.AmmoStats;
 import acup.gunfeel.BalanceFinal;
 import acup.gunfeel.BalanceGuns;
 import net.minecraft.commands.CommandSource;
@@ -104,7 +105,7 @@ final class AiCheckKit {
         }
         Vec3 chest = target.position().add(0, 1.0, 0);
         bot.gunner.aim(chest);
-        bot.gunner.exact = chest;
+        bot.gunner.lob(chest, Long.MAX_VALUE);
         int shots = bot.gunner.shots - shotsFrom;
         if (phase == 1 && bot.gunner.ammo.loadedTotal >= capacity) reloaded = true;
         // a part: through the magazine, a reload from the reserve and some of the next; then a few shots
@@ -226,6 +227,10 @@ final class AiCheckKit {
             }
         TacticalMap.of(level).want(X0 + SIZE / 2, y, Z0 + SIZE / 2, SIZE / 2 + 4, 6);
 
+        loads();
+        menus();
+        hud();
+
         // kits that make no sense: told in words, no mob made
         int before = AiBots.all(level).size();
         String wrongRound = run("armsai spawn dummy 1 " + GUN + " ammo m44_ap");
@@ -277,21 +282,21 @@ final class AiCheckKit {
         check.check("kit: /armsai kit names no team", team.contains("a team is named when the mobs are spawned"));
         // a role by word: whatever the gun, kept on the mob; auto: by its gun again
         AiBot who = AiBots.get(shooter);
-        AiRole byGun = who == null ? null : AiRole.of(who);
+        AiRole byGun = who == null ? null : AiRoles.of(who);
         String based = run("armsai kit " + shooter.getStringUUID() + " role base");
-        boolean given = who != null && AiRole.of(who) == AiRole.BASE && "base".equals(shooter.getPersistentData().getString(AiRole.ROLE_KEY).orElse(""));
+        boolean given = who != null && AiRoles.of(who) == AiRole.BASE && "base".equals(shooter.getPersistentData().getString(AiRole.ROLE_KEY).orElse(""));
         // as when the mob comes back into the world: read off the mob again
         if (who != null) {
             who.assigned = null;
-            AiRole.restore(who);
+            AiRoles.restore(who);
         }
-        boolean kept = who != null && AiRole.of(who) == AiRole.BASE && AiSquads.roles(List.of(who)).equals("base 1");
+        boolean kept = who != null && AiRoles.of(who) == AiRole.BASE && AiSquads.roles(List.of(who)).equals("base 1");
         String none = run("armsai kit " + shooter.getStringUUID() + " role sapper");
         String auto = run("armsai kit " + shooter.getStringUUID() + " role auto");
         // (its StG 77 has a scope: a marksman by its gun since R2; any role but the base's will do)
         check.check("kit: role base makes the mob (" + byGun + " by its gun) its squad's base of fire (" + based.trim() + "), kept on the mob; a role there is not is refused in words;"
                 + " role auto: by its gun again (" + auto.trim() + ")", byGun != null && byGun != AiRole.BASE && based.contains("role base") && given && kept
-                && none.contains("no role 'sapper'") && auto.contains("by their guns") && who != null && AiRole.of(who) == byGun
+                && none.contains("no role 'sapper'") && auto.contains("by their guns") && who != null && AiRoles.of(who) == byGun
                 && shooter.getPersistentData().getString(AiRole.ROLE_KEY).isEmpty());
         String both = run("armsai kit @e[tag=" + AiAdapter.TAG + ",distance=..30] ammo " + FMJ + " armor sec");
         AiBot bot = AiBots.get(shooter);
@@ -316,14 +321,14 @@ final class AiCheckKit {
         for (Item item : BuiltInRegistries.ITEM) {
             if (!(item instanceof ItemGunBaseNT)) continue;
             ItemStack stack = new ItemStack(item);
-            Map<String, BulletConfig> rounds = AiKitCommand.rounds(stack);
+            java.util.Set<String> rounds = AiKitCommand.rounds(stack);
             if (!(AmmoLock.primary(stack) instanceof MagazineBelt) || rounds.size() < 2) continue;
             String id = BuiltInRegistries.ITEM.getKey(item).toString();
             guns.add(id);
             if (beltGun == null || id.equals(BELT)) {
                 beltGun = id;
-                beltRound = new ArrayList<>(rounds.keySet()).get(rounds.size() - 1);
-                for (String r : rounds.keySet()) if (r.endsWith(BELT_ROUND)) beltRound = r;
+                beltRound = new ArrayList<>(rounds).get(rounds.size() - 1);
+                for (String r : rounds) if (r.endsWith(BELT_ROUND)) beltRound = r;
             }
         }
         check.out("     kit: NTM's guns fed by a belt: " + guns);
@@ -370,4 +375,272 @@ final class AiCheckKit {
         IMagazine<?> mag = AmmoLock.primary(stack);
         return mag != null && mag.getType(stack, null) instanceof BulletConfig b ? BalanceGuns.ammoName(b) : "-";
     }
+
+    // AiKitBase.load (NtmGuns.rounds and loadRound, RoundTable) against AiKitCommand.load as it was (copied below), on
+    // each of NTM's guns in the registry, each round its first magazine takes and one it does not: the same words, and
+    // the stack after it the same byte for byte (its stream codec), the fill from nothing included
+    private void loads() {
+        Mob holder = AiCheck.holder(level);
+        AiGunner gunner = new AiGunner(holder, new AiAmmo(0));
+        int guns = 0, cases = 0, loaded = 0;
+        List<String> differ = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof ItemGunBaseNT)) continue;
+            guns++;
+            String id = BuiltInRegistries.ITEM.getKey(item).toString();
+            List<String> tries = new ArrayList<>(oldRounds(new ItemStack(item)).keySet());
+            tries.add("hbm:ammo_standard_nosuch");
+            for (String round : tries) {
+                ItemStack a = new ItemStack(item), b = new ItemStack(item);
+                String was = oldLoad(a, round);
+                holder.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, b);
+                String now = AiKitBase.load(gunner, round);
+                ItemStack after = holder.getMainHandItem();
+                cases++;
+                if (was == null) loaded++;
+                if (!java.util.Objects.equals(was, now) || !java.util.Arrays.equals(bytes(a), bytes(after)))
+                    differ.add(id + " " + round + " (" + was + " / " + now + ")");
+            }
+        }
+        holder.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        check.out("     kit: loads compared: " + guns + " guns, " + cases + " rounds asked, " + loaded + " loaded, " + differ.size() + " differ");
+        check.check("kit: AiKitBase.load is AiKitCommand.load as it was on each NTM gun and round, the words and the stack's bytes ("
+                + guns + " guns, " + cases + " loads" + (differ.isEmpty() ? ")" : "): " + differ.subList(0, Math.min(8, differ.size()))),
+                differ.isEmpty() && loaded > guns / 2);
+    }
+
+    // AmmoChoices (NtmGuns.menuRounds, reserve, choiceStats, roundStats, loadedRound) and RadialMenu's way from its
+    // numbers to the menu's entries against RadialMenu.choices, statsFor and open's type as they were (copied below), on
+    // a fake player holding each of NTM's guns in the registry with: no ammo, each round its magazine takes, every other
+    // one, and each with the gun loaded with the last of them: the same entries, figures and type, and the stack after
+    // them the same byte for byte
+    private void menus() {
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("aiCheckMenu".getBytes()), "aiCheckMenu"));
+        acup.gunfeel.host.Body body = acup.gunfeel.EntityBody.of(player);
+        int[] nums = new int[16]; // RadialDial.MAX
+        int guns = 0, cases = 0, entries = 0, typed = 0, most = 0;
+        List<String> differ = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof ItemGunBaseNT)) continue;
+            guns++;
+            String id = BuiltInRegistries.ITEM.getKey(item).toString();
+            Map<String, BulletConfig> takes = oldRounds(new ItemStack(item));
+            List<BulletConfig> all = new ArrayList<>(takes.values());
+            for (int s = 0; s < 4; s++) {
+                player.getInventory().clearContent();
+                // the old reads on one stack, the new on another made the same (NTM's reads write a belt's stack the first time)
+                ItemStack stack = new ItemStack(item), other = new ItemStack(item);
+                if (s == 3 && !takes.isEmpty()) {
+                    String last = new ArrayList<>(takes.keySet()).get(takes.size() - 1);
+                    oldLoad(stack, last);
+                    oldLoad(other, last);
+                }
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                for (int i = 0; i < all.size(); i++) {
+                    if (s == 0 || s == 2 && i % 2 == 1) continue;
+                    MenuWas.give(player, all.get(i));
+                }
+                List<BulletConfig> was = MenuWas.choices(stack, player);
+                AmmoStats[] wasStats = MenuWas.statsFor(stack, was);
+                Object wasType = MenuWas.type(stack, player);
+                byte[] wasBytes = bytes(stack);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, other);
+                stack = other;
+                int n = acup.gunfeel.AmmoChoices.choices(body, nums);
+                boolean gl = n == acup.gunfeel.host.NtmGuns.ROUNDS_GL54;
+                List<BulletConfig> now = new ArrayList<>();
+                if (gl) {
+                    var inv = player.getInventory();
+                    for (var e : acup.gunfeel.gl54.MagLogic.entries(acup.gunfeel.gl54.GrenadeType.magazines(inv), acup.gunfeel.gl54.GrenadeType.counts(inv)))
+                        if (now.size() < 16) now.add(acup.gunfeel.gl54.GrenadeType.entry(e.contents(), e.magazines()));
+                } else for (int i = 0; i < n; i++) now.add(acup.gunfeel.RoundNumbers.round(nums[i]));
+                AmmoStats[] nowStats = was.isEmpty() ? wasStats : acup.gunfeel.AmmoChoices.stats(body, nums, now.size(), gl);
+                Object nowType;
+                if (gl) {
+                    var grenades = (acup.gunfeel.gl54.GrenadeMagazine) AmmoLock.primary(stack);
+                    var gm = acup.gunfeel.gl54.GrenadeMagazine.gun(stack);
+                    nowType = acup.gunfeel.gl54.GrenadeType.entry(gm.mag().isEmpty() ? grenades.wanted(stack, player.getInventory()) : gm.mag(), 0);
+                } else {
+                    int t = acup.gunfeel.AmmoChoices.current(body);
+                    nowType = t == 0 ? null : acup.gunfeel.RoundNumbers.round(t);
+                }
+                cases++;
+                entries += was.size();
+                if (wasType != null) typed++;
+                most = Math.max(most, all.size());
+                String what = (was.equals(now) ? "" : "L") + (java.util.Arrays.equals(wasStats, nowStats) ? "" : "S")
+                        + (java.util.Objects.equals(wasType, nowType) ? "" : "T(" + name(wasType) + "/" + name(nowType) + ")")
+                        + (java.util.Arrays.equals(wasBytes, bytes(stack)) ? "" : "B");
+                if (!what.isEmpty()) differ.add(id + " #" + s + " " + what + " (" + was.size() + " / " + now.size() + ")");
+            }
+        }
+        player.getInventory().clearContent();
+        check.out("     kit: menus compared: " + guns + " guns, " + cases + " inventories, " + entries + " entries, " + typed
+                + " with a type, most rounds a gun takes " + most + ", " + differ.size() + " differ");
+        check.check("kit: AmmoChoices is RadialMenu's choices, figures and type as they were on each NTM gun and inventory ("
+                + guns + " guns, " + cases + " inventories" + (differ.isEmpty() ? ")" : "): " + differ.subList(0, Math.min(8, differ.size()))),
+                differ.isEmpty() && entries > guns && typed > guns);
+    }
+
+    // HudBase.read (NtmGuns.hudBlocks and its arithmetic) against Hud.render's and block's reads and arithmetic as they
+    // were (HudWas), on a fake player holding each of NTM's guns in the registry with: no ammo, each round its magazine
+    // takes, every other one, and each with the gun loaded with the last of them: the same blocks (numbers, words,
+    // colours, the durability's bits, the lock, the icon, the GL-54's model) and the stack after them the same byte for
+    // byte; the most blocks a gun has (HudBase keeps room for 8). The GL-54 not here (a server cannot load its reads)
+    private void hud() {
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("aiCheckHud".getBytes()), "aiCheckHud"));
+        acup.gunfeel.host.Body body = acup.gunfeel.EntityBody.of(player);
+        int guns = 0, cases = 0, blocks = 0, most = 0, iconed = 0, reserved = 0, gl54 = 0;
+        String mostGun = "";
+        List<String> differ = new ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof ItemGunBaseNT gun)) continue;
+            // the GL-54's HUD reads NTM's animation (HbmAnimations), a class a server cannot load (it reads the client's
+            // player): its gun left to the client, its arithmetic to core's HudBaseTest
+            if (AmmoLock.primary(new ItemStack(item)) instanceof acup.gunfeel.gl54.GrenadeMagazine) {
+                gl54++;
+                continue;
+            }
+            guns++;
+            String id = BuiltInRegistries.ITEM.getKey(item).toString();
+            Map<String, BulletConfig> takes = oldRounds(new ItemStack(item));
+            List<BulletConfig> all = new ArrayList<>(takes.values());
+            for (int s = 0; s < 4; s++) {
+                player.getInventory().clearContent();
+                // the old reads on one stack, the new on another made the same (NTM's reads write a belt's stack the first time)
+                ItemStack stack = new ItemStack(item), other = new ItemStack(item);
+                if (s == 3 && !takes.isEmpty()) {
+                    String last = new ArrayList<>(takes.keySet()).get(takes.size() - 1);
+                    oldLoad(stack, last);
+                    oldLoad(other, last);
+                }
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                for (int i = 0; i < all.size(); i++) {
+                    if (s == 0 || s == 2 && i % 2 == 1) continue;
+                    MenuWas.give(player, all.get(i));
+                }
+                List<HudWas.Block> was = HudWas.render(player, stack, gun);
+                byte[] wasBytes = bytes(stack);
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, other);
+                int n = acup.gunfeel.HudBase.read(body, acup.gunfeel.host.Body.MAIN_HAND);
+                cases++;
+                blocks += was.size();
+                if (was.size() > most) {
+                    most = was.size();
+                    mostGun = id;
+                }
+                StringBuilder what = new StringBuilder();
+                if (n != was.size()) what.append("N(").append(was.size()).append("/").append(n).append(")");
+                for (int i = 0; i < Math.min(n, was.size()); i++) {
+                    HudWas.Block w = was.get(i);
+                    acup.gunfeel.HudBase.Block b = acup.gunfeel.HudBase.block(i);
+                    if (w.icon() != null && !w.icon().isEmpty()) iconed++;
+                    if (w.small() != null) reserved++;
+                    String d = (java.util.Objects.equals(w.big(), b.big) ? "" : "b") + (java.util.Objects.equals(w.small(), b.small) ? "" : "s")
+                            + (w.low() == b.low ? "" : "l") + (Float.floatToRawIntBits(w.health()) == Float.floatToRawIntBits(b.health) ? "" : "h")
+                            + (w.drawGun() == b.drawGun ? "" : "g") + (w.lead() == b.lead ? "" : "z") + (w.color() == b.color && w.dim() == b.dim ? "" : "c")
+                            + (w.locked() == b.locked ? "" : "k") + (sameIcon(w.icon(), b.icon) ? "" : "i") + (sameGl(w.gl(), b.gl) ? "" : "G");
+                    if (!d.isEmpty()) what.append(" ").append(i).append(d);
+                }
+                if (!java.util.Arrays.equals(wasBytes, bytes(other))) what.append(" B");
+                if (what.length() > 0) differ.add(id + " #" + s + what);
+            }
+        }
+        player.getInventory().clearContent();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        check.out("     kit: hud compared: " + guns + " guns, " + cases + " inventories, " + blocks + " blocks, " + iconed + " with an icon, "
+                + reserved + " with a reserve, most blocks a gun has " + most + " (" + mostGun + "), " + differ.size() + " differ; the GL-54's "
+                + gl54 + " left to the client");
+        check.check("kit: HudBase is Hud's blocks as they were on each NTM gun but the GL-54 and inventory (" + guns + " guns, " + cases + " inventories, most blocks "
+                + most + (differ.isEmpty() ? ")" : "): " + differ.subList(0, Math.min(8, differ.size()))),
+                differ.isEmpty() && blocks >= cases && iconed > guns && reserved > guns && gl54 == 1);
+    }
+
+    private static boolean sameIcon(ItemStack was, Object now) {
+        ItemStack n = (ItemStack) now;
+        if (was == null || n == null) return was == n;
+        return ItemStack.matches(was, n);
+    }
+
+    private static boolean sameGl(acup.gunfeel.gl54.Gl54Hud.Model a, acup.gunfeel.gl54.Gl54Hud.Model b) {
+        if (a == null || b == null) return a == b;
+        return a.big().equals(b.big()) && a.small().equals(b.small()) && a.color() == b.color() && a.dim() == b.dim()
+                && Float.floatToRawIntBits(a.bar()) == Float.floatToRawIntBits(b.bar()) && java.util.Arrays.equals(a.dots(), b.dots())
+                && a.lowAmmo() == b.lowAmmo();
+    }
+
+    private static String name(Object round) {
+        return round instanceof BulletConfig b ? BalanceGuns.ammoName(b) + "@" + System.identityHashCode(b) : String.valueOf(round);
+    }
+
+    private byte[] bytes(ItemStack s) {
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+        try {
+            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, s);
+            byte[] out = new byte[buf.readableBytes()];
+            buf.readBytes(out);
+            return out;
+        } finally {
+            buf.release();
+        }
+    }
+
+    // AiKitCommand.rounds, cannotLoad and load before NtmGuns.rounds and loadRound (2026-11-20), the stand's "before";
+    // load's bot.gunner.loadFree() as NtmGuns.fill did it then (AiGunner.Guns.fill)
+    private static Map<String, BulletConfig> oldRounds(ItemStack gun) {
+        Map<String, BulletConfig> out = new java.util.LinkedHashMap<>();
+        if (!(gun.getItem() instanceof ItemGunBaseNT)) return out;
+        com.hbm.items.weapon.sedna.mags.IMagazine<?> mag;
+        try {
+            mag = AmmoLock.primary(gun);
+        } catch (RuntimeException e) {
+            return out;
+        }
+        if (mag == null || mag instanceof acup.gunfeel.gl54.GrenadeMagazine) return out;
+        for (BulletConfig b : AmmoLock.accepted(mag)) out.putIfAbsent(BalanceGuns.ammoName(b), b);
+        return out;
+    }
+
+    private static String oldRoundName(String typed) {
+        String p = typed.startsWith("hbm:") ? typed.substring(4) : typed;
+        if (p.startsWith("ammo_standard_")) return p.substring("ammo_standard_".length());
+        return p.startsWith("ammo_") ? p.substring(5) : p;
+    }
+
+    private static String oldCannotLoad(ItemStack gun, String round) {
+        String name = BuiltInRegistries.ITEM.getKey(gun.getItem()).toString();
+        if (!(gun.getItem() instanceof ItemGunBaseNT)) return (gun.isEmpty() ? "an empty hand" : name) + " is no NTM gun: no round to choose";
+        Map<String, BulletConfig> rounds = oldRounds(gun);
+        if (rounds.isEmpty()) return name + " has no rounds to choose from";
+        if (!rounds.containsKey(oldRoundName(round))) return name + " does not take " + round + "; it takes: " + String.join(", ", rounds.keySet());
+        return null;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static String oldLoad(ItemStack stack, String round) {
+        String why = oldCannotLoad(stack, round);
+        if (why != null) return why;
+        BulletConfig type = oldRounds(stack).get(oldRoundName(round));
+        com.hbm.items.weapon.sedna.mags.IMagazine mag = AmmoLock.primary(stack);
+        int id = BulletConfig.configs.indexOf(type);
+        if (id < 0) return BuiltInRegistries.ITEM.getKey(stack.getItem()) + " cannot be told to load " + round + " (NTM does not list the round)";
+        if (mag instanceof MagazineBelt) {
+            MagazineBelt.setMagType(stack, id);
+            ItemGunBaseNT.setValueInt(stack, AmmoLock.KEY, 1);
+        } else if (mag instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) {
+            mag.setType(stack, type);
+        } else return BuiltInRegistries.ITEM.getKey(stack.getItem()) + " has no rounds to choose from";
+        // loadFree: NtmGuns.fill
+        com.hbm.items.weapon.sedna.mags.IMagazine m;
+        try {
+            m = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        } catch (RuntimeException e) {
+            m = null;
+        }
+        if (m != null) m.reloadAction(stack, null);
+        return null;
+    }
+
 }

@@ -7,20 +7,20 @@ import org.junit.jupiter.api.Test;
 
 class HeadProfilesTest {
     @Test void babyWithDifferentProportionsNeedsItsOwnVerifiedProfile() {
-        var body=new HeadProfiles.Ref("root/body",new double[]{1,2,1},0,new Vec3(.5,1,.5));
-        var head=new HeadProfiles.Ref("root/head",new double[]{1,1,1},0,new Vec3(.5,2.5,.5));
-        var leg=new HeadProfiles.Ref("root/leg",new double[]{1,1,1},0,new Vec3(.5,-.5,.5));
+        var body=new HeadProfiles.Ref("root/body",new double[]{1,2,1},0,new Vec3d(.5,1,.5));
+        var head=new HeadProfiles.Ref("root/head",new double[]{1,1,1},0,new Vec3d(.5,2.5,.5));
+        var leg=new HeadProfiles.Ref("root/leg",new double[]{1,1,1},0,new Vec3d(.5,-.5,.5));
         var profile=new HeadProfiles.Profile(false,List.of(body,head,leg),List.of(new HeadProfiles.Zone(1,1,List.of(),0)));
         var smallBody=new ModelBox("mesh/root/body",0,0,0,.5,0,0,0,1,0,0,0,.5);
         var largeHead=new ModelBox("mesh/root/root/head",0,1,0,.75,0,0,0,.75,0,0,0,.75);
         var smallLeg=new ModelBox("mesh/root/leg",0,-.5,0,.5,0,0,0,.5,0,0,0,.5);
         var boxes=List.of(smallBody,largeHead,smallLeg);
         assertEquals(1,HeadProfiles.bind(profile,boxes,0).missing(),"Старый общий масштаб терял голову");
-        var verifiedParts=boxes.stream().map(b->new HeadProfiles.Ref(b.part(),HeadProfiles.size(b),0,ModelContours.point(b,.5,.5,.5))).toList();
+        var verifiedParts=boxes.stream().map(b->new HeadProfiles.Ref(b.part(),HeadProfiles.size(b),0,b.point(.5,.5,.5))).toList();
         var binding=HeadProfiles.bind(new HeadProfiles.Profile(false,verifiedParts,profile.zones()),boxes,0);
         assertEquals(0,binding.missing());
-        assertTrue(HeadZone.contains(HeadProfiles.zones(binding,boxes),new Vec3(.4,1.4,.4)));
-        assertFalse(HeadZone.contains(HeadProfiles.zones(binding,boxes),new Vec3(.2,.5,.2)));
+        assertTrue(HeadZoneTests.contains(HeadProfiles.zones(binding,boxes),new Vec3(.4,1.4,.4)));
+        assertFalse(HeadZoneTests.contains(HeadProfiles.zones(binding,boxes),new Vec3(.2,.5,.2)));
         assertNull(HeadProfiles.get("naturalist:bear#baby"),"Непроверенный детёныш не наследует разметку взрослого по ID");
     }
     private ModelBox box(String name,double y) { return new ModelBox(name,0,y,0,1,0,0,0,1,0,0,0,1); }
@@ -44,11 +44,11 @@ class HeadProfilesTest {
         var boxes=new ArrayList<ModelBox>();int i=0;
         for(var ref:profile.parts()) {
             assertEquals(0,ref.shape());var s=ref.size();var c=ref.center();
-            boxes.add(new ModelBox("foreign/part"+i++,c.x-s[0]/2,c.y-s[1]/2,c.z-s[2]/2,s[0],0,0,0,s[1],0,0,0,s[2]));
+            boxes.add(new ModelBox("foreign/part"+i++,c.x()-s[0]/2,c.y()-s[1]/2,c.z()-s[2]/2,s[0],0,0,0,s[1],0,0,0,s[2]));
         }
         var result=ModelHeads.resolve("foreign:custom_zombie",boxes,0);
         assertEquals("template",result.source());
-        assertTrue(HeadZone.contains(result.zones(),profile.parts().get(profile.zones().getFirst().part()).center()));
+        assertTrue(HeadZoneTests.contains(result.zones(),profile.parts().get(profile.zones().getFirst().part()).center()));
         var changed=new ArrayList<>(boxes);changed.removeLast();
         assertEquals("height",ModelHeads.resolve("foreign:missing_limb",changed,0).source());
     }
@@ -63,7 +63,7 @@ class HeadProfilesTest {
     }
     @Test void conflictingCheckedShapesDoNotAssignAnArbitraryHead() {
         var boxes=List.of(new ModelBox("a",0,0,0,2,0,0,0,2,0,0,0,2),box("b",3));
-        var refs=boxes.stream().map(b->new HeadProfiles.Ref(b.part(),HeadProfiles.size(b),0,ModelContours.point(b,.5,.5,.5))).toList();
+        var refs=boxes.stream().map(b->new HeadProfiles.Ref(b.part(),HeadProfiles.size(b),0,b.point(.5,.5,.5))).toList();
         var head=new HeadProfiles.Profile(false,refs,List.of(new HeadProfiles.Zone(1,1,List.of(),0)));
         var other=new HeadProfiles.Profile(false,refs,List.of(new HeadProfiles.Zone(0,1,List.of(),0)));
         assertNotNull(ZoneTemplates.find(Map.of("first",head),boxes,0));
@@ -76,29 +76,29 @@ class HeadProfilesTest {
         // Вычитание большого мирового начала и обратный поворот в игре
         // оставляют точку на несколько ulp снаружи поверхности.
         var rounded=surface.add(-c*1e-14,0,-s*1e-14);
-        assertTrue(new HeadZone(box,List.of()).contains(rounded));
-        assertFalse(new HeadZone(box,List.of()).contains(surface.add(-c*.001,0,-s*.001)));
+        assertTrue(HeadZoneTests.contains(new HeadZone(box,List.of()),rounded));
+        assertFalse(HeadZoneTests.contains(new HeadZone(box,List.of()),surface.add(-c*.001,0,-s*.001)));
     }
     @Test void localCutFollowsRotationShearMovementAndScale() {
         var local=List.of(new HeadZone.Plane(0,1,0,-.7));
         var moved=new ModelBox("head",8,20,-3,0,0,-2,.3,2,0,2,0,0);
         var zone=HeadZone.local(moved,local);
-        assertTrue(zone.contains(ModelContours.point(moved,.5,.85,.5)));
-        assertFalse(zone.contains(ModelContours.point(moved,.5,.3,.5)));
+        assertTrue(HeadZoneTests.contains(zone,ModelContours.point(moved,.5,.85,.5)));
+        assertFalse(HeadZoneTests.contains(zone,ModelContours.point(moved,.5,.3,.5)));
         var restored=HeadZone.localPlane(moved,zone.planes().getFirst());
         assertEquals(.7,-restored.d()/restored.y(),1e-8);
     }
     @Test void reorderingNamedPartsAndUniformGrowthKeepTheirIdentity() {
-        var a=new HeadProfiles.Ref("root/body",new double[]{1,1,1},0,new Vec3(.5,.5,.5));
-        var b=new HeadProfiles.Ref("root/head",new double[]{1,1,1},0,new Vec3(.5,1.5,.5));
+        var a=new HeadProfiles.Ref("root/body",new double[]{1,1,1},0,new Vec3d(.5,.5,.5));
+        var b=new HeadProfiles.Ref("root/head",new double[]{1,1,1},0,new Vec3d(.5,1.5,.5));
         var profile=new HeadProfiles.Profile(false,List.of(a,b),List.of(new HeadProfiles.Zone(1,1,List.of(new HeadZone.Plane(0,1,0,-.7)),0)));
         var head=new ModelBox("root/head",0,2,0,2,0,0,0,2,0,0,0,2);
         var body=new ModelBox("root/body",0,0,0,2,0,0,0,2,0,0,0,2);
         var binding=HeadProfiles.bind(profile,List.of(head,body),0);
         assertEquals(0,binding.missing());
         var zones=HeadProfiles.zones(binding,List.of(head,body));
-        assertTrue(HeadZone.contains(zones,new Vec3(1,3.8,1)));
-        assertFalse(HeadZone.contains(zones,new Vec3(1,2.4,1)));
+        assertTrue(HeadZoneTests.contains(zones,new Vec3(1,3.8,1)));
+        assertFalse(HeadZoneTests.contains(zones,new Vec3(1,2.4,1)));
     }
     // Mask Man с половины здоровья: NTM рисует череп (1x1x1, захват зовёт его mesh/root/6) и записку IOU вместо головы
     @Test void maskManHeadIsFoundOnTheSkullItWearsWhenWounded() {
@@ -118,9 +118,9 @@ class HeadProfilesTest {
             assertEquals(boxes==healthy?"mesh/root/5":"mesh/root/6",boxes.get(binding.zones().getFirst().part()).part());
         }
         var zones=HeadProfiles.zones(HeadProfiles.bind(profile,wounded,0),wounded);
-        assertTrue(HeadZone.contains(zones,new Vec3(0,4.5,.5)));
+        assertTrue(HeadZoneTests.contains(zones,new Vec3(0,4.5,.5)));
         var healthyZones=HeadProfiles.zones(HeadProfiles.bind(profile,healthy,0),healthy);
-        assertTrue(HeadZone.contains(healthyZones,ModelContours.point(healthy.get(5),.5,.5,.5)));
+        assertTrue(HeadZoneTests.contains(healthyZones,ModelContours.point(healthy.get(5),.5,.5,.5)));
     }
     // Части, которых модель может не нарисовать: шерсть стриженой овцы, рог козы, тыква снеговика, ковёр ламы,
     // скрещённые руки разбойника (в атаке и колдовстве модель рисует right_arm/left_arm).
@@ -198,8 +198,8 @@ class HeadProfilesTest {
             if(!name.equals("root/head")) { cubes.add(box(r,name));continue; }
             // голова ламы — шея и морда: нижний и верхний куб, верхний уже по x и z
             var c=r.center();var s=r.size();double low=s[1]*.6;
-            cubes.add(new ModelBox(name,c.x-s[0]/2,c.y-s[1]/2,c.z-s[2]/2,s[0],0,0,0,low,0,0,0,s[2]*.6));
-            cubes.add(new ModelBox(name,c.x-s[0]/4,c.y-s[1]/2+low,c.z-s[2]/2,s[0]/2,0,0,0,s[1]-low,0,0,0,s[2]));
+            cubes.add(new ModelBox(name,c.x()-s[0]/2,c.y()-s[1]/2,c.z()-s[2]/2,s[0],0,0,0,low,0,0,0,s[2]*.6));
+            cubes.add(new ModelBox(name,c.x()-s[0]/4,c.y()-s[1]/2+low,c.z()-s[2]/2,s[0]/2,0,0,0,s[1]-low,0,0,0,s[2]));
         }
         var expected=ModelHeads.resolve("minecraft:llama",whole,0);
         assertEquals("dataset",expected.source());assertEquals(1,expected.zones().size());
@@ -209,9 +209,9 @@ class HeadProfilesTest {
         var neck=cubes.stream().filter(x->x.part().equals("root/head")).toList();
         for(int i=0;i<=10;i++) for(int j=0;j<=10;j++) for(int k=0;k<=10;k++) {
             var point=ModelContours.point(b,i/10.,j/10.,k/10.);
-            boolean in=HeadZone.contains(expected.zones(),point);if(in) head++;
+            boolean in=HeadZoneTests.contains(expected.zones(),point);if(in) head++;
             // без Flywheel зона — сами кубы, а не коробка вокруг них
-            assertEquals(in && neck.stream().anyMatch(x->x.containsPoint(point.x,point.y,point.z)),HeadZone.contains(resolved.zones(),point),point.toString());
+            assertEquals(in && neck.stream().anyMatch(x->x.containsPoint(point.x,point.y,point.z)),HeadZoneTests.contains(resolved.zones(),point),point.toString());
         }
         assertTrue(head>100,"в голове есть точки зоны: "+head);
         // коза без рогов: голова без Flywheel — только уши (бородка плоская): голова — уши и нос, как под Flywheel
@@ -221,7 +221,7 @@ class HeadProfilesTest {
             if(name.endsWith("_horn")) continue;
             if(!name.equals("root/head")) { ears.add(box(r,name));continue; }
             var c=r.center();var s=r.size();
-            for(double x:new double[]{c.x-s[0]/2,c.x+s[0]/2-.1875}) ears.add(new ModelBox(name,x,c.y+s[1]/2-.125,c.z,.1875,0,0,0,.125,0,0,0,.0625));
+            for(double x:new double[]{c.x()-s[0]/2,c.x()+s[0]/2-.1875}) ears.add(new ModelBox(name,x,c.y()+s[1]/2-.125,c.z(),.1875,0,0,0,.125,0,0,0,.0625));
         }
         var horns=ModelHeads.resolve("minecraft:goat",ears,0);
         assertEquals("dataset",horns.source(),horns.reason());assertEquals(2,horns.zones().size());
@@ -271,7 +271,7 @@ class HeadProfilesTest {
             cpu.add(box(r,name));flywheel.add(box(r,r.name()));
         }
         var head=profile.parts().stream().filter(r->r.name().equals("mesh/root/head")).findFirst().orElseThrow();
-        assertArrayEquals(head.size(),HeadProfiles.size(around),1e-4);assertEquals(0,head.center().distanceTo(ModelContours.point(around,.5,.5,.5)),1e-4);
+        assertArrayEquals(head.size(),HeadProfiles.size(around),1e-4);assertEquals(0,head.center().distanceTo(around.point(.5,.5,.5)),1e-4);
         cpu.add(skull);cpu.add(nose);
         var a=around;flywheel.add(new ModelBox("mesh/root/head",a.x(),a.y(),a.z(),a.ux(),a.uy(),a.uz(),a.vx(),a.vy(),a.vz(),a.wx(),a.wy(),a.wz()).withMesh(ModelMesh.register(new ModelMesh(mesh)).id()));
         var without=ModelHeads.resolve(type,cpu,0);var with=ModelHeads.resolve(type,flywheel,0);
@@ -282,8 +282,8 @@ class HeadProfilesTest {
         var back=new Vec3(0,1.501-px/2,-.1875);var chest=new Vec3(.2,1.501-px/2,.1875);
         assertTrue(united.box().containsPoint(back.x,back.y,back.z) && united.box().containsPoint(chest.x,chest.y,chest.z),"коробка вокруг кубов берёт спину и грудь");
         for(var body:List.of(back,chest)) {
-            assertFalse(HeadZone.contains(without.zones(),body),"без Flywheel: "+body);
-            assertFalse(HeadZone.contains(with.zones(),body),"с Flywheel: "+body);
+            assertFalse(HeadZoneTests.contains(without.zones(),body),"без Flywheel: "+body);
+            assertFalse(HeadZoneTests.contains(with.zones(),body),"с Flywheel: "+body);
         }
         // грани, куда приходит пуля: первая встреча луча с кубами (без Flywheel) и с сеткой части (с Flywheel) —
         // перед черепа, низ носа, верх черепа, перед носа
@@ -294,7 +294,7 @@ class HeadProfilesTest {
                 var pick=HeadLabelGeometry.pick(fly?List.of(mesh1):List.of(skull,nose),ray[0],ray[1]);assertNotNull(pick);
                 var at=ray[0].add(ray[1].subtract(ray[0]).scale(pick.t()));
                 assertEquals(0,at.distanceTo(ray[2]),1e-5,at.toString());
-                assertTrue(HeadZone.contains((fly?with:without).zones(),at),(fly?"с":"без")+" Flywheel: "+at);
+                assertTrue(HeadZoneTests.contains((fly?with:without).zones(),at),(fly?"с":"без")+" Flywheel: "+at);
             }
         // в мире (ModelHits.world) кубы идут тем же поворотом и сдвигом, что коробка и плоскости
         double angle=.7,c=Math.cos(-angle),s=Math.sin(-angle);var position=new Vec3(100.5,64,-30.25);
@@ -303,15 +303,15 @@ class HeadProfilesTest {
         int in=0,out=0;
         for(int i=0;i<13;i++) for(int j=0;j<13;j++) for(int k=0;k<13;k++) {
             var p=ModelContours.point(around,(i+.5)/13,(j+.5)/13,(k+.5)/13);
-            boolean head1=HeadZone.contains(without.zones(),p);if(head1) in++; else out++;
+            boolean head1=HeadZoneTests.contains(without.zones(),p);if(head1) in++; else out++;
             assertEquals(skull.containsPoint(p.x,p.y,p.z) || nose.containsPoint(p.x,p.y,p.z),head1,p.toString());
-            assertEquals(head1,HeadZone.contains(world,new Vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z).add(position)),"в мире: "+p);
+            assertEquals(head1,HeadZoneTests.contains(world,new Vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z).add(position)),"в мире: "+p);
         }
         assertTrue(in>1000 && out>100,"в коробке и голова, и нет: "+in+"/"+out);
         // надетое закрывает всю выросшую коробку, как у Flywheel: кубы в ней не режут
         var worn=WornGear.zones(without.zones(),new WornGear.Worn(WornGear.Head.ARMOR,false,false,false),true);
         assertTrue(worn.stream().allMatch(z->z.pieces().isEmpty()));
-        assertTrue(HeadZone.contains(worn,back));
+        assertTrue(HeadZoneTests.contains(worn,back));
     }
     // Без Flywheel слой поверх моба приходит под именами самой модели (root/<часть>): копией модели (утопленник,
     // страй, болотник) или никак, когда текстура слоя ничего не добавляет (глаза паука, свечение вардена). Часть слоя
@@ -343,7 +343,7 @@ class HeadProfilesTest {
             var name=r.name().substring("mesh/".length());
             if(!name.endsWith("_pants")) { boxes.add(box(r,name));continue; }
             var cc=r.center();var size=r.size();
-            boxes.add(new ModelBox(name,cc.x-size[0]/2,cc.y+size[1]/2-.781,cc.z-size[2]/2,size[0],0,0,0,.781,0,0,0,size[2]));
+            boxes.add(new ModelBox(name,cc.x()-size[0]/2,cc.y()+size[1]/2-.781,cc.z()-size[2]/2,size[0],0,0,0,.781,0,0,0,size[2]));
         }
         var binding=HeadProfiles.bind(piglin,HeadProfiles.unite(piglin,boxes),0);
         assertEquals(0,binding.missing());assertEquals(6,binding.zones().size());
@@ -377,8 +377,8 @@ class HeadProfilesTest {
         // слой рисуется не всегда (лама без ковра): часть модели нашлась — слой, который на неё не похож, коробку не
         // берёт, даже если коробка вокруг обеих на неё похожа; его зону покрывает instead
         var profile=new HeadProfiles.Profile(false,List.of(
-                new HeadProfiles.Ref("mesh/root/head",new double[]{1,1,1},0,new Vec3(0,0,0),-1),
-                new HeadProfiles.Ref("mesh/root/overlayLayer/draws/0/tree/head",new double[]{.6,1.1,.6},0,new Vec3(0,.05,0),0)),
+                new HeadProfiles.Ref("mesh/root/head",new double[]{1,1,1},0,new Vec3d(0,0,0),-1),
+                new HeadProfiles.Ref("mesh/root/overlayLayer/draws/0/tree/head",new double[]{.6,1.1,.6},0,new Vec3d(0,.05,0),0)),
                 List.of(new HeadProfiles.Zone(0,1,List.of(),0),new HeadProfiles.Zone(1,1,List.of(),0)));
         var binding=HeadProfiles.bind(profile,List.of(new ModelBox("root/head",-.5,-.5,-.5,1,0,0,0,1,0,0,0,1)),0);
         assertEquals(0,binding.missing());assertEquals(1,binding.zones().size());assertEquals(0,binding.zones().getFirst().part());
@@ -496,7 +496,7 @@ class HeadProfilesTest {
             assertEquals(0,binding.missing(),c.toString());assertEquals(c.zones(),binding.zones().size(),c.toString());
         }
         // коробка больше по одной оси и меньше по другой — не та часть; коробки Flywheel (mesh/) не берутся
-        var profile=new HeadProfiles.Profile(false,List.of(new HeadProfiles.Ref("mesh/root/head",new double[]{1,1,1},0,new Vec3(0,0,0),-1)),
+        var profile=new HeadProfiles.Profile(false,List.of(new HeadProfiles.Ref("mesh/root/head",new double[]{1,1,1},0,new Vec3d(0,0,0),-1)),
                 List.of(new HeadProfiles.Zone(0,1,List.of(),0)));
         assertEquals(1,HeadProfiles.bind(profile,List.of(new ModelBox("root/head",-1,-.25,-.5,2,0,0,0,.5,0,0,0,1)),0).missing());
         assertEquals(0,HeadProfiles.bind(profile,List.of(new ModelBox("root/head",-1,-1,-.5,2,0,0,0,2,0,0,0,1)),0).missing());
@@ -511,8 +511,8 @@ class HeadProfilesTest {
         assertEquals(1,HeadProfiles.bind(husk,cubes,0).missing());
         // слой рисуется не всегда (лама без ковра): коробку модели, в которую он вложен, он так не берёт
         var layered=new HeadProfiles.Profile(false,List.of(
-                new HeadProfiles.Ref("mesh/root/head",new double[]{1,1,1},0,new Vec3(0,0,0),-1),
-                new HeadProfiles.Ref("mesh/root/overlayLayer/draws/0/tree/head",new double[]{.6,.6,.6},0,new Vec3(0,0,0),0)),
+                new HeadProfiles.Ref("mesh/root/head",new double[]{1,1,1},0,new Vec3d(0,0,0),-1),
+                new HeadProfiles.Ref("mesh/root/overlayLayer/draws/0/tree/head",new double[]{.6,.6,.6},0,new Vec3d(0,0,0),0)),
                 List.of(new HeadProfiles.Zone(0,1,List.of(),0),new HeadProfiles.Zone(1,1,List.of(),0)));
         assertEquals(1,HeadProfiles.bind(layered,List.of(new ModelBox("root/head",-.5,-.5,-.5,1,0,0,0,1,0,0,0,1)),0).zones().size());
     }
@@ -591,7 +591,7 @@ class HeadProfilesTest {
         var refs=new ArrayList<HeadProfiles.Ref>();var zoned=new ArrayList<HeadProfiles.Zone>();
         double[][] at3={{0,0,0},{2,0,0},{-2,0,0},{0,2,0}};double[] edge={.6,.5,.5,.4};
         for(int i=0;i<4;i++) {
-            refs.add(new HeadProfiles.Ref("mesh/root/parts/"+i+"/base",new double[]{edge[i],edge[i],edge[i]},0,new Vec3(at3[i][0],at3[i][1],at3[i][2]),-1));
+            refs.add(new HeadProfiles.Ref("mesh/root/parts/"+i+"/base",new double[]{edge[i],edge[i],edge[i]},0,new Vec3d(at3[i][0],at3[i][1],at3[i][2]),-1));
             if(i>0) zoned.add(new HeadProfiles.Zone(i,i,List.of(),0));
         }
         var lost=new HeadProfiles.Profile(false,refs,zoned);
@@ -630,8 +630,8 @@ class HeadProfilesTest {
         var fly=HeadProfiles.bind(legs,plates,0);assertEquals(0,fly.missing());assertEquals(18,fly.zones().size());
         // две одинаковые части подряд, нарисована одна: какая из них, говорит место
         var pair=new HeadProfiles.Profile(false,List.of(
-                new HeadProfiles.Ref("mesh/root/parts/0/base",new double[]{.25,.25,.25},0,new Vec3(1,0,0),-1),
-                new HeadProfiles.Ref("mesh/root/parts/1/base",new double[]{.25,.25,.25},0,new Vec3(-1,0,0),-1)),
+                new HeadProfiles.Ref("mesh/root/parts/0/base",new double[]{.25,.25,.25},0,new Vec3d(1,0,0),-1),
+                new HeadProfiles.Ref("mesh/root/parts/1/base",new double[]{.25,.25,.25},0,new Vec3d(-1,0,0),-1)),
                 List.of(new HeadProfiles.Zone(0,1,List.of(),0),new HeadProfiles.Zone(1,2,List.of(),0)));
         for(int side:new int[]{0,1}) {
             var one=HeadProfiles.bind(pair,List.of(box(pair.parts().get(side),"mesh/Claw")),0);
@@ -666,7 +666,7 @@ class HeadProfilesTest {
         for(var leg:shell) if(leg.part().startsWith("root/leg")) for(double a:new double[]{.1,.5,.9}) for(double b:new double[]{.1,.5,.9}) for(double c:new double[]{.1,.5,.9}) {
             var point=new Vec3(leg.x()+a*leg.ux()+b*leg.vx()+c*leg.wx(),leg.y()+a*leg.uy()+b*leg.vy()+c*leg.wy(),leg.z()+a*leg.uz()+b*leg.vz()+c*leg.wz());
             if(!crabZones.getFirst().box().containsPoint(point.x,point.y,point.z) || shellCubes.stream().anyMatch(cube->cube.containsPoint(point.x,point.y,point.z))) continue;
-            under++;assertFalse(HeadZone.contains(crabZones,point),leg.part()+" "+point);
+            under++;assertFalse(HeadZoneTests.contains(crabZones,point),leg.part()+" "+point);
         }
         assertTrue(under>0,"нога в коробке панциря вне его кубов");
     }
@@ -685,6 +685,6 @@ class HeadProfilesTest {
     private static ModelBox box(HeadProfiles.Ref ref) { return box(ref,ref.name()); }
     private static ModelBox box(HeadProfiles.Ref ref,String name) {
         var c=ref.center();var s=ref.size();
-        return new ModelBox(name,c.x-s[0]/2,c.y-s[1]/2,c.z-s[2]/2,s[0],0,0,0,s[1],0,0,0,s[2]);
+        return new ModelBox(name,c.x()-s[0]/2,c.y()-s[1]/2,c.z()-s[2]/2,s[0],0,0,0,s[1],0,0,0,s[2]);
     }
 }

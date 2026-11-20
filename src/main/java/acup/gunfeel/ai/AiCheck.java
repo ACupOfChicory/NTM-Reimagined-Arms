@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import acup.gunfeel.GameRandoms;
+import acup.gunfeel.Vec3d;
+import acup.gunfeel.Vecs;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -153,11 +156,18 @@ public final class AiCheck {
             AiCheckSlice slice = new AiCheckSlice(check, check.level, Y);
             AiCheckSlice sliceSide = new AiCheckSlice(check, check.level, Y, true);
             AiCheckOverheat overheat = new AiCheckOverheat(check, check.level, Y);
+            // core's entities (EntityView, Body) against the game's getters
+            AiCheckEntityView entityView = new AiCheckEntityView(check, check.level, Y);
             // walked, fought, fought in teams (on the fight's field), crowded, spread, lay down, aimed, aimed at a part, a
             // leaned round a corner, fought as a squad, fired blind, threw grenades and ran from them, a head with no one to fight, watched where a target may come out, a player out of creative, a player not expected, the battle as the owner had it, squads against loners, a squad shaken falling back, up a block walking back, a machine gun as the base of fire, armour and rounds by command, the lie of the land, a river crossed, took cover to fire from on a hill (and with height weighed), a side's staff in a war, went into a trench round its turns, crossed a river under fire by waves, took a bunker by its slit, went at NTM's underground bunker, went down a shaft through a hatch, went round a deep shaft held by another way in, sent by its staff into a house with no way in, the loudest shot among a hundred, went round the end of a wall at one holding it, looked into a house from round its way in
-            List<String> names = List.of("ticks", "fight", "teams", "crowd", "spread", "prone", "aim", "parts", "lean", "squad", "blind", "grenade", "idle", "exit", "unseen", "react", "battle", "duel", "retreat", "step", "base", "doors", "entry", "clearing", "supply", "kit", "terrain", "water", "marksman", "grenadier", "medic", "commander", "leaves", "hill", "hillheights", "war", "trench", "crossing", "alert", "bunker", "bunkerntm", "hatch", "bypass", "fought", "wall", "folly", "corner", "heard", "slice", "sliceside", "overheat");
+            // core's squads against the former code on every stage's mobs
+            AiSquads.alike = new AiSquadsAlike();
+            AiIntel.alike = new AiIntelAlike();
+            // core's teams against the former code at every call
+            AiTeams.alike = new long[8];
+            List<String> names = List.of("ticks", "fight", "teams", "crowd", "spread", "prone", "aim", "parts", "lean", "squad", "blind", "grenade", "idle", "exit", "unseen", "react", "battle", "duel", "retreat", "step", "base", "doors", "entry", "clearing", "supply", "kit", "terrain", "water", "marksman", "grenadier", "medic", "commander", "leaves", "hill", "hillheights", "war", "trench", "crossing", "alert", "bunker", "bunkerntm", "hatch", "bypass", "fought", "wall", "folly", "corner", "heard", "slice", "sliceside", "overheat", "entityview");
             List<java.util.function.BooleanSupplier> stages = List.of(ticks::tick, fight::tick, teams::tick, crowd::tick, spread::tick, prone::tick,
-                    aim::tick, parts::tick, lean::tick, squad::tick, blind::tick, grenade::tick, idle::tick, exit::tick, unseen::tick, react::tick, battle::tick, duel::tick, retreat::tick, step::tick, base::tick, doors::tick, entry::tick, clearing::tick, supply::tick, kit::tick, terrain::tick, water::tick, marksman::tick, grenadier::tick, medic::tick, commander::tick, leaves::tick, hill::tick, hillHeights::tick, war::tick, trench::tick, crossing::tick, alert::tick, bunker::tick, bunkerNtm::tick, hatch::tick, bypass::tick, fought::tick, wall::tick, folly::tick, corner::tick, heard::tick, slice::tick, sliceSide::tick, overheat::tick);
+                    aim::tick, parts::tick, lean::tick, squad::tick, blind::tick, grenade::tick, idle::tick, exit::tick, unseen::tick, react::tick, battle::tick, duel::tick, retreat::tick, step::tick, base::tick, doors::tick, entry::tick, clearing::tick, supply::tick, kit::tick, terrain::tick, water::tick, marksman::tick, grenadier::tick, medic::tick, commander::tick, leaves::tick, hill::tick, hillHeights::tick, war::tick, trench::tick, crossing::tick, alert::tick, bunker::tick, bunkerNtm::tick, hatch::tick, bypass::tick, fought::tick, wall::tick, folly::tick, corner::tick, heard::tick, slice::tick, sliceSide::tick, overheat::tick, entityView::tick);
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
@@ -228,6 +238,26 @@ public final class AiCheck {
                 out.add("     " + check.map.info());
                 out.add("     senses: " + Senses.info());
                 out.add("     " + StandSprint.info());
+                long[] teamsAlike = AiTeams.alike;
+                AiTeams.alike = null;
+                if (teamsAlike != null && teamsAlike[0] > 0) {
+                    out.add(String.format(java.util.Locale.ROOT,
+                            "     teams alike (core's against the former code): %d asked, %d differ; of itself %d, a player of no team %d, of a team %d, a tagged target %d, an AI mob %d, other %d",
+                            teamsAlike[0], teamsAlike[1], teamsAlike[2], teamsAlike[3], teamsAlike[4], teamsAlike[5], teamsAlike[6], teamsAlike[7]));
+                    check.check("teams: core's AiTeamsBase answers enemy and own as the former code did", teamsAlike[1] == 0);
+                }
+                AiSquadsAlike alike = AiSquads.alike;
+                AiSquads.alike = null;
+                if (alike != null && alike.asked > 0) {
+                    out.add("     " + alike.info());
+                    check.check("squads: core's AiSquadsBase makes the former code's squads and answers as it did", alike.alike());
+                }
+                AiIntelAlike intelAlike = AiIntel.alike;
+                AiIntel.alike = null;
+                if (intelAlike != null) {
+                    out.add("     " + intelAlike.info());
+                    check.check("intel: core's AiIntelBase reports as the former code did", intelAlike.differ == 0);
+                }
                 out.add(check.ok ? "ALL OK" : "FAILED");
                 finish(file, out, check.ok ? 0 : 1);
             });
@@ -501,7 +531,7 @@ public final class AiCheck {
         }
         var eye = mob.getEyePosition();
         long t0 = System.nanoTime();
-        long[] spots = SearchSpots.pick(map, voxels, eye, c.lostX, c.lostY, c.lostZ, c.vx, c.vz, 8, 6, bot.clearedFor(c), mob.getRandom(), 64);
+        long[] spots = SearchSpots.pick(map, voxels, Vecs.of(eye), c.lostX, c.lostY, c.lostZ, c.vx, c.vz, 8, 6, bot.clearedFor(c), GameRandoms.of(mob.getRandom()), 64);
         long pickNanos = System.nanoTime() - t0;
         boolean hidden = spots.length > 0, near = true;
         for (long k : spots) {
@@ -513,7 +543,7 @@ public final class AiCheck {
                 spots.length, pickNanos / 1000.0, bot.cleared.size(), spots.length == 0 ? "-" : BlockPos.of(spots[0]).toShortString()));
         check("search spots are hidden from the bot and near the lost place", hidden && near);
         // a wider pick goes through more cells, some in sight (the first six may all be hidden)
-        SearchSpots.pick(map, voxels, eye, c.lostX, c.lostY, c.lostZ, c.vx, c.vz, 8, 40, bot.clearedFor(c), mob.getRandom(), 64);
+        SearchSpots.pick(map, voxels, Vecs.of(eye), c.lostX, c.lostY, c.lostZ, c.vx, c.vz, 8, 40, bot.clearedFor(c), GameRandoms.of(mob.getRandom()), 64);
         check("cells in sight were cleared (" + bot.cleared.size() + ")", !bot.cleared.isEmpty());
 
         // hearing: a blast 40 blocks off is heard about where it was; a step 20 blocks off is not
@@ -626,9 +656,11 @@ public final class AiCheck {
         var voxels = AiBots.voxels(level);
         List<CoverQuery.Spot> spots = List.of();
         long best = Long.MAX_VALUE;
+        Vec3d from = Vecs.of(self);
+        List<Vec3d> threats = List.of(Vecs.of(threat));
         for (int i = 0; i < 20; i++) {
             long t0 = System.nanoTime();
-            spots = CoverQuery.find(map, voxels, self, List.of(threat), new CoverQuery.Params(), k -> false, 4);
+            spots = CoverQuery.find(map, voxels, from, threats, new CoverQuery.Params(), k -> false, 4);
             best = Math.min(best, System.nanoTime() - t0);
         }
         out.add(String.format(Locale.ROOT, "     cover from a threat across the wall: %d spots, best %s (peek %s), %.0f us a query",
@@ -690,4 +722,26 @@ public final class AiCheck {
         out.add((good ? "OK   " : "FAIL ") + what);
         ok &= good;
     }
+
+    /**
+     * The stands: the role a gun makes (AiRoles.by), the stack held a moment in the main hand of {@code holder} (a mob
+     * made for it, silent, not in the world) and the hand given back.
+     */
+    static AiRole role(net.minecraft.world.entity.Mob holder, net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.item.ItemStack before = holder.getMainHandItem();
+        holder.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, stack);
+        try {
+            return AiRoles.by(acup.gunfeel.EntityBody.of(holder), stack);
+        } finally {
+            holder.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, before);
+        }
+    }
+
+    /** a mob to hold a stack for {@link #role}: silent, never added to the level */
+    static net.minecraft.world.entity.Mob holder(ServerLevel level) {
+        net.minecraft.world.entity.Mob m = net.minecraft.world.entity.EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        m.setSilent(true);
+        return m;
+    }
+
 }

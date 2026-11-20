@@ -1,5 +1,18 @@
 # Changelog
 
+## X2100
+
+- Fixed a possible game crash (JVM) while smoke is being drawn.
+
+## X2082
+
+- Fixed the dedicated server failing to start with the mod.
+
+## X2015
+
+- Leaving a world to the menu no longer keeps it in memory until the game is
+  closed (the AI's squads and voices or the hit boxes could hold on to it).
+
 ## X1732
 
 - Mister Topaz now takes every arm and recoil setting of the hand flamethrower,

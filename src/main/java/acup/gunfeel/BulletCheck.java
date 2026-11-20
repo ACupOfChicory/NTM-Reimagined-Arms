@@ -15,8 +15,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -84,6 +89,7 @@ public final class BulletCheck {
         for (int cx = 0; cx < 4; cx++) for (int cz = 0; cz < 4; cz++) level.setChunkForced(cx, cz, true);
         Files.writeString(FMLPaths.CONFIGDIR.get().resolve(BulletRules.FILE), RULES);
         Thread.sleep(1100); // the rules file is looked at once a second
+        BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
         round = pick();
         if (round == null) {
             fail("no plain NTM bullet to fire");
@@ -127,6 +133,7 @@ public final class BulletCheck {
         for (boolean enabled : new boolean[] {false, true}) {
             Files.writeString(machineSettings, BulletRules.MACHINES_KEY + " = " + enabled + "\n");
             Thread.sleep(2100);
+            BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
             for (String part : new String[] {"core", "cell"}) {
                 BlockPos at = single("hbm:cargo_elevator[facing=north,part=" + part + "]");
                 var in = new net.minecraft.world.phys.BlockHitResult(
@@ -141,6 +148,7 @@ public final class BulletCheck {
         Files.writeString(machineSettings, BulletRules.MACHINES_KEY + " = false\n");
         Files.writeString(bulletRules, RULES);
         Thread.sleep(2100);
+        BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
 
         // ---- fences: a row of three, the middle one shot; rails at 6-9 and 12-15 pixels, the post in the middle
         String fence = "minecraft:oak_fence";
@@ -328,6 +336,7 @@ public final class BulletCheck {
         Path serverFile = FMLPaths.CONFIGDIR.get().resolve(ReaimTimes.FILE);
         Files.writeString(serverFile, BulletRules.CONCRETE_KEY + " = true\n");
         Thread.sleep(2100); // both files are looked at once a second
+        BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
         hard = single("minecraft:white_concrete");
         for (int i = 0; i < 9; i++) shoot(hard, .5, .5, 120F);
         check("concrete, switch on: 9 heavy rounds leave it", "minecraft:white_concrete", after(hard));
@@ -338,6 +347,7 @@ public final class BulletCheck {
         check("concrete, switch on: 60 rounds of 18 leave it", "minecraft:white_concrete", after(hard));
         Files.writeString(serverFile, BulletRules.CONCRETE_KEY + " = false\n");
         Thread.sleep(2100);
+        BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
 
         // ---- NTM's wooden trench blocks: their boards as drawn (the gaps flown through), not their solid hitboxes
         // ceiling: boards along x at 15-16 px (z 1-7, 9-15), beams along z at 14-15 px (x 0-2, 14-16)
@@ -397,8 +407,508 @@ public final class BulletCheck {
 
         modelHits();
         richterBulletSpeed();
+        ricochets();
+        blastSight(server);
+        worldNumbers(server);
+        selectorsAsBefore();
+        tagsAnew(server);
+        rulesByTicks();
         lines.add(ok ? "ALL OK" : "SOME FAILED");
         return ok;
+    }
+
+    // ---- the world's numbers for core (WorldView, BlockTable: core's WorldViewContract, here on the game's own
+    // blocks): ours, by the state, one for every level. That the game renumbering its own changes nothing is by how
+    // they are made (BlockStates reads no game number; StateNumbersTest holds it on a fake one): the game's registry is
+    // not touched here.
+    private static void worldNumbers(MinecraftServer server) {
+        acup.gunfeel.host.WorldView w = Wiring.world(level);
+        BlockPos air = new BlockPos(1, 200, 1), stone = air.above(), fence = stone.above();
+        BlockState stoneState = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        level.setBlock(air, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+        level.setBlock(stone, stoneState, 2 | 16);
+        level.setBlock(fence, state("minecraft:oak_fence[east=true]"), 2 | 16);
+        check("world: plain air is 0", acup.gunfeel.host.BlockTable.AIR, w.state(1, 200, 1));
+        check("world: 0's facts are plain air's", "minecraft:air", w.facts(acup.gunfeel.host.BlockTable.AIR).id());
+        check("world: cave air is not 0", true, BlockStates.number(net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState()) != 0);
+        int s = w.state(stone.getX(), stone.getY(), stone.getZ()), f = w.state(fence.getX(), fence.getY(), fence.getZ());
+        check("world: stone keeps its number", s, w.state(stone.getX(), stone.getY(), stone.getZ()));
+        // one table for the game: the Nether's world and the table itself give stone the same number
+        net.minecraft.server.level.ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+        nether.setBlock(new BlockPos(0, 100, 0), stoneState, 2 | 16);
+        check("world: one number in every level", s + " " + s, Wiring.world(nether).state(0, 100, 0) + " " + BlockStates.number(stoneState));
+        check("world: stone's facts and key", "minecraft:stone minecraft:stone", w.facts(s).id() + " " + w.key(s));
+        check("world: a fence's key, its properties by name", "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=false]", w.key(f));
+        check("world: the fence's facts", "minecraft:oak_fence", w.facts(f).id());
+        // air as the game tells it (cave air too), the destroy speed there as the game's
+        int cave = BlockStates.number(net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState());
+        check("world: air is the game's: plain and cave, not stone or a fence", "true true false false",
+                w.air(acup.gunfeel.host.BlockTable.AIR) + " " + w.air(cave) + " " + w.air(s) + " " + w.air(f));
+        check("world: stone's destroy speed there", stoneState.getDestroySpeed(level, stone), w.destroySpeed(s, stone.getX(), stone.getY(), stone.getZ()));
+        // %mod's test (BlockTable.machineOrPartial): stone is a full cube drawn as a model, a fence is not a full cube,
+        // air is drawn by none
+        check("world: machine or partial: not stone, a fence, air", "false true true",
+                w.machineOrPartial(s) + " " + w.machineOrPartial(f) + " " + w.machineOrPartial(acup.gunfeel.host.BlockTable.AIR));
+        // the entity types (EntityTypeTable): a type's id the same String each time, its tags the game's, a tag name
+        // that is no id in none, a number no type has throws
+        var types = acup.gunfeel.CoreServices.load(acup.gunfeel.host.EntityTypeTable.class, acup.gunfeel.host.EntityTypeTable.MISSING);
+        int zombie = EntityTypeNumbers.number(net.minecraft.world.entity.EntityTypes.ZOMBIE), pig = EntityTypeNumbers.number(net.minecraft.world.entity.EntityTypes.PIG);
+        check("world: a type's id, one String", "minecraft:zombie true", types.name(zombie) + " " + (types.name(zombie) == types.name(zombie)));
+        check("world: a type keeps its number", zombie, EntityTypeNumbers.number(net.minecraft.world.entity.EntityTypes.ZOMBIE));
+        check("world: type tags the game's: a zombie undead, a pig not, a bad name none", "true false false false",
+                types.tagged(zombie, "minecraft:undead") + " " + types.tagged(pig, "minecraft:undead") + " " + types.tagged(zombie, "minecraft:skeletons")
+                        + " " + types.tagged(zombie, "Not An Id!"));
+        boolean threw = false;
+        try {
+            types.name(1 << 20);
+        } catch (IllegalArgumentException e) {
+            threw = true;
+        }
+        check("world: a number no type has throws", true, threw);
+        hurts();
+    }
+
+    // the hurts (Hurts): on a source of every damage type of the registry, by none, by a zombie itself, by an NTM beam
+    // a zombie fired and by a zombie with no direct entity, each answer the game's own call; a type's name one String
+    private static void hurts() {
+        var hurts = acup.gunfeel.CoreServices.load(acup.gunfeel.host.Hurts.class, acup.gunfeel.host.Hurts.MISSING);
+        var types = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE);
+        var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        var beam = new com.hbm.entity.projectile.EntityBulletBeamBase(level, new com.hbm.items.weapon.sedna.BulletConfig().setBeam(), 1);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        int sources = 0;
+        int[] yes = new int[8];
+        for (var holder : types.listElements().toList()) {
+            for (int way = 0; way < 4; way++) {
+                net.minecraft.world.entity.Entity direct = way == 1 ? zombie : way == 2 ? beam : null, cause = way == 0 ? null : zombie;
+                var s = new net.minecraft.world.damagesource.DamageSource(holder, direct, cause);
+                boolean[] game = {s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_EFFECTS), s.is(net.minecraft.tags.DamageTypeTags.IS_FIRE),
+                        s.is(net.minecraft.tags.DamageTypeTags.IS_FALL), s.is(com.hbm.lib.ModDamageTypes.NUCLEAR_BLAST), s.is(com.hbm.lib.ModDamageTypes.DIGAMMA),
+                        s.is(com.hbm.lib.ModDamageTypes.RADIATION), s.is(com.hbm.lib.ModDamageTypes.FIRE), s.is(com.hbm.lib.ModDamageTypes.ELECTRIC)};
+                String at = holder.key().identifier() + " way " + way;
+                for (int q = 0; q < game.length; q++) {
+                    if (hurts.is(s, q) != game[q]) wrong.add(at + " is " + q);
+                    if (game[q]) yes[q]++;
+                }
+                int kind = (direct instanceof net.minecraft.world.entity.LivingEntity ? acup.gunfeel.host.Hurts.LIVING : 0)
+                        | (direct instanceof com.hbm.entity.projectile.EntityBulletBeamBase ? acup.gunfeel.host.Hurts.NTM_BEAM : 0);
+                if (hurts.directKind(s) != kind) wrong.add(at + " directKind");
+                if (!java.util.Objects.equals(hurts.ntmCategory(s), com.hbm.util.DamageResistanceHandler.typeToCategory(s))) wrong.add(at + " ntmCategory");
+                String name = hurts.typeName(s);
+                if (!holder.key().identifier().toString().equals(name) || name != hurts.typeName(s)) wrong.add(at + " typeName");
+                sources++;
+            }
+        }
+        var keyless = new net.minecraft.world.damagesource.DamageSource(net.minecraft.core.Holder.direct(types.getOrThrow(net.minecraft.world.damagesource.DamageTypes.GENERIC).value()));
+        check("world: hurts are the game's on " + sources + " sources: " + wrong.size() + " wrong" + (wrong.isEmpty() ? "" : " " + wrong.subList(0, Math.min(8, wrong.size()))),
+                0, wrong.size());
+        // each question true somewhere: the NTM types and the tags the registry has
+        check("world: each question yes on some source", true, java.util.Arrays.stream(yes).allMatch(n -> n > 0));
+        check("world: a type with no key has no name", null, hurts.typeName(keyless));
+        boolean threw = false;
+        try {
+            hurts.is(keyless, 99);
+        } catch (IllegalArgumentException e) {
+            threw = true;
+        }
+        check("world: a question the port has not throws", true, threw);
+        beam.discard();
+        zombie.discard();
+    }
+
+    // ---- the rules' file looked at by the game's ticks (BulletRuleText.tick), not by the clock at each question: a
+    // change waits for a tick a second on; a tick within the second does not look; reloadNow looks at once. The ticks
+    // are given here (none goes by while the check runs), a second past the clock; each file its own modified time
+    private static void rulesByTicks() throws Exception {
+        Path f = FMLPaths.CONFIGDIR.get().resolve(BulletRules.FILE);
+        BlockState melon = state("minecraft:melon");
+        String melonRule = "break minecraft:melon instant drop\n";
+        long stamp = System.currentTimeMillis() + 60_000;
+        BulletRules.reloadNow();
+        String before = String.valueOf(BulletRules.breakRule(melon));
+        Files.writeString(f, RULES + melonRule);
+        Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime.fromMillis(stamp += 1000));
+        check("rules: a change to the file waits for a tick", before, String.valueOf(BulletRules.breakRule(melon)));
+        long t = System.currentTimeMillis() + 1001;
+        BulletRuleText.tick(t);
+        BulletRuleText.Break instant = BulletRules.breakRule(melon);
+        check("rules: a tick a second on, and the next question has it", "1 true", instant == null ? "none" : instant.mode() + " " + instant.drop());
+        Files.writeString(f, RULES);
+        Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime.fromMillis(stamp += 1000));
+        BulletRuleText.tick(t + 500);
+        check("rules: a tick within the second does not look", String.valueOf(instant), String.valueOf(BulletRules.breakRule(melon)));
+        BulletRuleText.tick(t + 1001);
+        check("rules: the tick after it does", before, String.valueOf(BulletRules.breakRule(melon)));
+        Files.writeString(f, RULES + melonRule);
+        Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime.fromMillis(stamp += 1000));
+        BulletRules.reloadNow();
+        check("rules: reloadNow looks at once", String.valueOf(instant), String.valueOf(BulletRules.breakRule(melon)));
+        Files.writeString(f, RULES);
+        Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime.fromMillis(stamp += 1000));
+        BulletRules.reloadNow();
+        check("rules: the stand's own again", before, String.valueOf(BulletRules.breakRule(melon)));
+    }
+
+    // ---- NTM's standard ricochet and ours (Ricochet, core): a bullet grazing a floor at half its ricochetAngle bounces
+    // off cobblestone and flies on up (stone is "through" in this stand's rules); off dirt (the rules: "ricochet $soil
+    // ... no") it stops on it instead
+    private static void ricochets() {
+        lines.add("     ricochet: round " + round.id + ", ricochetAngle " + round.ricochetAngle + ", maxRicochetCount " + round.maxRicochetCount);
+        for (String floor : new String[] {"minecraft:cobblestone", "minecraft:dirt"}) {
+            BlockPos at = ownLane(0);
+            for (int i = -1; i < 8; i++) level.setBlock(at.south(i), state(floor), Block.UPDATE_CLIENTS);
+            double rad = Math.toRadians(round.ricochetAngle * 0.5F);
+            EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
+            b.setPos(at.getX() + .5, at.getY() + 1 + 0.05, at.getZ() + .2);
+            b.setThrowableHeading(0, -Math.sin(rad), Math.cos(rad), round.velocity, 0F);
+            // below 1 it pierces nothing (Pierce): the block holds it and NTM's onImpact takes it, to bounce or stop
+            b.damage = 0.5F;
+            for (int i = 0; i < 3 && !b.isRemoved(); i++) b.tick();
+            // where it stopped is not asked: NTM puts the bullet at its tick's end after onImpact
+            String got = b.isRemoved() ? "stopped" : b.getDeltaMovement().y > 0 ? "bounced up" : "flies on down";
+            check("ricochet: a grazing round off " + floor, floor.equals("minecraft:cobblestone") ? "bounced up" : "stopped", got);
+            for (int i = -1; i < 8; i++) level.setBlock(at.south(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    // ---- what a blast by parts sees (BlastSight, core, on the world's ray and shapes: WorldView's clip and boxes)
+    // against 95ce893's BlastParts.points, visibility and solid on the game's level, word for word below (OldSight):
+    // a block of random shapes (slabs, stairs, fences, panes, walls, scaffolding and powder snow, whose shapes go by
+    // the entity's context), random parts and nodes in it, the same share to the bit; the world's own answers (its ray's
+    // every field, a shape's boxes, free room, its tick and side) against the game's as its callers ask it
+    private static final class OldSight {
+        /** the part's points the rays start from: its middle, then pairs along its longest edge */
+        static List<Vec3> points(ModelBox b, int rays) {
+            double lu = Math.sqrt(b.ux() * b.ux() + b.uy() * b.uy() + b.uz() * b.uz());
+            double lv = Math.sqrt(b.vx() * b.vx() + b.vy() * b.vy() + b.vz() * b.vz());
+            double lw = Math.sqrt(b.wx() * b.wx() + b.wy() * b.wy() + b.wz() * b.wz());
+            int axis = lu >= lv && lu >= lw ? 0 : lv >= lw ? 1 : 2;
+            List<Vec3> out = new ArrayList<>(rays);
+            out.add(ModelContours.point(b, .5, .5, .5));
+            for (int i = 1; out.size() < rays; i++) {
+                // 0.15 and 0.85 of the length, then halfway in to the middle and so on
+                double off = 0.35 / i;
+                for (double t : new double[] { .5 - off, .5 + off }) {
+                    if (out.size() >= rays) break;
+                    out.add(ModelContours.point(b, axis == 0 ? t : .5, axis == 1 ? t : .5, axis == 2 ? t : .5));
+                }
+            }
+            return out;
+        }
+
+        /** the share of the part's rays that reach the blast from its best node, as NTM's getBlockDensity's */
+        static double visibility(Level level, ModelBox b, Vec3[] nodes, Entity entity, int rays) {
+            // a point inside a block (a big model reaches into a wall) sends no ray: the part's others go by themselves
+            List<Vec3> from = new ArrayList<>(rays);
+            for (Vec3 p : points(b, rays)) if (!solid(level, p)) from.add(p);
+            if (from.isEmpty()) return 0;
+            double best = 0;
+            for (Vec3 node : nodes) {
+                int clear = 0;
+                for (Vec3 p : from)
+                    if (level.clip(new ClipContext(p, node, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity)).getType()
+                            == HitResult.Type.MISS) clear++;
+                best = Math.max(best, clear / (double) from.size());
+                if (best >= 1) break;
+            }
+            return best;
+        }
+
+        static boolean solid(Level level, Vec3 p) {
+            var pos = net.minecraft.core.BlockPos.containing(p);
+            var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+            if (shape.isEmpty()) return false;
+            Vec3 in = p.subtract(pos.getX(), pos.getY(), pos.getZ());
+            for (var box : shape.toAabbs()) if (box.contains(in)) return true;
+            return false;
+        }
+    }
+
+    private static void blastSight(MinecraftServer server) {
+        java.util.SplittableRandom r = new java.util.SplittableRandom(1909);
+        int x0 = 40, y0 = 180, z0 = 40, n = 12;
+        String[] palette = {"minecraft:stone", "minecraft:smooth_stone_slab[type=bottom]", "minecraft:smooth_stone_slab[type=top]",
+                "minecraft:oak_stairs[facing=east,half=bottom]", "minecraft:oak_stairs[facing=north,half=top,shape=outer_left]",
+                "minecraft:oak_fence[east=true,north=true]", "minecraft:glass_pane[east=true,west=true]", "minecraft:iron_bars[north=true]",
+                "minecraft:cobblestone_wall[up=true]", "minecraft:scaffolding[bottom=false,distance=0]", "minecraft:scaffolding[bottom=true,distance=1]",
+                "minecraft:powder_snow", "minecraft:snow[layers=3]", "minecraft:soul_sand", "minecraft:lantern", "minecraft:iron_chain",
+                "minecraft:ladder[facing=south]", "minecraft:water", "minecraft:hopper", "minecraft:anvil"};
+        for (int x = 0; x < n; x++)
+            for (int y = 0; y < n; y++)
+                for (int z = 0; z < n; z++)
+                    level.setBlock(new BlockPos(x0 + x, y0 + y, z0 + z),
+                            r.nextInt(3) == 0 ? state(palette[r.nextInt(palette.length)]) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                            2 | 16);
+        var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        zombie.setPos(x0 + 6.5, y0 + 6, z0 + 6.5);
+        zombie.setNoAi(true);
+        zombie.setNoGravity(true);
+        level.addFreshEntity(zombie);
+        acup.gunfeel.host.WorldView w = Wiring.world(level);
+        acup.gunfeel.host.Body body = EntityBody.of(zombie);
+        try {
+            // a point inside a block's shape: on the cells' edges and halves too
+            double[] edges = {0, .5, 1 - 1e-9, .4999999999, .25, .75, .9375, .0625};
+            int same = 0, solid = 0, points = 40000;
+            for (int i = 0; i < points; i++) {
+                double[] c = new double[3];
+                for (int k = 0; k < 3; k++)
+                    c[k] = new int[] {x0, y0, z0}[k] + r.nextInt(n) + (r.nextBoolean() ? edges[r.nextInt(edges.length)] : r.nextDouble());
+                boolean was = OldSight.solid(level, new net.minecraft.world.phys.Vec3(c[0], c[1], c[2]));
+                if (was == BlastSight.solid(w, new Vec3d(c[0], c[1], c[2]))) same++;
+                if (was) solid++;
+            }
+            check("blast: a point inside a block's shape, as before (" + solid + " inside)", points + "", same + "");
+            check("blast: points both inside and out", true, solid > points / 10 && solid < points * 9 / 10);
+            // the parts' share in sight: random boxes and nodes in the block, 1 to 9 rays, by the zombie
+            int parts = 4000, equal = 0, whole = 0, none = 0;
+            for (int i = 0; i < parts; i++) {
+                double ox = x0 + 1 + r.nextDouble() * (n - 2), oy = y0 + 1 + r.nextDouble() * (n - 2), oz = z0 + 1 + r.nextDouble() * (n - 2);
+                double a = r.nextDouble() * Math.PI * 2, lu = .1 + r.nextDouble() * 1.4, lv = .1 + r.nextDouble() * 1.4, lw = .1 + r.nextDouble() * 1.4;
+                double ca = Math.cos(a), sa = Math.sin(a);
+                ModelBox b = new ModelBox("part", ox, oy, oz, ca * lu, 0, sa * lu, 0, lv, 0, -sa * lw, 0, ca * lw);
+                int k = 1 + r.nextInt(3), rays = 1 + r.nextInt(9);
+                net.minecraft.world.phys.Vec3[] nodes = new net.minecraft.world.phys.Vec3[k];
+                Vec3d[] sight = new Vec3d[k];
+                for (int j = 0; j < k; j++) {
+                    nodes[j] = new net.minecraft.world.phys.Vec3(x0 + r.nextDouble() * n, y0 + r.nextDouble() * n, z0 + r.nextDouble() * n);
+                    sight[j] = new Vec3d(nodes[j].x, nodes[j].y, nodes[j].z);
+                }
+                double was = OldSight.visibility(level, b, nodes, zombie, rays), is = BlastSight.visibility(w, body, b, sight, rays);
+                if (Double.doubleToRawLongBits(was) == Double.doubleToRawLongBits(is)) equal++;
+                if (was == 1) whole++;
+                if (was == 0) none++;
+            }
+            check("blast: a part's share in sight, to the bit (" + whole + " whole, " + none + " none)", parts + "", equal + "");
+            check("blast: parts seen whole, partly and not at all", true, whole > 0 && none > 0 && whole + none < parts);
+            worldAsked(w, body, zombie, r, x0, y0, z0, n, server);
+        } finally {
+            zombie.discard();
+            for (int x = 0; x < n; x++)
+                for (int y = 0; y < n; y++)
+                    for (int z = 0; z < n; z++)
+                        level.setBlock(new BlockPos(x0 + x, y0 + y, z0 + z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+        }
+    }
+
+    // the world's (WorldView's) answers against the game's as its callers ask it: the ray (ClipContext with the entity,
+    // or the empty context), a shape's boxes (getCollisionShape(level, pos) and its kin, with the entity's context),
+    // noCollision, the tick and the side
+    private static void worldAsked(acup.gunfeel.host.WorldView w, acup.gunfeel.host.Body body, net.minecraft.world.entity.Entity zombie,
+            java.util.SplittableRandom r, int x0, int y0, int z0, int n, MinecraftServer server) {
+        var shapes = net.minecraft.world.level.ClipContext.Block.values();
+        var fluids = net.minecraft.world.level.ClipContext.Fluid.values();
+        acup.gunfeel.host.RayHit out = new acup.gunfeel.host.RayHit();
+        int rays = 20000, same = 0, hits = 0, inside = 0;
+        int[] kinds = new int[4];
+        for (int i = 0; i < rays; i++) {
+            var from = new net.minecraft.world.phys.Vec3(x0 - 1 + r.nextDouble() * (n + 2), y0 - 1 + r.nextDouble() * (n + 2), z0 - 1 + r.nextDouble() * (n + 2));
+            var to = r.nextInt(20) == 0 ? from : new net.minecraft.world.phys.Vec3(x0 - 1 + r.nextDouble() * (n + 2), y0 - 1 + r.nextDouble() * (n + 2),
+                    z0 - 1 + r.nextDouble() * (n + 2));
+            int shape = r.nextInt(4), fluid = r.nextInt(4);
+            boolean by = r.nextBoolean();
+            var hit = by ? level.clip(new net.minecraft.world.level.ClipContext(from, to, shapes[shape], fluids[fluid], zombie))
+                    : level.clip(new net.minecraft.world.level.ClipContext(from, to, shapes[shape], fluids[fluid],
+                            net.minecraft.world.phys.shapes.CollisionContext.empty()));
+            boolean got = w.clip(from.x, from.y, from.z, to.x, to.y, to.z, shape, fluid, by ? body : null, out);
+            boolean block = hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK;
+            if (got == block && out.block == block && out.x == hit.getLocation().x && out.y == hit.getLocation().y && out.z == hit.getLocation().z
+                    && out.face == hit.getDirection().ordinal() && out.bx == hit.getBlockPos().getX() && out.by == hit.getBlockPos().getY()
+                    && out.bz == hit.getBlockPos().getZ() && out.inside == hit.isInside()) same++;
+            if (block) {
+                hits++;
+                kinds[shape]++;
+            }
+            if (hit.isInside()) inside++;
+        }
+        check("world: the game's ray, every field (" + hits + " hits, " + inside + " inside)", rays + "", same + "");
+        check("world: rays hit by every shape kind, and some start inside", true, kinds[0] > 0 && kinds[1] > 0 && kinds[2] > 0 && kinds[3] > 0 && inside > 0);
+        // a shape's boxes: each kind, with and without the zombie's context, as the game's own calls give them
+        int cells = 0, boxesSame = 0, many = 0;
+        double[] buf = new double[6 * 64];
+        for (int x = 0; x < n; x++)
+            for (int y = 0; y < n; y++)
+                for (int z = 0; z < n; z++) {
+                    BlockPos p = new BlockPos(x0 + x, y0 + y, z0 + z);
+                    BlockState st = level.getBlockState(p);
+                    var ctx = net.minecraft.world.phys.shapes.CollisionContext.of(zombie);
+                    net.minecraft.world.phys.shapes.VoxelShape[] want = {st.getCollisionShape(level, p), st.getShape(level, p),
+                            st.getVisualShape(level, p, net.minecraft.world.phys.shapes.CollisionContext.empty()), st.getCollisionShape(level, p, ctx),
+                            st.getShape(level, p, ctx), st.getVisualShape(level, p, ctx)};
+                    for (int k = 0; k < 6; k++) {
+                        cells++;
+                        var aabbs = want[k].toAabbs();
+                        int got = w.boxes(p.getX(), p.getY(), p.getZ(), k % 3, k < 3 ? null : body, buf);
+                        boolean eq = got == aabbs.size();
+                        for (int i = 0; eq && i < got; i++) {
+                            var b = aabbs.get(i);
+                            eq = buf[i * 6] == b.minX && buf[i * 6 + 1] == b.minY && buf[i * 6 + 2] == b.minZ && buf[i * 6 + 3] == b.maxX
+                                    && buf[i * 6 + 4] == b.maxY && buf[i * 6 + 5] == b.maxZ;
+                        }
+                        if (eq) boxesSame++;
+                        if (got > 1) many++;
+                        if (got > 0) {
+                            double[] shortOut = new double[got * 6 - 1];
+                            if (w.boxes(p.getX(), p.getY(), p.getZ(), k % 3, k < 3 ? null : body, shortOut) != -got) boxesSame--;
+                        }
+                    }
+                }
+        check("world: a shape's boxes as the game's, in its order (" + many + " of many boxes)", cells + "", boxesSame + "");
+        String thrown;
+        try {
+            w.boxes(x0, y0, z0, acup.gunfeel.host.WorldView.FALLDAMAGE_RESETTING, null, buf);
+            thrown = "none";
+        } catch (IllegalArgumentException e) {
+            thrown = "IllegalArgumentException";
+        }
+        check("world: no block shape of the fall damage kind", "IllegalArgumentException", thrown);
+        // free room: noCollision with the zombie and without
+        int rooms = 4000, freeSame = 0, free = 0;
+        for (int i = 0; i < rooms; i++) {
+            double ax = x0 - 1 + r.nextDouble() * (n + 2), ay = y0 - 1 + r.nextDouble() * (n + 2), az = z0 - 1 + r.nextDouble() * (n + 2);
+            double bx = ax + r.nextDouble() * 1.5, by = ay + r.nextDouble() * 2, bz = az + r.nextDouble() * 1.5;
+            boolean with = r.nextBoolean();
+            boolean was = level.noCollision(with ? zombie : null, new net.minecraft.world.phys.AABB(ax, ay, az, bx, by, bz));
+            if (was == w.free(with ? body : null, ax, ay, az, bx, by, bz)) freeSame++;
+            if (was) free++;
+        }
+        check("world: free room as the game's noCollision (" + free + " free)", rooms + "", freeSame + "");
+        check("world: rooms free and not", true, free > 0 && free < rooms);
+        // the tick: the level's, the Nether's the same; the side: the server's
+        check("world: the level's tick, the Nether's the same", level.getGameTime() + " " + level.getGameTime(),
+                w.gameTime() + " " + Wiring.world(server.getLevel(net.minecraft.world.level.Level.NETHER)).gameTime());
+        check("world: the server's side", false, w.client());
+    }
+
+    // ---- the rules' selectors on the blocks' facts (core: BlockSelectors) against b11fa9b's BulletRules.blockMatches
+    // on the game's blocks live, word for word below: every state of every block, each selector of the rules read
+    // (the jar's and this stand's) and of a set of every kind, alone and as the rules' lists
+    private static final class OldMatch {
+        private static final java.util.Map<String, net.minecraft.world.level.block.SoundType> SOUND_TYPES = soundTypes();
+
+        private static java.util.Map<String, net.minecraft.world.level.block.SoundType> soundTypes() {
+            java.util.Map<String, net.minecraft.world.level.block.SoundType> out = new java.util.HashMap<>();
+            for (java.lang.reflect.Field f : net.minecraft.world.level.block.SoundType.class.getFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != net.minecraft.world.level.block.SoundType.class) continue;
+                try {
+                    out.put(f.getName().toLowerCase(java.util.Locale.ROOT), (net.minecraft.world.level.block.SoundType) f.get(null));
+                } catch (IllegalAccessException e) {
+                    // skip
+                }
+            }
+            return out;
+        }
+
+        private static final java.util.Map<String, java.util.regex.Pattern> PATTERNS = new java.util.HashMap<>();
+
+        private static boolean idMatches(String sel, net.minecraft.resources.Identifier id) {
+            if (sel.startsWith("~")) {
+                java.util.regex.Pattern p = PATTERNS.computeIfAbsent(sel, s -> {
+                    try {
+                        return java.util.regex.Pattern.compile(s.substring(1));
+                    } catch (RuntimeException e) {
+                        return java.util.regex.Pattern.compile("(?!)");
+                    }
+                });
+                return p.matcher(id.toString()).matches();
+            }
+            net.minecraft.resources.Identifier want = net.minecraft.resources.Identifier.tryParse(sel);
+            return want != null && want.equals(id);
+        }
+
+        static boolean blockMatches(List<String> sel, BlockState state) {
+            net.minecraft.resources.Identifier id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+            for (String s : sel) {
+                if (s.equals("*")) return true;
+                if (s.startsWith("#")) {
+                    net.minecraft.resources.Identifier t = net.minecraft.resources.Identifier.tryParse(s.substring(1));
+                    if (t != null && state.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, t))) return true;
+                } else if (s.startsWith("@")) {
+                    net.minecraft.world.level.block.SoundType st = SOUND_TYPES.get(s.substring(1).toLowerCase(java.util.Locale.ROOT));
+                    if (st != null && state.getSoundType() == st) return true;
+                } else if (s.startsWith("%")) {
+                    if (id.getNamespace().equals(s.substring(1)) && machineOrPartial(state)) return true;
+                } else if (s.startsWith("$")) {
+                    if (BulletRules.material(state).material().name().equalsIgnoreCase(s.substring(1))) return true;
+                } else if (idMatches(s, id)) return true;
+            }
+            return false;
+        }
+
+        static boolean machineOrPartial(BlockState st) {
+            if (st.hasBlockEntity() || st.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return true;
+            try {
+                return !Block.isShapeFullBlock(st.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
+    }
+
+    private static void selectorsAsBefore() {
+        java.util.Set<String> one = new java.util.TreeSet<>(List.of("*", "stone", ":stone", "Stone", "..:stone", "hbm:", "#logs", "#minecraft:logs",
+                "#c:glass_blocks", "#minecraft:mineable/pickaxe", "#", "#Bad Tag", "@stone", "@STONE", "@metal", "@netherite_block", "@?", "@",
+                "@metal/netherite_block", "%hbm", "%minecraft", "%", "$machine", "$MACHINE", "$glass", "$none", "$", "~hbm:.*", "~.*fence.*", "~[",
+                "~"));
+        List<List<String>> lists = new ArrayList<>();
+        for (BulletRuleText.Rule r : BulletRuleText.load()) {
+            lists.add(r.selectors());
+            one.addAll(r.selectors());
+        }
+        for (String s : one) lists.add(List.of(s));
+        int states = 0, asked = 0, yes = 0, wrong = 0, facts = 0, threw = 0, machine = 0, kept = 0;
+        String first = null, thrown = null;
+        java.util.Set<String> mods = new java.util.TreeSet<>();
+        for (Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            mods.add(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getNamespace());
+            for (BlockState st : b.getStateDefinition().getPossibleStates()) {
+                states++;
+                try {
+                    // the facts made here as the selectors make them: one that throws would be a bullet's
+                    if (BlockStates.factsOf(BlockStates.number(st)).machineOrPartial() != OldMatch.machineOrPartial(st)) facts++;
+                    // the table's %mod (BlockTable.machineOrPartial) is the game's; its kept facts (material) are made anew
+                    if (Wiring.world(level).machineOrPartial(BlockStates.number(st)) != OldMatch.machineOrPartial(st)) machine++;
+                    if (!BlockStates.factsOf(BlockStates.number(st)).equals(BlockFactsOf.of(st))) kept++;
+                } catch (RuntimeException e) {
+                    threw++;
+                    if (thrown == null) thrown = st + ": " + e;
+                    continue;
+                }
+                for (List<String> sel : lists) {
+                    boolean was = OldMatch.blockMatches(sel, st), now = BulletRules.blockMatches(sel, st);
+                    asked++;
+                    if (was) yes++;
+                    if (was != now) {
+                        wrong++;
+                        if (first == null) first = sel + " on " + st + ": was " + was;
+                    }
+                }
+            }
+        }
+        lines.add("     selectors: " + states + " states of " + mods.size() + " namespaces " + mods + ", " + lists.size() + " selector lists, "
+                + asked + " asked, " + yes + " taken");
+        check("selectors: every state's facts made" + (thrown == null ? "" : " (first: " + thrown + ")"), 0, threw);
+        check("selectors: the table's machine-or-partial the game's on every state", 0, machine);
+        check("selectors: the table's kept facts as made now on every state", 0, kept);
+        lines.add("     selectors: the facts' machine-or-partial unlike the game's own (%mod asks the game's) on " + facts + " states");
+        check("selectors: every state, every selector, as before" + (first == null ? "" : " (first: " + first + ")"), 0, wrong);
+        check("selectors: enough of them taken and not", true, yes > 1000 && asked - yes > 1000);
+    }
+
+    // ---- the game's tags applied anew (/reload): the blocks' facts are made anew (TagsUpdatedEvent: BlockStates.forgetFacts)
+    private static void tagsAnew(MinecraftServer server) {
+        BlockState stoneState = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        int s = BlockStates.number(stoneState);
+        BlockFacts before = BlockStates.factsOf(s);
+        var reload = server.reloadResources(server.getPackRepository().getSelectedIds());
+        long until = System.nanoTime() + 60_000_000_000L;
+        server.managedBlock(() -> reload.isDone() || System.nanoTime() > until);
+        check("tags: /reload done", true, reload.isDone() && !reload.isCompletedExceptionally());
+        BlockFacts after = BlockStates.factsOf(s);
+        check("tags: stone's facts made anew after /reload, its number kept", "true " + s, (after != before) + " " + BlockStates.number(stoneState));
+        check("tags: stone's facts as before by value", before, after);
+        check("tags: #minecraft:base_stone_overworld still takes stone", true,
+                BulletRules.blockMatches(List.of("#minecraft:base_stone_overworld"), stoneState));
     }
 
     private static void richterBulletSpeed() {

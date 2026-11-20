@@ -123,6 +123,9 @@ neoForge {
             systemProperty("ntmgunfeel.glassBack",providers.gradleProperty("glassBack").map { it.ifBlank { "fancy" } }.orElse("").get())
             // -PspectatorStand: may a spectator use an NTM gun (SpectatorStand)
             systemProperty("ntmgunfeel.spectatorStand",providers.gradleProperty("spectatorStand").isPresent.toString())
+            // -PlevelLeakStand: two teams of AI mobs fight, the player leaves to the title screen, the world's levels must go
+            // from memory (LevelLeakStand)
+            systemProperty("ntmgunfeel.levelLeakStand",providers.gradleProperty("levelLeakStand").isPresent.toString())
             // -PhudShots: real frames of the corner HUD and the ammo menu into notes/gl54/hud-real (HudShots); the window is
             // 1920 x 1080; -PhudShotsGl54=<quads file>: that model's silhouette made with the mod's code
             systemProperty("ntmgunfeel.hudShots",providers.gradleProperty("hudShots").isPresent.toString())
@@ -176,6 +179,10 @@ neoForge {
             // -PsmokeStand=<dir>: smoke clouds measured, frame times and screenshots there (SmokeCloudStand);
             // -PstandSize=1920x1080 the window, -PsmokeBackend=vulkan the renderer
             systemProperty("ntmgunfeel.smokeStand",providers.gradleProperty("smokeStand").orElse("").get())
+            // -PholeFrames=<dir>: bullet holes' frames, the same each run, base against branch (HoleFrameStand); -PsmokeFabulous as there
+            systemProperty("ntmgunfeel.holeFrames",providers.gradleProperty("holeFrames").orElse("").get())
+            // -PcasingFrames=<dir>: NTM's casings' frames, the same each run, base against branch (CasingFrameStand); -PsmokeFabulous as there
+            systemProperty("ntmgunfeel.casingFrames",providers.gradleProperty("casingFrames").orElse("").get())
             // -PchemStand=<dir>: NTM's phosgene creeper and chemical thrower, the clouds, the server's cost and the frames (ChemStand)
             systemProperty("ntmgunfeel.chemStand",providers.gradleProperty("chemStand").orElse("").get())
             // -PwpStand=<dir>: NTM's white phosphorus grenade, its hazes against the mod's white cloud: frames, the server's cost, packets (WpStand)
@@ -673,6 +680,9 @@ tasks.withType<Test>().configureEach {
     // the tests read src/main/resources and src/test/pinned from the repository root
     workingDir = root
     inputs.property("pinUpdate", providers.environmentVariable("PIN_UPDATE").orElse(""))
+    // SmokeInfoBitTest's OldInfo.info (SmokeInfo's block before its matrices were kept) crashes the JIT's C2 of JDK 25
+    // compiled (notes/ports-base/bugs.md): run uncompiled, so that the test fails only by its bytes
+    jvmArgs("-XX:CompileCommand=quiet", "-XX:CompileCommand=exclude,acup.gunfeel.smoke.client.SmokeInfoBitTest\$OldInfo::info")
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

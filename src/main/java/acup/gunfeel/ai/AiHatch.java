@@ -409,7 +409,7 @@ final class AiHatch {
             if (level.getBlockState(p).getBlock() instanceof TrapDoorBlock) hatch = p;
         }
         // none down a hatch a hand cannot lift (an iron one), nor any while the AI opens no doors
-        if (hatch != null && (!AiDoors.pass || !AiDoors.byHand(level.getBlockState(hatch)))) return null;
+        if (hatch != null && (!PathSearch.doors || !AiDoors.byHand(level.getBlockState(hatch)))) return null;
         long foot = r[2], out = r[3];
         // the way ending in the column (to a foe beside its foot): its foot the floor under it, its way out a cell beside
         // that (its foot a rung or two up, they hung over it short of it; and the one holding the way out stood in the
@@ -608,7 +608,7 @@ final class AiHatch {
         // the security at the hatch: its base of fire, else the last of it; none for one alone
         AiBot guard = null;
         if (members.size() > 1) {
-            for (AiBot b : members) if (AiRole.of(b) == AiRole.BASE) guard = b;
+            for (AiBot b : members) if (AiRoles.of(b) == AiRole.BASE) guard = b;
             if (guard == null) guard = members.get(members.size() - 1);
         }
         Op op = new Op(team, sh, members, guard, tick);

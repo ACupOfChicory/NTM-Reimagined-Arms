@@ -2,9 +2,9 @@ package acup.gunfeel.ai;
 
 import java.util.List;
 
+import acup.gunfeel.BlockStates;
 import acup.gunfeel.BulletRules;
 import acup.gunfeel.ReaimTimes;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -18,7 +18,8 @@ public final class AiBlockKinds {
     private AiBlockKinds() {
     }
 
-    public static final byte NEUTRAL = 0, NATURAL = 1, BUILT = 2, MARKER = 3;
+    // the kinds are core's (CellKind); the same constants here for the 26.2 code that reads them by this name
+    public static final byte NEUTRAL = CellKind.NEUTRAL, NATURAL = CellKind.NATURAL, BUILT = CellKind.BUILT, MARKER = CellKind.MARKER;
 
     /** the server setting: a place under a roof is a building by its shell (false: any roof makes one, as before) */
     public static final String KEY = "aiRoomsShell";
@@ -36,8 +37,6 @@ public final class AiBlockKinds {
     static final String WILD_DEFAULT = "minecraft:spawner minecraft:trial_spawner minecraft:vault #minecraft:beehives ~minecraft:(.*_)?sculk(_.*)? minecraft:suspicious_sand"
             + " minecraft:suspicious_gravel ~hbm:glyphid.*";
 
-    /** the setting, for AiRooms on any thread */
-    static volatile boolean shell = true;
     private static byte[] values = new byte[0];
     private static boolean[] known = new boolean[0];
     private static String naturalOf = "", dwellingOf = "", wildOf = "";
@@ -45,7 +44,7 @@ public final class AiBlockKinds {
 
     /** every server tick (AiBots.tick) */
     static void tick() {
-        shell = ReaimTimes.flag(KEY, true);
+        AiRooms.shell = ReaimTimes.flag(KEY, true);
         refresh();
     }
 
@@ -63,9 +62,9 @@ public final class AiBlockKinds {
         known = new boolean[0];
     }
 
+    /** the state's kind, worked out once per state by our number for it (BlockStates: the same all the game's run) */
     public static byte of(BlockState state) {
-        int id = Block.BLOCK_STATE_REGISTRY.getId(state);
-        if (id < 0) return classify(state);
+        int id = BlockStates.number(state);
         if (id >= values.length) {
             int size = Math.max(id + 1, Math.max(1024, values.length * 2));
             values = java.util.Arrays.copyOf(values, size);

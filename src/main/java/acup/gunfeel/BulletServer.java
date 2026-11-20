@@ -1,7 +1,6 @@
 package acup.gunfeel;
 
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
@@ -38,16 +37,25 @@ public final class BulletServer {
     private BulletServer() {
     }
 
-    // what bullets did to a block not broken yet: hits or damage so far, and the game tick the last came in
-    // the block it was done to: once that block is broken or replaced (by hand, a piston, a command) the wear and its
-    // cracks go
-    private record Wear(float done, long at, BlockState state) {
-    }
+    // what bullets did to blocks not broken yet (core: BlockWear), by place (BlockPos.asLong) and block; the cracks
+    // and what is gone are the game's
+    private static final BlockWear<ServerLevel> WEAR = new BlockWear<>();
+    private static final BlockWear.Cracks<ServerLevel> CRACKS = (level, pos, stage) -> {
+        BlockPos at = BlockPos.of(pos);
+        level.destroyBlockProgress(crackId(at), at, stage);
+    };
+    private static final BlockWear.Gone<ServerLevel> GONE = new BlockWear.Gone<>() {
+        @Override
+        public boolean gone(ServerLevel level, long pos, Object block) {
+            BlockPos at = BlockPos.of(pos);
+            return !level.isLoaded(at) || level.getBlockState(at).getBlock() != block;
+        }
 
-    private record Spot(ServerLevel level, BlockPos pos) {
-    }
-
-    private static final Map<Spot, Wear> WEAR = new HashMap<>();
+        @Override
+        public long time(ServerLevel level) {
+            return level.getGameTime();
+        }
+    };
 
     // dev (NpcShotSmoke): every block as if no bullet had hit it yet
     static void forgetWear() {
@@ -56,16 +64,12 @@ public final class BulletServer {
 
     // dev (BulletCheck): the wear as it is now, and back to it (a beam fired on the same block as a bullet)
     static Object wearNow() {
-        return new HashMap<>(WEAR);
+        return WEAR.now();
     }
 
-    @SuppressWarnings("unchecked")
     static void wearBack(Object was) {
-        WEAR.clear();
-        WEAR.putAll((Map<Spot, Wear>) was);
+        WEAR.back(was);
     }
-    // 20 s at 20 TPS; game ticks, so a paused or slowed server does not forget it sooner
-    private static final long FORGET_TICKS = 400L;
 
     // NTM's old bullet (EntityBullet: the hunter chopper's, the cyber crab's) hit this block, as blockHit; it has no
     // BulletConfig and no water: its damage and who fired it are given (LegacyBullets)
@@ -111,7 +115,7 @@ public final class BulletServer {
         if (state.isAir()) return false;
         BlockState rule = Cells.ruleState(level, hit.getBlockPos(), state);
         BulletRuleText.Sound s = BulletRules.hit(rule).sound();
-        boolean steel = s != null && (s.id().startsWith("ntmgunfeel:bullet.hit.steel") || s.id().startsWith("ntmgunfeel:bullet.hit.metal"));
+        boolean steel = Ricochet.steelSound(s == null ? null : s.id());
         if (TestLog.server) TestLog.s(TestLog.shot(), "ricochet", "block", rule, "pos", hit.getBlockPos(), "material", WorldLog.material(level, hit.getBlockPos()),
                 "result", "bounced", "sound", steel ? "ours" : "ntm");
         if (!steel) return false;
@@ -148,7 +152,8 @@ public final class BulletServer {
     // each one pierced takes its share of the damage (and counts towards breaking it). `paid` = blocks it already
     // pierced (one it ended a tick inside of is not paid for again). The first block that stops it, else a miss at `to`.
     // A creature NTM finds on the path before a pierced block gets the damage from before that block (PierceSteps).
-    public static BlockHitResult clip(EntityBulletBaseMK4 bullet, Level level, Vec3 from, Vec3 to, java.util.Set<BlockPos> paid) {
+    // The walk's decisions are core's (PierceWalk); here the blocks (Way) and the bullet (Shot) as the game has them.
+    public static BlockHitResult clip(EntityBulletBaseMK4 bullet, Level level, Vec3 from, Vec3 to, PaidBlocks paid) {
         java.util.function.Consumer<BlockHitResult> through = hit -> passed(bullet, hit);
         PierceSteps steps = PierceSteps.of(bullet);
         steps.start(from);
@@ -156,42 +161,107 @@ public final class BulletServer {
         // (BeamLasers)
         if (bullet.config != null && bullet.config.onImpact != null)
             return stop(bullet, level, BeamLasers.clip(level, bullet.config, from, to, through), "explosive", Float.NaN);
-        Vec3 at = from;
-        for (int i = 0; i < 16; i++) {
-            BlockHitResult hit = BeamLasers.clip(level, bullet.config, at, to, through);
-            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return hit;
-            Vec3 d = to.subtract(at);
-            double len = d.length();
-            if (len < 1e-6) return hit;
-            Vec3 dir = d.scale(1.0 / len);
-            BlockPos pos = hit.getBlockPos().immutable();
-            boolean once = PassableClip.paidOnce(hit), known = once && paid.contains(pos);
-            BlockHitResult out = PassableClip.exit(level, hit, dir);
-            if (out == null) return stop(bullet, level, hit, "no_exit", Float.NaN);
-            double spentBefore = steps.penetration.spent();
-            // behind water it has f² of the damage (WaterTick.k), kept in the tick's units
-            float k = acup.gunfeel.water.WaterTick.k(bullet, hit.getLocation());
-            float left = known ? bullet.damage : k == 1F ? PassableClip.pierced(level, hit, out, bullet.damage, bullet.config, steps.penetration)
-                    : k <= 0F ? -1F : PassableClip.pierced(level, hit, out, bullet.damage * k, bullet.config, steps.penetration) / k;
-            if (left < 0F) return stop(bullet, level, hit, "held", (float) hit.getLocation().distanceTo(out.getLocation()));
-            if (TestLog.server && !known) TestLog.s(bullet.getId(), "block", "block", level.getBlockState(pos), "pos", pos, "at", hit.getLocation(),
-                    "material", WorldLog.material(level, hit), "result", "pierce", "damage", bullet.damage, "left", left,
-                    "path", hit.getLocation().distanceTo(out.getLocation()));
-            if (!known) {
-                if (once) paid.add(pos);
-                if (level instanceof ServerLevel server) {
-                    BlockState state = level.getBlockState(pos);
-                    BulletRuleText.Break rule = BulletRules.breakRule(state);
-                    if (rule != null && rule.mode() != 0) wear(server, bullet, pos, state, rule, k);
-                }
-                steps.pierced(hit, out, bullet.damage, spentBefore);
-                bullet.damage = left;
-            }
-            // it comes out beyond this tick's end: it stays inside the block till the next tick
-            if (out.getLocation().distanceToSqr(at) >= len * len) return BlockHitResult.miss(to, hit.getDirection(), BlockPos.containing(to));
-            at = out.getLocation().add(dir.scale(1e-3));
+        return PierceWalk.clip(new Way(bullet, level, from, to, through), new Shot(bullet, level, steps), from.x, from.y, from.z, to.x, to.y, to.z, paid);
+    }
+
+    // the blocks on the bullet's way this tick (PierceWalk.Way): BeamLasers' and PassableClip's
+    private record Way(EntityBulletBaseMK4 bullet, Level level, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> through)
+            implements PierceWalk.Way<BlockHitResult> {
+        @Override
+        public BlockHitResult first(double ax, double ay, double az, double tx, double ty, double tz) {
+            // the first step from the tick's own start
+            Vec3 at = ax == from.x && ay == from.y && az == from.z ? from : new Vec3(ax, ay, az);
+            return BeamLasers.clip(level, bullet.config, at, to, through);
         }
-        return BlockHitResult.miss(to, net.minecraft.core.Direction.UP, BlockPos.containing(to));
+
+        @Override
+        public boolean miss(BlockHitResult hit) {
+            return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        }
+
+        @Override
+        public double x(BlockHitResult hit) {
+            return hit.getLocation().x;
+        }
+
+        @Override
+        public double y(BlockHitResult hit) {
+            return hit.getLocation().y;
+        }
+
+        @Override
+        public double z(BlockHitResult hit) {
+            return hit.getLocation().z;
+        }
+
+        @Override
+        public long pos(BlockHitResult hit) {
+            BlockPos p = hit.getBlockPos();
+            return PosLong.block(p.getX(), p.getY(), p.getZ());
+        }
+
+        @Override
+        public boolean once(BlockHitResult hit) {
+            return PassableClip.paidOnce(hit);
+        }
+
+        @Override
+        public @Nullable BlockHitResult exit(BlockHitResult hit, double dx, double dy, double dz) {
+            return PassableClip.exit(level, hit, new Vec3(dx, dy, dz));
+        }
+
+        @Override
+        public float water(BlockHitResult hit) {
+            return acup.gunfeel.water.WaterTick.k(bullet, hit.getLocation());
+        }
+
+        @Override
+        public BlockHitResult missAt(BlockHitResult last) {
+            return BlockHitResult.miss(to, last.getDirection(), BlockPos.containing(to));
+        }
+
+        @Override
+        public BlockHitResult missUp() {
+            return BlockHitResult.miss(to, net.minecraft.core.Direction.UP, BlockPos.containing(to));
+        }
+    }
+
+    // the bullet on its way (PierceWalk.Shot): its damage, its tick's blocks (PierceSteps), the wear and the test log
+    private record Shot(EntityBulletBaseMK4 bullet, Level level, PierceSteps steps) implements PierceWalk.Shot<BlockHitResult> {
+        @Override
+        public float damage() {
+            return bullet.damage;
+        }
+
+        @Override
+        public double spent() {
+            return steps.penetration.spent();
+        }
+
+        @Override
+        public float left(BlockHitResult in, BlockHitResult out, float damage) {
+            return PassableClip.pierced(level, in, out, damage, bullet.config, steps.penetration);
+        }
+
+        @Override
+        public void pierce(BlockHitResult in, BlockHitResult out, float left, float k, double spentBefore) {
+            BlockPos pos = in.getBlockPos().immutable();
+            if (TestLog.server) TestLog.s(bullet.getId(), "block", "block", level.getBlockState(pos), "pos", pos, "at", in.getLocation(),
+                    "material", WorldLog.material(level, in), "result", "pierce", "damage", bullet.damage, "left", left,
+                    "path", in.getLocation().distanceTo(out.getLocation()));
+            if (level instanceof ServerLevel server) {
+                BlockState state = level.getBlockState(pos);
+                BulletRuleText.Break rule = BulletRules.breakRule(state);
+                if (rule != null && rule.mode() != 0) wear(server, bullet, pos, state, rule, k);
+            }
+            steps.pierced(in, out, bullet.damage, spentBefore);
+            bullet.damage = left;
+        }
+
+        @Override
+        public BlockHitResult stop(BlockHitResult hit, @Nullable BlockHitResult out, String why) {
+            return BulletServer.stop(bullet, level, hit, why, out == null ? Float.NaN : (float) hit.getLocation().distanceTo(out.getLocation()));
+        }
     }
 
     // the test log: the bullet stops at this block (NTM's onImpact takes it from here: a ricochet, a break rule)
@@ -249,23 +319,12 @@ public final class BulletServer {
             worn(bullet, pos, state, "too_weak", "min", rule.min());
             return false;
         }
-        long now = level.getGameTime();
-        forget(level, now);
-        if (rule.worn()) {
-            Spot spot = new Spot(level, pos);
-            Wear w = WEAR.get(spot);
-            if (w != null && w.state().getBlock() != state.getBlock()) w = null;
-            float add = rule.wear(damage);
-            float need = rule.need(hardness);
-            float done = (w == null ? 0F : w.done()) + add;
-            if (need > 0F && done < need) {
-                WEAR.put(spot, new Wear(done, now, state));
-                worn(bullet, pos, state, "wear", "done", done, "need", need, "min", rule.min());
-                level.destroyBlockProgress(crackId(pos), pos, BulletRuleText.Break.cracks(done, need));
-                return false;
-            }
-            WEAR.remove(spot);
-            level.destroyBlockProgress(crackId(pos), pos, -1);
+        float[] worn = new float[2];
+        int stage = WEAR.hit(level, pos.asLong(), state.getBlock(), damage, hardness, rule, level.getGameTime(), CRACKS, worn);
+        if (stage != BlockWear.BREAKS) {
+            worn(bullet, pos, state, "wear", "done", worn[0], "need", worn[1], "min", rule.min());
+            level.destroyBlockProgress(crackId(pos), pos, stage);
+            return false;
         }
         worn(bullet, pos, state, "broke", "min", rule.min());
         level.destroyBlock(pos, rule.drop(), owner);
@@ -276,31 +335,9 @@ public final class BulletServer {
         return true;
     }
 
-    private static void forget(ServerLevel level, long now) {
-        Iterator<Map.Entry<Spot, Wear>> it = WEAR.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<Spot, Wear> e = it.next();
-            if (now - e.getValue().at() < FORGET_TICKS) continue;
-            e.getKey().level().destroyBlockProgress(crackId(e.getKey().pos()), e.getKey().pos(), -1);
-            it.remove();
-        }
-    }
-
-    private static int ticks;
-
     // every few server ticks: wear on a block that is no longer there (broken, replaced, its chunk gone) goes with its cracks
     public static void tick() {
-        if (WEAR.isEmpty() || ++ticks % 5 != 0) return;
-        Iterator<Map.Entry<Spot, Wear>> it = WEAR.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<Spot, Wear> e = it.next();
-            ServerLevel level = e.getKey().level();
-            BlockPos pos = e.getKey().pos();
-            boolean gone = !level.isLoaded(pos) || level.getBlockState(pos).getBlock() != e.getValue().state().getBlock();
-            if (!gone && level.getGameTime() - e.getValue().at() < FORGET_TICKS) continue;
-            level.destroyBlockProgress(crackId(pos), pos, -1);
-            it.remove();
-        }
+        WEAR.tick(GONE, CRACKS);
     }
 
     // a breaker id per block for its cracks, apart from the entity ids players use
@@ -344,8 +381,7 @@ public final class BulletServer {
         if (!(target instanceof LivingEntity living) || at == null || bullet.config == null || !(bullet.config.headshotMult > 1F)) return false;
         var precise=HeadDamage.last(bullet,target,at);
         if(precise.applied()) return precise.head();
-        double head = living.getBbHeight() - living.getEyeHeight();
-        return at.y > living.getY() + living.getBbHeight() - head * 2.0;
+        return HeadHeight.byHeight(at.y, living.getY(), living.getBbHeight(), living.getEyeHeight());
     }
 
     // the test log: how worn the shooter's gun is (worn / durability) and NTM's factor on its damage by that
