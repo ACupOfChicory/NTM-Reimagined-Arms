@@ -151,6 +151,8 @@ public final class ParticleStand {
             // a fire and, from 4 s, one seven blocks behind it, at night or by day: fire-ff-<n|d> (the owner 11-20: the far
             // fire is not to be seen through a dense near one)
             new Scene("fire-ff-n", What.FIRE, 0, 24, 0), new Scene("fire-ff-d", What.FIRE, 0, 24, 0),
+            // their control: the near fire alone, nothing coming (its frames at the same times)
+            new Scene("fire-c-n", What.FIRE, 0, 24, 0), new Scene("fire-c-d", What.FIRE, 0, 24, 0),
             // many small fires at night, seen from high (the owner 11-20: with many single fires on the screen the light
             // flickered): fire-lt-<30|60|100>, a grid of them three blocks apart; how many blocks the fires' lights light
             // otherwise frame to frame, from 5 s to 12 s, the fires still
@@ -322,7 +324,7 @@ public final class ParticleStand {
     }
 
     private static boolean night(String name) {
-        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name) || name.startsWith("fire-lt-");
+        return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name) || "fire-c-n".equals(name) || name.startsWith("fire-lt-");
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
@@ -1236,7 +1238,7 @@ public final class ParticleStand {
                 booming = true;
                 boomNtm = s.name.startsWith("fire-boomh");
             }
-            case "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d" -> {
+            case "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
                 slimed = false;
             }
@@ -1499,7 +1501,7 @@ public final class ParticleStand {
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
             case "fire-lt-30", "fire-lt-60", "fire-lt-100" -> new Vec3(0.5, Y + 12, 6.5);
             case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many",
-                    "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d" -> new Vec3(0.5, Y + 1.62, 11.5);
+                    "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
             // fire-h: as fire-k, a little higher (the slab's and the step's tops in sight)
@@ -1539,7 +1541,7 @@ public final class ParticleStand {
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
             case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many",
-                    "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d" -> 10F;
+                    "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> 10F;
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
             default -> 15.4F;
         };
@@ -1751,7 +1753,7 @@ public final class ParticleStand {
         // fire-o: the shell's fireball, its fire burning a while after
         if (r.scene.name.startsWith("fire-o-")) return new double[] {OVER_AT + 0.3, OVER_AT + 3};
         // fire-sl: the fire alone, then the slime with it
-        if (r.scene.name.startsWith("fire-sl-") || r.scene.name.startsWith("fire-ff-")) return new double[] {3, 5, 6};
+        if (r.scene.name.startsWith("fire-sl-") || r.scene.name.startsWith("fire-ff-") || r.scene.name.startsWith("fire-c-")) return new double[] {3, 5, 6};
         // fire-d: before and after the first shell, the fourth and the fifth (the spot's fires at their most)
         if (r.scene.name.startsWith("fire-d-")) return new double[] {D_AT - 0.1, D_AT + 0.6, D_AT + 2.9, D_AT + 3.6, D_AT + 3.9, D_AT + 4.6};
         if (r.scene.what == What.FIRE) return "warm".equals(r.look) ? new double[0] : new double[] {6, 12.5};
