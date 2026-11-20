@@ -1174,6 +1174,12 @@ public final class ParticleStand {
     private static int luClientAfter;
     private static LivingEntity luLoneHusk;
     private static final List<LivingEntity> LU_HUSKS = new ArrayList<>();
+    // fire-lu-floor, -wall: NTM's fires over the broken blocks before and after, put out (the server's FireSupport); a
+    // husk hung (no gravity) where the last one put out was, its NTM fire (HbmLivingProps) after: how often it grew,
+    // the most, the fires whose squares still meet it
+    private static volatile int luFiresBefore = -1, luFiresAfter = -1, luOut, luHuskRaised, luHuskMost, luHuskIn = -1;
+    private static volatile LivingEntity luOutHusk;
+    private static int luHuskLast;
 
     private static void luSetUp(ServerLevel level, String name) {
         luScene = name;
@@ -1187,6 +1193,10 @@ public final class ParticleStand {
         luClientAfter = 0;
         luLoneHusk = null;
         LU_HUSKS.clear();
+        luFiresBefore = luFiresAfter = luHuskIn = -1;
+        luOut = luHuskRaised = luHuskMost = luHuskLast = 0;
+        acup.gunfeel.fire.VoxelFire.standOut = 0;
+        luOutHusk = null;
         acup.gunfeel.fire.FireLumps.clear();
         acup.gunfeel.fire.FireLumps.standOff = "fire-lu-cost0".equals(name);
         if ("fire-lu-mob".equals(name)) for (double z : new double[] {15.5, 17.5, 19.5}) LU_HUSKS.add(luHusk(level, -0.5, z));
@@ -1224,6 +1234,16 @@ public final class ParticleStand {
             luTicks++;
             luLumpNs = acup.gunfeel.fire.FireLumps.standNanos - luLumpNs0;
         } else if (t < 1) luLumpNs0 = acup.gunfeel.fire.FireLumps.standNanos;
+        // the hung husk's NTM fire, each tick: grown again (a fire or a lump set it) after it was put there
+        LivingEntity hung = luOutHusk;
+        if (hung != null) {
+            var props = com.hbm.extprop.HbmLivingProps.getData(hung);
+            int f = Math.max(props.fire, props.balefire);
+            if (f > luHuskLast) luHuskRaised++;
+            luHuskLast = f;
+            luHuskMost = Math.max(luHuskMost, f);
+            if (luHuskIn < 0) luHuskIn = acup.gunfeel.fire.FireSupport.standFires(level, hung.getBoundingBox());
+        }
         if (server.getTickCount() % 5 != 0) return;
         int fires = level.getEntities(ModEntities.FIRE_LINGERING.get(), e -> true).size();
         int[] n = acup.gunfeel.fire.FireLumps.standLying(level, null);
@@ -1262,11 +1282,32 @@ public final class ParticleStand {
             luBroken = true;
             var server = Minecraft.getInstance().getSingleplayerServer();
             int[][] boxes = luBoxes(name);
+            AABB[] over = luAabbs(name);
             server.submit(() -> {
                 var air = Blocks.AIR.defaultBlockState();
                 ServerLevel level = server.overworld();
+                int before = 0, out0 = acup.gunfeel.fire.FireSupport.standOut;
+                for (AABB a : over) before += acup.gunfeel.fire.FireSupport.standFires(level, a.inflate(0.1));
                 for (int[] b : boxes) for (int x = b[0]; x <= b[3]; x++) for (int y = b[1]; y <= b[4]; y++) for (int z = b[2]; z <= b[5]; z++)
                     level.setBlock(new BlockPos(x, y, z), air, 3);
+                int after = 0;
+                for (AABB a : over) after += acup.gunfeel.fire.FireSupport.standFires(level, a.inflate(0.1));
+                luFiresBefore = before;
+                luFiresAfter = after;
+                luOut = acup.gunfeel.fire.FireSupport.standOut - out0;
+                Vec3 at = acup.gunfeel.fire.FireSupport.standLastOut;
+                if (luOut > 0 && at != null) {
+                    var husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+                    husk.snapTo(at.x, at.y, at.z, 180F, 0F);
+                    husk.setNoAi(true);
+                    husk.setNoGravity(true);
+                    husk.setInvulnerable(true);
+                    husk.setSilent(true);
+                    husk.setPersistenceRequired();
+                    level.addFreshEntity(husk);
+                    STAND_MOBS.add(husk);
+                    luOutHusk = husk;
+                }
             }).join();
         }
     }
@@ -1285,8 +1326,15 @@ public final class ParticleStand {
             for (AABB b : boxes) n[0] += acup.gunfeel.fire.FireLumps.standLying(server.overworld(), b.inflate(0.1, 1.1, 0.1))[0];
             return n;
         }).join();
-        GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] lumpbreak %s %.2f cells %d cubes %d lumps %d server_lumps %d %s", r.label(), at, c[0], c[1], c[2], sv[0],
-                acup.gunfeel.fire.VoxelFire.lumpReport()));
+        int fires = server.submit(() -> {
+            int n = 0;
+            for (AABB b : boxes) n += acup.gunfeel.fire.FireSupport.standFires(server.overworld(), b.inflate(0.1));
+            return n;
+        }).join();
+        GunFeel.LOGGER.info(String.format(Locale.ROOT,
+                "[particlestand] lumpbreak %s %.2f cells %d cubes %d lumps %d server_lumps %d %s ntm_fires %d (at the break %d -> %d, put out %d, client %d) husk raised %d most %d in_fires %d",
+                r.label(), at, c[0], c[1], c[2], sv[0], acup.gunfeel.fire.VoxelFire.lumpReport(), fires, luFiresBefore, luFiresAfter, luOut,
+                acup.gunfeel.fire.VoxelFire.standOut, luHuskRaised, luHuskMost, luHuskIn));
     }
 
     // fire-lu: the boxes over the broken blocks, the fire's (the floor's top, the wall's face)

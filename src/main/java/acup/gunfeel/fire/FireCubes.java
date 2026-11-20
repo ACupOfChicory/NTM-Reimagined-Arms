@@ -274,6 +274,21 @@ final class FireCubes {
         return n;
     }
 
+    /** The cubes of a ramp in the box (none held: the stream's own are a frame's), killed; how many. */
+    int killIn(double x0, double y0, double z0, double x1, double y1, double z1, int ramp) {
+        int n = 0, i = 0;
+        while (i < count) {
+            double wx = ax + x[i], wy = ay + y[i], wz = az + z[i];
+            if (held[i] <= 0F && type[i] == ramp && wx >= x0 && wx <= x1 && wy >= y0 && wy <= y1 && wz >= z0 && wz <= z1) {
+                kill(i);
+                n++;
+                continue;
+            }
+            i++;
+        }
+        return n;
+    }
+
     private void kill(int i) {
         int last = --count;
         if (i == last) return;

@@ -26,7 +26,8 @@ public abstract class MixinAiBlockChange {
         long t0 = TacticalMap.costOn ? System.nanoTime() : 0L;
         if (TacticalMap.active && level instanceof ServerLevel server) TacticalMap.blockChanging(server, pos, state);
         if (acup.gunfeel.ai.AiTerrain.active && level instanceof ServerLevel server) acup.gunfeel.ai.AiTerrain.blockChanging(server, pos);
-        if ((acup.gunfeel.fire.FireBlockWatch.server | acup.gunfeel.fire.FireBlockWatch.client) != 0) acup.gunfeel.fire.FireBlockWatch.changing(level, pos);
+        if ((acup.gunfeel.fire.FireBlockWatch.server | acup.gunfeel.fire.FireBlockWatch.client) != 0)
+            acup.gunfeel.fire.FireBlockWatch.changing(level, pos, ((LevelChunk) (Object) this).getBlockState(pos), state);
         if (TacticalMap.costOn) {
             TacticalMap.hookNanos += System.nanoTime() - t0;
             TacticalMap.hookCalls++;

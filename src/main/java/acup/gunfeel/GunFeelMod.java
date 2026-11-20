@@ -48,6 +48,8 @@ public final class GunFeelMod {
         // Mister Topaz's and the Fritz turret's flame falls as the hand flamer's
         if (Feature.FLAMER_ARC.on()) acup.gunfeel.ammo.FlamerGravity.register(modBus);
         // a flamethrower's napalm and balefire stick to what they hit and keep it burning (StickyFuel)
+        // NTM's lingering fires go out when what they burn on is broken (FireSupport)
+        if (Feature.NTM_FIRE.on()) acup.gunfeel.fire.FireSupport.register();
         if (Feature.STICKY_FUEL.on()) {
             acup.gunfeel.fire.StickyFuel.register();
             acup.gunfeel.fire.FireLumps.register();

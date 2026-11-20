@@ -58,6 +58,11 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public int killIn(double x0, double y0, double z0, double x1, double y1, double z1, int ramp) {
+        return cubes.killIn(x0, y0, z0, x1, y1, z1, ramp);
+    }
+
+    @Override
     public int killOver(it.unimi.dsi.fastutil.longs.LongSet blocks) {
         return cubes.killOver(blocks);
     }

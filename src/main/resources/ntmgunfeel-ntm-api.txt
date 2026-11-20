@@ -1353,12 +1353,15 @@ NTM_FIRE class com/hbm/items/weapon/sedna/BulletConfig
 NTM_FIRE field com/hbm/entity/effect/EntityFireLingering maxAge I
 NTM_FIRE field com/hbm/entity/effect/EntityFireLingering tickCount I
 NTM_FIRE field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
+NTM_FIRE method com/hbm/entity/effect/EntityFireLingering discard ()V
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getEntityData ()Lnet/minecraft/network/syncher/SynchedEntityData;
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getFireType ()I
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getX ()D
+NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getY ()D
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getZ ()D
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering isRemoved ()Z
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering level ()Lnet/minecraft/world/level/Level;
+NTM_FIRE method com/hbm/entity/effect/EntityFireLingering position ()Lnet/minecraft/world/phys/Vec3;
 NTM_FIRE method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
 NTM_GAS class com/hbm/entity/effect/EntityMist
 NTM_GAS class com/hbm/entity/mob/EntityCreeperPhosgene
