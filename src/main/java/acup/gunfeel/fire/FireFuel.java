@@ -168,6 +168,21 @@ final class FireFuel {
         return out;
     }
 
+    /** The cells of a ramp in the box (block coordinates) gone; how many were. */
+    int dropIn(double x0, double y0, double z0, double x1, double y1, double z1, int r) {
+        int out = 0, i = 0;
+        while (i < count) {
+            double x = (cx[i] + 0.5) / PER_BLOCK, z = (cz[i] + 0.5) / PER_BLOCK;
+            if (ramp[i] == r && x >= x0 && x <= x1 && z >= z0 && z <= z1 && y[i] >= y0 && y[i] <= y1) {
+                remove(i);
+                out++;
+                continue;
+            }
+            i++;
+        }
+        return out;
+    }
+
     void clear() {
         count = 0;
         index.clear();

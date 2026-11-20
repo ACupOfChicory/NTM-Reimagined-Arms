@@ -1007,6 +1007,9 @@ public final class VoxelFire {
         p.putOut = true;
         changedCells += FUEL.dropKeys(p.keys, p.n);
         double r = p.w / 2.0 + 0.3;
+        // (and the rest of its colour there: a wall's foot, cells laid before it was last laid)
+        changedCells += FUEL.dropIn(Math.min(p.x, p.ex) - r, Math.min(p.y, p.foot) - Math.max(1.0, p.h) - 0.1, Math.min(p.z, p.ez) - r, Math.max(p.x, p.ex) + r,
+                Math.max(p.top, p.y) + 0.5, Math.max(p.z, p.ez) + r, p.ramp);
         changedCubes += SIM.killIn(Math.min(p.x, p.ex) - r, Math.min(p.y, p.foot) - Math.max(1.0, p.h) - 0.1, Math.min(p.z, p.ez) - r, Math.max(p.x, p.ex) + r,
                 Math.max(p.top, p.y) + 3, Math.max(p.z, p.ez) + r, p.ramp);
         p.n = p.ground = 0;
