@@ -179,7 +179,8 @@ final class FireStreamDrops {
         long id;
         int owner, fuel;
         Vec3 origin, axis, position, velocity, line;
-        double age, previousSpeed;
+        /** Its age (seconds) and the way it has flown from the gun (blocks). */
+        double age, out, previousSpeed;
         float day;
     }
 
@@ -366,6 +367,7 @@ final class FireStreamDrops {
         d.velocity = v;
         d.previousSpeed = s.flight.velocity(v0, Math.max(0, age - dt)).length();
         d.age = age;
+        d.out = age * s.flight.speed();
         d.day = day;
         return true;
     }
@@ -452,6 +454,7 @@ final class FireStreamDrops {
         d.velocity = s.flight.velocity(v0, age);
         d.previousSpeed = d.velocity.length();
         d.age = age;
+        d.out = age * s.flight.speed();
         endedLength += d.position.distanceTo(d.origin);
         endedCount++;
         world.ended(d, hit);
@@ -541,6 +544,7 @@ final class FireStreamDrops {
             d.velocity = e.direction.scale(e.speed());
             d.previousSpeed = e.speed();
             d.age = 0;
+            d.out = 0;
             d.day = world.day(e.muzzle);
             drawn++;
             world.drop(d);

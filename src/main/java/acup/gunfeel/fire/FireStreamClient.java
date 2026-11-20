@@ -162,8 +162,13 @@ final class FireStreamClient {
 
             public void drop(FireStreamDrops.Drop d) {
                 Vec3 p = d.position;
-                // one frame's cube, held at its fuel's colour (the first stream's core)
-                VoxelFire.SIM.spawn(p.x, p.y, p.z, 0F, 0F, 0F, 1F, p.y - 1, FireStream.RAMP[d.fuel], 0F, 0F, d.day, FireStreamDrops.HOLD[d.fuel]);
+                // one frame's cube, held at its fuel's colour (the first stream's core); by day its first blocks out of
+                // the nozzle blinding (the owner 11-19: as in life, not a coloured strip): white-hot (the gas's
+                // blue-white), its light added to the frame as at night, a glow round it
+                int ramp = FireStream.RAMP[d.fuel];
+                float hold = FireStreamDrops.HOLD[d.fuel], hot = d.day * young((float) d.out);
+                VoxelFire.SIM.spawn(p.x, p.y, p.z, 0F, 0F, 0F, 1F, p.y - 1, ramp, 0F, 0F, d.day * (1F - hot), hold + (WHITE - hold) * hot);
+                if (hot > 0F) halo(p.x, p.y, p.z, ramp, hot, VoxelFire.RNG);
                 if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
                 // a light every few slices (FireLight joins those near)
                 if (d.id % 192 == 0) FireLight.candidate(p.x, p.y, p.z, 0.4, FireStream.RAMP[d.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
@@ -182,7 +187,7 @@ final class FireStreamClient {
             public void pilot(Vec3 at, Vec3 v, float day) {
                 var r = VoxelFire.RNG;
                 VoxelFire.SIM.spawn(at.x + r.range(-0.04F, 0.04F), at.y + r.range(-0.04F, 0.04F), at.z + r.range(-0.04F, 0.04F), (float) v.x + r.range(-0.2F, 0.2F),
-                        r.range(0.2F, 0.6F), (float) v.z + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), at.y - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, day);
+                        r.range(0.2F, 0.6F), (float) v.z + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), at.y - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, 0F); // light added by day too
             }
 
             public void ended(FireStreamDrops.Drop d, FireStreamDrops.Hit hit) {
@@ -271,5 +276,29 @@ final class FireStreamClient {
         standMuzzle = null;
         standBulletsAtMuzzle = false;
         standOffset = null;
+    }
+
+    /** The colour (a ramp's age) of the stream white-hot at the nozzle by day: its first, nearly white (gas: blue-white). */
+    static final float WHITE = 0.045F;
+    /** Glow cubes round each white-hot core cube (at its hottest), and their colour: the ramp's first, faint. */
+    static final float HALO = 3F, HALO_HELD = 0.015F;
+
+    // how hot (white, its light added) the stream is by day at a way from the gun: all of it to 2.5 blocks, none past 4
+    static float young(float d) {
+        float x = Math.max(0F, Math.min(1F, (d - 2.5F) / 1.5F));
+        return 1F - x * x * (3F - 2F * x);
+    }
+
+    // a glow round a white-hot core cube: faint white cubes about it, a third of a block out at most, drawn a frame
+    // each (new each frame, so it shimmers); their light added by day too
+    private static void halo(double x, double y, double z, int ramp, float hot, VoxelFire.Rng r) {
+        float e = HALO * hot;
+        int m = (int) e;
+        if (r.next() < e - m) m++;
+        for (int i = 0; i < m; i++) {
+            float ax = r.range(-1F, 1F), ay = r.range(-1F, 1F), az = r.range(-1F, 1F), d2 = ax * ax + ay * ay + az * az;
+            if (d2 > 1F || d2 < 0.05F) continue;
+            VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD);
+        }
     }
 }
