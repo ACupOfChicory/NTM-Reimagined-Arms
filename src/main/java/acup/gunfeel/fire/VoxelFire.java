@@ -1904,6 +1904,10 @@ public final class VoxelFire {
     }
 
 
+    // the frame's way of looking, kept (the view itself is made anew: the frame's transform holds it)
+    private static final Matrix4f INVERSE = new Matrix4f();
+    private static final Vector3f LOOK = new Vector3f();
+
     private static void afterFeatures(RenderLevelStageEvent.AfterTranslucentFeatures e) {
         Minecraft mc = Minecraft.getInstance();
         long nowNs = System.nanoTime();
@@ -1923,7 +1927,7 @@ public final class VoxelFire {
         daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Matrix4f view = new Matrix4f(e.getModelViewMatrix());
-        Vector3f look = new Matrix4f(view).invert().transformDirection(new Vector3f(0F, 0F, -1F)).normalize();
+        Vector3f look = INVERSE.set(view).invert().transformDirection(LOOK.set(0F, 0F, -1F)).normalize();
         view(mc, cam, look);
         try {
             changed(mc.level);

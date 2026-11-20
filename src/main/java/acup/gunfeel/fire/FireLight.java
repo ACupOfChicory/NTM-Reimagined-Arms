@@ -59,22 +59,23 @@ final class FireLight {
 
     /** The candidates gathered into at most {@link #MAX} lights, the strongest (for the camera) first. */
     static void pick(Vec3 cam) {
-        Cells c = new Cells(cand, candidates, MERGE * (1 << grid));
+        // two cells' sets kept (the one in use and a finer one tried), nothing made anew a frame
+        Cells c = CELLS_A.of(cand, candidates, MERGE * (1 << grid)), spare = CELLS_B;
         int g = grid;
-        while (c.n > MAX && g < GRIDS - 1) c = new Cells(cand, candidates, MERGE * (1 << ++g));
+        while (c.n > MAX && g < GRIDS - 1) c = c.of(cand, candidates, MERGE * (1 << ++g));
         while (g > 0 && g == grid) {
-            Cells finer = new Cells(cand, candidates, MERGE * (1 << (g - 1)));
+            Cells finer = spare.of(cand, candidates, MERGE * (1 << (g - 1)));
             if (finer.n > MAX - 2) break;
+            spare = c;
             c = finer;
             g--;
         }
         if (g != grid) litCount = 0;
         grid = g;
-        int[] chosen = c.choose(cam, LIT, litCount, MAX);
-        count = chosen.length;
+        count = c.choose(cam, LIT, litCount, MAX, CHOSEN);
         litCount = count;
         for (int k = 0; k < count; k++) {
-            int i = chosen[k], o = k * STRIDE;
+            int i = CHOSEN[k], o = k * STRIDE;
             LIT[k] = c.key[i];
             double s = c.sum[i * 4 + 3];
             LIGHTS[o] = c.sum[i * 4] / s;
@@ -85,36 +86,56 @@ final class FireLight {
         candidates = 0;
     }
 
-    /** The candidates by the cells of a grid of {@code size} blocks: each cell's key and its sums x s, y s, z s, s. */
-    static final class Cells {
-        final long[] key;
-        final double[] sum;
-        final int n;
+    private static final Cells CELLS_A = new Cells(), CELLS_B = new Cells();
+    private static final int[] CHOSEN = new int[MAX];
 
-        Cells(double[] cand, int candidates, double size) {
-            long[] keys = new long[candidates];
-            Integer[] order = new Integer[candidates];
+    /**
+     * The candidates by the cells of a grid: each cell's key and its sums x s, y s, z s, s, the cells by their keys and
+     * a cell's candidates summed in their order. Its arrays kept and grown, made anew by {@link #of}.
+     */
+    static final class Cells {
+        long[] key = new long[64];
+        double[] sum = new double[64 * 4];
+        int n;
+        // the candidates' keys and their order (by key, then as they came: as a stable sort by key leaves them)
+        private long[] keys = new long[64];
+        private int[] order = new int[64];
+        private double[] w = new double[64];
+        private int[] merged = new int[64];
+
+        /** This set made anew of the candidates by a grid of {@code size} blocks; itself. */
+        Cells of(double[] cand, int candidates, double size) {
+            if (keys.length < candidates) {
+                int l = Math.max(candidates, keys.length * 2);
+                keys = new long[l];
+                order = new int[l];
+                key = new long[l];
+                sum = new double[l * 4];
+                w = new double[l];
+                merged = new int[l];
+            }
+            long[] ks = keys;
             for (int i = 0; i < candidates; i++) {
                 int o = i * 5;
-                keys[i] = key(Math.floor(cand[o] / size), Math.floor(cand[o + 1] / size), Math.floor(cand[o + 2] / size));
+                ks[i] = key(Math.floor(cand[o] / size), Math.floor(cand[o + 1] / size), Math.floor(cand[o + 2] / size));
                 order[i] = i;
             }
-            java.util.Arrays.sort(order, (a, b) -> Long.compare(keys[a], keys[b]));
-            long[] k = new long[candidates];
-            double[] s = new double[candidates * 4];
+            sort(order, candidates, false);
+            long[] k = key;
+            double[] s = sum;
+            java.util.Arrays.fill(s, 0, candidates * 4, 0.0);
             int m = -1;
             for (int j = 0; j < candidates; j++) {
                 int i = order[j], o = i * 5;
-                if (m < 0 || k[m] != keys[i]) k[++m] = keys[i];
-                double w = cand[o + 3];
-                s[m * 4] += cand[o] * w;
-                s[m * 4 + 1] += cand[o + 1] * w;
-                s[m * 4 + 2] += cand[o + 2] * w;
-                s[m * 4 + 3] += w;
+                if (m < 0 || k[m] != ks[i]) k[++m] = ks[i];
+                double wt = cand[o + 3];
+                s[m * 4] += cand[o] * wt;
+                s[m * 4 + 1] += cand[o + 1] * wt;
+                s[m * 4 + 2] += cand[o + 2] * wt;
+                s[m * 4 + 3] += wt;
             }
             n = m + 1;
-            key = k;
-            sum = s;
+            return this;
         }
 
         private static long key(double x, double y, double z) {
@@ -122,25 +143,48 @@ final class FireLight {
         }
 
         /**
-         * At most {@code most} cells, the strongest first by their strength, a far one counting for less and one of
-         * {@code lit} (the last frame's) twice.
+         * At most {@code most} cells into {@code out}, the strongest first by their strength, a far one counting for
+         * less and one of {@code lit} (the last frame's) twice (equal ones in the cells' order); how many.
          */
-        int[] choose(Vec3 cam, long[] lit, int litCount, int most) {
-            Integer[] order = new Integer[n];
-            double[] w = new double[n];
+        int choose(Vec3 cam, long[] lit, int litCount, int most, int[] out) {
+            double[] ws = w;
             for (int i = 0; i < n; i++) {
                 order[i] = i;
                 double s = sum[i * 4 + 3], dx = sum[i * 4] / s - cam.x, dy = sum[i * 4 + 1] / s - cam.y, dz = sum[i * 4 + 2] / s - cam.z;
-                w[i] = s / (1 + (dx * dx + dy * dy + dz * dz) * 0.002);
+                ws[i] = s / (1 + (dx * dx + dy * dy + dz * dz) * 0.002);
                 for (int j = 0; j < litCount; j++) if (lit[j] == key[i]) {
-                    w[i] *= 2;
+                    ws[i] *= 2;
                     break;
                 }
             }
-            java.util.Arrays.sort(order, (a, b) -> Double.compare(w[b], w[a]));
-            int[] out = new int[Math.min(n, most)];
-            for (int i = 0; i < out.length; i++) out[i] = order[i];
-            return out;
+            sort(order, n, true);
+            int m = Math.min(n, most);
+            System.arraycopy(order, 0, out, 0, m);
+            return m;
+        }
+
+        // a before b: by the candidates' keys (byWeight false) or the cells' weights, the greater first (true); alike, by
+        // their numbers (so the order is the one a stable sort leaves)
+        private boolean before(int a, int b, boolean byWeight) {
+            int c = byWeight ? Double.compare(w[b], w[a]) : Long.compare(keys[a], keys[b]);
+            return c != 0 ? c < 0 : a < b;
+        }
+
+        // the first n of a sorted by before(), in place (a merge sort from the bottom, its other half kept: no garbage)
+        private void sort(int[] a, int n, boolean byWeight) {
+            int[] from = a, to = merged;
+            for (int width = 1; width < n; width *= 2) {
+                for (int lo = 0; lo < n; lo += 2 * width) {
+                    int mid = Math.min(lo + width, n), hi = Math.min(lo + 2 * width, n), i = lo, j = mid, k = lo;
+                    while (i < mid && j < hi) to[k++] = before(from[j], from[i], byWeight) ? from[j++] : from[i++];
+                    while (i < mid) to[k++] = from[i++];
+                    while (j < hi) to[k++] = from[j++];
+                }
+                int[] t = from;
+                from = to;
+                to = t;
+            }
+            if (from != a) System.arraycopy(from, 0, a, 0, n);
         }
     }
 

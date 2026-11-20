@@ -56,7 +56,14 @@ final class FireCubes {
      * alpha (a step is a 256th of a second of a 1 s cube: no step to be seen).
      */
     static final int LUT_N = 256;
-    private static final float[][] LUT = new float[RAMPS.length][];
+    static final float[][] LUT = new float[RAMPS.length][];
+
+    /**
+     * The glowing cubes' colours worked out once (write's own sums on the same numbers, so the same bytes): by the LUT's
+     * step, a cube neither fading (a lying lump's end, near the eye) nor between night and day: {@link #NIGHT} at day 0,
+     * {@link #DAY} at 1; {@link #RGB} any cube's colour without its alpha (black fire's as it is).
+     */
+    private static final int[][] NIGHT = new int[RAMPS.length][], DAY = new int[RAMPS.length][], RGB = new int[RAMPS.length][];
 
     static {
         float[] c = new float[3];
@@ -72,6 +79,26 @@ final class FireCubes {
             }
             LUT[r] = l;
         }
+        for (int r = 0; r < RAMPS.length; r++) {
+            float[] lut = LUT[r];
+            int[] night = new int[LUT_N], day = new int[LUT_N], rgb = new int[LUT_N];
+            for (int k = 0; k < LUT_N; k++) {
+                int k4 = k << 2;
+                float a = lut[k4 + 3] * 1F;
+                night[k] = glow(lut, k4, a, 0F);
+                day[k] = glow(lut, k4, a, 1F);
+                rgb[k] = unit(lut[k4]) | unit(lut[k4 + 1]) << 8 | unit(lut[k4 + 2]) << 16;
+            }
+            NIGHT[r] = night;
+            DAY[r] = day;
+            RGB[r] = rgb;
+        }
+    }
+
+    // a glowing cube's colour (write's)
+    private static int glow(float[] lut, int k4, float a, float d) {
+        float k = a * (GLOW - DAY_DIM * d);
+        return unit(lut[k4] * k) | unit(lut[k4 + 1] * k) << 8 | unit(lut[k4 + 2] * k) << 16 | unit(a * d) << 24;
     }
 
     final int capacity;
@@ -360,7 +387,7 @@ final class FireCubes {
         out[2] = last[3];
     }
 
-    private static int unit(float v) {
+    static int unit(float v) {
         return v <= 0F ? 0 : v >= 1F ? 255 : (int) (v * 255F + 0.5F);
     }
 
@@ -391,21 +418,25 @@ final class FireCubes {
                 at = -h + (0.6F + h) * Math.min(1F, age[i] / life[i]);
                 fade = Math.min(1F, (life[i] - age[i]) / 0.4F);
             } else at = Math.abs(h);
-            int k4 = (int) (at * last + 0.5F) << 2;
+            int step = (int) (at * last + 0.5F), k4 = step << 2;
             float a = lut[k4 + 3] * fade;
             float d2 = px * px + py * py + pz * pz;
-            if (d2 < near2) a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);
+            boolean plain = fade == 1F;
+            if (d2 < near2) {
+                a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);
+                plain = false;
+            }
             if (a <= 0.004F) continue;
             int rgba;
             long to;
             if (ramp == BLACK) {
                 if (nDark >= darkRoom) continue;
-                rgba = unit(lut[k4]) | unit(lut[k4 + 1]) << 8 | unit(lut[k4 + 2]) << 16 | unit(a) << 24;
+                rgba = RGB[ramp][step] | unit(a) << 24;
                 to = darkAt + (long) nDark++ * STRIDE;
             } else {
                 if (nGlow >= glowRoom) continue;
-                float d = day[i], k = a * (GLOW - DAY_DIM * d);
-                rgba = unit(lut[k4] * k) | unit(lut[k4 + 1] * k) << 8 | unit(lut[k4 + 2] * k) << 16 | unit(a * d) << 24;
+                float d = day[i];
+                rgba = plain && d == 0F ? NIGHT[ramp][step] : plain && d == 1F ? DAY[ramp][step] : glow(lut, k4, a, d);
                 to = glowAt + (long) nGlow++ * STRIDE;
             }
             MemoryUtil.memPutFloat(to, px);
