@@ -19,9 +19,11 @@ import net.minecraft.world.phys.Vec3;
  * FireBulletFlight, as NTM flies them) from where the muzzle was, the way it aimed then.
  * <p>
  * The stream is cut into slices, one a tick of firing; a drop is a slice and its number, let out at its own moment
- * between its slice's and the next one's (its muzzle and aim between theirs), so where it is, is where its fuel is now:
- * nothing is laid again from one frame to the next, and a bullet seen late changes nothing. A slice ends where its line
- * meets a block, a living thing or water (as the bullets do), or its life ends; its drops past there are not drawn.
+ * between its slice's and the next one's (the muzzle and aim the gun had then, kept whatever it does after), so where
+ * it is, is where its fuel is now: nothing is laid again from one frame to the next, and a bullet seen late changes
+ * nothing. It leaves the muzzle and joins the bullets' line within two blocks (NTM lets them out near the eye). Each
+ * drop ends where its own way (its line and its place off it, as a bullet's spread) meets a block or a living thing, so
+ * some pass a fence's or bars' gaps as some bullets do; all end in water, and at their life's end.
  */
 final class FireStreamDrops {
     static final int DIESEL = 0, GAS = 1, NAPALM = 2, BALEFIRE = 3;
@@ -58,10 +60,14 @@ final class FireStreamDrops {
         default void ended(Drop front, Hit hit) { }
     }
 
-    /** Who fires: where its muzzle is and where it aims (now), its fuel and its bullets' arc. */
+    /** Who fires: where its muzzle is and where it aims (now), where its bullets are let out, its fuel and their arc. */
     static final class Emitter {
         final int owner;
         Vec3 muzzle, direction;
+        /** Where NTM lets its bullets out (null: the muzzle). */
+        Vec3 spawn;
+        // the muzzle, aim and bullets' start at the last frame (a slice born between two frames takes what was between)
+        Vec3 lastMuzzle, lastDirection, lastSpawn;
         int fuel;
         boolean topaz;
         FireBulletFlight flight;
@@ -72,7 +78,10 @@ final class FireStreamDrops {
         double next = Double.NaN;
         Emitter(int owner) { this.owner = owner; }
         double speed() { return flight.speed(); }
+        Vec3 spawnOrMuzzle() { return spawn != null ? spawn : muzzle; }
     }
+
+    static final int MUZZLE = 0, AIM = 1, SPAWN = 2;
 
     /** A tick of firing: let out from its muzzle along its aim at its moment; its drops run to the next slice's. */
     static final class Slice {
@@ -82,16 +91,25 @@ final class FireStreamDrops {
         final FireBulletFlight flight;
         final double born;
         final Vec3 muzzle, direction;
-        // the next slice's muzzle, aim and moment (the emitter's now while this is the newest), and when the emitter
-        // stopped (none of its drops let out past that)
-        Vec3 muzzle1, direction1;
+        // the next slice's moment, and when the emitter stopped (none of its drops let out past that)
         double born1, stop = Double.MAX_VALUE;
         boolean open = true;
-        // its line swept up to this age; the age it ended at (met something, its life out, water)
-        double checked, end = Double.MAX_VALUE;
+        // the gun's muzzle, aim and bullets' start at moments in it: its birth, each frame while it is the newest, its
+        // end (the next slice's birth, the stop); a drop let out between two keeps what they were then, whatever the
+        // gun does after
+        double[] kt = new double[4];
+        Vec3[][] k = new Vec3[3][4];
+        int keys;
+        // its line (no spread): swept for water (where all its drops go out) and for the bullets' end (the puff there)
+        double checked, end = Double.MAX_VALUE, wet = Double.MAX_VALUE;
         Hit hit;
+        // each drop's own way swept up to an age, and the age it met something at
+        final double[] dropChecked, dropEnd;
         float carry;
         Slice(long id, int owner, int fuel, boolean topaz, FireBulletFlight flight, double born, Vec3 muzzle, Vec3 direction) {
+            this(id, owner, fuel, topaz, flight, born, muzzle, direction, muzzle);
+        }
+        Slice(long id, int owner, int fuel, boolean topaz, FireBulletFlight flight, double born, Vec3 muzzle, Vec3 direction, Vec3 spawn) {
             this.id = id;
             this.owner = owner;
             this.fuel = fuel;
@@ -102,9 +120,52 @@ final class FireStreamDrops {
             this.direction = direction;
             seed = id * 0x9E3779B97F4A7C15L + 1;
             n = Math.min(MOST, Math.max(1, (int) Math.round(flight.speed() * SLICE * PER_BLOCK)));
-            muzzle1 = muzzle;
-            direction1 = direction;
             born1 = born + SLICE;
+            dropChecked = new double[n];
+            dropEnd = new double[n];
+            java.util.Arrays.fill(dropEnd, Double.MAX_VALUE);
+            key(born, muzzle, direction, spawn);
+        }
+
+        // the gun at a moment of it (later than the last's, or the last's own again)
+        void key(double t, Vec3 m, Vec3 d, Vec3 sp) {
+            if (keys > 0 && t <= kt[keys - 1]) {
+                if (t < kt[keys - 1]) return;
+                keys--;
+            }
+            if (keys == kt.length) {
+                kt = java.util.Arrays.copyOf(kt, keys * 2);
+                for (int i = 0; i < 3; i++) k[i] = java.util.Arrays.copyOf(k[i], keys * 2);
+            }
+            kt[keys] = t;
+            k[MUZZLE][keys] = m;
+            k[AIM][keys] = d;
+            k[SPAWN][keys] = sp;
+            keys++;
+        }
+
+        // the muzzle, aim or bullets' start at a moment of it: between its two keys about it, the last past them
+        Vec3 pose(double t, int which) {
+            Vec3[] v = k[which];
+            if (t <= kt[0]) return v[0];
+            for (int i = 1; i < keys; i++) {
+                if (t > kt[i]) continue;
+                double w = kt[i] - kt[i - 1];
+                return lerp(v[i - 1], v[i], w <= 1e-12 ? 1 : (t - kt[i - 1]) / w);
+            }
+            return v[keys - 1];
+        }
+
+        // the age its drop j goes out at: what it met, or water
+        double endOf(int j) {
+            return Math.min(dropEnd[j], wet);
+        }
+
+        // the age its last drop goes out at
+        double ended() {
+            double most = 0;
+            for (int j = 0; j < n; j++) most = Math.max(most, endOf(j));
+            return most;
         }
     }
 
@@ -155,8 +216,7 @@ final class FireStreamDrops {
         s.open = false;
         s.stop = Math.min(time, s.born + SLICE);
         s.born1 = s.born + SLICE;
-        if (e.muzzle != null) s.muzzle1 = e.muzzle;
-        if (e.direction != null) s.direction1 = e.direction;
+        if (e.muzzle != null && e.direction != null) s.key(s.stop, e.muzzle, e.direction, e.spawnOrMuzzle());
     }
 
     // a fixed random of a drop (0..1): its slice's seed, the drop, the use (the first stream's)
@@ -183,28 +243,36 @@ final class FireStreamDrops {
         return (j + 0.25 + hash(s.seed, j, 0) * 0.5) / s.n;
     }
 
-    // the moment fuel at u of a slice was let out, its aim then
+    // the moment fuel at u of a slice was let out
     private static double moment(Slice s, double u) {
         return s.born + (s.born1 - s.born) * u;
     }
 
     private static Vec3 aim(Slice s, double u) {
-        Vec3 d = lerp(s.direction, s.direction1, u);
+        Vec3 d = s.pose(moment(s, u), AIM);
         double l = d.length();
         return l < 1e-9 ? s.direction : d.scale(1 / l);
     }
 
-    /** Where the fuel let out at u of a slice is, age seconds after: the bullets' arc, on its line (no spread). */
-    static Vec3 line(Slice s, double u, double age) {
-        return s.flight.at(lerp(s.muzzle, s.muzzle1, u), aim(s, u).scale(s.flight.speed()), age);
+    private static Vec3 origin(Slice s, double u) {
+        return s.pose(moment(s, u), MUZZLE);
     }
 
-    // the fuel at u of a slice now: its age, or -1 when it is not out yet, or past its slice's end
-    private static double ageOf(Slice s, double u, double now) {
-        double born = moment(s, u);
-        if (born > s.stop || born > now) return -1;
-        double age = now - born;
-        return age >= s.end || age > s.flight.life() ? -1 : age;
+    /** The stream leaves the muzzle and is on the bullets' line this far out (blocks). */
+    static final double JOIN = 2;
+
+    /**
+     * Where the fuel let out at u of a slice is, age seconds after (no spread): the bullets' arc from where they are let
+     * out, its first blocks drawn from the muzzle onto it.
+     */
+    static Vec3 line(Slice s, double u, double age) {
+        double when = moment(s, u);
+        Vec3 muzzle = s.pose(when, MUZZLE), spawn = s.pose(when, SPAWN);
+        Vec3 arc = s.flight.at(spawn, aim(s, u).scale(s.flight.speed()), age);
+        double left = 1 - age * s.flight.speed() / JOIN;
+        if (left <= 0) return arc;
+        left *= left;
+        return arc.add((muzzle.x - spawn.x) * left, (muzzle.y - spawn.y) * left, (muzzle.z - spawn.z) * left);
     }
 
     // a drop's offset across the line (the first stream's): its fuel's spread times the way flown, and its cone
@@ -212,21 +280,21 @@ final class FireStreamDrops {
         return SPREAD[s.fuel] * (float) (age * s.flight.speed());
     }
 
-    private static float cone(Slice s, double age) {
-        return CONE[s.fuel] * 0.86F * (float) Math.pow(Math.max(0.0, age - 0.15), 1.5) + (s.topaz ? 0.05F : 0F);
+    // the first stream's age of fuel this far out (it flew 20 b/s): its cone and burning out go by the way flown, so a
+    // faster fuel (our gas) has the first stream's shape along its way
+    private static double shapeAge(Slice s, double age) {
+        return age * s.flight.speed() / FireBulletFlight.SHAPE_SPEED;
     }
 
-    /**
-     * A drop of a slice now (into d): false when it is not out yet, past its slice's end, or burnt out in the air (what
-     * it leaves let out the frame it crosses its end there).
-     */
-    private boolean place(Slice s, int j, double now, double dt, World world, float day, Drop d) {
-        double u = share(s, j), age = ageOf(s, u, now);
-        if (age < 0) return false;
-        Vec3 dir = aim(s, u), v0 = dir.scale(s.flight.speed());
-        Vec3 origin = lerp(s.muzzle, s.muzzle1, u), base = s.flight.at(origin, v0, age);
-        // across the stream: two ways at right angles to it
-        double fx = dir.x, fy = dir.y, fz = dir.z;
+    private static float cone(Slice s, double age) {
+        return CONE[s.fuel] * 0.86F * (float) Math.pow(Math.max(0.0, shapeAge(s, age) - 0.15), 1.5) + (s.topaz ? 0.05F : 0F);
+    }
+
+    // drop j of a slice, age seconds after it was let out, off its line base going v: its fuel's spread and cone across
+    // its way (two ways at right angles to it, the first stream's from its bullet's motion)
+    private static Vec3 place(Slice s, int j, double age, Vec3 base, Vec3 v, Vec3 dir) {
+        double vl = v.length();
+        double fx = vl < 1e-9 ? dir.x : v.x / vl, fy = vl < 1e-9 ? dir.y : v.y / vl, fz = vl < 1e-9 ? dir.z : v.z / vl;
         double ux = fz, uz = -fx, ul = Math.sqrt(ux * ux + uz * uz);
         if (ul < 1e-6) {
             ux = 1;
@@ -239,30 +307,54 @@ final class FireStreamDrops {
         float spread = spread(s, age), cone = cone(s, age);
         float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone;
         float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * 0.5F;
-        Vec3 at = new Vec3(base.x + ux * a + wx * b, base.y + wy * b, base.z + uz * a + wz * b);
+        return new Vec3(base.x + ux * a + wx * b, base.y + wy * b, base.z + uz * a + wz * b);
+    }
+
+    // where drop j of a slice is, age seconds after it was let out
+    private static Vec3 dropAt(Slice s, int j, double age) {
+        double u = share(s, j);
+        Vec3 dir = aim(s, u);
+        return place(s, j, age, line(s, u, age), s.flight.velocity(dir.scale(s.flight.speed()), age), dir);
+    }
+
+    // the first stream's age (shapeAge) a drop burns out at in the air, past 2 blocks at the demo's rate (MAX: never)
+    private static double burnsOut(Slice s, int j) {
         float die = DIE[s.fuel];
-        if (die > 0F && age * s.flight.speed() > 2) {
-            // the drop's end in the air: past 2 blocks it goes at the demo's rate
-            double out = 0.1 + (-Math.log(1F - hash(s.seed, j, 5) * 0.999F) / die);
-            if (age >= out) {
-                if (age - dt < out) {
-                    Vec3 v = s.flight.velocity(v0, age);
-                    if (STICK[s.fuel]) {
-                        puff(s.fuel, at, 2, v, day, world);
-                        world.fall(s.fuel, at, v.scale(0.6), day);
-                    } else puff(s.fuel, at, 4, v, day, world);
-                }
-                return false;
+        return die <= 0F ? Double.MAX_VALUE : 0.1 + (-Math.log(1F - hash(s.seed, j, 5) * 0.999F) / die);
+    }
+
+    private static boolean burnt(Slice s, int j, double age) {
+        return age * s.flight.speed() > 2 && shapeAge(s, age) >= burnsOut(s, j);
+    }
+
+    /**
+     * A drop of a slice now (into d): false when it is not out yet, past its end, or burnt out in the air (what it leaves
+     * let out the frame it burns out).
+     */
+    private boolean draw(Slice s, int j, double now, double dt, World world, float day, Drop d) {
+        double u = share(s, j), born = moment(s, u);
+        if (born > s.stop || born > now) return false;
+        double age = now - born;
+        if (age >= s.endOf(j) || age > s.flight.life()) return false;
+        Vec3 dir = aim(s, u), v0 = dir.scale(s.flight.speed());
+        Vec3 base = line(s, u, age), v = s.flight.velocity(v0, age), at = place(s, j, age, base, v, dir);
+        if (burnt(s, j, age)) {
+            if (!burnt(s, j, age - dt)) {
+                if (STICK[s.fuel]) {
+                    puff(s.fuel, at, 2, v, day, world);
+                    world.fall(s.fuel, at, v.scale(0.6), day);
+                } else puff(s.fuel, at, 4, v, day, world);
             }
+            return false;
         }
         d.id = s.id * 64 + j;
         d.owner = s.owner;
         d.fuel = s.fuel;
-        d.origin = origin;
+        d.origin = origin(s, u);
         d.axis = dir;
         d.position = at;
         d.line = base;
-        d.velocity = s.flight.velocity(v0, age);
+        d.velocity = v;
         d.previousSpeed = s.flight.velocity(v0, Math.max(0, age - dt)).length();
         d.age = age;
         d.day = day;
@@ -275,13 +367,14 @@ final class FireStreamDrops {
         world.puff(fuel, at, count, v, day);
     }
 
-    // a slice's line swept on to its age now: where it meets something it ends (what the bullets do there)
+    // a slice's line swept on to its age now: water puts all of it out; where it meets something the bullets end (the
+    // first stream's puff there)
     private void sweep(Slice s, double now, World world, float day) {
         if (s.end != Double.MAX_VALUE) return;
         double age = Math.min(now - s.born, s.flight.life());
         if (age <= s.checked) return;
-        Vec3 v0 = s.direction.scale(s.flight.speed());
-        Vec3 from = s.flight.at(s.muzzle, v0, s.checked), to = s.flight.at(s.muzzle, v0, age);
+        Vec3 from = line(s, 0, s.checked), to = line(s, 0, age);
+        Vec3 v0 = aim(s, 0).scale(s.flight.speed());
         Hit hit = world.hit(from, to, s.owner);
         Vec3 end = hit == null ? to : hit.position();
         double span = to.distanceTo(from);
@@ -294,7 +387,8 @@ final class FireStreamDrops {
                 if (world.wet(from, lerp(from, end, mid), s.fuel)) hi = mid;
                 else lo = mid;
             }
-            finish(s, s.checked + (at - s.checked) * hi, null, world);
+            s.wet = s.checked + (at - s.checked) * hi;
+            finish(s, s.wet, null, world);
             return;
         }
         Vec3 v = s.flight.velocity(v0, at);
@@ -316,27 +410,45 @@ final class FireStreamDrops {
         }
     }
 
+    // each drop's own way swept on to its age now (once it is out, till it burns out): where it meets something it ends
+    private void sweepDrops(Slice s, double now, World world) {
+        for (int j = 0; j < s.n; j++) {
+            if (s.dropEnd[j] != Double.MAX_VALUE) continue;
+            double u = share(s, j), born = moment(s, u);
+            if (born > s.stop || born > now) continue;
+            double checked = s.dropChecked[j], age = Math.min(now - born, Math.min(s.flight.life(), s.wet));
+            if (age <= checked || burnt(s, j, checked)) continue;
+            Vec3 from = dropAt(s, j, checked), to = dropAt(s, j, age);
+            Hit hit = world.hit(from, to, s.owner);
+            if (hit != null) {
+                double span = to.distanceTo(from);
+                s.dropEnd[j] = span < 1e-9 ? age : checked + (age - checked) * hit.position().distanceTo(from) / span;
+            } else s.dropChecked[j] = age;
+        }
+    }
+
+    // the slice's line ended (met something, its life out, water): the world told (the bullets' end there)
     private void finish(Slice s, double age, Hit hit, World world) {
         s.end = age;
         s.hit = hit;
-        Vec3 v0 = s.direction.scale(s.flight.speed());
+        Vec3 v0 = aim(s, 0).scale(s.flight.speed());
         Drop d = drop;
         d.id = s.id * 64;
         d.owner = s.owner;
         d.fuel = s.fuel;
-        d.origin = s.muzzle;
-        d.axis = s.direction;
-        d.position = hit != null ? hit.position() : s.flight.at(s.muzzle, v0, age);
+        d.origin = origin(s, 0);
+        d.axis = aim(s, 0);
+        d.position = hit != null ? hit.position() : line(s, 0, age);
         d.line = d.position;
         d.velocity = s.flight.velocity(v0, age);
         d.previousSpeed = d.velocity.length();
         d.age = age;
-        endedLength += d.position.distanceTo(s.muzzle);
+        endedLength += d.position.distanceTo(d.origin);
         endedCount++;
         world.ended(d, hit);
     }
 
-    /** A frame: new slices let out, each slice's line swept, its drops and tongues drawn; the done ones dropped. */
+    /** A frame: new slices let out, each slice's line and drops swept, its drops and tongues drawn; the done ones dropped. */
     void frame(double dt, World world) {
         if (dt <= 0) return;
         time += dt;
@@ -347,14 +459,22 @@ final class FireStreamDrops {
                 e.next = Double.NaN;
                 continue;
             }
+            Vec3 spawn = e.spawnOrMuzzle();
             Slice last = e.newest != null && e.newest.open ? e.newest : null;
-            if (last == null || Double.isNaN(e.next)) e.next = now - dt;
+            if (last == null || Double.isNaN(e.next)) {
+                e.next = now - dt;
+                e.lastMuzzle = e.muzzle;
+                e.lastDirection = e.direction;
+                e.lastSpawn = spawn;
+            }
             while (e.next <= now) {
-                // its muzzle and aim at its moment: now's (a frame is short)
-                Slice s = new Slice(++nextId, e.owner, e.fuel, e.topaz, e.flight, e.next, e.muzzle, e.direction);
+                // its muzzle, aim and bullets' start at its moment: between the last frame's and now's
+                double w = Math.max(0, Math.min(1, (e.next - (now - dt)) / dt));
+                Vec3 m = lerp(e.lastMuzzle, e.muzzle, w), sp = lerp(e.lastSpawn, spawn, w), a = lerp(e.lastDirection, e.direction, w).normalize();
+                if (a.lengthSqr() < 1e-12) a = e.direction;
+                Slice s = new Slice(++nextId, e.owner, e.fuel, e.topaz, e.flight, e.next, m, a, sp);
                 if (last != null) {
-                    last.muzzle1 = s.muzzle;
-                    last.direction1 = s.direction;
+                    last.key(s.born, m, a, sp);
                     last.born1 = s.born;
                     last.open = false;
                 }
@@ -364,18 +484,20 @@ final class FireStreamDrops {
                 e.emitted += s.n;
                 e.next += SLICE;
             }
-            // the newest runs to the muzzle and aim now
-            last.muzzle1 = e.muzzle;
-            last.direction1 = e.direction;
-            last.born1 = last.born + SLICE;
+            // the newest's gun now: its drops let out before keep theirs
+            last.key(now, e.muzzle, e.direction, spawn);
+            e.lastMuzzle = e.muzzle;
+            e.lastDirection = e.direction;
+            e.lastSpawn = spawn;
         }
         Drop d = drop;
         for (int i = 0; i < slices.size(); i++) {
             Slice s = slices.get(i);
             float day = world.day(s.muzzle);
             sweep(s, now, world, day);
+            sweepDrops(s, now, world);
             for (int j = 0; j < s.n; j++) {
-                if (!place(s, j, now, dt, world, day, d)) continue;
+                if (!draw(s, j, now, dt, world, day, d)) continue;
                 drawn++;
                 world.drop(d);
             }
@@ -384,14 +506,16 @@ final class FireStreamDrops {
             int k = (int) s.carry;
             s.carry -= k;
             for (int t = 0; t < k; t++) {
-                double u = random.nextDouble(), age = ageOf(s, u, now);
-                if (age < 0) continue;
-                Vec3 dir = aim(s, u), v0 = dir.scale(s.flight.speed());
-                Vec3 base = s.flight.at(lerp(s.muzzle, s.muzzle1, u), v0, age);
-                double w = spread(s, age) + cone(s, age), side = w <= 0 ? 0 : random.nextDouble(-w, w);
-                double ux = dir.z, uz = -dir.x, ul = Math.sqrt(ux * ux + uz * uz);
-                if (ul > 1e-6) base = base.add(ux / ul * side, 0, uz / ul * side);
-                puff(s.fuel, base, 1, s.flight.velocity(v0, age), day, world);
+                double u = random.nextDouble(), born = moment(s, u), age = now - born;
+                int j = Math.min(s.n - 1, (int) (u * s.n));
+                if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life()) continue;
+                Vec3 dir = aim(s, u);
+                Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
+                // the first stream's: across its way level, each of x and z its own random within spread and cone
+                double w = spread(s, age) + cone(s, age);
+                double ux = v.z, uz = -v.x, ul = Math.sqrt(ux * ux + uz * uz);
+                if (w > 0 && ul > 1e-6) base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
+                puff(s.fuel, base, 1, v, day, world);
             }
         }
         // the stream's root at each muzzle firing (the first stream's youngest piece reached the nozzle: a drop's way
@@ -417,7 +541,7 @@ final class FireStreamDrops {
             for (int i = 0; i < m; i++) world.pilot(e.muzzle, e.direction.scale(e.speed() * 0.1), world.day(e.muzzle));
         }
         // a slice is done once its last drop is past where it ended (or its life)
-        slices.removeIf(s -> !s.open && now - Math.min(s.born1, s.stop) > Math.min(s.end, s.flight.life()) + 1e-9);
+        slices.removeIf(s -> !s.open && now - Math.min(s.born1, s.stop) > Math.min(s.ended(), s.flight.life()) + 1e-9);
         emitters.values().removeIf(e -> !e.firing && time - e.lastPacket > 30 && (e.newest == null || !slices.contains(e.newest)));
     }
 
@@ -434,7 +558,7 @@ final class FireStreamDrops {
             if (s.owner != owner) continue;
             double age = time - s.born;
             if (age < 0 || age > s.flight.life()) continue;
-            Vec3 at = s.flight.at(s.muzzle, s.direction.scale(s.flight.speed()), age);
+            Vec3 at = line(s, 0, age);
             if (prev != null && prev.born < s.born && prevAt != null) {
                 // the segment between this slice's front and the one let out before it
                 Vec3 ab = prevAt.subtract(at);

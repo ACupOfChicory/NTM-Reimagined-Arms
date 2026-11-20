@@ -1430,7 +1430,9 @@ public final class ParticleStand {
                 streamCheck(r, "lump_sets_husk_on_fire", m[1], m[1] > 0);
             }
             if ("fire-lu-end".equals(name))
-                streamCheck(r, "lumps_out_with_fire", luAfterFire + luClientAfter, luLumpOut >= 0 && luAfterFire == 0 && luClientAfter == 0);
+                // the fires were there and went out, and no lump (nor one lying alone) on the server or the client after
+                streamCheck(r, "lumps_out_with_fire", luAfterFire + luAfterFireAlone + luClientAfter,
+                        luFireOut >= 0 && luFires == 0 && luLumpOut >= 0 && luAfterFire == 0 && luAfterFireAlone == 0 && luClientAfter == 0);
         }
         luScene = null;
     }

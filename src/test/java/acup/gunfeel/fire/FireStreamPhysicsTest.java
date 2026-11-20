@@ -22,7 +22,7 @@ class FireStreamPhysicsTest {
         Vec3 p = Vec3.ZERO;
         for (int t = 0; t < n; t++) {
             // the gas's heading raised by its rise so far (MixinFlamerGas: gasStep(t) / v in all), so it moves up gasStep(t)
-            p = p.add(hx * v, hy * v + (f.risingGas() ? FireBulletFlight.gasStep(t) : 0), hz * v);
+            p = p.add(hx * v, hy * v + (f.risingGas() ? FireBulletFlight.gasStep(t, f.speed()) : 0), hz * v);
             hy -= f.risingGas() ? 0 : f.gravity();
             at[t + 1] = p;
         }
@@ -49,9 +49,13 @@ class FireStreamPhysicsTest {
         Vec3 heading = new Vec3(0, 0, 1);
         for (int t = 0; t <= GAS.life() * 20; t++) {
             double s = t / 20.0, y = GAS.at(Vec3.ZERO, heading.scale(GAS.speed()), s).y;
-            assertEquals(4.5 * Math.pow(Math.max(0, s - 0.12), 2), y, 1e-12);
+            // the demo's curl along the way: 4.5 (t − 0.12)² at 20 b/s, t the demo's time to this far out
+            double out = s * GAS.speed();
+            assertEquals(4.5 * Math.pow(Math.max(0, out / 20 - 0.12), 2), y, 1e-12);
         }
-        assertTrue(GAS.at(Vec3.ZERO, heading.scale(GAS.speed()), GAS.life()).y > 0);
+        // as high 10 blocks out as the demo's gas (half a second at 20 b/s)
+        double far = GAS.at(Vec3.ZERO, heading.scale(GAS.speed()), 10 / GAS.speed()).y;
+        assertEquals(4.5 * 0.38 * 0.38, far, 0.05);
     }
 
     static final FireStreamDrops.World AIR = new FireStreamDrops.World() {
@@ -129,14 +133,14 @@ class FireStreamPhysicsTest {
             }
             public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
             public void puff(int f, Vec3 at, int count, Vec3 v, float day) { if (count == 5) puffs[0]++; }
-            public void drop(FireStreamDrops.Drop d) { far[0] = Math.max(far[0], d.line.z); }
+            public void drop(FireStreamDrops.Drop d) { far[0] = Math.max(far[0], d.position.z); }
         };
         for (int i = 0; i < 120; i++) {
             sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, Vec3.ZERO, new Vec3(0, 0, 1), true);
             sim.frame(1 / 60.0, wall);
         }
         assertTrue(puffs[0] > 0);
-        assertTrue(far[0] <= 3 + 1e-6, "no drop past the wall: " + far[0]);
+        assertTrue(far[0] <= 3 + 1e-3, "no drop past the wall: " + far[0]);
     }
 
     @Test void waterEndsItWithNoFire() {

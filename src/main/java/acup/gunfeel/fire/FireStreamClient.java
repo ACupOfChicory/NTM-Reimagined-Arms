@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -54,6 +55,7 @@ final class FireStreamClient {
                 if (shooter != mc.player) {
                     SIM.source(shooter.getId(), FireStream.fuel(b.config), FireStream.topaz(b.config), FireBulletFlight.of(b.config),
                             FireStream.muzzleOf(shooter, 1F, mc), shooter.getViewVector(1F), true);
+                    e.spawn = spawnOf(shooter, 1F);
                     e.remote = true;
                     e.lastPacket = SIM.time;
                 }
@@ -101,10 +103,33 @@ final class FireStreamClient {
         }
         if (muzzle == null) muzzle = FireStream.muzzleOf(mc.player, partial, mc);
         e = SIM.source(owner, FireStream.fuel(config), FireStream.topaz(config), FireBulletFlight.of(config), muzzle, mc.player.getViewVector(partial), true);
+        e.spawn = spawnOf(mc.player, partial);
         e.remote = false;
         e.lastPacket = SIM.time;
         if (e.keyedSince < 0) e.keyedSince = SIM.time;
         if (SIM.time - e.keyedSince > OWN_WAIT && SIM.time - e.lastBullet > OWN_WAIT) e.firing = false;
+    }
+
+    /**
+     * Where NTM lets a shooter's bullets out (EntityBulletBaseMK4: its eye and its gun's projectile offset, scoped or
+     * not, turned by its yaw and pitch); its eye with no NTM gun in hand.
+     */
+    static Vec3 spawnOf(LivingEntity shooter, float partial) {
+        Vec3 eye = shooter.getEyePosition(partial);
+        var stack = shooter.getMainHandItem();
+        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return eye;
+        try {
+            var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
+            Vec3 off = ItemGunBaseNT.getIsAiming(stack) ? receiver.getProjectileOffsetScoped(stack) : receiver.getProjectileOffset(stack);
+            if (off == null) return eye;
+            // the player's own turned as it is drawn; another's as NTM reads it
+            boolean own = shooter == Minecraft.getInstance().player;
+            float yaw = own ? shooter.getViewYRot(partial) : shooter.getYRot(), pitch = own ? shooter.getViewXRot(partial) : shooter.getXRot();
+            return eye.add(new Vec3(off.z, off.y, off.x).xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD));
+        } catch (RuntimeException e) {
+            // a gun whose config wants more than the stack
+            return eye;
+        }
     }
 
     static FireStreamDrops.World world(ClientLevel level) {
@@ -185,8 +210,16 @@ final class FireStreamClient {
         }
     }
 
+    // the level the stream is in: another (a dimension changed, a world joined) and what flew in the last is gone
+    private static ClientLevel streamLevel;
+
     static void frame(ClientLevel level, float dt, float partial) {
         if (dt <= 0) return;
+        if (level != streamLevel) {
+            SIM.clear();
+            PACKETS.clear();
+            streamLevel = level;
+        }
         if (ParticleStandHooks.ON) {
             FireStreamProbe.begin(dt, VoxelFire.clock);
             if (FireStreamProbe.capture != null) FireStreamProbe.capture.obstacles((a, b) -> PassableClip.clip(level, a, b));
@@ -199,6 +232,7 @@ final class FireStreamClient {
             if (level.getEntity(e.owner) instanceof LivingEntity shooter && shooter != mc.player) {
                 e.muzzle = FireStream.muzzleOf(shooter, partial, mc);
                 e.direction = shooter.getViewVector(partial);
+                e.spawn = spawnOf(shooter, partial);
                 e.firing = SIM.time - e.lastPacket <= REMOTE_WAIT;
             } else {
                 e.firing = false;
@@ -229,6 +263,7 @@ final class FireStreamClient {
     static void clear() {
         SIM.clear();
         PACKETS.clear();
+        streamLevel = null;
         standFiring = false;
         standMuzzle = null;
     }
