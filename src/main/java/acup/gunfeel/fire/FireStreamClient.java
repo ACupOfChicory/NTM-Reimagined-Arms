@@ -66,8 +66,8 @@ final class FireStreamClient {
         var old = SIM.emitters.get(owner);
         if (old != null) { old.firing = false; old.remote = false; }
         if (ParticleStandHooks.ON && standFiring && standConfig != null && !FireStream.daybreaker(standConfig)) {
-            SIM.source(owner, FireStream.fuel(standConfig), standMuzzle != null ? standMuzzle : FireStream.muzzleOf(mc.player, partial, mc),
-                    mc.player.getViewVector(partial), speed(standConfig, null), true).lastPacket = SIM.time;
+            SIM.source(owner, FireStream.fuel(standConfig), standMuzzle != null ? standMuzzle : FireStream.muzzleOf(mc.player, 1F, mc),
+                    mc.player.getViewVector(1F), speed(standConfig, null), true).lastPacket = SIM.time;
             return;
         }
         if (!mc.options.keyAttack.isDown() || mc.gui.screen() != null || mc.player.isSpectator()) return;
@@ -77,7 +77,7 @@ final class FireStreamClient {
                 || ItemGunBaseNT.getState(stack, 0) == ItemGunBaseNT.GunState.RELOADING) return;
         if (!(mag.getType(stack, mc.player.getInventory()) instanceof BulletConfig config)
                 || FireStream.fuel(config) < 0 || FireStream.daybreaker(config)) return;
-        SIM.source(owner, FireStream.fuel(config), FireStream.muzzleOf(mc.player, partial, mc), mc.player.getViewVector(partial), speed(config, null), true)
+        SIM.source(owner, FireStream.fuel(config), FireStream.muzzleOf(mc.player, 1F, mc), mc.player.getViewVector(1F), speed(config, null), true)
                 .lastPacket = SIM.time;
     }
 
@@ -95,7 +95,8 @@ final class FireStreamClient {
                 int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 16));
                 for (int i = 0; i <= steps; i++) {
                     BlockPos p = BlockPos.containing(from.lerp(to, i / (double) steps));
-                    if (level.getFluidState(p).is(FluidTags.WATER) || fuel == FireStream.NAPALM && level.isRainingAt(p)) return true;
+                    // rain does not put out a drop in flight (its bullet flies on and burns): only lying napalm goes out in it (FireLumps)
+                    if (level.getFluidState(p).is(FluidTags.WATER)) return true;
                 }
                 return false;
             }

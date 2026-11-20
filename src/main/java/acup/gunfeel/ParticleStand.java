@@ -2286,7 +2286,8 @@ public final class ParticleStand {
         if (name.startsWith("fire-g-")) {
             long crossed = c.frames.stream().mapToLong(f -> f.cubes().stream().filter(d -> d.position().z() > gPlane + 0.05).count()
                     + f.tongues().stream().filter(p -> p.z() > gPlane + 0.05).count()).sum();
-            streamCheck(r, "gas_glass_no_crossing", crossed, crossed == 0 && !c.frames.isEmpty() && glassLeft() > 0);
+            boolean emitted = c.summary().dropsPerSecond() > 0 && c.frames.stream().anyMatch(f -> !f.cubes().isEmpty());
+            streamCheck(r, "gas_glass_no_crossing", crossed, crossed == 0 && emitted && glassLeft() > 0);
         }
         for (String target : new String[] {"fence", "bars", "minecart", "boat"}) if (name.endsWith("-" + target))
             streamCheck(r, "passes_" + target, past, past > 0);
@@ -2297,7 +2298,11 @@ public final class ParticleStand {
         if (name.endsWith("-rain")) {
             long alive = c.frames.stream().mapToLong(f -> f.cubes().size()).sum();
             boolean raining = Minecraft.getInstance().level.isRainingAt(BlockPos.containing(Minecraft.getInstance().player.getEyePosition()));
-            streamCheck(r, "napalm_rain_out", alive, alive == 0 && c.summary().dropsPerSecond() > 0 && raining);
+            streamCheck(r, "napalm_rain_flies", alive, alive > 0 && raining);
+            // lying napalm goes out in the rain: none left lying at the scene's end (the server's lumps)
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            int lying = server == null ? -1 : acup.gunfeel.fire.FireLumps.standLying(server.overworld(), null)[0];
+            streamCheck(r, "napalm_rain_lying_out", lying, lying == 0 && raining);
         }
         if (name.endsWith("-two")) {
             Map<Integer, Long> owners = new java.util.HashMap<>();
