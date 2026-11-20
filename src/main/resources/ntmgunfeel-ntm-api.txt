@@ -268,6 +268,7 @@ BLAST_PARTICLES field com/hbm/items/weapon/sedna/BulletConfig spread F
 BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactory556mm r556_fmj Lcom/hbm/items/weapon/sedna/BulletConfig;
 BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
 BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
+BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_diesel Lcom/hbm/items/weapon/sedna/BulletConfig;
 BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_napalm Lcom/hbm/items/weapon/sedna/BulletConfig;
 BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_diesel Lcom/hbm/items/weapon/sedna/BulletConfig;
 BLAST_PARTICLES field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_gas Lcom/hbm/items/weapon/sedna/BulletConfig;
@@ -280,6 +281,7 @@ BLAST_PARTICLES method com/hbm/client/particle/VisualParticle ownsVisual ()Z
 BLAST_PARTICLES method com/hbm/client/particle/VisualParticle removeVisual ()V
 BLAST_PARTICLES method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
 BLAST_PARTICLES method com/hbm/entity/effect/EntityFireLingering getFireType ()I
+BLAST_PARTICLES method com/hbm/entity/effect/EntityFireLingering getId ()I
 BLAST_PARTICLES method com/hbm/entity/effect/EntityFireLingering getX ()D
 BLAST_PARTICLES method com/hbm/entity/effect/EntityFireLingering getZ ()D
 BLAST_PARTICLES method com/hbm/entity/effect/EntityFireLingering setArea (FF)Lcom/hbm/entity/effect/EntityFireLingering;
@@ -298,6 +300,7 @@ BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell discard ()
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell setDeltaMovement (Lnet/minecraft/world/phys/Vec3;)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityArtilleryShell setPos (DDD)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 <init> (Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/items/weapon/sedna/BulletConfig;FFDDD)V
+BLAST_PARTICLES method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityChemical <init> (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDD)V
 BLAST_PARTICLES method com/hbm/entity/projectile/EntityChemical setFluid (Lnet/minecraft/world/level/material/Fluid;)Lcom/hbm/entity/projectile/EntityChemical;
 BLAST_PARTICLES method com/hbm/extprop/HbmLivingProps getData (Lnet/minecraft/world/entity/LivingEntity;)Lcom/hbm/extprop/HbmLivingProps;
@@ -1348,6 +1351,7 @@ NTM_FIRE class com/hbm/items/weapon/sedna/BulletConfig
 NTM_FIRE field com/hbm/entity/effect/EntityFireLingering maxAge I
 NTM_FIRE field com/hbm/entity/effect/EntityFireLingering tickCount I
 NTM_FIRE field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
+NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getEntityData ()Lnet/minecraft/network/syncher/SynchedEntityData;
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getFireType ()I
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getX ()D
 NTM_FIRE method com/hbm/entity/effect/EntityFireLingering getZ ()D

@@ -763,6 +763,7 @@ final class FireStream {
         }
         if (s.daybreaker) {
             fireball(level, at, ramp, day);
+            if (block || onMob) flare(at, s.fuel);
             return;
         }
         float tx = (float) vx * 20F, ty = (float) vy * 20F, tz = (float) vz * 20F;
@@ -856,6 +857,13 @@ final class FireStream {
                     ramp, r.next() * 100F, 1.3F, day);
         }
         FireLight.candidate(at.x, at.y + 1, at.z, 3, ramp);
+    }
+
+    // the Daybreaker's shell bursting on burning ground: its fire's (NTM's: 6 blocks across, balefire's 7.5; gas lays
+    // none) flares up there
+    private static void flare(Vec3 at, int fuel) {
+        if (fuel == GAS) return;
+        VoxelFire.flare(at.x, at.y, at.z, fuel == BALEFIRE ? 3.75F : 3F, fuel == BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
     }
 
     // a fixed random of a drop (0..1): the bullet's seed, the drop, the use

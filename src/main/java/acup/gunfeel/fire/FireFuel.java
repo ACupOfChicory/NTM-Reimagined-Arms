@@ -19,6 +19,12 @@ final class FireFuel {
     /** The demo's: cubes a second from a cell for each unit of fuel (its 1800 / 300). */
     static final float CUBES = 6F;
     static final float BURN = 1F / 25F, DRAIN = 1F, FLOOR = 0.25F, CAP = 1.5F;
+    /**
+     * A Daybreaker's shell bursting on burning ground of its fuel (the owner 11-20: fire on fire is seen, every shot):
+     * fuel over the cap, {@link #FLARE} at most over it, burning off at {@link #FLARE_DRAIN} a second (some three
+     * seconds).
+     */
+    static final float FLARE = 1F, FLARE_DRAIN = 0.35F;
     /** Seconds a cell stays held after the last tick of a fire over it (a client tick is 0.05 s). */
     static final float HOLD = 0.15F;
 
@@ -82,6 +88,11 @@ final class FireFuel {
         fuel[i] = Math.min(CAP, fuel[i] + amount);
     }
 
+    /** A shell's burst over a cell ({@link #FLARE}): its fuel over the cap for a while. */
+    void flare(int i, float amount) {
+        fuel[i] = Math.min(CAP + FLARE, fuel[i] + amount);
+    }
+
     /** A fire of NTM covers the cell now: its fuel stays as laid (the floor at least) while it does. */
     void hold(int i, float now) {
         held[i] = now;
@@ -107,12 +118,16 @@ final class FireFuel {
         if (fuel[i] < sum[i]) fuel[i] = sum[i];
     }
 
-    /** {@code dt} seconds burnt: everything down a twenty-fifth a second, what no fire holds fast; empty cells go. */
+    /**
+     * {@code dt} seconds burnt: everything down a twenty-fifth a second, a shell's burst over the cap fast, what no fire
+     * holds fast; empty cells go.
+     */
     void step(float dt, float now) {
         if (dt <= 0F) return;
         int i = 0;
         while (i < count) {
             float f = fuel[i] - BURN * dt;
+            if (f > CAP) f = Math.max(CAP, f - FLARE_DRAIN * dt);
             if (now - held[i] > HOLD) f -= DRAIN * dt;
             if (f <= 0F) {
                 remove(i);

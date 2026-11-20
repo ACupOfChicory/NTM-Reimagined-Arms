@@ -871,7 +871,7 @@ public final class VoxelFire {
     // a cell's cubes as they are while it burns (their ages even over their lives), within the frame's budget
     private static void warmCell(int i) {
         float inv = 1F / FireFuel.PER_BLOCK, f = FUEL.fuel[i];
-        float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, 1.5F)) * h, day = FUEL.sky[i] * daylight;
+        float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
         float e = FireFuel.CUBES * density() * f * 0.9F * lifeK;
         int m = (int) e;
         if (RNG.next() < e - m) m++;
@@ -1363,7 +1363,7 @@ public final class VoxelFire {
             if (m == 0) continue;
             double y = FUEL.y[i];
             // the demo's: life by the fuel there, rise and life by the fire's height
-            float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, 1.5F)) * h, day = FUEL.sky[i] * daylight;
+            float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
             for (int s = 0; s < m; s++) {
                 double x = (FUEL.cx[i] + RNG.next()) * inv, z = (FUEL.cz[i] + RNG.next()) * inv;
                 SIM.spawn(x, y + FireCubes.LIFT, z, RNG.range(-0.15F, 0.15F), RNG.range(0.4F, 1.0F), RNG.range(-0.15F, 0.15F), RNG.range(0.5F, 1.3F) * lifeK, y,
@@ -1375,6 +1375,22 @@ public final class VoxelFire {
 
     /** The stand's: cells a Daybreaker's shell flared up (FireFuel.FLARE), all told. */
     public static long flaredCells;
+
+    /**
+     * A Daybreaker's shell bursting at a place: the burning ground of its fire's ramp within {@code reach} of it flares
+     * up (FireFuel.flare), most in the middle, half at the edge: fire on fire is seen at every shot, the spot's
+     * lingering fires laid out or not (FireOver).
+     */
+    static void flare(double x, double y, double z, float reach, int ramp) {
+        float inv = 1F / FireFuel.PER_BLOCK;
+        for (int i = 0; i < FUEL.count; i++) {
+            if (FUEL.ramp[i] != ramp || FUEL.fuel[i] <= 0.02F || Math.abs(FUEL.y[i] - y) > 1.5) continue;
+            double dx = (FUEL.cx[i] + 0.5) * inv - x, dz = (FUEL.cz[i] + 0.5) * inv - z, d2 = dx * dx + dz * dz;
+            if (d2 > reach * reach) continue;
+            FUEL.flare(i, FireFuel.FLARE * (1F - 0.5F * (float) Math.sqrt(d2) / reach));
+            flaredCells++;
+        }
+    }
 
     /** Fewer cubes born as the pool fills (from three quarters full to full). */
     static float density() {
