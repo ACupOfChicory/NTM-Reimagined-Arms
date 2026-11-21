@@ -19,6 +19,8 @@ public enum GrenadeKind {
     MUSTARD("mustard", "MU", 0xB8860B, null, 0F),
     ACID("acid", "AC", 0x19C97A, null, 0F);
 
+    private static final GrenadeKind[] VALUES = values();
+
     // the kinds a magazine can be that no single grenade is: all kinds mixed, and nothing in it
     public static final String MIXED = "mixed", EMPTY = "empty";
     // a mixed magazine for the wheel's picture and the creative tab: pairs, in the order of the first design
@@ -57,7 +59,7 @@ public enum GrenadeKind {
 
     // the kind of a key in a saved magazine; null for a key this build does not know
     public static GrenadeKind of(String key) {
-        for (GrenadeKind k : values()) if (k.key.equals(key)) return k;
+        for (GrenadeKind k : VALUES) if (k.key.equals(key)) return k;
         return null;
     }
 
@@ -76,7 +78,7 @@ public enum GrenadeKind {
     // the position of a kind in the wheel's order, the mixed one last; unknown ones after
     public static int order(String kind) {
         GrenadeKind k = of(kind);
-        return k != null ? k.ordinal() : MIXED.equals(kind) ? values().length : values().length + 1;
+        return k != null ? k.ordinal() : MIXED.equals(kind) ? VALUES.length : VALUES.length + 1;
     }
 
     // does the wheel have a damage figure for this kind (the gases and the smoke show a dash)

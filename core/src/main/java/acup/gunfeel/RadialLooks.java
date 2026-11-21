@@ -2,6 +2,7 @@ package acup.gunfeel;
 
 import acup.gunfeel.host.render.GuiCanvas;
 import acup.gunfeel.host.render.RadialEntries;
+import acup.gunfeel.gl54.GrenadeKind;
 
 import static acup.gunfeel.RadialDial.R_IN;
 import static acup.gunfeel.RadialDial.R_OUT;
@@ -22,14 +23,65 @@ final class RadialLooks {
         AmmoStats[] stats;
         int n, hover, cur, acc;
         float step, open, any, ms;
-        float[] in, h;
+        float[] in = new float[RadialDial.MAX], h;
+        float ex, ey;
+        final int[] order = new int[RadialDial.MAX];
+        final int[] counts = new int[RadialDial.MAX];
+        final String[] countText = new String[RadialDial.MAX];
+        final boolean[] countGl = new boolean[RadialDial.MAX];
+        // GL entries are snapshots taken on opening; counts are read on every draw.
+        final GrenadeKind[] kinds = new GrenadeKind[RadialDial.MAX];
+        final String[] contentsKinds = new String[RadialDial.MAX];
+        final boolean[] kindKnown = new boolean[RadialDial.MAX];
+        final String[] labels = new String[4];
+        final StatLine[] lines = {new StatLine(), new StatLine(), new StatLine()};
+        int captionIndex = -2;
+        String captionName, captionTop, captionMain, captionCodes;
+
+        void open() {
+            java.util.Arrays.fill(countText, null);
+            java.util.Arrays.fill(labels, null);
+            java.util.Arrays.fill(kindKnown, false);
+            java.util.Arrays.fill(contentsKinds, null);
+            for (StatLine line : lines) line.line = null;
+            captionIndex = -2;
+        }
+
+        void selection() {
+            if (captionIndex == hover) return;
+            captionIndex = hover;
+            captionName = captionTop = captionMain = captionCodes = null;
+            if (hover < 0) return;
+            captionName = entries.name(hover);
+            if (captionName == null) return;
+            int p = captionName.lastIndexOf(" ("), q = captionName.lastIndexOf(')');
+            if (p > 0 && q > p) {
+                captionTop = captionName.substring(0, p);
+                captionMain = captionName.substring(p + 2, q);
+            } else captionMain = captionName;
+        }
 
         float ang(int i) {
             return i * step;
         }
     }
 
+    private static final class StatLine {
+        String value, line, delta, formatted;
+        float now, loaded, number, projectiles;
+
+        String format(float number, float projectiles) {
+            if (formatted == null || Float.compare(this.number, number) != 0 || Float.compare(this.projectiles, projectiles) != 0) {
+                this.number = number;
+                this.projectiles = projectiles;
+                formatted = AmmoStats.fmt(number) + (projectiles > 1 ? " ×" + AmmoStats.fmt(projectiles) : "");
+            }
+            return formatted;
+        }
+    }
+
     static void draw(Frame f, String style, float cx, float cy) {
+        f.selection();
         f.g.begin(cx, cy, RadialDial.scale(f.open), style.equals("glass"));
         ShapeMesh sh = f.g.mesh();
         switch (style) {
@@ -71,21 +123,44 @@ final class RadialLooks {
         if (f.entries.hideCount()) return "";
         if (f.entries.grenades(i)) return glCount(f, i);
         int c = f.entries.count(i);
-        return c == RadialEntries.INFINITE ? "∞" : Integer.toString(c);
+        return countText(f, i, c, false);
+    }
+
+    private static String countText(Frame f, int i, int c, boolean gl) {
+        if (f.countText[i] == null || f.counts[i] != c || f.countGl[i] != gl) {
+            f.counts[i] = c;
+            f.countGl[i] = gl;
+            f.countText[i] = gl ? "×" + c : c == RadialEntries.INFINITE ? "∞" : Integer.toString(c);
+        }
+        return f.countText[i];
     }
 
     // icon above, count below; both grow with the hover
-    private static float[] entry(Frame f, int i, float r, float grow, int rgb, float alpha) {
+    private static void entry(Frame f, int i, float r, float grow, int rgb, float alpha) {
         float a = f.ang(i), x = sx(r, a), y = sy(r, a);
         icon(f, i, x, y - 4 - 2 * f.h[i], 1 + grow * f.h[i]);
         text(f, count(f, i), x, y + 6 + 3 * f.h[i], rgb, alpha * f.in[i], 1);
         glDots(f, i, x, y + 16 + 3 * f.h[i]);
-        return new float[] {x, y};
+        f.ex = x;
+        f.ey = y;
     }
 
     // the GL-54's sector label: how many magazines of these contents there are, and under it a strip of dots of the grenades
     private static String glCount(Frame f, int i) {
-        return "\u00D7" + f.entries.magazines(i);
+        return countText(f, i, f.entries.magazines(i), true);
+    }
+
+    private static GrenadeKind grenade(Frame f, int i) {
+        if (!f.kindKnown[i]) {
+            f.kinds[i] = f.entries.grenade(i);
+            f.kindKnown[i] = true;
+        }
+        return f.kinds[i];
+    }
+
+    private static String contentsKind(Frame f, int i) {
+        if (f.contentsKinds[i] == null) f.contentsKinds[i] = f.entries.contentsKind(i);
+        return f.contentsKinds[i];
     }
 
     // the strip of the entry's grenades in fire order: 2 x 2 dots, 3 px apart, centred under the count
@@ -96,7 +171,7 @@ final class RadialLooks {
         if (a < 0.03F) return;
         int left = Math.round(x - (n * 3 - 1) / 2F), top = Math.round(y);
         for (int k = 0; k < n; k++) {
-            int rgb = acup.gunfeel.gl54.GrenadeKind.argbOf(f.entries.contents(i).get(k)) & 0xFFFFFF;
+            int rgb = GrenadeKind.argbOf(f.entries.contents(i).get(k)) & 0xFFFFFF;
             f.g.fill(left + k * 3, top, left + k * 3 + 2, top + 2, ShapeMesh.argb(rgb, a));
         }
     }
@@ -104,14 +179,12 @@ final class RadialLooks {
     // the hovered ammo's name: "Патрон 12 калибра (Пуля)" as two lines
     private static void caption(Frame f, float y, int top, int main) {
         if (f.hover < 0) return;
-        String name = f.entries.name(f.hover);
-        if (name == null) return;
-        int p = name.lastIndexOf(" ("), q = name.lastIndexOf(')');
-        if (p > 0 && q > p) {
-            text(f, name.substring(0, p), 0, y, top, 1, 1);
-            text(f, name.substring(p + 2, q), 0, y + 10, main, 1, 1);
+        if (f.captionName == null) return;
+        if (f.captionTop != null) {
+            text(f, f.captionTop, 0, y, top, 1, 1);
+            text(f, f.captionMain, 0, y + 10, main, 1, 1);
         } else {
-            text(f, name, 0, y + 10, main, 1, 1);
+            text(f, f.captionMain, 0, y + 10, main, 1, 1);
         }
         if (f.entries.grenades(f.hover)) {
             glStats(f, f.hover, y);
@@ -123,26 +196,27 @@ final class RadialLooks {
     // the GL-54's lines under the name: the numbers (a dash where the kind has none yet), or for the mixed magazine its
     // order
     private static void glStats(Frame f, int i, float y) {
-        if (f.entries.contents(i) != null && acup.gunfeel.gl54.GrenadeKind.MIXED.equals(f.entries.contentsKind(i))) {
-            text(f, f.g.tr("ntmgunfeel.gl54.order") + " ", 0, y + 24, LABEL, 1, 1);
-            StringBuilder codes = new StringBuilder();
+        if (f.entries.contents(i) != null && acup.gunfeel.gl54.GrenadeKind.MIXED.equals(contentsKind(f, i))) {
+            text(f, label(f, "ntmgunfeel.gl54.order"), 0, y + 24, LABEL, 1, 1);
+            StringBuilder codes = f.captionCodes == null ? new StringBuilder() : null;
             for (int k = 0; k < f.entries.contents(i).size(); k++) {
-                codes.append(k > 0 ? " " : "").append(acup.gunfeel.gl54.GrenadeKind.codeOf(f.entries.contents(i).get(k)));
+                if (codes != null) codes.append(k > 0 ? " " : "").append(acup.gunfeel.gl54.GrenadeKind.codeOf(f.entries.contents(i).get(k)));
                 // the order as coloured squares (5 px apart), centred
                 float cx = -(f.entries.contents(i).size() * 5 - 1) / 2F + k * 5, cy = y + 35;
-                f.g.fill(Math.round(cx), Math.round(cy), Math.round(cx) + 4, Math.round(cy) + 4, acup.gunfeel.gl54.GrenadeKind.argbOf(f.entries.contents(i).get(k)));
+                f.g.fill(Math.round(cx), Math.round(cy), Math.round(cx) + 4, Math.round(cy) + 4, GrenadeKind.argbOf(f.entries.contents(i).get(k)));
             }
-            text(f, codes.toString(), 0, y + 42, 0x9A9A9A, 1, 1);
+            if (codes != null) f.captionCodes = codes.toString();
+            text(f, f.captionCodes, 0, y + 42, 0x9A9A9A, 1, 1);
             return;
         }
-        var kind = f.entries.grenade(i);
+        var kind = grenade(f, i);
         var now = kind != null && kind.hasNumbers() ? kind : null;
-        var cur = f.cur >= 0 && f.cur != f.hover && f.entries.grenades(f.cur) ? f.entries.grenade(f.cur) : null;
+        var cur = f.cur >= 0 && f.cur != f.hover && f.entries.grenades(f.cur) ? grenade(f, f.cur) : null;
         float was = cur != null && cur.hasNumbers() && now != null ? cur.perShot : Float.NaN;
         stat(f, "ntmgunfeel.ammo.damage", now != null ? now.damage : "\u2014", now != null ? now.perShot : Float.NaN, was, y + 24);
         stat(f, "ntmgunfeel.ammo.head", "\u2014", Float.NaN, Float.NaN, y + 34);
         float armored = acup.gunfeel.gl54.frag.FragSpec.armored(now), armoredWas = acup.gunfeel.gl54.frag.FragSpec.armored(cur);
-        stat(f, "ntmgunfeel.ammo.armor", Float.isNaN(armored) ? "\u2014" : AmmoStats.fmt(armored), armored,
+        stat(f, "ntmgunfeel.ammo.armor", Float.isNaN(armored) ? "\u2014" : f.lines[2].format(armored, 1), armored,
                 Float.isNaN(armored) ? Float.NaN : armoredWas, y + 44);
     }
 
@@ -156,20 +230,44 @@ final class RadialLooks {
         AmmoStats s = f.stats[f.hover];
         if (s == null) return;
         AmmoStats was = f.cur >= 0 && f.cur != f.hover && f.cur < f.stats.length ? f.stats[f.cur] : null;
-        String dmg = AmmoStats.fmt(s.damage()) + (s.shotgun() ? " ×" + AmmoStats.fmt(s.projectiles()) : "");
+        String dmg = f.lines[0].format(s.damage(), s.projectiles());
         stat(f, "ntmgunfeel.ammo.damage", dmg, s.perShot(), was == null ? Float.NaN : was.perShot(), y);
         y += 10;
         if (s.headshotMult() > 1F) {
-            stat(f, "ntmgunfeel.ammo.head", AmmoStats.fmt(s.headshot()), s.headshot(), was == null ? Float.NaN : was.headshot(), y);
+            stat(f, "ntmgunfeel.ammo.head", f.lines[1].format(s.headshot(), 1), s.headshot(), was == null ? Float.NaN : was.headshot(), y);
             y += 10;
         }
-        stat(f, "ntmgunfeel.ammo.armor", AmmoStats.fmt(s.perShotArmored()), s.perShotArmored(),
+        stat(f, "ntmgunfeel.ammo.armor", f.lines[2].format(s.perShotArmored(), 1), s.perShotArmored(),
                 was == null ? Float.NaN : was.perShotArmored(), y);
     }
 
+    private static int labelIndex(String key) {
+        return switch (key) {
+            case "ntmgunfeel.ammo.damage" -> 0;
+            case "ntmgunfeel.ammo.head" -> 1;
+            case "ntmgunfeel.ammo.armor" -> 2;
+            case "ntmgunfeel.gl54.order" -> 3;
+            default -> throw new IllegalArgumentException(key);
+        };
+    }
+
+    private static String label(Frame f, String key) {
+        int i = labelIndex(key);
+        if (f.labels[i] == null) f.labels[i] = f.g.tr(key) + " ";
+        return f.labels[i];
+    }
+
     private static void stat(Frame f, String key, String value, float now, float loaded, float y) {
-        String label = f.g.tr(key) + " ", line = label + value;
-        String d = Float.isNaN(loaded) ? "" : AmmoStats.delta(now, loaded);
+        String label = label(f, key);
+        StatLine cached = f.lines[labelIndex(key)];
+        if (cached.line == null || !value.equals(cached.value) || Float.compare(now, cached.now) != 0 || Float.compare(loaded, cached.loaded) != 0) {
+            cached.value = value;
+            cached.now = now;
+            cached.loaded = loaded;
+            cached.line = label + value;
+            cached.delta = Float.isNaN(loaded) ? "" : AmmoStats.delta(now, loaded);
+        }
+        String line = cached.line, d = cached.delta;
         int wl = f.g.width(line), wd = d.isEmpty() ? 0 : f.g.width(d) + 4;
         float left = -(wl + wd) / 2F;
         text(f, label, left + f.g.width(label) / 2F, y, LABEL, 1, 1);
@@ -204,11 +302,11 @@ final class RadialLooks {
             return;
         }
         for (int i = 0; i < n; i++) {
-            float[] p = entry(f, i, 42 + 5 * f.h[i], .25F, i == f.cur ? f.acc : 0xEBEBEB, 1);
+            entry(f, i, 42 + 5 * f.h[i], .25F, i == f.cur ? f.acc : 0xEBEBEB, 1);
             if (i == f.cur) { // the loaded type: four corners round its icon (entry: centre y - 4 - 2h, 16 px x 1 + .25h), upright
                 int col = c(f.acc, f.in[i], f);
-                float half = 8 * (1 + .25F * f.h[i]) * (.6F + .4F * f.in[i]) + 2.5F, cy = p[1] - 4 - 2 * f.h[i];
-                float x = p[0], t = cy - half, b = cy + half;
+                float half = 8 * (1 + .25F * f.h[i]) * (.6F + .4F * f.in[i]) + 2.5F, cy = f.ey - 4 - 2 * f.h[i];
+                float x = f.ex, t = cy - half, b = cy + half;
                 for (int sgn = -1; sgn <= 1; sgn += 2) {
                     float cx = x + half * sgn;
                     sh.line(cx, t, cx, t + 4, 1, col);
@@ -253,10 +351,17 @@ final class RadialLooks {
         int n = f.n;
         if (base) {
             for (int k = 0; k < 64; k += 2) sh.sector(0, 0, 43.5F, 44.5F, TAU * k / 64, TAU * (k + 1) / 64, c(WHITE, .2F, f), c(WHITE, .2F, f));
-            Integer[] order = new Integer[n];
-            for (int i = 0; i < n; i++) order[i] = i;
-            java.util.Arrays.sort(order, (p, q) -> Float.compare(f.h[p], f.h[q]));
-            for (int i : order) {
+            int[] order = f.order;
+            for (int i = 0; i < n; i++) {
+                int j = i;
+                while (j > 0 && Float.compare(f.h[order[j - 1]], f.h[i]) > 0) {
+                    order[j] = order[j - 1];
+                    j--;
+                }
+                order[j] = i;
+            }
+            for (int k = 0; k < n; k++) {
+                int i = order[k];
                 float hv = f.h[i], a = f.ang(i), x = sx(44 + 7 * hv, a), y = sy(44 + 7 * hv, a), cr = (13 + 5 * hv) * (.6F + .4F * f.in[i]), al = f.in[i];
                 if (i == f.cur) sh.ring(x, y, cr + 2.5F, cr + 3.3F, c(WHITE, .65F * al, f), c(WHITE, .65F * al, f));
                 sh.disc(x, y, cr, c(0x2E323A, .92F * al, f), c(0x0E1014, .9F * al, f));
@@ -362,10 +467,8 @@ final class RadialLooks {
         }
         if (f.hover >= 0) {
             text(f, count(f, f.hover), 0, -12, f.acc, 1, 2);
-            String name = f.entries.name(f.hover);
-            if (name != null) {
-                int p = name.lastIndexOf(" ("), q = name.lastIndexOf(')');
-                text(f, p > 0 && q > p ? name.substring(p + 2, q) : name, 0, 6, 0xEBEBEB, 1, 1);
+            if (f.captionName != null) {
+                text(f, f.captionMain, 0, 6, 0xEBEBEB, 1, 1);
             }
             stats(f, R_OUT + 12);
         }

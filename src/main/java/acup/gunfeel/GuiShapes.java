@@ -1,7 +1,6 @@
 package acup.gunfeel;
 
 import org.joml.Matrix3x2f;
-import org.joml.Vector2f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -17,9 +16,16 @@ import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 // current stratum, so items and text of that stratum stay above them.
 public final class GuiShapes extends ShapeMesh implements GuiElementRenderState {
     private final Matrix3x2f pose;
+    private ScreenRectangle rectangle;
+    private int bx, by, bw, bh;
 
     public GuiShapes(GuiGraphicsExtractor g) {
         pose = new Matrix3x2f(g.pose());
+    }
+
+    public void reset(GuiGraphicsExtractor g) {
+        reset();
+        pose.set(g.pose());
     }
 
     public void submit(GuiGraphicsExtractor g) {
@@ -48,11 +54,33 @@ public final class GuiShapes extends ShapeMesh implements GuiElementRenderState 
 
     @Override
     public ScreenRectangle bounds() {
-        if (n == 0) return new ScreenRectangle(0, 0, 0, 0);
-        Vector2f a = pose.transformPosition(minX, minY, new Vector2f()), b = pose.transformPosition(maxX, maxY, new Vector2f());
-        Vector2f c = pose.transformPosition(minX, maxY, new Vector2f()), d = pose.transformPosition(maxX, minY, new Vector2f());
-        float x0 = Math.min(Math.min(a.x, b.x), Math.min(c.x, d.x)), y0 = Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y));
-        float x1 = Math.max(Math.max(a.x, b.x), Math.max(c.x, d.x)), y1 = Math.max(Math.max(a.y, b.y), Math.max(c.y, d.y));
-        return new ScreenRectangle((int) Math.floor(x0), (int) Math.floor(y0), (int) Math.ceil(x1 - x0) + 1, (int) Math.ceil(y1 - y0) + 1);
+        int x = 0, y = 0, w = 0, h = 0;
+        if (n != 0) {
+            // JOML 1.10.8 transformPosition: two multiplications, addition, addition (no FMA).
+            float ax = tx(minX, minY), ay = ty(minX, minY), bx = tx(maxX, maxY), by = ty(maxX, maxY);
+            float cx = tx(minX, maxY), cy = ty(minX, maxY), dx = tx(maxX, minY), dy = ty(maxX, minY);
+            float x0 = Math.min(Math.min(ax, bx), Math.min(cx, dx)), y0 = Math.min(Math.min(ay, by), Math.min(cy, dy));
+            float x1 = Math.max(Math.max(ax, bx), Math.max(cx, dx)), y1 = Math.max(Math.max(ay, by), Math.max(cy, dy));
+            x = (int) Math.floor(x0);
+            y = (int) Math.floor(y0);
+            w = (int) Math.ceil(x1 - x0) + 1;
+            h = (int) Math.ceil(y1 - y0) + 1;
+        }
+        if (rectangle == null || x != bx || y != by || w != bw || h != bh) {
+            rectangle = new ScreenRectangle(x, y, w, h);
+            bx = x;
+            by = y;
+            bw = w;
+            bh = h;
+        }
+        return rectangle;
+    }
+
+    private float tx(float x, float y) {
+        return pose.m00() * x + pose.m10() * y + pose.m20();
+    }
+
+    private float ty(float x, float y) {
+        return pose.m01() * x + pose.m11() * y + pose.m21();
     }
 }
