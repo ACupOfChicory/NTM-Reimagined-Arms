@@ -71,4 +71,13 @@ public interface WorldView extends BlockTable {
 
     /** The level's lowest block's y (the game's getMinY). */
     int minY();
+
+    /**
+     * The state's collision shape at the place is empty: the game's getCollisionShape(level, pos) with no entity (the
+     * empty context), isEmpty, of the state with that number, the world not read again (as {@link #destroySpeed}: the
+     * number is the one {@link #state} gave for this place). Not {@link #boxes}: that is for the boxes themselves.
+     */
+    default boolean collisionEmpty(int state, int x, int y, int z) {
+        throw new UnsupportedOperationException("no collision shape read here");
+    }
 }
