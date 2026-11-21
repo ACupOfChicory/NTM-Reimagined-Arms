@@ -11,6 +11,7 @@ import acup.gunfeel.CoreServices;
 import acup.gunfeel.GameRandom;
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.host.Body;
+import acup.gunfeel.host.BodyControl;
 import acup.gunfeel.host.EntityView;
 import acup.gunfeel.host.Worlds;
 import acup.gunfeel.host.ShotLines;
@@ -423,7 +424,13 @@ final class AiBotsBase {
     public static void hear(AiBotBase b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min) {
         double sigma = Math.max(min, error * distance);
         GameRandom rng = b.body.random();
+        EventTrace t = eventTrace;
+        if (t != null) {
+            t.note("hear", b.body.id(), bits(x), bits(y), bits(z), bits(distance), tick, loud ? 1 : 0, hurt ? 1 : 0, bits(error), bits(min));
+            rng = t.drawn(rng);
+        }
         double px = x + rng.nextGaussian() * sigma, py = y + rng.nextGaussian() * Math.min(sigma, 2), pz = z + rng.nextGaussian() * sigma;
+        if (t != null) t.drew(b.body.id());
         // from where one it knows of went out of sight: it is there still (two of the ear's errors: most such sounds)
         if (heardKeeps()) b.memory.echo(px, py, pz, tick, 2 * sigma);
         b.memory.heard(x, y, z, px, py, pz, tick, loud, hurt);
@@ -435,5 +442,256 @@ final class AiBotsBase {
 
     public static boolean heardKeeps() {
         return heardKeeps && ReaimTimes.flag(HEARD_KEEPS_KEY, true);
+    }
+
+    // ------------------------------------------------------------------ hurt, landed, down
+
+    /** the version's part in what follows one down (26.2: AiSupply, AiMedic, AiCommander; where it fell: AiRooms) */
+    public interface Events {
+        /** a supplier down: its stock stays where it fell (26.2: AiSupply.fell) */
+        void supplyFell(Object level, AiBotBase fallen, long tick);
+
+        /** 26.2: AiMedic.fell */
+        void medicFell(AiBotBase fallen);
+
+        /** its side's commander: where the side loses soldiers (26.2: AiCommander.died) */
+        void commanderDied(Object level, AiBotBase fallen, long tick);
+
+        /** where the foe fell, if under a roof in a building (a place to go through, counted by the version), else null */
+        TargetMemory.@Nullable Contact fought(Object level, Body victim, long tick);
+    }
+
+    static final BodyControl CONTROL = CoreServices.load(BodyControl.class, BodyControl.MISSING);
+
+    /** the stands' check of N07b: each write the events make, in order (what, the mob's id, raw values), and the draws */
+    public interface EventTrace {
+        void note(String what, int id, long... values);
+
+        GameRandom drawn(GameRandom rng);
+
+        void drew(int id);
+    }
+
+    public static @Nullable EventTrace eventTrace;
+
+    static long bits(double v) {
+        return Double.doubleToRawLongBits(v);
+    }
+
+    /** one that fights: an AI mob, a player, a stand's target (not a cow) */
+    public static boolean fighter(Body e) {
+        return of(e) != null || e.player() || e.tagged(AiTeamsBase.TARGET_TAG);
+    }
+
+    /**
+     * A hit on an AI mob, b; from: who hit it (the game's DamageSource.getEntity), or null; direct: the game names what
+     * flew; sourceAt: the game knows where it went off, sx sy sz. One from its own (from living: an AI mob it does not
+     * fight, a player of its team) is no threat: true, nothing done. Else hurt by someone or something that went off
+     * (not by fire or a fall) it is less sure of itself, and it hears roughly where the hit came from.
+     */
+    public static boolean hurt(AiBotBase b, @Nullable Body from, boolean direct, boolean sourceAt, double sx, double sy, double sz, float amount) {
+        Body mob = b.body;
+        if (from != null && from.living() && from != mob && AiTeamsBase.own(mob, from)) return true;
+        long tick = Worlds.of(mob.level()).gameTime();
+        EventTrace t = eventTrace;
+        if (from != null || direct || sourceAt) {
+            float share = amount / Math.max(1F, mob.maxHealth());
+            if (t != null) t.note("hurt", mob.id(), Float.floatToRawIntBits(share), tick);
+            b.confidence.hurt(share, tick);
+        }
+        double ax, ay, az;
+        if (from != null) {
+            ax = from.x();
+            ay = from.y();
+            az = from.z();
+        } else if (sourceAt) {
+            ax = sx;
+            ay = sy;
+            az = sz;
+        } else return false;
+        // (the game's Vec3.distanceTo)
+        double dx = mob.x() - ax, dy = mob.y() - ay, dz = mob.z() - az;
+        hear(b, ax, ay, az, Math.sqrt(dx * dx + dy * dy + dz * dz), tick, true, true, 0.15, 2);
+        // hurt by someone (a bullet, a beam, an arrow, a punch, their grenade): heard where they stand, and they may be
+        // a target it lost; a blast no one set off is heard where it went off, and is not them
+        long shot = from != null ? tick : Long.MIN_VALUE;
+        if (t != null) t.note("shot", mob.id(), shot);
+        b.memory.shot(shot);
+        return false;
+    }
+
+    /** any living thing hurt (by: the game's DamageSource.getEntity): an AI mob that hit a fighter not of its own side is the surer for it */
+    public static void landed(Body victim, @Nullable Body by, float amount) {
+        if (amount <= 0 || by == null || by == victim || !fighter(victim) || AiTeamsBase.own(by, victim)) return;
+        // (the game's "a Mob" before: none but a mob is an AI mob)
+        AiBotBase b = of(by);
+        if (b == null) return;
+        long tick = Worlds.of(by.level()).gameTime();
+        EventTrace t = eventTrace;
+        if (t != null) t.note("hit", by.id(), tick);
+        b.confidence.hit(tick);
+    }
+
+    /**
+     * Any living thing down: the AI mobs near it of its side lose heart, those it fought take it (an AI mob, a player
+     * or a stand's target down near them, not of their side: AiConfidence); a foe they had in sight they and their
+     * squad forget (downTold), the foe that shot one of a side down is known to those of it that saw or heard it fall
+     * (mateDown).
+     */
+    public static void died(Body victim, Events ev) {
+        died(victim, ev, CONTROL);
+    }
+
+    static void died(Body victim, Events ev, BodyControl control) {
+        Object level = victim.level();
+        PerLevelBase<?> l = LEVELS.get(level);
+        if (l == null) return;
+        if (!fighter(victim)) return;
+        long tick = Worlds.of(level).gameTime();
+        EventTrace t = eventTrace;
+        AiBotBase fallen = of(level, victim);
+        if (fallen != null) {
+            if (t != null) t.note("supply", fallen.body.id(), tick);
+            ev.supplyFell(level, fallen, tick);
+        }
+        if (fallen != null) {
+            if (t != null) t.note("medic", fallen.body.id());
+            ev.medicFell(fallen);
+        }
+        if (fallen != null) {
+            if (t != null) t.note("commander", fallen.body.id(), tick);
+            ev.commanderDied(level, fallen, tick);
+        }
+        double r2 = AiConfidence.NEAR * AiConfidence.NEAR;
+        AiBotBase nearest = null;
+        double best = Double.MAX_VALUE;
+        for (AiBotBase b : l.bots.values()) {
+            Body m = b.body;
+            if (m == victim || !m.alive()) continue;
+            // (the game's Entity.distanceToSqr)
+            double dx = m.x() - victim.x(), dy = m.y() - victim.y(), dz = m.z() - victim.z();
+            double d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > r2) continue;
+            boolean own = AiTeamsBase.own(m, victim);
+            float add = own ? -AiConfidence.FRIEND_DOWN : AiConfidence.FOE_DOWN;
+            if (t != null) t.note("add", m.id(), Float.floatToRawIntBits(add), tick);
+            b.confidence.add(add, tick);
+            if (own && d2 < best) {
+                best = d2;
+                nearest = b;
+            }
+        }
+        // the nearest of its side calls it out
+        if (nearest != null) {
+            if (t != null) t.note("say", nearest.body.id(), tick);
+            AiVoiceBase.say(level, nearest, AiVoiceBase.Line.MAN_DOWN, tick);
+        }
+        if (downTold()) told(level, l, victim, tick, ev);
+        if (mateDown()) mateDown(l, victim, tick, control);
+    }
+
+    /** the server setting: one of a side shot down, those of it that saw or heard it fall know of the foe that did it, heard where it shot from */
+    public static final String MATE_DOWN_KEY = "aiMateDownHeard";
+    /** off only for the stands' "before" */
+    public static boolean mateDown = true;
+    /** a fall seen this far off at most, blocks (in sight), or heard this near (round a corner, through a door) */
+    static final double MATE_SEEN = 16, MATE_HEARD = 8;
+    /** the stands: those told of a foe so */
+    public static int matesDownHeard;
+
+    static boolean mateDown() {
+        return mateDown && ReaimTimes.flag(MATE_DOWN_KEY, true);
+    }
+
+    /** the game's Entity.distanceTo: its differences, squares and root in floats */
+    static float distanceTo(Body a, Body b) {
+        float dx = (float) (a.x() - b.x()), dy = (float) (a.y() - b.y()), dz = (float) (a.z() - b.z());
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /**
+     * One of a side shot down by a foe (the mob that hit it last, else whom the game credits): each AI mob of its side
+     * that saw it fall (in sight within MATE_SEEN) or heard it (within MATE_HEARD) knows of that foe now, out of sight,
+     * where the shot was heard from: where it stands, with the ear's error (hear). Not where it can see through walls
+     * from: a sound's place, as a hurt one hears its own shooter. One already in its sight is left so.
+     */
+    private static void mateDown(PerLevelBase<?> l, Body victim, long tick, BodyControl control) {
+        Body by = victim.lastHurtBy();
+        if (by == null || !AiTeamsBase.enemy(victim, by)) by = victim.killCredit();
+        if (by == null || by == victim || !by.alive() || !AiTeamsBase.enemy(victim, by)) return;
+        EventTrace t = eventTrace;
+        for (AiBotBase b : l.bots.values()) {
+            Body m = b.body;
+            if (m == victim || m == by || !m.alive() || !AiTeamsBase.own(m, victim) || !AiTeamsBase.enemy(m, by)) continue;
+            double d = distanceTo(m, victim);
+            if (d > MATE_SEEN || d > MATE_HEARD && !control.sees(m, victim)) continue;
+            double sigma = Math.max(2, 0.15 * distanceTo(m, by));
+            GameRandom rng = m.random();
+            if (t != null) {
+                t.note("mate", m.id(), by.id(), bits(by.x()), bits(by.y()), bits(by.z()), bits(sigma), tick);
+                rng = t.drawn(rng);
+            }
+            b.memory.shotMate(by.id(), by.x() + rng.nextGaussian() * sigma, by.y() + rng.nextGaussian() * Math.min(sigma, 2),
+                    by.z() + rng.nextGaussian() * sigma, tick);
+            if (t != null) t.drew(m.id());
+            matesDownHeard++;
+        }
+    }
+
+    /** the server setting: a foe seen to fall is no more gone after, by the one that saw it nor by its squad */
+    public static final String DOWN_KEY = "aiDownTold";
+    /** off only for the stands' "before" */
+    public static boolean downTold = true;
+    /** the stands: foes seen to fall, and the squad mates told so that knew of the foe */
+    public static int seenDown, toldDown;
+
+    static boolean downTold() {
+        return downTold && ReaimTimes.flag(DOWN_KEY, true);
+    }
+
+    /** a building fought in is gone through by those this near where the foe fell, blocks (not the squad's far end) */
+    static final double FOUGHT_NEAR = 32;
+
+    /**
+     * A foe down that an AI mob had in sight: it forgets it (it does not wait for it where it fell, nor search for it),
+     * and so does the rest of its squad (it tells them). One that did not see it fall and is in no such squad goes on
+     * as before: a target out of sight, lost where it was last seen. Fallen in a building: those that knew of it go in
+     * and through its rooms after all (AiBotBase.fought).
+     */
+    private static void told(Object level, PerLevelBase<?> l, Body victim, long tick, Events ev) {
+        int id = victim.id();
+        EventTrace t = eventTrace;
+        TargetMemory.Contact place = null;
+        for (AiBotBase b : l.bots.values()) {
+            if (b.body == victim || !b.body.alive() || AiTeamsBase.own(b.body, victim)) continue;
+            TargetMemory.Contact c = b.memory.contact(id);
+            if (c == null || c.state != TargetMemory.State.VISIBLE) continue;
+            seenDown++;
+            if (t != null) t.note("forget", b.body.id(), id);
+            b.memory.forget(id);
+            if (place == null) place = ev.fought(level, victim, tick);
+            if (place != null && near(b, victim)) {
+                if (t != null) t.note("fought", b.body.id(), bits(place.x), bits(place.y), bits(place.z), place.seenTick);
+                b.fought = place;
+            }
+            AiSquadsBase.Squad<AiBotBase> s = AiSquadsBase.squadOf(b);
+            if (s == null) continue;
+            for (AiBotBase o : s.bots)
+                if (o != b && o.memory.contact(id) != null) {
+                    toldDown++;
+                    if (t != null) t.note("forget", o.body.id(), id);
+                    o.memory.forget(id);
+                    if (place != null && near(o, victim)) {
+                        if (t != null) t.note("fought", o.body.id(), bits(place.x), bits(place.y), bits(place.z), place.seenTick);
+                        o.fought = place;
+                    }
+                }
+        }
+    }
+
+    // (the game's Entity.distanceToSqr)
+    private static boolean near(AiBotBase b, Body victim) {
+        double dx = b.body.x() - victim.x(), dy = b.body.y() - victim.y(), dz = b.body.z() - victim.z();
+        return dx * dx + dy * dy + dz * dz <= FOUGHT_NEAR * FOUGHT_NEAR;
     }
 }

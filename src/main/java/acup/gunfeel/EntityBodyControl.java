@@ -99,6 +99,13 @@ final class EntityBodyControl implements BodyControl {
     }
 
     @Override
+    public boolean sees(Body from, Body to) {
+        if (!(EntityBody.entity(from) instanceof LivingEntity l))
+            throw new IllegalArgumentException("BodyControl.sees: from a living body only, not " + EntityBody.entity(from).getType().toShortString());
+        return l.hasLineOfSight(EntityBody.entity(to));
+    }
+
+    @Override
     public void want(Body b, double x, double y, double z, double modifier) {
         mob(b).getMoveControl().setWantedPosition(x, y, z, modifier);
     }
