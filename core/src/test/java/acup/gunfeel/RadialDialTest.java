@@ -59,6 +59,19 @@ class RadialDialTest {
     }
 
     @Test
+    void sectorsComeInUsingAReusableArray() {
+        float[] out = new float[RadialDial.MAX + 1];
+        java.util.Arrays.fill(out, -1);
+        for (int n : new int[] {0, 1, 3, RadialDial.MAX}) {
+            for (float ms : new float[] {-10, 0, 44, 120, 1000}) {
+                RadialDial.in(n, ms, out);
+                assertArrayEquals(RadialDial.in(n, ms), java.util.Arrays.copyOf(out, n));
+                assertEquals(-1F, out[n]);
+            }
+        }
+    }
+
+    @Test
     void sectorsComeInClockwiseAndTheMenuOpens() {
         assertArrayEquals(new float[] {RadialDial.ease(44 / 90F), RadialDial.ease(22 / 90F), 0}, RadialDial.in(3, 44));
         assertEquals(0F, RadialDial.ease(-1));

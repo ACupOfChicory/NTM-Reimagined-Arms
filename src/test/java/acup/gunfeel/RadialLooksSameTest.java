@@ -33,26 +33,13 @@ class RadialLooksSameTest {
     Stream<DynamicTest> allSixLooks() {
         return STYLES.stream().map(style -> DynamicTest.dynamicTest(style, () -> {
             int cases = 0;
-            for (int n : new int[] {1, 3, 16}) {
-                for (int hover : new int[] {-1, 0, n - 1}) {
-                    for (int cur : new int[] {-1, 0}) {
-                        for (float ms : new float[] {0, 120, 1000}) {
-                            for (int slide = 0; slide < 4; slide++) {
-                                float[] h = new float[n];
-                                for (int i = 0; i < n; i++) h[i] = slide < 3 ? slide / 2F : (i + 2) % 3 / 2F;
-                                for (int ammo = 0; ammo < 3; ammo++) {
-                                    for (int acc : new int[] {0xFF8C1A, 0x49A6E9}) {
-                                        same(new Case(style, n, hover, cur, ms, h, slide == 3 ? .5F : slide / 2F,
-                                                ammo, acc, false, 0, stats(n)));
-                                        cases++;
-                                    }
-                                }
-                            }
-                        }
-                    }
+            for (int n : new int[] {1, 3, 16}) for (int cur : new int[] {-1, 0}) {
+                for (int ammo = 0; ammo < 3; ammo++) for (int acc : new int[] {0xFF8C1A, 0x49A6E9}) {
+                    sequence(new Case(style, n, 0, cur, 0, new float[n], 0, ammo, acc, false, 0, stats(n)));
+                    cases++;
                 }
             }
-            assertEquals(1296, cases);
+            assertEquals(36, cases);
         }));
     }
 
@@ -62,7 +49,7 @@ class RadialLooksSameTest {
             for (int ammo = 0; ammo < 3; ammo++) {
                 for (int missing = 0; missing < 3; missing++) {
                     for (AmmoStats[] stats : new AmmoStats[][] {null, new AmmoStats[0], new AmmoStats[3]}) {
-                        same(new Case(style, 3, 0, -1, 1000, new float[] {1, .5F, 0}, .7F,
+                        sequence(new Case(style, 3, 0, -1, 1000, new float[] {1, .5F, 0}, .7F,
                                 ammo, 0xFF8C1A, true, missing, stats));
                     }
                 }
@@ -70,7 +57,50 @@ class RadialLooksSameTest {
         }
     }
 
-    private static AmmoStats[] stats(int n) {
+    @Test
+    void reopeningRefreshesTheSameCaptionAndTranslations() {
+        Case c = new Case("steel", 3, 0, 1, 1000, new float[] {1, .5F, .5F}, .7F,
+                0, 0xFF8C1A, false, 0, stats(3));
+        RecordingCanvas old = new RecordingCanvas(), now = new RecordingCanvas(true);
+        Entries before = new Entries(c, old), after = new Entries(c, now);
+        RadialLooks.Frame f = new RadialLooks.Frame();
+        for (int opening = 0; opening < 2; opening++) {
+            old.translation = now.translation = opening == 0 ? "" : " new translation";
+            before.items.get(0).name = after.items.get(0).name = opening == 0 ? "Shell (Slug)" : "Cartridge (Bullet)";
+            f.open();
+            for (int frame = 0; frame < 32; frame++) same(c, f, old, now, before, after);
+        }
+    }
+
+    @Test
+    void bubblesFloatCompareHandlesSignedZeroAndNaN() {
+        Case c = new Case("bubbles", 7, 0, 1, 1000, new float[] {0F, -0F, Float.NaN, 1, 1, 0, Float.NaN}, .7F,
+                0, 0xFF8C1A, false, 0, stats(7));
+        RecordingCanvas old = new RecordingCanvas(), now = new RecordingCanvas(true);
+        Entries before = new Entries(c, old), after = new Entries(c, now);
+        RadialLooks.Frame f = new RadialLooks.Frame();
+        f.open();
+        for (int frame = 0; frame < 32; frame++) same(c, f, old, now, before, after);
+    }
+
+    @TestFactory
+    Stream<DynamicTest> changingCountsWithStationarySelection() {
+        return Stream.of(0, 1).map(ammo -> DynamicTest.dynamicTest(ammo == 0 ? "count" : "magazines", () -> {
+            Case c = new Case("steel", 3, 1, 0, 1000, new float[] {0, 1, 0}, 1,
+                    ammo, 0xFF8C1A, false, 0, stats(3));
+            RecordingCanvas old = new RecordingCanvas(), now = new RecordingCanvas(true);
+            Entries before = new Entries(c, old), after = new Entries(c, now);
+            RadialLooks.Frame f = new RadialLooks.Frame();
+            f.open();
+            for (int frame = 0; frame < 32; frame++) {
+                before.setCount(frame < 16 ? 125 : 43);
+                after.setCount(frame < 16 ? 125 : 43);
+                same(c, f, old, now, before, after);
+            }
+        }));
+    }
+
+    static AmmoStats[] stats(int n) {
         AmmoStats[] out = new AmmoStats[n];
         for (int i = 0; i < n; i++) {
             out[i] = new AmmoStats(12.5F + i * 2, i % 2 == 0 ? 1 : 8, i % 3 == 0 ? 2 : 1, i % 2, .15F);
@@ -78,11 +108,57 @@ class RadialLooksSameTest {
         return out;
     }
 
-    private static void same(Case c) {
-        RecordingCanvas old = new RecordingCanvas(), now = new RecordingCanvas();
-        Entries oldEntries = new Entries(c, old), entries = new Entries(c, now);
-        RadialMenuOld.draw(c, old, oldEntries.items);
+    private static void sequence(Case initial) {
+        RecordingCanvas old = new RecordingCanvas(), now = new RecordingCanvas(true);
+        Entries oldEntries = new Entries(initial, old), entries = new Entries(initial, now);
         RadialLooks.Frame f = new RadialLooks.Frame();
+        for (int opening = 0; opening < 2; opening++) {
+            old.translation = now.translation = opening == 0 ? "" : " other translation";
+            f.open();
+            for (int frame = 0; frame < 32; frame++) {
+                int hover = frame % 8 == 0 ? -1 : frame / 8 % 2 == 0 ? 0 : initial.n - 1;
+                float[] h = new float[initial.n];
+                for (int i = 0; i < h.length; i++) h[i] = frame % 4 < 3 ? (frame % 4) / 2F : (i + 2) % 3 / 2F;
+                int cur = frame < 16 ? initial.cur : initial.cur < 0 ? initial.n - 1 : -1;
+                Case c = new Case(initial.style, initial.n, hover, cur, frame * 40, h, frame % 4 / 3F,
+                        initial.ammo, initial.acc, initial.hide, initial.missing, initial.stats);
+                int count = frame < 8 ? 0 : frame < 16 ? 125 : 43;
+                oldEntries.setCount(count);
+                entries.setCount(count);
+                same(c, f, old, now, oldEntries, entries);
+            }
+        }
+    }
+
+    private static void same(Case c, RadialLooks.Frame f, RecordingCanvas old, RecordingCanvas now, Entries oldEntries, Entries entries) {
+        old.clearFrame();
+        now.clearFrame();
+        oldEntries.clearReads();
+        entries.clearReads();
+        RadialMenuOld.draw(c, old, oldEntries.items);
+        setup(f, c, now, entries);
+        RadialLooks.draw(f, c.style, 427.5F, 240);
+        int common = Math.min(old.calls.size(), now.calls.size());
+        for (int i = 0; i < common; i++) {
+            Call a = old.calls.get(i), b = now.calls.get(i);
+            if (!a.equals(b)) fail(c + " call[" + i + "] old=" + a + " new=" + b + meshDifference(a, b));
+        }
+        assertEquals(old.calls.size(), now.calls.size(), () -> c + " call count");
+        assertEquals(oldEntries.countCalls, entries.countCalls, () -> c + " count reads");
+        assertEquals(oldEntries.magazineCalls, entries.magazineCalls, () -> c + " magazine reads");
+        assertTrue(entries.nameCalls <= oldEntries.nameCalls, () -> c + " name reads");
+        assertTrue(entries.stackCalls <= oldEntries.stackCalls, () -> c + " ammoStack reads");
+        assertTrue(now.trCalls <= old.trCalls, () -> c + " translations");
+        assertTrue(now.widthCalls <= old.widthCalls, () -> c + " widths");
+        assertEquals(2, now.meshes);
+        assertEquals(2, now.submitted);
+        assertEquals("begin", now.calls.getFirst().kind);
+        assertEquals("end", now.calls.getLast().kind);
+        assertTrue(now.calls.get(now.calls.size() - 2).kind.equals("shapes"));
+        if (c.hide) assertEquals(0, entries.countCalls);
+    }
+
+    static void setup(RadialLooks.Frame f, Case c, RecordingCanvas now, Entries entries) {
         f.g = now;
         f.entries = entries;
         f.stats = c.stats;
@@ -94,24 +170,8 @@ class RadialLooksSameTest {
         f.open = RadialDial.open(c.ms);
         f.any = c.any;
         f.ms = c.ms;
-        f.in = RadialDial.in(c.n, c.ms);
+        RadialDial.in(c.n, c.ms, f.in);
         f.h = c.h;
-        RadialLooks.draw(f, c.style, 427.5F, 240);
-        int common = Math.min(old.calls.size(), now.calls.size());
-        for (int i = 0; i < common; i++) {
-            Call a = old.calls.get(i), b = now.calls.get(i);
-            if (!a.equals(b)) fail(c + " call[" + i + "] old=" + a + " new=" + b + meshDifference(a, b));
-        }
-        assertEquals(old.calls.size(), now.calls.size(), () -> c + " call count");
-        assertEquals(oldEntries.countCalls, entries.countCalls, () -> c + " count reads");
-        assertEquals(oldEntries.nameCalls, entries.nameCalls, () -> c + " name reads");
-        assertEquals(oldEntries.stackCalls, entries.stackCalls, () -> c + " ammoStack reads");
-        assertEquals(2, now.meshes);
-        assertEquals(2, now.submitted);
-        assertEquals("begin", now.calls.getFirst().kind);
-        assertEquals("end", now.calls.getLast().kind);
-        assertTrue(now.calls.get(now.calls.size() - 2).kind.equals("shapes"));
-        if (c.hide) assertEquals(0, entries.countCalls);
     }
 
     private static String meshDifference(Call a, Call b) {
@@ -141,23 +201,38 @@ class RadialLooksSameTest {
         }
     }
 
-    static final class RecordingCanvas implements GuiCanvas {
+    static class RecordingCanvas implements GuiCanvas {
         final List<Call> calls = new ArrayList<>();
         final List<ShapeMesh> made = new ArrayList<>();
         List<Ammo> items;
         int meshes, submitted;
+        int trCalls, widthCalls;
+        String translation = "";
+        final boolean pooled;
+        final ShapeMesh[] pool = {new ShapeMesh(), new ShapeMesh()};
+
+        RecordingCanvas() { this(false); }
+
+        RecordingCanvas(boolean pooled) { this.pooled = pooled; }
+
+        void clearFrame() {
+            calls.clear();
+            made.clear();
+            meshes = submitted = trCalls = widthCalls = 0;
+        }
 
         void call(String kind, Object... args) {
             calls.add(new Call(kind, List.of(args)));
         }
 
         private static int bits(float f) {
-            return Float.floatToIntBits(f);
+            return Float.floatToRawIntBits(f);
         }
 
         @Override
         public ShapeMesh mesh() {
-            ShapeMesh mesh = new ShapeMesh();
+            ShapeMesh mesh = pooled ? pool[meshes] : new ShapeMesh();
+            if (pooled) mesh.reset();
             made.add(mesh);
             call("mesh", meshes++);
             return mesh;
@@ -213,14 +288,14 @@ class RadialLooksSameTest {
 
         @Override
         public int width(String s) {
-            call("width", s);
+            widthCalls++;
             return s.chars().map(c -> 3 + c % 7).sum();
         }
 
         @Override
         public String tr(String key) {
-            call("tr", key);
-            return switch (key) {
+            trCalls++;
+            return translation + switch (key) {
                 case "ntmgunfeel.ammo.damage" -> "Damage";
                 case "ntmgunfeel.ammo.head" -> "Head hit";
                 case "ntmgunfeel.ammo.armor" -> "Armour";
@@ -232,8 +307,9 @@ class RadialLooksSameTest {
 
     static class Ammo {
         final Entries owner;
-        final int index, reserve;
-        final String name;
+        final int index;
+        int reserve;
+        String name;
         final Stack stack;
 
         Ammo(Entries owner, int index, int reserve, String name, int missing) {
@@ -251,7 +327,6 @@ class RadialLooksSameTest {
 
         int count() {
             owner.countCalls++;
-            owner.canvas.call("count", index);
             return reserve;
         }
     }
@@ -275,7 +350,6 @@ class RadialLooksSameTest {
 
         String getString() {
             ammo.owner.nameCalls++;
-            ammo.owner.canvas.call("name", ammo.index);
             return ammo.name;
         }
     }
@@ -283,13 +357,13 @@ class RadialLooksSameTest {
     static final class GrenadeAmmo extends Ammo {
         final List<String> contents;
         final String kind;
-        final int magazines;
+        final MagazineCount magazines;
 
         GrenadeAmmo(Entries owner, int index, List<String> contents, String kind, int missing) {
             super(owner, index, 0, "Magazine (" + kind + ")", missing);
             this.contents = contents;
             this.kind = kind;
-            this.magazines = index + 2;
+            this.magazines = new MagazineCount(owner, index + 2);
         }
 
         String contentsKind() {
@@ -301,11 +375,35 @@ class RadialLooksSameTest {
         }
     }
 
+    // The reference appends this field directly to a string. toString counts reads without changing the reference.
+    static final class MagazineCount {
+        final Entries owner;
+        int value;
+        String text;
+
+        MagazineCount(Entries owner, int value) { this.owner = owner; set(value); }
+
+        void set(int value) { this.value = value; text = Integer.toString(value); }
+
+        int read() { owner.magazineCalls++; return value; }
+
+        @Override public String toString() { read(); return text; }
+    }
+
     static final class Entries implements RadialEntries {
         final Case c;
         final RecordingCanvas canvas;
         final List<Ammo> items = new ArrayList<>();
-        int countCalls, nameCalls, stackCalls;
+        int countCalls, magazineCalls, nameCalls, stackCalls;
+
+        void clearReads() { countCalls = magazineCalls = nameCalls = stackCalls = 0; }
+
+        void setCount(int value) {
+            for (Ammo ammo : items) {
+                if (ammo.index % 3 != 0) ammo.reserve = value;
+                if (ammo instanceof GrenadeAmmo grenade) grenade.magazines.set(value);
+            }
+        }
 
         Entries(Case c, RecordingCanvas canvas) {
             this.c = c;
@@ -347,7 +445,7 @@ class RadialLooksSameTest {
 
         @Override
         public int magazines(int choice) {
-            return ((GrenadeAmmo) items.get(choice)).magazines;
+            return ((GrenadeAmmo) items.get(choice)).magazines.read();
         }
 
         @Override

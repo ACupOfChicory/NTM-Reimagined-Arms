@@ -86,6 +86,7 @@ public final class RadialMenu {
             current = t == 0 ? null : RoundNumbers.round(t);
         }
         RadialDial.open(list.size(), GunClock.nanos());
+        FRAME.open();
         return true;
     }
 
@@ -115,6 +116,8 @@ public final class RadialMenu {
 
     private static final RadialMenuEntries ENTRIES = new RadialMenuEntries();
     private static final Canvas CANVAS = new Canvas();
+    private static final RadialLooks.Frame FRAME = new RadialLooks.Frame();
+    private static net.minecraft.locale.Language language;
 
     static void render(GuiGraphicsExtractor g) {
         if (types == null) return;
@@ -122,7 +125,12 @@ public final class RadialMenu {
         if (mc.player == null) return;
         long now = GunClock.nanos();
         float dt = RadialDial.frame(now);
-        RadialLooks.Frame f = new RadialLooks.Frame();
+        var activeLanguage = net.minecraft.locale.Language.getInstance();
+        if (language != activeLanguage) {
+            FRAME.open();
+            language = activeLanguage;
+        }
+        RadialLooks.Frame f = FRAME;
         CANVAS.g = g;
         CANVAS.font = mc.font;
         ENTRIES.items = types;
@@ -138,7 +146,7 @@ public final class RadialMenu {
         RadialDial.settle(f.n, f.hover, dt);
         f.h = h;
         f.any = RadialDial.any;
-        f.in = RadialDial.in(f.n, f.ms); // the sectors come in clockwise
+        RadialDial.in(f.n, f.ms, f.in); // clockwise
         f.open = RadialDial.open(f.ms);
         String style = Config.ammoMenu;
 
@@ -154,10 +162,22 @@ public final class RadialMenu {
     private static final class Canvas implements GuiCanvas {
         GuiGraphicsExtractor g;
         Font font;
+        private GuiShapes base, over;
+        private int meshes;
 
         @Override
         public ShapeMesh mesh() {
-            return new GuiShapes(g);
+            // GuiRenderer builds both meshes and resets GuiRenderState before the next extract.
+            GuiShapes mesh;
+            if (meshes++ == 0) {
+                if (base == null) base = new GuiShapes(g);
+                mesh = base;
+            } else {
+                if (over == null) over = new GuiShapes(g);
+                mesh = over;
+            }
+            mesh.reset(g);
+            return mesh;
         }
 
         @Override
@@ -167,6 +187,7 @@ public final class RadialMenu {
 
         @Override
         public void begin(float cx, float cy, float scale, boolean blur) {
+            meshes = 0;
             g.nextStratum();
             if (blur) {
                 try {
