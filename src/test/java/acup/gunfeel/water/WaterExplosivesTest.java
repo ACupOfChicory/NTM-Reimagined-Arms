@@ -93,15 +93,15 @@ class WaterExplosivesTest {
         Vec3 dir = new Vec3(Math.cos(a), -Math.sin(a), 0);
         Vec3 hit = new Vec3(0.5, SURFACE, 0.5);
         Settings s = Settings.DEFAULT;
-        var plain = WaterPath.trace(pool(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, s, null);
-        var he = WaterPath.trace(pool(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, s.fuzed(), null);
+        var plain = GamePath.trace(pool(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, s, null);
+        var he = GamePath.trace(pool(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, s.fuzed(), null);
         assertNull(plain.skip);
         assertEquals(Type.ENTER, WaterPath.event(plain.events.get(0)).type());
         assertNotNull(he.skip);
         // steeper than 10°: in, the fuze goes off on the entry
         double b = Math.toRadians(30);
         Vec3 d30 = new Vec3(Math.cos(b), -Math.sin(b), 0);
-        var steep = WaterPath.trace(pool(), hit.subtract(d30.scale(3)), hit.add(d30.scale(3)), 1, WaterClass.RIFLE, 0, 1L, s.fuzed(), null);
+        var steep = GamePath.trace(pool(), hit.subtract(d30.scale(3)), hit.add(d30.scale(3)), 1, WaterClass.RIFLE, 0, 1L, s.fuzed(), null);
         assertNull(steep.skip);
         assertEquals(Type.ENTER, WaterPath.event(steep.events.get(0)).type());
         assertEquals(SURFACE, WaterPath.event(steep.events.get(0)).at().y, 1e-6);
@@ -110,7 +110,7 @@ class WaterExplosivesTest {
     // fired under water there is no entry from the air: nothing for the surface fuze
     @Test
     void underWaterThereIsNoEntry() {
-        var r = WaterPath.trace(pool(), new Vec3(0.5, 1, 0.5), new Vec3(3.5, 1, 0.5), 1, WaterClass.ROCKET, 0, 1L, Settings.DEFAULT.fuzed(), null);
+        var r = GamePath.trace(pool(), new Vec3(0.5, 1, 0.5), new Vec3(3.5, 1, 0.5), 1, WaterClass.ROCKET, 0, 1L, Settings.DEFAULT.fuzed(), null);
         assertTrue(r.events.stream().noneMatch(e -> e.type() == Type.ENTER));
         assertTrue(r.water > 2.9);
     }

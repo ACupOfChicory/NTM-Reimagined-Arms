@@ -34,11 +34,15 @@ public final class WaterTick extends WaterTickBase {
         WaterClass cls = w.gunfeel$waterClass();
         // an impact fuze skips by the fuze's angle (waterFuzeSkipAngle), an explosive bullet of a rifle too
         if (WaterClasses.fuze(bullet.config).any()) s = s.fuzed();
-        WaterPath.Result r = WaterPath.trace(level, from, to, w.gunfeel$waterF(), cls, w.gunfeel$waterExpansion(), w.gunfeel$waterOpened(),
+        LiquidPath.Result r = WaterPath.trace(level, from, to, w.gunfeel$waterF(), cls, w.gunfeel$waterExpansion(), w.gunfeel$waterOpened(),
                 w.gunfeel$waterSkips(), seed, s, bullet);
         if (r.events.isEmpty() && r.water <= 0) return to;
         w.gunfeel$waterTick(r);
-        return r.end();
+        // not cut, the path ends at `to` itself; cut, at a Vec3 made once for the tick (mobsTo gives the same)
+        if (!r.cut()) return to;
+        Vec3 end = acup.gunfeel.Vecs.mc(r.end());
+        r.versionEnd = end;
+        return end;
     }
 
     // a stopped bullet that sinks rather than goes: one with an impact fuze
@@ -66,7 +70,7 @@ public final class WaterTick extends WaterTickBase {
     // impact fuze coming from the air goes off on the surface (waterFuze): the hit NTM gets is the surface's
     @Hook(HookPoint.WATER_BULLET_TICK)
     public static BlockHitResult blocks(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
-        WaterPath.Result r = ((WaterBullet) bullet).gunfeel$waterTick();
+        LiquidPath.Result r = ((WaterBullet) bullet).gunfeel$waterTick();
         if (r == null) return hit;
         BlockHitResult fuze = fuze(bullet, r, hit);
         if (fuze != null) {
@@ -81,9 +85,9 @@ public final class WaterTick extends WaterTickBase {
 
     // the surface an impact fuze meets before the block NTM found: the first entry from the air into liquid (where
     // lava, or water for the Daybreaker's flame, stops it at once, the stop there)
-    static @Nullable BlockHitResult fuze(EntityBulletBaseMK4 bullet, WaterPath.Result r, BlockHitResult hit) {
+    static @Nullable BlockHitResult fuze(EntityBulletBaseMK4 bullet, LiquidPath.Result r, BlockHitResult hit) {
         if (!WaterSettings.fuze() || !WaterClasses.fuze(bullet.config).any()) return null;
-        double block = hit.getType() == HitResult.Type.MISS ? Double.POSITIVE_INFINITY : r.t(hit.getLocation());
+        double block = hit.getType() == HitResult.Type.MISS ? Double.POSITIVE_INFINITY : r.t(acup.gunfeel.Vecs.of(hit.getLocation()));
         for (LiquidEvents.Hit e : r.events) {
             boolean entry = e.type() == WaterEvents.Type.ENTER || e.type() == WaterEvents.Type.STOP
                     && (e.liquid() == WaterEvents.Liquid.LAVA || r.cls().length <= 0) && r.events.indexOf(e) == 0 && !r.startsIn();
@@ -98,17 +102,17 @@ public final class WaterTick extends WaterTickBase {
     // a hit is this tick's surface fuze (WaterImpact, ExplosiveDamage: no hole on water)
     public static boolean surfaceHit(Entity bullet, HitResult hit) {
         if (!(bullet instanceof WaterBullet w)) return false;
-        WaterPath.Result r = w.gunfeel$waterTick();
+        LiquidPath.Result r = w.gunfeel$waterTick();
         return r != null && r.fuzeHit != null && r.fuzeHit == hit;
     }
 
-    private static void cut(WaterPath.Result r, BlockHitResult hit, boolean block) {
-        double t = r.t(hit.getLocation());
+    private static void cut(LiquidPath.Result r, BlockHitResult hit, boolean block) {
+        double t = r.t(acup.gunfeel.Vecs.of(hit.getLocation()));
         r.blockT = t;
         // what lies past the block on the path does not happen
         r.events.removeIf(e -> r.t(e.at()) > t + 1e-7);
         if (!block) return;
-        LiquidEvents.Hit bottom = r.bottom(hit.getLocation(), hit.getDirection());
+        LiquidEvents.Hit bottom = r.bottom(acup.gunfeel.Vecs.of(hit.getLocation()), hit.getDirection().get3DDataValue());
         if (bottom != null) r.events.add(bottom);
     }
 
@@ -116,18 +120,18 @@ public final class WaterTick extends WaterTickBase {
     @Hook(HookPoint.WATER_BULLET_TICK)
     public static Vec3 mobsTo(Entity bullet, Vec3 to) {
         if (!(bullet instanceof WaterBullet w)) return to;
-        WaterPath.Result r = w.gunfeel$waterTick();
+        LiquidPath.Result r = w.gunfeel$waterTick();
         if (r == null || !r.cut()) return to;
-        Vec3 end = r.end();
-        return end.distanceToSqr(r.from) < to.distanceToSqr(r.from) ? end : to;
+        acup.gunfeel.Vec3d end = r.end();
+        return distanceToSqr(end.x(), end.y(), end.z(), r.from) < distanceToSqr(to.x, to.y, to.z, r.from) ? (Vec3) r.versionEnd : to;
     }
 
     // what is left of the bullet's damage at a point of its path: (f there / f the damage is counted at)²
     public static float k(Entity bullet, @Nullable Vec3 at) {
         if (at == null || !(bullet instanceof WaterBullet w)) return 1F;
-        WaterPath.Result r = w.gunfeel$waterTick();
+        LiquidPath.Result r = w.gunfeel$waterTick();
         if (r == null || r.unit <= 0) return 1F;
-        return kOf(r.fAt(at), r.unit);
+        return kOf(r.fAt(acup.gunfeel.Vecs.of(at)), r.unit);
     }
 
     // the end of the tick (after NTM moved the bullet and hit what it hit)
@@ -139,7 +143,7 @@ public final class WaterTick extends WaterTickBase {
         // only its motion came here (0, at most 0.05 down, 0)
         Vec3 d = bullet.getDeltaMovement();
         if (d.x * d.x + d.z * d.z > 0.01) w.gunfeel$sunkHeading(flat(d));
-        WaterPath.Result r = w.gunfeel$waterTick();
+        LiquidPath.Result r = w.gunfeel$waterTick();
         if (r == null) {
             if (w.gunfeel$waterStopped() && !bullet.isRemoved()) sink(bullet);
             return;
@@ -162,21 +166,23 @@ public final class WaterTick extends WaterTickBase {
         WaterEvents.tick(level, bullet, r);
         if (blocked || bullet.isRemoved()) return;
         if (r.stop != null) {
-            bullet.setPos(r.stop.x, r.stop.y, r.stop.z);
+            bullet.setPos(r.stop.x(), r.stop.y(), r.stop.z());
             w.gunfeel$waterStopped(true);
             // a bullet is gone where water stopped it; one with an impact fuze sinks and goes off where it touches,
             // or is gone without a blast when NTM's life of the round (BulletConfig.expires) ends first, as in the air
             if (!sinks(bullet)) {
-                if (server && TestLog.server) TestLog.s(bullet.getId(), "end", "by", "water", "at", r.stop, "path", r.water);
+                if (server && TestLog.server) TestLog.s(bullet.getId(), "end", "by", "water", "at", acup.gunfeel.Vecs.mc(r.stop), "path", r.water);
                 bullet.discard();
             } else {
-                if (server && TestLog.server) TestLog.s(bullet.getId(), "water", "sinks", "at", r.stop, "path", r.water);
+                if (server && TestLog.server) TestLog.s(bullet.getId(), "water", "sinks", "at", acup.gunfeel.Vecs.mc(r.stop), "path", r.water);
                 bullet.setDeltaMovement(Vec3.ZERO);
             }
         } else if (r.skip != null) {
-            WaterPath.Skip k = r.skip;
-            bullet.setPos(k.at().x, k.at().y, k.at().z);
-            bullet.setDeltaMovement(k.dir().scale(bullet.getDeltaMovement().length()));
+            LiquidPath.Skip k = r.skip;
+            bullet.setPos(k.at().x(), k.at().y(), k.at().z());
+            // Vec3.scale on core's dir: (x·len, y·len, z·len)
+            double len = bullet.getDeltaMovement().length();
+            bullet.setDeltaMovement(k.dir().x() * len, k.dir().y() * len, k.dir().z() * len);
             w.gunfeel$waterSkips(w.gunfeel$waterSkips() + 1);
         }
     }

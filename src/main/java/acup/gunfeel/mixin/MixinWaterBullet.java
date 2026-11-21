@@ -25,7 +25,7 @@ public abstract class MixinWaterBullet implements WaterBullet, acup.gunfeel.wate
     @Unique private double gunfeel$f = 1.0;
     @Unique private int gunfeel$skips;
     @Unique private boolean gunfeel$stopped;
-    @Unique private WaterPath.@Nullable Result gunfeel$tick;
+    @Unique private acup.gunfeel.water.LiquidPath.@Nullable Result gunfeel$tick;
     @Unique private @Nullable WaterClass gunfeel$class;
     @Unique private WaterClass.@Nullable Expansion gunfeel$expansion;
     @Unique private double gunfeel$opened;
@@ -56,8 +56,8 @@ public abstract class MixinWaterBullet implements WaterBullet, acup.gunfeel.wate
     @Override public void gunfeel$waterSkips(int skips) { gunfeel$skips = skips; }
     @Override public boolean gunfeel$waterStopped() { return gunfeel$stopped; }
     @Override public void gunfeel$waterStopped(boolean stopped) { gunfeel$stopped = stopped; }
-    @Override public WaterPath.@Nullable Result gunfeel$waterTick() { return gunfeel$tick; }
-    @Override public void gunfeel$waterTick(WaterPath.@Nullable Result tick) { gunfeel$tick = tick; }
+    @Override public acup.gunfeel.water.LiquidPath.@Nullable Result gunfeel$waterTick() { return gunfeel$tick; }
+    @Override public void gunfeel$waterTick(acup.gunfeel.water.LiquidPath.@Nullable Result tick) { gunfeel$tick = tick; }
     @Override public double gunfeel$waterOpened() { return gunfeel$opened; }
     @Override public void gunfeel$waterOpened(double opened) { gunfeel$opened = opened; }
     @Override public boolean gunfeel$waterMet() { return gunfeel$met; }

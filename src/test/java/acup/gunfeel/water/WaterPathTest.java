@@ -58,8 +58,8 @@ class WaterPathTest {
 
     private static final double SURFACE = 9 + SOURCE;
 
-    private static WaterPath.Result down(World w, WaterClass cls, double f) {
-        return WaterPath.trace(w, new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), f, cls, 0, 1L, S, null);
+    private static GamePath.Result down(World w, WaterClass cls, double f) {
+        return GamePath.trace(w, new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), f, cls, 0, 1L, S, null);
     }
 
     @Test
@@ -68,7 +68,7 @@ class WaterPathTest {
         Map<WaterClass, Double> after = Map.of(WaterClass.PISTOL, 0.45, WaterClass.RIFLE, 0.21, WaterClass.HEAVY, 0.24,
                 WaterClass.AP, 0.33, WaterClass.SLUG, 0.49, WaterClass.DART, 0.61);
         for (var e : after.entrySet()) {
-            var r = WaterPath.trace(deep(), new Vec3(0.5, SURFACE + 1, 0.5), new Vec3(0.5, SURFACE - 1, 0.5), 1, e.getKey(), 0, 1L, S, null);
+            var r = GamePath.trace(deep(), new Vec3(0.5, SURFACE + 1, 0.5), new Vec3(0.5, SURFACE - 1, 0.5), 1, e.getKey(), 0, 1L, S, null);
             assertNull(r.stop, e.getKey().name());
             assertEquals(Math.exp(-1 / e.getKey().length), r.fAt(new Vec3(0.5, SURFACE - 1, 0.5)), 1e-9);
             assertEquals(e.getValue(), r.fAt(new Vec3(0.5, SURFACE - 1, 0.5)), 0.006, e.getKey().name());
@@ -83,25 +83,25 @@ class WaterPathTest {
         double a = Math.toRadians(30);
         Vec3 dir = new Vec3(Math.cos(a), -Math.sin(a), 0);
         Vec3 on = new Vec3(0.5, SURFACE, 0.5);
-        var first = WaterPath.trace(deep(), on.subtract(dir.scale(4)), on, 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
+        var first = GamePath.trace(deep(), on.subtract(dir.scale(4)), on, 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
         assertTrue(first.events.isEmpty(), "the first tick: nothing yet");
-        var next = WaterPath.trace(deep(), on, on.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
+        var next = GamePath.trace(deep(), on, on.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
         assertFalse(next.startsIn());
         assertEquals(Type.ENTER, WaterPath.event(next.events.get(0)).type());
         assertEquals(Direction.UP, WaterPath.event(next.events.get(0)).face());
         assertEquals(0, WaterPath.event(next.events.get(0)).at().distanceTo(on), 1e-9);
         // a hair under the surface (the float sum of the motion), still from the air
-        var hair = WaterPath.trace(deep(), on.add(0, -1e-9, 0), on.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
+        var hair = GamePath.trace(deep(), on.add(0, -1e-9, 0), on.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
         assertEquals(Type.ENTER, WaterPath.event(hair.events.get(0)).type());
         // deep in the water on a cell's edge: in it already
         Vec3 edge = new Vec3(2.0, 5.0, 0.5);
-        var deepIn = WaterPath.trace(deep(), edge, edge.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
+        var deepIn = GamePath.trace(deep(), edge, edge.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
         assertTrue(deepIn.startsIn());
         assertTrue(deepIn.events.stream().noneMatch(e -> e.type() == Type.ENTER));
         // from the side, onto a pool's wall of water
         var w = new World().pool(0, 4, 0, 3, -2, 2);
         Vec3 wall = new Vec3(0, 2, 0.5);
-        var side = WaterPath.trace(w, wall, wall.add(1, 0, 0), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
+        var side = GamePath.trace(w, wall, wall.add(1, 0, 0), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
         assertEquals(Type.ENTER, WaterPath.event(side.events.get(0)).type());
         assertEquals(Direction.WEST, WaterPath.event(side.events.get(0)).face());
     }
@@ -131,7 +131,7 @@ class WaterPathTest {
     @Test
     void rangeScaleStretchesEveryLength() {
         Settings twice = new Settings(true, 0.15, 2.0, 6, 10, 2);
-        var r = WaterPath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.RIFLE, 0, 1L, twice, null);
+        var r = GamePath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.RIFLE, 0, 1L, twice, null);
         assertEquals(2 * 0.65 * Math.log(1 / 0.15), SURFACE - r.stop.y, 1e-9);
     }
 
@@ -139,7 +139,7 @@ class WaterPathTest {
     void aSlantedShotStopsShallowerOnALongerPath() {
         // 45° down: the same path, the depth × sin 45°
         Vec3 from = new Vec3(0.5, SURFACE + 2, 0.5);
-        var r = WaterPath.trace(deep(), from, from.add(6, -6, 0), 1, WaterClass.PISTOL, 0, 1L, S, null);
+        var r = GamePath.trace(deep(), from, from.add(6, -6, 0), 1, WaterClass.PISTOL, 0, 1L, S, null);
         assertNotNull(r.stop);
         double s = 1.25 * Math.log(1 / 0.15);
         assertEquals(s / Math.sqrt(2), SURFACE - r.stop.y, 1e-9);
@@ -188,7 +188,7 @@ class WaterPathTest {
         Map<WaterClass.Expansion, Double> depth = Map.of(WaterClass.Expansion.JHP, 1.34, WaterClass.Expansion.SP, 1.81);
         for (var e : depth.entrySet()) {
             double steps = runPath(1.25, e.getKey(), 99)[0];
-            var r = WaterPath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.PISTOL, e.getKey(), 0, 0, 1L, S, null);
+            var r = GamePath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.PISTOL, e.getKey(), 0, 0, 1L, S, null);
             assertNotNull(r.stop);
             double d = SURFACE - r.stop.y;
             assertEquals(steps, d, 1e-3, "as runPath's steps");
@@ -202,7 +202,7 @@ class WaterPathTest {
             }
         }
         // a rifle's SP too, by the same rule on its own L
-        var rifle = WaterPath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.RIFLE, WaterClass.Expansion.SP, 0, 0, 1L, S, null);
+        var rifle = GamePath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.RIFLE, WaterClass.Expansion.SP, 0, 0, 1L, S, null);
         assertEquals(runPath(0.65, WaterClass.Expansion.SP, 99)[0], SURFACE - rifle.stop.y, 1e-3);
     }
 
@@ -214,7 +214,7 @@ class WaterPathTest {
         Vec3 at = new Vec3(0.5, SURFACE + 0.1, 0.5);
         Vec3 stop = null;
         for (int i = 0; i < 400 && stop == null; i++) {
-            var r = WaterPath.trace(w, at, at.add(0, -0.03, 0), f, WaterClass.PISTOL, WaterClass.Expansion.JHP, opened, 0, i, S, null);
+            var r = GamePath.trace(w, at, at.add(0, -0.03, 0), f, WaterClass.PISTOL, WaterClass.Expansion.JHP, opened, 0, i, S, null);
             f = r.f;
             opened = r.opened;
             stop = r.stop;
@@ -226,7 +226,7 @@ class WaterPathTest {
         // same path in water as in one pool
         World two = new World().pool(0, 0, 0, 0, 0, 0).pool(3, 3, 0, 0, 0, 0);
         double d = WaterPath.stopDepth(WaterClass.PISTOL, WaterClass.Expansion.JHP, S);
-        var r = WaterPath.trace(two, new Vec3(-1, 0.5, 0.5), new Vec3(6, 0.5, 0.5), 1, WaterClass.PISTOL, WaterClass.Expansion.JHP, 0, 0, 1L, S, null);
+        var r = GamePath.trace(two, new Vec3(-1, 0.5, 0.5), new Vec3(6, 0.5, 0.5), 1, WaterClass.PISTOL, WaterClass.Expansion.JHP, 0, 0, 1L, S, null);
         assertNotNull(r.stop);
         assertEquals(3 + d - 1, r.stop.x, 1e-9);
         assertEquals(d, r.opened, 1e-9);
@@ -240,7 +240,7 @@ class WaterPathTest {
         Vec3 at = new Vec3(0.5, 12, 0.5);
         Vec3 stop = null;
         for (int i = 0; i < 40 && stop == null; i++) {
-            var r = WaterPath.trace(w, at, at.add(0, -0.4, 0), f, WaterClass.PISTOL, 0, i, S, null);
+            var r = GamePath.trace(w, at, at.add(0, -0.4, 0), f, WaterClass.PISTOL, 0, i, S, null);
             f = r.f;
             stop = r.stop;
             at = r.end();
@@ -261,12 +261,12 @@ class WaterPathTest {
         assertTrue(r.fAt(new Vec3(0.5, 1, 0.5)) <= 0.15 + 1e-12);
     }
 
-    private static WaterPath.Result atAngle(World w, double degrees, double f, int skips) {
+    private static GamePath.Result atAngle(World w, double degrees, double f, int skips) {
         double a = Math.toRadians(degrees);
         Vec3 dir = new Vec3(Math.cos(a), -Math.sin(a), 0);
         Vec3 hit = new Vec3(0.5, SURFACE, 0.5);
         Vec3 from = hit.subtract(dir.scale(3));
-        return WaterPath.trace(w, from, hit.add(dir.scale(3)), f, WaterClass.RIFLE, skips, 42L, S, null);
+        return GamePath.trace(w, from, hit.add(dir.scale(3)), f, WaterClass.RIFLE, skips, 42L, S, null);
     }
 
     @Test
@@ -306,7 +306,7 @@ class WaterPathTest {
         double a = Math.toRadians(3);
         Vec3 dir = new Vec3(Math.cos(a), -Math.sin(a), 0);
         Vec3 hit = new Vec3(0.5, 10, 0.5);
-        var r = WaterPath.trace(stream, hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, S, null);
+        var r = GamePath.trace(stream, hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, S, null);
         assertNull(r.skip);
         assertEquals(Kind.FALLING, WaterPath.event(r.events.get(0)).kind());
     }
@@ -316,8 +316,8 @@ class WaterPathTest {
         double a = Math.toRadians(8);
         Vec3 dir = new Vec3(Math.cos(a), -Math.sin(a), 0);
         Vec3 hit = new Vec3(0.5, SURFACE, 0.5);
-        var grenade = WaterPath.trace(deep(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.GRENADE, 0, 1L, S, null);
-        var bullet = WaterPath.trace(deep(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, S, null);
+        var grenade = GamePath.trace(deep(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.GRENADE, 0, 1L, S, null);
+        var bullet = GamePath.trace(deep(), hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, S, null);
         assertNotNull(grenade.skip);
         assertNull(bullet.skip);
     }
@@ -326,7 +326,7 @@ class WaterPathTest {
     void firedFromUnderWaterItComesOutSlowed() {
         // eyes 1 block under the surface, straight up: no entry, an exit with f after 1 block, f kept in the air
         Vec3 from = new Vec3(0.5, SURFACE - 1, 0.5);
-        var r = WaterPath.trace(deep(), from, from.add(0, 4, 0), 1, WaterClass.DART, 0, 1L, S, null);
+        var r = GamePath.trace(deep(), from, from.add(0, 4, 0), 1, WaterClass.DART, 0, 1L, S, null);
         assertNull(r.stop);
         assertEquals(java.util.List.of(Type.EXIT), r.events.stream().map(LiquidEvents.Hit::type).toList());
         assertEquals(Direction.UP, WaterPath.event(r.events.get(0)).face());
@@ -334,7 +334,7 @@ class WaterPathTest {
         assertEquals(Math.exp(-1 / 2.0), r.f, 1e-9);
         assertEquals(r.f, r.fAt(from.add(0, 3, 0)), 1e-12);
         // a pistol underwater stops at the same path as from the surface
-        var p = WaterPath.trace(deep(), new Vec3(0.5, 8, 0.5), new Vec3(10.5, 8, 0.5), 1, WaterClass.PISTOL, 0, 1L, S, null);
+        var p = GamePath.trace(deep(), new Vec3(0.5, 8, 0.5), new Vec3(10.5, 8, 0.5), 1, WaterClass.PISTOL, 0, 1L, S, null);
         assertEquals(1.25 * Math.log(1 / 0.15), p.stop.x - 0.5, 1e-9);
         assertTrue(p.events.stream().noneMatch(e -> e.type() == Type.ENTER));
     }
@@ -343,7 +343,7 @@ class WaterPathTest {
     void aFallingStreamIsThin() {
         World w = new World();
         for (int y = 0; y < 10; y++) w.put(0, y, 0, new Cell(Liquid.WATER, 1F, true));
-        var r = WaterPath.trace(w, new Vec3(-3, 5.5, 0.5), new Vec3(4, 5.5, 0.5), 1, WaterClass.PISTOL, 0, 1L, S, null);
+        var r = GamePath.trace(w, new Vec3(-3, 5.5, 0.5), new Vec3(4, 5.5, 0.5), 1, WaterClass.PISTOL, 0, 1L, S, null);
         assertEquals(Math.exp(-0.15 / 1.25), r.f, 1e-9);
         var types = r.events.stream().map(LiquidEvents.Hit::type).toList();
         assertEquals(java.util.List.of(Type.ENTER, Type.EXIT), types);
@@ -357,7 +357,7 @@ class WaterPathTest {
     void lavaBurnsItWhereItMeetsIt() {
         World w = new World();
         w.put(0, 0, 0, new Cell(Liquid.LAVA, (float) SOURCE, false));
-        var r = WaterPath.trace(w, new Vec3(0.5, 3, 0.5), new Vec3(0.5, -2, 0.5), 1, WaterClass.HEAVY, 0, 1L, S, null);
+        var r = GamePath.trace(w, new Vec3(0.5, 3, 0.5), new Vec3(0.5, -2, 0.5), 1, WaterClass.HEAVY, 0, 1L, S, null);
         assertEquals(0, r.f);
         assertEquals(SOURCE, r.stop.y, 1e-9);
         assertEquals(Type.STOP, WaterPath.event(r.events.get(0)).type());
@@ -375,7 +375,7 @@ class WaterPathTest {
         assertEquals(Type.ENTER, WaterPath.event(beam.events.get(0)).type());
         var none = down(deep(), WaterClass.NONE, 1);
         assertTrue(none.events.isEmpty());
-        var off = WaterPath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.PISTOL, 0, 1L,
+        var off = GamePath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.PISTOL, 0, 1L,
                 new Settings(false, 0.15, 1, 6, 10, 2), null);
         assertEquals(1, off.f);
         assertTrue(off.events.isEmpty());
@@ -387,7 +387,7 @@ class WaterPathTest {
         World w = new World();
         for (int x = -3; x <= 3; x++) w.put(x, 5, 0, new Cell(Liquid.WATER, 0.3F, false));
         Vec3 from = new Vec3(0.5, 7, 0.5), floor = new Vec3(0.5, 5, 0.5);
-        var r = WaterPath.trace(w, from, floor, 1, WaterClass.SHOT, 0, 1L, S, null);
+        var r = GamePath.trace(w, from, floor, 1, WaterClass.SHOT, 0, 1L, S, null);
         assertNull(r.stop, "0.3 blocks of water: buckshot gets through (it stops at 0.57)");
         assertEquals(Kind.SHALLOW, WaterPath.event(r.events.get(0)).kind());
         assertEquals(0.3, WaterPath.event(r.events.get(0)).depth(), 1e-6);
@@ -412,7 +412,7 @@ class WaterPathTest {
         // two puddles 1 block wide, 2 apart, a level shot just under their surface
         World w = new World();
         w.put(0, 0, 0, new Cell(Liquid.WATER, 1F, false)).put(3, 0, 0, new Cell(Liquid.WATER, 1F, false));
-        var r = WaterPath.trace(w, new Vec3(-1, 0.5, 0.5), new Vec3(6, 0.5, 0.5), 1, WaterClass.DART, 0, 1L, S, null);
+        var r = GamePath.trace(w, new Vec3(-1, 0.5, 0.5), new Vec3(6, 0.5, 0.5), 1, WaterClass.DART, 0, 1L, S, null);
         assertEquals(java.util.List.of(Type.ENTER, Type.EXIT, Type.ENTER, Type.EXIT), r.events.stream().map(LiquidEvents.Hit::type).toList());
         assertEquals(Math.exp(-2 / 2.0), r.f, 1e-9);
         assertEquals(Math.exp(-1 / 2.0), r.fAt(new Vec3(2, 0.5, 0.5)), 1e-9);
@@ -428,23 +428,23 @@ class WaterPathTest {
         for (int x = 0; x <= 20; x++) put(w, x);
         // 3.58° down: x crosses 0 and y crosses 1 both at t = 1/16, exactly
         Vec3 from = new Vec3(-1, 1.0625, 0.5), to = from.add(16, -1, 0);
-        var r = WaterPath.trace(w, from, to, 1, WaterClass.RIFLE, 0, 42L, S, null);
+        var r = GamePath.trace(w, from, to, 1, WaterClass.RIFLE, 0, 42L, S, null);
         assertNotNull(r.skip, "a shallow hit on the edge skips: " + r.events);
         assertEquals(new Vec3(0, 1, 0.5), r.skip.at());
         assertEquals(Direction.UP, WaterPath.event(r.events.get(0)).face());
         // 45° down onto the same edge: in through the top
         Vec3 steep = new Vec3(-0.5, 1.5, 0.5);
-        var in = WaterPath.trace(w, steep, steep.add(2, -2, 0), 1, WaterClass.RIFLE, 0, 42L, S, null);
+        var in = GamePath.trace(w, steep, steep.add(2, -2, 0), 1, WaterClass.RIFLE, 0, 42L, S, null);
         assertEquals(Type.ENTER, WaterPath.event(in.events.get(0)).type());
         assertEquals(Direction.UP, WaterPath.event(in.events.get(0)).face());
         // up out of it through the same edge: out through the top
         Vec3 low = new Vec3(0.5, 0.5, 0.5);
-        var out = WaterPath.trace(w, low, low.add(-1, 1, 0), 1, WaterClass.RIFLE, 0, 42L, S, null);
+        var out = GamePath.trace(w, low, low.add(-1, 1, 0), 1, WaterClass.RIFLE, 0, 42L, S, null);
         assertEquals(Type.EXIT, out.events.getLast().type());
         assertEquals(Direction.UP, WaterPath.event(out.events.getLast()).face());
         // off the edge the sides still win where they are met first
         Vec3 side = new Vec3(-0.5, 0.75, 0.5);
-        assertEquals(Direction.WEST, WaterPath.event(WaterPath.trace(w, side, side.add(1, -0.25, 0), 1, WaterClass.RIFLE, 0, 42L, S, null).events.get(0)).face());
+        assertEquals(Direction.WEST, WaterPath.event(GamePath.trace(w, side, side.add(1, -0.25, 0), 1, WaterClass.RIFLE, 0, 42L, S, null).events.get(0)).face());
     }
 
     // The same edge as a tick's motion makes it (NTM CE's slug at 5° in the 1.12.2 boom stand): to - from loses the
@@ -455,7 +455,7 @@ class WaterPathTest {
         World w = new World().pool(858, 897, 4, 11, 202, 241);
         Vec3 from = new Vec3(862.03805301908260, 12.760446322988209, 222.5);
         Vec3 to = from.add(new Vec3(15.939115406979253, -1.3944919047420790, 0));
-        var r = WaterPath.trace(w, from, to, 1, WaterClass.SLUG, 0, 1L, S, null);
+        var r = GamePath.trace(w, from, to, 1, WaterClass.SLUG, 0, 1L, S, null);
         assertNotNull(r.skip, "a shallow hit on the edge skips: " + r.events);
         assertEquals(Direction.UP, WaterPath.event(r.events.get(0)).face());
         assertEquals(872, r.skip.at().x, 1e-6);
