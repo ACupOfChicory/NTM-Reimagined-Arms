@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.EntityBody;
 import acup.gunfeel.smoke.SmokeClouds;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +32,7 @@ public final class AiBots {
     /** a sound that carries this far is loud: a shot, a blast */
     static final double LOUD = 24;
     /** the server key: the blocks from the nearest player within which AI mobs think (32 to 256) */
-    public static final String RADIUS_KEY = "aiRadius";
+    public static final String RADIUS_KEY = AiBotsBase.RADIUS_KEY;
     /** the cells kept built around each AI mob, blocks across */
     static final int WANT_RADIUS = 24;
 
@@ -70,17 +71,23 @@ public final class AiBots {
         return bot;
     }
 
+    /** the stands: core's answers against the former code's (AiCheck), else null */
+    static @Nullable AiN04Alike alike;
+
     public static @Nullable AiBot get(Entity e) {
-        if (!(e.level() instanceof ServerLevel level)) return null;
-        PerLevel l = of(level);
-        if (l == null) return null;
-        AiBot bot = l.bots.get(e.getId());
-        return bot != null && bot.mob == e ? bot : null;
+        if (!(e.level() instanceof ServerLevel level)) {
+            if (alike != null) alike.get(e, null);
+            return null;
+        }
+        AiBot bot = (AiBot) AiBotsBase.of(level, EntityBody.of(e));
+        if (alike != null) alike.get(e, bot);
+        return bot;
     }
 
     public static int count(ServerLevel level) {
-        PerLevel l = of(level);
-        return l == null ? 0 : l.bots.size();
+        int answer = AiBotsBase.count(level);
+        if (alike != null) alike.count(level, answer);
+        return answer;
     }
 
     /** the level's AI mobs as they are (no copy): read only, on the server thread, not while one is added or let go */
@@ -108,42 +115,23 @@ public final class AiBots {
 
     /** holds a cover cell (none: Long.MIN_VALUE) and the peek beside it */
     public static void claim(AiBot bot, long cell, long peek) {
-        PerLevel l = of((ServerLevel) bot.mob.level());
-        if (l == null) return;
-        int id = bot.mob.getId();
-        l.peekOf.remove(id);
-        if (cell != Long.MIN_VALUE && peek != Long.MIN_VALUE && peek != cell) l.peekOf.put(id, peek);
-        if (l.claimOf.containsKey(id)) {
-            long old = l.claimOf.remove(id);
-            if (l.claims.get(old) == id) l.claims.remove(old);
-        }
-        if (cell != Long.MIN_VALUE) {
-            l.claims.put(cell, id);
-            l.claimOf.put(id, cell);
-        }
+        if (alike != null) alike.before((ServerLevel) bot.mob.level());
+        AiBotsBase.claim(bot, cell, peek);
+        if (alike != null) alike.claim(bot, cell, peek);
     }
 
     /** the cover cells (first) and peeks (second) that the AI mobs on its side hold, not its own */
     public static long[][] friendsSpots(AiBot bot) {
-        PerLevel l = of((ServerLevel) bot.mob.level());
-        if (l == null) return new long[][] {{}, {}};
-        it.unimi.dsi.fastutil.longs.LongArrayList covers = new it.unimi.dsi.fastutil.longs.LongArrayList(), peeks = new it.unimi.dsi.fastutil.longs.LongArrayList();
-        int self = bot.mob.getId();
-        for (var e : l.claimOf.int2LongEntrySet()) {
-            int id = e.getIntKey();
-            AiBot other = id == self ? null : l.bots.get(id);
-            if (other == null || !AiTeams.own(bot.mob, other.mob)) continue;
-            covers.add(e.getLongValue());
-            if (l.peekOf.containsKey(id)) peeks.add(l.peekOf.get(id));
-        }
-        return new long[][] {covers.toLongArray(), peeks.toLongArray()};
+        long[][] answer = AiBotsBase.friendsSpots(bot);
+        if (alike != null) alike.friendsSpots(bot, answer);
+        return answer;
     }
 
     /** cells another mob holds */
     public static java.util.function.LongPredicate heldByOthers(AiBot bot) {
-        PerLevel l = of((ServerLevel) bot.mob.level());
-        int id = bot.mob.getId();
-        return l == null ? k -> false : k -> l.claims.containsKey(k) && l.claims.get(k) != id;
+        java.util.function.LongPredicate answer = AiBotsBase.heldByOthers(bot);
+        if (alike != null) alike.heldByOthers(bot, answer);
+        return answer;
     }
 
     public static VoxelRay.Source voxels(ServerLevel level) {
@@ -238,14 +226,15 @@ public final class AiBots {
     }
 
     private static void claimGone(PerLevel l, int id) {
-        l.peekOf.remove(id);
-        if (!l.claimOf.containsKey(id)) return;
-        long cell = l.claimOf.remove(id);
-        if (l.claims.get(cell) == id) l.claims.remove(cell);
+        if (alike != null) alike.before(l.level);
+        AiBotsBase.claimGone(l, id);
+        if (alike != null) alike.claimGone(l.level, id);
     }
 
     public static double radius() {
-        return Math.max(32, Math.min(256, acup.gunfeel.ReaimTimes.number(RADIUS_KEY, 128F)));
+        double answer = AiBotsBase.radius();
+        if (alike != null) alike.radius(answer);
+        return answer;
     }
 
     /** an AI mob's tick, from its goal: senses and memory, its brain, its legs and its gun */
