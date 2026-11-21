@@ -468,13 +468,8 @@ public final class AiBots {
      * fire a shot keeps clear (AiBotsBase.friendInLine).
      */
     static boolean friendInLine(ServerLevel level, Mob shooter, Vec3 from, Vec3 to, double coneDegrees) {
-        boolean answer = AiBotsBase.friendInLine(level, EntityBody.of(shooter), from.x, from.y, from.z, to.x, to.y, to.z, coneDegrees, wideLine, leadLine);
-        if (lineAlike != null) lineAlike.friendInLine(level, shooter, from, to, coneDegrees, answer);
-        return answer;
+        return AiBotsBase.friendInLine(level, EntityBody.of(shooter), from.x, from.y, from.z, to.x, to.y, to.z, coneDegrees, wideLine, leadLine);
     }
-
-    /** the stands: core's line of fire against the former code's (AiCheck), else null */
-    static @Nullable AiN05Alike lineAlike;
 
     /**
      * Whether a shot keeps its own clear where they will be (X1511: the stands' entry, one running across the line 0.25
