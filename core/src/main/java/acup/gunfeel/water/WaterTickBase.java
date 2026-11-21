@@ -52,6 +52,12 @@ public class WaterTickBase {
         return hitT < endT - 1e-7;
     }
 
+    // Vec3.distanceToSqr(other) of the point (x, y, z) on core's other: other − this, (dx² + dy²) + dz² as there
+    public static double distanceToSqr(double x, double y, double z, acup.gunfeel.Vec3d other) {
+        double dx = other.x() - x, dy = other.y() - y, dz = other.z() - z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
     // the damage's factor from the tick's starting f0 to its new f1
     public static float damageMult(double f0, double f1) {
         return (float) ((f1 / f0) * (f1 / f0));

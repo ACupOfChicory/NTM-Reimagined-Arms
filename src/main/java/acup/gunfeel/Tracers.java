@@ -95,7 +95,7 @@ public final class Tracers {
         double waterOpened;
         int waterTick = -1;
         double waterCut = Double.NaN;
-        acup.gunfeel.water.WaterPath.Result waterPath;
+        acup.gunfeel.water.LiquidPath.Result waterPath;
         // an impact fuze went off on the water's surface (waterFuze): the shot ends at waterCut
         boolean waterFuzed;
         Shot waterNext;
@@ -697,7 +697,7 @@ public final class Tracers {
             // in water: the round itself, seen (water effects)
             if (Double.isNaN(s.end) || head < s.end - 1e-6) {
                 Vec3 at = s.at(head);
-                double wf = s.waterPath != null ? s.waterPath.fAt(at) : s.waterF;
+                double wf = s.waterPath != null ? s.waterPath.fAt(Vecs.of(at)) : s.waterF;
                 Vec3 vel = new Vec3(s.v.x, s.v.y - s.g * head, s.v.z);
                 double k = s.waterF > 0 ? wf / s.waterF : 1;
                 acup.gunfeel.water.SunkBullets.flying(level, s.config, at, vel, wf, vel.length() * k);
@@ -856,7 +856,7 @@ public final class Tracers {
             standBlock(s, block.getBlockPos());
             // through shallow water into the bottom: its crumbs (WaterTick.blocks has it for the bullet)
             if (s.waterPath != null) {
-                var bottom = s.waterPath.bottom(stop, block.getDirection());
+                var bottom = s.waterPath.bottom(Vecs.of(stop), block.getDirection().get3DDataValue());
                 if (bottom != null) {
                     if (s.waterFx == null) s.waterFx = new java.util.ArrayList<>();
                     s.waterFx.add(new Object[] {s.end, bottom});
@@ -885,12 +885,12 @@ public final class Tracers {
                         // in water this tick: it bounces on at the f, damage and opening it has where it bounced, as the
                         // server's bullet (WaterTick.end), not at the tick's start
                         var wp = s.waterPath;
-                        double q = wp != null && s.waterF > 0 ? wp.fAt(stop) / s.waterF : 1;
+                        double q = wp != null && s.waterF > 0 ? wp.fAt(Vecs.of(stop)) / s.waterF : 1;
                         Shot bounced = new Shot(s, stop, out.scale(q), s.born + s.end, left);
                         if (wp != null) {
                             bounced.waterF = s.waterF * q;
                             bounced.damage = s.damage * (float) (q * q);
-                            bounced.waterOpened = wp.openedAt(wp.t(stop));
+                            bounced.waterOpened = wp.openedAt(wp.t(Vecs.of(stop)));
                         }
                         BOUNCED.add(bounced);
                     }
@@ -951,14 +951,14 @@ public final class Tracers {
     private static float waterHole = 1F;
 
     private static float waterHole(Shot s, Vec3 at) {
-        double f = s.waterPath != null ? s.waterPath.fAt(at) : s.waterF;
+        double f = s.waterPath != null ? s.waterPath.fAt(Vecs.of(at)) : s.waterF;
         return (float) acup.gunfeel.water.WaterPath.holeScale(f);
     }
 
     // what is left of the piece's damage at a point of this tick's path (WaterTick.k)
     private static float waterK(Shot s, Vec3 at) {
         if (s.waterPath == null || s.waterF <= 0) return 1F;
-        double q = s.waterPath.fAt(at) / s.waterF;
+        double q = s.waterPath.fAt(Vecs.of(at)) / s.waterF;
         return (float) (q * q);
     }
 
@@ -1006,8 +1006,8 @@ public final class Tracers {
         if (left <= 0) return null;
         double f = r.skip != null ? r.skip.f() : r.f, ratio = f / s.waterF;
         Vec3 vel = new Vec3(s.v.x, s.v.y - s.g * at, s.v.z);
-        Vec3 from = r.skip != null ? r.skip.at() : tested(s, at);
-        Vec3 v = r.skip != null ? r.skip.dir().scale(vel.length() * ratio) : vel.scale(ratio);
+        Vec3 from = r.skip != null ? Vecs.mc(r.skip.at()) : tested(s, at);
+        Vec3 v = r.skip != null ? Vecs.mc(r.skip.dir()).scale(vel.length() * ratio) : vel.scale(ratio);
         return new Shot(s, from, v, s.born + at, left, f, s.waterSkips + (r.skip != null ? 1 : 0), s.damage * (float) (ratio * ratio));
     }
 
