@@ -37,9 +37,7 @@ public final class AiSmoke {
     static final double FORCE = AiSmokeBase.FORCE;
     static final double NEAR = AiSmokeBase.NEAR;
     static final int GAP = AiSmokeBase.GAP;
-    /** the stands: core's answers against the former code's (AiCheck), else null */
-    static @org.jspecify.annotations.Nullable AiN01Alike alike;
-    static final acup.gunfeel.host.NtmGuns GUNS = acup.gunfeel.CoreServices.load(acup.gunfeel.host.NtmGuns.class, acup.gunfeel.host.NtmGuns.NONE);
+    private static final acup.gunfeel.host.NtmGuns GUNS = acup.gunfeel.CoreServices.load(acup.gunfeel.host.NtmGuns.class, acup.gunfeel.host.NtmGuns.NONE);
     /** the stands: smoke grenades thrown, and of them those that let smoke out (a cloud, or more to one there) */
     static int thrown, clouds;
     /** the stands: falls back with no smoke, by why (WHY) */
@@ -59,19 +57,12 @@ public final class AiSmoke {
 
     /** smoke grenades a mob new to the AI carries */
     static int stock() {
-        if (alike == null) return AiSmokeBase.stock();
-        // the setting read once, as ever: the former code is given the same
-        float setting = acup.gunfeel.ReaimTimes.number(KEY, 1F);
-        int answer = AiSmokeBase.stock(setting);
-        alike.stock(setting, answer);
-        return answer;
+        return AiSmokeBase.stock();
     }
 
     /** how far towards a threat this far off it aims the burst, blocks */
     static double aim(double threat) {
-        double answer = AiSmokeBase.aim(threat);
-        if (alike != null) alike.aim(threat, answer);
-        return answer;
+        return AiSmokeBase.aim(threat);
     }
 
     /** smoke grenades may be thrown: MixinAiSmoke is on NTM's grenade, and its explode() is there to go into */
@@ -121,9 +112,7 @@ public final class AiSmoke {
 
     /** as hard as it must be thrown to burst this far off: FORCE to MAX blocks, harder farther (a throw's reach grows with the square of its speed), a frag's at most */
     static double force(double far) {
-        double answer = AiSmokeBase.force(GUNS, far);
-        if (alike != null) alike.force(far, answer);
-        return answer;
+        return AiSmokeBase.force(GUNS, far);
     }
 
     /**
