@@ -146,25 +146,25 @@ public final class AiGunner extends AiGunnerBase {
         ServerLevel level = tickLevel;
         ItemStack stack = mob.getMainHandItem();
         Vec3 eye = AiLean.eye(mob);
-        double cone = AiBots.wideLine ? clearCone() : CLEAR_CONE;
+        double cone = AiBotsBase.wideLine ? clearCone() : CLEAR_CONE;
         double far = Math.max(2, aim.distanceTo(eye));
         // NTM sends the bullet along the body's turn (getYRot), not the head's
         double yaw = Math.toRadians(mob.getYRot()), pitch = Math.toRadians(mob.getXRot());
         Vec3 body = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
         // the bullet leaves NTM's gun at its muzzle, off the eye to the side and down, and flies along the body's
-        // line from there (AiBots.leadLine)
-        Vec3 from = AiBots.leadLine ? muzzle(eye, stack) : eye;
+        // line from there (AiBotsBase.leadLine)
+        Vec3 from = AiBotsBase.leadLine ? muzzle(eye, stack) : eye;
         return AiBots.friendInLine(level, mob, eye, aim, cone)
-                || AiBots.wideLine && AiBots.friendInLine(level, mob, from, from.add(mob.getViewVector(1F).scale(far)), cone)
-                || AiBots.wideLine && AiBots.friendInLine(level, mob, from, from.add(body.scale(far)), cone);
+                || AiBotsBase.wideLine && AiBots.friendInLine(level, mob, from, from.add(mob.getViewVector(1F).scale(far)), cone)
+                || AiBotsBase.wideLine && AiBots.friendInLine(level, mob, from, from.add(body.scale(far)), cone);
     }
 
     @Override
     void traceLine(boolean shoot, boolean friend) {
         ServerLevel level = tickLevel;
         ItemStack stack = mob.getMainHandItem();
-        if (AiBots.friendTrace && shoot) checked = new Checked(level.getGameTime(), AiLean.eye(mob), AiBots.leadLine ? muzzle(AiLean.eye(mob), stack) : AiLean.eye(mob),
-                aim, mob.getViewVector(1F), mob.getYRot(), mob.getXRot(), AiBots.wideLine ? clearCone() : CLEAR_CONE, friend, checkLine);
+        if (AiBots.friendTrace && shoot) checked = new Checked(level.getGameTime(), AiLean.eye(mob), AiBotsBase.leadLine ? muzzle(AiLean.eye(mob), stack) : AiLean.eye(mob),
+                aim, mob.getViewVector(1F), mob.getYRot(), mob.getXRot(), AiBotsBase.wideLine ? clearCone() : CLEAR_CONE, friend, checkLine);
     }
 
     @Override

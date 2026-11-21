@@ -127,6 +127,16 @@ final class AiBotsBase {
         return Math.max(32, Math.min(256, setting));
     }
 
+    /** the stands: the wider line of X1227 (one close beside, the look's and the body's lines, an automatic's cone); off: the aim's line alone */
+    public static boolean wideLine = true;
+
+    /**
+     * Whether a shot keeps its own clear where they will be (X1511: the stands' entry, one running across the line 0.25
+     * to 0.46 blocks a tick, hit a tick after the check let the shot go) and from its gun's muzzle (AiGunner.muzzle);
+     * off: where they stand, from the eye (the stands' "before", -PaiLeadLineOff)
+     */
+    public static boolean leadLine = !Boolean.getBoolean("ntmgunfeel.aiLeadLineOff");
+
     // ---- the line of fire kept clear of its own (N05a: AiBots.friendInLine, past, beside, near) ----
 
     static final ShotLines LINES = acup.gunfeel.CoreServices.load(ShotLines.class, ShotLines.NONE);

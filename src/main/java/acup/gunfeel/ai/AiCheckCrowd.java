@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * the line of fire unchecked (as before), then checked; the hits they take from each other are counted both times.
  * Everyone's health is put back every tick: nobody dies, the counts stay comparable. Then twice more, close: a knot of
  * grease guns shoulder to shoulder in two ranks (one close beside, a burst's kick), the line checked first without
- * the wider line of X1227 (AiBots.wideLine), then with it. Last a foe close at one's back (AiCheckBack).
+ * the wider line of X1227 (AiBotsBase.wideLine), then with it. Last a foe close at one's back (AiCheckBack).
  */
 final class AiCheckCrowd {
     private enum Phase {
@@ -127,7 +127,7 @@ final class AiCheckCrowd {
         target.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         AiBots.refreshTargets(level);
         AiGunner.checkLine = round != 0;
-        AiBots.wideLine = round != 2;
+        AiBotsBase.wideLine = round != 2;
         hitsAtStart = AiBots.friendlyHits;
         phase = Phase.RUN;
         ticks = 0;
@@ -216,7 +216,7 @@ final class AiCheckCrowd {
             return;
         }
         AiGunner.checkLine = true;
-        AiBots.wideLine = true;
+        AiBotsBase.wideLine = true;
         check.check("unchecked, the back ones hit the front ones (the crowd shows it)", friendly[0] > 0);
         check.check("with the line of fire checked they hardly hit their own (a quarter at most, 2 at most)",
                 friendly[1] <= 2 && friendly[1] * 4 <= Math.max(friendly[0], 1));
