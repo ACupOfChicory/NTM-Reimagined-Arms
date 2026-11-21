@@ -169,6 +169,34 @@ final class AiCheckEntityView {
             check.check("entityview: a hold's first ticks are no move, out of a hold a mob at 0.3 moves; with aiVoices off nothing is said",
                     settling && moves && off && held.saidAt == saidAt);
         }
+        // N04's check: cases of the bots' registry and claims the war seldom takes: one on a level with no AI mob,
+        // another entity under a bot's id (one gone and its id taken), a cell its old holder left after another took it,
+        // a claim of one no longer among the bots
+        Mob other = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy")).create(level, EntitySpawnReason.COMMAND);
+        other.setPos(X - 3.5, y + 1, Z + 3.5);
+        level.addFreshEntity(other);
+        AiBot second = AiBots.attach(other, AiProfile.SOLDIER);
+        ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+        Entity far = net.minecraft.world.entity.EntityTypes.ARMOR_STAND.create(nether, EntitySpawnReason.COMMAND);
+        boolean noLevel = AiBots.get(far) == null;
+        Entity namesake = net.minecraft.world.entity.EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
+        namesake.setId(holder.getId());
+        boolean reused = AiBots.get(namesake) == null && AiBots.get(holder) == held;
+        long cell = BlockPos.asLong(X - 3, y + 1, Z + 3), next = BlockPos.asLong(X - 3, y + 1, Z + 4);
+        AiBots.claim(held, cell, Long.MIN_VALUE);
+        AiBots.claim(second, cell, Long.MIN_VALUE);
+        AiBots.claim(held, next, Long.MIN_VALUE);
+        boolean taken = AiBots.heldByOthers(held).test(cell) && !AiBots.heldByOthers(second).test(cell);
+        // the second out of the registry, its claim left: no friend's spot of it
+        AiBotsBase.PerLevelBase<?> registry = AiBotsBase.LEVELS.get(level);
+        registry.bots.remove(other.getId());
+        long[][] spots = AiBots.friendsSpots(held);
+        boolean gone = java.util.Arrays.stream(spots[0]).noneMatch(c -> c == cell);
+        AiBots.claim(second, Long.MIN_VALUE);
+        AiBots.claim(held, Long.MIN_VALUE);
+        check.check("entityview: no AI mob on a level without one, nor under a bot's id; a cell taken stays its taker's; a mob gone from the bots has no friend's spot",
+                noLevel && reused && taken && gone);
+        other.discard();
         holder.discard();
         check.out("     entityview: a player crouching and moving at the dummy's back noticed in " + behind + " ticks, at its eye in " + there);
         check.check("entityview: a player crouching but moving is no creeper; one at the mob's eye is noticed in its reaction time",
