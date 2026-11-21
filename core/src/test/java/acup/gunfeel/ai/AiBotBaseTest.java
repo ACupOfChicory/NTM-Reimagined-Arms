@@ -118,6 +118,32 @@ class AiBotBaseTest {
         }
     }
 
+    /** a bot of this body on no level (no squad), nothing else asked */
+    static final class NoLevelBot extends AiBotBase {
+        NoLevelBot(Body body) {
+            super(body, SensesTest.P);
+        }
+
+        @Override public AiRole role() { throw new AssertionError(); }
+        @Override public boolean soldier() { throw new AssertionError(); }
+        @Override public boolean onTheMove() { throw new AssertionError(); }
+        @Override public boolean inCover() { throw new AssertionError(); }
+        @Override public boolean searching() { throw new AssertionError(); }
+        @Override public boolean fightsFallen(int target) { throw new AssertionError(); }
+        @Override public boolean fallingBack() { throw new AssertionError(); }
+        @Override public boolean marksman() { throw new AssertionError(); }
+        @Override public boolean perched() { throw new AssertionError(); }
+        @Override public boolean atPerch() { throw new AssertionError(); }
+        @Override public boolean grenadier() { throw new AssertionError(); }
+        @Override public Object serverLevel() { return null; }
+        @Override public acup.gunfeel.host.WorldView world() { throw new AssertionError(); }
+        @Override public AiMoverBase mover() { throw new AssertionError(); }
+        @Override public AiGunnerBase gunner() { throw new AssertionError(); }
+        @Override public AiProneBase prone() { throw new AssertionError(); }
+        @Override public AiStoopBase stoop() { throw new AssertionError(); }
+        @Override public AiDashBase dash() { throw new AssertionError(); }
+    }
+
     /** a bot with no mover, gunner or the rest */
     static AiBotBase bot() {
         return new Bot();

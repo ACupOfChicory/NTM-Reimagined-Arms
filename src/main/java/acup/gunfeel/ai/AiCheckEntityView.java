@@ -150,6 +150,28 @@ final class AiCheckEntityView {
         player.setPos(dummy.getX(), dummy.getEyeY() - player.getBbHeight() * 0.6, dummy.getZ());
         int there = Senses.look(voxels, null, dummy, player, AiProfile.SOLDIER);
         player.setPos(X + 0.5, y + 1, Z - 1.5);
+        // a hold's first ticks and a mob moving out of a hold (N03's check: the stands' bots seldom ask them), and a
+        // call-out with the server's aiVoices off, through the check when it runs
+        Mob holder = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy")).create(level, EntitySpawnReason.COMMAND);
+        holder.setPos(X - 2.5, y + 1, Z + 2.5);
+        level.addFreshEntity(holder);
+        AiBot held = AiBots.attach(holder, AiProfile.SOLDIER);
+        {
+            long now = level.getGameTime(), at = held.holdAt, since = held.holdSince, saidAt = held.saidAt;
+            holder.setDeltaMovement(0.3, 0, 0);
+            AiHold.held(held, now);
+            boolean settling = !AiHold.moving(held);
+            held.holdAt = Long.MIN_VALUE;
+            boolean moves = AiHold.moving(held);
+            held.holdAt = at;
+            held.holdSince = since;
+            AiN03Alike alike = AiVoice.alike;
+            boolean off = !AiVoiceBase.say(level, held, AiVoiceBase.Line.CONTACT, now, false);
+            if (alike != null) alike.say(level, held, AiVoiceBase.Line.CONTACT, now, false, saidAt, !off);
+            check.check("entityview: a hold's first ticks are no move, out of a hold a mob at 0.3 moves; with aiVoices off nothing is said",
+                    settling && moves && off && held.saidAt == saidAt);
+        }
+        holder.discard();
         check.out("     entityview: a player crouching and moving at the dummy's back noticed in " + behind + " ticks, at its eye in " + there);
         check.check("entityview: a player crouching but moving is no creeper; one at the mob's eye is noticed in its reaction time",
                 !crept && there == AiProfile.SOLDIER.reaction());

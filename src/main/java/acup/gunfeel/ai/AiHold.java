@@ -12,10 +12,10 @@ import net.minecraft.world.entity.Mob;
  * ever. Server thread only (MixinAiHoldPush).
  */
 public final class AiHold {
-    /** a hold seen this many ticks ago at most still holds (a soldier steps every tick) */
-    static final int FRESH = 1;
-    /** the first ticks of a hold: still slowing from its run, not counted as moving (the stands) */
-    static final int SETTLE = 5;
+    /** a hold still fresh, its first ticks (AiHoldBase) */
+    static final int FRESH = AiHoldBase.FRESH, SETTLE = AiHoldBase.SETTLE;
+    /** the stands: core's answers against the former code's (AiCheck), else null */
+    static @Nullable AiN03Alike alike;
 
     /** the one not pushed in the push under way (Entity.push(Entity)); null: none */
     private static @Nullable Entity shielded;
@@ -25,19 +25,27 @@ public final class AiHold {
 
     /** it holds its place this tick (AiCommander's leg) */
     static void held(AiBot bot, long tick) {
-        if (bot.holdAt < tick - FRESH) bot.holdSince = tick;
-        bot.holdAt = tick;
+        if (alike == null) {
+            AiHoldBase.held(bot, tick);
+            return;
+        }
+        long at = bot.holdAt, since = bot.holdSince;
+        AiHoldBase.held(bot, tick);
+        alike.held(bot, tick, at, since);
     }
 
     static boolean holds(AiBot bot, long tick) {
-        return bot.holdAt >= tick - FRESH;
+        boolean answer = AiHoldBase.holds(bot, tick);
+        if (alike != null) alike.holds(bot, tick, answer);
+        return answer;
     }
 
     /** moving (its speed), not counting a hold's first SETTLE ticks: still slowing from its run */
     static boolean moving(AiBot bot) {
         long tick = bot.mob.level().getGameTime();
-        if (holds(bot, tick) && tick - bot.holdSince < SETTLE) return false;
-        return bot.mob.getDeltaMovement().horizontalDistance() >= 0.05;
+        boolean answer = AiHoldBase.moving(bot, tick);
+        if (alike != null) alike.moving(bot, tick, answer);
+        return answer;
     }
 
     /** a push between a and b begins: the one of them that holds against one of its side, if any */
