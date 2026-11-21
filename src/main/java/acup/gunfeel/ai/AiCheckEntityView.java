@@ -51,6 +51,8 @@ final class AiCheckEntityView {
     private Mob dummy;
     private LivingEntity stand;
     private Projectile arrow;
+    /** two more dummies in the river: one where it is deep (its eyes under), one on the ford (to the waist) */
+    private Mob deep, ford;
     private final List<String> wrong = new ArrayList<>();
 
     AiCheckEntityView(AiCheck check, ServerLevel level, int y) {
@@ -87,6 +89,12 @@ final class AiCheckEntityView {
             arrow.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(arrow);
             river();
+            deep = (Mob) type.create(level, EntitySpawnReason.COMMAND);
+            deep.setPos(RX + 0.5, y - 1, Z - 3 + 0.5);
+            level.addFreshEntity(deep);
+            ford = (Mob) type.create(level, EntitySpawnReason.COMMAND);
+            ford.setPos(RX + 0.5, y, Z + 3 + 0.5);
+            level.addFreshEntity(ford);
             return false;
         }
         if (t < SETTLE) return false;
@@ -95,6 +103,7 @@ final class AiCheckEntityView {
         commanderPorts();
         oneBody(view);
         owners();
+        inWater();
         near(view);
         players(view);
         livingOnly();
@@ -236,6 +245,8 @@ final class AiCheckEntityView {
                 wrong.isEmpty() ? "" : ": " + String.join("; ", wrong.subList(0, Math.min(12, wrong.size())))));
         check.check("entityview: every Body method is the entity's getter", wrong.isEmpty());
         arrow.discard();
+        deep.discard();
+        ford.discard();
         level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam(TEAM));
         level.setChunkForced(X >> 4, Z >> 4, false);
         return true;
@@ -331,6 +342,17 @@ final class AiCheckEntityView {
         check.out("     entityview: the water's port on a source, flowing water, lava, a waterlogged slab, air, stone: " + seen);
         check.check("entityview: LevelFluids.at is getFluidState: none where it is empty, water where the game's water tag is", same
                 && seen.toString().equals("WATER, WATER, LAVA, WATER, none, none"));
+    }
+
+    /** Body.eyeInWater on the land, to the waist on the ford and deep in the river: the game's isEyeInFluid(WATER) */
+    private void inWater() {
+        same("deep in the river: dummy", deep);
+        same("on the ford: dummy", ford);
+        Body d = EntityBody.of(deep), f = EntityBody.of(ford), l = EntityBody.of(dummy);
+        check.out(String.format(Locale.ROOT, "     entityview: in water / eyes in water: deep %b/%b, ford %b/%b, land %b/%b", d.inWater(), d.eyeInWater(),
+                f.inWater(), f.eyeInWater(), l.inWater(), l.eyeInWater()));
+        check.check("entityview: Body.eyeInWater is the game's isEyeInFluid(WATER): under deep in the river, out on the ford and on land",
+                d.inWater() && d.eyeInWater() && f.inWater() && !f.eyeInWater() && !l.inWater() && !l.eyeInWater());
     }
 
     /** the staff's ground (StaffGround) checked over a river east of the floor: RX its middle line, its banks' top y */
@@ -606,6 +628,7 @@ final class AiCheckEntityView {
         eq(w + "xRot", b.xRot(), e.getXRot());
         eq(w + "onGround", b.onGround(), e.onGround());
         eq(w + "inWater", b.inWater(), e.isInWater());
+        eq(w + "eyeInWater", b.eyeInWater(), e.isEyeInFluid(net.minecraft.tags.FluidTags.WATER));
         eq(w + "passenger", b.passenger(), e.isPassenger());
         // the living spread's reads (Spread): the known speed (not lastSpeed), crawling (not lying), a player's flight
         b.knownSpeed(o);

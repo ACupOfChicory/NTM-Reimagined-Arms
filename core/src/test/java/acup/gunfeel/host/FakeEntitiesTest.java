@@ -108,6 +108,7 @@ class FakeEntitiesTest extends EntityViewContract {
         @Override public float xRot() { return xRot; }
         @Override public boolean onGround() { return true; }
         @Override public boolean inWater() { return false; }
+        @Override public boolean eyeInWater() { return false; }
         @Override public boolean passenger() { return false; }
         @Override public acup.gunfeel.GameRandom random() {
             java.util.Random r = new java.util.Random(id);
