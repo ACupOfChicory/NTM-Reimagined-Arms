@@ -92,7 +92,9 @@ final class FireStreamClient {
         } else if (mc.options.keyAttack.isDown() && mc.gui.screen() == null && !mc.player.isSpectator()) {
             var stack = mc.player.getMainHandItem();
             var mag = acup.gunfeel.AmmoLock.primary(stack);
-            if (mag != null && mag.getAmount(stack, mc.player.getInventory()) > 0 && ItemGunBaseNT.getState(stack, 0) != ItemGunBaseNT.GunState.RELOADING
+            // only while NTM would fire it: not while it is drawn (just taken in hand), reloaded or jammed (a stream
+            // let out on the key then is one no bullet follows)
+            if (mag != null && mag.getAmount(stack, mc.player.getInventory()) > 0 && FireBulletFlight.gunReady(ItemGunBaseNT.getState(stack, 0))
                     && mag.getType(stack, mc.player.getInventory()) instanceof BulletConfig c && FireStream.fuel(c) >= 0 && !FireStream.daybreaker(c)) config = c;
         }
         var e = SIM.emitters.get(owner);

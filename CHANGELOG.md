@@ -13,7 +13,7 @@
   pack on, NTM's own look is kept.
 - NTM's fire lights the world around it: through LambDynamicLights when it is
   installed, otherwise through the blocks' own light.
-- The flamethrowers' stream is a thick rope of burning fuel that flies the same arc
+- The flamethrowers' stream is a rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
   your aim smoothly as you swing, widens into its fuel's cone, sheds flames, and
   ends where the bullets hit, on blocks of any shape and on a mob's or player's
@@ -21,7 +21,8 @@
   front of you. Diesel burns out in puffs in the air; burning pieces of napalm
   drip from the stream as it flies.
 - The flamethrowers' gas no longer falls: past its first few blocks it curls
-  upwards like a hot gas, and its damage follows the same rising path.
+  upwards like a hot gas, a round torch that opens wide, and its damage follows
+  the same rising path.
 - Napalm dripping off a wall falls to the floor and keeps burning there.
 - Napalm and balefire from a flamethrower stick to what they hit and keep it
   burning: 10 s for napalm, 15 s for balefire. Water and rain put napalm out.

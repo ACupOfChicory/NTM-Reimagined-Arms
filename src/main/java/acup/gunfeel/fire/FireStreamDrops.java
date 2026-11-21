@@ -34,11 +34,11 @@ final class FireStreamDrops {
     static final boolean[] STICK = {false, false, true, true};
     /** The demo's drops a block of stream (its 180 a second at 20 blocks a second): its tongues go by these. */
     static final int PER_BLOCK = 9;
-    // thicker than the first stream (the owner on X2205, 11-20: «слишком тонкая, у всех. У газа особенно»): each drop off
-    // the line by a core of its own (sd, blocks) besides the first stream's spread and cone, the cone wider by this,
-    // and as many more drops a block as keep the thicker core filled
-    static final float[] CORE = {0.12F, 0.24F, 0.11F, 0.11F}, WIDER = {1.5F, 2F, 1.5F, 1.5F};
-    static final int[] DROPS = {18, 25, 18, 18};
+    // the cone wider than the first stream's (the owner on X2205, 11-20: «слишком тонкая, у всех. У газа особенно»,
+    // then «я говорил о конусе, а не об общей ширине»): narrow at the muzzle as it was, opening wider with the way
+    static final float[] WIDER = {1.75F, 2F, 1.75F, 1.75F};
+    /** The cone's height to its width: the gas round (a hot gas's torch, not a sheet), the others the first stream's. */
+    static final float[] ROUND = {0.5F, 1F, 0.5F, 0.5F};
     /** Drops a slice has at most (a fast fuel's tick is a long way). */
     static final int MOST = 63;
     /** A slice: a tick of firing, seconds. */
@@ -124,7 +124,7 @@ final class FireStreamDrops {
             this.muzzle = muzzle;
             this.direction = direction;
             seed = id * 0x9E3779B97F4A7C15L + 1;
-            n = Math.min(MOST, Math.max(1, (int) Math.round(flight.speed() * SLICE * DROPS[fuel])));
+            n = Math.min(MOST, Math.max(1, (int) Math.round(flight.speed() * SLICE * PER_BLOCK)));
             born1 = born + SLICE;
             dropChecked = new double[n];
             dropEnd = new double[n];
@@ -315,19 +315,8 @@ final class FireStreamDrops {
         double wx = fy * uz, wy = fz * ux - fx * uz, wz = -fy * ux;
         float spread = spread(s, age), cone = cone(s, age);
         float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone;
-        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * 0.5F;
-        // its core: across its aim (fixed once out), so as its way bends it keeps its place off the line
-        float core = CORE[s.fuel], ca = gauss(s.seed, j, 6) * core, cb = gauss(s.seed, j, 7) * core;
-        double px = dir.z, pz = -dir.x, pl = Math.sqrt(px * px + pz * pz);
-        if (pl < 1e-6) {
-            px = 1;
-            pz = 0;
-            pl = 1;
-        }
-        px /= pl;
-        pz /= pl;
-        double qx = dir.y * pz, qy = dir.z * px - dir.x * pz, qz = -dir.y * px;
-        return new Vec3(base.x + ux * a + wx * b + px * ca + qx * cb, base.y + wy * b + qy * cb, base.z + uz * a + wz * b + pz * ca + qz * cb);
+        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * ROUND[s.fuel];
+        return new Vec3(base.x + ux * a + wx * b, base.y + wy * b, base.z + uz * a + wz * b);
     }
 
     // where drop j of a slice is, age seconds after it was let out
@@ -439,8 +428,8 @@ final class FireStreamDrops {
             if (born > s.stop || born > now) continue;
             double checked = s.dropChecked[j], age = Math.min(now - born, Math.min(s.flight.life(), s.wet));
             if (age <= checked || burnt(s, j, checked)) continue;
-            // its first way: out from the line at the muzzle to where its core puts it (through a pane or bars beside
-            // the muzzle else), then on
+            // its first way: out from the line at the muzzle to where it is let out (through a pane or bars beside the
+            // muzzle else), then on
             if (checked == 0 && world.hit(line(s, u, 0), dropAt(s, j, 0), s.owner) != null) {
                 s.dropEnd[j] = 0;
                 continue;
@@ -539,12 +528,18 @@ final class FireStreamDrops {
                 if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life() || burnt(s, j, age)) continue;
                 Vec3 dir = aim(s, u);
                 Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
-                // the first stream's: across its way level, each of x and z its own random within spread and cone
-                double w = spread(s, age) + cone(s, age) + 2 * CORE[s.fuel];
+                // the first stream's: across its way level, each of x and z its own random within spread and cone; the
+                // gas's all round its way (round, not a sheet)
+                double w = spread(s, age) + cone(s, age);
                 double ux = v.z, uz = -v.x, ul = Math.sqrt(ux * ux + uz * uz);
                 if (w > 0 && ul > 1e-6) {
                     Vec3 on = base;
-                    base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
+                    if (ROUND[s.fuel] >= 1F) {
+                        // a point in the disc across its way: level across it and up across it
+                        double vl = v.length(), fy = v.y / vl, ex = ux / ul, ez = uz / ul;
+                        double wx = fy * ez, wy = (v.z * ex - v.x * ez) / vl, wz = -fy * ex, r = w * Math.sqrt(random.nextDouble()), turn = random.nextDouble(2 * Math.PI);
+                        base = base.add(ex * r * Math.cos(turn) + wx * r * Math.sin(turn), wy * r * Math.sin(turn), ez * r * Math.cos(turn) + wz * r * Math.sin(turn));
+                    } else base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
                     // none off the line through a wall or past a block's edge
                     if (world.hit(on, base, s.owner) != null) continue;
                 }

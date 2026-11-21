@@ -294,6 +294,81 @@ class FireStreamJitterTest {
         }
     }
 
+    // per fuel: the drops' widest off their line within a block of the muzzle; the mean change of the width (sd off the
+    // line) between two frames of the drops 1 to 2 blocks out, to that width; the gas's height to its width (sd up and
+    // level off the line) near 5 and 10 blocks for its drops, and for its tongues
+    static double[] shape(FireBulletFlight flight, int fuel, double fps) {
+        var sim = new FireStreamDrops(26);
+        double near = 0, change = 0, frames = 0, last = -1;
+        double[][] sd = new double[4][3];
+        for (int i = 0; i < 3 * fps; i++) {
+            sim.source(1, fuel, false, flight, new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
+            double[] w = new double[3], at = {0};
+            boolean measure = i > fps;
+            double[] nearNow = {0};
+            sim.frame(1 / fps, new FireStreamDrops.World() {
+                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
+                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
+                public void puff(int f, Vec3 p, int count, Vec3 v, float day) {
+                    if (!measure) return;
+                    for (int k = 0; k < 2; k++) if (Math.abs(p.z - (k == 0 ? 5 : 10)) < 0.5) {
+                        // tongues about the gas's line there (it rises: 4.5 (t - 0.12)^2 at its way's time)
+                        double t = p.z / 20, rise = 4.5 * Math.max(0, t - 0.12) * Math.max(0, t - 0.12);
+                        sd[2 + k][0] += p.x * p.x;
+                        sd[2 + k][1] += (p.y - 1.3 - rise) * (p.y - 1.3 - rise);
+                        sd[2 + k][2]++;
+                    }
+                }
+                public void drop(FireStreamDrops.Drop d) {
+                    if (!measure || d.id < 0) return;
+                    Vec3 off = d.position.subtract(d.line);
+                    if (d.out < 1) nearNow[0] = Math.max(nearNow[0], Math.hypot(off.x, off.y));
+                    if (d.out >= 1 && d.out < 2) {
+                        w[0] += off.x * off.x + off.y * off.y;
+                        w[1]++;
+                    }
+                    for (int k = 0; k < 2; k++) if (Math.abs(d.out - (k == 0 ? 5 : 10)) < 0.5) {
+                        sd[k][0] += off.x * off.x;
+                        sd[k][1] += off.y * off.y;
+                        sd[k][2]++;
+                    }
+                }
+            });
+            if (!measure) continue;
+            near = Math.max(near, nearNow[0]);
+            double width = w[1] > 2 ? Math.sqrt(w[0] / w[1]) : -1;
+            if (width > 0 && last > 0) {
+                change += Math.abs(width - last) / last;
+                frames++;
+            }
+            last = width;
+        }
+        double[] r = {near, frames == 0 ? 0 : change / frames, 0, 0, 0, 0};
+        for (int k = 0; k < 4; k++) r[2 + k] = sd[k][2] < 20 ? Double.NaN : Math.sqrt(sd[k][1] / sd[k][0]);
+        return r;
+    }
+
+    @Test void narrowAtTheMuzzleItsWidthSteadyFrameToFrameTheGasRound() {
+        // the owner on X2212: «прямо у дула уже широкое, хотя там должно быть узко», «газ опять плоский»
+        for (double fps : new double[] {60, 144}) for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}}) {
+            double[] r = shape((FireBulletFlight) fuel[0], (int) fuel[1], fps);
+            String at = " at " + fps + " fps, fuel " + fuel[1];
+            assertTrue(r[0] < 0.1, "the drops' widest off the line within a block of the muzzle" + at + ": " + r[0]);
+            assertTrue(r[1] < 0.2, "the width 1 to 2 blocks out, its change a frame" + at + ": " + r[1]);
+            if ((int) fuel[1] != FireStreamDrops.GAS) continue;
+            for (int k = 0; k < 4; k++)
+                assertEquals(1, r[2 + k], 0.25, "the gas's height to its width, " + (k % 2 == 0 ? 5 : 10) + " blocks out, its " + (k < 2 ? "drops" : "tongues") + at);
+        }
+    }
+
+    @Test void noStreamBeforeTheGunWouldFire() {
+        // the owner on X2212: a stream let out on the key while the flamethrower was still being taken in hand
+        for (var state : com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.values()) {
+            boolean ready = state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.IDLE || state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.COOLDOWN;
+            assertEquals(ready, FireBulletFlight.gunReady(state), "a stream while the gun is " + state);
+        }
+    }
+
     @Test void theStreamLeavesTheMuzzleAndJoinsTheBulletsLine() {
         // NTM lets the bullets out 0.3 block left and up of the muzzle
         var sim = new FireStreamDrops(24);

@@ -23,6 +23,14 @@ public record FireBulletFlight(double speed, double gravity, double spread, int 
     // way at any speed (ours is faster: the same rise a block out, sooner)
     static final double SHAPE_SPEED = 20;
 
+    /**
+     * Whether NTM fires a gun in this state when its key is held: idle, or between two shots (its cooldown); not while
+     * it is being drawn, reloaded or is jammed (Lego fires from IDLE, and a held automatic goes IDLE again on its own).
+     */
+    static boolean gunReady(com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState state) {
+        return state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.IDLE || state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.COOLDOWN;
+    }
+
     public static double gasRise(double seconds, double speed) {
         double t = Math.max(0, seconds * speed / SHAPE_SPEED - 0.12);
         return 4.5 * t * t;
