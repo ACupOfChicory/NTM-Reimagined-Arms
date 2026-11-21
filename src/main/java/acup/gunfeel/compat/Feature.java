@@ -17,7 +17,7 @@ public enum Feature {
     RICOCHET_SOUND("ricochet_sound", List.of("MixinRicochetSound"), List.of()),
     SPREAD("spread", List.of("MixinLegoSpread"), List.of("Spread")),
     AMMO_CHOICE("ammo_choice", List.of("MixinAmmoLock", "MixinAmmoLockBelt", "MixinGunKeysRadial"),
-            List.of("AmmoLock", "AmmoLockKey", "RadialMenu", "AmmoStats", "AmmoSelectPayload", "AmmoLockPayload")),
+            List.of("AmmoLock", "AmmoLockKey", "RadialMenu", "RadialMenuEntries", "AmmoStats", "AmmoSelectPayload", "AmmoLockPayload")),
     RECOIL("recoil", List.of("MixinItemGunBaseNT", "MixinHbmAnimations"), List.of("CameraRecoil", "ModelRecoil")),
     ARMS("arms", List.of("MixinItemRenderWeaponBase", "MixinWholeModelGuns", "MixinHbmAnimations", "MixinG3Inspect"),
             List.of("Arms", "Grips", "GunGeometry", "GripCommand", "ArmAnimationPreview", "NtmAnimState", "ArmEditorScreen", "WeaponSway", "WalkSprint", "GunAtWall", "GunWallStand", "PistolHold", "PunchyCompat", "PunchyMovesCompat")),
