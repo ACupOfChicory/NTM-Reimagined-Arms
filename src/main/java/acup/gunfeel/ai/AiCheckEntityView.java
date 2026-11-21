@@ -353,6 +353,9 @@ final class AiCheckEntityView {
                 f.inWater(), f.eyeInWater(), l.inWater(), l.eyeInWater()));
         check.check("entityview: Body.eyeInWater is the game's isEyeInFluid(WATER): under deep in the river, out on the ford and on land",
                 d.inWater() && d.eyeInWater() && f.inWater() && !f.eyeInWater() && !l.inWater() && !l.eyeInWater());
+        // AiWater.swims on them (with AiN01Alike on: its eyes-under branch, which the stages' swimmers do not take)
+        boolean deepSwims = AiWater.swims(deep), fordSwims = AiWater.swims(ford), landSwims = AiWater.swims(dummy);
+        check.check("water: deep in the river it swims (its eyes under), on the ford and on land not", deepSwims && !fordSwims && !landSwims);
     }
 
     /** the staff's ground (StaffGround) checked over a river east of the floor: RX its middle line, its banks' top y */
@@ -804,6 +807,9 @@ final class AiCheckEntityView {
             Entity found = nether.getEntity(there.getId());
             ok &= new LevelEntities(nether).byId(there.getId()) == (found == null ? null : EntityBody.of(found));
             check.out("     entityview: in the nether by its number the game finds it " + (found == null ? "not yet" : found == there ? "(the same)" : "(another!)"));
+            // AiWater.ashore where no map is built (with AiN01Alike on: its branch of none, which the stages' swimmers do not take)
+            if (there instanceof Mob m)
+                check.check("water: no cell ashore where the tactical map has none", AiWater.ashore(TacticalMap.of(nether), m, Long.MIN_VALUE) == Long.MIN_VALUE);
             there.discard();
         }
         check.check("entityview: gone to another dimension, its held Body is the one left (removed), the one there another", ok);
