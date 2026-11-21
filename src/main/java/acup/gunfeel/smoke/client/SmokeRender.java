@@ -176,6 +176,9 @@ public final class SmokeRender {
     // the vanilla transparency chain's layers laid over the main target by the smoke itself (see fold): the frame and
     // the cover (smoke_fold.fsh), and the nearest layer's depth (FOLD_DEPTH)
     static final String[] LAYERS = {"Translucent", "ItemEntity", "Particles", "Weather", "Clouds"};
+    // their samplers' names, made once (bindLayers binds them every frame with the chain)
+    private static final String[] LAYER_SAMPLERS = java.util.Arrays.stream(LAYERS).map(l -> l + "Sampler").toArray(String[]::new),
+            LAYER_DEPTH_SAMPLERS = java.util.Arrays.stream(LAYERS).map(l -> l + "DepthSampler").toArray(String[]::new);
     static final BindGroupLayout FOLD_LAYOUT = foldLayout(true);
     static final BindGroupLayout FOLD_DEPTH_LAYOUT = foldLayout(false);
     public static final RenderPipeline FOLD = RenderPipeline.builder()
@@ -368,10 +371,21 @@ public final class SmokeRender {
 
     // the drawn clouds whose box is in the view this frame
     private static final List<SmokeAtlasSlots.Slot> VISIBLE = new ArrayList<>();
+    // the render thread's arrays and matrices, refilled each frame: a cloud's occupied box, the part of the screen, a
+    // copy's corner, the chain's layers, the bobbing and the projection times the view
+    private static final int[] GRID_BOX = new int[6], RECT = new int[4], CORNER = new int[2];
+    private static final RenderTarget[] LAYER_TARGETS = new RenderTarget[LAYERS.length];
+    private static final com.mojang.blaze3d.vertex.PoseStack BOB = new com.mojang.blaze3d.vertex.PoseStack();
+    private static final Matrix4f PROJ_VIEW = new Matrix4f();
+    // a pass's clear colour: blaze3d takes it as Vector4fc and only reads it (x, y, z, w, get(ByteBuffer); no cast to
+    // Vector4f in com.mojang.blaze3d), and Optional cannot change
+    private static final org.joml.Vector4fc CLEAR = new Vector4f(0F, 0F, 0F, 0F);
+    private static final Optional<org.joml.Vector4fc> CLEARED = Optional.of(CLEAR);
 
     // whether any of the cloud's box (the shader's: the occupied cells and one around them) is inside the view frustum
     private static boolean inView(acup.gunfeel.smoke.SmokeCloud c, net.minecraft.client.renderer.culling.Frustum frustum) {
-        int[] b = c.grid.box();
+        // a new AABB a cloud: Frustum takes only that (its cubeInFrustum is private), and an AABB cannot be refilled
+        int[] b = c.grid.box(GRID_BOX);
         return frustum.isVisible(new net.minecraft.world.phys.AABB(c.baseX() + b[0] - 1, c.baseY() + b[1] - 1, c.baseZ() + b[2] - 1,
                 c.baseX() + b[3] + 2, c.baseY() + b[4] + 2, c.baseZ() + b[5] + 2));
     }
@@ -391,7 +405,8 @@ public final class SmokeRender {
     private static RenderTarget[] foldLayers(RenderTarget main) {
         if (!vanillaChain()) return null;
         var lr = Minecraft.getInstance().levelRenderer;
-        RenderTarget[] t = new RenderTarget[LAYERS.length];
+        RenderTarget[] t = LAYER_TARGETS;
+        java.util.Arrays.fill(t, null);
         for (int i = 0; i < t.length; i++) {
             RenderTarget r = layer(lr, i);
             if (r == null) {
@@ -469,7 +484,7 @@ public final class SmokeRender {
         NEAR_DEPTH.ensure(GpuFormat.R32_FLOAT, main.width, main.height);
         if (NO_LAYER.tex == null) {
             NO_LAYER.ensure(GpuFormat.RGBA8_UNORM, 1, 1);
-            device.createCommandEncoder().clearColorTexture(NO_LAYER.tex, new Vector4f(0F, 0F, 0F, 0F));
+            device.createCommandEncoder().clearColorTexture(NO_LAYER.tex, CLEAR);
         }
         // the depth first: it reads the layers before they are cleared; then the main target and the clearing one after
         // the other, so that little can fail between them (a layer left would be laid twice)
@@ -504,8 +519,8 @@ public final class SmokeRender {
         pass.bindTexture("MainDepthSampler", main.getDepthTextureView(), nearest);
         for (int i = 0; i < layers.length; i++) {
             RenderTarget l = layers[i];
-            pass.bindTexture(LAYERS[i] + "Sampler", l != null ? l.getColorTextureView() : NO_LAYER.view, nearest);
-            pass.bindTexture(LAYERS[i] + "DepthSampler", l != null ? l.getDepthTextureView() : NO_LAYER.view, nearest);
+            pass.bindTexture(LAYER_SAMPLERS[i], l != null ? l.getColorTextureView() : NO_LAYER.view, nearest);
+            pass.bindTexture(LAYER_DEPTH_SAMPLERS[i], l != null ? l.getDepthTextureView() : NO_LAYER.view, nearest);
         }
     }
 
@@ -547,7 +562,7 @@ public final class SmokeRender {
             GpuTexture src = main.getDepthTexture();
             if (src == null) return;
             projView = camera.initialized ? projView(camera, e.getModelViewMatrix()) : null;
-            rect = !SmokePlan.rect(standOld, projView != null) ? null : SmokeMarch.screenRect(VISIBLE, projView, camera.pos.x, camera.pos.y, camera.pos.z, main.width, main.height, divisor(quality()));
+            rect = !SmokePlan.rect(standOld, projView != null) ? null : SmokeMarch.screenRect(VISIBLE, projView, camera.pos.x, camera.pos.y, camera.pos.z, main.width, main.height, divisor(quality()), RECT);
             if (depth == null || depthW != main.width || depthH != main.height || depthFormat != src.getFormat()) {
                 closeDepth();
                 depthW = main.width;
@@ -688,7 +703,7 @@ public final class SmokeRender {
                 switch (PLAN.after[i]) {
                     // the smoke from the eye to the nearest translucent surface, where there is one
                     case SmokePlan.MARCH_FRONT -> {
-                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march in front", FRONT.view, Optional.of(new Vector4f(0F, 0F, 0F, 0F)),
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march in front", FRONT.view, CLEARED,
                                 null, OptionalDouble.empty())) {
                             pass.setPipeline(MARCH_FRONT);
                             RenderSystem.bindDefaultUniforms(pass);
@@ -701,7 +716,7 @@ public final class SmokeRender {
                     }
                     case SmokePlan.MARCH -> {
                         mark(4);
-                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march", targetView, Optional.of(new Vector4f(0F, 0F, 0F, 0F)),
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march", targetView, CLEARED,
                                 null, OptionalDouble.empty())) {
                             pass.setPipeline(MARCH);
                             RenderSystem.bindDefaultUniforms(pass);
@@ -792,7 +807,7 @@ public final class SmokeRender {
 
     // a texture into one of the same size: from the bottom left corner up to the far corner of rect (all of it without one)
     private static void copyPart(GpuTexture from, GpuTexture to, int width, int height) {
-        int[] c = copyCorner(rect, width, height);
+        int[] c = SmokeMarch.copyCorner(rect, width, height, CORNER);
         RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(from, to, 0, 0, 0, 0, 0, c[0], c[1]);
     }
 
@@ -817,11 +832,12 @@ public final class SmokeRender {
         var player = mc.player;
         if (player != null && (player.portalEffectIntensity > 0F || player.oPortalEffectIntensity > 0F
                 || player.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA))) return null;
-        com.mojang.blaze3d.vertex.PoseStack bob = new com.mojang.blaze3d.vertex.PoseStack();
+        com.mojang.blaze3d.vertex.PoseStack bob = BOB;
+        bob.setIdentity();
         var renderer = (acup.gunfeel.mixin.mc.GameRendererAccess) mc.gameRenderer;
         renderer.gunfeel$bobHurt(camera, bob);
         if (mc.gameRenderer.gameRenderState().optionsRenderState.bobView) renderer.gunfeel$bobView(camera, bob);
-        return new Matrix4f(camera.projectionMatrix).mul(bob.last().pose()).mul(view);
+        return PROJ_VIEW.set(camera.projectionMatrix).mul(bob.last().pose()).mul(view);
     }
 
     // the card's own time on each pass (SmokeTimer: which marks, the ring of frames, the sums); the timestamps here
