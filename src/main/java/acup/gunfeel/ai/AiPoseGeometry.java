@@ -41,7 +41,7 @@ public final class AiPoseGeometry {
 
     /** The lean now, −1 (left) .. 1 (right): from prevLean to lean in {@link #LEAN_TICKS} ticks after leanTick. */
     public static float leanFrac(AiPose s, long now, float partial) {
-        return AiLean.alike == null ? AiLeanBase.leanFrac(s.prevLean(), s.lean(), s.leanTick(), now, partial) : AiLean.alike.leanFrac(s, now, partial, AiLeanBase.leanFrac(s.prevLean(), s.lean(), s.leanTick(), now, partial));
+        return AiLeanBase.leanFrac(s.prevLean(), s.lean(), s.leanTick(), now, partial);
     }
 
     /** The hips above the feet, blocks, and how far they are behind the feet (crouching). */
@@ -55,12 +55,12 @@ public final class AiPoseGeometry {
      * the hips (the legs) only step aside; points above also tip.
      */
     public static Vec3 leanPoint(double right, double up, double forward, byte stance, float frac, float yBodyRot) {
-        return AiLean.alike == null ? AiLeanBase.leanPoint(right, up, forward, stance, frac, yBodyRot, VECTOR) : AiLean.alike.leanPoint(right, up, forward, stance, frac, yBodyRot, AiLeanBase.leanPoint(right, up, forward, stance, frac, yBodyRot, VECTOR));
+        return AiLeanBase.leanPoint(right, up, forward, stance, frac, yBodyRot, VECTOR);
     }
 
     /** The eye, an offset from the mob's position: {@code eyeHeight} is the mob's unleaned eye (getEyeHeight). */
     public static Vec3 eyeOffset(byte stance, float frac, float yBodyRot, double eyeHeight) {
-        return AiLean.alike == null ? AiLeanBase.eyeOffset(stance, frac, yBodyRot, eyeHeight, VECTOR) : AiLean.alike.eyeOffset(stance, frac, yBodyRot, eyeHeight, AiLeanBase.eyeOffset(stance, frac, yBodyRot, eyeHeight, VECTOR));
+        return AiLeanBase.eyeOffset(stance, frac, yBodyRot, eyeHeight, VECTOR);
     }
 
     /**

@@ -46,9 +46,7 @@ class AiGrenadesBaseTest {
         final Object level = new Object(), other = new Object();
         final long[] time = {100};
         final java.util.IdentityHashMap<Body, Projectile> projectiles = new java.util.IdentityHashMap<>();
-        final List<String> log = new ArrayList<>();
         VoxelRay.Source src = AIR;
-        AiGrenadesBase.BurstObserver observer;
         final int partingsBefore = AiGrenadesBase.partings.size();
         final int tracedBefore = AiGrenadesBase.traced;
         final NtmGuns guns = (NtmGuns) Proxy.newProxyInstance(NtmGuns.class.getClassLoader(), new Class<?>[] {NtmGuns.class}, (p, m, a) -> {
@@ -76,21 +74,19 @@ class AiGrenadesBaseTest {
         FlightRig() {
             GrenadeWorlds.put(level, -1000, time);
             GrenadeWorlds.put(other, -1000, time);
-            AiGrenadesBase.journal = log::add;
         }
         Projectile add() { Projectile p = new Projectile(); projectiles.put(p.body, p); return p; }
         AiGrenadesBase.Live join(Projectile p) { return AiGrenadesBase.joined(level, p.body); }
         Vec3d flight(Projectile p) { return AiGrenadesBase.burstOf(this, guns, level, new AiGrenadesBase.Live(p.body)); }
         void tick() { AiGrenadesBase.tick(this, guns, level); }
         @Override public VoxelRay.Source voxels(Object level) { return src; }
-        @Override public AiGrenadesBase.BurstObserver flightObserver() { return observer; }
         @Override public Object burstRef(Body body, Vec3d burst, boolean position) {
             return position ? projectiles.get(body).position : new Vec3d(burst.x(), burst.y(), burst.z());
         }
         @Override public void close() {
             AiGrenadesBase.forgetLevel(level); AiGrenadesBase.forgetLevel(other);
             Worlds.forget(level); Worlds.forget(other);
-            AiGrenadesBase.journal = null; AiGrenadesBase.trace = false;
+            AiGrenadesBase.trace = false;
             AiGrenadesBase.partings.subList(partingsBefore, AiGrenadesBase.partings.size()).clear();
             AiGrenadesBase.traced = tracedBefore;
         }
@@ -121,7 +117,7 @@ class AiGrenadesBaseTest {
             assertFalse(AiGrenadesBase.any(r.other));
             assertTrue(AiGrenadesBase.planFree(r.other, 100));
             assertTrue(AiGrenadesBase.mayRefuge(r.other, 100));
-            assertEquals(List.of("JOIN 0", "JOIN 1", "DUP 0", "JOIN 0", "REMOVE 0", "AT 0 100", "BURST 0", "REMOVE 0", "EMPTY", "FORGET"), r.log);
+            assertEquals(100, second.at); assertNotNull(second.burstRef);
         }
     }
 
@@ -249,56 +245,52 @@ class AiGrenadesBaseTest {
         }
     }
 
-    @Test void liveFlightReportsEachBurstVariantWithItsExactInputsAndUnchangedAnswer() {
+    @Test void liveFlightMatchesDirectBurstAndVoxelReadsForEveryVariant() {
         try (FlightRig r = new FlightRig()) {
             Projectile p = r.add();
             p.age = 7; p.timer = 9; p.expires = 23; p.fuze = NtmGuns.FUZE_IMPACT;
             p.x = -0.0; p.y = 2; p.z = 0.75; p.bounce = 0.47;
             r.src = FLOOR;
             p.kind = NtmGuns.BOUNCY;
-            assertFlightObserved(r, p, 0, 53, -1, 1, 0.03, 0.99);
+            assertFlightMatches(r, p, 0, 53, -1, 1, 0.03, 0.99);
             p.kind = NtmGuns.MK4;
             double speed = p.velocity + p.accel;
-            assertFlightObserved(r, p, 1, 16, 0, speed, p.gravity * speed, 1);
+            assertFlightMatches(r, p, 1, 16, 0, speed, p.gravity * speed, 1);
             p.kind = NtmGuns.UNIVERSAL;
-            assertFlightObserved(r, p, 0, 200, 1, 1, 0.03, 0.99);
+            assertFlightMatches(r, p, 0, 200, 1, 1, 0.03, 0.99);
             p.glue = true;
-            assertFlightObserved(r, p, 2, 200, -1, 1, 0.03, 0.99);
+            assertFlightMatches(r, p, 2, 200, -1, 1, 0.03, 0.99);
             r.src = AIR;
-            assertFlightObserved(r, p, 2, 200, -1, 1, 0.03, 0.99);
+            assertFlightMatches(r, p, 2, 200, -1, 1, 0.03, 0.99);
             p.y = -1001;
-            assertFlightObserved(r, p, 2, 200, -1, 1, 0.03, 0.99);
+            assertFlightMatches(r, p, 2, 200, -1, 1, 0.03, 0.99);
         }
     }
 
-    private static void assertFlightObserved(FlightRig r, Projectile p, int variant, int ticks, int armed,
+    private static void assertFlightMatches(FlightRig r, Projectile p, int variant, int ticks, int armed,
             double scale, double gravity, double drag) {
         double bounce = variant == 1 ? 0 : p.bounce;
         double[] expectedLand = variant == 2 ? new double[3] : null;
-        Vec3d expected = AiGrenadesBase.burst(r.src, p.x, p.y, p.z, p.vx * scale, p.vy * scale, p.vz * scale,
+        VoxelRay.Source source = r.src;
+        List<String> expectedReads = new ArrayList<>(), actualReads = new ArrayList<>();
+        VoxelRay.Source expectedSource = (x, y, z) -> { expectedReads.add(x + "," + y + "," + z); return source.voxel(x, y, z); };
+        Vec3d expected = AiGrenadesBase.burst(expectedSource, p.x, p.y, p.z, p.vx * scale, p.vy * scale, p.vz * scale,
                 ticks, armed, bounce, -1000, gravity, drag, null, expectedLand, Vec3d::new);
         Vec3d selected = expectedLand == null || Double.isNaN(expectedLand[0]) ? expected
                 : new Vec3d(expectedLand[0], expectedLand[1], expectedLand[2]);
-        if (variant == 2 && r.src == FLOOR) assertNotEquals(expected, selected);
-        r.observer = null;
-        assertEquals(selected, r.flight(p));
-        int[] calls = {0};
-        r.observer = (src, x, y, z, vx, vy, vz, left, arm, b, minY, grav, air, path, land, answer, input) -> {
-            calls[0]++;
-            assertSame(r.src, src); assertEquals(variant, input);
-            bits(p.x, x); bits(p.y, y); bits(p.z, z);
-            bits(p.vx * scale, vx); bits(p.vy * scale, vy); bits(p.vz * scale, vz);
-            assertEquals(ticks, left); assertEquals(armed, arm); assertEquals(-1000, minY);
-            bits(bounce, b); bits(gravity, grav); bits(drag, air);
-            assertNull(path);
-            assertArrayEquals(expectedLand, land);
-            assertEquals(expected, answer);
-        };
-        assertEquals(selected, r.flight(p));
-        assertEquals(1, calls[0]);
-        r.observer = null;
-        assertEquals(selected, r.flight(p));
-        assertEquals(1, calls[0]);
+        if (variant == 2 && source == FLOOR) assertNotEquals(expected, selected);
+        r.src = (x, y, z) -> { actualReads.add(x + "," + y + "," + z); return source.voxel(x, y, z); };
+        try {
+            Vec3d answer = r.flight(p);
+            assertEquals(selected, answer);
+            if (answer != null) { bits(selected.x(), answer.x()); bits(selected.y(), answer.y()); bits(selected.z(), answer.z()); }
+            assertEquals(expectedReads, actualReads);
+            actualReads.clear();
+            assertEquals(selected, r.flight(p));
+            assertEquals(expectedReads, actualReads);
+        } finally {
+            r.src = source;
+        }
     }
 
     @Test void tracedTossJoinsOnceAndFollowRecordsOnlyTheFirstDeparture() {
@@ -477,7 +469,8 @@ class AiGrenadesBaseTest {
         double force;
         boolean unsafe;
         final Body body = (Body) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Body.class}, (p, m, a) -> switch (m.getName()) {
-            case "x", "y", "z" -> 0.0;
+            case "x", "z" -> 0.0;
+            case "y" -> 20.0;
             case "eyeHeight" -> { eyes++; yield eyes > 21 && !Float.isNaN(cornerEye) ? cornerEye : 1.75F; }
             default -> throw new AssertionError(m.getName());
         });
@@ -489,12 +482,23 @@ class AiGrenadesBaseTest {
 
         Rig() { GrenadeWorlds.put(level, -1000); }
         @Override public VoxelRay.Source voxels(Object l) { assertSame(level, l); return src; }
-        public boolean ownNear(Object l, VoxelRay.Source s, Body b, double bx, double by, double bz, double down) {
-            assertSame(level, l); assertSame(src, s); assertSame(body, b); ownCalls++;
-            return unsafe || ownCalls <= rejectFirst || ownCalls >= rejectFrom;
+        final AiGrenadesDecisionsTest.Person ally = new AiGrenadesDecisionsTest.Person();
+        final AiBotBase allyBot = new AiGrenadesDecisionsTest.Bot(ally.body);
+        @Override public java.util.Collection<? extends AiBotBase> bots(Object l) {
+            assertSame(level, l); ownCalls++;
+            return unsafe || ownCalls <= rejectFirst || ownCalls >= rejectFrom ? List.of(allyBot) : List.of();
         }
-        AiGrenadesBase.Throw<Vec3d> plan(Vec3d at) { return AiGrenadesBase.planNow(this, guns, level, body, at, false, 0, 0.55, VECTORS,
-                (s, l, src, m, x, y, z, down) -> ownNear(l, src, m, x, y, z, down)); }
+        @Override public boolean own(Body m, Body other) { assertSame(body, m); assertSame(ally.body, other); return true; }
+        @Override public acup.gunfeel.host.EntityView entities(Object l) {
+            assertSame(level, l);
+            return (acup.gunfeel.host.EntityView) Proxy.newProxyInstance(acup.gunfeel.host.EntityView.class.getClassLoader(),
+                    new Class<?>[] {acup.gunfeel.host.EntityView.class}, (p, m, a) -> {
+                        assertEquals("players", m.getName()); return 0;
+                    });
+        }
+        AiGrenadesBase.Throw<Vec3d> plan(Vec3d at) {
+            return AiGrenadesBase.planNow(this, guns, level, body, at, false, 0, 0.55, VECTORS);
+        }
         @Override public void close() { Worlds.forget(level); AiGrenadesBase.forgetLevel(level); }
     }
 
@@ -518,7 +522,7 @@ class AiGrenadesBaseTest {
         try (Rig r = new Rig()) {
             r.src = AIR;
             r.force = 1.2;
-            Vec3d target = AiGrenadesBase.fromAt(AIR, 0, 1.75, 0, -90F, -61.25F, r.force, 0.5, -1000,
+            Vec3d target = AiGrenadesBase.fromAt(AIR, 0, 21.75, 0, -90F, -61.25F, r.force, 0.5, -1000,
                     0, 0, 0, null, null, -1, Vec3d::new);
             var t = r.plan(target);
             assertNotNull(t);
@@ -557,7 +561,7 @@ class AiGrenadesBaseTest {
         try (Rig r = new Rig()) {
             r.src = AIR;
             r.cornerEye = 20F;
-            Vec3d target = AiGrenadesBase.fromAt(AIR, 0, 1.75, 0, -90F, -70F, 0, 0.5, -1000, 0, 0, 0, null, null, -1, Vec3d::new);
+            Vec3d target = AiGrenadesBase.fromAt(AIR, 0, 21.75, 0, -90F, -70F, 0, 0.5, -1000, 0, 0, 0, null, null, -1, Vec3d::new);
             assertNull(r.plan(target));
         }
         try (Rig r = new Rig()) {

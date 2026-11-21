@@ -87,7 +87,7 @@ class AiGrenadesDecisionsTest {
         final Bot bot = new Bot(mob.body);
         final List<AiBotBase> bots = new ArrayList<>();
         final List<Body> players = new ArrayList<>(), friendly = new ArrayList<>();
-        final List<String> log = new ArrayList<>(), reads = new ArrayList<>();
+        final List<String> reads = new ArrayList<>();
         final java.util.Map<Long, SectionCells> sections = new java.util.HashMap<>();
         final TacticalMapBase terrain = new TacticalMapBase(-4, 8) {
             @Override public SectionCells cells(long key) { return sections.get(key); }
@@ -106,22 +106,21 @@ class AiGrenadesDecisionsTest {
                 if (m.getName().equals("minY")) return -64;
                 throw new AssertionError(m.getName());
             }));
-            AiGrenadesBase.journal = log::add;
         }
         AiGrenadesBase.Live live(Person p, double x, double y, double z) {
             AiGrenadesBase.Live live = AiGrenadesBase.joined(level, p.body);
             live.burst = new Vec3d(x, y, z); live.burstRef = new Vec3d(x, y, z);
-            log.clear(); return live;
+            return live;
         }
         Danger danger(double within) {
             return AiGrenadesBase.dangerNow(this, level, mob.body, bot, within, true, (r, c, o) -> { makes++; return new Danger(r, c, o); });
         }
-        List<AiGrenadesBase.Live> others(Object token) { return AiGrenadesBase.others(this, level, src, mob.body, token, Vec3d.ZERO); }
+        List<AiGrenadesBase.Live> others(Object token) { return AiGrenadesBase.others(this, level, src, mob.body, token); }
         long rings(Vec3d burst, double clear, boolean own, LongOpenHashSet tried, List<AiGrenadesBase.Live> others) {
-            return AiGrenadesBase.rings(this, terrain, src, mob.body, burst, burst, clear, own, tried, others);
+            return AiGrenadesBase.rings(this, terrain, src, mob.body, burst, burst.x(), burst.y(), burst.z(), clear, own, tried, others);
         }
         long refuge(Vec3d burst, double clear, boolean own, LongOpenHashSet tried) {
-            return AiGrenadesBase.refugeNow(this, level, mob.body, burst, burst, clear, own, tried);
+            return AiGrenadesBase.refugeNow(this, level, mob.body, burst, burst.x(), burst.y(), burst.z(), clear, own, tried);
         }
         boolean near(double x, double down) { return AiGrenadesBase.ownNear(this, level, src, mob.body, x, 0, 0, down); }
         void floor() {
@@ -172,7 +171,7 @@ class AiGrenadesDecisionsTest {
         @Override public boolean keeps(Object l, AiBotBase b, int id, Object token, VoxelRay.Source src, int kind) {
             reads.add("keep" + kind); return kind == keep;
         }
-        @Override public void close() { AiGrenadesBase.forgetLevel(level); Worlds.forget(level); AiGrenadesBase.journal = null; AiGrenadesBase.trace = false; }
+        @Override public void close() { AiGrenadesBase.forgetLevel(level); Worlds.forget(level); AiGrenadesBase.trace = false; }
     }
 
     @Test void dangerKeepsFirstEqualDistanceAndAllocatesOnlyForWinningCandidates() {
@@ -183,9 +182,9 @@ class AiGrenadesDecisionsTest {
             Danger danger = r.danger(10);
             assertSame(first.burstRef, danger.burst()); assertEquals(12, danger.clear()); assertFalse(danger.own());
             assertEquals(1, r.makes); assertTrue(first.known.contains(42)); assertTrue(second.known.isEmpty());
-            assertEquals(List.of("KNOW 1 42", "CHOICE 0"), r.log);
-            r.makes = 0; r.log.clear(); assertSame(first.burstRef, r.danger(10).burst());
-            assertEquals(1, r.makes); assertEquals(List.of("CHOICE 0"), r.log);
+            assertEquals(1, first.known.size()); assertEquals(0, second.known.size());
+            r.makes = 0; assertSame(first.burstRef, r.danger(10).burst());
+            assertEquals(1, r.makes); assertEquals(1, first.known.size());
             first.burst = new Vec3d(4, 0, 0); second.burst = new Vec3d(1, 0, 0); r.makes = 0;
             assertSame(second.burstRef, r.danger(10).burst()); assertEquals(2, r.makes);
         }
@@ -246,8 +245,8 @@ class AiGrenadesDecisionsTest {
             r.src = AIR; p.ownerReads = 0; r.reads.clear();
             assertNotNull(r.danger(10)); assertEquals(3, p.ownerReads);
             assertEquals("throw; runs: not hidden from the burst (why)", r.note);
-            assertEquals(List.of("NOTE ; runs: not hidden from the burst (why)", "CHOICE 0"), r.log);
-            r.log.clear(); r.danger(10); assertEquals(List.of("CHOICE 0"), r.log);
+            assertEquals("throw; runs: not hidden from the burst (why)", r.note);
+            r.danger(10); assertEquals("throw; runs: not hidden from the burst (why)", r.note);
             r.note = "throw"; r.shield = 0; r.danger(10);
             assertEquals("throw; runs: not down (why)", r.note);
             AiGrenadesBase.trace = false; r.note = "throw"; p.ownerReads = 0; r.danger(10);
@@ -321,14 +320,14 @@ class AiGrenadesDecisionsTest {
                 boolean dangerKnows = x <= 5 || x <= 24 && src == AIR;
                 assertEquals(dangerKnows, r.danger(10) != null, "danger " + x);
                 assertEquals(dangerKnows, g.known.contains(42));
-                g.known.clear(); r.log.clear();
+                g.known.clear();
                 boolean knows = Double.isNaN(x) || dangerKnows;
                 assertEquals(knows, AiGrenadesBase.knows(r, src, r.mob.body, g), "knows " + x);
                 assertEquals(knows, g.known.contains(42));
-                assertEquals(knows ? List.of("KNOW 8 42") : List.of(), r.log);
+                assertEquals(knows ? 1 : 0, g.known.size());
                 if (knows) {
-                    r.log.clear(); p.x = 100;
-                    assertTrue(AiGrenadesBase.knows(r, src, r.mob.body, g)); assertTrue(r.log.isEmpty());
+                    p.x = 100;
+                    assertTrue(AiGrenadesBase.knows(r, src, r.mob.body, g)); assertEquals(1, g.known.size());
                 }
             }
     }
@@ -337,15 +336,15 @@ class AiGrenadesDecisionsTest {
         try (Rig r = new Rig()) {
             Object token = new Vec3d(1, 0, 0);
             assertTrue(r.others(token).isEmpty());
-            assertFalse(AiGrenadesBase.othersReach(r, r.level, r.mob.body, token, Vec3d.ZERO, 0));
+            assertFalse(AiGrenadesBase.othersReach(r, r.level, r.mob.body, token, 0));
             Person a = new Person(), b = new Person(), c = new Person(), d = new Person(); a.id = 1; b.id = 2; c.id = 3; d.id = 4;
             var first = r.live(a, 1, 0, 0); var equal = r.live(b, 1, 0, 0); var far = r.live(c, 50, 0, 0); var gone = r.live(d, 1, 0, 0);
             first.burstRef = token; c.x = 50; c.owner = r.mob.body; d.removed = true;
             assertEquals(List.of(equal, far), r.others(token)); assertTrue(first.known.isEmpty());
             assertTrue(equal.known.contains(42)); assertTrue(far.known.isEmpty());
-            assertEquals(List.of("KNOW 2 42", "OTHER 2", "OTHER 3"), r.log);
-            assertTrue(AiGrenadesBase.othersReach(r, r.level, r.mob.body, token, Vec3d.ZERO, 0));
-            assertFalse(AiGrenadesBase.othersReach(r, r.level, r.mob.body, token, Vec3d.ZERO, PosLong.block(100, 0, 0)));
+            assertEquals(1, equal.known.size()); assertTrue(far.known.isEmpty());
+            assertTrue(AiGrenadesBase.othersReach(r, r.level, r.mob.body, token, 0));
+            assertFalse(AiGrenadesBase.othersReach(r, r.level, r.mob.body, token, PosLong.block(100, 0, 0)));
             equal.burst = null; assertEquals(List.of(far), r.others(token));
         }
     }
