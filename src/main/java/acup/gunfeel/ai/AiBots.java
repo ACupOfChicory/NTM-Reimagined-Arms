@@ -131,13 +131,8 @@ public final class AiBots {
         if (!AiBotsBase.targets(l, l.level, tick)) return l.targetList;
         l.targetList.clear();
         for (int i = 0; i < l.targetCount; i++) l.targetList.add((LivingEntity) EntityBody.entity(l.targets[i]));
-        AiN07cAlike a = alike;
-        if (a != null) a.compare(AiBotsTargetsOld.targets(l.level, l.bots.values()), l.targetList);
         return l.targetList;
     }
-
-    /** the stands' check of N07c: core's targets against the former code's, each time they are looked up; else null */
-    static @Nullable AiN07cAlike alike;
 
     /** for the stands: every AI mob thinks, players near or not */
     static boolean awake;
