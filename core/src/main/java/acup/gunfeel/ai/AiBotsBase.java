@@ -22,7 +22,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 
 /**
  * The AI mobs of each level (26.2's AiBots keeps its own besides on each, the level's targets and voxels), by the mob's
- * id, and the cover cells they hold. Kept per level (LevelMap: the level is the version's object); what the version
+ * id, the cover cells they hold and whom they may fight (the level's targets, looked up again once a second). Kept per level (LevelMap: the level is the version's object); what the version
  * keeps on a level may hold the level, so the version forgets it as the level is unloaded (AiBots.forget).
  *
  * <p>The bots go round in the order of their map ({@link Int2ObjectOpenHashMap}, by the ids' hashes and what was put
@@ -38,6 +38,72 @@ final class AiBotsBase {
         final Int2LongOpenHashMap claimOf = new Int2LongOpenHashMap();
         /** mob id -> the cell beside its cover it steps out to (its peek), if it has one */
         final Int2LongOpenHashMap peekOf = new Int2LongOpenHashMap();
+        /** whoever its AI mobs may fight, the first {@link #targetCount} ({@link #targets}); kept till looked up again */
+        Body[] targets = new Body[16];
+        int targetCount;
+        /** when they were looked up; MIN_VALUE: look them up at the next asking */
+        long targetsTick = Long.MIN_VALUE;
+    }
+
+    /** the targets are looked up again after this many ticks */
+    static final int TARGETS_TICKS = 20;
+    // the version's answers, taken while the targets are looked up (server thread), let go after
+    private static Body[] TARGET_PLAYERS = new Body[16], TAGGED = new Body[16];
+
+    /**
+     * Whoever an AI mob of the level may fight, looked up again once a second (or when the stands ask, or the clock went
+     * back): the players in survival or adventure, the stands' tagged targets, the AI mobs in a team (AiTeams says whom
+     * each fights), in that order; l.targets' first l.targetCount. One dead since is kept till the next look (its alive
+     * is read by the asker, as before). Whether they were looked up now.
+     */
+    static boolean targets(PerLevelBase<?> l, Object level, long tick) {
+        if (!targetsDue(l, tick)) return false;
+        targets(l, tick, Worlds.entities(level));
+        return true;
+    }
+
+    static boolean targetsDue(PerLevelBase<?> l, long tick) {
+        return l.targetsTick == Long.MIN_VALUE || tick < l.targetsTick || tick - l.targetsTick >= TARGETS_TICKS;
+    }
+
+    /** the targets looked up now from this view */
+    static void targets(PerLevelBase<?> l, long tick, EntityView view) {
+        l.targetsTick = tick;
+        java.util.Arrays.fill(l.targets, 0, l.targetCount, null);
+        l.targetCount = 0;
+        int n;
+        while ((n = view.players(TARGET_PLAYERS)) < 0) TARGET_PLAYERS = new Body[Math.max(-n, TARGET_PLAYERS.length * 2)];
+        for (int i = 0; i < n; i++) {
+            Body p = TARGET_PLAYERS[i];
+            if (p.alive() && !p.spectator() && !p.creative()) addTarget(l, p);
+        }
+        java.util.Arrays.fill(TARGET_PLAYERS, 0, n, null);
+        while ((n = view.tagged(AiTeamsBase.TARGET_TAG, TAGGED)) < 0) {
+            java.util.Arrays.fill(TAGGED, null);
+            TAGGED = new Body[Math.max(-n, TAGGED.length * 2)];
+        }
+        for (int i = 0; i < n; i++) {
+            Body e = TAGGED[i];
+            if (!e.player() && e.alive()) addTarget(l, e);
+        }
+        java.util.Arrays.fill(TAGGED, 0, n, null);
+        for (AiBotBase b : l.bots.values()) if (b.body.alive() && b.body.team() != null && !hasTarget(l, b.body)) addTarget(l, b.body);
+    }
+
+    private static void addTarget(PerLevelBase<?> l, Body b) {
+        if (l.targetCount == l.targets.length) l.targets = java.util.Arrays.copyOf(l.targets, l.targets.length * 2);
+        l.targets[l.targetCount++] = b;
+    }
+
+    // one body an entity: the same one (as the version's list asked of its entities)
+    private static boolean hasTarget(PerLevelBase<?> l, Body b) {
+        for (int i = 0; i < l.targetCount; i++) if (l.targets[i] == b) return true;
+        return false;
+    }
+
+    /** the stands: look the targets up at the next asking, not within the second */
+    static void refreshTargets(PerLevelBase<?> l) {
+        l.targetsTick = Long.MIN_VALUE;
     }
 
     static final LevelMap<PerLevelBase<?>> LEVELS = new LevelMap<>();

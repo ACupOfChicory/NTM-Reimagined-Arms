@@ -43,8 +43,8 @@ public final class AiBots {
     /** the level's own besides its bots and their cover (AiBotsBase): the level, its targets, its voxels */
     static final class PerLevel extends AiBotsBase.PerLevelBase<AiBot> {
         final ServerLevel level;
-        final List<LivingEntity> targets = new ArrayList<>();
-        long targetsTick = Long.MIN_VALUE;
+        /** core's targets (AiBotsBase.targets) as the game's entities, written when core looks them up; goes with AiBot */
+        final List<LivingEntity> targetList = new ArrayList<>();
         final LiveVoxels voxels;
 
         PerLevel(ServerLevel level) {
@@ -128,15 +128,16 @@ public final class AiBots {
      * says whom each fights) and the stands' tagged targets
      */
     static List<LivingEntity> targets(PerLevel l, long tick) {
-        if (l.targetsTick != Long.MIN_VALUE && tick >= l.targetsTick && tick - l.targetsTick < 20) return l.targets;
-        l.targetsTick = tick;
-        l.targets.clear();
-        for (Player p : l.level.players()) if (p.isAlive() && !p.isSpectator() && !p.isCreative()) l.targets.add(p);
-        for (Entity e : l.level.getAllEntities())
-            if (e instanceof LivingEntity le && !(e instanceof Player) && le.isAlive() && e.entityTags().contains(TARGET_TAG)) l.targets.add(le);
-        for (AiBot b : l.bots.values()) if (b.mob.isAlive() && b.mob.getTeam() != null && !l.targets.contains(b.mob)) l.targets.add(b.mob);
-        return l.targets;
+        if (!AiBotsBase.targets(l, l.level, tick)) return l.targetList;
+        l.targetList.clear();
+        for (int i = 0; i < l.targetCount; i++) l.targetList.add((LivingEntity) EntityBody.entity(l.targets[i]));
+        AiN07cAlike a = alike;
+        if (a != null) a.compare(AiBotsTargetsOld.targets(l.level, l.bots.values()), l.targetList);
+        return l.targetList;
     }
+
+    /** the stands' check of N07c: core's targets against the former code's, each time they are looked up; else null */
+    static @Nullable AiN07cAlike alike;
 
     /** for the stands: every AI mob thinks, players near or not */
     static boolean awake;
@@ -146,10 +147,14 @@ public final class AiBots {
         awake = on;
     }
 
+    /** the stands: the level's targets as an AI mob's tick has them now (looked up again if due) */
+    static List<LivingEntity> targets(ServerLevel level) {
+        return targets(make(level), level.getGameTime());
+    }
+
     /** the stands: look the targets up now, not within the second */
     public static void refreshTargets(ServerLevel level) {
-        PerLevel l = make(level);
-        l.targetsTick = Long.MIN_VALUE;
+        AiBotsBase.refreshTargets(make(level));
     }
 
     public static void tick(ServerLevel level) {

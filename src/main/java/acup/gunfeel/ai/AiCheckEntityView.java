@@ -540,6 +540,71 @@ final class AiCheckEntityView {
             level.removePlayerImmediately(tPlayer, Entity.RemovalReason.DISCARDED);
             for (Entity e : new Entity[] {mob, dead, untagged, arrow}) e.discard();
         }
+        // the AI's targets (AiBotsBase.targets): one dead since they were looked up and one whose tag was taken off are
+        // kept till the next look, as before; the dead one is no look (its alive read now); at the next look both are gone
+        {
+            double sx = X + 38.5, sy = y + 1, sz = Z + 38.5;
+            var seer = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            seer.setPos(sx, sy, sz);
+            level.addFreshEntity(seer);
+            AiBots.attach(seer, AiProfile.SOLDIER);
+            var fell = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            fell.setPos(sx, sy, sz + 4);
+            fell.addTag(AiBots.TARGET_TAG);
+            level.addFreshEntity(fell);
+            var untag = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            untag.setPos(sx + 2, sy, sz + 4);
+            untag.addTag(AiBots.TARGET_TAG);
+            level.addFreshEntity(untag);
+            // and the rare ones the former code's branches take: players watching, in creative, one dead and tagged, one in
+            // survival (a target); an AI mob
+            // in a team tagged (a target already), one in a team dead
+            net.minecraft.server.level.ServerPlayer[] ps = new net.minecraft.server.level.ServerPlayer[4];
+            net.minecraft.world.level.GameType[] modes = {net.minecraft.world.level.GameType.SPECTATOR, net.minecraft.world.level.GameType.CREATIVE,
+                    net.minecraft.world.level.GameType.SURVIVAL, net.minecraft.world.level.GameType.SURVIVAL};
+            for (int i = 0; i < 4; i++) {
+                ps[i] = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(("n07c" + i).getBytes()), "n07c" + i));
+                ps[i].setGameMode(modes[i]);
+                ps[i].snapTo(sx - 4 - i, sy, sz, 0F, 0F);
+                level.addNewPlayer(ps[i]);
+            }
+            ps[2].addTag(AiBots.TARGET_TAG);
+            ps[2].setHealth(0F);
+            var inTeam = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            inTeam.setPos(sx + 6, sy, sz);
+            inTeam.addTag(AiBots.TARGET_TAG);
+            level.addFreshEntity(inTeam);
+            AiBots.attach(inTeam, AiProfile.SOLDIER);
+            AiTeams.join(level, inTeam, "n07cblue");
+            var deadInTeam = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            deadInTeam.setPos(sx + 8, sy, sz);
+            level.addFreshEntity(deadInTeam);
+            AiBots.attach(deadInTeam, AiProfile.SOLDIER);
+            AiTeams.join(level, deadInTeam, "n07cblue");
+            deadInTeam.setHealth(0F);
+            AiBots.refreshTargets(level);
+            List<LivingEntity> first = AiBots.targets(level);
+            boolean rare = !first.contains(ps[0]) && !first.contains(ps[1]) && !first.contains(ps[2]) && first.contains(ps[3]) && first.indexOf(inTeam) == first.lastIndexOf(inTeam)
+                    && first.contains(inTeam) && !first.contains(deadInTeam);
+            for (var pl : ps) level.removePlayerImmediately(pl, Entity.RemovalReason.DISCARDED);
+            boolean before = rare && first.contains(fell) && first.contains(untag);
+            fell.setHealth(0F);
+            untag.removeTag(AiBots.TARGET_TAG);
+            List<LivingEntity> kept = AiBots.targets(level);
+            boolean keptBoth = kept.contains(fell) && kept.contains(untag) && !fell.isAlive();
+            AiBot sb = AiBots.get(seer);
+            sb.perceive(AiBots.voxels(level), null, kept, level.getGameTime());
+            boolean noLook = sb.memory.contact(fell.getId()) == null;
+            AiBots.refreshTargets(level);
+            List<LivingEntity> after = AiBots.targets(level);
+            boolean bothGone = !after.contains(fell) && !after.contains(untag);
+            check.check("entityview: the AI's targets keep one dead since they were looked up and one untagged till the next look, the dead one no look; then both gone ("
+                    + before + " " + keptBoth + " " + noLook + " " + bothGone + ")", before && keptBoth && noLook && bothGone);
+            for (Entity e : new Entity[] {seer, fell, untag, inTeam, deadInTeam}) e.discard();
+            level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n07cblue"));
+            AiBots.refreshTargets(level);
+        }
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);
