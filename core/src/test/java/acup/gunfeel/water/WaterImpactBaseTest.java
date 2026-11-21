@@ -281,6 +281,7 @@ class WaterImpactBaseTest {
             for(int i=0;i<types.length;i++) {
                 if(types[i]==boolean.class)args[i]=false;
                 else if(types[i]==double.class)args[i]=0.0;
+                else if(types[i]==int.class)args[i]=0;
             }
             var e=assertThrows(java.lang.reflect.InvocationTargetException.class,()->m.invoke(WaterShots.MISSING,args));
             assertInstanceOf(UnsupportedOperationException.class,e.getCause(),m.getName());

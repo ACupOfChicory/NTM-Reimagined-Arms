@@ -138,6 +138,27 @@ public final class DamageCap extends DamageCapBase {
             return e instanceof Projectile || e instanceof EntityBulletBeamBase;
         }
 
+        // the bullet entity's own operations, for the water's tick (WaterTickBase): on NTM's bullet, as WaterTick called them
+        @Override public int id(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getId(); }
+        @Override public @Nullable Object config(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).config; }
+        @Override public Object level(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).level(); }
+        @Override public boolean removed(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).isRemoved(); }
+        @Override public double gravity(Object bullet) {
+            var b = (com.hbm.entity.projectile.EntityBulletBaseMK4) bullet;
+            return b.config == null ? 0 : b.getGravityVelocity();
+        }
+        @Override public double motionY(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getDeltaMovement().y; }
+        @Override public void move(Object bullet, double x, double y, double z) {
+            ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).setDeltaMovement(x, y, z);
+        }
+        @Override public void setPos(Object bullet, double x, double y, double z) { ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).setPos(x, y, z); }
+        @Override public void stopMotion(Object bullet) {
+            ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        }
+        @Override public double speed(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getDeltaMovement().length(); }
+        @Override public void scaleDamage(Object bullet, float m) { ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).damage *= m; }
+        @Override public void discard(Object bullet) { ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).discard(); }
+
         @Override public boolean pellet(Object entity) {
             com.hbm.items.weapon.sedna.BulletConfig c = entity instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b ? b.config
                     : entity instanceof EntityBulletBeamBase beam ? beam.config : null;

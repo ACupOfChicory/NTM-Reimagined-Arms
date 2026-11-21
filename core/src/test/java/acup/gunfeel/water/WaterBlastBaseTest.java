@@ -35,6 +35,12 @@ class WaterBlastBaseTest {
     static final Object LEVEL = new Object(), ENTITY = new Object(), EXPLOSION = new Object(), BULLET = new Object();
     static final class Fake implements WaterShots, WaterBlastBase.Settings {
         @Override public Object location(Object hit) { throw new AssertionError("unexpected location"); }
+        @Override public LiquidPath.Fluids liquids(Object level) { throw new AssertionError("unexpected liquids"); }
+        @Override public acup.gunfeel.Vec3d of(Object point) { throw new AssertionError("unexpected of"); }
+        @Override public boolean miss(Object hit) { throw new AssertionError("unexpected miss"); }
+        @Override public int face(Object hit) { throw new AssertionError("unexpected face"); }
+        @Override public Object blockHit(double x, double y, double z, int face, int bx, int by, int bz) { throw new AssertionError("unexpected blockHit"); }
+        @Override public void effects(Object level, Object bullet, LiquidPath.Result r) { throw new AssertionError("unexpected effects"); }
         @Override public Object goneAt(Object bullet) { throw new AssertionError("unexpected goneAt"); }
         @Override public void goneAt(Object bullet, Object point) { throw new AssertionError("unexpected goneAt"); }
         @Override public long shot(Object bullet) { throw new AssertionError("unexpected shot"); }
