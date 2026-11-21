@@ -303,10 +303,10 @@ final class AiCheckEntityView {
         var water = Blocks.WATER.defaultBlockState();
         net.minecraft.world.level.block.state.BlockState[] row = {water, water.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 3),
                 Blocks.LAVA.defaultBlockState(), Blocks.OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true),
-                Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState()};
+                Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.KELP_PLANT.defaultBlockState()};
         var fluids = acup.gunfeel.water.LevelFluids.of(level);
-        boolean same = true;
-        StringBuilder seen = new StringBuilder();
+        boolean same = true, fluidKinds = true;
+        StringBuilder seen = new StringBuilder(), kind = new StringBuilder();
         for (int i = 0; i < row.length; i++) {
             BlockPos p = new BlockPos(X - 4 + i, y + 1, Z + 4);
             level.setBlock(p, row[i], 2 | 16);
@@ -314,9 +314,18 @@ final class AiCheckEntityView {
             var cell = fluids.at(p.getX(), p.getY(), p.getZ());
             boolean empty = cell == null, wet = cell != null && cell.liquid() == acup.gunfeel.water.LiquidEvents.Liquid.WATER;
             same &= empty == fs.isEmpty() && wet == fs.is(net.minecraft.tags.FluidTags.WATER);
-            seen.append(i == 0 ? "" : ", ").append(empty ? "none" : cell.liquid());
+            if (i < 6) seen.append(i == 0 ? "" : ", ").append(empty ? "none" : cell.liquid());
+            // BlockTable.fluidKind by the number the world gives here
+            int n = w.state(p.getX(), p.getY(), p.getZ());
+            int fk = w.fluidKind(n);
+            fluidKinds &= fk == (fs.is(net.minecraft.tags.FluidTags.WATER) ? acup.gunfeel.host.BlockTable.WATER_FLUID
+                    : fs.isEmpty() ? acup.gunfeel.host.BlockTable.NO_FLUID : acup.gunfeel.host.BlockTable.OTHER_FLUID);
+            kind.append(i == 0 ? "" : ", ").append(fk);
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
         }
+        check.out("     entityview: fluidKind on those and kelp: " + kind);
+        check.check("entityview: BlockTable.fluidKind is getFluidState (water tag, empty, other), by the state's number",
+                fluidKinds && kind.toString().equals("1, 1, 2, 1, 0, 0, 1"));
         check.out("     entityview: the water's port on a source, flowing water, lava, a waterlogged slab, air, stone: " + seen);
         check.check("entityview: LevelFluids.at is getFluidState: none where it is empty, water where the game's water tag is", same
                 && seen.toString().equals("WATER, WATER, LAVA, WATER, none, none"));

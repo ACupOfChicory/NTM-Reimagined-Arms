@@ -139,6 +139,11 @@ final class LevelWorld implements WorldView {
     }
 
     @Override
+    public int fluidKind(int state) {
+        return TABLE.fluidKind(state);
+    }
+
+    @Override
     public int height(int x, int z, int kind) {
         if (kind < 0 || kind >= HEIGHTS.length) throw new IllegalArgumentException("no heightmap of kind " + kind);
         return level.getHeight(HEIGHTS[kind], x, z);

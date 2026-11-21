@@ -330,4 +330,14 @@ class StateNumbersTest {
             for (int i = 1; i <= n; i++) assertTrue(numbers.contains(i), "number " + i);
         }
     }
+
+    // fluidKind is the version's reads: a table or world that has none says so, never a guess
+    @Test
+    void fluidUnreadWithoutTheVersion() {
+        FakeWorld w = new FakeWorld();
+        int stone = w.state(1, 0, 0);
+        assertThrows(UnsupportedOperationException.class, () -> w.fluidKind(stone));
+        assertThrows(UnsupportedOperationException.class, () -> w.table.fluidKind(stone));
+        assertEquals(3, Set.of(BlockTable.NO_FLUID, BlockTable.WATER_FLUID, BlockTable.OTHER_FLUID).size());
+    }
 }

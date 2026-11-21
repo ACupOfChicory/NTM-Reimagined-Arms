@@ -49,4 +49,16 @@ public interface BlockTable {
     default boolean fullCollision(int state) {
         throw new UnsupportedOperationException("no collision shape read here");
     }
+
+    /** {@link #fluidKind}'s answers */
+    int NO_FLUID = 0, WATER_FLUID = 1, OTHER_FLUID = 2;
+
+    /**
+     * The liquid in the state, a question of the state's number (26.2: getFluidState(): the game's water tag
+     * {@link #WATER_FLUID}, else empty {@link #NO_FLUID}, else {@link #OTHER_FLUID}); not LiquidPath.Fluids, a bullet's
+     * way through liquids. Not kept: the tags may change.
+     */
+    default int fluidKind(int state) {
+        throw new UnsupportedOperationException("no fluid read here");
+    }
 }
