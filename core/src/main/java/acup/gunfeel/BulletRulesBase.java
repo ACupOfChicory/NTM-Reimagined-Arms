@@ -83,6 +83,11 @@ public class BulletRulesBase extends BulletRuleText {
         return BlockSelectors.matches(sel, BLOCKS.facts(number), () -> material(number).material(), () -> BLOCKS.machineOrPartial(number));
     }
 
+    /** which blocks a rule's selectors take, by the state's number: as the bullet rules' own, and for the AI (AiBlockKindsBase) */
+    public static boolean blockMatches(List<String> sel, int number) {
+        return matches(sel, number);
+    }
+
     // The live reads stay ordered; only the collision question used to catch a failing shape.
     static boolean machineOrPartial(int number) {
         if (BLOCKS.blockEntity(number) || !BLOCKS.model(number)) return true;

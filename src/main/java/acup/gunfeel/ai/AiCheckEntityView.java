@@ -250,6 +250,38 @@ final class AiCheckEntityView {
         ahead.discard();
         other.discard();
         holder.discard();
+        // N06a: a block's kind for each of its ways (the former code's answer beside it, AiN06aAlike)
+        byte[] kinds = {AiBlockKinds.of(Blocks.AIR.defaultBlockState()), AiBlockKinds.of(Blocks.WATER.defaultBlockState()),
+                AiBlockKinds.of(Blocks.LADDER.defaultBlockState()), AiBlockKinds.of(Blocks.SPAWNER.defaultBlockState()),
+                AiBlockKinds.of(Blocks.CHEST.defaultBlockState()), AiBlockKinds.of(Blocks.STONE.defaultBlockState()),
+                AiBlockKinds.of(Blocks.OAK_DOOR.defaultBlockState()), AiBlockKinds.of(Blocks.BRICKS.defaultBlockState()),
+                AiBlockKinds.of(Blocks.BRICKS.defaultBlockState())};
+        byte[] wantKinds = {AiBlockKinds.NEUTRAL, AiBlockKinds.NEUTRAL, AiBlockKinds.MARKER, AiBlockKinds.NEUTRAL, AiBlockKinds.MARKER, AiBlockKinds.NATURAL,
+                AiBlockKinds.NEUTRAL, AiBlockKinds.BUILT, AiBlockKinds.BUILT};
+        check.check("entityview: the kinds of air, water, a ladder, a spawner, a chest, stone, a door, bricks (twice) " + java.util.Arrays.toString(kinds),
+                java.util.Arrays.equals(kinds, wantKinds));
+        // N06a: the block table core reads (air, a liquid, a block entity, by the state's number) says what the game's
+        // state says, on every state of the registry this server has (its mods' liquids, waterlogged states too)
+        acup.gunfeel.host.BlockTable table = CoreServices.load(acup.gunfeel.host.BlockTable.class, null);
+        int states = 0, airDiff = 0, fluidDiff = 0, entityDiff = 0, fluids = 0, waterlogged = 0, modFluids = 0, entities = 0;
+        for (net.minecraft.world.level.block.state.BlockState st : net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY) {
+            int n = acup.gunfeel.BlockStates.number(st);
+            states++;
+            boolean fluid = !st.getFluidState().isEmpty();
+            if (fluid) fluids++;
+            var wl = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+            if (st.hasProperty(wl) && st.getValue(wl)) waterlogged++;
+            if (fluid && !BuiltInRegistries.FLUID.getKey(st.getFluidState().getType()).getNamespace().equals("minecraft")) modFluids++;
+            if (st.hasBlockEntity()) entities++;
+            if (table.air(n) != st.isAir()) airDiff++;
+            if ((table.fluidKind(n) != acup.gunfeel.host.BlockTable.NO_FLUID) != fluid) fluidDiff++;
+            if (table.blockEntity(n) != st.hasBlockEntity()) entityDiff++;
+        }
+        check.out("     entityview: the block table against the game's states: " + states + " states (" + fluids + " with a liquid, " + modFluids
+                + " a mod's, " + waterlogged + " waterlogged, " + entities + " with a block entity); differ: air " + airDiff + ", liquid " + fluidDiff
+                + ", block entity " + entityDiff);
+        check.check("entityview: the block table's air, liquid and block entity are the game's on every state of the registry",
+                states > 0 && modFluids > 0 && waterlogged > 0 && airDiff == 0 && fluidDiff == 0 && entityDiff == 0);
         check.out("     entityview: a player crouching and moving at the dummy's back noticed in " + behind + " ticks, at its eye in " + there);
         check.check("entityview: a player crouching but moving is no creeper; one at the mob's eye is noticed in its reaction time",
                 !crept && there == AiProfile.SOLDIER.reaction());
