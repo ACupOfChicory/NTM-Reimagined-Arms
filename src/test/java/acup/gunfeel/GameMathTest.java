@@ -60,6 +60,7 @@ class GameMathTest {
     @Test
     void theSineTable() {
         assertEquals(Mth.DEG_TO_RAD, GameMath.DEG_TO_RAD);
+        assertEquals(Float.floatToRawIntBits(Mth.TWO_PI), Float.floatToRawIntBits(GameMath.TWO_PI));
         for (int i = 0; i < 65536; i++) {
             double v = i / 10430.378350470453;
             same("sin " + i, Mth.sin(v), GameMath.sin(v));
