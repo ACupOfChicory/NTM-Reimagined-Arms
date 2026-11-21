@@ -84,7 +84,7 @@ class RadialAllocTest {
             }
             String row = work.style + " " + work.n + " " + work.gl + " " + oldBytes / 1000.0 + " " + windows;
             table.append(row).append('\n');
-            if (newBytes > oldBytes || (!work.style.equals("petals") && !work.style.equals("glass") && newBytes != 0)) {
+            if (newBytes != 0) {
                 failures.append(row).append('\n');
             }
         }
@@ -113,6 +113,77 @@ class RadialAllocTest {
     }
 
     private record Workload(String style, int n, boolean gl, Runnable before, Runnable after) { }
+
+    @Test
+    void petalScratchIsSharedUntilFirstUseAndSurvivesReset() throws Exception {
+        GuiGraphicsExtractor g = extractor();
+        Field noneField = ShapeMesh.class.getDeclaredField("NONE");
+        noneField.setAccessible(true);
+        float[] none = (float[]) noneField.get(null);
+        assertEquals(0, none.length);
+        Field[] scratch = new Field[4];
+        String[] names = {"petalEdge", "petalAcc", "petalOut", "petalIn"};
+        for (int i = 0; i < names.length; i++) {
+            scratch[i] = ShapeMesh.class.getDeclaredField(names[i]);
+            scratch[i].setAccessible(true);
+        }
+        for (ShapeMesh mesh : new ShapeMesh[] {new ShapeMesh(), new GuiShapes(g)}) {
+            assertScratch(mesh, scratch, new float[][] {none, none, none, none});
+            Runnable[] shapes = {
+                    () -> mesh.quad(0, 0, -1, 10, 0, -1, 10, 10, -1, 0, 10, -1),
+                    () -> mesh.line(0, 0, 10, 10, 2, -1),
+                    () -> mesh.sector(0, 0, 10, 20, 0, 1, -1, -1),
+                    () -> mesh.ring(0, 0, 10, 20, -1, -1),
+                    () -> mesh.disc(0, 0, 20, -1, -1)
+            };
+            for (Runnable shape : shapes) {
+                shape.run();
+                if (mesh instanceof GuiShapes gui) gui.bounds();
+                assertScratch(mesh, scratch, new float[][] {none, none, none, none});
+            }
+            reset(mesh, g);
+            assertScratch(mesh, scratch, new float[][] {none, none, none, none});
+            float[][] previous = {none, none, none, none};
+            for (float radius : new float[] {20, 200}) {
+                mesh.petal(0, 0, 10, radius, 0, 1, 0, 0, -1, -1);
+                float[][] grown = new float[4][];
+                for (int i = 0; i < scratch.length; i++) {
+                    grown[i] = (float[]) scratch[i].get(mesh);
+                    assertTrue(grown[i].length > previous[i].length, scratch[i].getName());
+                }
+                reset(mesh, g);
+                assertScratch(mesh, scratch, grown);
+                previous = grown;
+            }
+        }
+    }
+
+    private static void reset(ShapeMesh mesh, GuiGraphicsExtractor g) {
+        if (mesh instanceof GuiShapes gui) gui.reset(g);
+        else mesh.reset();
+    }
+
+    private static void assertScratch(ShapeMesh mesh, Field[] fields, float[][] expected) throws Exception {
+        for (int i = 0; i < fields.length; i++) {
+            assertSame(expected[i], fields[i].get(mesh), fields[i].getName());
+        }
+    }
+
+    @Test
+    void shockHudFrameAllocations() throws Exception {
+        GuiGraphicsExtractor g = extractor();
+        // Match the fresh ShockHud mesh workload without allocating arc coordinates or touching the GPU.
+        Runnable frame = () -> {
+            GuiShapes mesh = new GuiShapes(g);
+            for (int i = 0; i < 64; i++) mesh.line(i, 0, i + 1, 10, 1, -1);
+            for (int i = 0; i < 4; i++) geometry(mesh);
+            escaped = mesh;
+            escaped = mesh.bounds();
+            consumed = mesh.n;
+        };
+        long bytes = allocated(frame);
+        System.out.println("ShockHud new GuiShapes + 64 line + 4 quad + bounds bytes/frame=" + bytes / 1000.0);
+    }
 
     @Test
     void resetRestoresGeometryAndFeatherWithoutShrinking() throws Exception {
