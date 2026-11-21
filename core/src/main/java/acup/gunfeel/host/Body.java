@@ -210,4 +210,7 @@ public interface Body {
      * read. One level is one object (what holds it compares by ==).
      */
     Object level();
+
+    /** its eyes in water (the game's isEyeInFluid(FluidTags.WATER), as its last tick left them), not {@link #inWater} */
+    boolean eyeInWater();
 }
