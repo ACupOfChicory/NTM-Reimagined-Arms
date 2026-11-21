@@ -1,7 +1,5 @@
 package acup.gunfeel.smoke.client;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import org.joml.Matrix4f;
@@ -53,10 +51,101 @@ public final class SmokeMarch {
         public double camX, camY, camZ;
         /** the level's projection times the view, or null (nausea, a portal: the identity in its place) */
         public Matrix4fc projView;
-        private int[][] groups;
-        private List<SmokeAtlasSlots.Slot> order;
-        private double[][] unions = new double[0][];
+        // the frame's geometry, kept from frame to frame (prepare): the clouds' boxes, the groups far to near (each its
+        // members' places in the slots, from start[g], len[g] long), the clouds in that order, the groups' boxes
+        private double[][] boxes = new double[0][];
+        private final Groups groups = new Groups();
+        private SmokeAtlasSlots.Slot[] order = new SmokeAtlasSlots.Slot[0];
+        private int orders;
     }
+
+    /**
+     * The groups of boxes (see {@link #groups}) worked out into kept arrays: count of them, far to near, each one's boxes
+     * at members[start[g]] .. members[start[g] + len[g] - 1] in the order given, its box in union[g].
+     */
+    static final class Groups {
+        int count;
+        int[] start = new int[0], len = new int[0], members = new int[0];
+        double[][] union = new double[0][];
+        // scratch: the roots, each box's group as first seen, the unsorted groups' places, length, box and distance
+        private int[] root = new int[0], slot = new int[0], of = new int[0], at = new int[0], fill = new int[0], lenU = new int[0],
+                byFar = new int[0], membersU = new int[0];
+        private double[] far = new double[0];
+        private double[][] unionU = new double[0][];
+
+        private void room(int n) {
+            if (root.length >= n) return;
+            root = new int[n];
+            slot = new int[n];
+            of = new int[n];
+            at = new int[n];
+            fill = new int[n];
+            lenU = new int[n];
+            byFar = new int[n];
+            membersU = new int[n];
+            far = new double[n];
+            start = new int[n];
+            len = new int[n];
+            members = new int[n];
+            unionU = new double[n][6];
+            union = new double[n][6];
+        }
+
+        void of(double[][] boxes, int n, double cx, double cy, double cz) {
+            room(n);
+            for (int i = 0; i < n; i++) root[i] = i;
+            for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) if (meet(boxes[i], boxes[j])) {
+                int a = find(root, i), b = find(root, j);
+                if (a != b) root[Math.max(a, b)] = Math.min(a, b);
+            }
+            // the groups as their first box comes, each one's boxes in the order given
+            int groups = 0;
+            for (int i = 0; i < n; i++) slot[i] = -1;
+            for (int i = 0; i < n; i++) {
+                int r = find(root, i);
+                if (slot[r] < 0) {
+                    slot[r] = groups;
+                    lenU[groups++] = 0;
+                }
+                of[i] = slot[r];
+                lenU[of[i]]++;
+            }
+            for (int g = 0, first = 0; g < groups; g++) {
+                at[g] = first;
+                fill[g] = 0;
+                first += lenU[g];
+            }
+            for (int i = 0; i < n; i++) membersU[at[of[i]] + fill[of[i]]++] = i;
+            for (int g = 0; g < groups; g++) {
+                double[] u = union(boxes, membersU, at[g], lenU[g], unionU[g]);
+                double x = (u[0] + u[3]) * 0.5 - cx, y = (u[1] + u[4]) * 0.5 - cy, z = (u[2] + u[5]) * 0.5 - cz;
+                far[g] = x * x + y * y + z * z;
+            }
+            // far to near, stable (as Arrays.sort of the groups by -far)
+            for (int g = 0; g < groups; g++) {
+                int key = g, k = g - 1;
+                while (k >= 0 && Double.compare(-far[byFar[k]], -far[key]) > 0) {
+                    byFar[k + 1] = byFar[k];
+                    k--;
+                }
+                byFar[k + 1] = key;
+            }
+            for (int k = 0, first = 0; k < groups; k++) {
+                int g = byFar[k];
+                start[k] = first;
+                len[k] = lenU[g];
+                System.arraycopy(membersU, at[g], members, first, lenU[g]);
+                System.arraycopy(unionU[g], 0, union[k], 0, 6);
+                first += lenU[g];
+            }
+            count = groups;
+        }
+    }
+
+    // the render thread's scratch for cameraInBox, screenRect and info: one at a time
+    private static final int[] CELLS = new int[6], GRID = new int[6];
+    private static final double[] BOX = new double[6];
+    private static final Vector4f CORNER = new Vector4f();
 
     // SmokeInfo's two matrices, kept: a new one each frame chosen of two (new Matrix4f(pv).invert() : new Matrix4f())
     // and written by JOML's get(ByteBuffer) crashed the JDK 25's C2 compiling it (LoadNode::can_split_through_phi_base,
@@ -79,54 +168,48 @@ public final class SmokeMarch {
     public static void prepare(Frame f, List<SmokeAtlasSlots.Slot> slots, double cx, double cy, double cz) {
         // the clouds whose boxes meet go in one group, marched as one smoke; the groups far to near, each over the
         // ones behind it
-        double[][] boxes = boxes(slots);
-        f.groups = groups(boxes, cx, cy, cz);
-        f.order = order(slots, f.groups);
-        if (f.unions.length < f.groups.length) f.unions = new double[f.groups.length][];
-        for (int i = 0; i < f.groups.length; i++) f.unions[i] = union(boxes, f.groups[i]);
+        int n = slots.size();
+        if (f.boxes.length < n) {
+            f.boxes = new double[n][6];
+            f.order = new SmokeAtlasSlots.Slot[n];
+        }
+        for (int i = 0; i < n; i++) worldBox(slots.get(i).cloud(), f.boxes[i]);
+        Groups g = f.groups;
+        g.of(f.boxes, n, cx, cy, cz);
+        f.orders = 0;
+        for (int k = 0; k < g.count; k++) for (int m = 0; m < g.len[k]; m++) f.order[f.orders++] = slots.get(g.members[g.start[k] + m]);
     }
 
     /** SmokeInfo of a frame {@link #prepare}d, after the clocks are read; the groups' number back. */
     public static int write(RenderPort port, int params, Frame f) {
         ParamsWriter b = port.map(params, INFO_SIZE);
         try {
-            info(b, f, f.unions, f.groups, f.order);
+            info(b, f);
         } catch (Throwable t) {
             b.abort();
             throw t;
         }
         b.done();
-        return f.groups.length;
+        return f.groups.count;
     }
 
-    private static double[][] boxes(List<SmokeAtlasSlots.Slot> slots) {
-        double[][] boxes = new double[slots.size()][];
-        for (int i = 0; i < boxes.length; i++) boxes[i] = worldBox(slots.get(i).cloud());
-        return boxes;
-    }
-
-    private static List<SmokeAtlasSlots.Slot> order(List<SmokeAtlasSlots.Slot> slots, int[][] groups) {
-        List<SmokeAtlasSlots.Slot> order = new ArrayList<>(slots.size());
-        for (int[] g : groups) for (int i : g) order.add(slots.get(i));
-        return order;
-    }
-
-    private static void info(ParamsWriter b, Frame f, double[][] unions, int[][] groups, List<SmokeAtlasSlots.Slot> order) {
+    private static void info(ParamsWriter b, Frame f) {
+        Groups groups = f.groups;
         b.mat4(VIEW.set(f.view));
         b.vec4(f.depthAcross, f.zeroToOne ? 1F : 0F, f.seconds, f.maxSteps);
         b.vec4(1F / SmokeAtlasSlots.WIDTH, 1F / SmokeAtlasSlots.HEIGHT, f.partial, f.stepLength);
-        b.vec4(groups.length, f.lowInside ? 1F : 0F, f.depthUp, f.front ? 1F : 0F);
+        b.vec4(groups.count, f.lowInside ? 1F : 0F, f.depthUp, f.front ? 1F : 0F);
         b.vec4((float) (Math.floor(f.camX / ANCHOR) * ANCHOR - f.camX), (float) (Math.floor(f.camY / ANCHOR) * ANCHOR - f.camY),
                 (float) (Math.floor(f.camZ / ANCHOR) * ANCHOR - f.camZ), f.through);
         b.mat4(f.projView != null ? INVERSE.set(f.projView).invert() : INVERSE.identity());
         for (int i = 0; i < SmokeAtlasSlots.SLOTS; i++) {
-            if (i >= order.size()) {
+            if (i >= f.orders) {
                 for (int k = 0; k < 4; k++) b.vec4(0F, 0F, 0F, 0F);
                 continue;
             }
-            SmokeAtlasSlots.Slot s = order.get(i);
+            SmokeAtlasSlots.Slot s = f.order[i];
             SmokeCloud c = s.cloud();
-            int[] cells = cells(c);
+            int[] cells = cells(c, CELLS);
             b.vec4((float) (c.baseX() - f.camX), (float) (c.baseY() - f.camY), (float) (c.baseZ() - f.camZ), s.index());
             b.vec4(cells[0], cells[1], cells[2], c.kind().look());
             b.vec4(cells[3], cells[4], cells[5], 0F);
@@ -134,22 +217,22 @@ public final class SmokeMarch {
             b.vec4((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, 1F);
         }
         for (int i = 0, first = 0; i < SmokeAtlasSlots.SLOTS; i++) {
-            if (i >= groups.length) {
+            if (i >= groups.count) {
                 b.vec4(0F, 0F, 0F, 0F);
                 b.vec4(0F, 0F, 0F, 0F);
                 continue;
             }
-            double[] u = unions[i];
+            double[] u = groups.union[i];
             b.vec4((float) (u[0] - f.camX), (float) (u[1] - f.camY), (float) (u[2] - f.camZ), first);
-            b.vec4((float) (u[3] - f.camX), (float) (u[4] - f.camY), (float) (u[5] - f.camZ), groups[i].length);
-            first += groups[i].length;
+            b.vec4((float) (u[3] - f.camX), (float) (u[4] - f.camY), (float) (u[5] - f.camZ), groups.len[i]);
+            first += groups.len[i];
         }
     }
 
     /** whether the camera is in one of the drawn clouds' boxes */
     public static boolean cameraInBox(List<SmokeAtlasSlots.Slot> slots, double cx, double cy, double cz) {
-        for (SmokeAtlasSlots.Slot s : slots) {
-            double[] b = worldBox(s.cloud());
+        for (int i = 0, n = slots.size(); i < n; i++) {
+            double[] b = worldBox(slots.get(i).cloud(), BOX);
             if (cx >= b[0] && cx <= b[3] && cy >= b[1] && cy <= b[4] && cz >= b[2] && cz <= b[5]) return true;
         }
         return false;
@@ -162,10 +245,16 @@ public final class SmokeMarch {
      * screen anyway.
      */
     public static int[] screenRect(List<SmokeAtlasSlots.Slot> slots, Matrix4f pv, double cx, double cy, double cz, int width, int height, int div) {
+        return screenRect(slots, pv, cx, cy, cz, width, height, div, new int[4]);
+    }
+
+    /** {@link #screenRect} into {@code out} (4 long): out, or null */
+    public static int[] screenRect(List<SmokeAtlasSlots.Slot> slots, Matrix4f pv, double cx, double cy, double cz, int width, int height, int div,
+            int[] out) {
         float lx = Float.MAX_VALUE, ly = Float.MAX_VALUE, hx = -Float.MAX_VALUE, hy = -Float.MAX_VALUE;
-        Vector4f v = new Vector4f();
-        for (SmokeAtlasSlots.Slot s : slots) {
-            double[] b = worldBox(s.cloud());
+        Vector4f v = CORNER;
+        for (int i = 0, n = slots.size(); i < n; i++) {
+            double[] b = worldBox(slots.get(i).cloud(), BOX);
             for (int k = 0; k < 8; k++) {
                 v.set((float) ((k & 1) == 0 ? b[0] - cx : b[3] - cx), (float) ((k & 2) == 0 ? b[1] - cy : b[4] - cy),
                         (float) ((k & 4) == 0 ? b[2] - cz : b[5] - cz), 1F);
@@ -182,7 +271,11 @@ public final class SmokeMarch {
         int x0 = clampPx((lx * 0.5F + 0.5F) * width - pad, width), x1 = clampPx((hx * 0.5F + 0.5F) * width + pad + 1, width);
         int y0 = clampPx((ly * 0.5F + 0.5F) * height - pad, height), y1 = clampPx((hy * 0.5F + 0.5F) * height + pad + 1, height);
         if (x1 <= x0 || y1 <= y0 || (long) (x1 - x0) * (y1 - y0) > (long) width * height * 9 / 10) return null;
-        return new int[] {x0, y0, x1 - x0, y1 - y0};
+        out[0] = x0;
+        out[1] = y0;
+        out[2] = x1 - x0;
+        out[3] = y1 - y0;
+        return out;
     }
 
     private static int clampPx(float v, int size) {
@@ -196,21 +289,50 @@ public final class SmokeMarch {
      * (Vulkan copies the size). From 0 both read the same.
      */
     public static int[] copyCorner(int[] rect, int width, int height) {
-        return rect == null ? new int[] {width, height} : new int[] {Math.min(width, rect[0] + rect[2]), Math.min(height, rect[1] + rect[3])};
+        return copyCorner(rect, width, height, new int[2]);
+    }
+
+    /** {@link #copyCorner} into {@code out} (2 long) */
+    public static int[] copyCorner(int[] rect, int width, int height, int[] out) {
+        out[0] = rect == null ? width : Math.min(width, rect[0] + rect[2]);
+        out[1] = rect == null ? height : Math.min(height, rect[1] + rect[3]);
+        return out;
     }
 
     // the cells the shader marches a cloud through: one around the occupied box, which the edge cells fade out into and
     // the cloud grows into; min x, y, z and max x, y, z in the grid's cells
     static int[] cells(SmokeCloud c) {
-        int[] box = c.grid.box();
-        return new int[] {Math.max(-1, box[0] - 1), Math.max(-1, box[1] - 1), Math.max(-1, box[2] - 1),
-                Math.min(SmokeGrid.SX + 1, box[3] + 2), Math.min(SmokeGrid.SY + 1, box[4] + 2), Math.min(SmokeGrid.SZ + 1, box[5] + 2)};
+        return cells(c, new int[6]);
+    }
+
+    /** {@link #cells(SmokeCloud)} into {@code out} (6 long) */
+    static int[] cells(SmokeCloud c, int[] out) {
+        int[] box = c.grid.box(GRID);
+        int a0 = box[0], a1 = box[1], a2 = box[2], b0 = box[3], b1 = box[4], b2 = box[5];
+        out[0] = Math.max(-1, a0 - 1);
+        out[1] = Math.max(-1, a1 - 1);
+        out[2] = Math.max(-1, a2 - 1);
+        out[3] = Math.min(SmokeGrid.SX + 1, b0 + 2);
+        out[4] = Math.min(SmokeGrid.SY + 1, b1 + 2);
+        out[5] = Math.min(SmokeGrid.SZ + 1, b2 + 2);
+        return out;
     }
 
     /** the same in the world */
     public static double[] worldBox(SmokeCloud c) {
-        int[] k = cells(c);
-        return new double[] {c.baseX() + k[0], c.baseY() + k[1], c.baseZ() + k[2], c.baseX() + k[3], c.baseY() + k[4], c.baseZ() + k[5]};
+        return worldBox(c, new double[6]);
+    }
+
+    /** {@link #worldBox(SmokeCloud)} into {@code out} (6 long) */
+    public static double[] worldBox(SmokeCloud c, double[] out) {
+        int[] k = cells(c, CELLS);
+        out[0] = c.baseX() + k[0];
+        out[1] = c.baseY() + k[1];
+        out[2] = c.baseZ() + k[2];
+        out[3] = c.baseX() + k[3];
+        out[4] = c.baseY() + k[4];
+        out[5] = c.baseZ() + k[5];
+        return out;
     }
 
     /**
@@ -220,38 +342,11 @@ public final class SmokeMarch {
      * groups lie apart and far to near is their right order.
      */
     static int[][] groups(double[][] boxes, double cx, double cy, double cz) {
-        int n = boxes.length;
-        int[] root = new int[n];
-        for (int i = 0; i < n; i++) root[i] = i;
-        for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) if (meet(boxes[i], boxes[j])) {
-            int a = find(root, i), b = find(root, j);
-            if (a != b) root[Math.max(a, b)] = Math.min(a, b);
-        }
-        List<List<Integer>> by = new ArrayList<>();
-        int[] slot = new int[n];
-        java.util.Arrays.fill(slot, -1);
-        for (int i = 0; i < n; i++) {
-            int r = find(root, i);
-            if (slot[r] < 0) {
-                slot[r] = by.size();
-                by.add(new ArrayList<>());
-            }
-            by.get(slot[r]).add(i);
-        }
-        int[][] out = new int[by.size()][];
-        for (int g = 0; g < out.length; g++) out[g] = by.get(g).stream().mapToInt(Integer::intValue).toArray();
-        double[] far = new double[out.length];
-        for (int g = 0; g < out.length; g++) {
-            double[] u = union(boxes, out[g]);
-            double x = (u[0] + u[3]) * 0.5 - cx, y = (u[1] + u[4]) * 0.5 - cy, z = (u[2] + u[5]) * 0.5 - cz;
-            far[g] = x * x + y * y + z * z;
-        }
-        Integer[] idx = new Integer[out.length];
-        for (int g = 0; g < idx.length; g++) idx[g] = g;
-        java.util.Arrays.sort(idx, Comparator.comparingDouble((Integer g) -> -far[g]));
-        int[][] sorted = new int[out.length][];
-        for (int g = 0; g < idx.length; g++) sorted[g] = out[idx[g]];
-        return sorted;
+        Groups g = new Groups();
+        g.of(boxes, boxes.length, cx, cy, cz);
+        int[][] out = new int[g.count][];
+        for (int k = 0; k < g.count; k++) out[k] = java.util.Arrays.copyOfRange(g.members, g.start[k], g.start[k] + g.len[k]);
+        return out;
     }
 
     private static boolean meet(double[] a, double[] b) {
@@ -265,10 +360,19 @@ public final class SmokeMarch {
     }
 
     static double[] union(double[][] boxes, int[] which) {
-        double[] u = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
-        for (int i : which) for (int k = 0; k < 3; k++) {
-            u[k] = Math.min(u[k], boxes[i][k]);
-            u[k + 3] = Math.max(u[k + 3], boxes[i][k + 3]);
+        return union(boxes, which, 0, which.length, new double[6]);
+    }
+
+    /** the box round boxes[which[from]] .. boxes[which[from + n - 1]] into {@code u} (6 long) */
+    static double[] union(double[][] boxes, int[] which, int from, int n, double[] u) {
+        u[0] = u[1] = u[2] = Double.MAX_VALUE;
+        u[3] = u[4] = u[5] = -Double.MAX_VALUE;
+        for (int w = from; w < from + n; w++) {
+            int i = which[w];
+            for (int k = 0; k < 3; k++) {
+                u[k] = Math.min(u[k], boxes[i][k]);
+                u[k + 3] = Math.max(u[k + 3], boxes[i][k + 3]);
+            }
         }
         return u;
     }
