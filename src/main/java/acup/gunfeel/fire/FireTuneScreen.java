@@ -60,18 +60,32 @@ final class FireTuneScreen extends Screen {
         return false;
     }
 
+    // the fuel whose sliders are shown (a tab each: four columns went past a small window's width), kept between opens
+    static int tab;
+    // where things are, from the top (fits 240: the smallest GUI height)
+    private static final int TABS_Y = 16, SLIDERS_Y = 40, PITCH = 22, BUTTONS_Y = SLIDERS_Y + 5 * PITCH + 2, NOTE_Y = BUTTONS_Y + 24;
+
     @Override
     protected void init() {
-        int cols = FUELS.length, gap = 6, w = Math.min(190, (width - 8 - gap * (cols - 1)) / cols), left = (width - w * cols - gap * (cols - 1)) / 2;
-        for (int c = 0; c < cols; c++)
-            for (int r = 0; r < ROWS.length; r++) addRenderableWidget(new Slider(ROWS[r], FUELS[c], left + c * (w + gap), 34 + r * 24, w, 20));
-        int y = 34 + ROWS.length * 24 + 4;
-        addRenderableWidget(Button.builder(Component.literal("Сбросить всё (как X2223)"), b -> {
+        int cols = FUELS.length, gap = 4, tw = Math.min(80, (width - 8 - gap * (cols - 1)) / cols), left = (width - tw * cols - gap * (cols - 1)) / 2;
+        for (int c = 0; c < cols; c++) {
+            int k = c;
+            Button b = Button.builder(Component.literal(c == tab ? "▶ " + NAMES[c] : NAMES[c]), p -> {
+                tab = k;
+                rebuildWidgets();
+            }).bounds(left + c * (tw + gap), TABS_Y, tw, 20).build();
+            b.active = c != tab;
+            addRenderableWidget(b);
+        }
+        int w = Math.min(260, width - 16), x = (width - w) / 2;
+        for (int r = 0; r < ROWS.length; r++) addRenderableWidget(new Slider(ROWS[r], FUELS[tab], x, SLIDERS_Y + r * PITCH, w, 20));
+        int bw = Math.min(150, (width - 20) / 2);
+        addRenderableWidget(Button.builder(Component.literal("Сбросить всё"), b -> {
             reset();
             save();
             rebuildWidgets();
-        }).bounds(width / 2 - 154, y, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose()).bounds(width / 2 + 4, y, 150, 20).build());
+        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223."))).bounds(width / 2 - bw - 4, BUTTONS_Y, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose()).bounds(width / 2 + 4, BUTTONS_Y, bw, 20).build());
     }
 
     @Override
@@ -83,12 +97,10 @@ final class FireTuneScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
         super.extractRenderState(g, mx, my, a);
-        g.text(font, title, (width - font.width(title)) / 2, 6, 0xFFFFCC55);
-        int cols = FUELS.length, gap = 6, w = Math.min(190, (width - 8 - gap * (cols - 1)) / cols), left = (width - w * cols - gap * (cols - 1)) / 2;
-        for (int c = 0; c < cols; c++) g.text(font, NAMES[c], left + c * (w + gap) + (w - font.width(NAMES[c])) / 2, 22, 0xFFFFFFFF);
-        int y = 34 + ROWS.length * 24 + 30;
+        g.text(font, title, (width - font.width(title)) / 2, 4, 0xFFFFCC55);
+        int y = NOTE_Y;
         g.text(font, note(), 6, y, 0xFFB0B0B0);
-        for (int c = 0; c < cols; c++) g.text(font, line(c), 6, y += 11, 0xFFE0E0E0);
+        for (int c = 0; c < FUELS.length; c++) g.text(font, shown(c), 6, y += 11, c == tab ? 0xFFFFFFFF : 0xFFC0C0C0);
     }
 
     /** X2223's values back. */
@@ -100,17 +112,25 @@ final class FireTuneScreen extends Screen {
     List<String> lines() {
         List<String> l = new ArrayList<>();
         l.add(note());
-        for (int c = 0; c < FUELS.length; c++) l.add(line(c));
+        for (int c = 0; c < FUELS.length; c++) l.add(shown(c));
         return l;
+    }
+
+    // one fuel's values on the screen, short: the tongues' three, the cone's two
+    private static String shown(int c) {
+        double[] v = new double[ROWS.length];
+        for (int r = 0; r < ROWS.length; r++) v[r] = ROWS[r].values[FUELS[c]];
+        return NAMES[c] + ": языки " + number(v[0], 0.1) + " / " + number(v[1], 0.01) + " / " + number(v[2], 0.01) + ", конус " + number(v[3], 0.1) + " / ×"
+                + number(v[4], 0.01);
     }
 
     /** Where the last of those lines ends, from the top (the check: within the screen). */
     int linesBottom() {
-        return 34 + ROWS.length * 24 + 30 + 11 * FUELS.length + 9;
+        return NOTE_Y + 11 * FUELS.length + 9;
     }
 
     private static String note() {
-        return "Сразу в игре; сохранено в config/" + FILE + ". Строка для констант:";
+        return "Сразу в игре. Всё сохраняется в config/" + FILE;
     }
 
     @Override

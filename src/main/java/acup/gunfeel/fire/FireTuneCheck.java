@@ -25,8 +25,8 @@ public final class FireTuneCheck {
     private static boolean started;
     private static int open;
     // the screens' sizes (pixels) and their GUI scales the owner may play at: 2560×1440 up to 4, 1920×1080 up to 3,
-    // 1280×720 up to 2
-    private static final int[][] SCREENS = {{2560, 1440, 4}, {1920, 1080, 3}, {1280, 720, 2}};
+    // 1280×720 up to 3
+    private static final int[][] SCREENS = {{2560, 1440, 4}, {1920, 1080, 3}, {1280, 720, 3}};
 
     private FireTuneCheck() {
     }
@@ -47,13 +47,14 @@ public final class FireTuneCheck {
         TODO.add(() -> {
             try { Files.deleteIfExists(FireTuneScreen.file()); } catch (Exception e) { check.accept(false, "файл настроек не удалён: " + e); }
             FireTuneScreen.reset();
+            FireTuneScreen.tab = 0;
             screen = new FireTuneScreen();
             mc.gui.setScreen(screen);
         });
         idle(10);
         TODO.add(() -> {
             check.accept(mc.gui.screen() == screen, "экран F10 открыт в мире: " + mc.gui.screen());
-            check.accept(sliders().size() == FireTuneScreen.ROWS.length * FireTuneScreen.FUELS.length, "слайдеров " + sliders().size());
+            check.accept(sliders().size() == FireTuneScreen.ROWS.length, "слайдеров на вкладке " + sliders().size());
             boolean first = true;
             for (var s : sliders()) first &= s.row.values()[s.fuel] == FireTuneScreen.FIRST[List.of(FireTuneScreen.ROWS).indexOf(s.row)][s.fuel];
             check.accept(first, "по умолчанию значения X2223");
@@ -62,12 +63,25 @@ public final class FireTuneCheck {
         });
         idle(3);
         // each slider to its least, then its most: the value in play and in the file
-        int n = FireTuneScreen.ROWS.length * FireTuneScreen.FUELS.length;
-        for (double share : new double[] {0.0, 1.0})
-            for (int i = 0; i < n; i++) {
-                int k = i;
-                TODO.add(() -> slide(check, k, share));
-            }
+        // each fuel's tab pressed (the first is open), its sliders to their least, then their most
+        for (int c = 0; c < FireTuneScreen.FUELS.length; c++) {
+            int fuel = c;
+            if (c > 0) TODO.add(() -> {
+                Button t = button(FireTuneScreen.NAMES[fuel]);
+                check.accept(t != null && t.active, "вкладка «" + FireTuneScreen.NAMES[fuel] + "» есть");
+                if (t != null) t.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+            });
+            TODO.add(() -> {
+                boolean all = sliders().size() == FireTuneScreen.ROWS.length;
+                for (var s : sliders()) all &= s.fuel == FireTuneScreen.FUELS[fuel];
+                check.accept(all, "вкладка «" + FireTuneScreen.NAMES[fuel] + "»: её слайдеров " + sliders().size());
+            });
+            for (double share : new double[] {0.0, 1.0})
+                for (int i = 0; i < FireTuneScreen.ROWS.length; i++) {
+                    int k = i;
+                    TODO.add(() -> slide(check, k, share));
+                }
+        }
         idle(3);
         TODO.add(() -> {
             layout(check);
@@ -90,7 +104,7 @@ public final class FireTuneCheck {
             double[][] now = values();
             FireTuneScreen.load();
             check.accept(same(now, values()), "«Сбросить всё»: файл с X2223: " + fileText());
-            check.accept(sliders().size() == FireTuneScreen.ROWS.length * FireTuneScreen.FUELS.length, "после сброса слайдеров " + sliders().size());
+            check.accept(sliders().size() == FireTuneScreen.ROWS.length, "после сброса слайдеров " + sliders().size());
             shot("f10-reset");
             Button done = button("Готово");
             check.accept(done != null, "кнопка «Готово» есть");
@@ -116,7 +130,8 @@ public final class FireTuneCheck {
     }
 
     private static Button button(String starts) {
-        for (var c : screen.children()) if (c instanceof Button b && b.getMessage().getString().startsWith(starts)) return b;
+        for (var c : screen.children())
+            if (c instanceof Button b && (b.getMessage().getString().startsWith(starts) || b.getMessage().getString().equals("▶ " + starts))) return b;
         return null;
     }
 
@@ -187,7 +202,7 @@ public final class FireTuneCheck {
                 if (screen.linesBottom() > gh) wrong += at + " строки ниже экрана: " + screen.linesBottom() + " > " + gh;
             }
         screen.init(w0, h0);
-        check.accept(wrong.isEmpty(), "раскладка F10 цела на 2560×1440 (масштаб 1–4), 1920×1080 (1–3), 1280×720 (1–2) и в окне " + win.getWidth() + "×" + win.getHeight()
+        check.accept(wrong.isEmpty(), "раскладка F10 цела на 2560×1440 (масштаб 1–4), 1920×1080 (1–3), 1280×720 (1–3) и в окне " + win.getWidth() + "×" + win.getHeight()
                 + " (масштаб " + scale + ", " + w0 + "×" + h0 + ")" + wrong);
     }
 
