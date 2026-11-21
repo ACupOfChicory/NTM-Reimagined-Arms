@@ -10,6 +10,12 @@ import acup.gunfeel.water.LiquidEvents.Liquid;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import com.hbm.items.weapon.sedna.BulletConfig;
+import acup.gunfeel.TestLog;
+import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -64,8 +70,46 @@ public final class WaterBlast extends WaterBlastBase {
 
     /** The version's live access; registered by Wiring at integration. */
     public static final class Reads implements WaterShots {
+        @Override public @Nullable Object goneAt(Object bullet) { return ((WaterBullet) bullet).gunfeel$goneAt(); }
+        @Override public void goneAt(Object bullet, Object point) { ((WaterBullet) bullet).gunfeel$goneAt((Vec3) point); }
+        @Override public long shot(Object bullet) { return ((WaterBullet) bullet).gunfeel$shot(); }
+        @Override public boolean met(Object bullet) { return WaterBullet.met((Entity) bullet); }
+        @Override public WaterClass.Fuze fuze(Object config) { return WaterClasses.fuze((BulletConfig) config); }
+        @Override public boolean incendiaryConfig(Object savedConfig) { return WaterClasses.incendiary((BulletConfig) savedConfig); }
+        @Override public Object position(Object bullet) { return ((EntityBulletBaseMK4) bullet).position(); }
+        @Override public void discard(Object bullet) { ((EntityBulletBaseMK4) bullet).discard(); }
+        @Override public boolean surfaceHit(Object bullet, Object hit) { return WaterTick.surfaceHit((EntityBulletBaseMK4) bullet, (HitResult) hit); }
+        @Override public Object touchArea(Object from, Object to) { return new AABB((Vec3) from, (Vec3) to).inflate(1.0); }
+        @Override public List<?> candidates(Object level, Object bullet, Object area) {
+            var b = (EntityBulletBaseMK4) bullet;
+            return ((Level) level).getEntitiesOfClass(EntityBulletBaseMK4.class, (AABB) area,
+                    o -> o != b && o.isAlive() && o.config != null && WaterBullet.met(o));
+        }
+        @Override public @Nullable Object touchPoint(Object other, Object start, Object end) {
+            var o = (EntityBulletBaseMK4) other;
+            var from = (Vec3) start;
+            var to = (Vec3) end;
+            AABB box = o.getBoundingBox().inflate(WaterImpact.TOUCH);
+            Vec3 at = box.contains(from) ? from : box.clip(from, to).orElse(box.contains(to) ? to : null);
+            return at;
+        }
+        @Override public void touchImpact(Object bullet, Object other, Object point) {
+            ((WaterImpact.Hits) bullet).gunfeel$impact(new EntityHitResult((Entity) other, (Vec3) point));
+        }
+        @Override public void weakBlast(Object bullet, Object hit) { WaterImpact.weakBlast((EntityBulletBaseMK4) bullet, (HitResult) hit); }
+        @Override public void logWeak(Object bullet, Object hit) {
+            TestLog.s(((EntityBulletBaseMK4) bullet).getId(), "water", "weak", "at", ((HitResult) hit).getLocation());
+        }
+        @Override public void logDoused(Object bullet, Object hit) {
+            TestLog.s(((EntityBulletBaseMK4) bullet).getId(), "water", "doused", "at", ((HitResult) hit).getLocation());
+        }
+        @Override public void logTouch(Object bullet, Object other, Object point, boolean mine, boolean theirs) {
+            TestLog.s(((EntityBulletBaseMK4) bullet).getId(), "water", "touch", "other", ((EntityBulletBaseMK4) other).getId(),
+                    "at", point, "mine", mine, "theirs", theirs);
+        }
         @Override public boolean clientLevel(Object level) { return ((Level) level).isClientSide(); }
         @Override public boolean serverLevel(Object level) { return level instanceof ServerLevel; }
+        @Override public Object location(Object hit) { return ((net.minecraft.world.phys.HitResult) hit).getLocation(); }
         @Override public boolean inWater(Object entity) { return ((Entity) entity).isInWater(); }
         @Override public Object point(double x, double y, double z) { return new Vec3(x, y, z); }
         @Override public @Nullable Place place(Object level, Object point) { return WaterBlast.place((Level) level, (Vec3) point); }
