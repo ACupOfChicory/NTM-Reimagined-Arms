@@ -293,20 +293,6 @@ public final class AiBots {
     static final double SHOT_SOUND = AiBotsBase.SHOT_SOUND;
 
     public static void sound(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
-        AiN07bAlike a = alike;
-        if (a == null) {
-            sound0(level, x, y, z, sound, source, volume);
-            return;
-        }
-        a.mute(true);
-        try {
-            sound0(level, x, y, z, sound, source, volume);
-        } finally {
-            a.mute(false);
-        }
-    }
-
-    private static void sound0(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
         // core's AiBotsBase.sound: who made it and who hears it; here what the game says of the sound
         if (!AiBotsBase.anyBots(level)) return;
         switch (source) {
@@ -516,11 +502,8 @@ public final class AiBots {
         if (b == null) return;
         Entity from = source.getEntity();
         Vec3 at = source.getSourcePosition();
-        AiN07bAlike a = alike;
-        if (a != null) a.before(() -> AiBotsEventsOld.hurt(mob, source, amount));
         boolean own = AiBotsBase.hurt(b, from == null ? null : EntityBody.of(from), source.getDirectEntity() != null, at != null, at == null ? 0 : at.x,
                 at == null ? 0 : at.y, at == null ? 0 : at.z, amount);
-        if (a != null) a.after();
         if (own && get((LivingEntity) from) != null) {
             LivingEntity le = (LivingEntity) from;
             friendlyHits++;
@@ -538,30 +521,16 @@ public final class AiBots {
         }
     }
 
-    /** the stands' check of N07b: core's events against the former code run dry (AiCheck), else null */
-    static @Nullable AiN07bAlike alike;
-
-    /** the stands' check of N07b: the level's registry */
-    static @Nullable PerLevel ofLevel(ServerLevel level) {
-        return of(level);
-    }
-
     /** any living thing hurt: an AI mob that hit a fighter not of its own side is the surer for it (core's AiBotsBase.landed) */
     public static void landed(LivingEntity victim, DamageSource source, float amount) {
         Entity by = source.getEntity();
-        AiN07bAlike a = alike;
-        if (a != null) a.before(() -> AiBotsEventsOld.landed(victim, source, amount));
         AiBotsBase.landed(EntityBody.of(victim), by == null ? null : EntityBody.of(by), amount);
-        if (a != null) a.after();
     }
 
     /** Any living thing down (core's AiBotsBase.died): the side's losses, those that fought it, the foe that shot it */
     public static void died(LivingEntity victim) {
         if (!(victim.level() instanceof ServerLevel)) return;
-        AiN07bAlike a = alike;
-        if (a != null) a.before(() -> AiBotsEventsOld.died(victim));
         AiBotsBase.died(EntityBody.of(victim), EVENTS);
-        if (a != null) a.after();
     }
 
     /** the AI's own after one down, and where it fell (core's AiBotsBase.Events) */

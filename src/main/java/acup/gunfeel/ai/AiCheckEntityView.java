@@ -414,9 +414,10 @@ final class AiCheckEntityView {
             check.check("entityview: the players (creative, spectating, alive), the projectiles (their owners, where) and the living by a sound (tagged; no spectator) are the game's, in its order",
                     playersSame && np >= 3 && shotsSame && livingSame && spectatorOut);
         }
-        // N07b: the hits and falls the war seldom makes, each through the events' doors (the former code's answer beside
-        // each, AiN07bAlike): a blast no one set off, a hit of nothing, one's own, on a cow, by a mob not of the AI; a cow
-        // down; one down on a level with no AI mob; one shot down by a player whose kill it is though a friend hit it last
+        // N07b: the hits and falls the war seldom makes, each its way: a blast no one set off (heard where it went off, no
+        // one's shot); a hit of nothing, one's own, on a cow, by a mob not of the AI, a cow down, one down on a level with no
+        // AI mob (none of them changes the AI mob near); one shot down by a player whose kill it is though a friend hit it
+        // last (its mate knows of the player)
         {
             double bx = X + 30.5, by = y + 1, bz = Z + 30.5;
             var red = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
@@ -445,8 +446,13 @@ final class AiCheckEntityView {
             foe.snapTo(bx + 10, by, bz + 10, 0F, 0F);
             level.addNewPlayer(foe);
             var ds = level.damageSources();
-            long[] seen0 = AiN07bAlike.on == null ? null : AiN07bAlike.on.branches.clone();
+            long now = level.getGameTime();
+            float sure0 = AiBots.get(red).confidence.value(now);
             AiBots.hurt(red, ds.badRespawnPointExplosion(new net.minecraft.world.phys.Vec3(bx + 4, by, bz + 4)), 2F);
+            var blastNoise = AiBots.get(red).memory.noise();
+            boolean blastHeard = blastNoise != null && blastNoise.tick == now && blastNoise.hurt && AiBots.get(red).memory.shotTick() == Long.MIN_VALUE
+                    && AiBots.get(red).confidence.value(now) < sure0;
+            float sure1 = AiBots.get(red).confidence.value(now);
             AiBots.landed(target, ds.mobAttack(red), 0F);
             AiBots.landed(red, ds.mobAttack(red), 1F);
             AiBots.landed(calf, ds.mobAttack(red), 1F);
@@ -458,17 +464,14 @@ final class AiCheckEntityView {
                 n7Far.setPos(0, 64, 0);
                 AiBots.died(n7Far);
             }
+            boolean nothingChanged = AiBots.get(red).confidence.value(now) == sure1;
             // the foe player hit it, then a friend: the last to hit is no foe, the kill is the player's
             red.setLastHurtByPlayer(foe, 100);
             red.setLastHurtByMob(n7Mate);
             int mates0 = AiBotsBase.matesDownHeard;
             AiBots.died(red);
             boolean mateTold = AiBotsBase.matesDownHeard == mates0 + 1 && AiBots.get(n7Mate).memory.contact(foe.getId()) != null;
-            boolean n7Taken = true;
-            if (seen0 != null) for (AiN07bAlike.Branch b : new AiN07bAlike.Branch[] {AiN07bAlike.Branch.BLAST, AiN07bAlike.Branch.LANDED_NONE,
-                    AiN07bAlike.Branch.LANDED_SELF, AiN07bAlike.Branch.LANDED_NOT_FIGHTER, AiN07bAlike.Branch.LANDED_NOT_AI, AiN07bAlike.Branch.NOT_FIGHTER,
-                    AiN07bAlike.Branch.NO_REGISTRY, AiN07bAlike.Branch.KILL_CREDIT})
-                n7Taken &= AiN07bAlike.on.branches[b.ordinal()] > seen0[b.ordinal()];
+            boolean n7Taken = blastHeard && nothingChanged;
             // the game's distance in floats, core's against Entity.distanceTo, bit for bit; sight from a living body only
             var rnd = new java.util.Random(7);
             int distDiff = 0;

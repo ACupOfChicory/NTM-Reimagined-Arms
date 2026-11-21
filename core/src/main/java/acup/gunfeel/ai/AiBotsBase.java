@@ -424,13 +424,7 @@ final class AiBotsBase {
     public static void hear(AiBotBase b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min) {
         double sigma = Math.max(min, error * distance);
         GameRandom rng = b.body.random();
-        EventTrace t = eventTrace;
-        if (t != null) {
-            t.note("hear", b.body.id(), bits(x), bits(y), bits(z), bits(distance), tick, loud ? 1 : 0, hurt ? 1 : 0, bits(error), bits(min));
-            rng = t.drawn(rng);
-        }
         double px = x + rng.nextGaussian() * sigma, py = y + rng.nextGaussian() * Math.min(sigma, 2), pz = z + rng.nextGaussian() * sigma;
-        if (t != null) t.drew(b.body.id());
         // from where one it knows of went out of sight: it is there still (two of the ear's errors: most such sounds)
         if (heardKeeps()) b.memory.echo(px, py, pz, tick, 2 * sigma);
         b.memory.heard(x, y, z, px, py, pz, tick, loud, hurt);
@@ -463,21 +457,6 @@ final class AiBotsBase {
 
     static final BodyControl CONTROL = CoreServices.load(BodyControl.class, BodyControl.MISSING);
 
-    /** the stands' check of N07b: each write the events make, in order (what, the mob's id, raw values), and the draws */
-    public interface EventTrace {
-        void note(String what, int id, long... values);
-
-        GameRandom drawn(GameRandom rng);
-
-        void drew(int id);
-    }
-
-    public static @Nullable EventTrace eventTrace;
-
-    static long bits(double v) {
-        return Double.doubleToRawLongBits(v);
-    }
-
     /** one that fights: an AI mob, a player, a stand's target (not a cow) */
     public static boolean fighter(Body e) {
         return of(e) != null || e.player() || e.tagged(AiTeamsBase.TARGET_TAG);
@@ -493,12 +472,8 @@ final class AiBotsBase {
         Body mob = b.body;
         if (from != null && from.living() && from != mob && AiTeamsBase.own(mob, from)) return true;
         long tick = Worlds.of(mob.level()).gameTime();
-        EventTrace t = eventTrace;
-        if (from != null || direct || sourceAt) {
-            float share = amount / Math.max(1F, mob.maxHealth());
-            if (t != null) t.note("hurt", mob.id(), Float.floatToRawIntBits(share), tick);
-            b.confidence.hurt(share, tick);
-        }
+        // hurt by someone or something that went off, not by fire or a fall
+        if (from != null || direct || sourceAt) b.confidence.hurt(amount / Math.max(1F, mob.maxHealth()), tick);
         double ax, ay, az;
         if (from != null) {
             ax = from.x();
@@ -514,9 +489,7 @@ final class AiBotsBase {
         hear(b, ax, ay, az, Math.sqrt(dx * dx + dy * dy + dz * dz), tick, true, true, 0.15, 2);
         // hurt by someone (a bullet, a beam, an arrow, a punch, their grenade): heard where they stand, and they may be
         // a target it lost; a blast no one set off is heard where it went off, and is not them
-        long shot = from != null ? tick : Long.MIN_VALUE;
-        if (t != null) t.note("shot", mob.id(), shot);
-        b.memory.shot(shot);
+        b.memory.shot(from != null ? tick : Long.MIN_VALUE);
         return false;
     }
 
@@ -527,8 +500,6 @@ final class AiBotsBase {
         AiBotBase b = of(by);
         if (b == null) return;
         long tick = Worlds.of(by.level()).gameTime();
-        EventTrace t = eventTrace;
-        if (t != null) t.note("hit", by.id(), tick);
         b.confidence.hit(tick);
     }
 
@@ -548,20 +519,12 @@ final class AiBotsBase {
         if (l == null) return;
         if (!fighter(victim)) return;
         long tick = Worlds.of(level).gameTime();
-        EventTrace t = eventTrace;
         AiBotBase fallen = of(level, victim);
-        if (fallen != null) {
-            if (t != null) t.note("supply", fallen.body.id(), tick);
-            ev.supplyFell(level, fallen, tick);
-        }
-        if (fallen != null) {
-            if (t != null) t.note("medic", fallen.body.id());
-            ev.medicFell(fallen);
-        }
-        if (fallen != null) {
-            if (t != null) t.note("commander", fallen.body.id(), tick);
-            ev.commanderDied(level, fallen, tick);
-        }
+        // a supplier down: its stock stays where it fell (AiSupply)
+        if (fallen != null) ev.supplyFell(level, fallen, tick);
+        if (fallen != null) ev.medicFell(fallen);
+        // its side's commander: where the side loses soldiers (AiCommander)
+        if (fallen != null) ev.commanderDied(level, fallen, tick);
         double r2 = AiConfidence.NEAR * AiConfidence.NEAR;
         AiBotBase nearest = null;
         double best = Double.MAX_VALUE;
@@ -573,19 +536,14 @@ final class AiBotsBase {
             double d2 = dx * dx + dy * dy + dz * dz;
             if (d2 > r2) continue;
             boolean own = AiTeamsBase.own(m, victim);
-            float add = own ? -AiConfidence.FRIEND_DOWN : AiConfidence.FOE_DOWN;
-            if (t != null) t.note("add", m.id(), Float.floatToRawIntBits(add), tick);
-            b.confidence.add(add, tick);
+            b.confidence.add(own ? -AiConfidence.FRIEND_DOWN : AiConfidence.FOE_DOWN, tick);
             if (own && d2 < best) {
                 best = d2;
                 nearest = b;
             }
         }
         // the nearest of its side calls it out
-        if (nearest != null) {
-            if (t != null) t.note("say", nearest.body.id(), tick);
-            AiVoiceBase.say(level, nearest, AiVoiceBase.Line.MAN_DOWN, tick);
-        }
+        if (nearest != null) AiVoiceBase.say(level, nearest, AiVoiceBase.Line.MAN_DOWN, tick);
         if (downTold()) told(level, l, victim, tick, ev);
         if (mateDown()) mateDown(l, victim, tick, control);
     }
@@ -619,7 +577,6 @@ final class AiBotsBase {
         Body by = victim.lastHurtBy();
         if (by == null || !AiTeamsBase.enemy(victim, by)) by = victim.killCredit();
         if (by == null || by == victim || !by.alive() || !AiTeamsBase.enemy(victim, by)) return;
-        EventTrace t = eventTrace;
         for (AiBotBase b : l.bots.values()) {
             Body m = b.body;
             if (m == victim || m == by || !m.alive() || !AiTeamsBase.own(m, victim) || !AiTeamsBase.enemy(m, by)) continue;
@@ -627,13 +584,8 @@ final class AiBotsBase {
             if (d > MATE_SEEN || d > MATE_HEARD && !control.sees(m, victim)) continue;
             double sigma = Math.max(2, 0.15 * distanceTo(m, by));
             GameRandom rng = m.random();
-            if (t != null) {
-                t.note("mate", m.id(), by.id(), bits(by.x()), bits(by.y()), bits(by.z()), bits(sigma), tick);
-                rng = t.drawn(rng);
-            }
             b.memory.shotMate(by.id(), by.x() + rng.nextGaussian() * sigma, by.y() + rng.nextGaussian() * Math.min(sigma, 2),
                     by.z() + rng.nextGaussian() * sigma, tick);
-            if (t != null) t.drew(m.id());
             matesDownHeard++;
         }
     }
@@ -660,31 +612,22 @@ final class AiBotsBase {
      */
     private static void told(Object level, PerLevelBase<?> l, Body victim, long tick, Events ev) {
         int id = victim.id();
-        EventTrace t = eventTrace;
         TargetMemory.Contact place = null;
         for (AiBotBase b : l.bots.values()) {
             if (b.body == victim || !b.body.alive() || AiTeamsBase.own(b.body, victim)) continue;
             TargetMemory.Contact c = b.memory.contact(id);
             if (c == null || c.state != TargetMemory.State.VISIBLE) continue;
             seenDown++;
-            if (t != null) t.note("forget", b.body.id(), id);
             b.memory.forget(id);
             if (place == null) place = ev.fought(level, victim, tick);
-            if (place != null && near(b, victim)) {
-                if (t != null) t.note("fought", b.body.id(), bits(place.x), bits(place.y), bits(place.z), place.seenTick);
-                b.fought = place;
-            }
+            if (place != null && near(b, victim)) b.fought = place;
             AiSquadsBase.Squad<AiBotBase> s = AiSquadsBase.squadOf(b);
             if (s == null) continue;
             for (AiBotBase o : s.bots)
                 if (o != b && o.memory.contact(id) != null) {
                     toldDown++;
-                    if (t != null) t.note("forget", o.body.id(), id);
                     o.memory.forget(id);
-                    if (place != null && near(o, victim)) {
-                        if (t != null) t.note("fought", o.body.id(), bits(place.x), bits(place.y), bits(place.z), place.seenTick);
-                        o.fought = place;
-                    }
+                    if (place != null && near(o, victim)) o.fought = place;
                 }
         }
     }
