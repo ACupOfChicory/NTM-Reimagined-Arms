@@ -145,6 +145,7 @@ public final class ClientSmoke {
                 if(GlassBackCheck.ENABLED) { phase=50; mc.gui.setScreen(null); GlassBackCheck.start(); return; }
                 if(HudShots.ENABLED) { phase=64; mc.gui.setScreen(null); HudShots.start(); return; }
                 if(PressScreenShots.ENABLED) { phase=90; mc.gui.setScreen(null); PressScreenShots.start(); return; }
+                if(ShockArcsShots.ENABLED) { phase=91; mc.gui.setScreen(null); ShockArcsShots.start(); return; }
                 if(Gl54Stand.ENABLED) { phase=67; mc.gui.setScreen(null); Gl54Stand.start(); return; }
                 if(Gl54ReflexStand.ENABLED) { phase=63; mc.gui.setScreen(null); Gl54ReflexStand.start(); return; }
                 if(FragStand.ENABLED) { phase=66; mc.gui.setScreen(null); FragStand.start(); return; }
@@ -268,6 +269,7 @@ public final class ClientSmoke {
             if (phase == 65) GasStand.frame();
             if (phase == 64) HudShots.frame();
             if (phase == 90) PressScreenShots.frame();
+            if (phase == 91) ShockArcsShots.frame();
             if (phase == 67) Gl54Stand.frame();
             if (phase == 63) Gl54ReflexStand.frame();
             if (phase == 66) FragStand.frame();
