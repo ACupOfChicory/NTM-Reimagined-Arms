@@ -361,28 +361,39 @@ class FireStreamJitterTest {
         }
     }
 
-    @Test void tonguesBegunNearTheNozzleNotAtIt() {
-        // the owner on X2218: «Рождаться дальше от дула — они и создают этот эффект дребезжания»; on X2221: nearer
+    @Test void tonguesFromTheNozzleInACone() {
+        // the owner on X2218: «Рождаться дальше от дула — они и создают этот эффект дребезжания»; on X2221: «Почему бы не
+        // сделать их с самого начала, но так же конусом: у начала они почти в струе, а дальше уже норм»
         for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}, {NAPALM, FireStreamDrops.BALEFIRE}}) {
             var sim = new FireStreamDrops(29);
-            double[] nearest = {Double.MAX_VALUE}, past = {0};
+            // the nearest tongue; tongues, their sum off the line and of their drift (calm) within half a block of the
+            // nozzle and 3 to 4 out
+            double[] nearest = {Double.MAX_VALUE}, off = new double[6];
             for (int i = 0; i < 120; i++) {
                 sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
                 sim.frame(1 / 60.0, new FireStreamDrops.World() {
                     public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
                     public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                    public void puff(int f, Vec3 p, int count, Vec3 v, float day) {
+                    public void puff(int f, Vec3 p, int count, Vec3 v, float day) { puff(f, p, count, v, day, 1F); }
+                    public void puff(int f, Vec3 p, int count, Vec3 v, float day, float calm) {
                         nearest[0] = Math.min(nearest[0], p.z);
-                        if (p.z > FireStreamDrops.TONGUES_FULL[(int) fuel[1]] && p.z < FireStreamDrops.TONGUES_FULL[(int) fuel[1]] + 1) past[0] += count;
+                        // off the line: level only (the line's own fall is in y)
+                        int at = p.z < 0.5 ? 0 : p.z > 3 && p.z < 4 ? 3 : -1;
+                        if (at < 0) return;
+                        off[at] += count;
+                        off[at + 1] += count * Math.abs(p.x);
+                        off[at + 2] += count * calm;
                     }
                     public void drop(FireStreamDrops.Drop d) { }
                 });
             }
             int f = (int) fuel[1];
-            assertTrue(nearest[0] >= FireStreamDrops.TONGUES_FROM[f] - 0.01, "fuel " + f + "'s nearest tongue " + nearest[0] + " blocks out");
-            // (the owner on X2221: «у других эти прозрачные штуки пусть начинаются раньше»: within a block of the nozzle)
-            assertTrue(nearest[0] < (f == FireStreamDrops.GAS ? 1.2 : 0.6), "fuel " + f + "'s tongues begin " + nearest[0] + " blocks out");
-            assertTrue(past[0] > 20, "fuel " + f + "'s tongues a block past " + FireStreamDrops.TONGUES_FULL[f] + ": " + past[0]);
+            assertTrue(nearest[0] < 0.3, "fuel " + f + "'s tongues begin " + nearest[0] + " blocks out");
+            assertTrue(off[0] > 5 && off[3] > 20, "fuel " + f + "'s tongues near the nozzle and 3 to 4 out: " + off[0] + ", " + off[3]);
+            // born in the jet at the nozzle, drifting off it little; as the demo's from 3 blocks on
+            assertTrue(off[1] / off[0] < 0.02, "fuel " + f + "'s tongues off the line at the nozzle: " + off[1] / off[0]);
+            assertTrue(off[2] / off[0] < 0.35, "fuel " + f + "'s tongues' drift at the nozzle, of the demo's: " + off[2] / off[0]);
+            assertEquals(1, off[5] / off[3], 1e-9, "fuel " + f + "'s tongues' drift 3 to 4 blocks out, of the demo's");
         }
     }
 

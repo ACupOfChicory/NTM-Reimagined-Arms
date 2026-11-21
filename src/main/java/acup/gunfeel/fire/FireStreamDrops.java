@@ -49,14 +49,15 @@ final class FireStreamDrops {
     /** The pilot tongue at the muzzle while firing, a second. */
     static final float PILOT = 60F;
     /**
-     * Tongues off the core, by fuel: none nearer the nozzle than TONGUES_FROM blocks, a share growing to all at
-     * TONGUES_FULL (the owner 11-21: from 1.5 blocks the thick fuels' stream looked a bare jet; the gas's a little nearer
-     * too). Born within {@link #CALM_TO} blocks they drift aside less (the owner: at the nozzle they made it judder).
+     * Tongues off the core from the nozzle on, in a cone (the owner 11-21, X2221: «с самого начала, но так же конусом: у
+     * начала они почти в струе, а дальше уже норм»): born off the line {@link #NEAR} of the stream's width at the nozzle,
+     * growing to all of it at {@link #CALM_TO} blocks, and drifting aside and up {@link #CALM} of the demo's there (the
+     * drift it is that took a tongue off a jet that narrow), growing alike. (Born from 1.5 blocks on, across the whole width at once, they looked flames jumping about round the jet;
+     * born at the nozzle across its width, in X2218, they made it judder.)
      */
-    static final double[] TONGUES_FROM = {0.3, 0.9, 0.3, 0.3}, TONGUES_FULL = {1.0, 2.0, 1.0, 1.0};
-    static final double CALM_TO = 3.0;
+    static final double CALM_TO = 3.0, NEAR = 0.15;
     /** A tongue's drift aside at the nozzle, of the demo's. */
-    static final float CALM = 0.35F;
+    static final float CALM = 0.2F;
 
     record Hit(Vec3 position, Direction face) { }
 
@@ -70,7 +71,7 @@ final class FireStreamDrops {
         default void drop(Drop d) { }
         /** The demo's puff: tongues off a point, drifting a fifth of the way they were going (b/s). */
         void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day);
-        /** The same, their own drift aside {@code calm} (0..1) of the demo's: by the nozzle. */
+        /** The same, their own drift aside and up {@code calm} (0..1) of the demo's: by the nozzle. */
         default void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day, float calm) { puff(fuel, at, count, velocity, day); }
         /** A burning piece breaking off and falling (b/s). */
         default void fall(int fuel, Vec3 at, Vec3 velocity, float day) { }
@@ -541,14 +542,13 @@ final class FireStreamDrops {
                 double u = random.nextDouble(), born = moment(s, u), age = now - born;
                 int j = Math.min(s.n - 1, (int) (u * s.n));
                 if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life() || burnt(s, j, age)) continue;
-                // none at the nozzle, all from TONGUES_FULL on (the owner 11-21: born at the nozzle they made it judder)
-                double out = age * s.flight.speed(), from = TONGUES_FROM[s.fuel], full = TONGUES_FULL[s.fuel];
-                if (out < full && random.nextDouble() * (full - from) >= out - from) continue;
+                double out = age * s.flight.speed(), near = out < CALM_TO ? NEAR + (1 - NEAR) * out / CALM_TO : 1;
                 Vec3 dir = aim(s, u);
                 Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
                 // the first stream's: across its way level, each of x and z its own random within spread and cone; the
                 // gas's all round its way (round, not a sheet)
-                double w = spread(s, age) + cone(s, age);
+                // (narrower near the nozzle: the cone)
+                double w = (spread(s, age) + cone(s, age)) * near;
                 double ux = v.z, uz = -v.x, ul = Math.sqrt(ux * ux + uz * uz);
                 if (w > 0 && ul > 1e-6) {
                     Vec3 on = base;

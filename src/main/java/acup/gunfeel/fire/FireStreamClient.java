@@ -220,8 +220,9 @@ final class FireStreamClient {
         return h.getType() == HitResult.Type.BLOCK ? h.getLocation().y : at.y - 6;
     }
 
-    // the demo's puff: tongues off a point, drifting a fifth of the way they were going, aside calm (0..1) of the demo's;
-    // none through a block
+    // the demo's puff: tongues off a point, drifting a fifth of the way they were going, aside and up calm (0..1) of the
+    // demo's (by the nozzle: there a tongue drifting off a jet 0.05 blocks wide looked one jumping about it); none through
+    // a block
     private static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v, float day, float calm) {
         var r = VoxelFire.RNG;
         double floor = floor(level, at);
@@ -229,7 +230,7 @@ final class FireStreamClient {
         for (int i = 0; i < count; i++) {
             Vec3 p = at.add(r.range(-jitter, jitter), r.range(-jitter, jitter), r.range(-jitter, jitter));
             if (PassableClip.clip(level, at, p).getType() == HitResult.Type.BLOCK) p = at;
-            float vx = (float) v.x * 0.2F + r.range(-side, side), vy = (float) v.y * 0.2F + r.range(0, 1), vz = (float) v.z * 0.2F + r.range(-side, side);
+            float vx = (float) v.x * 0.2F + r.range(-side, side), vy = (float) v.y * 0.2F + r.range(0, calm), vz = (float) v.z * 0.2F + r.range(-side, side);
             float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
             VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F);
             if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
