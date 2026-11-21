@@ -96,7 +96,7 @@ final class AiCheckSpread {
     }
 
     // a mob's move last tick, as Entity.computeSpeed leaves it (Mojang's names at runtime)
-    private static void known(Entity e, Vec3 mv) {
+    static void known(Entity e, Vec3 mv) {
         try {
             var f = Entity.class.getDeclaredField("lastKnownSpeed");
             f.setAccessible(true);

@@ -84,12 +84,13 @@ public final class WaterTick extends WaterTickBase {
     static @Nullable BlockHitResult fuze(EntityBulletBaseMK4 bullet, WaterPath.Result r, BlockHitResult hit) {
         if (!WaterSettings.fuze() || !WaterClasses.fuze(bullet.config).any()) return null;
         double block = hit.getType() == HitResult.Type.MISS ? Double.POSITIVE_INFINITY : r.t(hit.getLocation());
-        for (WaterEvents.Event e : r.events) {
+        for (LiquidEvents.Hit e : r.events) {
             boolean entry = e.type() == WaterEvents.Type.ENTER || e.type() == WaterEvents.Type.STOP
                     && (e.liquid() == WaterEvents.Liquid.LAVA || r.cls().length <= 0) && r.events.indexOf(e) == 0 && !r.startsIn();
             if (!entry) continue;
             if (r.t(e.at()) > block + 1e-7) return null;
-            return new BlockHitResult(e.at(), e.face(), e.pos(), false);
+            return new BlockHitResult(acup.gunfeel.Vecs.mc(e.at()), net.minecraft.core.Direction.from3DDataValue(e.face()),
+                    new net.minecraft.core.BlockPos(e.x(), e.y(), e.z()), false);
         }
         return null;
     }
@@ -107,7 +108,7 @@ public final class WaterTick extends WaterTickBase {
         // what lies past the block on the path does not happen
         r.events.removeIf(e -> r.t(e.at()) > t + 1e-7);
         if (!block) return;
-        WaterEvents.Event bottom = r.bottom(hit.getLocation(), hit.getDirection());
+        LiquidEvents.Hit bottom = r.bottom(hit.getLocation(), hit.getDirection());
         if (bottom != null) r.events.add(bottom);
     }
 
@@ -154,8 +155,8 @@ public final class WaterTick extends WaterTickBase {
         w.gunfeel$waterF(f1);
         w.gunfeel$waterOpened(blocked ? r.openedAt(hitT) : r.opened);
         r.unit = f1;
-        if (server && TestLog.server) for (WaterEvents.Event e : r.events)
-            TestLog.s(bullet.getId(), "water", "event", e.type(), "at", e.at(), "f", e.f(), "kind", e.kind(), "liquid", e.liquid(),
+        if (server && TestLog.server) for (LiquidEvents.Hit e : r.events)
+            TestLog.s(bullet.getId(), "water", "event", e.type(), "at", acup.gunfeel.Vecs.mc(e.at()), "f", e.f(), "kind", e.kind(), "liquid", e.liquid(),
                     "class", e.cls(), "depth", e.depth(), "under", e.under(), "path", r.water);
         WaterEvents.fire(level, r.events);
         WaterEvents.tick(level, bullet, r);

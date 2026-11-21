@@ -87,12 +87,12 @@ class WaterPathTest {
         assertTrue(first.events.isEmpty(), "the first tick: nothing yet");
         var next = WaterPath.trace(deep(), on, on.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
         assertFalse(next.startsIn());
-        assertEquals(Type.ENTER, next.events.get(0).type());
-        assertEquals(Direction.UP, next.events.get(0).face());
-        assertEquals(0, next.events.get(0).at().distanceTo(on), 1e-9);
+        assertEquals(Type.ENTER, WaterPath.event(next.events.get(0)).type());
+        assertEquals(Direction.UP, WaterPath.event(next.events.get(0)).face());
+        assertEquals(0, WaterPath.event(next.events.get(0)).at().distanceTo(on), 1e-9);
         // a hair under the surface (the float sum of the motion), still from the air
         var hair = WaterPath.trace(deep(), on.add(0, -1e-9, 0), on.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
-        assertEquals(Type.ENTER, hair.events.get(0).type());
+        assertEquals(Type.ENTER, WaterPath.event(hair.events.get(0)).type());
         // deep in the water on a cell's edge: in it already
         Vec3 edge = new Vec3(2.0, 5.0, 0.5);
         var deepIn = WaterPath.trace(deep(), edge, edge.add(dir.scale(0.4)), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
@@ -102,8 +102,8 @@ class WaterPathTest {
         var w = new World().pool(0, 4, 0, 3, -2, 2);
         Vec3 wall = new Vec3(0, 2, 0.5);
         var side = WaterPath.trace(w, wall, wall.add(1, 0, 0), 1, WaterClass.ROCKET, 0, 1L, S.fuzed(), null);
-        assertEquals(Type.ENTER, side.events.get(0).type());
-        assertEquals(Direction.WEST, side.events.get(0).face());
+        assertEquals(Type.ENTER, WaterPath.event(side.events.get(0)).type());
+        assertEquals(Direction.WEST, WaterPath.event(side.events.get(0)).face());
     }
 
     @Test
@@ -120,11 +120,11 @@ class WaterPathTest {
             assertEquals(0.15, r.f, 1e-12);
             assertEquals(r.stop, r.end());
             assertEquals(d, r.water, 1e-9);
-            var types = r.events.stream().map(WaterEvents.Event::type).toList();
+            var types = r.events.stream().map(LiquidEvents.Hit::type).toList();
             assertEquals(java.util.List.of(Type.ENTER, Type.STOP), types);
-            assertEquals(Direction.UP, r.events.get(0).face());
-            assertEquals(Kind.STILL, r.events.get(0).kind());
-            assertEquals(10.0 - 0 + SOURCE - 1, r.events.get(0).depth(), 1e-6, "the pool's column, floor 0 to the surface");
+            assertEquals(Direction.UP, WaterPath.event(r.events.get(0)).face());
+            assertEquals(Kind.STILL, WaterPath.event(r.events.get(0)).kind());
+            assertEquals(10.0 - 0 + SOURCE - 1, WaterPath.event(r.events.get(0)).depth(), 1e-6, "the pool's column, floor 0 to the surface");
         }
     }
 
@@ -283,7 +283,7 @@ class WaterPathTest {
         assertTrue(Math.abs(yaw) <= 2.0 + 1e-9, "yaw " + yaw);
         assertEquals(1.0, r.skip.dir().length(), 1e-9);
         assertEquals(r.skip.at(), r.end());
-        assertEquals(java.util.List.of(Type.SKIP), r.events.stream().map(WaterEvents.Event::type).toList());
+        assertEquals(java.util.List.of(Type.SKIP), r.events.stream().map(LiquidEvents.Hit::type).toList());
         assertEquals(0, r.water, 1e-12);
         // the same seed, the same turn: the server and the client agree
         assertEquals(r.skip.dir(), atAngle(deep(), 3, 1, 0).skip.dir());
@@ -293,7 +293,7 @@ class WaterPathTest {
     void aSteeperHitGoesIn() {
         var r = atAngle(deep(), 10, 1, 0);
         assertNull(r.skip);
-        assertEquals(Type.ENTER, r.events.get(0).type());
+        assertEquals(Type.ENTER, WaterPath.event(r.events.get(0)).type());
     }
 
     @Test
@@ -308,7 +308,7 @@ class WaterPathTest {
         Vec3 hit = new Vec3(0.5, 10, 0.5);
         var r = WaterPath.trace(stream, hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, WaterClass.RIFLE, 0, 1L, S, null);
         assertNull(r.skip);
-        assertEquals(Kind.FALLING, r.events.get(0).kind());
+        assertEquals(Kind.FALLING, WaterPath.event(r.events.get(0)).kind());
     }
 
     @Test
@@ -328,9 +328,9 @@ class WaterPathTest {
         Vec3 from = new Vec3(0.5, SURFACE - 1, 0.5);
         var r = WaterPath.trace(deep(), from, from.add(0, 4, 0), 1, WaterClass.DART, 0, 1L, S, null);
         assertNull(r.stop);
-        assertEquals(java.util.List.of(Type.EXIT), r.events.stream().map(WaterEvents.Event::type).toList());
-        assertEquals(Direction.UP, r.events.get(0).face());
-        assertEquals(SURFACE, r.events.get(0).at().y, 1e-9);
+        assertEquals(java.util.List.of(Type.EXIT), r.events.stream().map(LiquidEvents.Hit::type).toList());
+        assertEquals(Direction.UP, WaterPath.event(r.events.get(0)).face());
+        assertEquals(SURFACE, WaterPath.event(r.events.get(0)).at().y, 1e-9);
         assertEquals(Math.exp(-1 / 2.0), r.f, 1e-9);
         assertEquals(r.f, r.fAt(from.add(0, 3, 0)), 1e-12);
         // a pistol underwater stops at the same path as from the surface
@@ -345,11 +345,11 @@ class WaterPathTest {
         for (int y = 0; y < 10; y++) w.put(0, y, 0, new Cell(Liquid.WATER, 1F, true));
         var r = WaterPath.trace(w, new Vec3(-3, 5.5, 0.5), new Vec3(4, 5.5, 0.5), 1, WaterClass.PISTOL, 0, 1L, S, null);
         assertEquals(Math.exp(-0.15 / 1.25), r.f, 1e-9);
-        var types = r.events.stream().map(WaterEvents.Event::type).toList();
+        var types = r.events.stream().map(LiquidEvents.Hit::type).toList();
         assertEquals(java.util.List.of(Type.ENTER, Type.EXIT), types);
-        assertEquals(Direction.WEST, r.events.get(0).face());
-        assertEquals(Direction.EAST, r.events.get(1).face());
-        assertEquals(Kind.FALLING, r.events.get(0).kind());
+        assertEquals(Direction.WEST, WaterPath.event(r.events.get(0)).face());
+        assertEquals(Direction.EAST, WaterPath.event(r.events.get(1)).face());
+        assertEquals(Kind.FALLING, WaterPath.event(r.events.get(0)).kind());
         assertEquals(1.0, r.water, 1e-9);
     }
 
@@ -360,8 +360,8 @@ class WaterPathTest {
         var r = WaterPath.trace(w, new Vec3(0.5, 3, 0.5), new Vec3(0.5, -2, 0.5), 1, WaterClass.HEAVY, 0, 1L, S, null);
         assertEquals(0, r.f);
         assertEquals(SOURCE, r.stop.y, 1e-9);
-        assertEquals(Type.STOP, r.events.get(0).type());
-        assertEquals(Liquid.LAVA, r.events.get(0).liquid());
+        assertEquals(Type.STOP, WaterPath.event(r.events.get(0)).type());
+        assertEquals(Liquid.LAVA, WaterPath.event(r.events.get(0)).liquid());
     }
 
     @Test
@@ -372,7 +372,7 @@ class WaterPathTest {
         var beam = down(deep(), WaterClass.BEAM, 1);
         assertNull(beam.stop);
         assertEquals(1, beam.f);
-        assertEquals(Type.ENTER, beam.events.get(0).type());
+        assertEquals(Type.ENTER, WaterPath.event(beam.events.get(0)).type());
         var none = down(deep(), WaterClass.NONE, 1);
         assertTrue(none.events.isEmpty());
         var off = WaterPath.trace(deep(), new Vec3(0.5, 12, 0.5), new Vec3(0.5, 0.2, 0.5), 1, WaterClass.PISTOL, 0, 1L,
@@ -389,8 +389,8 @@ class WaterPathTest {
         Vec3 from = new Vec3(0.5, 7, 0.5), floor = new Vec3(0.5, 5, 0.5);
         var r = WaterPath.trace(w, from, floor, 1, WaterClass.SHOT, 0, 1L, S, null);
         assertNull(r.stop, "0.3 blocks of water: buckshot gets through (it stops at 0.57)");
-        assertEquals(Kind.SHALLOW, r.events.get(0).kind());
-        assertEquals(0.3, r.events.get(0).depth(), 1e-6);
+        assertEquals(Kind.SHALLOW, WaterPath.event(r.events.get(0)).kind());
+        assertEquals(0.3, WaterPath.event(r.events.get(0)).depth(), 1e-6);
         var bottom = r.bottom(floor, Direction.UP);
         assertNotNull(bottom);
         assertEquals(Type.BOTTOM, bottom.type());
@@ -403,8 +403,8 @@ class WaterPathTest {
         World w = deep();
         w.flows.put(World.key(0, 9, 0), new acup.gunfeel.Vec3d(0.7, 0, 0.7));
         var r = down(w, WaterClass.PISTOL, 1);
-        assertEquals(Kind.SLOPE, r.events.get(0).kind());
-        assertEquals(new Vec3(0.7, 0, 0.7), r.events.get(0).flow());
+        assertEquals(Kind.SLOPE, WaterPath.event(r.events.get(0)).kind());
+        assertEquals(new Vec3(0.7, 0, 0.7), WaterPath.event(r.events.get(0)).flow());
     }
 
     @Test
@@ -413,7 +413,7 @@ class WaterPathTest {
         World w = new World();
         w.put(0, 0, 0, new Cell(Liquid.WATER, 1F, false)).put(3, 0, 0, new Cell(Liquid.WATER, 1F, false));
         var r = WaterPath.trace(w, new Vec3(-1, 0.5, 0.5), new Vec3(6, 0.5, 0.5), 1, WaterClass.DART, 0, 1L, S, null);
-        assertEquals(java.util.List.of(Type.ENTER, Type.EXIT, Type.ENTER, Type.EXIT), r.events.stream().map(WaterEvents.Event::type).toList());
+        assertEquals(java.util.List.of(Type.ENTER, Type.EXIT, Type.ENTER, Type.EXIT), r.events.stream().map(LiquidEvents.Hit::type).toList());
         assertEquals(Math.exp(-2 / 2.0), r.f, 1e-9);
         assertEquals(Math.exp(-1 / 2.0), r.fAt(new Vec3(2, 0.5, 0.5)), 1e-9);
     }
@@ -431,20 +431,20 @@ class WaterPathTest {
         var r = WaterPath.trace(w, from, to, 1, WaterClass.RIFLE, 0, 42L, S, null);
         assertNotNull(r.skip, "a shallow hit on the edge skips: " + r.events);
         assertEquals(new Vec3(0, 1, 0.5), r.skip.at());
-        assertEquals(Direction.UP, r.events.get(0).face());
+        assertEquals(Direction.UP, WaterPath.event(r.events.get(0)).face());
         // 45° down onto the same edge: in through the top
         Vec3 steep = new Vec3(-0.5, 1.5, 0.5);
         var in = WaterPath.trace(w, steep, steep.add(2, -2, 0), 1, WaterClass.RIFLE, 0, 42L, S, null);
-        assertEquals(Type.ENTER, in.events.get(0).type());
-        assertEquals(Direction.UP, in.events.get(0).face());
+        assertEquals(Type.ENTER, WaterPath.event(in.events.get(0)).type());
+        assertEquals(Direction.UP, WaterPath.event(in.events.get(0)).face());
         // up out of it through the same edge: out through the top
         Vec3 low = new Vec3(0.5, 0.5, 0.5);
         var out = WaterPath.trace(w, low, low.add(-1, 1, 0), 1, WaterClass.RIFLE, 0, 42L, S, null);
         assertEquals(Type.EXIT, out.events.getLast().type());
-        assertEquals(Direction.UP, out.events.getLast().face());
+        assertEquals(Direction.UP, WaterPath.event(out.events.getLast()).face());
         // off the edge the sides still win where they are met first
         Vec3 side = new Vec3(-0.5, 0.75, 0.5);
-        assertEquals(Direction.WEST, WaterPath.trace(w, side, side.add(1, -0.25, 0), 1, WaterClass.RIFLE, 0, 42L, S, null).events.get(0).face());
+        assertEquals(Direction.WEST, WaterPath.event(WaterPath.trace(w, side, side.add(1, -0.25, 0), 1, WaterClass.RIFLE, 0, 42L, S, null).events.get(0)).face());
     }
 
     // The same edge as a tick's motion makes it (NTM CE's slug at 5° in the 1.12.2 boom stand): to - from loses the
@@ -457,7 +457,7 @@ class WaterPathTest {
         Vec3 to = from.add(new Vec3(15.939115406979253, -1.3944919047420790, 0));
         var r = WaterPath.trace(w, from, to, 1, WaterClass.SLUG, 0, 1L, S, null);
         assertNotNull(r.skip, "a shallow hit on the edge skips: " + r.events);
-        assertEquals(Direction.UP, r.events.get(0).face());
+        assertEquals(Direction.UP, WaterPath.event(r.events.get(0)).face());
         assertEquals(872, r.skip.at().x, 1e-6);
     }
 

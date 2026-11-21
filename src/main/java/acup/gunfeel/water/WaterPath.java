@@ -8,7 +8,6 @@ import org.jspecify.annotations.Nullable;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
 import acup.gunfeel.Wiring;
-import acup.gunfeel.water.WaterEvents.Event;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +16,8 @@ import net.minecraft.world.phys.Vec3;
 
 // A bullet's path through liquid in one tick, on 26.2: core's LiquidPath (the walk, the drag, the stop, the skip, the
 // events) with the game's types on it. The path is traced in core on the same numbers; its points come back as Vec3,
-// its faces as Direction, its cells as BlockPos, its events as WaterEvents.Event, the bullet as the Entity it was.
+// its faces as Direction, its cells as BlockPos. Its events stay core's (LiquidEvents.Hit): the server hands them to no
+// one, and WaterEvents.fire turns them into WaterEvents.Event for the client's listeners only.
 // The world is read through LiquidPath.Fluids (of(level): Wiring.liquids).
 public final class WaterPath extends LiquidPath {
     private WaterPath() {
@@ -37,8 +37,9 @@ public final class WaterPath extends LiquidPath {
         public final double water, f, opened;
         public final @Nullable Vec3 stop;
         public final @Nullable Skip skip;
-        // in the order along the path; WaterTick takes out the ones past a block and adds the bottom it hit
-        public final List<Event> events;
+        // in the order along the path; WaterTick takes out the ones past a block and adds the bottom it hit. The list is
+        // core's own (LiquidPath.Result.events), not a copy
+        public final List<LiquidEvents.Hit> events;
         private final LiquidPath.Result path;
         // where along the path NTM's test found a block this tick (NaN: none), set by WaterTick
         double blockT = Double.NaN;
@@ -55,8 +56,7 @@ public final class WaterPath extends LiquidPath {
             this.opened = path.opened;
             this.stop = path.stop == null ? null : Vecs.mc(path.stop);
             this.skip = path.skip == null ? null : new Skip(Vecs.mc(path.skip.at()), Vecs.mc(path.skip.dir()), path.skip.f());
-            this.events = new ArrayList<>(Math.max(2, path.events.size()));
-            for (LiquidEvents.Hit h : path.events) events.add(event(h));
+            this.events = path.events;
             this.path = path;
             this.unit = path.startF();
         }
@@ -88,6 +88,11 @@ public final class WaterPath extends LiquidPath {
             return path.t(Vecs.of(p));
         }
 
+        // the same for a point in core's terms (an event's): no Vec3 made
+        public double t(Vec3d p) {
+            return path.t(p);
+        }
+
         // where the path ends: the stop, the skip, else `to`. Blocks and mobs past it are not hit.
         public Vec3 end() {
             return stop != null ? stop : skip != null ? skip.at() : to;
@@ -117,15 +122,14 @@ public final class WaterPath extends LiquidPath {
 
         // the bullet hit a block at `at` (face = the block's face) while in the liquid: shallow water, BOTTOM; null if
         // the point is not in the liquid
-        public @Nullable Event bottom(Vec3 at, Direction face) {
-            LiquidEvents.Hit h = path.bottom(Vecs.of(at), face.get3DDataValue());
-            return h == null ? null : event(h);
+        public LiquidEvents.@Nullable Hit bottom(Vec3 at, Direction face) {
+            return path.bottom(Vecs.of(at), face.get3DDataValue());
         }
     }
 
-    // core's event in the game's types
-    static Event event(LiquidEvents.Hit h) {
-        return new Event(h.type(), Vecs.mc(h.at()), Direction.from3DDataValue(h.face()), Vecs.mc(h.normal()), h.f(), h.cls(), h.kind(),
+    // core's event in the game's types (for the client's listeners: WaterEvents.fire, WaterFx.tracerEvent)
+    static WaterEvents.Event event(LiquidEvents.Hit h) {
+        return new WaterEvents.Event(h.type(), Vecs.mc(h.at()), Direction.from3DDataValue(h.face()), Vecs.mc(h.normal()), h.f(), h.cls(), h.kind(),
                 h.liquid(), Vecs.mc(h.flow()), h.depth(), h.under(), Vecs.mc(h.dir()), new BlockPos(h.x(), h.y(), h.z()), (Entity) h.bullet());
     }
 

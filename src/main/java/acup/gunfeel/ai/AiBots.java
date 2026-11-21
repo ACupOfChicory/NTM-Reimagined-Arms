@@ -262,11 +262,11 @@ public final class AiBots {
     public static long tickNanos;
 
     public static long lookNanos() {
-        return Senses.nanos;
+        return SensesBase.nanos;
     }
 
     public static long looks() {
-        return Senses.looks;
+        return SensesBase.looks;
     }
 
     private static void tickBot0(AiBot bot) {

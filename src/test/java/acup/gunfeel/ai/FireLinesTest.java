@@ -9,24 +9,24 @@ import org.junit.jupiter.api.Test;
 // A friend's line of fire costs a path's step in it, and only near it.
 class FireLinesTest {
     // a friend at x 0 (eye 1.6 up) firing along +x at a target 20 off
-    private final FireLines line = new FireLines(new double[] {0.5, 65.6, 0.5, 20.5, 65.6, 0.5});
+    private final FireLinesBase line = new FireLinesBase(new double[] {0.5, 65.6, 0.5, 20.5, 65.6, 0.5});
 
     @Test
     void aStepInTheLineCostsAndOneBesideItDoesNot() {
-        assertEquals(FireLines.CROSS, line.extra(10, 64, 0));
+        assertEquals(FireLinesBase.CROSS, line.extra(10, 64, 0));
         // a block to the side: near the friend the line passes beside it; farther out its spread reaches it, as the
         // friend's own check widens (AiBots.crosses: CLEAR_CONE)
         assertEquals(0F, line.extra(2, 64, 1));
         assertEquals(0F, line.extra(2, 64, -1));
-        assertEquals(FireLines.CROSS, line.extra(18, 64, 1));
+        assertEquals(FireLinesBase.CROSS, line.extra(18, 64, 1));
         assertEquals(0F, line.extra(10, 64, 2));
         // a slanted line (a friend firing down a slope): in it where the line is within its body
-        FireLines down = new FireLines(new double[] {0.5, 65.6, 0.5, 20.5, 59.6, 0.5});
-        assertEquals(FireLines.CROSS, down.extra(10, 62, 0));
+        FireLinesBase down = new FireLinesBase(new double[] {0.5, 65.6, 0.5, 20.5, 59.6, 0.5});
+        assertEquals(FireLinesBase.CROSS, down.extra(10, 62, 0));
         assertEquals(0F, down.extra(10, 64, 0));
         // behind the friend and past the target: the shot does not go there (the friend looks a block past)
         assertEquals(0F, line.extra(-3, 64, 0));
-        assertEquals(FireLines.CROSS, line.extra(21, 64, 0));
+        assertEquals(FireLinesBase.CROSS, line.extra(21, 64, 0));
         assertEquals(0F, line.extra(24, 64, 0));
         // a floor below: its head under the line
         assertEquals(0F, line.extra(10, 62, 0));
@@ -38,8 +38,8 @@ class FireLinesTest {
         assertSame(one, PathSearch.Cost.sum(one, PathSearch.Cost.NONE));
         assertSame(one, PathSearch.Cost.sum(PathSearch.Cost.NONE, one));
         PathSearch.Cost both = PathSearch.Cost.sum(one, line);
-        assertEquals(1F + FireLines.CROSS, both.extra(10, 64, 0));
-        assertEquals(1F + FireLines.CROSS, both.forSearch().extra(10, 64, 0));
+        assertEquals(1F + FireLinesBase.CROSS, both.extra(10, 64, 0));
+        assertEquals(1F + FireLinesBase.CROSS, both.forSearch().extra(10, 64, 0));
         assertEquals(1F, both.extra(10, 64, 5));
     }
 
@@ -47,7 +47,7 @@ class FireLinesTest {
     void aRunAlongAFriendsLineOfFireGoesBesideIt() {
         // a friend at the start's side firing down the very row the run goes along (feet at y 0, eye 1.6)
         PathSearchTest.Grid g = new PathSearchTest.Grid(2).build();
-        FireLines fire = new FireLines(new double[] {1.5, 1.6, 4.5, 30.5, 1.6, 4.5});
+        FireLinesBase fire = new FireLinesBase(new double[] {1.5, 1.6, 4.5, 30.5, 1.6, 4.5});
         PathSearch.Result plain = PathSearch.find(g, PathSearchTest.at(3, 0, 4), PathSearchTest.at(27, 0, 4), 0, 4000, PathSearch.Cost.NONE);
         PathSearch.Result kept = PathSearch.find(g, PathSearchTest.at(3, 0, 4), PathSearchTest.at(27, 0, 4), 0, 4000, fire);
         assertTrue(plain.reached && kept.reached);
