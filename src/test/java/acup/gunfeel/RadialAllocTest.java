@@ -36,6 +36,23 @@ class RadialAllocTest {
         return BEAN.getThreadAllocatedBytes(thread) - start;
     }
 
+    // The least of up to WINDOWS windows of 1000 frames, stopping at the first that allocates nothing: a one-off JIT, GC
+    // or background allocation in a window under load (bravo 2026-11-22: 264 bytes once, at 5 GB free with stands
+    // running) does not fail it, an allocation in every frame (at least 1000 bytes a window) still does in each.
+    static final int WINDOWS = 5;
+
+    private static long settled(Runnable frame, StringBuilder windows) {
+        long least = Long.MAX_VALUE;
+        for (int window = 0; window < WINDOWS; window++) {
+            long bytes = allocated(frame);
+            if (window > 0) windows.append('/');
+            windows.append(bytes / 1000.0);
+            least = Math.min(least, bytes);
+            if (bytes == 0) break;
+        }
+        return least;
+    }
+
     @Test
     void settledFrames() throws Exception {
         StringBuilder table = new StringBuilder("style n GL old_bytes/frame new_bytes/frame\n");
@@ -71,17 +88,10 @@ class RadialAllocTest {
             first.after.run();
         }
         for (Workload work : workloads) {
-            long oldBytes = allocated(work.before), newBytes = Long.MAX_VALUE;
+            long oldBytes = allocated(work.before);
             StringBuilder windows = new StringBuilder();
-            // A zero window tolerates one-off JVM noise but still rejects allocations in every frame.
-            // Keep the old path's single measurement; only the new path gets up to three windows.
-            for (int window = 0; window < 3; window++) {
-                long bytes = allocated(work.after);
-                if (window > 0) windows.append('/');
-                windows.append(bytes / 1000.0);
-                newBytes = Math.min(newBytes, bytes);
-                if (bytes == 0) break;
-            }
+            // Keep the old path's single measurement; only the new path is settled.
+            long newBytes = settled(work.after, windows);
             String row = work.style + " " + work.n + " " + work.gl + " " + oldBytes / 1000.0 + " " + windows;
             table.append(row).append('\n');
             if (newBytes != 0) {
@@ -101,15 +111,31 @@ class RadialAllocTest {
             escaped = mesh;
             escaped = mesh.bounds();
         };
-        long freshBytes = allocated(fresh), resetBytes = allocated(reset);
+        StringBuilder resetWindows = new StringBuilder();
+        long freshBytes = allocated(fresh), resetBytes = settled(reset, resetWindows);
         table.append("GuiShapes reset+bounds vs new+bounds ").append(freshBytes / 1000.0).append(' ')
-                .append(resetBytes / 1000.0).append('\n');
+                .append(resetWindows).append('\n');
         Files.createDirectories(Path.of("build"));
         Files.writeString(Path.of("build/radial-alloc.txt"), table);
         System.out.print(table);
         assertEquals(0, resetBytes, "GuiShapes reset+bounds");
         assertTrue(resetBytes <= freshBytes);
         assertTrue(failures.isEmpty(), () -> "Allocations:\n" + failures);
+    }
+
+    // the measure itself: a one-off allocation inside the first window (as bravo's 264 bytes) settles to 0 in the next,
+    // one in every frame shows in every window
+    @Test
+    void settledForgivesAOneOffNotEveryFrame() {
+        int[] calls = {0};
+        long once = settled(() -> {
+            if (++calls[0] == 700) escaped = new byte[256];
+        }, new StringBuilder());
+        assertEquals(0, once);
+        StringBuilder windows = new StringBuilder();
+        long every = settled(() -> escaped = new byte[16], windows);
+        assertTrue(every >= 1000 * 16, windows.toString());
+        assertEquals(WINDOWS, windows.toString().split("/").length);
     }
 
     private record Workload(String style, int n, boolean gl, Runnable before, Runnable after) { }
