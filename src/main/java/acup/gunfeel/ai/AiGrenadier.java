@@ -26,7 +26,7 @@ public final class AiGrenadier extends AiGrenadierBase {
         }
         @Override public Vec3d eye(AiBot b) { return Vecs.of(AiLean.eye(b.mob)); }
         @Override public VoxelRay.Source voxels(Object level) { return AiBots.voxels((ServerLevel) level); }
-        @Override public boolean ownNear(Object level, VoxelRay.Source src, AiBot b, Vec3d at) { return AiGrenades.ownNear((ServerLevel) level, src, b.mob, at.x(), at.y(), at.z(), 0); }
+        @Override public boolean ownNear(Object level, VoxelRay.Source src, AiBot b, Vec3d at) { return AiGrenadesBase.ownNear(AiGrenades.STAFF, level, src, b.body, at.x(), at.y(), at.z(), 0); }
         @Override public CoverQuery.@Nullable Spot spot(AiSoldier s) { return s.spot(); }
         @Override public void note(AiSoldier s, AiBot b, long tick, String text) { s.note(b, tick, text); }
         @Override public acup.gunfeel.host.EntityView entities(Object level) { return new acup.gunfeel.LevelEntities((ServerLevel) level); }

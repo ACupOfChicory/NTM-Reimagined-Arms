@@ -374,14 +374,19 @@ final class AiGrenadesOld {
      * from. Down more than 0: it, down that high where it is till the burst, may be nearer, CLOSE_BURST on, shielded.
      */
     static boolean ownNear(ServerLevel level, VoxelRay.Source src, Mob m, Vec3 b, double down) {
+        return ownNear(src, m, b, down, AiBots.bots(level), level.players());
+    }
+
+    static boolean ownNear(VoxelRay.Source src, Mob m, Vec3 b, double down, Iterable<AiBot> bots,
+            Iterable<? extends Player> players) {
         double s2 = (SAFE + OWN_MARGIN) * (SAFE + OWN_MARGIN), d2 = m.distanceToSqr(b);
         if (d2 < s2 && !(down > 0 && d2 >= CLOSE_BURST * CLOSE_BURST)) return true;
-        for (AiBot o : AiBots.bots(level)) {
+        for (AiBot o : bots) {
             if (o.mob == m || !o.mob.isAlive() || !AiTeams.own(m, o.mob)) continue;
             if (o.mob.distanceToSqr(b) < s2 || near(o.mover.goal(), b, s2)) return true;
             if (o.brain instanceof AiSoldier s && s.spot() != null && (near(s.spot().cell(), b, s2) || s.spot().hasPeek() && near(s.spot().peek(), b, s2))) return true;
         }
-        for (Player p : level.players())
+        for (Player p : players)
             if (!p.isSpectator() && p.isAlive() && AiTeams.own(m, p) && p.distanceToSqr(b) < s2) return true;
         // last, the dearest: a near throw's shield
         if (d2 < s2 && !shielded(src, m.getX(), m.getY(), m.getZ(), down, b)) return true;
@@ -590,6 +595,7 @@ final class AiGrenadesOld {
             AiGrenades.parted(level, owner);
             AiGrenades.bursting(level, owner);
             AiGrenades.forget(level);
+            AiGrenadesCases.run(level);
         } finally {
             AiGrenades.forget(level);
             if (saved != null) AiGrenadesBase.LEVELS.put(level, saved);
@@ -827,7 +833,18 @@ final class AiGrenadesOld {
         }
     }
 
-    private static @Nullable Danger dangerNow(ServerLevel level, AiBot bot, double within) {
+    static final java.util.Map<AiSoldier, String> notes = new java.util.IdentityHashMap<>();
+    private static String throwNote(AiSoldier soldier) { return notes.getOrDefault(soldier, soldier.throwNote); }
+    static void appendNote(AiSoldier soldier, String text) {
+        notes.put(soldier, throwNote(soldier) + text);
+        if (journal != null) event("NOTE " + text);
+    }
+
+    static @Nullable Danger dangerNow(ServerLevel level, AiBot bot, double within) {
+        return dangerNow(level, bot, within, null);
+    }
+
+    static @Nullable Danger dangerNow(ServerLevel level, AiBot bot, double within, VoxelRay.@Nullable Source supplied) {
         if (!dodgeOn) return null;
         List<Live> l = LEVELS.get(level);
         if (l == null) return null;
@@ -835,7 +852,7 @@ final class AiGrenadesOld {
         Vec3 eye = m.getEyePosition();
         Danger near = null;
         double best = Double.MAX_VALUE;
-        VoxelRay.Source src = AiBots.voxels(level);
+        VoxelRay.Source src = supplied == null ? AiBots.voxels(level) : supplied;
         for (Live g : l) {
             if (g.burst == null || g.e.isRemoved()) continue;
             boolean own = ownSide(m, g);
@@ -849,8 +866,8 @@ final class AiGrenadesOld {
             // off the burst (worked out again as the grenade flies); else it runs as from any of its own side's
             if (own && g.e.getOwner() == m && bot.brain instanceof AiSoldier s && s.downFor(g.e) && s.downShield(bot, level.getGameTime()) > 0
                     && shielded(src, m.getX(), m.getY(), m.getZ(), s.downShield(bot, level.getGameTime()), g.burst)) continue;
-            if (trace && own && g.e.getOwner() == m && bot.brain instanceof AiSoldier s && s.downFor(g.e) && !s.throwNote.contains("; runs"))
-                s.throwNote += (s.downShield(bot, level.getGameTime()) > 0 ? "; runs: not hidden from the burst" : "; runs: not down") + s.downWhy(bot, level.getGameTime());
+            if (trace && own && g.e.getOwner() == m && bot.brain instanceof AiSoldier s && s.downFor(g.e) && !throwNote(s).contains("; runs"))
+                appendNote(s, (s.downShield(bot, level.getGameTime()) > 0 ? "; runs: not hidden from the burst" : "; runs: not down") + s.downWhy(bot, level.getGameTime()));
             // its own side's: out to SAFE and OWN_MARGIN (as far as a throw keeps it from its own), 2 more once it runs
             // (no back and forth); it runs to a block past that (OWN_CLEAR)
             double r = own ? SAFE + OWN_MARGIN + (within > DANGER ? 2 : 0) : within;
@@ -867,20 +884,22 @@ final class AiGrenadesOld {
                 boolean knows = e2 <= HEAR * HEAR || e2 <= SEE * SEE && VoxelRay.clear(src, eye.x, eye.y, eye.z, g.e.getX(), g.e.getY(), g.e.getZ(), Voxel.SIGHT);
                 if (!knows) continue;
                 g.known.add(id);
+                if (journal != null) event("KNOW " + g.e.getId() + " " + id);
             }
             best = d;
             near = new Danger(g.burst, own ? OWN_CLEAR : CLEAR, own);
+            if (journal != null) event("CHOICE " + l.indexOf(g));
         }
         return near;
     }
 
     /** its own side's grenade (it threw it, or one of its side) */
-    private static boolean ownSide(Mob m, Live g) {
+    static boolean ownSide(Mob m, Live g) {
         return g.e.getOwner() instanceof net.minecraft.world.entity.LivingEntity o && (o == m || AiTeams.own(m, o));
     }
 
     /** a place in the reach of one of these bursts: its own side's out to OTHER_OWN, others' out to CLEAR unless behind a block */
-    private static boolean inOthers(VoxelRay.Source src, Mob m, List<Live> others, double x, double y, double z) {
+    static boolean inOthers(VoxelRay.Source src, Mob m, List<Live> others, double x, double y, double z) {
         for (Live g : others) {
             boolean own = ownSide(m, g);
             double r = own ? OTHER_OWN : CLEAR;
@@ -918,22 +937,35 @@ final class AiGrenadesOld {
 
     private static final double[] RINGS = {2.5, 4.5, 6.5, 9, 11.5, 14, 17}, OWN_RINGS = {2.5, 4.5, 6.5, 9, 11.5, 14, 17, 20};
 
-    private static long refugeNow(ServerLevel level, Mob m, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried) {
+    static long refugeNow(ServerLevel level, Mob m, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried) {
         TacticalMap map = TacticalMap.of(level);
         VoxelRay.Source src = AiBots.voxels(level);
+        return refugeNow(level, m, burst, clear, own, tried, map, src);
+    }
+
+    static long refugeNow(ServerLevel level, Mob m, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried,
+            TacticalMapBase map, VoxelRay.Source src) {
         List<Live> others = others(level, src, m, burst);
         long cell = rings(map, src, m, burst, clear, own, tried, others);
         // none out of the others' reach as well: out of this one's, as if there were no others
-        return cell == Long.MIN_VALUE && !others.isEmpty() ? rings(map, src, m, burst, clear, own, tried, List.of()) : cell;
+        long answer = cell == Long.MIN_VALUE && !others.isEmpty() ? rings(map, src, m, burst, clear, own, tried, List.of()) : cell;
+        if (journal != null) event("REFUGE " + answer);
+        return answer;
     }
 
     /** the bursts other than this one it knows of: its own side's (all of them), others' it sees or hears now or did */
-    private static List<Live> others(ServerLevel level, VoxelRay.Source src, Mob m, Vec3 burst) {
+    static List<Live> others(ServerLevel level, VoxelRay.Source src, Mob m, Vec3 burst) {
+        return others(LEVELS.get(level), src, m, burst);
+    }
+
+    static List<Live> others(@Nullable List<Live> l, VoxelRay.Source src, Mob m, Vec3 burst) {
         List<Live> others = new ArrayList<>();
-        List<Live> l = LEVELS.get(level);
         if (l != null) for (Live g : l) {
             if (g.burst == null || g.e.isRemoved() || g.burst == burst) continue;
-            if (ownSide(m, g) || knows(src, m, g)) others.add(g);
+            if (ownSide(m, g) || knows(src, m, g)) {
+                others.add(g);
+                if (journal != null) event("OTHER " + g.e.getId());
+            }
         }
         return others;
     }
@@ -946,17 +978,18 @@ final class AiGrenadesOld {
     }
 
     /** whether the mob knows of this grenade: seen (in plain sight within SEE) or heard (within HEAR) now or before */
-    private static boolean knows(VoxelRay.Source src, Mob m, Live g) {
+    static boolean knows(VoxelRay.Source src, Mob m, Live g) {
         int id = m.getId();
         if (g.known.contains(id)) return true;
         Vec3 eye = m.getEyePosition();
         double e2 = g.e.position().distanceToSqr(eye);
         if (e2 > HEAR * HEAR && (e2 > SEE * SEE || !VoxelRay.clear(src, eye.x, eye.y, eye.z, g.e.getX(), g.e.getY(), g.e.getZ(), Voxel.SIGHT))) return false;
         g.known.add(id);
+        if (journal != null) event("KNOW " + g.e.getId() + " " + id);
         return true;
     }
 
-    private static long rings(TacticalMap map, VoxelRay.Source src, Mob m, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried,
+    static long rings(TacticalMapBase map, VoxelRay.Source src, Mob m, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried,
             List<Live> others) {
         long here = m.blockPosition().asLong(), best = Long.MIN_VALUE;
         double bestScore = Double.MAX_VALUE;
