@@ -42,7 +42,7 @@ class NtmApiTest {
     static final Set<String> OBJECT = Set.of("equals", "hashCode", "toString", "getClass", "clone", "finalize", "notify",
             "notifyAll", "wait");
     // Dumps run only in dev stands; their reads do not gate the mod for players.
-    static final Set<String> DEV_ONLY = Set.of("GunDump", "BlockDump", "Gl54Stand", "Gl54Probe", "BulletCheck", "ClientSmoke", "MobSmoke", "MobReview", "MobReviewSelfTest", "HoleBenchmark", "HeadSmoke", "ExplosiveSmoke", "NpcShotSmoke", "TraceScenario", "GlassBackCheck", "WaterFxStand", "SpreadCheck", "BalanceAim", "ScopeSmokeStand", "MenuWas", "HoleFrameStand", "SmokeFrameStand", "CasingFrameStand", "HudWas");
+    static final Set<String> DEV_ONLY = Set.of("GunDump", "BlockDump", "Gl54Stand", "Gl54Probe", "BulletCheck", "ClientSmoke", "MobSmoke", "MobReview", "MobReviewSelfTest", "HoleBenchmark", "HeadSmoke", "ExplosiveSmoke", "NpcShotSmoke", "TraceScenario", "GlassBackCheck", "WaterFxStand", "SpreadCheck", "BalanceAim", "ScopeSmokeStand", "MenuWas", "HoleFrameStand", "SmokeFrameStand", "CasingFrameStand", "HudWas", "PressScreenShots");
 
     @Test
     void listIsUpToDate() throws IOException {

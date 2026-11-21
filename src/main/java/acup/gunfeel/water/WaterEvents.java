@@ -33,7 +33,7 @@ public final class WaterEvents extends LiquidEvents {
     // every tick of a bullet whose path went through liquid (WaterBullet.inWater), on the client: the whole path, for
     // bubbles along it; after the tick's events
     public interface TickListener {
-        void tick(Level level, Entity bullet, WaterPath.Result path);
+        void tick(Level level, Entity bullet, LiquidPath.Result path);
     }
 
     // an NTM explosion whose centre is in a liquid or within a block over its surface, on the client (the server sends
@@ -77,7 +77,7 @@ public final class WaterEvents extends LiquidEvents {
         TICKS.add(l);
     }
 
-    public static void tick(Level level, Entity bullet, WaterPath.Result path) {
+    public static void tick(Level level, Entity bullet, LiquidPath.Result path) {
         if (!level.isClientSide()) return;
         for (TickListener l : TICKS) {
             try {

@@ -197,7 +197,7 @@ public final class WaterFx {
         }
     }
 
-    public static void tracerTick(Level level, WaterPath.Result r) {
+    public static void tracerTick(Level level, LiquidPath.Result r) {
         if (!on() || !(level instanceof ClientLevel)) return;
         WaterEvents.ntmBubbles = false;
         trail(level, r);
@@ -330,16 +330,16 @@ public final class WaterFx {
 
     // every tick of a bullet in water: bubbles along its path (instead of NTM's 4 a tick wherever it is), one each
     // 0.12 blocks, as the demo's trail
-    private static void tick(Level level, Entity bullet, WaterPath.Result r) {
+    private static void tick(Level level, Entity bullet, LiquidPath.Result r) {
         if (!on() || !(level instanceof ClientLevel) || tracedBullet(bullet)) return;
         WaterEvents.ntmBubbles = false;
         trail(level, r);
     }
 
-    private static void trail(Level level, WaterPath.Result r) {
+    private static void trail(Level level, LiquidPath.Result r) {
         int made = 0;
-        for (Vec3[] span : r.wet()) {
-            Vec3 a = span[0], b = span[1];
+        for (acup.gunfeel.Vec3d[] span : r.wet()) {
+            Vec3 a = acup.gunfeel.Vecs.mc(span[0]), b = acup.gunfeel.Vecs.mc(span[1]);
             double len = a.distanceTo(b);
             int n = Math.min(40 - made, scaled((int) Math.floor(len / 0.12)));
             for (int i = 0; i < n; i++) {
