@@ -58,6 +58,7 @@ public class FireStreamCorrectionTest {
     }
     public static void spots(Object level, float dt) { }
     public static void candidate(double x, double y, double z, double strength, int ramp) { }
+    public static void candidate(double x, double y, double z, double strength, int ramp, boolean moving) { }
 
     private static Class<?> probeClass() throws Exception {
         return new ClassLoader(FireStreamCorrectionTest.class.getClassLoader()) {

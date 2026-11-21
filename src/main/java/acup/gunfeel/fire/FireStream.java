@@ -54,6 +54,7 @@ final class FireStream {
         // fireball made, once; endedAt: the ticks when its end was reached
         boolean done, burst;
         float endedAt;
+        long burstAt;
         // the gun's muzzle from where it was first seen (the stream leaves the gun, the bullet the eyes)
         final double ox, oy, oz;
         // the server's last place of it seen (its client copy's interpolation target) and where on the flight that is
@@ -723,6 +724,7 @@ final class FireStream {
 
     private static void burst(Shot s, ClientLevel level, boolean atHit) {
         s.burst = true;
+        s.burstAt = level.getGameTime();
         gone(s, level, atHit);
         if (acup.gunfeel.ParticleStandHooks.ON) STAND_BURSTS.merge(s.e.getId(), 1, Integer::sum);
     }
@@ -759,7 +761,9 @@ final class FireStream {
             if (s.slip != 0F) s.slip = Math.signum(s.slip) * Math.max(0F, Math.abs(s.slip) - 10F * dt);
             float t = Math.max(0F, now - s.born + partial + s.slip);
             s.ticks = t;
-            if (s.burst) { if (removed) it.remove(); continue; }
+            // (kept two ticks after its burst: the sweep of what was not ticked (VoxelFire.unseen) ticks a gone bullet
+            // again, and with its shot forgotten made it anew where its client copy lagged, and it burst again there)
+            if (s.burst) { if (removed && now - s.burstAt > 2) it.remove(); continue; }
             // its fireball once, where the server's bullet went (the owner 11-21: one burst where it hit and another
             // earlier on its way: the client's flight ended there, then the server's places sent it on to the hit)
             if (removed) {
@@ -769,7 +773,6 @@ final class FireStream {
                 boolean atHit = s.ended(t + 2F) && (s.hit != null || s.mobAt != null);
                 if (!atHit) s.at(level, t);
                 burst(s, level, atHit);
-                it.remove();
                 continue;
             }
             if (s.done) {
@@ -788,7 +791,7 @@ final class FireStream {
         }
         for (int i = 0; i < LIVE.size(); i += 3) {
             Shot s = LIVE.get(i);
-            FireLight.candidate(s.px + s.cx, s.py + s.cy, s.pz + s.cz, 1.0, RAMP[s.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
+            FireLight.candidate(s.px + s.cx, s.py + s.cy, s.pz + s.cz, 1.0, RAMP[s.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE, true);
         }
         FireStreamClient.frame(level, dt, partial);
     }

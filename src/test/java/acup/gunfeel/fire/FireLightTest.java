@@ -16,18 +16,29 @@ import net.minecraft.world.phys.Vec3;
 class FireLightTest {
     private static final Vec3 CAM = new Vec3(0.5, 76, 6.5);
 
-    private static double[] frame(int fires, int cols, Random r) {
+    // the fires' lights of a frame (a stream's flying over them, its own light last, left out)
+    private static double[] frame(int fires, int cols, Random r, boolean stream, int f) {
         for (int k = 0; k < fires; k++) FireLight.candidate(-13.5 + 3 * (k % cols), 64.6, 14.5 + 3 * (k / cols), 0.5 + 0.3 * r.nextDouble(), 0);
+        if (stream) FireLight.candidate(-15 + (f * 2.5) % 30, 65.5, 20 + 4 * Math.sin(f * 0.3), 1.5, 0, true);
         FireLight.pick(CAM);
-        return FireLight.lights();
+        double[] l = FireLight.lights();
+        if (stream) {
+            assertEquals(1.5, l[l.length - 4 + 0] - (-15 + (f * 2.5) % 30) + 1.5, 1e-9, "the stream's light last, where it is");
+            return java.util.Arrays.copyOf(l, l.length - FireLight.STRIDE);
+        }
+        return l;
     }
 
     private static void steady(int fires, int cols) {
+        steady(fires, cols, false);
+    }
+
+    private static void steady(int fires, int cols, boolean stream) {
         FireLight.clear();
         Random r = new Random(fires);
         double[] first = null;
         for (int f = 0; f < 60; f++) {
-            double[] l = frame(fires, cols, r);
+            double[] l = frame(fires, cols, r, stream, f);
             assertTrue(l.length / FireLight.STRIDE <= FireLight.MAX);
             // the grid settles in a few frames (one step finer a frame at most)
             if (f < 5) continue;
@@ -59,6 +70,14 @@ class FireLightTest {
         steady(30, 6);
         steady(60, 10);
         steady(100, 10);
+    }
+
+    @Test
+    void aStreamFlyingOverManyFiresLeavesTheirLights() {
+        // the owner on X2218: «а ещё моргание вернулось»: a stream's light went through the fires' cells
+        steady(30, 6, true);
+        steady(60, 10, true);
+        steady(100, 10, true);
     }
 
     @Test

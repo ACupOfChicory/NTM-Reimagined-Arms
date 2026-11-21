@@ -1828,10 +1828,10 @@ public final class VoxelFire {
         FireStreamClient.standOldLight = old;
     }
 
-    /** The stand's: {still fires' lights put out or lit while their cells stayed, the light grid's changes} since last asked. */
+    /** The stand's: {still fires' lights put out or lit while their cells stayed, the light grid's changes, still lights moved} since last asked. */
     public static long[] standLightFlicker() {
-        long[] r = {FireLight.standFlickers, FireLight.standGridChanges};
-        FireLight.standFlickers = FireLight.standGridChanges = 0;
+        long[] r = {FireLight.standFlickers, FireLight.standGridChanges, FireLight.standMovedLights};
+        FireLight.standFlickers = FireLight.standGridChanges = FireLight.standMovedLights = 0;
         return r;
     }
 

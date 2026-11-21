@@ -1450,7 +1450,7 @@ public final class ParticleStand {
     private static long ltSum;
     private static int ltFrames, ltChanged, ltMost, ltLights;
     // fire-lt: still fires' lights put out or lit while their cells stayed, the grid's changes (from 5 s); checked
-    private static long ltFlick, ltGrid;
+    private static long ltFlick, ltGrid, ltMoved;
     private static boolean ltChecked;
 
     private static boolean ltStream(String name) {
@@ -1673,6 +1673,7 @@ public final class ParticleStand {
                 ltLights = 0;
                 ltFlick = 0;
                 ltGrid = 0;
+                ltMoved = 0;
                 ltChecked = false;
                 acup.gunfeel.fire.VoxelFire.standOldStreamLight(s.name.equals("fire-lt-30-so"));
             }
@@ -2153,6 +2154,7 @@ public final class ParticleStand {
                     if (t >= 5) {
                         ltFlick += fl[0];
                         ltGrid += fl[1];
+                        ltMoved += fl[2];
                     }
                     int c = acup.gunfeel.fire.VoxelFire.lightFieldChanges(-20, 8, 20, 48, Y);
                     if (t >= 5 && c >= 0) {
@@ -2168,6 +2170,7 @@ public final class ParticleStand {
                     ltChecked = true;
                     streamCheck(r, "light_still_flicker", ltFlick, ltFlick == 0);
                     streamCheck(r, "light_grid_changes", ltGrid, ltGrid == 0);
+                    streamCheck(r, "light_still_moved", ltMoved, ltMoved == 0);
                 }
                 if (r.scene.name.startsWith("fire-lu-")) luFrame(r, t);
                 if (r.scene.name.startsWith("fire-ff-") && !slimed && t >= 4) {
