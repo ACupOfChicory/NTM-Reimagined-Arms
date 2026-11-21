@@ -95,7 +95,7 @@ final class AiCheckBunker {
         if (ticks == 40 && round == 0) {
             long cell = BlockPos.asLong(SLIT_X, y, BZ1 - 1);
             AiRooms.Plan plan = AiRooms.of(TacticalMap.of(level), cell);
-            List<AiBunker.Slit> slits = plan == null ? List.of() : AiBunker.slits(TacticalMap.of(level), plan);
+            List<AiBunkerBase.Slit> slits = plan == null ? List.of() : AiBunker.slits(TacticalMap.of(level), plan);
             check.out(String.format(Locale.ROOT, "     bunker, the box as read: %s; windows %d; slits %s", plan == null ? "no building" : plan.rooms() + " rooms, the cell's " + plan.room(cell),
                     plan == null ? 0 : plan.windows.length, slits));
             slitsRead = slits.size();

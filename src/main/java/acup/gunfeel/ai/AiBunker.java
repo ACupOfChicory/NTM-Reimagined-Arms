@@ -42,23 +42,18 @@ public final class AiBunker {
     /** the stands: the last throw's place beside the slit and where the thrower was when it ended */
     public static String lastSide = "-", lastBurst = "-";
 
-    /** a slit's wall this thick at most, blocks */
-    static final int THICK_MAX = 4;
-    /** its wedge this long, blocks */
-    static final double RANGE = 64;
+    /** a slit's wall this thick at most, its wedge this long, half a mob's width the wedge is kept clear of (AiBunkerBase) */
+    static final int THICK_MAX = AiBunkerBase.THICK_MAX;
+    static final double RANGE = AiBunkerBase.RANGE, MARGIN = AiBunkerBase.MARGIN;
+    /** a throw goes this many cells into the room through the slit; the thrower's place so many past its end (AiBunkerBase) */
+    static final int DEEP = AiBunkerBase.DEEP, SIDE = AiBunkerBase.SIDE;
     /** a step into a slit's wedge costs this much more than one out of it (a step costs 1) */
     static final float AVOID = 9F;
-    /** half a mob's width: the wedge is kept clear of all of it */
-    static final double MARGIN = 0.3;
     /** a foe out of sight this long at most is still in its building; within this far, blocks */
     static final int KNOWN = 1200;
     static final double NEAR = 64;
     /** the slits it keeps out of are worked out again this often, ticks */
     static final int AGAIN = 20;
-    /** a throw goes this many cells into the room through the slit */
-    static final int DEEP = 2;
-    /** the thrower's place beside a slit: so many cells past its end along the wall */
-    static final int SIDE = 2;
     /** before the slit near enough its cell's middle to throw, blocks */
     static final double OUT_NEAR = 0.35;
     /** the thrower has this long to get beside the slit, this long to step out and throw, ticks; tries so many throws */
@@ -69,30 +64,9 @@ public final class AiBunker {
      *  this from the place beside the slit (blocks) */
     static final int THROW_THICK = 2, THROW_KNOWN = 200, THROW_FAR = 32;
 
-    /**
-     * An embrasure: one or more slits side by side. Its outer face's middle (fx, fz), the floor it is seen from (y, the
-     * room's), out of the room (dir), wide and thick (blocks), the wedge's widening a block (w / t); the cells before it
-     * (front), beside it out of the wedge against the wall (sides), the place a grenade is thrown at (aim), its room.
-     */
-    record Slit(double fx, double fz, int y, int dir, int width, int thick, double tan, long front, long[] sides, Vec3 aim, int room) {
-        /** whether this point (its floor y) is in the wedge, MARGIN wider */
-        boolean sees(double px, double py, double pz) {
-            int dx = Dirs.DX[dir], dz = Dirs.DZ[dir];
-            double along = (px - fx) * dx + (pz - fz) * dz;
-            if (along < 0 || along > RANGE) return false;
-            double lat = Math.abs((px - fx) * -dz + (pz - fz) * dx);
-            return lat <= width * 0.5 + along * tan + MARGIN && Math.abs(py - y) <= 3 + along * 0.6;
-        }
-
-        /** the middle of the slit's outer face, at head height */
-        Vec3 face() {
-            return new Vec3(fx, y + 1.5, fz);
-        }
-    }
-
     private static final class Op {
         final String team;
-        final Slit slit;
+        final AiBunkerBase.Slit slit;
         final AiRooms.Plan plan;
         final AiBot thrower;
         final long side;
@@ -102,7 +76,7 @@ public final class AiBunker {
         AiGrenades.@Nullable Throw ready;
         @Nullable Vec3 at;
 
-        Op(String team, Slit slit, AiRooms.Plan plan, AiBot thrower, long side, long tick) {
+        Op(String team, AiBunkerBase.Slit slit, AiRooms.Plan plan, AiBot thrower, long side, long tick) {
             this.team = team;
             this.slit = slit;
             this.plan = plan;
@@ -115,7 +89,7 @@ public final class AiBunker {
     private static final int GO = 0, OUT = 1, WAIT = 2, OVER = 3;
 
     private static final class PerLevel {
-        final Map<AiRooms.Plan, List<Slit>> slits = new WeakHashMap<>();
+        final Map<AiRooms.Plan, List<AiBunkerBase.Slit>> slits = new WeakHashMap<>();
         /** a foe's cell: the building read there, when */
         final Map<Long, Object[]> plans = new HashMap<>();
         /** each soldier's slits to keep out of, and when worked out */
@@ -148,123 +122,6 @@ public final class AiBunker {
 
     // ------------------------------------------------------------------ reading
 
-    /** whether a mob stands in the cell: its feet and head free, a floor under it */
-    private static boolean stands(CellSource src, int x, int y, int z) {
-        return Voxel.open(src.voxel(x, y, z)) && Voxel.open(src.voxel(x, y + 1, z)) && Voxel.floor(src.voxel(x, y - 1, z));
-    }
-
-    /** a block a mob does not see nor walk through */
-    private static boolean wall(int v) {
-        return !Voxel.open(v) && Voxel.sight(v);
-    }
-
-    /** the embrasures of a building: its open windows with a wall over them, side by side ones as one */
-    static List<Slit> slits(CellSource src, AiRooms.Plan plan) {
-        // each open window one high: {x, y (the floor), z, dir, thick, room}
-        List<int[]> one = new ArrayList<>();
-        PathSearch.Reader reader = new PathSearch.Reader(src);
-        for (AiRooms.Window w : plan.windows) {
-            if (w.glazed()) continue;
-            int wx = BlockPos.getX(w.block()), hy = BlockPos.getY(w.block()), wz = BlockPos.getZ(w.block()), dx = Dirs.DX[w.dir()], dz = Dirs.DZ[w.dir()];
-            if (!wall(src.voxel(wx, hy + 1, wz))) continue;
-            int t = 1;
-            while (t < THICK_MAX) {
-                int bx = wx + dx * t, bz = wz + dz * t;
-                int head = src.voxel(bx, hy, bz);
-                if (!Voxel.open(head) || Voxel.sight(head) || Voxel.open(src.voxel(bx, hy - 1, bz)) || !wall(src.voxel(bx, hy + 1, bz))) break;
-                t++;
-            }
-            // seen out of onto ground one stands on (a slit onto earth, under ground, is none), out in the open: a hole
-            // into another room, of this building or under any roof, is none
-            int ox = wx + dx * t, oz = wz + dz * t;
-            if (!stands(src, ox, hy - 1, oz)) continue;
-            long o = BlockPos.asLong(ox, hy - 1, oz);
-            if (plan.room(o) != AiRooms.OUTSIDE || (reader.flags(ox, hy - 1, oz) & SectionCells.ROOF) != 0) continue;
-            one.add(new int[] {wx, hy - 1, wz, w.dir(), t, w.room()});
-        }
-        List<Slit> out = new ArrayList<>();
-        boolean[] used = new boolean[one.size()];
-        for (int i = 0; i < one.size(); i++) {
-            if (used[i]) continue;
-            int[] a = one.get(i);
-            int dir = a[3], dx = Dirs.DX[dir], dz = Dirs.DZ[dir], px = -dz, pz = dx;
-            // side by side along the wall, the same floor, the same way out
-            List<int[]> row = new ArrayList<>();
-            row.add(a);
-            used[i] = true;
-            for (boolean grew = true; grew;) {
-                grew = false;
-                for (int j = 0; j < one.size(); j++) {
-                    if (used[j]) continue;
-                    int[] b = one.get(j);
-                    if (b[3] != dir || b[1] != a[1]) continue;
-                    for (int[] r : row)
-                        if (b[0] == r[0] + px && b[2] == r[2] + pz || b[0] == r[0] - px && b[2] == r[2] - pz) {
-                            row.add(b);
-                            used[j] = true;
-                            grew = true;
-                            break;
-                        }
-                }
-            }
-            int w = row.size(), t = Integer.MAX_VALUE;
-            double cx = 0, cz = 0;
-            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
-            int[] loB = a, hiB = a;
-            for (int[] r : row) {
-                t = Math.min(t, r[4]);
-                cx += r[0] + 0.5;
-                cz += r[2] + 0.5;
-                int along = r[0] * px + r[2] * pz;
-                if (along < lo) {
-                    lo = along;
-                    loB = r;
-                }
-                if (along > hi) {
-                    hi = along;
-                    hiB = r;
-                }
-            }
-            cx /= w;
-            cz /= w;
-            int y = a[1];
-            double fx = cx + dx * (t - 0.5), fz = cz + dz * (t - 0.5);
-            // before it, the middle slit's; beside it, SIDE cells past each end against the wall (the next one out is in its
-            // line: a body half a block wide there is shot from in the room)
-            int[] m = row.get(0);
-            for (int[] r : row) if (Math.abs(r[0] + 0.5 - cx) + Math.abs(r[2] + 0.5 - cz) < Math.abs(m[0] + 0.5 - cx) + Math.abs(m[2] + 0.5 - cz)) m = r;
-            long front = BlockPos.asLong(m[0] + dx * t, y, m[2] + dz * t);
-            List<Long> sides = new ArrayList<>(2);
-            int[][] ends = {{loB[0] - px * SIDE, loB[2] - pz * SIDE}, {hiB[0] + px * SIDE, hiB[2] + pz * SIDE}};
-            for (int[] e : ends) {
-                int sx = e[0] + dx * t, sz = e[1] + dz * t;
-                if (stands(src, sx, y, sz)) sides.add(BlockPos.asLong(sx, y, sz));
-            }
-            // a grenade's place: straight in, DEEP cells into the room (fewer if the room is shallower): where the one firing
-            // out of it stands, not the far end of the room (a man a few blocks from a burst may live)
-            Vec3 aim = null;
-            for (int k = 1; k <= DEEP; k++) {
-                long c = BlockPos.asLong(m[0] - dx * k, y, m[2] - dz * k);
-                if (plan.room(c) == AiRooms.OUTSIDE) break;
-                aim = mid(c, 0);
-            }
-            if (aim == null) continue;
-            long[] s = new long[sides.size()];
-            for (int k = 0; k < s.length; k++) s[k] = sides.get(k);
-            out.add(new Slit(fx, fz, y, dir, w, t, (double) w / t, front, s, aim, m[5]));
-        }
-        // a place beside one slit in the wedge of any (a wide slit in a thin wall, another slit next to it): none
-        List<Slit> kept = new ArrayList<>(out.size());
-        for (Slit o : out) {
-            long[] ok = java.util.Arrays.stream(o.sides).filter(c -> {
-                for (Slit q : out) if (q.sees(BlockPos.getX(c) + 0.5, BlockPos.getY(c), BlockPos.getZ(c) + 0.5)) return false;
-                return true;
-            }).toArray();
-            kept.add(ok.length == o.sides.length ? o : new Slit(o.fx, o.fz, o.y, o.dir, o.width, o.thick, o.tan, o.front, ok, o.aim, o.room));
-        }
-        return kept;
-    }
-
     /** the building the cell is in (read again every AGAIN ticks at most), or null */
     private static AiRooms.@Nullable Plan plan(PerLevel l, CellSource src, long cell, long tick) {
         Object[] p = l.plans.get(cell);
@@ -287,8 +144,21 @@ public final class AiBunker {
         return plan;
     }
 
-    private static List<Slit> slitsOf(PerLevel l, CellSource src, AiRooms.Plan plan) {
+    private static List<AiBunkerBase.Slit> slitsOf(PerLevel l, CellSource src, AiRooms.Plan plan) {
         return l.slits.computeIfAbsent(plan, p -> slits(src, p));
+    }
+
+    /** the embrasures of a building (AiBunkerBase.slits); the stands' check of N08 beside it */
+    static List<AiBunkerBase.Slit> slits(CellSource src, AiRooms.Plan plan) {
+        List<AiBunkerBase.Slit> now = AiBunkerBase.slits(src, plan);
+        AiN08Alike a = AiN08Alike.on;
+        if (a != null) a.compare(AiBunkerSlitsOld.slits(src, plan), now);
+        return now;
+    }
+
+    /** the middle of the slit's outer face, at head height (as AiBunkerBase.Slit.face, the game's vector) */
+    static Vec3 face(AiBunkerBase.Slit s) {
+        return new Vec3(s.fx(), s.y() + 1.5, s.fz());
     }
 
     /** where a contact is (in sight) or was (lost a while ago), as a cell; MIN_VALUE: too long ago */
@@ -307,7 +177,7 @@ public final class AiBunker {
         if (l.near.size() > 512) l.near.values().removeIf(o -> tick - (long) o[0] >= AGAIN);
         List<Object[]> out = new ArrayList<>();
         CellSource src = TacticalMap.of(level);
-        java.util.Set<Slit> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.Set<AiBunkerBase.Slit> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (TargetMemory.Contact c : bot.memory.contacts()) {
             long cell = where(c, tick);
             if (cell == Long.MIN_VALUE || bot.mob.distanceToSqr(BlockPos.getX(cell), BlockPos.getY(cell), BlockPos.getZ(cell)) > NEAR * NEAR) continue;
@@ -316,7 +186,7 @@ public final class AiBunker {
             int room = plan.room(cell);
             if (room == AiRooms.OUTSIDE) continue;
             // the slits of the room the foe is in: another room's fire is not its
-            for (Slit s : slitsOf(l, src, plan)) if (s.room == room && seen.add(s)) out.add(new Object[] {s, plan, c.lostTick, c.state});
+            for (AiBunkerBase.Slit s : slitsOf(l, src, plan)) if (s.room() == room && seen.add(s)) out.add(new Object[] {s, plan, c.lostTick, c.state});
         }
         l.near.put(bot.mob.getId(), new Object[] {tick, out});
         return out;
@@ -329,10 +199,10 @@ public final class AiBunker {
         if (!on()) return PathSearch.Cost.NONE;
         List<Object[]> near = near(of(level), level, bot, tick);
         if (near.isEmpty()) return PathSearch.Cost.NONE;
-        Slit[] s = new Slit[near.size()];
-        for (int i = 0; i < s.length; i++) s[i] = (Slit) near.get(i)[0];
+        AiBunkerBase.Slit[] s = new AiBunkerBase.Slit[near.size()];
+        for (int i = 0; i < s.length; i++) s[i] = (AiBunkerBase.Slit) near.get(i)[0];
         return (x, y, z) -> {
-            for (Slit o : s) if (o.sees(x + 0.5, y, z + 0.5)) return AVOID;
+            for (AiBunkerBase.Slit o : s) if (o.sees(x + 0.5, y, z + 0.5)) return AVOID;
             return 0F;
         };
     }
@@ -350,7 +220,7 @@ public final class AiBunker {
         if (near.isEmpty()) return Long.MIN_VALUE;
         Mob m = bot.mob;
         boolean in = false;
-        for (Object[] o : near) if (((Slit) o[0]).sees(m.getX(), m.getY(), m.getZ())) in = true;
+        for (Object[] o : near) if (((AiBunkerBase.Slit) o[0]).sees(m.getX(), m.getY(), m.getZ())) in = true;
         if (!in) return Long.MIN_VALUE;
         CellSource src = TacticalMap.of(level);
         int bx = Mth.floor(m.getX()), by = Mth.floor(m.getY()), bz = Mth.floor(m.getZ());
@@ -362,9 +232,9 @@ public final class AiBunker {
                 if (d >= bd || d > ASIDE * ASIDE) continue;
                 for (int dy = -1; dy <= 1; dy++) {
                     int x = bx + dx, y = by + dy, z = bz + dz;
-                    if (!stands(src, x, y, z)) continue;
+                    if (!AiBunkerBase.stands(src, x, y, z)) continue;
                     boolean seen = false;
-                    for (Object[] o : near) if (((Slit) o[0]).sees(x + 0.5, y, z + 0.5)) seen = true;
+                    for (Object[] o : near) if (((AiBunkerBase.Slit) o[0]).sees(x + 0.5, y, z + 0.5)) seen = true;
                     if (seen) continue;
                     bd = d;
                     best = BlockPos.asLong(x, y, z);
@@ -376,7 +246,7 @@ public final class AiBunker {
 
     /** whether the mob stands in a wedge of a slit its side's foes are behind (the stands) */
     static boolean inWedge(ServerLevel level, AiBot bot, long tick) {
-        for (Object[] o : near(of(level), level, bot, tick)) if (((Slit) o[0]).sees(bot.mob.getX(), bot.mob.getY(), bot.mob.getZ())) return true;
+        for (Object[] o : near(of(level), level, bot, tick)) if (((AiBunkerBase.Slit) o[0]).sees(bot.mob.getX(), bot.mob.getY(), bot.mob.getZ())) return true;
         return false;
     }
 
@@ -392,10 +262,10 @@ public final class AiBunker {
         Vec3 best = null;
         double bd = Double.MAX_VALUE;
         for (Object[] o : near(l, level, bot, tick)) {
-            Slit s = (Slit) o[0];
+            AiBunkerBase.Slit s = (AiBunkerBase.Slit) o[0];
             AiRooms.Plan plan = (AiRooms.Plan) o[1];
             if (plan.room(cell) == AiRooms.OUTSIDE || !s.sees(bot.mob.getX(), bot.mob.getY(), bot.mob.getZ())) continue;
-            Vec3 f = s.face();
+            Vec3 f = face(s);
             double d = f.distanceToSqr(bot.mob.position());
             if (d < bd) {
                 bd = d;
@@ -434,7 +304,7 @@ public final class AiBunker {
         try {
             return advance(l, op, s, bot, level, tick);
         } catch (RuntimeException e) {
-            AiRooms.fault("a throw at a slit", op.slit.front, e);
+            AiRooms.fault("a throw at a slit", op.slit.front(), e);
             end(l, op, tick);
             return false;
         }
@@ -448,17 +318,17 @@ public final class AiBunker {
         // a foe known lately
         for (Object[] o : near(l, level, bot, tick)) {
             boolean seen = o[3] == TargetMemory.State.VISIBLE || o[3] == TargetMemory.State.GLIMPSED;
-            if (((Slit) o[0]).thick >= THROW_THICK && (seen || tick - (long) o[2] <= THROW_KNOWN)) near.add(o);
+            if (((AiBunkerBase.Slit) o[0]).thick() >= THROW_THICK && (seen || tick - (long) o[2] <= THROW_KNOWN)) near.add(o);
         }
         if (near.isEmpty()) return null;
         // the slit with a place beside it nearest it
-        Slit slit = null;
+        AiBunkerBase.Slit slit = null;
         AiRooms.Plan plan = null;
         long side = Long.MIN_VALUE;
         double best = Double.MAX_VALUE;
         for (Object[] o : near) {
-            Slit sl = (Slit) o[0];
-            for (long c : sl.sides) {
+            AiBunkerBase.Slit sl = (AiBunkerBase.Slit) o[0];
+            for (long c : sl.sides()) {
                 double d = bot.mob.distanceToSqr(mid(c, 0));
                 if (d < best) {
                     best = d;
@@ -507,13 +377,13 @@ public final class AiBunker {
     }
 
     private static boolean advance(PerLevel l, Op op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        Slit sl = op.slit;
-        Vec3 face = sl.face();
+        AiBunkerBase.Slit sl = op.slit;
+        Vec3 face = face(sl);
         // the foe gone from the slit's room (or forgotten): no throw
         if (op.phase == GO || op.phase == OUT) {
             boolean still = false;
             // by its place: the building is read again now and then, its slits made anew
-            for (Object[] o : near(l, level, bot, tick)) if (((Slit) o[0]).front == sl.front) still = true;
+            for (Object[] o : near(l, level, bot, tick)) if (((AiBunkerBase.Slit) o[0]).front() == sl.front()) still = true;
             if (!still) {
                 lost[3]++;
                 end(l, op, tick);
@@ -534,8 +404,8 @@ public final class AiBunker {
                 if ((tick - op.phaseAt) % OUT_EVERY != 0 || !AiGrenades.mayPlan(level, tick)) return true;
                 Mob m = bot.mob;
                 VoxelRay.Source src = AiBots.voxels(level);
-                Vec3 out = mid(sl.front, 0);
-                op.ready = AiGrenades.planStick(level, out.x, out.y + m.getEyeHeight(), out.z, sl.aim, at -> safe(op, level, src, m, at));
+                Vec3 out = mid(sl.front(), 0);
+                op.ready = AiGrenades.planStick(level, out.x, out.y + m.getEyeHeight(), out.z, new Vec3(sl.aim().x(), sl.aim().y(), sl.aim().z()), at -> safe(op, level, src, m, at));
                 if (op.ready == null) {
                     if (++op.tries >= OUT_TRIES) {
                         noThrow++;
@@ -548,14 +418,14 @@ public final class AiBunker {
                 return true;
             }
             case OUT -> {
-                if (tick - op.phaseAt > OUT_MAX || bot.gunner.reloading() || bot.mover.goalIs(sl.front) && bot.mover.failed()) {
+                if (tick - op.phaseAt > OUT_MAX || bot.gunner.reloading() || bot.mover.goalIs(sl.front()) && bot.mover.failed()) {
                     noThrow++;
                     end(l, op, tick);
                     return false;
                 }
-                s.moveFiring(bot, sl.front, AiSoldier.RUN, face, tick, "steps out before the slit to throw a grenade in", AiThoughts.Why.BUNKER, OUT_NEAR * 0.5);
+                s.moveFiring(bot, sl.front(), AiSoldier.RUN, face, tick, "steps out before the slit to throw a grenade in", AiThoughts.Why.BUNKER, OUT_NEAR * 0.5);
                 // thrown the moment it is there (near enough the cell's middle for the throw worked out from it)
-                Vec3 out = mid(sl.front, 0);
+                Vec3 out = mid(sl.front(), 0);
                 double dx = bot.mob.getX() - out.x, dz = bot.mob.getZ() - out.z;
                 if (dx * dx + dz * dz > OUT_NEAR * OUT_NEAR || op.ready == null) return true;
                 // its own there now as when it was worked out: none come near the burst since (going in at the back)
@@ -568,8 +438,8 @@ public final class AiBunker {
                 // the hand put before the slit, on its middle line (a slit is a block wide: from the hand a quarter block to
                 // the right, as a grenade leaves it, the stick hits its side and bursts in it, at the wall), turned from
                 // there to the burst worked out
-                Vec3 b = op.ready.burst(), f = sl.face();
-                double ax = sl.aim.x - f.x, az = sl.aim.z - f.z, al = Math.sqrt(ax * ax + az * az);
+                Vec3 b = op.ready.burst(), f = face(sl);
+                double ax = sl.aim().x() - f.x, az = sl.aim().z() - f.z, al = Math.sqrt(ax * ax + az * az);
                 ax /= al;
                 az /= al;
                 double along = (bot.mob.getX() - out.x) * ax + (bot.mob.getZ() - out.z) * az;
@@ -608,7 +478,7 @@ public final class AiBunker {
      * (AiEntry.HE_HURTS) or behind blocks (and held there till the burst: holds).
      */
     private static boolean safe(Op op, ServerLevel level, VoxelRay.Source src, Mob thrower, Vec3 b) {
-        if (op.plan.room(BlockPos.asLong(Mth.floor(b.x), op.slit.y, Mth.floor(b.z))) == AiRooms.OUTSIDE) return false;
+        if (op.plan.room(BlockPos.asLong(Mth.floor(b.x), op.slit.y(), Mth.floor(b.z))) == AiRooms.OUTSIDE) return false;
         if (!shielded(src, op.side, thrower, b)) return false;
         double s2 = AiEntry.HE_HURTS * AiEntry.HE_HURTS;
         for (AiBot o : AiBots.bots(level)) {
