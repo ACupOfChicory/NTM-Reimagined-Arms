@@ -48,8 +48,15 @@ final class FireStreamDrops {
     static final double SLICE = 0.05;
     /** The pilot tongue at the muzzle while firing, a second. */
     static final float PILOT = 60F;
-    /** Tongues off the core: none nearer the nozzle than TONGUES_FROM blocks, a share growing to all at TONGUES_FULL. */
-    static final double TONGUES_FROM = 1.5, TONGUES_FULL = 3.0;
+    /**
+     * Tongues off the core, by fuel: none nearer the nozzle than TONGUES_FROM blocks, a share growing to all at
+     * TONGUES_FULL (the owner 11-21: from 1.5 blocks the thick fuels' stream looked a bare jet; the gas's a little nearer
+     * too). Born within {@link #CALM_TO} blocks they drift aside less (the owner: at the nozzle they made it judder).
+     */
+    static final double[] TONGUES_FROM = {0.3, 0.9, 0.3, 0.3}, TONGUES_FULL = {1.0, 2.0, 1.0, 1.0};
+    static final double CALM_TO = 3.0;
+    /** A tongue's drift aside at the nozzle, of the demo's. */
+    static final float CALM = 0.35F;
 
     record Hit(Vec3 position, Direction face) { }
 
@@ -63,6 +70,8 @@ final class FireStreamDrops {
         default void drop(Drop d) { }
         /** The demo's puff: tongues off a point, drifting a fifth of the way they were going (b/s). */
         void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day);
+        /** The same, their own drift aside {@code calm} (0..1) of the demo's: by the nozzle. */
+        default void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day, float calm) { puff(fuel, at, count, velocity, day); }
         /** A burning piece breaking off and falling (b/s). */
         default void fall(int fuel, Vec3 at, Vec3 velocity, float day) { }
         /** The small tongue at the muzzle while it fires (b/s). */
@@ -533,8 +542,8 @@ final class FireStreamDrops {
                 int j = Math.min(s.n - 1, (int) (u * s.n));
                 if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life() || burnt(s, j, age)) continue;
                 // none at the nozzle, all from TONGUES_FULL on (the owner 11-21: born at the nozzle they made it judder)
-                double out = age * s.flight.speed();
-                if (out < TONGUES_FULL && random.nextDouble() * (TONGUES_FULL - TONGUES_FROM) >= out - TONGUES_FROM) continue;
+                double out = age * s.flight.speed(), from = TONGUES_FROM[s.fuel], full = TONGUES_FULL[s.fuel];
+                if (out < full && random.nextDouble() * (full - from) >= out - from) continue;
                 Vec3 dir = aim(s, u);
                 Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
                 // the first stream's: across its way level, each of x and z its own random within spread and cone; the
@@ -552,7 +561,10 @@ final class FireStreamDrops {
                     // none off the line through a wall or past a block's edge
                     if (world.hit(on, base, s.owner) != null) continue;
                 }
-                puff(s.fuel, base, 1, v, day, world);
+                if (out < CALM_TO) {
+                    tongues++;
+                    world.puff(s.fuel, base, 1, v, day, (float) (CALM + (1 - CALM) * out / CALM_TO));
+                } else puff(s.fuel, base, 1, v, day, world);
             }
         }
         // the stream's root at each muzzle firing (the first stream's youngest piece reached the nozzle: a drop's way

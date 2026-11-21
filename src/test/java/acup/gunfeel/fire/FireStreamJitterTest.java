@@ -361,8 +361,8 @@ class FireStreamJitterTest {
         }
     }
 
-    @Test void noTongueBornAtTheNozzle() {
-        // the owner on X2218: «Рождаться дальше от дула — они и создают этот эффект дребезжания»
+    @Test void tonguesBegunNearTheNozzleNotAtIt() {
+        // the owner on X2218: «Рождаться дальше от дула — они и создают этот эффект дребезжания»; on X2221: nearer
         for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}, {NAPALM, FireStreamDrops.BALEFIRE}}) {
             var sim = new FireStreamDrops(29);
             double[] nearest = {Double.MAX_VALUE}, past = {0};
@@ -373,13 +373,16 @@ class FireStreamJitterTest {
                     public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
                     public void puff(int f, Vec3 p, int count, Vec3 v, float day) {
                         nearest[0] = Math.min(nearest[0], p.z);
-                        if (p.z > FireStreamDrops.TONGUES_FULL && p.z < FireStreamDrops.TONGUES_FULL + 1) past[0] += count;
+                        if (p.z > FireStreamDrops.TONGUES_FULL[(int) fuel[1]] && p.z < FireStreamDrops.TONGUES_FULL[(int) fuel[1]] + 1) past[0] += count;
                     }
                     public void drop(FireStreamDrops.Drop d) { }
                 });
             }
-            assertTrue(nearest[0] >= FireStreamDrops.TONGUES_FROM - 0.01, "fuel " + fuel[1] + "'s nearest tongue " + nearest[0] + " blocks out");
-            assertTrue(past[0] > 20, "fuel " + fuel[1] + "'s tongues a block past " + FireStreamDrops.TONGUES_FULL + ": " + past[0]);
+            int f = (int) fuel[1];
+            assertTrue(nearest[0] >= FireStreamDrops.TONGUES_FROM[f] - 0.01, "fuel " + f + "'s nearest tongue " + nearest[0] + " blocks out");
+            // (the owner on X2221: «у других эти прозрачные штуки пусть начинаются раньше»: within a block of the nozzle)
+            assertTrue(nearest[0] < (f == FireStreamDrops.GAS ? 1.2 : 0.6), "fuel " + f + "'s tongues begin " + nearest[0] + " blocks out");
+            assertTrue(past[0] > 20, "fuel " + f + "'s tongues a block past " + FireStreamDrops.TONGUES_FULL[f] + ": " + past[0]);
         }
     }
 

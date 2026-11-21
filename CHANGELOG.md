@@ -16,8 +16,8 @@
   with many fires on screen, also while a flamethrower's stream sweeps over them.
 - The flamethrowers' stream is a rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
-  your aim smoothly as you swing, comes out of the nozzle as a clean jet and
-  sheds flames from a couple of blocks out, widens into its fuel's cone, and
+  your aim smoothly as you swing, sheds flames from just past the nozzle (calm
+  there, livelier further out), widens into its fuel's cone, and
   ends where the bullets hit, on blocks of any shape and on a mob's or player's
   model. It no longer jitters or jumps, and it reaches a wall or a mob right in
   front of you. Diesel burns out in puffs in the air; burning pieces of napalm

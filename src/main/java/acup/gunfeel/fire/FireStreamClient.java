@@ -185,7 +185,11 @@ final class FireStreamClient {
             }
 
             public void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day) {
-                FireStreamClient.puff(level, at, count, FireStream.RAMP[fuel], velocity, day);
+                FireStreamClient.puff(level, at, count, FireStream.RAMP[fuel], velocity, day, 1F);
+            }
+
+            public void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day, float calm) {
+                FireStreamClient.puff(level, at, count, FireStream.RAMP[fuel], velocity, day, calm);
             }
 
             public void fall(int fuel, Vec3 at, Vec3 v, float day) {
@@ -216,14 +220,16 @@ final class FireStreamClient {
         return h.getType() == HitResult.Type.BLOCK ? h.getLocation().y : at.y - 6;
     }
 
-    // the demo's puff: tongues off a point, drifting a fifth of the way they were going; none through a block
-    private static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v, float day) {
+    // the demo's puff: tongues off a point, drifting a fifth of the way they were going, aside calm (0..1) of the demo's;
+    // none through a block
+    private static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v, float day, float calm) {
         var r = VoxelFire.RNG;
         double floor = floor(level, at);
+        float side = 0.6F * calm, jitter = 0.05F * calm;
         for (int i = 0; i < count; i++) {
-            Vec3 p = at.add(r.range(-0.05F, 0.05F), r.range(-0.05F, 0.05F), r.range(-0.05F, 0.05F));
+            Vec3 p = at.add(r.range(-jitter, jitter), r.range(-jitter, jitter), r.range(-jitter, jitter));
             if (PassableClip.clip(level, at, p).getType() == HitResult.Type.BLOCK) p = at;
-            float vx = (float) v.x * 0.2F + r.range(-0.6F, 0.6F), vy = (float) v.y * 0.2F + r.range(0, 1), vz = (float) v.z * 0.2F + r.range(-0.6F, 0.6F);
+            float vx = (float) v.x * 0.2F + r.range(-side, side), vy = (float) v.y * 0.2F + r.range(0, 1), vz = (float) v.z * 0.2F + r.range(-side, side);
             float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
             VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F);
             if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
