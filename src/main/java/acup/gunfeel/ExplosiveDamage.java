@@ -40,15 +40,12 @@ public final class ExplosiveDamage extends ExplosiveDamageBase {
     /** The version's live access to bullets, impacts and explosions. */
     static final class Reads implements acup.gunfeel.host.ExplosiveShots {
         @Override public boolean client(Object bullet){return ((EntityBulletBaseMK4)bullet).level().isClientSide();}
-        @Override public Object config(Object bullet){return ((EntityBulletBaseMK4)bullet).config;}
         @Override public Object thrower(Object bullet){return ((EntityBulletBaseMK4)bullet).getThrower();}
-        @Override public Object level(Object bullet){return ((EntityBulletBaseMK4)bullet).level();}
         @Override public Object world(Object explosion){return ((ExplosionVNT)explosion).world;}
         @Override public Object exploder(Object explosion){return ((ExplosionVNT)explosion).exploder;}
         @Override public Object struck(Object impact){return impact instanceof EntityHitResult hit?hit.getEntity():null;}
         @Override public boolean heavy(Object config){return ExplosiveAmmo.heavy((BulletConfig)config);}
         @Override public boolean rocket(Object config){return ExplosiveAmmo.rocket((BulletConfig)config);}
-        @Override public boolean removed(Object bullet){return ((EntityBulletBaseMK4)bullet).isRemoved();}
         @Override public boolean hole(Object raw,Object hit){
             var bullet=(EntityBulletBaseMK4)raw;
             if(hit instanceof BlockHitResult block

@@ -51,8 +51,6 @@ public final class PierceSteps extends PierceStepsBase {
     static final class Reads implements acup.gunfeel.host.PierceShots {
         @Override public Object location(Object hit) { return ((BlockHitResult) hit).getLocation(); }
         @Override public double distance(Object point, Object from) { return ((Vec3) point).distanceTo((Vec3) from); }
-        @Override public Object level(Object bullet) { return ((EntityBulletBaseMK4) bullet).level(); }
-        @Override public boolean removed(Object bullet) { return ((EntityBulletBaseMK4) bullet).isRemoved(); }
         @Override public float water(Object bullet, Object in) { return acup.gunfeel.water.WaterTick.k((EntityBulletBaseMK4) bullet, ((BlockHitResult) in).getLocation()); }
         @Override public float damage(Object bullet) { return ((EntityBulletBaseMK4) bullet).damage; }
         @Override public void damage(Object bullet, float value) { ((EntityBulletBaseMK4) bullet).damage = value; }
@@ -65,7 +63,6 @@ public final class PierceSteps extends PierceStepsBase {
             ((EntityBulletBaseMK4) bullet).setPos(p.x, p.y, p.z);
             ((EntityBulletBaseMK4) bullet).discard();
         }
-        @Override public int id(Object bullet) { return ((EntityBulletBaseMK4) bullet).getId(); }
         @Override public void logLater(int id, int blocks, Object raw) {
             EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) raw;
             TestLog.s(id, "pierce_later", "blocks", blocks, "damage", bullet.damage);

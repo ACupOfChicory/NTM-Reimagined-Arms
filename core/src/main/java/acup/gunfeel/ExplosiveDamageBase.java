@@ -3,6 +3,7 @@ package acup.gunfeel;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import acup.gunfeel.host.ExplosiveShots;
+import acup.gunfeel.host.NtmBullets;
 
 /** The context lives only inside a bullet handler, not around every world explosion. */
 public class ExplosiveDamageBase {
@@ -26,6 +27,7 @@ public class ExplosiveDamageBase {
     protected ExplosiveDamageBase() {}
     private static final class ShotsPort {
         static final ExplosiveShots SHOTS=CoreServices.load(ExplosiveShots.class,ExplosiveShots.MISSING);
+        static final NtmBullets BULLETS=CoreServices.load(NtmBullets.class,NtmBullets.MISSING);
     }
     public static boolean suppressed(){return SUPPRESS.get();}
     public static Context current(){return CURRENT.get();}
@@ -35,9 +37,9 @@ public class ExplosiveDamageBase {
     public static Object struckNow(){return struckNow(ShotsPort.SHOTS);}
     static Object struckNow(ExplosiveShots shots){var c=CURRENT.get();return c!=null?shots.struck(c.impact):null;}
     public static boolean impact(BiConsumer<Object,Object> callback,Object bullet,Object hit,boolean announce){
-        return impact(callback,bullet,hit,announce,ShotsPort.SHOTS);
+        return impact(callback,bullet,hit,announce,ShotsPort.SHOTS,ShotsPort.BULLETS);
     }
-    static boolean impact(BiConsumer<Object,Object> callback,Object bullet,Object hit,boolean announce,ExplosiveShots shots){
+    static boolean impact(BiConsumer<Object,Object> callback,Object bullet,Object hit,boolean announce,ExplosiveShots shots,NtmBullets bullets){
         if(shots.client(bullet)){callback.accept(bullet,hit);return false;}
         int previousDepth=DEPTH.get();
         var previous=CURRENT.get();CURRENT.set(new Context(bullet,hit));
@@ -45,7 +47,7 @@ public class ExplosiveDamageBase {
             callback.accept(bullet,hit);
             // Only an actually triggered fuze: no hole on a bounce or thrower protection.
             // ... and not on water (the surface fuze's hit)
-            if(announce && shots.removed(bullet) && shots.heavy(shots.config(bullet)))return shots.hole(bullet,hit);
+            if(announce && bullets.removed(bullet) && shots.heavy(bullets.config(bullet)))return shots.hole(bullet,hit);
             return false;
         } finally {DEPTH.set(previousDepth);if(previous==null)CURRENT.remove();else CURRENT.set(previous);}
     }
@@ -58,11 +60,11 @@ public class ExplosiveDamageBase {
     }
     public static void enter(){if(CURRENT.get()!=null)DEPTH.set(DEPTH.get()+1);}
     public static void exit(){if(CURRENT.get()!=null)DEPTH.set(Math.max(0,DEPTH.get()-1));}
-    public static Blast bind(Object explosion,float base){return bind(explosion,base,ShotsPort.SHOTS);}
-    static Blast bind(Object explosion,float base,ExplosiveShots shots){
+    public static Blast bind(Object explosion,float base){return bind(explosion,base,ShotsPort.SHOTS,ShotsPort.BULLETS);}
+    static Blast bind(Object explosion,float base,ExplosiveShots shots,NtmBullets bullets){
         var context=CURRENT.get();
-        if(context==null || suppressed() || DEPTH.get()!=context.depth || shots.config(context.bullet)==null
-                || shots.level(context.bullet)!=shots.world(explosion) || shots.thrower(context.bullet)!=shots.exploder(explosion))return null;
+        if(context==null || suppressed() || DEPTH.get()!=context.depth || bullets.config(context.bullet)==null
+                || bullets.level(context.bullet)!=shots.world(explosion) || shots.thrower(context.bullet)!=shots.exploder(explosion))return null;
         context.exploded=true;return new Blast(context,base,explosion);
     }
     /** the round or bullet the blast is bound to (its impact set it off), or null */
@@ -74,17 +76,17 @@ public class ExplosiveDamageBase {
         Object hit=shots.struck(blast.context.impact);return hit!=null && hit==target;
     }
     /** the blast is a launcher's round's (40 mm, rocket), not an explosive bullet's */
-    public static boolean launched(Blast blast){return launched(blast,ShotsPort.SHOTS);}
-    static boolean launched(Blast blast,ExplosiveShots shots){return blast!=null && shots.heavy(shots.config(blast.context.bullet));}
+    public static boolean launched(Blast blast){return launched(blast,ShotsPort.SHOTS,ShotsPort.BULLETS);}
+    static boolean launched(Blast blast,ExplosiveShots shots,NtmBullets bullets){return blast!=null && shots.heavy(bullets.config(blast.context.bullet));}
     /** a rocket's blast on the creature the rocket struck, before its contact share is paid (BalanceArmor's power by tier) */
-    public static boolean rocketDirect(Blast blast,Object target){return rocketDirect(blast,target,ShotsPort.SHOTS);}
-    static boolean rocketDirect(Blast blast,Object target,ExplosiveShots shots){
-        if(blast==null || blast.contactPaid || !shots.rocket(shots.config(blast.context.bullet)))return false;
+    public static boolean rocketDirect(Blast blast,Object target){return rocketDirect(blast,target,ShotsPort.SHOTS,ShotsPort.BULLETS);}
+    static boolean rocketDirect(Blast blast,Object target,ExplosiveShots shots,NtmBullets bullets){
+        if(blast==null || blast.contactPaid || !shots.rocket(bullets.config(blast.context.bullet)))return false;
         Object hit=shots.struck(blast.context.impact);return hit!=null && hit==target;
     }
     /** a blast with no bound bullet: none being dealt (a hand grenade), or the bullet now is a launcher's round */
-    public static boolean launchedNow(){return launchedNow(ShotsPort.SHOTS);}
-    static boolean launchedNow(ExplosiveShots shots){var c=CURRENT.get();return c==null || shots.heavy(shots.config(c.bullet));}
+    public static boolean launchedNow(){return launchedNow(ShotsPort.SHOTS,ShotsPort.BULLETS);}
+    static boolean launchedNow(ExplosiveShots shots,NtmBullets bullets){var c=CURRENT.get();return c==null || shots.heavy(bullets.config(c.bullet));}
     /** the blast's share of an explosive bullet's damage, out of NTM's {@code original} */
     public static float area(float original){return ExplosiveRule.area(original);}
     public static float damage(Blast blast,Object target,float original){return damage(blast,target,original,ShotsPort.SHOTS);}
