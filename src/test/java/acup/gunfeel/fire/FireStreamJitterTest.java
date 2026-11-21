@@ -361,6 +361,47 @@ class FireStreamJitterTest {
         }
     }
 
+    // a stream's width level across it (sd off its line, drops and tongues together) near 3, 6 and 10 blocks out
+    static double[] widths(FireBulletFlight flight, int fuel) {
+        var sim = new FireStreamDrops(27);
+        double[][] w = new double[3][2];
+        int[] at = {3, 6, 10};
+        for (int i = 0; i < 180; i++) {
+            boolean measure = i > 60;
+            sim.source(1, fuel, false, flight, new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
+            sim.frame(1 / 60.0, new FireStreamDrops.World() {
+                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
+                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
+                public void puff(int f, Vec3 p, int count, Vec3 v, float day) {
+                    if (measure) for (int k = 0; k < 3; k++) if (Math.abs(p.z - at[k]) < 0.5) {
+                        w[k][0] += p.x * p.x;
+                        w[k][1]++;
+                    }
+                }
+                public void drop(FireStreamDrops.Drop d) {
+                    if (measure && d.id >= 0) for (int k = 0; k < 3; k++) if (Math.abs(d.out - at[k]) < 0.5) {
+                        w[k][0] += d.position.x * d.position.x;
+                        w[k][1]++;
+                    }
+                }
+            });
+        }
+        double[] r = new double[3];
+        for (int k = 0; k < 3; k++) r[k] = w[k][1] < 20 ? Double.NaN : Math.sqrt(w[k][0] / w[k][1]);
+        return r;
+    }
+
+    @Test void napalmAndBalefireOpenNearlyAsWideAsDiesel() {
+        // the owner on X2217: «напалмом и balefire как будто ссу тонкой струйкой» (gas and diesel right)
+        double[] diesel = widths(NAPALM, FireStreamDrops.DIESEL);
+        for (int fuel : new int[] {FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE}) {
+            double[] w = widths(NAPALM, fuel);
+            for (int k = 1; k < 3; k++) {
+                assertTrue(w[k] > 0.5 * diesel[k] && w[k] <= diesel[k], "fuel " + fuel + "'s width " + (k == 1 ? 6 : 10) + " blocks out " + w[k] + ", diesel's " + diesel[k]);
+            }
+        }
+    }
+
     @Test void noStreamBeforeTheGunWouldFire() {
         // the owner on X2212: a stream let out on the key while the flamethrower was still being taken in hand
         for (var state : com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.values()) {

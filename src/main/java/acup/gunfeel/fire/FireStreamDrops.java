@@ -35,8 +35,11 @@ final class FireStreamDrops {
     /** The demo's drops a block of stream (its 180 a second at 20 blocks a second): its tongues go by these. */
     static final int PER_BLOCK = 9;
     // the cone wider than the first stream's (the owner on X2205, 11-20: «слишком тонкая, у всех. У газа особенно»,
-    // then «я говорил о конусе, а не об общей ширине»): narrow at the muzzle as it was, opening wider with the way
-    static final float[] WIDER = {1.75F, 2F, 1.75F, 1.75F};
+    // then «я говорил о конусе, а не об общей ширине»): narrow at the muzzle as it was, opening wider with the way;
+    // napalm's and balefire's opening at a steady angle from 3 blocks out (they fly on long after diesel burnt out:
+    // the first stream's way of widening would outrun their drops), to about diesel's width 6 to 10 blocks out, a
+    // sticky fuel a little narrower (on X2217: «напалмом и balefire как будто ссу тонкой струйкой»)
+    static final float[] WIDER = {1.75F, 2F, 9F, 9F};
     /** The cone's height to its width: the gas round (a hot gas's torch, not a sheet), the others the first stream's. */
     static final float[] ROUND = {0.5F, 1F, 0.5F, 0.5F};
     /** Drops a slice has at most (a fast fuel's tick is a long way). */
@@ -296,7 +299,8 @@ final class FireStreamDrops {
     }
 
     private static float cone(Slice s, double age) {
-        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) Math.pow(Math.max(0.0, shapeAge(s, age) - 0.15), 1.5) + (s.topaz ? 0.05F : 0F);
+        double out = Math.max(0.0, shapeAge(s, age) - 0.15);
+        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (STICK[s.fuel] ? out : Math.pow(out, 1.5)) + (s.topaz ? 0.05F : 0F);
     }
 
     // drop j of a slice, age seconds after it was let out, off its line base going v: its fuel's spread and cone across
