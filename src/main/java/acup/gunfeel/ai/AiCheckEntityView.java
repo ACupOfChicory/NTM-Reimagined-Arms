@@ -15,11 +15,13 @@ import acup.gunfeel.host.BodyControl;
 import acup.gunfeel.host.EntityView;
 import acup.gunfeel.mixin.mc.EntityAccess;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
@@ -202,7 +204,7 @@ final class AiCheckEntityView {
         Vec3 eye = holder.getEyePosition();
         boolean lineNoLevel = !AiBots.friendInLine(nether, holder, eye, eye.add(0, 0, -6), AiGunner.CLEAR_CONE);
         boolean lineShort = !AiBots.friendInLine(level, holder, eye, eye, AiGunner.CLEAR_CONE);
-        Mob plain = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        Mob plain = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         plain.setPos(X + 6.5, y + 1, Z + 6.5);
         Vec3 plainEye = plain.getEyePosition();
         boolean lineNoLead = !AiBots.friendInLine(level, plain, plainEye, plainEye.add(0, 6, 0), AiGunner.CLEAR_CONE);
@@ -307,6 +309,112 @@ final class AiCheckEntityView {
                 + " hatches, " + byHands + " by hand, " + opens + " open; differ: climbable " + climbDiff + ", door " + doorDiff);
         check.check("entityview: the block table's climbable and door bits are the game's (and AiDoors.byHand) on every state of the registry",
                 climbs > 0 && doors > 0 && gates > 0 && hatches > 0 && byHands > 0 && byHands < doors + gates + hatches && climbDiff == 0 && doorDiff == 0);
+        // N07a: what hearing reads of the entities, the game's against the view core reads: the players (in order,
+        // watching ones too) and their creative and spectating, the projectiles and the living by a sound (in order,
+        // spectators out) and the projectiles' owners, the stands' tag
+        {
+            double px = X + 20.5, py = y + 1, pz = Z + 20.5;
+            var ears = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+            String[] modes = {"n07survival", "n07creative", "n07spectator"};
+            net.minecraft.world.level.GameType[] games = {net.minecraft.world.level.GameType.SURVIVAL, net.minecraft.world.level.GameType.CREATIVE,
+                    net.minecraft.world.level.GameType.SPECTATOR};
+            for (int i = 0; i < 3; i++) {
+                var fp = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(modes[i].getBytes()), modes[i]));
+                fp.setGameMode(games[i]);
+                fp.snapTo(px + i * 0.3, py, pz, 0F, 0F);
+                level.addNewPlayer(fp);
+                ears.add(fp);
+            }
+            var cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+            cow.setPos(px - 0.5, py, pz + 0.5);
+            level.addFreshEntity(cow);
+            var tagged = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            tagged.setPos(px + 0.5, py, pz - 0.5);
+            tagged.addTag(AiBots.TARGET_TAG);
+            level.addFreshEntity(tagged);
+            var owned = new net.minecraft.world.entity.projectile.arrow.Arrow(level, px + 1, py + 1, pz, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            owned.setOwner(dummy);
+            level.addFreshEntity(owned);
+            var stray = new net.minecraft.world.entity.projectile.arrow.Arrow(level, px - 1, py + 1, pz, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            level.addFreshEntity(stray);
+            Body[] got = new Body[64];
+            int np = view.players(got);
+            var gamePlayers = level.players();
+            int gameNp = gamePlayers.size();
+            boolean playersSame = np == gameNp;
+            for (int i = 0; playersSame && i < np; i++) {
+                var gp = gamePlayers.get(i);
+                playersSame = got[i] == EntityBody.of(gp) && got[i].creative() == gp.isCreative() && got[i].spectator() == gp.isSpectator()
+                        && got[i].alive() == gp.isAlive();
+            }
+            double r = 3;
+            var gameShots = level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, new AABB(px - r, py - r, pz - r, px + r, py + r, pz + r));
+            int ns = view.near(EntityView.PROJECTILE, px - r, py - r, pz - r, px + r, py + r, pz + r, got);
+            boolean shotsSame = ns == gameShots.size() && ns == 2;
+            for (int i = 0; shotsSame && i < ns; i++) {
+                var o = gameShots.get(i).getOwner();
+                shotsSame = got[i] == EntityBody.of(gameShots.get(i)) && got[i].owner() == (o == null ? null : EntityBody.of(o))
+                        && got[i].x() == gameShots.get(i).getX() && got[i].y() == gameShots.get(i).getY() && got[i].z() == gameShots.get(i).getZ();
+            }
+            var gameLiving = level.getEntitiesOfClass(LivingEntity.class, new AABB(px - r, py - r, pz - r, px + r, py + r, pz + r));
+            int nl = view.near(EntityView.LIVING, px - r, py - r, pz - r, px + r, py + r, pz + r, got);
+            boolean livingSame = nl == gameLiving.size() && nl >= 4;
+            boolean spectatorOut = true;
+            for (int i = 0; livingSame && i < nl; i++) {
+                livingSame = got[i] == EntityBody.of(gameLiving.get(i)) && got[i].tagged(AiBots.TARGET_TAG) == gameLiving.get(i).entityTags().contains(AiBots.TARGET_TAG);
+                if (gameLiving.get(i) == ears.get(2)) spectatorOut = false;
+            }
+            java.util.Arrays.fill(got, null);
+            // the sounds the war seldom makes (the former code's answer beside each, AiN07aAlike): by a watching
+            // player, a creative player's shot, a player's shot; then with no player by: a cow's call, a shot with no
+            // owner, an AI-less mob's; an AI mob 8 blocks off listens
+            var ear = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            ear.setPos(px + 8, py, pz);
+            level.addFreshEntity(ear);
+            AiBots.attach(ear, AiProfile.SOLDIER);
+            Holder<net.minecraft.sounds.SoundEvent> n07 = Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(Identifier.parse("ntm_gunfeel:n07"), 16F));
+            long[] hits0 = AiN07aAlike.on == null ? null : AiN07aAlike.on.branches.clone();
+            var sp = ears.get(2);
+            AiBots.sound(level, sp.getX(), sp.getY() + 1, sp.getZ(), n07, net.minecraft.sounds.SoundSource.PLAYERS, 1F);
+            var byCreative = new net.minecraft.world.entity.projectile.arrow.Arrow(level, px, py, pz + 5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            byCreative.setOwner(ears.get(1));
+            level.addFreshEntity(byCreative);
+            AiBots.sound(level, px, py, pz + 5, n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
+            byCreative.setOwner(ears.get(0));
+            AiBots.sound(level, px, py, pz + 5, n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
+            // the player's shot again, the listener now of its team: no news to it
+            AiTeams.join(level, ear, "n07team");
+            level.getScoreboard().addPlayerToTeam(ears.get(0).getScoreboardName(), level.getScoreboard().getPlayerTeam("n07team"));
+            AiBots.sound(level, px, py, pz + 5, n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
+            level.getScoreboard().removePlayerFromTeam(ears.get(0).getScoreboardName());
+            level.getScoreboard().removePlayerFromTeam(ear.getScoreboardName());
+            level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n07team"));
+            byCreative.discard();
+            // a level with no AI mob
+            ServerLevel noAi = level.getServer().getLevel(Level.NETHER);
+            if (noAi != null) AiBots.sound(noAi, 0, 64, 0, n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
+            for (var fp : ears) level.removePlayerImmediately(fp, Entity.RemovalReason.DISCARDED);
+            AiBots.sound(level, cow.getX(), cow.getY(), cow.getZ(), n07, net.minecraft.sounds.SoundSource.NEUTRAL, 1F);
+            AiBots.sound(level, stray.getX(), stray.getY(), stray.getZ(), n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
+            AiBots.sound(level, owned.getX(), owned.getY(), owned.getZ(), n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
+            AiBots.sound(level, px, py, pz, n07, net.minecraft.sounds.SoundSource.MUSIC, 1F);
+            boolean soundsTaken = true;
+            if (hits0 != null) for (AiN07aAlike.Branch b : new AiN07aAlike.Branch[] {AiN07aAlike.Branch.UNSEEN, AiN07aAlike.Branch.SHOT_PLAYER_UNSEEN,
+                    AiN07aAlike.Branch.SHOT_PLAYER, AiN07aAlike.Branch.BYSTANDER, AiN07aAlike.Branch.SHOT_NONE, AiN07aAlike.Branch.SOURCE_OFF, AiN07aAlike.Branch.HEARD,
+                    AiN07aAlike.Branch.OWN_TEAM, AiN07aAlike.Branch.EMPTY})
+                soundsTaken &= AiN07aAlike.on.branches[b.ordinal()] > hits0[b.ordinal()];
+            ear.discard();
+            owned.discard();
+            stray.discard();
+            cow.discard();
+            tagged.discard();
+            check.check("entityview: the sounds by a watching player, of a creative player's shot, a player's (its team's too), a cow's, no one's, music, on a level with no AI mob: each its way", soundsTaken);
+            check.out("     entityview: hearing's reads, game against view: players " + np + "/" + gameNp + ", projectiles " + ns + "/" + gameShots.size()
+                    + ", living " + nl + "/" + gameLiving.size());
+            check.check("entityview: the players (creative, spectating, alive), the projectiles (their owners, where) and the living by a sound (tagged; no spectator) are the game's, in its order",
+                    playersSame && np >= 3 && shotsSame && livingSame && spectatorOut);
+        }
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);

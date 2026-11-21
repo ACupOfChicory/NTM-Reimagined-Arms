@@ -7,7 +7,12 @@ import java.util.function.LongPredicate;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.LevelMap;
+import acup.gunfeel.CoreServices;
+import acup.gunfeel.GameRandom;
+import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.host.Body;
+import acup.gunfeel.host.EntityView;
+import acup.gunfeel.host.Worlds;
 import acup.gunfeel.host.ShotLines;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -32,6 +37,8 @@ final class AiBotsBase {
         final Int2LongOpenHashMap claimOf = new Int2LongOpenHashMap();
         /** mob id -> the cell beside its cover it steps out to (its peek), if it has one */
         final Int2LongOpenHashMap peekOf = new Int2LongOpenHashMap();
+        /** the level's entities as core reads them, made the first time a sound asks (it goes with the registry) */
+        @Nullable EntityView entities;
     }
 
     static final LevelMap<PerLevelBase<?>> LEVELS = new LevelMap<>();
@@ -245,5 +252,211 @@ final class AiBotsBase {
         // closer than a block: hit whichever side of it
         if (h < 1 || lh < 1e-3) return true;
         return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (dx * lookX + dz * lookZ) / (h * lh))))) < BEHIND_DEGREES;
+    }
+
+    // ------------------------------------------------------------------ hearing
+
+    /** a sound this near an AI mob is its own (its steps, its shots), blocks */
+    public static final double OWN_SOUND = 1.5;
+    /** a sound this near a player (by its chest: y + 1) is the player's, blocks */
+    public static final double UNSEEN_SOUND = 2.0;
+    /** a sound that carries this far is a loud one (a shot, a blast), blocks */
+    public static final double LOUD = 24;
+    /** a shot's sound this near one in flight (it lands, it ricochets) is its shooter's, blocks */
+    public static final double SHOT_SOUND = 3;
+
+    static final acup.gunfeel.host.EntityViews ENTITIES = CoreServices.load(acup.gunfeel.host.EntityViews.class, acup.gunfeel.host.EntityViews.MISSING);
+
+    /** the stands: a sound that reached the AI, its name given only while they watch */
+    public interface SoundTrace {
+        void seen(Object level, String name, double x, double y, double z, float volume, double range, boolean loud, boolean ofMob, boolean ofPlayer);
+    }
+
+    /** the stands' watcher of sounds (26.2's AiBots.soundTrace through it), or null */
+    public static @Nullable SoundTrace soundTrace;
+
+    /** the bench: time spent finding whether a creature nobody fights made a sound, ns */
+    public static long bystanderNanos;
+
+    /** the stands' check of N07a: each hearing's inputs, then the draws it took, or null */
+    public interface HearTrace {
+        void hear(AiBotBase b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min);
+
+        GameRandom drawn(GameRandom rng);
+
+        void heard(AiBotBase b, boolean keeps);
+    }
+
+    public static @Nullable HearTrace hearTrace;
+
+    // the server's tick thread alone: the players and the entities by a sound, let go after each sound
+    private static Body[][] EARS = {new Body[8]}, BY = {new Body[16]};
+
+    /** the level's AI mobs: any (the version asks before it works out a sound's reach) */
+    public static boolean anyBots(Object level) {
+        PerLevelBase<?> l = LEVELS.get(level);
+        return l != null && !l.bots.isEmpty();
+    }
+
+    /**
+     * A sound (not music, weather, a voice: the version leaves those out) heard by the AI mobs within its range times
+     * their hearing: made by one of them, it is heard by those that fight it; by a player, it is no news to the AI mobs
+     * of its team; by a creative or spectating player, by a creature nobody fights (creature: the game's neutral and
+     * hostile sounds), not at all. A shot landing is its shooter's. name: for the stands' watcher, null when none.
+     */
+    public static void sound(Object level, double x, double y, double z, float volume, double range, boolean creature, @Nullable String name) {
+        PerLevelBase<?> l = LEVELS.get(level);
+        if (l == null || l.bots.isEmpty()) return;
+        EntityView view = l.entities;
+        if (view == null) l.entities = view = ENTITIES.of(level);
+        sound(l, view, TIME, level, x, y, z, volume, range, creature, name);
+    }
+
+    /** the level's game time (the world's) */
+    private static final java.util.function.ToLongFunction<Object> TIME = level -> Worlds.of(level).gameTime();
+
+    static void sound(PerLevelBase<?> l, EntityView view, java.util.function.ToLongFunction<Object> time, Object level, double x, double y, double z, float volume,
+            double range, boolean creature, @Nullable String name) {
+        Body[] ps = EARS[0];
+        int np = view.players(ps);
+        if (np < 0) {
+            EARS[0] = ps = new Body[-np * 2];
+            np = view.players(ps);
+        }
+        try {
+            sound(l, view, time, ps, np, level, x, y, z, volume, range, creature, name);
+        } finally {
+            java.util.Arrays.fill(ps, 0, np, null);
+        }
+    }
+
+    private static void sound(PerLevelBase<?> l, EntityView view, java.util.function.ToLongFunction<Object> time, Body[] ps, int np, Object level, double x,
+            double y, double z, float volume, double range, boolean creature, @Nullable String name) {
+        // a player in creative or spectator is not seen, nor heard: the sounds about them (steps, shots) go unheard
+        for (int i = 0; i < np; i++) {
+            Body p = ps[i];
+            if (!p.creative() && !p.spectator()) continue;
+            double dx = p.x() - x, dy = p.y() + 1 - y, dz = p.z() - z;
+            if (dx * dx + dy * dy + dz * dz < UNSEEN_SOUND * UNSEEN_SOUND) return;
+        }
+        // an AI mob's own sound (its steps, its shots): heard only by those that fight it
+        AiBotBase from = null;
+        for (AiBotBase b : l.bots.values()) {
+            double dx = b.body.x() - x, dy = b.body.y() - y, dz = b.body.z() - z;
+            if (dx * dx + dy * dy + dz * dz < OWN_SOUND * OWN_SOUND) {
+                from = b;
+                break;
+            }
+        }
+        // a player's own sound (steps, shots): no news to the AI mobs of its team
+        Body fromPlayer = null;
+        if (from == null) for (int i = 0; i < np; i++) {
+            Body p = ps[i];
+            if (p.spectator() || !p.alive()) continue;
+            double dx = p.x() - x, dy = p.y() + 1 - y, dz = p.z() - z;
+            if (dx * dx + dy * dy + dz * dz < UNSEEN_SOUND * UNSEEN_SOUND) {
+                fromPlayer = p;
+                break;
+            }
+        }
+        // a shot landing (no mob or player by it): the one who fired it made it; a creative or spectating player's
+        // goes unheard, an AI mob's is heard by those that fight it, a player's is no news to its team
+        if (from == null && fromPlayer == null) {
+            Body shooter = null;
+            double best = SHOT_SOUND * SHOT_SOUND;
+            Body[] near = BY[0];
+            int n = view.near(EntityView.PROJECTILE, x - SHOT_SOUND, y - SHOT_SOUND, z - SHOT_SOUND, x + SHOT_SOUND, y + SHOT_SOUND, z + SHOT_SOUND, near);
+            if (n < 0) {
+                BY[0] = near = new Body[-n * 2];
+                n = view.near(EntityView.PROJECTILE, x - SHOT_SOUND, y - SHOT_SOUND, z - SHOT_SOUND, x + SHOT_SOUND, y + SHOT_SOUND, z + SHOT_SOUND, near);
+            }
+            try {
+                for (int i = 0; i < n; i++) {
+                    Body pr = near[i];
+                    double dx = pr.x() - x, dy = pr.y() - y, dz = pr.z() - z;
+                    double d = dx * dx + dy * dy + dz * dz;
+                    // the owner read twice where it is taken, as the game's getOwner was (it may look its owner up)
+                    if (pr.owner() != null && d < best) {
+                        best = d;
+                        shooter = pr.owner();
+                    }
+                }
+            } finally {
+                java.util.Arrays.fill(near, 0, n, null);
+            }
+            if (shooter != null && shooter.player() && (shooter.creative() || shooter.spectator())) return;
+            if (shooter != null && shooter.player()) fromPlayer = shooter;
+            // (an AI mob is a mob: another's number is no AI mob's)
+            else if (shooter != null) from = l.bots.get(shooter.id());
+        }
+        // made by a creature nobody fights (a cow's call, a chicken's steps, a zombie's groan: a creature's sound, not
+        // a blast's or a block's): no news. Heard, they turned to each, all the time, by a farm (stand: up to 30
+        // degrees a tick, 4 a tick on average)
+        if (from == null && fromPlayer == null && creature) {
+            long t0 = System.nanoTime();
+            boolean by = bystander(view, level, x, y, z);
+            bystanderNanos += System.nanoTime() - t0;
+            if (by) return;
+        }
+        long tick = time.applyAsLong(level);
+        boolean loud = range >= LOUD;
+        SoundTrace trace = soundTrace;
+        if (name != null && trace != null) trace.seen(level, name, x, y, z, volume, range, loud, from != null, fromPlayer != null);
+        for (AiBotBase b : l.bots.values()) {
+            if (from != null && !AiTeamsBase.enemy(b.body, from.body)) continue;
+            if (fromPlayer != null && AiTeamsBase.own(b.body, fromPlayer)) continue;
+            double reach = range * b.profile.hearing();
+            double dx = b.body.x() - x, dy = b.body.y() - y, dz = b.body.z() - z;
+            double d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 > reach * reach) continue;
+            hear(b, x, y, z, Math.sqrt(d2), tick, loud, false, 0.08, 1);
+        }
+    }
+
+    /** a living thing by the sound (OWN_SOUND) that is no player, no AI mob and no stand's target: it made it */
+    private static boolean bystander(EntityView view, Object level, double x, double y, double z) {
+        double r = OWN_SOUND;
+        Body[] near = BY[0];
+        int n = view.near(EntityView.LIVING, x - r, y - r, z - r, x + r, y + r, z + r, near);
+        if (n < 0) {
+            BY[0] = near = new Body[-n * 2];
+            n = view.near(EntityView.LIVING, x - r, y - r, z - r, x + r, y + r, z + r, near);
+        }
+        try {
+            for (int i = 0; i < n; i++) {
+                Body e = near[i];
+                if (e.player() || of(level, e) != null || e.tagged(AiTeamsBase.TARGET_TAG)) continue;
+                double dx = e.x() - x, dy = e.y() - y, dz = e.z() - z;
+                if (dx * dx + dy * dy + dz * dz < r * r) return true;
+            }
+            return false;
+        } finally {
+            java.util.Arrays.fill(near, 0, n, null);
+        }
+    }
+
+    /** error: the ear's error as a part of the distance (at least min blocks), across */
+    public static void hear(AiBotBase b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min) {
+        double sigma = Math.max(min, error * distance);
+        HearTrace trace = hearTrace;
+        GameRandom rng = b.body.random();
+        if (trace != null) {
+            trace.hear(b, x, y, z, distance, tick, loud, hurt, error, min);
+            rng = trace.drawn(rng);
+        }
+        double px = x + rng.nextGaussian() * sigma, py = y + rng.nextGaussian() * Math.min(sigma, 2), pz = z + rng.nextGaussian() * sigma;
+        // from where one it knows of went out of sight: it is there still (two of the ear's errors: most such sounds)
+        boolean keeps = heardKeeps();
+        if (keeps) b.memory.echo(px, py, pz, tick, 2 * sigma);
+        b.memory.heard(x, y, z, px, py, pz, tick, loud, hurt);
+        if (trace != null) trace.heard(b, keeps);
+    }
+
+    /** the stands: false to have a sound from where a target was lost not keep it known (TargetMemory.echo) */
+    public static boolean heardKeeps = true;
+    public static final String HEARD_KEEPS_KEY = "aiHeardKeeps";
+
+    public static boolean heardKeeps() {
+        return heardKeeps && ReaimTimes.flag(HEARD_KEEPS_KEY, true);
     }
 }
