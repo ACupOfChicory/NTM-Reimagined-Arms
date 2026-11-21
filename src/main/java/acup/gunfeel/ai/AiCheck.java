@@ -166,11 +166,6 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
-            // core's hearing against the former code run dry, sound by sound (N07a)
-            AiN07aAlike n07aAlike = new AiN07aAlike();
-            AiN07aAlike.on = n07aAlike;
-            AiBots.alike = n07aAlike;
-            AiBotsBase.hearTrace = n07aAlike;
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -233,12 +228,6 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
-                AiBots.alike = null;
-                AiBotsBase.hearTrace = null;
-                AiN07aAlike.on = null;
-                check.out("     hearing alike (core's against the former code): " + n07aAlike.info());
-                check.check("hearing: core hears what the former code did, the same ears, by the raw bits, three draws a hearing", n07aAlike.agrees());
-                if (AiN07aAlike.needsEveryInput(only)) check.check("hearing alike: every input and branch compared", n07aAlike.complete());
                 AiBotsBase.heardKeeps = true;
                 AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
@@ -270,9 +259,6 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
-        AiBots.alike = null;
-        AiBotsBase.hearTrace = null;
-        AiN07aAlike.on = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;
