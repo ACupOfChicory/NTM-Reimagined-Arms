@@ -26,9 +26,6 @@ public final class Senses {
     static final double PRIMED_SHARE = SensesBase.PRIMED_SHARE;
     static final int PRIMED_MIN = SensesBase.PRIMED_MIN;
 
-    /** the stands: core's answers against the former code's (AiCheck), else null */
-    static @Nullable AiN02Alike alike;
-
     private Senses() {
     }
 
@@ -49,18 +46,12 @@ public final class Senses {
 
     /** as above; primed: one looked for (SensesBase.look) */
     public static int look(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, Mob mob, LivingEntity target, AiProfile p, boolean whole, boolean primed) {
-        if (alike == null) return SensesBase.look(voxels, smoke, AiLean.STAFF, EntityBody.of(mob), EntityBody.of(target), p, whole, primed);
-        long rays = SensesBase.rays;
-        int answer = SensesBase.look(voxels, smoke, AiLean.STAFF, EntityBody.of(mob), EntityBody.of(target), p, whole, primed);
-        alike.look(voxels, smoke, mob, target, p, whole, primed, answer, SensesBase.parts, SensesBase.rays - rays);
-        return answer;
+        return SensesBase.look(voxels, smoke, AiLean.STAFF, EntityBody.of(mob), EntityBody.of(target), p, whole, primed);
     }
 
     /** whether a point is in plain sight from the eye (blocks, a veil past PLAIN and smoke only, no field of view) */
     public static boolean clearLine(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, Vec3 eye, Vec3 point) {
-        boolean answer = SensesBase.clearLine(voxels, smoke, eye.x, eye.y, eye.z, point.x, point.y, point.z);
-        if (alike != null) alike.clearLine(voxels, smoke, eye, point, answer);
-        return answer;
+        return SensesBase.clearLine(voxels, smoke, eye.x, eye.y, eye.z, point.x, point.y, point.z);
     }
 
     static String info() {
