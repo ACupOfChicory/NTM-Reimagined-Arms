@@ -79,6 +79,11 @@ public final class BlockStates implements BlockTable {
         return Reads.fullCollision(state);
     }
 
+    @Override
+    public int fluidKind(int state) {
+        return Reads.fluidKind(state);
+    }
+
     private static final class Reads {
         static boolean blockEntity(int number) {
             return state(number).hasBlockEntity();
@@ -91,6 +96,11 @@ public final class BlockStates implements BlockTable {
         static boolean fullCollision(int number) {
             return net.minecraft.world.level.block.Block.isShapeFullBlock(state(number).getCollisionShape(
                     net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO));
+        }
+
+        static int fluidKind(int number) {
+            var f = state(number).getFluidState();
+            return f.is(net.minecraft.tags.FluidTags.WATER) ? WATER_FLUID : f.isEmpty() ? NO_FLUID : OTHER_FLUID;
         }
     }
 }
