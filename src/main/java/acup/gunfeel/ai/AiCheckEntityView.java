@@ -315,17 +315,19 @@ final class AiCheckEntityView {
             boolean empty = cell == null, wet = cell != null && cell.liquid() == acup.gunfeel.water.LiquidEvents.Liquid.WATER;
             same &= empty == fs.isEmpty() && wet == fs.is(net.minecraft.tags.FluidTags.WATER);
             if (i < 6) seen.append(i == 0 ? "" : ", ").append(empty ? "none" : cell.liquid());
-            // BlockTable.fluidKind by the number the world gives here
+            // BlockTable.fluidKind and WorldView.collisionEmpty by the number the world gives here
             int n = w.state(p.getX(), p.getY(), p.getZ());
             int fk = w.fluidKind(n);
+            boolean ce = w.collisionEmpty(n, p.getX(), p.getY(), p.getZ());
             fluidKinds &= fk == (fs.is(net.minecraft.tags.FluidTags.WATER) ? acup.gunfeel.host.BlockTable.WATER_FLUID
-                    : fs.isEmpty() ? acup.gunfeel.host.BlockTable.NO_FLUID : acup.gunfeel.host.BlockTable.OTHER_FLUID);
-            kind.append(i == 0 ? "" : ", ").append(fk);
+                    : fs.isEmpty() ? acup.gunfeel.host.BlockTable.NO_FLUID : acup.gunfeel.host.BlockTable.OTHER_FLUID)
+                    && ce == level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+            kind.append(i == 0 ? "" : ", ").append(fk).append(ce ? " empty" : " solid");
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
         }
-        check.out("     entityview: fluidKind on those and kelp: " + kind);
-        check.check("entityview: BlockTable.fluidKind is getFluidState (water tag, empty, other), by the state's number",
-                fluidKinds && kind.toString().equals("1, 1, 2, 1, 0, 0, 1"));
+        check.out("     entityview: fluidKind and collisionEmpty on those and kelp: " + kind);
+        check.check("entityview: BlockTable.fluidKind is getFluidState (water tag, empty, other) and WorldView.collisionEmpty the game's empty collision, by the state's number",
+                fluidKinds && kind.toString().equals("1 empty, 1 empty, 2 empty, 1 solid, 0 empty, 0 solid, 1 empty"));
         check.out("     entityview: the water's port on a source, flowing water, lava, a waterlogged slab, air, stone: " + seen);
         check.check("entityview: LevelFluids.at is getFluidState: none where it is empty, water where the game's water tag is", same
                 && seen.toString().equals("WATER, WATER, LAVA, WATER, none, none"));
