@@ -51,6 +51,7 @@ public final class Wiring implements Ports {
         // ---- arms and recoil
         put(MainHand.class, new GameMainHand());
         put(acup.gunfeel.host.BotVoice.class, new acup.gunfeel.ai.AiVoice.Play());
+        put(acup.gunfeel.host.ShotLines.class, new acup.gunfeel.ai.AiBots.Lines());
         put(GunAnimState.class, new NtmAnimState());
         // ---- ballistics and balance (the world comes per level: world below)
         put(BlockTable.class, new BlockStates());

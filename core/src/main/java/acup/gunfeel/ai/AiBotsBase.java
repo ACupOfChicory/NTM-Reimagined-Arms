@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.LevelMap;
 import acup.gunfeel.host.Body;
+import acup.gunfeel.host.ShotLines;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -124,5 +125,114 @@ final class AiBotsBase {
     /** the setting kept within 32 to 256 */
     static double radius(float setting) {
         return Math.max(32, Math.min(256, setting));
+    }
+
+    // ---- the line of fire kept clear of its own (N05a: AiBots.friendInLine, past, beside, near) ----
+
+    static final ShotLines LINES = acup.gunfeel.CoreServices.load(ShotLines.class, ShotLines.NONE);
+
+    /** a step one of its own takes a tick, counted at most (blocks): a teleport is no step */
+    public static final double LEAD_STEP = 1;
+    /** ticks from the check to the bullet's first move (the stands: the trigger goes down at the check, the bullet moves the next tick) */
+    public static final double LEAD_FIRE = 1;
+    /** how far a shot's line is kept clear at most, blocks */
+    public static final double PAST = 48;
+    /** the voxel bit of protection 2 and up (Voxel.hard): a block that stops a bullet */
+    public static final int STOPS = 1 << (Voxel.PROTECT_SHIFT + 1);
+    /** one of its own this near the eye, blocks across, and not behind it: a shot hits it (the bullet starts a block ahead, to the gun hand) */
+    public static final double BESIDE = 1.8, BEHIND_DEGREES = 160;
+    /** near the shooter the cone is this much wider, blocks, out to NEAR_LINE (a held trigger fires once more after one steps in) */
+    public static final double NEAR_MARGIN = 0.4, NEAR_LINE = 4;
+    /** past NEAR_LINE the near margin fades out by this far, blocks (leadLine) */
+    public static final double NEAR_FADE = 6;
+
+    // the server's tick thread alone: the shooter's look, a box, the players
+    private static final double[] LOOK = new double[3], BOX = new double[6];
+    private static Body[][] PLAYERS = {new Body[8]};
+
+    /**
+     * One of its own (AiTeamsBase.own: an AI mob it does not fight, a player of its team) in the line from from to to,
+     * or a little past it: its box, grown by the cone's width where it stands (plus 0.3), crosses the line. The line of
+     * fire a shot keeps clear. wideLine, leadLine: 26.2's AiBots flags (the stands turn them off).
+     */
+    public static boolean friendInLine(Object level, Body shooter, double fromX, double fromY, double fromZ, double toX, double toY, double toZ,
+            double coneDegrees, boolean wideLine, boolean leadLine) {
+        return friendInLine(LINES, level, shooter, fromX, fromY, fromZ, toX, toY, toZ, coneDegrees, wideLine, leadLine);
+    }
+
+    static boolean friendInLine(ShotLines lines, Object level, Body shooter, double fromX, double fromY, double fromZ, double toX, double toY, double toZ,
+            double coneDegrees, boolean wideLine, boolean leadLine) {
+        PerLevelBase<?> l = LEVELS.get(level);
+        if (l == null) return false;
+        double dx = toX - fromX, dy = toY - fromY, dz = toZ - fromZ;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-3) return false;
+        double r = 1 / len;
+        double ux = dx * r, uy = dy * r, uz = dz * r;
+        shooter.view(1F, LOOK);
+        double lookX = LOOK[0], lookZ = LOOK[2];
+        // a shot goes on past where it is aimed (a place it fires at, a miss) until a block stops it: glass, a door, a
+        // thin board it goes through (NTM's bullets pierce them), what stops bullets (protection 2 and up) or its reach
+        // stops the line
+        len = Math.max(len, past(lines, level, fromX, fromY, fromZ, ux, uy, uz));
+        double s = len + 1;
+        lines.begin(fromX, fromY, fromZ, fromX + ux * s, fromY + uy * s, fromZ + uz * s);
+        double tan = Math.tan(Math.toRadians(coneDegrees));
+        // its bullets' speed: one of its own is kept clear where it will be when the bullet gets there (leadLine)
+        AiBotBase sb = leadLine ? of(level, shooter) : null;
+        AiGunnerBase lead = sb != null ? sb.gunner() : null;
+        for (AiBotBase b : l.bots.values()) {
+            Body m = b.body;
+            if (m == shooter || m.removed() || !m.alive() || !AiTeamsBase.own(shooter, m)) continue;
+            if (lines.crosses(m, ux, uy, uz, len, tan, wideLine, leadLine, lead) || wideLine && beside(m, fromX, fromY, fromZ, lookX, lookZ)) return true;
+        }
+        if (shooter.team() != null) {
+            int n = lines.players(level, PLAYERS);
+            Body[] ps = PLAYERS[0];
+            boolean hit = false;
+            for (int i = 0; i < n; i++) {
+                Body p = ps[i];
+                if (!p.spectator() && p.alive() && AiTeamsBase.own(shooter, p)
+                        && (lines.crosses(p, ux, uy, uz, len, tan, wideLine, leadLine, lead) || wideLine && beside(p, fromX, fromY, fromZ, lookX, lookZ))) {
+                    hit = true;
+                    break;
+                }
+            }
+            // the players let go: a level left keeps none of its own here
+            java.util.Arrays.fill(ps, 0, n, null);
+            if (hit) return true;
+        }
+        return false;
+    }
+
+    /** how far along u from `from` a bullet goes before a block stops it, PAST at most */
+    public static double past(Object level, double fromX, double fromY, double fromZ, double ux, double uy, double uz) {
+        return past(LINES, level, fromX, fromY, fromZ, ux, uy, uz);
+    }
+
+    static double past(ShotLines lines, Object level, double fromX, double fromY, double fromZ, double ux, double uy, double uz) {
+        double t = VoxelRay.blocked(lines.voxels(level), fromX, fromY, fromZ, fromX + ux * PAST, fromY + uy * PAST, fromZ + uz * PAST, STOPS);
+        return t < 0 ? PAST : t * PAST;
+    }
+
+    /** the near margin at t blocks along the line: NEAR_MARGIN out to NEAR_LINE, then (leadLine) less and less out to NEAR_FADE, not cut off at once */
+    public static double near(double t, boolean leadLine) {
+        if (t < NEAR_LINE) return NEAR_MARGIN;
+        if (!leadLine || t >= NEAR_FADE) return 0;
+        return NEAR_MARGIN * (NEAR_FADE - t) / (NEAR_FADE - NEAR_LINE);
+    }
+
+    // whether the body stands close beside the shooter's eye, anywhere but right behind it (the stands: 0.5 to 1.3
+    // blocks off, 40 to 125 degrees off the look, hit by the bullet's first tick); its box's centre as the game's
+    // getCenter (Mth.lerp(0.5, min, max))
+    static boolean beside(Body m, double fromX, double fromY, double fromZ, double lookX, double lookZ) {
+        m.box(BOX);
+        double cx = BOX[0] + 0.5 * (BOX[3] - BOX[0]), cy = BOX[1] + 0.5 * (BOX[4] - BOX[1]), cz = BOX[2] + 0.5 * (BOX[5] - BOX[2]);
+        double dx = cx - fromX, dz = cz - fromZ, h = Math.hypot(dx, dz);
+        if (h >= BESIDE || Math.abs(cy - fromY) > 2.5) return false;
+        double lh = Math.hypot(lookX, lookZ);
+        // closer than a block: hit whichever side of it
+        if (h < 1 || lh < 1e-3) return true;
+        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (dx * lookX + dz * lookZ) / (h * lh))))) < BEHIND_DEGREES;
     }
 }
