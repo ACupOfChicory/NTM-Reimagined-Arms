@@ -64,7 +64,10 @@ class DuplexBaseTest {
         }
     }
 
-    private static final class Fake implements DuplexShots {
+    private static final class Fake implements DuplexShots, acup.gunfeel.host.NtmBullets {
+        @Override public acup.gunfeel.host.Body shooter(Object e) { throw new AssertionError(); }
+        @Override public boolean capProjectile(Object e) { throw new AssertionError(); }
+        @Override public boolean pellet(Object e) { throw new AssertionError(); }
         final List<String> reads = new ArrayList<>(), writes = new ArrayList<>();
         final List<Bullet> bullets = new ArrayList<>();
         Bullet copy(Bullet b) {
@@ -184,7 +187,7 @@ class DuplexBaseTest {
             Object w = e instanceof Bullet b ? expected.copy(b) : e;
             assertFront();
             old.place(w);
-            DuplexBase.place(a, actual);
+            DuplexBase.place(a, actual, actual);
             assertFront();
             // write is one port call; compare reads and setters as separate ordered journals.
             assertEquals(expected.reads, actual.reads, "reads (including short circuit and random owner)");

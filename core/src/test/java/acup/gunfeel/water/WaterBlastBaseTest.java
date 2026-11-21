@@ -48,7 +48,6 @@ class WaterBlastBaseTest {
         @Override public WaterClass.Fuze fuze(Object config) { throw new AssertionError("unexpected fuze"); }
         @Override public boolean incendiaryConfig(Object config) { throw new AssertionError("unexpected incendiaryConfig"); }
         @Override public Object position(Object bullet) { throw new AssertionError("unexpected position"); }
-        @Override public void discard(Object bullet) { throw new AssertionError("unexpected discard"); }
         @Override public boolean surfaceHit(Object bullet, Object hit) { throw new AssertionError("unexpected surfaceHit"); }
         @Override public Object touchArea(Object from, Object to) { throw new AssertionError("unexpected touchArea"); }
         @Override public List<?> candidates(Object level, Object bullet, Object area) { throw new AssertionError("unexpected candidates"); }

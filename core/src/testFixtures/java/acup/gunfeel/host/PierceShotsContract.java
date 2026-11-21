@@ -38,14 +38,11 @@ public abstract class PierceShotsContract {
         PierceShots p = PierceShots.MISSING;
         assertThrows(UnsupportedOperationException.class, () -> p.location(null));
         assertThrows(UnsupportedOperationException.class, () -> p.distance(null, null));
-        assertThrows(UnsupportedOperationException.class, () -> p.level(null));
-        assertThrows(UnsupportedOperationException.class, () -> p.removed(null));
         assertThrows(UnsupportedOperationException.class, () -> p.water(null, null));
         assertThrows(UnsupportedOperationException.class, () -> p.damage(null));
         assertThrows(UnsupportedOperationException.class, () -> p.damage(null, 1F));
         assertThrows(UnsupportedOperationException.class, () -> p.pierced(null, null, null, 1F, null, new Materials.Penetration()));
         assertThrows(UnsupportedOperationException.class, () -> p.stopAt(null, null));
-        assertThrows(UnsupportedOperationException.class, () -> p.id(null));
         assertThrows(UnsupportedOperationException.class, () -> p.logLater(0, 1, null));
         assertThrows(UnsupportedOperationException.class, () -> p.logBlock(null, null, null, 1F));
     }

@@ -138,7 +138,8 @@ public final class DamageCap extends DamageCapBase {
             return e instanceof Projectile || e instanceof EntityBulletBeamBase;
         }
 
-        // the bullet entity's own operations, for the water's tick (WaterTickBase): on NTM's bullet, as WaterTick called them
+        // the bullet entity's own operations (NtmBullets: the water, the explosive damage, the pierce, the Duplex pair):
+        // on NTM's bullet, as their own ports read it
         @Override public int id(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getId(); }
         @Override public @Nullable Object config(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).config; }
         @Override public Object level(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).level(); }
