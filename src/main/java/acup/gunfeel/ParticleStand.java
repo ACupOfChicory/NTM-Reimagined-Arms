@@ -158,6 +158,9 @@ public final class ParticleStand {
             // flickered): fire-lt-<30|60|100>, a grid of them three blocks apart; how many blocks the fires' lights light
             // otherwise frame to frame, from 5 s to 12 s, the fires still
             new Scene("fire-lt-30", What.FIRE, 0, 24, 0), new Scene("fire-lt-60", What.FIRE, 0, 24, 0), new Scene("fire-lt-100", What.FIRE, 0, 24, 0),
+            // and the camera's own player's stream swung over the thirty (the owner 11-21: the light flickered again):
+            // fire-lt-30-s the stream's one light, -so its lights as before (one at every third slice's first drop)
+            new Scene("fire-lt-30-s", What.FIRE, 0, 24, 0), new Scene("fire-lt-30-so", What.FIRE, 0, 24, 0),
             // NTM's fire on NTM's mobs (glyphids, the nuclear creeper, the cyber crab, the undead soldier, the mask man)
             // and two of vanilla's, held still in a row (the owner 11-19: a fountain of fire here and there on NTM's
             // detailed models; it should burn evenly all over)
@@ -200,6 +203,8 @@ public final class ParticleStand {
             l.add(new Scene("fire-p-" + f + "-" + v, What.FIRE, 1, 30, 0, true, ""));
         // and the gas's at night: fire-p-gas-sn, -wn (the gas's from the 4th second 60 frames on end at 60 a second: burst)
         for (String v : new String[] {"sn", "wn"}) l.add(new Scene("fire-p-gas-" + v, What.FIRE, 1, 30, 0, true, ""));
+        // napalm and balefire lobbed 40 degrees up (the owner 11-21: their falling lumps lay in the air): fire-p-<fuel>-lob
+        for (String f : new String[] {"napalm", "bale"}) l.add(new Scene("fire-p-" + f + "-lob", What.FIRE, 1, 30, 0, true, ""));
         for (String f : new String[] {"gas", "napalm"})
             for (String v : new String[] {"w05", "w1", "w2", "w3", "w4", "w5", "m1"})
                 l.add(new Scene("fire-p-" + f + "-" + v, What.FIRE, 1, 30, 0, true, ""));
@@ -880,7 +885,7 @@ public final class ParticleStand {
                     // flamethrowers' none of their own, the ammo's times 1: gas and Topaz 0.05, the rest none; the bullet
                     // takes no other), Topaz two a tick, the Daybreaker one in ten ticks
                     boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-") || streamName.startsWith("fire-p-")
-                            || streamName.startsWith("fire-d-") || streamName.startsWith("fire-g-") || streamName.startsWith("fire-lu-");
+                            || streamName.startsWith("fire-d-") || streamName.startsWith("fire-g-") || streamName.startsWith("fire-lu-") || ltStream(streamName);
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
@@ -918,7 +923,8 @@ public final class ParticleStand {
             Scene s = r.scene;
             if (s.stream()) {
                 // fire-p: the camera's own player fires
-                if ((s.name.startsWith("fire-p-") && !s.name.endsWith("-two") && !demo(s.name)) || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
+                if ((s.name.startsWith("fire-p-") && !s.name.endsWith("-two") && !demo(s.name)) || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")
+                        || ltStream(s.name)) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
                 else for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
@@ -1171,6 +1177,9 @@ public final class ParticleStand {
         dFlared = acup.gunfeel.fire.VoxelFire.flaredCells;
         GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] dshot %s t %.2f shots %d ground %d ball %d flared %d cubes %d %s | %s", r.label(), at, dShots,
                 born - balls, balls, flared, acup.gunfeel.fire.VoxelFire.cubesLast, acup.gunfeel.fire.VoxelFire.fuelReport(), fires));
+        // one fireball a shell, where it hit (the owner 11-21: a second earlier on its way)
+        int[] bursts = acup.gunfeel.fire.VoxelFire.standBursts();
+        if ((r.look.equals("new") || r.look.equals("warm")) && bursts[0] > 0) streamCheck(r, "daybreaker_one_burst", bursts[1], bursts[1] == 1);
     }
 
     // fire-sl: the slime come
@@ -1440,6 +1449,13 @@ public final class ParticleStand {
     // fire-lt: frames counted, blocks lit otherwise (sum), frames with any, the most in one, the most lights
     private static long ltSum;
     private static int ltFrames, ltChanged, ltMost, ltLights;
+    // fire-lt: still fires' lights put out or lit while their cells stayed, the grid's changes (from 5 s); checked
+    private static long ltFlick, ltGrid;
+    private static boolean ltChecked;
+
+    private static boolean ltStream(String name) {
+        return name.startsWith("fire-lt-") && (name.endsWith("-s") || name.endsWith("-so"));
+    }
 
     // fire-g: the glass wall's far face (0: none), the server's flame bullets seen past it (ticks)
     private static double gPlane;
@@ -1647,14 +1663,18 @@ public final class ParticleStand {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
                 slimed = false;
             }
-            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-dc-lt", "fire-dc-ltnd" -> {
-                int n = s.name.startsWith("fire-dc-") ? 100 : Integer.parseInt(s.name.substring(8)), cols = n == 30 ? 6 : 10;
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-lt-30-s", "fire-lt-30-so", "fire-dc-lt", "fire-dc-ltnd" -> {
+                int n = s.name.startsWith("fire-dc-") ? 100 : Integer.parseInt(s.name.substring(8).split("-")[0]), cols = n == 30 ? 6 : 10;
                 for (int k = 0; k < n; k++) lingering(level, -13.5 + 3 * (k % cols), 14.5 + 3 * (k / cols), 1.5F, 1F, 0);
                 ltSum = 0;
                 ltFrames = 0;
                 ltChanged = 0;
                 ltMost = 0;
                 ltLights = 0;
+                ltFlick = 0;
+                ltGrid = 0;
+                ltChecked = false;
+                acup.gunfeel.fire.VoxelFire.standOldStreamLight(s.name.equals("fire-lt-30-so"));
             }
             case "fire-smoken" -> {
                 // a smoke cloud between the eye and the fire
@@ -1818,6 +1838,7 @@ public final class ParticleStand {
 
     private static void tearDown() {
         var mc = Minecraft.getInstance();
+        acup.gunfeel.fire.VoxelFire.standOldStreamLight(false);
         acup.gunfeel.fire.VoxelFire.standStream(false, null, null);
         if (demoFov != null) { mc.options.fov().set(demoFov); demoFov = null; }
         if (demoFovEffect != null) { mc.options.fovEffectScale().set(demoFovEffect); demoFovEffect = null; }
@@ -1918,7 +1939,7 @@ public final class ParticleStand {
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> new Vec3(0.5, Y + 1.8, 12.5);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
-            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-dc-lt", "fire-dc-ltnd" -> new Vec3(0.5, Y + 12, 6.5);
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-lt-30-s", "fire-lt-30-so", "fire-dc-lt", "fire-dc-ltnd" -> new Vec3(0.5, Y + 12, 6.5);
             case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many", "fire-dc-many", "fire-dc-manynd",
                     "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
@@ -1963,7 +1984,7 @@ public final class ParticleStand {
             case "fire-pt", "fire-ptn" -> 52F;
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> 6F;
             case "fire-nm" -> 13F;
-            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-dc-lt", "fire-dc-ltnd" -> 38F;
+            case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-lt-30-s", "fire-lt-30-so", "fire-dc-lt", "fire-dc-ltnd" -> 38F;
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> 6F;
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
@@ -2034,8 +2055,11 @@ public final class ParticleStand {
         turned = phase == 2 && r.scene.name.startsWith("fire-turn") && t >= 6 && t < 9 ? Float.parseFloat(r.scene.name.substring("fire-turn".length()).split("-")[0]) : 0F;
         // fire-p-*-w: the gun swung 30 degrees each side once a second
         if (r.scene.name.startsWith("fire-p-") && (r.scene.name.endsWith("-w") || r.scene.name.endsWith("-wn"))) turned = (float) (30 * Math.sin(2 * Math.PI * Math.max(0, t)));
+        // fire-lt-30-s, -so: the stream swung 25 degrees each side over the fires every 2 s
+        if (ltStream(r.scene.name)) turned = (float) (25 * Math.sin(Math.PI * Math.max(0, t)));
         // fire-d: the stream swung over the ground, then the Daybreaker's aim held on the spot
         tilt = 0F;
+        if (r.scene.name.startsWith("fire-p-") && r.scene.name.endsWith("-lob")) tilt = -40F - pitch(r.scene);
         if (r.scene.name.startsWith("fire-d-")) {
             boolean spraying = t < D_STREAM / 20.0 + 0.3;
             double u = Math.max(0, t);
@@ -2044,7 +2068,7 @@ public final class ParticleStand {
         }
         place(r.scene);
         acup.gunfeel.fire.VoxelFire.standStream(phase == 2 && streamLeft > 0 && (r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-")
-                || r.scene.name.startsWith("fire-d-")) && !r.scene.name.endsWith("-two") && !demo(r.scene.name), streamConfig, null);
+                || r.scene.name.startsWith("fire-d-") || ltStream(r.scene.name)) && !r.scene.name.endsWith("-two") && !demo(r.scene.name), streamConfig, null);
         acup.gunfeel.fire.VoxelFire.standBulletsAtMuzzle(demo(r.scene.name));
         // its bullets made at the offsets of the throwers' shots (FLAMER, FIRE)
         acup.gunfeel.fire.VoxelFire.standBulletOffset(FP ? new Vec3(-0.25, -0.0625, 0.75) : new Vec3(0, -0.25, 0.5));
@@ -2125,6 +2149,11 @@ public final class ParticleStand {
                     dMarks(r, t);
                 }
                 if (r.scene.name.startsWith("fire-lt-") && t >= 4.5 && t < 12) {
+                    long[] fl = acup.gunfeel.fire.VoxelFire.standLightFlicker();
+                    if (t >= 5) {
+                        ltFlick += fl[0];
+                        ltGrid += fl[1];
+                    }
                     int c = acup.gunfeel.fire.VoxelFire.lightFieldChanges(-20, 8, 20, 48, Y);
                     if (t >= 5 && c >= 0) {
                         ltFrames++;
@@ -2133,6 +2162,12 @@ public final class ParticleStand {
                         ltMost = Math.max(ltMost, c);
                         ltLights = Math.max(ltLights, acup.gunfeel.fire.VoxelFire.lightsLast);
                     }
+                }
+                // the still fires' lights do not flicker (from 5 s to 12 s: none put out or lit while its fire stays)
+                if (r.scene.name.startsWith("fire-lt-") && t >= 12 && !ltChecked && (r.look.equals("new") || r.look.equals("warm"))) {
+                    ltChecked = true;
+                    streamCheck(r, "light_still_flicker", ltFlick, ltFlick == 0);
+                    streamCheck(r, "light_grid_changes", ltGrid, ltGrid == 0);
                 }
                 if (r.scene.name.startsWith("fire-lu-")) luFrame(r, t);
                 if (r.scene.name.startsWith("fire-ff-") && !slimed && t >= 4) {
@@ -2352,6 +2387,11 @@ public final class ParticleStand {
             // the server's bullets seen as they were made (none: the check above would say nothing)
             if (streamName.startsWith("fire-p-") && luScene == null) streamCheck(r, "bullets_on_arc_seen", ARC_SEEN, ARC_SEEN > 0);
             for (int i = 0; i < 2; i++) if (ARC_OFF[i][0] >= 5) streamCheck(r, "bullets_on_arc_" + (i == 0 ? 5 : 10), ARC_OFF[i][1], ARC_OFF[i][1] <= 0.01);
+            // lobbed: the lumps falling off it lie on blocks, none in the air
+            if (streamName.endsWith("-lob")) {
+                long[] fell = acup.gunfeel.fire.VoxelFire.standFallLanded();
+                streamCheck(r, "lobbed_lumps_in_air", fell[1], fell[0] > 0 && fell[1] == 0);
+            }
             if (GAS_RISE[0] >= 5) {
                 double rise = GAS_RISE[1] / GAS_RISE[0];
                 streamCheck(r, "gas_rises_10", rise, Math.abs(rise - 4.5 * 0.38 * 0.38) <= 0.1);

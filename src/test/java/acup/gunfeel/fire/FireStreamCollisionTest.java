@@ -69,6 +69,24 @@ class FireStreamCollisionTest {
         assertNotNull(hit); assertNull(hit.face()); assertEquals(3, hit.position().z);
     }
 
+    @Test void aLobbedLumpFallsOnToTheBlockItMeetsNotIntoTheAir() {
+        // the owner on X2218: «Если стрелять навесом, то куски напалма/balefire просто останавливаются в воздухе»: its
+        // ground was 6 blocks under where it broke off; here a floor 20 blocks down and a wall 8 blocks on up to 10 over the floor
+        var c = new FireCubes(4);
+        c.spawn(0, 20, 0, 0, 0, 4, 3F, -64, FireCubes.FIRE, 1, FireStream.FALL, 0, -0.2F);
+        c.obstacles = (a, b) -> {
+            if (a.z < 8 && b.z >= 8 && b.y < 10) return new BlockHitResult(a.lerp(b, (8 - a.z) / (b.z - a.z)), Direction.NORTH, BlockPos.ZERO, false);
+            if (a.y > 0 && b.y <= 0) return new BlockHitResult(a.lerp(b, a.y / (a.y - b.y)), Direction.UP, BlockPos.ZERO, false);
+            return miss(b);
+        };
+        for (int i = 0; i < 170 && c.rise[0] != 0; i++) {
+            c.step(1 / 60F, i / 60F);
+            assertTrue(c.ay + c.y[0] > -0.01 && c.az + c.z[0] < 8.01, "through a block at " + (c.ay + c.y[0]) + ", " + (c.az + c.z[0]));
+        }
+        assertEquals(0F, c.rise[0], "it came to lie");
+        assertEquals(FireCubes.LIFT, c.ay + c.y[0], 1e-3, "on the floor, not in the air");
+    }
+
     @Test void streamTongueCannotDriftThroughGlassAfterDropStopped() {
         var c = new FireCubes(4);
         c.spawn(0, 1, -0.05, 0, 0, 10, 0.7F, -1, FireCubes.GAS, 1, 1, 0, 0);

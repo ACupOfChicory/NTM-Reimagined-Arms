@@ -361,6 +361,28 @@ class FireStreamJitterTest {
         }
     }
 
+    @Test void noTongueBornAtTheNozzle() {
+        // the owner on X2218: «Рождаться дальше от дула — они и создают этот эффект дребезжания»
+        for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}, {NAPALM, FireStreamDrops.BALEFIRE}}) {
+            var sim = new FireStreamDrops(29);
+            double[] nearest = {Double.MAX_VALUE}, past = {0};
+            for (int i = 0; i < 120; i++) {
+                sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
+                sim.frame(1 / 60.0, new FireStreamDrops.World() {
+                    public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
+                    public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
+                    public void puff(int f, Vec3 p, int count, Vec3 v, float day) {
+                        nearest[0] = Math.min(nearest[0], p.z);
+                        if (p.z > FireStreamDrops.TONGUES_FULL && p.z < FireStreamDrops.TONGUES_FULL + 1) past[0] += count;
+                    }
+                    public void drop(FireStreamDrops.Drop d) { }
+                });
+            }
+            assertTrue(nearest[0] >= FireStreamDrops.TONGUES_FROM - 0.01, "fuel " + fuel[1] + "'s nearest tongue " + nearest[0] + " blocks out");
+            assertTrue(past[0] > 20, "fuel " + fuel[1] + "'s tongues a block past " + FireStreamDrops.TONGUES_FULL + ": " + past[0]);
+        }
+    }
+
     // a stream's width level across it (sd off its line, drops and tongues together) near 3, 6 and 10 blocks out
     static double[] widths(FireBulletFlight flight, int fuel) {
         var sim = new FireStreamDrops(27);

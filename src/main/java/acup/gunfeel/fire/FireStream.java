@@ -49,7 +49,11 @@ final class FireStream {
         long born;
         final long firstSeen;
         float ticks;
-        boolean done;
+        // done: its flight's end reached here (the ball no more drawn), its burst waiting for the server's bullet to go
+        // (the server's places can still put it back on a flight that goes on: it flies on, drawn again); burst: its
+        // fireball made, once; endedAt: the ticks when its end was reached
+        boolean done, burst;
+        float endedAt;
         // the gun's muzzle from where it was first seen (the stream leaves the gun, the bullet the eyes)
         final double ox, oy, oz;
         // the server's last place of it seen (its client copy's interpolation target) and where on the flight that is
@@ -714,6 +718,15 @@ final class FireStream {
         if (block || onMob) flare(at, s.fuel);
     }
 
+    /** Ticks a Daybreaker's shell's burst waits, past its end here, for the server's bullet to go. */
+    static final float BURST_WAIT = 10F;
+
+    private static void burst(Shot s, ClientLevel level, boolean atHit) {
+        s.burst = true;
+        gone(s, level, atHit);
+        if (acup.gunfeel.ParticleStandHooks.ON) STAND_BURSTS.merge(s.e.getId(), 1, Integer::sum);
+    }
+
     // the Daybreaker's fireball where it hit
     private static void fireball(ClientLevel level, Vec3 at, int ramp, float day) {
         var r = VoxelFire.RNG;
@@ -746,17 +759,26 @@ final class FireStream {
             if (s.slip != 0F) s.slip = Math.signum(s.slip) * Math.max(0F, Math.abs(s.slip) - 10F * dt);
             float t = Math.max(0F, now - s.born + partial + s.slip);
             s.ticks = t;
-            if (s.done) { if (removed) it.remove(); continue; }
+            if (s.burst) { if (removed) it.remove(); continue; }
+            // its fireball once, where the server's bullet went (the owner 11-21: one burst where it hit and another
+            // earlier on its way: the client's flight ended there, then the server's places sent it on to the hit)
             if (removed) {
                 var why = s.e.getRemovalReason();
                 if (why != Entity.RemovalReason.KILLED && why != Entity.RemovalReason.DISCARDED) { it.remove(); continue; }
                 s.at(level, t + 2F);
-                if (s.ended(t + 2F) && (s.hit != null || s.mobAt != null)) { gone(s, level, true); s.done = true; }
-                else { s.at(level, t); gone(s, level, false); it.remove(); }
+                boolean atHit = s.ended(t + 2F) && (s.hit != null || s.mobAt != null);
+                if (!atHit) s.at(level, t);
+                burst(s, level, atHit);
+                it.remove();
+                continue;
+            }
+            if (s.done) {
+                // the server's bullet not gone a while after its end here (its word lost): the burst where this one ended
+                if (t - s.endedAt > BURST_WAIT) burst(s, level, s.hit != null || s.mobAt != null);
                 continue;
             }
             s.at(level, t);
-            if (s.ended(t)) { s.done = true; gone(s, level, s.hit != null || s.mobAt != null); continue; }
+            if (s.ended(t)) { s.done = true; s.endedAt = t; continue; }
             LIVE.add(s);
         }
         if (!draw) return;
@@ -836,6 +858,16 @@ final class FireStream {
         return best;
     }
 
+    // the stand's: each Daybreaker shell's bursts here
+    private static final java.util.Map<Integer, Integer> STAND_BURSTS = new java.util.HashMap<>();
+
+    /** The stand's: {Daybreaker shells burst here, the most bursts of one} since the scene began. */
+    static int[] standBursts() {
+        int most = 0;
+        for (int n : STAND_BURSTS.values()) most = Math.max(most, n);
+        return new int[] {STAND_BURSTS.size(), most};
+    }
+
     // the stand's: each flame bullet's end here (x, y, z, 0 a block 1 a mob 2 the air, the tick)
     private static final java.util.Map<Integer, double[]> STAND_ENDS = new java.util.HashMap<>();
 
@@ -889,6 +921,7 @@ final class FireStream {
     static void clear() {
         SHOTS.clear();
         STAND_ENDS.clear();
+        STAND_BURSTS.clear();
         AIM.clear();
         // the server's hits too: a phase with NTM's look leaves all its hits unmatched, and the map stops at 4000
         StickyFuel.STAND_IMPACTS.clear();

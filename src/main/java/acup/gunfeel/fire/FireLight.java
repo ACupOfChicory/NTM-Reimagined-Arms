@@ -24,8 +24,9 @@ final class FireLight {
     // the lights picked this frame
     private static final double[] LIGHTS = new double[MAX * STRIDE];
     private static int count;
-    // candidates this frame: x, y, z, strength, ramp
-    private static double[] cand = new double[64 * 5];
+    // candidates this frame: x, y, z, strength, ramp, 1 a flame bullet's (moving)
+    private static final int C = 6;
+    private static double[] cand = new double[64 * C];
     private static int candidates;
     // the grid in use (0 the finest), the cells lit last frame (their keys in it)
     private static int grid;
@@ -37,14 +38,20 @@ final class FireLight {
 
     /** A burning place this frame: {@code strength} as blocks of full fuel (a burning mob 1.5). */
     static void candidate(double x, double y, double z, double strength, int ramp) {
+        candidate(x, y, z, strength, ramp, false);
+    }
+
+    /** The same, {@code moving}: a flame bullet's (the stand tells the still fires' lights from it). */
+    static void candidate(double x, double y, double z, double strength, int ramp, boolean moving) {
         if (strength <= 0.01) return;
-        if ((candidates + 1) * 5 > cand.length) cand = java.util.Arrays.copyOf(cand, cand.length * 2);
-        int o = candidates++ * 5;
+        if ((candidates + 1) * C > cand.length) cand = java.util.Arrays.copyOf(cand, cand.length * 2);
+        int o = candidates++ * C;
         cand[o] = x;
         cand[o + 1] = y;
         cand[o + 2] = z;
         cand[o + 3] = strength;
         cand[o + 4] = ramp;
+        cand[o + 5] = moving ? 1 : 0;
     }
 
     /** A light's block level from its strength: a small fire a torch (14), a big one a fire block (15). */
@@ -70,9 +77,14 @@ final class FireLight {
             c = finer;
             g--;
         }
-        if (g != grid) litCount = 0;
+        if (g != grid) {
+            litCount = 0;
+            if (acup.gunfeel.ParticleStandHooks.ON) standGridChanges++;
+        }
+        boolean sameGrid = g == grid;
         grid = g;
         count = c.choose(cam, LIT, litCount, MAX, CHOSEN);
+        if (acup.gunfeel.ParticleStandHooks.ON) standFlicker(c, count, sameGrid);
         litCount = count;
         for (int k = 0; k < count; k++) {
             int i = CHOSEN[k], o = k * STRIDE;
@@ -89,6 +101,27 @@ final class FireLight {
     private static final Cells CELLS_A = new Cells(), CELLS_B = new Cells();
     private static final int[] CHOSEN = new int[MAX];
 
+    // the stand's: the still fires' cells (none of a flame bullet's in them) last frame, all and those lit
+    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet STILL = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(),
+            STILL_LIT = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    /** The stand's: still fires' lights put out or lit while their cells stayed (the owner 11-20, 11-21: flicker); grid changes. */
+    static long standFlickers, standGridChanges;
+
+    private static void standFlicker(Cells c, int chosen, boolean sameGrid) {
+        var still = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        var lit = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (int i = 0; i < c.n; i++) if (!c.moving[i]) still.add(c.key[i]);
+        for (int k = 0; k < chosen; k++) if (!c.moving[CHOSEN[k]]) lit.add(c.key[CHOSEN[k]]);
+        if (sameGrid) {
+            for (long k : STILL_LIT) if (still.contains(k) && !lit.contains(k)) standFlickers++;
+            for (long k : lit) if (STILL.contains(k) && !STILL_LIT.contains(k)) standFlickers++;
+        }
+        STILL.clear();
+        STILL.addAll(still);
+        STILL_LIT.clear();
+        STILL_LIT.addAll(lit);
+    }
+
     /**
      * The candidates by the cells of a grid: each cell's key and its sums x s, y s, z s, s, the cells by their keys and
      * a cell's candidates summed in their order. Its arrays kept and grown, made anew by {@link #of}.
@@ -96,6 +129,8 @@ final class FireLight {
     static final class Cells {
         long[] key = new long[64];
         double[] sum = new double[64 * 4];
+        // a cell with a flame bullet's candidate in it (the stand's)
+        boolean[] moving = new boolean[64];
         int n;
         // the candidates' keys and their order (by key, then as they came: as a stable sort by key leaves them)
         private long[] keys = new long[64];
@@ -113,10 +148,11 @@ final class FireLight {
                 sum = new double[l * 4];
                 w = new double[l];
                 merged = new int[l];
+                moving = new boolean[l];
             }
             long[] ks = keys;
             for (int i = 0; i < candidates; i++) {
-                int o = i * 5;
+                int o = i * C;
                 ks[i] = key(Math.floor(cand[o] / size), Math.floor(cand[o + 1] / size), Math.floor(cand[o + 2] / size));
                 order[i] = i;
             }
@@ -124,10 +160,12 @@ final class FireLight {
             long[] k = key;
             double[] s = sum;
             java.util.Arrays.fill(s, 0, candidates * 4, 0.0);
+            java.util.Arrays.fill(moving, 0, candidates, false);
             int m = -1;
             for (int j = 0; j < candidates; j++) {
-                int i = order[j], o = i * 5;
+                int i = order[j], o = i * C;
                 if (m < 0 || k[m] != ks[i]) k[++m] = ks[i];
+                if (cand[o + 5] != 0) moving[m] = true;
                 double wt = cand[o + 3];
                 s[m * 4] += cand[o] * wt;
                 s[m * 4 + 1] += cand[o + 1] * wt;
@@ -203,6 +241,8 @@ final class FireLight {
     }
 
     static void clear() {
+        STILL.clear();
+        STILL_LIT.clear();
         count = 0;
         candidates = 0;
         litCount = 0;

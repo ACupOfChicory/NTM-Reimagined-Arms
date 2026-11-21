@@ -48,6 +48,8 @@ final class FireStreamDrops {
     static final double SLICE = 0.05;
     /** The pilot tongue at the muzzle while firing, a second. */
     static final float PILOT = 60F;
+    /** Tongues off the core: none nearer the nozzle than TONGUES_FROM blocks, a share growing to all at TONGUES_FULL. */
+    static final double TONGUES_FROM = 1.5, TONGUES_FULL = 3.0;
 
     record Hit(Vec3 position, Direction face) { }
 
@@ -530,6 +532,9 @@ final class FireStreamDrops {
                 double u = random.nextDouble(), born = moment(s, u), age = now - born;
                 int j = Math.min(s.n - 1, (int) (u * s.n));
                 if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life() || burnt(s, j, age)) continue;
+                // none at the nozzle, all from TONGUES_FULL on (the owner 11-21: born at the nozzle they made it judder)
+                double out = age * s.flight.speed();
+                if (out < TONGUES_FULL && random.nextDouble() * (TONGUES_FULL - TONGUES_FROM) >= out - TONGUES_FROM) continue;
                 Vec3 dir = aim(s, u);
                 Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
                 // the first stream's: across its way level, each of x and z its own random within spread and cone; the

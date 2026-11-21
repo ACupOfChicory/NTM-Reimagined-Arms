@@ -170,8 +170,18 @@ final class FireStreamClient {
                 VoxelFire.SIM.spawn(p.x, p.y, p.z, 0F, 0F, 0F, 1F, p.y - 1, ramp, 0F, 0F, d.day * (1F - hot), hold + (WHITE - hold) * hot);
                 if (hot > 0F) halo(p.x, p.y, p.z, ramp, hot, VoxelFire.RNG);
                 if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
-                // a light every few slices (FireLight joins those near)
-                if (d.id % 192 == 0) FireLight.candidate(p.x, p.y, p.z, 0.4, FireStream.RAMP[d.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
+                // the stream's light: its drops' middle (streamLights); the stand's before (a light at every third
+                // slice's first drop)
+                if (standOldLight) {
+                    if (d.id % 192 == 0) FireLight.candidate(p.x, p.y, p.z, 0.4, FireStream.RAMP[d.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE, true);
+                } else if (d.id >= 0) {
+                    double[] l = LIGHTS.computeIfAbsent(d.owner, k -> new double[] {0, 0, 0, 0, 0, 0, 0, 0});
+                    l[3] += p.x;
+                    l[4] += p.y;
+                    l[5] += p.z;
+                    l[6]++;
+                    l[7] = FireStream.RAMP[d.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE;
+                }
             }
 
             public void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day) {
@@ -180,7 +190,9 @@ final class FireStreamClient {
 
             public void fall(int fuel, Vec3 at, Vec3 v, float day) {
                 var r = VoxelFire.RNG;
-                VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, floor(level, at), FireStream.RAMP[fuel], r.next() * 100F,
+                // (its ground the block it meets falling, not one under where it broke off: lobbed, that was 6 blocks
+                // down at most, then it lay in the air)
+                VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, level.getMinY(), FireStream.RAMP[fuel], r.next() * 100F,
                         FireStream.FALL, day, -FireStreamDrops.HOLD[fuel]);
             }
 
@@ -218,6 +230,37 @@ final class FireStreamClient {
         }
     }
 
+    /**
+     * The streams' lights: one a stream (its owner's), where its drops are on the whole, moved only once that is more than
+     * {@link #LIGHT_MOVE} off (the owner 11-21: the light flickered again with many fires about: a light at every few
+     * slices' drop, flying a block and more a frame, went into another of FireLight's cells each frame and the lights
+     * picked changed with it). Its strength a burning mob's.
+     */
+    static final double LIGHT_MOVE = 1.0, LIGHT_STRENGTH = 1.5;
+    /** The stand's: the streams' lights as before (fire-lt-30-so). */
+    static boolean standOldLight;
+    // owner to {its light's x, y, z, this frame's drops' sums x, y, z, their count, the ramp}
+    private static final Int2ObjectOpenHashMap<double[]> LIGHTS = new Int2ObjectOpenHashMap<>();
+
+    private static void streamLights() {
+        for (var it = LIGHTS.values().iterator(); it.hasNext();) {
+            double[] l = it.next();
+            if (l[6] == 0) {
+                it.remove();
+                continue;
+            }
+            double x = l[3] / l[6], y = l[4] / l[6], z = l[5] / l[6];
+            boolean fresh = l[0] == 0 && l[1] == 0 && l[2] == 0;
+            if (fresh || (x - l[0]) * (x - l[0]) + (y - l[1]) * (y - l[1]) + (z - l[2]) * (z - l[2]) > LIGHT_MOVE * LIGHT_MOVE) {
+                l[0] = x;
+                l[1] = y;
+                l[2] = z;
+            }
+            FireLight.candidate(l[0], l[1], l[2], LIGHT_STRENGTH, (int) l[7], true);
+            l[3] = l[4] = l[5] = l[6] = 0;
+        }
+    }
+
     // the level the stream is in: another (a dimension changed, a world joined) and what flew in the last is gone
     private static ClientLevel streamLevel;
 
@@ -226,6 +269,7 @@ final class FireStreamClient {
         if (level != streamLevel) {
             SIM.clear();
             PACKETS.clear();
+            LIGHTS.clear();
             streamLevel = level;
         }
         if (ParticleStandHooks.ON) {
@@ -251,6 +295,7 @@ final class FireStreamClient {
         SIM.density = VoxelFire.density();
         long emitted = SIM.emitted, tongues = SIM.tongues, drawn = SIM.drawn;
         SIM.frame(dt, world(level));
+        streamLights();
         FireStream.shotsLast = (int) (SIM.drawn - drawn);
         FireStream.spotsLast = 0;
         if (ParticleStandHooks.ON) {

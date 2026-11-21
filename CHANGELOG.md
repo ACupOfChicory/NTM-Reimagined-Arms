@@ -12,14 +12,17 @@
   explosion's flash in front of a fire are drawn over it. With an Iris shader
   pack on, NTM's own look is kept.
 - NTM's fire lights the world around it: through LambDynamicLights when it is
-  installed, otherwise through the blocks' own light.
+  installed, otherwise through the blocks' own light. The light holds steady
+  with many fires on screen, also while a flamethrower's stream sweeps over them.
 - The flamethrowers' stream is a rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
-  your aim smoothly as you swing, widens into its fuel's cone, sheds flames, and
+  your aim smoothly as you swing, comes out of the nozzle as a clean jet and
+  sheds flames from a couple of blocks out, widens into its fuel's cone, and
   ends where the bullets hit, on blocks of any shape and on a mob's or player's
   model. It no longer jitters or jumps, and it reaches a wall or a mob right in
   front of you. Diesel burns out in puffs in the air; burning pieces of napalm
-  drip from the stream as it flies.
+  and balefire drip from the stream as it flies and fall to the ground, even
+  when you lob it high.
 - The flamethrowers' gas no longer falls: past its first few blocks it curls
   upwards like a hot gas, a round torch that opens wide, and its damage follows
   the same rising path.
@@ -29,13 +32,16 @@
   Each piece that hits a wall or the ground leaves a burning lump there, which
   burns whoever stands in it and goes out with its fire. A mob that dies with
   napalm or balefire on it leaves that fuel burning where it lay. A Daybreaker
-  shell that hits a mob leaves its fire at the mob's feet.
+  shell that hits a mob leaves its fire at the mob's feet, and it bursts into
+  fire once, where it hits.
 - New fire now starts over ground that is already burning: fire of another kind
   (balefire on ordinary fire, or the other way round) always starts its own, and
   a Daybreaker shell hitting ground burning with its own fire flares the fire
   there up, to as much as twice its size, for about three seconds.
 - NTM's lingering fire goes out when the block it burns on, or the wall it hangs
   on, is broken.
+- The ashes and skeleton a mob leaves when it burns to death lie for 10 s
+  instead of a minute.
 
 ## X2100
 

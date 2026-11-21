@@ -279,15 +279,45 @@ final class FireCubes {
 
     // a drop of burning fuel: falls by its gravity (its rise), no swirl, no drag; on the ground a lump of it lies there
     // smouldering a while (rise 0: the owner 11-19, napalm's hot bits stay seen, not gone at once into flame)
+    /** The stand's: falling fuel come to lie, and of those with no block under them. */
+    static long standFallLanded, standFallInAir;
+
     private void drop(int i, float dt) {
         if (rise[i] == 0F) return;
         float uy = vy[i] - rise[i] * dt;
         float px = x[i] + vx[i] * dt, py = y[i] + uy * dt, pz = z[i] + vz[i] * dt;
+        // through no block (the owner 11-21: lobbed, they lay in the air where the ground under where they broke off
+        // was): it lies on the top it meets, falls on down a wall it meets, a ceiling stops its rise
+        if (obstacles != null) {
+            var hit = obstacles.clip(new net.minecraft.world.phys.Vec3(ax + x[i], ay + y[i], az + z[i]), new net.minecraft.world.phys.Vec3(ax + px, ay + py, az + pz));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !hit.isInside()) {
+                var d = hit.getDirection();
+                var at = hit.getLocation();
+                px = (float) (at.x - ax) + d.getStepX() * 0.02F;
+                pz = (float) (at.z - az) + d.getStepZ() * 0.02F;
+                if (d == net.minecraft.core.Direction.UP) {
+                    floor[i] = (float) (at.y - ay);
+                    py = floor[i];
+                } else if (d == net.minecraft.core.Direction.DOWN) {
+                    py = (float) (at.y - ay) - 0.02F;
+                    uy = Math.min(uy, 0F);
+                } else {
+                    py = (float) (at.y - ay);
+                    if (d.getStepX() != 0) vx[i] = 0F;
+                    if (d.getStepZ() != 0) vz[i] = 0F;
+                }
+            }
+        }
         x[i] = px;
         z[i] = pz;
         float ground = floor[i] + LIFT;
         if (py < ground) {
             y[i] = ground;
+            if (acup.gunfeel.ParticleStandHooks.ON && obstacles != null) {
+                standFallLanded++;
+                var under = new net.minecraft.world.phys.Vec3(ax + px, ay + ground + 0.05, az + pz);
+                if (obstacles.clip(under, under.add(0, -0.25, 0)).getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) standFallInAir++;
+            }
             age[i] = 0F;
             life[i] = LUMP + (seed[i] % 1F) * LUMP;
             vx[i] = 0F;

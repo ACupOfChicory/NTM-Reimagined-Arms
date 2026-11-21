@@ -1823,6 +1823,30 @@ public final class VoxelFire {
         return r;
     }
 
+    /** The stand's: the streams' lights as before the one a stream (fire-lt-30-so). */
+    public static void standOldStreamLight(boolean old) {
+        FireStreamClient.standOldLight = old;
+    }
+
+    /** The stand's: {still fires' lights put out or lit while their cells stayed, the light grid's changes} since last asked. */
+    public static long[] standLightFlicker() {
+        long[] r = {FireLight.standFlickers, FireLight.standGridChanges};
+        FireLight.standFlickers = FireLight.standGridChanges = 0;
+        return r;
+    }
+
+    /** The stand's: {falling fuel come to lie, of those with no block under them} since last asked (FireCubes'). */
+    public static long[] standFallLanded() {
+        long[] r = {FireCubes.standFallLanded, FireCubes.standFallInAir};
+        FireCubes.standFallLanded = FireCubes.standFallInAir = 0;
+        return r;
+    }
+
+    /** The stand's: {Daybreaker shells burst here, the most bursts of one} since the scene began (FireStream's). */
+    public static int[] standBursts() {
+        return FireStream.standBursts();
+    }
+
     /** The stand's: cells a Daybreaker's shell flared up (FireFuel.FLARE), all told. */
     public static long flaredCells;
 
@@ -1901,6 +1925,7 @@ public final class VoxelFire {
     /** Everything gone (leaving a world; the stand between runs). */
     public static void clear() {
         standWallDropFloorCubes = 0;
+        FireCubes.standFallLanded = FireCubes.standFallInAir = 0;
         clearView();
         STUCK.clear();
         LUMPS.clear();
