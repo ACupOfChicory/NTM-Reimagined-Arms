@@ -24,6 +24,16 @@ class NtmBulletsTest {
             assertThrows(UnsupportedOperationException.class, () -> NtmBullets.MISSING.capProjectile(e));
             assertThrows(UnsupportedOperationException.class, () -> NtmBullets.MISSING.pellet(e));
         }
+        // the bullet entity's own operations (WaterTickBase): every one throws there too
+        for (var m : NtmBullets.class.getDeclaredMethods()) {
+            if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+            Object[] args = new Object[m.getParameterCount()];
+            Class<?>[] types = m.getParameterTypes();
+            for (int i = 0; i < types.length; i++)
+                args[i] = types[i] == double.class ? (Object) 0.0 : types[i] == float.class ? (Object) 0F : new Object();
+            var thrown = assertThrows(java.lang.reflect.InvocationTargetException.class, () -> m.invoke(NtmBullets.MISSING, args), m.getName());
+            org.junit.jupiter.api.Assertions.assertInstanceOf(UnsupportedOperationException.class, thrown.getCause(), m.getName());
+        }
     }
 
     @Test
