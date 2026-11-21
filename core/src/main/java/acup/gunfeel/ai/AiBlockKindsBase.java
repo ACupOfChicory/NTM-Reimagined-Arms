@@ -145,7 +145,7 @@ public final class AiBlockKindsBase {
         return Voxel.open(v) || (v & Voxel.DOOR) != 0 ? NEUTRAL : BUILT;
     }
 
-    /** the size of the kinds kept (tests, the stands' check) */
+    /** the size of the kinds kept (tests) */
     static int kept() {
         return values.length;
     }

@@ -250,7 +250,7 @@ final class AiCheckEntityView {
         ahead.discard();
         other.discard();
         holder.discard();
-        // N06a: a block's kind for each of its ways (the former code's answer beside it, AiN06aAlike)
+        // a block's kind for each of its ways
         byte[] kinds = {AiBlockKinds.of(Blocks.AIR.defaultBlockState()), AiBlockKinds.of(Blocks.WATER.defaultBlockState()),
                 AiBlockKinds.of(Blocks.LADDER.defaultBlockState()), AiBlockKinds.of(Blocks.SPAWNER.defaultBlockState()),
                 AiBlockKinds.of(Blocks.CHEST.defaultBlockState()), AiBlockKinds.of(Blocks.STONE.defaultBlockState()),
