@@ -1,7 +1,5 @@
 package acup.gunfeel;
 
-import org.joml.Vector2f;
-
 // Flat vector shapes as quads with a colour per corner, into a list of vertices (x, y, argb) and the box round them;
 // the version draws the list (26.2: GuiShapes, by the GUI's own colour pipeline). Angles: 0 = up, clockwise, radians.
 // Edges along circles get a one-pixel alpha fade against stair steps.
@@ -121,6 +119,11 @@ public class ShapeMesh {
         line(px(r0, a), py(r0, a), px(r1, a), py(r1, a), w, c);
     }
 
+    // Scratch storage belongs to this mesh; capacities only grow, while edgeSize starts afresh for every edge.
+    private float[] petalEdge = new float[64], petalAcc = new float[32];
+    private float[] petalOut = new float[64], petalIn = new float[64];
+    private int edgeSize;
+
     // a donut piece with parallel gaps of `gap` px at its sides and corners rounded by `rad` px; colour by radius
     public void petal(float ox, float oy, float r0, float r1, float a0, float a1, float gap, float rad, int cIn, int cOut) {
         if (a1 - a0 >= Math.PI * 2 - 1e-4) {
@@ -128,76 +131,113 @@ public class ShapeMesh {
             return;
         }
         float g1 = (float) Math.asin(Math.min(.9, gap / 2 / r1)), g0 = (float) Math.asin(Math.min(.9, gap / 2 / r0));
-        Vector2f A = pt(r1, a0 + g1), B = pt(r1, a1 - g1), C = pt(r0, a1 - g0), D = pt(r0, a0 + g0);
-        float side = A.distance(D);
+        float ax = px(r1, a0 + g1), ay = py(r1, a0 + g1), bx = px(r1, a1 - g1), by = py(r1, a1 - g1);
+        float cx = px(r0, a1 - g0), cy = py(r0, a1 - g0), dx = px(r0, a0 + g0), dy = py(r0, a0 + g0);
+        float side = distance(ax, ay, dx, dy);
         rad = Math.min(rad, Math.min(side / 2.2F, (a1 - a0 - 2 * g0) * r0 / 2.2F));
         int k = segs(r1, a1 - a0) + 8;
-        Vector2f[] out = resample(edge(A, D, B, C, r1, a0 + g1, a1 - g1, rad), k);
-        Vector2f[] in = resample(edge(D, A, C, B, r0, a0 + g0, a1 - g0, rad), k);
+        if (k * 2 > petalOut.length) {
+            int capacity = Math.max(k * 2, petalOut.length * 2);
+            petalOut = new float[capacity];
+            petalIn = new float[capacity];
+        }
+        edge(ax, ay, dx, dy, bx, by, cx, cy, r1, a0 + g1, a1 - g1, rad);
+        resample(petalOut, k);
+        edge(dx, dy, ax, ay, cx, cy, bx, by, r0, a0 + g0, a1 - g0, rad);
+        resample(petalIn, k);
         float f = feather;
         for (int i = 0; i < k - 1; i++) {
-            Vector2f i0 = in[i], i1 = in[i + 1], o0 = out[i], o1 = out[i + 1];
-            int ci0 = shade(i0, r0, r1, cIn, cOut), ci1 = shade(i1, r0, r1, cIn, cOut), co0 = shade(o0, r0, r1, cIn, cOut), co1 = shade(o1, r0, r1, cIn, cOut);
-            quad(ox + i0.x, oy + i0.y, ci0, ox + o0.x, oy + o0.y, co0, ox + o1.x, oy + o1.y, co1, ox + i1.x, oy + i1.y, ci1);
-            // soft rim outside and inside, pushed away from the centre / toward it
-            quad(ox + o0.x, oy + o0.y, co0, ox + grow(o0, f).x, oy + grow(o0, f).y, co0 & 0xFFFFFF,
-                    ox + grow(o1, f).x, oy + grow(o1, f).y, co1 & 0xFFFFFF, ox + o1.x, oy + o1.y, co1);
-            quad(ox + grow(i0, -f).x, oy + grow(i0, -f).y, ci0 & 0xFFFFFF, ox + i0.x, oy + i0.y, ci0,
-                    ox + i1.x, oy + i1.y, ci1, ox + grow(i1, -f).x, oy + grow(i1, -f).y, ci1 & 0xFFFFFF);
+            int at = i * 2;
+            float i0x = petalIn[at], i0y = petalIn[at + 1], i1x = petalIn[at + 2], i1y = petalIn[at + 3];
+            float o0x = petalOut[at], o0y = petalOut[at + 1], o1x = petalOut[at + 2], o1y = petalOut[at + 3];
+            int ci0 = shade(i0x, i0y, r0, r1, cIn, cOut), ci1 = shade(i1x, i1y, r0, r1, cIn, cOut);
+            int co0 = shade(o0x, o0y, r0, r1, cIn, cOut), co1 = shade(o1x, o1y, r0, r1, cIn, cOut);
+            quad(ox + i0x, oy + i0y, ci0, ox + o0x, oy + o0y, co0, ox + o1x, oy + o1y, co1, ox + i1x, oy + i1y, ci1);
+            // JOML 1.10.8 length: float squares/sum, double sqrt, then float. Its lerp below does not use FMA.
+            float lo0 = length(o0x, o0y), lo1 = length(o1x, o1y), li0 = length(i0x, i0y), li1 = length(i1x, i1y);
+            quad(ox + o0x, oy + o0y, co0, ox + grow(o0x, lo0, f), oy + grow(o0y, lo0, f), co0 & 0xFFFFFF,
+                    ox + grow(o1x, lo1, f), oy + grow(o1y, lo1, f), co1 & 0xFFFFFF, ox + o1x, oy + o1y, co1);
+            quad(ox + grow(i0x, li0, -f), oy + grow(i0y, li0, -f), ci0 & 0xFFFFFF, ox + i0x, oy + i0y, ci0,
+                    ox + i1x, oy + i1y, ci1, ox + grow(i1x, li1, -f), oy + grow(i1y, li1, -f), ci1 & 0xFFFFFF);
         }
     }
 
-    private static Vector2f pt(float r, float a) {
-        return new Vector2f(px(r, a), py(r, a));
+    private static float length(float x, float y) {
+        return (float) Math.sqrt(x * x + y * y);
     }
 
-    private static Vector2f grow(Vector2f p, float d) {
-        float l = p.length();
-        return l < 1e-4F ? p : new Vector2f(p).mul((l + d) / l);
+    private static float distance(float ax, float ay, float bx, float by) {
+        float dx = ax - bx, dy = ay - by;
+        return length(dx, dy);
     }
 
-    private static int shade(Vector2f p, float r0, float r1, int c0, int c1) {
-        float t = r1 > r0 ? Math.max(0, Math.min(1, (p.length() - r0) / (r1 - r0))) : 0;
+    private static float grow(float p, float l, float d) {
+        return l < 1e-4F ? p : p * ((l + d) / l);
+    }
+
+    private static int shade(float x, float y, float r0, float r1, int c0, int c1) {
+        float t = r1 > r0 ? Math.max(0, Math.min(1, (length(x, y) - r0) / (r1 - r0))) : 0;
         int a = Math.round((c0 >>> 24) + ((c1 >>> 24) - (c0 >>> 24)) * t);
         return a << 24 | mix(c0, c1, t);
     }
 
     // one long edge of a petal, side to side: corner p (other corner along its side: q), arc at r, corner s (side: u)
-    private static java.util.List<Vector2f> edge(Vector2f p, Vector2f q, Vector2f s, Vector2f u, float r, float b0, float b1, float rad) {
-        java.util.List<Vector2f> l = new java.util.ArrayList<>();
+    private void edge(float px, float py, float qx, float qy, float sx, float sy, float ux, float uy,
+                      float r, float b0, float b1, float rad) {
+        edgeSize = 0;
         float o0 = b0 + rad / r, o1 = b1 - rad / r;
-        Vector2f start = toward(p, q, rad), end = toward(s, u, rad), arc0 = pt(r, o0), arc1 = pt(r, o1);
-        for (int i = 0; i <= 4; i++) l.add(bez(start, p, arc0, i / 4F));
+        float lp = distance(px, py, qx, qy), ls = distance(sx, sy, ux, uy);
+        float startX = toward(px, qx, rad, lp), startY = toward(py, qy, rad, lp);
+        float endX = toward(sx, ux, rad, ls), endY = toward(sy, uy, rad, ls);
+        float arc0x = px(r, o0), arc0y = py(r, o0), arc1x = px(r, o1), arc1y = py(r, o1);
         int k = Math.max(2, (int) Math.ceil(Math.abs(o1 - o0) * r / 2F));
-        for (int i = 1; i < k; i++) l.add(pt(r, o0 + (o1 - o0) * i / k));
-        for (int i = 0; i <= 4; i++) l.add(bez(arc1, s, end, i / 4F));
-        return l;
+        int size = edgeSize + k + 9;
+        if (size * 2 > petalEdge.length) {
+            int capacity = Math.max(size * 2, petalEdge.length * 2);
+            petalEdge = java.util.Arrays.copyOf(petalEdge, capacity);
+            petalAcc = new float[capacity / 2];
+        }
+        for (int i = 0; i <= 4; i++) addEdge(bez(startX, px, arc0x, i / 4F), bez(startY, py, arc0y, i / 4F));
+        for (int i = 1; i < k; i++) {
+            float a = o0 + (o1 - o0) * i / k;
+            addEdge(px(r, a), py(r, a));
+        }
+        for (int i = 0; i <= 4; i++) addEdge(bez(arc1x, sx, endX, i / 4F), bez(arc1y, sy, endY, i / 4F));
     }
 
-    private static Vector2f toward(Vector2f p, Vector2f q, float d) {
-        float l = p.distance(q);
-        return l < 1e-4F ? new Vector2f(p) : new Vector2f(q).sub(p).mul(d / l).add(p);
+    private void addEdge(float x, float y) {
+        petalEdge[edgeSize * 2] = x;
+        petalEdge[edgeSize * 2 + 1] = y;
+        edgeSize++;
     }
 
-    private static Vector2f bez(Vector2f a, Vector2f c, Vector2f b, float t) {
+    private static float toward(float p, float q, float d, float l) {
+        return l < 1e-4F ? p : (q - p) * (d / l) + p;
+    }
+
+    private static float bez(float a, float c, float b, float t) {
         float u = 1 - t;
-        return new Vector2f(u * u * a.x + 2 * u * t * c.x + t * t * b.x, u * u * a.y + 2 * u * t * c.y + t * t * b.y);
+        return u * u * a + 2 * u * t * c + t * t * b;
     }
 
-    // the polyline as k points evenly spaced along its length
-    private static Vector2f[] resample(java.util.List<Vector2f> l, int k) {
-        float[] acc = new float[l.size()];
-        for (int i = 1; i < l.size(); i++) acc[i] = acc[i - 1] + l.get(i).distance(l.get(i - 1));
-        float total = acc[acc.length - 1];
-        Vector2f[] out = new Vector2f[k];
+    // the polyline as k points evenly spaced along its length; ignore the unused tail of each scratch array
+    private void resample(float[] out, int k) {
+        petalAcc[0] = 0;
+        for (int i = 1; i < edgeSize; i++) {
+            int at = i * 2;
+            petalAcc[i] = petalAcc[i - 1] + distance(petalEdge[at], petalEdge[at + 1], petalEdge[at - 2], petalEdge[at - 1]);
+        }
+        float total = petalAcc[edgeSize - 1];
         int j = 0;
         for (int i = 0; i < k; i++) {
             float d = total * i / (k - 1);
-            while (j < acc.length - 2 && acc[j + 1] < d) j++;
-            float seg = acc[j + 1] - acc[j], t = seg < 1e-6F ? 0 : (d - acc[j]) / seg;
-            out[i] = new Vector2f(l.get(j)).lerp(l.get(j + 1), Math.max(0, Math.min(1, t)));
+            while (j < edgeSize - 2 && petalAcc[j + 1] < d) j++;
+            float seg = petalAcc[j + 1] - petalAcc[j], t = seg < 1e-6F ? 0 : (d - petalAcc[j]) / seg;
+            t = Math.max(0, Math.min(1, t));
+            int at = j * 2;
+            out[i * 2] = petalEdge[at] + (petalEdge[at + 2] - petalEdge[at]) * t;
+            out[i * 2 + 1] = petalEdge[at + 1] + (petalEdge[at + 3] - petalEdge[at + 1]) * t;
         }
-        return out;
     }
 
     // black-and-colour hazard stripes in the band r0..r1 of the sector a0..a1, leaning, sliding along the circle by `shift` px

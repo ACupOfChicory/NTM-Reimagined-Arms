@@ -84,7 +84,7 @@ class RadialAllocTest {
             }
             String row = work.style + " " + work.n + " " + work.gl + " " + oldBytes / 1000.0 + " " + windows;
             table.append(row).append('\n');
-            if (newBytes > oldBytes || (!work.style.equals("petals") && !work.style.equals("glass") && newBytes != 0)) {
+            if (newBytes != 0) {
                 failures.append(row).append('\n');
             }
         }
