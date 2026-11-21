@@ -45,6 +45,7 @@ class AiMedicBaseTest {
             return players.size();
         }
         @Override public int near(int kind, double x0, double y0, double z0, double x1, double y1, double z1, Body[] out) { throw new AssertionError(); }
+        @Override public int tagged(String tag, Body[] out) { throw new AssertionError("not asked"); }
     };
 
     private final AiMedicBase.Staff<Bot, Object> staff = new AiMedicBase.Staff<>() {

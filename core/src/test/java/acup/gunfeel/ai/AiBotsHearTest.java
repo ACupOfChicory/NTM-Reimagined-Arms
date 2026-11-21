@@ -61,6 +61,7 @@ class AiBotsHearTest {
 
     private final EntityView view = new EntityView() {
         @Override public @Nullable Body byId(int id) { throw new AssertionError(); }
+        @Override public int tagged(String tag, Body[] out) { throw new AssertionError(); }
 
         @Override public int players(Body[] out) {
             asks++;

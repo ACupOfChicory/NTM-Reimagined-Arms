@@ -131,6 +131,7 @@ class AiSupplyBaseTest {
         @Override public Body byId(int id) { Bot b = registry.bots.get(id); return lookupOverride != null ? lookupOverride : b == null ? null : b.body; }
         @Override public int players(Body[] out) { throw new AssertionError(); }
         @Override public int near(int kind, double x0, double y0, double z0, double x1, double y1, double z1, Body[] out) { throw new AssertionError(); }
+        @Override public int tagged(String tag, Body[] out) { throw new AssertionError("not asked"); }
     };
 
     final AiSupplyBase.Staff<Bot, String> staff = new AiSupplyBase.Staff<>() {

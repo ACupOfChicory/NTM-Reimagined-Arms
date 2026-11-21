@@ -26,4 +26,11 @@ public interface EntityView {
      * again with room for them.
      */
     int near(int kind, double x0, double y0, double z0, double x1, double y1, double z1, Body[] out);
+
+    /**
+     * The level's living entities with this tag, players among them, alive or not (the asker sees to that), in the
+     * game's order of all its entities, into out from 0; how many. When out is too short it is -(how many), and what
+     * was put in out is not to be read: the asker asks again with room for them.
+     */
+    int tagged(String tag, Body[] out);
 }
