@@ -42,7 +42,7 @@ class AiGrenadesBaseTest {
         });
     }
 
-    static final class FlightRig implements AiGrenadesBase.Staff, AutoCloseable {
+    static final class FlightRig implements GrenadeStaffTest, AutoCloseable {
         final Object level = new Object(), other = new Object();
         final long[] time = {100};
         final java.util.IdentityHashMap<Body, Projectile> projectiles = new java.util.IdentityHashMap<>();
@@ -87,7 +87,6 @@ class AiGrenadesBaseTest {
         @Override public Object burstRef(Body body, Vec3d burst, boolean position) {
             return position ? projectiles.get(body).position : new Vec3d(burst.x(), burst.y(), burst.z());
         }
-        @Override public boolean ownNear(Object l, VoxelRay.Source s, Body b, double x, double y, double z, double down) { return false; }
         @Override public void close() {
             AiGrenadesBase.forgetLevel(level); AiGrenadesBase.forgetLevel(other);
             Worlds.forget(level); Worlds.forget(other);
@@ -470,7 +469,7 @@ class AiGrenadesBaseTest {
         }
     }
 
-    final class Rig implements AiGrenadesBase.Staff, AutoCloseable {
+    final class Rig implements GrenadeStaffTest, AutoCloseable {
         final Object level = new Object();
         VoxelRay.Source src = FLOOR;
         int eyes, ownCalls, forceReads, bounceReads, rejectFirst, rejectFrom = Integer.MAX_VALUE;
@@ -490,11 +489,12 @@ class AiGrenadesBaseTest {
 
         Rig() { GrenadeWorlds.put(level, -1000); }
         @Override public VoxelRay.Source voxels(Object l) { assertSame(level, l); return src; }
-        @Override public boolean ownNear(Object l, VoxelRay.Source s, Body b, double bx, double by, double bz, double down) {
+        public boolean ownNear(Object l, VoxelRay.Source s, Body b, double bx, double by, double bz, double down) {
             assertSame(level, l); assertSame(src, s); assertSame(body, b); ownCalls++;
             return unsafe || ownCalls <= rejectFirst || ownCalls >= rejectFrom;
         }
-        AiGrenadesBase.Throw<Vec3d> plan(Vec3d at) { return AiGrenadesBase.planNow(this, guns, level, body, at, false, 0, 0.55, VECTORS); }
+        AiGrenadesBase.Throw<Vec3d> plan(Vec3d at) { return AiGrenadesBase.planNow(this, guns, level, body, at, false, 0, 0.55, VECTORS,
+                (s, l, src, m, x, y, z, down) -> ownNear(l, src, m, x, y, z, down)); }
         @Override public void close() { Worlds.forget(level); AiGrenadesBase.forgetLevel(level); }
     }
 

@@ -240,6 +240,7 @@ public final class AiCheck {
                 if (AiGrenadesAlike.needsEveryInput(only)) {
                     check.check("grenades alike: every input compared", grenadesAlike.complete());
                     check.check("grenades alike: every live input and transition compared", grenadesAlike.liveComplete());
+                    check.check("grenades alike: every decision input and branch compared", grenadesAlike.decisionComplete());
                 }
                 check.out("     lean alike (core's against the former code): " + leanAlike.info());
                 check.check("lean: core's AiLeanBase answers as the former code did", leanAlike.differ == 0);

@@ -11,11 +11,136 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 /** The stands' pure answers, after the working call; no second budget charge. */
-final class AiGrenadesAlike implements AiGrenadesBase.BurstObserver {
+final class AiGrenadesAlike implements AiGrenadesBase.BurstObserver, AiGrenadesBase.DecisionObserver {
     enum Input { BURST, AIR, PATH, PLAN, STICK, SHARE, SHIELD, BOX, SAFE, COVER }
     enum LiveInput { BOUNCY, MK4, UNIVERSAL, OTHER, S3, S7, S15, IMPACT, UNKNOWN, GLUE, EXPIRED, NO_CONFIG,
         BELOW, PERIOD4, PERIOD1, PREDICTED, PARTED, BURSTING, ANY, IDENTITY }
-    enum Event { JOIN, DUP, REMOVE, EMPTY, FORGET, AT, BURST, PARTED, TRACED, PATH }
+    enum Event { JOIN, DUP, REMOVE, EMPTY, FORGET, AT, BURST, PARTED, TRACED, PATH, KNOW, NOTE, CHOICE, OTHER, REFUGE }
+
+    enum DecisionInput { DANGER, OWN_SIDE, IN_OTHERS, OTHERS, OTHERS_REACH, REFUGE, RINGS, OWN_NEAR, KNOWS }
+    final long[] decisions = new long[DecisionInput.values().length];
+    final long[] branches = new long[AiGrenadesBase.DecisionBranch.values().length];
+
+    @Override public void hit(AiGrenadesBase.DecisionBranch branch) { branches[branch.ordinal()]++; }
+
+    private void decisionCompared(DecisionInput input, boolean same) {
+        decisions[input.ordinal()]++;
+        if (!same) differ++;
+    }
+
+    boolean decisionComplete() {
+        for (long n : decisions) if (n == 0) return false;
+        for (long n : branches) if (n == 0) return false;
+        return true;
+    }
+
+    private static Mob mob(acup.gunfeel.host.Body body) { return (Mob) acup.gunfeel.EntityBody.entity(body); }
+
+    private static AiGrenadesOld.Live old(AiGrenadesBase.Live live) {
+        AiGrenadesOld.Live old = new AiGrenadesOld.Live((net.minecraft.world.entity.projectile.Projectile) acup.gunfeel.EntityBody.entity(live.e));
+        old.burst = (Vec3) live.burstRef;
+        old.known.addAll(live.known);
+        return old;
+    }
+
+    private static List<AiGrenadesOld.Live> old(List<AiGrenadesBase.Live> live) {
+        List<AiGrenadesOld.Live> out = new ArrayList<>();
+        for (AiGrenadesBase.Live g : live) out.add(old(g));
+        return out;
+    }
+
+    @Override public void ownSide(acup.gunfeel.host.Body mob, AiGrenadesBase.Live live, boolean answer) {
+        decisionCompared(DecisionInput.OWN_SIDE, answer == AiGrenadesOld.ownSide(mob(mob), old(live)));
+    }
+
+    @Override public void knows(VoxelRay.Source src, acup.gunfeel.host.Body mob, AiGrenadesBase.Live live, boolean knew, boolean answer) {
+        AiGrenadesOld.Live copy = old(live);
+        if (!knew) copy.known.remove(mob.id());
+        var journal = AiGrenadesOld.journal;
+        AiGrenadesOld.journal = null;
+        try { decisionCompared(DecisionInput.KNOWS, answer == AiGrenadesOld.knows(src, mob(mob), copy) && copy.known.equals(live.known)); }
+        finally { AiGrenadesOld.journal = journal; }
+    }
+
+    @Override public void others(VoxelRay.Source src, acup.gunfeel.host.Body mob, Object burstRef,
+            List<AiGrenadesBase.Live> source, List<AiGrenadesBase.Live> answer) {
+        var journal = AiGrenadesOld.journal;
+        AiGrenadesOld.journal = null;
+        try {
+            List<AiGrenadesOld.Live> expected = AiGrenadesOld.others(old(source), src, mob(mob), (Vec3) burstRef);
+            boolean same = answer.size() == expected.size();
+            if (same) for (int i = 0; i < answer.size(); i++)
+                same &= acup.gunfeel.EntityBody.entity(answer.get(i).e) == expected.get(i).e && answer.get(i).burstRef == expected.get(i).burst;
+            decisionCompared(DecisionInput.OTHERS, same);
+        } finally { AiGrenadesOld.journal = journal; }
+    }
+
+    @Override public void inOthers(VoxelRay.Source src, acup.gunfeel.host.Body mob, List<AiGrenadesBase.Live> live,
+            double x, double y, double z, boolean answer) {
+        decisionCompared(DecisionInput.IN_OTHERS, answer == AiGrenadesOld.inOthers(src, mob(mob), old(live), x, y, z));
+    }
+
+    @Override public void rings(TacticalMapBase map, VoxelRay.Source src, acup.gunfeel.host.Body mob, Object burstRef,
+            double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried, List<AiGrenadesBase.Live> live, long answer) {
+        decisionCompared(DecisionInput.RINGS, answer == AiGrenadesOld.rings(map, src, mob(mob), (Vec3) burstRef, clear, own, tried, old(live)));
+    }
+
+    @Override public void ownNear(AiGrenadesBase.Staff staff, Object level, VoxelRay.Source src, acup.gunfeel.host.Body mob,
+            double x, double y, double z, double down, boolean answer) {
+        List<AiBot> bots = new ArrayList<>();
+        for (AiBotBase bot : staff.bots(level)) bots.add((AiBot) bot);
+        var entities = staff.entities(level);
+        acup.gunfeel.host.Body[] buffer = new acup.gunfeel.host.Body[0];
+        int n = entities.players(buffer);
+        if (n < 0) { buffer = new acup.gunfeel.host.Body[-n]; n = entities.players(buffer); }
+        List<net.minecraft.world.entity.player.Player> players = new ArrayList<>();
+        for (int i = 0; i < n; i++) players.add((net.minecraft.world.entity.player.Player) acup.gunfeel.EntityBody.entity(buffer[i]));
+        decisionCompared(DecisionInput.OWN_NEAR, answer == AiGrenadesOld.ownNear(src, mob(mob), new Vec3(x, y, z), down, bots, players));
+    }
+
+    void beforeDecision(ServerLevel level, @Nullable AiBot bot) {
+        before(level);
+        AiGrenadesOld.dodgeOn = AiGrenades.dodgeOn;
+        AiGrenadesOld.notes.clear();
+        if (bot != null && bot.brain instanceof AiSoldier s) AiGrenadesOld.notes.put(s, s.throwNote);
+    }
+
+    AiGrenades.@Nullable Danger danger(ServerLevel level, AiBot bot, double within, AiGrenades.@Nullable Danger answer) {
+        return danger(level, bot, within, answer, null);
+    }
+
+    AiGrenades.@Nullable Danger danger(ServerLevel level, AiBot bot, double within, AiGrenades.@Nullable Danger answer, VoxelRay.@Nullable Source src) {
+        try {
+            AiGrenadesOld.Danger old = AiGrenadesOld.dangerNow(level, bot, within, src);
+            boolean same = answer == null || old == null ? answer == null && old == null
+                    : answer.burst() == old.burst() && bits(answer.clear(), old.clear()) && answer.own() == old.own();
+            if (bot.brain instanceof AiSoldier s) same &= s.throwNote.equals(AiGrenadesOld.notes.get(s));
+            decisionCompared(DecisionInput.DANGER, same);
+        } finally { finishedDecision(level); }
+        return answer;
+    }
+
+    long refuge(ServerLevel level, Mob mob, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried, long answer) {
+        return refuge(level, mob, burst, clear, own, tried, answer, TacticalMap.of(level), AiBots.voxels(level));
+    }
+
+    long refuge(ServerLevel level, Mob mob, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried, long answer,
+            TacticalMapBase map, VoxelRay.Source src) {
+        try { decisionCompared(DecisionInput.REFUGE, answer == AiGrenadesOld.refugeNow(level, mob, burst, clear, own, tried, map, src)); }
+        finally { finishedDecision(level); }
+        return answer;
+    }
+
+    boolean othersReach(ServerLevel level, Mob mob, Vec3 burst, long cell, boolean answer) {
+        try { decisionCompared(DecisionInput.OTHERS_REACH, answer == AiGrenadesOld.othersReach(level, mob, burst, cell)); }
+        finally { finishedDecision(level); }
+        return answer;
+    }
+
+    private void finishedDecision(ServerLevel level) {
+        try { finished(level); }
+        finally { AiGrenadesOld.notes.clear(); }
+    }
 
     final long[] liveCovered = new long[LiveInput.values().length];
     final long[] events = new long[Event.values().length];
@@ -37,6 +162,7 @@ final class AiGrenadesAlike implements AiGrenadesBase.BurstObserver {
         AiGrenadesOld.journal = null;
         AiGrenadesOld.LEVELS.clear();
         AiGrenadesOld.partings.clear();
+        AiGrenadesOld.notes.clear();
         actual.clear();
         expected.clear();
     }
@@ -357,6 +483,10 @@ final class AiGrenadesAlike implements AiGrenadesBase.BurstObserver {
         for (LiveInput input : LiveInput.values()) out.append("live_").append(input.name().toLowerCase(java.util.Locale.ROOT)).append('=')
                 .append(liveCovered[input.ordinal()]).append(' ');
         for (Event event : Event.values()) out.append(event.name()).append('=').append(events[event.ordinal()]).append(' ');
+        for (DecisionInput input : DecisionInput.values()) out.append("decision_").append(input.name().toLowerCase(java.util.Locale.ROOT)).append('=')
+                .append(decisions[input.ordinal()]).append(' ');
+        for (AiGrenadesBase.DecisionBranch branch : AiGrenadesBase.DecisionBranch.values()) out.append("branch_").append(branch.name().toLowerCase(java.util.Locale.ROOT)).append('=')
+                .append(branches[branch.ordinal()]).append(' ');
         return out.append("answers, ").append(differ).append(" differ").toString();
     }
 }

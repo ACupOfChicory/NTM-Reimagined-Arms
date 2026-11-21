@@ -204,4 +204,34 @@ class AiGrenadesAlikeTest {
         assertTrue(alike.liveComplete());
         alike.close();
     }
+
+    @Test void fullDecisionCoverageRequiresEveryOperationAndBranch() {
+        AiGrenadesAlike alike = new AiGrenadesAlike();
+        for (AiGrenadesAlike.DecisionInput input : AiGrenadesAlike.DecisionInput.values()) {
+            assertFalse(alike.decisionComplete()); alike.decisions[input.ordinal()]++;
+            assertTrue(alike.info().contains("decision_" + input.name().toLowerCase(java.util.Locale.ROOT) + "=1"));
+        }
+        for (AiGrenadesBase.DecisionBranch branch : AiGrenadesBase.DecisionBranch.values()) {
+            assertFalse(alike.decisionComplete()); alike.branches[branch.ordinal()]++;
+            assertTrue(alike.info().contains("branch_" + branch.name().toLowerCase(java.util.Locale.ROOT) + "=1"));
+        }
+        assertTrue(alike.decisionComplete());
+        alike.share(8, AiGrenadesOld.share(8)); assertTrue(alike.agrees());
+        alike.differ++; assertFalse(alike.agrees());
+    }
+
+    @Test void referenceNotesAreJournaledWithoutApplyingThemToTheSoldier() {
+        AiGrenadesAlike alike = new AiGrenadesAlike();
+        AiSoldier soldier = new AiSoldier(); soldier.throwNote = "throw";
+        List<String> journal = new ArrayList<>();
+        AiGrenadesOld.journal = journal::add;
+        try {
+            AiGrenadesOld.notes.put(soldier, "before");
+            AiGrenadesOld.appendNote(soldier, "; runs: not down (why)");
+            assertEquals("throw", soldier.throwNote);
+            assertEquals("before; runs: not down (why)", AiGrenadesOld.notes.get(soldier));
+            assertEquals(List.of("NOTE ; runs: not down (why)"), journal);
+        } finally { alike.close(); }
+        assertTrue(AiGrenadesOld.notes.isEmpty()); assertNull(AiGrenadesOld.journal);
+    }
 }
