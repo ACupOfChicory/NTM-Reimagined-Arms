@@ -196,6 +196,33 @@ final class AiCheckEntityView {
         AiBots.claim(held, Long.MIN_VALUE);
         check.check("entityview: no AI mob on a level without one, nor under a bot's id; a cell taken stays its taker's; a mob gone from the bots has no friend's spot",
                 noLevel && reused && taken && gone);
+        // N05a's check: the line of fire's cases the war seldom takes: a level with no AI mob, a line too short, a
+        // shooter no AI mob (no lead), a player of the shooter's team in the line (its known movement), the same one
+        // watching only
+        Vec3 eye = holder.getEyePosition();
+        boolean lineNoLevel = !AiBots.friendInLine(nether, holder, eye, eye.add(0, 0, -6), AiGunner.CLEAR_CONE);
+        boolean lineShort = !AiBots.friendInLine(level, holder, eye, eye, AiGunner.CLEAR_CONE);
+        Mob plain = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        plain.setPos(X + 6.5, y + 1, Z + 6.5);
+        Vec3 plainEye = plain.getEyePosition();
+        boolean lineNoLead = !AiBots.friendInLine(level, plain, plainEye, plainEye.add(0, 6, 0), AiGunner.CLEAR_CONE);
+        AiTeams.join(level, holder, "n05line");
+        var mate = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("n05line".getBytes()), "n05line"));
+        mate.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        mate.snapTo(X - 2.5, y + 1, Z - 1.5, 0F, 0F);
+        level.addNewPlayer(mate);
+        level.getScoreboard().addPlayerToTeam(mate.getScoreboardName(), level.getScoreboard().getPlayerTeam("n05line"));
+        boolean mateHit = AiBots.friendInLine(level, holder, eye, eye.add(0, 0, -6), AiGunner.CLEAR_CONE);
+        mate.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        boolean mateWatching = !AiBots.friendInLine(level, holder, eye, eye.add(0, 0, -6), AiGunner.CLEAR_CONE);
+        level.removePlayerImmediately(mate, Entity.RemovalReason.DISCARDED);
+        level.getScoreboard().removePlayerFromTeam(mate.getScoreboardName());
+        level.getScoreboard().removePlayerFromTeam(holder.getScoreboardName());
+        level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n05line"));
+        check.check("entityview: the line of fire on a level with no AI mob, too short, of a shooter no AI mob: clear; a player of its team in it: held, watching only: clear ("
+                + lineNoLevel + " " + lineShort + " " + lineNoLead + " " + mateHit + " " + mateWatching + ")",
+                lineNoLevel && lineShort && lineNoLead && mateHit && mateWatching);
         other.discard();
         holder.discard();
         check.out("     entityview: a player crouching and moving at the dummy's back noticed in " + behind + " ticks, at its eye in " + there);

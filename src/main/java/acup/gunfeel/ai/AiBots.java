@@ -9,6 +9,7 @@ import acup.gunfeel.EntityBody;
 import acup.gunfeel.smoke.SmokeClouds;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -464,33 +465,16 @@ public final class AiBots {
     /**
      * One of its own (AiTeams.own: an AI mob it does not fight, a player of its team) in the line from from to to, or
      * a little past it: its box, grown by the cone's width where it stands (plus 0.3), crosses the line. The line of
-     * fire a shot keeps clear.
+     * fire a shot keeps clear (AiBotsBase.friendInLine).
      */
     static boolean friendInLine(ServerLevel level, Mob shooter, Vec3 from, Vec3 to, double coneDegrees) {
-        PerLevel l = of(level);
-        if (l == null) return false;
-        Vec3 d = to.subtract(from);
-        double len = d.length();
-        if (len < 1e-3) return false;
-        Vec3 u = d.scale(1 / len), look = shooter.getViewVector(1F);
-        // a shot goes on past where it is aimed (a place it fires at, a miss) until a block stops it: glass, a door, a
-        // thin board it goes through (NTM's bullets pierce them), what stops bullets (protection 2 and up) or its reach
-        // stops the line
-        len = Math.max(len, past(level, from, u));
-        Vec3 end = from.add(u.scale(len + 1));
-        double tan = Math.tan(Math.toRadians(coneDegrees));
-        // its bullets' speed: one of its own is kept clear where it will be when the bullet gets there (leadLine)
-        AiBot sb = leadLine ? get(shooter) : null;
-        AiGunner lead = sb != null ? sb.gunner : null;
-        for (AiBot b : l.bots.values()) {
-            Mob m = b.mob;
-            if (m == shooter || m.isRemoved() || !m.isAlive() || !AiTeams.own(shooter, m)) continue;
-            if (crosses(m, from, u, end, len, tan, lead) || wideLine && beside(m, from, look)) return true;
-        }
-        if (shooter.getTeam() != null) for (Player p : level.players())
-            if (!p.isSpectator() && p.isAlive() && AiTeams.own(shooter, p) && (crosses(p, from, u, end, len, tan, lead) || wideLine && beside(p, from, look))) return true;
-        return false;
+        boolean answer = AiBotsBase.friendInLine(level, EntityBody.of(shooter), from.x, from.y, from.z, to.x, to.y, to.z, coneDegrees, wideLine, leadLine);
+        if (lineAlike != null) lineAlike.friendInLine(level, shooter, from, to, coneDegrees, answer);
+        return answer;
     }
+
+    /** the stands: core's line of fire against the former code's (AiCheck), else null */
+    static @Nullable AiN05Alike lineAlike;
 
     /**
      * Whether a shot keeps its own clear where they will be (X1511: the stands' entry, one running across the line 0.25
@@ -498,73 +482,82 @@ public final class AiBots {
      * off: where they stand, from the eye (the stands' "before", -PaiLeadLineOff)
      */
     static boolean leadLine = !Boolean.getBoolean("ntmgunfeel.aiLeadLineOff");
-    /** ticks from the check to the bullet's first move (the stands: the trigger goes down at the check, the bullet moves the next tick) */
-    static final double LEAD_FIRE = 1;
-    /** a step one of its own takes a tick, counted at most (blocks): a teleport is no step */
-    static final double LEAD_STEP = 1;
-
-    /** how far a shot's line is kept clear at most, blocks */
-    static final double PAST = 48;
-    /** the voxel bit of protection 2 and up (Voxel.hard): a block that stops a bullet */
-    static final int STOPS = 1 << (Voxel.PROTECT_SHIFT + 1);
+    static final double LEAD_FIRE = AiBotsBase.LEAD_FIRE;
+    static final double LEAD_STEP = AiBotsBase.LEAD_STEP;
+    static final double PAST = AiBotsBase.PAST;
+    static final int STOPS = AiBotsBase.STOPS;
 
     /** how far along u from `from` a bullet goes before a block stops it, PAST at most */
     static double past(ServerLevel level, Vec3 from, Vec3 u) {
-        Vec3 far = from.add(u.scale(PAST));
-        double t = VoxelRay.blocked(voxels(level), from.x, from.y, from.z, far.x, far.y, far.z, STOPS);
-        return t < 0 ? PAST : t * PAST;
+        return AiBotsBase.past(level, from.x, from.y, from.z, u.x, u.y, u.z);
     }
 
-    /** one of its own this near the eye, blocks across, and not behind it: a shot hits it (the bullet starts a block ahead, to the gun hand) */
-    static final double BESIDE = 1.8, BEHIND_DEGREES = 160;
-    /** near the shooter the cone is this much wider, blocks, out to NEAR_LINE (a held trigger fires once more after one steps in) */
-    static final double NEAR_MARGIN = 0.4, NEAR_LINE = 4;
-    /** past NEAR_LINE the near margin fades out by this far, blocks (leadLine) */
-    static final double NEAR_FADE = 6;
+    static final double BESIDE = AiBotsBase.BESIDE, BEHIND_DEGREES = AiBotsBase.BEHIND_DEGREES;
+    static final double NEAR_MARGIN = AiBotsBase.NEAR_MARGIN, NEAR_LINE = AiBotsBase.NEAR_LINE;
+    static final double NEAR_FADE = AiBotsBase.NEAR_FADE;
 
-    /** the near margin at t blocks along the line: NEAR_MARGIN out to NEAR_LINE, then (leadLine) less and less out to NEAR_FADE, not cut off at once */
+    /** the near margin at t blocks along the line (AiBotsBase.near) */
     static double near(double t) {
-        if (t < NEAR_LINE) return NEAR_MARGIN;
-        if (!leadLine || t >= NEAR_FADE) return 0;
-        return NEAR_MARGIN * (NEAR_FADE - t) / (NEAR_FADE - NEAR_LINE);
+        return AiBotsBase.near(t, leadLine);
     }
 
-    // whether the entity stands close beside the shooter's eye, anywhere but right behind it (the stands: 0.5 to 1.3
-    // blocks off, 40 to 125 degrees off the look, hit by the bullet's first tick)
-    private static boolean beside(LivingEntity m, Vec3 from, Vec3 look) {
-        Vec3 c = m.getBoundingBox().getCenter();
-        double dx = c.x - from.x, dz = c.z - from.z, h = Math.hypot(dx, dz);
-        if (h >= BESIDE || Math.abs(c.y - from.y) > 2.5) return false;
-        double lh = Math.hypot(look.x, look.z);
-        // closer than a block: hit whichever side of it
-        if (h < 1 || lh < 1e-3) return true;
-        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (dx * look.x + dz * look.z) / (h * lh))))) < BEHIND_DEGREES;
-    }
+    /**
+     * Core's check of one in the line of fire (AiBotsBase.friendInLine) over the game's boxes: the former crosses as it
+     * was, its line begun once a question (from and end as the game's points); the server's tick thread alone.
+     */
+    public static final class Lines implements acup.gunfeel.host.ShotLines {
+        private Vec3 from = Vec3.ZERO, end = Vec3.ZERO;
 
-    // whether the entity is in the cone from `from` along u (len long, widening by tan a block)
-    private static boolean crosses(LivingEntity m, Vec3 from, Vec3 u, Vec3 end, double len, double tan, @Nullable AiGunner lead) {
-        net.minecraft.world.phys.AABB box = m.getBoundingBox();
-        // how far along the line it stands (behind the gun or past the line's end: not in it)
-        double t = ((box.minX + box.maxX) / 2 - from.x) * u.x + ((box.minY + box.maxY) / 2 - from.y) * u.y + ((box.minZ + box.maxZ) / 2 - from.z) * u.z;
-        if (t <= 0 || t > len + 1) return false;
-        if (lead != null) {
-            // its last step, carried on for as long as the shot takes to leave and to get to it (a player's: as its
-            // client moves it, its old place is not the last tick's)
-            Vec3 known = m instanceof Player ? m.getKnownMovement() : null;
-            double dx = known != null ? known.x : m.getX() - m.xo, dy = known != null ? known.y : m.getY() - m.yo, dz = known != null ? known.z : m.getZ() - m.zo;
-            double step = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (step > 1e-4) {
-                if (step > LEAD_STEP) {
-                    dx *= LEAD_STEP / step;
-                    dy *= LEAD_STEP / step;
-                    dz *= LEAD_STEP / step;
-                }
-                double ticks = LEAD_FIRE + t / lead.leadSpeed(m.level().getGameTime());
-                box = box.expandTowards(dx * ticks, dy * ticks, dz * ticks);
-            }
+        @Override
+        public VoxelRay.Source voxels(Object level) {
+            return AiBots.voxels((ServerLevel) level);
         }
-        net.minecraft.world.phys.AABB grown = box.inflate(0.3 + t * tan + (wideLine ? near(t) : 0));
-        return grown.contains(from) || grown.clip(from, end).isPresent();
+
+        @Override
+        public int players(Object level, acup.gunfeel.host.Body[][] out) {
+            List<ServerPlayer> found = ((ServerLevel) level).players();
+            int n = found.size();
+            if (n > out[0].length) out[0] = new acup.gunfeel.host.Body[Math.max(n, out[0].length * 2)];
+            acup.gunfeel.host.Body[] o = out[0];
+            for (int i = 0; i < n; i++) o[i] = EntityBody.of(found.get(i));
+            return n;
+        }
+
+        @Override
+        public void begin(double fx, double fy, double fz, double ex, double ey, double ez) {
+            from = new Vec3(fx, fy, fz);
+            end = new Vec3(ex, ey, ez);
+        }
+
+        // whether the entity is in the cone from `from` along u (len long, widening by tan a block)
+        @Override
+        public boolean crosses(acup.gunfeel.host.Body body, double ux, double uy, double uz, double len, double tan, boolean wide, boolean leadLine,
+                @Nullable AiGunnerBase lead) {
+            LivingEntity m = (LivingEntity) EntityBody.entity(body);
+            Vec3 from = this.from;
+            net.minecraft.world.phys.AABB box = m.getBoundingBox();
+            // how far along the line it stands (behind the gun or past the line's end: not in it)
+            double t = ((box.minX + box.maxX) / 2 - from.x) * ux + ((box.minY + box.maxY) / 2 - from.y) * uy + ((box.minZ + box.maxZ) / 2 - from.z) * uz;
+            if (t <= 0 || t > len + 1) return false;
+            if (lead != null) {
+                // its last step, carried on for as long as the shot takes to leave and to get to it (a player's: as its
+                // client moves it, its old place is not the last tick's)
+                Vec3 known = m instanceof Player ? m.getKnownMovement() : null;
+                double dx = known != null ? known.x : m.getX() - m.xo, dy = known != null ? known.y : m.getY() - m.yo, dz = known != null ? known.z : m.getZ() - m.zo;
+                double step = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (step > 1e-4) {
+                    if (step > AiBotsBase.LEAD_STEP) {
+                        dx *= AiBotsBase.LEAD_STEP / step;
+                        dy *= AiBotsBase.LEAD_STEP / step;
+                        dz *= AiBotsBase.LEAD_STEP / step;
+                    }
+                    double ticks = AiBotsBase.LEAD_FIRE + t / lead.leadSpeed(m.level().getGameTime());
+                    box = box.expandTowards(dx * ticks, dy * ticks, dz * ticks);
+                }
+            }
+            net.minecraft.world.phys.AABB grown = box.inflate(0.3 + t * tan + (wide ? AiBotsBase.near(t, leadLine) : 0));
+            return grown.contains(from) || grown.clip(from, end).isPresent();
+        }
     }
 
     // whether the box (grown by the cone at the distance along the line of center, where it stands) crosses the line
