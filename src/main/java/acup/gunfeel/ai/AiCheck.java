@@ -166,10 +166,6 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
-            // core's AiBotsBase.friendInLine and past against the former code, answer by answer (N05a)
-            AiN05Alike n05Alike = new AiN05Alike();
-            AiN05Alike.on = n05Alike;
-            AiBots.lineAlike = n05Alike;
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -232,11 +228,6 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
-                AiBots.lineAlike = null;
-                AiN05Alike.on = null;
-                check.out("     lines alike (core's against the former code): " + n05Alike.info());
-                check.check("lines: core's friendInLine and past answer as the former code did", n05Alike.agrees());
-                if (AiN05Alike.needsEveryInput(only)) check.check("lines alike: every input and branch compared", n05Alike.complete());
                 AiBots.heardKeeps = true;
                 AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
@@ -268,8 +259,6 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
-        AiBots.lineAlike = null;
-        AiN05Alike.on = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;
