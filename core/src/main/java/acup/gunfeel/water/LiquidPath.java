@@ -87,6 +87,14 @@ public class LiquidPath {
         private double opened0;
         // the path starts in liquid (not on its surface coming in from the air)
         private boolean startsIn;
+        // the version's tick on this path (26.2: WaterTick): where along it NTM's test found a block (NaN: none)
+        double blockT = Double.NaN;
+        // the surface an impact fuze went off on this tick (the version's hit; null: none), the same object NTM got
+        @Nullable Object fuzeHit;
+        // the f the bullet's damage is counted at: the start's while the tick runs, the new f after it
+        double unit;
+        // end() in the version's type, made once for a cut path (26.2: the Vec3 WaterTick.path gave NTM, and mobsTo)
+        @Nullable Object versionEnd;
 
         Result(Vec3d from, Vec3d to, double water, double f, double opened, @Nullable Vec3d stop, @Nullable Skip skip, List<Hit> events,
                 double f0, double length, WaterClass.@Nullable Expansion ex, double len, double[] spans, int count, Fluids fluids,
@@ -108,6 +116,7 @@ public class LiquidPath {
             this.fluids = fluids;
             this.cls = cls;
             this.bullet = bullet;
+            this.unit = f0;
         }
 
         // f at the start of the tick

@@ -27,19 +27,19 @@ class WaterLift26Test {
     }
 
     // one-tick paths with every kind of event: entry, skip, exit, stop, several
-    static List<WaterPath.Result> grid() {
-        List<WaterPath.Result> out = new ArrayList<>();
+    static List<GamePath.Result> grid() {
+        List<GamePath.Result> out = new ArrayList<>();
         var w = pool();
         for (int deg : new int[] {2, 3, 5, 10, 30, 60, 90})
             for (WaterClass cls : new WaterClass[] {WaterClass.RIFLE, WaterClass.PISTOL, WaterClass.ROCKET, WaterClass.DART}) {
                 double a = Math.toRadians(deg);
                 Vec3 dir = new Vec3(Math.cos(a), -Math.sin(a), 0.1), hit = new Vec3(0.5, SURFACE, 0.5);
-                out.add(WaterPath.trace(w, hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, cls, 0, 42L + deg, S, null));
-                out.add(WaterPath.trace(w, hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, cls, 0, 42L + deg, S.fuzed(), null));
-                out.add(WaterPath.trace(w, hit.subtract(dir.scale(3)).add(0, -2, 0), hit.add(dir.scale(3)).add(0, 4, 0), 0.6, cls, 0, 7L, S, null));
+                out.add(GamePath.trace(w, hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, cls, 0, 42L + deg, S, null));
+                out.add(GamePath.trace(w, hit.subtract(dir.scale(3)), hit.add(dir.scale(3)), 1, cls, 0, 42L + deg, S.fuzed(), null));
+                out.add(GamePath.trace(w, hit.subtract(dir.scale(3)).add(0, -2, 0), hit.add(dir.scale(3)).add(0, 4, 0), 0.6, cls, 0, 7L, S, null));
             }
-        out.add(WaterPath.trace(w, new Vec3(-10, 5.5, 0.5), new Vec3(10, 5.5, 0.5), 1, WaterClass.DART, 0, 1L, S, null));
-        out.add(WaterPath.trace(w, new Vec3(0.5, 8, 0.5), new Vec3(0.5, 2, 0.5), 0.16, WaterClass.PISTOL, 0, 1L, S, null));
+        out.add(GamePath.trace(w, new Vec3(-10, 5.5, 0.5), new Vec3(10, 5.5, 0.5), 1, WaterClass.DART, 0, 1L, S, null));
+        out.add(GamePath.trace(w, new Vec3(0.5, 8, 0.5), new Vec3(0.5, 2, 0.5), 0.16, WaterClass.PISTOL, 0, 1L, S, null));
         return out;
     }
 
@@ -71,13 +71,75 @@ class WaterLift26Test {
         assertTrue(n > 100, "points " + n);
     }
 
-    // the list is core's own: cut and bottom change what the effects get
+    // WaterBullet.inWater on core's end: the same answer as on the game's end the old Result gave
     @Test
-    void eventsAreCoresList() throws Exception {
-        var r = grid().get(0);
-        var f = WaterPath.Result.class.getDeclaredField("path");
-        f.setAccessible(true);
-        assertSame(((LiquidPath.Result) f.get(r)).events, r.events);
+    void inWaterAsBefore() {
+        int n = 0;
+        for (var r : grid()) {
+            assertEquals(r.water > 0 || r.inLiquid(r.end()), r.core().water > 0 || r.core().inLiquid(r.core().end()));
+            assertEquals(Vecs.of(r.end()), r.core().end());
+            n++;
+        }
+        assertTrue(n > 50);
+    }
+
+    // WaterBullet.inWater reads core's result as it is: water, then inLiquid at its end, no Vec3
+    @Test
+    void inWaterReadsCoresResult() throws Exception {
+        String R = "acup/gunfeel/water/LiquidPath$Result.";
+        assertEquals(List.of("acup/gunfeel/water/WaterBullet.gunfeel$waterTick()Lacup/gunfeel/water/LiquidPath$Result;", R + "water:D",
+                R + "end()Lacup/gunfeel/Vec3d;", R + "inLiquid(Lacup/gunfeel/Vec3d;)Z"), accesses(method(node(WaterBullet.class), "inWater")));
+    }
+
+    // WaterTick.mobsTo: the distance on core's points is Vec3.distanceToSqr bit for bit (other − this, (dx² + dy²) + dz²)
+    @Test
+    void mobsToDistanceAsVec3() {
+        double[] v = {0, -0.0, 1, -1, 0.1, 1e-9, 3.7, -12.25, 1e300, -1e300, Double.MIN_VALUE, Double.NaN, 1e154, 0.3};
+        int n = 0;
+        for (double a : v)
+            for (double b : v)
+                for (double c : v) {
+                    Vec3 self = new Vec3(a, b, c), other = new Vec3(c, a + 0.5, b * 3);
+                    assertEquals(Double.doubleToRawLongBits(self.distanceToSqr(other)),
+                            Double.doubleToRawLongBits(WaterTickBase.distanceToSqr(self.x, self.y, self.z, Vecs.of(other))));
+                    n++;
+                }
+        for (var r : grid()) {
+            Vec3 end = r.end();
+            assertEquals(Double.doubleToRawLongBits(end.distanceToSqr(r.from)),
+                    Double.doubleToRawLongBits(WaterTickBase.distanceToSqr(r.core().end().x(), r.core().end().y(), r.core().end().z(), r.core().from)));
+        }
+        assertTrue(n > 2000);
+    }
+
+    // WaterTick.end after a skip: setDeltaMovement(dir.x·len, dir.y·len, dir.z·len) is the old dir.scale(len)
+    @Test
+    void skipTurnAsScale() {
+        int n = 0;
+        for (var r : grid()) {
+            if (r.skip == null) continue;
+            for (double len : new double[] {0, 1, 0.37, 3.75, 1e-12, 12.5}) {
+                Vec3 old = r.skip.dir().scale(len);
+                Vec3d d = r.core().skip.dir();
+                Vec3 now = new Vec3(d.x() * len, d.y() * len, d.z() * len);
+                assertEquals(Double.doubleToRawLongBits(old.x), Double.doubleToRawLongBits(now.x));
+                assertEquals(Double.doubleToRawLongBits(old.y), Double.doubleToRawLongBits(now.y));
+                assertEquals(Double.doubleToRawLongBits(old.z), Double.doubleToRawLongBits(now.z));
+                n++;
+            }
+        }
+        assertTrue(n > 0, "skips in the grid");
+    }
+
+    // the tick's state starts as the adapter had it: no block, no fuze hit, the damage counted at the start's f
+    @Test
+    void tickStateStartsAsBefore() {
+        for (var r : grid()) {
+            assertTrue(Double.isNaN(r.core().blockT));
+            assertNull(r.core().fuzeHit);
+            assertNull(r.core().versionEnd);
+            assertEquals(Double.doubleToRawLongBits(r.core().startF()), Double.doubleToRawLongBits(r.core().unit));
+        }
     }
 
     // WaterTick.cut and fuze on Hits against the same on the old Events (t on their Vec3): the same events left in the
@@ -147,9 +209,9 @@ class WaterLift26Test {
         int event = a.indexOf("acup/gunfeel/water/WaterPath.event(Lacup/gunfeel/water/LiquidEvents$Hit;)Lacup/gunfeel/water/WaterEvents$Event;");
         assertTrue(client >= 0 && empty > client && event > empty, a.toString());
         // the server's side makes no Event: not in Result, not in the tick
-        for (Class<?> c : new Class<?>[] {WaterPath.Result.class, WaterTick.class})
+        for (Class<?> c : new Class<?>[] {WaterPath.class, LiquidPath.Result.class, WaterTick.class})
             for (MethodNode m : node(c).methods)
-                assertFalse(accesses(m).stream().anyMatch(s -> s.startsWith("acup/gunfeel/water/WaterEvents$Event.<init>")
+                if (!(c == WaterPath.class && m.name.equals("event"))) assertFalse(accesses(m).stream().anyMatch(s -> s.startsWith("acup/gunfeel/water/WaterEvents$Event.<init>")
                         || s.startsWith("acup/gunfeel/water/WaterPath.event(")), c + "." + m.name);
     }
 }

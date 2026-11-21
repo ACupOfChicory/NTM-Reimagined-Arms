@@ -10,6 +10,6 @@ class AiCommanderSignalsTest {
     void sameSignalsAndDuration() {
         assertEquals(AiPose.SIGNAL_POINT, AiCommanderBase.SIGNAL_POINT);
         assertEquals(AiPose.SIGNAL_COME, AiCommanderBase.SIGNAL_COME);
-        assertEquals(AiVoice.SIGN_TICKS, AiCommanderBase.SIGN_TICKS);
+        assertEquals(AiVoiceBase.SIGN_TICKS, AiCommanderBase.SIGN_TICKS);
     }
 }
