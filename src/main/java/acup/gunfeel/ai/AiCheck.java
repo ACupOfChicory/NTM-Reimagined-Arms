@@ -257,7 +257,15 @@ public final class AiCheck {
         for (StackTraceElement s : t.getStackTrace()) out.add("    at " + s);
     }
 
+    /** Run-wide trace data: every stage has finished reading its slice. */
+    static void endTrace() {
+        AiGrenades.trace = false;
+        AiGrenades.partings.clear();
+        AiGrenades.traced = 0;
+    }
+
     static void finish(String file, List<String> out, int code) {
+        endTrace();
         try {
             java.nio.file.Path f = java.nio.file.Path.of(file);
             java.nio.file.Files.createDirectories(f.getParent());
