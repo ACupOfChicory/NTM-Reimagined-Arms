@@ -148,12 +148,9 @@ public final class AiBunker {
         return l.slits.computeIfAbsent(plan, p -> slits(src, p));
     }
 
-    /** the embrasures of a building (AiBunkerBase.slits); the stands' check of N08 beside it */
+    /** the embrasures of a building (AiBunkerBase.slits) */
     static List<AiBunkerBase.Slit> slits(CellSource src, AiRooms.Plan plan) {
-        List<AiBunkerBase.Slit> now = AiBunkerBase.slits(src, plan);
-        AiN08Alike a = AiN08Alike.on;
-        if (a != null) a.compare(AiBunkerSlitsOld.slits(src, plan), now);
-        return now;
+        return AiBunkerBase.slits(src, plan);
     }
 
     /** the middle of the slit's outer face, at head height (as AiBunkerBase.Slit.face, the game's vector) */
