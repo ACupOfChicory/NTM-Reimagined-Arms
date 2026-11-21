@@ -12,6 +12,13 @@ public class ShapeMesh {
     float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
     public float feather = 0.5F; // GUI px of the soft edge
 
+    public void reset() {
+        n = 0;
+        minX = minY = Float.MAX_VALUE;
+        maxX = maxY = -Float.MAX_VALUE;
+        feather = 0.5F;
+    }
+
     private void vertex(float x, float y, int c) {
         if (n * 2 + 2 > xy.length) {
             xy = java.util.Arrays.copyOf(xy, xy.length * 2);

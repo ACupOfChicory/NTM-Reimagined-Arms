@@ -67,8 +67,13 @@ final class RadialDial {
     /** how far in each of n sectors is, ms after opening: they come in clockwise, 22 ms apart */
     static float[] in(int n, float ms) {
         float[] in = new float[n];
-        for (int i = 0; i < n; i++) in[i] = ease((ms - i * 22) / 90);
+        in(n, ms, in);
         return in;
+    }
+
+    /** writes the n sectors' arrival into the caller's reusable array */
+    static void in(int n, float ms, float[] out) {
+        for (int i = 0; i < n; i++) out[i] = ease((ms - i * 22) / 90);
     }
 
     /** how far open the menu is, ms after opening */
