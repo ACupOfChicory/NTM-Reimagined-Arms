@@ -53,6 +53,7 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.BotVoice.class, new acup.gunfeel.ai.AiVoice.Play());
         put(acup.gunfeel.host.ShotLines.class, new acup.gunfeel.ai.AiBots.Lines());
         put(acup.gunfeel.ai.AiBlockKindsBase.Staff.class, new acup.gunfeel.ai.AiBlockKinds.Voxels());
+        put(acup.gunfeel.host.EntityViews.class, (acup.gunfeel.host.EntityViews) level -> new LevelEntities((net.minecraft.server.level.ServerLevel) level));
         put(GunAnimState.class, new NtmAnimState());
         // ---- ballistics and balance (the world comes per level: world below)
         put(BlockTable.class, new BlockStates());

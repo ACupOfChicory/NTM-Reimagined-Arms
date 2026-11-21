@@ -124,7 +124,7 @@ final class AiCheckHeard {
     private void start(int r) {
         round = r;
         ticks = 0;
-        AiBots.heardKeeps = keeps();
+        AiBotsBase.heardKeeps = keeps();
         AiSquads.on = true;
         AiSquads.forget(level);
         build();
@@ -159,7 +159,7 @@ final class AiCheckHeard {
     }
 
     private void report() {
-        AiBots.heardKeeps = true;
+        AiBotsBase.heardKeeps = true;
         int keptRounds = 0, keptKnown = 0, offRounds = 0, offKnown = 0, offEchoes = 0;
         for (int[] r : results) {
             if (r[0] == 1) {

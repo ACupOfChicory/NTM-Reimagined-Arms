@@ -27,11 +27,11 @@ import net.minecraft.world.phys.Vec3;
 public final class AiBots {
     public static final String TARGET_TAG = AiTeamsBase.TARGET_TAG;
     /** sounds this close to an AI mob are its own or its fellows' (steps, shots): not news */
-    static final double OWN_SOUND = 1.5;
+    static final double OWN_SOUND = AiBotsBase.OWN_SOUND;
     /** a sound this near a player in creative or spectator (from their middle) is theirs */
-    static final double UNSEEN_SOUND = 2.0;
+    static final double UNSEEN_SOUND = AiBotsBase.UNSEEN_SOUND;
     /** a sound that carries this far is loud: a shot, a blast */
-    static final double LOUD = 24;
+    static final double LOUD = AiBotsBase.LOUD;
     /** the server key: the blocks from the nearest player within which AI mobs think (32 to 256) */
     public static final String RADIUS_KEY = AiBotsBase.RADIUS_KEY;
     /** the cells kept built around each AI mob, blocks across */
@@ -290,11 +290,18 @@ public final class AiBots {
     // ------------------------------------------------------------------ hearing
 
     /** a shot's sound this near one in flight (it lands, it ricochets) is its shooter's, blocks */
-    static final double SHOT_SOUND = 3;
+    static final double SHOT_SOUND = AiBotsBase.SHOT_SOUND;
 
     public static void sound(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
-        PerLevel l = of(level);
-        if (l == null || l.bots.isEmpty()) return;
+        AiN07aAlike a = alike;
+        if (a != null) a.before(level, x, y, z, sound, source, volume);
+        sound0(level, x, y, z, sound, source, volume);
+        if (a != null) a.after();
+    }
+
+    private static void sound0(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
+        // core's AiBotsBase.sound: who made it and who hears it; here what the game says of the sound
+        if (!AiBotsBase.anyBots(level)) return;
         switch (source) {
             case MUSIC, RECORDS, AMBIENT, WEATHER, UI, VOICE -> {
                 return;
@@ -304,77 +311,21 @@ public final class AiBots {
         }
         // a quiet sound (a step plays at 0.15) does not carry as far as the game lets players hear it
         double range = sound.value().getRange(volume) * (volume < 1 ? Math.sqrt(volume) : 1);
-        // a player in creative or spectator is not seen, nor heard: the sounds about them (steps, shots) go unheard
-        for (Player p : level.players()) {
-            if (!p.isCreative() && !p.isSpectator()) continue;
-            double dx = p.getX() - x, dy = p.getY() + 1 - y, dz = p.getZ() - z;
-            if (dx * dx + dy * dy + dz * dz < UNSEEN_SOUND * UNSEEN_SOUND) return;
-        }
-        // an AI mob's own sound (its steps, its shots): heard only by those that fight it
-        AiBot from = null;
-        for (AiBot b : l.bots.values()) {
-            double dx = b.mob.getX() - x, dy = b.mob.getY() - y, dz = b.mob.getZ() - z;
-            if (dx * dx + dy * dy + dz * dz < OWN_SOUND * OWN_SOUND) {
-                from = b;
-                break;
-            }
-        }
-        // a player's own sound (steps, shots): no news to the AI mobs of its team
-        Player fromPlayer = null;
-        if (from == null) for (Player p : level.players()) {
-            if (p.isSpectator() || !p.isAlive()) continue;
-            double dx = p.getX() - x, dy = p.getY() + 1 - y, dz = p.getZ() - z;
-            if (dx * dx + dy * dy + dz * dz < UNSEEN_SOUND * UNSEEN_SOUND) {
-                fromPlayer = p;
-                break;
-            }
-        }
-        // a shot landing (no mob or player by it): the one who fired it made it; a creative or spectating player's
-        // goes unheard, an AI mob's is heard by those that fight it, a player's is no news to its team
-        if (from == null && fromPlayer == null) {
-            Entity shooter = null;
-            double best = SHOT_SOUND * SHOT_SOUND;
-            for (net.minecraft.world.entity.projectile.Projectile pr : level.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
-                    new net.minecraft.world.phys.AABB(x - SHOT_SOUND, y - SHOT_SOUND, z - SHOT_SOUND, x + SHOT_SOUND, y + SHOT_SOUND, z + SHOT_SOUND))) {
-                double d = pr.distanceToSqr(x, y, z);
-                if (pr.getOwner() != null && d < best) {
-                    best = d;
-                    shooter = pr.getOwner();
-                }
-            }
-            if (shooter instanceof Player p && (p.isCreative() || p.isSpectator())) return;
-            if (shooter instanceof Player p) fromPlayer = p;
-            else if (shooter instanceof Mob m) from = l.bots.get(m.getId());
-        }
-        // made by a creature nobody fights (a cow's call, a chicken's steps, a zombie's groan: a creature's sound, not
-        // a blast's or a block's): no news. Heard, they
-        // turned to each, all the time, by a farm (stand: up to 30 degrees a tick, 4 a tick on average)
-        if (from == null && fromPlayer == null && (source == SoundSource.NEUTRAL || source == SoundSource.HOSTILE)) {
-            long t0 = System.nanoTime();
-            boolean by = bystander(level, x, y, z);
-            bystanderNanos += System.nanoTime() - t0;
-            if (by) return;
-        }
-        long tick = level.getGameTime();
-        boolean loud = range >= LOUD;
-        if (soundTrace != null) soundTrace.accept(level, new SoundSeen(sound.value().location().toString(), x, y, z, volume, range, loud, from != null, fromPlayer != null));
-        for (AiBot b : l.bots.values()) {
-            if (from != null && !AiTeams.enemy(b.mob, from.mob)) continue;
-            if (fromPlayer != null && AiTeams.own(b.mob, fromPlayer)) continue;
-            double reach = range * b.profile.hearing();
-            double dx = b.mob.getX() - x, dy = b.mob.getY() - y, dz = b.mob.getZ() - z;
-            double d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 > reach * reach) continue;
-            hear(b, x, y, z, Math.sqrt(d2), tick, loud, false, 0.08, 1);
-        }
+        AiBotsBase.sound(level, x, y, z, volume, range, source == SoundSource.NEUTRAL || source == SoundSource.HOSTILE,
+                soundTrace != null ? sound.value().location().toString() : null);
     }
 
-    /** a living thing by the sound (OWN_SOUND) that is no player, no AI mob and no stand's target: it made it */
-    private static boolean bystander(ServerLevel level, double x, double y, double z) {
-        double r = OWN_SOUND;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(x - r, y - r, z - r, x + r, y + r, z + r)))
-            if (!(e instanceof Player) && get(e) == null && !e.entityTags().contains(TARGET_TAG) && e.distanceToSqr(x, y, z) < r * r) return true;
-        return false;
+    /** the bench: time spent finding whether a creature nobody fights made a sound, ns (core's) */
+    public static long bystanderNanos() {
+        return AiBotsBase.bystanderNanos;
+    }
+
+    /** the stands' check of N07a: core's hearing against the former code run dry (AiCheck), else null */
+    static @org.jspecify.annotations.Nullable AiN07aAlike alike;
+
+    /** the stands' check of N07a: the level's registry */
+    static @Nullable PerLevel ofLevel(ServerLevel level) {
+        return of(level);
     }
 
     /** the stands: a sound that reached the AI (its name, where, how loud, whether a mob or a player made it) */
@@ -384,8 +335,14 @@ public final class AiBots {
     /** the stands: every sound that reaches the AI, or null */
     static java.util.function.@org.jspecify.annotations.Nullable BiConsumer<ServerLevel, SoundSeen> soundTrace;
 
-    /** the bench: time spent finding whether a creature nobody fights made a sound, ns */
-    public static long bystanderNanos;
+    static {
+        // core's watcher hands each sound to the stands' (the name is given only while one watches)
+        AiBotsBase.soundTrace = (lvl, name, x, y, z, volume, range, loud, ofMob, ofPlayer) -> {
+            var t = soundTrace;
+            if (t != null) t.accept((ServerLevel) lvl, new SoundSeen(name, x, y, z, volume, range, loud, ofMob, ofPlayer));
+        };
+    }
+
 
     /** hits one AI mob took from another (the stands) */
     public static int friendlyHits;
@@ -742,23 +699,9 @@ public final class AiBots {
         return get(e) != null || e instanceof Player || e.entityTags().contains(TARGET_TAG);
     }
 
-    /** error: the ear's error as a part of the distance (at least min blocks), across */
+    /** error: the ear's error as a part of the distance (at least min blocks), across (core's AiBotsBase.hear) */
     static void hear(AiBot b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min) {
-        double sigma = Math.max(min, error * distance);
-        var rng = b.mob.getRandom();
-        double px = x + rng.nextGaussian() * sigma, py = y + rng.nextGaussian() * Math.min(sigma, 2), pz = z + rng.nextGaussian() * sigma;
-        // from where one it knows of went out of sight: it is there still (two of the ear's errors: most such sounds)
-        if (heardKeeps()) b.memory.echo(px, py, pz, tick, 2 * sigma);
-        b.memory.heard(x, y, z, px, py, pz,
-                tick, loud, hurt);
-    }
-
-    /** the stands: false to have a sound from where a target was lost not keep it known (TargetMemory.echo) */
-    public static boolean heardKeeps = true;
-    public static final String HEARD_KEEPS_KEY = "aiHeardKeeps";
-
-    static boolean heardKeeps() {
-        return heardKeeps && acup.gunfeel.ReaimTimes.flag(HEARD_KEEPS_KEY, true);
+        AiBotsBase.hear(b, x, y, z, distance, tick, loud, hurt, error, min);
     }
 
 }

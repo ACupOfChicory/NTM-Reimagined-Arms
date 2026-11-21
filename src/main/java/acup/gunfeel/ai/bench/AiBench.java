@@ -311,7 +311,7 @@ public final class AiBench {
         aiNanos = acup.gunfeel.ai.AiBots.tickNanos;
         planAt = acup.gunfeel.ai.AiGrenades.planNanos;
         liveAt = acup.gunfeel.ai.AiGrenades.liveNanos;
-        byAt = acup.gunfeel.ai.AiBots.bystanderNanos;
+        byAt = acup.gunfeel.ai.AiBots.bystanderNanos();
         lookNanos = acup.gunfeel.ai.AiBots.lookNanos();
         looksAt = acup.gunfeel.ai.AiBots.looks();
         PathCount.on = true;
@@ -376,7 +376,7 @@ public final class AiBench {
                 look / 1e6 / n, lookCount == 0 ? 0 : look / 1e3 / lookCount, (double) lookCount / n));
         notes.add(String.format(Locale.ROOT, "гранаты: броски %.3f мс/тик, в воздухе %.3f мс/тик; звуки посторонних %.3f мс/тик",
                 (acup.gunfeel.ai.AiGrenades.planNanos - planAt) / 1e6 / n, (acup.gunfeel.ai.AiGrenades.liveNanos - liveAt) / 1e6 / n,
-                (acup.gunfeel.ai.AiBots.bystanderNanos - byAt) / 1e6 / n));
+                (acup.gunfeel.ai.AiBots.bystanderNanos() - byAt) / 1e6 / n));
         var terrain = acup.gunfeel.ai.AiTerrain.peek(level);
         if (terrain != null) notes.add(terrain.info());
         // the roles' counts so far (the whole run: a phase with none of them adds nothing)
