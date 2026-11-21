@@ -201,7 +201,7 @@ final class AiGrenadesCases implements AiGrenadesBase.Staff {
         var equal = grenade(false, burst.x, burst.y, burst.z);
         var same = grenade(false, burst.x, burst.y, burst.z); same.burstRef = burst;
         AiGrenades.othersReach(level, mob, burst, PosLong.block(0, 0, 0));
-        equal.burst = null;
+        equal.burst = null; equal.burstRef = null;
         AiGrenades.othersReach(level, mob, burst, PosLong.block(0, 0, 0));
 
         // The cheap ally checks precede any shield rays.

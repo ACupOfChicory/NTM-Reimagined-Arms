@@ -306,6 +306,7 @@ public final class AiGrenades extends AiGrenadesBase {
 
     /** Pure flight entry for the stands. */
     static @Nullable Vec3 burstOf(ServerLevel level, net.minecraft.world.entity.projectile.Projectile p) {
+        if (alike != null) alike.beforeFlight(level, p);
         Live live = new Live(EntityBody.of(p));
         var burst = AiGrenadesBase.burstOf(STAFF, GUNS, level, live);
         Vec3 answer = burst == null ? null : (Vec3) STAFF.burstRef(live.e, burst, live.position);
