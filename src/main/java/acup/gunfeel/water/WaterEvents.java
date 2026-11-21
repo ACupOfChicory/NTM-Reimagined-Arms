@@ -104,8 +104,10 @@ public final class WaterEvents extends LiquidEvents {
         }
     }
 
-    public static void fire(Level level, List<Event> events) {
+    // a tick's events as core has them: each is turned into an Event here, past the gate, so the server (no
+    // listeners, not a client) makes none
+    public static void fire(Level level, List<Hit> events) {
         if (!level.isClientSide() || LISTENERS.isEmpty()) return;
-        for (Event e : events) fire(level, e);
+        for (Hit h : events) fire(level, WaterPath.event(h));
     }
 }
