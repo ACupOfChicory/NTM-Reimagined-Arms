@@ -158,10 +158,14 @@ class AiBotsLinesTest {
     @AfterEach
     void forget() {
         AiBotsBase.LEVELS.remove(level);
+        AiBotsBase.wideLine = true;
+        AiBotsBase.leadLine = true;
     }
 
     private boolean ask(Lines lines, Body shooter, double toZ, boolean wide, boolean lead) {
-        return AiBotsBase.friendInLine(lines, level, shooter, 0.5, 1.5, 0.5, 0.5, 1.5, toZ, 3, wide, lead);
+        AiBotsBase.wideLine = wide;
+        AiBotsBase.leadLine = lead;
+        return AiBotsBase.friendInLine(lines, level, shooter, 0.5, 1.5, 0.5, 0.5, 1.5, toZ, 3);
     }
 
     @Test
@@ -240,7 +244,7 @@ class AiBotsLinesTest {
         assertFalse(ask(lines, s, 20, true, true));
         AiBotsBase.LEVELS.put(level, l);
         bot(2, mob("red", 0.5, 4));
-        assertFalse(AiBotsBase.friendInLine(lines, level, s, 0.5, 1.5, 0.5, 0.5, 1.5, 0.5005, 3, true, true));
+        assertFalse(AiBotsBase.friendInLine(lines, level, s, 0.5, 1.5, 0.5, 0.5, 1.5, 0.5005, 3));
         assertEquals(0, lines.begins);
     }
 

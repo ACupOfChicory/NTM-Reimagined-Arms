@@ -223,6 +223,31 @@ final class AiCheckEntityView {
         check.check("entityview: the line of fire on a level with no AI mob, too short, of a shooter no AI mob: clear; a player of its team in it: held, watching only: clear ("
                 + lineNoLevel + " " + lineShort + " " + lineNoLead + " " + mateHit + " " + mateWatching + ")",
                 lineNoLevel && lineShort && lineNoLead && mateHit && mateWatching);
+        // N05b's check: the gunner's cases the war seldom takes: the lead's muzzle off, no gun in hand (the dummy's),
+        // one of its own in the body's line alone (the body facing +z, the head -x, the aim +x), the aim at its gun,
+        // no aim from a crouch
+        AiGunner hg = held.gunner;
+        hg.tickLevel = level;
+        hg.mob().setYRot(0F);
+        hg.mob().setYBodyRot(0F);
+        hg.mob().setYHeadRot(90F);
+        hg.mob().setXRot(0F);
+        Mob ahead = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy")).create(level, EntitySpawnReason.COMMAND);
+        ahead.setPos(X - 2.5, y + 1, Z + 6.5);
+        level.addFreshEntity(ahead);
+        AiBots.attach(ahead, AiProfile.SOLDIER);
+        hg.aim(holder.getEyePosition().add(8, 0, 0));
+        AiBotsBase.leadLine = false;
+        boolean bodyLineNoLead = hg.friendInLine();
+        AiBotsBase.leadLine = true;
+        boolean bodyLine = hg.friendInLine();
+        hg.aim(AiLean.eye(holder).add(0, -AiGunnerBase.MUZZLE_DROP, 0));
+        boolean noOwnLine = !hg.ownCover();
+        hg.aim(null);
+        boolean noAimCrouched = !hg.clearCrouched(level);
+        check.check("entityview: the gunner keeps the body's line clear of its own, with the lead and without; the aim at its gun is no cover; no aim, no clear crouch ("
+                + bodyLineNoLead + " " + bodyLine + " " + noOwnLine + " " + noAimCrouched + ")", bodyLineNoLead && bodyLine && noOwnLine && noAimCrouched);
+        ahead.discard();
         other.discard();
         holder.discard();
         check.out("     entityview: a player crouching and moving at the dummy's back noticed in " + behind + " ticks, at its eye in " + there);

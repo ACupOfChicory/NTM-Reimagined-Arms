@@ -437,7 +437,7 @@ public final class AiBots {
                 double len = Math.max(i == 0 ? lines[0].length() : far, past((ServerLevel) victim.level(), org, u));
                 Vec3 rel = vc.subtract(org);
                 double t = rel.dot(u), side = rel.subtract(u.scale(t)).length();
-                double grow = 0.3 + t * tan + (wideLine ? near(t) : 0);
+                double grow = 0.3 + t * tan + (AiBotsBase.wideLine ? near(t) : 0);
                 o.append(String.format(java.util.Locale.ROOT, "%n       %s: along %.2f, off %.2f, kept clear %.2f (+half %.2f), len %.1f, crosses %s",
                         names[i], t, side, grow, hw, len, crosses(box, vc, org, u, org.add(u.scale(len + 1)), len, tan)));
             }
@@ -459,24 +459,15 @@ public final class AiBots {
         return String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f)", a.x, a.y, a.z);
     }
 
-    /** the stands: the wider line of X1227 (one close beside, the look's and the body's lines, an automatic's cone); off: the aim's line alone */
-    static boolean wideLine = true;
-
     /**
      * One of its own (AiTeams.own: an AI mob it does not fight, a player of its team) in the line from from to to, or
      * a little past it: its box, grown by the cone's width where it stands (plus 0.3), crosses the line. The line of
      * fire a shot keeps clear (AiBotsBase.friendInLine).
      */
     static boolean friendInLine(ServerLevel level, Mob shooter, Vec3 from, Vec3 to, double coneDegrees) {
-        return AiBotsBase.friendInLine(level, EntityBody.of(shooter), from.x, from.y, from.z, to.x, to.y, to.z, coneDegrees, wideLine, leadLine);
+        return AiBotsBase.friendInLine(level, EntityBody.of(shooter), from.x, from.y, from.z, to.x, to.y, to.z, coneDegrees);
     }
 
-    /**
-     * Whether a shot keeps its own clear where they will be (X1511: the stands' entry, one running across the line 0.25
-     * to 0.46 blocks a tick, hit a tick after the check let the shot go) and from its gun's muzzle (AiGunner.muzzle);
-     * off: where they stand, from the eye (the stands' "before", -PaiLeadLineOff)
-     */
-    static boolean leadLine = !Boolean.getBoolean("ntmgunfeel.aiLeadLineOff");
     static final double LEAD_FIRE = AiBotsBase.LEAD_FIRE;
     static final double LEAD_STEP = AiBotsBase.LEAD_STEP;
     static final double PAST = AiBotsBase.PAST;
@@ -493,7 +484,7 @@ public final class AiBots {
 
     /** the near margin at t blocks along the line (AiBotsBase.near) */
     static double near(double t) {
-        return AiBotsBase.near(t, leadLine);
+        return AiBotsBase.near(t, AiBotsBase.leadLine);
     }
 
     /**
@@ -559,7 +550,7 @@ public final class AiBots {
     private static boolean crosses(net.minecraft.world.phys.AABB box, Vec3 center, Vec3 from, Vec3 u, Vec3 end, double len, double tan) {
         double t = center.subtract(from).dot(u);
         if (t <= 0 || t > len + 1) return false;
-        net.minecraft.world.phys.AABB grown = box.inflate(0.3 + t * tan + (wideLine ? near(t) : 0));
+        net.minecraft.world.phys.AABB grown = box.inflate(0.3 + t * tan + (AiBotsBase.wideLine ? near(t) : 0));
         return grown.contains(from) || grown.clip(from, end).isPresent();
     }
 
