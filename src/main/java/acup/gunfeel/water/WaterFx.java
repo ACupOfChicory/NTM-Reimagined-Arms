@@ -187,7 +187,8 @@ public final class WaterFx {
         return bullet != null && TRACED.containsKey(bullet.getId());
     }
 
-    public static void tracerEvent(Level level, WaterEvents.Event e, @Nullable BulletConfig config) {
+    public static void tracerEvent(Level level, LiquidEvents.Hit h, @Nullable BulletConfig config) {
+        WaterEvents.Event e = WaterPath.event(h);
         tracerConfig = config;
         try {
             handle(level, e);

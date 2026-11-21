@@ -54,10 +54,10 @@ class WaterTick26Test {
         ClassNode n = node(WaterTick.class);
         Map<String, String> expected = new TreeMap<>(Map.of(
                 "blocks", "c403af003e42bdd9f97be64cd68c73c47adb21fcfd4d3dcb70fac2868a5dda11",
-                "cut", "1d9d53d21ba8117b431e26cf1d0baf24c9a4353497bdee5b3d3abb83ab2da7f7",
-                "end", "de1bede870d0826566483301fa7e83dab300c3e6c0fbdf60bc55dc297f5d1e81",
+                "cut", "c04d79c825d960b4a18103076f5755f2a46f71648656b8e3d5a7c56223c37a24",
+                "end", "eb2b1d5b113b1d23534527be9f50b8e2cbf10d6b2e562f48692f6b52d235c772",
                 "flat", "6a49e3d3a68aeac5a1e42731f827b175b1dea13ea61b7942a5b1f6d690db2796",
-                "fuze", "f157bfcba07aa3b18375e1feb91b584691edd41812bf1d103dbbc54f4519a0d5",
+                "fuze", "14d66c43239007478635eb45669326ee5ef6900221e99ba5a42ccf3bfed0362c",
                 "k", "044d6e05fe9a5ee434dcab86f41063fc472aff717fe3c3549da0a64b8b75b84b",
                 "mobsTo", "07c81d72f2736cbb4f2093181d283753d2d65599e2da303d71f259c667c24104",
                 "path", "bdfb6b89391e46d398c70824de567abb621175d5cbdf788cf5bc3057d4a6d8a3",
@@ -66,10 +66,11 @@ class WaterTick26Test {
         Map<String, String> actual = new TreeMap<>();
         for (String m : expected.keySet()) actual.put(m, hash(instructions(method(n, m))));
         // WATER_TICK_BEFORE: the class compiled at e96baf6; the methods with no numbers in them are the same instructions
+        // (fuze and cut work on core's events since the lift to LiquidEvents.Hit: WaterLift26Test)
         String before = System.getenv("WATER_TICK_BEFORE");
         if (before != null) {
             ClassNode old = node(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(before)));
-            for (String m : List.of("path", "blocks", "fuze", "cut", "mobsTo", "surfaceHit"))
+            for (String m : List.of("path", "blocks", "mobsTo", "surfaceHit"))
                 assertEquals(instructions(method(old, m)), instructions(method(n, m)), m);
         }
         assertEquals(expected, actual);
