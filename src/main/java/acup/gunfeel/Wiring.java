@@ -59,6 +59,8 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
         // ---- water (its world comes per level: liquids below)
         put(acup.gunfeel.host.WaterShots.class, new acup.gunfeel.water.WaterBlast.Reads());
+        // ---- gas (the poisoned ground: GasPoisonBase's sums, the biome painted here)
+        put(acup.gunfeel.host.GasGround.class, new acup.gunfeel.gas.GasPoison.Reads());
         // ---- other: hitboxes, GL-54, HUD, tacz, NTM's guns, items
         put(acup.gunfeel.host.GamePause.class, new ClientPause());
         put(acup.gunfeel.host.NtmGuns.class, new NtmGunsPort());
