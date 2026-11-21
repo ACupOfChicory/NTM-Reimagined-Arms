@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.EntityBody;
 import acup.gunfeel.smoke.SmokeClouds;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -31,7 +32,7 @@ public final class AiBots {
     /** a sound that carries this far is loud: a shot, a blast */
     static final double LOUD = 24;
     /** the server key: the blocks from the nearest player within which AI mobs think (32 to 256) */
-    public static final String RADIUS_KEY = "aiRadius";
+    public static final String RADIUS_KEY = AiBotsBase.RADIUS_KEY;
     /** the cells kept built around each AI mob, blocks across */
     static final int WANT_RADIUS = 24;
 
@@ -72,15 +73,11 @@ public final class AiBots {
 
     public static @Nullable AiBot get(Entity e) {
         if (!(e.level() instanceof ServerLevel level)) return null;
-        PerLevel l = of(level);
-        if (l == null) return null;
-        AiBot bot = l.bots.get(e.getId());
-        return bot != null && bot.mob == e ? bot : null;
+        return (AiBot) AiBotsBase.of(level, EntityBody.of(e));
     }
 
     public static int count(ServerLevel level) {
-        PerLevel l = of(level);
-        return l == null ? 0 : l.bots.size();
+        return AiBotsBase.count(level);
     }
 
     /** the level's AI mobs as they are (no copy): read only, on the server thread, not while one is added or let go */
@@ -108,42 +105,17 @@ public final class AiBots {
 
     /** holds a cover cell (none: Long.MIN_VALUE) and the peek beside it */
     public static void claim(AiBot bot, long cell, long peek) {
-        PerLevel l = of((ServerLevel) bot.mob.level());
-        if (l == null) return;
-        int id = bot.mob.getId();
-        l.peekOf.remove(id);
-        if (cell != Long.MIN_VALUE && peek != Long.MIN_VALUE && peek != cell) l.peekOf.put(id, peek);
-        if (l.claimOf.containsKey(id)) {
-            long old = l.claimOf.remove(id);
-            if (l.claims.get(old) == id) l.claims.remove(old);
-        }
-        if (cell != Long.MIN_VALUE) {
-            l.claims.put(cell, id);
-            l.claimOf.put(id, cell);
-        }
+        AiBotsBase.claim(bot, cell, peek);
     }
 
     /** the cover cells (first) and peeks (second) that the AI mobs on its side hold, not its own */
     public static long[][] friendsSpots(AiBot bot) {
-        PerLevel l = of((ServerLevel) bot.mob.level());
-        if (l == null) return new long[][] {{}, {}};
-        it.unimi.dsi.fastutil.longs.LongArrayList covers = new it.unimi.dsi.fastutil.longs.LongArrayList(), peeks = new it.unimi.dsi.fastutil.longs.LongArrayList();
-        int self = bot.mob.getId();
-        for (var e : l.claimOf.int2LongEntrySet()) {
-            int id = e.getIntKey();
-            AiBot other = id == self ? null : l.bots.get(id);
-            if (other == null || !AiTeams.own(bot.mob, other.mob)) continue;
-            covers.add(e.getLongValue());
-            if (l.peekOf.containsKey(id)) peeks.add(l.peekOf.get(id));
-        }
-        return new long[][] {covers.toLongArray(), peeks.toLongArray()};
+        return AiBotsBase.friendsSpots(bot);
     }
 
     /** cells another mob holds */
     public static java.util.function.LongPredicate heldByOthers(AiBot bot) {
-        PerLevel l = of((ServerLevel) bot.mob.level());
-        int id = bot.mob.getId();
-        return l == null ? k -> false : k -> l.claims.containsKey(k) && l.claims.get(k) != id;
+        return AiBotsBase.heldByOthers(bot);
     }
 
     public static VoxelRay.Source voxels(ServerLevel level) {
@@ -238,14 +210,11 @@ public final class AiBots {
     }
 
     private static void claimGone(PerLevel l, int id) {
-        l.peekOf.remove(id);
-        if (!l.claimOf.containsKey(id)) return;
-        long cell = l.claimOf.remove(id);
-        if (l.claims.get(cell) == id) l.claims.remove(cell);
+        AiBotsBase.claimGone(l, id);
     }
 
     public static double radius() {
-        return Math.max(32, Math.min(256, acup.gunfeel.ReaimTimes.number(RADIUS_KEY, 128F)));
+        return AiBotsBase.radius();
     }
 
     /** an AI mob's tick, from its goal: senses and memory, its brain, its legs and its gun */
