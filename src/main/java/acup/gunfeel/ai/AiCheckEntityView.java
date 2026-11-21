@@ -137,6 +137,22 @@ final class AiCheckEntityView {
         player.getAbilities().flying = false;
         player.stopFallFlying();
         same("landed: player", player);
+        // the looks the war seldom takes (N02's check): a player crouching but moving close at a mob's back, so not
+        // creeping, and one with its middle at the mob's very eye
+        var voxels = AiBots.voxels(level);
+        player.setPose(Pose.CROUCHING);
+        player.setPos(dummy.getX() - dummy.getLookAngle().x * 1.2, dummy.getY(), dummy.getZ() - dummy.getLookAngle().z * 1.2);
+        AiCheckSpread.known(player, new net.minecraft.world.phys.Vec3(0.05, 0, 0));
+        int behind = Senses.look(voxels, null, dummy, player, AiProfile.SOLDIER);
+        boolean crept = SensesBase.creeping(EntityBody.of(player));
+        player.setPose(Pose.STANDING);
+        AiCheckSpread.known(player, net.minecraft.world.phys.Vec3.ZERO);
+        player.setPos(dummy.getX(), dummy.getEyeY() - player.getBbHeight() * 0.6, dummy.getZ());
+        int there = Senses.look(voxels, null, dummy, player, AiProfile.SOLDIER);
+        player.setPos(X + 0.5, y + 1, Z - 1.5);
+        check.out("     entityview: a player crouching and moving at the dummy's back noticed in " + behind + " ticks, at its eye in " + there);
+        check.check("entityview: a player crouching but moving is no creeper; one at the mob's eye is noticed in its reaction time",
+                !crept && there == AiProfile.SOLDIER.reaction());
         check.check("entityview: a player flying and gliding is flying and fallFlying to its Body, and not once landed",
                 flew && !pb.flying() && !pb.fallFlying());
         check.check("entityview: BodyControl.stance sets the game's pose, the Body's stance() reads it back", set);

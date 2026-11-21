@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AiLean extends AiLeanBase {
     private static final Vec3Maker<Vec3> VECTOR = Vec3::new;
-    private static final Staff STAFF = new Staff() {
+    static final Staff STAFF = new Staff() {
         @Override public @Nullable LeanPose pose(Body b) { return AiPose.of((LivingEntity) EntityBody.entity(b)); }
         @Override public long gameTime(Body b) { return EntityBody.entity(b).level().getGameTime(); }
         @Override public boolean hitsEnabled() { return ModelHits.enabled(); }

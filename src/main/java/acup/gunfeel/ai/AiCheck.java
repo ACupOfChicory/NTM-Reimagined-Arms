@@ -166,6 +166,12 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
+            // core's SensesBase and FireLinesBase against the former code, answer by answer (N02)
+            AiN02Alike n02Alike = new AiN02Alike();
+            AiN02Alike.on = n02Alike;
+            Senses.alike = n02Alike;
+            FireLines.alike = n02Alike;
+            n02Alike.cases();
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -228,6 +234,12 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
+                Senses.alike = null;
+                FireLines.alike = null;
+                AiN02Alike.on = null;
+                check.out("     senses/firelines alike (core's against the former code): " + n02Alike.info());
+                check.check("senses/firelines: core's SensesBase and FireLinesBase answer as the former code did", n02Alike.agrees());
+                if (AiN02Alike.needsEveryInput(only)) check.check("senses/firelines alike: every input and branch compared", n02Alike.complete());
                 AiBots.heardKeeps = true;
                 AiVoice.counting = false;
                 out.add("     " + check.map.info());
@@ -259,6 +271,9 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
+        Senses.alike = null;
+        FireLines.alike = null;
+        AiN02Alike.on = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;
@@ -615,10 +630,10 @@ public final class AiCheck {
         int seen = 2000;
         StringBuilder runs = new StringBuilder();
         for (int run = 0; run < LOOK_RUNS; run++) {
-            long l0 = Senses.looks, n0 = Senses.nanos;
+            long l0 = SensesBase.looks, n0 = SensesBase.nanos;
             int seenRun = 0;
             for (int i = 0; i < 2000; i++) if (Senses.look(voxels, null, mob, target, bot.profile) >= 0) seenRun++;
-            double runUs = (Senses.nanos - n0) / 1000.0 / (Senses.looks - l0);
+            double runUs = (SensesBase.nanos - n0) / 1000.0 / (SensesBase.looks - l0);
             runs.append(run == 0 ? "" : ", ").append(String.format(Locale.ROOT, "%.2f", runUs));
             us = Math.min(us, runUs);
             seen = Math.min(seen, seenRun);

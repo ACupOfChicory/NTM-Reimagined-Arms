@@ -83,7 +83,7 @@ public final class AiBot extends AiBotBase {
             if (notice >= 0) {
                 boolean before = was != null && was.state == TargetMemory.State.VISIBLE;
                 TargetMemory.Contact c = memory.seen(t.getId(), t.getX(), t.getY(), t.getZ(), tick, notice);
-                c.parts = focus ? Senses.parts : Senses.WHOLE;
+                c.parts = focus ? SensesBase.parts : Senses.WHOLE;
                 if (looked && !before && c.state == TargetMemory.State.VISIBLE) AiEntry.primedNoticed++;
             }
         }
