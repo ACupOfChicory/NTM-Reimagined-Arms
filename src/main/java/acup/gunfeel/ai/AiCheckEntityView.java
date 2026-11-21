@@ -366,30 +366,30 @@ final class AiCheckEntityView {
                 if (gameLiving.get(i) == ears.get(2)) spectatorOut = false;
             }
             java.util.Arrays.fill(got, null);
-            // the sounds the war seldom makes (the former code's answer beside each, AiN07aAlike): by a watching
-            // player, a creative player's shot, a player's shot; then with no player by: a cow's call, a shot with no
-            // owner, an AI-less mob's; an AI mob 8 blocks off listens
+            // the sounds the war seldom makes, each its way (who made it, as the stands' watcher is told): by a
+            // watching player, a creative player's shot: no one's to hear; a player's shot: the player's (an AI mob 8
+            // blocks off hears it); on a level with no AI mob: none; then with no player by: a cow's call: no news; a
+            // shot with no owner and one of a mob not of the AI: no one's, heard; music: none
             var ear = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
             ear.setPos(px + 8, py, pz);
             level.addFreshEntity(ear);
             AiBots.attach(ear, AiProfile.SOLDIER);
             Holder<net.minecraft.sounds.SoundEvent> n07 = Holder.direct(net.minecraft.sounds.SoundEvent.createFixedRangeEvent(Identifier.parse("ntm_gunfeel:n07"), 16F));
-            long[] hits0 = AiN07aAlike.on == null ? null : AiN07aAlike.on.branches.clone();
+            var traceWas = AiBots.soundTrace;
+            var told = new java.util.ArrayList<String>();
+            AiBots.soundTrace = (lv, s) -> {
+                if (s.name().equals("ntm_gunfeel:n07")) told.add(s.ofMob() + " " + s.ofPlayer());
+            };
             var sp = ears.get(2);
             AiBots.sound(level, sp.getX(), sp.getY() + 1, sp.getZ(), n07, net.minecraft.sounds.SoundSource.PLAYERS, 1F);
             var byCreative = new net.minecraft.world.entity.projectile.arrow.Arrow(level, px, py, pz + 5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             byCreative.setOwner(ears.get(1));
             level.addFreshEntity(byCreative);
             AiBots.sound(level, px, py, pz + 5, n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
+            boolean quiet = told.isEmpty() && AiBots.get(ear).memory.noise() == null;
             byCreative.setOwner(ears.get(0));
             AiBots.sound(level, px, py, pz + 5, n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
-            // the player's shot again, the listener now of its team: no news to it
-            AiTeams.join(level, ear, "n07team");
-            level.getScoreboard().addPlayerToTeam(ears.get(0).getScoreboardName(), level.getScoreboard().getPlayerTeam("n07team"));
-            AiBots.sound(level, px, py, pz + 5, n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
-            level.getScoreboard().removePlayerFromTeam(ears.get(0).getScoreboardName());
-            level.getScoreboard().removePlayerFromTeam(ear.getScoreboardName());
-            level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n07team"));
+            boolean earHeard = AiBots.get(ear).memory.noise() != null;
             byCreative.discard();
             // a level with no AI mob
             ServerLevel noAi = level.getServer().getLevel(Level.NETHER);
@@ -399,17 +399,16 @@ final class AiCheckEntityView {
             AiBots.sound(level, stray.getX(), stray.getY(), stray.getZ(), n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
             AiBots.sound(level, owned.getX(), owned.getY(), owned.getZ(), n07, net.minecraft.sounds.SoundSource.BLOCKS, 1F);
             AiBots.sound(level, px, py, pz, n07, net.minecraft.sounds.SoundSource.MUSIC, 1F);
-            boolean soundsTaken = true;
-            if (hits0 != null) for (AiN07aAlike.Branch b : new AiN07aAlike.Branch[] {AiN07aAlike.Branch.UNSEEN, AiN07aAlike.Branch.SHOT_PLAYER_UNSEEN,
-                    AiN07aAlike.Branch.SHOT_PLAYER, AiN07aAlike.Branch.BYSTANDER, AiN07aAlike.Branch.SHOT_NONE, AiN07aAlike.Branch.SOURCE_OFF, AiN07aAlike.Branch.HEARD,
-                    AiN07aAlike.Branch.OWN_TEAM, AiN07aAlike.Branch.EMPTY})
-                soundsTaken &= AiN07aAlike.on.branches[b.ordinal()] > hits0[b.ordinal()];
+            AiBots.soundTrace = traceWas;
+            boolean soundsTaken = quiet && earHeard && told.equals(List.of("false true", "false false", "false false"));
             ear.discard();
             owned.discard();
             stray.discard();
             cow.discard();
             tagged.discard();
-            check.check("entityview: the sounds by a watching player, of a creative player's shot, a player's (its team's too), a cow's, no one's, music, on a level with no AI mob: each its way", soundsTaken);
+            check.out("     entityview: the rare sounds, who made them as the watcher was told: " + told + (quiet ? "" : ", a watching or creative player's heard")
+                    + (earHeard ? "" : ", the player's shot unheard"));
+            check.check("entityview: the sounds by a watching player, of a creative player's shot, a player's, a cow's, no one's, a mob's, music, on a level with no AI mob: each its way", soundsTaken);
             check.out("     entityview: hearing's reads, game against view: players " + np + "/" + gameNp + ", projectiles " + ns + "/" + gameShots.size()
                     + ", living " + nl + "/" + gameLiving.size());
             check.check("entityview: the players (creative, spectating, alive), the projectiles (their owners, where) and the living by a sound (tagged; no spectator) are the game's, in its order",

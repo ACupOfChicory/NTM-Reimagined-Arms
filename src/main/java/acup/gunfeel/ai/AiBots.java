@@ -293,13 +293,6 @@ public final class AiBots {
     static final double SHOT_SOUND = AiBotsBase.SHOT_SOUND;
 
     public static void sound(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
-        AiN07aAlike a = alike;
-        if (a != null) a.before(level, x, y, z, sound, source, volume);
-        sound0(level, x, y, z, sound, source, volume);
-        if (a != null) a.after();
-    }
-
-    private static void sound0(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
         // core's AiBotsBase.sound: who made it and who hears it; here what the game says of the sound
         if (!AiBotsBase.anyBots(level)) return;
         switch (source) {
@@ -318,14 +311,6 @@ public final class AiBots {
     /** the bench: time spent finding whether a creature nobody fights made a sound, ns (core's) */
     public static long bystanderNanos() {
         return AiBotsBase.bystanderNanos;
-    }
-
-    /** the stands' check of N07a: core's hearing against the former code run dry (AiCheck), else null */
-    static @org.jspecify.annotations.Nullable AiN07aAlike alike;
-
-    /** the stands' check of N07a: the level's registry */
-    static @Nullable PerLevel ofLevel(ServerLevel level) {
-        return of(level);
     }
 
     /** the stands: a sound that reached the AI (its name, where, how loud, whether a mob or a player made it) */

@@ -28,9 +28,10 @@ class AiBotsHearTest {
     private final List<String> heard = new ArrayList<>(), seen = new ArrayList<>();
     private final List<Body[]> outs = new ArrayList<>();
     private int asks;
-    private double gauss = 0.5;
+    private double gauss = 1;
     private int draws;
-    private boolean lastKeeps;
+    // the game's time: each sound a while after the last (a mob gets used to a sound from one block, TargetMemory)
+    private long now = 77;
 
     private static final class Bot extends AiBotBase {
         Bot(Body body, AiProfile p) {
@@ -159,36 +160,29 @@ class AiBotsHearTest {
         sound(x, y, z, range, creature, null);
     }
 
+    /** a sound; who heard it in heard: the mob, where it seems from (the ear's error once each way: the draws 1), loud */
     private void sound(double x, double y, double z, double range, boolean creature, @Nullable String name) {
+        now += 1000;
         AiBotsBase.sound(l, view, lv -> {
             assertSame(level, lv);
-            return 77L;
+            return now;
         }, level, x, y, z, 1F, range, creature, name);
+        for (AiBotBase b : l.bots.values()) {
+            var n = b.memory.noise();
+            if (n != null && n.tick == now)
+                heard.add(b.body.id() + String.format(java.util.Locale.ROOT, " %.4f %.4f %.4f", n.x, n.y, n.z) + (n.loud ? " loud" : "") + (n.hurt ? " hurt" : ""));
+        }
     }
 
     @BeforeEach
     void on() {
         AiBotsBase.LEVELS.put(level, l);
-        AiBotsBase.hearTrace = new AiBotsBase.HearTrace() {
-            @Override public void hear(AiBotBase b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min) {
-                heard.add(b.body.id() + " " + x + " " + y + " " + z + " d" + distance + " t" + tick + (loud ? " loud" : "") + (hurt ? " hurt" : "") + " e" + error + " m" + min);
-            }
-
-            @Override public GameRandom drawn(GameRandom rng) {
-                return rng;
-            }
-
-            @Override public void heard(AiBotBase b, boolean keeps) {
-                lastKeeps = keeps;
-            }
-        };
         AiBotsBase.soundTrace = (lv, name, x, y, z, volume, range, loud, ofMob, ofPlayer) -> seen.add(name + " " + loud + " " + ofMob + " " + ofPlayer);
     }
 
     @AfterEach
     void off() {
         AiBotsBase.LEVELS.remove(level);
-        AiBotsBase.hearTrace = null;
         AiBotsBase.soundTrace = null;
         AiBotsBase.heardKeeps = true;
         // every slot asked into let go
@@ -198,7 +192,7 @@ class AiBotsHearTest {
     private List<Integer> who() {
         List<Integer> r = new ArrayList<>();
         for (String h : heard) r.add(Integer.parseInt(h.substring(0, h.indexOf(' '))));
-        // in the registry's order (the former code's too): which, not in what order
+        // which, not in what order (the registry's)
         r.sort(null);
         return r;
     }
@@ -209,18 +203,19 @@ class AiBotsHearTest {
         bot(2, null, 16, 64, 0);
         bot(3, null, 0, 64, 20, new AiProfile(96, 140, 2, 8, 4, 100, 200, 1000, 4, 4));
         sound(0, 64, 0, 16, false);
-        // 1 at 10, 2 at exactly 16 (within), 3 at 20 with twice the hearing
+        // 1 at 10, 2 at exactly 16 (within), 3 at 20 with twice the hearing; the ear's error 0.08 of the distance (a
+        // block at least): 1, 1.28, 1.6 (up 2 at most); at the tick of the sound (each mob's own, in heard)
         // no name: the watcher not told
         assertEquals(List.of(), seen);
         heard.sort(null);
-        assertEquals(List.of("1 0.0 64.0 0.0 d10.0 t77 e0.08 m1.0", "2 0.0 64.0 0.0 d16.0 t77 e0.08 m1.0", "3 0.0 64.0 0.0 d20.0 t77 e0.08 m1.0"), heard);
+        assertEquals(List.of("1 1.0000 65.0000 1.0000", "2 1.2800 65.2800 1.2800", "3 1.6000 65.6000 1.6000"), heard);
         heard.clear();
         sound(0, 64, 0, 15.99, false);
         assertEquals(List.of(1, 3), who());
         heard.clear();
         // loud from 24 on
         sound(0, 64, 0, 24, false);
-        assertTrue(heard.get(0).endsWith("t77 loud e0.08 m1.0"), heard.get(0));
+        assertTrue(heard.get(0).endsWith(" loud"), heard.get(0));
         heard.clear();
         sound(0, 64, 0, 23.99, false);
         assertFalse(heard.get(0).contains("loud"));
@@ -387,7 +382,6 @@ class AiBotsHearTest {
         assertEquals(66, n.y, 1e-12);
         assertEquals(3.2, n.z, 1e-12);
         assertEquals(echoes, TargetMemory.echoes);
-        assertTrue(lastKeeps);
         // near: sigma the least, 1; echo within 2 sigma (ECHO_NEAR 3 at least)
         gauss = 0;
         AiBotsBase.hear(b, 22.9, 64, 0, 1, 800, true, true, 0.08, 1);
@@ -397,7 +391,6 @@ class AiBotsHearTest {
         AiBotsBase.heardKeeps = false;
         AiBotsBase.hear(b, 20, 64, 0, 1, 1000, false, true, 0.08, 1);
         assertEquals(echoes + 1, TargetMemory.echoes);
-        assertFalse(lastKeeps);
         // near: the error the least, a block
         gauss = 1;
         AiBotsBase.hear(b, 5, 64, 0, 1, 2000, false, false, 0.08, 1);

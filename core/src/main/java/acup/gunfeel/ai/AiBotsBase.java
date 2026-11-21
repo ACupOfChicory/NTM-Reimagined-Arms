@@ -278,17 +278,6 @@ final class AiBotsBase {
     /** the bench: time spent finding whether a creature nobody fights made a sound, ns */
     public static long bystanderNanos;
 
-    /** the stands' check of N07a: each hearing's inputs, then the draws it took, or null */
-    public interface HearTrace {
-        void hear(AiBotBase b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min);
-
-        GameRandom drawn(GameRandom rng);
-
-        void heard(AiBotBase b, boolean keeps);
-    }
-
-    public static @Nullable HearTrace hearTrace;
-
     // the server's tick thread alone: the players and the entities by a sound, let go after each sound
     private static Body[][] EARS = {new Body[8]}, BY = {new Body[16]};
 
@@ -438,18 +427,11 @@ final class AiBotsBase {
     /** error: the ear's error as a part of the distance (at least min blocks), across */
     public static void hear(AiBotBase b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min) {
         double sigma = Math.max(min, error * distance);
-        HearTrace trace = hearTrace;
         GameRandom rng = b.body.random();
-        if (trace != null) {
-            trace.hear(b, x, y, z, distance, tick, loud, hurt, error, min);
-            rng = trace.drawn(rng);
-        }
         double px = x + rng.nextGaussian() * sigma, py = y + rng.nextGaussian() * Math.min(sigma, 2), pz = z + rng.nextGaussian() * sigma;
         // from where one it knows of went out of sight: it is there still (two of the ear's errors: most such sounds)
-        boolean keeps = heardKeeps();
-        if (keeps) b.memory.echo(px, py, pz, tick, 2 * sigma);
+        if (heardKeeps()) b.memory.echo(px, py, pz, tick, 2 * sigma);
         b.memory.heard(x, y, z, px, py, pz, tick, loud, hurt);
-        if (trace != null) trace.heard(b, keeps);
     }
 
     /** the stands: false to have a sound from where a target was lost not keep it known (TargetMemory.echo) */
