@@ -59,6 +59,22 @@ final class FireStreamDrops {
     /** A tongue's drift aside at the nozzle, of the demo's. */
     static final float CALM = 0.2F;
 
+    /** X2223's cone start, blocks out (0.15 s of the first stream at 20 b/s). */
+    static final double CONE_FROM = 3.0;
+
+    // TEMPORARY, the owner's test jar (11-21): «чтобы я сам мог в игре настроить как лучше, для каждого топлива отдельно»;
+    // set from FireTuneScreen (F10), by fuel; the X2223 values first. Goes once he has his numbers (then constants again).
+    /** Tongues: their whole width and drift this far out, blocks. */
+    static final double[] TUNE_TONGUE_FULL = {CALM_TO, CALM_TO, CALM_TO, CALM_TO};
+    /** Tongues: born off the line this share of the stream's width at the nozzle. */
+    static final double[] TUNE_TONGUE_NEAR = {NEAR, NEAR, NEAR, NEAR};
+    /** Tongues: their drift aside and up at the nozzle, of the demo's. */
+    static final double[] TUNE_TONGUE_DRIFT = {CALM, CALM, CALM, CALM};
+    /** The cone: begins opening this far out, blocks. */
+    static final double[] TUNE_CONE_FROM = {CONE_FROM, CONE_FROM, CONE_FROM, CONE_FROM};
+    /** The cone: its width 6 blocks out, of the X2223 one. */
+    static final double[] TUNE_CONE_AT6 = {1, 1, 1, 1};
+
     record Hit(Vec3 position, Direction face) { }
 
     /** The world and the drawing (the client's; the tests' own). */
@@ -311,9 +327,19 @@ final class FireStreamDrops {
     }
 
     private static float cone(Slice s, double age) {
-        double out = Math.max(0.0, shapeAge(s, age) - 0.15);
-        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (STICK[s.fuel] ? out : Math.pow(out, 1.5)) + (s.topaz ? 0.05F : 0F);
+        // (from the owner's F10: begins opening TUNE_CONE_FROM blocks out, as wide 6 blocks out as X2223's times
+        // TUNE_CONE_AT6; by default 3 blocks and 1, as X2223)
+        double from = TUNE_CONE_FROM[s.fuel] / FireBulletFlight.SHAPE_SPEED, six = 6 / FireBulletFlight.SHAPE_SPEED;
+        double out = Math.max(0.0, shapeAge(s, age) - from);
+        double scale = TUNE_CONE_AT6[s.fuel] * coneOf(s.fuel, six - CONE_FROM / FireBulletFlight.SHAPE_SPEED) / coneOf(s.fuel, Math.max(0.005, six - from));
+        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (coneOf(s.fuel, out) * scale) + (s.topaz ? 0.05F : 0F);
     }
+
+    /** The cone's growth past its start (in the first stream's seconds): straight for the thick fuels, faster for the rest. */
+    private static double coneOf(int fuel, double out) {
+        return STICK[fuel] ? out : Math.pow(out, 1.5);
+    }
+
 
     // drop j of a slice, age seconds after it was let out, off its line base going v: its fuel's spread and cone across
     // its way (two ways at right angles to it, the first stream's from its bullet's motion)
@@ -542,7 +568,8 @@ final class FireStreamDrops {
                 double u = random.nextDouble(), born = moment(s, u), age = now - born;
                 int j = Math.min(s.n - 1, (int) (u * s.n));
                 if (born > s.stop || age < 0 || age >= s.endOf(j) || age > s.flight.life() || burnt(s, j, age)) continue;
-                double out = age * s.flight.speed(), near = out < CALM_TO ? NEAR + (1 - NEAR) * out / CALM_TO : 1;
+                double out = age * s.flight.speed(), full = TUNE_TONGUE_FULL[s.fuel], nearAt = TUNE_TONGUE_NEAR[s.fuel];
+                double near = out < full ? nearAt + (1 - nearAt) * out / full : 1;
                 Vec3 dir = aim(s, u);
                 Vec3 base = line(s, u, age), v = s.flight.velocity(dir.scale(s.flight.speed()), age);
                 // the first stream's: across its way level, each of x and z its own random within spread and cone; the
@@ -561,9 +588,10 @@ final class FireStreamDrops {
                     // none off the line through a wall or past a block's edge
                     if (world.hit(on, base, s.owner) != null) continue;
                 }
-                if (out < CALM_TO) {
+                if (out < full) {
                     tongues++;
-                    world.puff(s.fuel, base, 1, v, day, (float) (CALM + (1 - CALM) * out / CALM_TO));
+                    double calm = TUNE_TONGUE_DRIFT[s.fuel];
+                    world.puff(s.fuel, base, 1, v, day, (float) (calm + (1 - calm) * out / full));
                 } else puff(s.fuel, base, 1, v, day, world);
             }
         }
