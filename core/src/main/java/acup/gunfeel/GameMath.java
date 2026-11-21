@@ -13,6 +13,9 @@ public final class GameMath {
     /** Mth.DEG_TO_RAD */
     public static final float DEG_TO_RAD = 0.017453292F;
 
+    /** Mth.TWO_PI */
+    public static final float TWO_PI = 6.2831855F;
+
     /** Mth's sine table: 65536 steps round the circle, each Math.sin of its angle as a float */
     private static final float[] SIN = new float[65536];
 

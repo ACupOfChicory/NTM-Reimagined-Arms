@@ -1,7 +1,5 @@
 package acup.gunfeel.shock.client;
 
-import java.util.Random;
-
 import acup.gunfeel.Config;
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.TestLog;
@@ -11,7 +9,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -29,13 +26,14 @@ public final class ShockClient {
     private ShockClient() {
     }
 
-    private static final Random RANDOM = new Random();
+    // the view's waves and shake (ShockView); the shake's turn this frame
+    private static final ShockView VIEW = new ShockView();
+    private static final float[] SHAKE = new float[3];
 
     // the shock now: its start and its time at full in game ticks (the client's own count), the waves of the view's turn
     private static long tick;
     private static long start = Long.MIN_VALUE;
     private static int length;
-    private static final float[] WAVES = new float[8];
     private static long lastFrame;
     // the stand: shocks seen, the view's turn so far (degrees)
     public static int shocks;
@@ -76,13 +74,7 @@ public final class ShockClient {
     public static void start(int ticks) {
         start = tick;
         length = Math.max(1, ticks);
-        // each way two waves: a slow one (0.35 to 0.6 a second) and a quicker one (0.9 to 1.5), random phases
-        for (int i = 0; i < 2; i++) {
-            WAVES[i * 4] = 0.35F + RANDOM.nextFloat() * 0.25F;
-            WAVES[i * 4 + 1] = RANDOM.nextFloat() * Mth.TWO_PI;
-            WAVES[i * 4 + 2] = 0.9F + RANDOM.nextFloat() * 0.6F;
-            WAVES[i * 4 + 3] = RANDOM.nextFloat() * Mth.TWO_PI;
-        }
+        VIEW.start();
         lastFrame = System.nanoTime();
         shocks++;
         turned = 0F;
@@ -147,7 +139,7 @@ public final class ShockClient {
         if (t < 0F) return;
         float rate = ShockServer.cameraDeg() * envelope(partial);
         if (rate <= 0F) return;
-        float yaw = rate * wave(0, t) * dt, pitch = rate * 0.45F * wave(1, t) * dt;
+        float yaw = VIEW.yaw(rate, t, dt), pitch = VIEW.pitch(rate, t, dt);
         p.setYRot(p.getYRot() + yaw);
         p.yRotO += yaw;
         float x = Math.clamp(p.getXRot() + pitch, -90F, 90F);
@@ -156,24 +148,16 @@ public final class ShockClient {
         turned += Math.abs(yaw) + Math.abs(pitch);
     }
 
-    // -1 to 1: the slow wave and the quick one
-    private static float wave(int axis, float t) {
-        int i = axis * 4;
-        return 0.7F * Mth.sin(Mth.TWO_PI * WAVES[i] * t + WAVES[i + 1]) + 0.3F * Mth.sin(Mth.TWO_PI * WAVES[i + 2] * t + WAVES[i + 3]);
-    }
-
     // the view's small shake: a jitter of the camera alone (not the aim), new about 25 times a second
     private static void shake(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles e) {
         if (!on()) return;
         float env = envelope((float) e.getPartialTick());
         float a = ShockServer.shakeDeg() * env;
         if (a <= 0F) return;
-        double t = (tick + e.getPartialTick()) / 20.0;
-        float y = (float) (Math.sin(t * 83.0) * 0.6 + Math.sin(t * 151.0 + 1.3) * 0.4) * a;
-        float x = (float) (Math.sin(t * 97.0 + 2.1) * 0.6 + Math.sin(t * 173.0 + 0.4) * 0.4) * a;
-        float r = (float) Math.sin(t * 61.0 + 0.7) * a * 0.8F;
-        e.setYaw(e.getYaw() + y);
-        e.setPitch(e.getPitch() + x);
-        e.setRoll(e.getRoll() + r);
+        float[] s = SHAKE;
+        ShockView.shake((tick + e.getPartialTick()) / 20.0, a, s);
+        e.setYaw(e.getYaw() + s[0]);
+        e.setPitch(e.getPitch() + s[1]);
+        e.setRoll(e.getRoll() + s[2]);
     }
 }

@@ -134,6 +134,9 @@ neoForge {
             // -PpressShots (with -PstandSize=1920x1080): the ammo press's selector and the magazine window in frames (PressScreenShots)
             systemProperty("ntmgunfeel.pressShots",providers.gradleProperty("pressShots").isPresent.toString())
             providers.gradleProperty("pressShotsDir").orNull?.let { systemProperty("ntmgunfeel.pressShotsDir",it) }
+            // -PshockShots (with -PstandSize=1920x1080): the shock's discharges and vignette at the screen's edges in frames (ShockArcsShots)
+            systemProperty("ntmgunfeel.shockShots",providers.gradleProperty("shockShots").isPresent.toString())
+            providers.gradleProperty("shockShotsDir").orNull?.let { systemProperty("ntmgunfeel.shockShotsDir",it) }
             // -Pgl54Stand=<dir>: the GL-54 in the game in numbers and frames (Gl54Stand): poses at five view turns, the bolt,
             // the case, the grenade (damage by distance, glass, the dud, leaves)
             systemProperty("ntmgunfeel.gl54Stand",providers.gradleProperty("gl54Stand").isPresent.toString())
