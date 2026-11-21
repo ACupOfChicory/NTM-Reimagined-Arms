@@ -679,7 +679,7 @@ public final class AiBots {
             }
         }
         // the nearest of its side calls it out
-        if (nearest != null) AiVoice.say(level, nearest, AiVoice.Line.MAN_DOWN, tick);
+        if (nearest != null) AiVoice.say(level, nearest, AiVoiceBase.Line.MAN_DOWN, tick);
         if (downTold()) told(level, l, victim, tick);
         if (mateDown()) mateDown(l, victim, tick);
     }

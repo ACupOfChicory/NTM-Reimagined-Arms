@@ -50,7 +50,7 @@ public final class AiCheck {
     }
     private static final int Y = 100, X0 = 8, Z0 = 8, SIZE = 32;
     /** the battle's call-outs: at most this many lines a second by one squad */
-    static final int VOICE_SECOND = AiVoice.SQUAD_SECOND;
+    static final int VOICE_SECOND = AiVoiceBase.SQUAD_SECOND;
 
     private AiCheck() {
     }
@@ -166,6 +166,13 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
+            // core's AiHoldBase, AiPoseGeometryBase and AiVoiceBase against the former code, answer by answer (N03)
+            AiN03Alike n03Alike = new AiN03Alike();
+            AiN03Alike.on = n03Alike;
+            AiHold.alike = n03Alike;
+            AiPoseGeometry.alike = n03Alike;
+            AiVoice.alike = n03Alike;
+            n03Alike.cases();
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -193,8 +200,8 @@ public final class AiCheck {
                         AiGrenades.on = AiGrenades.dodgeOn = List.of("grenade", "battle", "duel", "entry", "supply", "water", "trench", "bunker", "bunkerntm", "hatch", "bypass", "fought", "slice", "sliceside").contains(names.get(at[0]));
                         // the commanders only in their own stage: the others' mobs know of no one by design
                         AiCommander.on = List.of("commander", "war", "wall").contains(names.get(at[0]));
-                        AiVoice.reset();
-                        AiVoice.counting = true;
+                        AiVoiceBase.reset();
+                        AiVoiceBase.counting = true;
                         // the shots that hit their own traced in the entry (AiBots.friendTrace); suppressing fire counted
                         AiBots.friendTrace = names.get(at[0]).equals("entry");
                         AiSoldier.counting = true;
@@ -205,7 +212,7 @@ public final class AiCheck {
                         // the call-outs of the stage; in the battle some, and no squad talking over itself
                         check.out(String.format(java.util.Locale.ROOT, "     stage %s: %.0f s real time, %d ticks", names.get(at[0]), (System.nanoTime() - began[0]) / 1e9,
                                 check.level.getGameTime() - began[1]));
-                        check.out("     call-outs in " + names.get(at[0]) + ": " + AiVoice.info());
+                        check.out("     call-outs in " + names.get(at[0]) + ": " + AiVoiceBase.info());
                         check.out(String.format(java.util.Locale.ROOT, "     pinned down in %s: %.1f%% of %d mob ticks (aiSuppression %s)", names.get(at[0]),
                                 AiBots.botTicks == 0 ? 0 : 100.0 * AiBots.pinnedTicks / AiBots.botTicks, AiBots.botTicks, AiUnderFire.on()));
                         AiBots.botTicks = AiBots.pinnedTicks = 0;
@@ -214,7 +221,7 @@ public final class AiCheck {
                         AiSoldier.suppressShots = AiSoldier.suppressHolds = 0;
                         if (names.get(at[0]).equals("battle")) {
                             check.check("the battle: the mobs call out, no squad more than " + VOICE_SECOND + " lines a second",
-                                    AiVoice.total() > 0 && AiVoice.mostASecond(AiVoice.heard) <= VOICE_SECOND);
+                                    AiVoiceBase.total() > 0 && AiVoiceBase.mostASecond(AiVoiceBase.heard) <= VOICE_SECOND);
                         }
                         at[0]++;
                         // a stage's own switch put back for the next (heard turns off hearing kept by its own)
@@ -228,8 +235,15 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
+                AiHold.alike = null;
+                AiPoseGeometry.alike = null;
+                AiVoice.alike = null;
+                AiN03Alike.on = null;
+                check.out("     hold/pose/voice alike (core's against the former code): " + n03Alike.info());
+                check.check("hold/pose/voice: core's AiHoldBase, AiPoseGeometryBase and AiVoiceBase answer as the former code did", n03Alike.agrees());
+                if (AiN03Alike.needsEveryInput(only)) check.check("hold/pose/voice alike: every input and branch compared", n03Alike.complete());
                 AiBots.heardKeeps = true;
-                AiVoice.counting = false;
+                AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
                 out.add("     senses: " + Senses.info());
                 out.add("     " + StandSprint.info());
@@ -259,6 +273,10 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
+        AiHold.alike = null;
+        AiPoseGeometry.alike = null;
+        AiVoice.alike = null;
+        AiN03Alike.on = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;

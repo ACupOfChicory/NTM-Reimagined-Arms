@@ -404,7 +404,7 @@ public final class AiSoldier implements AiBrain {
                 m.getDimensions(Pose.STANDING).makeBoundingBox(m.position()).deflate(1.0E-7));
         AiGunner g = bot.gunner;
         boolean reloading = g.reloading();
-        if (reloading && !wasReloading) AiVoice.say((ServerLevel) m.level(), bot, AiVoice.Line.RELOADING, tick);
+        if (reloading && !wasReloading) AiVoice.say((ServerLevel) m.level(), bot, AiVoiceBase.Line.RELOADING, tick);
         wasReloading = reloading;
         boolean aiming = g.wantsFire() || mode == Mode.PEEK;
         // held up over its cover with no look along it: the arms the pose layer draws for that (blind fire)
@@ -670,7 +670,7 @@ public final class AiSoldier implements AiBrain {
             downUntil = tick + AiGrenades.FUSE + DOWN_AFTER;
             closeThrows++;
         }
-        AiVoice.say(level, bot, AiVoice.Line.FRAG_OUT, tick);
+        AiVoice.say(level, bot, AiVoiceBase.Line.FRAG_OUT, tick);
         bot.gunner.fire(false);
         why = Why.THROW;
         if (close) event(bot, tick, lost ? "a near grenade where they went out of sight, then down" : "a near grenade at one behind cover, then down");
@@ -690,7 +690,7 @@ public final class AiSoldier implements AiBrain {
         lastThrow = tick;
         throwUntil = tick + THROW_TICKS;
         thrown++;
-        AiVoice.say(level, bot, AiVoice.Line.FRAG_OUT, tick);
+        AiVoice.say(level, bot, AiVoiceBase.Line.FRAG_OUT, tick);
         bot.gunner.fire(false);
         why = Why.THROW;
         event(bot, tick, "a grenade into the room before it goes in");
@@ -723,7 +723,7 @@ public final class AiSoldier implements AiBrain {
         boolean first = dodgeFrom == null;
         if (first) {
             dodges++;
-            AiVoice.say(level, bot, AiVoice.Line.GRENADE, tick);
+            AiVoice.say(level, bot, AiVoiceBase.Line.GRENADE, tick);
             event(bot, tick, "a grenade near: runs from it");
         }
         if (dodgeCell != Long.MIN_VALUE && bot.mover.failed()) {
@@ -766,7 +766,7 @@ public final class AiSoldier implements AiBrain {
         bot.mob.setYHeadRot(yaw);
         bot.mob.setYRot(yaw);
         why = Why.HIT;
-        AiVoice.say(level, bot, AiVoice.Line.HIT, tick);
+        AiVoice.say(level, bot, AiVoiceBase.Line.HIT, tick);
         event(bot, tick, "hit from out of sight: turns there");
         // hurt by someone (not a blast no one set off): the one it lost did it; it watches, looks out and searches
         // where the shot came from, not where it lost them
@@ -787,7 +787,7 @@ public final class AiSoldier implements AiBrain {
                 go(bot, level, other, List.of(from));
                 relocations++;
                 why = Why.HIT_COVER;
-                AiVoice.say(level, bot, AiVoice.Line.MOVING, tick);
+                AiVoice.say(level, bot, AiVoiceBase.Line.MOVING, tick);
                 event(bot, tick, "hit in its cover: other cover");
             } else {
                 spot = was;
@@ -827,7 +827,7 @@ public final class AiSoldier implements AiBrain {
         AiSkill skill = AiSkill.current();
         if (tick - lastCombat > ENGAGE_GAP) {
             engagedTick = tick;
-            if (seen != null) AiVoice.say(level, bot, AiVoice.Line.CONTACT, tick);
+            if (seen != null) AiVoice.say(level, bot, AiVoiceBase.Line.CONTACT, tick);
             boolean onTheWay = spot == null || mode == Mode.TO_COVER && !bot.mover.arrived();
             boolean watched = seen != null && watches(seen, bot.mob);
             answerUntil = onTheWay && (dist <= skill.answerNear() || watched) ? tick + answerTicks(bot, skill) : 0;
@@ -1628,7 +1628,7 @@ public final class AiSoldier implements AiBrain {
         go(bot, level, to, all);
         backTo = to.cell();
         fallBacks++;
-        if (!smoked) AiVoice.say(level, bot, AiVoice.Line.FALLING_BACK, tick);
+        if (!smoked) AiVoice.say(level, bot, AiVoiceBase.Line.FALLING_BACK, tick);
         event(bot, tick, smoked ? "shaken: smoke, falls back" : "shaken: falls back");
         why = Why.FALL_BACK;
         return true;
@@ -1684,7 +1684,7 @@ public final class AiSoldier implements AiBrain {
         lastSmoke = tick;
         throwUntil = tick + THROW_TICKS;
         smoked++;
-        AiVoice.say(level, bot, AiVoice.Line.SMOKE_OUT, tick);
+        AiVoice.say(level, bot, AiVoiceBase.Line.SMOKE_OUT, tick);
         return true;
     }
 
@@ -1705,7 +1705,7 @@ public final class AiSoldier implements AiBrain {
         throwUntil = tick + THROW_TICKS;
         smoked++;
         bot.gunner.fire(false);
-        AiVoice.say(level, bot, AiVoice.Line.SMOKE_OUT, tick);
+        AiVoice.say(level, bot, AiVoiceBase.Line.SMOKE_OUT, tick);
         event(bot, tick, "smoke onto the far bank for its wave");
         return true;
     }
@@ -1873,7 +1873,7 @@ public final class AiSoldier implements AiBrain {
         blindLost = Long.MIN_VALUE;
         flanks++;
         why = Why.FLANK;
-        AiVoice.say(level, bot, AiVoice.Line.FLANKING, tick);
+        AiVoice.say(level, bot, AiVoiceBase.Line.FLANKING, tick);
         event(bot, tick, "its squad's flanker: round the side");
         return true;
     }
