@@ -2,10 +2,10 @@ package acup.gunfeel.shock.client;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.Set;
 
 import org.joml.Vector4f;
+import org.joml.Vector4fc;
 
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.PrimitiveTopology;
@@ -22,7 +22,6 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 
-import acup.gunfeel.GuiShapes;
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.mixin.mc.GameRendererAccess;
 import acup.gunfeel.mixin.mc.GuiLayerManagerAccess;
@@ -89,10 +88,13 @@ public final class ShockHud {
     // the HUD went into this class's state this frame, at this strength
     private static boolean extracted;
     private static float strength;
-    // the glitch's frame: a new picture of it every 40 to 110 ms, its seed and the HUD's shift then (screen shares)
-    private static long nextFrame;
-    private static float seed, shiftX, shiftY;
-    private static final Random RANDOM = new Random();
+    // the glitch's numbers (ShockGlitch), this frame's for the shader
+    private static final ShockGlitch GLITCH_FRAME = new ShockGlitch();
+    private static final float[] INFO = new float[ShockGlitch.FLOATS];
+    // the texture cleared to nothing (read only: the GL and Vulkan encoders copy it out)
+    private static final Vector4fc CLEAR = new Vector4f(0F, 0F, 0F, 0F);
+    // the discharges' canvas: one mesh, made again each frame
+    private static final ShockCanvas CANVAS = new ShockCanvas();
     private static boolean failed;
     // the stand: frames glitched
     public static int frames;
@@ -170,25 +172,16 @@ public final class ShockHud {
         if (target == null) target = new TextureTarget("Shock HUD", main.width, main.height, true, GpuFormat.RGBA8_UNORM);
         else if (target.width != main.width || target.height != main.height) target.resize(main.width, main.height);
         var device = RenderSystem.getDevice();
-        device.createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), new Vector4f(0F, 0F, 0F, 0F), target.getDepthTexture(), 0.0);
+        device.createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), CLEAR, target.getDepthTexture(), 0.0);
         renderer.render();
         renderer.endFrame();
-        long now = System.nanoTime();
-        if (now >= nextFrame) {
-            nextFrame = now + (40 + RANDOM.nextInt(70)) * 1_000_000L;
-            seed = RANDOM.nextFloat() * 1000F;
-            shiftX = (RANDOM.nextFloat() - 0.5F) * 0.03F;
-            shiftY = (RANDOM.nextFloat() - 0.5F) * 0.02F;
-        }
-        float time = (now / 1_000_000L % 3_600_000L) / 1000F;
-        // the shake: the frame's jump and a quick tremble on top
-        float sx = (shiftX + (float) Math.sin(time * 71.0) * 0.004F) * strength;
-        float sy = (shiftY + (float) Math.sin(time * 89.0 + 1.1) * 0.003F) * strength;
+        float[] info = INFO;
+        GLITCH_FRAME.frame(System.nanoTime(), strength, main.width, main.height, info);
         if (ubo == null) ubo = new MappableRingBuffer(() -> "Shock info", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, UBO_SIZE);
         try (var view = ubo.currentBuffer().map(false, true)) {
             Std140Builder b = Std140Builder.intoBuffer(view.data());
-            b.putVec4(time, strength, seed, (float) main.width / Math.max(1, main.height));
-            b.putVec4(sx, sy, main.width, main.height);
+            b.putVec4(info[0], info[1], info[2], info[3]);
+            b.putVec4(info[4], info[5], info[6], info[7]);
         }
         var nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
         try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Shock HUD glitch", main.getColorTextureView(), Optional.empty())) {
@@ -202,32 +195,12 @@ public final class ShockHud {
         frames++;
     }
 
-    /** the discharges and the vignette at the screen's edges (ShockArcs: their look), a layer (ShockClient.init) */
+    /** the discharges and the vignette at the screen's edges (ShockArcs: their look and drawing), a layer (ShockClient.init) */
     static void arcs(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui.hud.isHidden()) return;
         float k = ShockClient.glitch();
         if (k <= 0.001F) return;
-        float w = g.guiWidth(), h = g.guiHeight();
-        GuiShapes s = new GuiShapes(g);
-        // the vignette: a band along each edge, mitred at the corners, from the edge's colour to nothing
-        float d = Math.min(w, h) * ShockArcs.VIGNETTE_DEPTH;
-        int e = GuiShapes.argb(ShockArcs.EDGE, ShockArcs.vignette(k)), o = ShockArcs.EDGE & 0xFFFFFF;
-        s.quad(0, 0, e, w, 0, e, w - d, d, o, d, d, o);
-        s.quad(w, h, e, 0, h, e, d, h - d, o, w - d, h - d, o);
-        s.quad(0, h, e, 0, 0, e, d, d, o, d, h - d, o);
-        s.quad(w, 0, e, w, h, e, w - d, h - d, o, w - d, d, o);
-        // the discharges: the same picture for ShockArcs.FRAME_TICKS ticks, a glow and a thin core
-        Random r = new Random(ShockClient.ticks() / ShockArcs.FRAME_TICKS * 0x9E3779B97F4A7C15L + ShockClient.started());
-        for (int i = ShockArcs.arcs(k); i > 0; i--) {
-            float[] p = ShockArcs.arc(r, w, h);
-            float a = k * p[p.length - 1];
-            int glow = GuiShapes.argb(ShockArcs.GLOW, 0.35F * a), core = GuiShapes.argb(ShockArcs.CORE, 0.9F * a);
-            for (int j = 0; j + 3 < p.length - 1; j += 2) {
-                s.line(p[j], p[j + 1], p[j + 2], p[j + 3], 3F, glow);
-                s.line(p[j], p[j + 1], p[j + 2], p[j + 3], 1F, core);
-            }
-        }
-        s.submit(g);
+        ShockArcs.draw(CANVAS.on(g), g.guiWidth(), g.guiHeight(), k, ShockClient.ticks(), ShockClient.started());
     }
 }
