@@ -84,6 +84,7 @@ public abstract class AiGrenadierBase {
         boolean ownNear(Object level, VoxelRay.Source src, B bot, Vec3d burst);
         CoverQuery.@Nullable Spot spot(S soldier);
         void note(S soldier, B bot, long tick, String text);
+        /** the level's entities (26.2: Worlds.entities, one view a level) */
         EntityView entities(Object level);
         void aim(B bot, Vec3d at);
         void fire(B bot, boolean on);

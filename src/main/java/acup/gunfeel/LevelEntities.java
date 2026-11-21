@@ -21,6 +21,13 @@ public final class LevelEntities implements EntityView {
         this.level = level;
     }
 
+    /** core's EntityViews (Worlds.entities): a server level's; another (a client's) refused by name */
+    public static EntityView ofServer(Object level) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel s))
+            throw new IllegalArgumentException("Worlds.entities: server levels only, not " + (level == null ? "null" : level.getClass().getName()));
+        return new LevelEntities(s);
+    }
+
     @Override
     public @Nullable Body byId(int id) {
         Entity e = level.getEntity(id);

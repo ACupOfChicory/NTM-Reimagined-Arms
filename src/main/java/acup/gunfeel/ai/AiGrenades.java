@@ -56,7 +56,7 @@ public final class AiGrenades extends AiGrenadesBase {
         }
         @Override public VoxelRay.Source voxels(Object level) { return AiBots.voxels((ServerLevel) level); }
         @Override public java.util.Collection<? extends AiBotBase> bots(Object level) { return AiBots.bots((ServerLevel) level); }
-        @Override public acup.gunfeel.host.EntityView entities(Object level) { return new acup.gunfeel.LevelEntities((ServerLevel) level); }
+        @Override public acup.gunfeel.host.EntityView entities(Object level) { return acup.gunfeel.host.Worlds.entities(level); }
         @Override public TacticalMapBase map(Object level) { return TacticalMap.of((ServerLevel) level); }
         @Override public boolean own(Body m, Body o) { return AiTeams.own((net.minecraft.world.entity.LivingEntity) EntityBody.entity(m), (net.minecraft.world.entity.LivingEntity) EntityBody.entity(o)); }
         @Override public CoverQuery.@Nullable Spot spot(AiBotBase bot) { return ((AiBot) bot).brain instanceof AiSoldier s ? s.spot() : null; }

@@ -34,7 +34,7 @@ public class AiSupplyBase {
         @Nullable Left fetching(B b);
         /** 26.2: set the fallen stock being fetched. */
         void fetching(B b, @Nullable Left left);
-        /** 26.2: the level's entities. */
+        /** the level's entities (26.2: Worlds.entities, one view a level) */
         EntityView entities(Object level);
         /** 26.2: a soldier with a cover spot, in any mode. */
         boolean hasSpot(B b);

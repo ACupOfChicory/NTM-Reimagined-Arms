@@ -3,7 +3,6 @@ package acup.gunfeel.ai;
 import java.util.List;
 import java.util.Map;
 
-import acup.gunfeel.LevelEntities;
 import net.minecraft.server.level.ServerLevel;
 
 /** 26.2's side reports through core's AiIntelBase, with the game's entities and waking rules. */
@@ -16,11 +15,7 @@ public final class AiIntel extends AiIntelBase {
     private AiIntel() {
     }
 
-    /** each level's entities as core reads them, made once (let go with the level, forget) */
-    private static final acup.gunfeel.LevelMap<LevelEntities> VIEWS = new acup.gunfeel.LevelMap<>();
-
     public static void forget(ServerLevel level) {
-        VIEWS.remove(level);
         forgetLevel(level);
     }
 
@@ -33,7 +28,7 @@ public final class AiIntel extends AiIntelBase {
     }
 
     static long tick(ServerLevel level, Map<String, List<AiBot>> sides, long now) {
-        return tickSides(level, VIEWS.computeIfAbsent(level, l -> new LevelEntities(level)), SCOUT, sides, now);
+        return tickSides(level, acup.gunfeel.host.Worlds.entities(level), SCOUT, sides, now);
     }
 
     /** /armsai info */

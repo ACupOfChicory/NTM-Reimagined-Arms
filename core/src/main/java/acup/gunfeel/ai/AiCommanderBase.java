@@ -546,7 +546,7 @@ public abstract class AiCommanderBase {
         boolean terrainOn();
         /** 26.2: Wiring.world. */
         WorldView world(Object level);
-        /** 26.2: LevelEntities. */
+        /** the level's entities (26.2: Worlds.entities, one view a level) */
         EntityView entities(Object level);
         /** 26.2: Wiring.liquids. */
         LiquidPath.Fluids fluids(Object level);

@@ -81,7 +81,7 @@ public abstract class AiMarksmanBase {
         CellSource map(Object level);
         /** 26.2: AiTerrain.peek while AiTerrain.ON, its openTowards; null without terrain. */
         @Nullable Sight terrain(Object level);
-        /** 26.2: LevelEntities of the level. */
+        /** the level's entities (26.2: Worlds.entities, one view a level) */
         EntityView entities(Object level);
         /** 26.2: AiSquads.middle, copied. */
         @Nullable Vec3d middle(B bot);

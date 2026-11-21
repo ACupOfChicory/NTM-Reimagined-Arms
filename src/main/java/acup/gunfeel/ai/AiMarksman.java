@@ -2,7 +2,6 @@ package acup.gunfeel.ai;
 
 import org.jspecify.annotations.Nullable;
 
-import acup.gunfeel.LevelEntities;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
 import acup.gunfeel.host.EntityView;
@@ -19,7 +18,7 @@ public final class AiMarksman extends AiMarksmanBase {
             AiTerrain terrain = AiTerrain.ON ? AiTerrain.peek((ServerLevel) level) : null;
             return terrain == null ? null : terrain::openTowards;
         }
-        @Override public EntityView entities(Object level) { return new LevelEntities((ServerLevel) level); }
+        @Override public EntityView entities(Object level) { return acup.gunfeel.host.Worlds.entities(level); }
         @Override public Vec3d middle(AiBot bot) {
             var middle = AiSquads.middle(bot);
             return middle == null ? null : Vecs.of(middle);

@@ -37,8 +37,6 @@ final class AiBotsBase {
         final Int2LongOpenHashMap claimOf = new Int2LongOpenHashMap();
         /** mob id -> the cell beside its cover it steps out to (its peek), if it has one */
         final Int2LongOpenHashMap peekOf = new Int2LongOpenHashMap();
-        /** the level's entities as core reads them, made the first time a sound asks (it goes with the registry) */
-        @Nullable EntityView entities;
     }
 
     static final LevelMap<PerLevelBase<?>> LEVELS = new LevelMap<>();
@@ -265,7 +263,6 @@ final class AiBotsBase {
     /** a shot's sound this near one in flight (it lands, it ricochets) is its shooter's, blocks */
     public static final double SHOT_SOUND = 3;
 
-    static final acup.gunfeel.host.EntityViews ENTITIES = CoreServices.load(acup.gunfeel.host.EntityViews.class, acup.gunfeel.host.EntityViews.MISSING);
 
     /** the stands: a sound that reached the AI, its name given only while they watch */
     public interface SoundTrace {
@@ -296,9 +293,7 @@ final class AiBotsBase {
     public static void sound(Object level, double x, double y, double z, float volume, double range, boolean creature, @Nullable String name) {
         PerLevelBase<?> l = LEVELS.get(level);
         if (l == null || l.bots.isEmpty()) return;
-        EntityView view = l.entities;
-        if (view == null) l.entities = view = ENTITIES.of(level);
-        sound(l, view, TIME, level, x, y, z, volume, range, creature, name);
+        sound(l, Worlds.entities(level), TIME, level, x, y, z, volume, range, creature, name);
     }
 
     /** the level's game time (the world's) */

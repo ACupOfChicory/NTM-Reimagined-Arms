@@ -3,7 +3,6 @@ package acup.gunfeel.ai;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.EntityBody;
-import acup.gunfeel.LevelEntities;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.EntityView;
@@ -29,7 +28,7 @@ public final class AiMedic extends AiMedicBase {
         @Override public void crouch(AiSoldier s, boolean crouch) { s.crouch(crouch); }
         @Override public void note(AiSoldier s, AiBot b, long tick, String text) { s.note(b, tick, text); }
         @Override public double run() { return AiSoldier.RUN; }
-        @Override public EntityView entities(Object level) { return new LevelEntities((ServerLevel) level); }
+        @Override public EntityView entities(Object level) { return acup.gunfeel.host.Worlds.entities(level); }
     };
 
     public static boolean on() { return enabled(STAFF); }
