@@ -104,6 +104,7 @@ public abstract class AiGrenadesBase {
 
     protected static final LevelMap<List<Live>> LEVELS = new LevelMap<>();
     private static final LevelMap<EntityView> ENTITIES = new LevelMap<>();
+    // shared scratch: called only on the server thread (the AI tick), ownNear never re-enters
     private static Body[] players = new Body[0];
     static final int AGAIN = 4;
     protected static boolean trace;
