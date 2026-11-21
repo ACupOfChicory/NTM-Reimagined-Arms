@@ -10,7 +10,6 @@ import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeKind;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -26,24 +25,21 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AiSmoke {
     /** the server setting: how many a bot carries */
-    public static final String KEY = "aiSmokes";
+    public static final String KEY = AiSmokeBase.KEY;
     /** where its smoke grenades left are kept on the mob */
     static final String STOCK_KEY = "armsaiSmokes";
     /** the mark on a smoke grenade's item; the way it was thrown, x and z (the cloud's fan) */
     static final String MARK = "armsaiSmoke", DX = "armsaiSmokeDx", DZ = "armsaiSmokeDz";
     /** off only for the stands' "before" */
     static boolean on = true;
-    /** the burst this share of the way to the threat, from MIN to MAX blocks off */
-    static final double SHARE = 0.5, MIN = 5, MAX = 10;
-    /**
-     * thrown this hard, blocks a tick (a frag's 1: its nearest burst, a lob, some 16 blocks off), with NTM's impact fuze
-     * (it goes off where it first hits a block from half a second on): a lob lands 5 to 10 blocks off and stays there
-     */
-    static final double FORCE = 0.55;
-    /** none with the threat nearer than this, blocks (no time for the cloud) */
-    static final double NEAR = 8;
-    /** none again by it or its squad for this many ticks (35 seconds: a cloud now and then, the frags the more) */
-    static final int GAP = 700;
+    /** AiSmokeBase's: the burst's share of the way and its bounds, the throw's force, the threat's least distance, the gap */
+    static final double SHARE = AiSmokeBase.SHARE, MIN = AiSmokeBase.MIN, MAX = AiSmokeBase.MAX;
+    static final double FORCE = AiSmokeBase.FORCE;
+    static final double NEAR = AiSmokeBase.NEAR;
+    static final int GAP = AiSmokeBase.GAP;
+    /** the stands: core's answers against the former code's (AiCheck), else null */
+    static @org.jspecify.annotations.Nullable AiN01Alike alike;
+    static final acup.gunfeel.host.NtmGuns GUNS = acup.gunfeel.CoreServices.load(acup.gunfeel.host.NtmGuns.class, acup.gunfeel.host.NtmGuns.NONE);
     /** the stands: smoke grenades thrown, and of them those that let smoke out (a cloud, or more to one there) */
     static int thrown, clouds;
     /** the stands: falls back with no smoke, by why (WHY) */
@@ -63,12 +59,19 @@ public final class AiSmoke {
 
     /** smoke grenades a mob new to the AI carries */
     static int stock() {
-        return Math.max(0, Math.min(4, Math.round(acup.gunfeel.ReaimTimes.number(KEY, 1F))));
+        if (alike == null) return AiSmokeBase.stock();
+        // the setting read once, as ever: the former code is given the same
+        float setting = acup.gunfeel.ReaimTimes.number(KEY, 1F);
+        int answer = AiSmokeBase.stock(setting);
+        alike.stock(setting, answer);
+        return answer;
     }
 
     /** how far towards a threat this far off it aims the burst, blocks */
     static double aim(double threat) {
-        return Mth.clamp(threat * SHARE, MIN, MAX);
+        double answer = AiSmokeBase.aim(threat);
+        if (alike != null) alike.aim(threat, answer);
+        return answer;
     }
 
     /** smoke grenades may be thrown: MixinAiSmoke is on NTM's grenade, and its explode() is there to go into */
@@ -118,7 +121,9 @@ public final class AiSmoke {
 
     /** as hard as it must be thrown to burst this far off: FORCE to MAX blocks, harder farther (a throw's reach grows with the square of its speed), a frag's at most */
     static double force(double far) {
-        return Mth.clamp(FORCE * Math.sqrt(far / MAX), FORCE, EnumGrenadeShell.FRAG.getYeetForce());
+        double answer = AiSmokeBase.force(GUNS, far);
+        if (alike != null) alike.force(far, answer);
+        return answer;
     }
 
     /**
