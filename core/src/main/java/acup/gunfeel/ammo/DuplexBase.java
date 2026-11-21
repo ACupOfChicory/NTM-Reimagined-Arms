@@ -2,6 +2,7 @@ package acup.gunfeel.ammo;
 
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.host.DuplexShots;
+import acup.gunfeel.host.NtmBullets;
 
 /** Pair the Duplex bullets of one shot, keeping the front bullet opaque. */
 public final class DuplexBase {
@@ -9,6 +10,7 @@ public final class DuplexBase {
 
     private static final class ShotsPort {
         static final DuplexShots SHOTS = CoreServices.load(DuplexShots.class, DuplexShots.MISSING);
+        static final NtmBullets BULLETS = CoreServices.load(NtmBullets.class, NtmBullets.MISSING);
     }
 
     /** the front bullet of the shot under way on this thread (MixinDuplexShot: the next Duplex bullet is its rear one) */
@@ -24,13 +26,13 @@ public final class DuplexBase {
      * of the front before it and is set behind it, off its heading (DuplexRule.rear)
      */
     public static void place(Object e) {
-        place(e, ShotsPort.SHOTS);
+        place(e, ShotsPort.SHOTS, ShotsPort.BULLETS);
     }
 
-    static void place(Object b, DuplexShots shots) {
+    static void place(Object b, DuplexShots shots, NtmBullets bullets) {
         if (!shots.duplex(b)) return;
         Object front = FRONT.get();
-        if (front == null || shots.config(front) != shots.config(b) || shots.thrower(front) != shots.thrower(b)) {
+        if (front == null || bullets.config(front) != bullets.config(b) || shots.thrower(front) != shots.thrower(b)) {
             FRONT.set(b);
             return;
         }

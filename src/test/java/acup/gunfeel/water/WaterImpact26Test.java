@@ -149,7 +149,10 @@ class WaterImpact26Test {
         assertEquals(expected,reads.touchArea(from,to));
         ClassNode n=node(WaterBlast.Reads.class);
         assertEquals(List.of("com/hbm/entity/projectile/EntityBulletBaseMK4.position()Lnet/minecraft/world/phys/Vec3;"),accesses(method(n,"position")));
-        assertEquals(List.of("com/hbm/entity/projectile/EntityBulletBaseMK4.discard()V"),accesses(method(n,"discard")));
+        // discard is the bullet's own operation since the clean-up: NtmBullets (DamageCap.Reads), the same call
+        Class<?> bullets=CoreServices.root().port(acup.gunfeel.host.NtmBullets.class).getClass();
+        assertEquals("acup.gunfeel.DamageCap$Reads",bullets.getName());
+        assertEquals(List.of("com/hbm/entity/projectile/EntityBulletBaseMK4.discard()V"),accesses(method(node(bullets),"discard")));
         assertEquals(List.of("acup/gunfeel/water/WaterImpact.weakBlast(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/HitResult;)V"),accesses(method(n,"weakBlast")));
         assertEquals(List.of("acup/gunfeel/water/WaterTick.surfaceHit(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/HitResult;)Z"),accesses(method(n,"surfaceHit")));
         for(String name:List.of("logWeak","logDoused","logTouch")) {

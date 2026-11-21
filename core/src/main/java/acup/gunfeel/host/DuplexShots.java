@@ -4,8 +4,6 @@ package acup.gunfeel.host;
 public interface DuplexShots {
     /** Whether this is a Duplex bullet (26.2: MK4 and Duplex.is(config)). */
     boolean duplex(Object bullet);
-    /** The round's identity (26.2: MK4.config). */
-    Object config(Object bullet);
     /** The shooter's identity (26.2: MK4.getThrower). */
     Object thrower(Object bullet);
     /** Motion along X (26.2: MK4.getDeltaMovement().x). */
@@ -27,7 +25,6 @@ public interface DuplexShots {
 
     DuplexShots MISSING = new DuplexShots() {
         @Override public boolean duplex(Object bullet) { throw new UnsupportedOperationException("no DuplexShots here"); }
-        @Override public Object config(Object bullet) { throw new UnsupportedOperationException("no DuplexShots here"); }
         @Override public Object thrower(Object bullet) { throw new UnsupportedOperationException("no DuplexShots here"); }
         @Override public double mx(Object bullet) { throw new UnsupportedOperationException("no DuplexShots here"); }
         @Override public double my(Object bullet) { throw new UnsupportedOperationException("no DuplexShots here"); }

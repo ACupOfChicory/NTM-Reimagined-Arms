@@ -26,7 +26,10 @@ class PierceStepsTest {
 
     private static final class Failure extends RuntimeException {}
 
-    private static final class Reads implements PierceShots {
+    private static final class Reads implements PierceShots, acup.gunfeel.host.NtmBullets {
+        @Override public acup.gunfeel.host.Body shooter(Object e) { throw new AssertionError(); }
+        @Override public boolean capProjectile(Object e) { throw new AssertionError(); }
+        @Override public boolean pellet(Object e) { throw new AssertionError(); }
         final List<Object> calls = new ArrayList<>();
         final Failure failure = new Failure();
         float damage = 79.325F;
@@ -117,7 +120,7 @@ class PierceStepsTest {
             steps.pierced(shots.distance(shots.location(in), from), before, spentBefore, in, out);
         }
 
-        void enter(Object bullet, Object at, PierceShots shots) {
+        void enter(Object bullet, Object at, Reads shots) {
             if (steps.size() == 0) return;
             int k = steps.firstFrom(shots.distance(at, from));
             if (steps.paidPast(k)) {
@@ -130,12 +133,12 @@ class PierceStepsTest {
             }
         }
 
-        void finish(Object bullet, PierceShots shots) {
+        void finish(Object bullet, Reads shots) {
             payTo(bullet, steps.size(), shots);
             steps.clear();
         }
 
-        private void payTo(Object bullet, int k, PierceShots shots) {
+        private void payTo(Object bullet, int k, Reads shots) {
             Object level = shots.level(bullet);
             while (steps.owes(k) && !shots.removed(bullet)) {
                 int i = steps.payNext();
@@ -173,11 +176,11 @@ class PierceStepsTest {
         }
 
         void enter(Point at) {
-            run(() -> old.enter(BULLET, at, a), () -> now.enterOf(BULLET, at, b));
+            run(() -> old.enter(BULLET, at, a), () -> now.enterOf(BULLET, at, b, b));
         }
 
         void finish() {
-            run(() -> old.finish(BULLET, a), () -> now.finishOf(BULLET, b));
+            run(() -> old.finish(BULLET, a), () -> now.finishOf(BULLET, b, b));
         }
 
         void run(Runnable before, Runnable after) {

@@ -107,6 +107,8 @@ class WaterImpactBaseTest {
         Liquid liquid=Liquid.WATER;
         final WaterShots water=proxy(WaterShots.class,this::water);
         final ExplosiveShots shots=proxy(ExplosiveShots.class,this::shots);
+        // the bullet's own operations: the same answers as before, through NtmBullets (discard was WaterShots')
+        final acup.gunfeel.host.NtmBullets bullets=proxy(acup.gunfeel.host.NtmBullets.class,(n,a)->n.equals("discard")?water(n,a):shots(n,a));
         @Override public boolean ballistics() { log.add("ballistics");return on; }
         @Override public boolean fuze() { log.add("fuzeSetting");return fuzeOn; }
         boolean met(Bullet b) { log.add(b.name+".met");return b.met; }
@@ -195,7 +197,7 @@ class WaterImpactBaseTest {
         assertEquals(run(true,setup,action),run(false,setup,action));
     }
     static void impact(boolean old,Bullet b,Hit h,Runnable r) {
-        if(old)Old.impact(b,h,r);else WaterImpactBase.impact(b,h,r,F.water,F.shots,F);
+        if(old)Old.impact(b,h,r);else WaterImpactBase.impact(b,h,r,F.water,F.shots,F.bullets,F);
     }
     static Object context(boolean old) { return old?Old.BULLET.get():WaterBlastBase.BULLET.get(); }
     @Test void impactGuardsGoneAtExceptionsAndNestedContextMatch() {
@@ -231,7 +233,7 @@ class WaterImpactBaseTest {
                 f.surface=s==9;f.ownerEffect=s==10;TestLog.server=(s&2)==0;
             },old-> {
                 BiConsumer<Object,Object> c=old?Old.lambda(F.b,F.hit):
-                    WaterImpactBase.lambda(F.b,F.hit,F.water,F.shots,F);
+                    WaterImpactBase.lambda(F.b,F.hit,F.water,F.shots,F.bullets,F);
                 F.log.add("lambda:"+(c!=null));
                 if(c!=null)c.accept(new Object(),new Object());
             });
@@ -259,7 +261,7 @@ class WaterImpactBaseTest {
                     next.geometry=1;f.pool.add(next);
                 }
             },old-> {
-                if(old)Old.touch(F.b,FROM);else WaterImpactBase.touch(F.b,FROM,F.water,F.shots,F);
+                if(old)Old.touch(F.b,FROM);else WaterImpactBase.touch(F.b,FROM,F.water,F.shots,F.bullets,F);
             });
         }
     }
@@ -271,7 +273,7 @@ class WaterImpactBaseTest {
                 if(s==2)f.o.shot++;
                 if(s>=3)f.o.owner=f.b.owner;
                 f.ownerEffect=s==5;
-            },old->F.log.add("same:"+ (old?Old.sameShot(F.b,F.o):WaterImpactBase.sameShot(F.b,F.o,F.water,F.shots))));
+            },old->F.log.add("same:"+ (old?Old.sameShot(F.b,F.o):WaterImpactBase.sameShot(F.b,F.o,F.water,F.shots,F.bullets))));
         }
     }
     @Test void missingWaterOperationsAllThrow() throws Exception {

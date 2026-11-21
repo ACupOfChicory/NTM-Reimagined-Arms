@@ -68,7 +68,6 @@ class WaterTickAllocTest {
         @Override default boolean met(Object bullet) { throw new AssertionError(); }
         @Override default boolean incendiaryConfig(Object config) { throw new AssertionError(); }
         @Override default Object position(Object bullet) { throw new AssertionError(); }
-        @Override default void discard(Object bullet) { throw new AssertionError(); }
         @Override default boolean surfaceHit(Object bullet, Object hit) { throw new AssertionError(); }
         @Override default Object touchArea(Object from, Object to) { throw new AssertionError(); }
         @Override default java.util.List<?> candidates(Object level, Object bullet, Object area) { throw new AssertionError(); }

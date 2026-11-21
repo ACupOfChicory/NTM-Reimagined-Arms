@@ -1,5 +1,6 @@
 package acup.gunfeel;
 
+import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.PierceShots;
 
 /** The blocks paid for along one bullet's path, rewound at creatures and repaid afterwards. */
@@ -10,6 +11,7 @@ public class PierceStepsBase {
 
     private static final class ShotsPort {
         static final PierceShots SHOTS = CoreServices.load(PierceShots.class, PierceShots.MISSING);
+        static final NtmBullets BULLETS = CoreServices.load(NtmBullets.class, NtmBullets.MISSING);
     }
 
     protected final void startOf(Object from) {
@@ -26,34 +28,34 @@ public class PierceStepsBase {
     }
 
     protected final void enterOf(Object bullet, Object at) {
-        enterOf(bullet, at, ShotsPort.SHOTS);
+        enterOf(bullet, at, ShotsPort.SHOTS, ShotsPort.BULLETS);
     }
 
-    final void enterOf(Object bullet, Object at, PierceShots shots) {
+    final void enterOf(Object bullet, Object at, PierceShots shots, NtmBullets bullets) {
         if (steps.size() == 0) return;
         int k = steps.firstFrom(shots.distance(at, from));
         if (steps.paidPast(k)) {
             shots.damage(bullet, steps.damageBefore(k));
             penetration.restore(steps.spentBefore(k));
             steps.unpayTo(k);
-            if (TestLog.server) shots.logLater(shots.id(bullet), steps.size() - k, bullet);
+            if (TestLog.server) shots.logLater(bullets.id(bullet), steps.size() - k, bullet);
         } else {
-            payTo(bullet, k, shots);
+            payTo(bullet, k, shots, bullets);
         }
     }
 
     protected final void finishOf(Object bullet) {
-        finishOf(bullet, ShotsPort.SHOTS);
+        finishOf(bullet, ShotsPort.SHOTS, ShotsPort.BULLETS);
     }
 
-    final void finishOf(Object bullet, PierceShots shots) {
-        payTo(bullet, steps.size(), shots);
+    final void finishOf(Object bullet, PierceShots shots, NtmBullets bullets) {
+        payTo(bullet, steps.size(), shots, bullets);
         steps.clear();
     }
 
-    private void payTo(Object bullet, int k, PierceShots shots) {
-        Object level = shots.level(bullet);
-        while (steps.owes(k) && !shots.removed(bullet)) {
+    private void payTo(Object bullet, int k, PierceShots shots, NtmBullets bullets) {
+        Object level = bullets.level(bullet);
+        while (steps.owes(k) && !bullets.removed(bullet)) {
             int i = steps.payNext();
             Object in = steps.wayIn(i), out = steps.wayOut(i);
             float wk = shots.water(bullet, in);

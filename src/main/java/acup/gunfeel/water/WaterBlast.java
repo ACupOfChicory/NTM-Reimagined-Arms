@@ -77,7 +77,6 @@ public final class WaterBlast extends WaterBlastBase {
         @Override public WaterClass.Fuze fuze(Object config) { return WaterClasses.fuze((BulletConfig) config); }
         @Override public boolean incendiaryConfig(Object savedConfig) { return WaterClasses.incendiary((BulletConfig) savedConfig); }
         @Override public Object position(Object bullet) { return ((EntityBulletBaseMK4) bullet).position(); }
-        @Override public void discard(Object bullet) { ((EntityBulletBaseMK4) bullet).discard(); }
         @Override public boolean surfaceHit(Object bullet, Object hit) { return WaterTick.surfaceHit((EntityBulletBaseMK4) bullet, (HitResult) hit); }
         @Override public Object touchArea(Object from, Object to) { return new AABB((Vec3) from, (Vec3) to).inflate(1.0); }
         @Override public List<?> candidates(Object level, Object bullet, Object area) {

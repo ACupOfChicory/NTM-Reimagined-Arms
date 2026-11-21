@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.TestLog;
 import acup.gunfeel.host.ExplosiveShots;
+import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.WaterShots;
 import acup.gunfeel.water.LiquidEvents.Liquid;
 
@@ -25,15 +26,16 @@ public class WaterImpactBase {
     private static final class Ports {
         static final WaterShots WATER = CoreServices.load(WaterShots.class, WaterShots.MISSING);
         static final ExplosiveShots SHOTS = CoreServices.load(ExplosiveShots.class, ExplosiveShots.MISSING);
+        static final NtmBullets BULLETS = CoreServices.load(NtmBullets.class, NtmBullets.MISSING);
     }
 
     public static void impact(Object bullet, Object hit, Runnable original) {
-        impact(bullet, hit, original, Ports.WATER, Ports.SHOTS, Live.SETTINGS);
+        impact(bullet, hit, original, Ports.WATER, Ports.SHOTS, Ports.BULLETS, Live.SETTINGS);
     }
 
     static void impact(Object bullet, Object hit, Runnable original, WaterShots water,
-            ExplosiveShots shots, Settings settings) {
-        if (shots.client(bullet) || shots.config(bullet) == null || !settings.ballistics()) {
+            ExplosiveShots shots, NtmBullets bullets, Settings settings) {
+        if (shots.client(bullet) || bullets.config(bullet) == null || !settings.ballistics()) {
             original.run();
             return;
         }
@@ -41,7 +43,7 @@ public class WaterImpactBase {
         WaterBlastBase.BULLET.set(bullet);
         try {
             original.run();
-            if (shots.removed(bullet) && water.goneAt(bullet) == null) water.goneAt(bullet, water.location(hit));
+            if (bullets.removed(bullet) && water.goneAt(bullet) == null) water.goneAt(bullet, water.location(hit));
         } finally {
             if (previous == null) WaterBlastBase.BULLET.remove();
             else WaterBlastBase.BULLET.set(previous);
@@ -49,48 +51,48 @@ public class WaterImpactBase {
     }
 
     public static @Nullable BiConsumer<Object, Object> lambda(Object bullet, Object hit) {
-        return lambda(bullet, hit, Ports.WATER, Ports.SHOTS, Live.SETTINGS);
+        return lambda(bullet, hit, Ports.WATER, Ports.SHOTS, Ports.BULLETS, Live.SETTINGS);
     }
 
     static @Nullable BiConsumer<Object, Object> lambda(Object bullet, Object hit, WaterShots water,
-            ExplosiveShots shots, Settings settings) {
-        if (shots.client(bullet) || shots.config(bullet) == null || !settings.ballistics()) return null;
-        Object c = shots.config(bullet);
+            ExplosiveShots shots, NtmBullets bullets, Settings settings) {
+        if (shots.client(bullet) || bullets.config(bullet) == null || !settings.ballistics()) return null;
+        Object c = bullets.config(bullet);
         WaterClass.Fuze fuze = water.fuze(c);
-        if (fuze == WaterClass.Fuze.WEAK && wetHit(bullet, hit, water, shots)) return (x, h) -> {
+        if (fuze == WaterClass.Fuze.WEAK && wetHit(bullet, hit, water, shots, bullets)) return (x, h) -> {
             if (TestLog.server) water.logWeak(bullet, hit);
             water.weakBlast(bullet, hit);
-            water.discard(bullet);
+            bullets.discard(bullet);
         };
-        if (fuze == WaterClass.Fuze.NONE && water.incendiaryConfig(c) && wetHit(bullet, hit, water, shots)) return (x, h) -> {
+        if (fuze == WaterClass.Fuze.NONE && water.incendiaryConfig(c) && wetHit(bullet, hit, water, shots, bullets)) return (x, h) -> {
             if (TestLog.server) water.logDoused(bullet, hit);
         };
         return null;
     }
 
     public static boolean wetHit(Object bullet, Object hit) {
-        return wetHit(bullet, hit, Ports.WATER, Ports.SHOTS);
+        return wetHit(bullet, hit, Ports.WATER, Ports.SHOTS, Ports.BULLETS);
     }
-    static boolean wetHit(Object bullet, Object hit, WaterShots water, ExplosiveShots shots) {
+    static boolean wetHit(Object bullet, Object hit, WaterShots water, ExplosiveShots shots, NtmBullets bullets) {
         if (water.surfaceHit(bullet, hit)) return true;
-        return wetAt(bullet, water.location(hit), water, shots);
+        return wetAt(bullet, water.location(hit), water, shots, bullets);
     }
-    static boolean wetAt(Object bullet, Object at, WaterShots water, ExplosiveShots shots) {
-        return wetPlace(water.place(shots.level(bullet), at));
+    static boolean wetAt(Object bullet, Object at, WaterShots water, ExplosiveShots shots, NtmBullets bullets) {
+        return wetPlace(water.place(bullets.level(bullet), at));
     }
     public static boolean wetPlace(WaterBlastBase.@Nullable Found p) {
         return p != null && p.inWater() && p.liquid() != Liquid.LAVA;
     }
 
-    public static boolean goesOff(Object b) { return goesOff(b, Ports.WATER, Ports.SHOTS); }
-    static boolean goesOff(Object b, WaterShots water, ExplosiveShots shots) {
-        WaterClass.Fuze f = water.fuze(shots.config(b));
-        return f == WaterClass.Fuze.IMPACT || f == WaterClass.Fuze.WEAK && wetAt(b, water.position(b), water, shots);
+    public static boolean goesOff(Object b) { return goesOff(b, Ports.WATER, Ports.SHOTS, Ports.BULLETS); }
+    static boolean goesOff(Object b, WaterShots water, ExplosiveShots shots, NtmBullets bullets) {
+        WaterClass.Fuze f = water.fuze(bullets.config(b));
+        return f == WaterClass.Fuze.IMPACT || f == WaterClass.Fuze.WEAK && wetAt(b, water.position(b), water, shots, bullets);
     }
 
-    public static boolean sameShot(Object a, Object b) { return sameShot(a, b, Ports.WATER, Ports.SHOTS); }
-    static boolean sameShot(Object a, Object b, WaterShots water, ExplosiveShots shots) {
-        return shots.config(a) == shots.config(b) && water.shot(a) == water.shot(b) && shots.thrower(a) == shots.thrower(b);
+    public static boolean sameShot(Object a, Object b) { return sameShot(a, b, Ports.WATER, Ports.SHOTS, Ports.BULLETS); }
+    static boolean sameShot(Object a, Object b, WaterShots water, ExplosiveShots shots, NtmBullets bullets) {
+        return bullets.config(a) == bullets.config(b) && water.shot(a) == water.shot(b) && shots.thrower(a) == shots.thrower(b);
     }
 
     // for ExplosiveCheck: the searches for other bullets, the pairs of one shot left alone and the touches that set one
@@ -98,31 +100,31 @@ public class WaterImpactBase {
     public static int searches, sameShots, touches;
 
     public static void touch(Object b, Object from) {
-        touch(b, from, Ports.WATER, Ports.SHOTS, Live.SETTINGS);
+        touch(b, from, Ports.WATER, Ports.SHOTS, Ports.BULLETS, Live.SETTINGS);
     }
-    static void touch(Object b, Object from, WaterShots water, ExplosiveShots shots, Settings settings) {
+    static void touch(Object b, Object from, WaterShots water, ExplosiveShots shots, NtmBullets bullets, Settings settings) {
         // a bullet gone this tick (water stopped it, it hit a block) still met what lay on its path
-        if (shots.client(b) || shots.config(b) == null || !settings.ballistics() || !settings.fuze() || !water.met(b)) return;
+        if (shots.client(b) || bullets.config(b) == null || !settings.ballistics() || !settings.fuze() || !water.met(b)) return;
         // one gone at an impact: up to where it hit (NTM has moved it on past it), not up to where it is
         Object gone = water.goneAt(b);
-        Object to = shots.removed(b) && gone != null ? gone : water.position(b);
+        Object to = bullets.removed(b) && gone != null ? gone : water.position(b);
         Object area = water.touchArea(from, to);
-        boolean mine = !shots.removed(b) && goesOff(b, water, shots);
+        boolean mine = !bullets.removed(b) && goesOff(b, water, shots, bullets);
         searches++;
-        for (Object o : water.candidates(shots.level(b), b, area)) {
-            boolean theirs = goesOff(o, water, shots);
+        for (Object o : water.candidates(bullets.level(b), b, area)) {
+            boolean theirs = goesOff(o, water, shots, bullets);
             if (!mine && !theirs) continue;
             Object at = water.touchPoint(o, from, to);
             if (at == null) continue;
-            if (sameShot(b, o, water, shots)) {
+            if (sameShot(b, o, water, shots, bullets)) {
                 sameShots++;
                 continue;
             }
             touches++;
             if (TestLog.server) water.logTouch(b, o, at, mine, theirs);
             if (mine) water.touchImpact(b, o, at);
-            if (theirs && !shots.removed(o)) water.touchImpact(o, b, at);
-            if (shots.removed(b)) return;
+            if (theirs && !bullets.removed(o)) water.touchImpact(o, b, at);
+            if (bullets.removed(b)) return;
         }
     }
 }
