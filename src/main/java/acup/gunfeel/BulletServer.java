@@ -318,7 +318,6 @@ public final class BulletServer {
         }
 
         @Override public void openDoor(Object level, Body by, int x, int y, int z, int stateNumber, int kind) {
-            acup.gunfeel.ai.AiDoors.written(x, y, z, kind); // the stands' check of N06b: the write core asked for
             net.minecraft.server.level.ServerLevel l = (net.minecraft.server.level.ServerLevel) level;
             net.minecraft.world.entity.Entity mob = EntityBody.entity(by);
             BlockPos at = new BlockPos(x, y, z);
