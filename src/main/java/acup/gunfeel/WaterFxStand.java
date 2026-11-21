@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 import acup.gunfeel.water.SunkBullets;
 import acup.gunfeel.water.WaterFx;
+import acup.gunfeel.water.WaterBit;
 import acup.gunfeel.water.WaterParticle;
 import acup.gunfeel.water.WaterRings;
 import net.minecraft.client.Minecraft;
@@ -134,7 +135,7 @@ final class WaterFxStand {
                     }
                     if (elapsed() < 5) return;
                     line("from under water p9_fmj, per shot: " + perShot(1));
-                    check(WaterFx.SPAWNED[WaterParticle.Kind.GAS.ordinal()] - before[WaterParticle.Kind.GAS.ordinal()] == 1, "одна газовая каверна на выстрел из-под воды");
+                    check(WaterFx.SPAWNED[WaterBit.Kind.GAS.ordinal()] - before[WaterBit.Kind.GAS.ordinal()] == 1, "одна газовая каверна на выстрел из-под воды");
                     // NTM's flash: under water it is not drawn (the call is cut before it draws), in air it is
                     boolean air = flash(mc, new Vec3(STILL + 3.5, Y + 3, 0.5));
                     boolean water = flash(mc, new Vec3(STILL + 3.5, Y - 2, 0.5));
@@ -188,7 +189,7 @@ final class WaterFxStand {
                     if (elapsed() < 3) return;
                     fpsAfter = frames / ((System.nanoTime() - frameFrom) / 1e9);
                     line(String.format("FPS: before %.1f, during 30 g12 shots %.1f, after %.1f; per shot %s; live particles now %d", fpsBefore, fpsDuring,
-                            fpsAfter, perShot(30), WaterParticle.live));
+                            fpsAfter, perShot(30), WaterBit.live));
                     shots = 0;
                     next();
                 }
@@ -277,10 +278,10 @@ final class WaterFxStand {
                 // a big particle's first ticks, frame by frame: the water dust of a splash, the gas bubble of a shot
                 // from under water
                 case 23 -> {
-                    if (firstTicks(mc, server, WaterParticle.Kind.MIST)) next();
+                    if (firstTicks(mc, server, WaterBit.Kind.MIST)) next();
                 }
                 case 24 -> {
-                    if (firstTicks(mc, server, WaterParticle.Kind.GAS)) next();
+                    if (firstTicks(mc, server, WaterBit.Kind.GAS)) next();
                 }
                 // a round asleep on the bottom, the floor under it broken: it goes down
                 case 25 -> {
@@ -315,7 +316,7 @@ final class WaterFxStand {
                         });
                     }
                     if (elapsed() < 3) return;
-                    int gas = WaterFx.SPAWNED[WaterParticle.Kind.GAS.ordinal()] - before[WaterParticle.Kind.GAS.ordinal()];
+                    int gas = WaterFx.SPAWNED[WaterBit.Kind.GAS.ordinal()] - before[WaterBit.Kind.GAS.ordinal()];
                     line("from under water " + ammo + " (speed " + config(ammo).velocity + ", traced " + Tracers.traced(config(ammo)) + "): gas bubbles " + gas
                             + ", per shot: " + perShot(1));
                     check(gas == 1, "одна газовая каверна у " + ammo + " из-под воды");
@@ -530,7 +531,7 @@ final class WaterFxStand {
     // the owner saw. The gas bubble's centre is also measured against its size: it sits 0.85 of its radius ahead ----
     private static int tickStep;
 
-    private static boolean firstTicks(Minecraft mc, net.minecraft.client.server.IntegratedServer server, WaterParticle.Kind kind) {
+    private static boolean firstTicks(Minecraft mc, net.minecraft.client.server.IntegratedServer server, WaterBit.Kind kind) {
         switch (tickStep) {
             case 0 -> {
                 server.execute(() -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(), STILL + 3.5, Y + 3, -4, Set.of(), 0F, 30F,
@@ -543,7 +544,7 @@ final class WaterFxStand {
                 WaterParticle.WATCH.clear();
                 WaterParticle.watched = null;
                 WaterParticle.watchKind = kind;
-                if (kind == WaterParticle.Kind.GAS) {
+                if (kind == WaterBit.Kind.GAS) {
                     BulletConfig c = config("p9_fmj");
                     server.execute(() -> spawn(server.overworld(), c, new Vec3(STILL + 1.5, Y - 1.5, 0.5), new Vec3(1, 0, 0)));
                 } else fire(server, "p9_fmj", 0);
@@ -566,7 +567,7 @@ final class WaterFxStand {
                 }
                 double[] first = f.getFirst();
                 // the gas bubble shrinks on its own from the second tick
-                double grows = kind == WaterParticle.Kind.GAS ? 2 : 3;
+                double grows = kind == WaterBit.Kind.GAS ? 2 : 3;
                 double[] end = first;
                 for (double[] r : f) if (r[0] < grows) end = r;
                 double dx = end[3] - first[3], dy = end[4] - first[4], dz = end[5] - first[5];
@@ -576,7 +577,7 @@ final class WaterFxStand {
                 for (int i = 0; i < f.size(); i++) {
                     double[] r = f.get(i);
                     b.append(String.format(java.util.Locale.ROOT, "%s%.2f %.3f %.3f %.3f,%.3f,%.3f", i > 0 ? "; " : "", r[0], r[1], r[2], r[3], r[4], r[5]));
-                    if (kind == WaterParticle.Kind.GAS && r[0] >= 0.5 && r[1] > 1e-3) lead = Math.max(lead, Math.abs((r[3] - r[6]) / r[1] - 0.85));
+                    if (kind == WaterBit.Kind.GAS && r[0] >= 0.5 && r[1] > 1e-3) lead = Math.max(lead, Math.abs((r[3] - r[6]) / r[1] - 0.85));
                     if (i == 0) continue;
                     double[] q = f.get(i - 1);
                     if (r[0] < grows && r[1] < q[1] - 1e-6) sizeBack++;
@@ -590,10 +591,10 @@ final class WaterFxStand {
                 }
                 line(String.format(java.util.Locale.ROOT, "%s, first 3 ticks: %d frames; size back %d, size unchanged frame to frame %d, alpha back %d "
                         + "(most %.3f), centre back %d%s; frames (t size alpha centre): %s", name, f.size(), sizeBack, flat, alphaBack, alphaDrop, posBack,
-                        kind == WaterParticle.Kind.GAS ? String.format(java.util.Locale.ROOT, ", centre ahead of 0.85 radius by up to %.2f radius", lead) : "",
+                        kind == WaterBit.Kind.GAS ? String.format(java.util.Locale.ROOT, ", centre ahead of 0.85 radius by up to %.2f radius", lead) : "",
                         b));
                 check(sizeBack == 0 && alphaBack == 0 && posBack == 0, name + ": в первые тики размер, альфа и центр не прыгают назад");
-                if (kind == WaterParticle.Kind.GAS) check(lead < 0.15, "газовый пузырь: центр идёт вместе с размером");
+                if (kind == WaterBit.Kind.GAS) check(lead < 0.15, "газовый пузырь: центр идёт вместе с размером");
                 return true;
             }
             default -> {
@@ -697,7 +698,7 @@ final class WaterFxStand {
 
     private static String perShot(int n) {
         StringBuilder b = new StringBuilder();
-        for (WaterParticle.Kind k : WaterParticle.Kind.values()) {
+        for (WaterBit.Kind k : WaterBit.Kind.values()) {
             int d = WaterFx.SPAWNED[k.ordinal()] - before[k.ordinal()];
             if (d == 0) continue;
             if (b.length() > 0) b.append(", ");
