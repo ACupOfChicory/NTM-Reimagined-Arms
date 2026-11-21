@@ -112,6 +112,19 @@ public final class WaterBlast extends WaterBlastBase {
         @Override public Object location(Object hit) { return ((net.minecraft.world.phys.HitResult) hit).getLocation(); }
         @Override public boolean inWater(Object entity) { return ((Entity) entity).isInWater(); }
         @Override public Object point(double x, double y, double z) { return new Vec3(x, y, z); }
+        // the bullet's tick in water (WaterTickBase)
+        @Override public LiquidPath.Fluids liquids(Object level) { return WaterPath.of((net.minecraft.world.level.BlockGetter) level); }
+        @Override public acup.gunfeel.Vec3d of(Object point) { return acup.gunfeel.Vecs.of((Vec3) point); }
+        @Override public boolean miss(Object hit) { return ((net.minecraft.world.phys.BlockHitResult) hit).getType() == HitResult.Type.MISS; }
+        @Override public int face(Object hit) { return ((net.minecraft.world.phys.BlockHitResult) hit).getDirection().get3DDataValue(); }
+        @Override public Object blockHit(double x, double y, double z, int face, int bx, int by, int bz) {
+            return new net.minecraft.world.phys.BlockHitResult(new Vec3(x, y, z), net.minecraft.core.Direction.from3DDataValue(face),
+                    new net.minecraft.core.BlockPos(bx, by, bz), false);
+        }
+        @Override public void effects(Object level, Object bullet, LiquidPath.Result r) {
+            WaterEvents.fire((Level) level, r.events);
+            WaterEvents.tick((Level) level, (Entity) bullet, r);
+        }
         @Override public @Nullable Place place(Object level, Object point) { return WaterBlast.place((Level) level, (Vec3) point); }
         @Override public void watch(Object explosion) {
             var w = watch;

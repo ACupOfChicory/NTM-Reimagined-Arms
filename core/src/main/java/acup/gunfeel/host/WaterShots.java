@@ -4,6 +4,8 @@ import org.jspecify.annotations.Nullable;
 import acup.gunfeel.water.WaterBlastBase.Found;
 import acup.gunfeel.water.WaterClass.Fuze;
 import java.util.List;
+import acup.gunfeel.Vec3d;
+import acup.gunfeel.water.LiquidPath;
 
 /** Live water explosion reads; points and explosions belong to the version. */
 public interface WaterShots {
@@ -63,7 +65,29 @@ public interface WaterShots {
     /** Log a touch after the flag guard (26.2: getId twice, TestLog.s). */
     void logTouch(Object bullet, Object other, Object point, boolean mine, boolean theirs);
 
+    // ---- the bullet's tick in water (WaterTickBase)
+    /** The liquids of a level for the path (26.2: Wiring.liquids(level), as WaterPath.of). */
+    LiquidPath.Fluids liquids(Object level);
+    /** A game point in core's terms (26.2: Vecs.of(Vec3)). */
+    Vec3d of(Object point);
+    /** The block test missed (26.2: BlockHitResult.getType() == MISS). */
+    boolean miss(Object hit);
+    /** The face it hit, as LiquidPath's index (26.2: BlockHitResult.getDirection().get3DDataValue()). */
+    int face(Object hit);
+    /** A block hit on a liquid's surface (26.2: new BlockHitResult(new Vec3(x, y, z), Direction.from3DDataValue(face),
+     * new BlockPos(bx, by, bz), false)). */
+    Object blockHit(double x, double y, double z, int face, int bx, int by, int bz);
+    /** The tick's events and path to the client's effects (26.2: WaterEvents.fire(level, r.events), then
+     * WaterEvents.tick(level, bullet, r)). */
+    void effects(Object level, Object bullet, LiquidPath.Result r);
+
     WaterShots MISSING = new WaterShots() {
+        @Override public LiquidPath.Fluids liquids(Object level) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public Vec3d of(Object point) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public boolean miss(Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public int face(Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public Object blockHit(double x, double y, double z, int face, int bx, int by, int bz) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void effects(Object level, Object bullet, LiquidPath.Result r) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public Object location(Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public Object goneAt(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public void goneAt(Object bullet, Object point) { throw new UnsupportedOperationException("no WaterShots here"); }

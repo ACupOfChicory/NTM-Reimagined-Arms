@@ -209,7 +209,7 @@ class WaterLift26Test {
         int event = a.indexOf("acup/gunfeel/water/WaterPath.event(Lacup/gunfeel/water/LiquidEvents$Hit;)Lacup/gunfeel/water/WaterEvents$Event;");
         assertTrue(client >= 0 && empty > client && event > empty, a.toString());
         // the server's side makes no Event: not in Result, not in the tick
-        for (Class<?> c : new Class<?>[] {WaterPath.class, LiquidPath.Result.class, WaterTick.class})
+        for (Class<?> c : new Class<?>[] {WaterPath.class, LiquidPath.Result.class, WaterTick.class, WaterTickBase.class})
             for (MethodNode m : node(c).methods)
                 if (!(c == WaterPath.class && m.name.equals("event"))) assertFalse(accesses(m).stream().anyMatch(s -> s.startsWith("acup/gunfeel/water/WaterEvents$Event.<init>")
                         || s.startsWith("acup/gunfeel/water/WaterPath.event(")), c + "." + m.name);
