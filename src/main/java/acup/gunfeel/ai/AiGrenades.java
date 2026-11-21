@@ -40,7 +40,6 @@ public final class AiGrenades extends AiGrenadesBase {
     /** runs from grenades (off only for the stands' "before") */
     static boolean dodgeOn = true;
 
-    static @Nullable AiGrenadesAlike alike;
     private static final Vectors<Vec3> VECTORS = new Vectors<>() {
         @Override public Vec3 make(double x, double y, double z) { return new Vec3(x, y, z); }
         @Override public double x(Vec3 v) { return v.x; }
@@ -52,8 +51,6 @@ public final class AiGrenades extends AiGrenadesBase {
     private static final DangerMaker<Danger> DANGER_MAKER = (r, c, o) -> new Danger((Vec3) r, c, o);
     private static final NtmGuns GUNS = CoreServices.load(NtmGuns.class, NtmGuns.NONE);
     static final Staff STAFF = new Staff() {
-        @Override public @Nullable BurstObserver flightObserver() { return alike; }
-        @Override public @Nullable DecisionObserver decisions() { return alike; }
         @Override public Object burstRef(Body body, acup.gunfeel.Vec3d burst, boolean position) {
             return position ? EntityBody.entity(body).position() : new Vec3(burst.x(), burst.y(), burst.z());
         }
@@ -95,7 +92,7 @@ public final class AiGrenades extends AiGrenadesBase {
 
     static boolean cover(VoxelRay.Source src, @Nullable Vec3 burst, double x, double y, double z, boolean own) {
         boolean answer = !own && AiGrenadesBase.cover(src, burst.x, burst.y, burst.z, x, y, z, false);
-        return alike == null ? answer : alike.cover(src, burst, x, y, z, own, answer);
+        return answer;
     }
 
     static boolean shielded(VoxelRay.Source src, double x, double y, double z, double height, Vec3 burst) {
@@ -104,17 +101,17 @@ public final class AiGrenades extends AiGrenadesBase {
 
     private static boolean shieldedAt(VoxelRay.Source src, double x, double y, double z, double height, double bx, double by, double bz) {
         boolean answer = AiGrenadesBase.shielded(src, x, y, z, height, bx, by, bz);
-        return alike == null ? answer : alike.shielded(src, x, y, z, height, bx, by, bz, true, answer, false);
+        return answer;
     }
 
     static boolean shielded(VoxelRay.Source src, double x, double y, double z, double height, Vec3 burst, boolean lying) {
         boolean answer = AiGrenadesBase.shielded(src, x, y, z, height, burst.x, burst.y, burst.z, lying);
-        return alike == null ? answer : alike.shielded(src, x, y, z, height, burst.x, burst.y, burst.z, lying, answer, true);
+        return answer;
     }
 
     static double share(double far) {
         double answer = AiGrenadesBase.share(far);
-        return alike == null ? answer : alike.share(far, answer);
+        return answer;
     }
 
     private static @Nullable Throw wrap(AiGrenadesBase.@Nullable Throw<Vec3> t) {
@@ -124,15 +121,14 @@ public final class AiGrenades extends AiGrenadesBase {
     private static @Nullable Throw planNow(ServerLevel level, Mob m, Vec3 at, boolean smoke, double down, double smokeForce) {
         Throw answer = wrap(AiGrenadesBase.planNow(STAFF, GUNS, level, EntityBody.of(m), at, smoke, down,
                 Double.isNaN(smokeForce) ? AiSmoke.FORCE : smokeForce, VECTORS));
-        return alike == null ? answer : alike.planNow(level, m, at, smoke, down, smokeForce, answer);
+        return answer;
     }
 
     static @Nullable Throw planStick(ServerLevel level, double x, double eye, double z, Vec3 at, java.util.function.Predicate<Vec3> safe) {
         long t0 = System.nanoTime();
         try {
-            AiGrenadesAlike.Trials trials = alike == null ? null : new AiGrenadesAlike.Trials(safe);
-            Throw answer = wrap(AiGrenadesBase.planStick(STAFF, GUNS, level, x, eye, z, at, trials == null ? safe : trials, VECTORS));
-            return alike == null ? answer : alike.planStick(level, x, eye, z, at, trials, answer);
+            Throw answer = wrap(AiGrenadesBase.planStick(STAFF, GUNS, level, x, eye, z, at, safe, VECTORS));
+            return answer;
         } finally {
             planNanos += System.nanoTime() - t0;
         }
@@ -151,28 +147,24 @@ public final class AiGrenades extends AiGrenadesBase {
     static @Nullable Vec3 burst(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz, int ticks, int armedAfter,
             double bounce, int minY) {
         Vec3 answer = AiGrenadesBase.burst(src, x, y, z, vx, vy, vz, ticks, armedAfter, bounce, minY, VECTORS);
-        return alike == null ? answer : alike.burst(src, x, y, z, vx, vy, vz, ticks, armedAfter, bounce, minY, GRAVITY, DRAG,
-                null, null, null, answer, 0);
+        return answer;
     }
 
     static @Nullable Vec3 burst(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz, int ticks, int armedAfter,
             double bounce, int minY, double gravity, double drag) {
         Vec3 answer = AiGrenadesBase.burst(src, x, y, z, vx, vy, vz, ticks, armedAfter, bounce, minY, gravity, drag, VECTORS);
-        return alike == null ? answer : alike.burst(src, x, y, z, vx, vy, vz, ticks, armedAfter, bounce, minY, gravity, drag,
-                null, null, null, answer, 1);
+        return answer;
     }
 
     static @Nullable Vec3 burst(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz, int ticks, int armedAfter,
             double bounce, int minY, double gravity, double drag, @Nullable List<double[]> path, double @Nullable [] land) {
-        List<double[]> before = alike == null || path == null ? null : AiGrenadesAlike.copy(path);
         Vec3 answer = AiGrenadesBase.burst(src, x, y, z, vx, vy, vz, ticks, armedAfter, bounce, minY, gravity, drag, path, land, VECTORS);
-        return alike == null ? answer : alike.burst(src, x, y, z, vx, vy, vz, ticks, armedAfter, bounce, minY, gravity, drag,
-                path, land, before, answer, 2);
+        return answer;
     }
 
     static boolean safe(VoxelRay.Source src, Vec3 burst, long cell, double clear, boolean own) {
         boolean answer = AiGrenadesBase.safe(src, burst.x, burst.y, burst.z, cell, clear, own);
-        return alike == null ? answer : alike.safe(src, burst, cell, clear, own, answer);
+        return answer;
     }
 
     private AiGrenades() {
@@ -231,14 +223,12 @@ public final class AiGrenades extends AiGrenadesBase {
     }
 
     static void tossed(ServerLevel level, Mob m, EntityGrenadeUniversal g, Throw t) {
-        if (alike != null) alike.before(level);
         AiGrenadesBase.tossed(STAFF, GUNS, level, EntityBody.of(m), EntityBody.of(g), t.yaw(), t.pitch(), t.share());
-        if (alike != null) alike.tossed(level, m, g, t);
     }
 
     static @Nullable String parted(ServerLevel level, net.minecraft.world.entity.@Nullable Entity owner) {
         String answer = AiGrenadesBase.parted(level, owner == null ? null : EntityBody.of(owner));
-        return alike == null ? answer : alike.parted(level, owner, answer);
+        return answer;
     }
 
     private static net.minecraft.world.entity.projectile.Projectile entity(Live live) {
@@ -273,18 +263,16 @@ public final class AiGrenades extends AiGrenadesBase {
     static Vec3 @Nullable [] bursting(ServerLevel level, net.minecraft.world.entity.@Nullable Entity owner) {
         Object[] result = AiGrenadesBase.bursting(STAFF, level, owner == null ? null : EntityBody.of(owner));
         Vec3[] answer = result == null ? null : new Vec3[] {(Vec3) result[0], (Vec3) result[1]};
-        return alike == null ? answer : alike.bursting(level, owner, answer);
+        return answer;
     }
 
     static @Nullable Vec3 predicted(ServerLevel level, net.minecraft.world.entity.Entity e) {
         Vec3 answer = (Vec3) AiGrenadesBase.predicted(level, EntityBody.of(e));
-        return alike == null ? answer : alike.predicted(level, e, answer);
+        return answer;
     }
 
     static void joined(ServerLevel level, net.minecraft.world.entity.projectile.Projectile g) {
-        if (alike != null) alike.before(level);
         AiGrenadesBase.joined(level, EntityBody.of(g));
-        if (alike != null) alike.joined(level, g);
     }
 
     /** A forced live entry for the level-unload stand, without spawning. */
@@ -293,24 +281,19 @@ public final class AiGrenades extends AiGrenadesBase {
     }
 
     public static void forget(ServerLevel level) {
-        if (alike != null) alike.before(level);
         AiGrenadesBase.forgetLevel(level);
-        if (alike != null) alike.forgot(level);
     }
 
     static void tick(ServerLevel level) {
-        if (alike != null) alike.before(level);
         AiGrenadesBase.tick(STAFF, GUNS, level);
-        if (alike != null) alike.ticked(level);
     }
 
     /** Pure flight entry for the stands. */
     static @Nullable Vec3 burstOf(ServerLevel level, net.minecraft.world.entity.projectile.Projectile p) {
-        if (alike != null) alike.beforeFlight(level, p);
         Live live = new Live(EntityBody.of(p));
         var burst = AiGrenadesBase.burstOf(STAFF, GUNS, level, live);
         Vec3 answer = burst == null ? null : (Vec3) STAFF.burstRef(live.e, burst, live.position);
-        return alike == null ? answer : alike.burstOf(level, p, answer);
+        return answer;
     }
 
     /** API reads stay in the AI's category. */
@@ -374,15 +357,14 @@ public final class AiGrenades extends AiGrenadesBase {
     }
 
     private static @Nullable Danger dangerNow(ServerLevel level, AiBot bot, double within) {
-        if (alike != null) alike.beforeDecision(level, bot);
         Danger answer = AiGrenadesBase.dangerNow(STAFF, level, bot.body, bot, within, dodgeOn, DANGER_MAKER);
-        return alike == null ? answer : alike.danger(level, bot, within, answer);
+        return answer;
     }
 
     /** whether any grenade is in the level (cheap: most ticks there is none) */
     static boolean any(ServerLevel level) {
         boolean answer = AiGrenadesBase.any(level);
-        return alike == null ? answer : alike.any(level, answer);
+        return answer;
     }
 
     /**
@@ -401,14 +383,12 @@ public final class AiGrenades extends AiGrenadesBase {
     }
 
     private static long refugeNow(ServerLevel level, Mob m, Vec3 burst, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried) {
-        if (alike != null) alike.beforeDecision(level, null);
         long answer = AiGrenadesBase.refugeNow(STAFF, level, EntityBody.of(m), burst, burst.x, burst.y, burst.z, clear, own, tried);
-        return alike == null ? answer : alike.refuge(level, m, burst, clear, own, tried, answer);
+        return answer;
     }
 
     static boolean othersReach(ServerLevel level, Mob m, Vec3 burst, long cell) {
-        if (alike != null) alike.beforeDecision(level, null);
         boolean answer = AiGrenadesBase.othersReach(STAFF, level, EntityBody.of(m), burst, cell);
-        return alike == null ? answer : alike.othersReach(level, m, burst, cell, answer);
+        return answer;
     }
 }

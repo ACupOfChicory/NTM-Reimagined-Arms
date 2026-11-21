@@ -32,9 +32,8 @@ class AiGrenadesOwnerTest {
                     "acup/gunfeel/host/Body", "owner"));
     }
 
-    @Test void launchHasOneSpawnAndTheReplayHasNone() throws Exception {
+    @Test void launchHasOneSpawn() throws Exception {
         assertEquals(1, calls("acup/gunfeel/ai/AiGrenades", "launch", "net/minecraft/server/level/ServerLevel", "addFreshEntity"));
-        assertEquals(0, calls("acup/gunfeel/ai/AiGrenadesOld", "replayToss", "net/minecraft/server/level/ServerLevel", "addFreshEntity"));
     }
 
     @Test void decisionsReadOneWorldAndPassBurstCoordinatesWithoutCopies() throws Exception {
