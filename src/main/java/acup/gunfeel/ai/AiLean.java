@@ -19,7 +19,6 @@ import net.minecraft.world.phys.Vec3;
  * The geometry is the pose layer's (AiPoseGeometry), so a shot leaves where the gun is drawn. Server thread.
  */
 public final class AiLean extends AiLeanBase {
-    static @Nullable AiLeanAlike alike;
     private static final Vec3Maker<Vec3> VECTOR = Vec3::new;
     private static final Staff STAFF = new Staff() {
         @Override public @Nullable LeanPose pose(Body b) { return AiPose.of((LivingEntity) EntityBody.entity(b)); }
@@ -41,32 +40,32 @@ public final class AiLean extends AiLeanBase {
     /** the lean now, −1 .. 1 (0 for any mob that does not lean) */
     public static float frac(net.minecraft.world.entity.Entity entity) {
         float answer = AiLeanBase.frac(STAFF, EntityBody.of(entity));
-        return alike == null ? answer : alike.frac(entity, answer);
+        return answer;
     }
 
     /** where its eyes are: leaned, or the game's own */
     public static Vec3 eye(net.minecraft.world.entity.Entity entity) {
         Vec3 answer = AiLeanBase.eye(STAFF, EntityBody.of(entity), VECTOR);
         if (answer == null) answer = entity.getEyePosition();
-        return alike == null ? answer : alike.eye(entity, answer);
+        return answer;
     }
 
     /** how far its eyes are from where they would be upright (what NTM's bullet starts off by) */
     public static Vec3 eyeShift(LivingEntity e) {
         Vec3 answer = AiLeanBase.eyeShift(STAFF, EntityBody.of(e), VECTOR);
         if (answer == null) answer = Vec3.ZERO;
-        return alike == null ? answer : alike.eyeShift(e, answer);
+        return answer;
     }
 
     /** a point of its middle line, {@code up} blocks above its feet, where it is with the lean */
     public static Vec3 point(LivingEntity e, double up) {
         Vec3 answer = AiLeanBase.point(STAFF, EntityBody.of(e), up, VECTOR);
-        return alike == null ? answer : alike.point(e, up, answer);
+        return answer;
     }
 
     // ------------------------------------------------------------------ boxes for shots, with no client
 
-    public static List<ModelBox> boxes(byte stance, boolean aiming, float frac, float yBodyRot) { return alike == null ? AiLeanBase.boxes(stance, aiming, frac, yBodyRot) : alike.boxes(stance, aiming, frac, yBodyRot, AiLeanBase.boxes(stance, aiming, frac, yBodyRot)); }
+    public static List<ModelBox> boxes(byte stance, boolean aiming, float frac, float yBodyRot) { return AiLeanBase.boxes(stance, aiming, frac, yBodyRot); }
 
     /** its own boxes taken back, if they are still the ones kept (a client's newer pose stays); returns none */
     static long drop(ServerLevel level, LivingEntity e, long put) {

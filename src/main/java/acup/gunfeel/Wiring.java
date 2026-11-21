@@ -55,6 +55,7 @@ public final class Wiring implements Ports {
         put(BlockTable.class, new BlockStates());
         put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
         // ---- water (its world comes per level: liquids below)
+        put(acup.gunfeel.host.WaterShots.class, new acup.gunfeel.water.WaterBlast.Reads());
         // ---- other: hitboxes, GL-54, HUD, tacz, NTM's guns, items
         put(acup.gunfeel.host.GamePause.class, new ClientPause());
         put(acup.gunfeel.host.NtmGuns.class, new NtmGunsPort());
@@ -77,6 +78,7 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.ShotEffects.class, bulletBlocks);
         put(acup.gunfeel.host.DuplexShots.class, new acup.gunfeel.ammo.Duplex.Reads());
         put(acup.gunfeel.host.ExplosiveShots.class, new acup.gunfeel.ExplosiveDamage.Reads());
+        put(acup.gunfeel.host.RubberActors.class, new acup.gunfeel.ammo.RubberServer.Reads());
         // ---- the client's only (render: the bullet holes)
         if (client) put(acup.gunfeel.host.render.RenderPort.class, RenderPortClient.port());
     }

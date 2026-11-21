@@ -41,8 +41,8 @@ class NtmApiTest {
     // Object's own methods: NTM's classes always have them, and an interface would not show them
     static final Set<String> OBJECT = Set.of("equals", "hashCode", "toString", "getClass", "clone", "finalize", "notify",
             "notifyAll", "wait");
-    // Dumps and the former grenade code run only in dev stands; their reads do not gate the mod for players.
-    static final Set<String> DEV_ONLY = Set.of("GunDump", "BlockDump", "Gl54Stand", "Gl54Probe", "BulletCheck", "ClientSmoke", "MobSmoke", "MobReview", "MobReviewSelfTest", "HoleBenchmark", "HeadSmoke", "ExplosiveSmoke", "NpcShotSmoke", "TraceScenario", "GlassBackCheck", "WaterFxStand", "SpreadCheck", "BalanceAim", "ScopeSmokeStand", "MenuWas", "HoleFrameStand", "SmokeFrameStand", "CasingFrameStand", "HudWas", "AiGrenadesOld");
+    // Dumps run only in dev stands; their reads do not gate the mod for players.
+    static final Set<String> DEV_ONLY = Set.of("GunDump", "BlockDump", "Gl54Stand", "Gl54Probe", "BulletCheck", "ClientSmoke", "MobSmoke", "MobReview", "MobReviewSelfTest", "HoleBenchmark", "HeadSmoke", "ExplosiveSmoke", "NpcShotSmoke", "TraceScenario", "GlassBackCheck", "WaterFxStand", "SpreadCheck", "BalanceAim", "ScopeSmokeStand", "MenuWas", "HoleFrameStand", "SmokeFrameStand", "CasingFrameStand", "HudWas");
 
     @Test
     void listIsUpToDate() throws IOException {
@@ -106,6 +106,11 @@ class NtmApiTest {
         Path dir = classesDir();
         Map<String, List<Feature>> owners = owners();
         Set<String> out = new TreeSet<>();
+        // Body now reads these through the host; retain the existing inherited API pins.
+        String bouncy = "com/hbm/entity/grenade/EntityGrenadeBouncyGeneric";
+        out.add("CORE field " + bouncy + " tickCount I");
+        for (String name : List.of("getX", "getY", "getZ")) out.add("CORE method " + bouncy + " " + name + " ()D");
+        out.add("CORE method " + bouncy + " position ()Lnet/minecraft/world/phys/Vec3;");
         List<Path> files;
         try (Stream<Path> s = Files.walk(dir.resolve("acup/gunfeel"))) {
             files = s.filter(p -> p.toString().endsWith(".class")).sorted().toList();

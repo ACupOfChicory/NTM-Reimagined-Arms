@@ -10,6 +10,7 @@ import acup.gunfeel.LevelMap;
 import acup.gunfeel.PosLong;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.host.Body;
+import acup.gunfeel.host.EntityView;
 import acup.gunfeel.host.NtmGuns;
 import acup.gunfeel.host.Shell;
 import acup.gunfeel.host.WorldView;
@@ -34,22 +35,23 @@ public abstract class AiGrenadesBase {
         double distanceToSqr(T a, T b);
     }
 
-    @FunctionalInterface
-    interface BurstObserver {
-        void burst(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz,
-                int ticks, int armed, double bounce, int minY, double gravity, double drag, @Nullable List<double[]> path,
-                double @Nullable [] land, @Nullable Vec3d answer, int input);
-    }
-
     interface Staff {
         /** 26.2: AiBots.voxels(level). */
         VoxelRay.Source voxels(Object level);
-        /** 26.2: AiGrenades.ownNear(level, src, mob, bx, by, bz, down), until G2. */
-        boolean ownNear(Object level, VoxelRay.Source src, Body mob, double bx, double by, double bz, double down);
+        java.util.Collection<? extends AiBotBase> bots(Object level);
+        acup.gunfeel.host.EntityView entities(Object level);
+        TacticalMapBase map(Object level);
+        boolean own(Body mob, Body other);
+        CoverQuery.@Nullable Spot spot(AiBotBase bot);
+        boolean soldier(AiBotBase bot);
+        boolean downFor(AiBotBase bot, Body grenade);
+        double downShield(AiBotBase bot, long tick);
+        String downWhy(AiBotBase bot, long tick);
+        String throwNote(AiBotBase bot);
+        void appendThrowNote(AiBotBase bot, String text);
+        boolean keeps(Object level, AiBotBase bot, int grenadeId, Object burstRef, VoxelRay.Source src, int kind);
         /** Publishes a new vector, or the body's original position object for an expired timer. */
         default Object burstRef(Body body, Vec3d burst, boolean position) { return burst; }
-        /** Optional comparison of live flight calls, before glue selects the landing point. */
-        default @Nullable BurstObserver flightObserver() { return null; }
     }
 
     /** A live projectile and its last prediction. The vector token belongs to the host. */
@@ -71,20 +73,19 @@ public abstract class AiGrenadesBase {
     }
 
     protected static final LevelMap<List<Live>> LEVELS = new LevelMap<>();
+    private static final LevelMap<EntityView> ENTITIES = new LevelMap<>();
+    // shared scratch: called only on the server thread (the AI tick), ownNear never re-enters
+    private static Body[] players = new Body[0];
     static final int AGAIN = 4;
     protected static boolean trace;
     protected static int traced;
     protected static final List<String> partings = new ArrayList<>();
-    protected static java.util.function.@Nullable Consumer<String> journal;
-
-    static void event(String event) { if (journal != null) journal.accept(event); }
 
     static Live joined(Object level, Body body) {
         List<Live> list = LEVELS.computeIfAbsent(level, k -> new ArrayList<>());
-        for (Live old : list) if (old.e == body) { if (journal != null) event("DUP " + list.indexOf(old)); return old; }
+        for (Live old : list) if (old.e == body) return old;
         Live live = new Live(body);
         list.add(live);
-        if (journal != null) event("JOIN " + (list.size() - 1));
         return live;
     }
 
@@ -123,12 +124,11 @@ public abstract class AiGrenadesBase {
         List<Live> list = LEVELS.get(level);
         if (list == null) return;
         for (int i = 0; i < list.size();) {
-            if (list.get(i).e.removed()) { if (journal != null) event("REMOVE " + i); list.remove(i); }
+            if (list.get(i).e.removed()) list.remove(i);
             else i++;
         }
         if (list.isEmpty()) {
             LEVELS.remove(level);
-            if (journal != null) event("EMPTY");
             return;
         }
         WorldView world = Worlds.of(level);
@@ -136,10 +136,8 @@ public abstract class AiGrenadesBase {
         if (trace) for (Live g : list) follow(staff, level, g);
         for (Live g : list) if (g.at == Long.MIN_VALUE || now - g.at >= (guns.liveKind(g.e) == NtmGuns.MK4 ? 1 : AGAIN)) {
             g.at = now;
-            if (journal != null) event("AT " + list.indexOf(g) + " " + now);
             g.burst = burstOf(staff, guns, level, world, g);
             g.burstRef = g.burst == null ? null : staff.burstRef(g.e, g.burst, g.position);
-            if (journal != null) event("BURST " + list.indexOf(g));
         }
     }
 
@@ -165,14 +163,14 @@ public abstract class AiGrenadesBase {
         if (kind == NtmGuns.BOUNCY) {
             int left = guns.grenadeMaxTimer(p) - p.age();
             if (left <= 0) return position(g);
-            return flightBurst(staff, staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left, -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g, 0);
+            return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left, -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g);
         }
         if (kind == NtmGuns.MK4) {
             if (!guns.mk4Config(p, g.shell)) return null;
             double m = g.shell.velocity + guns.mk4Accel(p);
             int left = g.shell.expires > 0 ? Math.min(200, g.shell.expires - p.age()) : 200;
             if (left <= 0) return position(g);
-            return flightBurst(staff, staff.voxels(level), p.x(), p.y(), p.z(), vx * m, vy * m, vz * m, left, 0, 0, world.minY(), g.shell.gravity * m, 1, null, null, g, 1);
+            return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx * m, vy * m, vz * m, left, 0, 0, world.minY(), g.shell.gravity * m, 1, null, null, g);
         }
         if (kind != NtmGuns.UNIVERSAL) return null;
         int f = guns.grenadeFuze(p);
@@ -188,21 +186,11 @@ public abstract class AiGrenadesBase {
         if (left <= 0) return position(g);
         if (guns.grenadeGlue(p)) {
             double[] land = new double[3];
-            Live b = flightBurst(staff, staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left, -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, land, g, 2);
+            Live b = burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left, -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, land, g);
             return Double.isNaN(land[0]) ? b : g.make(land[0], land[1], land[2]);
         }
-        return flightBurst(staff, staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left,
-                f == NtmGuns.FUZE_IMPACT ? Math.max(0, IMPACT_ARMED - guns.grenadeTimer(p)) : -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g, 0);
-    }
-
-    private static @Nullable Live flightBurst(Staff staff, VoxelRay.Source src, double x, double y, double z,
-            double vx, double vy, double vz, int ticks, int armed, double bounce, int minY, double gravity, double drag,
-            @Nullable List<double[]> path, double @Nullable [] land, Live g, int input) {
-        Live answer = burst(src, x, y, z, vx, vy, vz, ticks, armed, bounce, minY, gravity, drag, path, land, g);
-        BurstObserver observer = staff.flightObserver();
-        if (observer != null) observer.burst(src, x, y, z, vx, vy, vz, ticks, armed, bounce, minY, gravity, drag,
-                path, land, answer == null ? null : new Vec3d(g.bx, g.by, g.bz), input);
-        return answer;
+        return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left,
+                f == NtmGuns.FUZE_IMPACT ? Math.max(0, IMPACT_ARMED - guns.grenadeTimer(p)) : -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g);
     }
 
     static void follow(Staff staff, Object level, Live g) {
@@ -231,13 +219,11 @@ public abstract class AiGrenadesBase {
                 + " (a tick before %.2f %.2f %.2f); blocks round it:%s", k, x, y, z, g.motion[0], g.motion[1], g.motion[2], p[0], p[1], p[2], p[3], p[4], p[5], q[0], q[1], q[2],
                 near.length() == 0 ? " none" : near);
         partings.add(g.start + "; " + g.parted);
-        if (journal != null) event("PARTED " + g.parted);
     }
 
     static void tossed(Staff staff, NtmGuns guns, Object level, Body mob, Body grenade, float yaw, float pitch, double share) {
         if (!trace) return;
         traced++;
-        if (journal != null) event("TRACED");
         Live live = joined(level, grenade);
         List<double[]> path = new ArrayList<>();
         from(staff.voxels(level), mob, yaw, pitch, guns.fragForce() * share, guns.fragBounce(), Worlds.of(level).minY(), 0, 0, 0, path, null, -1, Vec3d::new);
@@ -246,9 +232,223 @@ public abstract class AiGrenadesBase {
         live.start = String.format(java.util.Locale.ROOT, "thrown from %.2f %.2f %.2f (%s, eye %.2f), grenade at %.2f %.2f %.2f moving %.3f %.3f %.3f, planned %.2f %.2f %.2f"
                 + " moving %.3f %.3f %.3f", mob.x(), mob.y(), mob.z(), mob.poseName(), mob.eyeHeight(), grenade.x(), grenade.y(), grenade.z(), live.motion[0], live.motion[1], live.motion[2],
                 path.get(0)[0], path.get(0)[1], path.get(0)[2], path.get(0)[3], path.get(0)[4], path.get(0)[5]);
-        if (journal != null) event("PATH " + live.start);
     }
 
+    @FunctionalInterface
+    public interface DangerMaker<D> {
+        D make(Object burstRef, double clear, boolean own);
+    }
+
+    static double distance(Body body, double x, double y, double z) {
+        double dx = body.x() - x, dy = body.y() - y, dz = body.z() - z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    private static void know(Live live, int id) {
+        live.known.add(id);
+    }
+
+    private static void note(Staff staff, AiBotBase bot, String text) {
+        staff.appendThrowNote(bot, text);
+    }
+
+    static boolean ownNear(Staff staff, Object level, VoxelRay.Source src, Body m, double bx, double by, double bz, double down) {
+        return ownNearNow(staff, level, src, m, bx, by, bz, down);
+    }
+
+    private static boolean ownNearNow(Staff staff, Object level, VoxelRay.Source src, Body m, double bx, double by, double bz, double down) {
+        double s2 = (SAFE + OWN_MARGIN) * (SAFE + OWN_MARGIN), d2 = distance(m, bx, by, bz);
+        if (d2 < s2 && !(down > 0 && d2 >= CLOSE_BURST * CLOSE_BURST)) return true;
+        for (AiBotBase o : staff.bots(level)) {
+            if (o.body == m || !o.body.alive() || !staff.own(m, o.body)) continue;
+            if (distance(o.body, bx, by, bz) < s2) return true;
+            if (AiGrenadesBase.near(o.mover().goal(), bx, by, bz, s2)) return true;
+            if (staff.soldier(o) && staff.spot(o) != null) {
+                if (AiGrenadesBase.near(staff.spot(o).cell(), bx, by, bz, s2)) return true;
+                if (staff.spot(o).hasPeek() && AiGrenadesBase.near(staff.spot(o).peek(), bx, by, bz, s2)) return true;
+            }
+        }
+        EntityView entities = ENTITIES.get(level);
+        if (entities == null) {
+            entities = staff.entities(level);
+            ENTITIES.put(level, entities);
+        }
+        int n = entities.players(players);
+        if (n < 0) { players = new Body[-n]; n = entities.players(players); }
+        try {
+            for (int i = 0; i < n; i++) {
+                Body p = players[i];
+                if (p.spectator()) continue;
+                if (p.alive() && staff.own(m, p) && distance(p, bx, by, bz) < s2) return true;
+            }
+        } finally {
+            java.util.Arrays.fill(players, 0, n, null);
+        }
+        // last, the dearest: a near throw's shield
+        if (d2 < s2) {
+            if (!shielded(src, m.x(), m.y(), m.z(), down, bx, by, bz)) return true;
+        }
+        return false;
+    }
+
+    static <D> @Nullable D dangerNow(Staff staff, Object level, Body m, AiBotBase bot, double within, boolean dodgeOn, DangerMaker<D> maker) {
+        if (!dodgeOn) return null;
+        List<Live> l = LEVELS.get(level);
+        if (l == null) return null;
+        double[] eye = new double[3]; m.eye(eye);
+        D near = null;
+        double best = Double.MAX_VALUE;
+        VoxelRay.Source src = staff.voxels(level);
+        long now = Worlds.of(level).gameTime();
+        for (Live g : l) {
+            if (g.burst == null || g.e.removed()) continue;
+            boolean own = ownSide(staff, m, g);
+            // the grenade thrown into a room before an entry, it behind the wall beside the way in (or out of its reach): it stays
+            if (own && staff.keeps(level, bot, g.e.id(), g.burstRef, src, 0)) continue;
+            // the one thrown in through a bunker's slit, it beside the slit behind the wall (or out of its reach): it stays
+            if (own && staff.keeps(level, bot, g.e.id(), g.burstRef, src, 1)) continue;
+            // the one dropped down a shaft, it up out of the shaft: it stays
+            if (own && staff.keeps(level, bot, g.e.id(), g.burstRef, src, 2)) continue;
+            // its own near throw, it down behind its cover till the burst: it stays down while blocks keep all of it
+            // off the burst (worked out again as the grenade flies); else it runs as from any of its own side's
+            if (own && g.e.owner() == m && staff.soldier(bot) && staff.downFor(bot, g.e) && staff.downShield(bot, now) > 0
+                    && shielded(src, m.x(), m.y(), m.z(), staff.downShield(bot, now), g.burst.x(), g.burst.y(), g.burst.z())) continue;
+            if (trace && own && g.e.owner() == m && staff.soldier(bot) && staff.downFor(bot, g.e) && !staff.throwNote(bot).contains("; runs"))
+                note(staff, bot, (staff.downShield(bot, now) > 0 ? "; runs: not hidden from the burst" : "; runs: not down") + staff.downWhy(bot, now));
+            // its own side's: out to SAFE and OWN_MARGIN (as far as a throw keeps it from its own), 2 more once it runs
+            // (no back and forth); it runs to a block past that (OWN_CLEAR)
+            double r = own ? SAFE + OWN_MARGIN + (within > DANGER ? 2 : 0) : within;
+            double d = distance(m, g.burst.x(), g.burst.y(), g.burst.z());
+            // its own side's: where it is on its way to as well (one went to other cover there after the throw and was
+            // hit, too late to turn back: the battles)
+            long goal = bot.mover().goal();
+            if (own && goal != Long.MIN_VALUE && !bot.mover().arrived()) {
+                d = Math.min(d, g.burst.distanceToSqr(PosLong.blockX(goal) + 0.5, PosLong.blockY(goal), PosLong.blockZ(goal) + 0.5));
+            }
+            if (d >= r * r || d >= best) continue;
+            int id = m.id();
+            if (!own && !g.known.contains(id)) {
+                double e2 = distance(g.e, eye[0], eye[1], eye[2]);
+                boolean knows = e2 <= HEAR * HEAR || e2 <= SEE * SEE && VoxelRay.clear(src, eye[0], eye[1], eye[2], g.e.x(), g.e.y(), g.e.z(), Voxel.SIGHT);
+
+                if (!knows) continue;
+                know(g, id);
+            }
+            best = d;
+            near = maker.make(g.burstRef, own ? OWN_CLEAR : CLEAR, own);
+        }
+        return near;
+    }
+
+    /** its own side's grenade (it threw it, or one of its side) */
+    static boolean ownSide(Staff staff, Body m, Live g) {
+        Body o = g.e.owner();
+        boolean answer = o != null && o.living() && (o == m || staff.own(m, o));
+        return answer;
+    }
+
+    /** a place in the reach of one of these bursts: its own side's out to OTHER_OWN, others' out to CLEAR unless behind a block */
+    static boolean inOthers(Staff staff, VoxelRay.Source src, Body m, List<Live> others, double x, double y, double z) {
+        return inOthersNow(staff, src, m, others, x, y, z);
+    }
+
+    private static boolean inOthersNow(Staff staff, VoxelRay.Source src, Body m, List<Live> others, double x, double y, double z) {
+        for (Live g : others) {
+            boolean own = ownSide(staff, m, g);
+            double r = own ? OTHER_OWN : CLEAR;
+            if (g.burst.distanceToSqr(x, y, z) < r * r && !cover(src, g.burst.x(), g.burst.y(), g.burst.z(), x, y, z, own)) return true;
+        }
+        return false;
+    }
+
+    static final double[] RINGS = {2.5, 4.5, 6.5, 9, 11.5, 14, 17}, OWN_RINGS = {2.5, 4.5, 6.5, 9, 11.5, 14, 17, 20};
+
+    static long refugeNow(Staff staff, Object level, Body m, Object burstRef, double bx, double by, double bz, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongSet tried) {
+        TacticalMapBase map = staff.map(level);
+        VoxelRay.Source src = staff.voxels(level);
+        List<Live> others = others(staff, level, src, m, burstRef);
+        long cell = rings(staff, map, src, m, burstRef, bx, by, bz, clear, own, tried, others);
+        // none out of the others' reach as well: out of this one's, as if there were no others
+        if (cell == Long.MIN_VALUE && !others.isEmpty()) {
+            cell = rings(staff, map, src, m, burstRef, bx, by, bz, clear, own, tried, List.of());
+        }
+        return cell;
+    }
+
+    /** the bursts other than this one it knows of: its own side's (all of them), others' it sees or hears now or did */
+    static List<Live> others(Staff staff, Object level, VoxelRay.Source src, Body m, Object burstRef) {
+        List<Live> others = new ArrayList<>();
+        List<Live> l = LEVELS.get(level);
+        if (l != null) for (Live g : l) {
+            if (g.burst == null || g.e.removed() || sameBurst(g, burstRef)) continue;
+            if (ownSide(staff, m, g) || knows(staff, src, m, g)) {
+                others.add(g);
+            }
+        }
+        return others;
+    }
+
+    /** whether the refuge it runs to from this burst is in the reach of another it knows of now (one thrown since) */
+    static boolean othersReach(Staff staff, Object level, Body m, Object burstRef, long cell) {
+        VoxelRay.Source src = staff.voxels(level);
+        List<Live> others = others(staff, level, src, m, burstRef);
+        return !others.isEmpty() && inOthers(staff, src, m, others, PosLong.blockX(cell) + 0.5, PosLong.blockY(cell), PosLong.blockZ(cell) + 0.5);
+    }
+
+    /** whether the mob knows of this grenade: seen (in plain sight within SEE) or heard (within HEAR) now or before */
+    static boolean knows(Staff staff, VoxelRay.Source src, Body m, Live g) {
+        return knowsNow(staff, src, m, g);
+    }
+
+    private static boolean knowsNow(Staff staff, VoxelRay.Source src, Body m, Live g) {
+        int id = m.id();
+        if (g.known.contains(id)) return true;
+        double[] eye = new double[3]; m.eye(eye);
+        double e2 = distance(g.e, eye[0], eye[1], eye[2]);
+        if (e2 > HEAR * HEAR && (e2 > SEE * SEE || !VoxelRay.clear(src, eye[0], eye[1], eye[2], g.e.x(), g.e.y(), g.e.z(), Voxel.SIGHT))) {
+            return false;
+        }
+        know(g, id);
+        return true;
+    }
+
+    static long rings(Staff staff, TacticalMapBase map, VoxelRay.Source src, Body m, Object burstRef, double bx, double by, double bz, double clear, boolean own,
+            it.unimi.dsi.fastutil.longs.LongSet tried, List<Live> others) {
+        return ringsNow(staff, map, src, m, bx, by, bz, clear, own, tried, others);
+    }
+
+    private static long ringsNow(Staff staff, TacticalMapBase map, VoxelRay.Source src, Body m, double bx, double by, double bz, double clear, boolean own,
+            it.unimi.dsi.fastutil.longs.LongSet tried, List<Live> others) {
+        long here = PosLong.block(m.blockX(), m.blockY(), m.blockZ()), best = Long.MIN_VALUE;
+        double bestScore = Double.MAX_VALUE;
+        double away = Math.atan2(m.z() - bz, m.x() - bx);
+        // its own side's: one more ring, OWN_CLEAR off the burst being past the last from a place by it
+        for (double far : own ? OWN_RINGS : RINGS) {
+            for (int k = 0; k < 16; k++) {
+                double a = away + Math.PI * 2 * k / 16;
+                long cell = PathSearch.snap(map, m.x() + Math.cos(a) * far, m.y(), m.z() + Math.sin(a) * far);
+                if (cell == Long.MIN_VALUE || cell == here || tried.contains(cell)) continue;
+                double cx = PosLong.blockX(cell) + 0.5, cy = PosLong.blockY(cell), cz = PosLong.blockZ(cell) + 0.5;
+                double dx = cx - bx, dy = cy - by, dz = cz - bz;
+                double d2 = dx * dx + dy * dy + dz * dz;
+                boolean out = d2 >= clear * clear;
+                // behind a block: in the burst's reach all of it (cover); out of it only for the score, one ray will do
+                boolean behind = out ? !own && behind(src, bx, by, bz, cx, cy, cz) : cover(src, bx, by, bz, cx, cy, cz, own);
+                if (!out && !behind) continue;
+                if (inOthers(staff, src, m, others, cx, cy, cz)) continue;
+                // not past the burst to get there: no nearer to it than it is now unless behind a block from it
+                if (!behind && d2 < distance(m, bx, by, bz)) continue;
+                // the way there: the shorter the better; behind a block a little better still
+                double score = Math.hypot(cx - m.x(), cz - m.z()) - (behind ? 1.5 : 0);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = cell;
+                }
+            }
+            if (best != Long.MIN_VALUE) return best;
+        }
+        return best;
+    }
     /** thrown at a place this far off, blocks */
     static final double NEAR = 15, FAR = 26;
     /**
@@ -325,7 +525,11 @@ public abstract class AiGrenadesBase {
 
     /** a block between the burst and this place (a mob's chest there): the blast is stopped */
     static boolean behind(VoxelRay.Source src, Vec3d burst, double x, double y, double z) {
-        return !VoxelRay.clear(src, burst.x(), burst.y() + 0.3, burst.z(), x, y + 0.9, z, Voxel.MOVE_MASK);
+        return behind(src, burst.x(), burst.y(), burst.z(), x, y, z);
+    }
+
+    static boolean behind(VoxelRay.Source src, double bx, double by, double bz, double x, double y, double z) {
+        return !VoxelRay.clear(src, bx, by + 0.3, bz, x, y + 0.9, z, Voxel.MOVE_MASK);
     }
 
     /**
@@ -434,7 +638,7 @@ public abstract class AiGrenadesBase {
         near.sort((a, b) -> Double.compare(vectors.distanceToSqr(a.burst(), at), vectors.distanceToSqr(b.burst(), at)));
         for (Throw<T> t : near) {
             if (vectors.distanceTo(t.burst(), at) > LAND) break;
-            if ((smoke || !staff.ownNear(level, src, m, vectors.x(t.burst()), vectors.y(t.burst()), vectors.z(t.burst()), down)) && steady(staff, level, src, m, t, at, force, bounce, minY, armed, smoke, down, vectors)) return t;
+            if ((smoke || !ownNear(staff, level, src, m, vectors.x(t.burst()), vectors.y(t.burst()), vectors.z(t.burst()), down)) && steady(staff, level, src, m, t, at, force, bounce, minY, armed, smoke, down, vectors)) return t;
         }
         return null;
     }
@@ -466,7 +670,7 @@ public abstract class AiGrenadesBase {
             boolean smoke, double down, Vectors<T> vectors) {
         for (double[] o : CORNERS) {
             T b = from(src, m, t.yaw(), t.pitch(), force, bounce, minY, o[0], o[1], o[2], null, null, armed, vectors);
-            if (b == null || vectors.distanceTo(b, at) > LAND + 2 || !smoke && staff.ownNear(level, src, m, vectors.x(b), vectors.y(b), vectors.z(b), down)) return false;
+            if (b == null || vectors.distanceTo(b, at) > LAND + 2 || !smoke && ownNear(staff, level, src, m, vectors.x(b), vectors.y(b), vectors.z(b), down)) return false;
         }
         return true;
     }
@@ -671,8 +875,8 @@ public abstract class AiGrenadesBase {
     /** Drops both budgets when the level goes. */
     public static void forgetLevel(Object level) {
         LEVELS.remove(level);
+        ENTITIES.remove(level);
         PLANNED.remove(level);
         REFUGES.remove(level);
-        if (journal != null) event("FORGET");
     }
 }
