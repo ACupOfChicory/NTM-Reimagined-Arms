@@ -724,7 +724,7 @@ public final class Tracers {
             Object[] q = it.next();
             if ((double) q[0] > upTo + 1e-9) continue;
             it.remove();
-            acup.gunfeel.water.WaterFx.tracerEvent(level, (acup.gunfeel.water.WaterEvents.Event) q[1], s.config);
+            acup.gunfeel.water.WaterFx.tracerEvent(level, (acup.gunfeel.water.LiquidEvents.Hit) q[1], s.config);
         }
     }
 

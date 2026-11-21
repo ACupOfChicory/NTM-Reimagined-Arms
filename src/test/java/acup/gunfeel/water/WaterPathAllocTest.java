@@ -25,10 +25,11 @@ class WaterPathAllocTest {
     static final int WARM = 30_000, RUNS = 20_000;
     static volatile Object sink;
 
-    // the adapter's bytes a tick at most (a46cd7a: Result 128 with its event list; an Event with its 4 Vec3 and BlockPos
-    // 264; the stop's Vec3 40; the Skip with 2 Vec3 112); a rise shows here
-    static final java.util.Map<String, Integer> ADAPTER_AT_MOST = java.util.Map.of("inside, no event", 128,
-            "enter from the air", 392, "skip at 3 deg", 504, "exit upwards", 392, "stopped in water", 432);
+    // the adapter's bytes a tick at most: the Result 80 (its events are core's list), the stop's Vec3 40, the Skip with
+    // 2 Vec3 112; a rise shows here. Before the events stayed core's (a46cd7a): 128, 392, 504, 392, 432 (an Event with
+    // its 4 Vec3 and BlockPos 264 an event, the Result's own list 48)
+    static final java.util.Map<String, Integer> ADAPTER_AT_MOST = java.util.Map.of("inside, no event", 80,
+            "enter from the air", 80, "skip at 3 deg", 192, "exit upwards", 80, "stopped in water", 120);
 
     record Case(String name, Vec3 from, Vec3 to, WaterClass cls, double f) {
     }
