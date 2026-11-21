@@ -11,23 +11,16 @@ import net.minecraft.world.entity.Mob;
 public final class FireLines {
     static final float CROSS = FireLinesBase.CROSS;
 
-    /** the stands: core's lines against the former code's (AiCheck), else null */
-    static @org.jspecify.annotations.Nullable AiN02Alike alike;
-
     private FireLines() {
     }
 
     /** its own side's lines of fire, taken anew before each search (FireLinesBase.of) */
     static PathSearch.Cost of(ServerLevel level, Mob mob) {
-        PathSearch.Cost answer = FireLinesBase.of(AiLean.STAFF, level, EntityBody.of(mob));
-        if (alike != null) alike.lines(level, mob, (FireLinesBase) answer);
-        return answer;
+        return FireLinesBase.of(AiLean.STAFF, level, EntityBody.of(mob));
     }
 
     /** it stands in a line of fire of one of its own now (the stands) */
     static boolean standsIn(ServerLevel level, Mob mob) {
-        boolean answer = FireLinesBase.standsIn(AiLean.STAFF, level, EntityBody.of(mob));
-        if (alike != null) alike.standsIn(level, mob, answer);
-        return answer;
+        return FireLinesBase.standsIn(AiLean.STAFF, level, EntityBody.of(mob));
     }
 }
