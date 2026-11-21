@@ -221,6 +221,17 @@ public final class SmokeGrid {
         return new int[] {x0, y0, z0, x1, y1, z1};
     }
 
+    /** {@link #box()} into {@code out} (6 long), nothing made */
+    public int[] box(int[] out) {
+        out[0] = x0;
+        out[1] = y0;
+        out[2] = z0;
+        out[3] = x1;
+        out[4] = y1;
+        out[5] = z1;
+        return out;
+    }
+
     public boolean occupied() {
         return x1 >= x0 && y1 >= y0 && z1 >= z0;
     }
