@@ -32,6 +32,7 @@ class AiIntelBaseTest {
     };
     private final EntityView view = new EntityView() {
         @Override public Body byId(int id) { throw new AssertionError("not asked"); }
+        @Override public int tagged(String tag, Body[] out) { throw new AssertionError("not asked"); }
         @Override public int near(int k, double x0, double y0, double z0, double x1, double y1, double z1, Body[] out) { throw new AssertionError("not asked"); }
         @Override public int players(Body[] out) {
             playerCalls++;

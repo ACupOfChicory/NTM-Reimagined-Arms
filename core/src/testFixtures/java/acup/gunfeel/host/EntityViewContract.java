@@ -58,6 +58,12 @@ public abstract class EntityViewContract {
     /** the level's players' numbers in the game's order (the game's players(), those watching too) */
     protected abstract int[] players();
 
+    /** a tag some entities of the level carry: a living mob, the player watching and one not living among them */
+    protected abstract String tag();
+
+    /** the living ones' numbers with that tag in the game's order of all its entities (the player watching among them) */
+    protected abstract int[] tagged();
+
     /** advance the entities by one tick */
     protected abstract void tick();
 
@@ -381,6 +387,29 @@ public abstract class EntityViewContract {
         assertTrue(watching, "the one watching is among them");
         assertEquals(-want.length, view().players(new Body[want.length - 1]));
         assertEquals(want.length, view().players(new Body[want.length]));
+    }
+
+    @Test
+    void theTaggedLivingInTheGamesOrderPlayersIn() {
+        int[] want = tagged();
+        Body[] out = new Body[want.length + 2];
+        assertEquals(want.length, view().tagged(tag(), out));
+        boolean watching = false;
+        for (int i = 0; i < want.length; i++) {
+            assertEquals(want[i], out[i].id());
+            assertSame(view().byId(want[i]), out[i]);
+            assertTrue(out[i].living());
+            assertTrue(out[i].tagged(tag()));
+            watching |= out[i].id() == spectator();
+        }
+        assertTrue(watching, "a player is among them, watching too");
+        // the tagged one not living is left out
+        assertTrue(view().byId(projectile()).tagged(tag()));
+        for (int id : want) assertTrue(id != projectile());
+        assertEquals(-want.length, view().tagged(tag(), new Body[want.length - 1]));
+        assertEquals(-want.length, view().tagged(tag(), new Body[0]));
+        assertEquals(want.length, view().tagged(tag(), new Body[want.length]));
+        assertEquals(0, view().tagged(tag() + "-none", new Body[0]));
     }
 
     @Test

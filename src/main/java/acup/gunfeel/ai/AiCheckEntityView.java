@@ -497,6 +497,49 @@ final class AiCheckEntityView {
             check.check("entityview: a blast no one set off, hits of nothing, its own, a cow's, a plain mob's, a cow down, one on a level with no AI mob, one shot down by a player a friend hit last: each its way",
                     n7Taken && mateTold);
         }
+        // the tagged (EntityView.tagged): the living with the tag in the game's order of all its entities, a player and one
+        // dead among them, an arrow with the tag not; against the game's own walk
+        {
+            String tag = "gunfeel_tagged_check";
+            double tx = X + 34.5, ty = y + 1, tz = Z + 34.5;
+            var mob = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            mob.setPos(tx, ty, tz);
+            mob.addTag(tag);
+            level.addFreshEntity(mob);
+            var dead = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+            dead.setPos(tx + 2, ty, tz);
+            dead.addTag(tag);
+            level.addFreshEntity(dead);
+            dead.setHealth(0F);
+            var untagged = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            untagged.setPos(tx - 2, ty, tz);
+            level.addFreshEntity(untagged);
+            var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, tx, ty + 3, tz, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            arrow.addTag(tag);
+            level.addFreshEntity(arrow);
+            var tPlayer = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("taggedcheck".getBytes()), "taggedcheck"));
+            tPlayer.snapTo(tx, ty, tz + 2, 0F, 0F);
+            tPlayer.addTag(tag);
+            level.addNewPlayer(tPlayer);
+            List<Integer> want = new ArrayList<>();
+            for (Entity e : level.getAllEntities()) if (e instanceof LivingEntity && e.entityTags().contains(tag)) want.add(e.getId());
+            EntityView tView = new LevelEntities(level);
+            Body[] out = new Body[want.size() + 1];
+            int n = tView.tagged(tag, out);
+            List<Integer> got = new ArrayList<>();
+            boolean same = n == want.size();
+            for (int i = 0; i < Math.max(0, n); i++) {
+                got.add(out[i].id());
+                same &= out[i] == EntityBody.of(level.getEntity(out[i].id()));
+            }
+            int shortN = tView.tagged(tag, new Body[want.size() - 1]);
+            check.check("entityview: the tagged living in the game's order, a player and one dead among them, an arrow not (" + got + " against " + want
+                    + "; too short a room: " + shortN + ")", same && got.equals(want) && want.size() == 3 && want.contains(dead.getId())
+                    && want.contains(tPlayer.getId()) && !want.contains(arrow.getId()) && shortN == -3);
+            level.removePlayerImmediately(tPlayer, Entity.RemovalReason.DISCARDED);
+            for (Entity e : new Entity[] {mob, dead, untagged, arrow}) e.discard();
+        }
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);

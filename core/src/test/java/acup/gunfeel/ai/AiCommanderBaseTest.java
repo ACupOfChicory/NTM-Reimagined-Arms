@@ -375,6 +375,7 @@ class AiCommanderBaseTest {
         final acup.gunfeel.host.EntityView entities = new acup.gunfeel.host.EntityView() {
             @Override public Body byId(int id) { return people.stream().filter(p -> p.id == id).findFirst().map(p -> p.body).orElse(null); }
             @Override public int near(int k, double x0, double y0, double z0, double x1, double y1, double z1, Body[] out) { throw new AssertionError(); }
+            @Override public int tagged(String tag, Body[] out) { throw new AssertionError(); }
             @Override public int players(Body[] out) {
                 List<Body> all = people.stream().filter(p -> p.player).map(p -> p.body).toList();
                 if (out.length < all.size()) return -all.size();

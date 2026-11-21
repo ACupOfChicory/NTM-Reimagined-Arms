@@ -152,7 +152,8 @@ class FakeEntitiesTest extends EntityViewContract {
             return -1;
         }
         @Override public @Nullable String team() { return null; }
-        @Override public boolean tagged(String tag) { return false; }
+        @Nullable String tag;
+        @Override public boolean tagged(String tag) { return tag.equals(this.tag); }
         @Override public Object level() { return this; }
     }
 
@@ -197,6 +198,14 @@ class FakeEntitiesTest extends EntityViewContract {
             for (int i = 0; i < found.size(); i++) out[i] = found.get(i);
             return found.size();
         }
+
+        @Override
+        public int tagged(String tag, Body[] out) {
+            List<Fake> found = byId.values().stream().filter(f -> f.living && f.tagged(tag)).toList();
+            if (found.size() > out.length) return -found.size();
+            for (int i = 0; i < found.size(); i++) out[i] = found.get(i);
+            return found.size();
+        }
     }
 
     private final FakeLevel level = new FakeLevel();
@@ -209,6 +218,8 @@ class FakeEntitiesTest extends EntityViewContract {
         level.add(new Fake(4, EntityView.MOB, true, false, false, 4.5, 64, 1.5));
         removed = level.add(new Fake(5, EntityView.MOB, true, false, false, 0.5, 64, 0.5));
         level.remove(removed);
+        for (int id : new int[] {2, 3, 4}) ((Fake) level.byId(id)).tag = "marked";
+        removed.tag = "marked";
     }
 
     @Override
@@ -340,5 +351,15 @@ class FakeEntitiesTest extends EntityViewContract {
     @Override
     protected int[] players() {
         return new int[] {3};
+    }
+
+    @Override
+    protected String tag() {
+        return "marked";
+    }
+
+    @Override
+    protected int[] tagged() {
+        return new int[] {3, 4};
     }
 }
