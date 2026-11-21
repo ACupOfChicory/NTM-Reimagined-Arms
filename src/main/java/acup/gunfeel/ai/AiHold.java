@@ -14,8 +14,6 @@ import net.minecraft.world.entity.Mob;
 public final class AiHold {
     /** a hold still fresh, its first ticks (AiHoldBase) */
     static final int FRESH = AiHoldBase.FRESH, SETTLE = AiHoldBase.SETTLE;
-    /** the stands: core's answers against the former code's (AiCheck), else null */
-    static @Nullable AiN03Alike alike;
 
     /** the one not pushed in the push under way (Entity.push(Entity)); null: none */
     private static @Nullable Entity shielded;
@@ -25,27 +23,16 @@ public final class AiHold {
 
     /** it holds its place this tick (AiCommander's leg) */
     static void held(AiBot bot, long tick) {
-        if (alike == null) {
-            AiHoldBase.held(bot, tick);
-            return;
-        }
-        long at = bot.holdAt, since = bot.holdSince;
         AiHoldBase.held(bot, tick);
-        alike.held(bot, tick, at, since);
     }
 
     static boolean holds(AiBot bot, long tick) {
-        boolean answer = AiHoldBase.holds(bot, tick);
-        if (alike != null) alike.holds(bot, tick, answer);
-        return answer;
+        return AiHoldBase.holds(bot, tick);
     }
 
     /** moving (its speed), not counting a hold's first SETTLE ticks: still slowing from its run */
     static boolean moving(AiBot bot) {
-        long tick = bot.mob.level().getGameTime();
-        boolean answer = AiHoldBase.moving(bot, tick);
-        if (alike != null) alike.moving(bot, tick, answer);
-        return answer;
+        return AiHoldBase.moving(bot, bot.mob.level().getGameTime());
     }
 
     /** a push between a and b begins: the one of them that holds against one of its side, if any */
