@@ -1,10 +1,8 @@
 package acup.gunfeel.gas;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
+
+import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -13,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -22,8 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
+import acup.gunfeel.host.GasGround;
 import acup.gunfeel.smoke.SmokeClouds;
-import acup.gunfeel.smoke.SmokeGrid;
 
 /**
  * Ground under the gas for long becomes a poisoned biome of its own (server key {@code gasPoison}, on by
@@ -50,112 +47,57 @@ import acup.gunfeel.smoke.SmokeGrid;
  *
  * Gases fired at one place add up. The sums are kept while the server runs (a restart forgets them, not the biome).
  */
-public final class GasPoison {
-    public static final String KEY = "gasPoison";
+public final class GasPoison extends GasPoisonBase {
     public static final ResourceKey<Biome> BIOME = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ntmgunfeel", "poisoned"));
-    /** Density times ticks, averaged over a biome cell's floor, at which it turns ({@link GasSoil}, as the rest here). */
-    public static final float THRESHOLD = GasSoil.THRESHOLD;
-    public static final int HALF_LIFE = GasSoil.HALF_LIFE;
-    /** Ticks between two sums. */
-    public static final int EVERY = GasSoil.EVERY;
-    /** A floor cell with less in it adds nothing. */
-    public static final float LEAST = GasSoil.LEAST;
     /** Blocks under and over the floor the biome goes. */
     public static final int BELOW = 4, ABOVE = 12;
-
-    // one biome cell's sum: where the floor was last, when it was last added to, what it holds
-    private static final class Dose {
-        float sum;
-        long at;
-        int floorY;
-        boolean done;
-    }
-
-    private static final Map<Level, Map<Long, Dose>> LEVELS = new WeakHashMap<>();
 
     private GasPoison() {
     }
 
-    public static boolean enabled() {
-        return acup.gunfeel.ReaimTimes.flag(KEY, true);
-    }
-
-    /** Every server tick; the sums every {@link #EVERY}. */
+    /** Every server tick; the sums every {@link #EVERY} ({@link GasPoisonBase}). */
     public static void tick(ServerLevel level) {
-        if (level.getGameTime() % EVERY != 0 || !enabled()) return;
-        SmokeClouds all = SmokeClouds.get(level);
-        Map<Long, Dose> doses = LEVELS.get(level);
-        if (all != null && !all.isEmpty()) {
-            long now = level.getGameTime();
-            Map<Long, Dose> turned = null;
-            for (SmokeClouds.Cloud c : all.clouds()) {
-                GasKind g = GasKind.of(c.kind());
-                if (g == null) continue;
-                float w = GasSoil.weight(g);
-                for (int i : c.grid.floorCells(LEAST)) {
-                    int x = c.baseX() + i % SmokeGrid.SX, z = c.baseZ() + i / SmokeGrid.SX % SmokeGrid.SZ, y = c.baseY() + i / (SmokeGrid.SX * SmokeGrid.SZ);
-                    // gas on water soaks nothing
-                    if (!level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) continue;
-                    if (doses == null) LEVELS.put(level, doses = new HashMap<>());
-                    long k = GasSoil.key(QuartPos.fromBlock(x), QuartPos.fromBlock(z));
-                    Dose d = doses.computeIfAbsent(k, q -> new Dose());
-                    add(d, Math.min(1F, c.grid.density(i)) * w * EVERY / 16F, now);
-                    d.floorY = y;
-                    if (!d.done && d.sum >= THRESHOLD) {
-                        d.done = true;
-                        if (turned == null) turned = new HashMap<>();
-                        turned.put(k, d);
-                    }
-                }
-            }
-            // a cell whose chunk could not be painted now is tried again with the next sum
-            if (turned != null) for (Map.Entry<Long, Dose> e : turned.entrySet()) if (!paint(level, Map.of(e.getKey(), e.getValue()))) e.getValue().done = false;
-        }
-        // the ones that faded out are dropped now and then
-        if (doses != null && level.getGameTime() % 1200 == 0) {
-            long now = level.getGameTime();
-            doses.values().removeIf(d -> !d.done && GasSoil.decayed(d.sum, now - d.at) < 1F);
-            if (doses.isEmpty()) LEVELS.remove(level);
-        }
-    }
-
-    private static void add(Dose d, float amount, long now) {
-        d.sum = GasSoil.decayed(d.sum, now - d.at) + amount;
-        d.at = now;
+        GasPoisonBase.tick(level);
     }
 
     public static void forget(Level level) {
-        LEVELS.remove(level);
+        GasPoisonBase.forget(level);
     }
 
-    // the biome cells that turned, chunk by chunk, as NTM paints its crater
-    private static boolean paint(ServerLevel level, Map<Long, Dose> turned) {
+    /** The level's ground for {@link GasPoisonBase} (Wiring). */
+    public static final class Reads implements GasGround {
+        @Override public @Nullable SmokeClouds clouds(Object level) { return SmokeClouds.get((Level) level); }
+        @Override public boolean dry(Object level, int x, int y, int z) { return ((Level) level).getFluidState(new BlockPos(x, y, z)).isEmpty(); }
+        @Override public boolean paint(Object level, long cell, int floorY) { return GasPoison.paint((ServerLevel) level, cell, floorY); }
+    }
+
+    /**
+     * A turned biome cell by its key ({@code GasSoil.key}): its x and z, the lowest and highest biome cells painted (in
+     * biome cells), and its chunk's x and z. A biome cell (4 by 4, at a multiple of 4) never crosses a chunk's border,
+     * so it is one chunk.
+     */
+    static long[] cell(long cell, int floorY) {
+        int qx = (int) (cell >> 32), qz = (int) cell;
+        return new long[] {qx, qz, QuartPos.fromBlock(floorY - BELOW), QuartPos.fromBlock(floorY + ABOVE), QuartPos.toBlock(qx) >> 4, QuartPos.toBlock(qz) >> 4};
+    }
+
+    // a biome cell that turned, as NTM paints its crater: the chunk's biomes refilled with the poisoned one around the
+    // floor and sent again, its plants withered
+    private static boolean paint(ServerLevel level, long cell, int floorY) {
         Holder<Biome> biome = level.registryAccess().lookupOrThrow(Registries.BIOME).get(BIOME).orElse(null);
         if (biome == null) return false;
-        Map<Long, List<long[]>> byChunk = new HashMap<>();
-        for (Map.Entry<Long, Dose> e : turned.entrySet()) {
-            int qx = (int) (e.getKey() >> 32), qz = (int) (long) e.getKey();
-            int cx = QuartPos.toBlock(qx) >> 4, cz = QuartPos.toBlock(qz) >> 4;
-            byChunk.computeIfAbsent(new ChunkPos(cx, cz).pack(), k -> new ArrayList<>())
-                    .add(new long[] {qx, qz, QuartPos.fromBlock(e.getValue().floorY - BELOW), QuartPos.fromBlock(e.getValue().floorY + ABOVE)});
-        }
-        List<ChunkAccess> sent = new ArrayList<>();
-        for (Map.Entry<Long, List<long[]>> e : byChunk.entrySet()) {
-            ChunkPos at = ChunkPos.unpack(e.getKey());
-            int cx = at.x(), cz = at.z();
-            ChunkAccess chunk = level.getChunk(cx, cz, ChunkStatus.FULL, false);
-            if (chunk == null) continue;
-            List<long[]> cells = e.getValue();
-            chunk.fillBiomesFromNoise((x, y, z, sampler) -> {
-                for (long[] q : cells) if (q[0] == x && q[1] == z && y >= q[2] && y <= q[3]) return biome;
-                return chunk.getNoiseBiome(x, y, z);
-            }, level.getChunkSource().randomState().sampler());
-            chunk.markUnsaved();
-            sent.add(chunk);
-            for (long[] q : cells) wither(level, (int) q[0], (int) q[1], QuartPos.toBlock((int) q[2]), QuartPos.toBlock((int) q[3]) + 3);
-        }
-        if (!sent.isEmpty()) level.getChunkSource().chunkMap.resendBiomesForChunks(sent);
-        return !sent.isEmpty();
+        long[] q = cell(cell, floorY);
+        int cx = (int) q[4], cz = (int) q[5];
+        ChunkAccess chunk = level.getChunk(cx, cz, ChunkStatus.FULL, false);
+        if (chunk == null) return false;
+        chunk.fillBiomesFromNoise((x, y, z, sampler) -> {
+            if (q[0] == x && q[1] == z && y >= q[2] && y <= q[3]) return biome;
+            return chunk.getNoiseBiome(x, y, z);
+        }, level.getChunkSource().randomState().sampler());
+        chunk.markUnsaved();
+        wither(level, (int) q[0], (int) q[1], QuartPos.toBlock((int) q[2]), QuartPos.toBlock((int) q[3]) + 3);
+        level.getChunkSource().chunkMap.resendBiomesForChunks(List.of(chunk));
+        return true;
     }
 
     // the plants of a biome cell that turned die: gone, now and then a dead bush in their place
@@ -213,8 +155,6 @@ public final class GasPoison {
 
     // dev and tests: the sum of the biome cell a block is in, now
     public static float sumAt(Level level, int x, int z) {
-        Map<Long, Dose> doses = LEVELS.get(level);
-        Dose d = doses == null ? null : doses.get(GasSoil.key(QuartPos.fromBlock(x), QuartPos.fromBlock(z)));
-        return d == null ? 0F : GasSoil.decayed(d.sum, level.getGameTime() - d.at);
+        return GasPoisonBase.sumAt(level, x, z);
     }
 }
