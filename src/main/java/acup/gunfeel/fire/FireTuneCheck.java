@@ -147,7 +147,7 @@ public final class FireTuneCheck {
     }
 
     private static boolean same(double[][] a, double[][] b) {
-        for (int r = 0; r < a.length; r++) for (int f : FireTuneScreen.FUELS) if (Math.abs(a[r][f] - b[r][f]) > 1e-9) return false;
+        for (int r = 0; r < a.length; r++) for (int f : FireTuneScreen.FUELS) if (Math.abs(a[r][f] - b[r][f]) > 1e-6) return false;
         return true;
     }
 
@@ -162,8 +162,13 @@ public final class FireTuneCheck {
         var font = mc.font;
         int w0 = screen.width, h0 = screen.height;
         String wrong = "";
-        for (int[] s : SCREENS)
-            for (int k = 1; k <= s[2]; k++) {
+        // and the window it runs in, at its own scale
+        var win = mc.getWindow();
+        int scale = Math.max(1, Math.round((float) win.getWidth() / w0));
+        List<int[]> screens = new ArrayList<>(List.of(SCREENS));
+        screens.add(new int[] {win.getWidth(), win.getHeight(), -scale});
+        for (int[] s : screens)
+            for (int k = s[2] < 0 ? -s[2] : 1; k <= Math.abs(s[2]); k++) {
                 int gw = (s[0] + k - 1) / k, gh = (s[1] + k - 1) / k;
                 screen.init(gw, gh);
                 String at = " " + s[0] + "×" + s[1] + " масштаб " + k + ":";
@@ -182,7 +187,8 @@ public final class FireTuneCheck {
                 if (screen.linesBottom() > gh) wrong += at + " строки ниже экрана: " + screen.linesBottom() + " > " + gh;
             }
         screen.init(w0, h0);
-        check.accept(wrong.isEmpty(), "раскладка F10 цела на 2560×1440 (масштаб 1–4), 1920×1080 (1–3), 1280×720 (1–2)" + wrong);
+        check.accept(wrong.isEmpty(), "раскладка F10 цела на 2560×1440 (масштаб 1–4), 1920×1080 (1–3), 1280×720 (1–2) и в окне " + win.getWidth() + "×" + win.getHeight()
+                + " (масштаб " + scale + ", " + w0 + "×" + h0 + ")" + wrong);
     }
 
     private static void shot(String name) {

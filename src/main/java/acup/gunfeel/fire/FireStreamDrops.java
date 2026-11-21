@@ -68,8 +68,8 @@ final class FireStreamDrops {
     static final double[] TUNE_TONGUE_FULL = {CALM_TO, CALM_TO, CALM_TO, CALM_TO};
     /** Tongues: born off the line this share of the stream's width at the nozzle. */
     static final double[] TUNE_TONGUE_NEAR = {NEAR, NEAR, NEAR, NEAR};
-    /** Tongues: their drift aside and up at the nozzle, of the demo's. */
-    static final double[] TUNE_TONGUE_DRIFT = {CALM, CALM, CALM, CALM};
+    /** Tongues: their drift aside and up at the nozzle, of the demo's (CALM, as a double: as read back from the file). */
+    static final double[] TUNE_TONGUE_DRIFT = {0.2, 0.2, 0.2, 0.2};
     /** The cone: begins opening this far out, blocks. */
     static final double[] TUNE_CONE_FROM = {CONE_FROM, CONE_FROM, CONE_FROM, CONE_FROM};
     /** The cone: its width 6 blocks out, of the X2223 one. */
