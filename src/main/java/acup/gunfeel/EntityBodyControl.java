@@ -74,6 +74,31 @@ final class EntityBodyControl implements BodyControl {
     }
 
     @Override
+    public @org.jspecify.annotations.Nullable Object path(Body b) {
+        return mob(b).getNavigation().getPath();
+    }
+
+    @Override
+    public boolean pathDone(Object path) {
+        return ((Path) path).isDone();
+    }
+
+    @Override
+    public int pathIndex(Object path) {
+        return ((Path) path).getNextNodeIndex();
+    }
+
+    @Override
+    public int pathSize(Object path) {
+        return ((Path) path).getNodeCount();
+    }
+
+    @Override
+    public long pathCell(Object path, int i) {
+        return ((Path) path).getNodePos(i).asLong();
+    }
+
+    @Override
     public void want(Body b, double x, double y, double z, double modifier) {
         mob(b).getMoveControl().setWantedPosition(x, y, z, modifier);
     }

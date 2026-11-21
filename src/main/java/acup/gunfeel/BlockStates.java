@@ -84,6 +84,25 @@ public final class BlockStates implements BlockTable {
         return Reads.fluidKind(state);
     }
 
+    @Override
+    public boolean climbable(int state) {
+        return state(state).is(net.minecraft.tags.BlockTags.CLIMBABLE);
+    }
+
+    @Override
+    public int doorState(int state) {
+        net.minecraft.world.level.block.state.BlockState s = state(state);
+        net.minecraft.world.level.block.Block b = s.getBlock();
+        if (b instanceof net.minecraft.world.level.block.DoorBlock d)
+            return DOOR | (d.type().canOpenByHand() ? BY_HAND : 0) | (s.getValue(net.minecraft.world.level.block.DoorBlock.OPEN) ? OPEN : 0);
+        if (b instanceof net.minecraft.world.level.block.FenceGateBlock)
+            return GATE | BY_HAND | (s.getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN) ? OPEN : 0);
+        if (b instanceof net.minecraft.world.level.block.TrapDoorBlock t)
+            return HATCH | (((acup.gunfeel.mixin.mc.TrapDoorAccess) t).gunfeel$type().canOpenByHand() ? BY_HAND : 0)
+                    | (s.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN) ? OPEN : 0);
+        return 0;
+    }
+
     private static final class Reads {
         static boolean blockEntity(int number) {
             return state(number).hasBlockEntity();

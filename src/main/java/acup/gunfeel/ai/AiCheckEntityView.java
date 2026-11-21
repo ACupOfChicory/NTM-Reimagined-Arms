@@ -228,10 +228,10 @@ final class AiCheckEntityView {
         // no aim from a crouch
         AiGunner hg = held.gunner;
         hg.tickLevel = level;
-        hg.mob().setYRot(0F);
-        hg.mob().setYBodyRot(0F);
-        hg.mob().setYHeadRot(90F);
-        hg.mob().setXRot(0F);
+        holder.setYRot(0F);
+        holder.setYBodyRot(0F);
+        holder.setYHeadRot(90F);
+        holder.setXRot(0F);
         Mob ahead = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy")).create(level, EntitySpawnReason.COMMAND);
         ahead.setPos(X - 2.5, y + 1, Z + 6.5);
         level.addFreshEntity(ahead);
@@ -250,6 +250,92 @@ final class AiCheckEntityView {
         ahead.discard();
         other.discard();
         holder.discard();
+        // a block's kind for each of its ways
+        byte[] kinds = {AiBlockKinds.of(Blocks.AIR.defaultBlockState()), AiBlockKinds.of(Blocks.WATER.defaultBlockState()),
+                AiBlockKinds.of(Blocks.LADDER.defaultBlockState()), AiBlockKinds.of(Blocks.SPAWNER.defaultBlockState()),
+                AiBlockKinds.of(Blocks.CHEST.defaultBlockState()), AiBlockKinds.of(Blocks.STONE.defaultBlockState()),
+                AiBlockKinds.of(Blocks.OAK_DOOR.defaultBlockState()), AiBlockKinds.of(Blocks.BRICKS.defaultBlockState()),
+                AiBlockKinds.of(Blocks.BRICKS.defaultBlockState())};
+        byte[] wantKinds = {AiBlockKinds.NEUTRAL, AiBlockKinds.NEUTRAL, AiBlockKinds.MARKER, AiBlockKinds.NEUTRAL, AiBlockKinds.MARKER, AiBlockKinds.NATURAL,
+                AiBlockKinds.NEUTRAL, AiBlockKinds.BUILT, AiBlockKinds.BUILT};
+        check.check("entityview: the kinds of air, water, a ladder, a spawner, a chest, stone, a door, bricks (twice) " + java.util.Arrays.toString(kinds),
+                java.util.Arrays.equals(kinds, wantKinds));
+        // N06a: the block table core reads (air, a liquid, a block entity, by the state's number) says what the game's
+        // state says, on every state of the registry this server has (its mods' liquids, waterlogged states too)
+        acup.gunfeel.host.BlockTable table = CoreServices.load(acup.gunfeel.host.BlockTable.class, null);
+        int states = 0, airDiff = 0, fluidDiff = 0, entityDiff = 0, fluids = 0, waterlogged = 0, modFluids = 0, entities = 0;
+        for (net.minecraft.world.level.block.state.BlockState st : net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY) {
+            int n = acup.gunfeel.BlockStates.number(st);
+            states++;
+            boolean fluid = !st.getFluidState().isEmpty();
+            if (fluid) fluids++;
+            var wl = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+            if (st.hasProperty(wl) && st.getValue(wl)) waterlogged++;
+            if (fluid && !BuiltInRegistries.FLUID.getKey(st.getFluidState().getType()).getNamespace().equals("minecraft")) modFluids++;
+            if (st.hasBlockEntity()) entities++;
+            if (table.air(n) != st.isAir()) airDiff++;
+            if ((table.fluidKind(n) != acup.gunfeel.host.BlockTable.NO_FLUID) != fluid) fluidDiff++;
+            if (table.blockEntity(n) != st.hasBlockEntity()) entityDiff++;
+        }
+        check.out("     entityview: the block table against the game's states: " + states + " states (" + fluids + " with a liquid, " + modFluids
+                + " a mod's, " + waterlogged + " waterlogged, " + entities + " with a block entity); differ: air " + airDiff + ", liquid " + fluidDiff
+                + ", block entity " + entityDiff);
+        check.check("entityview: the block table's air, liquid and block entity are the game's on every state of the registry",
+                states > 0 && modFluids > 0 && waterlogged > 0 && airDiff == 0 && fluidDiff == 0 && entityDiff == 0);
+        // the block table's climbable and doors (core's AiDoorsBase reads them) against the game's state and AiDoors.byHand
+        int climbs = 0, doors = 0, gates = 0, hatches = 0, byHands = 0, opens = 0, climbDiff = 0, doorDiff = 0;
+        for (net.minecraft.world.level.block.state.BlockState st : net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY) {
+            int n = acup.gunfeel.BlockStates.number(st);
+            boolean climb = st.is(net.minecraft.tags.BlockTags.CLIMBABLE);
+            if (climb) climbs++;
+            if (table.climbable(n) != climb) climbDiff++;
+            var b = st.getBlock();
+            boolean door = b instanceof net.minecraft.world.level.block.DoorBlock, gate = b instanceof net.minecraft.world.level.block.FenceGateBlock,
+                    hatch = b instanceof net.minecraft.world.level.block.TrapDoorBlock, hand = AiDoors.byHand(st);
+            boolean open = door ? st.getValue(net.minecraft.world.level.block.DoorBlock.OPEN) : gate ? st.getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN)
+                    : hatch && st.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN);
+            if (door) doors++;
+            if (gate) gates++;
+            if (hatch) hatches++;
+            if (hand) byHands++;
+            if (open) opens++;
+            int want = (door ? acup.gunfeel.host.BlockTable.DOOR : 0) | (gate ? acup.gunfeel.host.BlockTable.GATE : 0) | (hatch ? acup.gunfeel.host.BlockTable.HATCH : 0)
+                    | (hand ? acup.gunfeel.host.BlockTable.BY_HAND : 0) | (open ? acup.gunfeel.host.BlockTable.OPEN : 0);
+            if (table.doorState(n) != want) doorDiff++;
+        }
+        check.out("     entityview: climbable and doors against the game's states: " + climbs + " climbable, " + doors + " doors, " + gates + " gates, " + hatches
+                + " hatches, " + byHands + " by hand, " + opens + " open; differ: climbable " + climbDiff + ", door " + doorDiff);
+        check.check("entityview: the block table's climbable and door bits are the game's (and AiDoors.byHand) on every state of the registry",
+                climbs > 0 && doors > 0 && gates > 0 && hatches > 0 && byHands > 0 && byHands < doors + gates + hatches && climbDiff == 0 && doorDiff == 0);
+        // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
+        // all with doors off (the former code's answer and write beside each, AiN06bAlike)
+        BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);
+        level.setBlock(gateAt, Blocks.OAK_FENCE_GATE.defaultBlockState(), 2);
+        level.setBlock(ironAt, Blocks.IRON_DOOR.defaultBlockState(), 2);
+        level.setBlock(ironAt.above(), Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+        level.setBlock(hatchAt, Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN, true), 2);
+        level.setBlock(doorAt, Blocks.OAK_DOOR.defaultBlockState(), 2);
+        level.setBlock(doorAt.above(), Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+        level.setBlock(offAt, Blocks.OAK_FENCE_GATE.defaultBlockState(), 2);
+        boolean gate = AiDoors.open(level, dummy, gateAt), gateAgain = AiDoors.open(level, dummy, gateAt), iron = AiDoors.open(level, dummy, ironAt),
+                hatchOpen = AiDoors.open(level, dummy, hatchAt);
+        level.setBlock(hatchAt, Blocks.OAK_TRAPDOOR.defaultBlockState(), 2);
+        boolean hatchShut = AiDoors.open(level, dummy, hatchAt), door = AiDoors.open(level, dummy, doorAt);
+        boolean gateOpened = level.getBlockState(gateAt).getValue(net.minecraft.world.level.block.FenceGateBlock.OPEN),
+                hatchOpened = level.getBlockState(hatchAt).getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN),
+                doorOpened = level.getBlockState(doorAt).getValue(net.minecraft.world.level.block.DoorBlock.OPEN);
+        AiDoorsBase.on = false;
+        AiDoorsBase.tick();
+        boolean off = AiDoors.open(level, dummy, offAt);
+        AiDoorsBase.on = true;
+        AiDoorsBase.tick();
+        for (BlockPos at : new BlockPos[] {gateAt, ironAt, ironAt.above(), hatchAt, doorAt, doorAt.above(), offAt})
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        check.check("entityview: a gate opens (not twice), an iron door and an open hatch not, a shut hatch and a wooden door do; with doors off nothing ("
+                + gate + " " + gateAgain + " " + iron + " " + hatchOpen + " " + hatchShut + " " + door + " " + off + "; open " + gateOpened + " " + hatchOpened + " "
+                + doorOpened + ")", gate && !gateAgain && !iron && !hatchOpen && hatchShut && door && !off && gateOpened && hatchOpened && doorOpened);
         check.out("     entityview: a player crouching and moving at the dummy's back noticed in " + behind + " ticks, at its eye in " + there);
         check.check("entityview: a player crouching but moving is no creeper; one at the mob's eye is noticed in its reaction time",
                 !crept && there == AiProfile.SOLDIER.reaction());
