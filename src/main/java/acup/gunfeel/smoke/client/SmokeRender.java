@@ -246,11 +246,12 @@ public final class SmokeRender {
      */
     public static int standOld;
     /** Parts of {@link #standOld}: the whole screen, the depth with glass copied, the front marched, a ray to 1%. */
-    public static final int OLD_RECT = 1, OLD_DEPTH = 2, OLD_FRONT = 4, OLD_THROUGH = 8, OLD = 15;
+    public static final int OLD_RECT = SmokePlan.OLD_RECT, OLD_DEPTH = SmokePlan.OLD_DEPTH, OLD_FRONT = SmokePlan.OLD_FRONT,
+            OLD_THROUGH = SmokePlan.OLD_THROUGH, OLD = SmokePlan.OLD;
     /** The stands only: the noise's time (seconds) and the partial tick held, so that two frames are the same; NaN: live. */
     public static float standSeconds = Float.NaN;
     /** A ray stops when this much light is let through (1% before 2026-11-18). */
-    static final float THROUGH_MIN = 0.03F;
+    static final float THROUGH_MIN = SmokePlan.THROUGH_MIN;
 
     /** A texture of the frame's size (or a divisor of it) made again when that changes. */
     private static final class Copy {
@@ -286,11 +287,10 @@ public final class SmokeRender {
             w = h = 0;
         }
     }
-    // passes that threw: how many times, and when last (see failedNow)
-    private static int failures;
-    private static long failedAt;
-    private static final int RETRIES = 3;
-    private static final long RETRY_NANOS = 10_000_000_000L, HEALED_NANOS = 60_000_000_000L;
+    // what the frame does (core): the quality, the passes that threw, the way with glass and its steps; the card's timer
+    private static final SmokePlan PLAN = new SmokePlan();
+    private static final SmokeTimer TIMER = new SmokeTimer();
+    private static final java.util.function.BooleanSupplier IRIS = SmokeRender::irisPack;
     private static long irisChecked;
     private static int drawnLast, groupsLast;
 
@@ -313,54 +313,32 @@ public final class SmokeRender {
         });
     }
 
-    /** Quality: 0 off, 1 low, 2 medium, 3 high, 4 ultra; {@code slices} counts as low. */
+    /** Quality: 0 off, 1 low, 2 medium, 3 high, 4 ultra; {@code slices} counts as low (SmokePlan). */
     static int quality() {
-        return switch (Config.smokeQuality) {
-            case "off" -> 0;
-            case "slices" -> 1;
-            case "low" -> 1;
-            case "medium" -> 2;
-            case "ultra" -> 4;
-            default -> 3;
-        };
+        return SmokePlan.quality(Config.smokeQuality);
     }
 
     // the share of the screen's width and height the volume is drawn at
     private static int divisor(int q) {
-        return switch (q) {
-            case 1 -> 4;
-            case 2 -> 3;
-            case 4 -> 1;
-            default -> 2;
-        };
+        return SmokePlan.divisor(q);
     }
 
     static float stepLength(int q) {
-        return switch (q) {
-            case 1 -> 0.6F;
-            case 2 -> 0.45F;
-            case 4 -> 0.22F;
-            default -> 0.3F;
-        };
+        return SmokePlan.stepLength(q);
     }
 
     static int maxSteps(int q) {
-        return switch (q) {
-            case 1 -> 16;
-            case 2 -> 28;
-            case 4 -> 72;
-            default -> 48;
-        };
+        return SmokePlan.maxSteps(q);
     }
 
     /** Whether the volume is marched: smokeQuality not off or slices, no shader pack in use, the pass did not fail. */
     public static boolean wanted() {
-        return quality() > 0 && !failedNow() && !irisPack() && !"slices".equals(Config.smokeQuality);
+        return PLAN.wanted(Config.smokeQuality, IRIS, System.nanoTime());
     }
 
     /** Whether the clouds are drawn as slices ({@link SmokeSlices}) instead: asked for, or the march cannot be used. */
     public static boolean slicesWanted() {
-        return quality() > 0 && ("slices".equals(Config.smokeQuality) || failedNow() || irisPack());
+        return PLAN.slicesWanted(Config.smokeQuality, IRIS, System.nanoTime());
     }
 
     /** Clouds and groups of them marched in the last frame (the stand). */
@@ -534,10 +512,8 @@ public final class SmokeRender {
     // how glass was told from the rest in the last frame that marched: "none" (nothing marched), "alpha" (the frame's
     // alpha), "fold" (the vanilla chain's layers laid first, see fold) or "chain" (the transparency chain's target, a
     // chain changed by a pack or a mod); for the stand
-    private static String glassMode = "none";
-
     public static String glassMode() {
-        return glassMode;
+        return PLAN.modeName();
     }
 
     private static void alphaPass(RenderTarget main, RenderPipeline pipeline) {
@@ -571,7 +547,7 @@ public final class SmokeRender {
             GpuTexture src = main.getDepthTexture();
             if (src == null) return;
             projView = camera.initialized ? projView(camera, e.getModelViewMatrix()) : null;
-            rect = (standOld & OLD_RECT) != 0 || projView == null ? null : SmokeMarch.screenRect(VISIBLE, projView, camera.pos.x, camera.pos.y, camera.pos.z, main.width, main.height, divisor(quality()));
+            rect = !SmokePlan.rect(standOld, projView != null) ? null : SmokeMarch.screenRect(VISIBLE, projView, camera.pos.x, camera.pos.y, camera.pos.z, main.width, main.height, divisor(quality()));
             if (depth == null || depthW != main.width || depthH != main.height || depthFormat != src.getFormat()) {
                 closeDepth();
                 depthW = main.width;
@@ -583,7 +559,7 @@ public final class SmokeRender {
             }
             copyPart(src, depth, depthW, depthH);
             copied = true;
-            if (chainTarget() == null) {
+            if (SmokePlan.clearsAlpha(chainTarget() != null)) {
                 // the frame before glass and water, and its alpha at 0: what they draw then leaves their cover in it
                 GpuTexture color = main.getColorTexture();
                 OPAQUE_COLOR.ensure(color.getFormat(), main.width, main.height);
@@ -623,13 +599,13 @@ public final class SmokeRender {
                 }
             }
             mark(7);
-            timerSlot = -1;
+            TIMER.end();
         }
     }
 
     private static void marchAndLay(RenderLevelStageEvent.AfterWeather e) {
         drawnLast = groupsLast = 0;
-        glassMode = "none";
+        PLAN.none();
         if (!copied || !wanted()) return;
         copied = false;
         List<SmokeAtlasSlots.Slot> slots = VISIBLE;
@@ -642,7 +618,7 @@ public final class SmokeRender {
             // with the camera in a cloud's box the smoke fills the screen and is soft all over: marched a step coarser
             // (high: at a third of the screen, ultra: a half) and laid over the frame upscaled by depth
             Vec3 eye = e.getLevelRenderState().cameraRenderState.pos;
-            boolean lowInside = div <= 2 && SmokeMarch.cameraInBox(slots, eye.x, eye.y, eye.z);
+            boolean lowInside = SmokePlan.lowInside(div, div <= 2 && SmokeMarch.cameraInBox(slots, eye.x, eye.y, eye.z));
             if (lowInside) div++;
             int w = Math.max(1, main.width / div), h = Math.max(1, main.height / div);
             if (target == null || targetW != w || targetH != h) {
@@ -655,34 +631,37 @@ public final class SmokeRender {
             }
             // glass or water may be in the frame: the depth and the frame as they are now, and a target for the smoke in front.
             // Without the chain they are in the main target (its alpha their cover); with it in the chain's own target,
-            // over the opaque world in the main one
+            // over the opaque world in the main one; the vanilla chain: its layers laid first (fold), then as without it.
+            // The steps are the plan's (SmokePlan.lay), each done here
             RenderTarget chain = alphaCleared ? null : chainTarget();
-            boolean glass = alphaCleared || chain != null;
-            // the vanilla chain: its layers laid first (fold), then as without it
             RenderTarget[] layers = chain != null ? foldLayers(main) : null;
-            glassMode = layers != null ? "fold" : chain != null ? "chain" : glass ? "alpha" : "none";
+            int mode = PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
             mark(2);
             postDepthView = null;
-            if (layers != null) {
-                fold(main, layers);
-                chain = null;
-            }
-            if (glass) {
-                RenderTarget with = chain != null ? chain : main;
-                // the depth with glass is read where it is: nothing draws into it while the smoke is marched and laid
-                if (layers != null) postDepthView = NEAR_DEPTH.view;
-                else if ((standOld & OLD_DEPTH) != 0) {
-                    POST_DEPTH.ensure(depthFormat, depthW, depthH);
-                    RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(with.getDepthTexture(), POST_DEPTH.tex, 0, 0, 0, 0, 0, depthW, depthH);
-                    postDepthView = POST_DEPTH.view;
-                } else postDepthView = with.getDepthTextureView();
-                POST_COLOR.ensure(with.getColorTexture().getFormat(), with.width, with.height);
-                copyPart(with.getColorTexture(), POST_COLOR.tex, with.width, with.height);
-                if (chain != null) {
-                    OPAQUE_COLOR.ensure(main.getColorTexture().getFormat(), main.width, main.height);
-                    copyPart(main.getColorTexture(), OPAQUE_COLOR.tex, main.width, main.height);
+            // the target with glass: the chain's, or the main one (after the fold too)
+            RenderTarget with = mode == SmokePlan.CHAIN ? chain : main;
+            for (int i = 0; i < PLAN.befores; i++) {
+                switch (PLAN.before[i]) {
+                    case SmokePlan.FOLD_LAYERS -> fold(main, layers);
+                    // the depth with glass is read where it is: nothing draws into it while the smoke is marched and laid
+                    case SmokePlan.DEPTH_NEAR -> postDepthView = NEAR_DEPTH.view;
+                    case SmokePlan.DEPTH_COPY -> {
+                        POST_DEPTH.ensure(depthFormat, depthW, depthH);
+                        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(with.getDepthTexture(), POST_DEPTH.tex, 0, 0, 0, 0, 0, depthW, depthH);
+                        postDepthView = POST_DEPTH.view;
+                    }
+                    case SmokePlan.DEPTH_TARGET -> postDepthView = with.getDepthTextureView();
+                    case SmokePlan.COPY_POST -> {
+                        POST_COLOR.ensure(with.getColorTexture().getFormat(), with.width, with.height);
+                        copyPart(with.getColorTexture(), POST_COLOR.tex, with.width, with.height);
+                    }
+                    case SmokePlan.COPY_OPAQUE -> {
+                        OPAQUE_COLOR.ensure(main.getColorTexture().getFormat(), main.width, main.height);
+                        copyPart(main.getColorTexture(), OPAQUE_COLOR.tex, main.width, main.height);
+                    }
+                    case SmokePlan.FRONT_TARGET -> FRONT.ensure(GpuFormat.RGBA8_UNORM, w, h);
+                    default -> throw new IllegalStateException("smoke step " + PLAN.before[i]);
                 }
-                FRONT.ensure(GpuFormat.RGBA8_UNORM, w, h);
             }
             var port = acup.gunfeel.RenderPort26.INSTANCE;
             if (params == acup.gunfeel.host.render.RenderPort.NONE) params = port.params("Smoke info");
@@ -704,64 +683,80 @@ public final class SmokeRender {
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
             var nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
             mark(3);
-            long tm = System.nanoTime();
-            if (glass) {
-                // the smoke from the eye to the nearest translucent surface, where there is one
-                try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march in front", FRONT.view, Optional.of(new Vector4f(0F, 0F, 0F, 0F)),
-                        null, OptionalDouble.empty())) {
-                    pass.setPipeline(MARCH_FRONT);
-                    RenderSystem.bindDefaultUniforms(pass);
-                    pass.setUniform("SmokeInfo", acup.gunfeel.RenderPort26.INSTANCE.mapped(params));
-                    pass.bindTexture("SmokeAtlas", SmokeAtlas.view(), sampler);
-                    pass.bindTexture("SceneDepth", postDepthView, nearest);
-                    pass.bindTexture("OpaqueDepth", depthView, nearest);
-                    pass.draw(36 * groups, 1, 0, 0);
+            long tm = System.nanoTime(), tc = 0;
+            for (int i = 0; i < PLAN.afters; i++) {
+                switch (PLAN.after[i]) {
+                    // the smoke from the eye to the nearest translucent surface, where there is one
+                    case SmokePlan.MARCH_FRONT -> {
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march in front", FRONT.view, Optional.of(new Vector4f(0F, 0F, 0F, 0F)),
+                                null, OptionalDouble.empty())) {
+                            pass.setPipeline(MARCH_FRONT);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setUniform("SmokeInfo", acup.gunfeel.RenderPort26.INSTANCE.mapped(params));
+                            pass.bindTexture("SmokeAtlas", SmokeAtlas.view(), sampler);
+                            pass.bindTexture("SceneDepth", postDepthView, nearest);
+                            pass.bindTexture("OpaqueDepth", depthView, nearest);
+                            pass.draw(36 * groups, 1, 0, 0);
+                        }
+                    }
+                    case SmokePlan.MARCH -> {
+                        mark(4);
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march", targetView, Optional.of(new Vector4f(0F, 0F, 0F, 0F)),
+                                null, OptionalDouble.empty())) {
+                            pass.setPipeline(MARCH);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setUniform("SmokeInfo", acup.gunfeel.RenderPort26.INSTANCE.mapped(params));
+                            pass.bindTexture("SmokeAtlas", SmokeAtlas.view(), sampler);
+                            pass.bindTexture("SceneDepth", depthView, nearest);
+                            pass.draw(36 * groups, 1, 0, 0);
+                        }
+                        mark(5);
+                        SmokeStats.add(SmokeStats.MARCH, System.nanoTime() - tm);
+                        tc = System.nanoTime();
+                    }
+                    // the main target: the world with the smoke behind the glass; the chain's: the smoke in front over the glass
+                    case SmokePlan.COMPOSITE_CHAIN_MAIN -> {
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke composite behind glass", main.getColorTextureView(), Optional.empty())) {
+                            scissor(pass);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setPipeline(COMPOSITE_CHAIN_MAIN);
+                            pass.bindTexture("FrameOpaque", OPAQUE_COLOR.view, nearest);
+                            bindSmoke(pass, sampler, nearest);
+                            pass.draw(3, 1, 0, 0);
+                        }
+                    }
+                    case SmokePlan.COMPOSITE_CHAIN_GLASS -> {
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke composite in front of glass", chain.getColorTextureView(), Optional.empty())) {
+                            scissor(pass);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setPipeline(COMPOSITE_CHAIN_GLASS);
+                            pass.bindTexture("FramePost", POST_COLOR.view, nearest);
+                            bindSmoke(pass, sampler, nearest);
+                            pass.draw(3, 1, 0, 0);
+                        }
+                    }
+                    case SmokePlan.COMPOSITE_GLASS -> {
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke composite", main.getColorTextureView(), Optional.empty())) {
+                            scissor(pass);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setPipeline(COMPOSITE_GLASS);
+                            pass.bindTexture("FramePost", POST_COLOR.view, nearest);
+                            pass.bindTexture("FrameOpaque", OPAQUE_COLOR.view, nearest);
+                            bindSmoke(pass, sampler, nearest);
+                            pass.draw(3, 1, 0, 0);
+                        }
+                    }
+                    case SmokePlan.COMPOSITE -> {
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke composite", main.getColorTextureView(), Optional.empty())) {
+                            scissor(pass);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setPipeline(COMPOSITE);
+                            pass.bindTexture("InSampler", targetView, sampler);
+                            pass.draw(3, 1, 0, 0);
+                        }
+                    }
+                    default -> throw new IllegalStateException("smoke step " + PLAN.after[i]);
                 }
-            }
-            mark(4);
-            try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke march", targetView, Optional.of(new Vector4f(0F, 0F, 0F, 0F)),
-                    null, OptionalDouble.empty())) {
-                pass.setPipeline(MARCH);
-                RenderSystem.bindDefaultUniforms(pass);
-                pass.setUniform("SmokeInfo", acup.gunfeel.RenderPort26.INSTANCE.mapped(params));
-                pass.bindTexture("SmokeAtlas", SmokeAtlas.view(), sampler);
-                pass.bindTexture("SceneDepth", depthView, nearest);
-                pass.draw(36 * groups, 1, 0, 0);
-            }
-            mark(5);
-            SmokeStats.add(SmokeStats.MARCH, System.nanoTime() - tm);
-            long tc = System.nanoTime();
-            if (chain != null) {
-                // the main target: the world with the smoke behind the glass; the chain's: the smoke in front over the glass
-                try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke composite behind glass", main.getColorTextureView(), Optional.empty())) {
-                    scissor(pass);
-                    RenderSystem.bindDefaultUniforms(pass);
-                    pass.setPipeline(COMPOSITE_CHAIN_MAIN);
-                    pass.bindTexture("FrameOpaque", OPAQUE_COLOR.view, nearest);
-                    bindSmoke(pass, sampler, nearest);
-                    pass.draw(3, 1, 0, 0);
-                }
-                try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke composite in front of glass", chain.getColorTextureView(), Optional.empty())) {
-                    scissor(pass);
-                    RenderSystem.bindDefaultUniforms(pass);
-                    pass.setPipeline(COMPOSITE_CHAIN_GLASS);
-                    pass.bindTexture("FramePost", POST_COLOR.view, nearest);
-                    bindSmoke(pass, sampler, nearest);
-                    pass.draw(3, 1, 0, 0);
-                }
-            } else try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke composite", main.getColorTextureView(), Optional.empty())) {
-                scissor(pass);
-                RenderSystem.bindDefaultUniforms(pass);
-                if (glass) {
-                    pass.setPipeline(COMPOSITE_GLASS);
-                    pass.bindTexture("FramePost", POST_COLOR.view, nearest);
-                    pass.bindTexture("FrameOpaque", OPAQUE_COLOR.view, nearest);
-                    bindSmoke(pass, sampler, nearest);
-                } else {
-                    pass.setPipeline(COMPOSITE);
-                    pass.bindTexture("InSampler", targetView, sampler);
-                }
-                pass.draw(3, 1, 0, 0);
             }
             // the glass composite wrote the alpha back as 1
             alphaCleared = false;
@@ -771,7 +766,7 @@ public final class SmokeRender {
             drawnLast = slots.size();
             groupsLast = groups;
             // a pass that failed once and has drawn well for a minute since is forgiven
-            if (failures > 0 && failures < RETRIES && System.nanoTime() - failedAt > HEALED_NANOS) failures = 0;
+            PLAN.drewWell(System.nanoTime());
         } catch (RuntimeException ex) {
             fail("raymarch", ex);
         }
@@ -780,22 +775,7 @@ public final class SmokeRender {
     // SmokeInfo's numbers from the frame, worked out as marchAndLay worked them out before the port (SmokeMarchBitTest)
     static SmokeMarch.Frame frame(SmokeMarch.Frame f, org.joml.Matrix4fc view, Vec3 cam, int depthW, int w, int depthH, int h, int q,
             boolean lowInside, float partial, float seconds, boolean zeroToOne, int standOld, Matrix4f projView) {
-        f.view = view;
-        f.depthAcross = (float) depthW / w;
-        f.depthUp = (float) depthH / h;
-        f.partial = partial;
-        f.seconds = seconds;
-        f.zeroToOne = zeroToOne;
-        f.maxSteps = maxSteps(q);
-        f.stepLength = stepLength(q);
-        f.lowInside = lowInside;
-        f.front = !((standOld & OLD_FRONT) != 0 || projView == null);
-        f.through = (standOld & OLD_THROUGH) != 0 ? 0.01F : THROUGH_MIN;
-        f.camX = cam.x;
-        f.camY = cam.y;
-        f.camZ = cam.z;
-        f.projView = projView;
-        return f;
+        return SmokePlan.frame(f, view, cam.x, cam.y, cam.z, depthW, w, depthH, h, q, lowInside, partial, seconds, zeroToOne, standOld, projView);
     }
 
     // the two marches, the depths and the smoke info the glass composites read
@@ -844,58 +824,44 @@ public final class SmokeRender {
         return new Matrix4f(camera.projectionMatrix).mul(bob.last().pose()).mul(view);
     }
 
-    // the card's own time on each pass: MARKS timestamps a frame in a ring of 8 frames, a frame's read back the next
-    // time round (by then the card is long done with them). 0 before the copies before glass and water, 1 after them,
-    // 2 before the copies after them, 3 after those, 4 after the march in front, 5 after the march, 6 after the
-    // composite, 7 after the alpha put back
-    private static final int TIMER_FRAMES = 8, MARKS = 8;
+    // the card's own time on each pass (SmokeTimer: which marks, the ring of frames, the sums); the timestamps here
+    private static final int MARKS = SmokeTimer.MARKS;
     private static com.mojang.blaze3d.systems.GpuQueryPool timer;
-    // per frame of the ring: the marks written
-    private static final int[] marked = new int[TIMER_FRAMES];
-    private static int timerFrame, timerSlot = -1;
-    private static boolean timerOff;
 
     // a frame's first mark; the slot's last frame read back first
     private static void timerBegin(com.mojang.blaze3d.systems.GpuDevice device) {
-        timerSlot = -1;
-        if (timerOff || !SmokeStats.MEASURING) return;
+        if (!TIMER.on(SmokeStats.MEASURING)) return;
         try {
-            if (timer == null) timer = device.createTimestampQueryPool(TIMER_FRAMES * MARKS);
-            int f = timerFrame++ % TIMER_FRAMES;
-            if (marked[f] == (1 << MARKS) - 1) {
+            if (timer == null) timer = device.createTimestampQueryPool(SmokeTimer.FRAMES * MARKS);
+            int f = TIMER.next();
+            if (TIMER.full(f)) {
                 var v = timer.getValues(f * MARKS, MARKS);
                 boolean all = true;
                 for (var x : v) all &= x.isPresent();
                 if (all) {
                     // in the card's ticks: nanoseconds on OpenGL, timestampPeriod of them on Vulkan (as TimerQuery takes them)
                     double period = device.getDeviceInfo().timestampPeriod();
-                    long[] at = new long[MARKS];
-                    for (int k = 0; k < MARKS; k++) at[k] = v[k].getAsLong();
-                    SmokeStats.add(SmokeStats.GPU_MARCH, (long) ((at[6] - at[3]) * period));
-                    long[] part = {at[1] - at[0], at[3] - at[2], at[4] - at[3], at[5] - at[4], at[6] - at[5], at[7] - at[6]};
-                    for (int k = 0; k < part.length; k++) SmokeStats.cardPart[k] += (long) (part[k] * period);
-                    SmokeStats.cardPartFrames++;
+                    for (int k = 0; k < MARKS; k++) TIMER.at[k] = v[k].getAsLong();
+                    TIMER.add(period);
                 }
             }
-            marked[f] = 0;
-            timerSlot = f;
+            TIMER.start(f);
             mark(0);
         } catch (RuntimeException ex) {
             GunFeel.LOGGER.debug("Smoke: no timestamps on this card ({}), its own time is not measured", ex.toString());
-            timerOff = true;
-            timerSlot = -1;
+            TIMER.off();
         }
     }
 
     private static void mark(int k) {
-        if (timerSlot < 0) return;
+        int slot = TIMER.slot();
+        if (slot < 0) return;
         try {
-            RenderSystem.getDevice().createCommandEncoder().writeTimestamp(timer, timerSlot * MARKS + k);
-            marked[timerSlot] |= 1 << k;
+            RenderSystem.getDevice().createCommandEncoder().writeTimestamp(timer, slot * MARKS + k);
+            TIMER.marked(k);
         } catch (RuntimeException ex) {
             GunFeel.LOGGER.debug("Smoke: no timestamps on this card ({}), its own time is not measured", ex.toString());
-            timerOff = true;
-            timerSlot = -1;
+            TIMER.off();
         }
     }
 
@@ -911,19 +877,14 @@ public final class SmokeRender {
     // A pass that threw: for ten seconds the slices and the screen layer stand in, then the volume is tried again with
     // fresh targets; after the third failure it stays off until the next world. Logged once, then at debug.
     private static void fail(String what, RuntimeException ex) {
-        failures++;
-        failedAt = System.nanoTime();
-        if (failures == 1) GunFeel.LOGGER.error("Smoke {} failed; the volume is off for a few seconds and tried again (3 times at most)", what, ex);
-        else if (failures >= RETRIES) GunFeel.LOGGER.warn("Smoke {} failed again; smoke is drawn as slices and fog only until the next world", what);
+        int how = PLAN.fail(System.nanoTime());
+        if (how == SmokePlan.FIRST) GunFeel.LOGGER.error("Smoke {} failed; the volume is off for a few seconds and tried again (3 times at most)", what, ex);
+        else if (how == SmokePlan.OFF) GunFeel.LOGGER.warn("Smoke {} failed again; smoke is drawn as slices and fog only until the next world", what);
         else GunFeel.LOGGER.debug("Smoke {} failed again", what, ex);
         // what it was drawing with may be in a bad state
         release(false);
     }
 
-    // whether the volume is off after a failure: for RETRY_NANOS, and for good after RETRIES of them
-    private static boolean failedNow() {
-        return failures > 0 && (failures >= RETRIES || System.nanoTime() - failedAt < RETRY_NANOS);
-    }
 
     /**
      * Closes what the volume draws with: the depth copy, the target, the uniform ring and the timestamp pool (they are
@@ -942,12 +903,10 @@ public final class SmokeRender {
         if (params != acup.gunfeel.host.render.RenderPort.NONE) acup.gunfeel.RenderPort26.INSTANCE.free(params);
         if (timer != null) timer.close();
         timer = null;
-        java.util.Arrays.fill(marked, 0);
-        timerFrame = 0;
-        timerSlot = -1;
+        TIMER.reset();
         copied = false;
         drawnLast = 0;
-        if (world) failures = 0;
+        if (world) PLAN.forget();
     }
 
     private static void closeDepth() {
