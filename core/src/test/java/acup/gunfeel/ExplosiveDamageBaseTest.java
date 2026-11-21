@@ -85,17 +85,17 @@ class ExplosiveDamageBaseTest {
         Object bulletNow(){return old==null?ExplosiveDamageBase.bulletNow():old.bulletNow();}
         Object struckNow(){return old==null?ExplosiveDamageBase.struckNow(shots):old.struckNow();}
         boolean impact(BiConsumer<Object,Object> cb,Bullet b,Hit h,boolean a){
-            return old==null?ExplosiveDamageBase.impact(cb,b,h,a,shots):old.impact(cb,b,h,a);
+            return old==null?ExplosiveDamageBase.impact(cb,b,h,a,shots,shots):old.impact(cb,b,h,a);
         }
         void update(Consumer<Object> cb,Bullet b){if(old==null)ExplosiveDamageBase.update(cb,b,shots);else old.update(cb,b);}
         void enter(){if(old==null)ExplosiveDamageBase.enter();else old.enter();}
         void exit(){if(old==null)ExplosiveDamageBase.exit();else old.exit();}
-        Object bind(Explosion x,float base){return old==null?ExplosiveDamageBase.bind(x,base,shots):old.bind(x,base);}
+        Object bind(Explosion x,float base){return old==null?ExplosiveDamageBase.bind(x,base,shots,shots):old.bind(x,base);}
         Object bulletOf(Object b){return old==null?ExplosiveDamageBase.bulletOf((ExplosiveDamageBase.Blast)b):old.bulletOf((ExplosiveDamageOld.Blast)b);}
         boolean struck(Object b,Object t){return old==null?ExplosiveDamageBase.struck((ExplosiveDamageBase.Blast)b,t,shots):old.struck((ExplosiveDamageOld.Blast)b,t);}
-        boolean launched(Object b){return old==null?ExplosiveDamageBase.launched((ExplosiveDamageBase.Blast)b,shots):old.launched((ExplosiveDamageOld.Blast)b);}
-        boolean rocket(Object b,Object t){return old==null?ExplosiveDamageBase.rocketDirect((ExplosiveDamageBase.Blast)b,t,shots):old.rocketDirect((ExplosiveDamageOld.Blast)b,t);}
-        boolean launchedNow(){return old==null?ExplosiveDamageBase.launchedNow(shots):old.launchedNow();}
+        boolean launched(Object b){return old==null?ExplosiveDamageBase.launched((ExplosiveDamageBase.Blast)b,shots,shots):old.launched((ExplosiveDamageOld.Blast)b);}
+        boolean rocket(Object b,Object t){return old==null?ExplosiveDamageBase.rocketDirect((ExplosiveDamageBase.Blast)b,t,shots,shots):old.rocketDirect((ExplosiveDamageOld.Blast)b,t);}
+        boolean launchedNow(){return old==null?ExplosiveDamageBase.launchedNow(shots,shots):old.launchedNow();}
         float area(float f){return old==null?ExplosiveDamageBase.area(f):old.area(f);}
         float damage(Object b,Object t,float f){return old==null?ExplosiveDamageBase.damage((ExplosiveDamageBase.Blast)b,t,f,shots):old.damage((ExplosiveDamageOld.Blast)b,t,f);}
         void finish(Object b){if(old==null)ExplosiveDamageBase.finish((ExplosiveDamageBase.Blast)b,shots);else old.finish((ExplosiveDamageOld.Blast)b);}
@@ -109,7 +109,10 @@ class ExplosiveDamageBaseTest {
         }
         void record(String name){trace.add(name+":"+snapshot());}
     }
-    private static final class Fake implements ExplosiveShots {
+    private static final class Fake implements ExplosiveShots, acup.gunfeel.host.NtmBullets {
+        @Override public acup.gunfeel.host.Body shooter(Object e){throw new AssertionError();}
+        @Override public boolean capProjectile(Object e){throw new AssertionError();}
+        @Override public boolean pellet(Object e){throw new AssertionError();}
         Engine engine;
         final List<String> log=new ArrayList<>();
         Runnable onExploder=()->{},onAttack=()->{},onContact=()->{},onHole=()->{};

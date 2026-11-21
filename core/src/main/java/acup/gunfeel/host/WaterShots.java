@@ -44,8 +44,6 @@ public interface WaterShots {
     boolean incendiaryConfig(Object savedConfig);
     /** Current point (26.2: MK4.position); general, move to BodyControl at the second consumer. */
     Object position(Object bullet);
-    /** Remove the bullet (26.2: MK4.discard); general, move to BodyControl at the second consumer. */
-    void discard(Object bullet);
     /** The water fuze's own hit (26.2: WaterTick.surfaceHit). */
     boolean surfaceHit(Object bullet, Object hit);
     /** The swept search box (26.2: new AABB(from, to).inflate(1)). */
@@ -96,7 +94,6 @@ public interface WaterShots {
         @Override public Fuze fuze(Object config) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public boolean incendiaryConfig(Object config) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public Object position(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
-        @Override public void discard(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public boolean surfaceHit(Object bullet, Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public Object touchArea(Object from, Object to) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public List<?> candidates(Object level, Object bullet, Object area) { throw new UnsupportedOperationException("no WaterShots here"); }

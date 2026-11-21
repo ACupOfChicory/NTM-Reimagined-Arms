@@ -13,7 +13,8 @@ public interface NtmBullets {
     /** Whether its round has several pellets (26.2: MK4 then beam config, projectilesMax > 1). */
     boolean pellet(Object e);
 
-    // The bullet entity's own operations (the water's tick, WaterTickBase). Defaults throw like MISSING: the damage
+    // The bullet entity's own operations, for every part of core that reads NTM's bullet (the water's tick and impact,
+    // the explosive damage, the paid blocks of a pierce, the Duplex pair). Defaults throw like MISSING: the damage
     // cap's fakes do not need them; 26.2 answers them all (DamageCap.Reads).
 
     /** Its entity id (26.2: Entity.getId). */

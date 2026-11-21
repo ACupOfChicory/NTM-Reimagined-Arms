@@ -82,7 +82,6 @@ public final class Duplex {
     /** 26.2's live bullets for the Duplex pair. */
     public static final class Reads implements DuplexShots {
         @Override public boolean duplex(Object e) { return e instanceof EntityBulletBaseMK4 b && is(b.config); }
-        @Override public Object config(Object b) { return ((EntityBulletBaseMK4) b).config; }
         @Override public Object thrower(Object b) { return ((EntityBulletBaseMK4) b).getThrower(); }
         @Override public double mx(Object b) { return ((EntityBulletBaseMK4) b).getDeltaMovement().x; }
         @Override public double my(Object b) { return ((EntityBulletBaseMK4) b).getDeltaMovement().y; }

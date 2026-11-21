@@ -10,7 +10,9 @@ final class ExplosiveDamageOld {
     final ThreadLocal<Boolean> SUPPRESS=ThreadLocal.withInitial(()->false);
     final ThreadLocal<Integer> DEPTH=ThreadLocal.withInitial(()->0);
     final ExplosiveShots shots;
-    ExplosiveDamageOld(ExplosiveShots shots){this.shots=shots;}
+    // the bullet's own reads, NtmBullets' since ExplosiveShots gave them up: the fake answers both
+    final acup.gunfeel.host.NtmBullets bullets;
+    ExplosiveDamageOld(ExplosiveShots shots){this.shots=shots;this.bullets=(acup.gunfeel.host.NtmBullets)shots;}
     final class Context {
         final Object bullet,impact;
         boolean exploded;
@@ -36,7 +38,7 @@ final class ExplosiveDamageOld {
             callback.accept(bullet,hit);
             // Only an actually triggered fuze: no hole on a bounce or thrower protection.
             // ... and not on water (the surface fuze's hit)
-            if(announce && shots.removed(bullet) && shots.heavy(shots.config(bullet)) && shots.hole(bullet,hit))return true;
+            if(announce && bullets.removed(bullet) && shots.heavy(bullets.config(bullet)) && shots.hole(bullet,hit))return true;
             return false;
         } finally {DEPTH.set(previousDepth);if(previous==null)CURRENT.remove();else CURRENT.set(previous);}
     }
@@ -50,8 +52,8 @@ final class ExplosiveDamageOld {
     void exit(){if(CURRENT.get()!=null)DEPTH.set(Math.max(0,DEPTH.get()-1));}
     Blast bind(Object explosion,float base){
         var context=CURRENT.get();
-        if(context==null || suppressed() || DEPTH.get()!=context.depth || shots.config(context.bullet)==null
-                || shots.level(context.bullet)!=shots.world(explosion) || shots.thrower(context.bullet)!=shots.exploder(explosion))return null;
+        if(context==null || suppressed() || DEPTH.get()!=context.depth || bullets.config(context.bullet)==null
+                || bullets.level(context.bullet)!=shots.world(explosion) || shots.thrower(context.bullet)!=shots.exploder(explosion))return null;
         context.exploded=true;return new Blast(context,base,explosion);
     }
     Object bulletOf(Blast blast){return blast==null?null:blast.context.bullet;}
@@ -59,12 +61,12 @@ final class ExplosiveDamageOld {
         if(blast==null || blast.contactPaid)return false;
         Object hit=shots.struck(blast.context.impact);return hit!=null && hit==target;
     }
-    boolean launched(Blast blast){return blast!=null && shots.heavy(shots.config(blast.context.bullet));}
+    boolean launched(Blast blast){return blast!=null && shots.heavy(bullets.config(blast.context.bullet));}
     boolean rocketDirect(Blast blast,Object target){
-        if(blast==null || blast.contactPaid || !shots.rocket(shots.config(blast.context.bullet)))return false;
+        if(blast==null || blast.contactPaid || !shots.rocket(bullets.config(blast.context.bullet)))return false;
         Object hit=shots.struck(blast.context.impact);return hit!=null && hit==target;
     }
-    boolean launchedNow(){var c=CURRENT.get();return c==null || shots.heavy(shots.config(c.bullet));}
+    boolean launchedNow(){var c=CURRENT.get();return c==null || shots.heavy(bullets.config(c.bullet));}
     float area(float original){return ExplosiveRule.area(original);}
     float damage(Blast blast,Object target,float original){
         if(blast==null)return original;
