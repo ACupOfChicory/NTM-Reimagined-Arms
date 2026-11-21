@@ -23,35 +23,33 @@ import net.neoforged.fml.loading.FMLPaths;
  */
 final class FireTuneScreen extends Screen {
     static final String FILE = "ntmgunfeel-fire-tune.txt";
-    private static final int[] FUELS = {FireStreamDrops.DIESEL, FireStreamDrops.GAS, FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE};
-    private static final String[] NAMES = {"Дизель", "Газ", "Напалм", "Balefire"};
+    static final int[] FUELS = {FireStreamDrops.DIESEL, FireStreamDrops.GAS, FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE};
+    static final String[] NAMES = {"Дизель", "Газ", "Напалм", "Balefire"};
 
     /** A setting: its key in the file, its label (%s: the value), its values by fuel, range, step, hint. */
-    private record Row(String key, String label, double[] values, double min, double max, double step, String hint) {
+    record Row(String key, String label, double[] values, double min, double max, double step, String hint) {
         String text(double v) {
             return label.formatted(number(v, step));
         }
     }
 
-    private static final Row[] ROWS = {
-            new Row("tongue_full", "Языки: полная ширина к %s бл", FireStreamDrops.TUNE_TONGUE_FULL, 0.5, 8, 0.1,
-                    "Дальше этого расстояния от дула языки рождаются по всей ширине струи и отлетают как обычно; ближе — уже и спокойнее, плавно."),
-            new Row("tongue_near", "Языки: радиус у дула %s", FireStreamDrops.TUNE_TONGUE_NEAR, 0, 1, 0.01,
-                    "Как далеко от оси рождаются языки у самого дула, доля полной ширины: 0 — прямо в струе, 1 — как вдали."),
-            new Row("tongue_drift", "Языки: отлёт у дула %s", FireStreamDrops.TUNE_TONGUE_DRIFT, 0, 1, 0.01,
-                    "Как сильно языки у дула уходят вбок и вверх, доля обычного: 0 — летят вдоль струи, 1 — как вдали."),
-            new Row("cone_from", "Конус: раскрытие с %s бл", FireStreamDrops.TUNE_CONE_FROM, 0, 5.5, 0.1,
-                    "С какого расстояния от дула струя начинает расширяться. Ширина на 6 блоках при этом не меняется: раньше — значит плавнее."),
-            new Row("cone_at6", "Конус: ширина на 6 бл ×%s", FireStreamDrops.TUNE_CONE_AT6, 0.2, 3, 0.05,
-                    "Во сколько раз струя на 6 блоках шире (больше 1) или уже (меньше 1), чем в X2223."),
+    static final Row[] ROWS = {
+            new Row("tongue_full", "Языки полные с %s бл", FireStreamDrops.TUNE_TONGUE_FULL, 0.5, 8, 0.1,
+                    "Языки: полная ширина к этому расстоянию. Дальше него от дула языки рождаются по всей ширине струи и отлетают как обычно; ближе — уже и спокойнее, плавно."),
+            new Row("tongue_near", "Языки у дула: %s", FireStreamDrops.TUNE_TONGUE_NEAR, 0, 1, 0.01,
+                    "Языки: радиус у дула. Как далеко от оси рождаются языки у самого дула, доля полной ширины: 0 — прямо в струе, 1 — как вдали."),
+            new Row("tongue_drift", "Отлёт у дула: %s", FireStreamDrops.TUNE_TONGUE_DRIFT, 0, 1, 0.01,
+                    "Языки: отлёт у дула. Как сильно языки у дула уходят вбок и вверх, доля обычного: 0 — летят вдоль струи, 1 — как вдали."),
+            new Row("cone_from", "Конус с %s бл", FireStreamDrops.TUNE_CONE_FROM, 0, 5.5, 0.1,
+                    "Конус: начало раскрытия. С какого расстояния от дула струя начинает расширяться. Ширина на 6 блоках при этом не меняется: раньше — значит плавнее."),
+            new Row("cone_at6", "Конус на 6 бл: ×%s", FireStreamDrops.TUNE_CONE_AT6, 0.2, 3, 0.05,
+                    "Конус: ширина на 6 блоках. Во сколько раз струя на 6 блоках шире (больше 1) или уже (меньше 1), чем в X2223."),
     };
     // X2223's, for «Сбросить»
-    private static final double[][] FIRST = new double[ROWS.length][];
+    static final double[][] FIRST = new double[ROWS.length][];
     static {
         for (int r = 0; r < ROWS.length; r++) FIRST[r] = ROWS[r].values.clone();
     }
-
-    private final List<String> lines = new ArrayList<>();
 
     FireTuneScreen() {
         super(Component.literal("Струя огнемёта: настройка по топливам"));
@@ -69,7 +67,7 @@ final class FireTuneScreen extends Screen {
             for (int r = 0; r < ROWS.length; r++) addRenderableWidget(new Slider(ROWS[r], FUELS[c], left + c * (w + gap), 34 + r * 24, w, 20));
         int y = 34 + ROWS.length * 24 + 4;
         addRenderableWidget(Button.builder(Component.literal("Сбросить всё (как X2223)"), b -> {
-            for (int r = 0; r < ROWS.length; r++) System.arraycopy(FIRST[r], 0, ROWS[r].values, 0, FIRST[r].length);
+            reset();
             save();
             rebuildWidgets();
         }).bounds(width / 2 - 154, y, 150, 20).build());
@@ -89,10 +87,30 @@ final class FireTuneScreen extends Screen {
         int cols = FUELS.length, gap = 6, w = Math.min(190, (width - 8 - gap * (cols - 1)) / cols), left = (width - w * cols - gap * (cols - 1)) / 2;
         for (int c = 0; c < cols; c++) g.text(font, NAMES[c], left + c * (w + gap) + (w - font.width(NAMES[c])) / 2, 22, 0xFFFFFFFF);
         int y = 34 + ROWS.length * 24 + 30;
-        g.text(font, "Сразу в игре; сохранено в config/" + FILE + ". Строка для констант:", 6, y, 0xFFB0B0B0);
-        lines.clear();
-        for (int c = 0; c < cols; c++) lines.add(line(c));
-        for (String l : lines) g.text(font, l, 6, y += 11, 0xFFE0E0E0);
+        g.text(font, note(), 6, y, 0xFFB0B0B0);
+        for (int c = 0; c < cols; c++) g.text(font, line(c), 6, y += 11, 0xFFE0E0E0);
+    }
+
+    /** X2223's values back. */
+    static void reset() {
+        for (int r = 0; r < ROWS.length; r++) System.arraycopy(FIRST[r], 0, ROWS[r].values, 0, FIRST[r].length);
+    }
+
+    /** The lines under the sliders (the check: they fit). */
+    List<String> lines() {
+        List<String> l = new ArrayList<>();
+        l.add(note());
+        for (int c = 0; c < FUELS.length; c++) l.add(line(c));
+        return l;
+    }
+
+    /** Where the last of those lines ends, from the top (the check: within the screen). */
+    int linesBottom() {
+        return 34 + ROWS.length * 24 + 30 + 11 * FUELS.length + 9;
+    }
+
+    private static String note() {
+        return "Сразу в игре; сохранено в config/" + FILE + ". Строка для констант:";
     }
 
     @Override
@@ -112,7 +130,7 @@ final class FireTuneScreen extends Screen {
         return String.format(Locale.ROOT, step >= 0.1 ? "%.1f" : "%.2f", v);
     }
 
-    private static Path file() {
+    static Path file() {
         return FMLPaths.CONFIGDIR.get().resolve(FILE);
     }
 
@@ -138,7 +156,7 @@ final class FireTuneScreen extends Screen {
         }
     }
 
-    private static void save() {
+    static void save() {
         try {
             List<String> out = new ArrayList<>();
             for (int c = 0; c < FUELS.length; c++) out.add(line(c));
@@ -148,9 +166,9 @@ final class FireTuneScreen extends Screen {
         }
     }
 
-    private final class Slider extends AbstractSliderButton {
-        private final Row row;
-        private final int fuel;
+    final class Slider extends AbstractSliderButton {
+        final Row row;
+        final int fuel;
 
         Slider(Row row, int fuel, int x, int y, int w, int h) {
             super(x, y, w, h, Component.literal(row.text(row.values[fuel])), (row.values[fuel] - row.min) / (row.max - row.min));
@@ -177,6 +195,14 @@ final class FireTuneScreen extends Screen {
         @Override
         public void onRelease(MouseButtonEvent event) {
             super.onRelease(event);
+            save();
+        }
+
+        // the check's: as a drag to this share of the width and a let-go
+        void standSet(double share) {
+            value = Math.clamp(share, 0.0, 1.0);
+            applyValue();
+            updateMessage();
             save();
         }
     }
