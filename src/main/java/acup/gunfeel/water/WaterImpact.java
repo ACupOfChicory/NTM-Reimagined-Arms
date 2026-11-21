@@ -5,13 +5,11 @@ import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
 import com.hbm.explosion.vanillant.standard.ExplosionEffectTiny;
 import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
-import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.TestLog;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 // - in water an explosive bullet goes off at the first touch of another bullet or explosive, a sinking one too;
 //   pellets of one shot do not set each other off, and in the air bullets pass each other as in NTM;
 // - one stopped by water sinks (WaterTick) and goes off where it touches, if NTM's life of the round lasts that long.
-public final class WaterImpact {
+public final class WaterImpact extends WaterImpactBase {
     private WaterImpact() {
     }
 
@@ -40,19 +38,7 @@ public final class WaterImpact {
     // NTM's onImpact (MixinWaterImpact): `original` runs it as it is; what water changes is its onImpact lambda (lambda)
     @Hook(HookPoint.WATER_IMPACT)
     public static void impact(EntityBulletBaseMK4 bullet, HitResult hit, Runnable original) {
-        if (bullet.level().isClientSide() || bullet.config == null || !WaterSettings.ballistics()) {
-            original.run();
-            return;
-        }
-        EntityBulletBaseMK4 previous = WaterBlast.BULLET.get();
-        WaterBlast.BULLET.set(bullet);
-        try {
-            original.run();
-            if (bullet.isRemoved() && ((WaterBullet) bullet).gunfeel$goneAt() == null) ((WaterBullet) bullet).gunfeel$goneAt(hit.getLocation());
-        } finally {
-            if (previous == null) WaterBlast.BULLET.remove();
-            else WaterBlast.BULLET.set(previous);
-        }
+        WaterImpactBase.impact(bullet, hit, original);
     }
 
     // NTM's onImpact calls the config's onImpact lambda (MixinExplosiveBullet): in water b75_inc's goes off as a small
@@ -61,29 +47,16 @@ public final class WaterImpact {
     // around it (the damage × f² where the creature is, the piercing, the block rules) count these too.
     @Hook(HookPoint.WATER_IMPACT)
     public static java.util.function.@org.jspecify.annotations.Nullable BiConsumer<Object, Object> lambda(EntityBulletBaseMK4 bullet, HitResult hit) {
-        if (bullet.level().isClientSide() || bullet.config == null || !WaterSettings.ballistics()) return null;
-        BulletConfig c = bullet.config;
-        WaterClass.Fuze fuze = WaterClasses.fuze(c);
-        if (fuze == WaterClass.Fuze.WEAK && wet(bullet, hit)) return (x, h) -> {
-            if (TestLog.server) TestLog.s(bullet.getId(), "water", "weak", "at", hit.getLocation());
-            weakBlast(bullet, hit);
-            bullet.discard();
-        };
-        if (fuze == WaterClass.Fuze.NONE && WaterClasses.incendiary(c) && wet(bullet, hit)) return (x, h) -> {
-            if (TestLog.server) TestLog.s(bullet.getId(), "water", "doused", "at", hit.getLocation());
-        };
-        return null;
+        return WaterImpactBase.lambda(bullet, hit);
     }
 
     // the point hit is in water or on its surface (or the surface fuze's own hit)
     public static boolean wet(EntityBulletBaseMK4 bullet, HitResult hit) {
-        if (WaterTick.surfaceHit(bullet, hit)) return true;
-        return wet(bullet, hit.getLocation());
+        return WaterImpactBase.wetHit(bullet, hit);
     }
 
     public static boolean wet(Entity e, Vec3 at) {
-        WaterBlast.Place p = WaterBlast.place(e.level(), at);
-        return p != null && p.inWater() && p.liquid() != WaterEvents.Liquid.LAVA;
+        return WaterImpactBase.wetPlace(WaterBlast.place(e.level(), at));
     }
 
     static void weakBlast(EntityBulletBaseMK4 bullet, HitResult hit) {
@@ -98,50 +71,21 @@ public final class WaterImpact {
 
     // does this bullet go off at a touch where it is now: an explosive one always, b75_inc in water
     static boolean goesOff(EntityBulletBaseMK4 b) {
-        WaterClass.Fuze f = WaterClasses.fuze(b.config);
-        return f == WaterClass.Fuze.IMPACT || f == WaterClass.Fuze.WEAK && wet(b, b.position());
+        return WaterImpactBase.goesOff(b);
     }
 
     // pellets of one shot: the same shooter, the same config, made the same tick (WaterBullet.gunfeel$shot). Not the
     // ticks they lived: one pellet's touch runs after its own tick and before the next one's, a tick apart
     public static boolean sameShot(EntityBulletBaseMK4 a, EntityBulletBaseMK4 b) {
-        return a.config == b.config && ((WaterBullet) a).gunfeel$shot() == ((WaterBullet) b).gunfeel$shot() && a.getThrower() == b.getThrower();
+        return WaterImpactBase.sameShot(a, b);
     }
-
-    // for ExplosiveCheck: the searches for other bullets, the pairs of one shot left alone and the touches that set one
-    // off, since the server started
-    public static int searches, sameShots, touches;
 
     // after the bullet's tick (MixinThrowableHit), the server: did its path from `from` touch another bullet, and was
     // either an explosive. Only bullets that have met water touch: in the air NTM's bullets pass each other, and the
     // search is not made
     @Hook(HookPoint.WATER_IMPACT)
     public static void touch(EntityBulletBaseMK4 b, Vec3 from) {
-        // a bullet gone this tick (water stopped it, it hit a block) still met what lay on its path
-        if (b.level().isClientSide() || b.config == null || !WaterSettings.ballistics() || !WaterSettings.fuze() || !WaterBullet.met(b)) return;
-        // one gone at an impact: up to where it hit (NTM has moved it on past it), not up to where it is
-        Vec3 gone = ((WaterBullet) b).gunfeel$goneAt();
-        Vec3 to = b.isRemoved() && gone != null ? gone : b.position();
-        AABB area = new AABB(from, to).inflate(1.0);
-        boolean mine = !b.isRemoved() && goesOff(b);
-        searches++;
-        for (EntityBulletBaseMK4 o : b.level().getEntitiesOfClass(EntityBulletBaseMK4.class, area,
-                o -> o != b && o.isAlive() && o.config != null && WaterBullet.met(o))) {
-            boolean theirs = goesOff(o);
-            if (!mine && !theirs) continue;
-            AABB box = o.getBoundingBox().inflate(TOUCH);
-            Vec3 at = box.contains(from) ? from : box.clip(from, to).orElse(box.contains(to) ? to : null);
-            if (at == null) continue;
-            if (sameShot(b, o)) {
-                sameShots++;
-                continue;
-            }
-            touches++;
-            if (TestLog.server) TestLog.s(b.getId(), "water", "touch", "other", o.getId(), "at", at, "mine", mine, "theirs", theirs);
-            if (mine) ((Hits) b).gunfeel$impact(new EntityHitResult(o, at));
-            if (theirs && !o.isRemoved()) ((Hits) o).gunfeel$impact(new EntityHitResult(b, at));
-            if (b.isRemoved()) return;
-        }
+        WaterImpactBase.touch(b, from);
     }
 
     // a fire grenade's or rocket's fire (XFactory40mm / XFactoryRocket.spawnFire, MixinWaterFire / MixinWaterFireRocket):

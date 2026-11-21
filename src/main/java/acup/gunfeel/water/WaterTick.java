@@ -17,7 +17,8 @@ import net.minecraft.world.phys.Vec3;
 // tests it against blocks and mobs, cut where water stops or skips the bullet, and at the end of the tick the bullet
 // takes its new f, stops or turns. The bullet's damage stays in the units of the tick's starting f while the tick
 // runs; a hit at a point takes (f there / f at the start)² of it (k), and the end of the tick moves it to the new f.
-public final class WaterTick {
+// The numbers are core's (WaterTickBase).
+public final class WaterTick extends WaterTickBase {
     private WaterTick() {
     }
 
@@ -46,31 +47,20 @@ public final class WaterTick {
     }
 
     // sinking: straight down by NTM's gravity (at least MIN_G a tick), no faster than SINK (1 block a second); its
-    // motionMult is 1 meanwhile (MixinWaterBullet), so the motion is the path a tick
-    static final double SINK = 0.05, MIN_G = 0.01;
-
+    // motionMult is 1 meanwhile (MixinWaterBullet), so the motion is the path a tick (WaterTickBase.SINK, MIN_G)
     static void sink(EntityBulletBaseMK4 bullet) {
         double g = bullet.config == null ? 0 : bullet.getGravityVelocity();
         double vy = bullet.getDeltaMovement().y;
-        if (g < MIN_G) vy -= MIN_G - g;
-        bullet.setDeltaMovement(0, sinkSpeed(vy), 0);
+        bullet.setDeltaMovement(0, sinkSpeed(sinkVy(g, vy)), 0);
     }
 
     // the level part of a motion, of length 1; null when there is next to none (straight down or up)
     static @Nullable Vec3 flat(Vec3 v) {
-        double h = Math.sqrt(v.x * v.x + v.z * v.z);
-        return h < 1e-4 ? null : new Vec3(v.x / h, 0, v.z / h);
+        double h = flatLength(v.x, v.z);
+        return h < FLAT_MIN ? null : new Vec3(v.x / h, 0, v.z / h);
     }
 
-    public static double sinkSpeed(double vy) {
-        return Math.clamp(vy, -SINK, 0);
-    }
-
-    // the skip's turn: by the bullet's id and its skips so far, the same on the server, the client's bullet and the
-    // tracer
-    public static long seed(int id, int skips) {
-        return id * 0x9E3779B97F4A7C15L + skips * 7919L;
-    }
+    // sinkSpeed and the skip's seed: WaterTickBase
 
     // the block NTM's path test found (or a miss): a hit under the liquid's surface is the bottom of shallow water. An
     // impact fuze coming from the air goes off on the surface (waterFuze): the hit NTM gets is the surface's
@@ -136,8 +126,7 @@ public final class WaterTick {
         if (at == null || !(bullet instanceof WaterBullet w)) return 1F;
         WaterPath.Result r = w.gunfeel$waterTick();
         if (r == null || r.unit <= 0) return 1F;
-        double q = r.fAt(at) / r.unit;
-        return (float) (q * q);
+        return kOf(r.fAt(at), r.unit);
     }
 
     // the end of the tick (after NTM moved the bullet and hit what it hit)
@@ -159,9 +148,9 @@ public final class WaterTick {
         boolean server = !level.isClientSide();
         double f0 = r.startF();
         double hitT = r.blockT;
-        boolean blocked = !Double.isNaN(hitT) && hitT < r.t(r.end()) - 1e-7;
+        boolean blocked = inPath(hitT) && before(hitT, r.t(r.end()));
         double f1 = blocked ? r.fAt(hitT) : r.f;
-        if (server && f0 > 0) bullet.damage *= (float) ((f1 / f0) * (f1 / f0));
+        if (server && f0 > 0) bullet.damage *= damageMult(f0, f1);
         w.gunfeel$waterF(f1);
         w.gunfeel$waterOpened(blocked ? r.openedAt(hitT) : r.opened);
         r.unit = f1;

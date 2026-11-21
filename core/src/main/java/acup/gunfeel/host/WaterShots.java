@@ -2,6 +2,8 @@ package acup.gunfeel.host;
 
 import org.jspecify.annotations.Nullable;
 import acup.gunfeel.water.WaterBlastBase.Found;
+import acup.gunfeel.water.WaterClass.Fuze;
+import java.util.List;
 
 /** Live water explosion reads; points and explosions belong to the version. */
 public interface WaterShots {
@@ -24,7 +26,62 @@ public interface WaterShots {
     /** Send the plume, reading size twice (26.2: WaterBlastPayload, PacketDistributor.sendToPlayersNear). */
     void send(Object explosion, Object level, Object point, Found place, boolean incendiary);
 
+    /** Where any hit is, block or entity (26.2: HitResult.getLocation; PierceShots.location is a block hit only). */
+    Object location(Object hit);
+    /** The saved impact point (26.2: WaterBullet.gunfeel$goneAt). */
+    @Nullable Object goneAt(Object bullet);
+    /** Save the impact point (26.2: WaterBullet.gunfeel$goneAt). */
+    void goneAt(Object bullet, Object point);
+    /** The shot tick (26.2: WaterBullet.gunfeel$shot). */
+    long shot(Object bullet);
+    /** The bullet has met water (26.2: WaterBullet.met). */
+    boolean met(Object bullet);
+    /** The config's fuze (26.2: WaterClasses.fuze). */
+    Fuze fuze(Object config);
+    /** The saved config starts fire (26.2: WaterClasses.incendiary). */
+    boolean incendiaryConfig(Object savedConfig);
+    /** Current point (26.2: MK4.position); general, move to BodyControl at the second consumer. */
+    Object position(Object bullet);
+    /** Remove the bullet (26.2: MK4.discard); general, move to BodyControl at the second consumer. */
+    void discard(Object bullet);
+    /** The water fuze's own hit (26.2: WaterTick.surfaceHit). */
+    boolean surfaceHit(Object bullet, Object hit);
+    /** The swept search box (26.2: new AABB(from, to).inflate(1)). */
+    Object touchArea(Object from, Object to);
+    /** The original eager selection, without a copy (26.2: Level.getEntitiesOfClass with MK4 predicate). */
+    List<?> candidates(Object level, Object bullet, Object area);
+    /** The first touching point, with eager fallback (26.2: AABB.contains, clip, orElse). */
+    @Nullable Object touchPoint(Object other, Object from, Object to);
+    /** Call the bullet's impact (26.2: new EntityHitResult, Hits.gunfeel$impact). */
+    void touchImpact(Object bullet, Object other, Object point);
+    /** Build and explode the weak blast (26.2: WaterImpact.weakBlast). */
+    void weakBlast(Object bullet, Object hit);
+    /** Log a weak hit after the flag guard (26.2: getId, getLocation, TestLog.s). */
+    void logWeak(Object bullet, Object hit);
+    /** Log an extinguished hit after the flag guard (26.2: getId, getLocation, TestLog.s). */
+    void logDoused(Object bullet, Object hit);
+    /** Log a touch after the flag guard (26.2: getId twice, TestLog.s). */
+    void logTouch(Object bullet, Object other, Object point, boolean mine, boolean theirs);
+
     WaterShots MISSING = new WaterShots() {
+        @Override public Object location(Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public Object goneAt(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void goneAt(Object bullet, Object point) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public long shot(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public boolean met(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public Fuze fuze(Object config) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public boolean incendiaryConfig(Object config) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public Object position(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void discard(Object bullet) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public boolean surfaceHit(Object bullet, Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public Object touchArea(Object from, Object to) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public List<?> candidates(Object level, Object bullet, Object area) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public Object touchPoint(Object other, Object from, Object to) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void touchImpact(Object bullet, Object other, Object point) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void weakBlast(Object bullet, Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void logWeak(Object bullet, Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void logDoused(Object bullet, Object hit) { throw new UnsupportedOperationException("no WaterShots here"); }
+        @Override public void logTouch(Object bullet, Object other, Object point, boolean mine, boolean theirs) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public boolean clientLevel(Object level) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public boolean serverLevel(Object level) { throw new UnsupportedOperationException("no WaterShots here"); }
         @Override public boolean inWater(Object entity) { throw new UnsupportedOperationException("no WaterShots here"); }
