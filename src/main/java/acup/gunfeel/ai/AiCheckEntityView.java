@@ -308,7 +308,7 @@ final class AiCheckEntityView {
         check.check("entityview: the block table's climbable and door bits are the game's (and AiDoors.byHand) on every state of the registry",
                 climbs > 0 && doors > 0 && gates > 0 && hatches > 0 && byHands > 0 && byHands < doors + gates + hatches && climbDiff == 0 && doorDiff == 0);
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
-        // all with doors off (the former code's answer and write beside each, AiN06bAlike)
+        // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);
         level.setBlock(gateAt, Blocks.OAK_FENCE_GATE.defaultBlockState(), 2);
         level.setBlock(ironAt, Blocks.IRON_DOOR.defaultBlockState(), 2);

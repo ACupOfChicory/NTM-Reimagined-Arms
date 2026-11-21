@@ -1,7 +1,5 @@
 package acup.gunfeel.ai;
 
-import org.jspecify.annotations.Nullable;
-
 import acup.gunfeel.BlockStates;
 import acup.gunfeel.EntityBody;
 import net.minecraft.core.BlockPos;
@@ -21,9 +19,6 @@ public final class AiDoors {
     /** its hand goes to the door and back in this many ticks (AiPose.DOOR) */
     static final int HAND_TICKS = AiDoorsBase.HAND_TICKS;
 
-    /** the stands: core's doors against the former code's (AiCheck), else null */
-    static @Nullable AiN06bAlike alike;
-
     private AiDoors() {
     }
 
@@ -39,24 +34,11 @@ public final class AiDoors {
 
     /** a shut door in the next steps of its path, near enough: opened */
     static void ahead(ServerLevel level, Mob mob) {
-        AiN06bAlike a = alike;
-        if (a != null) a.beforeAhead(level, mob);
         AiDoorsBase.ahead(level, EntityBody.of(mob));
-        if (a != null) a.afterAhead(mob);
     }
 
     /** the shut door or gate a hand opens here: opened by the mob; whether there was one */
     static boolean open(ServerLevel level, Mob mob, BlockPos at) {
-        AiN06bAlike a = alike;
-        boolean old = a != null && a.beforeOpen(level, mob, at);
-        boolean answer = AiDoorsBase.open(level, EntityBody.of(mob), at.getX(), at.getY(), at.getZ());
-        if (a != null) a.afterOpen(mob, at, old, answer);
-        return answer;
-    }
-
-    /** the stands' check of N06b: the write core asked the version for (BulletServer.Reads.openDoor) */
-    public static void written(int x, int y, int z, int kind) {
-        AiN06bAlike a = alike;
-        if (a != null) a.written(x, y, z, kind);
+        return AiDoorsBase.open(level, EntityBody.of(mob), at.getX(), at.getY(), at.getZ());
     }
 }
