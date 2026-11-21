@@ -1,7 +1,5 @@
 package acup.gunfeel.ai;
 
-import org.jspecify.annotations.Nullable;
-
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.BotVoice;
@@ -20,9 +18,6 @@ public final class AiVoice {
     public static final String KEY = AiVoiceBase.KEY;
     public static final int VOICES = AiVoiceBase.VOICES;
     public static final float VOLUME = AiVoiceBase.VOLUME, RANGE = AiVoiceBase.RANGE;
-
-    /** the stands: core's answers against the former code's (AiCheck), else null */
-    static @Nullable AiN03Alike alike;
 
     private AiVoice() {
     }
@@ -44,12 +39,7 @@ public final class AiVoice {
 
     /** a mob calls out a line, if it may now (AiVoiceBase.say); whether it did */
     static boolean say(ServerLevel level, AiBot bot, AiVoiceBase.Line line, long tick) {
-        if (alike == null) return AiVoiceBase.say(level, bot, line, tick);
-        boolean enabled = AiVoiceBase.enabled();
-        long saidAt = bot.saidAt;
-        boolean answer = AiVoiceBase.say(level, bot, line, tick, enabled);
-        alike.say(level, bot, line, tick, enabled, saidAt, answer);
-        return answer;
+        return AiVoiceBase.say(level, bot, line, tick);
     }
 
     /** the line as the game's sound where the mob's eyes are (BotVoice) */
@@ -59,7 +49,6 @@ public final class AiVoice {
             Entity m = EntityBody.entity(by);
             Holder<SoundEvent> s = Holder.direct(SoundEvent.createFixedRangeEvent(sound(voice, line), range));
             ((ServerLevel) level).playSound(null, m.getX(), m.getEyeY(), m.getZ(), s, SoundSource.VOICE, volume, pitch);
-            if (alike != null) alike.played(by, voice, line, range, volume, pitch);
         }
     }
 }

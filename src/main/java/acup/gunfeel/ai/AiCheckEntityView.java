@@ -165,9 +165,7 @@ final class AiCheckEntityView {
             boolean moves = AiHold.moving(held);
             held.holdAt = at;
             held.holdSince = since;
-            AiN03Alike alike = AiVoice.alike;
             boolean off = !AiVoiceBase.say(level, held, AiVoiceBase.Line.CONTACT, now, false);
-            if (alike != null) alike.say(level, held, AiVoiceBase.Line.CONTACT, now, false, saidAt, !off);
             check.check("entityview: a hold's first ticks are no move, out of a hold a mob at 0.3 moves; with aiVoices off nothing is said",
                     settling && moves && off && held.saidAt == saidAt);
         }

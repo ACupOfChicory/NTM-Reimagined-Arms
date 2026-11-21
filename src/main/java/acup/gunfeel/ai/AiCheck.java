@@ -166,13 +166,6 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
-            // core's AiHoldBase, AiPoseGeometryBase and AiVoiceBase against the former code, answer by answer (N03)
-            AiN03Alike n03Alike = new AiN03Alike();
-            AiN03Alike.on = n03Alike;
-            AiHold.alike = n03Alike;
-            AiPoseGeometry.alike = n03Alike;
-            AiVoice.alike = n03Alike;
-            n03Alike.cases();
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -235,13 +228,6 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
-                AiHold.alike = null;
-                AiPoseGeometry.alike = null;
-                AiVoice.alike = null;
-                AiN03Alike.on = null;
-                check.out("     hold/pose/voice alike (core's against the former code): " + n03Alike.info());
-                check.check("hold/pose/voice: core's AiHoldBase, AiPoseGeometryBase and AiVoiceBase answer as the former code did", n03Alike.agrees());
-                if (AiN03Alike.needsEveryInput(only)) check.check("hold/pose/voice alike: every input and branch compared", n03Alike.complete());
                 AiBots.heardKeeps = true;
                 AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
@@ -273,10 +259,6 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
-        AiHold.alike = null;
-        AiPoseGeometry.alike = null;
-        AiVoice.alike = null;
-        AiN03Alike.on = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;

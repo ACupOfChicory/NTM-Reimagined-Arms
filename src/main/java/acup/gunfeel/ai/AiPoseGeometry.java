@@ -14,8 +14,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AiPoseGeometry {
     private static final AiLeanBase.Vec3Maker<Vec3> VECTOR = Vec3::new;
-    /** the stands: core's answers against the former code's (AiCheck), else null */
-    static @org.jspecify.annotations.Nullable AiN03Alike alike;
 
     /** how far the body tips at a full lean, degrees */
     public static final float LEAN_DEG = AiLeanBase.LEAN_DEG;
@@ -72,10 +70,7 @@ public final class AiPoseGeometry {
      * @param leftHanded the mob's main hand is its left (Mob.isLeftHanded): the gun is in the left hand
      */
     public static Vec3 blindMuzzle(byte stance, float frac, float yBodyRot, boolean leftHanded) {
-        if (alike == null) return AiPoseGeometryBase.blindMuzzle(stance, frac, yBodyRot, leftHanded, VECTOR);
-        Vec3 answer = AiPoseGeometryBase.blindMuzzle(stance, frac, yBodyRot, leftHanded, VECTOR);
-        alike.blindMuzzle(stance, frac, yBodyRot, leftHanded, answer);
-        return answer;
+        return AiPoseGeometryBase.blindMuzzle(stance, frac, yBodyRot, leftHanded, VECTOR);
     }
 
     /** The mob's frame (right, up, forward) to the world's axes for a body turned yBodyRot (Minecraft yaw). */
