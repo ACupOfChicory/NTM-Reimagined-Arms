@@ -414,6 +414,86 @@ final class AiCheckEntityView {
             check.check("entityview: the players (creative, spectating, alive), the projectiles (their owners, where) and the living by a sound (tagged; no spectator) are the game's, in its order",
                     playersSame && np >= 3 && shotsSame && livingSame && spectatorOut);
         }
+        // N07b: the hits and falls the war seldom makes, each through the events' doors (the former code's answer beside
+        // each, AiN07bAlike): a blast no one set off, a hit of nothing, one's own, on a cow, by a mob not of the AI; a cow
+        // down; one down on a level with no AI mob; one shot down by a player whose kill it is though a friend hit it last
+        {
+            double bx = X + 30.5, by = y + 1, bz = Z + 30.5;
+            var red = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            red.setPos(bx, by, bz);
+            level.addFreshEntity(red);
+            AiBots.attach(red, AiProfile.SOLDIER);
+            var n7Mate = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            n7Mate.setPos(bx + 3, by, bz);
+            level.addFreshEntity(n7Mate);
+            AiBots.attach(n7Mate, AiProfile.SOLDIER);
+            AiTeams.join(level, red, "n07bred");
+            AiTeams.join(level, n7Mate, "n07bred");
+            var n7Plain = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            n7Plain.setPos(bx - 3, by, bz);
+            level.addFreshEntity(n7Plain);
+            var target = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            target.setPos(bx - 3, by, bz + 3);
+            target.addTag(AiBots.TARGET_TAG);
+            level.addFreshEntity(target);
+            var calf = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+            calf.setPos(bx, by, bz - 3);
+            level.addFreshEntity(calf);
+            var foe = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("n07bfoe".getBytes()), "n07bfoe"));
+            foe.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            foe.snapTo(bx + 10, by, bz + 10, 0F, 0F);
+            level.addNewPlayer(foe);
+            var ds = level.damageSources();
+            long[] seen0 = AiN07bAlike.on == null ? null : AiN07bAlike.on.branches.clone();
+            AiBots.hurt(red, ds.badRespawnPointExplosion(new net.minecraft.world.phys.Vec3(bx + 4, by, bz + 4)), 2F);
+            AiBots.landed(target, ds.mobAttack(red), 0F);
+            AiBots.landed(red, ds.mobAttack(red), 1F);
+            AiBots.landed(calf, ds.mobAttack(red), 1F);
+            AiBots.landed(target, ds.mobAttack(n7Plain), 1F);
+            AiBots.died(calf);
+            ServerLevel noAi = level.getServer().getLevel(Level.NETHER);
+            if (noAi != null) {
+                var n7Far = EntityTypes.ZOMBIE.create(noAi, EntitySpawnReason.COMMAND);
+                n7Far.setPos(0, 64, 0);
+                AiBots.died(n7Far);
+            }
+            // the foe player hit it, then a friend: the last to hit is no foe, the kill is the player's
+            red.setLastHurtByPlayer(foe, 100);
+            red.setLastHurtByMob(n7Mate);
+            int mates0 = AiBotsBase.matesDownHeard;
+            AiBots.died(red);
+            boolean mateTold = AiBotsBase.matesDownHeard == mates0 + 1 && AiBots.get(n7Mate).memory.contact(foe.getId()) != null;
+            boolean n7Taken = true;
+            if (seen0 != null) for (AiN07bAlike.Branch b : new AiN07bAlike.Branch[] {AiN07bAlike.Branch.BLAST, AiN07bAlike.Branch.LANDED_NONE,
+                    AiN07bAlike.Branch.LANDED_SELF, AiN07bAlike.Branch.LANDED_NOT_FIGHTER, AiN07bAlike.Branch.LANDED_NOT_AI, AiN07bAlike.Branch.NOT_FIGHTER,
+                    AiN07bAlike.Branch.NO_REGISTRY, AiN07bAlike.Branch.KILL_CREDIT})
+                n7Taken &= AiN07bAlike.on.branches[b.ordinal()] > seen0[b.ordinal()];
+            // the game's distance in floats, core's against Entity.distanceTo, bit for bit; sight from a living body only
+            var rnd = new java.util.Random(7);
+            int distDiff = 0;
+            for (int i = 0; i < 2000; i++) {
+                double s1 = i < 1000 ? 30 : 30000;
+                red.setPos(rnd.nextDouble() * s1 - s1 / 2, rnd.nextDouble() * 300 - 64, rnd.nextDouble() * s1 - s1 / 2);
+                n7Plain.setPos(rnd.nextDouble() * s1 - s1 / 2, rnd.nextDouble() * 300 - 64, rnd.nextDouble() * s1 - s1 / 2);
+                if (Float.floatToRawIntBits(AiBotsBase.distanceTo(EntityBody.of(red), EntityBody.of(n7Plain))) != Float.floatToRawIntBits(red.distanceTo(n7Plain)))
+                    distDiff++;
+            }
+            var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, bx, by + 1, bz, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            String refused = "";
+            try {
+                acup.gunfeel.CoreServices.load(acup.gunfeel.host.BodyControl.class, acup.gunfeel.host.BodyControl.MISSING).sees(EntityBody.of(arrow), EntityBody.of(red));
+            } catch (IllegalArgumentException e) {
+                refused = e.getMessage();
+            }
+            check.check("entityview: core's distance in floats is the game's Entity.distanceTo, bit for bit (2000 pairs, " + distDiff
+                    + " differ); sight from an arrow refused by name (" + refused + ")", distDiff == 0 && refused.equals("BodyControl.sees: from a living body only, not arrow"));
+            level.removePlayerImmediately(foe, Entity.RemovalReason.DISCARDED);
+            for (var e : new Entity[] {red, n7Mate, n7Plain, target, calf}) e.discard();
+            level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n07bred"));
+            check.check("entityview: a blast no one set off, hits of nothing, its own, a cow's, a plain mob's, a cow down, one on a level with no AI mob, one shot down by a player a friend hit last: each its way",
+                    n7Taken && mateTold);
+        }
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);

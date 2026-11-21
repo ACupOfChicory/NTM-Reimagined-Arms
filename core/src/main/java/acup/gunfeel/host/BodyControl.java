@@ -89,6 +89,15 @@ public interface BodyControl {
         throw new UnsupportedOperationException("no path read here");
     }
 
+    /**
+     * Whether from sees to: a line from its eyes to to's eyes that no block's collision shape stops, fluids seen through
+     * (26.2: LivingEntity.hasLineOfSight, 128 blocks at most, another level never). from is a living body (a mob, a
+     * player); another is refused by name, not answered false. to: any body.
+     */
+    default boolean sees(Body from, Body to) {
+        throw new UnsupportedOperationException("no sight here");
+    }
+
     /** its MoveControl to step straight to this point at this speed modifier (setWantedPosition) */
     void want(Body b, double x, double y, double z, double modifier);
 

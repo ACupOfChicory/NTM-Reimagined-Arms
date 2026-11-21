@@ -123,7 +123,7 @@ final class AiCheckTrench {
             for (int cx = X0 >> 4; cx <= (X0 + SIZE) >> 4; cx++)
                 for (int cz = Z0 >> 4; cz <= (Z0 + SIZE) >> 4; cz++) level.setChunkForced(cx, cz, true);
             AiBots.awake = true;
-            AiBots.seenDown = AiBots.toldDown = 0;
+            AiBotsBase.seenDown = AiBotsBase.toldDown = 0;
             start(0);
             return false;
         }
@@ -473,7 +473,7 @@ final class AiCheckTrench {
                     names[on], n[on], cleared[on], cleared[on] == 0 ? 0 : clearTicks[on] / cleared[on], firsts[on], firsts[on] == 0 ? 0 : firstTicks[on] / firsts[on],
                     sum[on][1], n[on] * HELD, sum[on][2], n[on] * SQUAD, sum[on][5], sum[on][6], sum[on][7], sum[on][8], sum[on][11], sum[on][9], sum[on][10], sum[on][12]));
         check.out(String.format(Locale.ROOT, "     trench, the squad's grenades: %d went off, %d of them in the trench; the nearest holding it %.1f off on average;"
-                + " foes seen to fall %d, squad mates told %d", bursts, burstsDown, nearN == 0 ? 0 : nearSum / nearN, AiBots.seenDown, AiBots.toldDown));
+                + " foes seen to fall %d, squad mates told %d", bursts, burstsDown, nearN == 0 ? 0 : nearSum / nearN, AiBotsBase.seenDown, AiBotsBase.toldDown));
         check.out(String.format(Locale.ROOT, "     trench, throws not found: none lands in the room %d, one of the entry not behind the wall %d, another of its side in reach %d, a player %d; stepped out and threw none %d;"
                 + " gone in before all were beside the way in %d, all there and no throw found %d", AiEntry.why[0], AiEntry.why[1], AiEntry.why[2], AiEntry.why[3], AiEntry.noThrow,
                 AiEntry.unstacked, AiEntry.noPlan));

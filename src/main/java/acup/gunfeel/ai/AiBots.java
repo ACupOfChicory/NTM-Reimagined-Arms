@@ -293,6 +293,20 @@ public final class AiBots {
     static final double SHOT_SOUND = AiBotsBase.SHOT_SOUND;
 
     public static void sound(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
+        AiN07bAlike a = alike;
+        if (a == null) {
+            sound0(level, x, y, z, sound, source, volume);
+            return;
+        }
+        a.mute(true);
+        try {
+            sound0(level, x, y, z, sound, source, volume);
+        } finally {
+            a.mute(false);
+        }
+    }
+
+    private static void sound0(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
         // core's AiBotsBase.sound: who made it and who hears it; here what the game says of the sound
         if (!AiBotsBase.anyBots(level)) return;
         switch (source) {
@@ -496,161 +510,76 @@ public final class AiBots {
         return grown.contains(from) || grown.clip(from, end).isPresent();
     }
 
-    /** a hit tells where it came from, roughly; one from its own (an AI mob it does not fight, a player of its team) is no threat */
+    /** a hit tells where it came from, roughly; one from its own (an AI mob it does not fight, a player of its team) is no threat (core's AiBotsBase.hurt) */
     public static void hurt(Mob mob, DamageSource source, float amount) {
         AiBot b = get(mob);
         if (b == null) return;
         Entity from = source.getEntity();
-        if (from instanceof LivingEntity le && le != mob && AiTeams.own(mob, le)) {
-            if (get(le) != null) {
-                friendlyHits++;
-                if (friendlyWhy.size() < 40) {
-                    Vec3 look = le.getViewVector(1F), d = mob.position().subtract(le.position());
-                    double h = Math.hypot(d.x, d.z), lh = Math.hypot(look.x, look.z);
-                    double deg = h < 1e-3 || lh < 1e-3 ? 0 : Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (d.x * look.x + d.z * look.z) / (h * lh)))));
-                    AiBot sb = get(le);
-                    friendlyWhy.add(String.format(java.util.Locale.ROOT, "%s by %s (%s) %.1f blocks off, %.0f deg off its look, direct %s, its mode %s",
-                            source.getMsgId(), le.getMainHandItem().getItem(), le.getName().getString(), h, deg,
-                            source.getDirectEntity() == null ? "-" : source.getDirectEntity().getType().toShortString(),
-                            sb != null && sb.brain instanceof AiSoldier so ? so.mode() + "/" + so.why : "-")
-                            + (friendTrace ? System.lineSeparator() + "     " + traceHit(mob, le, source) : ""));
-                }
+        Vec3 at = source.getSourcePosition();
+        AiN07bAlike a = alike;
+        if (a != null) a.before(() -> AiBotsEventsOld.hurt(mob, source, amount));
+        boolean own = AiBotsBase.hurt(b, from == null ? null : EntityBody.of(from), source.getDirectEntity() != null, at != null, at == null ? 0 : at.x,
+                at == null ? 0 : at.y, at == null ? 0 : at.z, amount);
+        if (a != null) a.after();
+        if (own && get((LivingEntity) from) != null) {
+            LivingEntity le = (LivingEntity) from;
+            friendlyHits++;
+            if (friendlyWhy.size() < 40) {
+                Vec3 look = le.getViewVector(1F), d = mob.position().subtract(le.position());
+                double h = Math.hypot(d.x, d.z), lh = Math.hypot(look.x, look.z);
+                double deg = h < 1e-3 || lh < 1e-3 ? 0 : Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (d.x * look.x + d.z * look.z) / (h * lh)))));
+                AiBot sb = get(le);
+                friendlyWhy.add(String.format(java.util.Locale.ROOT, "%s by %s (%s) %.1f blocks off, %.0f deg off its look, direct %s, its mode %s",
+                        source.getMsgId(), le.getMainHandItem().getItem(), le.getName().getString(), h, deg,
+                        source.getDirectEntity() == null ? "-" : source.getDirectEntity().getType().toShortString(),
+                        sb != null && sb.brain instanceof AiSoldier so ? so.mode() + "/" + so.why : "-")
+                        + (friendTrace ? System.lineSeparator() + "     " + traceHit(mob, le, source) : ""));
             }
-            return;
         }
-        long tick = mob.level().getGameTime();
-        // hurt by someone or something that went off, not by fire or a fall
-        if (from != null || source.getDirectEntity() != null || source.getSourcePosition() != null)
-            b.confidence.hurt(amount / Math.max(1F, mob.getMaxHealth()), tick);
-        Vec3 at = from != null ? from.position() : source.getSourcePosition();
-        if (at == null) return;
-        hear(b, at.x, at.y, at.z, at.distanceTo(mob.position()), tick, true, true, 0.15, 2);
-        // hurt by someone (a bullet, a beam, an arrow, a punch, their grenade): heard where they stand, and they may be
-        // a target it lost; a blast no one set off is heard where it went off, and is not them
-        b.memory.shot(from != null ? tick : Long.MIN_VALUE);
     }
 
-    /** any living thing hurt: an AI mob that hit a fighter not of its own side is the surer for it (AiConfidence) */
+    /** the stands' check of N07b: core's events against the former code run dry (AiCheck), else null */
+    static @Nullable AiN07bAlike alike;
+
+    /** the stands' check of N07b: the level's registry */
+    static @Nullable PerLevel ofLevel(ServerLevel level) {
+        return of(level);
+    }
+
+    /** any living thing hurt: an AI mob that hit a fighter not of its own side is the surer for it (core's AiBotsBase.landed) */
     public static void landed(LivingEntity victim, DamageSource source, float amount) {
-        if (amount <= 0 || !(source.getEntity() instanceof Mob m) || m == victim || !fighter(victim) || AiTeams.own(m, victim)) return;
-        AiBot b = get(m);
-        if (b != null) b.confidence.hit(m.level().getGameTime());
+        Entity by = source.getEntity();
+        AiN07bAlike a = alike;
+        if (a != null) a.before(() -> AiBotsEventsOld.landed(victim, source, amount));
+        AiBotsBase.landed(EntityBody.of(victim), by == null ? null : EntityBody.of(by), amount);
+        if (a != null) a.after();
     }
 
-    /**
-     * Any living thing down: the AI mobs near it of its side lose heart, those it fought take it (an AI mob, a player
-     * or a stand's target down near them, not of their side: AiConfidence)
-     */
+    /** Any living thing down (core's AiBotsBase.died): the side's losses, those that fought it, the foe that shot it */
     public static void died(LivingEntity victim) {
-        if (!(victim.level() instanceof ServerLevel level)) return;
-        PerLevel l = of(level);
-        if (l == null) return;
-        if (!fighter(victim)) return;
-        long tick = level.getGameTime();
-        // a supplier down: its stock stays where it fell (AiSupply)
-        AiBot fallen = get(victim);
-        if (fallen != null) AiSupply.fell(level, fallen, tick);
-        if (fallen != null) AiMedic.fell(fallen);
-        // its side's commander: where the side loses soldiers (AiCommander)
-        if (fallen != null) AiCommander.died(level, fallen, tick);
-        double r2 = AiConfidence.NEAR * AiConfidence.NEAR;
-        AiBot nearest = null;
-        double best = Double.MAX_VALUE;
-        for (AiBot b : l.bots.values()) {
-            Mob m = b.mob;
-            if (m == victim || !m.isAlive()) continue;
-            double d2 = m.distanceToSqr(victim);
-            if (d2 > r2) continue;
-            boolean own = AiTeams.own(m, victim);
-            b.confidence.add(own ? -AiConfidence.FRIEND_DOWN : AiConfidence.FOE_DOWN, tick);
-            if (own && d2 < best) {
-                best = d2;
-                nearest = b;
-            }
+        if (!(victim.level() instanceof ServerLevel)) return;
+        AiN07bAlike a = alike;
+        if (a != null) a.before(() -> AiBotsEventsOld.died(victim));
+        AiBotsBase.died(EntityBody.of(victim), EVENTS);
+        if (a != null) a.after();
+    }
+
+    /** the AI's own after one down, and where it fell (core's AiBotsBase.Events) */
+    static final AiBotsBase.Events EVENTS = new AiBotsBase.Events() {
+        @Override public void supplyFell(Object level, AiBotBase fallen, long tick) { AiSupply.fell((ServerLevel) level, (AiBot) fallen, tick); }
+        @Override public void medicFell(AiBotBase fallen) { AiMedic.fell((AiBot) fallen); }
+        @Override public void commanderDied(Object level, AiBotBase fallen, long tick) { AiCommander.died((ServerLevel) level, (AiBot) fallen, tick); }
+        @Override public TargetMemory.@Nullable Contact fought(Object level, acup.gunfeel.host.Body victim, long tick) {
+            return AiBots.fought((ServerLevel) level, (LivingEntity) EntityBody.entity(victim), tick);
         }
-        // the nearest of its side calls it out
-        if (nearest != null) AiVoice.say(level, nearest, AiVoiceBase.Line.MAN_DOWN, tick);
-        if (downTold()) told(level, l, victim, tick);
-        if (mateDown()) mateDown(l, victim, tick);
-    }
+    };
 
-    /** the server setting: one of a side shot down, those of it that saw or heard it fall know of the foe that did it, heard where it shot from */
-    public static final String MATE_DOWN_KEY = "aiMateDownHeard";
-    /** off only for the stands' "before" */
-    static boolean mateDown = true;
-    /** a fall seen this far off at most, blocks (in sight), or heard this near (round a corner, through a door) */
-    static final double MATE_SEEN = 16, MATE_HEARD = 8;
-    /** the stands: those told of a foe so */
-    public static int matesDownHeard;
-
-    static boolean mateDown() {
-        return mateDown && acup.gunfeel.ReaimTimes.flag(MATE_DOWN_KEY, true);
-    }
-
-    /**
-     * One of a side shot down by a foe (the mob that hit it last, else whom the game credits): each AI mob of its side
-     * that saw it fall (in sight within MATE_SEEN) or heard it (within MATE_HEARD) knows of that foe now, out of sight,
-     * where the shot was heard from: where it stands, with the ear's error (hear). Not where it can see through walls
-     * from: a sound's place, as a hurt one hears its own shooter. One already in its sight is left so.
-     */
-    private static void mateDown(PerLevel l, LivingEntity victim, long tick) {
-        LivingEntity by = victim.getLastHurtByMob();
-        if (by == null || !AiTeams.enemy(victim, by)) by = victim.getKillCredit();
-        if (by == null || by == victim || !by.isAlive() || !AiTeams.enemy(victim, by)) return;
-        for (AiBot b : l.bots.values()) {
-            Mob m = b.mob;
-            if (m == victim || m == by || !m.isAlive() || !AiTeams.own(m, victim) || !AiTeams.enemy(m, by)) continue;
-            double d = m.distanceTo(victim);
-            if (d > MATE_SEEN || d > MATE_HEARD && !m.hasLineOfSight(victim)) continue;
-            double sigma = Math.max(2, 0.15 * m.distanceTo(by));
-            var rng = m.getRandom();
-            b.memory.shotMate(by.getId(), by.getX() + rng.nextGaussian() * sigma, by.getY() + rng.nextGaussian() * Math.min(sigma, 2),
-                    by.getZ() + rng.nextGaussian() * sigma, tick);
-            matesDownHeard++;
-        }
-    }
-
-    /** the server setting: a foe seen to fall is no more gone after, by the one that saw it nor by its squad */
-    public static final String DOWN_KEY = "aiDownTold";
-    /** off only for the stands' "before" */
-    static boolean downTold = true;
-    /** the stands: foes seen to fall, and the squad mates told so that knew of the foe */
-    public static int seenDown, toldDown;
-
-    static boolean downTold() {
-        return downTold && acup.gunfeel.ReaimTimes.flag(DOWN_KEY, true);
-    }
-
-    /**
-     * A foe down that an AI mob had in sight: it forgets it (it does not wait for it where it fell, nor search for it),
-     * and so does the rest of its squad (it tells them). One that did not see it fall and is in no such squad goes on
-     * as before: a target out of sight, lost where it was last seen.
-     */
-    private static void told(ServerLevel level, PerLevel l, LivingEntity victim, long tick) {
-        int id = victim.getId();
-        // fallen in a building: those that knew of it go in and through its rooms after all (AiBot.fought)
-        TargetMemory.Contact place = null;
-        for (AiBot b : l.bots.values()) {
-            if (b.mob == victim || !b.mob.isAlive() || AiTeams.own(b.mob, victim)) continue;
-            TargetMemory.Contact c = b.memory.contact(id);
-            if (c == null || c.state != TargetMemory.State.VISIBLE) continue;
-            seenDown++;
-            b.memory.forget(id);
-            if (place == null) place = fought(level, victim, tick);
-            if (place != null && near(b, victim)) b.fought = place;
-            AiSquads.Squad s = AiSquads.of(b);
-            if (s == null) continue;
-            for (AiBot o : s.bots)
-                if (o != b && o.memory.contact(id) != null) {
-                    toldDown++;
-                    o.memory.forget(id);
-                    if (place != null && near(o, victim)) o.fought = place;
-                }
-        }
-    }
+    /** the server settings and the stands' counts of what follows one down (core's) */
+    public static final String MATE_DOWN_KEY = AiBotsBase.MATE_DOWN_KEY, DOWN_KEY = AiBotsBase.DOWN_KEY;
+    static final double MATE_SEEN = AiBotsBase.MATE_SEEN, MATE_HEARD = AiBotsBase.MATE_HEARD, FOUGHT_NEAR = AiBotsBase.FOUGHT_NEAR;
 
     /** where the foe fell, if under a roof in a building (AiRooms, not a trench in the open): a place to go through; else null */
-    private static TargetMemory.@org.jspecify.annotations.Nullable Contact fought(ServerLevel level, LivingEntity victim, long tick) {
+    static TargetMemory.@org.jspecify.annotations.Nullable Contact fought(ServerLevel level, LivingEntity victim, long tick) {
         if (!foughtOn || !AiEntry.on() && !AiClearing.on()) return null;
         // (the cell as AiEntry and AiClearing read it)
         long cell = net.minecraft.core.BlockPos.asLong(net.minecraft.util.Mth.floor(victim.getX()), net.minecraft.util.Mth.floor(victim.getY() + 0.2), net.minecraft.util.Mth.floor(victim.getZ()));
@@ -667,21 +596,14 @@ public final class AiBots {
         return c;
     }
 
-    /** a building fought in is gone through by those this near where the foe fell, blocks (not the squad's far end) */
-    static final double FOUGHT_NEAR = 32;
-
-    private static boolean near(AiBot b, LivingEntity victim) {
-        return b.mob.distanceToSqr(victim) <= FOUGHT_NEAR * FOUGHT_NEAR;
-    }
-
     /** foes fallen in a building that those who knew of them went through after (the stands) */
     public static int foughtPlaces;
     /** off only for the stands' "before": a foe fallen in a building is forgotten, its building not gone through */
     static boolean foughtOn = true;
 
-    /** one that fights: an AI mob, a player, a stand's target (not a cow) */
+    /** one that fights: an AI mob, a player, a stand's target (not a cow) (core's AiBotsBase.fighter) */
     static boolean fighter(LivingEntity e) {
-        return get(e) != null || e instanceof Player || e.entityTags().contains(TARGET_TAG);
+        return AiBotsBase.fighter(EntityBody.of(e));
     }
 
     /** error: the ear's error as a part of the distance (at least min blocks), across (core's AiBotsBase.hear) */

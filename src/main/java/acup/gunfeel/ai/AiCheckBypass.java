@@ -247,7 +247,7 @@ final class AiCheckBypass {
         cornerAtIn = -1;
         slices0 = AiEntry.slices;
         fellAtDoor = 0;
-        matesDown0 = AiBots.matesDownHeard;
+        matesDown0 = AiBotsBase.matesDownHeard;
         heldDown[0] = heldDown[1] = -1;
         heldBy[0] = heldBy[1] = "-";
         bypassEntry0 = AiHatch.bypassEntry;
@@ -310,7 +310,7 @@ final class AiCheckBypass {
         res[14] = fellAtDoor;
         res[15] = AiHatch.bypassEntry - bypassEntry0;
         // the one the squad knows of shot down by it from the way in before a grenade went in (the entry is over with it)
-        res[17] = AiBots.matesDownHeard - matesDown0;
+        res[17] = AiBotsBase.matesDownHeard - matesDown0;
         res[18] = cornerAtIn;
         res[19] = AiEntry.slices - slices0;
         res[16] = heldDown[0] >= 0 && heldBy[0].contains("bullet") && AiEntry.frags - entry0[1] == 0 ? 1 : 0;
