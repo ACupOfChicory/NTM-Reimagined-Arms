@@ -56,12 +56,39 @@ public final class WaterFx {
         return a + ThreadLocalRandom.current().nextDouble() * (b - a);
     }
 
+    // the effects' generator for core (WaterBit): ThreadLocalRandom's, the same calls as rnd here, nothing made a call
+    static final acup.gunfeel.GameRandom FX_RANDOM = new acup.gunfeel.GameRandom() {
+        @Override public long nextLong() {
+            return ThreadLocalRandom.current().nextLong();
+        }
+
+        @Override public int nextInt(int bound) {
+            return ThreadLocalRandom.current().nextInt(bound);
+        }
+
+        @Override public double nextDouble() {
+            return ThreadLocalRandom.current().nextDouble();
+        }
+
+        @Override public boolean nextBoolean() {
+            return ThreadLocalRandom.current().nextBoolean();
+        }
+
+        @Override public float nextFloat() {
+            return ThreadLocalRandom.current().nextFloat();
+        }
+
+        @Override public double nextGaussian() {
+            return ThreadLocalRandom.current().nextGaussian();
+        }
+    };
+
     // ---- limits: the player's particle setting (Minimal: a quarter), a budget a tick and a cap on the living ----
     static final int TICK_BUDGET = 1500, LIVE_MAX = 5000;
     private static long budgetTick = Long.MIN_VALUE;
     private static int budget;
     // spawned since the stand last reset them, by kind; the surface audit's failures (WaterStand)
-    public static final int[] SPAWNED = new int[WaterParticle.Kind.values().length];
+    public static final int[] SPAWNED = new int[WaterBit.Kind.values().length];
     public static int below, overAir;
     // events handled, by type (the stand)
     public static final int[] SPAWNED_EVENTS = new int[WaterEvents.Type.values().length];
@@ -91,12 +118,12 @@ public final class WaterFx {
             budgetTick = t;
             budget = (int) (TICK_BUDGET * scale());
         }
-        if (budget <= 0 || WaterParticle.live >= LIVE_MAX) return false;
+        if (budget <= 0 || WaterBit.live >= LIVE_MAX) return false;
         budget--;
         return true;
     }
 
-    static @Nullable WaterParticle spawn(Level level, WaterParticle.Kind kind, double x, double y, double z, double vx, double vy, double vz,
+    static @Nullable WaterBit spawn(Level level, WaterBit.Kind kind, double x, double y, double z, double vx, double vy, double vz,
             double life, double size, float alpha) {
         if (!(level instanceof ClientLevel cl) || !room(level)) return null;
         String[] frames = switch (kind) {
@@ -109,16 +136,16 @@ public final class WaterFx {
             case DEBRIS -> new String[] {"generic_0"};
         };
         WaterParticle p = new WaterParticle(cl, kind, x, y, z, vx, vy, vz, life, size, alpha, frames);
-        if (kind == WaterParticle.Kind.MIST) p.frame(7);
-        if (WaterParticle.watchKind == kind && WaterParticle.watched == null) WaterParticle.watched = p;
+        if (kind == WaterBit.Kind.MIST) p.bit.frame(7);
+        if (WaterParticle.watchKind == kind && WaterParticle.watched == null) WaterParticle.watched = p.bit;
         SPAWNED[kind.ordinal()]++;
         Minecraft.getInstance().particleEngine.add(p);
-        return p;
+        return p.bit;
     }
 
-    private static @Nullable WaterParticle drop(Level level, double x, double y, double z, double vx, double vy, double vz, double life,
+    private static @Nullable WaterBit drop(Level level, double x, double y, double z, double vx, double vy, double vz, double life,
             double size, float a) {
-        WaterParticle p = spawn(level, WaterParticle.Kind.DROP, x, y, z, vx, vy, vz, life, size * 1.4, a);
+        WaterBit p = spawn(level, WaterBit.Kind.DROP, x, y, z, vx, vy, vz, life, size * 1.4, a);
         if (p != null) {
             p.grav = 20F;
             p.drag = 0.4F;
@@ -127,12 +154,12 @@ public final class WaterFx {
     }
 
     private static void mist(Level level, double x, double y, double z, double vx, double vy, double vz, double life, double size, float a) {
-        WaterParticle p = spawn(level, WaterParticle.Kind.MIST, x, y, z, vx, vy, vz, life, size, a);
+        WaterBit p = spawn(level, WaterBit.Kind.MIST, x, y, z, vx, vy, vz, life, size, a);
         if (p != null) p.drag = 1.8F;
     }
 
     private static void foam(Level level, double x, double y, double z, double vx, double vz, double life, int mode, double vy) {
-        WaterParticle p = spawn(level, WaterParticle.Kind.FOAM, x, y, z, vx, vy, vz, life, rnd(0.24, 0.38), 0.95F);
+        WaterBit p = spawn(level, WaterBit.Kind.FOAM, x, y, z, vx, vy, vz, life, rnd(0.24, 0.38), 0.95F);
         if (p != null) p.mode = mode;
     }
 
@@ -302,7 +329,7 @@ public final class WaterFx {
         }
         int n = scaled(6);
         for (int j = 0; j < n; j++)
-            spawn(level, WaterParticle.Kind.RISE, at.x + rnd(-.05, .05), at.y + rnd(-.05, .05), at.z + rnd(-.05, .05), rnd(-.2, .2), rnd(0.2, 0.6),
+            spawn(level, WaterBit.Kind.RISE, at.x + rnd(-.05, .05), at.y + rnd(-.05, .05), at.z + rnd(-.05, .05), rnd(-.2, .2), rnd(0.2, 0.6),
                     rnd(-.2, .2), 10, rnd(0.05, 0.1), 1F);
         if (quietSounds(level)) level.playLocalSound(at.x, at.y, at.z, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.NEUTRAL, 0.25F,
                 1.2F + (float) rnd(0, 0.3), false);
@@ -324,7 +351,7 @@ public final class WaterFx {
         }
         int b = scaled(4);
         for (int j = 0; j < b; j++)
-            spawn(level, WaterParticle.Kind.RISE, at.x + rnd(-.05, .05), at.y + 0.05, at.z + rnd(-.05, .05), rnd(-.2, .2), rnd(0.3, 0.7), rnd(-.2, .2), 6,
+            spawn(level, WaterBit.Kind.RISE, at.x + rnd(-.05, .05), at.y + 0.05, at.z + rnd(-.05, .05), rnd(-.2, .2), rnd(0.3, 0.7), rnd(-.2, .2), 6,
                     rnd(0.05, 0.1), 1F);
     }
 
@@ -346,7 +373,7 @@ public final class WaterFx {
                 double t = ThreadLocalRandom.current().nextDouble();
                 double x = a.x + (b.x - a.x) * t + rnd(-.03, .03), y = a.y + (b.y - a.y) * t + rnd(-.03, .03), z = a.z + (b.z - a.z) * t;
                 if (!WaterSurface.wet(level.getFluidState(BlockPos.containing(x, y, z)))) continue;
-                spawn(level, WaterParticle.Kind.RISE, x, y, z, rnd(-.1, .1), rnd(0.2, 0.5), rnd(-.1, .1), 10, rnd(0.05, 0.09), 1F);
+                spawn(level, WaterBit.Kind.RISE, x, y, z, rnd(-.1, .1), rnd(0.2, 0.5), rnd(-.1, .1), 10, rnd(0.05, 0.09), 1F);
             }
             made += n;
             if (made >= 40) break;
@@ -363,14 +390,14 @@ public final class WaterFx {
         boolean rico = (skipped || elev < 20) && !boom;
         boolean thin = s.depth() < 0.55;
         double y0 = s.y() + 0.02;
-        double fs = WaterParticle.FLOW_SPEED;
+        double fs = WaterBit.FLOW_SPEED;
         // the crown: leans the way the bullet went, and downstream on a flow
         int n = scaled((int) Math.round((boom ? 90 : 28) * power * (rico ? 0.35 : 0.5 + steep * 0.6) * (thin ? 0.6 : 1)));
         for (int i = 0; i < n; i++) {
             double a = rnd(0, Math.PI * 2), cx = Math.cos(a), cz = Math.sin(a), fw = Math.max(0, cx * hx + cz * hz), dw = (cx * fdx + cz * fdz) * fm;
             double out = rnd(0.8, 2.4) * sq * (1 + (1 - steep) * 0.9 * fw) * (1 + 0.5 * dw);
             double up = rnd(1.6, 4.2) * sq * (0.45 + 0.55 * steep) * (1 + fw * (1 - steep) * 0.5) * (1 + 0.25 * dw) * (thin ? 0.7 : 1);
-            WaterParticle k = drop(level, p.x + cx * 0.12 * sq, y0, p.z + cz * 0.12 * sq, cx * out + fdx * fm * fs * 0.8, up, cz * out + fdz * fm * fs * 0.8,
+            WaterBit k = drop(level, p.x + cx * 0.12 * sq, y0, p.z + cz * 0.12 * sq, cx * out + fdx * fm * fs * 0.8, up, cz * out + fdz * fm * fs * 0.8,
                     rnd(1.2, 1.8), rnd(0.14, 0.26) * Math.min(1.3, sq), 1F);
             if (k != null) k.mode = 1;
         }
@@ -383,7 +410,7 @@ public final class WaterFx {
             later(delay, () -> {
                 for (int i = 0; i < jn; i++) {
                     double f = (double) i / jn, spd = (boom ? 7 : 3.5) * sq * (0.45 + f * 0.9) + rnd(-.3, .3);
-                    WaterParticle k = drop(level, p.x + rnd(-.04, .04) * sq, y0, p.z + rnd(-.04, .04) * sq, rnd(-.25, .25) + fdx * fm * 0.9, spd,
+                    WaterBit k = drop(level, p.x + rnd(-.04, .04) * sq, y0, p.z + rnd(-.04, .04) * sq, rnd(-.25, .25) + fdx * fm * 0.9, spd,
                             rnd(-.25, .25) + fdz * fm * 0.9, rnd(1.3, 2.2), (0.14 + f * 0.12) * Math.min(1.3, sq), 1F);
                     if (k != null) k.mode = 1;
                 }
@@ -396,7 +423,7 @@ public final class WaterFx {
             double rx = d.x, ry = Math.abs(d.y) * 0.7 + 0.12, rz = d.z, rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
             for (int i = 0; i < plume; i++) {
                 double sp = rnd(4, 11) * sq;
-                WaterParticle k = drop(level, p.x, y0, p.z, (rx / rl + rnd(-.12, .12)) * sp, (ry / rl + rnd(-.05, .12)) * sp, (rz / rl + rnd(-.12, .12)) * sp,
+                WaterBit k = drop(level, p.x, y0, p.z, (rx / rl + rnd(-.12, .12)) * sp, (ry / rl + rnd(-.05, .12)) * sp, (rz / rl + rnd(-.12, .12)) * sp,
                         rnd(0.7, 1.3), rnd(0.1, 0.18) * Math.min(1.3, sq), 0.95F);
                 if (k != null) k.mode = 1;
             }
@@ -417,7 +444,7 @@ public final class WaterFx {
             double depth = Math.min(s.depth() - 0.2, (boom ? 2 : 1.6) * sq * (rico ? 0.2 : 1));
             for (int i = 0; i < nb; i++) {
                 double t = rnd(0, 1) * depth / Math.max(0.2, -d.y);
-                spawn(level, WaterParticle.Kind.BUBBLE, p.x + d.x * t + rnd(-.08, .08), Math.max(s.y() - s.depth() + 0.1, p.y + d.y * t), p.z + d.z * t + rnd(-.08, .08),
+                spawn(level, WaterBit.Kind.BUBBLE, p.x + d.x * t + rnd(-.08, .08), Math.max(s.y() - s.depth() + 0.1, p.y + d.y * t), p.z + d.z * t + rnd(-.08, .08),
                         fdx * fm * fs, rnd(0.9, 1.8), fdz * fm * fs, 6, rnd(0.1, 0.16) * (boom ? 1.4 : 1), 0.9F);
             }
         }
@@ -430,11 +457,11 @@ public final class WaterFx {
     // ---- a waterfall: no rings and no jet; spray out along the face's normal and down with the stream, foam that
     // sticks to it and falls with it ----
     static void splashFall(Level level, Vec3 p, Vec3 d, Vec3 n, double power) {
-        double sq = Math.sqrt(power), nx = n.x, nz = n.z, fall = WaterParticle.FALL_SPEED;
+        double sq = Math.sqrt(power), nx = n.x, nz = n.z, fall = WaterBit.FALL_SPEED;
         int k = scaled((int) Math.round(26 * power));
         for (int i = 0; i < k; i++) {
             double out = rnd(1, 3.6) * sq, side = rnd(-2.4, 2.4) * sq;
-            WaterParticle q = drop(level, p.x + nx * 0.05 + rnd(-.08, .08) * Math.abs(nz), p.y + rnd(-.08, .08), p.z + nz * 0.05 + rnd(-.08, .08) * Math.abs(nx),
+            WaterBit q = drop(level, p.x + nx * 0.05 + rnd(-.08, .08) * Math.abs(nz), p.y + rnd(-.08, .08), p.z + nz * 0.05 + rnd(-.08, .08) * Math.abs(nx),
                     nx * out + side * Math.abs(nz) - d.x * 0.4 * sq, rnd(-1.2, 2.2) * sq - fall * 0.35, nz * out + side * Math.abs(nx) - d.z * 0.4 * sq,
                     rnd(0.9, 1.5), rnd(0.12, 0.22) * Math.min(1.3, sq), 1F);
             if (q != null) q.mode = 1;
@@ -518,7 +545,8 @@ public final class WaterFx {
         LATER.clear();
         WaterRings.clear();
         SunkBullets.clear();
-        WaterParticle.forget();
+        WaterBit.forget();
+        WaterLevelView.forget();
         TRACED.clear();
         gasTick = Long.MIN_VALUE;
         gasAt = Vec3.ZERO;
@@ -546,12 +574,17 @@ public final class WaterFx {
         gasTick = tick;
         gasAt = muzzle;
         double r = gasRadius(config);
-        WaterParticle g = spawn(level, WaterParticle.Kind.GAS, muzzle.x, muzzle.y, muzzle.z, 0, 0, 0, 0.3, 0.001, 1F);
+        WaterBit g = spawn(level, WaterBit.Kind.GAS, muzzle.x, muzzle.y, muzzle.z, 0, 0, 0, 0.3, 0.001, 1F);
         if (g == null) return;
-        g.gasR = r;
-        g.gasN = (int) Math.round(8 + 44 * r);
-        g.origin = muzzle;
-        g.forward = dir.lengthSqr() > 1e-9 ? dir.normalize() : Vec3.ZERO;
+        g.gas.r = r;
+        g.gas.n = (int) Math.round(8 + 44 * r);
+        g.gas.originX = muzzle.x;
+        g.gas.originY = muzzle.y;
+        g.gas.originZ = muzzle.z;
+        Vec3 forward = dir.lengthSqr() > 1e-9 ? dir.normalize() : Vec3.ZERO;
+        g.gas.forwardX = forward.x;
+        g.gas.forwardY = forward.y;
+        g.gas.forwardZ = forward.z;
         g.placeGas();
     }
 
@@ -641,15 +674,17 @@ public final class WaterFx {
     // g10_explosive .25, b75_inc .25)
     static void blastPower(Level level, Vec3 at, double p, boolean inc) {
         if (!on() || !(level instanceof ClientLevel)) return;
-        WaterParticle g = spawn(level, WaterParticle.Kind.GAS, at.x, at.y, at.z, 0, 0, 0, 0.3, 0.001, 1F);
+        WaterBit g = spawn(level, WaterBit.Kind.GAS, at.x, at.y, at.z, 0, 0, 0, 0.3, 0.001, 1F);
         if (g != null) {
-            g.gasR = p;
-            g.gasN = (int) Math.round(20 + 80 * p);
-            g.origin = at;
-            g.still = true;
+            g.gas.r = p;
+            g.gas.n = (int) Math.round(20 + 80 * p);
+            g.gas.originX = at.x;
+            g.gas.originY = at.y;
+            g.gas.originZ = at.z;
+            g.gas.still = true;
             g.placeGas();
         }
-        WaterParticle f = spawn(level, WaterParticle.Kind.FLASH, at.x, at.y, at.z, 0, 0, 0, 0.1, p * (inc ? 2.4 : 1.6), 0.9F);
+        WaterBit f = spawn(level, WaterBit.Kind.FLASH, at.x, at.y, at.z, 0, 0, 0, 0.1, p * (inc ? 2.4 : 1.6), 0.9F);
         if (f != null) {
             if (inc) f.setColor(1F, 0.63F, 0.25F);
             else f.setColor(1F, 0.96F, 0.82F);
@@ -658,7 +693,7 @@ public final class WaterFx {
         for (int j = 0; j < n; j++) {
             double dx = rnd(-1, 1), dy = rnd(-.2, 1), dz = rnd(-1, 1), l = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (l < 1e-6) continue;
-            WaterParticle q = spawn(level, WaterParticle.Kind.DEBRIS, at.x, at.y + 0.05, at.z, dx / l * rnd(.5, 2), dy / l * rnd(.5, 2), dz / l * rnd(.5, 2), 0.8,
+            WaterBit q = spawn(level, WaterBit.Kind.DEBRIS, at.x, at.y + 0.05, at.z, dx / l * rnd(.5, 2), dy / l * rnd(.5, 2), dz / l * rnd(.5, 2), 0.8,
                     0.05, 1F);
             if (q != null) q.setColor(0.91F, 0.95F, 1F);
         }
@@ -679,41 +714,41 @@ public final class WaterFx {
     }
 
     // ---- the stand's surface audit: a drop, foam or a pop more than 0.15 under the surface, foam or a pop over air ----
-    static void audit(WaterParticle p) {
+    static void audit(WaterBit p, Level level) {
         switch (p.kind) {
             case FOAM, POP -> {
-                if (p.kind == WaterParticle.Kind.FOAM && p.mode == 1) return;
-                WaterSurface.Info s = WaterSurface.at(p.level(), p.x(), p.y() + 0.4, p.z());
+                if (p.kind == WaterBit.Kind.FOAM && p.mode == 1) return;
+                WaterSurface.Info s = WaterSurface.at(level, p.x, p.y + 0.4, p.z);
                 if (s == null) {
                     overAir++;
-                    fault(p, "over air", Double.NaN);
-                } else under(p, s.y() - p.y());
+                    fault(p, level, "over air", Double.NaN);
+                } else under(p, level, s.y() - p.y);
             }
             case DROP -> {
-                if (!WaterSurface.wet(p.level(), (int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()))) return;
-                WaterSurface.Info s = WaterSurface.at(p.level(), p.x(), p.y() + 0.4, p.z());
-                if (s != null) under(p, s.y() - p.y());
+                if (!WaterSurface.wet(level, (int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z))) return;
+                WaterSurface.Info s = WaterSurface.at(level, p.x, p.y + 0.4, p.z);
+                if (s != null) under(p, level, s.y() - p.y);
             }
             default -> {
             }
         }
     }
 
-    private static void under(WaterParticle p, double d) {
+    private static void under(WaterBit p, Level level, double d) {
         if (d > worstBelow) worstBelow = d;
         if (d > 0.15) {
             below++;
-            fault(p, "under", d);
+            fault(p, level, "under", d);
         }
     }
 
     // the first faults of the audit in the log, to find what made them
     private static int faults;
 
-    private static void fault(WaterParticle p, String what, double d) {
+    private static void fault(WaterBit p, Level level, String what, double d) {
         if (faults++ >= 40) return;
-        acup.gunfeel.GunFeel.LOGGER.info("[waterfx] audit {} {} mode {} age {} at {} {} {} by {} fluid here {} below {}", what, p.kind, p.mode, p.age(),
-                String.format("%.3f", p.x()), String.format("%.3f", p.y()), String.format("%.3f", p.z()), String.format("%.3f", d),
-                p.level().getFluidState(BlockPos.containing(p.x(), p.y(), p.z())), p.level().getFluidState(BlockPos.containing(p.x(), p.y() - 1, p.z())));
+        acup.gunfeel.GunFeel.LOGGER.info("[waterfx] audit {} {} mode {} age {} at {} {} {} by {} fluid here {} below {}", what, p.kind, p.mode, p.age,
+                String.format("%.3f", p.x), String.format("%.3f", p.y), String.format("%.3f", p.z), String.format("%.3f", d),
+                level.getFluidState(BlockPos.containing(p.x, p.y, p.z)), level.getFluidState(BlockPos.containing(p.x, p.y - 1, p.z)));
     }
 }
