@@ -115,35 +115,6 @@ public final class AiGunner extends AiGunnerBase {
         wantReload = true;
     }
 
-    /** the stands: core's line of fire and own cover against the former code's (AiCheck), else null */
-    static @Nullable AiN05bAlike alike;
-
-    /** the stands' check (AiN05bAlike): its mob */
-    Mob mob() {
-        return mob;
-    }
-
-    @Override
-    boolean friendInLine() {
-        boolean answer = super.friendInLine();
-        if (alike != null) alike.friendInLine(this, answer);
-        return answer;
-    }
-
-    @Override
-    boolean ownCover() {
-        boolean answer = super.ownCover();
-        if (alike != null) alike.ownCover(this, answer);
-        return answer;
-    }
-
-    @Override
-    boolean clearCrouched(Object level) {
-        boolean answer = super.clearCrouched(level);
-        if (alike != null) alike.clearCrouched(this, (ServerLevel) level, answer);
-        return answer;
-    }
-
     public @Nullable ItemGunBaseNT gun() {
         return mob.getMainHandItem().getItem() instanceof ItemGunBaseNT g ? g : null;
     }

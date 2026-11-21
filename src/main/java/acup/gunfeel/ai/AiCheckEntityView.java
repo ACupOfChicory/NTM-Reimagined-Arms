@@ -228,10 +228,10 @@ final class AiCheckEntityView {
         // no aim from a crouch
         AiGunner hg = held.gunner;
         hg.tickLevel = level;
-        hg.mob().setYRot(0F);
-        hg.mob().setYBodyRot(0F);
-        hg.mob().setYHeadRot(90F);
-        hg.mob().setXRot(0F);
+        holder.setYRot(0F);
+        holder.setYBodyRot(0F);
+        holder.setYHeadRot(90F);
+        holder.setXRot(0F);
         Mob ahead = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy")).create(level, EntitySpawnReason.COMMAND);
         ahead.setPos(X - 2.5, y + 1, Z + 6.5);
         level.addFreshEntity(ahead);
