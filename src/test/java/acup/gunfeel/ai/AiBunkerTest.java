@@ -29,7 +29,7 @@ class AiBunkerTest {
         g.set(x, 1, 10, Voxel.AIR);
     }
 
-    static List<AiBunker.Slit> read(PathSearchTest.Grid g) {
+    static List<AiBunkerBase.Slit> read(PathSearchTest.Grid g) {
         g.build();
         AiRooms.Plan p = AiRooms.of(g, BlockPos.asLong(7, 0, 6));
         return AiBunker.slits(g, p);
@@ -39,9 +39,9 @@ class AiBunkerTest {
     void aSlitAtHeadHeightInAThickWall() {
         PathSearchTest.Grid g = bunker();
         slit(g, 7);
-        List<AiBunker.Slit> s = read(g);
+        List<AiBunkerBase.Slit> s = read(g);
         assertEquals(1, s.size());
-        AiBunker.Slit o = s.get(0);
+        AiBunkerBase.Slit o = s.get(0);
         assertEquals(Dirs.S, o.dir());
         assertEquals(1, o.width());
         assertEquals(2, o.thick());
@@ -54,8 +54,8 @@ class AiBunkerTest {
         assertTrue(o.sides()[0] == BlockPos.asLong(5, 0, 11) && o.sides()[1] == BlockPos.asLong(9, 0, 11)
                 || o.sides()[0] == BlockPos.asLong(9, 0, 11) && o.sides()[1] == BlockPos.asLong(5, 0, 11));
         // a grenade two cells in, where the one firing out of it stands
-        assertEquals(7.5, o.aim().x, 1e-9);
-        assertEquals(7.5, o.aim().z, 1e-9);
+        assertEquals(7.5, o.aim().x(), 1e-9);
+        assertEquals(7.5, o.aim().z(), 1e-9);
         // its wedge: straight out and widening by half a block a block; not beside it, not behind the wall
         assertTrue(o.sees(7.5, 0, 20));
         assertTrue(o.sees(11.5, 0, 20));
@@ -69,7 +69,7 @@ class AiBunkerTest {
         PathSearchTest.Grid g = bunker();
         slit(g, 6);
         slit(g, 7);
-        List<AiBunker.Slit> s = read(g);
+        List<AiBunkerBase.Slit> s = read(g);
         assertEquals(1, s.size());
         assertEquals(2, s.get(0).width());
         assertEquals(1.0, s.get(0).tan(), 1e-9);

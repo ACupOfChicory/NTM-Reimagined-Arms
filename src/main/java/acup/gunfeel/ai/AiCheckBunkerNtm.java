@@ -238,7 +238,7 @@ final class AiCheckBunkerNtm {
         for (int i = 0; i < plan.rooms(); i++) if (plan.kind[i] == AiRooms.CORRIDOR) corridors++;
         int doors = 0;
         for (AiRooms.Way w : plan.ways) if (w.door) doors++;
-        List<AiBunker.Slit> slits = AiBunker.slits(map, plan);
+        List<AiBunkerBase.Slit> slits = AiBunker.slits(map, plan);
         check.out(String.format(Locale.ROOT, "     bunkerntm: the building at the hub: %d rooms (%d corridors), %d ways (%d with a door), %d ladders' cells, %d stairs' cells, %d windows, %d slits%s; read cut %s",
                 plan.rooms(), corridors, plan.ways.length, doors, plan.ladders.length, plan.stairs.length, plan.windows.length, slits.size(), slits.isEmpty() ? "" : " " + slits, plan.cut));
         check.check("bunkerntm: the hub is read as a building", true);

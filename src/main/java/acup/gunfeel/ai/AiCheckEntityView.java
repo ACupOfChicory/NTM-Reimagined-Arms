@@ -605,6 +605,71 @@ final class AiCheckEntityView {
             level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n07cblue"));
             AiBots.refreshTargets(level);
         }
+        // N08: buildings' embrasures read by core and by the former code (AiN08Alike, through AiBunker.slits) on walls made
+        // at random: thick and thin, holes side by side and on two floors, glass, no lintel, a roof or a room out there,
+        // no ground, rooms deep and shallow
+        if (AiN08Alike.on != null) {
+            var n8Rnd = new java.util.Random(8);
+            long slits0 = AiN08Alike.on.slits;
+            for (int n = 0; n < 400; n++) {
+                java.util.Map<Long, Byte> n8Set = new java.util.HashMap<>();
+                java.util.Map<Long, Integer> n8Roofs = new java.util.HashMap<>();
+                var n8RoomOf = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+                n8RoomOf.defaultReturnValue(AiRooms.OUTSIDE);
+                byte n8WallV = (byte) (Voxel.SOLID | Voxel.SIGHT);
+                List<AiRooms.Window> n8Ws = new ArrayList<>();
+                for (int z = 0; z <= 24; z++) {
+                    int t = 1 + n8Rnd.nextInt(5);
+                    for (int x = 10; x < 10 + t; x++) for (int yy = 64; yy <= 68; yy++) n8Set.put(acup.gunfeel.PosLong.block(x, yy, z), n8WallV);
+                    if (n8Rnd.nextInt(12) != 0) for (int x = 10 - 1 - n8Rnd.nextInt(3); x < 10; x++) n8RoomOf.put(acup.gunfeel.PosLong.block(x, 64, z), n8Rnd.nextInt(2));
+                    if (n8Rnd.nextInt(10) == 0) n8RoomOf.put(acup.gunfeel.PosLong.block(9, 66, z), 0);
+                    if (n8Rnd.nextInt(3) != 0) {
+                        int hy = n8Rnd.nextInt(6) == 0 ? 67 : 65;
+                        for (int x = 10; x < 10 + t; x++) if (x == 10 || n8Rnd.nextInt(6) != 0) n8Set.put(acup.gunfeel.PosLong.block(x, hy, z), Voxel.AIR);
+                        if (n8Rnd.nextInt(8) == 0) n8Set.put(acup.gunfeel.PosLong.block(10, hy + 1, z), n8Rnd.nextBoolean() ? Voxel.AIR : (byte) Voxel.SOLID);
+                        if (n8Rnd.nextInt(8) == 0) n8Set.put(acup.gunfeel.PosLong.block(10 + t, hy - 2, z), Voxel.AIR);
+                        if (n8Rnd.nextInt(10) == 0) n8Roofs.put(acup.gunfeel.PosLong.block(10 + t, hy - 1, z), SectionCells.ROOF);
+                        if (n8Rnd.nextInt(10) == 0) n8RoomOf.put(acup.gunfeel.PosLong.block(10 + t, hy - 1, z), 1);
+                        if (n8Rnd.nextInt(10) == 0) n8Set.put(acup.gunfeel.PosLong.block(10 + t, hy, z), n8WallV);
+                        n8Ws.add(new AiRooms.Window(acup.gunfeel.PosLong.block(10, hy, z), 2, n8Rnd.nextInt(2), n8Rnd.nextInt(12) == 0));
+                    }
+                }
+                java.util.Collections.shuffle(n8Ws, n8Rnd);
+                CellSource n8Fake = new CellSource() {
+                    @Override
+                    public byte voxel(int x, int y, int z) {
+                        Byte v = n8Set.get(acup.gunfeel.PosLong.block(x, y, z));
+                        return v != null ? v : y <= 63 ? n8WallV : Voxel.AIR;
+                    }
+
+                    @Override
+                    public SectionCells cells(long key) {
+                        List<int[]> in = new ArrayList<>();
+                        for (var e : n8Roofs.entrySet()) {
+                            long c = e.getKey();
+                            int x = acup.gunfeel.PosLong.blockX(c), y = acup.gunfeel.PosLong.blockY(c), z = acup.gunfeel.PosLong.blockZ(c);
+                            if (acup.gunfeel.PosLong.section(x >> 4, y >> 4, z >> 4) == key) in.add(new int[] {x & 15, y & 15, z & 15, e.getValue()});
+                        }
+                        if (in.isEmpty()) return null;
+                        in.sort(java.util.Comparator.comparingInt(c -> c[2] << 4 | c[0]));
+                        short[] pos = new short[in.size()], flags = new short[in.size()], colStart = new short[257];
+                        for (int i = 0; i < pos.length; i++) {
+                            int[] c = in.get(i);
+                            pos[i] = (short) (c[1] << 8 | c[2] << 4 | c[0]);
+                            flags[i] = (short) c[3];
+                        }
+                        for (int col = 0, i = 0; col <= 256; col++) {
+                            while (i < pos.length && (pos[i] & 255) < col) i++;
+                            colStart[col] = (short) i;
+                        }
+                        return new SectionCells(key, 0, pos, new int[pos.length], flags, colStart, 0);
+                    }
+                };
+                AiBunker.slits(n8Fake, new AiRooms.Plan(new int[] {1, 1}, new long[] {0, 0}, new AiRooms.Way[0], false, n8RoomOf, new byte[2], new long[0],
+                        new long[0], n8Ws.toArray(new AiRooms.Window[0])));
+            }
+            check.out("     entityview: slits on walls made at random, 400 buildings: " + (AiN08Alike.on.slits - slits0) + " slits compared");
+        }
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);
