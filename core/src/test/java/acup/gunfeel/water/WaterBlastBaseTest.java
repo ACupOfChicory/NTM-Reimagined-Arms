@@ -34,6 +34,24 @@ class WaterBlastBaseTest {
     static final Factory FACTORY = new Factory();
     static final Object LEVEL = new Object(), ENTITY = new Object(), EXPLOSION = new Object(), BULLET = new Object();
     static final class Fake implements WaterShots, WaterBlastBase.Settings {
+        @Override public Object location(Object hit) { throw new AssertionError("unexpected location"); }
+        @Override public Object goneAt(Object bullet) { throw new AssertionError("unexpected goneAt"); }
+        @Override public void goneAt(Object bullet, Object point) { throw new AssertionError("unexpected goneAt"); }
+        @Override public long shot(Object bullet) { throw new AssertionError("unexpected shot"); }
+        @Override public boolean met(Object bullet) { throw new AssertionError("unexpected met"); }
+        @Override public WaterClass.Fuze fuze(Object config) { throw new AssertionError("unexpected fuze"); }
+        @Override public boolean incendiaryConfig(Object config) { throw new AssertionError("unexpected incendiaryConfig"); }
+        @Override public Object position(Object bullet) { throw new AssertionError("unexpected position"); }
+        @Override public void discard(Object bullet) { throw new AssertionError("unexpected discard"); }
+        @Override public boolean surfaceHit(Object bullet, Object hit) { throw new AssertionError("unexpected surfaceHit"); }
+        @Override public Object touchArea(Object from, Object to) { throw new AssertionError("unexpected touchArea"); }
+        @Override public List<?> candidates(Object level, Object bullet, Object area) { throw new AssertionError("unexpected candidates"); }
+        @Override public Object touchPoint(Object other, Object from, Object to) { throw new AssertionError("unexpected touchPoint"); }
+        @Override public void touchImpact(Object bullet, Object other, Object point) { throw new AssertionError("unexpected touchImpact"); }
+        @Override public void weakBlast(Object bullet, Object hit) { throw new AssertionError("unexpected weakBlast"); }
+        @Override public void logWeak(Object bullet, Object hit) { throw new AssertionError("unexpected logWeak"); }
+        @Override public void logDoused(Object bullet, Object hit) { throw new AssertionError("unexpected logDoused"); }
+        @Override public void logTouch(Object bullet, Object other, Object point, boolean mine, boolean theirs) { throw new AssertionError("unexpected logTouch"); }
         final List<String> log = new ArrayList<>();
         boolean old, client, on = true, water, server = true, burning, observer = true, failWatch;
         float radius = 1.7F, size = 3F;
