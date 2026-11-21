@@ -33,14 +33,10 @@ public final class AiGunner extends AiGunnerBase {
     private final Mob mob;
     /** where it aims, the object (AiGunnerBase keeps its numbers, set with it) */
     private @Nullable Vec3 aim;
-    /** a block that stops bullets this near along the line of fire is its own cover, not the target's: no shot */
-    static final double MUZZLE_CLEAR = 2.5;
-    /** the line of fire starts this far under its eyes (NTM fires from the eyes, a gun's own offset off them) */
-    static final double MUZZLE_DROP = 0.1;
+    static final double MUZZLE_CLEAR = AiGunnerBase.MUZZLE_CLEAR;
+    static final double MUZZLE_DROP = AiGunnerBase.MUZZLE_DROP;
     // the tick's shots (AiShots: once a tick, whatever the projectiles): the tick of the last
     private long shotTick = Long.MIN_VALUE;
-    /** the level of the tick under way (tick), for what the base asks of the world */
-    private @Nullable ServerLevel tickLevel;
 
     AiGunner(Mob mob, AiAmmo ammo) {
         super(acup.gunfeel.EntityBody.of(mob), ammo);
@@ -119,6 +115,35 @@ public final class AiGunner extends AiGunnerBase {
         wantReload = true;
     }
 
+    /** the stands: core's line of fire and own cover against the former code's (AiCheck), else null */
+    static @Nullable AiN05bAlike alike;
+
+    /** the stands' check (AiN05bAlike): its mob */
+    Mob mob() {
+        return mob;
+    }
+
+    @Override
+    boolean friendInLine() {
+        boolean answer = super.friendInLine();
+        if (alike != null) alike.friendInLine(this, answer);
+        return answer;
+    }
+
+    @Override
+    boolean ownCover() {
+        boolean answer = super.ownCover();
+        if (alike != null) alike.ownCover(this, answer);
+        return answer;
+    }
+
+    @Override
+    boolean clearCrouched(Object level) {
+        boolean answer = super.clearCrouched(level);
+        if (alike != null) alike.clearCrouched(this, (ServerLevel) level, answer);
+        return answer;
+    }
+
     public @Nullable ItemGunBaseNT gun() {
         return mob.getMainHandItem().getItem() instanceof ItemGunBaseNT g ? g : null;
     }
@@ -139,29 +164,9 @@ public final class AiGunner extends AiGunnerBase {
         return AiGrenadier.lobsOnly(mob, mob.getMainHandItem());
     }
 
-    // the line to the aim, the line it looks along now (a burst's kick, a turn not done) and the one its body faces
-    // (the bullet's), each in a cone as wide as the gun strays: an automatic's wider
-    @Override
-    boolean friendInLine() {
-        ServerLevel level = tickLevel;
-        ItemStack stack = mob.getMainHandItem();
-        Vec3 eye = AiLean.eye(mob);
-        double cone = AiBotsBase.wideLine ? clearCone() : CLEAR_CONE;
-        double far = Math.max(2, aim.distanceTo(eye));
-        // NTM sends the bullet along the body's turn (getYRot), not the head's
-        double yaw = Math.toRadians(mob.getYRot()), pitch = Math.toRadians(mob.getXRot());
-        Vec3 body = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-        // the bullet leaves NTM's gun at its muzzle, off the eye to the side and down, and flies along the body's
-        // line from there (AiBotsBase.leadLine)
-        Vec3 from = AiBotsBase.leadLine ? muzzle(eye, stack) : eye;
-        return AiBots.friendInLine(level, mob, eye, aim, cone)
-                || AiBotsBase.wideLine && AiBots.friendInLine(level, mob, from, from.add(mob.getViewVector(1F).scale(far)), cone)
-                || AiBotsBase.wideLine && AiBots.friendInLine(level, mob, from, from.add(body.scale(far)), cone);
-    }
-
     @Override
     void traceLine(boolean shoot, boolean friend) {
-        ServerLevel level = tickLevel;
+        ServerLevel level = (ServerLevel) tickLevel;
         ItemStack stack = mob.getMainHandItem();
         if (AiBots.friendTrace && shoot) checked = new Checked(level.getGameTime(), AiLean.eye(mob), AiBotsBase.leadLine ? muzzle(AiLean.eye(mob), stack) : AiLean.eye(mob),
                 aim, mob.getViewVector(1F), mob.getYRot(), mob.getXRot(), AiBotsBase.wideLine ? clearCone() : CLEAR_CONE, friend, checkLine);
@@ -170,30 +175,6 @@ public final class AiGunner extends AiGunnerBase {
     @Override
     void countSuppressHold() {
         if (AiSoldier.counting && suppresses()) AiSoldier.suppressHolds++;
-    }
-
-    @Override
-    boolean ownCover() {
-        return ownCover(tickLevel);
-    }
-
-    /**
-     * From a crouch where it stands, its line of fire to the aim is clear of every block that stops bullets: it may
-     * fire down low (over cover lower than its gun, through a gap, in the open), not into its cover.
-     */
-    boolean clearCrouched(ServerLevel level) {
-        if (aim == null) return false;
-        Vec3 from = mob.position().add(0, AiPose.CROUCH_SIZE.eyeHeight() - MUZZLE_DROP, 0);
-        return VoxelRay.blocked(AiBots.voxels(level), from.x, from.y, from.z, aim.x, aim.y, aim.z, Voxel.PROTECT_MASK) < 0;
-    }
-
-    /** a block that stops bullets within MUZZLE_CLEAR of the gun along the line to the aim */
-    private boolean ownCover(ServerLevel level) {
-        Vec3 from = AiLean.eye(mob).add(0, -MUZZLE_DROP, 0);
-        double len = from.distanceTo(aim);
-        if (len < 1e-3) return false;
-        double t = VoxelRay.blocked(AiBots.voxels(level), from.x, from.y, from.z, aim.x, aim.y, aim.z, Voxel.PROTECT_MASK);
-        return t >= 0 && t * len < MUZZLE_CLEAR;
     }
 
     /**
@@ -205,25 +186,12 @@ public final class AiGunner extends AiGunnerBase {
         return acup.gunfeel.ProneFire.on(mob.getMainHandItem());
     }
 
-    /**
-     * Where its gun's bullet starts: the eye and the receiver's projectile offset (scoped when it aims), turned with
-     * the body as EntityBulletBaseMK4 turns it (NTM's offset is forward, up, aside; its Vec3 the other way round)
-     */
+    /** where its gun's bullet starts (AiGunnerBase.muzzle), the game's point */
     Vec3 muzzle(Vec3 eye, ItemStack stack) {
-        ItemGunBaseNT gun = gun();
-        if (gun == null) return eye;
-        acup.gunfeel.Vec3d o = offset(ItemGunBaseNT.getIsAiming(stack));
-        if (o != offsetFrom) {
-            offsetFrom = o;
-            offsetMc = o == null ? null : new Vec3(o.x(), o.y(), o.z());
-        }
-        if (offsetMc == null) return eye;
-        return eye.add(offsetMc.xRot((float) Math.toRadians(-mob.getXRot())).yRot((float) Math.toRadians(-mob.getYRot())));
+        double[] e = {eye.x, eye.y, eye.z}, out = new double[3];
+        muzzle(e, out);
+        return new Vec3(out[0], out[1], out[2]);
     }
-
-    // the base's offset as the game's Vec3, made again only when that one is read anew
-    private acup.gunfeel.@Nullable Vec3d offsetFrom;
-    private @Nullable Vec3 offsetMc;
 
     // the stands: it fires to keep a target's head down (AiSoldier.suppress)
     private boolean suppresses() {

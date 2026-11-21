@@ -3,10 +3,12 @@ package acup.gunfeel.ai;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.CoreServices;
+import acup.gunfeel.GameMath;
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.heat.OverheatBase;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.ShotLines;
 import acup.gunfeel.Vec3d;
 
 /**
@@ -331,8 +333,6 @@ public abstract class AiGunnerBase {
     /** a grenadier's gun in hand fires only lobs (AiGrenadier.lobsOnly) */
     abstract boolean lobsOnly();
 
-    /** one of its own in the line of fire (AiBots.friendInLine along the aim, the look and the body's turn) */
-    abstract boolean friendInLine();
 
     /** the stands' trace of the line checked (AiBots.friendTrace): a shot wanted this tick, a friend found in its line */
     abstract void traceLine(boolean shoot, boolean friend);
@@ -340,8 +340,6 @@ public abstract class AiGunnerBase {
     /** the stands' count of a hold for a friend while it suppresses (AiSoldier.suppressHolds) */
     abstract void countSuppressHold();
 
-    /** a block that stops bullets just past its gun along the line to the aim (its own cover) */
-    abstract boolean ownCover();
 
     /** it lies for its recoil: the prone feature on and it lying (Feature.PRONE, Prone.lying) */
     abstract boolean recoilLying();
@@ -568,5 +566,120 @@ public abstract class AiGunnerBase {
     /** the pause after a burst cut by the heat, ticks: just over a burst's gap when warm, three seconds near the top */
     static int heatPause(float h) {
         return BURST_GAP + 5 + Math.round(45 * OverheatBase.ramp(h, OverheatBase.AI_SHORT, OverheatBase.AI_WAIT));
+    }
+
+    // ---- the line of fire it keeps clear and its own cover (N05b: 26.2's AiGunner) ----
+
+    /** a block that stops bullets this near along the line of fire is its own cover, not the target's: no shot */
+    public static final double MUZZLE_CLEAR = 2.5;
+    /** the line of fire starts this far under its eyes (NTM fires from the eyes, a gun's own offset off them) */
+    public static final double MUZZLE_DROP = 0.1;
+
+    /** the level of the tick under way (26.2: AiGunner.tick(level)), for what it asks of the world; its own, not shared */
+    @Nullable Object tickLevel;
+
+    // the server's tick thread alone: the line's eye, its start, the look
+    private final double[] lineEye = new double[3], lineFrom = new double[3], lineLook = new double[3];
+
+    /**
+     * One of its own in the line to the aim, in the line it looks along now (a burst's kick, a turn not done) or in
+     * the one its body faces (the bullet's), each in a cone as wide as the gun strays: an automatic's wider
+     * (AiBotsBase.friendInLine; the last two with X1227's wider line only).
+     */
+    boolean friendInLine() {
+        return friendInLine(GUNS, AiBotsBase.LINES);
+    }
+
+    boolean friendInLine(NtmGuns guns, ShotLines lines) {
+        Object level = tickLevel;
+        leanEye(lineEye);
+        double ex = lineEye[0], ey = lineEye[1], ez = lineEye[2];
+        double cone = AiBotsBase.wideLine ? clearCone() : CLEAR_CONE;
+        // Vec3.distanceTo, the eye's from the aim's
+        double ax = ex - aimX, ay = ey - aimY, az = ez - aimZ;
+        double far = Math.max(2, Math.sqrt(ax * ax + ay * ay + az * az));
+        // NTM sends the bullet along the body's turn (getYRot), not the head's
+        double yaw = Math.toRadians(body.yRot()), pitch = Math.toRadians(body.xRot());
+        double bx = -Math.sin(yaw) * Math.cos(pitch), by = -Math.sin(pitch), bz = Math.cos(yaw) * Math.cos(pitch);
+        // the bullet leaves NTM's gun at its muzzle, off the eye to the side and down, and flies along the body's
+        // line from there (AiBotsBase.leadLine)
+        if (AiBotsBase.leadLine) muzzle(guns, lineEye, lineFrom);
+        else {
+            lineFrom[0] = ex;
+            lineFrom[1] = ey;
+            lineFrom[2] = ez;
+        }
+        double fx = lineFrom[0], fy = lineFrom[1], fz = lineFrom[2];
+        if (AiBotsBase.friendInLine(lines, level, body, ex, ey, ez, aimX, aimY, aimZ, cone)) return true;
+        if (!AiBotsBase.wideLine) return false;
+        body.view(1F, lineLook);
+        double lx = lineLook[0] * far, ly = lineLook[1] * far, lz = lineLook[2] * far;
+        if (AiBotsBase.friendInLine(lines, level, body, fx, fy, fz, fx + lx, fy + ly, fz + lz, cone)) return true;
+        double sx = bx * far, sy = by * far, sz = bz * far;
+        return AiBotsBase.friendInLine(lines, level, body, fx, fy, fz, fx + sx, fy + sy, fz + sz, cone);
+    }
+
+    /**
+     * Where its gun's bullet starts, into out: the eye and the receiver's projectile offset (scoped when it aims),
+     * turned with the body as EntityBulletBaseMK4 turns it (Vec3.xRot by the pitch, then yRot by the yaw); the eye
+     * with no gun or no offset.
+     */
+    void muzzle(double[] eye, double[] out) {
+        muzzle(GUNS, eye, out);
+    }
+
+    void muzzle(NtmGuns guns, double[] eye, double[] out) {
+        out[0] = eye[0];
+        out[1] = eye[1];
+        out[2] = eye[2];
+        if (!guns.isGun(body, Body.MAIN_HAND)) return;
+        Vec3d o = offset(guns.aiming(body, Body.MAIN_HAND));
+        if (o == null) return;
+        turn(o.x(), o.y(), o.z(), (float) Math.toRadians(-body.xRot()), (float) Math.toRadians(-body.yRot()), out);
+        out[0] = eye[0] + out[0];
+        out[1] = eye[1] + out[1];
+        out[2] = eye[2] + out[2];
+    }
+
+    /** (x, y, z).xRot(pitch).yRot(yaw), as the game's Vec3 turns it (Mth's sine table, its order of sums), into out */
+    static void turn(double x, double y, double z, float pitch, float yaw, double[] out) {
+        float c = GameMath.cos(pitch), s = GameMath.sin(pitch);
+        double x1 = x, y1 = y * c + z * s, z1 = z * c - y * s;
+        c = GameMath.cos(yaw);
+        s = GameMath.sin(yaw);
+        out[0] = x1 * c + z1 * s;
+        out[1] = y1;
+        out[2] = z1 * c - x1 * s;
+    }
+
+    /** a block that stops bullets within MUZZLE_CLEAR of the gun along the line to the aim (its own cover) */
+    boolean ownCover() {
+        return ownCover(AiBotsBase.LINES);
+    }
+
+    boolean ownCover(ShotLines lines) {
+        leanEye(lineEye);
+        // Vec3.add(0, -MUZZLE_DROP, 0)
+        double fx = lineEye[0] + 0.0, fy = lineEye[1] + -MUZZLE_DROP, fz = lineEye[2] + 0.0;
+        double dx = aimX - fx, dy = aimY - fy, dz = aimZ - fz;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-3) return false;
+        double t = VoxelRay.blocked(lines.voxels(tickLevel), fx, fy, fz, aimX, aimY, aimZ, Voxel.PROTECT_MASK);
+        return t >= 0 && t * len < MUZZLE_CLEAR;
+    }
+
+    /**
+     * From a crouch where it stands, its line of fire to the aim is clear of every block that stops bullets: it may
+     * fire down low (over cover lower than its gun, through a gap, in the open), not into its cover.
+     */
+    boolean clearCrouched(Object level) {
+        return clearCrouched(AiBotsBase.LINES, level);
+    }
+
+    boolean clearCrouched(ShotLines lines, Object level) {
+        if (!hasAim) return false;
+        // Vec3.add(0, CROUCH_SIZE.eyeHeight() - MUZZLE_DROP, 0)
+        double fx = body.x() + 0.0, fy = body.y() + (Stance.CROUCH_EYE - MUZZLE_DROP), fz = body.z() + 0.0;
+        return VoxelRay.blocked(lines.voxels(level), fx, fy, fz, aimX, aimY, aimZ, Voxel.PROTECT_MASK) < 0;
     }
 }
