@@ -174,6 +174,7 @@ class ShapeMeshPetalSameTest {
         Field size = ShapeMesh.class.getDeclaredField("edgeSize");
         points.setAccessible(true);
         size.setAccessible(true);
+        actual.petal(0, 0, 10, 20, 0, 1, 0, 0, -1, -1);
         float[] scratch = (float[]) points.get(actual);
         scratch[0] = scratch[1] = scratch[3] = 0;
         scratch[2] = 1e-6F;

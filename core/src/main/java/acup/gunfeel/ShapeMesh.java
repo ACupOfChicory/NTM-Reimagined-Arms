@@ -119,9 +119,10 @@ public class ShapeMesh {
         line(px(r0, a), py(r0, a), px(r1, a), py(r1, a), w, c);
     }
 
-    // Scratch storage belongs to this mesh; capacities only grow, while edgeSize starts afresh for every edge.
-    private float[] petalEdge = new float[64], petalAcc = new float[32];
-    private float[] petalOut = new float[64], petalIn = new float[64];
+    // Scratch storage is allocated on first use; capacities only grow, while edgeSize starts afresh for every edge.
+    private static final float[] NONE = new float[0];
+    private float[] petalEdge = NONE, petalAcc = NONE;
+    private float[] petalOut = NONE, petalIn = NONE;
     private int edgeSize;
 
     // a donut piece with parallel gaps of `gap` px at its sides and corners rounded by `rad` px; colour by radius
