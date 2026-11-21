@@ -144,6 +144,16 @@ final class LevelWorld implements WorldView {
     }
 
     @Override
+    public boolean climbable(int state) {
+        return TABLE.climbable(state);
+    }
+
+    @Override
+    public int doorState(int state) {
+        return TABLE.doorState(state);
+    }
+
+    @Override
     public boolean collisionEmpty(int state, int x, int y, int z) {
         return BlockStates.state(state).getCollisionShape(level, AT.get().set(x, y, z)).isEmpty();
     }

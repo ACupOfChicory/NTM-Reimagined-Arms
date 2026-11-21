@@ -61,4 +61,21 @@ public interface BlockTable {
     default int fluidKind(int state) {
         throw new UnsupportedOperationException("no fluid read here");
     }
+
+    /** the state is the game's climbable (26.2: is(BlockTags.CLIMBABLE): a ladder, vines). Not kept: the tags may change */
+    default boolean climbable(int state) {
+        throw new UnsupportedOperationException("no climbable read here");
+    }
+
+    /** {@link #doorState}'s bits: a door, a fence gate, a trapdoor (a hatch), one a hand opens, open */
+    int DOOR = 1, GATE = 2, HATCH = 4, BY_HAND = 8, OPEN = 16;
+
+    /**
+     * What the state is of a way that opens, as bits (26.2: DoorBlock {@link #DOOR}, FenceGateBlock {@link #GATE},
+     * TrapDoorBlock {@link #HATCH}; {@link #BY_HAND} a door's or a trapdoor's BlockSetType canOpenByHand, a gate
+     * always; {@link #OPEN} its OPEN property); 0 for any other block
+     */
+    default int doorState(int state) {
+        throw new UnsupportedOperationException("no door read here");
+    }
 }

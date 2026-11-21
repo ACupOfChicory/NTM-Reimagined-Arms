@@ -317,6 +317,28 @@ public final class BulletServer {
             ((Level) level).setBlock((BlockPos) pos, BlockStates.state(stateNumber), flags);
         }
 
+        @Override public void openDoor(Object level, Body by, int x, int y, int z, int stateNumber, int kind) {
+            acup.gunfeel.ai.AiDoors.written(x, y, z, kind); // the stands' check of N06b: the write core asked for
+            net.minecraft.server.level.ServerLevel l = (net.minecraft.server.level.ServerLevel) level;
+            net.minecraft.world.entity.Entity mob = EntityBody.entity(by);
+            BlockPos at = new BlockPos(x, y, z);
+            net.minecraft.world.level.block.state.BlockState state = BlockStates.state(stateNumber);
+            if (kind == acup.gunfeel.host.BlockTable.DOOR) {
+                ((net.minecraft.world.level.block.DoorBlock) state.getBlock()).setOpen(mob, l, state, at, true);
+            } else if (kind == acup.gunfeel.host.BlockTable.HATCH) {
+                // a hatch: lifted as a hand lifts it
+                net.minecraft.world.level.block.TrapDoorBlock t = (net.minecraft.world.level.block.TrapDoorBlock) state.getBlock();
+                l.setBlock(at, state.setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN, true), 2);
+                l.playSound(null, at, ((acup.gunfeel.mixin.mc.TrapDoorAccess) t).gunfeel$type().trapdoorOpen(), net.minecraft.sounds.SoundSource.BLOCKS, 1F,
+                        l.getRandom().nextFloat() * 0.1F + 0.9F);
+                l.gameEvent(mob, net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN, at);
+            } else {
+                l.setBlock(at, state.setValue(net.minecraft.world.level.block.FenceGateBlock.OPEN, true), 10);
+                l.levelEvent(null, 1008, at, 0);
+                l.gameEvent(mob, net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN, at);
+            }
+        }
+
         @Override public int mayBreak(Object world, @Nullable Body by, Object pos, int state) {
             ServerLevel level = (ServerLevel) world;
             Entity owner = EntityBody.entity(by);

@@ -89,7 +89,7 @@ final class AiCheckDoors {
         bot.gunner.fire(false);
         if (reachedAt < 0 && bot.mover.arrived() && Math.abs(mob.getX() - (RX + 0.5)) < 2 && Math.abs(mob.getZ() - (RZ + 0.5)) < 2) reachedAt = ticks;
         if (ticks < RUN) return false;
-        rounds.add(new int[] { round / 2, AiDoors.on ? 1 : 0, reachedAt, AiDoors.opened - openedAt });
+        rounds.add(new int[] { round / 2, AiDoorsBase.on ? 1 : 0, reachedAt, AiDoorsBase.opened - openedAt });
         mob.discard();
         mob = null;
         if (round + 1 >= NAMES.length * 2) return finish();
@@ -105,8 +105,8 @@ final class AiCheckDoors {
         round = r;
         ticks = 0;
         reachedAt = -1;
-        openedAt = AiDoors.opened;
-        AiDoors.on = r % 2 == 1;
+        openedAt = AiDoorsBase.opened;
+        AiDoorsBase.on = r % 2 == 1;
         int way = r / 2;
         // walls and roof of bricks (blocks put there: a building by its shell, AiBlockKinds), the ground stone
         BlockState stone = Blocks.STONE.defaultBlockState(), brick = Blocks.STONE_BRICKS.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
@@ -205,7 +205,7 @@ final class AiCheckDoors {
     }
 
     private boolean finish() {
-        AiDoors.on = true;
+        AiDoorsBase.on = true;
         if (mob != null) mob.discard();
         boolean before = true, now = true;
         for (int[] r : rounds) {

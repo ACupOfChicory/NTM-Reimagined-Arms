@@ -60,6 +60,35 @@ public interface BodyControl {
     /** the index of the next node of the path walked, 0 with none (Path.getNextNodeIndex) */
     int pathNext(Body b);
 
+    /**
+     * The path it walks as a token (26.2: the navigation's Path), null with none; read by {@link #pathDone},
+     * {@link #pathIndex}, {@link #pathSize}, {@link #pathCell}. Held only for the call that asked for it (not in a
+     * field): the same path read again after that call's doors, as the game's code held its local.
+     */
+    default @org.jspecify.annotations.Nullable Object path(Body b) {
+        throw new UnsupportedOperationException("no path read here");
+    }
+
+    /** the path walked to its end (Path.isDone) */
+    default boolean pathDone(Object path) {
+        throw new UnsupportedOperationException("no path read here");
+    }
+
+    /** the index of its next node (Path.getNextNodeIndex) */
+    default int pathIndex(Object path) {
+        throw new UnsupportedOperationException("no path read here");
+    }
+
+    /** its nodes (Path.getNodeCount) */
+    default int pathSize(Object path) {
+        throw new UnsupportedOperationException("no path read here");
+    }
+
+    /** its node i as a block (Path.getNodePos(i), PosLong's packing) */
+    default long pathCell(Object path, int i) {
+        throw new UnsupportedOperationException("no path read here");
+    }
+
     /** its MoveControl to step straight to this point at this speed modifier (setWantedPosition) */
     void want(Body b, double x, double y, double z, double modifier);
 
