@@ -71,23 +71,13 @@ public final class AiBots {
         return bot;
     }
 
-    /** the stands: core's answers against the former code's (AiCheck), else null */
-    static @Nullable AiN04Alike alike;
-
     public static @Nullable AiBot get(Entity e) {
-        if (!(e.level() instanceof ServerLevel level)) {
-            if (alike != null) alike.get(e, null);
-            return null;
-        }
-        AiBot bot = (AiBot) AiBotsBase.of(level, EntityBody.of(e));
-        if (alike != null) alike.get(e, bot);
-        return bot;
+        if (!(e.level() instanceof ServerLevel level)) return null;
+        return (AiBot) AiBotsBase.of(level, EntityBody.of(e));
     }
 
     public static int count(ServerLevel level) {
-        int answer = AiBotsBase.count(level);
-        if (alike != null) alike.count(level, answer);
-        return answer;
+        return AiBotsBase.count(level);
     }
 
     /** the level's AI mobs as they are (no copy): read only, on the server thread, not while one is added or let go */
@@ -115,23 +105,17 @@ public final class AiBots {
 
     /** holds a cover cell (none: Long.MIN_VALUE) and the peek beside it */
     public static void claim(AiBot bot, long cell, long peek) {
-        if (alike != null) alike.before((ServerLevel) bot.mob.level());
         AiBotsBase.claim(bot, cell, peek);
-        if (alike != null) alike.claim(bot, cell, peek);
     }
 
     /** the cover cells (first) and peeks (second) that the AI mobs on its side hold, not its own */
     public static long[][] friendsSpots(AiBot bot) {
-        long[][] answer = AiBotsBase.friendsSpots(bot);
-        if (alike != null) alike.friendsSpots(bot, answer);
-        return answer;
+        return AiBotsBase.friendsSpots(bot);
     }
 
     /** cells another mob holds */
     public static java.util.function.LongPredicate heldByOthers(AiBot bot) {
-        java.util.function.LongPredicate answer = AiBotsBase.heldByOthers(bot);
-        if (alike != null) alike.heldByOthers(bot, answer);
-        return answer;
+        return AiBotsBase.heldByOthers(bot);
     }
 
     public static VoxelRay.Source voxels(ServerLevel level) {
@@ -226,15 +210,11 @@ public final class AiBots {
     }
 
     private static void claimGone(PerLevel l, int id) {
-        if (alike != null) alike.before(l.level);
         AiBotsBase.claimGone(l, id);
-        if (alike != null) alike.claimGone(l.level, id);
     }
 
     public static double radius() {
-        double answer = AiBotsBase.radius();
-        if (alike != null) alike.radius(answer);
-        return answer;
+        return AiBotsBase.radius();
     }
 
     /** an AI mob's tick, from its goal: senses and memory, its brain, its legs and its gun */
