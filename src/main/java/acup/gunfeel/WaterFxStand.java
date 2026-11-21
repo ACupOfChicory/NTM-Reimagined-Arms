@@ -416,6 +416,9 @@ final class WaterFxStand {
     }
 
     private static boolean ringColour(Minecraft mc, net.minecraft.client.server.IntegratedServer server) {
+        // no toast over the frames (a tutorial or a recipe's, top right): its icon's light differs from frame to frame, and
+        // in the drained pool's frame it is not there at all, so its pixels counted as ring and as hole
+        mc.gui.toastManager().clear();
         boolean below = colourStep >= 10;
         int sub = colourStep % 10;
         Vec3 eye = below ? new Vec3(STILL + 3.5, Y - 2.6, 0.5) : new Vec3(STILL + 3.5, Y + 5, 0.5);
