@@ -58,7 +58,7 @@ public final class AiCommander extends AiCommanderBase {
         @Override public boolean inCrossing(AiBot b) { return AiCrossing.of(b) != null; }
         @Override public boolean terrainOn() { return AiTerrain.ON; }
         @Override public acup.gunfeel.host.WorldView world(Object level) { return acup.gunfeel.host.Worlds.of(level); }
-        @Override public acup.gunfeel.host.EntityView entities(Object level) { return new acup.gunfeel.LevelEntities((ServerLevel) level); }
+        @Override public acup.gunfeel.host.EntityView entities(Object level) { return acup.gunfeel.host.Worlds.entities(level); }
         @Override public acup.gunfeel.water.LiquidPath.Fluids fluids(Object level) { return acup.gunfeel.Wiring.liquids((ServerLevel) level); }
         @Override public TacticalMapBase map(Object level) { return TacticalMap.of((ServerLevel) level); }
         @Override public VoxelRay.Source voxels(Object level) { return AiBots.voxels((ServerLevel) level); }

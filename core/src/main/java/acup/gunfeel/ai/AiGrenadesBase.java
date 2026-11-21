@@ -39,6 +39,7 @@ public abstract class AiGrenadesBase {
         /** 26.2: AiBots.voxels(level). */
         VoxelRay.Source voxels(Object level);
         java.util.Collection<? extends AiBotBase> bots(Object level);
+        /** the level's entities (26.2: Worlds.entities, one view a level) */
         acup.gunfeel.host.EntityView entities(Object level);
         TacticalMapBase map(Object level);
         boolean own(Body mob, Body other);

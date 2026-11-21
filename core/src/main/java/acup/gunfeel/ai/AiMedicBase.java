@@ -81,7 +81,7 @@ public abstract class AiMedicBase {
         void note(S soldier, B bot, long tick, String text);
         /** 26.2: AiSoldier.RUN. */
         double run();
-        /** 26.2: LevelEntities, in level.players order. */
+        /** the level's entities (26.2: Worlds.entities, one view a level) */
         EntityView entities(Object level);
     }
 

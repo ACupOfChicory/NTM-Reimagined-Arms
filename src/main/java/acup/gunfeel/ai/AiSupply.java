@@ -2,7 +2,6 @@ package acup.gunfeel.ai;
 
 import org.jspecify.annotations.Nullable;
 
-import acup.gunfeel.LevelEntities;
 import acup.gunfeel.host.EntityView;
 import net.minecraft.server.level.ServerLevel;
 
@@ -18,7 +17,7 @@ public final class AiSupply extends AiSupplyBase {
         @Override public void target(AiBot b, @Nullable AiBot to) { b.supplyTo = to; }
         @Override public @Nullable Left fetching(AiBot b) { return b.supplyFetch; }
         @Override public void fetching(AiBot b, @Nullable Left left) { b.supplyFetch = left; }
-        @Override public EntityView entities(Object level) { return new LevelEntities((ServerLevel) level); }
+        @Override public EntityView entities(Object level) { return acup.gunfeel.host.Worlds.entities(level); }
         @Override public boolean hasSpot(AiBot b) { return b.brain instanceof AiSoldier s && s.spot() != null; }
         @Override public void assignSupplier(AiBot b) { AiRoles.assign(b, AiRole.SUPPLIER); }
         @Override public int grenadeStock() { return AiGrenades.stock(); }
