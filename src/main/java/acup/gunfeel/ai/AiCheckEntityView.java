@@ -289,6 +289,122 @@ final class AiCheckEntityView {
     }
 
     /** the throws' site (bunkerThrows): up in the air, a floor, a wall two thick along x with a slit; the map wants it now */
+    // N10's: three houses for the entries the stages do not make (gone with N10's cleanup)
+    private int ex, ey, ez;
+
+    /** a room w by d inside its walls, a roof on it, a way in doorWidth wide in its wall at z0+d+1 from x doorX; a floor round it */
+    private void entryHouse(int x0, int z0, int w, int d, int doorX, int doorWidth) {
+        for (int x = x0 - 3; x <= x0 + w + 4; x++)
+            for (int z = z0 - 3; z <= z0 + d + 5; z++) {
+                level.setBlock(new BlockPos(x, ey - 1, z), Blocks.STONE.defaultBlockState(), 2);
+                boolean in = x >= x0 && x <= x0 + w + 1 && z >= z0 && z <= z0 + d + 1, wall = in && (x == x0 || x == x0 + w + 1 || z == z0 || z == z0 + d + 1);
+                boolean door = z == z0 + d + 1 && x >= doorX && x < doorX + doorWidth;
+                for (int up = 0; up < 3; up++) level.setBlock(new BlockPos(x, ey + up, z), (wall && !(door && up < 2) ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState(), 2);
+                level.setBlock(new BlockPos(x, ey + 3, z), (in ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState(), 2);
+            }
+    }
+
+    private void entryHouses() {
+        ex = X + 20;
+        ey = y + 80;
+        ez = Z + 40;
+        // a: four by four, a door one wide; b: twelve by five, one wide; c: four by four, an opening three wide; d: four
+        // wide and three deep, one wide
+        entryHouse(ex, ez, 4, 4, ex + 2, 1);
+        entryHouse(ex + 12, ez, 12, 5, ex + 18, 1);
+        entryHouse(ex + 34, ez, 4, 4, ex + 35, 3);
+        entryHouse(ex + 46, ez, 4, 3, ex + 48, 1);
+        TacticalMap.of(level).want(ex + 26, ey, ez + 4, 36, 6);
+    }
+
+    /** the houses' blocks in the map's snapshots as in the level: open where air, not where a block */
+    private boolean entryHousesRead() {
+        TacticalMap map = TacticalMap.of(level);
+        for (int x = ex - 3; x <= ex + 55; x++)
+            for (int z = ez - 3; z <= ez + 10; z++)
+                for (int up = -1; up <= 3; up++) {
+                    byte v = map.voxel(x, ey + up, z);
+                    if (v == Voxel.UNKNOWN || Voxel.open(v) != level.getBlockState(new BlockPos(x, ey + up, z)).isAir()) return false;
+                }
+        return true;
+    }
+
+    /** the former code's branches the stages do not take, each find against core's (AiN10Alike) */
+    private void entries() {
+        AiN10Alike alike = AiN10Alike.on;
+        if (alike == null) return;
+        var type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy"));
+        Mob bm = (Mob) type.create(level, EntitySpawnReason.COMMAND), mm = (Mob) type.create(level, EntitySpawnReason.COMMAND);
+        bm.setPos(ex + 2.5, ey, ez + 8.5);
+        mm.setPos(ex + 2.5, ey, ez + 2.5);
+        for (Mob m : new Mob[] {bm, mm}) {
+            m.setNoGravity(true);
+            level.addFreshEntity(m);
+            AiTeams.join(level, m, "n10entry");
+        }
+        AiBot bot = AiBots.attach(bm, AiProfile.SOLDIER);
+        AiBots.attach(mm, AiProfile.SOLDIER);
+        long[] was = AiEntryFindOld.br.clone();
+        StringBuilder made = new StringBuilder();
+        java.util.function.Consumer<AiEntryBase.Op<AiBot, Vec3>> note = o -> made.append(" [room ").append(o.room).append(o.plan == null || o.room < 0 ? "" : " cells " + o.plan.size[o.room])
+                .append(o.way == null ? " no way" : " way " + o.way.width + " turn " + o.way.turn).append(" aim ").append(o.aim).append(']');
+        long tick = level.getGameTime();
+        int[] id = {-9100};
+        java.util.function.BiFunction<double[], Boolean, TargetMemory.Contact> contact = (at, place) -> {
+            TargetMemory.Contact c = new TargetMemory.Contact(id[0]--);
+            c.x = c.lostX = at[0];
+            c.y = c.lostY = at[1];
+            c.z = c.lostZ = at[2];
+            c.place = place;
+            return c;
+        };
+        java.util.Map<Long, AiEntryBase.Op<AiBot, Vec3>> ops = AiEntryBase.opsMade(level);
+        boolean hiddenWas = AiEntry.stackHidden;
+        try {
+            // a: not weighing what is seen
+            AiEntry.stackHidden = false;
+            alike.find(bot, level, contact.apply(new double[] {ex + 2.5, ey, ez + 2.5}, false), tick);
+            AiEntry.stackHidden = hiddenWas;
+            // a, fought in: one of its side in there; then just behind the wall by where the foe fell; then gone (the
+            // answer changed); a fresh key for each, sharing the entry
+            TargetMemory.Contact fought = contact.apply(new double[] {ex + 2.5, ey, ez + 1.5}, true);
+            note.accept(alike.find(bot, level, fought, tick + 1));
+            mm.setPos(ex + 2.5, ey, ez - 1.5);
+            alike.find(bot, level, fought, tick + 1 + AiEntryBase.FRAG_AGAIN);
+            mm.setPos(ex + 2.5, ey, ez + 40.5);
+            alike.find(bot, level, fought, tick + 1 + 2 * AiEntryBase.FRAG_AGAIN);
+            // b: a room wide, fought in (its far corners out of a grenade's reach)
+            note.accept(alike.find(bot, level, contact.apply(new double[] {ex + 13.5, ey, ez + 1.5}, true), tick + 40));
+            // d: shallower than the aim goes in (the aim at its back wall)
+            note.accept(alike.find(bot, level, contact.apply(new double[] {ex + 47.5, ey, ez + 1.5}, false), tick + 43));
+            // c: its only way in too wide
+            alike.find(bot, level, contact.apply(new double[] {ex + 36.5, ey, ez + 2.5}, false), tick + 41);
+            // past 64 entries of the level: the old ones let go
+            for (long k = 0; k < 65; k++) {
+                AiEntryBase.Op<AiBot, Vec3> o = new AiEntryBase.Op<>(Vec3.ZERO);
+                o.made = tick - AiEntryBase.ENTRY_MAX - 5;
+                ops.put(0x7E57_0000_0000L + k, o);
+            }
+            alike.find(bot, level, contact.apply(new double[] {ex + 3.5, ey, ez + 3.5}, false), tick + 42);
+        } finally {
+            AiEntry.stackHidden = hiddenWas;
+            for (long k = 0; k < 65; k++) ops.remove(0x7E57_0000_0000L + k);
+            int team = AiSquads.team(bot).hashCode();
+            ops.values().removeIf(o -> o.team == team);
+            bm.discard();
+            mm.discard();
+        }
+        StringBuilder got = new StringBuilder();
+        boolean all = true;
+        for (int b : new int[] {AiEntryFindOld.B_NOT_HIDDEN, AiEntryFindOld.B_FOUGHT_IN, AiEntryFindOld.B_FOUGHT_OWN, AiEntryFindOld.B_FOUGHT_CHANGED, AiEntryFindOld.B_FOUGHT_FAR,
+                AiEntryFindOld.B_AIM_END, AiEntryFindOld.B_WIDE, AiEntryFindOld.B_NO_WAY, AiEntryFindOld.B_CROWDED}) {
+            long n = AiEntryFindOld.br[b] - was[b];
+            got.append(' ').append(AiEntryFindOld.NAMES[b]).append(' ').append(n);
+            all &= n > 0;
+        }
+        check.check("entityview: entries the stages do not make, each find as the former code's (N10):" + got + made, all);
+    }
+
     private void throwSite() {
         int sx = X + 20, sy = y + 60, sz = Z;
         for (int cx = (sx - 4) >> 4; cx <= (sx + 64) >> 4; cx++)
@@ -332,6 +448,7 @@ final class AiCheckEntityView {
             level.addFreshEntity(arrow);
             river();
             throwSite();
+            entryHouses();
             deep = (Mob) type.create(level, EntitySpawnReason.COMMAND);
             deep.setPos(RX + 0.5, y - 1, Z - 3 + 0.5);
             level.addFreshEntity(deep);
@@ -341,6 +458,8 @@ final class AiCheckEntityView {
             return false;
         }
         if (t < SETTLE) return false;
+        // (N10's houses read into the map first, as they stand)
+        if (t < SETTLE + 400 && !entryHousesRead()) return false;
         EntityView view = new LevelEntities(level);
         for (Entity e : List.of(dummy, stand, arrow)) same("standing " + name(e), e);
         commanderPorts();
@@ -848,6 +967,7 @@ final class AiCheckEntityView {
         }
         bunkerThrows();
         entityKinds();
+        entries();
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);

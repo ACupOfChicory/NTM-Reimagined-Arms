@@ -62,7 +62,7 @@ public final class AiBot extends AiBotBase {
         memory.look();
         int n = targets.size(), start = n == 0 ? 0 : Math.floorMod(scanFrom, n), scanned = 0;
         double range = eyes().viewRange();
-        AiEntry.Primed primed = n == 0 ? null : AiEntry.primed(this, tick);
+        AiEntryBase.Primed primed = n == 0 ? null : AiEntry.primed(this, tick);
         for (int k = 0; k < n; k++) {
             LivingEntity t = targets.get((start + k) % n);
             if (t == mob || !t.isAlive() || !AiTeams.enemy(mob, t)) continue;
@@ -73,7 +73,7 @@ public final class AiBot extends AiBotBase {
                 if (++scanned == SCAN) scanFrom = start + k + 1;
             }
             boolean focus = t.getId() == memory.focusId;
-            boolean looked = primed != null && primed.in(t);
+            boolean looked = primed != null && primed.in(acup.gunfeel.EntityBody.of(t));
             int notice = Senses.look(voxels, smoke, mob, t, eyes(), focus, looked);
             TargetMemory.Contact was = looked ? memory.contact(t.getId()) : null;
             // (one it knew of is noticed again in half the time: one looked for, its least kept even so)
