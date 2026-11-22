@@ -115,7 +115,7 @@ final class AiCheckEntityView {
             step.test(t0);
             AiBunkerBase.Op o = op.get();
             int had = tb.grenades;
-            boolean out = false, thrown = false, back = false, ended = false;
+            boolean out = false, thrown = false, back = false, ended = false, holds = false, runs = false;
             if (o != null) {
                 stand.accept(o.side);
                 AiGrenadesBase.mayPlan(level, t0 + 5);
@@ -129,6 +129,14 @@ final class AiCheckEntityView {
                 Entity g = level.getEntity(o.fragId);
                 thrown = o.phase == AiBunkerBase.WAIT && g != null && tb.grenades == had - 1;
                 back = step.test(t0 + 13) && tb.mover.goalIs(o.side);
+                // one of its side at the slit's other place beside it, behind the wall from the burst: holds till it; in
+                // the room near the burst: not
+                long other = o.slit.sides()[0] == o.side ? o.slit.sides()[o.slit.sides().length - 1] : o.slit.sides()[0];
+                mate.setPos(BlockPos.getX(other) + 0.5, BlockPos.getY(other), BlockPos.getZ(other) + 0.5);
+                holds = other != o.side && AiBunker.holds(mb, level);
+                mate.setPos(sx + 8.5, sy, sz + 3.5);
+                runs = !AiBunker.holds(mb, level);
+                mate.setPos(sx - 30.5, sy, sz + 1.5);
                 if (g != null) g.discard();
                 step.test(t0 + 14);
                 ended = op.get() == null && l.next.getOrDefault(side, 0L) == t0 + 14 + AiBunkerBase.NEXT;
@@ -137,6 +145,8 @@ final class AiCheckEntityView {
             }
             check.check("entityview: bunker throws: begun, out once worked out, a grenade thrown, back beside the slit, ended at its burst, none again too soon ("
                     + (o != null) + " " + out + " " + thrown + " " + back + " " + ended + ")", o != null && out && thrown && back && ended);
+            check.check("entityview: bunker throws: one of its side behind the wall from the burst holds till it, in the room it does not (" + holds + " " + runs + ")",
+                    holds && runs);
             // the tries out: one of its side where the burst would be
             long t1 = t0 + 220;
             known.accept(t1);

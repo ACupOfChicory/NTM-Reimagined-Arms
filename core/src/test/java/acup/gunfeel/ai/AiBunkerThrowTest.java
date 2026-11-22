@@ -85,6 +85,25 @@ class AiBunkerThrowTest {
         default -> throw new AssertionError(m.getName());
     });
 
+    // one other of its side (or of another): holds and keeps
+    private final double[] mateAt = {12.5, 64, 7.5};
+    private String mateTeam = "a";
+    private final Body mateBody = (Body) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Body.class}, (p, m, a) -> switch (m.getName()) {
+        case "id" -> 8;
+        case "x" -> mateAt[0];
+        case "y" -> mateAt[1];
+        case "z" -> mateAt[2];
+        case "level" -> level;
+        case "team" -> mateTeam;
+        case "bbHeight" -> 1.8F;
+        case "random" -> RANDOM;
+        case "hashCode" -> 8;
+        case "equals" -> p == a[0];
+        case "toString" -> "body 8";
+        default -> throw new AssertionError(m.getName());
+    });
+    private boolean entry, hatch;
+
     private final AiMoverBase mover = new AiMoverBase(body) {
         @Override public boolean arrived() { return arrived; }
         @Override public boolean failed() { return failed; }
@@ -106,8 +125,8 @@ class AiBunkerThrowTest {
     };
 
     private final class Bot extends AiBotBase {
-        Bot() {
-            super(AiBunkerThrowTest.this.body, SensesTest.P);
+        Bot(Body b) {
+            super(b, SensesTest.P);
         }
 
         @Override public @Nullable Object serverLevel() { return level; }
@@ -130,7 +149,7 @@ class AiBunkerThrowTest {
         @Override public AiDashBase dash() { throw new AssertionError(); }
     }
 
-    private final Bot bot = new Bot();
+    private final Bot bot = new Bot(body), mate = new Bot(mateBody);
     private final List<String> soldier = new ArrayList<>();
 
     private final EntityView view = (EntityView) Proxy.newProxyInstance(EntityView.class.getClassLoader(), new Class<?>[] {EntityView.class}, (p, m, a) -> switch (m.getName()) {
@@ -144,8 +163,8 @@ class AiBunkerThrowTest {
         @Override public VoxelRay.Source voxels(Object l) { assertSame(level, l); return src::voxel; }
         @Override public EntityView entities(Object l) { assertSame(level, l); return view; }
         @Override public boolean grenadesOn() { return true; }
-        @Override public boolean entryGoing(Bot b, Object l) { throw new AssertionError(); }
-        @Override public boolean hatchGoing(Bot b) { throw new AssertionError(); }
+        @Override public boolean entryGoing(Bot b, Object l) { assertSame(level, l); return entry; }
+        @Override public boolean hatchGoing(Bot b) { return hatch; }
         @Override public boolean waits(Bot b) { return false; }
         @Override public boolean crossing(Bot b) { return false; }
         @Override public @Nullable List<String> soldier(Bot b) { return soldier; }
@@ -205,6 +224,7 @@ class AiBunkerThrowTest {
     @AfterEach
     void forget() {
         AiBunkerBase.LEVELS.remove(level);
+        AiGrenadesBase.LEVELS.remove(level);
     }
 
     /** the building known at the foe's cell since tick */
@@ -393,5 +413,153 @@ class AiBunkerThrowTest {
         assertFalse(step(110));
         assertEquals(no + 1, AiBunkerBase.noThrow);
         assertNull(op());
+    }
+
+    /** the side's grenade in through the slit: thrown at 109, waiting (its burst 7.5 64.5 5.5) */
+    private AiBunkerBase.Op waiting() {
+        AiBunkerBase.Op op = out();
+        stand(op.slit.front());
+        assertTrue(step(109));
+        assertEquals(AiBunkerBase.WAIT, op.phase);
+        return op;
+    }
+
+    private boolean holds() {
+        return AiBunkerBase.holds(staff, mate, level, 110);
+    }
+
+    private void mateAt(double x, double y, double z) {
+        mateAt[0] = x;
+        mateAt[1] = y;
+        mateAt[2] = z;
+    }
+
+    @Test
+    void anotherOfItsSideBehindTheWallFromTheBurstHolds() {
+        // nothing under way in the level: none
+        assertFalse(holds());
+        AiBunkerBase.Op op = out();
+        // not waiting yet: none
+        assertFalse(holds());
+        stand(op.slit.front());
+        assertTrue(step(109));
+        // at the slit's other place beside it, behind the wall: holds
+        assertTrue(holds());
+        // the thrower itself, one of another side, one of an entry or a way down a shaft going on: not
+        assertFalse(AiBunkerBase.holds(staff, bot, level, 110));
+        mateTeam = "b";
+        assertFalse(holds());
+        mateTeam = "a";
+        entry = true;
+        assertFalse(holds());
+        entry = false;
+        hatch = true;
+        assertFalse(holds());
+        hatch = false;
+        // the grenade gone: not
+        grenadeGone = true;
+        assertFalse(holds());
+        grenadeGone = false;
+        assertTrue(holds());
+        // not its throw's wait (its phase set by hand: the grenade is known only then): not
+        op.phase = AiBunkerBase.OUT;
+        assertFalse(holds());
+    }
+
+    @Test
+    void outOfTheBlastsReachOrInTheOpenItDoesNotHold() {
+        waiting();
+        // HE_HURTS from the burst at most
+        mateAt(7.5 + AiBunkerBase.HE_HURTS + 0.5, 64, 5.5 + 2);
+        assertFalse(holds());
+        // in the room near the burst: nothing between
+        mateAt(7.5, 64, 9.5);
+        assertFalse(holds());
+    }
+
+    @Test
+    void theBurstFlightPredictedBeforeTheOneWorkedOut() {
+        waiting();
+        assertTrue(holds());
+        // the grenade's flight predicted to burst far from it: that one
+        AiGrenadesBase.Live live = new AiGrenadesBase.Live(grenade);
+        live.burstRef = new Vec3d(-20, 64.5, 5.5);
+        AiGrenadesBase.LEVELS.computeIfAbsent(level, k -> new ArrayList<>()).add(live);
+        assertFalse(holds());
+        // near it, behind the wall: holds again
+        live.burstRef = new Vec3d(5.5, 64.5, 11.5);
+        mateAt(16.5, 64, 7.5);
+        assertTrue(holds());
+    }
+
+    @Test
+    void inASlitsWedgeItDoesNotHoldItStepsAside() {
+        waiting();
+        AiGrenadesBase.Live live = new AiGrenadesBase.Live(grenade);
+        live.burstRef = new Vec3d(5.5, 64.5, 11.5);
+        AiGrenadesBase.LEVELS.computeIfAbsent(level, k -> new ArrayList<>()).add(live);
+        // before the slit, out in its wedge, behind the wall from that burst: it holds knowing of no foe in there
+        mateAt(16.5, 64, 7.5);
+        assertTrue(holds());
+        TargetMemory.Contact c = new TargetMemory.Contact(1);
+        c.state = TargetMemory.State.VISIBLE;
+        c.x = 6.5;
+        c.y = 64;
+        c.z = 5.5;
+        mate.memory.contacts().add(c);
+        // (its wedges worked out again AGAIN ticks on)
+        assertFalse(AiBunkerBase.holds(staff, mate, level, 110 + AiBunkerBase.AGAIN));
+    }
+
+    @Test
+    void theThrowerKeepsAtItsPlaceBehindTheWall() {
+        AiBunkerBase.Op op = waiting();
+        Vec3d burst = new Vec3d(7.5, 64.5, 5.5);
+        // another grenade, or none under way: not its side's
+        assertFalse(AiBunkerBase.keeps(new Object(), bot, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        assertFalse(AiBunkerBase.keeps(level, bot, 98, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        // out before the slit still: runs
+        assertFalse(AiBunkerBase.keeps(level, bot, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        // back at its place: keeps; half a block off it: runs
+        stand(op.side);
+        assertTrue(AiBunkerBase.keeps(level, bot, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        assertFalse(AiBunkerBase.keeps(level, bot, 98, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        at[0] += 0.71;
+        assertFalse(AiBunkerBase.keeps(level, bot, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        at[0] -= 0.71;
+        // a burst on its side of the wall: runs
+        assertFalse(AiBunkerBase.keeps(level, bot, 99, new Vec3d(14.5, 64.5, 3.5), src::voxel, AiGrenadesBaseTest.VECTORS));
+    }
+
+    @Test
+    void anotherKeepsOutOfItsReachOrBehindBlocks() {
+        waiting();
+        Vec3d burst = new Vec3d(7.5, 64.5, 5.5);
+        mateAt(7.5, 64, 9.5);
+        assertFalse(AiBunkerBase.keeps(level, mate, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        mateAt(12.5, 64, 7.5);
+        assertTrue(AiBunkerBase.keeps(level, mate, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        // in the open, HE_HURTS off: keeps
+        mateAt(7.5 - AiBunkerBase.HE_HURTS, 64.5, 5.5);
+        assertTrue(AiBunkerBase.keeps(level, mate, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+        mateAt[0] += 1e-9;
+        assertFalse(AiBunkerBase.keeps(level, mate, 99, burst, src::voxel, AiGrenadesBaseTest.VECTORS));
+    }
+
+    @Test
+    void throwingTheThrowerTillItsThrowEnds() {
+        assertFalse(AiBunkerBase.throwing(level, bot));
+        waiting();
+        assertTrue(AiBunkerBase.throwing(level, bot));
+        assertFalse(AiBunkerBase.throwing(level, mate));
+        // over (set by hand: an ended throw leaves the map at once): not
+        AiBunkerBase.Op op = AiBunkerBase.of(level).ops.get("a");
+        op.phase = AiBunkerBase.OVER;
+        assertFalse(AiBunkerBase.throwing(level, bot));
+        op.phase = AiBunkerBase.WAIT;
+        assertTrue(AiBunkerBase.throwing(level, bot));
+        grenadeGone = true;
+        assertFalse(step(111));
+        assertFalse(AiBunkerBase.throwing(level, bot));
     }
 }
