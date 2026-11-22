@@ -40,7 +40,7 @@ public final class AiGrenades extends AiGrenadesBase {
     /** runs from grenades (off only for the stands' "before") */
     static boolean dodgeOn = true;
 
-    private static final Vectors<Vec3> VECTORS = new Vectors<>() {
+    static final Vectors<Vec3> VECTORS = new Vectors<>() {
         @Override public Vec3 make(double x, double y, double z) { return new Vec3(x, y, z); }
         @Override public double x(Vec3 v) { return v.x; }
         @Override public double y(Vec3 v) { return v.y; }
@@ -122,6 +122,16 @@ public final class AiGrenades extends AiGrenadesBase {
         Throw answer = wrap(AiGrenadesBase.planNow(STAFF, GUNS, level, EntityBody.of(m), at, smoke, down,
                 Double.isNaN(smokeForce) ? AiSmoke.FORCE : smokeForce, VECTORS));
         return answer;
+    }
+
+    /** planStick's throw as core's (AiBunkerBase's throws take it so), timed as planStick */
+    static AiGrenadesBase.@Nullable Throw<Vec3> planStickBase(ServerLevel level, double x, double eye, double z, Vec3 at, java.util.function.Predicate<Vec3> safe) {
+        long t0 = System.nanoTime();
+        try {
+            return AiGrenadesBase.planStick(STAFF, GUNS, level, x, eye, z, at, safe, VECTORS);
+        } finally {
+            planNanos += System.nanoTime() - t0;
+        }
     }
 
     static @Nullable Throw planStick(ServerLevel level, double x, double eye, double z, Vec3 at, java.util.function.Predicate<Vec3> safe) {

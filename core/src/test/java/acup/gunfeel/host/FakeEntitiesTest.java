@@ -299,6 +299,9 @@ class FakeEntitiesTest extends EntityViewContract {
             f.y = y;
             f.z = z;
         }
+
+        // a fake keeps no place a tick ago
+        @Override public void oldPosAndRot(Body b) { }
     }
 
     private final FakeControl control = new FakeControl();

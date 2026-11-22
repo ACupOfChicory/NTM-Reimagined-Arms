@@ -63,6 +63,21 @@ final class AiCheckEntityView {
         this.y = y;
     }
 
+    /** N09b's site (its check below, gone with N09b's cleanup): up in the air, a floor, a wall two thick along x with a slit; the map wants it now */
+    private void n09bSite() {
+        int sx = X + 20, sy = y + 60, sz = Z;
+        for (int cx = (sx - 4) >> 4; cx <= (sx + 64) >> 4; cx++)
+            for (int cz = (sz - 16) >> 4; cz <= (sz + 28) >> 4; cz++) level.setChunkForced(cx, cz, true);
+        for (int x = sx; x <= sx + 64; x++)
+            for (int z = sz - 12; z <= sz + 24; z++) level.setBlock(new BlockPos(x, sy - 1, z), Blocks.STONE.defaultBlockState(), 2);
+        for (int z = sz; z <= sz + 12; z++)
+            for (int x = sx + 10; x <= sx + 11; x++)
+                for (int up = 0; up <= 2; up++) level.setBlock(new BlockPos(x, sy + up, z), Blocks.STONE.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(sx + 10, sy + 1, sz + 5), Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(sx + 11, sy + 1, sz + 5), Blocks.AIR.defaultBlockState(), 2);
+        TacticalMap.of(level).want(sx + 30, sy, sz + 6, 40, 6);
+    }
+
     boolean tick() {
         t++;
         if (t == 0) {
@@ -91,6 +106,7 @@ final class AiCheckEntityView {
             arrow.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(arrow);
             river();
+            n09bSite();
             deep = (Mob) type.create(level, EntitySpawnReason.COMMAND);
             deep.setPos(RX + 0.5, y - 1, Z - 3 + 0.5);
             level.addFreshEntity(deep);
@@ -605,6 +621,149 @@ final class AiCheckEntityView {
             level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n07cblue"));
             AiBots.refreshTargets(level);
         }
+        // N09b: a side's throws q9at a slit, the cases the stands' bunkers seldom take, through AiBunker.step (its check against
+        // the former code): a whole throw (the q9plan taken this q9tick, not on its q9tick, stepping out, thrown, waiting, burst,
+        // the next too soon), one of its side in the room (no throw yet, the tries out; in it when out: unsafe), too long out
+        // and going, the q9foe gone, the thrower gone to another side, the slit too far
+        {
+            int q9sx = X + 20, q9sy = y + 60, q9sz = Z;
+            it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap q9rooms = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+            q9rooms.defaultReturnValue(AiRooms.OUTSIDE);
+            for (int q9z = q9sz; q9z <= q9sz + 12; q9z++)
+                for (int q9x = q9sx + 2; q9x < q9sx + 10; q9x++) q9rooms.put(BlockPos.asLong(q9x, q9sy, q9z), 0);
+            AiRooms.Plan q9plan = new AiRooms.Plan(new int[] {1}, new long[] {0}, new AiRooms.Way[0], false, q9rooms, new byte[1], new long[0], new long[0],
+                    new AiRooms.Window[] {new AiRooms.Window(BlockPos.asLong(q9sx + 10, q9sy + 1, q9sz + 5), 2, 0, false)});
+            var q9dummyType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy"));
+            Mob q9tm = (Mob) q9dummyType.create(level, EntitySpawnReason.COMMAND), q9mate = (Mob) q9dummyType.create(level, EntitySpawnReason.COMMAND);
+            q9tm.setPos(q9sx + 16.5, q9sy, q9sz + 1.5);
+            q9mate.setPos(q9sx - 30.5, q9sy, q9sz + 1.5);
+            for (Mob q9m : new Mob[] {q9tm, q9mate}) {
+                q9m.setNoGravity(true);
+                level.addFreshEntity(q9m);
+                AiTeams.join(level, q9m, "n09b_a");
+            }
+            AiBot q9tb = AiBots.attach(q9tm, AiProfile.SOLDIER), q9mb = AiBots.attach(q9mate, AiProfile.SOLDIER);
+            AiSoldier q9ts = new AiSoldier();
+            q9tb.brain = q9ts;
+            q9tb.grenades = 9;
+            TargetMemory.Contact q9foe = new TargetMemory.Contact(-911);
+            q9foe.state = TargetMemory.State.VISIBLE;
+            q9foe.x = q9sx + 6.5;
+            q9foe.y = q9sy;
+            q9foe.z = q9sz + 5.5;
+            q9tb.memory.contacts().add(q9foe);
+            long q9foeCell = BlockPos.asLong(q9sx + 6, q9sy, q9sz + 5);
+            long q9now = level.getGameTime();
+            long q9t0 = q9now + 10 - Math.floorMod(q9now + q9tm.getId(), 10);
+            int q9begun0 = AiBunkerBase.begun, q9frags0 = AiBunkerBase.frags, q9no0 = AiBunkerBase.noThrow, q9long0 = AiBunkerBase.lost[1], q9gone0 = AiBunkerBase.lost[3];
+            java.util.function.LongConsumer q9known = q9tick -> AiBunkerBase.of(level).plans.put(q9foeCell, new Object[] {q9tick, q9plan});
+            java.util.function.LongPredicate q9step = q9tick -> AiBunker.step(q9ts, q9tb, level, q9tick);
+            java.util.function.Supplier<AiBunkerBase.Op> q9op = () -> AiBunkerBase.of(level).ops.get(AiSquads.team(q9tb));
+            java.util.function.LongConsumer q9at = q9cell -> q9tm.setPos(BlockPos.getX(q9cell) + 0.5, BlockPos.getY(q9cell), BlockPos.getZ(q9cell) + 0.5);
+            List<String> q9got = new ArrayList<>();
+            // grenades on for it (the stage has them off), as they were after
+            boolean q9grenades = AiGrenades.on;
+            AiGrenades.on = true;
+            // a whole throw
+            q9known.accept(q9t0);
+            q9step.test(q9t0);
+            AiBunkerBase.Op q9o = q9op.get();
+            q9got.add("begun " + (q9o != null));
+            if (q9o != null) {
+                q9at.accept(q9o.side);
+                AiGrenadesBase.mayPlan(level, q9t0 + 5);
+                q9step.test(q9t0 + 5);
+                q9step.test(q9t0 + 6);
+                q9step.test(q9t0 + 10);
+                q9got.add("phase " + q9o.phase);
+                q9step.test(q9t0 + 11);
+                q9at.accept(q9o.slit.front());
+                q9step.test(q9t0 + 12);
+                q9got.add("phase " + q9o.phase);
+                Entity q9g = level.getEntity(q9o.fragId);
+                q9step.test(q9t0 + 13);
+                if (q9g != null) q9g.discard();
+                q9step.test(q9t0 + 14);
+                q9step.test(q9t0 + 20);
+            }
+            // the tries out: one of its side where the burst would be
+            long q9t1 = q9t0 + 220;
+            q9known.accept(q9t1);
+            q9mate.setPos(q9sx + 5.5, q9sy, q9sz + 5.5);
+            q9tm.setPos(q9sx + 16.5, q9sy, q9sz + 1.5);
+            q9step.test(q9t1);
+            q9o = q9op.get();
+            if (q9o != null) {
+                q9at.accept(q9o.side);
+                for (int q9i = 0; q9i < 4; q9i++) q9step.test(q9t1 + 5 + 5 * q9i);
+            }
+            // unsafe: thrown q9at with none there, one there when it is out
+            long q9t2 = q9t1 + 240;
+            q9known.accept(q9t2);
+            q9mate.setPos(q9sx - 30.5, q9sy, q9sz + 1.5);
+            q9step.test(q9t2);
+            q9o = q9op.get();
+            if (q9o != null) {
+                q9at.accept(q9o.side);
+                q9step.test(q9t2 + 5);
+                if (q9o.ready != null) {
+                    @SuppressWarnings("unchecked") Vec3 q9b = ((AiGrenadesBase.Throw<Vec3>) q9o.ready).burst();
+                    q9mate.setPos(q9b.x, q9b.y, q9b.z);
+                    q9at.accept(q9o.slit.front());
+                    q9step.test(q9t2 + 6);
+                }
+            }
+            // too long out
+            long q9t3 = q9t2 + 220;
+            q9known.accept(q9t3);
+            q9mate.setPos(q9sx - 30.5, q9sy, q9sz + 1.5);
+            q9step.test(q9t3);
+            q9o = q9op.get();
+            if (q9o != null) {
+                q9at.accept(q9o.side);
+                q9step.test(q9t3 + 5);
+                q9step.test(q9t3 + 5 + AiBunkerBase.OUT_MAX + 1);
+            }
+            // too long going (the building q9known again then)
+            long q9t4 = q9t3 + 280;
+            q9known.accept(q9t4);
+            q9tm.setPos(q9sx + 16.5, q9sy, q9sz - 6.5);
+            q9step.test(q9t4);
+            q9known.accept(q9t4 + AiBunkerBase.GO_MAX + 1);
+            q9step.test(q9t4 + AiBunkerBase.GO_MAX + 1);
+            // the q9foe gone
+            long q9t5 = q9t4 + 820;
+            q9known.accept(q9t5);
+            q9step.test(q9t5);
+            q9tb.memory.contacts().clear();
+            q9step.test(q9t5 + AiBunkerBase.AGAIN);
+            q9tb.memory.contacts().add(q9foe);
+            // gone to another side
+            long q9t6 = q9t5 + 220;
+            q9known.accept(q9t6);
+            q9step.test(q9t6);
+            // (one still of the side it left steps next: its throw ended)
+            AiTeams.join(level, q9tm, "n09b_b");
+            q9mate.setPos(q9sx - 30.5, q9sy, q9sz + 1.5);
+            AiBunker.step(new AiSoldier(), q9mb, level, q9t6 + 1);
+            AiTeams.join(level, q9tm, "n09b_a");
+            // too far from the slit (as near a q9foe as NEAR)
+            long q9t7 = q9t6 + 230;
+            q9known.accept(q9t7);
+            q9tm.setPos(q9sx + 6.5 + 50, q9sy, q9sz + 5.5);
+            q9step.test(q9t7);
+            q9got.add("begun " + (AiBunkerBase.begun - q9begun0) + " frags " + (AiBunkerBase.frags - q9frags0) + " noThrow " + (AiBunkerBase.noThrow - q9no0)
+                    + " long " + (AiBunkerBase.lost[1] - q9long0) + " gone " + (AiBunkerBase.lost[3] - q9gone0));
+            check.out("     n09b throws: " + q9got);
+            check.check("entityview: bunker throws: a whole throw, the tries out, unsafe, too long out and going, the foe gone (" + q9got + ")",
+                    AiBunkerBase.frags - q9frags0 >= 1 && AiBunkerBase.noThrow - q9no0 >= 3 && AiBunkerBase.lost[1] - q9long0 >= 1 && AiBunkerBase.lost[3] - q9gone0 >= 1);
+            AiGrenades.on = q9grenades;
+            q9tb.memory.contacts().clear();
+            AiBunkerBase.of(level).ops.clear();
+            AiBunkerBase.of(level).next.clear();
+            q9tm.discard();
+            q9mate.discard();
+        }
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);
@@ -686,10 +845,22 @@ final class AiCheckEntityView {
                     && box[0] == bb.minX && box[1] == bb.minY && box[2] == bb.minZ && box[3] == bb.maxX && box[4] == bb.maxY && box[5] == bb.maxZ
                     && bb.minY == y0 + 0.5;
             same("placed by BodyControl: " + name(e), e);
+            // BodyControl.oldPosAndRot: the game's setOldPosAndRot, the place and turn a tick ago those it has now
+            float xr0 = e.getXRot(), yr0 = e.getYRot();
+            e.setXRot(12.5F);
+            e.setYRot(-33F);
+            boolean slid = e.xo != e.getX() || e.yo != e.getY() || e.zo != e.getZ() || e.xRotO != e.getXRot() || e.yRotO != e.getYRot();
+            control.oldPosAndRot(eb);
+            placed &= slid && e.xo == e.getX() && e.yo == e.getY() && e.zo == e.getZ() && e.xOld == e.getX() && e.yOld == e.getY() && e.zOld == e.getZ()
+                    && e.xRotO == 12.5F && e.yRotO == -33F && eb.x() == x0 + 0.75 && eb.y() == y0 + 0.5 && eb.z() == z0 - 0.25;
             control.place(eb, x0, y0, z0);
+            e.setXRot(xr0);
+            e.setYRot(yr0);
+            control.oldPosAndRot(eb);
             placed &= eb.x() == x0 && e.getX() == x0;
         }
-        check.check("entityview: BodyControl.place is the game's setPos, on a mob and on an arrow; the Body reads the place and its box at once", placed);
+        check.check("entityview: BodyControl.place is the game's setPos, on a mob and on an arrow; the Body reads the place and its box at once;"
+                + " oldPosAndRot the game's setOldPosAndRot", placed);
         spawnPlaces();
         worldReads();
         groundAlike();

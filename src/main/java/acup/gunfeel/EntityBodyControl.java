@@ -159,4 +159,9 @@ final class EntityBodyControl implements BodyControl {
     public void place(Body b, double x, double y, double z) {
         EntityBody.entity(b).setPos(x, y, z);
     }
+
+    @Override
+    public void oldPosAndRot(Body b) {
+        EntityBody.entity(b).setOldPosAndRot();
+    }
 }

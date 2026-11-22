@@ -12,7 +12,10 @@ import acup.gunfeel.GameMath;
 import acup.gunfeel.LevelMap;
 import acup.gunfeel.PosLong;
 import acup.gunfeel.Vec3d;
+import acup.gunfeel.CoreServices;
 import acup.gunfeel.host.Body;
+import acup.gunfeel.host.BodyControl;
+import acup.gunfeel.host.EntityView;
 
 /**
  * A bunker's embrasures as a building's plan has them (N08; the use of them, AiBunker): a slit one block high at head
@@ -24,7 +27,13 @@ import acup.gunfeel.host.Body;
  * <p>And what a side knows of them (N09a): the buildings its foes are in, read now and then, their slits, each
  * soldier's slits to keep out of (near), the cost of a step into their wedges (avoid), the nearest cell out of them
  * (aside), the slit a burst at a foe gone out of sight goes at (slitFor). Kept per level (LevelMap; the version forgets
- * it with the level, AiBunker.forget). The throws at them are the version's still (AiBunker, till N09b).
+ * it with the level, AiBunker.forget).
+ *
+ * <p>And the throws at them (N09b): one of a side with a grenade nearest a slit of its foe's building goes up to the
+ * wall beside the slit, out of its wedge, steps before it, throws the grenade in through it and steps back beside it;
+ * one throw a side at a time. What the version's soldier does (its moves, its throw, its notes) and what the version
+ * still keeps of other doings (an entry, a way down a shaft, a medic's care, a crossing) it is asked through
+ * {@link Throws}; the stands' counts are static, of the server's thread.
  */
 final class AiBunkerBase {
     /** a foe out of sight this long at most is still in its building; within this far, blocks */
@@ -43,6 +52,43 @@ final class AiBunkerBase {
     }
 
     /**
+     * What the throws ask of the version: its soldier S (26.2: AiSoldier) and its vector V (26.2: Vec3), and the doings
+     * it keeps still. Each goes to core with its own piece of the inventory, as its javadoc says.
+     */
+    interface Throws<B extends AiBotBase, S, V> extends Staff {
+        /** 26.2: AiBots.voxels; goes with AiBots */
+        VoxelRay.Source voxels(Object level);
+        /** the level's entities (26.2: Worlds.entities) */
+        EntityView entities(Object level);
+        /** 26.2: AiGrenades.on; goes with AiGrenades */
+        boolean grenadesOn();
+        /** 26.2: AiEntry.going (one of an entry going on, or its thrower); goes with AiEntry */
+        boolean entryGoing(B bot, Object level);
+        /** 26.2: AiHatch.going (one of a way down a shaft going on); goes with AiHatch */
+        boolean hatchGoing(B bot);
+        /** 26.2: AiMedic.waits (it waits for a medic's care); goes with AiMedic's staff */
+        boolean waits(B bot);
+        /** 26.2: AiCrossing.of(bot) != null (one of a crossing going on); goes with AiCrossing */
+        boolean crossing(B bot);
+        /** 26.2: its brain, when an AiSoldier; null for another; goes with AiSoldier */
+        @Nullable S soldier(B bot);
+        /** 26.2: AiSoldier.RUN; goes with AiSoldier */
+        double run();
+        /** 26.2: AiSoldier.moveFiring, its why BUNKER; goes with AiSoldier */
+        void moveFiring(S s, B bot, long cell, double speed, V look, long tick, String what, double near);
+        /** 26.2: AiSoldier.threwInto, an HE grenade; the grenade thrown; goes with AiSoldier */
+        Body threwInto(S s, B bot, Object level, AiGrenadesBase.Throw<V> t, long tick);
+        /** 26.2: AiSoldier.note; goes with AiSoldier */
+        void note(S s, B bot, long tick, String what);
+        /** 26.2: AiGrenades.planStick (timed there); goes with AiGrenades */
+        AiGrenadesBase.@Nullable Throw<V> planStick(Object level, double x, double eye, double z, V at, java.util.function.Predicate<V> safe);
+        /** the body's place as the version's vector, its own (26.2: Entity.position(), no new one); goes with the version's vectors */
+        V position(Body b);
+        /** the version's vectors */
+        AiGrenadesBase.Vectors<V> vectors();
+    }
+
+    /**
      * A level's: the slits of each building read, the building read at a foe's cell and when, each soldier's slits to
      * keep out of and when. The maps' kinds as they were (a WeakHashMap by the plan, HashMaps): the order of values()
      * and removeIf is the former one. The version's own (the throws) extends it.
@@ -53,6 +99,14 @@ final class AiBunkerBase {
         final Map<Long, Object[]> plans = new HashMap<>();
         /** each soldier's slits to keep out of, and when worked out */
         final Map<Integer, Object[]> near = new HashMap<>();
+        /** each side's throw under way */
+        final Map<String, Op> ops = new HashMap<>();
+        /** each side's next throw at the soonest */
+        final Map<String, Long> next = new HashMap<>();
+    }
+
+    static PerLevelBase of(Object level) {
+        return LEVELS.computeIfAbsent(level, k -> new PerLevelBase());
     }
 
     static final LevelMap<PerLevelBase> LEVELS = new LevelMap<>();
@@ -355,6 +409,342 @@ final class AiBunkerBase {
             }
         }
         return best;
+    }
+
+
+    // ------------------------------------------------------------------ the throw (N09b)
+
+    /** before the slit near enough its cell's middle to throw, blocks */
+    static final double OUT_NEAR = 0.35;
+    /** the thrower has this long to get beside the slit, this long to step out and throw, ticks; tries so many throws */
+    static final int GO_MAX = 600, OUT_MAX = 60, OUT_EVERY = 5, OUT_TRIES = 4;
+    /** after a throw, the next one of its side this long after at the soonest, ticks */
+    static final int NEXT = 200;
+    /** a throw: through a wall this thick at least, at a foe lost no longer ago than this (ticks), from no further than
+     *  this from the place beside the slit (blocks) */
+    static final int THROW_THICK = 2, THROW_KNOWN = 200, THROW_FAR = 32;
+    /** the reach an HE grenade's blast hurts in (26.2's AiEntry.HE_HURTS) */
+    static final double HE_HURTS = AiGrenadesBase.SAFE;
+
+    /** the stands (the server's thread): throws begun, grenades in through a slit, throwers that stepped out and found no throw */
+    public static int begun, frags, noThrow;
+    /** the stands: throws ended before a grenade: the thrower down, too long going, its way failed, the foe gone from the slit's room */
+    public static final int[] lost = new int[4];
+    /** the stands: the last throw's place beside the slit and where the thrower was when it ended */
+    public static String lastSide = "-", lastBurst = "-";
+
+    static final BodyControl CONTROL = CoreServices.load(BodyControl.class, BodyControl.MISSING);
+
+    static final int GO = 0, OUT = 1, WAIT = 2, OVER = 3;
+
+    /** a side's throw at a slit; its vectors the version's (ready's burst, at) */
+    static final class Op {
+        final String team;
+        final Slit slit;
+        final AiRooms.Plan plan;
+        final AiBotBase thrower;
+        final long side;
+        int phase = GO, tries, fragId = -1;
+        long phaseAt;
+        /** the throw from before the slit, worked out at the wall beside it: out, throw, back */
+        AiGrenadesBase.@Nullable Throw<?> ready;
+        @Nullable Object at;
+
+        Op(String team, Slit slit, AiRooms.Plan plan, AiBotBase thrower, long side, long tick) {
+            this.team = team;
+            this.slit = slit;
+            this.plan = plan;
+            this.thrower = thrower;
+            this.side = side;
+            this.phaseAt = tick;
+        }
+    }
+
+    /**
+     * A soldier, this tick: whether it is its side's thrower at a slit (it goes, throws, steps back; nothing else). The
+     * one of its squad with a grenade nearest a slit of its foe's building begins a throw, one a side at a time.
+     */
+    static <B extends AiBotBase, S, V> boolean step(Throws<B, S, V> staff, BodyControl control, S s, B bot, Object level, long tick) {
+        PerLevelBase l = of(level);
+        String team = AiSquadsBase.teamOf(bot);
+        Op op = l.ops.get(team);
+        if (op != null && op.phase != OVER && !AiSquadsBase.alive(op.thrower)) {
+            lost[0]++;
+            lastSide = where(op);
+        }
+        if (op != null && op.phase != OVER && AiSquadsBase.alive(op.thrower) && !op.team.equals(AiSquadsBase.teamOf(op.thrower))) end(l, op, tick);
+        if (op != null && (op.phase == OVER || !AiSquadsBase.alive(op.thrower))) {
+            l.ops.remove(team);
+            op = null;
+        }
+        if (op == null) {
+            if (tick < l.next.getOrDefault(team, Long.MIN_VALUE) || (tick + bot.body.id()) % 10 != 0) return false;
+            op = begin(staff, l, bot, level, team, tick);
+            if (op == null) return false;
+        }
+        if (op.thrower != bot) return false;
+        try {
+            return advance(staff, control, l, op, s, bot, level, tick);
+        } catch (RuntimeException e) {
+            AiRooms.fault("a throw at a slit", op.slit.front, e);
+            end(l, op, tick);
+            return false;
+        }
+    }
+
+    private static <B extends AiBotBase, S, V> @Nullable Op begin(Throws<B, S, V> staff, PerLevelBase l, B bot, Object level, String team, long tick) {
+        if (!staff.grenadesOn() || bot.grenades <= 0 || AiWaterBase.swims(bot.body) || !AiSquadsBase.mayMoveNow(bot) || staff.waits(bot) || bot.confidence.fallsBack(tick)
+                || staff.crossing(bot)) return null;
+        List<Object[]> near = new ArrayList<>();
+        // a grenade only through a bunker's slit (a wall THROW_THICK thick at least: an open window of a house is none) at
+        // a foe known lately
+        for (Object[] o : near(staff, l, level, bot, tick)) {
+            boolean seen = o[3] == TargetMemory.State.VISIBLE || o[3] == TargetMemory.State.GLIMPSED;
+            if (((Slit) o[0]).thick >= THROW_THICK && (seen || tick - (long) o[2] <= THROW_KNOWN)) near.add(o);
+        }
+        if (near.isEmpty()) return null;
+        // the slit with a place beside it nearest it
+        Slit slit = null;
+        AiRooms.Plan plan = null;
+        long side = Long.MIN_VALUE;
+        double best = Double.MAX_VALUE;
+        for (Object[] o : near) {
+            Slit sl = (Slit) o[0];
+            for (long c : sl.sides) {
+                double d = distanceToSqr(bot.body, PosLong.blockX(c) + 0.5, PosLong.blockY(c) + 0, PosLong.blockZ(c) + 0.5);
+                if (d < best) {
+                    best = d;
+                    slit = sl;
+                    plan = (AiRooms.Plan) o[1];
+                    side = c;
+                }
+            }
+        }
+        if (slit == null || plan == null || best > THROW_FAR * THROW_FAR) return null;
+        // the one of its squad with a grenade nearest that place throws
+        AiSquadsBase.Squad<B> sq = AiSquadsBase.squadOf(bot);
+        if (sq != null)
+            for (B b : sq.bots)
+                if (b != bot && AiSquadsBase.alive(b) && b.grenades > 0
+                        && distanceToSqr(b.body, PosLong.blockX(side) + 0.5, PosLong.blockY(side) + 0, PosLong.blockZ(side) + 0.5) < best) return null;
+        begun++;
+        Op op = new Op(team, slit, plan, bot, side, tick);
+        l.ops.put(team, op);
+        S so = staff.soldier(bot);
+        if (so != null) staff.note(so, bot, tick, "to the wall beside a slit, out of its fire, to throw a grenade in");
+        return op;
+    }
+
+    /** whether it is a thrower at a slit now (the stands) */
+    static boolean throwing(Object level, AiBotBase bot) {
+        PerLevelBase l = LEVELS.get(level);
+        if (l == null) return false;
+        for (Op op : l.ops.values()) if (op.thrower == bot && op.phase != OVER) return true;
+        return false;
+    }
+
+    private static String where(Op op) {
+        return String.format(java.util.Locale.ROOT, "side %d %d %d, the thrower at %.1f %.1f %.1f", PosLong.blockX(op.side), PosLong.blockY(op.side), PosLong.blockZ(op.side),
+                op.thrower.body.x(), op.thrower.body.y(), op.thrower.body.z());
+    }
+
+    private static void end(PerLevelBase l, Op op, long tick) {
+        op.phase = OVER;
+        l.ops.remove(op.team);
+        l.next.put(op.team, tick + NEXT);
+    }
+
+    private static void phase(Op op, int phase, long tick) {
+        op.phase = phase;
+        op.phaseAt = tick;
+    }
+
+    /** the middle of the cell's floor, up so far, as the version's vector (26.2's AiBunker.mid) */
+    private static <V> V mid(AiGrenadesBase.Vectors<V> v, long cell, double up) {
+        return v.make(PosLong.blockX(cell) + 0.5, PosLong.blockY(cell) + up, PosLong.blockZ(cell) + 0.5);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <B extends AiBotBase, S, V> boolean advance(Throws<B, S, V> staff, BodyControl control, PerLevelBase l, Op op, S s, B bot, Object level, long tick) {
+        AiGrenadesBase.Vectors<V> vec = staff.vectors();
+        Slit sl = op.slit;
+        V face = vec.make(sl.fx, sl.y + 1.5, sl.fz);
+        // the foe gone from the slit's room (or forgotten): no throw
+        if (op.phase == GO || op.phase == OUT) {
+            boolean still = false;
+            // by its place: the building is read again now and then, its slits made anew
+            for (Object[] o : near(staff, l, level, bot, tick)) if (((Slit) o[0]).front == sl.front) still = true;
+            if (!still) {
+                lost[3]++;
+                end(l, op, tick);
+                return false;
+            }
+        }
+        AiMoverBase mover = bot.mover();
+        switch (op.phase) {
+            case GO -> {
+                if (tick - op.phaseAt > GO_MAX || mover.goalIs(op.side) && mover.failed()) {
+                    lost[tick - op.phaseAt > GO_MAX ? 1 : 2]++;
+                    lastSide = where(op);
+                    end(l, op, tick);
+                    return false;
+                }
+                staff.moveFiring(s, bot, op.side, staff.run(), face, tick, "to the wall beside a slit, out of its fire", 0.6);
+                if (!mover.goalIs(op.side) || !mover.arrived()) return true;
+                // at the wall: the throw from before the slit worked out here, out of its fire; none, again a little later
+                if ((tick - op.phaseAt) % OUT_EVERY != 0 || !AiGrenadesBase.mayPlan(level, tick)) return true;
+                Body m = bot.body;
+                VoxelRay.Source src = staff.voxels(level);
+                V out = mid(vec, sl.front, 0);
+                op.ready = staff.planStick(level, vec.x(out), vec.y(out) + m.eyeHeight(), vec.z(out), vec.make(sl.aim.x(), sl.aim.y(), sl.aim.z()),
+                        at -> safe(staff, op, level, src, m, at));
+                if (op.ready == null) {
+                    if (++op.tries >= OUT_TRIES) {
+                        noThrow++;
+                        end(l, op, tick);
+                        return false;
+                    }
+                    return true;
+                }
+                phase(op, OUT, tick);
+                return true;
+            }
+            case OUT -> {
+                if (tick - op.phaseAt > OUT_MAX || bot.gunner().reloading() || mover.goalIs(sl.front) && mover.failed()) {
+                    noThrow++;
+                    end(l, op, tick);
+                    return false;
+                }
+                staff.moveFiring(s, bot, sl.front, staff.run(), face, tick, "steps out before the slit to throw a grenade in", OUT_NEAR * 0.5);
+                // thrown the moment it is there (near enough the cell's middle for the throw worked out from it)
+                V out = mid(vec, sl.front, 0);
+                double dx = bot.body.x() - vec.x(out), dz = bot.body.z() - vec.z(out);
+                if (dx * dx + dz * dz > OUT_NEAR * OUT_NEAR || op.ready == null) return true;
+                AiGrenadesBase.Throw<V> ready = (AiGrenadesBase.Throw<V>) op.ready;
+                // its own there now as when it was worked out: none come near the burst since (going in at the back)
+                VoxelRay.Source vs = staff.voxels(level);
+                if (!safe(staff, op, level, vs, bot.body, ready.burst())) {
+                    noThrow++;
+                    end(l, op, tick);
+                    return false;
+                }
+                // the hand put before the slit, on its middle line (a slit is a block wide: from the hand a quarter block to
+                // the right, as a grenade leaves it, the stick hits its side and bursts in it, at the wall), turned from
+                // there to the burst worked out
+                V b = ready.burst(), f = vec.make(sl.fx, sl.y + 1.5, sl.fz);
+                double ax = sl.aim.x() - vec.x(f), az = sl.aim.z() - vec.z(f), al = Math.sqrt(ax * ax + az * az);
+                ax /= al;
+                az /= al;
+                double along = (bot.body.x() - vec.x(out)) * ax + (bot.body.z() - vec.z(out)) * az;
+                double hx = vec.x(out) + ax * along, hz = vec.z(out) + az * along;
+                float yaw = (float) Math.toDegrees(Math.atan2(vec.z(b) - hz, vec.x(b) - hx)) - 90F;
+                AiGrenadesBase.Throw<V> t = new AiGrenadesBase.Throw<>(yaw, ready.pitch(), b, ready.share());
+                Body thrown = staff.threwInto(s, bot, level, t, tick);
+                control.place(thrown, hx, thrown.y(), hz);
+                control.oldPosAndRot(thrown);
+                op.fragId = thrown.id();
+                frags++;
+                phase(op, WAIT, tick);
+                return true;
+            }
+            case WAIT -> {
+                Body g = staff.entities(level).byId(op.fragId);
+                if (g != null && !g.removed()) op.at = staff.position(g);
+                if (g == null || g.removed() || tick - op.phaseAt > AiGrenadesBase.FUSE + 10) {
+                    V burst = ((AiGrenadesBase.Throw<V>) op.ready).burst();
+                    V at = (V) op.at;
+                    lastBurst = String.format(java.util.Locale.ROOT, "planned %.1f %.1f %.1f, last seen %s", vec.x(burst), vec.y(burst), vec.z(burst),
+                            at == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", vec.x(at), vec.y(at), vec.z(at)));
+                    end(l, op, tick);
+                    return false;
+                }
+                staff.moveFiring(s, bot, op.side, staff.run(), face, tick, "back beside the slit, its grenade in", 0.6);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    /** its players: a buffer, grown when short (EntityView.players' -(n)) */
+    private static Body[] PLAYERS = new Body[16];
+
+    /**
+     * Whether a burst here harms none of the thrower's own: in the bunker's room; the thrower back at its place beside
+     * the slit, all of it behind the wall from there; any other of its side out of the reach its blast hurts in
+     * (HE_HURTS) or behind blocks (and held there till the burst: holds).
+     */
+    static <B extends AiBotBase, S, V> boolean safe(Throws<B, S, V> staff, Op op, Object level, VoxelRay.Source src, Body thrower, V b) {
+        AiGrenadesBase.Vectors<V> vec = staff.vectors();
+        double bx = vec.x(b), by = vec.y(b), bz = vec.z(b);
+        if (op.plan.room(PosLong.block(GameMath.floor(bx), op.slit.y, GameMath.floor(bz))) == AiRooms.OUTSIDE) return false;
+        if (!shielded(src, op.side, thrower, bx, by, bz)) return false;
+        double s2 = HE_HURTS * HE_HURTS;
+        for (AiBotBase o : AiBotsBase.bots(level)) {
+            if (o.body == thrower || !o.body.alive() || !AiTeamsBase.own(thrower, o.body)) continue;
+            if (distanceToSqr(o.body, bx, by, bz) < s2 && !AiGrenadesBase.shielded(src, o.body.x(), o.body.y(), o.body.z(), o.body.bbHeight(), bx, by, bz)) return false;
+        }
+        EntityView view = staff.entities(level);
+        int n = view.players(PLAYERS);
+        if (n < 0) {
+            PLAYERS = new Body[-n * 2];
+            n = view.players(PLAYERS);
+        }
+        try {
+            for (int i = 0; i < n; i++) {
+                Body p = PLAYERS[i];
+                if (!p.spectator() && p.alive() && AiTeamsBase.own(thrower, p) && distanceToSqr(p, bx, by, bz) < s2
+                        && !AiGrenadesBase.shielded(src, p.x(), p.y(), p.z(), p.bbHeight(), bx, by, bz)) return false;
+            }
+        } finally {
+            java.util.Arrays.fill(PLAYERS, 0, n, null);
+        }
+        return true;
+    }
+
+    private static boolean shielded(VoxelRay.Source src, long cell, Body m, double bx, double by, double bz) {
+        return AiGrenadesBase.shielded(src, PosLong.blockX(cell) + 0.5, PosLong.blockY(cell), PosLong.blockZ(cell) + 0.5, m.height(Stance.STAND), bx, by, bz, false);
+    }
+
+    /**
+     * Another of the side of a thrower at a slit whose grenade is in, not burst yet (not the thrower, nor one of an
+     * entry or a way down a shaft going on): in the reach its blast hurts in, all of it behind blocks from the burst
+     * where it stands, in no slit's wedge (there it steps aside: aside). It stays there till the burst, as by an
+     * entry's grenade (AiEntry.holds); in the open there it runs (keeps, AiSoldier.dodge).
+     */
+    @SuppressWarnings("unchecked")
+    static <B extends AiBotBase, S, V> boolean holds(Throws<B, S, V> staff, B bot, Object level, long gameTime) {
+        PerLevelBase l = LEVELS.get(level);
+        if (l == null || l.ops.isEmpty()) return false;
+        Op op = l.ops.get(AiSquadsBase.teamOf(bot));
+        if (op == null || op.phase != WAIT || op.thrower == bot || staff.entryGoing(bot, level) || staff.hatchGoing(bot)) return false;
+        Body g = staff.entities(level).byId(op.fragId);
+        if (g == null || g.removed()) return false;
+        AiGrenadesBase.Vectors<V> vec = staff.vectors();
+        V b = (V) AiGrenadesBase.predicted(level, g);
+        if (b == null && op.ready != null) b = ((AiGrenadesBase.Throw<V>) op.ready).burst();
+        if (b == null) return false;
+        Body m = bot.body;
+        double bx = vec.x(b), by = vec.y(b), bz = vec.z(b);
+        return distanceToSqr(m, bx, by, bz) < HE_HURTS * HE_HURTS && AiGrenadesBase.shielded(staff.voxels(level), m.x(), m.y(), m.z(), m.bbHeight(), bx, by, bz)
+                && !inWedge(staff, l, level, bot, gameTime);
+    }
+
+    /** whether this is its side's grenade in through a slit and it the thrower (back beside the slit) or out of its harm: it does not run */
+    static <V> boolean keeps(Object level, AiBotBase bot, int grenade, V burst, VoxelRay.Source src, AiGrenadesBase.Vectors<V> vec) {
+        PerLevelBase l = LEVELS.get(level);
+        if (l == null) return false;
+        double bx = vec.x(burst), by = vec.y(burst), bz = vec.z(burst);
+        for (Op op : l.ops.values()) {
+            if (op.fragId != grenade) continue;
+            if (op.thrower == bot)
+                return distanceToSqr(bot.body, PosLong.blockX(op.side) + 0.5, PosLong.blockY(op.side) + 0, PosLong.blockZ(op.side) + 0.5) < 0.5
+                        && shielded(src, op.side, bot.body, bx, by, bz);
+            return distanceToSqr(bot.body, bx, by, bz) >= HE_HURTS * HE_HURTS
+                    || AiGrenadesBase.shielded(src, bot.body.x(), bot.body.y(), bot.body.z(), bot.body.bbHeight(), bx, by, bz);
+        }
+        return false;
     }
 
     private AiBunkerBase() {
