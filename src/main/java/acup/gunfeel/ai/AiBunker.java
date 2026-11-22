@@ -65,26 +65,16 @@ public final class AiBunker {
 
         @Override
         public void moveFiring(AiSoldier s, AiBot bot, long cell, double speed, Vec3 look, long tick, String what, double near) {
-            AiN09bAlike a = AiN09bAlike.on;
-            if (a != null) a.core.add(AiN09bAlike.move(bot, cell, speed, look, tick, what, near));
             s.moveFiring(bot, cell, speed, look, tick, what, AiThoughts.Why.BUNKER, near);
         }
 
         @Override
         public Body threwInto(AiSoldier s, AiBot bot, Object level, AiGrenadesBase.Throw<Vec3> t, long tick) {
-            Body thrown = EntityBody.of(s.threwInto(bot, (ServerLevel) level, new AiGrenades.Throw(t.yaw(), t.pitch(), t.burst(), t.share()), EnumGrenadeFilling.HE, tick));
-            AiN09bAlike a = AiN09bAlike.on;
-            if (a != null) {
-                a.core.add(AiN09bAlike.threw(bot, t.yaw(), t.pitch(), t.burst(), t.share(), tick));
-                a.thrown = thrown;
-            }
-            return thrown;
+            return EntityBody.of(s.threwInto(bot, (ServerLevel) level, new AiGrenades.Throw(t.yaw(), t.pitch(), t.burst(), t.share()), EnumGrenadeFilling.HE, tick));
         }
 
         @Override
         public void note(AiSoldier s, AiBot bot, long tick, String what) {
-            AiN09bAlike a = AiN09bAlike.on;
-            if (a != null) a.core.add(AiN09bAlike.note(bot, tick, what));
             s.note(bot, tick, what);
         }
 
@@ -128,7 +118,6 @@ public final class AiBunker {
 
     public static void forget(ServerLevel level) {
         AiBunkerBase.LEVELS.remove(level);
-        AiBunkerThrowOld.LEVELS.remove(level);
     }
 
     private static AiBunkerBase.PerLevelBase of(ServerLevel level) {
@@ -184,37 +173,22 @@ public final class AiBunker {
 
     /** a soldier, this tick: whether it is its side's thrower at a slit (AiBunkerBase.step) */
     static boolean step(AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        if (!on()) return false;
-        AiN09bAlike a = AiN09bAlike.on;
-        if (a == null) return AiBunkerBase.step(STAFF, AiBunkerBase.CONTROL, s, bot, level, tick);
-        a.before(level, tick);
-        boolean now = AiBunkerBase.step(STAFF, a.control, s, bot, level, tick);
-        a.step(AiBunkerThrowOld.step(s, bot, level, tick), now, level, bot);
-        return now;
+        return on() && AiBunkerBase.step(STAFF, AiBunkerBase.CONTROL, s, bot, level, tick);
     }
 
     /** whether it is a thrower at a slit now (the stands; AiBunkerBase.throwing) */
     static boolean throwing(AiBot bot) {
         if (!(bot.mob.level() instanceof ServerLevel level)) return false;
-        boolean now = AiBunkerBase.throwing(level, bot);
-        AiN09bAlike a = AiN09bAlike.on;
-        if (a != null) a.same("throwing", AiBunkerThrowOld.throwing(bot), now);
-        return now;
+        return AiBunkerBase.throwing(level, bot);
     }
 
     /** another of the thrower's side holding till its grenade bursts (AiBunkerBase.holds) */
     static boolean holds(AiBot bot, ServerLevel level) {
-        boolean now = AiBunkerBase.holds(STAFF, bot, level, level.getGameTime());
-        AiN09bAlike a = AiN09bAlike.on;
-        if (a != null) a.same("holds", AiBunkerThrowOld.holds(bot, level), now);
-        return now;
+        return AiBunkerBase.holds(STAFF, bot, level, level.getGameTime());
     }
 
     /** its side's grenade in through a slit: it does not run (AiBunkerBase.keeps) */
     static boolean keeps(ServerLevel level, AiBot bot, int grenade, Vec3 burst, VoxelRay.Source src) {
-        boolean now = AiBunkerBase.keeps(level, bot, grenade, burst, src, AiGrenades.VECTORS);
-        AiN09bAlike a = AiN09bAlike.on;
-        if (a != null) a.same("keeps", AiBunkerThrowOld.keeps(level, bot, grenade, burst, src), now);
-        return now;
+        return AiBunkerBase.keeps(level, bot, grenade, burst, src, AiGrenades.VECTORS);
     }
 }
