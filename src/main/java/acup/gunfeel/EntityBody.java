@@ -188,5 +188,8 @@ public final class EntityBody implements Body {
     }
 
     @Override public boolean tagged(String tag) { return e.entityTags().contains(tag); }
+    @Override public boolean villager() { return e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager; }
+    @Override public boolean ownerReferenced() { return e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerReference() != null; }
+    @Override public boolean customNamed() { return e.hasCustomName(); }
     @Override public Object level() { return e.level(); }
 }

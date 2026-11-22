@@ -64,6 +64,53 @@ final class AiCheckEntityView {
     }
 
     /**
+     * Body's villager, ownerReferenced and customNamed (U2-U4) against the game's own tests they stand for, on one of
+     * each entity type of the registry (NTM's among them) the game makes outside a level's spawn: as made, given a name,
+     * and (a tamable one) given an owner by id; those it cannot make are counted.
+     */
+    private void entityKinds() {
+        int types = 0, made = 0, skipped = 0, states = 0, wrong = 0, villagers = 0, owned = 0;
+        String first = "";
+        List<String> left = new ArrayList<>();
+        for (var type : BuiltInRegistries.ENTITY_TYPE) {
+            types++;
+            Entity e;
+            try {
+                e = type.create(level, EntitySpawnReason.COMMAND);
+            } catch (RuntimeException | LinkageError x) {
+                e = null;
+            }
+            if (e == null) {
+                skipped++;
+                left.add(String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(type)));
+                continue;
+            }
+            made++;
+            for (int k = 0; k < 3; k++) {
+                if (k == 1) e.setCustomName(net.minecraft.network.chat.Component.literal("kind"));
+                if (k == 2) {
+                    if (!(e instanceof net.minecraft.world.entity.TamableAnimal t)) break;
+                    t.setOwnerReference(net.minecraft.world.entity.EntityReference.of(java.util.UUID.randomUUID()));
+                }
+                acup.gunfeel.host.Body b = acup.gunfeel.EntityBody.of(e);
+                boolean v = e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager,
+                        o = e instanceof net.minecraft.world.entity.OwnableEntity oe && oe.getOwnerReference() != null, n = e.hasCustomName();
+                states++;
+                if (v) villagers++;
+                if (o) owned++;
+                if (b.villager() != v || b.ownerReferenced() != o || b.customNamed() != n) {
+                    if (wrong++ == 0) first = BuiltInRegistries.ENTITY_TYPE.getKey(type) + " " + k;
+                }
+            }
+            e.discard();
+        }
+        check.out(String.format(Locale.ROOT, "     entityview: Body's villager/ownerReferenced/customNamed on %d entity types: %d made (%d left out: not made so, %s), %d states, %d villagers, %d with an owner, %d differ%s",
+                types, made, skipped, left, states, villagers, owned, wrong, wrong > 0 ? " (first " + first + ")" : ""));
+        check.check("entityview: Body's villager, ownerReferenced, customNamed as the game's instanceof AbstractVillager, getOwnerReference, hasCustomName on every entity type made",
+                wrong == 0 && made > 100 && villagers > 0 && owned > 0);
+    }
+
+    /**
      * A side's throw at a slit through AiBunker.step (core's AiBunkerBase), the cases the stands' bunkers seldom take, each
      * by what is seen of it: a whole throw (out, a grenade thrown, back, ended at its burst, none again too soon); none
      * thrown with one of its side where it would burst (the tries out) or come there by the time it is out (unsafe); too
@@ -800,6 +847,7 @@ final class AiCheckEntityView {
             AiBots.refreshTargets(level);
         }
         bunkerThrows();
+        entityKinds();
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
         BlockPos gateAt = new BlockPos(X + 12, y + 1, Z + 12), ironAt = gateAt.east(2), hatchAt = gateAt.east(4), doorAt = gateAt.east(6), offAt = gateAt.east(8);
