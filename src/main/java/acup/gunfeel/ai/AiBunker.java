@@ -102,6 +102,28 @@ public final class AiBunker {
         return on && ReaimTimes.flag(KEY, true);
     }
 
+    /**
+     * The level-unload stand (LevelLeakStand): every map of the level's state filled, as a fight at a bunker leaves it
+     * (a building read, its slit, a soldier's near, a throw under way with a live soldier its thrower), without one; the
+     * unload must let it go with the level.
+     */
+    public static void leakProbe(ServerLevel level) {
+        PerLevel l = of(level);
+        AiBot bot = AiBots.bots(level).iterator().next();
+        long cell = bot.mob.blockPosition().asLong();
+        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap rooms = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        rooms.put(cell, 0);
+        AiRooms.Plan plan = new AiRooms.Plan(new int[] {1}, new long[] {cell}, new AiRooms.Way[0], false, rooms, new byte[1], new long[0], new long[0], new AiRooms.Window[0]);
+        AiBunkerBase.Slit slit = new AiBunkerBase.Slit(0.5, 0.5, 0, 2, 1, 2, 1, cell, new long[] {cell}, new acup.gunfeel.Vec3d(0.5, 0, 0.5), 0);
+        long tick = level.getGameTime();
+        l.plans.put(cell, new Object[] {tick, plan});
+        l.slits.put(plan, List.of(slit));
+        l.near.put(bot.mob.getId(), new Object[] {tick, List.<Object[]>of(new Object[] {slit, plan, tick, TargetMemory.State.VISIBLE})});
+        // a side no soldier is of: none of them ends it before the unload
+        l.ops.put("leak_probe", new Op("leak_probe", slit, plan, bot, cell, tick));
+        l.next.put("leak_probe", tick);
+    }
+
     public static void forget(ServerLevel level) {
         AiBunkerBase.LEVELS.remove(level);
         AiN09Alike.forget(level);
