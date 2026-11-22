@@ -31,6 +31,7 @@ public interface BodyControl {
         @Override public void lookAt(Body b, double x, double y, double z, float yMax, float xMax) { throw none(); }
         @Override public void snap(Body b, double x, double y, double z, float yRot, float xRot) { throw none(); }
         @Override public void place(Body b, double x, double y, double z) { throw none(); }
+        @Override public void oldPosAndRot(Body b) { throw none(); }
         @Override public void removeEffect(Body b, int which) { throw none(); }
         @Override public void tellBar(Body b, String key, int arg) { throw none(); }
     };
@@ -138,6 +139,12 @@ public interface BodyControl {
      * and {@code box} read the new place
      */
     void place(Body b, double x, double y, double z);
+
+    /**
+     * setOldPosAndRot: the body's place and turn a tick ago set to those it has now (after {@link #place}: it is drawn
+     * there from this frame on, not slid in from where it was); its place and turn themselves as they are
+     */
+    void oldPosAndRot(Body b);
 
     /** removes the living body's effect by Body's number */
     void removeEffect(Body b, int which);

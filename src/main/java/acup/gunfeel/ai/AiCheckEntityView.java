@@ -686,10 +686,22 @@ final class AiCheckEntityView {
                     && box[0] == bb.minX && box[1] == bb.minY && box[2] == bb.minZ && box[3] == bb.maxX && box[4] == bb.maxY && box[5] == bb.maxZ
                     && bb.minY == y0 + 0.5;
             same("placed by BodyControl: " + name(e), e);
+            // BodyControl.oldPosAndRot: the game's setOldPosAndRot, the place and turn a tick ago those it has now
+            float xr0 = e.getXRot(), yr0 = e.getYRot();
+            e.setXRot(12.5F);
+            e.setYRot(-33F);
+            boolean slid = e.xo != e.getX() || e.yo != e.getY() || e.zo != e.getZ() || e.xRotO != e.getXRot() || e.yRotO != e.getYRot();
+            control.oldPosAndRot(eb);
+            placed &= slid && e.xo == e.getX() && e.yo == e.getY() && e.zo == e.getZ() && e.xOld == e.getX() && e.yOld == e.getY() && e.zOld == e.getZ()
+                    && e.xRotO == 12.5F && e.yRotO == -33F && eb.x() == x0 + 0.75 && eb.y() == y0 + 0.5 && eb.z() == z0 - 0.25;
             control.place(eb, x0, y0, z0);
+            e.setXRot(xr0);
+            e.setYRot(yr0);
+            control.oldPosAndRot(eb);
             placed &= eb.x() == x0 && e.getX() == x0;
         }
-        check.check("entityview: BodyControl.place is the game's setPos, on a mob and on an arrow; the Body reads the place and its box at once", placed);
+        check.check("entityview: BodyControl.place is the game's setPos, on a mob and on an arrow; the Body reads the place and its box at once;"
+                + " oldPosAndRot the game's setOldPosAndRot", placed);
         spawnPlaces();
         worldReads();
         groundAlike();
