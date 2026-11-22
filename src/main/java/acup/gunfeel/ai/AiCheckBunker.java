@@ -124,7 +124,7 @@ final class AiCheckBunker {
                     ownBlast++;
                     check.out(String.format(Locale.ROOT, "     bunker, round %d, tick %d: one of the squad hurt %.1f by %s at %.1f %.1f %.1f%s", round + 1, ticks, health[i] - h,
                             by == null ? "?" : by.type().msgId() + (by.getDirectEntity() == null ? "" : " " + by.getDirectEntity().getType().toShortString()), m.getX(), m.getY(), m.getZ(),
-                            AiBots.get(m) != null && AiBunker.throwing(AiBots.get(m)) ? " (the thrower)" : "") + "; the last grenade " + AiBunker.lastBurst);
+                            AiBots.get(m) != null && AiBunker.throwing(AiBots.get(m)) ? " (the thrower)" : "") + "; the last grenade " + AiBunkerBase.lastBurst);
                 }
             }
             if (h <= 0 && health[i] > 0) {
@@ -158,13 +158,13 @@ final class AiCheckBunker {
         // (the command's round runs till the bunker is read, the one inside down sooner or not)
         if (ticks < RUN && (left > 0 && inside.isAlive() || command && ticks <= 40)) return false;
         boolean blast = downAt >= 0 && !downBy.contains("bullet");
-        results.add(new int[] {round % 2, left, inWedge, downAt, blast ? 1 : 0, AiBunker.frags - fragsBefore, AiBunker.begun - begunBefore, AiBunker.noThrow - noThrowBefore, ownBlast, ticks});
+        results.add(new int[] {round % 2, left, inWedge, downAt, blast ? 1 : 0, AiBunkerBase.frags - fragsBefore, AiBunkerBase.begun - begunBefore, AiBunkerBase.noThrow - noThrowBefore, ownBlast, ticks});
         StringBuilder where = new StringBuilder();
         for (Mob m : squad)
             if (m.isAlive() && AiBots.get(m) instanceof AiBot b && b.brain instanceof AiSoldier so)
                 where.append(String.format(Locale.ROOT, " %.1f %.1f %s/%s;", m.getX(), m.getZ(), so.mode(), so.why));
         check.out(String.format(Locale.ROOT, "     bunker, round %d, at the end:%s the one inside %s by %s; throws lost so far: down %d, too long %d, no way %d, the foe gone %d; last %s", round + 1, where,
-                downAt < 0 ? "up" : "down at tick " + downAt, downBy, AiBunker.lost[0], AiBunker.lost[1], AiBunker.lost[2], AiBunker.lost[3], AiBunker.lastSide));
+                downAt < 0 ? "up" : "down at tick " + downAt, downBy, AiBunkerBase.lost[0], AiBunkerBase.lost[1], AiBunkerBase.lost[2], AiBunkerBase.lost[3], AiBunkerBase.lastSide));
         for (Mob m : squad) m.discard();
         inside.discard();
         squad.clear();
@@ -201,9 +201,9 @@ final class AiCheckBunker {
         counting = null;
         insideHealth = inside.getHealth();
         for (int i = 0; i < SQUAD; i++) health[i] = squad.get(i).getHealth();
-        fragsBefore = AiBunker.frags;
-        begunBefore = AiBunker.begun;
-        noThrowBefore = AiBunker.noThrow;
+        fragsBefore = AiBunkerBase.frags;
+        begunBefore = AiBunkerBase.begun;
+        noThrowBefore = AiBunkerBase.noThrow;
     }
 
     private void set(int x, int yy, int z, BlockState st) {
@@ -275,9 +275,9 @@ final class AiCheckBunker {
         for (int i = 0; i < SQUAD; i++) squad.add(spawn(START_X[i], START_Z, "bunker_out", 180F));
         AiBots.refreshTargets(level);
         for (int i = 0; i < SQUAD; i++) health[i] = squad.get(i).getHealth();
-        fragsBefore = AiBunker.frags;
-        begunBefore = AiBunker.begun;
-        noThrowBefore = AiBunker.noThrow;
+        fragsBefore = AiBunkerBase.frags;
+        begunBefore = AiBunkerBase.begun;
+        noThrowBefore = AiBunkerBase.noThrow;
         long now = level.getGameTime();
         AiBot ib = AiBots.get(inside);
         for (Mob m : squad) {
