@@ -34,6 +34,22 @@ class AiDoorsGeometryTest {
     }
 
     @Test
+    void floorAsMthFloor() {
+        // straight against the game's Mth.floor (AiBunkerBase.where floors y + 0.2), the edges and at random (N09a)
+        for (double v : EDGE) {
+            assertEquals(net.minecraft.util.Mth.floor(v), GameMath.floor(v), () -> "v " + v);
+            assertEquals(net.minecraft.util.Mth.floor(v + 0.2), GameMath.floor(v + 0.2), () -> "v + 0.2 " + v);
+        }
+        for (int y = -64; y <= 320; y++) assertEquals(net.minecraft.util.Mth.floor(y - 0.2 + 0.2), GameMath.floor(y - 0.2 + 0.2));
+        SplittableRandom r = new SplittableRandom(9);
+        for (int i = 0; i < 300_000; i++) {
+            double v = (r.nextDouble() - 0.5) * 6e7;
+            assertEquals(net.minecraft.util.Mth.floor(v), GameMath.floor(v));
+            assertEquals(net.minecraft.util.Mth.floor(v + 0.2), GameMath.floor(v + 0.2));
+        }
+    }
+
+    @Test
     void aPathsCellPackedAsBlockPos() {
         int[] xs = {0, 1, -1, 30_000_000, -30_000_000, 33_554_431, -33_554_432};
         int[] ys = {0, 1, -1, -64, 319, 2047, -2048};

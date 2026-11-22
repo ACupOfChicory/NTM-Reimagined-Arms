@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 
 import org.jspecify.annotations.Nullable;
 
@@ -47,13 +46,11 @@ public final class AiBunker {
     static final double RANGE = AiBunkerBase.RANGE, MARGIN = AiBunkerBase.MARGIN;
     /** a throw goes this many cells into the room through the slit; the thrower's place so many past its end (AiBunkerBase) */
     static final int DEEP = AiBunkerBase.DEEP, SIDE = AiBunkerBase.SIDE;
-    /** a step into a slit's wedge costs this much more than one out of it (a step costs 1) */
-    static final float AVOID = 9F;
-    /** a foe out of sight this long at most is still in its building; within this far, blocks */
-    static final int KNOWN = 1200;
-    static final double NEAR = 64;
-    /** the slits it keeps out of are worked out again this often, ticks */
-    static final int AGAIN = 20;
+    /** a step into a slit's wedge costs this much more; a foe out of sight this long, this far; worked out again this often (AiBunkerBase) */
+    static final float AVOID = AiBunkerBase.AVOID;
+    static final int KNOWN = AiBunkerBase.KNOWN;
+    static final double NEAR = AiBunkerBase.NEAR;
+    static final int AGAIN = AiBunkerBase.AGAIN;
     /** before the slit near enough its cell's middle to throw, blocks */
     static final double OUT_NEAR = 0.35;
     /** the thrower has this long to get beside the slit, this long to step out and throw, ticks; tries so many throws */
@@ -88,18 +85,15 @@ public final class AiBunker {
 
     private static final int GO = 0, OUT = 1, WAIT = 2, OVER = 3;
 
-    private static final class PerLevel {
-        final Map<AiRooms.Plan, List<AiBunkerBase.Slit>> slits = new WeakHashMap<>();
-        /** a foe's cell: the building read there, when */
-        final Map<Long, Object[]> plans = new HashMap<>();
-        /** each soldier's slits to keep out of, and when worked out */
-        final Map<Integer, Object[]> near = new HashMap<>();
+    /** a level's: what its sides know of the slits (AiBunkerBase.PerLevelBase, core's) and the throws at them */
+    private static final class PerLevel extends AiBunkerBase.PerLevelBase {
         final Map<String, Op> ops = new HashMap<>();
         /** each side's next throw at the soonest */
         final Map<String, Long> next = new HashMap<>();
     }
 
-    private static final Map<ServerLevel, PerLevel> LEVELS = new WeakHashMap<>();
+    /** the level's map (TacticalMap) */
+    private static final AiBunkerBase.Staff STAFF = level -> TacticalMap.of((ServerLevel) level);
 
     private AiBunker() {
     }
@@ -109,11 +103,16 @@ public final class AiBunker {
     }
 
     public static void forget(ServerLevel level) {
-        LEVELS.remove(level);
+        AiBunkerBase.LEVELS.remove(level);
+        AiN09Alike.forget(level);
     }
 
     private static PerLevel of(ServerLevel level) {
-        return LEVELS.computeIfAbsent(level, k -> new PerLevel());
+        return (PerLevel) AiBunkerBase.LEVELS.computeIfAbsent(level, k -> new PerLevel());
+    }
+
+    private static @Nullable PerLevel known(ServerLevel level) {
+        return (PerLevel) AiBunkerBase.LEVELS.get(level);
     }
 
     private static Vec3 mid(long cell, double up) {
@@ -121,32 +120,6 @@ public final class AiBunker {
     }
 
     // ------------------------------------------------------------------ reading
-
-    /** the building the cell is in (read again every AGAIN ticks at most), or null */
-    private static AiRooms.@Nullable Plan plan(PerLevel l, CellSource src, long cell, long tick) {
-        Object[] p = l.plans.get(cell);
-        if (p != null && tick - (long) p[0] < AGAIN * 5) return (AiRooms.Plan) p[1];
-        if (l.plans.size() > 256) l.plans.values().removeIf(o -> tick - (long) o[0] >= AGAIN * 5);
-        // a building read lately for another cell of it: the same one (a foe walking about in it is no new reading)
-        for (Object[] o : l.plans.values())
-            if (tick - (long) o[0] < AGAIN * 5 && o[1] instanceof AiRooms.Plan known && known.room(cell) != AiRooms.OUTSIDE) {
-                l.plans.put(cell, new Object[] {o[0], known});
-                return known;
-            }
-        AiRooms.Plan plan;
-        try {
-            plan = AiRooms.of(src, cell);
-        } catch (RuntimeException e) {
-            AiRooms.fault("reading a bunker", cell, e);
-            plan = null;
-        }
-        l.plans.put(cell, new Object[] {tick, plan});
-        return plan;
-    }
-
-    private static List<AiBunkerBase.Slit> slitsOf(PerLevel l, CellSource src, AiRooms.Plan plan) {
-        return l.slits.computeIfAbsent(plan, p -> slits(src, p));
-    }
 
     /** the embrasures of a building (AiBunkerBase.slits) */
     static List<AiBunkerBase.Slit> slits(CellSource src, AiRooms.Plan plan) {
@@ -158,118 +131,52 @@ public final class AiBunker {
         return new Vec3(s.fx(), s.y() + 1.5, s.fz());
     }
 
-    /** where a contact is (in sight) or was (lost a while ago), as a cell; MIN_VALUE: too long ago */
-    private static long where(TargetMemory.Contact c, long tick) {
-        boolean seen = c.state == TargetMemory.State.VISIBLE || c.state == TargetMemory.State.GLIMPSED;
-        if (!seen && tick - c.lostTick > KNOWN) return Long.MIN_VALUE;
-        double x = seen ? c.x : c.lostX, y = seen ? c.y : c.lostY, z = seen ? c.z : c.lostZ;
-        return BlockPos.asLong(Mth.floor(x), Mth.floor(y + 0.2), Mth.floor(z));
-    }
-
-    /** the slits of the buildings its foes are in (known lately, near): {slit, the plan} */
-    @SuppressWarnings("unchecked")
+    /** the slits of the buildings its foes are in (AiBunkerBase.near): {slit, the plan, the foe's lostTick, its state} */
     private static List<Object[]> near(PerLevel l, ServerLevel level, AiBot bot, long tick) {
-        Object[] got = l.near.get(bot.mob.getId());
-        if (got != null && tick - (long) got[0] < AGAIN) return (List<Object[]>) got[1];
-        if (l.near.size() > 512) l.near.values().removeIf(o -> tick - (long) o[0] >= AGAIN);
-        List<Object[]> out = new ArrayList<>();
-        CellSource src = TacticalMap.of(level);
-        java.util.Set<AiBunkerBase.Slit> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (TargetMemory.Contact c : bot.memory.contacts()) {
-            long cell = where(c, tick);
-            if (cell == Long.MIN_VALUE || bot.mob.distanceToSqr(BlockPos.getX(cell), BlockPos.getY(cell), BlockPos.getZ(cell)) > NEAR * NEAR) continue;
-            AiRooms.Plan plan = plan(l, src, cell, tick);
-            if (plan == null) continue;
-            int room = plan.room(cell);
-            if (room == AiRooms.OUTSIDE) continue;
-            // the slits of the room the foe is in: another room's fire is not its
-            for (AiBunkerBase.Slit s : slitsOf(l, src, plan)) if (s.room() == room && seen.add(s)) out.add(new Object[] {s, plan, c.lostTick, c.state});
-        }
-        l.near.put(bot.mob.getId(), new Object[] {tick, out});
-        return out;
+        List<Object[]> now = AiBunkerBase.near(STAFF, l, level, bot, tick);
+        AiN09Alike a = AiN09Alike.on;
+        if (a != null) a.near(AiBunkerReadOld.near(AiBunkerReadOld.of(level), level, bot, tick), now);
+        return now;
     }
 
     // ------------------------------------------------------------------ keeping out of the wedges
 
-    /** AiMover's second cost for it: a step into a wedge of its foes' slits AVOID more; NONE with none */
+    /** AiMover's second cost for it: a step into a wedge of its foes' slits AVOID more; NONE with none (AiBunkerBase.avoid) */
     static PathSearch.Cost avoid(AiBot bot, ServerLevel level, long tick) {
         if (!on()) return PathSearch.Cost.NONE;
-        List<Object[]> near = near(of(level), level, bot, tick);
-        if (near.isEmpty()) return PathSearch.Cost.NONE;
-        AiBunkerBase.Slit[] s = new AiBunkerBase.Slit[near.size()];
-        for (int i = 0; i < s.length; i++) s[i] = (AiBunkerBase.Slit) near.get(i)[0];
-        return (x, y, z) -> {
-            for (AiBunkerBase.Slit o : s) if (o.sees(x + 0.5, y, z + 0.5)) return AVOID;
-            return 0F;
-        };
+        PathSearch.Cost now = AiBunkerBase.avoid(STAFF, of(level), level, bot, tick);
+        AiN09Alike a = AiN09Alike.on;
+        if (a != null) a.avoid(AiBunkerReadOld.avoid(bot, level, tick), now, bot);
+        return now;
     }
 
     /** how far it looks round for a cell out of the wedges, blocks */
-    static final int ASIDE = 12;
+    static final int ASIDE = AiBunkerBase.ASIDE;
 
-    /**
-     * With no cover, standing in a wedge of a slit its foes are behind: the nearest cell out of all of them it can stand
-     * on (about its height, within ASIDE), or MIN_VALUE (out of them already, or none).
-     */
+    /** the nearest cell out of the wedges it stands in, or MIN_VALUE (AiBunkerBase.aside) */
     static long aside(ServerLevel level, AiBot bot, long tick) {
         if (!on()) return Long.MIN_VALUE;
-        List<Object[]> near = near(of(level), level, bot, tick);
-        if (near.isEmpty()) return Long.MIN_VALUE;
-        Mob m = bot.mob;
-        boolean in = false;
-        for (Object[] o : near) if (((AiBunkerBase.Slit) o[0]).sees(m.getX(), m.getY(), m.getZ())) in = true;
-        if (!in) return Long.MIN_VALUE;
-        CellSource src = TacticalMap.of(level);
-        int bx = Mth.floor(m.getX()), by = Mth.floor(m.getY()), bz = Mth.floor(m.getZ());
-        long best = Long.MIN_VALUE;
-        double bd = Double.MAX_VALUE;
-        for (int dx = -ASIDE; dx <= ASIDE; dx++)
-            for (int dz = -ASIDE; dz <= ASIDE; dz++) {
-                double d = dx * dx + dz * dz;
-                if (d >= bd || d > ASIDE * ASIDE) continue;
-                for (int dy = -1; dy <= 1; dy++) {
-                    int x = bx + dx, y = by + dy, z = bz + dz;
-                    if (!AiBunkerBase.stands(src, x, y, z)) continue;
-                    boolean seen = false;
-                    for (Object[] o : near) if (((AiBunkerBase.Slit) o[0]).sees(x + 0.5, y, z + 0.5)) seen = true;
-                    if (seen) continue;
-                    bd = d;
-                    best = BlockPos.asLong(x, y, z);
-                    break;
-                }
-            }
-        return best;
+        long now = AiBunkerBase.aside(STAFF, of(level), level, bot, tick);
+        AiN09Alike a = AiN09Alike.on;
+        if (a != null) a.aside(AiBunkerReadOld.aside(level, bot, tick), now);
+        return now;
     }
 
-    /** whether the mob stands in a wedge of a slit its side's foes are behind (the stands) */
+    /** whether the mob stands in a wedge of a slit its side's foes are behind (the stands; AiBunkerBase.inWedge) */
     static boolean inWedge(ServerLevel level, AiBot bot, long tick) {
-        for (Object[] o : near(of(level), level, bot, tick)) if (((AiBunkerBase.Slit) o[0]).sees(bot.mob.getX(), bot.mob.getY(), bot.mob.getZ())) return true;
-        return false;
+        boolean now = AiBunkerBase.inWedge(STAFF, of(level), level, bot, tick);
+        AiN09Alike a = AiN09Alike.on;
+        if (a != null) a.inWedge(AiBunkerReadOld.inWedge(level, bot, tick), now);
+        return now;
     }
 
-    /**
-     * Where its burst at a foe gone out of sight goes: the slit of that foe's building it stands in the wedge of (it
-     * sees it), or null (none: at the place, as before).
-     */
+    /** where its burst at a foe gone out of sight goes: a slit's face, or null (AiBunkerBase.slitFor) */
     static @Nullable Vec3 slitFor(ServerLevel level, AiBot bot, TargetMemory.Contact c, long tick) {
         if (!on()) return null;
-        PerLevel l = of(level);
-        long cell = where(c, tick);
-        if (cell == Long.MIN_VALUE) return null;
-        Vec3 best = null;
-        double bd = Double.MAX_VALUE;
-        for (Object[] o : near(l, level, bot, tick)) {
-            AiBunkerBase.Slit s = (AiBunkerBase.Slit) o[0];
-            AiRooms.Plan plan = (AiRooms.Plan) o[1];
-            if (plan.room(cell) == AiRooms.OUTSIDE || !s.sees(bot.mob.getX(), bot.mob.getY(), bot.mob.getZ())) continue;
-            Vec3 f = face(s);
-            double d = f.distanceToSqr(bot.mob.position());
-            if (d < bd) {
-                bd = d;
-                best = f;
-            }
-        }
-        return best;
+        Vec3 now = AiBunkerBase.slitFor(STAFF, of(level), level, bot, c, tick, Vec3::new);
+        AiN09Alike a = AiN09Alike.on;
+        if (a != null) a.slitFor(AiBunkerReadOld.slitFor(level, bot, c, tick), now);
+        return now;
     }
 
     // ------------------------------------------------------------------ the throw
@@ -351,7 +258,7 @@ public final class AiBunker {
     /** whether it is a thrower at a slit now (the stands) */
     static boolean throwing(AiBot bot) {
         if (!(bot.mob.level() instanceof ServerLevel level)) return false;
-        PerLevel l = LEVELS.get(level);
+        PerLevel l = known(level);
         if (l == null) return false;
         for (Op op : l.ops.values()) if (op.thrower == bot && op.phase != OVER) return true;
         return false;
@@ -499,7 +406,7 @@ public final class AiBunker {
      * entry's grenade (AiEntry.holds); in the open there it runs (keeps, AiSoldier.dodge).
      */
     static boolean holds(AiBot bot, ServerLevel level) {
-        PerLevel l = LEVELS.get(level);
+        PerLevel l = known(level);
         if (l == null || l.ops.isEmpty()) return false;
         Op op = l.ops.get(AiSquads.team(bot));
         if (op == null || op.phase != WAIT || op.thrower == bot || AiEntry.going(bot, level) || AiHatch.going(bot)) return false;
@@ -515,7 +422,7 @@ public final class AiBunker {
 
     /** whether this is its side's grenade in through a slit and it the thrower (back beside the slit) or out of its harm: it does not run */
     static boolean keeps(ServerLevel level, AiBot bot, int grenade, Vec3 burst, VoxelRay.Source src) {
-        PerLevel l = LEVELS.get(level);
+        PerLevel l = known(level);
         if (l == null) return false;
         for (Op op : l.ops.values()) {
             if (op.fragId != grenade) continue;
