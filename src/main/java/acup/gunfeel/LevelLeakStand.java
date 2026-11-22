@@ -38,7 +38,7 @@ final class LevelLeakStand {
     static final long GC_MILLIS = 20_000;
     private static final BlockPos O = new BlockPos(8, 100, 8);
     /** the AI's classes with state per level in static maps (charlie's inventory 2026-11-20) */
-    private static final List<String> REGISTRIES = List.of("TacticalMap", "AiTerrain", "AiBots", "AiBotsBase", "AiBunker", "AiClearing",
+    private static final List<String> REGISTRIES = List.of("TacticalMap", "AiTerrain", "AiBots", "AiBotsBase", "AiBunker", "AiBunkerBase", "AiClearing",
             "AiCommander", "AiCommanderBase", "AiCrossing", "AiEntry", "AiGrenades", "AiGrenadesBase", "AiHatch", "AiHqMap", "AiHqMapBase", "AiIntel", "AiIntelBase", "AiReports", "AiReportsBase",
             "AiSquads", "AiSquadsBase", "AiSupply", "AiSupplyBase", "AiVoiceBase", "acup.gunfeel.host.Worlds");
 
@@ -86,6 +86,7 @@ final class LevelLeakStand {
                     for (ServerLevel l : server.getAllLevels()) acup.gunfeel.host.Worlds.of(l);
                     var grenade = net.minecraft.world.entity.EntityTypes.ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
                     acup.gunfeel.ai.AiGrenades.leakProbe(level, grenade);
+                    acup.gunfeel.ai.AiBunker.leakProbe(level);
                     ClientSmoke.check(acup.gunfeel.ai.AiGrenadesBase.any(level), "grenades: registry is populated before disconnect");
                     List<String> held = holding(level);
                     GunFeel.LOGGER.info("[levelleak] after the fight the AI keeps the overworld in: {}", held);

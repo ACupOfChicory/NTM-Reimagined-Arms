@@ -63,6 +63,24 @@ final class AiCheckEntityView {
         this.y = y;
     }
 
+    /**
+     * N09a's site (its check below, gone with N09a's cleanup): up in the air, a floor, a wall along x with two slits,
+     * a pillar far out before them; the map wants it now (its sections read by the time the check runs)
+     */
+    private void n09Site() {
+        int n9x = X + 20, n9y = y + 40, n9z = Z;
+        for (int cx = (n9x - 10) >> 4; cx <= (n9x + 60) >> 4; cx++)
+            for (int cz = (n9z - 12) >> 4; cz <= (n9z + 32) >> 4; cz++) level.setChunkForced(cx, cz, true);
+        for (int x = n9x + 4; x <= n9x + 30; x++)
+            for (int z = n9z - 10; z <= n9z + 30; z++) level.setBlock(new BlockPos(x, n9y - 1, z), Blocks.STONE.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(n9x + 50, n9y - 1, n9z + 5), Blocks.STONE.defaultBlockState(), 2);
+        for (int z = n9z; z <= n9z + 20; z++)
+            for (int up = 0; up <= 2; up++) level.setBlock(new BlockPos(n9x + 10, n9y + up, z), Blocks.STONE.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(n9x + 10, n9y + 1, n9z + 5), Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(n9x + 10, n9y + 1, n9z + 15), Blocks.AIR.defaultBlockState(), 2);
+        TacticalMap.of(level).want(n9x + 25, n9y, n9z + 10, 40, 6);
+    }
+
     boolean tick() {
         t++;
         if (t == 0) {
@@ -91,6 +109,7 @@ final class AiCheckEntityView {
             arrow.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(arrow);
             river();
+            n09Site();
             deep = (Mob) type.create(level, EntitySpawnReason.COMMAND);
             deep.setPos(RX + 0.5, y - 1, Z - 3 + 0.5);
             level.addFreshEntity(deep);
@@ -604,6 +623,56 @@ final class AiCheckEntityView {
             for (Entity e : new Entity[] {seer, fell, untag, inTeam, deadInTeam}) e.discard();
             level.getScoreboard().removePlayerTeam(level.getScoreboard().getPlayerTeam("n07cblue"));
             AiBots.refreshTargets(level);
+        }
+        // N09a: what a side knows of the slits, the cases the stands' bunkers seldom take (two foes in one room, the slits
+        // of another room, a soldier in a wedge with a cell out of it, one out of them all, one on a pillar with none
+        // about it): a wall with two slits up in the air, its building given to both caches (core's and the former's),
+        // through AiBunker's facades (their check against the former code)
+        {
+            int n9x = X + 20, n9y = y + 40, n9z = Z;
+            it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap n9rooms = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+            n9rooms.defaultReturnValue(AiRooms.OUTSIDE);
+            for (int z = n9z; z <= n9z + 20; z++)
+                for (int x = n9x + 4; x < n9x + 10; x++) n9rooms.put(BlockPos.asLong(x, n9y, z), z < n9z + 12 ? 0 : 1);
+            AiRooms.Plan n9plan = new AiRooms.Plan(new int[] {1}, new long[] {0}, new AiRooms.Way[0], false, n9rooms, new byte[1], new long[0], new long[0],
+                    new AiRooms.Window[] {new AiRooms.Window(BlockPos.asLong(n9x + 10, n9y + 1, n9z + 5), 2, 0, false),
+                            new AiRooms.Window(BlockPos.asLong(n9x + 10, n9y + 1, n9z + 15), 2, 1, false)});
+            Mob n9mob = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy")).create(level, EntitySpawnReason.COMMAND);
+            n9mob.setPos(n9x + 14.5, n9y, n9z + 5.5);
+            n9mob.setNoGravity(true);
+            level.addFreshEntity(n9mob);
+            AiBot n9bot = AiBots.attach(n9mob, AiProfile.SOLDIER);
+            long n9now = level.getGameTime();
+            TargetMemory.Contact n9a = new TargetMemory.Contact(-901), n9b = new TargetMemory.Contact(-902);
+            n9a.state = n9b.state = TargetMemory.State.VISIBLE;
+            n9a.x = n9x + 6.5;
+            n9b.x = n9x + 7.5;
+            n9a.y = n9b.y = n9y;
+            n9a.z = n9z + 5.5;
+            n9b.z = n9z + 3.5;
+            n9bot.memory.contacts().add(n9a);
+            n9bot.memory.contacts().add(n9b);
+            // the building known at both foes' cells, in both caches (the core's made by the facade's first call)
+            AiBunker.inWedge(level, n9bot, n9now - AiBunkerBase.AGAIN);
+            for (long c : new long[] {BlockPos.asLong(n9x + 6, n9y, n9z + 5), BlockPos.asLong(n9x + 7, n9y, n9z + 3)}) {
+                AiBunkerBase.LEVELS.get(level).plans.put(c, new Object[] {n9now, n9plan});
+                AiBunkerReadOld.of(level).plans.put(c, new Object[] {n9now, n9plan});
+            }
+            // in the slit's wedge of room 0: a cell aside out of it
+            boolean n9in = AiBunker.inWedge(level, n9bot, n9now);
+            long n9found = AiBunker.aside(level, n9bot, n9now);
+            AiBunker.avoid(n9bot, level, n9now);
+            net.minecraft.world.phys.Vec3 n9face = AiBunker.slitFor(level, n9bot, n9a, n9now);
+            // out of the wedges
+            n9mob.setPos(n9x + 14.5, n9y, n9z + 10.5);
+            boolean n9out = !AiBunker.inWedge(level, n9bot, n9now + AiBunkerBase.AGAIN) && AiBunker.aside(level, n9bot, n9now + AiBunkerBase.AGAIN) == Long.MIN_VALUE;
+            // on a pillar in the wedge: no cell to stand on about it out of it
+            n9mob.setPos(n9x + 50.5, n9y, n9z + 5.5);
+            boolean n9pillar = AiBunker.inWedge(level, n9bot, n9now + 2 * AiBunkerBase.AGAIN) && AiBunker.aside(level, n9bot, n9now + 2 * AiBunkerBase.AGAIN) == Long.MIN_VALUE;
+            check.check("entityview: bunker reading: in a wedge it finds a cell aside (" + BlockPos.of(n9found) + "), the burst at the slit's face (" + n9face
+                    + "); out of them, none; on a pillar in one, none", n9in && n9found != Long.MIN_VALUE && n9face != null && n9out && n9pillar);
+            n9bot.memory.contacts().clear();
+            n9mob.discard();
         }
         // the doors the way seldom takes: a gate (and again, open now), an iron door, a hatch open and shut, a wooden door,
         // all with doors off
