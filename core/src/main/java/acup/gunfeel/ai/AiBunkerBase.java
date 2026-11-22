@@ -228,6 +228,8 @@ final class AiBunkerBase {
         try {
             plan = AiRooms.of(src, cell);
         } catch (RuntimeException e) {
+            // not reached while AiRooms.of catches its own faults (it gives null and logs them itself); kept word for
+            // word as the former code had it (N09a's check against it: the one branch of its 17 never taken)
             AiRooms.fault("reading a bunker", cell, e);
             plan = null;
         }
