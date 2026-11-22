@@ -126,7 +126,6 @@ public final class AiBunker {
 
     public static void forget(ServerLevel level) {
         AiBunkerBase.LEVELS.remove(level);
-        AiN09Alike.forget(level);
     }
 
     private static PerLevel of(ServerLevel level) {
@@ -155,10 +154,7 @@ public final class AiBunker {
 
     /** the slits of the buildings its foes are in (AiBunkerBase.near): {slit, the plan, the foe's lostTick, its state} */
     private static List<Object[]> near(PerLevel l, ServerLevel level, AiBot bot, long tick) {
-        List<Object[]> now = AiBunkerBase.near(STAFF, l, level, bot, tick);
-        AiN09Alike a = AiN09Alike.on;
-        if (a != null) a.near(AiBunkerReadOld.near(AiBunkerReadOld.of(level), level, bot, tick), now);
-        return now;
+        return AiBunkerBase.near(STAFF, l, level, bot, tick);
     }
 
     // ------------------------------------------------------------------ keeping out of the wedges
@@ -166,10 +162,7 @@ public final class AiBunker {
     /** AiMover's second cost for it: a step into a wedge of its foes' slits AVOID more; NONE with none (AiBunkerBase.avoid) */
     static PathSearch.Cost avoid(AiBot bot, ServerLevel level, long tick) {
         if (!on()) return PathSearch.Cost.NONE;
-        PathSearch.Cost now = AiBunkerBase.avoid(STAFF, of(level), level, bot, tick);
-        AiN09Alike a = AiN09Alike.on;
-        if (a != null) a.avoid(AiBunkerReadOld.avoid(bot, level, tick), now, bot);
-        return now;
+        return AiBunkerBase.avoid(STAFF, of(level), level, bot, tick);
     }
 
     /** how far it looks round for a cell out of the wedges, blocks */
@@ -178,27 +171,18 @@ public final class AiBunker {
     /** the nearest cell out of the wedges it stands in, or MIN_VALUE (AiBunkerBase.aside) */
     static long aside(ServerLevel level, AiBot bot, long tick) {
         if (!on()) return Long.MIN_VALUE;
-        long now = AiBunkerBase.aside(STAFF, of(level), level, bot, tick);
-        AiN09Alike a = AiN09Alike.on;
-        if (a != null) a.aside(AiBunkerReadOld.aside(level, bot, tick), now);
-        return now;
+        return AiBunkerBase.aside(STAFF, of(level), level, bot, tick);
     }
 
     /** whether the mob stands in a wedge of a slit its side's foes are behind (the stands; AiBunkerBase.inWedge) */
     static boolean inWedge(ServerLevel level, AiBot bot, long tick) {
-        boolean now = AiBunkerBase.inWedge(STAFF, of(level), level, bot, tick);
-        AiN09Alike a = AiN09Alike.on;
-        if (a != null) a.inWedge(AiBunkerReadOld.inWedge(level, bot, tick), now);
-        return now;
+        return AiBunkerBase.inWedge(STAFF, of(level), level, bot, tick);
     }
 
     /** where its burst at a foe gone out of sight goes: a slit's face, or null (AiBunkerBase.slitFor) */
     static @Nullable Vec3 slitFor(ServerLevel level, AiBot bot, TargetMemory.Contact c, long tick) {
         if (!on()) return null;
-        Vec3 now = AiBunkerBase.slitFor(STAFF, of(level), level, bot, c, tick, Vec3::new);
-        AiN09Alike a = AiN09Alike.on;
-        if (a != null) a.slitFor(AiBunkerReadOld.slitFor(level, bot, c, tick), now);
-        return now;
+        return AiBunkerBase.slitFor(STAFF, of(level), level, bot, c, tick, Vec3::new);
     }
 
     // ------------------------------------------------------------------ the throw
