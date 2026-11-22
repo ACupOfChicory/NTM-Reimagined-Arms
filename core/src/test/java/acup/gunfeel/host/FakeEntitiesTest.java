@@ -154,6 +154,9 @@ class FakeEntitiesTest extends EntityViewContract {
         @Override public @Nullable String team() { return null; }
         @Nullable String tag;
         @Override public boolean tagged(String tag) { return tag.equals(this.tag); }
+        @Override public boolean villager() { return false; }
+        @Override public boolean ownerReferenced() { return false; }
+        @Override public boolean customNamed() { return false; }
         @Override public Object level() { return this; }
     }
 

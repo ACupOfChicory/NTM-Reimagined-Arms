@@ -42,7 +42,7 @@ final class AiCheckBypass {
     private final int y;
     private final boolean hatchOn = AiHatch.on;
     private boolean started;
-    private final int stackMoved0 = AiEntry.stackMoved, stackSeen0 = AiEntry.stackSeen;
+    private final int stackMoved0 = AiEntryBase.stackMoved, stackSeen0 = AiEntryBase.stackSeen;
     private final int goes0 = AiEntry.goes;
     private final long goTicks0 = AiEntry.goTicks;
     private final int primed0 = AiEntry.primedNoticed;
@@ -343,7 +343,7 @@ final class AiCheckBypass {
     }
 
     private boolean finish() {
-        check.out(String.format(Locale.ROOT, "     bypass: places beside the way in moved out of sight of the room %d, left in it %d", AiEntry.stackMoved - stackMoved0, AiEntry.stackSeen - stackSeen0));
+        check.out(String.format(Locale.ROOT, "     bypass: places beside the way in moved out of sight of the room %d, left in it %d", AiEntryBase.stackMoved - stackMoved0, AiEntryBase.stackSeen - stackSeen0));
         check.out("     bypass: going in after its grenade, foes in there noticed while looking for them " + (AiEntry.primedNoticed - primed0));
         check.out(String.format(Locale.ROOT, "     bypass: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntry.goes - goes0, AiEntry.goes == goes0 ? 0.0 : (AiEntry.goTicks - goTicks0) / (double) (AiEntry.goes - goes0)));
         AiHatch.on = hatchOn;

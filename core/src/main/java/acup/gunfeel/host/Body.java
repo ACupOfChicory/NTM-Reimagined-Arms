@@ -205,6 +205,18 @@ public interface Body {
     /** it has this tag (/tag: the game's entity tags) */
     boolean tagged(String tag);
 
+    /** a villager or a trader (26.2: an AbstractVillager) */
+    boolean villager();
+
+    /**
+     * An owner it keeps by its id: a tamed pet (26.2: an OwnableEntity whose getOwnerReference is not null). The id
+     * kept is enough: whether that owner is in the level is not asked (not the game's getOwner, which looks it up).
+     */
+    boolean ownerReferenced();
+
+    /** it was given a name (26.2: hasCustomName) */
+    boolean customNamed();
+
     /**
      * The level it is in, the version's object: to look it up in what core keeps per level (LevelMap), never to be
      * read. One level is one object (what holds it compares by ==).
