@@ -176,15 +176,15 @@ public final class FireTuneCheck {
     public static void standTune(String spec) {
         FireTuneScreen.reset();
         if (spec == null || spec.isEmpty()) return;
-        String[] p = spec.split("=");
-        for (var r : FireTuneScreen.ROWS)
-            if (r.key().equals(p[0])) {
-                double v = p[1].equals("min") ? r.min() : p[1].equals("max") ? r.max() : Double.parseDouble(p[1]);
-                for (int f : FireTuneScreen.FUELS) r.values()[f] = v;
-                GunFeel.LOGGER.info("[fire-tune] stand {}", spec);
-                return;
-            }
-        throw new IllegalArgumentException("no F10 setting " + spec);
+        // several at once: key=value:key=value (the owner's own, 11-23)
+        for (String one : spec.split(":")) {
+            String[] p = one.split("=");
+            var row = java.util.Arrays.stream(FireTuneScreen.ROWS).filter(r -> r.key().equals(p[0])).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("no F10 setting " + one));
+            double v = p[1].equals("min") ? row.min() : p[1].equals("max") ? row.max() : Double.parseDouble(p[1]);
+            for (int f : FireTuneScreen.FUELS) row.values()[f] = v;
+        }
+        GunFeel.LOGGER.info("[fire-tune] stand {}", spec);
     }
 
     private static void idle(int frames) {
