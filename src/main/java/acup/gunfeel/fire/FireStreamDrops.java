@@ -322,9 +322,10 @@ final class FireStreamDrops {
 
     // a drop's offset across the line (the first stream's): its fuel's spread times the way flown, and its cone
     // (the owner's F10: the spread too opens TUNE_OPEN times as fast, and from as much later or earlier as the cone
-    // does: the gas's width is mostly its spread, and it alone did not answer the sliders; by default X2223's)
+    // does: the gas's width is mostly its spread, and it alone did not answer the sliders; by default X2223's; earlier
+    // than X2223's it starts at the nozzle as X2223's did, not already opened there)
     private static float spread(Slice s, double age) {
-        double out = Math.max(0.0, age * s.flight.speed() - (TUNE_OPEN_FROM[s.fuel] - CONE_FROM));
+        double out = Math.max(0.0, age * s.flight.speed() - Math.max(0.0, TUNE_OPEN_FROM[s.fuel] - CONE_FROM));
         return SPREAD[s.fuel] * (float) (out * TUNE_OPEN[s.fuel]);
     }
 

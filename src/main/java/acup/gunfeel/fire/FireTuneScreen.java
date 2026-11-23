@@ -166,8 +166,16 @@ final class FireTuneScreen extends Screen {
                 for (String kv : l.substring(colon + 1).trim().split("\\s+")) {
                     String[] p = kv.split("=");
                     if (p.length != 2) continue;
+                    double v;
+                    try {
+                        v = Double.parseDouble(p[1]);
+                    } catch (NumberFormatException e) {
+                        GunFeel.LOGGER.error("[fire-tune] not a number, left as it was: {}", kv);
+                        continue;
+                    }
+                    if (!Double.isFinite(v)) continue;
                     for (Row r : ROWS)
-                        if (r.key.equals(p[0])) r.values[FUELS[c]] = Math.clamp(Double.parseDouble(p[1]), r.min, r.max);
+                        if (r.key.equals(p[0])) r.values[FUELS[c]] = Math.clamp(v, r.min, r.max);
                 }
             }
             GunFeel.LOGGER.info("[fire-tune] read {}: {}", f, String.join(" | ", Files.readAllLines(f)));
