@@ -64,6 +64,7 @@ final class FireStreamDrops {
 
     // TEMPORARY, the owner's test jar (11-21): «чтобы я сам мог в игре настроить как лучше, для каждого топлива отдельно»;
     // set from FireTuneScreen (F10), by fuel; the X2223 values first. Goes once he has his numbers (then constants again).
+    // (The tongues' three are off the screen since 11-23 (at their least and most nothing seen changed): X2223's.)
     /** Tongues: their whole width and drift this far out, blocks. */
     static final double[] TUNE_TONGUE_FULL = {CALM_TO, CALM_TO, CALM_TO, CALM_TO};
     /** Tongues: born off the line this share of the stream's width at the nozzle. */

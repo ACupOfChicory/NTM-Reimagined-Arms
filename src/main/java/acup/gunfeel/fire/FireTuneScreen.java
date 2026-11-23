@@ -20,7 +20,7 @@ import acup.gunfeel.GunFeel;
 
 /**
  * TEMPORARY, the owner's test jar (11-21): «сделай мне просто, чтобы я сам мог в игре настроить как лучше, для каждого
- * топлива отдельно»: F10 opens sliders for the stream's tongues and cone by fuel, at once in play, kept in the game's
+ * топлива отдельно»: F10 opens sliders for the stream's shape by fuel, at once in play, kept in the game's
  * config folder and shown as a line to be made constants. Goes with the F9 switch once he has his numbers.
  */
 final class FireTuneScreen extends Screen {
@@ -35,6 +35,8 @@ final class FireTuneScreen extends Screen {
         }
     }
 
+    // (the tongues' three, X2227's, are gone: on the stand 11-23 at their least and most neither the drops nor the frames
+    // changed past a frame's own chance; they stay X2223's)
     static final Row[] ROWS = {
             new Row("width", "Ширина у дула: %s бл", FireStreamDrops.TUNE_WIDTH, 0, 1.5, 0.05,
                     "Струя: ширина у самого дула. Струя такой ширины с дула и дальше (раскрытие прибавляется к ней): 0 — тонкая нить, как в X2223."),
@@ -42,12 +44,6 @@ final class FireTuneScreen extends Screen {
                     "Струя: где начинает раскрываться. До этого расстояния от дула она почти не шире, чем у дула; дальше расширяется. Ширина на другом расстоянии к этому не привязана."),
             new Row("open", "Раскрытие: ×%s", FireStreamDrops.TUNE_OPEN, 0, 5, 0.05,
                     "Струя: насколько широко раскрывается после начала. 1 — как в X2223, 0 — не раскрывается совсем, 2 — вдвое шире на том же расстоянии."),
-            new Row("tongue_full", "Языки полные с %s бл", FireStreamDrops.TUNE_TONGUE_FULL, 0.5, 8, 0.1,
-                    "Языки: полная ширина к этому расстоянию. Дальше него от дула языки рождаются по всей ширине струи и отлетают как обычно; ближе — уже и спокойнее, плавно."),
-            new Row("tongue_near", "Языки у дула: %s", FireStreamDrops.TUNE_TONGUE_NEAR, 0, 1, 0.01,
-                    "Языки: радиус у дула. Как далеко от оси рождаются языки у самого дула, доля полной ширины: 0 — прямо в струе, 1 — как вдали."),
-            new Row("tongue_drift", "Отлёт у дула: %s", FireStreamDrops.TUNE_TONGUE_DRIFT, 0, 1, 0.01,
-                    "Языки: отлёт у дула. Как сильно языки у дула уходят вбок и вверх, доля обычного: 0 — летят вдоль струи, 1 — как вдали."),
     };
     // X2223's, for «Сбросить»
     static final double[][] FIRST = new double[ROWS.length][];
@@ -67,7 +63,7 @@ final class FireTuneScreen extends Screen {
     // the fuel whose sliders are shown (a tab each: four columns went past a small window's width), kept between opens
     static int tab;
     // where things are, from the top (fits 240: the smallest GUI height)
-    private static final int TABS_Y = 14, SLIDERS_Y = 36, PITCH = 21, BUTTONS_Y = SLIDERS_Y + 6 * PITCH + 1, NOTE_Y = BUTTONS_Y + 22;
+    private static final int TABS_Y = 16, SLIDERS_Y = 40, PITCH = 22, BUTTONS_Y = SLIDERS_Y + 3 * PITCH + 4, NOTE_Y = BUTTONS_Y + 26;
 
     @Override
     protected void init() {
@@ -120,12 +116,11 @@ final class FireTuneScreen extends Screen {
         return l;
     }
 
-    // one fuel's values on the screen, short: the stream's three, the tongues' three
+    // one fuel's values on the screen, short: the stream's three
     private static String shown(int c) {
         double[] v = new double[ROWS.length];
         for (int r = 0; r < ROWS.length; r++) v[r] = ROWS[r].values[FUELS[c]];
-        return NAMES[c] + ": струя " + number(v[0], 0.01) + " / " + number(v[1], 0.1) + " / ×" + number(v[2], 0.01) + ", языки " + number(v[3], 0.1) + " / "
-                + number(v[4], 0.01) + " / " + number(v[5], 0.01);
+        return NAMES[c] + ": ширина " + number(v[0], 0.01) + " бл, раскрывается с " + number(v[1], 0.1) + " бл, раскрытие ×" + number(v[2], 0.01);
     }
 
     /** Where the last of those lines ends, from the top (the check: within the screen). */
