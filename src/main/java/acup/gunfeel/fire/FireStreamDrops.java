@@ -94,6 +94,8 @@ final class FireStreamDrops {
         void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day);
         /** The same, their own drift aside and up {@code calm} (0..1) of the demo's: by the nozzle. */
         default void puff(int fuel, Vec3 at, int count, Vec3 velocity, float day, float calm) { puff(fuel, at, count, velocity, day); }
+        /** A tongue by the nozzle ({@code out} blocks out, its gun's {@code owner}): the client's with its looks there (FireMuzzleLook). */
+        default void tongue(int fuel, Vec3 at, Vec3 velocity, float day, float calm, double out, int owner) { puff(fuel, at, 1, velocity, day, calm); }
         /** A burning piece breaking off and falling (b/s). */
         default void fall(int fuel, Vec3 at, Vec3 velocity, float day) { }
         /** The small tongue at the muzzle while it fires (b/s). */
@@ -344,11 +346,18 @@ final class FireStreamDrops {
     }
 
     private static float cone(Slice s, double age) {
-        // (from the owner's F10: as wide as TUNE_WIDTH from the nozzle on, opening from TUNE_OPEN_FROM blocks out
-        // TUNE_OPEN times as fast as X2223's; by default 0, 3 blocks and 1, as X2223)
+        // (from the owner's F10: opening from TUNE_OPEN_FROM blocks out TUNE_OPEN times as fast as X2223's; by default
+        // 3 blocks and 1, as X2223)
         double out = Math.max(0.0, shapeAge(s, age) - TUNE_OPEN_FROM[s.fuel] / FireBulletFlight.SHAPE_SPEED);
-        return (float) (TUNE_WIDTH[s.fuel] / 2) + WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (coneOf(s.fuel, out) * TUNE_OPEN[s.fuel])
-                + (s.topaz ? 0.05F : 0F);
+        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (coneOf(s.fuel, out) * TUNE_OPEN[s.fuel]) + (s.topaz ? 0.05F : 0F);
+    }
+
+    // the stream's own width from the nozzle on (the owner's F10, by default 0: X2223's), half of it: round about its
+    // way for every fuel and the tongues' too, all of it at the nozzle (the owner on X2233, 11-23: at 1.5 «не вижу
+    // разницы» but for the gas: the others' halved up and down, a flat sheet in their tongues, and the tongues, most
+    // of what is seen there, born at the nozzle at NEAR of it, 0.2 blocks off the line at 1.5)
+    private static float width(Slice s) {
+        return (float) (TUNE_WIDTH[s.fuel] / 2);
     }
 
     /** The cone's growth past its start (in the first stream's seconds): straight for the thick fuels, faster for the rest. */
@@ -371,9 +380,9 @@ final class FireStreamDrops {
         ux /= ul;
         uz /= ul;
         double wx = fy * uz, wy = fz * ux - fx * uz, wz = -fy * ux;
-        float spread = spread(s, age), cone = cone(s, age);
-        float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * cone;
-        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * cone * ROUND[s.fuel];
+        float spread = spread(s, age), cone = cone(s, age), width = width(s);
+        float a = (hash(s.seed, j, 1) * 2F - 1F) * spread + gauss(s.seed, j, 2) * (cone + width);
+        float b = (hash(s.seed, j, 3) * 2F - 1F) * spread + gauss(s.seed, j, 4) * (cone * ROUND[s.fuel] + width);
         return new Vec3(base.x + ux * a + wx * b, base.y + wy * b, base.z + uz * a + wz * b);
     }
 
@@ -591,23 +600,31 @@ final class FireStreamDrops {
                 // the first stream's: across its way level, each of x and z its own random within spread and cone; the
                 // gas's all round its way (round, not a sheet)
                 // (narrower near the nozzle: the cone)
-                double w = (spread(s, age) + cone(s, age)) * near;
+                double w = (spread(s, age) + cone(s, age)) * near, wide = width(s) * 2;
                 double ux = v.z, uz = -v.x, ul = Math.sqrt(ux * ux + uz * uz);
-                if (w > 0 && ul > 1e-6) {
+                if ((w > 0 || wide > 0) && ul > 1e-6) {
                     Vec3 on = base;
-                    if (ROUND[s.fuel] >= 1F) {
-                        // a point in the disc across its way: level across it and up across it
-                        double vl = v.length(), fy = v.y / vl, ex = ux / ul, ez = uz / ul;
-                        double wx = fy * ez, wy = (v.z * ex - v.x * ez) / vl, wz = -fy * ex, r = w * Math.sqrt(random.nextDouble()), turn = random.nextDouble(2 * Math.PI);
+                    double vl = v.length(), fy = v.y / vl, ex = ux / ul, ez = uz / ul;
+                    double wx = fy * ez, wy = (v.z * ex - v.x * ez) / vl, wz = -fy * ex;
+                    if (w > 0) {
+                        if (ROUND[s.fuel] >= 1F) {
+                            // a point in the disc across its way: level across it and up across it
+                            double r = w * Math.sqrt(random.nextDouble()), turn = random.nextDouble(2 * Math.PI);
+                            base = base.add(ex * r * Math.cos(turn) + wx * r * Math.sin(turn), wy * r * Math.sin(turn), ez * r * Math.cos(turn) + wz * r * Math.sin(turn));
+                        } else base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
+                    }
+                    if (wide > 0) {
+                        // the stream's own width: in its disc, as far out as its drops (each way's rms the drops')
+                        double r = wide * Math.sqrt(random.nextDouble()), turn = random.nextDouble(2 * Math.PI);
                         base = base.add(ex * r * Math.cos(turn) + wx * r * Math.sin(turn), wy * r * Math.sin(turn), ez * r * Math.cos(turn) + wz * r * Math.sin(turn));
-                    } else base = base.add(ux / ul * random.nextDouble(-w, w), 0, uz / ul * random.nextDouble(-w, w));
+                    }
                     // none off the line through a wall or past a block's edge
                     if (world.hit(on, base, s.owner) != null) continue;
                 }
                 if (out < full) {
                     tongues++;
                     double calm = TUNE_TONGUE_DRIFT[s.fuel];
-                    world.puff(s.fuel, base, 1, v, day, (float) (calm + (1 - calm) * out / full));
+                    world.tongue(s.fuel, base, v, day, (float) (calm + (1 - calm) * out / full), out, s.owner);
                 } else puff(s.fuel, base, 1, v, day, world);
             }
         }

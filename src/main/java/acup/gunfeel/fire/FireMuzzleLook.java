@@ -1,0 +1,189 @@
+package acup.gunfeel.fire;
+
+import acup.gunfeel.ParticleStandHooks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * TEMPORARY, the owner's test jar (11-23, on X2233: at the nozzle the stream looked «как струя мочи»; he chose «бери 1,
+ * 2 и 3, но чтобы в игре отключить можно было»): the stream's first blocks out of the nozzle, each look on and off and
+ * its strength by fuel in F10 (FireTuneScreen), drawn from the drops' own cubes each frame (FireStreamClient.drop).
+ * <ol>
+ * <li>a fire shell round the jet: its core held white-yellow, and about it, {@link #SHELL_R} blocks out, ragged orange
+ * and red fire moving with its drops;
+ * <li>colour and brightness: white at the core through orange to dark red at the shell's edge, and its brightness
+ * flickering tick by tick ({@link #FLICKER} how much), its tongues there too;
+ * <li>ragged edges: cubes in lumps of different sizes (two and three cubes a side), the shell bulging out and pieces
+ * of it and of its tongues tearing off ({@link #CHAOS} how much).
+ * </ol>
+ * (The tongues: most of what is seen there, each living half a second, a drop's cube a frame; on X2233's stand colour
+ * and ragged only on the drops and the shell were not to be told from off.)
+ * Each on its own: off, the stream is X2233's there. They reach {@link #FULL} blocks out whole and fade to nothing at
+ * {@link #TO}.
+ */
+final class FireMuzzleLook {
+    /** On (1) or off (0), and how strong, by fuel. */
+    static final double[] SHELL = {1, 1, 1, 1}, SHELL_R = {0.4, 0.4, 0.4, 0.4}, COLOUR = {1, 1, 1, 1}, FLICKER = {0.5, 0.5, 0.5, 0.5},
+            RAGGED = {1, 1, 1, 1}, CHAOS = {0.5, 0.5, 0.5, 0.5};
+    /** The looks whole this far out (blocks), fading to nothing at TO. */
+    static final double FULL = 1.5, TO = 2.5;
+    /** Shell cubes about each drop where the looks are whole (about 9 drops a block: some 110 a block of the jet). */
+    static final int SHELL_CUBES = 12;
+    /** The colour held: the core's (white-yellow), the shell's middle (orange), its edge (dark red); without the colour look one orange. */
+    static final float CORE = 0.06F, SHELL_HELD = 0.3F, EDGE = 0.68F;
+
+    /** This frame's seconds (FireStreamClient): pieces torn off as often a second at any frame rate. */
+    static float dt = 1 / 60F;
+
+    private FireMuzzleLook() {
+    }
+
+    // a share 0..1 of the stream's looks this far out
+    static float share(double out) {
+        if (out >= TO) return 0F;
+        return out <= FULL ? 1F : (float) ((TO - out) / (TO - FULL));
+    }
+
+    // the brightness flicker now for a gun (-1..1, a new one each tick)
+    static float flicker(int owner, int fuel) {
+        if (COLOUR[fuel] < 0.5) return 0F;
+        long tick = (long) Math.floor(VoxelFire.clock * 20F);
+        return (float) (FLICKER[fuel] * (hash(owner, (int) tick, 7) * 2 - 1));
+    }
+
+    /**
+     * A drop's own cube's colour held, its looks on it: the core white-yellow (shell), white at the line to dark red off
+     * it, brighter or darker each tick (colour).
+     */
+    static float held(FireStreamDrops.Drop d, float held) {
+        float f = share(d.out);
+        if (f <= 0F) return held;
+        int fuel = d.fuel;
+        float h = held;
+        if (SHELL[fuel] >= 0.5 || COLOUR[fuel] >= 0.5) h += (CORE - h) * f;
+        if (COLOUR[fuel] >= 0.5) {
+            double r = d.position.distanceTo(d.line) / Math.max(0.1, SHELL_R[fuel]);
+            h += (float) ((EDGE - CORE) * Math.min(1, r * r)) * f;
+            h -= 0.08F * flicker(d.owner, fuel) * f;
+        }
+        return Math.clamp(h, 0F, 0.95F);
+    }
+
+    /** The drop's own cube drawn in a lump of its size (ragged), or alone. */
+    static void cube(FireStreamDrops.Drop d, int ramp, float day, float held) {
+        Vec3 p = d.position;
+        int size = RAGGED[d.fuel] >= 0.5 && share(d.out) > 0F ? lump(d.fuel, hash(d.id, 0, 11)) : 1;
+        lump(p.x, p.y, p.z, size, ramp, day, held);
+    }
+
+    /** The shell's cubes about a drop this frame (and pieces of it torn off). */
+    static void shell(FireStreamDrops.Drop d, int ramp, float day) {
+        int fuel = d.fuel;
+        float f = share(d.out);
+        if (d.id < 0 || f <= 0F || SHELL[fuel] < 0.5) return;
+        float fl = flicker(d.owner, fuel);
+        boolean ragged = RAGGED[fuel] >= 0.5;
+        double chaos = ragged ? CHAOS[fuel] : 0;
+        // fewer where it fades, more in a bright tick
+        int n = Math.round(SHELL_CUBES * f * (1F + 0.5F * fl));
+        // across its way: two ways at right angles to it
+        Vec3 a = d.axis.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : d.axis.normalize();
+        Vec3 u = Math.abs(a.y) > 0.9 ? new Vec3(1, 0, 0).cross(a).normalize() : new Vec3(0, 1, 0).cross(a).normalize(), w = a.cross(u);
+        // the shell out from near the jet at the nozzle to its whole width a block out
+        double grow = 0.3 + 0.7 * Math.min(1, d.out), r0 = SHELL_R[fuel] * grow, t = VoxelFire.clock;
+        for (int i = 0; i < n; i++) {
+            double turn = 2 * Math.PI * hash(d.id, i, 1), r = r0 * (0.7 + 0.3 * hash(d.id, i, 2));
+            // bulges going round it (ragged)
+            if (chaos > 0) r *= 1 + chaos * 0.7 * (0.5 * Math.sin(5 * turn + t * 9 + d.owner) + 0.5 * Math.sin(3 * turn - t * 13 + i));
+            double along = (hash(d.id, i, 3) - 0.5) * 0.15, c = Math.cos(turn) * r, s = Math.sin(turn) * r;
+            double x = d.line.x + u.x * c + w.x * s + a.x * along, y = d.line.y + u.y * c + w.y * s + a.y * along, z = d.line.z + u.z * c + w.z * s + a.z * along;
+            float rr = (float) Math.min(1, r / Math.max(0.1, SHELL_R[fuel]));
+            float held = COLOUR[fuel] >= 0.5 ? SHELL_HELD + (EDGE - SHELL_HELD) * rr * rr - 0.08F * fl : SHELL_HELD;
+            int size = chaos > 0 ? lump(fuel, hash(d.id, i, 4)) : 1;
+            lump(x, y, z, size, ramp, day, Math.clamp(held, 0F, 0.95F));
+            // a piece torn off: on its own, flying out from the jet, burning out
+            if (chaos > 0 && VoxelFire.RNG.next() < 1.8 * chaos * f * dt) {
+                double out = 1.5 + VoxelFire.RNG.next();
+                VoxelFire.SIM.spawn(x, y, z, (float) ((u.x * c + w.x * s) / r * out + d.velocity.x * 0.2), (float) ((u.y * c + w.y * s) / r * out + d.velocity.y * 0.2),
+                        (float) ((u.z * c + w.z * s) / r * out + d.velocity.z * 0.2), VoxelFire.RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.RNG.next(), 1F, day);
+            }
+        }
+    }
+
+    /** Whether a tongue this far out by the nozzle takes its looks (colour or ragged on): else the client's as before. */
+    static boolean onTongues(int fuel, double out) {
+        return share(out) > 0F && (COLOUR[fuel] >= 0.5 || RAGGED[fuel] >= 0.5);
+    }
+
+    /**
+     * A tongue by the nozzle with its looks (FireStreamClient.puff's, one): colour, its colour from orange by the core to
+     * dark red flying off aside (the drops' core white-yellow), whiter in a bright tick and redder in a dark one; ragged,
+     * in a lump of its size, and torn off now and then, flung aside out of the jet.
+     */
+    static void tongue(net.minecraft.client.multiplayer.ClientLevel level, Vec3 at, int fuel, int ramp, Vec3 v, float day, float calm, double out, int owner) {
+        var r = VoxelFire.RNG;
+        float f = share(out);
+        double floor = FireStreamClient.floor(level, at);
+        float side = 0.6F * calm, jitter = 0.05F * calm;
+        Vec3 p = at.add(r.range(-jitter, jitter), r.range(-jitter, jitter), r.range(-jitter, jitter));
+        if (acup.gunfeel.PassableClip.clip(level, at, p).getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) p = at;
+        float sx = r.range(-side, side), sz = r.range(-side, side);
+        float vx = (float) v.x * 0.2F + sx, vy = (float) v.y * 0.2F + r.range(0, calm), vz = (float) v.z * 0.2F + sz;
+        float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
+        int size = 1;
+        if (RAGGED[fuel] >= 0.5) {
+            double chaos = CHAOS[fuel];
+            size = lump(fuel, r.next() * (1F / Math.max(f, 1e-3F)));
+            // torn off: flung aside out of the jet, burning out sooner
+            if (r.next() < 0.5 * chaos * f) {
+                double turn = r.next() * 2 * Math.PI, fling = 1.5 + 2 * r.next();
+                vx += (float) (Math.cos(turn) * fling);
+                vz += (float) (Math.sin(turn) * fling);
+                vy += (float) (0.5 * fling * r.next());
+                life *= 0.6F;
+            }
+        }
+        // colour: its tongues from orange by the core to dark red drifting off aside, whiter in a bright tick
+        float from = 0F;
+        if (COLOUR[fuel] >= 0.5) {
+            float fl = flicker(owner, fuel), off = side > 0F ? (float) Math.min(1, Math.sqrt(sx * sx + sz * sz) / side) : 0F;
+            from = Math.clamp(f * (0.25F + 0.35F * off - 0.3F * fl), 0F, 0.8F);
+        }
+        double o = (size - 1) * FireCubes.SIZE / 2;
+        for (int i = 0; i < size; i++)
+            for (int j = 0; j < size; j++)
+                for (int k = 0; k < size; k++) {
+                    double x = p.x - o + i * FireCubes.SIZE, y = p.y - o + j * FireCubes.SIZE, z = p.z - o + k * FireCubes.SIZE;
+                    VoxelFire.SIM.spawnTongueFrom(x, y, z, vx, vy, vz, life, floor, ramp, seed, day, from);
+                    if (ParticleStandHooks.ON) FireStreamProbe.tongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F);
+                }
+    }
+
+    // a lump's size (cubes a side) for a share 0..1: one; two and three as the chaos grows
+    private static int lump(int fuel, float h) {
+        double chaos = CHAOS[fuel];
+        if (h < 0.12 * chaos) return 3;
+        if (h < 0.4 * chaos) return 2;
+        return 1;
+    }
+
+    // size³ cubes a sixteenth of a block apart about a point, held at a colour, drawn this frame
+    private static void lump(double x, double y, double z, int size, int ramp, float day, float held) {
+        double o = (size - 1) * FireCubes.SIZE / 2;
+        for (int i = 0; i < size; i++)
+            for (int j = 0; j < size; j++)
+                for (int k = 0; k < size; k++)
+                    VoxelFire.SIM.spawn(x - o + i * FireCubes.SIZE, y - o + j * FireCubes.SIZE, z - o + k * FireCubes.SIZE, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day,
+                            Math.max(held, 1e-3F));
+    }
+
+    // 0..1 from three numbers
+    static float hash(long a, int b, int c) {
+        long h = a * 0x9E3779B97F4A7C15L + b * 0xC2B2AE3D27D4EB4FL + c * 0x165667B19E3779F9L;
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        h ^= h >>> 33;
+        return (h >>> 40) / (float) (1L << 24);
+    }
+}

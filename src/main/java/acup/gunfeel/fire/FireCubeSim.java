@@ -39,6 +39,11 @@ interface FireCubeSim {
     /** The same tongue on the fuel's distance clock (gas at 50 blocks/s runs 2.5 times faster). */
     boolean spawnTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day, float timeScale);
 
+    /** The same tongue, its colour starting {@code from} (0..1) along its fuel's ramp, as long seen (FireMuzzleLook). */
+    default boolean spawnTongueFrom(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day, float from) {
+        return spawnTongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, day, 1F);
+    }
+
     /**
      * As {@link #spawn}, a cube {@code age} seconds into its life already, where it would have moved by then: a fire
      * first seen already burning ({@code t} the fire's clock).

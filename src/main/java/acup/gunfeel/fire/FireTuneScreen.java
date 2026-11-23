@@ -44,7 +44,33 @@ final class FireTuneScreen extends Screen {
                     "Струя: где начинает раскрываться. До этого расстояния от дула она почти не шире, чем у дула; дальше расширяется. Ширина на другом расстоянии к этому не привязана."),
             new Row("open", "Раскрытие: ×%s", FireStreamDrops.TUNE_OPEN, 0, 5, 0.05,
                     "Струя: насколько широко раскрывается после начала. 1 — как в X2223, 0 — не раскрывается совсем, 2 — вдвое шире на том же расстоянии."),
+            // the looks at the nozzle (11-23 ~20:55, FireMuzzleLook), each with its switch (TOGGLES, the same order) to its left
+            new Row("shell_r", "Оболочка у дула: %s бл", FireMuzzleLook.SHELL_R, 0.1, 0.8, 0.05,
+                    "У дула: огненная оболочка вокруг струи — бело-жёлтый стержень внутри, рваный оранжево-красный огонь вокруг. Число — на сколько огонь отходит от струи."),
+            new Row("flicker", "Мерцание: %s", FireMuzzleLook.FLICKER, 0, 1, 0.05,
+                    "У дула: цвет от белого в середине через оранжевый к тёмно-красному по краям, яркость мерцает каждый тик. Число — насколько сильно мерцает (0 — ровно)."),
+            new Row("chaos", "Хаос у дула: %s", FireMuzzleLook.CHAOS, 0, 1, 0.05,
+                    "У дула: рваные края — кубики разного размера, края выпячиваются, от оболочки отрываются куски. Число — сколько этого."),
     };
+    /** The stream's own (the first three rows): full width; the looks' rows after them, each with its switch. */
+    static final int STREAM_ROWS = 3;
+
+    /** A look's switch by fuel (1 on, 0 off): its key in the file, its slider's row. */
+    record Toggle(String key, String name, double[] values) {
+        boolean on(int fuel) {
+            return values[fuel] >= 0.5;
+        }
+    }
+
+    static final Toggle[] TOGGLES = {
+            new Toggle("shell", "оболочка", FireMuzzleLook.SHELL),
+            new Toggle("colour", "цвет", FireMuzzleLook.COLOUR),
+            new Toggle("ragged", "края", FireMuzzleLook.RAGGED),
+    };
+    static final double[][] FIRST_ON = new double[TOGGLES.length][];
+    static {
+        for (int t = 0; t < TOGGLES.length; t++) FIRST_ON[t] = TOGGLES[t].values.clone();
+    }
     // X2223's, for «Сбросить»
     static final double[][] FIRST = new double[ROWS.length][];
     static {
@@ -63,7 +89,7 @@ final class FireTuneScreen extends Screen {
     // the fuel whose sliders are shown (a tab each: four columns went past a small window's width), kept between opens
     static int tab;
     // where things are, from the top (fits 240: the smallest GUI height)
-    private static final int TABS_Y = 16, SLIDERS_Y = 40, PITCH = 22, BUTTONS_Y = SLIDERS_Y + 3 * PITCH + 4, NOTE_Y = BUTTONS_Y + 26;
+    private static final int TABS_Y = 16, SLIDERS_Y = 40, PITCH = 22, BUTTONS_Y = SLIDERS_Y + 6 * PITCH + 4, NOTE_Y = BUTTONS_Y + 26, SWITCH = 44;
 
     @Override
     protected void init() {
@@ -78,13 +104,27 @@ final class FireTuneScreen extends Screen {
             addRenderableWidget(b);
         }
         int w = Math.min(260, width - 16), x = (width - w) / 2;
-        for (int r = 0; r < ROWS.length; r++) addRenderableWidget(new Slider(ROWS[r], FUELS[tab], x, SLIDERS_Y + r * PITCH, w, 20));
+        for (int r = 0; r < ROWS.length; r++) {
+            int y = SLIDERS_Y + r * PITCH;
+            if (r < STREAM_ROWS) {
+                addRenderableWidget(new Slider(ROWS[r], FUELS[tab], x, y, w, 20));
+                continue;
+            }
+            Toggle t = TOGGLES[r - STREAM_ROWS];
+            int fuel = FUELS[tab];
+            addRenderableWidget(Button.builder(Component.literal(switchText(t, fuel)), b -> {
+                t.values[fuel] = t.on(fuel) ? 0 : 1;
+                b.setMessage(Component.literal(switchText(t, fuel)));
+                save();
+            }).tooltip(Tooltip.create(Component.literal("Включить или выключить: " + t.name + " у дула."))).bounds(x, y, SWITCH, 20).build());
+            addRenderableWidget(new Slider(ROWS[r], fuel, x + SWITCH + 4, y, w - SWITCH - 4, 20));
+        }
         int bw = Math.min(150, (width - 20) / 2);
         addRenderableWidget(Button.builder(Component.literal("Сбросить всё"), b -> {
             reset();
             save();
             rebuildWidgets();
-        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223."))).bounds(width / 2 - bw - 4, BUTTONS_Y, bw, 20).build());
+        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223, виды у дула включены."))).bounds(width / 2 - bw - 4, BUTTONS_Y, bw, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose()).bounds(width / 2 + 4, BUTTONS_Y, bw, 20).build());
     }
 
@@ -100,32 +140,41 @@ final class FireTuneScreen extends Screen {
         g.text(font, title, (width - font.width(title)) / 2, 4, 0xFFFFCC55);
         int y = NOTE_Y;
         g.text(font, note(), 6, y, 0xFFB0B0B0);
-        for (int c = 0; c < FUELS.length; c++) g.text(font, shown(c), 6, y += 11, c == tab ? 0xFFFFFFFF : 0xFFC0C0C0);
+        for (String l : shown(tab)) g.text(font, l, 6, y += 11, 0xFFFFFFFF);
     }
 
-    /** X2223's values back. */
+    /** X2223's values back (the looks at the nozzle as they come: on). */
     static void reset() {
         for (int r = 0; r < ROWS.length; r++) System.arraycopy(FIRST[r], 0, ROWS[r].values, 0, FIRST[r].length);
+        for (int t = 0; t < TOGGLES.length; t++) System.arraycopy(FIRST_ON[t], 0, TOGGLES[t].values, 0, FIRST_ON[t].length);
+    }
+
+    static String switchText(Toggle t, int fuel) {
+        return t.on(fuel) ? "вкл" : "выкл";
     }
 
     /** The lines under the sliders (the check: they fit). */
     List<String> lines() {
         List<String> l = new ArrayList<>();
         l.add(note());
-        for (int c = 0; c < FUELS.length; c++) l.add(shown(c));
+        for (int c = 0; c < FUELS.length; c++) l.addAll(shown(c));
         return l;
     }
 
-    // one fuel's values on the screen, short: the stream's three
-    private static String shown(int c) {
+    // the open fuel's values on the screen, short: the stream's three, the looks at the nozzle (all four fuels' lines
+    // went below a small screen with the looks' rows: their tabs show them)
+    private static List<String> shown(int c) {
+        int f = FUELS[c];
         double[] v = new double[ROWS.length];
-        for (int r = 0; r < ROWS.length; r++) v[r] = ROWS[r].values[FUELS[c]];
-        return NAMES[c] + ": ширина " + number(v[0], 0.01) + " бл, раскрывается с " + number(v[1], 0.1) + " бл, раскрытие ×" + number(v[2], 0.01);
+        for (int r = 0; r < ROWS.length; r++) v[r] = ROWS[r].values[f];
+        String looks = "у дула: оболочка " + (TOGGLES[0].on(f) ? number(v[3], 0.01) + " бл" : "выкл") + ", мерцание " + (TOGGLES[1].on(f) ? number(v[4], 0.01) : "выкл")
+                + ", хаос " + (TOGGLES[2].on(f) ? number(v[5], 0.01) : "выкл");
+        return List.of(NAMES[c] + ": ширина " + number(v[0], 0.01) + " бл, раскрывается с " + number(v[1], 0.1) + " бл, раскрытие ×" + number(v[2], 0.01), looks);
     }
 
     /** Where the last of those lines ends, from the top (the check: within the screen). */
     int linesBottom() {
-        return NOTE_Y + 11 * FUELS.length + 9;
+        return NOTE_Y + 11 * 2 + 9;
     }
 
     private static String note() {
@@ -142,6 +191,7 @@ final class FireTuneScreen extends Screen {
     private static String line(int c) {
         StringBuilder b = new StringBuilder(NAMES[c]).append(':');
         for (Row r : ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[FUELS[c]], r.step));
+        for (Toggle t : TOGGLES) b.append(' ').append(t.key).append('=').append(t.on(FUELS[c]) ? 1 : 0);
         return b.toString();
     }
 
@@ -176,6 +226,8 @@ final class FireTuneScreen extends Screen {
                     if (!Double.isFinite(v)) continue;
                     for (Row r : ROWS)
                         if (r.key.equals(p[0])) r.values[FUELS[c]] = Math.clamp(v, r.min, r.max);
+                    for (Toggle t : TOGGLES)
+                        if (t.key.equals(p[0])) t.values[FUELS[c]] = v >= 0.5 ? 1 : 0;
                 }
             }
             GunFeel.LOGGER.info("[fire-tune] read {}: {}", f, String.join(" | ", Files.readAllLines(f)));

@@ -61,6 +61,15 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public boolean spawnTongueFrom(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day, float from) {
+        if (from <= 0F) return spawnTongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, day, 1F);
+        float whole = life / (1F - Math.min(from, 0.95F));
+        if (!spawnTongue(x, y, z, vx, vy, vz, whole, floor, ramp, seed, day, 1F)) return false;
+        cubes.age[cubes.count - 1] = whole - life;
+        return true;
+    }
+
+    @Override
     public int[] fuel() {
         int[] n = new int[3];
         for (int i = 0; i < cubes.count; i++) {

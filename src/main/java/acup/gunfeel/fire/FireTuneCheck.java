@@ -133,6 +133,20 @@ public final class FireTuneCheck {
             var s = sliders().get(2);
             check.accept(s.getMessage().getString().equals(s.row.text(s.row.values()[s.fuel])), "открыт снова: «" + s.getMessage().getString() + "»");
         });
+        // each look's switch at the nozzle (11-23 ~20:55): pressed off, the file has it; pressed on again
+        for (int i = 0; i < FireTuneScreen.TOGGLES.length; i++) {
+            int k = i;
+            for (int to : new int[] {0, 1}) TODO.add(() -> {
+                var t = FireTuneScreen.TOGGLES[k];
+                int fuel = FireTuneScreen.FUELS[FireTuneScreen.tab];
+                Button b = switches().get(k);
+                b.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+                String name = FireTuneScreen.NAMES[FireTuneScreen.tab];
+                boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(name + ":") && l.contains(" " + t.key() + "=" + to));
+                check.accept(t.values()[fuel] == to && inFile && b.getMessage().getString().equals(to == 1 ? "вкл" : "выкл"),
+                        name + ": переключатель «" + t.name() + "» нажат: " + b.getMessage().getString() + ", в игре " + t.values()[fuel] + ", в файле " + inFile);
+            });
+        }
         idle(100);
         TODO.add(() -> {
             Button reset = button("Сбросить");
@@ -179,6 +193,12 @@ public final class FireTuneCheck {
         // several at once: key=value:key=value (the owner's own, 11-23)
         for (String one : spec.split(":")) {
             String[] p = one.split("=");
+            var toggle = java.util.Arrays.stream(FireTuneScreen.TOGGLES).filter(t -> t.key().equals(p[0])).findFirst();
+            if (toggle.isPresent()) {
+                // a look at the nozzle on or off (1, 0)
+                for (int f : FireTuneScreen.FUELS) toggle.get().values()[f] = Double.parseDouble(p[1]) >= 0.5 ? 1 : 0;
+                continue;
+            }
             var row = java.util.Arrays.stream(FireTuneScreen.ROWS).filter(r -> r.key().equals(p[0])).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("no F10 setting " + one));
             double v = p[1].equals("min") ? row.min() : p[1].equals("max") ? row.max() : Double.parseDouble(p[1]);
@@ -194,6 +214,14 @@ public final class FireTuneCheck {
     private static List<FireTuneScreen.Slider> sliders() {
         List<FireTuneScreen.Slider> l = new ArrayList<>();
         for (var c : screen.children()) if (c instanceof FireTuneScreen.Slider s) l.add(s);
+        return l;
+    }
+
+    // the looks' switches on the open tab, in TOGGLES' order
+    private static List<Button> switches() {
+        List<Button> l = new ArrayList<>();
+        for (var c : screen.children())
+            if (c instanceof Button b && (b.getMessage().getString().equals("вкл") || b.getMessage().getString().equals("выкл"))) l.add(b);
         return l;
     }
 
