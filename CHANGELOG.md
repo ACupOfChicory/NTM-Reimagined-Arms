@@ -14,6 +14,8 @@
 - NTM's fire lights the world around it: through LambDynamicLights when it is
   installed, otherwise through the blocks' own light. The light holds steady
   with many fires on screen, also while a flamethrower's stream sweeps over them.
+  With CrankShaft (Flywheel) installed it lights items lying on the ground and
+  in item frames too, as it lights mobs.
 - The flamethrowers' stream is a rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
   your aim smoothly as you swing, sheds flames right from the nozzle, hugging

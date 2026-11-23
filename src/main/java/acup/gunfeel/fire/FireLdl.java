@@ -69,6 +69,11 @@ final class FireLdl {
         }
     }
 
+    /** Each light lit now (Flywheel's dynamic lights take them too, FireFlywheelLight). */
+    static void each(FireFlywheelLight.Each each) throws Throwable {
+        for (Light li : POOL) if (li != null && !li.removed) each.light(li.x, li.y, li.z, (int) Math.round(li.lum));
+    }
+
     /** Whether LambDynamicLights is there (looked for once). */
     static boolean available() {
         return ready();

@@ -78,6 +78,12 @@ public final class FireBlockLight {
         return best;
     }
 
+    /** Each light lit now, from its block's middle (Flywheel's dynamic lights take them too, FireFlywheelLight). */
+    static void each(FireFlywheelLight.Each each) throws Throwable {
+        Snap s = snap;
+        for (int i = 0; i < s.n; i++) each.light(s.x[i] + 0.5, s.y[i] + 0.5, s.z[i] + 0.5, s.lvl[i]);
+    }
+
     /** The fires' block light at a block. */
     public static int level(BlockPos p) {
         return snap.n == 0 ? 0 : level(p.getX(), p.getY(), p.getZ());

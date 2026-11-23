@@ -1919,6 +1919,7 @@ public final class VoxelFire {
         bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             FireLdl.tick(ldlLight());
             FireBlockLight.tick(ownLight() && !failed);
+            FireFlywheelLight.register();
             Minecraft mc = Minecraft.getInstance();
             // the shooters' aims a tick (the stream drawn on the aim it was fired at)
             if (mc.level != null && !mc.isPaused() && replacing()) FireStream.aims(mc.level);

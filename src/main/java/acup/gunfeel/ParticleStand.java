@@ -138,6 +138,9 @@ public final class ParticleStand {
             // the fires' light without LDL (the owner 11-19), at night: a burning husk walking a ring (the light moving,
             // the worst for rebuilds); a fire behind a stone wall, seen from the other side (does the light come through)
             new Scene("fire-walkn", What.FIRE, 0, 19, 0), new Scene("fire-walln", What.FIRE, 0, 20, 0),
+            // the fires' light on items (the owner 11-23: «предметы не подсвечиваются, а мобы подсвечиваются»), at night: a
+            // fire, two items lying by it, an item frame on a wall behind it, a zombie by it (the mob, lit)
+            new Scene("fire-itemn", What.FIRE, 0, 20, 0),
             // the husk running its ring (in 2 s: a burning mob fleeing; the owner 11-19: NTM's flames seen off a burning one)
             new Scene("fire-runn", What.FIRE, 0, 19, 0),
             // the fire with glass (a fire behind a pane, one before a pane) and a fire behind a smoke cloud, at night: run
@@ -974,7 +977,7 @@ public final class ParticleStand {
     //   fire-bp, -bpn: forty small fires (2x1, 3x1, napalm) across the field, as the flamethrower leaves them
     //   fire-bb, -bbn: a hundred blocks of NTM's burning grass in the floor (not in X: the floor's concrete)
     private static final Set<String> NIGHT = Set.of("fire-on", "fire-pn", "fire-pvn", "fire-ptn", "fire-mobn", "fire-vann", "fire-stickn", "fire-bpn", "fire-bbn",
-            "fire-walkn", "fire-runn", "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boomn", "fire-boomhn");
+            "fire-walkn", "fire-runn", "fire-walln", "fire-itemn", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boomn", "fire-boomhn");
     // fire-walkn's husk: a ring of WALK_R blocks round (0.5, 18.5) in WALK_TICKS (fire-runn's in RUN_TICKS)
     private static LivingEntity walker;
     private static int walked, walkTicks;
@@ -1698,6 +1701,34 @@ public final class ParticleStand {
                 for (int x = -6; x <= 6; x++) for (int y = Y; y < Y + 5; y++) level.setBlock(new BlockPos(x, y, 16), stone, 2);
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
             }
+            case "fire-itemn" -> {
+                // the fire 7 blocks before the eye; by it an iron block and a gold ingot lying, 2 blocks off; behind it a
+                // stone wall with a diamond sword in an item frame; a zombie on its right
+                lingering(level, 0.5, 18.5, 1.5F, 1F, 0);
+                var stone = Blocks.STONE.defaultBlockState();
+                for (int x = -3; x <= -1; x++) for (int y = Y; y < Y + 3; y++) level.setBlock(new BlockPos(x, y, 21), stone, 2);
+                for (Object[] it : new Object[][] {{net.minecraft.world.item.Items.IRON_BLOCK, -1.0}, {net.minecraft.world.item.Items.GOLD_INGOT, 2.0}}) {
+                    var item = new net.minecraft.world.entity.item.ItemEntity(level, (Double) it[1], Y, 17.0, new net.minecraft.world.item.ItemStack((net.minecraft.world.item.Item) it[0]), 0, 0, 0);
+                    item.setPickUpDelay(32767);
+                    item.setUnlimitedLifetime();
+                    level.addFreshEntity(item);
+                    STAND_MOBS.add(item);
+                }
+                var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, new BlockPos(-2, Y + 1, 20), Direction.NORTH);
+                frame.setItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD), false);
+                level.addFreshEntity(frame);
+                STAND_MOBS.add(frame);
+                var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+                zombie.setPos(2.5, Y, 19.0);
+                zombie.setYRot(180F);
+                zombie.setYHeadRot(180F);
+                zombie.setYBodyRot(180F);
+                zombie.setNoAi(true);
+                zombie.setSilent(true);
+                zombie.setInvulnerable(true);
+                level.addFreshEntity(zombie);
+                STAND_MOBS.add(zombie);
+            }
             case "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> {
                 // as fire-stick's, but it dies
                 var husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
@@ -1946,7 +1977,7 @@ public final class ParticleStand {
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
             case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-lt-30-s", "fire-lt-30-so", "fire-dc-lt", "fire-dc-ltnd" -> new Vec3(0.5, Y + 12, 6.5);
-            case "fire-walln", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many", "fire-dc-many", "fire-dc-manynd",
+            case "fire-walln", "fire-itemn", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many", "fire-dc-many", "fire-dc-manynd",
                     "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> new Vec3(0.5, Y + 1.62, 11.5);
             // from the side, six blocks off the husk
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> new Vec3(GX + 5, Y + 1.6, GZ - 6);
@@ -1995,7 +2026,7 @@ public final class ParticleStand {
             case "fire-h-slab", "fire-h-stair", "fire-h-fence", "fire-h-pane", "fire-h-barrel", "fire-h-chem", "fire-h-turbine", "fire-h-diesel" -> 18F;
             // the wall's top out of the frame
             case "fire-walln" -> 8F;
-            case "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many", "fire-dc-many", "fire-dc-manynd",
+            case "fire-itemn", "fire-glassn", "fire-smoken", "fire-smokebn", "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn", "fire-turn90", "fire-turn180", "fire-turn180-many", "fire-dc-many", "fire-dc-manynd",
                     "fire-sl-bn", "fire-sl-bf", "fire-sl-fn", "fire-sl-bnd", "fire-sl-fnd", "fire-ff-n", "fire-ff-d", "fire-c-n", "fire-c-d" -> 10F;
             case "fire-bp", "fire-bpn", "fire-bb", "fire-bbn" -> 24F;
             default -> 15.4F;
