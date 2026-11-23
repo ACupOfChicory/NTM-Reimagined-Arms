@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The hands now follow the gun's moving parts through more reloads and
+  inspections: the FatMan (handle, then the mini nuke), the flare gun (flare and
+  hammer), the grease gun's handle, the laser rifle's battery, the light
+  revolver's barrel, the Panzerschreck rocket and the pepperbox cylinder. These
+  guns and the chemical thrower, G3, laser pistol, Mare's Leg, missile launcher,
+  MK108, N I 4 N I and Tau also get new hip, grip, arm and recoil settings.
+
 ## X2159
 
 - Fixed a possible game crash (JVM) while smoke is being drawn.

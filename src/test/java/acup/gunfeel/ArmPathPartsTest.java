@@ -1,0 +1,108 @@
+package acup.gunfeel;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+import com.hbm.render.anim.AnimationEnums.GunAnimation;
+import com.hbm.render.loader.GroupObject;
+import com.hbm.render.loader.ObjMesh;
+import org.junit.jupiter.api.Test;
+
+// Every arm path the jar ships (armLeftPath / armRightPath) is read by the game whole: no entry skipped, no two at one
+// time, named times from the gun's armPathTimes, each animation one NTM plays, and each part a hand goes to (and armPartLeft / armPartRight of those guns) a
+// group of the gun's model, so the hand has a part to follow and does not fly off to the model's origin.
+class ArmPathPartsTest {
+    // the gun's model (assets/hbm/models/weapons/<name>.hbm_mesh) its paths are on
+    private static final Map<String, String> MESH = Map.ofEntries(
+            Map.entry("hbm:gun_amat", "amat"), Map.entry("hbm:gun_autoshotgun_sexy", "sexy"),
+            Map.entry("hbm:gun_fatman", "fatman"), Map.entry("hbm:gun_flaregun", "flaregun"),
+            Map.entry("hbm:gun_g3", "g3"), Map.entry("hbm:gun_greasegun", "greasegun"),
+            Map.entry("hbm:gun_lasrifle", "lasrifle"), Map.entry("hbm:gun_light_revolver", "bio_revolver"),
+            Map.entry("hbm:gun_maresleg", "maresleg"), Map.entry("hbm:gun_missile_launcher", "missile_launcher"),
+            Map.entry("hbm:gun_panzerschreck", "panzerschreck"), Map.entry("hbm:gun_pepperbox", "pepperbox"),
+            Map.entry("hbm:gun_quadro", "quadro"));
+
+    private static Properties jar() throws Exception {
+        var p = new Properties();
+        try (var in = ArmPathPartsTest.class.getResourceAsStream("/ntmgunfeel-guns.properties")) {
+            assertNotNull(in);
+            p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        return p;
+    }
+
+    private static String gun(String key) {
+        return key.substring(0, key.lastIndexOf('.')).split("-")[0];
+    }
+
+    private static Set<String> groups(String mesh) throws Exception {
+        var out = new HashSet<String>();
+        try (var s = ArmPathPartsTest.class.getResourceAsStream("/assets/hbm/models/weapons/" + mesh + ".hbm_mesh")) {
+            assertNotNull(s, mesh);
+            for (GroupObject g : ObjMesh.read(s, mesh)) out.add(g.name);
+        }
+        return out;
+    }
+
+    @Test
+    void everyPathReadsWholeOnPartsOfItsModel() throws Exception {
+        var p = jar();
+        var animations = new HashSet<String>();
+        for (GunAnimation a : GunAnimation.values()) animations.add(a.name());
+        int paths = 0;
+        for (String key : new TreeSet<>(p.stringPropertyNames())) {
+            String setting = key.substring(key.lastIndexOf('.') + 1);
+            if (!setting.equals("armLeftPath") && !setting.equals("armRightPath")) continue;
+            String value = p.getProperty(key).trim();
+            if (value.isEmpty()) continue;
+            String mesh = MESH.get(gun(key));
+            assertNotNull(mesh, key + ": a gun with a path needs its model here");
+            var parts = groups(mesh);
+            String timeSrc = p.getProperty(key.substring(0, key.lastIndexOf('.')) + ".armPathTimes", "");
+            var times = ArmRig.pathTimes(timeSrc);
+            int written = 0;
+            for (var seg : ArmRig.path(value).segments) {
+                String anim = ArmRig.animation(seg.head);
+                assertTrue(animations.contains(anim.split("/")[0]), key + ": " + anim + " is not an NTM animation");
+                for (var e : seg.entries) {
+                    assertTrue(e.valid(), key + ": unreadable " + e.text());
+                    var k = e.key(times);
+                    assertNotNull(k, key + ": unreadable time " + e.text());
+                    if (k.part() != null) assertTrue(parts.contains(k.part()), key + ": no part " + k.part() + " in " + mesh + " " + parts);
+                    written++;
+                }
+            }
+            int read = 0;
+            for (var list : ArmRig.pathKeys(value, timeSrc).values()) read += list.size();
+            assertEquals(written, read, key + ": entries skipped or at one time");
+            paths++;
+        }
+        assertTrue(paths >= 10, "paths in the jar: " + paths);
+    }
+
+    @Test
+    void heldPartsOfPathGunsAreOnTheirModels() throws Exception {
+        var p = jar();
+        for (String key : p.stringPropertyNames()) {
+            String setting = key.substring(key.lastIndexOf('.') + 1), mesh = MESH.get(gun(key));
+            if (mesh == null || !setting.equals("armPartLeft") && !setting.equals("armPartRight")) continue;
+            String part = p.getProperty(key).trim();
+            if (part.isEmpty()) continue;
+            assertTrue(groups(mesh).contains(part), key + ": no part " + part + " in " + mesh);
+        }
+    }
+
+    // the test above would pass with no parts read: a wrong part is caught
+    @Test
+    void aWrongPartIsCaught() throws Exception {
+        var k = ArmRig.path("RELOAD 0:grip 100:Mag@1,2,3").segments.get(0).entries.get(1).key(Map.of());
+        assertEquals("Mag", k.part());
+        assertFalse(groups("fatman").contains(k.part()));
+    }
+}

@@ -15,8 +15,14 @@ class AiEntryDistanceTest {
         Vec3 a = new Vec3(ax, ay, az), b = new Vec3(bx, by, bz);
         double now = AiEntryBase.distanceSqr(ax, ay, az, bx, by, bz);
         String at = ax + " " + ay + " " + az + " / " + bx + " " + by + " " + bz;
-        assertEquals(Double.doubleToRawLongBits(a.distanceToSqr(b)), Double.doubleToRawLongBits(now), at);
-        assertEquals(Double.doubleToRawLongBits(a.distanceTo(b)), Double.doubleToRawLongBits(Math.sqrt(now)), at);
+        assertEquals(bits(a.distanceToSqr(b)), bits(now), at);
+        assertEquals(bits(a.distanceTo(b)), bits(Math.sqrt(now)), at);
+    }
+
+    // the raw bits, but any NaN as one: Java leaves a NaN's sign and payload to the code that made it, and the JIT's
+    // (C2: x86's default NaN, the sign set) differs from the interpreter's, at a time that moves with the run's order
+    private static long bits(double v) {
+        return Double.isNaN(v) ? Double.doubleToLongBits(Double.NaN) : Double.doubleToRawLongBits(v);
     }
 
     @Test
