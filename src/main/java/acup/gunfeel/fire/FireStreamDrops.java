@@ -302,6 +302,14 @@ final class FireStreamDrops {
 
     /** The stream leaves the muzzle and is on the bullets' line this far out (blocks). */
     static final double JOIN = 2;
+    /**
+     * The gas's (the owner 11-23 on X2231: «первые пару метров она идёт с подъёмом, потом уходит вниз, потом идёт
+     * вверх»): its muzzle under the bullets' start drawn up onto their line in 2 blocks, then their rise only from 2.4
+     * blocks out and slowly (0.03 a block to 5), the two bends one over the other: a knee, a shelf, a rise again, a dip
+     * aimed a little down (0.09 blocks at 3 degrees, 0.33 at 6). Drawn up over 6 blocks it rises evenly at any aim; 5
+     * blocks out it is 0.007 off their line. The others' bends are both down (their fall): 2.
+     */
+    static final double JOIN_GAS = 6;
 
     /**
      * Where the fuel let out at u of a slice is, age seconds after (no spread): the bullets' arc from where they are let
@@ -314,7 +322,7 @@ final class FireStreamDrops {
         // its first drops would crawl and bunch), across it it is drawn onto their line
         double ox = muzzle.x - spawn.x, oy = muzzle.y - spawn.y, oz = muzzle.z - spawn.z, along = ox * aim.x + oy * aim.y + oz * aim.z;
         Vec3 arc = s.flight.at(spawn.add(aim.x * along, aim.y * along, aim.z * along), aim.scale(s.flight.speed()), age);
-        double left = 1 - age * s.flight.speed() / JOIN;
+        double left = 1 - age * s.flight.speed() / (s.fuel == GAS ? JOIN_GAS : JOIN);
         if (left <= 0) return arc;
         left *= left;
         return arc.add((ox - aim.x * along) * left, (oy - aim.y * along) * left, (oz - aim.z * along) * left);

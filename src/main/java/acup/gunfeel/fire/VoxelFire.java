@@ -1775,6 +1775,31 @@ public final class VoxelFire {
     }
 
     /**
+     * For the stand: the stream's side view in numbers, its cubes of a ramp (cores, tongues, glow) seen from the eye along
+     * its look every half block 0.5..10 out (each ±0.25): "out:count,up" with up their mean height over the look's line.
+     */
+    public static String profileSample(double ex, double ey, double ez, float yaw, float pitch, int ramp) {
+        if (!(SIM instanceof CpuCubes cpu)) return "";
+        FireCubes c = cpu.cubes();
+        double ry = Math.toRadians(yaw), rp = Math.toRadians(pitch);
+        double dx = -Math.sin(ry) * Math.cos(rp), dy = -Math.sin(rp), dz = Math.cos(ry) * Math.cos(rp);
+        double ux = Math.cos(ry), uz = Math.sin(ry);
+        double wx = dy * uz, wy = dz * ux - dx * uz, wz = -dy * ux;
+        double[] n = new double[20], v = new double[20];
+        for (int i = 0; i < c.count; i++) {
+            if (c.type[i] != ramp) continue;
+            double px = c.ax + c.x[i] - ex, py = c.ay + c.y[i] - ey, pz = c.az + c.z[i] - ez, on = px * dx + py * dy + pz * dz;
+            int k = (int) Math.round(on * 2) - 1;
+            if (k < 0 || k >= 20) continue;
+            n[k]++;
+            v[k] += px * wx + py * wy + pz * wz;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; k < 20; k++) sb.append(k > 0 ? " " : "").append(String.format(java.util.Locale.ROOT, "%.1f:%d,%.3f", (k + 1) / 2.0, (int) n[k], v[k] / Math.max(1, n[k])));
+        return sb.toString();
+    }
+
+    /**
      * The stand's: the stream's cross-sections 1.5, 3, 5 and 7 blocks on from the eye along its aim: the cubes of a ramp
      * in a slab half a block thick, how many, their middle across (h level, v up) and their spread round it (rms), each
      * {@code d:n,h,v,w} (fire-p-gas-*'s burst: how the stream at one distance goes from frame to frame).

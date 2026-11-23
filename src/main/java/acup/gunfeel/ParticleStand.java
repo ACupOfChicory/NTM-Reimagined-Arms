@@ -2499,6 +2499,9 @@ public final class ParticleStand {
             LivingEntity th = THROWERS.get(0);
             Vec3 eye = th.getEyePosition();
             slices = acup.gunfeel.fire.VoxelFire.sliceSample(eye.x, eye.y, eye.z, th.getYRot(), th.getXRot(), acup.gunfeel.fire.VoxelFire.rampOf("gas"));
+            // the gas's side view every half block (the owner 11-23: «первые пару метров с подъёмом, потом вниз, потом вверх»)
+            GunFeel.LOGGER.info("[particlestand] profile {} {} {}", r.scene.name, r.variant(),
+                    acup.gunfeel.fire.VoxelFire.profileSample(eye.x, eye.y, eye.z, th.getYRot(), th.getXRot(), acup.gunfeel.fire.VoxelFire.rampOf("gas")));
         }
         GunFeel.LOGGER.info(String.format(Locale.ROOT, "[particlestand] burst %s %02d t %.4f dt_ms %.2f cubes %d slices %s", file.getFileName(), i, t, dt / 1e6,
                 acup.gunfeel.fire.VoxelFire.cubesLast, slices));
