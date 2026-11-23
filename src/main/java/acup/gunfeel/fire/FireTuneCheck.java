@@ -13,11 +13,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 
+import acup.gunfeel.GunFeel;
+
 /**
  * TEMPORARY, with FireTuneScreen (the owner's F10, 11-21), in a real client (-PfireTuneSelfTest): the screen opened in a
  * world and kept 150+ frames; its layout on the owner's likely screens (in the screen, nothing over another, each slider's
  * text within it at its least and most); every slider to its least and its most, the value in play and in the file; the
- * file read back; «Сбросить всё» and «Готово» pressed. Shots: fire-tune-shots/ in the game's folder.
+ * file read back; one set with the mouse (pressed, dragged, let go) and one left with Esc, both in the file; «Сбросить
+ * всё» and «Готово» pressed. Shots: fire-tune-shots/ in the game's folder.
  */
 public final class FireTuneCheck {
     private static final Deque<Runnable> TODO = new ArrayDeque<>();
@@ -92,6 +95,44 @@ public final class FireTuneCheck {
             FireTuneScreen.load();
             check.accept(same(max, values()), "файл " + FireTuneScreen.file().getFileName() + " записан и прочитан обратно: " + fileText());
         });
+        // as the owner sets one (11-23: his file was never seen kept): the mouse pressed on «Ширина у дула», dragged and
+        // let go, the file has it; another pressed and the screen left with Esc, the file has that too; opened again
+        TODO.add(() -> {
+            Button t = button(FireTuneScreen.NAMES[0]);
+            if (t != null) t.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+            FireTuneScreen.reset();
+            FireTuneScreen.save();
+        });
+        TODO.add(() -> {
+            var s = sliders().get(0);
+            double y = s.getY() + 10, from = mouseAt(s, 0.3), to = mouseAt(s, 0.6);
+            boolean took = screen.mouseClicked(mouse(from, y), false);
+            screen.mouseDragged(mouse(to, y), to - from, 0);
+            screen.mouseReleased(mouse(to, y));
+            double want = Math.round((s.row.min() + 0.6 * (s.row.max() - s.row.min())) / s.row.step()) * s.row.step(), got = s.row.values()[s.fuel];
+            boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(FireTuneScreen.NAMES[0] + ":") && l.contains(" " + s.row.key() + "=" + format(want, s.row.step())));
+            check.accept(took && Math.abs(got - want) < 1e-9 && inFile, "мышью: «" + s.getMessage().getString() + "» нажат на 30 %, протянут до 60 % и отпущен: в игре " + got
+                    + " (ждали " + format(want, s.row.step()) + "), в файле " + inFile);
+        });
+        TODO.add(() -> {
+            var s = sliders().get(2);
+            double y = s.getY() + 10, x = mouseAt(s, 0.8);
+            screen.mouseClicked(mouse(x, y), false);
+            double want = Math.round((s.row.min() + 0.8 * (s.row.max() - s.row.min())) / s.row.step()) * s.row.step();
+            boolean before = fileText().contains(" " + s.row.key() + "=" + format(want, s.row.step()));
+            // (not let go: a let-go keeps it too)
+            screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+            boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(FireTuneScreen.NAMES[0] + ":") && l.contains(" " + s.row.key() + "=" + format(want, s.row.step())));
+            check.accept(!before && inFile && mc.gui.screen() == null && Math.abs(s.row.values()[s.fuel] - want) < 1e-9,
+                    "Esc: «" + s.getMessage().getString() + "» нажат на 80 % (в файле до Esc " + before + "), Esc закрыл экран (" + mc.gui.screen() + ") и записал файл " + inFile);
+            screen = new FireTuneScreen();
+            mc.gui.setScreen(screen);
+        });
+        idle(3);
+        TODO.add(() -> {
+            var s = sliders().get(2);
+            check.accept(s.getMessage().getString().equals(s.row.text(s.row.values()[s.fuel])), "открыт снова: «" + s.getMessage().getString() + "»");
+        });
         idle(100);
         TODO.add(() -> {
             Button reset = button("Сбросить");
@@ -117,6 +158,33 @@ public final class FireTuneCheck {
             check.accept(open >= 100, "экран был открыт кадров: " + open);
             finish.run();
         });
+    }
+
+    // a slider's place under the mouse for this share of it (AbstractSliderButton: its handle's 8 pixels off)
+    private static double mouseAt(AbstractWidget s, double share) {
+        return s.getX() + 4 + share * (s.getWidth() - 8);
+    }
+
+    private static net.minecraft.client.input.MouseButtonEvent mouse(double x, double y) {
+        return new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+    }
+
+    /**
+     * The stand's (ParticleStand, -PfireLooks=new+auto+width=max): one setting at its least or most (or a number) for
+     * every fuel, the rest X2223's; "" all X2223's.
+     */
+    public static void standTune(String spec) {
+        FireTuneScreen.reset();
+        if (spec == null || spec.isEmpty()) return;
+        String[] p = spec.split("=");
+        for (var r : FireTuneScreen.ROWS)
+            if (r.key().equals(p[0])) {
+                double v = p[1].equals("min") ? r.min() : p[1].equals("max") ? r.max() : Double.parseDouble(p[1]);
+                for (int f : FireTuneScreen.FUELS) r.values()[f] = v;
+                GunFeel.LOGGER.info("[fire-tune] stand {}", spec);
+                return;
+            }
+        throw new IllegalArgumentException("no F10 setting " + spec);
     }
 
     private static void idle(int frames) {

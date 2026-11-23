@@ -16,6 +16,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.loading.FMLPaths;
 
+import acup.gunfeel.GunFeel;
+
 /**
  * TEMPORARY, the owner's test jar (11-21): «сделай мне просто, чтобы я сам мог в игре настроить как лучше, для каждого
  * топлива отдельно»: F10 opens sliders for the stream's tongues and cone by fuel, at once in play, kept in the game's
@@ -34,16 +36,18 @@ final class FireTuneScreen extends Screen {
     }
 
     static final Row[] ROWS = {
+            new Row("width", "Ширина у дула: %s бл", FireStreamDrops.TUNE_WIDTH, 0, 1.5, 0.05,
+                    "Струя: ширина у самого дула. Струя такой ширины с дула и дальше (раскрытие прибавляется к ней): 0 — тонкая нить, как в X2223."),
+            new Row("open_from", "Раскрывается с %s бл", FireStreamDrops.TUNE_OPEN_FROM, 0, 10, 0.1,
+                    "Струя: где начинает раскрываться. До этого расстояния от дула она не шире, чем у дула; дальше расширяется. Ширина на другом расстоянии к этому не привязана."),
+            new Row("open", "Раскрытие: ×%s", FireStreamDrops.TUNE_OPEN, 0, 5, 0.05,
+                    "Струя: насколько широко раскрывается после начала. 1 — как в X2223, 0 — не раскрывается совсем, 2 — вдвое шире на том же расстоянии."),
             new Row("tongue_full", "Языки полные с %s бл", FireStreamDrops.TUNE_TONGUE_FULL, 0.5, 8, 0.1,
                     "Языки: полная ширина к этому расстоянию. Дальше него от дула языки рождаются по всей ширине струи и отлетают как обычно; ближе — уже и спокойнее, плавно."),
             new Row("tongue_near", "Языки у дула: %s", FireStreamDrops.TUNE_TONGUE_NEAR, 0, 1, 0.01,
                     "Языки: радиус у дула. Как далеко от оси рождаются языки у самого дула, доля полной ширины: 0 — прямо в струе, 1 — как вдали."),
             new Row("tongue_drift", "Отлёт у дула: %s", FireStreamDrops.TUNE_TONGUE_DRIFT, 0, 1, 0.01,
                     "Языки: отлёт у дула. Как сильно языки у дула уходят вбок и вверх, доля обычного: 0 — летят вдоль струи, 1 — как вдали."),
-            new Row("cone_from", "Конус с %s бл", FireStreamDrops.TUNE_CONE_FROM, 0, 5.5, 0.1,
-                    "Конус: начало раскрытия. С какого расстояния от дула струя начинает расширяться. Ширина на 6 блоках при этом не меняется: раньше — значит плавнее."),
-            new Row("cone_at6", "Конус на 6 бл: ×%s", FireStreamDrops.TUNE_CONE_AT6, 0.2, 3, 0.05,
-                    "Конус: ширина на 6 блоках. Во сколько раз струя на 6 блоках шире (больше 1) или уже (меньше 1), чем в X2223."),
     };
     // X2223's, for «Сбросить»
     static final double[][] FIRST = new double[ROWS.length][];
@@ -63,7 +67,7 @@ final class FireTuneScreen extends Screen {
     // the fuel whose sliders are shown (a tab each: four columns went past a small window's width), kept between opens
     static int tab;
     // where things are, from the top (fits 240: the smallest GUI height)
-    private static final int TABS_Y = 16, SLIDERS_Y = 40, PITCH = 22, BUTTONS_Y = SLIDERS_Y + 5 * PITCH + 2, NOTE_Y = BUTTONS_Y + 24;
+    private static final int TABS_Y = 14, SLIDERS_Y = 36, PITCH = 21, BUTTONS_Y = SLIDERS_Y + 6 * PITCH + 1, NOTE_Y = BUTTONS_Y + 22;
 
     @Override
     protected void init() {
@@ -116,12 +120,12 @@ final class FireTuneScreen extends Screen {
         return l;
     }
 
-    // one fuel's values on the screen, short: the tongues' three, the cone's two
+    // one fuel's values on the screen, short: the stream's three, the tongues' three
     private static String shown(int c) {
         double[] v = new double[ROWS.length];
         for (int r = 0; r < ROWS.length; r++) v[r] = ROWS[r].values[FUELS[c]];
-        return NAMES[c] + ": языки " + number(v[0], 0.1) + " / " + number(v[1], 0.01) + " / " + number(v[2], 0.01) + ", конус " + number(v[3], 0.1) + " / ×"
-                + number(v[4], 0.01);
+        return NAMES[c] + ": струя " + number(v[0], 0.01) + " / " + number(v[1], 0.1) + " / ×" + number(v[2], 0.01) + ", языки " + number(v[3], 0.1) + " / "
+                + number(v[4], 0.01) + " / " + number(v[5], 0.01);
     }
 
     /** Where the last of those lines ends, from the top (the check: within the screen). */
@@ -171,8 +175,10 @@ final class FireTuneScreen extends Screen {
                         if (r.key.equals(p[0])) r.values[FUELS[c]] = Math.clamp(Double.parseDouble(p[1]), r.min, r.max);
                 }
             }
+            GunFeel.LOGGER.info("[fire-tune] read {}: {}", f, String.join(" | ", Files.readAllLines(f)));
         } catch (Exception e) {
-            // a broken file: X2223's values
+            // a broken file: X2223's values (and said: 11-23 the owner's file was not known to be read or kept)
+            GunFeel.LOGGER.error("[fire-tune] not read: {}", file(), e);
         }
     }
 
@@ -180,9 +186,13 @@ final class FireTuneScreen extends Screen {
         try {
             List<String> out = new ArrayList<>();
             for (int c = 0; c < FUELS.length; c++) out.add(line(c));
-            Files.write(file(), out);
+            Path f = file();
+            Files.createDirectories(f.getParent());
+            Files.write(f, out);
+            GunFeel.LOGGER.info("[fire-tune] kept {}: {}", f, String.join(" | ", out));
         } catch (Exception e) {
-            // not kept; still in play
+            // not kept; still in play (said in logs/ntm-gunfeel-debug.log, not swallowed: 11-23)
+            GunFeel.LOGGER.error("[fire-tune] not kept: {}", file(), e);
         }
     }
 

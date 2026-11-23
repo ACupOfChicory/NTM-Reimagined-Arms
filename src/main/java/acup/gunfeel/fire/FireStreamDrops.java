@@ -70,10 +70,14 @@ final class FireStreamDrops {
     static final double[] TUNE_TONGUE_NEAR = {NEAR, NEAR, NEAR, NEAR};
     /** Tongues: their drift aside and up at the nozzle, of the demo's (CALM, as a double: as read back from the file). */
     static final double[] TUNE_TONGUE_DRIFT = {0.2, 0.2, 0.2, 0.2};
-    /** The cone: begins opening this far out, blocks. */
-    static final double[] TUNE_CONE_FROM = {CONE_FROM, CONE_FROM, CONE_FROM, CONE_FROM};
-    /** The cone: its width 6 blocks out, of the X2223 one. */
-    static final double[] TUNE_CONE_AT6 = {1, 1, 1, 1};
+    // the stream itself (the owner on X2227, 11-23: «все эти слайдеры ничего не изменяют»: the cone's start was scaled to
+    // keep its width 6 blocks out, and the tongues' are rare), each on its own, nothing held to another:
+    /** The stream: its width at the nozzle and on all its way (twice the drops' spread across it), blocks. */
+    static final double[] TUNE_WIDTH = {0, 0, 0, 0};
+    /** The stream: begins opening this far out, blocks. */
+    static final double[] TUNE_OPEN_FROM = {CONE_FROM, CONE_FROM, CONE_FROM, CONE_FROM};
+    /** The stream: how wide it opens, of X2223's opening (0: not at all). */
+    static final double[] TUNE_OPEN = {1, 1, 1, 1};
 
     record Hit(Vec3 position, Direction face) { }
 
@@ -327,12 +331,11 @@ final class FireStreamDrops {
     }
 
     private static float cone(Slice s, double age) {
-        // (from the owner's F10: begins opening TUNE_CONE_FROM blocks out, as wide 6 blocks out as X2223's times
-        // TUNE_CONE_AT6; by default 3 blocks and 1, as X2223)
-        double from = TUNE_CONE_FROM[s.fuel] / FireBulletFlight.SHAPE_SPEED, six = 6 / FireBulletFlight.SHAPE_SPEED;
-        double out = Math.max(0.0, shapeAge(s, age) - from);
-        double scale = TUNE_CONE_AT6[s.fuel] * coneOf(s.fuel, six - CONE_FROM / FireBulletFlight.SHAPE_SPEED) / coneOf(s.fuel, Math.max(0.005, six - from));
-        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (coneOf(s.fuel, out) * scale) + (s.topaz ? 0.05F : 0F);
+        // (from the owner's F10: as wide as TUNE_WIDTH from the nozzle on, opening from TUNE_OPEN_FROM blocks out
+        // TUNE_OPEN times as fast as X2223's; by default 0, 3 blocks and 1, as X2223)
+        double out = Math.max(0.0, shapeAge(s, age) - TUNE_OPEN_FROM[s.fuel] / FireBulletFlight.SHAPE_SPEED);
+        return (float) (TUNE_WIDTH[s.fuel] / 2) + WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (coneOf(s.fuel, out) * TUNE_OPEN[s.fuel])
+                + (s.topaz ? 0.05F : 0F);
     }
 
     /** The cone's growth past its start (in the first stream's seconds): straight for the thick fuels, faster for the rest. */

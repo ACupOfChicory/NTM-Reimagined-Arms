@@ -389,13 +389,18 @@ public final class ParticleStand {
     private enum Mode { N, X, T }
 
     // look and light: VoxelFire's (the fire scenes' variants; "ntm" and "none" elsewhere)
-    private record Run(Scene scene, Mode mode, int round, String look, String light) {
+    // (tune: TEMPORARY, the owner's F10 (FireTuneCheck.standTune): one setting at its least or most, "" X2223's)
+    private record Run(Scene scene, Mode mode, int round, String look, String light, String tune) {
+        Run(Scene scene, Mode mode, int round, String look, String light) {
+            this(scene, mode, round, look, light, "");
+        }
+
         Run(Scene scene, Mode mode, int round) {
             this(scene, mode, round, "ntm", "none");
         }
 
         String variant() {
-            return mode == Mode.X ? "X" : look + ("none".equals(light) ? "" : "+" + light);
+            return mode == Mode.X ? "X" : look + ("none".equals(light) ? "" : "+" + light) + (tune.isEmpty() ? "" : "+" + tune);
         }
 
         String label() {
@@ -754,7 +759,7 @@ public final class ParticleStand {
                 if (xFirst) RUNS.add(new Run(s, Mode.X, r, "off", "none"));
                 for (int k = 0; k < FIRE_LOOKS.size(); k++) {
                     String[] v = FIRE_LOOKS.get((k + r) % FIRE_LOOKS.size()).split("\\+");
-                    RUNS.add(new Run(s, Mode.N, r, v[0], v.length > 1 ? v[1] : "none"));
+                    RUNS.add(new Run(s, Mode.N, r, v[0], v.length > 1 ? v[1] : "none", v.length > 2 ? v[2] : ""));
                 }
                 if (!xFirst) RUNS.add(new Run(s, Mode.X, r, "off", "none"));
                 continue;
@@ -2088,6 +2093,7 @@ public final class ParticleStand {
                 // the warm-up draws the new look, unmeasured
                 acup.gunfeel.fire.VoxelFire.look = "warm".equals(r.look) ? "new" : r.look;
                 acup.gunfeel.fire.VoxelFire.light = r.light;
+                acup.gunfeel.fire.FireTuneCheck.standTune(r.tune);
                 acup.gunfeel.fire.VoxelFire.clear();
                 setUp(r);
                 purge();
