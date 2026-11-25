@@ -54,26 +54,46 @@ class GasStirReads26Test {
         MethodNode m = method(node(GasStirBase.class), "blast", "(Ljava/lang/Object;DDDFLjava/util/function/BooleanSupplier;Lacup/gunfeel/host/GasGround;)V");
         assertEquals(List.of("java/util/function/BooleanSupplier.getAsBoolean()Z",
                 "acup/gunfeel/host/GasGround.clouds(Ljava/lang/Object;)Lacup/gunfeel/smoke/SmokeCloudSet;", "java/lang/Math.min(FF)F",
-                "acup/gunfeel/host/GasGround.stir(Ljava/lang/Object;ZDDDDDDFF)I"), accesses(m));
+                "acup/gunfeel/host/GasGround.stir(Ljava/lang/Object;ZZDDDDDDFF)I"), accesses(m));
         boolean f2d = false;
         for (AbstractInsnNode i : m.instructions) if (i.getOpcode() == Opcodes.F2D) f2d = true;
         assertTrue(f2d);
         assertEquals(List.of("java/util/function/BooleanSupplier.getAsBoolean()Z",
                 "acup/gunfeel/host/GasGround.clouds(Ljava/lang/Object;)Lacup/gunfeel/smoke/SmokeCloudSet;",
-                "acup/gunfeel/host/GasGround.stir(Ljava/lang/Object;ZDDDDDDFF)I"),
+                "acup/gunfeel/host/GasGround.stir(Ljava/lang/Object;ZZDDDDDDFF)I"),
                 accesses(method(node(GasStirBase.class), "bullet", "(Ljava/lang/Object;DDDDDDLjava/util/function/BooleanSupplier;Lacup/gunfeel/host/GasGround;)V")));
     }
 
-    // GasKind::gas captures nothing: the call site hands out one Predicate (the old GasStir::gas did the same)
+    // gas true: GasKind::gas, a handle straight to it; gas false (the smoke, SmokeHole): a lambda of the Reads that says
+    // not a gas. Both capture nothing: each call site hands out one Predicate. The true branch first (iload gas, ifeq)
     @Test
-    void theStirsPredicateCapturesNothing() throws Exception {
-        MethodNode m = method(node(GasPoison.Reads.class), "stir", "(Ljava/lang/Object;ZDDDDDDFF)I");
-        InvokeDynamicInsnNode indy = null;
-        for (AbstractInsnNode i : m.instructions) if (i instanceof InvokeDynamicInsnNode d) indy = d;
-        assertEquals("()Ljava/util/function/Predicate;", indy.desc);
-        Handle h = (Handle) indy.bsmArgs[1];
-        assertEquals("acup/gunfeel/gas/GasKind.gas(Lacup/gunfeel/smoke/SmokeKind;)Z", h.getOwner() + "." + h.getName() + h.getDesc());
-        assertEquals(Opcodes.H_INVOKESTATIC, h.getTag());
+    void theStirsPredicatesCaptureNothing() throws Exception {
+        MethodNode m = method(node(GasPoison.Reads.class), "stir", "(Ljava/lang/Object;ZZDDDDDDFF)I");
+        java.util.List<InvokeDynamicInsnNode> indys = new java.util.ArrayList<>();
+        int ifeq = -1, at = 0;
+        for (AbstractInsnNode i : m.instructions) {
+            if (i.getOpcode() == Opcodes.IFEQ && ifeq < 0) ifeq = at;
+            if (i.getOpcode() == Opcodes.IFNE) throw new AssertionError("ifne in stir: the branches swapped");
+            if (i instanceof InvokeDynamicInsnNode d) indys.add(d);
+            at++;
+        }
+        assertTrue(ifeq >= 0, "ifeq on gas");
+        assertEquals(2, indys.size());
+        for (InvokeDynamicInsnNode d : indys) assertEquals("()Ljava/util/function/Predicate;", d.desc);
+        Handle gas = (Handle) indys.get(0).bsmArgs[1];
+        assertEquals("acup/gunfeel/gas/GasKind.gas(Lacup/gunfeel/smoke/SmokeKind;)Z", gas.getOwner() + "." + gas.getName() + gas.getDesc());
+        assertEquals(Opcodes.H_INVOKESTATIC, gas.getTag());
+        Handle smoke = (Handle) indys.get(1).bsmArgs[1];
+        assertEquals(Opcodes.H_INVOKESTATIC, smoke.getTag());
+        assertEquals("(Lacup/gunfeel/smoke/SmokeKind;)Z", smoke.getDesc());
+        // the smoke's lambda run on every kind: not a gas
+        java.lang.reflect.Method l = GasPoison.Reads.class.getDeclaredMethod(smoke.getName(), acup.gunfeel.smoke.SmokeKind.class);
+        l.setAccessible(true);
+        java.util.List<acup.gunfeel.smoke.SmokeKind> kinds = new java.util.ArrayList<>(java.util.List.of(acup.gunfeel.smoke.SmokeKind.SMOKE,
+                acup.gunfeel.smoke.SmokeKind.WP, acup.gunfeel.smoke.SmokeKind.WP_SHELL));
+        for (GasKind g : GasKind.values()) kinds.add(g.smoke());
+        for (acup.gunfeel.smoke.SmokeKind k : kinds) assertEquals(!GasKind.gas(k), l.invoke(null, k), k.name());
+        assertTrue(kinds.stream().anyMatch(GasKind::gas) && kinds.stream().anyMatch(k -> !GasKind.gas(k)), "both kinds");
     }
 
     // the grenade read as before: its config, the kind's cloud, then (a cloud) where it hit, the face, how fast; the

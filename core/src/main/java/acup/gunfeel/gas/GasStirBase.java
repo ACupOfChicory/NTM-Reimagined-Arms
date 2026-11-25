@@ -51,7 +51,7 @@ public class GasStirBase {
         // a bullet that did not move (stuck after a hit) stirs nothing
         double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
         if (dx * dx + dy * dy + dz * dz < 1e-6 || !on.getAsBoolean() || ground.clouds(level) == null) return;
-        ground.stir(level, false, x0, y0, z0, x1, y1, z1, LINE_KEEP, LINE_KEEP_NEAR);
+        ground.stir(level, true, false, x0, y0, z0, x1, y1, z1, LINE_KEEP, LINE_KEEP_NEAR);
     }
 
     /** A blast of this reach (where it hurts, in blocks) went off at x, y, z. */
@@ -62,6 +62,6 @@ public class GasStirBase {
     static void blast(Object level, double x, double y, double z, float reach, BooleanSupplier on, GasGround ground) {
         if (!(reach > 0F) || !on.getAsBoolean() || ground.clouds(level) == null) return;
         float r = Math.min(BLAST_REACH_MAX, reach * BLAST_REACH);
-        ground.stir(level, true, x, y, z, r, 0, 0, BLAST_MOST, 0F);
+        ground.stir(level, true, true, x, y, z, r, 0, 0, BLAST_MOST, 0F);
     }
 }

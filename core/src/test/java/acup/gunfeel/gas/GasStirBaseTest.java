@@ -39,8 +39,8 @@ class GasStirBaseTest {
         @Override public boolean dry(Object level, int x, int y, int z) { throw new UnsupportedOperationException(); }
         @Override public boolean paint(Object level, long cell, int floorY) { throw new UnsupportedOperationException(); }
 
-        @Override public int stir(Object level, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) {
-            log.add("stir " + blast + " " + x0 + " " + y0 + " " + z0 + " " + x1 + " " + y1 + " " + z1 + " " + a + " " + b);
+        @Override public int stir(Object level, boolean gas, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) {
+            log.add("stir " + gas + " " + blast + " " + x0 + " " + y0 + " " + z0 + " " + x1 + " " + y1 + " " + z1 + " " + a + " " + b);
             return 0;
         }
 
@@ -55,7 +55,7 @@ class GasStirBaseTest {
     static final class Old {
         static void bullet(Ground g, Object level, double @Nullable [] from, double @Nullable [] to) {
             if (from == null || to == null || dist(from, to) < 1e-6 || !g.enabled.getAsBoolean() || g.clouds(level) == null) return;
-            g.stir(level, false, from[0], from[1], from[2], to[0], to[1], to[2], 0.80F, 0.94F);
+            g.stir(level, true, false, from[0], from[1], from[2], to[0], to[1], to[2], 0.80F, 0.94F);
         }
 
         static double dist(double[] a, double[] v) {
@@ -66,7 +66,7 @@ class GasStirBaseTest {
         static void blast(Ground g, Object level, double @Nullable [] at, float reach) {
             if (at == null || !(reach > 0F) || !g.enabled.getAsBoolean() || g.clouds(level) == null) return;
             float r = Math.min(16F, reach * 2F);
-            g.stir(level, true, at[0], at[1], at[2], r, 0, 0, 0.95F, 0F);
+            g.stir(level, true, true, at[0], at[1], at[2], r, 0, 0, 0.95F, 0F);
         }
 
         static @Nullable SmokeKind cloudOf(@Nullable GrenadeKind kind) {
@@ -184,7 +184,7 @@ class GasStirBaseTest {
         g.log.clear();
         g.clouds = new GasPoisonBaseTest.Set();
         GasStirBase.blast(level, 1, 2, 3, 20F, g.enabled, g);
-        assertEquals("stir true 1.0 2.0 3.0 16.0 0.0 0.0 0.95 0.0", g.log.getLast(), "the reach at most 16");
+        assertEquals("stir true true 1.0 2.0 3.0 16.0 0.0 0.0 0.95 0.0", g.log.getLast(), "the reach at most 16");
     }
 
     @Test
@@ -215,7 +215,7 @@ class GasStirBaseTest {
     @Test
     void stirringAllocatesNothingInCore() {
         Ground g = new Ground() {
-            @Override public int stir(Object level, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) {
+            @Override public int stir(Object level, boolean gas, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) {
                 return 0;
             }
 
@@ -243,7 +243,7 @@ class GasStirBaseTest {
 
     @Test
     void missingSaysSo() {
-        assertThrows(UnsupportedOperationException.class, () -> GasGround.MISSING.stir(null, false, 0, 0, 0, 0, 0, 0, 0, 0));
+        assertThrows(UnsupportedOperationException.class, () -> GasGround.MISSING.stir(null, false, false, 0, 0, 0, 0, 0, 0, 0, 0));
         assertThrows(UnsupportedOperationException.class, () -> GasGround.MISSING.spawn(null, 0, 0, 0, 0, 0, 0, SmokeKind.SMOKE, 1F));
         assertFalse(GasStirBase.class.isInterface());
     }
