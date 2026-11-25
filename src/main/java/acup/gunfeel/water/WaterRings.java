@@ -85,7 +85,7 @@ public final class WaterRings {
         Level level;
         private final BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
 
-        @Override public WaterSurface.Info surface(double x, double y, double z) {
+        @Override public WaterSurfaceBase.Info surface(double x, double y, double z) {
             return WaterSurface.at(level, x, y, z, false);
         }
 

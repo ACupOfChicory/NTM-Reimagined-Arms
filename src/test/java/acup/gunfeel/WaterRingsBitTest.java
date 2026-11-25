@@ -382,7 +382,7 @@ class WaterRingsBitTest {
             if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call) {
                 assertEquals("acup/gunfeel/water/WaterSurface", call.owner);
                 assertEquals("at", call.name);
-                assertEquals("(Lnet/minecraft/world/level/BlockGetter;DDDZ)Lacup/gunfeel/water/WaterSurface$Info;", call.desc);
+                assertEquals("(Lnet/minecraft/world/level/BlockGetter;DDDZ)Lacup/gunfeel/water/WaterSurfaceBase$Info;", call.desc);
                 assertEquals(org.objectweb.asm.Opcodes.ICONST_0, insn.getPrevious().getOpcode(), "depth=false");
                 count++;
             }

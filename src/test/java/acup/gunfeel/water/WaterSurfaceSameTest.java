@@ -85,7 +85,7 @@ class WaterSurfaceSameTest {
         for (int i = 0; i < a.length; i++) assertEquals(Double.doubleToRawLongBits(a[i]), Double.doubleToRawLongBits(b[i]), at + " [" + i + "]");
     }
 
-    static void sameInfo(WaterSurface.@Nullable Info a, WaterSurface.@Nullable Info b, String at) {
+    static void sameInfo(WaterSurfaceBase.@Nullable Info a, WaterSurfaceBase.@Nullable Info b, String at) {
         if (a == null) { assertNull(b, at); return; }
         assertNotNull(b, at);
         double[] x = {a.y(), a.fx(), a.fz(), a.depth()}, y = {b.y(), b.fx(), b.fz(), b.depth()};
@@ -110,7 +110,7 @@ class WaterSurfaceSameTest {
                 if (a != null) found++;
                 double x = bx + r.nextDouble(), z = bz + r.nextDouble();
                 boolean depth = r.nextBoolean();
-                WaterSurface.Info i = WaterSurfaceOld.at(box, x, y, z, depth), j = WaterSurface.at(box, x, y, z, depth);
+                WaterSurfaceBase.Info i = WaterSurfaceOld.at(box, x, y, z, depth), j = WaterSurface.at(box, x, y, z, depth);
                 sameInfo(i, j, at + " at " + depth);
                 if (i != null) infos++;
                 if (k % 8 == 0) {

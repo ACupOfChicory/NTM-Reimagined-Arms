@@ -58,12 +58,12 @@ final class WaterSurfaceOld {
     }
 
     // the surface under (x, z) near height y, searched from floor(y)+1 down to floor(y)-3 (the demo's surfaceAt)
-    public static WaterSurface.@Nullable Info at(BlockGetter level, double x, double y, double z) {
+    public static WaterSurfaceBase.@Nullable Info at(BlockGetter level, double x, double y, double z) {
         return at(level, x, y, z, true);
     }
 
     // depth = false: the particles' and rings' every-tick ask, without the walk down the column (depth is NaN then)
-    public static WaterSurface.@Nullable Info at(BlockGetter level, double x, double y, double z, boolean depth) {
+    public static WaterSurfaceBase.@Nullable Info at(BlockGetter level, double x, double y, double z, boolean depth) {
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
         double[] c = top(level, bx, bz, y, 3);
         if (c == null) return null;
@@ -82,7 +82,7 @@ final class WaterSurfaceOld {
                 q.move(0, -1, 0);
             }
         }
-        return new WaterSurface.Info(h, flow.x, flow.z, flow.x == 0 && flow.z == 0, d);
+        return new WaterSurfaceBase.Info(h, flow.x, flow.z, flow.x == 0 && flow.z == 0, d);
     }
 
     // the surface height at (x, z) on a cell's corners {NW, SW, SE, NE}

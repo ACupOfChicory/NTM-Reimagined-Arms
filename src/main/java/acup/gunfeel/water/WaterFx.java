@@ -365,7 +365,7 @@ public final class WaterFx {
         switch (p.kind) {
             case FOAM, POP -> {
                 if (p.kind == WaterBit.Kind.FOAM && p.mode == 1) return;
-                WaterSurface.Info s = WaterSurface.at(level, p.x, p.y + 0.4, p.z);
+                WaterSurfaceBase.Info s = WaterSurface.at(level, p.x, p.y + 0.4, p.z);
                 if (s == null) {
                     overAir++;
                     fault(p, level, "over air", Double.NaN);
@@ -373,7 +373,7 @@ public final class WaterFx {
             }
             case DROP -> {
                 if (!WaterSurface.wet(level, (int) Math.floor(p.x), (int) Math.floor(p.y), (int) Math.floor(p.z))) return;
-                WaterSurface.Info s = WaterSurface.at(level, p.x, p.y + 0.4, p.z);
+                WaterSurfaceBase.Info s = WaterSurface.at(level, p.x, p.y + 0.4, p.z);
                 if (s != null) under(p, level, s.y() - p.y);
             }
             default -> {
