@@ -329,10 +329,12 @@ final class AiCheckEntityView {
         return true;
     }
 
-    /** the former code's branches the stages do not take, each find against core's (AiN10Alike) */
+    /**
+     * entries the stages do not make, by what comes of them: a way in found and its places out of the room, a room fought
+     * in with one of the side in it, by it and gone, a room too wide for the burst, a room shallower than the aim, an
+     * opening too wide to go in by
+     */
     private void entries() {
-        AiN10Alike alike = AiN10Alike.on;
-        if (alike == null) return;
         var type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy"));
         Mob bm = (Mob) type.create(level, EntitySpawnReason.COMMAND), mm = (Mob) type.create(level, EntitySpawnReason.COMMAND);
         bm.setPos(ex + 2.5, ey, ez + 8.5);
@@ -344,10 +346,6 @@ final class AiCheckEntityView {
         }
         AiBot bot = AiBots.attach(bm, AiProfile.SOLDIER);
         AiBots.attach(mm, AiProfile.SOLDIER);
-        long[] was = AiEntryFindOld.br.clone();
-        StringBuilder made = new StringBuilder();
-        java.util.function.Consumer<AiEntryBase.Op<AiBot, Vec3>> note = o -> made.append(" [room ").append(o.room).append(o.plan == null || o.room < 0 ? "" : " cells " + o.plan.size[o.room])
-                .append(o.way == null ? " no way" : " way " + o.way.width + " turn " + o.way.turn).append(" aim ").append(o.aim).append(']');
         long tick = level.getGameTime();
         int[] id = {-9100};
         java.util.function.BiFunction<double[], Boolean, TargetMemory.Contact> contact = (at, place) -> {
@@ -358,51 +356,45 @@ final class AiCheckEntityView {
             c.place = place;
             return c;
         };
-        java.util.Map<Long, AiEntryBase.Op<AiBot, Vec3>> ops = AiEntryBase.opsMade(level);
-        boolean hiddenWas = AiEntry.stackHidden;
+        boolean found = false, placesOut = false, foughtIn = false, foughtBy = false, foughtGone = false, wide = false, shallow = false, tooWide = false;
+        String how = "";
         try {
-            // a: not weighing what is seen
-            AiEntry.stackHidden = false;
-            alike.find(bot, level, contact.apply(new double[] {ex + 2.5, ey, ez + 2.5}, false), tick);
-            AiEntry.stackHidden = hiddenWas;
-            // a, fought in: one of its side in there; then just behind the wall by where the foe fell; then gone (the
-            // answer changed); a fresh key for each, sharing the entry
+            // a: the way in one wide, its door, the aim DEEP cells in from it, the places beside it out of the room
+            AiEntryBase.Op<AiBot, Vec3> a = AiEntryBase.find(AiEntry.STAFF, bot, level, contact.apply(new double[] {ex + 2.5, ey, ez + 2.5}, false), tick);
+            found = a.way != null && a.way.width == 1 && a.door.equals(new Vec3(ex + 2.5, ey + 1.1, ez + 5.5)) && a.aim.equals(new Vec3(ex + 2.5, ey, ez + 1.5));
+            placesOut = a.plan != null && a.places.size() >= 2;
+            for (long[] pl : a.places) placesOut &= a.plan != null && a.plan.room(pl[0]) != a.room;
+            how = " a: way " + (a.way == null ? "none" : a.way.width) + " door " + a.door + " aim " + a.aim + " places " + a.places.size();
+            // a, fought in: one of its side in there (no grenade); just behind the wall by where the foe fell (none);
+            // gone (one may go in)
             TargetMemory.Contact fought = contact.apply(new double[] {ex + 2.5, ey, ez + 1.5}, true);
-            note.accept(alike.find(bot, level, fought, tick + 1));
+            foughtIn = AiEntryBase.find(AiEntry.STAFF, bot, level, fought, tick + 1).noFrag;
             mm.setPos(ex + 2.5, ey, ez - 1.5);
-            alike.find(bot, level, fought, tick + 1 + AiEntryBase.FRAG_AGAIN);
+            foughtBy = AiEntryBase.find(AiEntry.STAFF, bot, level, fought, tick + 1 + AiEntryBase.FRAG_AGAIN).noFrag;
             mm.setPos(ex + 2.5, ey, ez + 40.5);
-            alike.find(bot, level, fought, tick + 1 + 2 * AiEntryBase.FRAG_AGAIN);
-            // b: a room wide, fought in (its far corners out of a grenade's reach)
-            note.accept(alike.find(bot, level, contact.apply(new double[] {ex + 13.5, ey, ez + 1.5}, true), tick + 40));
-            // d: shallower than the aim goes in (the aim at its back wall)
-            note.accept(alike.find(bot, level, contact.apply(new double[] {ex + 47.5, ey, ez + 1.5}, false), tick + 43));
-            // c: its only way in too wide
-            alike.find(bot, level, contact.apply(new double[] {ex + 36.5, ey, ez + 2.5}, false), tick + 41);
-            // past 64 entries of the level: the old ones let go
-            for (long k = 0; k < 65; k++) {
-                AiEntryBase.Op<AiBot, Vec3> o = new AiEntryBase.Op<>(Vec3.ZERO);
-                o.made = tick - AiEntryBase.ENTRY_MAX - 5;
-                ops.put(0x7E57_0000_0000L + k, o);
-            }
-            alike.find(bot, level, contact.apply(new double[] {ex + 3.5, ey, ez + 3.5}, false), tick + 42);
+            foughtGone = !AiEntryBase.find(AiEntry.STAFF, bot, level, fought, tick + 1 + 2 * AiEntryBase.FRAG_AGAIN).noFrag;
+            // b: a room twelve wide fought in: its far corners out of a grenade's reach, none goes in
+            AiEntryBase.Op<AiBot, Vec3> b = AiEntryBase.find(AiEntry.STAFF, bot, level, contact.apply(new double[] {ex + 13.5, ey, ez + 1.5}, true), tick + 40);
+            wide = b.way != null && b.noFrag;
+            // d: three deep: the aim at its back wall
+            AiEntryBase.Op<AiBot, Vec3> d = AiEntryBase.find(AiEntry.STAFF, bot, level, contact.apply(new double[] {ex + 47.5, ey, ez + 1.5}, false), tick + 41);
+            shallow = d.way != null && d.aim.equals(new Vec3(ex + 48.5, ey, ez + 1.5));
+            // c: its only way in three wide: none
+            AiEntryBase.Op<AiBot, Vec3> c = AiEntryBase.find(AiEntry.STAFF, bot, level, contact.apply(new double[] {ex + 36.5, ey, ez + 2.5}, false), tick + 42);
+            tooWide = c.way == null;
+            how += "; b way " + (b.way != null) + " noFrag " + b.noFrag + "; d aim " + d.aim + "; c way " + (c.way != null);
         } finally {
-            AiEntry.stackHidden = hiddenWas;
-            for (long k = 0; k < 65; k++) ops.remove(0x7E57_0000_0000L + k);
             int team = AiSquads.team(bot).hashCode();
-            ops.values().removeIf(o -> o.team == team);
+            java.util.Map<Long, AiEntryBase.Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
+            if (ops != null) ops.values().removeIf(o -> o.team == team);
             bm.discard();
             mm.discard();
         }
-        StringBuilder got = new StringBuilder();
-        boolean all = true;
-        for (int b : new int[] {AiEntryFindOld.B_NOT_HIDDEN, AiEntryFindOld.B_FOUGHT_IN, AiEntryFindOld.B_FOUGHT_OWN, AiEntryFindOld.B_FOUGHT_CHANGED, AiEntryFindOld.B_FOUGHT_FAR,
-                AiEntryFindOld.B_AIM_END, AiEntryFindOld.B_WIDE, AiEntryFindOld.B_NO_WAY, AiEntryFindOld.B_CROWDED}) {
-            long n = AiEntryFindOld.br[b] - was[b];
-            got.append(' ').append(AiEntryFindOld.NAMES[b]).append(' ').append(n);
-            all &= n > 0;
-        }
-        check.check("entityview: entries the stages do not make, each find as the former code's (N10):" + got + made, all);
+        check.check("entityview: an entry's way in, door, aim and places out of the room (" + found + " " + placesOut + ");" + how, found && placesOut);
+        check.check("entityview: a room fought in: no grenade with one of its side in it or by where the foe fell, one when gone (" + foughtIn + " " + foughtBy + " "
+                + foughtGone + ")", foughtIn && foughtBy && foughtGone);
+        check.check("entityview: a room too wide for the burst no grenade, one shallower the aim at its back wall, an opening three wide no entry (" + wide + " "
+                + shallow + " " + tooWide + ")", wide && shallow && tooWide);
     }
 
     private void throwSite() {
