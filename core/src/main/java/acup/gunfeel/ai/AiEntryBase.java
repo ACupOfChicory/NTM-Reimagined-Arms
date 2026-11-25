@@ -725,30 +725,6 @@ public final class AiEntryBase {
     /** when an entry last went to its throw (FRAG), last went in (GO) */
     static long fragLast = Long.MIN_VALUE, goLast = Long.MIN_VALUE;
 
-    /** N12a's check, gone with its cleanup: what the clock asked in a call (thrower, planFree; each once at most) */
-    static boolean asking;
-    static int throwersAsked, planFreesAsked;
-    static @Nullable Object throwerAsked;
-    static boolean planFreeWas;
-
-    static <B extends AiBotBase, V> @Nullable B throwerAsk(Staff<V> staff, Op<B, V> op, Object level, long tick) {
-        B t = thrower(staff, op, level, tick);
-        if (asking) {
-            throwersAsked++;
-            throwerAsked = t;
-        }
-        return t;
-    }
-
-    static boolean planFreeAsk(Object level, long tick) {
-        boolean f = AiGrenadesBase.planFree(level, tick);
-        if (asking) {
-            planFreesAsked++;
-            planFreeWas = f;
-        }
-        return f;
-    }
-
     static void fate(String s) {
         if (fates.size() < 256) fates.add(s);
     }
@@ -837,7 +813,7 @@ public final class AiEntryBase {
     static <B extends AiBotBase, V> void again(Staff<V> staff, Op<B, V> op, Object level, long tick) {
         boolean armed = false;
         for (B b : op.members) armed |= b.grenades > 0;
-        op.thrower = armed ? throwerAsk(staff, op, level, tick) : null;
+        op.thrower = armed ? thrower(staff, op, level, tick) : null;
         if (op.thrower != null) {
             fate("the slicing showed a foe in there: a grenade again");
             op.tries = 0;
@@ -870,7 +846,7 @@ public final class AiEntryBase {
         boolean live = live(op, tick) || op.sliceFoe;
         boolean noFrag = op.noFrag && !live;
         op.fragPlace = op.fragSeen != Long.MIN_VALUE && !live;
-        op.thrower = all && !noFrag ? throwerAsk(staff, op, level, tick) : null;
+        op.thrower = all && !noFrag ? thrower(staff, op, level, tick) : null;
         if (noFrag) {
             noFragFought++;
             fate("a room fought in, no grenade: too big, or one of its side or one to be spared there");
@@ -969,8 +945,8 @@ public final class AiEntryBase {
     static <B extends AiBotBase, V> void hand(Staff<V> staff, Op<B, V> op, Object level, long tick) {
         int armed = 0;
         for (B b : op.members) if (b.grenades > 0 && !op.tried.contains(b)) armed++;
-        if (armed > 0 && !planFreeAsk(level, tick) && tick - op.handing < HAND_MAX) return;
-        op.thrower = armed > 0 ? throwerAsk(staff, op, level, tick) : null;
+        if (armed > 0 && !AiGrenadesBase.planFree(level, tick) && tick - op.handing < HAND_MAX) return;
+        op.thrower = armed > 0 ? thrower(staff, op, level, tick) : null;
         // a soldier reloading or lying may be ready in a moment
         if (op.thrower == null && armed > 0 && tick - op.handing < HAND_MAX && why[0] == op.why0[0] && why[1] == op.why0[1] && why[2] == op.why0[2] && why[3] == op.why0[3] && why[4] == op.why0[4]) return;
         op.handing = Long.MIN_VALUE;
