@@ -132,16 +132,11 @@ public final class AiEntry {
         @Override public boolean hidden() { return AiEntry.hidden(); }
         @Override public void fate(String s) { AiEntry.fate(s); }
         @Override public boolean fragOn() { return AiEntry.fragOn(); }
-        @Override public boolean powder() { return AiEntry.powderOn(); }
+        @Override public boolean powder() { return AiEntry.powder(); }
 
         @Override
         public AiGrenadesBase.@Nullable Throw<Vec3> planStick(Object level, double x, double eye, double z, Vec3 at, java.util.function.Predicate<Vec3> safe) {
-            // (N11's check: the points asked about counted)
-            java.util.function.Predicate<Vec3> asked = AiN11Alike.on == null ? safe : v -> {
-                AiN11Alike.newCalls++;
-                return safe.test(v);
-            };
-            return AiGrenades.planStickBase((ServerLevel) level, x, eye, z, at, asked);
+            return AiGrenades.planStickBase((ServerLevel) level, x, eye, z, at, safe);
         }
     };
 
@@ -187,22 +182,9 @@ public final class AiEntry {
         return new Vec3(BlockPos.getX(cell) + 0.5, BlockPos.getY(cell) + up, BlockPos.getZ(cell) + 0.5);
     }
 
-    /** N11's check (AiEntrySafeOld): cell and mid */
-    static long cellOf(double x, double y, double z) {
-        return cell(x, y, z);
-    }
-
-    static Vec3 midOf(long cell, double up) {
-        return mid(cell, up);
-    }
-
     /** whether an entry throws a grenade at all (its settings) */
     static boolean fragOn() {
         return frag && AiGrenades.on && ReaimTimes.flag(FRAG_KEY, true);
-    }
-
-    static boolean powderOn() {
-        return powder();
     }
 
     /**
@@ -425,18 +407,12 @@ public final class AiEntry {
      * thrower stopped so would be lost before its throw).
      */
     static boolean holds(AiBot bot, ServerLevel level) {
-        boolean now = AiEntryBase.holds(STAFF, bot, level);
-        AiN11Alike a = AiN11Alike.on;
-        if (a != null) a.same("holds " + bot.mob.getId(), AiEntrySafeOld.holds(bot, level), now);
-        return now;
+        return AiEntryBase.holds(STAFF, bot, level);
     }
 
     /** whether it is one of an entry going on (or its thrower): not held by another's grenade (AiBunker.holds) */
     static boolean going(AiBot bot, ServerLevel level) {
-        boolean now = AiEntryBase.going(bot, level);
-        AiN11Alike a = AiN11Alike.on;
-        if (a != null) a.same("going " + bot.mob.getId(), AiEntrySafeOld.going(bot, level), now);
-        return now;
+        return AiEntryBase.going(bot, level);
     }
 
     private static @Nullable Vec3 step(Op<AiBot, Vec3> op, AiRooms.Plan plan, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
@@ -1030,8 +1006,7 @@ public final class AiEntry {
 
     /** the one of the entry that throws (AiEntryBase.thrower); null: none */
     private static @Nullable AiBot thrower(Op<AiBot, Vec3> op, ServerLevel level, long tick) {
-        AiN11Alike a = AiN11Alike.on;
-        return a == null ? AiEntryBase.thrower(STAFF, op, level, tick) : a.thrower(op, level, tick);
+        return AiEntryBase.thrower(STAFF, op, level, tick);
     }
 
     /** the thrower: out before the way in, its door opened, the grenade in; then back beside it as its arm goes over */
@@ -1064,16 +1039,12 @@ public final class AiEntry {
 
     /** whether a burst here harms none of the thrower's own (AiEntryBase.safe) */
     private static boolean safe(Op<AiBot, Vec3> op, ServerLevel level, VoxelRay.Source src, acup.gunfeel.host.Body thrower, Vec3 b) {
-        AiN11Alike a = AiN11Alike.on;
-        return a == null ? AiEntryBase.safe(STAFF, op, level, src, thrower, b) : a.safe(op, level, src, thrower, b);
+        return AiEntryBase.safe(STAFF, op, level, src, thrower, b);
     }
 
     /** a grenade thrown into a room before an entry that does this mob no harm where it is (AiEntryBase.keeps) */
     static boolean keeps(ServerLevel level, AiBot bot, int grenade, Vec3 burst, VoxelRay.Source src) {
-        boolean now = AiEntryBase.keeps(level, bot, grenade, burst, src, AiGrenades.VECTORS);
-        AiN11Alike a = AiN11Alike.on;
-        if (a != null) a.same("keeps " + bot.mob.getId() + " " + grenade, AiEntrySafeOld.keeps(level, bot, grenade, burst, src), now);
-        return now;
+        return AiEntryBase.keeps(level, bot, grenade, burst, src, AiGrenades.VECTORS);
     }
 
     /** the stands: this one's part in an entry (its phase, its number, the thrower, its place to wait at), "-" if none */
