@@ -54,10 +54,7 @@ public final class AiEntry {
 
     /** one a grenade into a room is kept from (AiEntryBase.spared) */
     static boolean spared(net.minecraft.world.entity.LivingEntity e) {
-        boolean now = AiEntryBase.spared(EntityBody.of(e));
-        AiN10Alike a = AiN10Alike.on;
-        if (a != null) a.spared(e, now);
-        return now;
+        return AiEntryBase.spared(EntityBody.of(e));
     }
 
 
@@ -135,12 +132,7 @@ public final class AiEntry {
         @Override public AiGrenadesBase.Vectors<Vec3> vectors() { return AiGrenades.VECTORS; }
         @Override public Vec3 zero() { return Vec3.ZERO; }
         @Override public boolean hidden() { return AiEntry.hidden(); }
-        @Override
-        public void fate(String s) {
-            AiEntry.fate(s);
-            AiN10Alike a = AiN10Alike.on;
-            if (a != null) a.core.add("fate " + s);
-        }
+        @Override public void fate(String s) { AiEntry.fate(s); }
     };
 
     private AiEntry() {
@@ -242,8 +234,7 @@ public final class AiEntry {
 
     /** the side's entry after this target (AiEntryBase.find) */
     private static Op<AiBot, Vec3> find(AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick) {
-        AiN10Alike a = AiN10Alike.on;
-        return a == null ? AiEntryBase.find(STAFF, bot, level, c, tick) : a.find(bot, level, c, tick);
+        return AiEntryBase.find(STAFF, bot, level, c, tick);
     }
 
     /**
@@ -562,13 +553,12 @@ public final class AiEntry {
      * its own cell, none in the line from another's to the opening. Once, as the entry is made; glass hides nothing.
      */
     public static final String STACK_KEY = "aiEntryStackHidden";
-    static boolean stackHidden = true;
     /** the stands: entries all of whose went in, and their ticks from in to all of them in their places there */
     public static int goes;
     public static long goTicks;
 
     static boolean hidden() {
-        return stackHidden && ReaimTimes.flag(STACK_KEY, true);
+        return ReaimTimes.flag(STACK_KEY, true);
     }
 
     /**
@@ -587,10 +577,7 @@ public final class AiEntry {
     /** the room it goes into, now (PRIMED), its plan and room; else null */
     static AiEntryBase.@Nullable Primed primed(AiBot bot, long tick) {
         if (!primedOn || !(bot.mob.level() instanceof ServerLevel level) || !on() || !ReaimTimes.flag(PRIMED_KEY, true)) return null;
-        AiEntryBase.Primed now = AiEntryBase.primed(level, bot, tick);
-        AiN10Alike a = AiN10Alike.on;
-        if (a != null) a.primed(bot, tick, now);
-        return now;
+        return AiEntryBase.primed(level, bot, tick);
     }
 
 
