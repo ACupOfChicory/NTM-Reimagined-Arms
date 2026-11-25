@@ -123,9 +123,7 @@ public final class AiEntry {
 
     /** the entry's next part, when its time has come (AiEntryBase.advance) */
     static void advance(Op<AiBot, Vec3> op, ServerLevel level, long tick) {
-        AiN12Alike a = AiN12Alike.on;
-        if (a == null) AiEntryBase.advance(STAFF, op, level, tick);
-        else a.advance(op, level, tick);
+        AiEntryBase.advance(STAFF, op, level, tick);
     }
 
     static boolean on() {
