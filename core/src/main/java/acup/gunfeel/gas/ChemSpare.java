@@ -40,7 +40,12 @@ public final class ChemSpare {
         byCloud.values().removeIf(s -> now >= s[1]);
     }
 
-    public boolean isEmpty() {
+    /** The clouds held (for the tests: expire lets go of the spent ones). */
+    int size() {
+        return byCloud.size();
+    }
+
+        public boolean isEmpty() {
         return byCloud.isEmpty();
     }
 }
