@@ -703,8 +703,12 @@ public final class AiEntryBase {
     /** in they go this long at most, ticks */
     static final int GO_MAX = 100;
     /**
-     * going in: the first ENTER_AIM ticks after the way in its gun on its dead corner; one of it killed in there, those
-     * not in yet hold by the way in HOLD_AFTER ticks (26.2's AiEntry.entering)
+     * Going in, the first ENTER_AIM ticks after the way in: its gun and eyes on the dead corner of its side (26.2's
+     * AiEntry.entering), whatever it heard or was hit by from where it does not see (a foe in sight it fights). The
+     * stands (slice, X1589): of 49 killed in the room by one by the side wall, 17 were looking away as it came into
+     * sight (a noise, a hit, an answer had turned them), 21 had not noticed it, it fired first in 45. One of it killed
+     * in there going in: those not in yet hold by the way in HOLD_AFTER ticks, their guns on where the shot came from
+     * (not in one by one after it into the same gun: the stands, the second killed 6 to 14 ticks after).
      */
     static final int ENTER_AIM = 20, HOLD_AFTER = 60;
     /**
@@ -995,22 +999,6 @@ public final class AiEntryBase {
 
     static final int FRAG_EVERY = 5, FRAG_TRIES = 4;
 
-    /**
-     * The checks' hooks (N12b, gone in its cleanup): what frag read after it had written (arrived after its step out,
-     * mayPlan's one plan a tick, the throw planned, the grenade thrown), for the former code run dry after it.
-     */
-    static byte arrivedWas = -1, mayPlanWas = -1;
-    static AiGrenadesBase.@Nullable Throw<?> throwWas;
-    static @Nullable Body thrownWas;
-
-    /** N12b's check (gone in its cleanup): told before and after the frag in throwing, its advance done */
-    interface FragCheck {
-        void before(Op<?, ?> op, Object level);
-        void after(Op<?, ?> op, Object s, AiBotBase bot, Object level, long tick);
-    }
-
-    static @Nullable FragCheck fragCheck;
-
     /** one of the entry's step: where it looks (the way in, a corner, a slice's aim), null: as before (26.2's step) */
     static <B extends AiBotBase, V> @Nullable V step(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, Object s, B bot, Object level, long tick) {
         if (op.phase == OVER || op.done.contains(bot)) return null;
@@ -1057,18 +1045,12 @@ public final class AiEntryBase {
         AiRooms.Way way = op.way;
         if (way == null) return;
         staff.goOut(bot, op.front, op.offX, op.offZ);
-        boolean arrived = bot.mover().arrived();
-        arrivedWas = (byte) (arrived ? 1 : 0);
-        if (!arrived) return;
+        if (!bot.mover().arrived()) return;
         for (long at : way.cells) staff.open(level, bot, at);
-        if ((tick - op.phaseAt) % FRAG_EVERY != 0) return;
-        boolean may = AiGrenadesBase.mayPlan(level, tick);
-        mayPlanWas = (byte) (may ? 1 : 0);
-        if (!may) return;
+        if ((tick - op.phaseAt) % FRAG_EVERY != 0 || !AiGrenadesBase.mayPlan(level, tick)) return;
         VoxelRay.Source src = staff.voxels(level);
         Body m = bot.body;
         AiGrenadesBase.Throw<V> t = staff.planStick(level, m.x(), m.y() + m.eyeHeight(), m.z(), op.aim, at -> safe(staff, op, level, src, bot.body, at));
-        throwWas = t;
         if (t == null) {
             if (++op.tries >= FRAG_TRIES) {
                 noThrow++;
@@ -1077,9 +1059,7 @@ public final class AiEntryBase {
             }
             return;
         }
-        Body thrown = staff.threwInto(s, bot, level, t, staff.powder(), tick);
-        thrownWas = thrown;
-        op.fragId = thrown.id();
+        op.fragId = staff.threwInto(s, bot, level, t, staff.powder(), tick).id();
         frags++;
         if (op.fragPlace) fragsFought++;
         fate(op.fragPlace ? "thrown (a room fought in)" : "thrown");
@@ -1103,10 +1083,7 @@ public final class AiEntryBase {
                 // (shot at since its throw began: not out into that fire; it takes cover as ever, and at FRAG_MAX the
                 // grenade goes to another of it)
                 if (op.phase != FRAG || op.thrower != bot || bot.memory.shotTick() >= op.phaseAt) return null;
-                FragCheck check = fragCheck;
-                if (check != null) check.before(op, level);
                 frag(staff, op, s, bot, level, tick);
-                if (check != null) check.after(op, s, bot, level, tick);
                 return op.door;
             } catch (RuntimeException e) {
                 AiRooms.fault("an entry's throw", op.lost, e);
