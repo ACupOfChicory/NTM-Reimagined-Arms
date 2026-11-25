@@ -735,6 +735,17 @@ public final class RenderPort26 implements RenderPort, RenderSink, CameraFrame {
 
     // ---- the writers: the calls the holes made on the game's VertexConsumer before the port, one by one
 
+    /**
+     * core's writer onto a VertexConsumer of the frame's queue (submitCustomGeometry's pose and consumer), for core's
+     * vertices drawn by the version's own queue (the rounds in water, SunkBullets)
+     */
+    public static VertexWriter writer(PoseStack.Pose pose, VertexConsumer vc) {
+        Writer w = new Writer();
+        w.pose = pose;
+        w.vc = vc;
+        return w;
+    }
+
     // (package-private: HoleDecalsBitTest writes through it)
     static class Writer implements VertexWriter {
         PoseStack.Pose pose;
