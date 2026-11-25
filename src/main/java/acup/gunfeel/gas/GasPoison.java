@@ -18,9 +18,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 
 import acup.gunfeel.host.GasGround;
 import acup.gunfeel.smoke.SmokeClouds;
+import acup.gunfeel.smoke.SmokeKind;
 
 /**
  * Ground under the gas for long becomes a poisoned biome of its own (server key {@code gasPoison}, on by
@@ -69,6 +71,13 @@ public final class GasPoison extends GasPoisonBase {
         @Override public @Nullable SmokeClouds clouds(Object level) { return SmokeClouds.get((Level) level); }
         @Override public boolean dry(Object level, int x, int y, int z) { return ((Level) level).getFluidState(new BlockPos(x, y, z)).isEmpty(); }
         @Override public boolean paint(Object level, long cell, int floorY) { return GasPoison.paint((ServerLevel) level, cell, floorY); }
+        // the gas clouds only (GasStir's rule); GasKind::gas captures nothing: one Predicate for all calls
+        @Override public int stir(Object level, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) {
+            return SmokeClouds.stir((ServerLevel) level, new SmokeClouds.Stir(0, blast, x0, y0, z0, x1, y1, z1, a, b), GasKind::gas);
+        }
+        @Override public int spawn(Object level, double x, double y, double z, double dx, double dy, double dz, SmokeKind kind, float scale) {
+            return SmokeClouds.spawn((ServerLevel) level, new Vec3(x, y, z), new Vec3(dx, dy, dz), kind, scale);
+        }
     }
 
     /**
