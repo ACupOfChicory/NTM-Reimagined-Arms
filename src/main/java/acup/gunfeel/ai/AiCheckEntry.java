@@ -113,15 +113,15 @@ final class AiCheckEntry {
             if (k % 5 == 0 || k >= n - 6) check.out("       " + h);
             k++;
         }
-        for (String f : AiEntry.fates) check.out("       fate: " + f);
+        for (String f : AiEntryBase.fates) check.out("       fate: " + f);
     }
 
     boolean tick() {
         if (!started) {
             started = true;
-            early0 = AiEntry.inBeforeBlast;
-            off0 = AiEntry.offBeforeBlast;
-            earlyFrags0 = AiEntry.frags;
+            early0 = AiEntryBase.inBeforeBlast;
+            off0 = AiEntryBase.offBeforeBlast;
+            earlyFrags0 = AiEntryBase.frags;
             friendly0 = AiBots.friendlyHits;
             AiBots.friendlyWhy.clear();
             for (int cx = X0 >> 4; cx <= (X0 + SIZE) >> 4; cx++)
@@ -183,8 +183,8 @@ final class AiCheckEntry {
             if (fellAtDoor[i]) fell++;
         }
         for (int t : threw) thrown += t;
-        results.add(new int[] {round % 3, round >= ROUNDS / 2 ? 1 : 0, foes, left, ticks, in, firstIn, fell, thrown, AiEntry.entries - entriesBefore, AiEntry.frags - fragsBefore,
-                AiEntry.noThrow - noThrowBefore, ownBlast, blastKills});
+        results.add(new int[] {round % 3, round >= ROUNDS / 2 ? 1 : 0, foes, left, ticks, in, firstIn, fell, thrown, AiEntryBase.entries - entriesBefore, AiEntryBase.frags - fragsBefore,
+                AiEntryBase.noThrow - noThrowBefore, ownBlast, blastKills});
         for (Mob m : squad) m.discard();
         for (Mob m : inside) m.discard();
         squad.clear();
@@ -226,7 +226,7 @@ final class AiCheckEntry {
         inside.add(spawn(SHED_X0 + 0.5, SHED_Z0 + 0.5, "entry_in", 0F));
         for (int i = 0; i < SQUAD; i++) squad.add(spawn(START_X[i], START_Z, "entry_out", 180F));
         AiBots.refreshTargets(level);
-        entriesBefore = AiEntry.entries;
+        entriesBefore = AiEntryBase.entries;
         faultsBefore = AiRooms.faults;
         long now = level.getGameTime();
         for (Mob m : squad) {
@@ -257,7 +257,7 @@ final class AiCheckEntry {
             if (m.isAlive() && m.getX() > SHED_X0 - 1 && m.getX() < SHED_X1 + 2 && m.getZ() > SHED_Z0 - 1 && m.getZ() < SHED_Z1 + 2) shedUnder++;
         }
         if (ticks < SHED_RUN) return false;
-        shedEntries = AiEntry.entries - entriesBefore;
+        shedEntries = AiEntryBase.entries - entriesBefore;
         shedFaults = AiRooms.faults - faultsBefore;
         for (Mob m : squad) m.discard();
         for (Mob m : inside) m.discard();
@@ -332,12 +332,12 @@ final class AiCheckEntry {
         for (int i = 0; i < SQUAD; i++) squad.add(spawn(START_X[i], START_Z, "entry_out", 180F));
         AiBots.refreshTargets(level);
         java.util.Arrays.fill(threw, 0);
-        entriesBefore = AiEntry.entries;
-        fragsBefore = AiEntry.frags;
-        noThrowBefore = AiEntry.noThrow;
+        entriesBefore = AiEntryBase.entries;
+        fragsBefore = AiEntryBase.frags;
+        noThrowBefore = AiEntryBase.noThrow;
         ownBlast = blastKills = 0;
         nades.clear();
-        AiEntry.fates.clear();
+        AiEntryBase.fates.clear();
         history.clear();
         for (int i = 0; i < SQUAD; i++) health[i] = squad.get(i).getHealth();
         long now = level.getGameTime();
@@ -385,11 +385,11 @@ final class AiCheckEntry {
                 AiEntry.why[0], AiEntry.why[1], AiEntry.why[2], AiEntry.why[3]));
         check.check("entry: a grenade thrown in before an entry hurts none of the squad", sum[2][12] == 0);
         check.out(String.format(Locale.ROOT, "     entry: those of an entry, its grenade out, in the room %d, off their place beside the way in %d; grenades thrown in %d",
-                AiEntry.inBeforeBlast - early0, AiEntry.offBeforeBlast - off0, AiEntry.frags - earlyFrags0));
+                AiEntryBase.inBeforeBlast - early0, AiEntryBase.offBeforeBlast - off0, AiEntryBase.frags - earlyFrags0));
         // a trap (X1212): the code before it kept them so here too; its one fault, 1 trench run in 52, was not seen again
         check.check(String.format(Locale.ROOT, "entry: an entry keeps its places beside the way in till its own grenade has burst (in the room %d, off them %d; %d grenades thrown in, 1 at least)",
-                AiEntry.inBeforeBlast - early0, AiEntry.offBeforeBlast - off0, AiEntry.frags - earlyFrags0),
-                AiEntry.inBeforeBlast == early0 && AiEntry.offBeforeBlast == off0 && AiEntry.frags > earlyFrags0);
+                AiEntryBase.inBeforeBlast - early0, AiEntryBase.offBeforeBlast - off0, AiEntryBase.frags - earlyFrags0),
+                AiEntryBase.inBeforeBlast == early0 && AiEntryBase.offBeforeBlast == off0 && AiEntryBase.frags > earlyFrags0);
         return true;
     }
 }

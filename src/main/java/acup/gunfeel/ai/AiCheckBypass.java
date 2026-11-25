@@ -43,8 +43,8 @@ final class AiCheckBypass {
     private final boolean hatchOn = AiHatch.on;
     private boolean started;
     private final int stackMoved0 = AiEntryBase.stackMoved, stackSeen0 = AiEntryBase.stackSeen;
-    private final int goes0 = AiEntry.goes;
-    private final long goTicks0 = AiEntry.goTicks;
+    private final int goes0 = AiEntryBase.goes;
+    private final long goTicks0 = AiEntryBase.goTicks;
     private final int primed0 = AiEntry.primedNoticed;
     private int round = -1, ticks;
     private final List<Mob> squad = new ArrayList<>(), held = new ArrayList<>();
@@ -57,7 +57,7 @@ final class AiCheckBypass {
     private final String[] cameIn = new String[SQUAD];
     /** of the squad fallen in the passage by the room's way in this round; AiHatch's hand-overs to AiEntry as it began */
     private int fellAtDoor, bypassEntry0, matesDown0, slices0;
-    private final int held0 = AiEntry.held, heldOut0 = AiEntry.heldOut;
+    private final int held0 = AiEntryBase.held, heldOut0 = AiEntryBase.heldOut;
     /** the two below: when each was put down this round (-1 not), and by what (the first is the one the squad knows of) */
     private final int[] heldDown = new int[2];
     private final String[] heldBy = new String[2];
@@ -228,9 +228,9 @@ final class AiCheckBypass {
             inShaft[i] = inRoom[i] = fell[i] = atDoor[i] = false;
             cameIn[i] = "-";
         }
-        entry0 = new int[] {AiEntry.entries, AiEntry.frags, AiEntry.noThrow, AiEntry.unstacked, AiEntry.noPlan};
+        entry0 = new int[] {AiEntryBase.entries, AiEntryBase.frags, AiEntryBase.noThrow, AiEntryBase.unstacked, AiEntryBase.noPlan};
         entryWhy0 = AiEntry.why.clone();
-        AiEntry.fates.clear();
+        AiEntryBase.fates.clear();
         AiCheck.clearShots(level);
         if (r > 0) build();
         drift(arm() == 1);
@@ -245,7 +245,7 @@ final class AiCheckBypass {
         down0 = AiHatch.down;
         results.add(new int[20]);
         cornerAtIn = -1;
-        slices0 = AiEntry.slices;
+        slices0 = AiEntryBase.slices;
         fellAtDoor = 0;
         matesDown0 = AiBotsBase.matesDownHeard;
         heldDown[0] = heldDown[1] = -1;
@@ -305,15 +305,15 @@ final class AiCheckBypass {
         res[9] = (int) held.stream().filter(Mob::isAlive).count();
         res[10] = door;
         res[11] = AiHatch.begun - begun0;
-        res[12] = AiEntry.entries - entry0[0];
-        res[13] = AiEntry.frags - entry0[1];
+        res[12] = AiEntryBase.entries - entry0[0];
+        res[13] = AiEntryBase.frags - entry0[1];
         res[14] = fellAtDoor;
         res[15] = AiHatch.bypassEntry - bypassEntry0;
         // the one the squad knows of shot down by it from the way in before a grenade went in (the entry is over with it)
         res[17] = AiBotsBase.matesDownHeard - matesDown0;
         res[18] = cornerAtIn;
-        res[19] = AiEntry.slices - slices0;
-        res[16] = heldDown[0] >= 0 && heldBy[0].contains("bullet") && AiEntry.frags - entry0[1] == 0 ? 1 : 0;
+        res[19] = AiEntryBase.slices - slices0;
+        res[16] = heldDown[0] >= 0 && heldBy[0].contains("bullet") && AiEntryBase.frags - entry0[1] == 0 ? 1 : 0;
         check.out(String.format(Locale.ROOT, "     bypass %d (%s): %d ticks; of the squad %d of %d left, down the shaft %d, down the drift to the room's way in %d, in by the drift %d, fell in the shaft %d, the first in at %d;"
                 + " the two below %d left; ways round found %d (at the deep shaft %d, held %d), none (no way %d, too long %d), begins put off %d; ways down begun %d, down the ladder %d;%s",
                 round + 1, new String[] {"on, drift open", "on, drift shut", "off, drift open"}[arm()], ticks, left, SQUAD, shaft, door, drift, res[4], firstIn, res[9], res[5], AiHatch.bypassDeep - byDeep0,
@@ -331,9 +331,9 @@ final class AiCheckBypass {
                             w.cells.length == 0 ? "-" : BlockPos.of(w.cells[0]).toShortString(), w.beside(w.other(room)).length, w.beside(room).length, w.other(room)));
         }
         check.out(String.format(Locale.ROOT, "     bypass %d: entries %d, grenades in %d, no throw %d, unstacked %d, no throw planned %d, why %s, fates %s; came into the room %s; the two below down at %d by %s, %d by %s; AiRooms:%s",
-                round + 1, AiEntry.entries - entry0[0], AiEntry.frags - entry0[1], AiEntry.noThrow - entry0[2], AiEntry.unstacked - entry0[3], AiEntry.noPlan - entry0[4],
+                round + 1, AiEntryBase.entries - entry0[0], AiEntryBase.frags - entry0[1], AiEntryBase.noThrow - entry0[2], AiEntryBase.unstacked - entry0[3], AiEntryBase.noPlan - entry0[4],
                 java.util.Arrays.toString(new int[] {AiEntry.why[0] - entryWhy0[0], AiEntry.why[1] - entryWhy0[1], AiEntry.why[2] - entryWhy0[2], AiEntry.why[3] - entryWhy0[3]}),
-                AiEntry.fates, java.util.Arrays.toString(cameIn), heldDown[0], heldBy[0], heldDown[1], heldBy[1], rooms.length() > 120 ? rooms.substring(0, 120) : rooms));
+                AiEntryBase.fates, java.util.Arrays.toString(cameIn), heldDown[0], heldBy[0], heldDown[1], heldBy[1], rooms.length() > 120 ? rooms.substring(0, 120) : rooms));
         check.out("     bypass " + (round + 1) + ": the last way round looked for: " + AiHatch.bypassLast + "; looked for on a map not built yet, in all " + AiHatch.bypassMissing);
         AiHatch.bypassLast = "-";
         for (Mob m : squad) m.discard();
@@ -345,7 +345,7 @@ final class AiCheckBypass {
     private boolean finish() {
         check.out(String.format(Locale.ROOT, "     bypass: places beside the way in moved out of sight of the room %d, left in it %d", AiEntryBase.stackMoved - stackMoved0, AiEntryBase.stackSeen - stackSeen0));
         check.out("     bypass: going in after its grenade, foes in there noticed while looking for them " + (AiEntry.primedNoticed - primed0));
-        check.out(String.format(Locale.ROOT, "     bypass: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntry.goes - goes0, AiEntry.goes == goes0 ? 0.0 : (AiEntry.goTicks - goTicks0) / (double) (AiEntry.goes - goes0)));
+        check.out(String.format(Locale.ROOT, "     bypass: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntryBase.goes - goes0, AiEntryBase.goes == goes0 ? 0.0 : (AiEntryBase.goTicks - goTicks0) / (double) (AiEntryBase.goes - goes0)));
         AiHatch.on = hatchOn;
         AiHatch.bypassOn = true;
         AiHatch.forget(level);
@@ -394,7 +394,7 @@ final class AiCheckBypass {
             check.check(String.format(Locale.ROOT, "bypass: with no way round looked for, the squad goes down the shaft in every round (%d of %d)", off[7], off[0]), off[7] == off[0]);
             // the room taken from the drift: handed over to AiEntry, a grenade in, in by it, none more by the way in
             check.out(String.format(Locale.ROOT, "     bypass: on, drift open: handed over to the entry in %d rounds, entries in %d, a grenade in in %d; fallen by the way in %d (at most %d a round); rounds with a way down begun again %d; told of a foe by one of theirs falling %d; entries held by the way in %d (in after their time %d); rounds sliced %d; as the first went in, the one in the corner down %d, known of %d, not %d",
-                    on[15], on[11], on[12], on[13], on[18], on[14], on[19], AiEntry.held - held0, AiEntry.heldOut - heldOut0, on[23], on[20], on[21], on[22]));
+                    on[15], on[11], on[12], on[13], on[18], on[14], on[19], AiEntryBase.held - held0, AiEntryBase.heldOut - heldOut0, on[23], on[20], on[21], on[22]));
             // (a grenade in, or the one it knows of shot down from the way in first: then it knows of none in the room, and the
             // entry is over; the other one there is a room cleared of foes not known of, AiClearing's, not the way in's)
             check.check(String.format(Locale.ROOT, "bypass: at the room's way in from the drift, its entry, a grenade in or the foe known of shot down first, in every round (handed over %d, entries %d, grenades %d, shot first %d of %d)",

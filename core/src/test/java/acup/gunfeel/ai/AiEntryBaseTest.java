@@ -108,7 +108,12 @@ class AiEntryBaseTest {
     // the version: its map and voxels the test's ground; its living a list; its vectors Vec3d
     private Grid grid = house().build();
     private boolean hidden;
-    private final List<String> fates = new ArrayList<>();
+    /** core's fates (the stands' words), from none for each test */
+    private final List<String> fates = AiEntryBase.fates;
+
+    {
+        fates.clear();
+    }
     private final List<Body> living = new ArrayList<>();
     private int views;
 
@@ -147,7 +152,8 @@ class AiEntryBaseTest {
         @Override public AiGrenadesBase.Vectors<Vec3d> vectors() { return AiGrenadesBaseTest.VECTORS; }
         @Override public Vec3d zero() { return Vec3d.ZERO; }
         @Override public boolean hidden() { return hidden; }
-        @Override public void fate(String s) { fates.add(s); }
+        @Override public boolean slice(AiEntryBase.Op<?, Vec3d> op, Object level) { return false; }
+        @Override public void watchIn(AiEntryBase.Op<?, Vec3d> op, long tick) { }
         @Override public boolean fragOn() { throw new AssertionError(); }
         @Override public boolean powder() { throw new AssertionError(); }
 
