@@ -13,6 +13,7 @@ import acup.gunfeel.LevelMap;
 import acup.gunfeel.PosLong;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.EntityView;
+import acup.gunfeel.host.Worlds;
 
 /**
  * An entry into a room after a target lost in it (26.2's AiEntry, stage 4.5c): what an entry is and keeps (Op), the
@@ -36,6 +37,12 @@ public final class AiEntryBase {
         boolean hidden();
         /** 26.2: AiEntry.fate (the stands' lines); goes with the rest of AiEntry */
         void fate(String s);
+        /** 26.2: AiEntry.frag && AiGrenades.on && the setting AiEntry.FRAG_KEY (on unless set); goes with the rest of AiEntry */
+        boolean fragOn();
+        /** 26.2: AiEntry.powder (the setting AiEntry.FILLING_KEY); goes with the rest of AiEntry */
+        boolean powder();
+        /** 26.2: AiGrenades.planStickBase (timed there); goes with AiGrenades */
+        AiGrenadesBase.@Nullable Throw<V> planStick(Object level, double x, double eye, double z, V at, java.util.function.Predicate<V> safe);
     }
 
     /** a room a foe fell in takes a grenade only this small (cells), every cell of it this near where it goes (blocks), none of its side this near where the foe fell nor in it */
@@ -196,6 +203,195 @@ public final class AiEntryBase {
             java.util.Arrays.fill(NEAR, 0, n, null);
         }
         return true;
+    }
+
+    /** how far an entry's grenade hurts: an HE one (AiGrenadesBase.SAFE), a powder one; blocks */
+    static final double HE_HURTS = AiGrenadesBase.SAFE, POWDER_HURTS = 10;
+    /** the stands: throws found unsafe, by why: out of the room, one of the entry not shielded, another of its side, a player of it, one to be spared; of the server's thread */
+    public static final int[] why = new int[5];
+    /** its players: a buffer, grown when short (EntityView.players' -(n)), emptied after each use */
+    private static Body[] PLAYERS = new Body[16];
+
+    /**
+     * The one of the entry that throws: it has a grenade, and (the way in open) a throw from before the opening is
+     * found before it steps out; behind a shut door none can be found yet, it opens the door first. Null: no grenade.
+     * (op.hurts is set once past the first test, even with none in the entry; mayPlan's no ends the search.)
+     */
+    static <B extends AiBotBase, V> @Nullable B thrower(Staff<V> staff, Op<B, V> op, Object level, long tick) {
+        AiRooms.Way way = op.way;
+        if (!staff.fragOn() || op.aim == staff.zero() || way == null) return null;
+        op.hurts = staff.powder() ? POWDER_HURTS : HE_HURTS;
+        for (B b : op.members) {
+            if (b.grenades <= 0 || b.gunner().reloading() || b.prone().lying() || op.tried.contains(b)) continue;
+            if (way.door) return b;
+            if (!AiGrenadesBase.mayPlan(level, tick)) return null;
+            VoxelRay.Source src = staff.voxels(level);
+            AiGrenadesBase.Vectors<V> vec = staff.vectors();
+            // (26.2: mid(op.front, 0).add(op.offX, 0, op.offZ), then its y and the eye)
+            V m = mid(vec, op.front, 0);
+            double fx = vec.x(m) + op.offX, fy = vec.y(m) + 0.0, fz = vec.z(m) + op.offZ;
+            return staff.planStick(level, fx, fy + b.body.eyeHeight(), fz, op.aim, at -> safe(staff, op, level, src, b.body, at)) != null ? b : null;
+        }
+        return null;
+    }
+
+    /**
+     * Whether a burst here harms none of the thrower's own: it is in the room (over one of its cells); those of the
+     * entry are all of them off it behind the wall at their places beside the way in (AiGrenades.shielded, standing);
+     * any other of its side is out of the reach its blast hurts in (op.hurts) or all of it behind blocks from it where
+     * it is, as tall as it is now (and is held there till the burst: holds); none to be spared (spared) in the room,
+     * nor in that reach unless behind blocks.
+     */
+    static <B extends AiBotBase, V> boolean safe(Staff<V> staff, Op<B, V> op, Object level, VoxelRay.Source src, Body thrower, V b) {
+        AiRooms.Plan plan = op.plan;
+        AiGrenadesBase.Vectors<V> vec = staff.vectors();
+        double bx = vec.x(b), by = vec.y(b), bz = vec.z(b);
+        if (plan == null || plan.room(PosLong.block(GameMath.floor(bx), PosLong.blockY(plan.mid[op.room]), GameMath.floor(bz))) != op.room) {
+            why[0]++;
+            return false;
+        }
+        double s2 = op.hurts * op.hurts;
+        for (AiBotBase o : AiBotsBase.bots(level)) {
+            if (!o.body.alive() || o.body != thrower && !AiTeamsBase.own(thrower, o.body)) continue;
+            int i = indexOf(op.members, o);
+            if (i >= 0) {
+                if (!shielded(src, op.places.get(i)[1], o.body, bx, by, bz)) {
+                    why[1]++;
+                    return false;
+                }
+            } else if (distanceSqr(bx, by, bz, o.body.x(), o.body.y(), o.body.z()) < s2
+                    && !AiGrenadesBase.shielded(src, o.body.x(), o.body.y(), o.body.z(), o.body.bbHeight(), bx, by, bz)) {
+                why[2]++;
+                return false;
+            }
+        }
+        // (26.2: level.players(); EntityView.players gives those watching only too, left out here as there)
+        EntityView view = staff.entities(level);
+        int n = view.players(PLAYERS);
+        if (n < 0) {
+            PLAYERS = new Body[-n * 2];
+            n = view.players(PLAYERS);
+        }
+        try {
+            for (int i = 0; i < n; i++) {
+                Body p = PLAYERS[i];
+                if (!p.spectator() && p.alive() && AiTeamsBase.own(thrower, p) && distanceSqr(bx, by, bz, p.x(), p.y(), p.z()) < s2
+                        && !AiGrenadesBase.shielded(src, p.x(), p.y(), p.z(), p.bbHeight(), bx, by, bz)) {
+                    why[3]++;
+                    return false;
+                }
+            }
+        } finally {
+            java.util.Arrays.fill(PLAYERS, 0, n, null);
+        }
+        // one to be spared (a villager, a tamed pet, one named: spared) in the room or in the blast's reach (those by
+        // the room found once a tick: a throw's plan asks here for many a point)
+        long now = Worlds.of(level).gameTime();
+        if (op.sparedAt != now) {
+            op.sparedAt = now;
+            op.spared.clear();
+            long c = plan.mid[op.room];
+            double mx = PosLong.blockX(c) + 0.5, my = PosLong.blockY(c) + 0.0, mz = PosLong.blockZ(c) + 0.5;
+            double reach = Math.max(op.hurts, FOUGHT_REACH) + Math.sqrt(plan.size[op.room]) + 2;
+            // (the game's AABB(mid, mid).inflate(reach), the living in it, those watching only left out as there)
+            int k = view.near(EntityView.LIVING, mx - reach, my - reach, mz - reach, mx + reach, my + reach, mz + reach, NEAR);
+            if (k < 0) {
+                NEAR = new Body[-k * 2];
+                k = view.near(EntityView.LIVING, mx - reach, my - reach, mz - reach, mx + reach, my + reach, mz + reach, NEAR);
+            }
+            try {
+                for (int i = 0; i < k; i++) {
+                    Body e = NEAR[i];
+                    if (e.alive() && spared(e)) op.spared.add(e);
+                }
+            } finally {
+                java.util.Arrays.fill(NEAR, 0, k, null);
+            }
+        }
+        for (Body e : op.spared) {
+            boolean in = plan.room(cell(e.x(), e.y(), e.z())) == op.room;
+            if (in || distanceSqr(bx, by, bz, e.x(), e.y(), e.z()) < s2 && !AiGrenadesBase.shielded(src, e.x(), e.y(), e.z(), e.bbHeight(), bx, by, bz)) {
+                why[4]++;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** one of the entry at its place beside the way in, standing (as tall as it is standing, whatever it is now) */
+    private static boolean shielded(VoxelRay.Source src, long slot, Body m, double bx, double by, double bz) {
+        return AiGrenadesBase.shielded(src, PosLong.blockX(slot) + 0.5, PosLong.blockY(slot), PosLong.blockZ(slot) + 0.5, m.height(Stance.STAND), bx, by, bz, false);
+    }
+
+    /** its index in the list, by the object (List.indexOf by equals: a bot's is its own) */
+    private static int indexOf(List<? extends AiBotBase> l, AiBotBase b) {
+        return l.indexOf(b);
+    }
+
+    /**
+     * Whether this is a grenade thrown into a room before an entry that does this mob no harm where it is: one of the
+     * entry, its place beside the way in all behind the wall from where it will burst; another of its side, out of
+     * the reach its blast hurts in (op.hurts) or all of it behind blocks where it is, as tall as it is now (held there:
+     * holds). It does not run from that one. The first entry with that grenade answers (the map's order).
+     */
+    static <V> boolean keeps(Object level, AiBotBase bot, int grenade, V burst, VoxelRay.Source src, AiGrenadesBase.Vectors<V> vec) {
+        Map<Long, Op<AiBotBase, V>> ops = ops(level);
+        if (ops == null) return false;
+        double bx = vec.x(burst), by = vec.y(burst), bz = vec.z(burst);
+        for (Op<AiBotBase, V> op : ops.values()) {
+            if (op.fragId != grenade) continue;
+            int i = indexOf(op.members, bot);
+            if (i >= 0) return shielded(src, op.places.get(i)[1], bot.body, bx, by, bz);
+            return distanceSqr(bx, by, bz, bot.body.x(), bot.body.y(), bot.body.z()) >= op.hurts * op.hurts
+                    || AiGrenadesBase.shielded(src, bot.body.x(), bot.body.y(), bot.body.z(), bot.body.bbHeight(), bx, by, bz);
+        }
+        return false;
+    }
+
+    /**
+     * Another of the side of an entry whose grenade is out, not burst yet (not of that entry): in the reach the blast
+     * hurts in, all of it behind blocks from the burst where it stands, as tall as it is now. It stays there, whatever
+     * it sees, till the burst: a search led one that stood behind the house's wall along it into the line through the
+     * doorway, out of cover in the reach, and a blast through the doorway hurt it (the stands). In the open there it
+     * runs from the grenade instead (keeps, AiSoldier.dodge). One of an entry of its own going on is not held: its
+     * drill goes on (a thrower stopped so would be lost before its throw). Its side is read once, at the first entry
+     * waiting for its burst.
+     */
+    @SuppressWarnings("unchecked")
+    static <V> boolean holds(Staff<V> staff, AiBotBase bot, Object level) {
+        Map<Long, Op<AiBotBase, V>> ops = ops(level);
+        if (ops == null) return false;
+        Body m = bot.body;
+        int team = Integer.MIN_VALUE;
+        boolean any = false;
+        for (Op<AiBotBase, V> op : ops.values()) {
+            if (op.phase < OVER && (op.members.contains(bot) || op.thrower == bot)) return false;
+            any |= op.phase == WAIT;
+        }
+        if (!any) return false;
+        for (Op<AiBotBase, V> op : ops.values()) {
+            if (op.phase != WAIT) continue;
+            // its side's entry (the side, not the grenade's owner: one shot down after its throw is no owner of it)
+            if (team == Integer.MIN_VALUE) team = AiSquadsBase.teamOf(bot).hashCode();
+            if (op.team != team) continue;
+            // (26.2: level.getEntity(id), null or isRemoved; byId is that lookup, removed() its isRemoved)
+            Body g = staff.entities(level).byId(op.fragId);
+            if (g == null || g.removed()) continue;
+            V b = (V) AiGrenadesBase.predicted(level, g);
+            if (b == null) b = op.aim;
+            AiGrenadesBase.Vectors<V> vec = staff.vectors();
+            double bx = vec.x(b), by = vec.y(b), bz = vec.z(b);
+            if (distanceSqr(bx, by, bz, m.x(), m.y(), m.z()) < op.hurts * op.hurts && AiGrenadesBase.shielded(staff.voxels(level), m.x(), m.y(), m.z(), m.bbHeight(), bx, by, bz)) return true;
+        }
+        return false;
+    }
+
+    /** whether it is one of an entry going on (or its thrower): not held by another's grenade (AiBunker.holds) */
+    static boolean going(AiBotBase bot, Object level) {
+        Map<Long, Op<AiBotBase, Object>> ops = ops(level);
+        if (ops == null) return false;
+        for (Op<AiBotBase, Object> op : ops.values()) if (op.phase < OVER && (op.members.contains(bot) || op.thrower == bot)) return true;
+        return false;
     }
 
     /** the game's Vec3 a.distanceToSqr(b): b less a (its javap: the other's less its own), squared and summed in its order (distanceTo: its root) */

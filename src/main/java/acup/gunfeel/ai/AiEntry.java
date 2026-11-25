@@ -16,8 +16,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -82,9 +80,9 @@ public final class AiEntry {
      * them is behind blocks (AiBunker's and AiHatch's grenades too): as far as the filling's blast hurts a mob in NTM, twice its reach (he 15, AiGrenades.SAFE;
      * powder 10). A stand: one of the side 9.6 blocks off, in the open through the doorway, lost 9.5.
      */
-    static final double HE_HURTS = AiGrenades.SAFE, POWDER_HURTS = 10;
+    static final double HE_HURTS = AiEntryBase.HE_HURTS, POWDER_HURTS = AiEntryBase.POWDER_HURTS;
     /** the stands: why a throw was not found: none lands in the room, one of the entry not behind the wall, another of its side in reach, a player */
-    public static final int[] why = new int[5];
+    public static final int[] why = AiEntryBase.why;
 
     /** an opening this wide at most is gone into so; wider, it is no doorway */
     static final int WIDE = AiEntryBase.WIDE;
@@ -133,6 +131,18 @@ public final class AiEntry {
         @Override public Vec3 zero() { return Vec3.ZERO; }
         @Override public boolean hidden() { return AiEntry.hidden(); }
         @Override public void fate(String s) { AiEntry.fate(s); }
+        @Override public boolean fragOn() { return AiEntry.fragOn(); }
+        @Override public boolean powder() { return AiEntry.powderOn(); }
+
+        @Override
+        public AiGrenadesBase.@Nullable Throw<Vec3> planStick(Object level, double x, double eye, double z, Vec3 at, java.util.function.Predicate<Vec3> safe) {
+            // (N11's check: the points asked about counted)
+            java.util.function.Predicate<Vec3> asked = AiN11Alike.on == null ? safe : v -> {
+                AiN11Alike.newCalls++;
+                return safe.test(v);
+            };
+            return AiGrenades.planStickBase((ServerLevel) level, x, eye, z, at, asked);
+        }
     };
 
     private AiEntry() {
@@ -175,6 +185,24 @@ public final class AiEntry {
 
     private static Vec3 mid(long cell, double up) {
         return new Vec3(BlockPos.getX(cell) + 0.5, BlockPos.getY(cell) + up, BlockPos.getZ(cell) + 0.5);
+    }
+
+    /** N11's check (AiEntrySafeOld): cell and mid */
+    static long cellOf(double x, double y, double z) {
+        return cell(x, y, z);
+    }
+
+    static Vec3 midOf(long cell, double up) {
+        return mid(cell, up);
+    }
+
+    /** whether an entry throws a grenade at all (its settings) */
+    static boolean fragOn() {
+        return frag && AiGrenades.on && ReaimTimes.flag(FRAG_KEY, true);
+    }
+
+    static boolean powderOn() {
+        return powder();
     }
 
     /**
@@ -397,36 +425,18 @@ public final class AiEntry {
      * thrower stopped so would be lost before its throw).
      */
     static boolean holds(AiBot bot, ServerLevel level) {
-        Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
-        if (ops == null) return false;
-        Mob m = bot.mob;
-        int team = Integer.MIN_VALUE;
-        boolean any = false;
-        for (Op<AiBot, Vec3> op : ops.values()) {
-            if (op.phase < OVER && (op.members.contains(bot) || op.thrower == bot)) return false;
-            any |= op.phase == WAIT;
-        }
-        if (!any) return false;
-        for (Op<AiBot, Vec3> op : ops.values()) {
-            if (op.phase != WAIT) continue;
-            // its side's entry (the side, not the grenade's owner: one shot down after its throw is no owner of it)
-            if (team == Integer.MIN_VALUE) team = AiSquads.team(bot).hashCode();
-            if (op.team != team) continue;
-            Entity g = level.getEntity(op.fragId);
-            if (g == null || g.isRemoved()) continue;
-            Vec3 b = AiGrenades.predicted(level, g);
-            if (b == null) b = op.aim;
-            if (m.distanceToSqr(b) < op.hurts * op.hurts && AiGrenades.shielded(AiBots.voxels(level), m.getX(), m.getY(), m.getZ(), m.getBbHeight(), b)) return true;
-        }
-        return false;
+        boolean now = AiEntryBase.holds(STAFF, bot, level);
+        AiN11Alike a = AiN11Alike.on;
+        if (a != null) a.same("holds " + bot.mob.getId(), AiEntrySafeOld.holds(bot, level), now);
+        return now;
     }
 
     /** whether it is one of an entry going on (or its thrower): not held by another's grenade (AiBunker.holds) */
     static boolean going(AiBot bot, ServerLevel level) {
-        Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
-        if (ops == null) return false;
-        for (Op<AiBot, Vec3> op : ops.values()) if (op.phase < OVER && (op.members.contains(bot) || op.thrower == bot)) return true;
-        return false;
+        boolean now = AiEntryBase.going(bot, level);
+        AiN11Alike a = AiN11Alike.on;
+        if (a != null) a.same("going " + bot.mob.getId(), AiEntrySafeOld.going(bot, level), now);
+        return now;
     }
 
     private static @Nullable Vec3 step(Op<AiBot, Vec3> op, AiRooms.Plan plan, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
@@ -1018,23 +1028,10 @@ public final class AiEntry {
         return ReaimTimes.text(FILLING_KEY, "he").trim().equalsIgnoreCase("powder");
     }
 
-    /**
-     * The one of the entry that throws: it has a grenade, and (the way in open) a throw from before the opening is
-     * found before it steps out; behind a shut door none can be found yet, it opens the door first. Null: no grenade.
-     */
+    /** the one of the entry that throws (AiEntryBase.thrower); null: none */
     private static @Nullable AiBot thrower(Op<AiBot, Vec3> op, ServerLevel level, long tick) {
-        AiRooms.Way way = op.way;
-        if (!frag || !AiGrenades.on || !ReaimTimes.flag(FRAG_KEY, true) || op.aim == Vec3.ZERO || way == null) return null;
-        op.hurts = powder() ? POWDER_HURTS : HE_HURTS;
-        for (AiBot b : op.members) {
-            if (b.grenades <= 0 || b.gunner.reloading() || b.prone.lying() || op.tried.contains(b)) continue;
-            if (way.door) return b;
-            if (!AiGrenades.mayPlan(level, tick)) return null;
-            VoxelRay.Source src = AiBots.voxels(level);
-            Vec3 from = mid(op.front, 0).add(op.offX, 0, op.offZ);
-            return AiGrenades.planStick(level, from.x, from.y + b.mob.getEyeHeight(), from.z, op.aim, at -> safe(op, level, src, b.mob, at)) != null ? b : null;
-        }
-        return null;
+        AiN11Alike a = AiN11Alike.on;
+        return a == null ? AiEntryBase.thrower(STAFF, op, level, tick) : a.thrower(op, level, tick);
     }
 
     /** the thrower: out before the way in, its door opened, the grenade in; then back beside it as its arm goes over */
@@ -1048,7 +1045,7 @@ public final class AiEntry {
         for (long at : way.cells) AiDoors.open(level, m, BlockPos.of(at));
         if ((tick - op.phaseAt) % FRAG_EVERY != 0 || !AiGrenades.mayPlan(level, tick)) return;
         VoxelRay.Source src = AiBots.voxels(level);
-        AiGrenades.Throw t = AiGrenades.planStick(level, m.getX(), m.getY() + m.getEyeHeight(), m.getZ(), op.aim, at -> safe(op, level, src, m, at));
+        AiGrenades.Throw t = AiGrenades.planStick(level, m.getX(), m.getY() + m.getEyeHeight(), m.getZ(), op.aim, at -> safe(op, level, src, bot.body, at));
         if (t == null) {
             if (++op.tries >= FRAG_TRIES) {
                 noThrow++;
@@ -1065,81 +1062,18 @@ public final class AiEntry {
         go(bot, op.places.get(op.members.indexOf(bot))[1], 0.35);
     }
 
-    /**
-     * Whether a burst here harms none of the thrower's own: it is in the room (over one of its cells); those of the
-     * entry are all of them off it behind the wall at their places beside the way in (AiGrenades.shielded, standing);
-     * any other of its side is out of the reach its blast hurts in (op.hurts) or all of it behind blocks from it where
-     * it is (and is held there till the burst: sheltered); none to be spared (spared) in the room, nor in that reach
-     * unless behind blocks.
-     */
-    private static boolean safe(Op<AiBot, Vec3> op, ServerLevel level, VoxelRay.Source src, Mob thrower, Vec3 b) {
-        AiRooms.Plan plan = op.plan;
-        if (plan == null || plan.room(BlockPos.asLong(Mth.floor(b.x), BlockPos.getY(plan.mid[op.room]), Mth.floor(b.z))) != op.room) {
-            why[0]++;
-            return false;
-        }
-        double s2 = op.hurts * op.hurts;
-        for (AiBot o : AiBots.bots(level)) {
-            if (!o.mob.isAlive() || o.mob != thrower && !AiTeams.own(thrower, o.mob)) continue;
-            int i = op.members.indexOf(o);
-            if (i >= 0) {
-                if (!shielded(src, op.places.get(i)[1], o.mob, b)) {
-                    why[1]++;
-                    return false;
-                }
-            } else if (o.mob.distanceToSqr(b) < s2 && !AiGrenades.shielded(src, o.mob.getX(), o.mob.getY(), o.mob.getZ(), o.mob.getBbHeight(), b)) {
-                why[2]++;
-                return false;
-            }
-        }
-        for (Player p : level.players())
-            if (!p.isSpectator() && p.isAlive() && AiTeams.own(thrower, p) && p.distanceToSqr(b) < s2
-                    && !AiGrenades.shielded(src, p.getX(), p.getY(), p.getZ(), p.getBbHeight(), b)) {
-                why[3]++;
-                return false;
-            }
-        // one to be spared (a villager, a tamed pet, one named: spared) in the room or in the blast's reach (those by
-        // the room found once a tick: a throw's plan asks here for many a point)
-        long now = level.getGameTime();
-        if (op.sparedAt != now) {
-            op.sparedAt = now;
-            op.spared.clear();
-            Vec3 mid = mid(plan.mid[op.room], 0);
-            double reach = Math.max(op.hurts, FOUGHT_REACH) + Math.sqrt(plan.size[op.room]) + 2;
-            for (net.minecraft.world.entity.LivingEntity e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(mid, mid).inflate(reach)))
-                if (e.isAlive() && spared(e)) op.spared.add(EntityBody.of(e));
-        }
-        for (acup.gunfeel.host.Body sb : op.spared) {
-            net.minecraft.world.entity.LivingEntity e = (net.minecraft.world.entity.LivingEntity) EntityBody.entity(sb);
-            boolean in = plan.room(cell(e.getX(), e.getY(), e.getZ())) == op.room;
-            if (in || e.distanceToSqr(b) < s2 && !AiGrenades.shielded(src, e.getX(), e.getY(), e.getZ(), e.getBbHeight(), b)) {
-                why[4]++;
-                return false;
-            }
-        }
-        return true;
+    /** whether a burst here harms none of the thrower's own (AiEntryBase.safe) */
+    private static boolean safe(Op<AiBot, Vec3> op, ServerLevel level, VoxelRay.Source src, acup.gunfeel.host.Body thrower, Vec3 b) {
+        AiN11Alike a = AiN11Alike.on;
+        return a == null ? AiEntryBase.safe(STAFF, op, level, src, thrower, b) : a.safe(op, level, src, thrower, b);
     }
 
-    private static boolean shielded(VoxelRay.Source src, long slot, Mob m, Vec3 burst) {
-        return AiGrenades.shielded(src, BlockPos.getX(slot) + 0.5, BlockPos.getY(slot), BlockPos.getZ(slot) + 0.5, m.getDimensions(Pose.STANDING).height(), burst, false);
-    }
-
-    /**
-     * Whether this is a grenade thrown into a room before an entry that does this mob no harm where it is: one of the
-     * entry, its place beside the way in all behind the wall from where it will burst; another of its side, out of
-     * the reach its blast hurts in (op.hurts) or all of it behind blocks where it is (held there: sheltered). It does
-     * not run from that one.
-     */
+    /** a grenade thrown into a room before an entry that does this mob no harm where it is (AiEntryBase.keeps) */
     static boolean keeps(ServerLevel level, AiBot bot, int grenade, Vec3 burst, VoxelRay.Source src) {
-        Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
-        if (ops == null) return false;
-        for (Op<AiBot, Vec3> op : ops.values()) {
-            if (op.fragId != grenade) continue;
-            int i = op.members.indexOf(bot);
-            if (i >= 0) return shielded(src, op.places.get(i)[1], bot.mob, burst);
-            return bot.mob.distanceToSqr(burst) >= op.hurts * op.hurts || AiGrenades.shielded(src, bot.mob.getX(), bot.mob.getY(), bot.mob.getZ(), bot.mob.getBbHeight(), burst);
-        }
-        return false;
+        boolean now = AiEntryBase.keeps(level, bot, grenade, burst, src, AiGrenades.VECTORS);
+        AiN11Alike a = AiN11Alike.on;
+        if (a != null) a.same("keeps " + bot.mob.getId() + " " + grenade, AiEntrySafeOld.keeps(level, bot, grenade, burst, src), now);
+        return now;
     }
 
     /** the stands: this one's part in an entry (its phase, its number, the thrower, its place to wait at), "-" if none */
