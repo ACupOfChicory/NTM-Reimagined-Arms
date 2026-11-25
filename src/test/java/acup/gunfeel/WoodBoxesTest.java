@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import com.hbm.client.model.NtBoxModel;
 
-// NTM's wooden trench blocks: the cells bullets meet (WoodBoxes) are the boxes NTM's model draws, for every
+// NTM's wooden trench blocks: the cells bullets meet (WoodBoxesBase) are the boxes NTM's model draws, for every
 // neighbour key. NTM's model is client code, so the server keeps its own copy of the boxes; this keeps them the same.
 class WoodBoxesTest {
     @Test
@@ -23,7 +23,7 @@ class WoodBoxesTest {
                             want[k >> 6] |= 1L << (k & 63);
                         }
                 });
-                assertArrayEquals(want, WoodBoxes.make(kind, key), kinds[kind] + " key " + key);
+                assertArrayEquals(want, WoodBoxesBase.make(kind, key), kinds[kind] + " key " + key);
             }
         }
     }
