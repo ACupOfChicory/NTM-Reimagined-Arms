@@ -148,6 +148,13 @@ class AiEntryBaseTest {
         @Override public Vec3d zero() { return Vec3d.ZERO; }
         @Override public boolean hidden() { return hidden; }
         @Override public void fate(String s) { fates.add(s); }
+        @Override public boolean fragOn() { throw new AssertionError(); }
+        @Override public boolean powder() { throw new AssertionError(); }
+
+        @Override
+        public AiGrenadesBase.@Nullable Throw<Vec3d> planStick(Object level, double x, double eye, double z, Vec3d at, java.util.function.Predicate<Vec3d> safe) {
+            throw new AssertionError();
+        }
     };
 
     /** a body: its id, place, team; alive, a villager, an owner's, named; a stand's target */
