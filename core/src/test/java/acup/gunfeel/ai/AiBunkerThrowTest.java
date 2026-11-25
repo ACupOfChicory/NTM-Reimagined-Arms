@@ -178,7 +178,7 @@ class AiBunkerThrowTest {
         }
 
         @Override
-        public Body threwInto(List<String> s, Bot b, Object l, AiGrenadesBase.Throw<Vec3d> t, long tick) {
+        public Body threwInto(List<String> s, Bot b, Object l, AiGrenadesBase.Throw<Vec3d> t, boolean powder, long tick) {
             did.add("threw " + t.yaw() + " " + t.pitch() + " " + t.burst() + " " + t.share() + " " + tick);
             return grenade;
         }

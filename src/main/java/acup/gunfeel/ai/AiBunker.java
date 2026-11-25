@@ -69,8 +69,8 @@ public final class AiBunker {
         }
 
         @Override
-        public Body threwInto(AiSoldier s, AiBot bot, Object level, AiGrenadesBase.Throw<Vec3> t, long tick) {
-            return EntityBody.of(s.threwInto(bot, (ServerLevel) level, new AiGrenades.Throw(t.yaw(), t.pitch(), t.burst(), t.share()), EnumGrenadeFilling.HE, tick));
+        public Body threwInto(AiSoldier s, AiBot bot, Object level, AiGrenadesBase.Throw<Vec3> t, boolean powder, long tick) {
+            return EntityBody.of(s.threwInto(bot, (ServerLevel) level, new AiGrenades.Throw(t.yaw(), t.pitch(), t.burst(), t.share()), powder ? EnumGrenadeFilling.POWDER : EnumGrenadeFilling.HE, tick));
         }
 
         @Override
