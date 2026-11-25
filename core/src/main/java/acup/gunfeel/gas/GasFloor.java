@@ -32,6 +32,14 @@ public final class GasFloor {
         return true;
     }
 
+    /**
+     * A block's key in the table: the game's packing of a block position into a long (26.2: BlockPos.asLong, 26 bits
+     * of x at 38, 26 of z at 12, 12 of y at 0; GasServerReads26Test holds it against BlockPos).
+     */
+    public static long key(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFFL) << 38 | ((long) y & 0xFFFL) | ((long) z & 0x3FFFFFFL) << 12;
+    }
+
     public float at(long cell) {
         Float g = cells.get(cell);
         return g == null ? 0F : g;
