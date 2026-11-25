@@ -35,6 +35,20 @@ public final class GasState {
     /** Units of filter wear put on masks in all (for the stand). */
     public int worn;
 
+    /**
+     * A state read back from a save, as a version's save hands it over: the first {@link #N} doses (fewer leave the
+     * rest 0), each at least 0, the acid's K within 0 and {@link GasRules#ACID_K_MAX}, the phosgene's clock and the
+     * smell as they were. Math.max and Math.min as they are: a NaN read stays NaN, -0 becomes 0.
+     */
+    public static GasState restored(float[] dose, float k, int latent, boolean smelled) {
+        GasState s = new GasState();
+        for (int d = 0; d < N && d < dose.length; d++) s.dose[d] = Math.max(0F, dose[d]);
+        s.k = Math.max(0F, Math.min(GasRules.ACID_K_MAX, k));
+        s.latent = latent;
+        s.smelled = smelled;
+        return s;
+    }
+
     /** Whether this is worth saving: a dose, a corrosion or a phosgene clock still running. */
     public boolean persists() {
         for (float d : dose) if (d > 0F) return true;
