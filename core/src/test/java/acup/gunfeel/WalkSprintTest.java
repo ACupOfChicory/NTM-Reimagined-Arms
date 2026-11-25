@@ -15,19 +15,19 @@ class WalkSprintTest {
     @Test
     void phaseOnlyOnTheGround() {
         float acc = 0F;
-        acc = WalkSprint.groundStep(acc, true, 1F, 1.3F);
+        acc = WalkSprintBase.groundStep(acc, true, 1F, 1.3F);
         assertEquals(0.3F, acc, 1e-6F);
-        for (int i = 0; i < 100; i++) acc = WalkSprint.groundStep(acc, false, i, i + 1.5F);
+        for (int i = 0; i < 100; i++) acc = WalkSprintBase.groundStep(acc, false, i, i + 1.5F);
         assertEquals(0.3F, acc, 1e-6F);
-        acc = WalkSprint.groundStep(acc, true, 5F, 5.2F);
+        acc = WalkSprintBase.groundStep(acc, true, 5F, 5.2F);
         assertEquals(0.5F, acc, 1e-6F);
     }
 
     // a jump of the walk distance (a new world, a respawn) and the first frame are not steps
     @Test
     void noStepFromAJump() {
-        assertEquals(1F, WalkSprint.groundStep(1F, true, 0F, 40F));
-        assertEquals(1F, WalkSprint.groundStep(1F, true, Float.NaN, 3F));
+        assertEquals(1F, WalkSprintBase.groundStep(1F, true, 0F, 40F));
+        assertEquals(1F, WalkSprintBase.groundStep(1F, true, Float.NaN, 3F));
     }
 
     // ---- the curves against notes/measure.md (local): per signal rx, ry, rz (degrees), tx, ty, tz (in L), each the
@@ -63,7 +63,7 @@ class WalkSprintTest {
             {{0.0524F, 0.0133F, 0.99F, 0.0038F, 0.21F}, {0.0964F, 0.0158F, 0.94F, 0.0075F, 0.20F}}};
 
     /** Our three angles back to the rotation vector, through the matrix turn makes of them: rx, ry, rz in degrees. */
-    static Vector3f vector(WalkSprint.Pose p) {
+    static Vector3f vector(WalkSprintBase.Pose p) {
         Matrix3f m = ours(p);
         double angle = Math.acos(Math.clamp((m.m00 + m.m11 + m.m22 - 1.0) / 2.0, -1.0, 1.0));
         if (angle < 1e-9) return new Vector3f();
@@ -73,7 +73,7 @@ class WalkSprintTest {
     }
 
     /** The matrix of our angles as turn applies them: roll, then yaw, then pitch, outermost first. */
-    static Matrix3f ours(WalkSprint.Pose p) {
+    static Matrix3f ours(WalkSprintBase.Pose p) {
         return new Matrix3f().rotateZ((float) Math.toRadians(p.roll())).rotateY((float) Math.toRadians(p.yaw()))
                 .rotateX((float) Math.toRadians(p.pitch()));
     }
@@ -83,7 +83,7 @@ class WalkSprintTest {
         return new Matrix3f().rotation((float) Math.toRadians(a), rx / a, ry / a, rz / a);
     }
 
-    static float signal(WalkSprint.Pose p, int k) {
+    static float signal(WalkSprintBase.Pose p, int k) {
         if (k < 3) return vector(p).get(k);
         return k == 3 ? p.x() : k == 4 ? p.y() : p.z();
     }
@@ -135,14 +135,14 @@ class WalkSprintTest {
 
     @Test
     void walkFromTheHipIsAsMeasured() {
-        matches("walk pistol", WALK_P, (u, k) -> signal(WalkSprint.walk(u, 0F, true, 1F), k));
-        matches("walk long", WALK_R, (u, k) -> signal(WalkSprint.walk(u, 0F, false, 1F), k));
+        matches("walk pistol", WALK_P, (u, k) -> signal(WalkSprintBase.walk(u, 0F, true, 1F), k));
+        matches("walk long", WALK_R, (u, k) -> signal(WalkSprintBase.walk(u, 0F, false, 1F), k));
     }
 
     @Test
     void sprintIsAsMeasured() {
-        matches("sprint pistol", SPRINT_P, (u, k) -> signal(WalkSprint.sprint(u, 0F, true, 1F), k));
-        matches("sprint long", SPRINT_R, (u, k) -> signal(WalkSprint.sprint(u, 0F, false, 1F), k));
+        matches("sprint pistol", SPRINT_P, (u, k) -> signal(WalkSprintBase.sprint(u, 0F, true, 1F), k));
+        matches("sprint long", SPRINT_R, (u, k) -> signal(WalkSprintBase.sprint(u, 0F, false, 1F), k));
     }
 
     // the run's big turns: the matrix of our three angles is the matrix of the measured rotation vector (at every
@@ -160,14 +160,14 @@ class WalkSprintTest {
                     for (float[] g : new float[][] {a, b})
                         r[k] += 0.5F * (g[0] + g[1] * (float) Math.cos(2 * Math.PI * (u - g[2])) + g[3] * (float) Math.cos(4 * Math.PI * (u - g[4])));
                 }
-                WalkSprint.Pose p = WalkSprint.sprint(u, 0F, pistol, 1F);
+                WalkSprintBase.Pose p = WalkSprintBase.sprint(u, 0F, pistol, 1F);
                 Matrix3f want = measured(r[0], r[1], r[2]), got = ours(p);
                 assertTrue(want.equals(got, 2e-3F), "pistol " + pistol + " u " + u + ": " + got + " != " + want);
             }
-            WalkSprint.Pose mean = WalkSprint.fromVector(m[0][0][0], m[1][0][0], m[2][0][0], 0F, 0F, 0F);
+            WalkSprintBase.Pose mean = WalkSprintBase.fromVector(m[0][0][0], m[1][0][0], m[2][0][0], 0F, 0F, 0F);
             Matrix3f want = measured(m[0][0][0], m[1][0][0], m[2][0][0]);
             assertTrue(want.equals(ours(mean), 1e-4F));
-            WalkSprint.Pose naive = new WalkSprint.Pose(m[0][0][0], m[1][0][0], m[2][0][0], 0F, 0F, 0F);
+            WalkSprintBase.Pose naive = new WalkSprintBase.Pose(m[0][0][0], m[1][0][0], m[2][0][0], 0F, 0F, 0F);
             assertTrue(!want.equals(ours(naive), 0.03F), "the parts as the angles differ by degrees");
         }
     }
@@ -178,8 +178,8 @@ class WalkSprintTest {
         for (boolean pistol : new boolean[] {true, false}) {
             for (int k = 0; k < 6; k++) {
                 int kk = k;
-                double[] aimed = harmonics(u -> signal(WalkSprint.walk((float) u, 1F, pistol, 1F), kk));
-                double[] hip = harmonics(u -> signal(WalkSprint.walk((float) u, 0F, pistol, 1F), kk));
+                double[] aimed = harmonics(u -> signal(WalkSprintBase.walk((float) u, 1F, pistol, 1F), kk));
+                double[] hip = harmonics(u -> signal(WalkSprintBase.walk((float) u, 0F, pistol, 1F), kk));
                 double limit = k < 3 ? (k == 1 ? 0.15 : 0.1) : 0.003;
                 assertTrue(aimed[1] <= limit && aimed[3] <= limit, "pistol " + pistol + " " + kk + ": " + aimed[1] + ", " + aimed[3]);
                 assertTrue(Math.abs(aimed[0]) <= (k < 3 ? 0.1 : 0.008), "pistol " + pistol + " mean " + kk + ": " + aimed[0]);
@@ -191,7 +191,7 @@ class WalkSprintTest {
     // flying with the sprint held: the measured flying pose, without the swing
     @Test
     void flyingIsTheStillSprintPose() {
-        WalkSprint.Pose a = WalkSprint.sprint(0.1F, 1F, true, 1F), b = WalkSprint.sprint(0.6F, 1F, true, 1F);
+        WalkSprintBase.Pose a = WalkSprintBase.sprint(0.1F, 1F, true, 1F), b = WalkSprintBase.sprint(0.6F, 1F, true, 1F);
         assertEquals(a.pitch(), b.pitch(), 1e-3F);
         assertEquals(a.yaw(), b.yaw(), 1e-3F);
         assertEquals(a.roll(), b.roll(), 1e-3F);
@@ -210,14 +210,14 @@ class WalkSprintTest {
 
     /** The same with the weight held back by late seconds more on the way in. */
     static float[] times(boolean on, float in, float out, float late) {
-        float dt = 1F / 30F, delay = 0.025F + (on ? late : 0F), w = on ? 0F : 1F, last = WalkSprint.ease(w);
+        float dt = 1F / 30F, delay = 0.025F + (on ? late : 0F), w = on ? 0F : 1F, last = WalkSprintBase.ease(w);
         float[] at = new float[3], level = on ? new float[] {0.1F, 0.5F, 0.9F} : new float[] {0.9F, 0.5F, 0.1F};
         int next = 0;
         for (float t = 0F; next < 3 && t < 2F; t += dt) {
             float s = t + dt;
             float step = Math.max(0F, s - Math.max(t, delay));
-            w = WalkSprint.approach(w, on, step, in, out);
-            float e = WalkSprint.ease(w);
+            w = WalkSprintBase.approach(w, on, step, in, out);
+            float e = WalkSprintBase.ease(w);
             while (next < 3 && (on ? e >= level[next] : e <= level[next])) {
                 at[next] = t + dt * (level[next] - last) / (e - last);
                 next++;
@@ -235,10 +235,10 @@ class WalkSprintTest {
     // measurements give them ±0.05 s)
     @Test
     void weightsComeAndGoAsMeasured() {
-        times("walk in", times(true, WalkSprint.WALK_IN, WalkSprint.WALK_OUT), 0.05F, 0.10F, 0.175F);
-        times("walk out", times(false, WalkSprint.WALK_IN, WalkSprint.WALK_OUT), 0.094F, 0.147F, 0.245F);
-        times("sprint in", times(true, WalkSprint.SPRINT_IN, WalkSprint.SPRINT_OUT, WalkSprint.SPRINT_DELAY), 0.159F, 0.26F, 0.40F);
-        times("sprint out", times(false, WalkSprint.SPRINT_IN, WalkSprint.SPRINT_OUT), 0.06F, 0.145F, 0.245F);
+        times("walk in", times(true, WalkSprintBase.WALK_IN, WalkSprintBase.WALK_OUT), 0.05F, 0.10F, 0.175F);
+        times("walk out", times(false, WalkSprintBase.WALK_IN, WalkSprintBase.WALK_OUT), 0.094F, 0.147F, 0.245F);
+        times("sprint in", times(true, WalkSprintBase.SPRINT_IN, WalkSprintBase.SPRINT_OUT, WalkSprintBase.SPRINT_DELAY), 0.159F, 0.26F, 0.40F);
+        times("sprint out", times(false, WalkSprintBase.SPRINT_IN, WalkSprintBase.SPRINT_OUT), 0.06F, 0.145F, 0.245F);
     }
 
     /**
@@ -271,10 +271,10 @@ class WalkSprintTest {
     @Test
     void jumpDipsAsMeasured() {
         float takeOff = swayPeak(0.3F), landing = swayPeak(0.15F);
-        assertEquals(-0.106F, takeOff * WalkSprint.JUMP_PISTOL, 0.006F);
-        assertEquals(-0.085F, landing * WalkSprint.JUMP_PISTOL, 0.006F);
-        assertEquals(-0.032F, takeOff * WalkSprint.JUMP_LONG, 0.002F);
-        assertEquals(-0.025F, landing * WalkSprint.JUMP_LONG, 0.002F);
+        assertEquals(-0.106F, takeOff * WalkSprintBase.JUMP_PISTOL, 0.006F);
+        assertEquals(-0.085F, landing * WalkSprintBase.JUMP_PISTOL, 0.006F);
+        assertEquals(-0.032F, takeOff * WalkSprintBase.JUMP_LONG, 0.002F);
+        assertEquals(-0.025F, landing * WalkSprintBase.JUMP_LONG, 0.002F);
     }
 
     // coming in, every part of the run's turn goes in at the pace of the weight (the vector is scaled, not our angles):
@@ -282,33 +282,33 @@ class WalkSprintTest {
     @Test
     void sprintWeightScalesTheMeasuredVector() {
         for (boolean pistol : new boolean[] {true, false}) {
-            Vector3f full = vector(WalkSprint.sprint(0.3F, 0F, pistol, 1F));
+            Vector3f full = vector(WalkSprintBase.sprint(0.3F, 0F, pistol, 1F));
             for (float w : new float[] {0.1F, 0.5F, 0.9F}) {
-                Vector3f part = vector(WalkSprint.sprint(0.3F, 0F, pistol, w));
+                Vector3f part = vector(WalkSprintBase.sprint(0.3F, 0F, pistol, w));
                 for (int k = 0; k < 3; k++) assertEquals(w * full.get(k), part.get(k), 0.02F, "pistol " + pistol + " w " + w + " " + k);
-                assertEquals(w * WalkSprint.sprint(0.3F, 0F, pistol, 1F).y(), WalkSprint.sprint(0.3F, 0F, pistol, w).y(), 1e-5F);
+                assertEquals(w * WalkSprintBase.sprint(0.3F, 0F, pistol, 1F).y(), WalkSprintBase.sprint(0.3F, 0F, pistol, w).y(), 1e-5F);
             }
         }
     }
 
     @Test
     void phaseCountsTwoStepsACycle() {
-        assertEquals(0F, WalkSprint.phase(0F), 1e-6F);
-        assertEquals(0.25F, WalkSprint.phase(0.5F), 1e-6F);
-        assertEquals(0.75F, WalkSprint.phase(3.5F), 1e-6F);
+        assertEquals(0F, WalkSprintBase.phase(0F), 1e-6F);
+        assertEquals(0.25F, WalkSprintBase.phase(0.5F), 1e-6F);
+        assertEquals(0.75F, WalkSprintBase.phase(3.5F), 1e-6F);
     }
 
     @Test
     void longGunsAreMeasured() {
         // as the stand measured them (length, middle): a G3, the Panzerschreck, the Stinger; were left out over 10 and 5
-        assertTrue(WalkSprint.measurable(9.375F, new Vector3f(0.59F, -0.87F, -2.5F)));
-        assertTrue(WalkSprint.measurable(16.72F, new Vector3f(-1.32F, -2.9F, 2.6F)));
-        assertTrue(WalkSprint.measurable(30.42F, new Vector3f(-1.8F, -9.5F, -1.2F)));
+        assertTrue(WalkSprintBase.measurable(9.375F, new Vector3f(0.59F, -0.87F, -2.5F)));
+        assertTrue(WalkSprintBase.measurable(16.72F, new Vector3f(-1.32F, -2.9F, 2.6F)));
+        assertTrue(WalkSprintBase.measurable(30.42F, new Vector3f(-1.8F, -9.5F, -1.2F)));
         // a broken matrix is not
-        assertFalse(WalkSprint.measurable(Float.NaN, new Vector3f()));
-        assertFalse(WalkSprint.measurable(0F, new Vector3f()));
-        assertFalse(WalkSprint.measurable(5F, new Vector3f(Float.POSITIVE_INFINITY, 0F, 0F)));
-        assertFalse(WalkSprint.measurable(1e4F, new Vector3f()));
-        assertFalse(WalkSprint.measurable(5F, new Vector3f(0F, 0F, 80F)));
+        assertFalse(WalkSprintBase.measurable(Float.NaN, new Vector3f()));
+        assertFalse(WalkSprintBase.measurable(0F, new Vector3f()));
+        assertFalse(WalkSprintBase.measurable(5F, new Vector3f(Float.POSITIVE_INFINITY, 0F, 0F)));
+        assertFalse(WalkSprintBase.measurable(1e4F, new Vector3f()));
+        assertFalse(WalkSprintBase.measurable(5F, new Vector3f(0F, 0F, 80F)));
     }
 }
