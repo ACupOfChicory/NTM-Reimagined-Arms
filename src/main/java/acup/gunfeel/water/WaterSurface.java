@@ -20,7 +20,7 @@ public final class WaterSurface {
     }
 
     // y = the surface there; fx, fz = getFlow; depth = the water column from the surface to the bottom
-    public record Info(double y, double fx, double fz, boolean still, double depth) implements WaterView.Surface {
+    public record Info(double y, double fx, double fz, boolean still, double depth) implements WaterView.Column {
     }
 
     // water for the effects: any liquid but lava
