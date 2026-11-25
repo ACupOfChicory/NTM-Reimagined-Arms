@@ -45,6 +45,22 @@ public final class AiEntryBase {
         boolean powder();
         /** 26.2: AiGrenades.planStickBase (timed there); goes with AiGrenades */
         AiGrenadesBase.@Nullable Throw<V> planStick(Object level, double x, double eye, double z, V at, java.util.function.Predicate<V> safe);
+        /** 26.2: AiEntry's go: its goal not this cell, the costs and a run there (AiSoldier.RUN); goes with AiSoldier */
+        void go(AiBotBase bot, long cell, double radius, PathSearch.Cost costs);
+        /** 26.2: frag's step out: no costs, a run to the cell before the way in, off its middle by (ox, oz) */
+        void goOut(AiBotBase bot, long front, double ox, double oz);
+        /** 26.2: its walk stopped unless idle */
+        void halt(AiBotBase bot);
+        /** 26.2: AiDoors.open at the cell (a door on the way in) */
+        void open(Object level, AiBotBase bot, long cell);
+        /** 26.2: AiSoldier.threwInto, the filling powder or HE; the grenade thrown; goes with AiSoldier */
+        Body threwInto(Object s, AiBotBase bot, Object level, AiGrenadesBase.Throw<V> t, boolean powder, long tick);
+        /** 26.2: bot.stackUntil = until (the gun held up close at its place, AiPose.STACK) */
+        void stack(AiBotBase bot, long until);
+        /** 26.2: AiEntry.corner (the dead corners by the wall with the opening); goes with N13 */
+        @Nullable V corner(Op<?, V> op, int i);
+        /** 26.2: AiEntry.sliceStep; goes with N13 */
+        V sliceStep(Op<?, V> op, int k, AiBotBase bot, long tick);
     }
 
     /** a room a foe fell in takes a grenade only this small (cells), every cell of it this near where it goes (blocks), none of its side this near where the foe fell nor in it */
@@ -975,5 +991,150 @@ public final class AiEntryBase {
         int n = 0;
         for (AiBotBase b : op.members) if (b.grenades > 0) n++;
         return n + " of " + op.members.size();
+    }
+
+    static final int FRAG_EVERY = 5, FRAG_TRIES = 4;
+
+    /**
+     * The checks' hooks (N12b, gone in its cleanup): what frag read after it had written (arrived after its step out,
+     * mayPlan's one plan a tick, the throw planned, the grenade thrown), for the former code run dry after it.
+     */
+    static byte arrivedWas = -1, mayPlanWas = -1;
+    static AiGrenadesBase.@Nullable Throw<?> throwWas;
+    static @Nullable Body thrownWas;
+
+    /** N12b's check (gone in its cleanup): told before and after the frag in throwing, its advance done */
+    interface FragCheck {
+        void before(Op<?, ?> op, Object level);
+        void after(Op<?, ?> op, Object s, AiBotBase bot, Object level, long tick);
+    }
+
+    static @Nullable FragCheck fragCheck;
+
+    /** one of the entry's step: where it looks (the way in, a corner, a slice's aim), null: as before (26.2's step) */
+    static <B extends AiBotBase, V> @Nullable V step(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, Object s, B bot, Object level, long tick) {
+        if (op.phase == OVER || op.done.contains(bot)) return null;
+        int i = op.members.indexOf(bot);
+        if (i < 0) {
+            // in the room already, or the others are past waiting: as before
+            if (op.phase >= GO || plan.room(cell(bot.body.x(), bot.body.y(), bot.body.z())) == op.room) return null;
+            if (op.phase != STACK || op.members.size() >= op.places.size()) {
+                // no place beside the way in left: it stays where it is, its gun on the way in, till they go in
+                // (it does not walk in before them, nor into the grenade)
+                staff.halt(bot);
+                return op.door;
+            }
+            i = op.members.size();
+            op.members.add(bot);
+        }
+        int k = op.phase == SLICE ? op.slicers.indexOf(bot) : -1;
+        if (k >= 0) return staff.sliceStep(op, k, bot, tick);
+        if (op.phase == GO) {
+            long to = op.inner.length > 0 ? op.inner[i % op.inner.length] : plan.mid[op.room];
+            staff.go(bot, to, 0.5, PathSearch.Cost.NONE);
+            if (bot.mover().arrived() || bot.mover().failed()) op.done.add(bot);
+            // the dead corners by the wall with the opening, not seen from round it: the first two each to its own
+            // (after its own grenade too: one it left alive may be there)
+            V at = staff.corner(op, i);
+            if (at != null) return at;
+        } else if (op.phase == FRAG && bot == op.thrower) frag(staff, op, s, bot, level, tick);
+        else {
+            long at = place(op, i);
+            staff.go(bot, at, 0.35, op.exposed);
+            // at its place beside the way in: the gun held up close till they go (AiPose.STACK)
+            if (bot.mover().goalIs(at) && bot.mover().arrived()) staff.stack(bot, tick + 5);
+        }
+        return op.door;
+    }
+
+    /** where one of the entry waits: beside the way in; a grenade going in, a cell further from it along the wall */
+    static long place(Op<?, ?> op, int i) {
+        return op.places.get(i)[op.phase == FRAG || op.phase == WAIT ? 1 : 0];
+    }
+
+    /** the thrower: out before the way in, its door opened, the grenade in; then back beside it as its arm goes over */
+    static <B extends AiBotBase, V> void frag(Staff<V> staff, Op<B, V> op, Object s, B bot, Object level, long tick) {
+        AiRooms.Way way = op.way;
+        if (way == null) return;
+        staff.goOut(bot, op.front, op.offX, op.offZ);
+        boolean arrived = bot.mover().arrived();
+        arrivedWas = (byte) (arrived ? 1 : 0);
+        if (!arrived) return;
+        for (long at : way.cells) staff.open(level, bot, at);
+        if ((tick - op.phaseAt) % FRAG_EVERY != 0) return;
+        boolean may = AiGrenadesBase.mayPlan(level, tick);
+        mayPlanWas = (byte) (may ? 1 : 0);
+        if (!may) return;
+        VoxelRay.Source src = staff.voxels(level);
+        Body m = bot.body;
+        AiGrenadesBase.Throw<V> t = staff.planStick(level, m.x(), m.y() + m.eyeHeight(), m.z(), op.aim, at -> safe(staff, op, level, src, bot.body, at));
+        throwWas = t;
+        if (t == null) {
+            if (++op.tries >= FRAG_TRIES) {
+                noThrow++;
+                fate("stepped out and threw none");
+                in(staff, op, level, tick);
+            }
+            return;
+        }
+        Body thrown = staff.threwInto(s, bot, level, t, staff.powder(), tick);
+        thrownWas = thrown;
+        op.fragId = thrown.id();
+        frags++;
+        if (op.fragPlace) fragsFought++;
+        fate(op.fragPlace ? "thrown (a room fought in)" : "thrown");
+        phase(op, WAIT, tick);
+        staff.go(bot, op.places.get(op.members.indexOf(bot))[1], 0.35, PathSearch.Cost.NONE);
+    }
+
+    /**
+     * Whether the target was lost in a room an entry is, or would be, made into, the entry not over, with a grenade to
+     * throw in first: its squad's flanker does not go round to where it sees the place (in a room that is through the
+     * way in, ahead of the entry and in the grenade's reach).
+     */
+    static <B extends AiBotBase, V> @Nullable V throwing(Staff<V> staff, Object s, B bot, Object level, long tick) {
+        if (fragLast == Long.MIN_VALUE || tick < fragLast || tick - fragLast > FRAG_MAX + HAND_MAX + 20) return null;
+        Map<Long, Op<B, V>> ops = ops(level);
+        if (ops == null) return null;
+        for (Op<B, V> op : ops.values()) {
+            if (op.phase != FRAG || !op.members.contains(bot) || tick - op.made > ENTRY_MAX) continue;
+            try {
+                advance(staff, op, level, tick);
+                // (shot at since its throw began: not out into that fire; it takes cover as ever, and at FRAG_MAX the
+                // grenade goes to another of it)
+                if (op.phase != FRAG || op.thrower != bot || bot.memory.shotTick() >= op.phaseAt) return null;
+                FragCheck check = fragCheck;
+                if (check != null) check.before(op, level);
+                frag(staff, op, s, bot, level, tick);
+                if (check != null) check.after(op, s, bot, level, tick);
+                return op.door;
+            } catch (RuntimeException e) {
+                AiRooms.fault("an entry's throw", op.lost, e);
+                phase(op, OVER, tick);
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * One of an entry whose grenade is thrown and not burst yet: its place beside the way in, out of the blast, kept
+     * whatever it sees (one in sight of a foe round the turn would step into the blast to fight); else null.
+     */
+    static <B extends AiBotBase, V> @Nullable Long sheltered(Staff<V> staff, B bot, Object level) {
+        Map<Long, Op<B, V>> ops = ops(level);
+        if (ops == null) return null;
+        for (Op<B, V> op : ops.values()) {
+            if (op.phase != WAIT) continue;
+            int i = op.members.indexOf(bot);
+            // (the wait goes on by those sheltering too: with all of the squad in the entry, none else thinks for it)
+            if (i >= 0) {
+                advance(staff, op, level, Worlds.of(level).gameTime());
+                if (op.phase != WAIT) return null;
+                i = op.members.indexOf(bot);
+            }
+            if (i >= 0 && i < op.places.size()) return op.places.get(i)[1];
+        }
+        return null;
     }
 }
