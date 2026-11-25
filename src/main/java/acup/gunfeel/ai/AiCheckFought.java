@@ -186,11 +186,11 @@ final class AiCheckFought {
         AiEntry.forget(level);
         AiClearing.forget(level);
         build();
-        entries0 = AiEntry.entries;
-        frags0 = AiEntry.frags;
-        fragsFought0 = AiEntry.fragsFought;
+        entries0 = AiEntryBase.entries;
+        frags0 = AiEntryBase.frags;
+        fragsFought0 = AiEntryBase.fragsFought;
         if (r == 0) yields0 = AiSoldier.sweepYields;
-        noFrag0 = AiEntry.noFragFought;
+        noFrag0 = AiEntryBase.noFragFought;
         places0 = AiBots.foughtPlaces;
         held.clear();
         squad.clear();
@@ -222,15 +222,15 @@ final class AiCheckFought {
     private void end() {
         int left = (int) squad.stream().filter(Mob::isAlive).count(), in = 0;
         for (boolean b : inHouse) if (b) in++;
-        int[] res = {arm(), left, in, held.get(1).isAlive() ? 0 : 1, AiEntry.entries - entries0, AiEntry.frags - frags0, AiEntry.noFragFought - noFrag0,
-                AiBots.foughtPlaces - places0, held.get(0).isAlive() ? 0 : 1, squadPlace ? 1 : 0, foughtTicks > 0 ? 1 : 0, villager != null && villager.isAlive() ? 1 : 0, AiEntry.fragsFought - fragsFought0,
+        int[] res = {arm(), left, in, held.get(1).isAlive() ? 0 : 1, AiEntryBase.entries - entries0, AiEntryBase.frags - frags0, AiEntryBase.noFragFought - noFrag0,
+                AiBots.foughtPlaces - places0, held.get(0).isAlive() ? 0 : 1, squadPlace ? 1 : 0, foughtTicks > 0 ? 1 : 0, villager != null && villager.isAlive() ? 1 : 0, AiEntryBase.fragsFought - fragsFought0,
                 // (going through it, the known one down a while before the round's end, none in the house by then: held up)
                 foughtTicks > 0 && knownDown >= 0 && ticks > knownDown + LATE && (firstIn < 0 || firstIn > knownDown + LATE) ? 1 : 0};
         results.add(res);
         check.out(String.format(Locale.ROOT, "     fought %d (%s): %d ticks; of the squad %d of %d left, in the house %d %s (the first at %d); the known one down at %d, the hidden one at %d;"
                 + " places %d (the squad's %b), its ticks going through %d, entries %d, grenades in %d, no grenade (fought) %d; fates %s;%s",
-                round + 1, NAMES[arm()], ticks, left, SQUAD, in, java.util.Arrays.toString(cameIn), firstIn, knownDown, hiddenDown, res[7], squadPlace, foughtTicks, res[4], res[5], res[6], AiEntry.fates, where()));
-        AiEntry.fates.clear();
+                round + 1, NAMES[arm()], ticks, left, SQUAD, in, java.util.Arrays.toString(cameIn), firstIn, knownDown, hiddenDown, res[7], squadPlace, foughtTicks, res[4], res[5], res[6], AiEntryBase.fates, where()));
+        AiEntryBase.fates.clear();
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
         if (villager != null) villager.discard();

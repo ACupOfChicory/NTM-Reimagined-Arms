@@ -61,6 +61,9 @@ class AiEntryThrowTest {
     });
 
     private boolean fragOn = true, powder;
+    /** the slicing (N13's, the staff's): found or not, asked how often; watchIn called how often */
+    private boolean sliceFound;
+    private int slicesAsked, watches;
     private final List<String> plans = new ArrayList<>();
     /** the staff's plan: the points it asks safe about, and its answer (a throw at the first safe one, or none) */
     private final List<Vec3d> ask = new ArrayList<>();
@@ -73,7 +76,8 @@ class AiEntryThrowTest {
         @Override public AiGrenadesBase.Vectors<Vec3d> vectors() { return AiGrenadesBaseTest.VECTORS; }
         @Override public Vec3d zero() { return Vec3d.ZERO; }
         @Override public boolean hidden() { return false; }
-        @Override public void fate(String s) { throw new AssertionError(s); }
+        @Override public boolean slice(AiEntryBase.Op<?, Vec3d> op, Object level) { slicesAsked++; return sliceFound; }
+        @Override public void watchIn(AiEntryBase.Op<?, Vec3d> op, long tick) { watches++; }
         @Override public boolean fragOn() { return fragOn; }
         @Override public boolean powder() { return powder; }
 
@@ -168,14 +172,33 @@ class AiEntryThrowTest {
         @Override public boolean lying() { return lying; }
     }
 
+    /** a mover with its goal, whether there and whether failed set by the test (the drill's clock reads them only) */
+    private static final class Move extends AiMoverBase {
+        long goal = Long.MIN_VALUE;
+        boolean arrived, failed;
+
+        Move(Body body) {
+            super(body);
+        }
+
+        @Override public long goal() { return goal; }
+        @Override public boolean goalIs(long cell) { return goal == cell; }
+        @Override public boolean arrived() { return arrived; }
+        @Override public boolean failed() { return failed; }
+        @Override public void goTo(long cell, double radius, double speed, double ox, double oz) { throw new AssertionError(); }
+        @Override public void stop() { throw new AssertionError(); }
+    }
+
     private final class Bot extends AiBotBase {
         final Gunner gunner;
         final Prone prone;
+        final Move mover;
 
         Bot(Body body) {
             super(body, SensesTest.P);
             gunner = new Gunner(body);
             prone = new Prone(body);
+            mover = new Move(body);
         }
 
         @Override public @Nullable Object serverLevel() { return level; }
@@ -193,7 +216,7 @@ class AiEntryThrowTest {
         @Override public boolean atPerch() { throw new AssertionError(); }
         @Override public boolean grenadier() { throw new AssertionError(); }
         @Override public acup.gunfeel.host.WorldView world() { throw new AssertionError(); }
-        @Override public AiMoverBase mover() { throw new AssertionError(); }
+        @Override public AiMoverBase mover() { return mover; }
         @Override public AiStoopBase stoop() { throw new AssertionError(); }
         @Override public AiDashBase dash() { throw new AssertionError(); }
     }
@@ -211,8 +234,17 @@ class AiEntryThrowTest {
     private AiEntryBase.Op<Bot, Vec3d> op;
     private final int[] why0 = new int[5];
 
+    /** none of the throw's tests writes a fate (the stands' words); the drill's (N12a) do */
+    private boolean fates;
+
+    @AfterEach
+    void noFates() {
+        if (!fates) assertEquals(List.of(), AiEntryBase.fates);
+    }
+
     @BeforeEach
     void entry() {
+        AiEntryBase.fates.clear();
         GrenadeWorlds.put(level, -1000, time);
         me = bot(1, 7.5, 14.5, "red");
         op = AiEntryBase.make(staff, level, me, PosLong.block(7, 0, 6), 50);
@@ -586,5 +618,529 @@ class AiEntryThrowTest {
         assertSame(me, AiEntryBase.thrower(staff, op, level, 100));
         assertEquals(List.of(), plans);
         assertEquals(Arrays.toString(new int[5]), Arrays.toString(why()));
+    }
+
+    // ---- the drill's clock (N12a): AiEntryBase.advance ----
+
+    private static final long T = 5000;
+
+    /** the counts the clock keeps, now */
+    private static long[] counts() {
+        return new long[] {AiEntryBase.entries, AiEntryBase.noFragFought, AiEntryBase.unstacked, AiEntryBase.noPlan, AiEntryBase.throwerLost, AiEntryBase.handedOn,
+                AiEntryBase.inBeforeBlast, AiEntryBase.offBeforeBlast, AiEntryBase.held, AiEntryBase.heldOut, AiEntryBase.goes, AiEntryBase.slices, AiEntryBase.sliceSeen,
+                AiEntryBase.goTicks};
+    }
+
+    private long[] counts0 = {};
+
+    /** the counts gone up since drill(): entries, noFragFought, unstacked, noPlan, throwerLost, handedOn, inBeforeBlast, offBeforeBlast, held, heldOut, goes, slices, sliceSeen, goTicks */
+    private long[] counted() {
+        long[] now = counts();
+        for (int i = 0; i < now.length; i++) now[i] -= counts0[i];
+        return now;
+    }
+
+    /** the entry at STACK since T, its places' first cells, fates kept */
+    private void drill() {
+        fates = true;
+        AiEntryBase.fates.clear();
+        counts0 = counts();
+        op.phase = AiEntryBase.STACK;
+        op.phaseAt = T;
+        assertTrue(op.places.size() >= 2, "places " + op.places.size());
+    }
+
+    private void at(Bot b, int i) {
+        b.mover.goal = op.places.get(i)[0];
+        b.mover.arrived = true;
+    }
+
+    private void advance(long tick) {
+        AiEntryBase.advance(staff, op, level, tick);
+    }
+
+    @Test
+    void stackNoneOnItsWayRestartsTheWait() {
+        drill();
+        op.members.clear();
+        advance(T + 7);
+        assertEquals(AiEntryBase.STACK, op.phase);
+        assertEquals(T + 7, op.phaseAt);
+        assertArrayEquals(new long[14], counted());
+    }
+
+    @Test
+    void stackTheDeadDroppedFirst() {
+        drill();
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        who.get(two.body).alive = false;
+        at(me, 0);
+        advance(T + 1);
+        assertEquals(List.of(me), op.members);
+        // one there, one slot or more: it waits for a second
+        assertEquals(AiEntryBase.STACK, op.phase);
+    }
+
+    @Test
+    void stackOneThereWaitsForASecondThenNoThrowIn() {
+        drill();
+        fragOn = false;
+        at(me, 0);
+        op.slots = new long[] {1, 2};
+        advance(T + AiEntryBase.WAIT_SECOND - 1);
+        assertEquals(AiEntryBase.STACK, op.phase);
+        assertEquals(0, slicesAsked);
+        advance(T + AiEntryBase.WAIT_SECOND);
+        // the slicing asked first (none found), then decided: no thrower (grenades off), in
+        assertEquals(1, slicesAsked);
+        assertTrue(op.decided);
+        assertTrue(op.sliced);
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertEquals(T + AiEntryBase.WAIT_SECOND, op.phaseAt);
+        assertEquals(T + AiEntryBase.WAIT_SECOND, AiEntryBase.goLast);
+        long[] c = counted();
+        assertEquals(1, c[0]);
+        assertEquals(1, c[3]);
+        assertEquals(List.of("no throw found: none in the room 0, one of it not behind the wall 0, another of its side 0, a player 0, one to be spared 0; with a grenade 0 of 1"),
+                AiEntryBase.fates);
+    }
+
+    @Test
+    void stackTwoThereGoAtOnceOneSlotOneEnough() {
+        drill();
+        fragOn = false;
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        at(me, 0);
+        at(two, 1);
+        op.slots = new long[] {1, 2, 3};
+        advance(T + 1);
+        assertEquals(AiEntryBase.GO, op.phase);
+        drill();
+        op.members.remove(two);
+        op.decided = op.sliced = false;
+        op.slots = new long[] {1};
+        advance(T + 1);
+        assertEquals(AiEntryBase.GO, op.phase);
+    }
+
+    @Test
+    void stackNotAllThereInAtStackMaxNoSlicingAfter() {
+        drill();
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        at(me, 0);
+        two.mover.goal = op.places.get(1)[0];
+        me.grenades = 1;
+        ask.add(new Vec3d(7.5, 1, 7.5));
+        advance(T + AiEntryBase.STACK_MAX - 1);
+        assertEquals(AiEntryBase.STACK, op.phase);
+        advance(T + AiEntryBase.STACK_MAX);
+        assertTrue(op.sliced);
+        assertEquals(0, slicesAsked);
+        assertNull(op.thrower);
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertEquals(1, counted()[2]);
+        assertEquals(List.of(), plans);
+        assertEquals(List.of("in before all were beside it (2 there)"), AiEntryBase.fates);
+    }
+
+    @Test
+    void stackAllThereTheSlicingFirstThenItsEnd() {
+        drill();
+        at(me, 0);
+        op.slots = new long[] {1};
+        sliceFound = true;
+        advance(T + 1);
+        assertEquals(AiEntryBase.SLICE, op.phase);
+        assertEquals(1, counted()[11]);
+        assertFalse(op.decided);
+        // the slicing under way: one slicer, its arc not through
+        op.slicers.add(me);
+        op.arcs.add(new long[] {1, 2});
+        op.arcAt = new int[] {1};
+        advance(T + 2);
+        assertEquals(AiEntryBase.SLICE, op.phase);
+        // shot at since it began: over, decided (no thrower: grenades off), in (sliced already)
+        fragOn = false;
+        me.memory.shot(T + 2);
+        advance(T + 3);
+        assertTrue(op.decided);
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertEquals(1, slicesAsked);
+    }
+
+    @Test
+    void sliceAFoeSeenInTheRoomAfterTheDecisionHeldWithNoGrenade() {
+        drill();
+        op.phase = AiEntryBase.SLICE;
+        op.decided = true;
+        op.slicers.add(me);
+        op.arcs.add(new long[] {1});
+        op.arcAt = new int[] {0};
+        TargetMemory.Contact c = me.memory.seen(9, 7.5, 0, 7.5, T, 0);
+        c.state = TargetMemory.State.VISIBLE;
+        advance(T + 1);
+        assertTrue(op.sliceFoe);
+        assertEquals(1, counted()[12]);
+        assertEquals(AiEntryBase.HOLD, op.phase);
+        assertEquals(T + 1, op.funnelAt);
+        assertEquals(1, counted()[8]);
+        assertEquals(List.of("the slicing showed a foe in there: held by the way in"), AiEntryBase.fates);
+        // a foe seen out of the room: no foe of it
+        drill();
+        op.phase = AiEntryBase.SLICE;
+        op.sliceFoe = false;
+        c.x = 7.5;
+        c.z = 14.5;
+        advance(T + 1);
+        assertFalse(op.sliceFoe);
+        assertEquals(AiEntryBase.GO, op.phase);
+    }
+
+    @Test
+    void fragTheThrowerDownNoneElseArmedIn() {
+        drill();
+        op.phase = AiEntryBase.FRAG;
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        op.thrower = two;
+        who.get(two.body).alive = false;
+        advance(T + 1);
+        assertEquals(List.of(two), op.tried);
+        assertNull(op.thrower);
+        assertEquals(Long.MIN_VALUE, op.handing);
+        assertEquals("down", op.lostHow);
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertEquals(1, counted()[4]);
+        assertEquals(List.of("thrower down, in without one: none else with a grenade"), AiEntryBase.fates);
+    }
+
+    @Test
+    void fragStuckOrLateLostTooHeldWhenAFoeShotOneDown() {
+        drill();
+        op.phase = AiEntryBase.FRAG;
+        op.thrower = me;
+        me.mover.goal = op.front;
+        me.mover.failed = true;
+        me.grenades = 1;
+        op.funnelAt = T + 1 - AiEntryBase.HOLD_STALE;
+        advance(T + 1);
+        assertEquals("with no way out", op.lostHow);
+        assertEquals(AiEntryBase.HOLD, op.phase);
+        assertEquals(List.of("thrower with no way out, in without one: none else with a grenade", "held by the way in: a foe in there shot one of them down, no grenade"),
+                AiEntryBase.fates);
+        drill();
+        op.phase = AiEntryBase.FRAG;
+        op.thrower = me;
+        op.tried.clear();
+        me.mover.goal = op.front + 1;
+        advance(T + 1);
+        assertSame(me, op.thrower);
+        me.mover.failed = false;
+        advance(T + AiEntryBase.FRAG_MAX);
+        assertEquals(AiEntryBase.FRAG, op.phase);
+        advance(T + AiEntryBase.FRAG_MAX + 1);
+        assertEquals("out of time", op.lostHow);
+    }
+
+    @Test
+    void handWaitsForAFreePlanThenForOneReadyHandsOnOrGoesIn() {
+        drill();
+        op.phase = AiEntryBase.FRAG;
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        two.grenades = 1;
+        op.thrower = me;
+        who.get(me.body).alive = false;
+        // a throw worked out already this tick: it waits, the hand-over begun
+        AiGrenadesBase.mayPlan(level, T + 1);
+        op.hurts = 0;
+        powder = true;
+        advance(T + 1);
+        assertEquals(0, op.hurts);
+        powder = false;
+        assertEquals(T + 1, op.handing);
+        assertNull(op.thrower);
+        assertEquals(AiEntryBase.FRAG, op.phase);
+        // the next tick: reloading, none found, why as it was: waits on
+        two.gunner.reloading = true;
+        advance(T + 2);
+        assertEquals(T + 1, op.handing);
+        // ready: found (the doorway open, a throw found), handed on
+        two.gunner.reloading = false;
+        ask.add(new Vec3d(7.5, 1, 7.5));
+        advance(T + 3);
+        assertEquals(1, counted()[4]);
+        if (op.thrower != null) {
+            assertSame(two, op.thrower);
+            assertEquals(1, counted()[5]);
+            assertEquals(AiEntryBase.FRAG, op.phase);
+            assertEquals(T + 3, op.phaseAt);
+            assertEquals(T + 3, AiEntryBase.fragLast);
+            assertEquals(List.of("thrower down, handed on"), AiEntryBase.fates);
+        } else fail("no thrower found: " + AiEntryBase.fates + " plans " + plans);
+    }
+
+    @Test
+    void handOutOfTimeGoesInSayingWhy() {
+        drill();
+        op.phase = AiEntryBase.FRAG;
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        two.grenades = 1;
+        two.gunner.reloading = true;
+        op.thrower = me;
+        op.handing = T;
+        op.why0 = AiEntryBase.why.clone();
+        op.lostHow = "down";
+        sliceFound = true;
+        advance(T + AiEntryBase.HAND_MAX);
+        assertEquals(Long.MIN_VALUE, op.handing);
+        assertEquals(AiEntryBase.SLICE, op.phase);
+        assertEquals(List.of("thrower down, in without one: no throw found: none in the room 0, one of it not behind the wall 0, another of its side 0, a player 0, one to be spared 0"),
+                AiEntryBase.fates);
+    }
+
+    @Test
+    void waitInTheRoomEarlyOffItsPlaceAfterTheGraceByAFraction() {
+        drill();
+        op.phase = AiEntryBase.WAIT;
+        op.fragId = 77;
+        Body g = body(77, 7.5, 7.5, null);
+        long place = op.places.get(0)[1];
+        Who w = who.get(me.body);
+        // 2.5 off the place's middle along x (by a fraction, not .5): not off; a hair more: off
+        w.x = PosLong.blockX(place) + 0.5 + 2.5;
+        w.z = PosLong.blockZ(place) + 0.5;
+        advance(T + AiEntryBase.WAIT_GRACE + 1);
+        assertEquals(List.of(), op.offEarly);
+        w.x = PosLong.blockX(place) + 0.5 + 2.5000001;
+        advance(T + AiEntryBase.WAIT_GRACE);
+        assertEquals(List.of(), op.offEarly);
+        advance(T + AiEntryBase.WAIT_GRACE + 1);
+        assertEquals(List.of(me), op.offEarly);
+        w.x = PosLong.blockX(place) + 0.13;
+        w.z = PosLong.blockZ(place) + 0.5 + 2.6;
+        op.offEarly.clear();
+        advance(T + AiEntryBase.WAIT_GRACE + 1);
+        assertEquals(List.of(me), op.offEarly);
+        assertEquals(2, counted()[7]);
+        // in the room before the burst: once
+        w.x = 7.5;
+        w.z = 7.5;
+        advance(T + 1);
+        advance(T + 2);
+        assertEquals(List.of(me), op.inEarly);
+        assertEquals(1, counted()[6]);
+        assertEquals(AiEntryBase.WAIT, op.phase);
+        // the grenade out past its fuse and a little: in
+        advance(T + AiGrenadesBase.FUSE + 10);
+        assertEquals(AiEntryBase.WAIT, op.phase);
+        advance(T + AiGrenadesBase.FUSE + 11);
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertNotNull(g);
+    }
+
+    @Test
+    void waitTheGrenadeGoneOrRemovedIn() {
+        drill();
+        op.phase = AiEntryBase.WAIT;
+        op.fragId = 78;
+        advance(T + 1);
+        assertEquals(AiEntryBase.GO, op.phase);
+        drill();
+        op.phase = AiEntryBase.WAIT;
+        op.sliced = false;
+        Body g = body(78, 7.5, 7.5, null);
+        advance(T + 1);
+        assertEquals(AiEntryBase.WAIT, op.phase);
+        who.get(g).removed = true;
+        sliceFound = true;
+        advance(T + 2);
+        // in: through the slicing first, not done yet
+        assertEquals(AiEntryBase.SLICE, op.phase);
+    }
+
+    @Test
+    void holdStillHeldWhileAFoeInTheRoomIsSeenInWhenStaleOrLate() {
+        drill();
+        op.phase = AiEntryBase.HOLD;
+        op.sliced = true;
+        op.funnelAt = T;
+        TargetMemory.Contact c = me.memory.seen(9, 7.5, 0, 7.5, T, 0);
+        c.state = TargetMemory.State.VISIBLE;
+        advance(T + AiEntryBase.HOLD_STALE + 5);
+        assertEquals(T + AiEntryBase.HOLD_STALE + 5, op.funnelAt);
+        assertEquals(AiEntryBase.HOLD, op.phase);
+        c.state = TargetMemory.State.LOST;
+        advance(T + 2 * AiEntryBase.HOLD_STALE + 5);
+        assertEquals(AiEntryBase.HOLD, op.phase);
+        advance(T + 2 * AiEntryBase.HOLD_STALE + 6);
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertEquals(List.of("held by the way in " + (2 * AiEntryBase.HOLD_STALE + 6) + " ticks, in: the foe no more gone after"), AiEntryBase.fates);
+        drill();
+        op.phase = AiEntryBase.HOLD;
+        c.state = TargetMemory.State.VISIBLE;
+        advance(T + AiEntryBase.HOLD_MAX + 1);
+        assertEquals(1, counted()[9]);
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertEquals(List.of("held by the way in " + (AiEntryBase.HOLD_MAX + 1) + " ticks, in: out of time"), AiEntryBase.fates);
+        drill();
+        op.phase = AiEntryBase.HOLD;
+        op.funnelAt = T;
+        c.z = 14.5;
+        advance(T + 3);
+        assertEquals(T, op.funnelAt);
+    }
+
+    @Test
+    void goAllThereOverCountedOrOutOfTimeNotWatchedPastIt() {
+        drill();
+        op.phase = AiEntryBase.GO;
+        advance(T + 3);
+        assertEquals(1, watches);
+        assertEquals(AiEntryBase.GO, op.phase);
+        op.done.add(me);
+        advance(T + 7);
+        assertEquals(AiEntryBase.OVER, op.phase);
+        assertEquals(1, counted()[10]);
+        assertEquals(7, counted()[13]);
+        drill();
+        op.phase = AiEntryBase.GO;
+        op.done.clear();
+        advance(T + AiEntryBase.GO_MAX + 1);
+        assertEquals(AiEntryBase.OVER, op.phase);
+        assertEquals(0, counted()[10]);
+        // over: watched till GO_MAX + ENTER_AIM + HOLD_AFTER after it, no plan none
+        int w = watches;
+        advance(T + AiEntryBase.GO_MAX + 1 + AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER);
+        assertEquals(w + 1, watches);
+        advance(T + AiEntryBase.GO_MAX + 2 + AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER);
+        assertEquals(w + 1, watches);
+        op.plan = null;
+        op.phaseAt = T;
+        advance(T + 1);
+        assertEquals(w + 1, watches);
+        drill();
+        op.phase = AiEntryBase.GO;
+        op.members.clear();
+        advance(T + 2);
+        assertEquals(AiEntryBase.OVER, op.phase);
+        assertEquals(0, counted()[10]);
+    }
+
+    @Test
+    void theStandToldOfTheFirstThrowerOnly() {
+        drill();
+        List<AiBotBase> told = new ArrayList<>();
+        AiEntryBase.firstThrower = told::add;
+        try {
+            at(me, 0);
+            me.grenades = 1;
+            op.slots = new long[] {1};
+            op.sliced = true;
+            ask.add(new Vec3d(7.5, 1, 7.5));
+            advance(T + 1);
+            assertSame(me, op.thrower, AiEntryBase.fates + " " + plans);
+            assertEquals(AiEntryBase.FRAG, op.phase);
+            assertEquals(List.of(me), told);
+        } finally {
+            AiEntryBase.firstThrower = null;
+        }
+    }
+
+    @Test
+    void aRoomFoughtInNoGrenadeUnlessALiveFoeThere() {
+        drill();
+        at(me, 0);
+        me.grenades = 1;
+        op.slots = new long[] {1};
+        op.sliced = true;
+        op.noFrag = true;
+        op.fragSeen = T - 5;
+        advance(T + 1);
+        assertNull(op.thrower);
+        assertTrue(op.fragPlace);
+        assertEquals(1, counted()[1]);
+        assertEquals(List.of("a room fought in, no grenade: too big, or one of its side or one to be spared there"), AiEntryBase.fates);
+        // a foe gone after there since (FRAG_AGAIN): a grenade after all, not as one fought in
+        drill();
+        op.decided = false;
+        op.liveAt = T - 2;
+        ask.add(new Vec3d(7.5, 1, 7.5));
+        advance(T + 1);
+        assertFalse(op.fragPlace);
+        assertSame(me, op.thrower);
+    }
+
+    @Test
+    void stackAFoeGoneAfterThereAMomentAgoDecidedBeforeTheSlicing() {
+        drill();
+        fragOn = false;
+        at(me, 0);
+        op.slots = new long[] {1};
+        sliceFound = true;
+        op.liveAt = T;
+        advance(T + 1);
+        // decided first (no thrower: in, through the slicing)
+        assertTrue(op.decided);
+        assertEquals(AiEntryBase.SLICE, op.phase);
+        // gone after before the room was last weighed as one fought in: not so
+        drill();
+        op.decided = op.sliced = false;
+        op.liveAt = T - 5;
+        op.fragSeen = T - 2;
+        advance(T + 1);
+        assertFalse(op.decided);
+        assertEquals(AiEntryBase.SLICE, op.phase);
+    }
+
+    @Test
+    void sliceOverAfterSliceMaxThoughItsArcGoesOn() {
+        drill();
+        fragOn = false;
+        op.phase = AiEntryBase.SLICE;
+        op.sliced = true;
+        op.slicers.add(me);
+        op.arcs.add(new long[] {1, 2});
+        op.arcAt = new int[] {0};
+        advance(T + AiEntryBase.SLICE_MAX);
+        assertEquals(AiEntryBase.SLICE, op.phase);
+        advance(T + AiEntryBase.SLICE_MAX + 1);
+        assertTrue(op.decided);
+        assertEquals(AiEntryBase.GO, op.phase);
+    }
+
+    @Test
+    void sliceTwoFoesSeenInTheRoomCountedOnceAGrenadeAgainItsTriesFromNone() {
+        drill();
+        op.phase = AiEntryBase.SLICE;
+        op.decided = op.sliced = true;
+        op.slicers.add(me);
+        op.arcs.add(new long[] {1});
+        op.arcAt = new int[] {1};
+        for (int id = 9; id <= 10; id++) me.memory.seen(id, 7.5, 0, 6.5 + id - 9, T, 0).state = TargetMemory.State.VISIBLE;
+        me.grenades = 1;
+        op.tries = 3;
+        op.handing = T;
+        ask.add(new Vec3d(7.5, 1, 7.5));
+        advance(T + 1);
+        assertEquals(1, counted()[12]);
+        assertSame(me, op.thrower, AiEntryBase.fates + " " + plans);
+        assertEquals(0, op.tries);
+        assertEquals(Long.MIN_VALUE, op.handing);
+        assertEquals(AiEntryBase.FRAG, op.phase);
+        assertEquals(List.of("the slicing showed a foe in there: a grenade again"), AiEntryBase.fates);
+    }
+
+    @Test
+    void fatesKept256AtMost() {
+        fates = true;
+        AiEntryBase.fates.clear();
+        for (int i = 0; i < 300; i++) AiEntryBase.fate("f" + i);
+        assertEquals(256, AiEntryBase.fates.size());
+        assertEquals("f255", AiEntryBase.fates.get(255));
     }
 }

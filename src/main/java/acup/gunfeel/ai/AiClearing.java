@@ -247,7 +247,7 @@ public final class AiClearing {
             }
             if (e.members.isEmpty()) e.phaseAt = tick;
             long waited = tick - e.phaseAt;
-            if (all && (e.members.size() >= Math.min(PAIR, e.slots.length) || waited >= AiEntry.WAIT_SECOND) || waited >= AiEntry.STACK_MAX) {
+            if (all && (e.members.size() >= Math.min(PAIR, e.slots.length) || waited >= AiEntryBase.WAIT_SECOND) || waited >= AiEntryBase.STACK_MAX) {
                 stacks++;
                 e.phase = GO;
                 e.phaseAt = tick;
