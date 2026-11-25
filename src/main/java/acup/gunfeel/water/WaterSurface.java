@@ -19,10 +19,6 @@ public final class WaterSurface {
     private WaterSurface() {
     }
 
-    // y = the surface there; fx, fz = getFlow; depth = the water column from the surface to the bottom
-    public record Info(double y, double fx, double fz, boolean still, double depth) implements WaterView.Column {
-    }
-
     // water for the effects: any liquid but lava
     public static boolean wet(FluidState fs) {
         return !fs.isEmpty() && !fs.is(FluidTags.LAVA);
@@ -37,59 +33,33 @@ public final class WaterSurface {
     }
 
     // the top water cell of the column (bx, bz) near height y and its corners' world heights {NW, SW, SE, NE}; null:
-    // no surface there (no water, falling water, or water on top of it)
+    // no surface there (no water, falling water, or water on top of it) (core's WaterSurfaceBase.top)
     public static @Nullable double[] top(BlockGetter level, int bx, int bz, double y, int below) {
-        BlockPos.MutableBlockPos p = TOP_POS;
-        int from = (int) Math.floor(y) + 1;
-        for (int by = from; by >= from - 1 - below; by--) {
-            p.set(bx, by, bz);
-            FluidState fs = level.getFluidState(p);
-            if (!wet(fs) || falling(fs)) continue;
-            FluidState up = level.getFluidState(p.move(0, 1, 0));
-            boolean covered = wet(up) && up.getType().isSame(fs.getType());
-            if (covered && !falling(up)) continue;
-            p.move(0, -1, 0);
-            double[] c = new double[5];
-            if (covered) {
-                // under a waterfall: the water's own level, not the stream's 1
-                float h = fs.getOwnHeight();
-                c[0] = c[1] = c[2] = c[3] = by + h;
-            } else {
-                corners(level, p, fs, c);
-                for (int i = 0; i < 4; i++) c[i] += by;
-            }
-            c[4] = by;
-            return c;
+        LevelCells cells = CELLS;
+        BlockGetter was = cells.level;
+        cells.level = level;
+        try {
+            return WaterSurfaceBase.top(cells, bx, bz, y, below);
+        } finally {
+            cells.level = was;
         }
-        return null;
     }
 
     // the surface under (x, z) near height y, searched from floor(y)+1 down to floor(y)-3 (the demo's surfaceAt)
-    public static @Nullable Info at(BlockGetter level, double x, double y, double z) {
+    public static WaterSurfaceBase.@Nullable Info at(BlockGetter level, double x, double y, double z) {
         return at(level, x, y, z, true);
     }
 
     // depth = false: the particles' and rings' every-tick ask, without the walk down the column (depth is NaN then)
-    public static @Nullable Info at(BlockGetter level, double x, double y, double z, boolean depth) {
-        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-        double[] c = top(level, bx, bz, y, 3);
-        if (c == null) return null;
-        int by = (int) c[4];
-        double u = x - bx, v = z - bz;
-        double h = c[0] * (1 - u) * (1 - v) + c[3] * u * (1 - v) + c[1] * (1 - u) * v + c[2] * u * v;
-        BlockPos.MutableBlockPos pos = AT_POS.set(bx, by, bz);
-        FluidState fs = level.getFluidState(pos);
-        Vec3 flow = fs.getFlow(level, pos);
-        double d = Double.NaN;
-        if (depth) {
-            d = h - by;
-            BlockPos.MutableBlockPos q = DEPTH_POS.set(bx, by - 1, bz);
-            for (int i = 0; i < 64 && wet(level.getFluidState(q)); i++) {
-                d += 1;
-                q.move(0, -1, 0);
-            }
+    public static WaterSurfaceBase.@Nullable Info at(BlockGetter level, double x, double y, double z, boolean depth) {
+        LevelCells cells = CELLS;
+        BlockGetter was = cells.level;
+        cells.level = level;
+        try {
+            return WaterSurfaceBase.at(cells, x, y, z, depth);
+        } finally {
+            cells.level = was;
         }
-        return new Info(h, flow.x, flow.z, flow.x == 0 && flow.z == 0, d);
     }
 
     // the surface height at (x, z) on a cell's corners {NW, SW, SE, NE}
@@ -138,12 +108,12 @@ public final class WaterSurface {
         return !state.isSolid() ? 0F : -1F;
     }
 
-    // Scratch cells, one per role, so a read nested in another never moves the outer one's cell: top's column (handed
-    // to corners as the cell itself), corners' and average's side and diagonal cells, height's cell above, at's cell
-    // and its walk down. Like QUEUE and COLUMNS, shared statics: the surface is asked on the client's main thread only,
+    // Scratch cells, one per role, so a read nested in another never moves the outer one's cell: the cell core reads
+    // (CELLS.fluid), the column's cell handed to corners, corners' and average's side and diagonal cells, height's cell
+    // above, the flow's cell. Like QUEUE and COLUMNS, shared statics: the surface is asked on the client's main thread only,
     // one call at a time (WaterEvents and the blast packet's enqueueWork keep it there).
     private static final BlockPos.MutableBlockPos TOP_POS = new BlockPos.MutableBlockPos(), SIDE_POS = new BlockPos.MutableBlockPos(),
-            ABOVE_POS = new BlockPos.MutableBlockPos(), AT_POS = new BlockPos.MutableBlockPos(), DEPTH_POS = new BlockPos.MutableBlockPos();
+            ABOVE_POS = new BlockPos.MutableBlockPos(), AT_POS = new BlockPos.MutableBlockPos(), CELL_POS = new BlockPos.MutableBlockPos();
 
     // a ring's reach in cells around its own: as far as it grows and drifts, at most MAX_SPAN
     public static final int MAX_SPAN = WaterSurfaceBase.MAX_SPAN;
@@ -171,6 +141,52 @@ public final class WaterSurface {
         @Override
         public double @Nullable [] top(int x, int z, double y, int below) {
             return WaterSurface.top(level, x, z, y, below);
+        }
+    }
+
+    // 26.2's liquids for core's surface: a cell's liquid is its FluidState, read once (getFluidState); what core asks
+    // of it reads only the state, but the flow (FluidState.getFlow) and the corners (FluidRenderer's mean), which read
+    // round the cell as the game does. One for every call, its level set for the call and put back after it.
+    private static final LevelCells CELLS = new LevelCells();
+
+    private static final class LevelCells implements WaterSurfaceBase.Cells<FluidState> {
+        @Nullable BlockGetter level;
+
+        // 26.2: BlockGetter.getFluidState
+        @Override public FluidState fluid(int x, int y, int z) {
+            return level.getFluidState(CELL_POS.set(x, y, z));
+        }
+
+        // 26.2: not empty, not tagged lava
+        @Override public boolean wet(FluidState s) {
+            return WaterSurface.wet(s);
+        }
+
+        // 26.2: not a source, FlowingFluid.FALLING
+        @Override public boolean falling(FluidState s) {
+            return WaterSurface.falling(s);
+        }
+
+        // 26.2: Fluid.isSame of their types
+        @Override public boolean same(FluidState a, FluidState b) {
+            return a.getType().isSame(b.getType());
+        }
+
+        // 26.2: FluidState.getOwnHeight
+        @Override public float ownHeight(FluidState s) {
+            return s.getOwnHeight();
+        }
+
+        // 26.2: FluidState.getFlow
+        @Override public void flow(int x, int y, int z, FluidState s, double[] out) {
+            Vec3 flow = s.getFlow(level, AT_POS.set(x, y, z));
+            out[0] = flow.x;
+            out[1] = flow.z;
+        }
+
+        // 26.2: FluidRenderer's corner heights (corners, average, height above)
+        @Override public void corners(int x, int y, int z, FluidState s, double[] out) {
+            WaterSurface.corners(level, TOP_POS.set(x, y, z), s, out);
         }
     }
 }
