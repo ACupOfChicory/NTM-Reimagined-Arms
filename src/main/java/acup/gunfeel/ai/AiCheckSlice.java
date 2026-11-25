@@ -40,8 +40,8 @@ final class AiCheckSlice {
     private final boolean entryOn = AiEntry.on, fragOn = AiEntry.frag, sliceOn = AiEntry.slice;
     private boolean started;
     private final int stackMoved0 = AiEntryBase.stackMoved, stackSeen0 = AiEntryBase.stackSeen;
-    private final int goes0 = AiEntry.goes;
-    private final long goTicks0 = AiEntry.goTicks;
+    private final int goes0 = AiEntryBase.goes;
+    private final long goTicks0 = AiEntryBase.goTicks;
     private int round = -1, ticks;
     private final List<Mob> squad = new ArrayList<>(), held = new ArrayList<>();
     private final boolean[] in = new boolean[SQUAD], fell = new boolean[SQUAD];
@@ -230,11 +230,11 @@ final class AiCheckSlice {
         AiEntry.forget(level);
         AiClearing.forget(level);
         build();
-        slices0 = AiEntry.slices;
-        sliceSeen0 = AiEntry.sliceSeen;
+        slices0 = AiEntryBase.slices;
+        sliceSeen0 = AiEntryBase.sliceSeen;
         slicePoints0 = AiEntry.slicePoints;
-        entries0 = AiEntry.entries;
-        frags0 = AiEntry.frags;
+        entries0 = AiEntryBase.entries;
+        frags0 = AiEntryBase.frags;
         held.clear();
         squad.clear();
         // the known one in the far corner; the other by the side wall, two in from the wall with the way in: not seen
@@ -255,14 +255,14 @@ final class AiCheckSlice {
 
     private void end() {
         int left = (int) squad.stream().filter(Mob::isAlive).count();
-        int[] res = {arm(), left, atWayIn, cornerAtIn, hiddenDown >= 0 ? 1 : 0, knownDown >= 0 ? 1 : 0, AiEntry.slices - slices0 > 0 ? 1 : 0, AiEntry.entries - entries0,
-                AiEntry.frags - frags0, AiEntry.sliceSeen - sliceSeen0};
+        int[] res = {arm(), left, atWayIn, cornerAtIn, hiddenDown >= 0 ? 1 : 0, knownDown >= 0 ? 1 : 0, AiEntryBase.slices - slices0 > 0 ? 1 : 0, AiEntryBase.entries - entries0,
+                AiEntryBase.frags - frags0, AiEntryBase.sliceSeen - sliceSeen0};
         results.add(res);
         check.out(String.format(Locale.ROOT, "     slice %d (%s): %d ticks; of the squad %d of %d left, fallen by the way in %d, the first in at %d (the one in the corner then %s);"
                 + " the known one down at %d, the one in the corner at %d; slicings %d (places %d, foes seen %d), entries %d, grenades in %d; fates %s",
-                round + 1, NAMES[arm()], ticks, left, SQUAD, atWayIn, firstIn, CORNER[cornerAtIn + 1], knownDown, hiddenDown, AiEntry.slices - slices0,
-                AiEntry.slicePoints - slicePoints0, res[9], res[7], res[8], AiEntry.fates));
-        AiEntry.fates.clear();
+                round + 1, NAMES[arm()], ticks, left, SQUAD, atWayIn, firstIn, CORNER[cornerAtIn + 1], knownDown, hiddenDown, AiEntryBase.slices - slices0,
+                AiEntry.slicePoints - slicePoints0, res[9], res[7], res[8], AiEntryBase.fates));
+        AiEntryBase.fates.clear();
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
         for (var e : level.getEntitiesOfClass(Entity.class, new AABB(X0 - 4, y - 2, Z0 - 10, X0 + 40, y + 20, Z0 + 34),
@@ -275,7 +275,7 @@ final class AiCheckSlice {
     private boolean finish() {
         check.out(String.format(Locale.ROOT, "     slice: fallen before any went in: before the way in %d, beside it %d, on the way there %d", where[0], where[1], where[2]));
         check.out(String.format(Locale.ROOT, "     slice: places beside the way in moved out of sight of the room %d, left in it %d", AiEntryBase.stackMoved - stackMoved0, AiEntryBase.stackSeen - stackSeen0));
-        check.out(String.format(Locale.ROOT, "     slice: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntry.goes - goes0, AiEntry.goes == goes0 ? 0.0 : (AiEntry.goTicks - goTicks0) / (double) (AiEntry.goes - goes0)));
+        check.out(String.format(Locale.ROOT, "     slice: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntryBase.goes - goes0, AiEntryBase.goes == goes0 ? 0.0 : (AiEntryBase.goTicks - goTicks0) / (double) (AiEntryBase.goes - goes0)));
         AiEntry.on = entryOn;
         AiEntry.frag = fragOn;
         AiEntry.slice = sliceOn;

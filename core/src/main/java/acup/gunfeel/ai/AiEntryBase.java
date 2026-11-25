@@ -35,8 +35,10 @@ public final class AiEntryBase {
         V zero();
         /** 26.2: AiEntry.hidden (its settings); goes with the rest of AiEntry */
         boolean hidden();
-        /** 26.2: AiEntry.fate (the stands' lines); goes with the rest of AiEntry */
-        void fate(String s);
+        /** 26.2: AiEntry.slice (its settings) and the slicing's places worked out, on op; false: none to do. Goes with N13 */
+        boolean slice(Op<?, V> op, Object level);
+        /** 26.2: AiEntry.watchIn: who of op came through the way in, one killed in there (op.plan not null). Goes with N13 */
+        void watchIn(Op<?, V> op, long tick);
         /** 26.2: AiEntry.frag && AiGrenades.on && the setting AiEntry.FRAG_KEY (on unless set); goes with the rest of AiEntry */
         boolean fragOn();
         /** 26.2: AiEntry.powder (the setting AiEntry.FILLING_KEY); goes with the rest of AiEntry */
@@ -457,7 +459,7 @@ public final class AiEntryBase {
             boolean first = op.fragSeen == Long.MIN_VALUE, no = !fragFought(staff, op, level, bot, lost);
             op.fragSeen = tick;
             if (first || no != op.noFrag)
-                staff.fate("a room fought in: " + (no ? "no grenade" : "a grenade may go in") + ", room cells " + (op.plan == null || op.room < 0 ? -1 : op.plan.size[op.room]));
+                fate("a room fought in: " + (no ? "no grenade" : "a grenade may go in") + ", room cells " + (op.plan == null || op.room < 0 ? -1 : op.plan.size[op.room]));
             op.noFrag = no;
         }
         return op;
@@ -557,7 +559,7 @@ public final class AiEntryBase {
 
     private static <V> void hide0(Staff<V> staff, Op<?, V> op, Object level, AiRooms.Plan plan, AiRooms.Way w, int room) {
         if (room < 0 || plan.size[room] > SLICE_CELLS) {
-            staff.fate("stack: the room too big to weigh what it sees (" + (room < 0 ? -1 : plan.size[room]) + " cells)");
+            fate("stack: the room too big to weigh what it sees (" + (room < 0 ? -1 : plan.size[room]) + " cells)");
             return;
         }
         long[] cells = plan.cells()[room];
@@ -617,7 +619,7 @@ public final class AiEntryBase {
         }
         StringBuilder f = new StringBuilder("stack:");
         for (long[] pl : op.places) f.append(' ').append(PosLong.blockX(pl[0])).append(' ').append(PosLong.blockZ(pl[0])).append(" seen by ").append(seen(src, cells, pl[0])).append(';');
-        staff.fate(f + " before the opening dear " + dear.size());
+        fate(f + " before the opening dear " + dear.size());
     }
 
     /** a soldier may stand there: room for it, ground under it */
@@ -670,5 +672,332 @@ public final class AiEntryBase {
         boolean in(Body e) {
             return plan.room(cell(e.x(), e.y(), e.z())) == room;
         }
+    }
+
+    // ---- the drill's clock (N12a): its parts, as the time comes, with no doings of the soldiers ----
+
+    /** all of the slicing this long at most, ticks */
+    static final int SLICE_MAX = 160;
+    /** the thrower has this long to step out and throw, ticks */
+    static final int FRAG_MAX = 60;
+    /** a lost thrower's grenade to another of the entry: looked for as soon as a throw may be worked out this tick, for HAND_MAX at most */
+    static final int HAND_MAX = 20;
+    /** beside the way in they wait this long for a second one, and this long at most to get there; ticks */
+    static final int WAIT_SECOND = 100, STACK_MAX = 400;
+    /** in they go this long at most, ticks */
+    static final int GO_MAX = 100;
+    /**
+     * going in: the first ENTER_AIM ticks after the way in its gun on its dead corner; one of it killed in there, those
+     * not in yet hold by the way in HOLD_AFTER ticks (26.2's AiEntry.entering)
+     */
+    static final int ENTER_AIM = 20, HOLD_AFTER = 60;
+    /**
+     * a foe in the room that shot one of the side down at its way in (TargetMemory.Contact.mateDown), no grenade to go in
+     * first: they hold beside it, out of its line, and fight what shows; in when none goes after that foe for HOLD_STALE
+     * ticks (forgotten, or seen and fought), or after HOLD_MAX
+     */
+    static final int HOLD_STALE = 40, HOLD_MAX = 400;
+    /** the stands: entries begun, grenades thrown in before one, throwers that stepped out and did not throw */
+    public static int entries, frags, noThrow, noFragFought;
+    /** the stands: of frags, those into a room fought in (the entry weighed as one, no foe known alive gone after by it) */
+    public static int fragsFought;
+    /** the stands: those of an entry in its room while its grenade was out and not burst yet (in before their own blast) */
+    public static int inBeforeBlast;
+    /** the stands: those of an entry off their place beside the way in (OFF_PLACE) while its grenade was out, past WAIT_GRACE ticks of the wait */
+    public static int offBeforeBlast;
+    static final double OFF_PLACE = 2.5;
+    static final int WAIT_GRACE = 20;
+    /** the stands: entries gone in before all of them were beside the way in; all there, and none had a throw found from before it */
+    public static int unstacked, noPlan;
+    /** the stands: throwers lost before the throw (down, no way out before the opening, out of time) and handed on to another of it */
+    public static int throwerLost, handedOn;
+    /** the stands: entries held by the way in, and gone in after their HOLD_MAX */
+    public static int held, heldOut;
+    /** the stands: slicings begun, foes seen in the room by them */
+    public static int slices, sliceSeen;
+    /** the stands: entries all of whose went in, and their ticks from in to all of them in their places there */
+    public static int goes;
+    public static long goTicks;
+    /** the stands: how each entry's grenade went, in order (the stand takes them per round); of the server's thread */
+    public static final List<String> fates = new ArrayList<>();
+    /** the stands: told of each entry's first thrower as its step out begins (the trench stand downs it there); null: none */
+    public static java.util.function.@Nullable Consumer<AiBotBase> firstThrower;
+    /** when an entry last went to its throw (FRAG), last went in (GO) */
+    static long fragLast = Long.MIN_VALUE, goLast = Long.MIN_VALUE;
+
+    /** N12a's check, gone with its cleanup: what the clock asked in a call (thrower, planFree; each once at most) */
+    static boolean asking;
+    static int throwersAsked, planFreesAsked;
+    static @Nullable Object throwerAsked;
+    static boolean planFreeWas;
+
+    static <B extends AiBotBase, V> @Nullable B throwerAsk(Staff<V> staff, Op<B, V> op, Object level, long tick) {
+        B t = thrower(staff, op, level, tick);
+        if (asking) {
+            throwersAsked++;
+            throwerAsked = t;
+        }
+        return t;
+    }
+
+    static boolean planFreeAsk(Object level, long tick) {
+        boolean f = AiGrenadesBase.planFree(level, tick);
+        if (asking) {
+            planFreesAsked++;
+            planFreeWas = f;
+        }
+        return f;
+    }
+
+    static void fate(String s) {
+        if (fates.size() < 256) fates.add(s);
+    }
+
+    /** the entry's next part, when its time has come (whoever of it thinks first this tick) */
+    static <B extends AiBotBase, V> void advance(Staff<V> staff, Op<B, V> op, Object level, long tick) {
+        if (op.plan != null && (op.phase == GO || op.phase == OVER) && tick - op.phaseAt <= GO_MAX + ENTER_AIM + HOLD_AFTER) staff.watchIn(op, tick);
+        op.members.removeIf(b -> !AiSquadsBase.alive(b));
+        switch (op.phase) {
+            case STACK -> {
+                if (op.members.isEmpty()) {
+                    // none on its way yet (or all down): the wait starts with the first
+                    op.phaseAt = tick;
+                    return;
+                }
+                boolean all = true;
+                for (int i = 0; i < op.members.size(); i++) {
+                    B b = op.members.get(i);
+                    all &= b.mover().goalIs(op.places.get(i)[0]) && b.mover().arrived();
+                }
+                long waited = tick - op.phaseAt;
+                if (!(all && (op.members.size() >= Math.min(2, op.slots.length) || waited >= WAIT_SECOND) || waited >= STACK_MAX)) return;
+                // a foe gone after in there a moment ago: its grenade first, the slicing after it; else the slicing
+                // first (a foe it shows: the grenade then)
+                if (all && !live(op, tick) && sliceNow(staff, op, level, tick)) return;
+                decide(staff, op, level, tick, all);
+            }
+            case SLICE -> {
+                boolean over = tick - op.phaseAt > SLICE_MAX, going = false;
+                for (int k = 0; k < op.slicers.size(); k++) {
+                    B b = op.slicers.get(k);
+                    if (!AiSquadsBase.alive(b)) continue;
+                    // a foe in its sight or a shot at it: the slicing is over, they fight as ever
+                    if (b.memory.shotTick() >= op.phaseAt || seen(b)) {
+                        over = true;
+                        break;
+                    }
+                    if (op.arcAt[k] < op.arcs.get(k).length) going = true;
+                }
+                if (!over && going) return;
+                for (B b : op.slicers) if (AiSquadsBase.alive(b)) aimAtSeen(op, b);
+                if (!op.decided) decide(staff, op, level, tick, true);
+                else if (op.sliceFoe) again(staff, op, level, tick);
+                else phase(op, GO, tick);
+            }
+            default -> advanceRest(staff, op, level, tick);
+        }
+    }
+
+    /** a foe known of gone after by it a moment ago, since the room was last weighed as one fought in (not a room fought in only) */
+    static boolean live(Op<?, ?> op, long tick) {
+        return op.liveAt != Long.MIN_VALUE && op.liveAt >= op.fragSeen && tick - op.liveAt <= FRAG_AGAIN;
+    }
+
+    /** the slicing begun, if not done yet and there is one to do; false: none (on to what comes next) */
+    static <V> boolean sliceNow(Staff<V> staff, Op<?, V> op, Object level, long tick) {
+        if (op.sliced) return false;
+        op.sliced = true;
+        if (!staff.slice(op, level)) return false;
+        slices++;
+        phase(op, SLICE, tick);
+        return true;
+    }
+
+    /** in: through the slicing first, if not done yet */
+    static <V> void go(Staff<V> staff, Op<?, V> op, Object level, long tick) {
+        if (!sliceNow(staff, op, level, tick)) phase(op, GO, tick);
+    }
+
+    /** a foe in its sight now */
+    static boolean seen(AiBotBase b) {
+        for (TargetMemory.Contact c : b.memory.contacts()) if (c.state == TargetMemory.State.VISIBLE) return true;
+        return false;
+    }
+
+    /** a foe it saw in the room: a grenade goes in (thrown as ever, straight in: its burst takes the room) */
+    static void aimAtSeen(Op<?, ?> op, AiBotBase b) {
+        if (op.plan == null) return;
+        for (TargetMemory.Contact c : b.memory.contacts()) {
+            if (c.state != TargetMemory.State.VISIBLE || op.plan.room(cell(c.x, c.y + 0.2, c.z)) != op.room) continue;
+            if (!op.sliceFoe) sliceSeen++;
+            op.sliceFoe = true;
+        }
+    }
+
+    static <B extends AiBotBase, V> void again(Staff<V> staff, Op<B, V> op, Object level, long tick) {
+        boolean armed = false;
+        for (B b : op.members) armed |= b.grenades > 0;
+        op.thrower = armed ? throwerAsk(staff, op, level, tick) : null;
+        if (op.thrower != null) {
+            fate("the slicing showed a foe in there: a grenade again");
+            op.tries = 0;
+            op.handing = Long.MIN_VALUE;
+            phase(op, FRAG, tick);
+            return;
+        }
+        held++;
+        op.funnelAt = tick;
+        fate("the slicing showed a foe in there: held by the way in");
+        phase(op, HOLD, tick);
+    }
+
+    /** one of the entry has a foe in the room in its sight */
+    static boolean inSight(Op<?, ?> op) {
+        if (op.plan == null) return false;
+        for (AiBotBase b : op.members)
+            for (TargetMemory.Contact c : b.memory.contacts())
+                if (c.state == TargetMemory.State.VISIBLE && op.plan.room(cell(c.x, c.y + 0.2, c.z)) == op.room) return true;
+        return false;
+    }
+
+    /** after the stack (and its slicing): a grenade in, or in without one (or held by the way in) */
+    static <B extends AiBotBase, V> void decide(Staff<V> staff, Op<B, V> op, Object level, long tick, boolean all) {
+        op.decided = true;
+        // (in before all were beside it: late already, no slicing after)
+        if (!all) op.sliced = true;
+        entries++;
+        int[] w0 = why.clone();
+        boolean live = live(op, tick) || op.sliceFoe;
+        boolean noFrag = op.noFrag && !live;
+        op.fragPlace = op.fragSeen != Long.MIN_VALUE && !live;
+        op.thrower = all && !noFrag ? throwerAsk(staff, op, level, tick) : null;
+        if (noFrag) {
+            noFragFought++;
+            fate("a room fought in, no grenade: too big, or one of its side or one to be spared there");
+        } else if (!all) {
+            unstacked++;
+            fate("in before all were beside it (" + op.members.size() + " there)");
+        } else if (op.thrower == null) {
+            noPlan++;
+            fate("no throw found: none in the room " + (why[0] - w0[0]) + ", one of it not behind the wall " + (why[1] - w0[1]) + ", another of its side " + (why[2] - w0[2])
+                    + ", a player " + (why[3] - w0[3]) + ", one to be spared " + (why[4] - w0[4]) + "; with a grenade " + armed(op));
+        }
+        if (op.thrower != null) phase(op, FRAG, tick);
+        else in(staff, op, level, tick);
+        java.util.function.Consumer<AiBotBase> first = firstThrower;
+        if (op.thrower != null && first != null) first.accept(op.thrower);
+    }
+
+    static <B extends AiBotBase, V> void advanceRest(Staff<V> staff, Op<B, V> op, Object level, long tick) {
+        switch (op.phase) {
+            case FRAG -> {
+                if (op.handing != Long.MIN_VALUE) {
+                    hand(staff, op, level, tick);
+                    return;
+                }
+                B t = op.thrower;
+                boolean down = t == null || !AiSquadsBase.alive(t), stuck = !down && t.mover().goal() == op.front && t.mover().failed(), late = tick - op.phaseAt > FRAG_MAX;
+                if (down || stuck || late) {
+                    // the thrower lost before its throw (shot stepping out, no way out before the opening, out of time):
+                    // another of it with a grenade throws, if one has a throw; only then in without one
+                    throwerLost++;
+                    if (t != null) op.tried.add(t);
+                    op.tries = 0;
+                    op.thrower = null;
+                    op.handing = tick;
+                    op.why0 = why.clone();
+                    op.lostHow = down ? "down" : stuck ? "with no way out" : "out of time";
+                    hand(staff, op, level, tick);
+                }
+            }
+            case WAIT -> {
+                // (the stands: one of it in the room before its own grenade has burst)
+                if (op.plan != null)
+                    for (B b : op.members)
+                        if (!op.inEarly.contains(b) && op.plan.room(cell(b.body.x(), b.body.y(), b.body.z())) == op.room) {
+                            op.inEarly.add(b);
+                            inBeforeBlast++;
+                        }
+                if (tick - op.phaseAt > WAIT_GRACE)
+                    for (int i = 0; i < op.members.size() && i < op.places.size(); i++) {
+                        B b = op.members.get(i);
+                        long c = op.places.get(i)[1];
+                        // (26.2: getX() - BlockPos.getX(c) - 0.5, in that order)
+                        double dx = b.body.x() - PosLong.blockX(c) - 0.5, dz = b.body.z() - PosLong.blockZ(c) - 0.5;
+                        if (!op.offEarly.contains(b) && dx * dx + dz * dz > OFF_PLACE * OFF_PLACE) {
+                            op.offEarly.add(b);
+                            offBeforeBlast++;
+                        }
+                    }
+                // (26.2: level.getEntity(id), null or isRemoved; byId is that lookup, removed() its isRemoved)
+                Body g = staff.entities(level).byId(op.fragId);
+                if (g == null || g.removed() || tick - op.phaseAt > AiGrenadesBase.FUSE + 10) go(staff, op, level, tick);
+            }
+            case HOLD -> {
+                // (a foe of the room in sight of one of them: still held)
+                if (inSight(op)) op.funnelAt = tick;
+                boolean stale = tick - op.funnelAt > HOLD_STALE, late = tick - op.phaseAt > HOLD_MAX;
+                if (late) heldOut++;
+                if (stale || late) {
+                    fate("held by the way in " + (tick - op.phaseAt) + " ticks, in: " + (late ? "out of time" : "the foe no more gone after"));
+                    go(staff, op, level, tick);
+                }
+            }
+            case GO -> {
+                if (op.done.containsAll(op.members) || tick - op.phaseAt > GO_MAX) {
+                    // (the stands: from in to all of it there, those it went in with)
+                    if (op.done.containsAll(op.members) && !op.members.isEmpty()) {
+                        goTicks += tick - op.phaseAt;
+                        goes++;
+                    }
+                    phase(op, OVER, tick);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    static void phase(Op<?, ?> op, int phase, long tick) {
+        op.phase = phase;
+        op.phaseAt = tick;
+        if (phase == FRAG) fragLast = tick;
+        if (phase == GO) goLast = tick;
+    }
+
+    /** a lost thrower's grenade to another of the entry (HAND_MAX) */
+    static <B extends AiBotBase, V> void hand(Staff<V> staff, Op<B, V> op, Object level, long tick) {
+        int armed = 0;
+        for (B b : op.members) if (b.grenades > 0 && !op.tried.contains(b)) armed++;
+        if (armed > 0 && !planFreeAsk(level, tick) && tick - op.handing < HAND_MAX) return;
+        op.thrower = armed > 0 ? throwerAsk(staff, op, level, tick) : null;
+        // a soldier reloading or lying may be ready in a moment
+        if (op.thrower == null && armed > 0 && tick - op.handing < HAND_MAX && why[0] == op.why0[0] && why[1] == op.why0[1] && why[2] == op.why0[2] && why[3] == op.why0[3] && why[4] == op.why0[4]) return;
+        op.handing = Long.MIN_VALUE;
+        if (op.thrower != null) {
+            handedOn++;
+            fate("thrower " + op.lostHow + ", handed on");
+            phase(op, FRAG, tick);
+            return;
+        }
+        fate("thrower " + op.lostHow + ", in without one: " + (armed == 0 ? "none else with a grenade" : "no throw found: none in the room " + (why[0] - op.why0[0])
+                + ", one of it not behind the wall " + (why[1] - op.why0[1]) + ", another of its side " + (why[2] - op.why0[2]) + ", a player " + (why[3] - op.why0[3]) + ", one to be spared " + (why[4] - op.why0[4])));
+        in(staff, op, level, tick);
+    }
+
+    /** in with no grenade: at once, or held beside the way in while a foe that shot one of them down there is gone after */
+    static <V> void in(Staff<V> staff, Op<?, V> op, Object level, long tick) {
+        if (op.funnelAt != Long.MIN_VALUE && tick - op.funnelAt <= HOLD_STALE) {
+            held++;
+            fate("held by the way in: a foe in there shot one of them down, no grenade");
+            phase(op, HOLD, tick);
+        } else go(staff, op, level, tick);
+    }
+
+    /** of the entry, those with a grenade, as words (the stands) */
+    static String armed(Op<?, ?> op) {
+        int n = 0;
+        for (AiBotBase b : op.members) if (b.grenades > 0) n++;
+        return n + " of " + op.members.size();
     }
 }

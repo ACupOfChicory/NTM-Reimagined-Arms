@@ -117,9 +117,9 @@ final class AiCheckTrench {
     boolean tick() {
         if (!started) {
             started = true;
-            early0 = AiEntry.inBeforeBlast;
-            off0 = AiEntry.offBeforeBlast;
-            earlyFrags0 = AiEntry.frags;
+            early0 = AiEntryBase.inBeforeBlast;
+            off0 = AiEntryBase.offBeforeBlast;
+            earlyFrags0 = AiEntryBase.frags;
             for (int cx = X0 >> 4; cx <= (X0 + SIZE) >> 4; cx++)
                 for (int cz = Z0 >> 4; cz <= (Z0 + SIZE) >> 4; cz++) level.setChunkForced(cx, cz, true);
             AiBots.awake = true;
@@ -253,10 +253,10 @@ final class AiCheckTrench {
             }
         for (Mob m : held) if (m.isAlive()) where.append(String.format(Locale.ROOT, " held at %.1f %.1f;", m.getX(), m.getZ()));
         check.out(String.format(Locale.ROOT, "     trench, round %d, at the end:%s", round + 1, where));
-        check.out(String.format(Locale.ROOT, "     trench, round %d, its entries' grenades: %s", round + 1, AiEntry.fates.isEmpty() ? "none" : String.join("; ", AiEntry.fates)));
-        List<String> fates = new ArrayList<>(AiEntry.fates);
-        AiEntry.fates.clear();
-        results.add(new int[] {arm(round), foes, left, ticks, firstDown, edge, inside, AiEntry.entries - entriesBefore, AiEntry.frags - fragsBefore, blastKills, ownBlast, heldBlast, heldOut});
+        check.out(String.format(Locale.ROOT, "     trench, round %d, its entries' grenades: %s", round + 1, AiEntryBase.fates.isEmpty() ? "none" : String.join("; ", AiEntryBase.fates)));
+        List<String> fates = new ArrayList<>(AiEntryBase.fates);
+        AiEntryBase.fates.clear();
+        results.add(new int[] {arm(round), foes, left, ticks, firstDown, edge, inside, AiEntryBase.entries - entriesBefore, AiEntryBase.frags - fragsBefore, blastKills, ownBlast, heldBlast, heldOut});
         if (arm(round) == 7) {
             // of the throwers downed, those with none else of the entry left with a grenade; throws by one it was handed to
             int none = 0, after = 0, lost = 0;
@@ -270,7 +270,7 @@ final class AiCheckTrench {
                     handed = false;
                 }
             }
-            handoff.add(new int[] {downed, AiEntry.handedOn - handedBefore, AiEntry.frags - fragsBefore, ownBlast, none, after, lost});
+            handoff.add(new int[] {downed, AiEntryBase.handedOn - handedBefore, AiEntryBase.frags - fragsBefore, ownBlast, none, after, lost});
         }
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
@@ -391,8 +391,9 @@ final class AiCheckTrench {
         cells = r >= DODGE_WIDE && r < HANDOFF || r >= WIDE && r < DODGE ? BROAD : NARROW;
         // the last rounds: each entry's first thrower down as it steps out (none of the squad's doing)
         downed = 0;
-        handedBefore = AiEntry.handedOn;
-        AiEntry.firstThrower = r >= HANDOFF ? b -> {
+        handedBefore = AiEntryBase.handedOn;
+        AiEntryBase.firstThrower = r >= HANDOFF ? o -> {
+            AiBot b = (AiBot) o;
             if (squad.contains(b.mob) && b.mob.isAlive()) {
                 downed++;
                 check.out(String.format(Locale.ROOT, "     trench, round %d, tick %d: the entry's first thrower downed by the stand at %.1f %.1f %.1f", round + 1, ticks, b.mob.getX(), b.mob.getY() - y, b.mob.getZ()));
@@ -415,9 +416,9 @@ final class AiCheckTrench {
         for (double[] p : r >= WIDE && r < HANDOFF ? HOLDERS_WIDE : HOLDERS) held.add(spawn(p[0], y + p[1], p[2], "trench_in", 180F));
         for (int i = 0; i < SQUAD; i++) squad.add(spawn(START_X[i], y + 2, START_Z, "trench_out", 180F));
         AiBots.refreshTargets(level);
-        entriesBefore = AiEntry.entries;
-        fragsBefore = AiEntry.frags;
-        AiEntry.fates.clear();
+        entriesBefore = AiEntryBase.entries;
+        fragsBefore = AiEntryBase.frags;
+        AiEntryBase.fates.clear();
         ownBlast = blastKills = heldBlast = 0;
         lastBlast = null;
         lastBlastTick = -1;
@@ -443,7 +444,7 @@ final class AiCheckTrench {
 
     private boolean finish() {
         AiTrenches.on = true;
-        AiEntry.firstThrower = null;
+        AiEntryBase.firstThrower = null;
         String[] names = {"aiTrenches off (before)", "aiTrenches on", "aiTrenches off, those holding it moving", "aiTrenches on, those holding it moving",
                 "two wide with a fire step, aiTrenches off", "two wide with a fire step, aiTrenches on", "one holding it alone, a grenade by it",
                 "aiTrenches on, the first thrower downed as it steps out"};
@@ -475,8 +476,8 @@ final class AiCheckTrench {
         check.out(String.format(Locale.ROOT, "     trench, the squad's grenades: %d went off, %d of them in the trench; the nearest holding it %.1f off on average;"
                 + " foes seen to fall %d, squad mates told %d", bursts, burstsDown, nearN == 0 ? 0 : nearSum / nearN, AiBotsBase.seenDown, AiBotsBase.toldDown));
         check.out(String.format(Locale.ROOT, "     trench, throws not found: none lands in the room %d, one of the entry not behind the wall %d, another of its side in reach %d, a player %d; stepped out and threw none %d;"
-                + " gone in before all were beside the way in %d, all there and no throw found %d", AiEntry.why[0], AiEntry.why[1], AiEntry.why[2], AiEntry.why[3], AiEntry.noThrow,
-                AiEntry.unstacked, AiEntry.noPlan));
+                + " gone in before all were beside the way in %d, all there and no throw found %d", AiEntry.why[0], AiEntry.why[1], AiEntry.why[2], AiEntry.why[3], AiEntryBase.noThrow,
+                AiEntryBase.unstacked, AiEntryBase.noPlan));
         for (int a = 2; a <= 3; a++)
             check.out(String.format(Locale.ROOT, "     trench, %s: grenades gone off within %.0f of one holding it when thrown %d; gone %.1f further away or more %d, down by it %d, gone further %.1f on average",
                     names[a], NEAR_THROW, dodge[a][0], AWAY, dodge[a][1], dodge[a][2], dodge[a][0] - dodge[a][2] == 0 ? 0 : dodgeGain[a] / (dodge[a][0] - dodge[a][2])));
@@ -518,11 +519,11 @@ final class AiCheckTrench {
         check.check(String.format(Locale.ROOT, "trench: with trenches read a trench whose holders move is cleared sooner (at tick %.0f, %.0f before; one not cleared at %d)", moveOn, moveOff, RUN),
                 moveOn < moveOff);
         check.out(String.format(Locale.ROOT, "     trench: those of an entry, its grenade out, in the room %d, off their place beside the way in %d; grenades thrown in %d",
-                AiEntry.inBeforeBlast - early0, AiEntry.offBeforeBlast - off0, AiEntry.frags - earlyFrags0));
+                AiEntryBase.inBeforeBlast - early0, AiEntryBase.offBeforeBlast - off0, AiEntryBase.frags - earlyFrags0));
         // a trap (X1212): the code before it kept them so here too; its one fault, 1 trench run in 52, was not seen again
         check.check(String.format(Locale.ROOT, "trench: an entry keeps its places beside the way in till its own grenade has burst (in the room %d, off them %d; %d grenades thrown in, 1 at least)",
-                AiEntry.inBeforeBlast - early0, AiEntry.offBeforeBlast - off0, AiEntry.frags - earlyFrags0),
-                AiEntry.inBeforeBlast == early0 && AiEntry.offBeforeBlast == off0 && AiEntry.frags > earlyFrags0);
+                AiEntryBase.inBeforeBlast - early0, AiEntryBase.offBeforeBlast - off0, AiEntryBase.frags - earlyFrags0),
+                AiEntryBase.inBeforeBlast == early0 && AiEntryBase.offBeforeBlast == off0 && AiEntryBase.frags > earlyFrags0);
         return true;
     }
 }
