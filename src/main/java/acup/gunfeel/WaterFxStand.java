@@ -110,7 +110,7 @@ final class WaterFxStand {
                         before = WaterFx.SPAWNED.clone();
                         eventsBefore = WaterFx.SPAWNED_EVENTS.clone();
                         ringsMade0 = WaterRings.made;
-                        traced0 = WaterFx.tracedCount;
+                        traced0 = WaterFx.SPLASH.tracedCount;
                     }
                     if (shots < 5) {
                         if (elapsed() < 0.5 * shots) return;
@@ -119,7 +119,7 @@ final class WaterFxStand {
                         return;
                     }
                     if (elapsed() < 6) return;
-                    line(name + " " + ammo + ", per shot: " + perShot(5) + "; rings " + (WaterRings.made - ringsMade0) / 5.0 + "; events " + events() + "; tracers " + (WaterFx.tracedCount - traced0) + " (round: speed " + config(ammo).velocity + ", pellets "
+                    line(name + " " + ammo + ", per shot: " + perShot(5) + "; rings " + (WaterRings.made - ringsMade0) / 5.0 + "; events " + events() + "; tracers " + (WaterFx.SPLASH.tracedCount - traced0) + " (round: speed " + config(ammo).velocity + ", pellets "
                             + config(ammo).projectilesMax + ")");
                     shots = 0;
                     next();
@@ -221,16 +221,16 @@ final class WaterFxStand {
                     if (shots == 0) {
                         shots = 1;
                         before = WaterFx.SPAWNED.clone();
-                        blasts0 = WaterFx.blasts;
-                        plumes0 = WaterFx.plumes;
+                        blasts0 = WaterFx.SPLASH.blasts;
+                        plumes0 = WaterFx.SPLASH.plumes;
                         WaterRings.widest = 0;
                         fire(server, "g12_explosive", 1);
                         return;
                     }
                     if (elapsed() < 4) return;
-                    line("explosive g12 into the slope pool: blasts under water " + (WaterFx.blasts - blasts0) + ", columns " + (WaterFx.plumes - plumes0)
+                    line("explosive g12 into the slope pool: blasts under water " + (WaterFx.SPLASH.blasts - blasts0) + ", columns " + (WaterFx.SPLASH.plumes - plumes0)
                             + ", particles " + perShot(1) + ", widest ring reach " + WaterRings.widest + " cells");
-                    check(WaterFx.plumes - plumes0 + WaterFx.blasts - blasts0 > 0, "взрыв у воды доходит до эффектов (listenBlasts)");
+                    check(WaterFx.SPLASH.plumes - plumes0 + WaterFx.SPLASH.blasts - blasts0 > 0, "взрыв у воды доходит до эффектов (listenBlasts)");
                     shots = 0;
                     next();
                 }
@@ -238,8 +238,8 @@ final class WaterFxStand {
                     if (shots == 0) {
                         shots = 1;
                         before = WaterFx.SPAWNED.clone();
-                        blasts0 = WaterFx.blasts;
-                        plumes0 = WaterFx.plumes;
+                        blasts0 = WaterFx.SPLASH.blasts;
+                        plumes0 = WaterFx.SPLASH.plumes;
                         WaterRings.widest = 0;
                         Vec3 at = new Vec3(SHALLOW + 2.5, Y - 0.9, 0.5);
                         acup.gunfeel.water.WaterEvents.blast(mc.level, new acup.gunfeel.water.WaterEvents.Blast(at, 6F, false, true,
@@ -247,9 +247,9 @@ final class WaterFxStand {
                         return;
                     }
                     if (elapsed() < 4) return;
-                    line("blast of size 6 given in the shallow pool: blasts under water " + (WaterFx.blasts - blasts0) + ", columns "
-                            + (WaterFx.plumes - plumes0) + ", particles " + perShot(1) + ", widest ring reach " + WaterRings.widest + " cells");
-                    check(WaterFx.blasts - blasts0 == 1 && WaterFx.plumes - plumes0 == 1, "взрыв в воде — пузыри и толчок, над ним столб");
+                    line("blast of size 6 given in the shallow pool: blasts under water " + (WaterFx.SPLASH.blasts - blasts0) + ", columns "
+                            + (WaterFx.SPLASH.plumes - plumes0) + ", particles " + perShot(1) + ", widest ring reach " + WaterRings.widest + " cells");
+                    check(WaterFx.SPLASH.blasts - blasts0 == 1 && WaterFx.SPLASH.plumes - plumes0 == 1, "взрыв в воде — пузыри и толчок, над ним столб");
                     check(WaterRings.widest > 3, "кольца большого взрыва не обрезаны на 3 клетках");
                     shots = 0;
                     next();
@@ -259,17 +259,17 @@ final class WaterFxStand {
                     if (shots == 0) {
                         shots = 1;
                         before = WaterFx.SPAWNED.clone();
-                        blasts0 = WaterFx.blasts;
-                        plumes0 = WaterFx.plumes;
+                        blasts0 = WaterFx.SPLASH.blasts;
+                        plumes0 = WaterFx.SPLASH.plumes;
                         Vec3 at = new Vec3(SHALLOW + 2.5, Y + 0.0, 0.5);
                         acup.gunfeel.water.WaterEvents.blast(mc.level, new acup.gunfeel.water.WaterEvents.Blast(at, 6F, false, true, at,
                                 acup.gunfeel.water.WaterEvents.Liquid.WATER));
                         return;
                     }
                     if (elapsed() < 4) return;
-                    line("blast of size 6 on the shallow pool's surface: blasts under water " + (WaterFx.blasts - blasts0) + ", columns "
-                            + (WaterFx.plumes - plumes0) + ", particles " + perShot(1));
-                    check(WaterFx.blasts - blasts0 == 0 && WaterFx.plumes - plumes0 == 1, "взрыв на поверхности — только столб, без пузыря");
+                    line("blast of size 6 on the shallow pool's surface: blasts under water " + (WaterFx.SPLASH.blasts - blasts0) + ", columns "
+                            + (WaterFx.SPLASH.plumes - plumes0) + ", particles " + perShot(1));
+                    check(WaterFx.SPLASH.blasts - blasts0 == 0 && WaterFx.SPLASH.plumes - plumes0 == 1, "взрыв на поверхности — только столб, без пузыря");
                     next();
                 }
                 case 22 -> {
@@ -811,7 +811,7 @@ final class WaterFxStand {
             shots = 2;
             stoppedAt = -1;
             seenAt = null;
-            blasts0 = WaterFx.blasts;
+            blasts0 = WaterFx.SPLASH.blasts;
             since = System.nanoTime();
             return false;
         }
@@ -826,7 +826,7 @@ final class WaterFxStand {
         if (stoppedAt < 0 || elapsed() < stoppedAt + 0.5) {
             if (elapsed() > 8) {
                 line("grenade along the channel: not seen stopped by water (on the client now: " + (e != null) + ", last seen at " + seenAt
-                        + ", blasts under water " + (WaterFx.blasts - blasts0) + ")");
+                        + ", blasts under water " + (WaterFx.SPLASH.blasts - blasts0) + ")");
                 check(false, "граната в жёлобе остановлена водой");
                 return true;
             }

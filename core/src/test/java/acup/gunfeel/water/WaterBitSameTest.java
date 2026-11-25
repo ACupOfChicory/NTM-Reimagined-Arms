@@ -150,6 +150,28 @@ class WaterBitSameTest {
             return false;
         }
 
+        record C(double y, double fx, double fz, boolean still, double depth) implements WaterView.Column {
+        }
+
+        // the surface and, down from it, the water column to the first cell not water (WaterSplash's ask)
+        @Override public Column column(double x, double y, double z) {
+            M m = new M();
+            if (!into(x, y, z, m)) return null;
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z), k = (int) Math.floor(m.y);
+            while (k > minY && wet(bx, k - 1, bz)) k--;
+            return new C(m.y, m.fx, m.fz, m.still, m.y - k);
+        }
+
+        @Override public boolean crumbles(int x, int y, int z) {
+            return solid(x, y, z);
+        }
+
+        long time;
+
+        long gameTime() {
+            return time;
+        }
+
         @Override public boolean top(int bx, int bz, double y, int below) {
             int from = (int) Math.floor(y) + 1;
             for (int by = from; by >= from - 1 - below; by--) if (wet(bx, by, bz) && !falling(bx, by, bz)) return true;
@@ -166,8 +188,18 @@ class WaterBitSameTest {
     }
 
     static WorldView world(int minY) {
+        return world(minY, null);
+    }
+
+    // with the table's time (the splashes' sounds and shots a tick)
+    static WorldView world(Table table) {
+        return world(table.minY, table);
+    }
+
+    private static WorldView world(int minY, @org.jspecify.annotations.Nullable Table table) {
         return (WorldView) java.lang.reflect.Proxy.newProxyInstance(WorldView.class.getClassLoader(), new Class<?>[] {WorldView.class}, (p, m, a) -> {
             if (m.getName().equals("minY")) return minY;
+            if (table != null && m.getName().equals("gameTime")) return table.time;
             throw new UnsupportedOperationException(m.getName());
         });
     }
@@ -530,6 +562,22 @@ class WaterBitSameTest {
         @Override public int scaled(int n) {
             return n <= 0 ? 0 : (int) Math.round(n * scale);
         }
+
+        @Override public void sound(Sound sound, double x, double y, double z, float volume, float pitch) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override public void smoke(double x, double y, double z, double vx, double vy, double vz) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override public void crumb(int bx, int by, int bz, double x, double y, double z, double vx, double vy, double vz) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override public void push(double x, double y, double z, double power, boolean incendiary) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     static int frames(WaterBit.Kind kind) {
@@ -723,6 +771,14 @@ class WaterBitSameTest {
             @Override public boolean top(int bx, int bz, double y, int below) {
                 return table.top(bx, bz, y, below);
             }
+
+            @Override public Column column(double x, double y, double z) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override public boolean crumbles(int x, int y, int z) {
+                throw new UnsupportedOperationException();
+            }
         };
         WaterFxSink sink = new WaterFxSink() {
             @Override public WaterBit bit(WaterBit.Kind kind, double x, double y, double z, double vx, double vy, double vz, double life, double size,
@@ -735,6 +791,18 @@ class WaterBitSameTest {
 
             @Override public int scaled(int n) {
                 return n;
+            }
+
+            @Override public void sound(Sound sound, double x, double y, double z, float volume, float pitch) {
+            }
+
+            @Override public void smoke(double x, double y, double z, double vx, double vy, double vz) {
+            }
+
+            @Override public void crumb(int bx, int by, int bz, double x, double y, double z, double vx, double vy, double vz) {
+            }
+
+            @Override public void push(double x, double y, double z, double power, boolean incendiary) {
             }
         };
         WorldView world = world(table.minY);

@@ -12,6 +12,11 @@ public interface WaterView {
         boolean still();
     }
 
+    /** a surface with the depth of the water column under it, surface to bottom (the effects' ask at an event) */
+    interface Column extends Surface {
+        double depth();
+    }
+
     /** the cell's liquid is water (any but lava) */
     boolean wet(int x, int y, int z);
 
@@ -32,4 +37,10 @@ public interface WaterView {
 
     /** whether a surface is in the column (bx, bz) from floor(y) + 1 down to floor(y) - 1 - below */
     boolean top(int bx, int bz, double y, int below);
+
+    /** the surface over a point as {@link #surface}, with its column's depth; null: none */
+    Column column(double x, double y, double z);
+
+    /** the block in the cell gives crumbs when a bullet hits it: not air, not a liquid's block */
+    boolean crumbles(int x, int y, int z);
 }
