@@ -30,7 +30,6 @@ class ChemCloudsReads26Test {
         WANT.put("on", List.of("acup/gunfeel/compat/Feature.NTM_GAS:Lacup/gunfeel/compat/Feature;", "acup/gunfeel/compat/Feature.on()Z", "acup/gunfeel/smoke/SmokeClouds.enabled()Z"));
         WANT.put("radPerMB", List.of("com/hbm/inventory/fluid/NTMFluidProperty.hasTrait(Ljava/lang/Class;)Z", "com/hbm/inventory/fluid/NTMFluidProperty.getTrait(Ljava/lang/Class;)Lcom/hbm/inventory/fluid/trait/FluidTrait;", "com/hbm/inventory/fluid/trait/FT_VentRadiation.getRadPerMB()F"));
         WANT.put("ready", List.of("acup/gunfeel/gas/ChemClouds$Reads.property(Lacup/gunfeel/gas/NtmGas;)Lcom/hbm/inventory/fluid/NTMFluidProperty;", "acup/gunfeel/gas/ChemClouds$Reads.mist(Lnet/minecraft/server/level/ServerLevel;Lacup/gunfeel/gas/NtmGas;)Lcom/hbm/entity/effect/EntityMist;"));
-        WANT.put("spawn", List.of("net/minecraft/world/phys/Vec3.<init>(DDD)V", "net/minecraft/world/phys/Vec3.<init>(DDD)V", "acup/gunfeel/smoke/SmokeClouds.spawn(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lacup/gunfeel/smoke/SmokeKind;F)I"));
         WANT.put("~fluid", List.of("net/minecraft/core/registries/BuiltInRegistries.FLUID:Lnet/minecraft/core/DefaultedRegistry;", "acup/gunfeel/gas/NtmGas.fluid:Ljava/lang/String;", "net/minecraft/resources/Identifier.fromNamespaceAndPath(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/resources/Identifier;", "net/minecraft/core/DefaultedRegistry.getOptional(Lnet/minecraft/resources/Identifier;)Ljava/util/Optional;", "java/util/Optional.orElse(Ljava/lang/Object;)Ljava/lang/Object;"));
         WANT.put("~mist", List.of("acup/gunfeel/gas/ChemClouds$Reads.MISTS:Ljava/util/Map;", "java/util/Map.computeIfAbsent(Ljava/lang/Object;Ljava/util/function/Function;)Ljava/lang/Object;", "acup/gunfeel/gas/NtmGas.ordinal()I", "acup/gunfeel/gas/ChemClouds$Reads.fluid(Lacup/gunfeel/gas/NtmGas;)Lnet/minecraft/world/level/material/Fluid;", "acup/gunfeel/gas/NtmGas.ordinal()I", "com/hbm/entity/effect/EntityMist.<init>(Lnet/minecraft/world/level/Level;)V", "com/hbm/entity/effect/EntityMist.setType(Lnet/minecraft/world/level/material/Fluid;)Lcom/hbm/entity/effect/EntityMist;", "acup/gunfeel/gas/NtmGas.ordinal()I"));
         WANT.put("~property", List.of("acup/gunfeel/gas/ChemClouds$Reads.fluid(Lacup/gunfeel/gas/NtmGas;)Lnet/minecraft/world/level/material/Fluid;", "com/hbm/inventory/fluid/NTMFluidProperties.get(Lnet/minecraft/world/level/material/Fluid;)Lcom/hbm/inventory/fluid/NTMFluidProperty;"));
@@ -46,6 +45,8 @@ class ChemCloudsReads26Test {
         for (String m : WANT.keySet()) actual.put(m, accesses(own(n, m.replace("~", ""))));
         assertEquals(WANT, actual);
         for (var m : ChemShots.class.getDeclaredMethods()) if (!Modifier.isStatic(m.getModifiers())) assertTrue(WANT.containsKey(m.getName()), m.getName());
+        // G4: the clouds come out through GasGround.spawn (GasPoisonReads26Test), not ChemShots
+        assertTrue(java.util.Arrays.stream(ChemShots.class.getDeclaredMethods()).noneMatch(m -> m.getName().equals("spawn")));
     }
 
     // the facade's blob: the projectile read as before (isRemoved, level, on, the kind, the thrower, where, how fast),

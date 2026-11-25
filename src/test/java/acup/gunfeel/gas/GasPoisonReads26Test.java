@@ -55,7 +55,12 @@ class GasPoisonReads26Test {
                 "clouds", List.of("acup/gunfeel/smoke/SmokeClouds.get(Lnet/minecraft/world/level/Level;)Lacup/gunfeel/smoke/SmokeClouds;"),
                 "dry", List.of("net/minecraft/core/BlockPos.<init>(III)V", L + "getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;",
                         "net/minecraft/world/level/material/FluidState.isEmpty()Z"),
-                "paint", List.of("acup/gunfeel/gas/GasPoison.paint(Lnet/minecraft/server/level/ServerLevel;JI)Z")));
+                "paint", List.of("acup/gunfeel/gas/GasPoison.paint(Lnet/minecraft/server/level/ServerLevel;JI)Z"),
+                // G4: GasStir's and GasGrenades' (and ChemClouds' since G2) calls of the smoke
+                "stir", List.of("acup/gunfeel/smoke/SmokeClouds$Stir.<init>(IZDDDDDDFF)V",
+                        "acup/gunfeel/smoke/SmokeClouds.stir(Lnet/minecraft/server/level/ServerLevel;Lacup/gunfeel/smoke/SmokeClouds$Stir;Ljava/util/function/Predicate;)I"),
+                "spawn", List.of("net/minecraft/world/phys/Vec3.<init>(DDD)V", "net/minecraft/world/phys/Vec3.<init>(DDD)V",
+                        "acup/gunfeel/smoke/SmokeClouds.spawn(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lacup/gunfeel/smoke/SmokeKind;F)I")));
         Map<String, List<String>> actual = new TreeMap<>();
         for (String m : expected.keySet()) actual.put(m, accesses(own(n, m)));
         assertEquals(expected, actual);

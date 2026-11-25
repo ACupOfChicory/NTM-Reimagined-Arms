@@ -3,6 +3,7 @@ package acup.gunfeel.host;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.smoke.SmokeCloudSet;
+import acup.gunfeel.smoke.SmokeKind;
 
 /**
  * The ground under the gas as {@code GasPoisonBase} asks for it: the level's clouds, the water under a floor cell, and
@@ -23,9 +24,25 @@ public interface GasGround {
      */
     boolean paint(Object level, long cell, int floorY);
 
+    /**
+     * Stirs the level's gas clouds near a bullet's path (x0..z1, not a blast) or a blast at x0, y0, z0 of reach x1, now:
+     * a, b are what the path's cells and the cells beside it keep, or what the middle of the blast takes; returns how
+     * many (26.2: SmokeClouds.stir(level, new Stir(0, blast, ..), GasKind::gas), which goes through the clouds, steps
+     * the stir ahead of each and tells the players).
+     */
+    int stir(Object level, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b);
+
+    /**
+     * A cloud of that kind let out at x, y, z going dx, dy, dz, its id or -1 when it could not be (26.2:
+     * SmokeClouds.spawn(level, new Vec3(..), new Vec3(..), kind, scale)).
+     */
+    int spawn(Object level, double x, double y, double z, double dx, double dy, double dz, SmokeKind kind, float scale);
+
     GasGround MISSING = new GasGround() {
         @Override public @Nullable SmokeCloudSet<?> clouds(Object level) { throw new UnsupportedOperationException("no GasGround here"); }
         @Override public boolean dry(Object level, int x, int y, int z) { throw new UnsupportedOperationException("no GasGround here"); }
         @Override public boolean paint(Object level, long cell, int floorY) { throw new UnsupportedOperationException("no GasGround here"); }
+        @Override public int stir(Object level, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) { throw new UnsupportedOperationException("no GasGround here"); }
+        @Override public int spawn(Object level, double x, double y, double z, double dx, double dy, double dz, SmokeKind kind, float scale) { throw new UnsupportedOperationException("no GasGround here"); }
     };
 }

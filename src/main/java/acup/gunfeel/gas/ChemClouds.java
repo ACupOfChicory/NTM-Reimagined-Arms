@@ -118,10 +118,6 @@ public final class ChemClouds extends ChemCloudsBase {
             return Feature.NTM_GAS.on() && SmokeClouds.enabled();
         }
 
-        @Override public int spawn(Object level, double x, double y, double z, double dx, double dy, double dz, SmokeKind kind, float scale) {
-            return SmokeClouds.spawn((ServerLevel) level, new Vec3(x, y, z), new Vec3(dx, dy, dz), kind, scale);
-        }
-
         @Override public boolean feed(Object level, int id, double x, double y, double z, double dx, double dy, double dz, float scale) {
             return SmokeClouds.feed((ServerLevel) level, id, new Vec3(x, y, z), new Vec3(dx, dy, dz), scale);
         }

@@ -4,33 +4,19 @@ import com.hbm.entity.projectile.EntityBulletBaseMK4;
 
 import acup.gunfeel.gl54.GrenadeKind;
 import acup.gunfeel.gl54.GrenadeType;
-import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeKind;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What the smoke and gas grenades of the GL-54 do when they go off: let a cloud of the smoke system out where they
- * burst (the one entry {@code Gl54Grenade}'s burst calls by kind). The smoke is the finished smoke cloud at one
- * grenade's charge (a wall of 5 to 6 blocks); each gas is its {@link GasKind}'s cloud.
+ * The GL-54's smoke and gas grenades going off: the rules are core's ({@link GasGrenadesBase}); this reads the grenade
+ * and its hit for Gl54Grenade's burst and keeps GasStand's spawn.
  */
-public final class GasGrenades {
+public final class GasGrenades extends GasGrenadesBase {
     private GasGrenades() {
-    }
-
-    /** The cloud kind a grenade kind lets out, or null for a kind that is not a cloud. */
-    public static SmokeKind cloudOf(GrenadeKind kind) {
-        if (kind == null) return null;
-        return switch (kind) {
-            case SMOKE -> SmokeKind.SMOKE;
-            case CHLORINE -> GasKind.CHLORINE.smoke();
-            case PHOSGENE -> GasKind.PHOSGENE.smoke();
-            case MUSTARD -> GasKind.MUSTARD.smoke();
-            case ACID -> GasKind.ACID.smoke();
-            default -> null;
-        };
     }
 
     /**
@@ -42,14 +28,15 @@ public final class GasGrenades {
         SmokeKind cloud = cloudOf(kind);
         if (cloud == null) return false;
         Vec3 at = hit.getLocation();
-        // out of the face it hit, so a grenade in a wall lets its cloud out into the room and not into the stone
-        if (hit instanceof BlockHitResult b) at = at.add(b.getDirection().getStepX() * 0.1, b.getDirection().getStepY() * 0.1, b.getDirection().getStepZ() * 0.1);
-        spawn(level, cloud, at, bullet.getDeltaMovement());
+        Direction face = hit instanceof BlockHitResult b ? b.getDirection() : null;
+        Vec3 d = bullet.getDeltaMovement();
+        if (face != null) burst(level, cloud, at.x, at.y, at.z, true, face.getStepX(), face.getStepY(), face.getStepZ(), d.x, d.y, d.z);
+        else burst(level, cloud, at.x, at.y, at.z, false, 0, 0, 0, d.x, d.y, d.z);
         return true;
     }
 
     /** Lets one grenade's cloud out; the cloud's id, or -1 when none came out (off, or shut in). */
     public static int spawn(ServerLevel level, SmokeKind cloud, Vec3 at, Vec3 direction) {
-        return SmokeClouds.spawn(level, at, direction, cloud, 1F);
+        return spawn(level, cloud, at.x, at.y, at.z, direction.x, direction.y, direction.z);
     }
 }

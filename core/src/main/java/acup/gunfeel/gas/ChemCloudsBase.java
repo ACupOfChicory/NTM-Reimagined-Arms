@@ -80,12 +80,12 @@ public class ChemCloudsBase {
      * was) with smoke off or the spot shut in.
      */
     public static boolean creeper(Object level, double x, double y, double z) {
-        return creeper(level, x, y, z, Ports.SHOTS);
+        return creeper(level, x, y, z, Ports.SHOTS, Ports.GROUND);
     }
 
-    static boolean creeper(Object level, double x, double y, double z, ChemShots port) {
+    static boolean creeper(Object level, double x, double y, double z, ChemShots port, GasGround ground) {
         if (!port.on()) return false;
-        return port.spawn(level, x, y + 0.5, z, 0, -1, 0, GasKind.PHOSGENE.smoke(), CREEPER_SCALE) >= 0;
+        return ground.spawn(level, x, y + 0.5, z, 0, -1, 0, GasKind.PHOSGENE.smoke(), CREEPER_SCALE) >= 0;
     }
 
     /** NTM's gas and smoke on (the thrower's blobs count only then). */
@@ -133,7 +133,7 @@ public class ChemCloudsBase {
             for (Iterator<Map.Entry<Key, Stream>> it = streams.entrySet().iterator(); it.hasNext(); ) {
                 Map.Entry<Key, Stream> e = it.next();
                 Stream s = e.getValue();
-                if (s.blobs > 0 && now - s.first >= GATHER) let(level, world, port, e.getKey(), s);
+                if (s.blobs > 0 && now - s.first >= GATHER) let(level, world, port, ground, e.getKey(), s);
                 else if (s.blobs == 0 && now - s.last > FORGET) it.remove();
             }
         }
@@ -141,7 +141,7 @@ public class ChemCloudsBase {
     }
 
     // a stream's gathered blobs go out where they ended on average: feeding its cloud, or as a new one
-    private static void let(Object level, WorldView world, ChemShots port, Key key, Stream s) {
+    private static void let(Object level, WorldView world, ChemShots port, GasGround ground, Key key, Stream s) {
         SmokeKind kind = key.kind();
         int n = s.blobs;
         double ax = s.x / n, ay = s.y / n, az = s.z / n, dx = s.dx, dy = s.dy, dz = s.dz;
@@ -149,9 +149,9 @@ public class ChemCloudsBase {
         s.blobs = 0;
         s.x = s.y = s.z = s.dx = s.dy = s.dz = 0;
         if (!(s.cloud >= 0 && port.feed(level, s.cloud, ax, ay, az, dx, dy, dz, scale))) {
-            s.cloud = port.spawn(level, ax, ay, az, dx, dy, dz, kind, scale);
+            s.cloud = ground.spawn(level, ax, ay, az, dx, dy, dz, kind, scale);
             // the middle of blobs that ended in two places can be in a wall: then where the last one ended
-            if (s.cloud < 0) s.cloud = port.spawn(level, s.lx, s.ly, s.lz, dx, dy, dz, kind, scale);
+            if (s.cloud < 0) s.cloud = ground.spawn(level, s.lx, s.ly, s.lz, dx, dy, dz, kind, scale);
         }
         // the gas comes out STIR_AHEAD ticks on, over the kind's release
         if (s.cloud >= 0 && key.thrower() >= 0)

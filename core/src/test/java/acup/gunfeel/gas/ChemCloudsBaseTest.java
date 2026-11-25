@@ -135,6 +135,7 @@ class ChemCloudsBaseTest {
 
         @Override public boolean dry(Object level, int x, int y, int z) { throw new UnsupportedOperationException(); }
         @Override public boolean paint(Object level, long cell, int floorY) { throw new UnsupportedOperationException(); }
+        @Override public int stir(Object level, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) { throw new UnsupportedOperationException(); }
 
         @Override public boolean on() {
             log.add("on " + on);
@@ -359,7 +360,7 @@ class ChemCloudsBaseTest {
             }
 
             @Override public boolean creeper(double x, double y, double z) {
-                boolean r = old ? Old.creeper(g, level, x, y, z) : ChemCloudsBase.creeper(level, x, y, z, g);
+                boolean r = old ? Old.creeper(g, level, x, y, z) : ChemCloudsBase.creeper(level, x, y, z, g, g);
                 g.log.add("creeper " + r);
                 return r;
             }
@@ -567,6 +568,19 @@ class ChemCloudsBaseTest {
         assertEquals(start + ChemCloudsBase.GATHER, let, "the stream went out and its cloud spares its thrower");
         assertEquals(0, ChemCloudsBase.sparing(level), "and then lets go of them");
         ChemCloudsBase.forget(level, g);
+    }
+
+    // a cloud's id may be 0: the creeper's cloud came out (the old test was >= 0)
+    @Test
+    void aCloudOfIdZeroCameOut() {
+        Game g = new Game(mobs(0));
+        g.nextId = 0;
+        Object level = new Object();
+        assertTrue(ChemCloudsBase.creeper(level, BX + 3.5, BY + OY, BZ + 3.5, g, g));
+        Game h = new Game(mobs(0));
+        h.nextId = 0;
+        assertTrue(Old.creeper(h, level, BX + 3.5, BY + OY, BZ + 3.5));
+        assertEquals(h.log, g.log);
     }
 
     @Test
