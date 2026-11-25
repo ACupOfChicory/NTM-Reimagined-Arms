@@ -308,6 +308,11 @@ final class GasSoilStand {
             boolean took = net.minecraft.world.item.BoneMealItem.applyBonemeal(new ItemStack(Items.BONE_MEAL, 64), level, meal, sp);
             line(String.format(Locale.ROOT, "growth %s: sapling after 400 random ticks %s; dirt beside grass after 2000 %s; bone meal took %s",
                     where[k], sapling, spread, took));
+            // which of the blocks stand in the poisoned biome: the sapling's cell, the grass that spreads, the dirt it would
+            // take, the bone meal's sapling (4x4x4 cells, the three after the sapling are in the cells beside it)
+            line(String.format(Locale.ROOT, "growth %s poisoned: sapling %s, grass %s, dirt %s, meal %s", where[k],
+                    acup.gunfeel.gas.GasPoison.poisoned(level, p), acup.gunfeel.gas.GasPoison.poisoned(level, grass),
+                    acup.gunfeel.gas.GasPoison.poisoned(level, dirt), acup.gunfeel.gas.GasPoison.poisoned(level, meal)));
             if (k == 0) {
                 ClientSmoke.check(!level.getBlockState(p).is(Blocks.OAK_SAPLING) && !level.getBlockState(p).is(Blocks.OAK_LOG), "почва: саженец погиб, не вырос");
                 ClientSmoke.check(level.getBlockState(dirt).is(Blocks.DIRT), "почва: трава не расползлась");

@@ -135,7 +135,7 @@ class ChemCloudsBaseTest {
 
         @Override public boolean dry(Object level, int x, int y, int z) { throw new UnsupportedOperationException(); }
         @Override public boolean paint(Object level, long cell, int floorY) { throw new UnsupportedOperationException(); }
-        @Override public int stir(Object level, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) { throw new UnsupportedOperationException(); }
+        @Override public int stir(Object level, boolean gas, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) { throw new UnsupportedOperationException(); }
 
         @Override public boolean on() {
             log.add("on " + on);
