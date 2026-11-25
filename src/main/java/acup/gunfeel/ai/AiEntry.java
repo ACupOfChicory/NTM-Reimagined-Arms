@@ -53,8 +53,6 @@ public final class AiEntry {
 
     /** a grenade is thrown this many cells into the room, straight in through the opening */
     static final int DEEP = AiEntryBase.DEEP;
-    /** the thrower has this long to step out and throw; a throw is worked out this often and this many times; ticks */
-    static final int FRAG_MAX = AiEntryBase.FRAG_MAX;
     /**
      * The others of its side (not of the entry), and those to be spared, are kept this far from the burst unless all of
      * them is behind blocks (AiBunker's and AiHatch's grenades too): as far as the filling's blast hurts a mob in NTM, twice its reach (he 15, AiGrenades.SAFE;
@@ -68,8 +66,8 @@ public final class AiEntry {
     static final int WIDE = AiEntryBase.WIDE;
     /** the building is read again for a side and a target this often at most, ticks */
     static final int AGAIN = AiEntryBase.AGAIN;
-    /** in they go this long at most; an entry and what it knew is let go after this; ticks */
-    static final int GO_MAX = AiEntryBase.GO_MAX, ENTRY_MAX = AiEntryBase.ENTRY_MAX;
+    /** an entry and what it knew is let go after this; ticks */
+    static final int ENTRY_MAX = AiEntryBase.ENTRY_MAX;
 
     private static final int STACK = AiEntryBase.STACK, SLICE = AiEntryBase.SLICE, FRAG = AiEntryBase.FRAG, WAIT = AiEntryBase.WAIT, HOLD = AiEntryBase.HOLD,
             GO = AiEntryBase.GO, OVER = AiEntryBase.OVER;
@@ -80,7 +78,7 @@ public final class AiEntry {
      * or a shot at them, ends it: they fight as ever, the entry goes on with what is known (a grenade in). All of it
      * SLICE_MAX ticks at most. The rays once, as it begins.
      */
-    static final int SLICE_POINTS = 4, SLICE_DWELL = 10, SLICE_MAX = AiEntryBase.SLICE_MAX, SLICE_NEW = 2;
+    static final int SLICE_POINTS = 4, SLICE_DWELL = 10, SLICE_NEW = 2;
     static final double SLICE_FAR = 6;
     /** where none is off the opening's line, a look from on it (off: the stands found it costs more than it shows) */
     static final boolean SLICE_LINE = false;
@@ -211,8 +209,7 @@ public final class AiEntry {
             AiRooms.Plan plan = op.plan;
             if (plan == null || op.way == null) return null;
             advance(op, level, tick);
-            AiN12bAlike a = AiN12bAlike.on;
-            return a == null ? AiEntryBase.step(STAFF, op, plan, s, bot, level, tick) : a.step(op, plan, s, bot, level, tick);
+            return AiEntryBase.step(STAFF, op, plan, s, bot, level, tick);
         } catch (RuntimeException e) {
             failed(bot, level, c, tick, e);
             return null;
@@ -262,18 +259,6 @@ public final class AiEntry {
         return AiEntryBase.find(STAFF, bot, level, c, tick);
     }
 
-    /**
-     * Going in, the first ENTER_AIM ticks after the way in: its gun and eyes on the dead corner of its side (corner),
-     * whatever it heard or was hit by from where it does not see (AiSoldier.decide; a foe in sight it fights). The
-     * stands (slice, X1589): of 49 killed in the room by one by the side wall, 17 were looking away as it came into
-     * sight (a noise, a hit, an answer had turned them), 21 had not noticed it, it fired first in 45.
-     */
-    static final int ENTER_AIM = AiEntryBase.ENTER_AIM;
-    /**
-     * One of it killed in there going in: those not in yet hold by the way in HOLD_AFTER ticks, their guns on where the
-     * shot came from (not in one by one after it into the same gun: the stands, the second killed 6 to 14 ticks after)
-     */
-    static final int HOLD_AFTER = AiEntryBase.HOLD_AFTER;
     /** the stands: the corner looked at going in, holds by the way in after one killed in there */
     public static int cornerAims, heldAfter;
 
@@ -283,11 +268,11 @@ public final class AiEntry {
 
     /** one of an entry going in, this tick, no foe in its sight: where it looks (its corner, or its killed one's killer), or null */
     static @Nullable Look entering(AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        if (AiEntryBase.goLast == Long.MIN_VALUE || tick < AiEntryBase.goLast || tick - AiEntryBase.goLast > GO_MAX + ENTER_AIM + HOLD_AFTER) return null;
+        if (AiEntryBase.goLast == Long.MIN_VALUE || tick < AiEntryBase.goLast || tick - AiEntryBase.goLast > AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER) return null;
         Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
         if (ops == null) return null;
         for (Op<AiBot, Vec3> op : ops.values()) {
-            if (op.phase != GO && op.phase != OVER || op.plan == null || tick - op.phaseAt > GO_MAX + ENTER_AIM + HOLD_AFTER) continue;
+            if (op.phase != GO && op.phase != OVER || op.plan == null || tick - op.phaseAt > AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER) continue;
             int i = op.members.indexOf(bot);
             if (i < 0) continue;
             try {
@@ -308,7 +293,7 @@ public final class AiEntry {
         Long in = op.inAt.get(bot);
         if (in == null) {
             // not in yet, one of it killed in there a moment ago: held by the way in, the gun on its killer
-            if (op.phase != GO || op.downIn == Long.MIN_VALUE || tick - op.downIn > HOLD_AFTER || op.killer == null) return null;
+            if (op.phase != GO || op.downIn == Long.MIN_VALUE || tick - op.downIn > AiEntryBase.HOLD_AFTER || op.killer == null) return null;
             long at = AiEntryBase.place(op, i);
             STAFF.go(bot, at, 0.35, op.exposed);
             if (bot.mover.goalIs(at) && bot.mover.arrived()) bot.stackUntil = tick + 5;
@@ -316,8 +301,8 @@ public final class AiEntry {
         }
         // in: one of it killed in there, the gun on where the shot came from (the stands: one in the other corner,
         // looking at its own, shot 6-16 ticks after the first)
-        if (op.downIn != Long.MIN_VALUE && tick - op.downIn <= HOLD_AFTER && op.killer != null) return new Look(op.killer, AiThoughts.Why.ENTRY_KILLER);
-        if (tick - in > ENTER_AIM) return null;
+        if (op.downIn != Long.MIN_VALUE && tick - op.downIn <= AiEntryBase.HOLD_AFTER && op.killer != null) return new Look(op.killer, AiThoughts.Why.ENTRY_KILLER);
+        if (tick - in > AiEntryBase.ENTER_AIM) return null;
         Vec3 at = corner(op, plan, i);
         if (at == null) return null;
         // on to its place inside as the entry has it (whatever turned its mind)
@@ -367,8 +352,7 @@ public final class AiEntry {
      * at since its throw began.
      */
     static @Nullable Vec3 throwing(AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        AiN12bAlike a = AiN12bAlike.on;
-        return AiEntryBase.throwing(a == null ? STAFF : a.rec, s, bot, level, tick);
+        return AiEntryBase.throwing(STAFF, s, bot, level, tick);
     }
 
     /**
