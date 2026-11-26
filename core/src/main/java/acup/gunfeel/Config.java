@@ -467,9 +467,11 @@ public final class Config {
     // built-in defaults, the quality preset, then the global file; a preset key the file holds at its built-in value
     // (the file is written with every key) takes the preset's value, one changed by hand keeps it
     static Properties layered(Properties builtin, Properties global) {
-        Properties p = new Properties();
-        p.putAll(builtin);
-        p.putAll(global);
+        // forEach, not putAll: putAll walks entrySet, which snapshot()'s properties sort on every call; the same map in the
+        // end, sized up front
+        Properties p = new Properties(builtin.size() + global.size());
+        builtin.forEach(p::put);
+        global.forEach(p::put);
         java.util.Map<String, String> preset = PRESETS.get(p.getProperty("quality", "high").trim().toLowerCase(java.util.Locale.ROOT));
         if (preset != null) {
             preset.forEach((k, v) -> {
