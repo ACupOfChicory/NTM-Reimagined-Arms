@@ -110,14 +110,6 @@ public final class AiCrossingDrillBase {
     /** ones come into a crossing under way (a squad made since): at the near bank, or over already */
     public static int joined;
 
-    /** the check against the former code (the stands, with its cleanup), or null */
-    static @Nullable StepCheck check;
-
-    /** the check's hook: step compared with the former code's */
-    interface StepCheck {
-        <B extends AiBotBase> boolean step(Staff<B> staff, B bot, Object level, long tick);
-    }
-
     private AiCrossingDrillBase() {
     }
 
@@ -151,14 +143,8 @@ public final class AiCrossingDrillBase {
      * squad; a watch begun if a foe is across water and no order is; on the way to its place at the bank, over, or along
      * it as a scout, it does nothing else. Whether it did that (else it fights as it will).
      */
-    public static <B extends AiBotBase> boolean step(Staff<B> staff, B bot, Object level, long tick) {
-        StepCheck k = check;
-        if (k != null) return k.step(staff, bot, level, tick);
-        return stepOf(staff, bot, level, tick);
-    }
-
     @SuppressWarnings("unchecked")
-    static <B extends AiBotBase> boolean stepOf(Staff<B> staff, B bot, Object level, long tick) {
+    public static <B extends AiBotBase> boolean step(Staff<B> staff, B bot, Object level, long tick) {
         PerLevel l = AiCrossingBase.per(level);
         AiCrossingBase.sweep(staff, level, tick);
         if (AiWaterBase.underFire(bot, tick)) l.fired.put(bot.body.id(), tick);
