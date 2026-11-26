@@ -61,9 +61,9 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
     public record Feed(int age, int x, int y, int z, float dirX, float dirZ, float scale) implements Event, SmokeCloud.FeedEvent {
     }
 
-    /** {@link #thickHaze(int, int, int)} at a block. */
-    public Cloud thickHaze(BlockPos at) {
-        return thickHaze(at.getX(), at.getY(), at.getZ());
+    /** {@link #burstHaze(int, int, int, SmokeKind)} at a block. */
+    public Cloud burstHaze(BlockPos at, SmokeKind kind) {
+        return burstHaze(at.getX(), at.getY(), at.getZ(), kind);
     }
 
     /** {@link #host(int, int, int, SmokeKind)} at a block. */
@@ -81,10 +81,8 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
         int n = 0;
         for (Cloud c : all.clouds()) {
             if (!which.test(c.kind())) continue;
-            boolean near = st.blast() ? c.near(st.x0(), st.y0(), st.z0(), st.x0(), st.y0(), st.z0(), st.x1())
-                    : c.near(st.x0(), st.y0(), st.z0(), st.x1(), st.y1(), st.z1(), 1.0);
-            if (!near) continue;
-            Stir now = st.at(c.grid.age() + STIR_AHEAD);
+            if (!stirs(c, st.blast(), st.x0(), st.y0(), st.z0(), st.x1(), st.y1(), st.z1())) continue;
+            Stir now = st.at(ahead(c));
             c.stir(now);
             SmokeNet.stirred(level, c, now);
             n++;
@@ -129,19 +127,17 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
         if (!enabled()) return -1;
         SmokeClouds all = of(level);
         BlockPos origin = BlockPos.containing(pos);
-        float len = (float) Math.hypot(direction.x, direction.z);
-        float dx = len > 1e-4F ? (float) direction.x / len : 0F, dz = len > 1e-4F ? (float) direction.z / len : 0F;
+        float len = across(direction.x, direction.z);
+        float dx = heading(direction.x, len), dz = heading(direction.z, len);
         // the bomblets ring round a shot straight down or up
-        if (len < 0.2F * (float) direction.length()) dx = dz = 0F;
+        if (ringed(len, direction.length())) dx = dz = 0F;
         // where hazes lie as thick as they stack: nothing more (the burst's haze is there)
-        if (haze(kind)) {
-            Cloud thick = all.thickHaze(origin);
-            if (thick != null) return thick.id;
-        }
+        Cloud thick = all.burstHaze(origin, kind);
+        if (thick != null) return thick.id;
         // in a cloud of its kind: it feeds that one
         Cloud host = all.host(origin, kind);
         if (host != null) {
-            Feed f = new Feed(host.grid.age() + STIR_AHEAD, origin.getX(), origin.getY(), origin.getZ(), dx, dz, scale);
+            Feed f = new Feed(ahead(host), origin.getX(), origin.getY(), origin.getZ(), dx, dz, scale);
             // a host whose queue is full takes it nowhere: the grenade makes a cloud of its own after all
             if (host.stir(f)) {
                 SmokeNet.fed(level, host, f);
@@ -153,7 +149,7 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
         float[] wind = wind(level);
         Cloud c = all.create(id, origin, kind, seed, dx, dz, scale, wind[0], wind[1], level.getGameTime());
         // shut in: nothing comes out, and no older cloud is pushed out for it
-        if (c.grid.emitters() == 0) return -1;
+        if (shutIn(c)) return -1;
         // a cloud past the limit pushes the oldest out; the players who had it are told it is gone
         all.insert(c, gone -> SmokeNet.ended(level, gone));
         SmokeNet.spawned(level, c);
@@ -169,15 +165,13 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
     public static boolean feed(ServerLevel level, int id, Vec3 pos, Vec3 direction, float scale) {
         SmokeClouds all = get(level);
         if (all == null || !enabled() || !(scale > 0F)) return false;
-        Cloud host = null;
-        for (Cloud c : all.clouds()) if (c.id == id) host = c;
-        if (host == null || host.grid.age() + STIR_AHEAD > host.grid.maxAge() || host.feedsAll() >= SmokeGrid.FEEDS_MAX) return false;
+        Cloud host = all.feedHost(id);
+        if (host == null) return false;
         BlockPos at = BlockPos.containing(pos);
-        int x = at.getX() - host.baseX(), y = at.getY() - host.baseY(), z = at.getZ() - host.baseZ();
-        if (Math.abs(x - SmokeGrid.OX) > FEED_REACH || Math.abs(z - SmokeGrid.OZ) > FEED_REACH || y < 0 || y >= SmokeGrid.SY) return false;
-        float len = (float) Math.hypot(direction.x, direction.z);
-        float dx = len > 1e-4F ? (float) direction.x / len : 0F, dz = len > 1e-4F ? (float) direction.z / len : 0F;
-        Feed f = new Feed(host.grid.age() + STIR_AHEAD, at.getX(), at.getY(), at.getZ(), dx, dz, Math.min(4F, scale));
+        if (!feedReaches(host, at.getX(), at.getY(), at.getZ())) return false;
+        float len = across(direction.x, direction.z);
+        float dx = heading(direction.x, len), dz = heading(direction.z, len);
+        Feed f = new Feed(ahead(host), at.getX(), at.getY(), at.getZ(), dx, dz, feedScale(scale));
         if (!host.stir(f)) return false;
         SmokeNet.fed(level, host, f);
         return true;

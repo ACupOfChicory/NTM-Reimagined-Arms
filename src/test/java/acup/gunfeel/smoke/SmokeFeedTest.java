@@ -78,20 +78,20 @@ class SmokeFeedTest {
         all.insert(one, null);
         all.step(one, 60, Integer.MAX_VALUE, null);
         // in one haze a second burst lets out its own
-        assertNull(all.thickHaze(at));
+        assertNull(all.thickHaze(at.getX(), at.getY(), at.getZ()));
         // a 40 mm round's 2 blocks off: two hazes lie there, a third burst adds nothing (the densest takes it)
         SmokeClouds.Cloud two = all.create(all.nextId(), at.offset(2, 0, 1), SmokeKind.WP_SHELL, 8L, 0F, 0F, acup.gunfeel.gas.WpSmoke.G40, 60L);
         all.insert(two, null);
         all.step(two, 120, Integer.MAX_VALUE, null);
         all.step(one, 120, Integer.MAX_VALUE, null);
-        SmokeClouds.Cloud thick = all.thickHaze(at);
+        SmokeClouds.Cloud thick = all.thickHaze(at.getX(), at.getY(), at.getZ());
         assertTrue(thick == one || thick == two, "two hazes lie there: " + thick);
         // out of them, and smoke of another kind does not count
-        assertNull(all.thickHaze(at.offset(40, 0, 0)));
+        assertNull(all.thickHaze(at.getX() + 40, at.getY(), at.getZ()));
         SmokeClouds other = new SmokeClouds(c -> (x, y, z) -> y < SmokeKind.SMOKE.below());
         for (int i = 0; i < 3; i++) other.insert(other.create(other.nextId(), at, SmokeKind.SMOKE, 9L + i, 0F, 0F, 1F, 0L), null);
         for (SmokeClouds.Cloud c : other.clouds()) other.step(c, 60, Integer.MAX_VALUE, null);
-        assertNull(other.thickHaze(at));
+        assertNull(other.thickHaze(at.getX(), at.getY(), at.getZ()));
     }
 
     @Test

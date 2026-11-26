@@ -109,6 +109,65 @@ public class SmokeCloudSet<C extends SmokeCloud> {
         return n >= HAZES_MAX ? best : null;
     }
 
+    // ---- the server's rules of a burst, a feed and a stir, with no level (the version: 26.2's SmokeClouds)
+
+    /** A burst's or a feed's flight across (its x, z): the length its direction across is taken over. */
+    public static float across(double x, double z) {
+        return (float) Math.hypot(x, z);
+    }
+
+    /** One component of a flight across over its length across, {@link #across}: 0 for one (all but) straight up or down. */
+    public static float heading(double v, float across) {
+        return across > 1e-4F ? (float) v / across : 0F;
+    }
+
+    /** Whether a burst's bomblets ring round it, not fanned along its flight: a shot about straight down or up. */
+    public static boolean ringed(float across, double length) {
+        return across < 0.2F * (float) length;
+    }
+
+    /** Where hazes lie as thick as they stack ({@link #thickHaze}), a haze's burst adds nothing: that haze; else null. */
+    public C burstHaze(int atX, int atY, int atZ, SmokeKind kind) {
+        return haze(kind) ? thickHaze(atX, atY, atZ) : null;
+    }
+
+    /** The age of a cloud's grid that a feed or a stir sent now is taken at. */
+    public static int ahead(SmokeCloud c) {
+        return c.grid.age() + STIR_AHEAD;
+    }
+
+    /** A new cloud shut in: nothing comes out, and no older one is pushed out for it. */
+    public static boolean shutIn(SmokeCloud c) {
+        return c.grid.emitters() == 0;
+    }
+
+    /** The cloud with this id while it may take a feed: not about to end and with feeds to spare; else null. */
+    public C feedHost(int id) {
+        C host = null;
+        for (C c : clouds()) if (c.id == id) host = c;
+        if (host == null || host.grid.age() + STIR_AHEAD > host.grid.maxAge() || host.feedsAll() >= SmokeGrid.FEEDS_MAX) return null;
+        return host;
+    }
+
+    /** Whether a feed at a world block reaches its cloud: within {@link #FEED_REACH} across of its burst cell and its height. */
+    public static boolean feedReaches(SmokeCloud host, int atX, int atY, int atZ) {
+        int x = atX - host.baseX(), y = atY - host.baseY(), z = atZ - host.baseZ();
+        return !(Math.abs(x - SmokeGrid.OX) > FEED_REACH || Math.abs(z - SmokeGrid.OZ) > FEED_REACH || y < 0 || y >= SmokeGrid.SY);
+    }
+
+    /** A feed's share of a grenade, four at most. */
+    public static float feedScale(float scale) {
+        return Math.min(4F, scale);
+    }
+
+    /**
+     * Whether a stir comes near a cloud: a blast at x0, y0, z0 reaching x1; a bullet's path from x0, y0, z0 to x1, y1,
+     * z1 within a block.
+     */
+    public static boolean stirs(SmokeCloud c, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1) {
+        return blast ? c.near(x0, y0, z0, x0, y0, z0, x1) : c.near(x0, y0, z0, x1, y1, z1, 1.0);
+    }
+
     /**
      * The cloud a grenade of this kind bursting at this world block feeds, or null: none for a gas ({@link #feeds});
      * one of its kind with smoke on that block or next to it, the burst within {@link #FEED_REACH} across of its own
