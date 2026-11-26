@@ -26,20 +26,19 @@ final class Gl54Fuse {
     // the horizontal distance at which a grenade for this stored range bursts: the range and the shooter's shift (the offset);
     // NaN for none. Not before the arming distance.
     static double distance(float range, int offset) {
-        return Float.isNaN(range) ? Double.NaN : Math.max(range + offset, Gl54Grenade.ARM_DISTANCE);
+        return Gl54Flight.fuse(range, offset);
     }
 
     // where in a step that went from horizontal distance d0 to d1 the fuse f is crossed (0..1); NaN if it is not
     static double crossing(double d0, double d1, double f) {
-        if (Double.isNaN(f) || d0 >= f || d1 < f) return Double.NaN;
-        return d1 == d0 ? 1.0 : (f - d0) / (d1 - d0);
+        return Gl54Flight.crossing(d0, d1, f);
     }
 
     // The burst for a point in the world: the horizontal distance from where the grenade begins to the point, and the shift. The
     // distance is taken at the shot, so a shooter who has moved since the measurement still has it burst at the point.
     static double distance(Vec3 target, Vec3 start, int offset) {
         if (target == null) return Double.NaN;
-        return Math.max(Math.hypot(target.x - start.x, target.z - start.z) + offset, Gl54Grenade.ARM_DISTANCE);
+        return Gl54Flight.fuse(target.x, target.z, start.x, start.z, offset);
     }
 
     // the grenade's first tick (it begins at `start`): reads the gun in the shooter's hand, the point it found if it kept one,
