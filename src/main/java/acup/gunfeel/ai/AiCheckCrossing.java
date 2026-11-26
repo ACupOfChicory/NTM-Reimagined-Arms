@@ -86,9 +86,9 @@ final class AiCheckCrossing {
     private final java.util.Set<Integer> down = new java.util.HashSet<>();
     private int[] shotsBefore = new int[0];
     private int smokedBefore, begunBefore, backBefore, watchesBefore, scoutedBefore;
-    /** AiCrossing.smokeWhy when the stage began */
-    private final int[] smokeWhy0 = AiCrossing.smokeWhy.clone();
-    /** AiCrossing.smokeWhy when the round began */
+    /** AiCrossingDrillBase.smokeWhy when the stage began */
+    private final int[] smokeWhy0 = AiCrossingDrillBase.smokeWhy.clone();
+    /** AiCrossingDrillBase.smokeWhy when the round began */
     private int[] whyBefore = new int[3];
     /** rounds the hut was read as a building with a way in, of those it was looked at (at HUT_READ ticks) */
     private int hutRead, hutLooked;
@@ -105,7 +105,7 @@ final class AiCheckCrossing {
     /** latecomers: made, joined the crossing, ticks one swam out of the drill (not joined), ticks the far one was in the water or back south of it */
     private int lateMade, lateJoined, lateAlone, lateFarBack;
     private final java.util.Set<Integer> lateIn = new java.util.HashSet<>();
-    private final int joined0 = AiCrossing.joined;
+    private final int joined0 = AiCrossingDrillBase.joined;
     /** the latecomers' near bank start, the far bank's */
     static final double LATE_NEAR_Z = 40.5, LATE_FAR_Z = 21.5, LATE_X = 3729.5;
 
@@ -178,18 +178,18 @@ final class AiCheckCrossing {
             int mainSwim = 0;
             for (Mob m : squad) {
                 if (!m.isAlive() || !(AiBots.get(m) instanceof AiBot b)) continue;
-                AiCrossing.Role r = AiCrossing.role(b);
+                AiCrossingDrillBase.Role r = AiCrossing.role(b);
                 boolean overThere = m.getZ() < RZ0 - 0.5 && !m.isInWater();
-                if (r == AiCrossing.Role.FAR && !overThere) farOut = true;
-                if (r == AiCrossing.Role.MAIN && !overThere) mainOut = true;
+                if (r == AiCrossingDrillBase.Role.FAR && !overThere) farOut = true;
+                if (r == AiCrossingDrillBase.Role.MAIN && !overThere) mainOut = true;
                 if (!AiWater.swims(m)) continue;
-                if (r == AiCrossing.Role.MAIN) {
+                if (r == AiCrossingDrillBase.Role.MAIN) {
                     mainSwims = true;
                     mainSwim++;
                 }
-                if (r == AiCrossing.Role.NEAR) nearSwims = true;
-                if (r == AiCrossing.Role.FAR) farSwam++;
-                if (r == AiCrossing.Role.NEAR) nearSwam++;
+                if (r == AiCrossingDrillBase.Role.NEAR) nearSwims = true;
+                if (r == AiCrossingDrillBase.Role.FAR) farSwam++;
+                if (r == AiCrossingDrillBase.Role.NEAR) nearSwam++;
             }
             if (mainSwims && farOut) mainEarly++;
             if (nearSwims && mainOut) nearEarly++;
@@ -234,10 +234,10 @@ final class AiCheckCrossing {
                 where.append(String.format(Locale.ROOT, " %.1f %.1f %.1f %s/%s%s;", m.getX(), m.getY() - y, m.getZ(), so.mode(), so.why, AiSquads.base(b) ? " base" : ""));
         check.out(String.format(Locale.ROOT, "     crossing, round %d, at the end:%s; down: %s; the last report: %s", round + 1, where, downs, lastReport));
         downs.clear();
-        results.add(new int[] {arm(), foes, left, ticks, takenAt, inWaterDown, over, mostSwimming, swimTicks, coveredTicks, AiCrossing.smoked - smokedBefore,
-                AiCrossing.begun - begunBefore, AiCrossing.back - backBefore, shooterDown, hurt, firedOn ? 1 : 0, shooterShots(), mainEarly, nearEarly, mostMain, reports, spots,
-                AiCrossingBase.watches - watchesBefore, AiCrossingBase.scouted - scoutedBefore, farSwam, nearSwam, AiCrossing.smokeWhy[0] - whyBefore[0],
-                AiCrossing.smokeWhy[1] - whyBefore[1], AiCrossing.smokeWhy[2] - whyBefore[2]});
+        results.add(new int[] {arm(), foes, left, ticks, takenAt, inWaterDown, over, mostSwimming, swimTicks, coveredTicks, AiCrossingDrillBase.smoked - smokedBefore,
+                AiCrossingDrillBase.begun - begunBefore, AiCrossingDrillBase.back - backBefore, shooterDown, hurt, firedOn ? 1 : 0, shooterShots(), mainEarly, nearEarly, mostMain, reports, spots,
+                AiCrossingBase.watches - watchesBefore, AiCrossingBase.scouted - scoutedBefore, farSwam, nearSwam, AiCrossingDrillBase.smokeWhy[0] - whyBefore[0],
+                AiCrossingDrillBase.smokeWhy[1] - whyBefore[1], AiCrossingDrillBase.smokeWhy[2] - whyBefore[2]});
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
         if (lateNear != null) lateNear.discard();
@@ -252,13 +252,13 @@ final class AiCheckCrossing {
 
     /** the latecomers: made when the crossing comes to their time, and watched */
     private void late() {
-        AiCrossing.Op op = null;
+        AiCrossingDrillBase.Op<AiBot> op = null;
         for (Mob m : squad) if (m.isAlive() && AiBots.get(m) instanceof AiBot b && AiCrossing.of(b) != null) op = AiCrossing.of(b);
-        if (op != null && lateFar == null && op.phase.ordinal() >= AiCrossing.Phase.MAIN.ordinal()) {
+        if (op != null && lateFar == null && op.phase.ordinal() >= AiCrossingDrillBase.Phase.MAIN.ordinal()) {
             lateFar = spawn(LATE_X, LATE_FAR_Z, SIDE, 0F, RIFLE);
             lateMade++;
         }
-        if (op != null && lateNear == null && op.phase == AiCrossing.Phase.LAST) {
+        if (op != null && lateNear == null && op.phase == AiCrossingDrillBase.Phase.LAST) {
             lateNear = spawn(LATE_X, LATE_NEAR_Z, SIDE, 180F, RIFLE);
             lateMade++;
         }
@@ -373,10 +373,10 @@ final class AiCheckCrossing {
                 if (fb != null) fb.memory.seen(b.mob.getId(), b.mob.getX(), b.mob.getY(), b.mob.getZ(), now, 0);
             }
         }
-        smokedBefore = AiCrossing.smoked;
-        whyBefore = AiCrossing.smokeWhy.clone();
-        begunBefore = AiCrossing.begun;
-        backBefore = AiCrossing.back;
+        smokedBefore = AiCrossingDrillBase.smoked;
+        whyBefore = AiCrossingDrillBase.smokeWhy.clone();
+        begunBefore = AiCrossingDrillBase.begun;
+        backBefore = AiCrossingDrillBase.back;
         watchesBefore = AiCrossingBase.watches;
         scoutedBefore = AiCrossingBase.scouted;
     }
@@ -411,7 +411,7 @@ final class AiCheckCrossing {
                     names[a], n[a], taken[a], taken[a] == 0 ? 0 : takenTicks[a] / taken[a], sum[a][2], n[a] * SQUAD, sum[a][5], sum[a][6], n[a] == 0 ? 0 : sum[a][7] / n[a],
                     sum[a][8] == 0 ? 0 : 100 * sum[a][9] / sum[a][8], sum[a][11], sum[a][10], sum[a][12], sum[a][14]));
         check.out(String.format(Locale.ROOT, "     crossing, why smoke: under fire %d, its own fire heard %d, a foe known at the far bank %d",
-                AiCrossing.smokeWhy[0] - smokeWhy0[0], AiCrossing.smokeWhy[1] - smokeWhy0[1], AiCrossing.smokeWhy[2] - smokeWhy0[2]));
+                AiCrossingDrillBase.smokeWhy[0] - smokeWhy0[0], AiCrossingDrillBase.smokeWhy[1] - smokeWhy0[1], AiCrossingDrillBase.smokeWhy[2] - smokeWhy0[2]));
         check.check("crossing: all rounds ran", results.size() == ROUNDS);
         check.check(String.format(Locale.ROOT, "crossing: the hut is read as a building, a room with a way in (%d of %d rounds)", hutRead, hutLooked), hutLooked > 0 && hutRead == hutLooked);
         // the one in the hut known of (ordered over, or the one there unarmed): the squad goes in and takes it
@@ -445,7 +445,7 @@ final class AiCheckCrossing {
         check.check(String.format(Locale.ROOT, "crossing: ordered, most of the swimming is covered, from the bank or by those over (%.0f%%)", sum[ORDER][8] == 0 ? 0 : 100 * sum[ORDER][9] / sum[ORDER][8]),
                 sum[ORDER][9] * 2 > sum[ORDER][8]);
         check.out(String.format(Locale.ROOT, "     crossing, ordered, latecomers: made %d, joined the crossing %d (AiCrossing's count of joins %d), ticks swum out of the drill %d, ticks the far bank's one was back in the water or south of it %d",
-                lateMade, lateJoined, AiCrossing.joined - joined0, lateAlone, lateFarBack));
+                lateMade, lateJoined, AiCrossingDrillBase.joined - joined0, lateAlone, lateFarBack));
         check.check(String.format(Locale.ROOT, "crossing: ordered, one come up as it goes on joins it: at the near bank over with the last, on the far bank holding it (made %d, joined %d, swum alone %d ticks, the far one back %d ticks)",
                 lateMade, lateJoined, lateAlone, lateFarBack), lateMade > 0 && lateJoined == lateMade && lateAlone == 0 && lateFarBack == 0);
         check.check(String.format(Locale.ROOT, "crossing: ordered with the far bank quiet (nothing known there, no fire), it crosses with no smoke (begun %.0f, smoke %.0f)",
