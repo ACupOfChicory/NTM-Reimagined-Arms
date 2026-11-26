@@ -35,8 +35,8 @@ public final class AiEntryBase {
         V zero();
         /** 26.2: AiEntry.hidden (its settings); goes with the rest of AiEntry */
         boolean hidden();
-        /** 26.2: AiEntry.slice (its settings) and the slicing's places worked out, on op; false: none to do. Goes with N13 */
-        boolean slice(Op<?, V> op, Object level);
+        /** 26.2: AiEntry.slice() (its settings: the flag and the server setting AiEntry.SLICE_KEY) */
+        boolean sliceOn();
         /** 26.2: AiEntry.watchIn: who of op came through the way in, one killed in there (op.plan not null). Goes with N13 */
         void watchIn(Op<?, V> op, long tick);
         /** 26.2: AiEntry.frag && AiGrenades.on && the setting AiEntry.FRAG_KEY (on unless set); goes with the rest of AiEntry */
@@ -59,8 +59,8 @@ public final class AiEntryBase {
         void stack(AiBotBase bot, long until);
         /** 26.2: AiEntry.corner (the dead corners by the wall with the opening); goes with N13 */
         @Nullable V corner(Op<?, V> op, int i);
-        /** 26.2: AiEntry.sliceStep; goes with N13 */
-        V sliceStep(Op<?, V> op, int k, AiBotBase bot, long tick);
+        /** 26.2: its goal not this cell, no costs and a creep there (AiSoldier.CREEP, radius 0.35): a slicing's next place */
+        void creep(AiBotBase bot, long cell);
     }
 
     /** a room a foe fell in takes a grenade only this small (cells), every cell of it this near where it goes (blocks), none of its side this near where the foe fell nor in it */
@@ -81,6 +81,19 @@ public final class AiEntryBase {
     static final int STACK_OUT = 4;
     /** a room weighed for what it sees (the stack, the slicing) this big at most, cells */
     static final int SLICE_CELLS = 96;
+    /**
+     * Slicing the pie: before a grenade or going in, those of the stack at its ends step round the opening on its outer
+     * side, far to near, at most SLICE_POINTS places SLICE_FAR blocks off at most, each showing cells of the room none of
+     * the earlier did, its gun on them, SLICE_DWELL ticks at each; never on the opening's line (the thrower's). A foe seen,
+     * or a shot at them, ends it: they fight as ever, the entry goes on with what is known (a grenade in). All of it
+     * SLICE_MAX ticks at most. The rays once, as it begins.
+     */
+    static final int SLICE_POINTS = 4, SLICE_DWELL = 10, SLICE_NEW = 2;
+    static final double SLICE_FAR = 6;
+    /** where none is off the opening's line, a look from on it (off: the stands found it costs more than it shows) */
+    static final boolean SLICE_LINE = false;
+    /** the stands: places stood at by those slicing; of the server's thread */
+    public static int slicePoints;
     /** going in, the first PRIMED ticks of it: one of it waits for a foe in there (primed) */
     static final int PRIMED = 100;
     /** the ways to the stack: a cell before the opening seen from the room costs this many more, EXPOSED_FAR blocks off at most */
@@ -803,10 +816,226 @@ public final class AiEntryBase {
     static <V> boolean sliceNow(Staff<V> staff, Op<?, V> op, Object level, long tick) {
         if (op.sliced) return false;
         op.sliced = true;
-        if (!staff.slice(op, level)) return false;
+        SliceCheck c = sliceCheck;
+        if (!staff.sliceOn() || !(c == null ? slice(staff, op, level) : c.slice(staff, op, level))) return false;
         slices++;
         phase(op, SLICE, tick);
         return true;
+    }
+
+    /** N13a's check (26.2's AiN13aAlike: core's slicing, then the former code's); goes with its cleanup */
+    interface SliceCheck {
+        <B extends AiBotBase, V> boolean slice(Staff<V> staff, Op<B, V> op, Object level);
+        <B extends AiBotBase, V> V sliceStep(Staff<V> staff, Op<B, V> op, int k, B bot, long tick);
+    }
+
+    static @Nullable SliceCheck sliceCheck;
+
+    /**
+     * The slicing's places for those of the stack at each end of the opening (one a side): from where on the outer
+     * side, SLICE_FAR blocks off at most, the room's cells are seen through it, picked so each shows SLICE_NEW or more
+     * none before did, gone through from the furthest from the opening to the nearest; the gun at each on what it
+     * shows first. Where none is off the opening's line (a passage along the wall it is in): none (SLICE_LINE). False
+     * when there is none to do (a turn, a big room, nothing seen from round it).
+     */
+    static <B extends AiBotBase, V> boolean slice(Staff<V> staff, Op<B, V> op, Object level) {
+        AiRooms.Plan plan = op.plan;
+        AiRooms.Way w = op.way;
+        if (plan == null || w == null || w.turn >= 0 || op.room < 0 || plan.size[op.room] > SLICE_CELLS || op.members.isEmpty()) return false;
+        long end = op.room == w.b ? w.cells[0] : w.cells[w.cells.length - 1];
+        int in = w.in(op.room), lx = -Dirs.DZ[in], lz = Dirs.DX[in];
+        int ex = PosLong.blockX(end), ez = PosLong.blockZ(end);
+        int[] band = band(w, end, in);
+        boolean[] sides = new boolean[3];
+        for (int i = 0; i < op.members.size(); i++) {
+            B b = op.members.get(i);
+            int lat = (GameMath.floor(b.body.x()) - ex) * lx + (GameMath.floor(b.body.z()) - ez) * lz;
+            int side = lat > band[1] ? 1 : lat < band[0] ? -1 : 0;
+            if (side == 0 || sides[side + 1]) continue;
+            sides[side + 1] = true;
+            arc(staff, op, level, b, side, SLICE_POINTS);
+        }
+        // (none off the opening's line, as in a passage along its wall: none, not a look from the line, the lane of fire of
+        // those in there; looked into so on the stands, more fell by it, none in there was seen more)
+        if (op.slicers.isEmpty() && SLICE_LINE) arc(staff, op, level, op.members.get(0), 0, 1);
+        op.arcAt = new int[op.slicers.size()];
+        op.arcSince = new long[op.slicers.size()];
+        java.util.Arrays.fill(op.arcSince, Long.MIN_VALUE);
+        return !op.slicers.isEmpty();
+    }
+
+    /**
+     * across the opening, the sideways reach of its cells (from end, along the left of in): one wide 0..0, two or three
+     * wide all its lanes (Way.cells are its lanes one after another)
+     */
+    static int[] band(AiRooms.Way w, long end, int in) {
+        int lx = -Dirs.DZ[in], lz = Dirs.DX[in], lo = 0, hi = 0;
+        for (long c : w.cells) {
+            int dx = PosLong.blockX(c) - PosLong.blockX(end), dz = PosLong.blockZ(c) - PosLong.blockZ(end);
+            // (the cells level with end across the way: its lanes' ends on the room's side)
+            if (dx * Dirs.DX[in] + dz * Dirs.DZ[in] != 0) continue;
+            int lat = dx * lx + dz * lz;
+            lo = Math.min(lo, lat);
+            hi = Math.max(hi, lat);
+        }
+        return new int[] {lo, hi};
+    }
+
+    /** one's places round the opening on its side (0: on the opening's line), at most points of them; none, none added */
+    static <B extends AiBotBase, V> void arc(Staff<V> staff, Op<B, V> op, Object level, B bot, int side, int points) {
+        AiRooms.Plan plan = op.plan;
+        AiRooms.Way w = op.way;
+        long end = op.room == w.b ? w.cells[0] : w.cells[w.cells.length - 1];
+        int in = w.in(op.room), out = Dirs.opposite(in), lx = -Dirs.DZ[in], lz = Dirs.DX[in];
+        int ex = PosLong.blockX(end), ey = PosLong.blockY(end), ez = PosLong.blockZ(end);
+        long[] cells = plan.cells()[op.room];
+        VoxelRay.Source src = staff.voxels(level);
+        AiGrenadesBase.Vectors<V> vec = staff.vectors();
+        // (the opening's middle, mid(end, 1.0): far's only x and z)
+        double mouthX = ex + 0.5, mouthZ = ez + 0.5;
+        int[] band = band(w, end, in);
+        // the places on its side, each with the room's cells it sees
+        List<long[]> spots = new ArrayList<>();
+        List<java.util.BitSet> sees = new ArrayList<>();
+        int r = (int) SLICE_FAR;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                int depth = dx * Dirs.DX[out] + dz * Dirs.DZ[out], lat = dx * lx + dz * lz;
+                // (off the opening's line where there is room for it: that is the lane of fire of one in there
+                // waiting for it, and the thrower's)
+                boolean line = lat >= band[0] && lat <= band[1];
+                if (depth < 1 || (side == 0 ? !line : line || lat * side < 0) || dx * dx + dz * dz > SLICE_FAR * SLICE_FAR) continue;
+                int x = ex + dx, z = ez + dz;
+                long c = PosLong.block(x, ey, z);
+                if (plan.room(c) == op.room || !Voxel.open(src.voxel(x, ey, z)) || !Voxel.open(src.voxel(x, ey + 1, z)) || Voxel.open(src.voxel(x, ey - 1, z)))
+                    continue;
+                // (the room's cells it sees, not the opening's middle: from a wide angle that is behind its jamb)
+                double eyeY = ey + 1.62;
+                java.util.BitSet seen = new java.util.BitSet(cells.length);
+                for (int k = 0; k < cells.length; k++) {
+                    long t = cells[k];
+                    if (VoxelRay.clear(src, x + 0.5, eyeY, z + 0.5, PosLong.blockX(t) + 0.5, PosLong.blockY(t) + 1.0, PosLong.blockZ(t) + 0.5, Voxel.SIGHT))
+                        seen.set(k);
+                }
+                if (seen.isEmpty()) continue;
+                spots.add(new long[] {c, depth, lat});
+                sees.add(seen);
+            }
+        // the ones that show most none before did, at most points
+        java.util.BitSet all = new java.util.BitSet(cells.length);
+        List<Integer> picked = new ArrayList<>();
+        while (picked.size() < points) {
+            int best = -1, most = SLICE_NEW - 1;
+            for (int k = 0; k < spots.size(); k++) {
+                if (picked.contains(k)) continue;
+                java.util.BitSet n = (java.util.BitSet) sees.get(k).clone();
+                n.andNot(all);
+                if (n.cardinality() > most) {
+                    most = n.cardinality();
+                    best = k;
+                }
+            }
+            if (best < 0) break;
+            picked.add(best);
+            all.or(sees.get(best));
+        }
+        if (picked.isEmpty()) return;
+        // far to near: the furthest from the opening first (it shows a sliver of the room, from where one in there sees a
+        // sliver of it), by the jamb last; at one distance the widest angle first
+        picked.sort((a, b) -> {
+            long[] pa = spots.get(a), pb = spots.get(b);
+            int c = Long.compare(pb[1] * pb[1] + pb[2] * pb[2], pa[1] * pa[1] + pa[2] * pa[2]);
+            return c != 0 ? c : Double.compare(Math.abs(Math.atan2(pb[2], pb[1])), Math.abs(Math.atan2(pa[2], pa[1])));
+        });
+        long[] arc = new long[picked.size()];
+        @SuppressWarnings("unchecked")
+        V[] aims = (V[]) java.lang.reflect.Array.newInstance(staff.zero().getClass(), picked.size());
+        java.util.BitSet shown = new java.util.BitSet(cells.length);
+        for (int k = 0; k < arc.length; k++) {
+            int q = picked.get(k);
+            arc[k] = spots.get(q)[0];
+            java.util.BitSet n = (java.util.BitSet) sees.get(q).clone();
+            n.andNot(shown);
+            if (n.isEmpty()) n = sees.get(q);
+            shown.or(sees.get(q));
+            // (on the opening's line: the gun on the far end of what it shows, where the corners are; round it, on the edge
+            // of what it shows new nearest the wall the opening is in: one waiting by that wall comes into sight there,
+            // straight ahead, not in the corner of the eye)
+            n = side == 0 ? far(n, cells, mouthX, mouthZ) : edge(n, cells, end, in);
+            // (the middles of their floors, up 1.2, summed from the lowest bit up)
+            double sx = 0, sy = 0, sz = 0;
+            for (int b = n.nextSetBit(0); b >= 0; b = n.nextSetBit(b + 1)) {
+                sx += PosLong.blockX(cells[b]) + 0.5;
+                sy += PosLong.blockY(cells[b]) + 1.2;
+                sz += PosLong.blockZ(cells[b]) + 0.5;
+            }
+            int m = n.cardinality();
+            aims[k] = vec.make(sx / m, sy / m, sz / m);
+        }
+        StringBuilder f = new StringBuilder("slicing, side " + side + ":");
+        for (int k = 0; k < arc.length; k++)
+            f.append(String.format(java.util.Locale.ROOT, " %d %d (aim %.1f %.1f)", PosLong.blockX(arc[k]), PosLong.blockZ(arc[k]), vec.x(aims[k]), vec.z(aims[k])));
+        fate(f.toString());
+        op.slicers.add(bot);
+        op.arcs.add(arc);
+        op.arcAims.add(aims);
+    }
+
+    /** of the cells seen, those nearest the wall the opening is in (the fewest steps in from it), alone */
+    static java.util.BitSet edge(java.util.BitSet n, long[] cells, long end, int in) {
+        int least = Integer.MAX_VALUE;
+        for (int b = n.nextSetBit(0); b >= 0; b = n.nextSetBit(b + 1))
+            least = Math.min(least, depthIn(cells[b], end, in));
+        java.util.BitSet near = new java.util.BitSet();
+        for (int b = n.nextSetBit(0); b >= 0; b = n.nextSetBit(b + 1))
+            if (depthIn(cells[b], end, in) == least) near.set(b);
+        return near;
+    }
+
+    static int depthIn(long c, long end, int in) {
+        return (PosLong.blockX(c) - PosLong.blockX(end)) * Dirs.DX[in] + (PosLong.blockZ(c) - PosLong.blockZ(end)) * Dirs.DZ[in];
+    }
+
+    /** of the cells seen, the one furthest to the side of the opening (a corner by its wall), alone; the opening's middle at (mouthX, mouthZ) */
+    static java.util.BitSet far(java.util.BitSet n, long[] cells, double mouthX, double mouthZ) {
+        int best = n.nextSetBit(0);
+        double most = -1;
+        for (int b = best; b >= 0; b = n.nextSetBit(b + 1)) {
+            double d = Math.abs(PosLong.blockX(cells[b]) + 0.5 - mouthX) + Math.abs(PosLong.blockZ(cells[b]) + 0.5 - mouthZ);
+            if (d > most) {
+                most = d;
+                best = b;
+            }
+        }
+        java.util.BitSet one = new java.util.BitSet();
+        one.set(best);
+        return one;
+    }
+
+    /** one slicing: to its next place, slowly, its gun on what that shows; a while there, then on */
+    static <B extends AiBotBase, V> V sliceStep(Staff<V> staff, Op<B, V> op, int k, B bot, long tick) {
+        long[] arc = op.arcs.get(k);
+        V[] aims = op.arcAims.get(k);
+        int a = op.arcAt[k];
+        if (a >= arc.length) {
+            staff.halt(bot);
+            return aims[aims.length - 1];
+        }
+        staff.creep(bot, arc[a]);
+        AiMoverBase m = bot.mover();
+        if (m.failed()) {
+            op.arcAt[k]++;
+            op.arcSince[k] = Long.MIN_VALUE;
+        } else if (m.arrived()) {
+            if (op.arcSince[k] == Long.MIN_VALUE) {
+                op.arcSince[k] = tick;
+                slicePoints++;
+            } else if (tick - op.arcSince[k] >= SLICE_DWELL) {
+                op.arcAt[k]++;
+                op.arcSince[k] = Long.MIN_VALUE;
+            }
+        }
+        return aims[Math.min(a, aims.length - 1)];
     }
 
     /** in: through the slicing first, if not done yet */
@@ -1016,7 +1245,10 @@ public final class AiEntryBase {
             op.members.add(bot);
         }
         int k = op.phase == SLICE ? op.slicers.indexOf(bot) : -1;
-        if (k >= 0) return staff.sliceStep(op, k, bot, tick);
+        if (k >= 0) {
+            SliceCheck c = sliceCheck;
+            return c == null ? sliceStep(staff, op, k, bot, tick) : c.sliceStep(staff, op, k, bot, tick);
+        }
         if (op.phase == GO) {
             long to = op.inner.length > 0 ? op.inner[i % op.inner.length] : plan.mid[op.room];
             staff.go(bot, to, 0.5, PathSearch.Cost.NONE);
