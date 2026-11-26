@@ -61,6 +61,13 @@ class AiEntryThrowTest {
     });
 
     private boolean fragOn = true, powder;
+    /** the steps' doings through the staff (N12b), in order; a corner's and a slice's answer; the grenade thrown */
+    private final List<String> doings = new ArrayList<>();
+    private @Nullable Vec3d cornerAt;
+    private final Vec3d sliceAt = new Vec3d(1, 2, 3);
+    private boolean outFails;
+    private static final Object SOLDIER = new Object();
+    private Body grenade;
     /** the slicing (N13's, the staff's): found or not, asked how often; watchIn called how often */
     private boolean sliceFound;
     private int slicesAsked, watches;
@@ -93,6 +100,21 @@ class AiEntryThrowTest {
             }
             return t;
         }
+        @Override public void go(AiBotBase bot, long cell, double radius, PathSearch.Cost costs) { doings.add("go " + PosLong.blockX(cell) + "," + PosLong.blockZ(cell) + " " + radius + (costs == PathSearch.Cost.NONE ? "" : " costs")); }
+        @Override public void goOut(AiBotBase bot, long front, double ox, double oz) {
+            if (outFails) throw new IllegalStateException("out");
+            doings.add("out " + PosLong.blockX(front) + "," + PosLong.blockZ(front) + " " + ox + " " + oz);
+        }
+        @Override public void halt(AiBotBase bot) { doings.add("halt"); }
+        @Override public void open(Object l, AiBotBase bot, long cell) { assertSame(level, l); doings.add("open " + PosLong.blockX(cell) + "," + PosLong.blockZ(cell)); }
+        @Override public Body threwInto(Object s, AiBotBase bot, Object l, AiGrenadesBase.Throw<Vec3d> t, boolean powder, long tick) {
+            assertSame(SOLDIER, s);
+            doings.add("threw " + t.burst() + " " + (powder ? "powder" : "he") + " at " + tick);
+            return grenade;
+        }
+        @Override public void stack(AiBotBase bot, long until) { doings.add("stack " + until); }
+        @Override public @Nullable Vec3d corner(AiEntryBase.Op<?, Vec3d> op, int i) { doings.add("corner " + i); return cornerAt; }
+        @Override public Vec3d sliceStep(AiEntryBase.Op<?, Vec3d> op, int k, AiBotBase bot, long tick) { doings.add("slice " + k); return sliceAt; }
     };
 
     /** a body: its place, team, height now; a player, watching only, alive, removed, spared */
@@ -247,6 +269,7 @@ class AiEntryThrowTest {
         AiEntryBase.fates.clear();
         GrenadeWorlds.put(level, -1000, time);
         me = bot(1, 7.5, 14.5, "red");
+        grenade = body(77, 7.5, 7.5, null);
         op = AiEntryBase.make(staff, level, me, PosLong.block(7, 0, 6), 50);
         assertNotNull(op.plan);
         op.members.add(me);
@@ -1142,5 +1165,432 @@ class AiEntryThrowTest {
         for (int i = 0; i < 300; i++) AiEntryBase.fate("f" + i);
         assertEquals(256, AiEntryBase.fates.size());
         assertEquals("f255", AiEntryBase.fates.get(255));
+    }
+
+    // ---- the steps (N12b): AiEntryBase.step, frag, throwing, sheltered ----
+
+    private @Nullable Vec3d step(Bot b, long tick) {
+        return AiEntryBase.step(staff, op, op.plan, SOLDIER, b, level, tick);
+    }
+
+    private static String xz(long cell) {
+        return PosLong.blockX(cell) + "," + PosLong.blockZ(cell);
+    }
+
+    /** the entry's door: a look of its own, so that an answer is told from another */
+    private Vec3d door() {
+        op.door = new Vec3d(7.5, 1, 10.5);
+        return op.door;
+    }
+
+    @Test
+    void stepNoneOverOrDone() {
+        door();
+        op.phase = AiEntryBase.OVER;
+        assertNull(step(me, T));
+        op.phase = AiEntryBase.STACK;
+        op.done.add(me);
+        assertNull(step(me, T));
+        assertEquals(List.of(), doings);
+    }
+
+    @Test
+    void stepNotOfItInTheRoomOrTheOthersInAlready() {
+        door();
+        op.members.clear();
+        op.phase = AiEntryBase.GO;
+        assertNull(step(me, T));
+        op.phase = AiEntryBase.STACK;
+        who.get(me.body).x = 7.5;
+        who.get(me.body).z = 7.5;
+        assertNull(step(me, T));
+        assertEquals(List.of(), doings);
+        assertEquals(List.of(), op.members);
+    }
+
+    @Test
+    void stepNotOfItNoPlaceLeftStaysWhereItIsItsGunOnTheWayIn() {
+        Vec3d d = door();
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.clear();
+        op.phase = AiEntryBase.FRAG;
+        assertSame(d, step(two, T));
+        assertEquals(List.of("halt"), doings);
+        assertEquals(List.of(), op.members);
+        // stacking, every place taken
+        doings.clear();
+        op.phase = AiEntryBase.STACK;
+        while (op.members.size() < op.places.size()) op.members.add(me);
+        assertSame(d, step(two, T));
+        assertEquals(List.of("halt"), doings);
+        assertFalse(op.members.contains(two));
+    }
+
+    @Test
+    void stepNotOfItStackingTakesTheNextPlace() {
+        Vec3d d = door();
+        op.exposed = (x, y, z) -> 1;
+        Bot two = bot(2, 6.5, 14.5, "red");
+        assertSame(d, step(two, T));
+        assertEquals(List.of(me, two), op.members);
+        assertEquals(List.of("go " + xz(op.places.get(1)[0]) + " 0.35 costs"), doings);
+    }
+
+    @Test
+    void stepSlicingItsOwnArcElseItsPlace() {
+        Vec3d d = door();
+        op.phase = AiEntryBase.SLICE;
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        op.slicers.add(two);
+        assertSame(sliceAt, step(two, T));
+        assertEquals(List.of("slice 0"), doings);
+        doings.clear();
+        assertSame(d, step(me, T));
+        assertEquals(List.of("go " + xz(op.places.get(0)[0]) + " 0.35"), doings);
+    }
+
+    @Test
+    void stepGoIntoTheMiddleOrItsInnerPlaceDoneThereOrFailedItsCorner() {
+        Vec3d d = door();
+        op.phase = AiEntryBase.GO;
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.add(two);
+        op.inner = new long[0];
+        assertSame(d, step(two, T));
+        assertEquals(List.of("go " + xz(op.plan.mid[op.room]) + " 0.5", "corner 1"), doings);
+        assertEquals(List.of(), op.done);
+        doings.clear();
+        op.inner = new long[] {AiEntryBaseTest.at(5, 5), AiEntryBaseTest.at(9, 9), AiEntryBaseTest.at(6, 6)};
+        cornerAt = new Vec3d(5, 1, 5);
+        two.mover.arrived = true;
+        assertSame(cornerAt, step(two, T));
+        assertEquals(List.of("go 9,9 0.5", "corner 1"), doings);
+        assertEquals(List.of(two), op.done);
+        // the inner places taken round: the fourth of it to the first
+        doings.clear();
+        op.done.clear();
+        two.mover.arrived = false;
+        two.mover.failed = true;
+        op.members.add(0, me);
+        op.members.add(0, me);
+        assertSame(cornerAt, step(two, T));
+        assertEquals(List.of("go 5,5 0.5", "corner 3"), doings);
+        assertEquals(List.of(two), op.done);
+    }
+
+    @Test
+    void stepItsPlaceTheGunHeldUpThereOnlyAtItsGoal() {
+        Vec3d d = door();
+        me.mover.arrived = true;
+        assertSame(d, step(me, T));
+        assertEquals(List.of("go " + xz(op.places.get(0)[0]) + " 0.35"), doings);
+        doings.clear();
+        me.mover.goal = op.places.get(0)[0];
+        me.mover.arrived = false;
+        step(me, T);
+        assertEquals(List.of("go " + xz(op.places.get(0)[0]) + " 0.35"), doings);
+        doings.clear();
+        me.mover.arrived = true;
+        step(me, T);
+        assertEquals(List.of("go " + xz(op.places.get(0)[0]) + " 0.35", "stack " + (T + 5)), doings);
+        // a grenade going in: the cell further along the wall, for all but the thrower, waiting too
+        doings.clear();
+        op.phase = AiEntryBase.FRAG;
+        op.thrower = bot(2, 6.5, 14.5, "red");
+        step(me, T);
+        assertEquals(List.of("go " + xz(op.places.get(0)[1]) + " 0.35"), doings);
+        doings.clear();
+        op.phase = AiEntryBase.WAIT;
+        op.thrower = me;
+        step(me, T);
+        assertEquals(List.of("go " + xz(op.places.get(0)[1]) + " 0.35"), doings);
+    }
+
+    /** the entry at FRAG since T, me its thrower, off its way's middle by (0.25, -0.5) */
+    private void throwing() {
+        fates = true;
+        AiEntryBase.fates.clear();
+        door();
+        op.phase = AiEntryBase.FRAG;
+        op.phaseAt = T;
+        op.made = T;
+        op.thrower = me;
+        op.offX = 0.25;
+        op.offZ = -0.5;
+        op.aim = new Vec3d(7.5, 1, 7.5);
+        me.grenades = 1;
+        time[0] = T;
+    }
+
+    @Test
+    void fragOutBeforeTheWayInFirst() {
+        throwing();
+        step(me, T);
+        assertEquals(List.of("out " + xz(op.front) + " 0.25 -0.5"), doings);
+        assertEquals(List.of(), plans);
+        // no way: nothing
+        doings.clear();
+        op.way = null;
+        AiEntryBase.frag(staff, op, SOLDIER, me, level, T);
+        assertEquals(List.of(), doings);
+    }
+
+    @Test
+    void fragThereItsDoorsOpenedAThrowPlannedEveryFifthTickOnlyIfFree() {
+        throwing();
+        me.mover.arrived = true;
+        String out = "out " + xz(op.front) + " 0.25 -0.5";
+        List<String> opened = new ArrayList<>();
+        for (long c : op.way.cells) opened.add("open " + xz(c));
+        AiEntryBase.frag(staff, op, SOLDIER, me, level, T + 4);
+        List<String> want = new ArrayList<>(List.of(out));
+        want.addAll(opened);
+        assertEquals(want, doings);
+        assertEquals(List.of(), plans);
+        // a plan already this tick
+        doings.clear();
+        AiGrenadesBase.mayPlan(level, T + 5);
+        AiEntryBase.frag(staff, op, SOLDIER, me, level, T + 5);
+        assertEquals(want, doings);
+        assertEquals(List.of(), plans);
+        assertEquals(0, op.tries);
+        // free: planned from its eyes, at the aim
+        doings.clear();
+        AiEntryBase.frag(staff, op, SOLDIER, me, level, T + 10);
+        assertEquals(List.of("7.5 " + (0.0 + 1.62F) + " 14.5 " + op.aim), plans);
+        assertEquals(1, op.tries);
+    }
+
+    @Test
+    void fragNoThrowFoundFourTimesInWithNone() {
+        throwing();
+        me.mover.arrived = true;
+        int noThrow = AiEntryBase.noThrow;
+        for (int i = 1; i <= 3; i++) {
+            AiEntryBase.frag(staff, op, SOLDIER, me, level, T + 5L * i);
+            assertEquals(i, op.tries);
+            assertEquals(AiEntryBase.FRAG, op.phase);
+        }
+        assertEquals(noThrow, AiEntryBase.noThrow);
+        AiEntryBase.frag(staff, op, SOLDIER, me, level, T + 20);
+        assertEquals(noThrow + 1, AiEntryBase.noThrow);
+        assertEquals("stepped out and threw none", AiEntryBase.fates.get(0));
+        assertEquals(AiEntryBase.GO, op.phase);
+        assertEquals(T + 20, op.phaseAt);
+    }
+
+    @Test
+    void fragThrownItsFillingThenWaitingBackBesideTheWayIn() {
+        throwing();
+        me.mover.arrived = true;
+        powder = true;
+        op.fragPlace = true;
+        Vec3d b = new Vec3d(7.5, 1, 6.5);
+        ask.add(b);
+        int frags = AiEntryBase.frags, fought = AiEntryBase.fragsFought;
+        AiEntryBase.frag(staff, op, SOLDIER, me, level, T + 5);
+        assertEquals("threw " + b + " powder at " + (T + 5), doings.get(doings.size() - 2));
+        assertEquals("go " + xz(op.places.get(0)[1]) + " 0.35", doings.get(doings.size() - 1));
+        assertEquals(77, op.fragId);
+        assertEquals(frags + 1, AiEntryBase.frags);
+        assertEquals(fought + 1, AiEntryBase.fragsFought);
+        assertEquals(List.of("thrown (a room fought in)"), AiEntryBase.fates);
+        assertEquals(AiEntryBase.WAIT, op.phase);
+        assertEquals(T + 5, op.phaseAt);
+        // HE, no room fought in
+        throwing();
+        doings.clear();
+        powder = false;
+        op.fragPlace = false;
+        AiEntryBase.frag(staff, op, SOLDIER, me, level, T + 10);
+        assertEquals("threw " + b + " he at " + (T + 10), doings.get(doings.size() - 2));
+        assertEquals(fought + 1, AiEntryBase.fragsFought);
+        assertEquals(List.of("thrown"), AiEntryBase.fates);
+    }
+
+    private @Nullable Vec3d throwingAt(long tick) {
+        return AiEntryBase.throwing(staff, SOLDIER, me, level, tick);
+    }
+
+    @Test
+    void throwingOnlyRightAfterAThrowBegan() {
+        throwing();
+        long max = AiEntryBase.FRAG_MAX + AiEntryBase.HAND_MAX + 20;
+        AiEntryBase.fragLast = Long.MIN_VALUE;
+        assertNull(throwingAt(T));
+        assertEquals(List.of(), doings);
+        AiEntryBase.fragLast = T + 1;
+        assertNull(throwingAt(T));
+        assertEquals(List.of(), doings);
+        AiEntryBase.fragLast = T - 1 - max;
+        assertNull(throwingAt(T));
+        assertEquals(List.of(), doings);
+        AiEntryBase.fragLast = T - max;
+        // (at FRAG_MAX it is late: its throw began now)
+        op.phaseAt = T;
+        assertSame(op.door, throwingAt(T));
+        assertEquals(List.of("out " + xz(op.front) + " 0.25 -0.5"), doings);
+    }
+
+    @Test
+    void throwingOnlyItsOwnEntryThrowingAndNotStale() {
+        throwing();
+        AiEntryBase.fragLast = T;
+        op.phase = AiEntryBase.WAIT;
+        assertNull(throwingAt(T));
+        op.phase = AiEntryBase.FRAG;
+        op.members.clear();
+        assertNull(throwingAt(T));
+        op.members.add(me);
+        op.made = T - AiEntryBase.ENTRY_MAX - 1;
+        assertNull(throwingAt(T));
+        assertEquals(List.of(), doings);
+        op.made = T - AiEntryBase.ENTRY_MAX;
+        assertSame(op.door, throwingAt(T));
+        assertEquals(1, doings.size());
+    }
+
+    @Test
+    void throwingNotWhenItsClockMovedOnItIsNotTheThrowerOrShotAtSinceItBegan() {
+        throwing();
+        AiEntryBase.fragLast = T;
+        // late: the clock hands it on (none else: in)
+        assertNull(throwingAt(T + AiEntryBase.FRAG_MAX + 1));
+        assertNotEquals(AiEntryBase.FRAG, op.phase);
+        assertEquals(List.of(), doings);
+        throwing();
+        op.thrower = bot(2, 6.5, 14.5, "red");
+        op.members.add(op.thrower);
+        assertNull(throwingAt(T + 1));
+        assertEquals(List.of(), doings);
+        throwing();
+        me.memory.shot(T);
+        assertNull(throwingAt(T + 1));
+        assertEquals(List.of(), doings);
+        me.memory.shot(T - 1);
+        assertSame(op.door, throwingAt(T + 1));
+        assertEquals(1, doings.size());
+    }
+
+    @Test
+    void throwingAFaultEndsTheEntryAndLooksAtNoOther() {
+        throwing();
+        AiEntryBase.fragLast = T;
+        AiEntryBase.Op<Bot, Vec3d> other = AiEntryBase.make(staff, level, me, PosLong.block(7, 0, 6), 50);
+        other.members.add(me);
+        other.phase = AiEntryBase.FRAG;
+        other.phaseAt = T;
+        other.made = T;
+        other.thrower = me;
+        AiEntryBase.<Bot, Vec3d>opsMade(level).put(2L, other);
+        outFails = true;
+        int faults = AiRooms.faults;
+        assertNull(throwingAt(T));
+        assertEquals(faults + 1, AiRooms.faults);
+        AiEntryBase.Op<Bot, Vec3d> first = AiEntryBase.<Bot, Vec3d>opsMade(level).get(1L);
+        assertEquals(AiEntryBase.OVER, first.phase);
+        assertEquals(AiEntryBase.FRAG, other.phase);
+    }
+
+    private @Nullable Long sheltered() {
+        return AiEntryBase.sheltered(staff, me, level);
+    }
+
+    /** the entry at WAIT since T, its grenade (77) out */
+    private void waiting() {
+        fates = true;
+        AiEntryBase.fates.clear();
+        op.phase = AiEntryBase.WAIT;
+        op.phaseAt = T;
+        op.fragId = 77;
+        op.aim = new Vec3d(7.5, 1, 7.5);
+        time[0] = T + 1;
+    }
+
+    @Test
+    void shelteredItsPlaceFurtherAlongTheWallWhileTheGrenadeIsOut() {
+        waiting();
+        assertEquals(op.places.get(0)[1], sheltered());
+        // not at WAIT: none
+        op.phase = AiEntryBase.FRAG;
+        assertNull(sheltered());
+    }
+
+    @Test
+    void shelteredTheClockByTheWorldsTimeNoneOnceTheGrenadeBurst() {
+        waiting();
+        // the world's time (there is no other here): the grenade out its fuse and ten ticks, then in
+        time[0] = T + AiGrenadesBase.FUSE + 10;
+        assertEquals(op.places.get(0)[1], sheltered());
+        assertEquals(AiEntryBase.WAIT, op.phase);
+        time[0]++;
+        assertNull(sheltered());
+        assertNotEquals(AiEntryBase.WAIT, op.phase);
+        // burst (gone) at once
+        waiting();
+        who.get(grenade).removed = true;
+        assertNull(sheltered());
+        assertNotEquals(AiEntryBase.WAIT, op.phase);
+    }
+
+    @Test
+    void shelteredNotOfItOrPastThePlacesNone() {
+        waiting();
+        Bot two = bot(2, 6.5, 14.5, "red");
+        op.members.set(0, two);
+        assertNull(sheltered());
+        // one of it beyond the places (none kept for it)
+        op.members.clear();
+        for (int i = 0; i < op.places.size(); i++) op.members.add(two);
+        op.members.add(me);
+        assertNull(sheltered());
+    }
+
+    @Test
+    void shelteredOneDroppedFromItAsTheClockMovesNone() {
+        waiting();
+        who.get(me.body).alive = false;
+        assertNull(sheltered());
+        assertEquals(List.of(), op.members);
+        assertEquals(AiEntryBase.WAIT, op.phase);
+    }
+
+    @Test
+    void stepOneOfTheSlicersOnceTheSlicingIsOverToItsPlace() {
+        door();
+        op.slicers.add(me);
+        op.phase = AiEntryBase.STACK;
+        step(me, T);
+        assertEquals(List.of("go " + xz(op.places.get(0)[0]) + " 0.35"), doings);
+    }
+
+    @Test
+    void throwingAnEntryNotThrowingPassedOverForTheNext() {
+        throwing();
+        AiEntryBase.fragLast = T;
+        op.phase = AiEntryBase.WAIT;
+        AiEntryBase.Op<Bot, Vec3d> other = AiEntryBase.make(staff, level, me, PosLong.block(7, 0, 6), 50);
+        other.members.add(me);
+        other.phase = AiEntryBase.FRAG;
+        other.phaseAt = T;
+        other.made = T;
+        other.thrower = me;
+        other.door = new Vec3d(1, 1, 1);
+        AiEntryBase.<Bot, Vec3d>opsMade(level).put(2L, other);
+        assertSame(other.door, throwingAt(T + 1));
+        assertEquals(AiEntryBase.WAIT, op.phase);
+    }
+
+    @Test
+    void shelteredAnEntryNotWaitingItsClockNotMoved() {
+        throwing();
+        int lost = AiEntryBase.throwerLost;
+        // its thrower out of time: moved by its own clock, not by the sheltering
+        time[0] = T + AiEntryBase.FRAG_MAX + 5;
+        assertNull(sheltered());
+        assertEquals(AiEntryBase.FRAG, op.phase);
+        assertSame(me, op.thrower);
+        assertEquals(lost, AiEntryBase.throwerLost);
     }
 }

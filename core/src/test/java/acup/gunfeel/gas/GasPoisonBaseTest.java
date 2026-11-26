@@ -97,6 +97,9 @@ class GasPoisonBaseTest {
             if (log != null) log.add("paint " + cell + " " + floorY + " " + ok);
             return ok;
         }
+
+        @Override public int stir(Object level, boolean gas, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) { throw new UnsupportedOperationException(); }
+        @Override public int spawn(Object level, double x, double y, double z, double dx, double dy, double dz, SmokeKind kind, float scale) { throw new UnsupportedOperationException(); }
     }
 
     // ---- 26.2's GasPoison.tick and sumAt at 6fffc73, copied as they were; the level's reads go to the same ground
@@ -310,7 +313,8 @@ class GasPoisonBaseTest {
             if (m.isSynthetic() || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
             Object[] args = new Object[m.getParameterCount()];
             Class<?>[] types = m.getParameterTypes();
-            for (int i = 0; i < args.length; i++) args[i] = types[i] == int.class ? 0 : types[i] == long.class ? 0L : new Object();
+            for (int i = 0; i < args.length; i++) args[i] = types[i] == int.class ? 0 : types[i] == long.class ? 0L : types[i] == double.class ? 0D : types[i] == float.class ? 0F
+                    : types[i] == boolean.class ? false : types[i] == SmokeKind.class ? SmokeKind.SMOKE : new Object();
             var e = assertThrows(java.lang.reflect.InvocationTargetException.class, () -> m.invoke(GasGround.MISSING, args), m.getName());
             assertInstanceOf(UnsupportedOperationException.class, e.getCause(), m.getName());
         }

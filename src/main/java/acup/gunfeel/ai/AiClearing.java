@@ -252,7 +252,7 @@ public final class AiClearing {
                 e.phase = GO;
                 e.phaseAt = tick;
             }
-        } else if (entry.done.containsAll(e.members) || tick - e.phaseAt > AiEntry.GO_MAX) {
+        } else if (entry.done.containsAll(e.members) || tick - e.phaseAt > AiEntryBase.GO_MAX) {
             e.phase = OVER;
             return NONE;
         }

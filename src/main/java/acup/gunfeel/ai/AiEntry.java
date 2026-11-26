@@ -6,7 +6,6 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
 
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.ReaimTimes;
@@ -54,8 +53,6 @@ public final class AiEntry {
 
     /** a grenade is thrown this many cells into the room, straight in through the opening */
     static final int DEEP = AiEntryBase.DEEP;
-    /** the thrower has this long to step out and throw; a throw is worked out this often and this many times; ticks */
-    static final int FRAG_MAX = AiEntryBase.FRAG_MAX, FRAG_EVERY = 5, FRAG_TRIES = 4;
     /**
      * The others of its side (not of the entry), and those to be spared, are kept this far from the burst unless all of
      * them is behind blocks (AiBunker's and AiHatch's grenades too): as far as the filling's blast hurts a mob in NTM, twice its reach (he 15, AiGrenades.SAFE;
@@ -69,8 +66,8 @@ public final class AiEntry {
     static final int WIDE = AiEntryBase.WIDE;
     /** the building is read again for a side and a target this often at most, ticks */
     static final int AGAIN = AiEntryBase.AGAIN;
-    /** in they go this long at most; an entry and what it knew is let go after this; ticks */
-    static final int GO_MAX = AiEntryBase.GO_MAX, ENTRY_MAX = AiEntryBase.ENTRY_MAX;
+    /** an entry and what it knew is let go after this; ticks */
+    static final int ENTRY_MAX = AiEntryBase.ENTRY_MAX;
 
     private static final int STACK = AiEntryBase.STACK, SLICE = AiEntryBase.SLICE, FRAG = AiEntryBase.FRAG, WAIT = AiEntryBase.WAIT, HOLD = AiEntryBase.HOLD,
             GO = AiEntryBase.GO, OVER = AiEntryBase.OVER;
@@ -81,7 +78,7 @@ public final class AiEntry {
      * or a shot at them, ends it: they fight as ever, the entry goes on with what is known (a grenade in). All of it
      * SLICE_MAX ticks at most. The rays once, as it begins.
      */
-    static final int SLICE_POINTS = 4, SLICE_DWELL = 10, SLICE_MAX = AiEntryBase.SLICE_MAX, SLICE_NEW = 2;
+    static final int SLICE_POINTS = 4, SLICE_DWELL = 10, SLICE_NEW = 2;
     static final double SLICE_FAR = 6;
     /** where none is off the opening's line, a look from on it (off: the stands found it costs more than it shows) */
     static final boolean SLICE_LINE = false;
@@ -110,6 +107,38 @@ public final class AiEntry {
         public AiGrenadesBase.@Nullable Throw<Vec3> planStick(Object level, double x, double eye, double z, Vec3 at, java.util.function.Predicate<Vec3> safe) {
             return AiGrenades.planStickBase((ServerLevel) level, x, eye, z, at, safe);
         }
+
+        @Override
+        public void go(AiBotBase b, long cell, double radius, PathSearch.Cost costs) {
+            AiBot bot = (AiBot) b;
+            if (bot.mover.goalIs(cell)) return;
+            bot.mover.costs(costs);
+            bot.mover.goTo(cell, radius, AiSoldier.RUN);
+        }
+
+        @Override
+        public void goOut(AiBotBase b, long front, double ox, double oz) {
+            AiBot bot = (AiBot) b;
+            bot.mover.costs(PathSearch.Cost.NONE);
+            bot.mover.goTo(front, 0.15, AiSoldier.RUN, ox, oz);
+        }
+
+        @Override
+        public void halt(AiBotBase b) {
+            AiBot bot = (AiBot) b;
+            if (!bot.mover.idle()) bot.mover.stop();
+        }
+
+        @Override public void open(Object level, AiBotBase b, long cell) { AiDoors.open((ServerLevel) level, ((AiBot) b).mob, BlockPos.of(cell)); }
+
+        @Override
+        public acup.gunfeel.host.Body threwInto(Object s, AiBotBase b, Object level, AiGrenadesBase.Throw<Vec3> t, boolean powder, long tick) {
+            return AiBunker.STAFF.threwInto((AiSoldier) s, (AiBot) b, level, t, powder, tick);
+        }
+
+        @Override public void stack(AiBotBase b, long until) { b.stackUntil = until; }
+        @Override public @Nullable Vec3 corner(AiEntryBase.Op<?, Vec3> op, int i) { return AiEntry.corner(cast(op), op.plan, i); }
+        @Override public Vec3 sliceStep(AiEntryBase.Op<?, Vec3> op, int k, AiBotBase bot, long tick) { return AiEntry.sliceStep(cast(op), k, (AiBot) bot, tick); }
     };
 
     private AiEntry() {
@@ -123,9 +152,7 @@ public final class AiEntry {
 
     /** the entry's next part, when its time has come (AiEntryBase.advance) */
     static void advance(Op<AiBot, Vec3> op, ServerLevel level, long tick) {
-        AiN12Alike a = AiN12Alike.on;
-        if (a == null) AiEntryBase.advance(STAFF, op, level, tick);
-        else a.advance(op, level, tick);
+        AiEntryBase.advance(STAFF, op, level, tick);
     }
 
     static boolean on() {
@@ -182,7 +209,7 @@ public final class AiEntry {
             AiRooms.Plan plan = op.plan;
             if (plan == null || op.way == null) return null;
             advance(op, level, tick);
-            return step(op, plan, s, bot, level, tick);
+            return AiEntryBase.step(STAFF, op, plan, s, bot, level, tick);
         } catch (RuntimeException e) {
             failed(bot, level, c, tick, e);
             return null;
@@ -232,18 +259,6 @@ public final class AiEntry {
         return AiEntryBase.find(STAFF, bot, level, c, tick);
     }
 
-    /**
-     * Going in, the first ENTER_AIM ticks after the way in: its gun and eyes on the dead corner of its side (corner),
-     * whatever it heard or was hit by from where it does not see (AiSoldier.decide; a foe in sight it fights). The
-     * stands (slice, X1589): of 49 killed in the room by one by the side wall, 17 were looking away as it came into
-     * sight (a noise, a hit, an answer had turned them), 21 had not noticed it, it fired first in 45.
-     */
-    static final int ENTER_AIM = AiEntryBase.ENTER_AIM;
-    /**
-     * One of it killed in there going in: those not in yet hold by the way in HOLD_AFTER ticks, their guns on where the
-     * shot came from (not in one by one after it into the same gun: the stands, the second killed 6 to 14 ticks after)
-     */
-    static final int HOLD_AFTER = AiEntryBase.HOLD_AFTER;
     /** the stands: the corner looked at going in, holds by the way in after one killed in there */
     public static int cornerAims, heldAfter;
 
@@ -253,11 +268,11 @@ public final class AiEntry {
 
     /** one of an entry going in, this tick, no foe in its sight: where it looks (its corner, or its killed one's killer), or null */
     static @Nullable Look entering(AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        if (AiEntryBase.goLast == Long.MIN_VALUE || tick < AiEntryBase.goLast || tick - AiEntryBase.goLast > GO_MAX + ENTER_AIM + HOLD_AFTER) return null;
+        if (AiEntryBase.goLast == Long.MIN_VALUE || tick < AiEntryBase.goLast || tick - AiEntryBase.goLast > AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER) return null;
         Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
         if (ops == null) return null;
         for (Op<AiBot, Vec3> op : ops.values()) {
-            if (op.phase != GO && op.phase != OVER || op.plan == null || tick - op.phaseAt > GO_MAX + ENTER_AIM + HOLD_AFTER) continue;
+            if (op.phase != GO && op.phase != OVER || op.plan == null || tick - op.phaseAt > AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER) continue;
             int i = op.members.indexOf(bot);
             if (i < 0) continue;
             try {
@@ -278,22 +293,22 @@ public final class AiEntry {
         Long in = op.inAt.get(bot);
         if (in == null) {
             // not in yet, one of it killed in there a moment ago: held by the way in, the gun on its killer
-            if (op.phase != GO || op.downIn == Long.MIN_VALUE || tick - op.downIn > HOLD_AFTER || op.killer == null) return null;
-            long at = place(op, i);
-            go(bot, at, 0.35, op.exposed);
+            if (op.phase != GO || op.downIn == Long.MIN_VALUE || tick - op.downIn > AiEntryBase.HOLD_AFTER || op.killer == null) return null;
+            long at = AiEntryBase.place(op, i);
+            STAFF.go(bot, at, 0.35, op.exposed);
             if (bot.mover.goalIs(at) && bot.mover.arrived()) bot.stackUntil = tick + 5;
             return new Look(op.killer, AiThoughts.Why.ENTRY_HELD);
         }
         // in: one of it killed in there, the gun on where the shot came from (the stands: one in the other corner,
         // looking at its own, shot 6-16 ticks after the first)
-        if (op.downIn != Long.MIN_VALUE && tick - op.downIn <= HOLD_AFTER && op.killer != null) return new Look(op.killer, AiThoughts.Why.ENTRY_KILLER);
-        if (tick - in > ENTER_AIM) return null;
+        if (op.downIn != Long.MIN_VALUE && tick - op.downIn <= AiEntryBase.HOLD_AFTER && op.killer != null) return new Look(op.killer, AiThoughts.Why.ENTRY_KILLER);
+        if (tick - in > AiEntryBase.ENTER_AIM) return null;
         Vec3 at = corner(op, plan, i);
         if (at == null) return null;
         // on to its place inside as the entry has it (whatever turned its mind)
         if (op.phase == GO && !op.done.contains(bot)) {
             long to = op.inner.length > 0 ? op.inner[i % op.inner.length] : plan.mid[op.room];
-            go(bot, to, 0.5);
+            STAFF.go(bot, to, 0.5, PathSearch.Cost.NONE);
         }
         if (tick == in) cornerAims++;
         return new Look(at, AiThoughts.Why.ENTRY_CORNER);
@@ -337,25 +352,7 @@ public final class AiEntry {
      * at since its throw began.
      */
     static @Nullable Vec3 throwing(AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        if (AiEntryBase.fragLast == Long.MIN_VALUE || tick < AiEntryBase.fragLast || tick - AiEntryBase.fragLast > FRAG_MAX + AiEntryBase.HAND_MAX + 20) return null;
-        Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
-        if (ops == null) return null;
-        for (Op<AiBot, Vec3> op : ops.values()) {
-            if (op.phase != FRAG || !op.members.contains(bot) || tick - op.made > ENTRY_MAX) continue;
-            try {
-                advance(op, level, tick);
-                // (shot at since its throw began: not out into that fire; it takes cover as ever, and at FRAG_MAX the
-                // grenade goes to another of it)
-                if (op.phase != FRAG || op.thrower != bot || bot.memory.shotTick() >= op.phaseAt) return null;
-                frag(op, s, bot, level, tick);
-                return op.door;
-            } catch (RuntimeException e) {
-                AiRooms.fault("an entry's throw", op.lost, e);
-                AiEntryBase.phase(op, OVER, tick);
-                return null;
-            }
-        }
-        return null;
+        return AiEntryBase.throwing(STAFF, s, bot, level, tick);
     }
 
     /**
@@ -363,20 +360,7 @@ public final class AiEntry {
      * whatever it sees (one in sight of a foe round the turn would step into the blast to fight); else null.
      */
     static @Nullable Long sheltered(AiBot bot, ServerLevel level) {
-        Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
-        if (ops == null) return null;
-        for (Op<AiBot, Vec3> op : ops.values()) {
-            if (op.phase != WAIT) continue;
-            int i = op.members.indexOf(bot);
-            // (the wait goes on by those sheltering too: with all of the squad in the entry, none else thinks for it)
-            if (i >= 0) {
-                advance(op, level, level.getGameTime());
-                if (op.phase != WAIT) return null;
-                i = op.members.indexOf(bot);
-            }
-            if (i >= 0 && i < op.places.size()) return op.places.get(i)[1];
-        }
-        return null;
+        return AiEntryBase.sheltered(STAFF, bot, level);
     }
 
     /**
@@ -396,56 +380,9 @@ public final class AiEntry {
         return AiEntryBase.going(bot, level);
     }
 
-    private static @Nullable Vec3 step(Op<AiBot, Vec3> op, AiRooms.Plan plan, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        if (op.phase == OVER || op.done.contains(bot)) return null;
-        int i = op.members.indexOf(bot);
-        if (i < 0) {
-            // in the room already, or the others are past waiting: as before
-            if (op.phase >= GO || plan.room(cell(bot.mob.getX(), bot.mob.getY(), bot.mob.getZ())) == op.room) return null;
-            if (op.phase != STACK || op.members.size() >= op.places.size()) {
-                // no place beside the way in left: it stays where it is, its gun on the way in, till they go in
-                // (it does not walk in before them, nor into the grenade)
-                if (!bot.mover.idle()) bot.mover.stop();
-                return op.door;
-            }
-            i = op.members.size();
-            op.members.add(bot);
-        }
-        int k = op.phase == SLICE ? op.slicers.indexOf(bot) : -1;
-        if (k >= 0) return sliceStep(op, k, bot, tick);
-        if (op.phase == GO) {
-            long to = op.inner.length > 0 ? op.inner[i % op.inner.length] : plan.mid[op.room];
-            go(bot, to, 0.5);
-            if (bot.mover.arrived() || bot.mover.failed()) op.done.add(bot);
-            // the dead corners by the wall with the opening, not seen from round it: the first two each to its own
-            // (after its own grenade too: one it left alive may be there)
-            Vec3 at = corner(op, plan, i);
-            if (at != null) return at;
-        } else if (op.phase == FRAG && bot == op.thrower) frag(op, s, bot, level, tick);
-        else {
-            long at = place(op, i);
-            go(bot, at, 0.35, op.exposed);
-            // at its place beside the way in: the gun held up close till they go (AiPose.STACK)
-            if (bot.mover.goalIs(at) && bot.mover.arrived()) bot.stackUntil = tick + 5;
-        }
-        return op.door;
-    }
 
-    /** where one of the entry waits: beside the way in; a grenade going in, a cell further from it along the wall */
-    private static long place(Op<AiBot, Vec3> op, int i) {
-        return op.places.get(i)[op.phase == FRAG || op.phase == WAIT ? 1 : 0];
-    }
 
-    private static void go(AiBot bot, long cell, double radius) {
-        go(bot, cell, radius, PathSearch.Cost.NONE);
-    }
 
-    /** to it by the way costs makes cheapest (the cells seen from the room dear, on the way to the stack) */
-    private static void go(AiBot bot, long cell, double radius, PathSearch.Cost costs) {
-        if (bot.mover.goalIs(cell)) return;
-        bot.mover.costs(costs);
-        bot.mover.goTo(cell, radius, AiSoldier.RUN);
-    }
 
 
     /**
@@ -666,7 +603,7 @@ public final class AiEntry {
     }
 
     /** one slicing: to its next place, slowly, its gun on what that shows; a while there, then on */
-    private static Vec3 sliceStep(Op<AiBot, Vec3> op, int k, AiBot bot, long tick) {
+    static Vec3 sliceStep(Op<AiBot, Vec3> op, int k, AiBot bot, long tick) {
         long[] arc = op.arcs.get(k);
         Vec3[] aims = op.arcAims.get(k);
         int a = op.arcAt[k];
@@ -699,7 +636,7 @@ public final class AiEntry {
      * from the opening: two thirds of the way along the wall, a third as far in), not the corner's cell (one there stands
      * off the wall: the stands, 30 degrees off its gun); else null
      */
-    private static @Nullable Vec3 corner(Op<AiBot, Vec3> op, AiRooms.Plan plan, int i) {
+    static @Nullable Vec3 corner(Op<AiBot, Vec3> op, AiRooms.Plan plan, int i) {
         AiRooms.Way w = op.way;
         if (w == null || i >= 2 || op.inner.length == 0) return null;
         long start = op.inner[i % op.inner.length], mouth = op.room == w.b ? w.cells[w.cells.length - 1] : w.cells[0];
@@ -728,43 +665,8 @@ public final class AiEntry {
         return ReaimTimes.text(FILLING_KEY, "he").trim().equalsIgnoreCase("powder");
     }
 
-    /** the one of the entry that throws (AiEntryBase.thrower); null: none */
-    private static @Nullable AiBot thrower(Op<AiBot, Vec3> op, ServerLevel level, long tick) {
-        return AiEntryBase.thrower(STAFF, op, level, tick);
-    }
 
-    /** the thrower: out before the way in, its door opened, the grenade in; then back beside it as its arm goes over */
-    private static void frag(Op<AiBot, Vec3> op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        AiRooms.Way way = op.way;
-        if (way == null) return;
-        bot.mover.costs(PathSearch.Cost.NONE);
-        bot.mover.goTo(op.front, 0.15, AiSoldier.RUN, op.offX, op.offZ);
-        if (!bot.mover.arrived()) return;
-        Mob m = bot.mob;
-        for (long at : way.cells) AiDoors.open(level, m, BlockPos.of(at));
-        if ((tick - op.phaseAt) % FRAG_EVERY != 0 || !AiGrenades.mayPlan(level, tick)) return;
-        VoxelRay.Source src = AiBots.voxels(level);
-        AiGrenades.Throw t = AiGrenades.planStick(level, m.getX(), m.getY() + m.getEyeHeight(), m.getZ(), op.aim, at -> safe(op, level, src, bot.body, at));
-        if (t == null) {
-            if (++op.tries >= FRAG_TRIES) {
-                AiEntryBase.noThrow++;
-                AiEntryBase.fate("stepped out and threw none");
-                AiEntryBase.in(STAFF, op, level, tick);
-            }
-            return;
-        }
-        op.fragId = s.threwInto(bot, level, t, powder() ? EnumGrenadeFilling.POWDER : EnumGrenadeFilling.HE, tick).getId();
-        AiEntryBase.frags++;
-        if (op.fragPlace) AiEntryBase.fragsFought++;
-        AiEntryBase.fate(op.fragPlace ? "thrown (a room fought in)" : "thrown");
-        AiEntryBase.phase(op, WAIT, tick);
-        go(bot, op.places.get(op.members.indexOf(bot))[1], 0.35);
-    }
 
-    /** whether a burst here harms none of the thrower's own (AiEntryBase.safe) */
-    private static boolean safe(Op<AiBot, Vec3> op, ServerLevel level, VoxelRay.Source src, acup.gunfeel.host.Body thrower, Vec3 b) {
-        return AiEntryBase.safe(STAFF, op, level, src, thrower, b);
-    }
 
     /** a grenade thrown into a room before an entry that does this mob no harm where it is (AiEntryBase.keeps) */
     static boolean keeps(ServerLevel level, AiBot bot, int grenade, Vec3 burst, VoxelRay.Source src) {

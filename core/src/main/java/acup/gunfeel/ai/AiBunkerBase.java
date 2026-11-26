@@ -76,8 +76,8 @@ final class AiBunkerBase {
         double run();
         /** 26.2: AiSoldier.moveFiring, its why BUNKER; goes with AiSoldier */
         void moveFiring(S s, B bot, long cell, double speed, V look, long tick, String what, double near);
-        /** 26.2: AiSoldier.threwInto, an HE grenade; the grenade thrown; goes with AiSoldier */
-        Body threwInto(S s, B bot, Object level, AiGrenadesBase.Throw<V> t, long tick);
+        /** 26.2: AiSoldier.threwInto, the filling powder or HE (the bunker's: HE); the grenade thrown; goes with AiSoldier */
+        Body threwInto(S s, B bot, Object level, AiGrenadesBase.Throw<V> t, boolean powder, long tick);
         /** 26.2: AiSoldier.note; goes with AiSoldier */
         void note(S s, B bot, long tick, String what);
         /** 26.2: AiGrenades.planStick (timed there); goes with AiGrenades */
@@ -639,7 +639,7 @@ final class AiBunkerBase {
                 double hx = vec.x(out) + ax * along, hz = vec.z(out) + az * along;
                 float yaw = (float) Math.toDegrees(Math.atan2(vec.z(b) - hz, vec.x(b) - hx)) - 90F;
                 AiGrenadesBase.Throw<V> t = new AiGrenadesBase.Throw<>(yaw, ready.pitch(), b, ready.share());
-                Body thrown = staff.threwInto(s, bot, level, t, tick);
+                Body thrown = staff.threwInto(s, bot, level, t, false, tick);
                 control.place(thrown, hx, thrown.y(), hz);
                 control.oldPosAndRot(thrown);
                 op.fragId = thrown.id();

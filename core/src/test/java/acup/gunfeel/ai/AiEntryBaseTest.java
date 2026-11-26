@@ -161,6 +161,14 @@ class AiEntryBaseTest {
         public AiGrenadesBase.@Nullable Throw<Vec3d> planStick(Object level, double x, double eye, double z, Vec3d at, java.util.function.Predicate<Vec3d> safe) {
             throw new AssertionError();
         }
+        @Override public void go(AiBotBase bot, long cell, double radius, PathSearch.Cost costs) { throw new AssertionError("go"); }
+        @Override public void goOut(AiBotBase bot, long front, double ox, double oz) { throw new AssertionError("goOut"); }
+        @Override public void halt(AiBotBase bot) { throw new AssertionError("halt"); }
+        @Override public void open(Object level, AiBotBase bot, long cell) { throw new AssertionError("open"); }
+        @Override public Body threwInto(Object s, AiBotBase bot, Object level, AiGrenadesBase.Throw<Vec3d> t, boolean powder, long tick) { throw new AssertionError("threwInto"); }
+        @Override public void stack(AiBotBase bot, long until) { throw new AssertionError("stack"); }
+        @Override public @Nullable Vec3d corner(AiEntryBase.Op<?, Vec3d> op, int i) { throw new AssertionError("corner"); }
+        @Override public Vec3d sliceStep(AiEntryBase.Op<?, Vec3d> op, int k, AiBotBase bot, long tick) { throw new AssertionError("sliceStep"); }
     };
 
     /** a body: its id, place, team; alive, a villager, an owner's, named; a stand's target */
