@@ -32,7 +32,7 @@ final class HoleBenchmark {
             java.lang.management.ManagementFactory.getThreadMXBean();
     // the phase: written by the render thread, read by the server's too (tick, applyMode)
     private static volatile int index=-1;
-    private static int samples,maxPending;
+    private static int samples,maxPending,openFrames;
     private static volatile int fired,ticks;
     private static volatile boolean pending,shooting;
     private static volatile String failure;
@@ -89,7 +89,7 @@ final class HoleBenchmark {
         Config.scorchSize=phase.mode()==4?Config.holeSize:scorch;
         HoleBenchMetrics.omitBlast=phase.mode()==3;
         Tracers.clear(); mc.particleEngine.clearParticles();
-        pending=true; started=last=0; fired=ticks=samples=maxPending=0; lastShot=0; opened=closed=false;
+        pending=true; started=last=0; fired=ticks=samples=maxPending=openFrames=0; lastShot=0; opened=closed=false;
         mc.getSingleplayerServer().execute(() -> {
             try {
                 var server=mc.getSingleplayerServer(); var level=server.overworld();
@@ -179,6 +179,8 @@ final class HoleBenchmark {
             shooting=true; return;
         }
         if(samples<TIMES.length) TIMES[samples++]=now-last;
+        // frames since the door was told to open (the moving holes' share is counted per such frame)
+        if(opened) openFrames++;
         last=now; maxPending=Math.max(maxPending,Tracers.pendingHoles());
         if(now-started>120_000_000_000L) { failure="таймаут фазы, выстрелов="+fired+", очередь="+Tracers.pendingHoles(); return; }
         boolean motion=HoleBenchMetrics.CHECK_MOTION && PLAN.get(index).repeat()>=0;
@@ -204,7 +206,7 @@ final class HoleBenchmark {
             if(door) ClientSmoke.check(opened && closed,"движение двери: запрошены открытие и закрытие");
             if(door && phase.mode()!=2 && phase.mode()!=5)
                 ClientSmoke.check(HoleBenchMetrics.poseChecks>0 && HoleBenchMetrics.poseUpdates>0,"проверки пропуска="+
-                        HoleBenchMetrics.poseChecks+", обновления движущихся следов="+HoleBenchMetrics.poseUpdates);
+                        HoleBenchMetrics.poseChecks+", обновления движущихся следов="+HoleBenchMetrics.poseUpdates+", кадров с открытия двери="+openFrames);
             ClientSmoke.check(probeSettled(index),"GPU-сравнение прежнего и нового рисования завершено");
         }
         try { Files.write(Path.of(System.getProperty("ntmgunfeel.holeBenchFile")),ROWS); }
