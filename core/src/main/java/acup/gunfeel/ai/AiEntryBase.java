@@ -816,20 +816,11 @@ public final class AiEntryBase {
     static <V> boolean sliceNow(Staff<V> staff, Op<?, V> op, Object level, long tick) {
         if (op.sliced) return false;
         op.sliced = true;
-        SliceCheck c = sliceCheck;
-        if (!staff.sliceOn() || !(c == null ? slice(staff, op, level) : c.slice(staff, op, level))) return false;
+        if (!staff.sliceOn() || !slice(staff, op, level)) return false;
         slices++;
         phase(op, SLICE, tick);
         return true;
     }
-
-    /** N13a's check (26.2's AiN13aAlike: core's slicing, then the former code's); goes with its cleanup */
-    interface SliceCheck {
-        <B extends AiBotBase, V> boolean slice(Staff<V> staff, Op<B, V> op, Object level);
-        <B extends AiBotBase, V> V sliceStep(Staff<V> staff, Op<B, V> op, int k, B bot, long tick);
-    }
-
-    static @Nullable SliceCheck sliceCheck;
 
     /**
      * The slicing's places for those of the stack at each end of the opening (one a side): from where on the outer
@@ -1245,10 +1236,7 @@ public final class AiEntryBase {
             op.members.add(bot);
         }
         int k = op.phase == SLICE ? op.slicers.indexOf(bot) : -1;
-        if (k >= 0) {
-            SliceCheck c = sliceCheck;
-            return c == null ? sliceStep(staff, op, k, bot, tick) : c.sliceStep(staff, op, k, bot, tick);
-        }
+        if (k >= 0) return sliceStep(staff, op, k, bot, tick);
         if (op.phase == GO) {
             long to = op.inner.length > 0 ? op.inner[i % op.inner.length] : plan.mid[op.room];
             staff.go(bot, to, 0.5, PathSearch.Cost.NONE);
