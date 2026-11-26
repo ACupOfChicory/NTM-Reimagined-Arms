@@ -236,7 +236,7 @@ final class AiCheckCrossing {
         downs.clear();
         results.add(new int[] {arm(), foes, left, ticks, takenAt, inWaterDown, over, mostSwimming, swimTicks, coveredTicks, AiCrossing.smoked - smokedBefore,
                 AiCrossing.begun - begunBefore, AiCrossing.back - backBefore, shooterDown, hurt, firedOn ? 1 : 0, shooterShots(), mainEarly, nearEarly, mostMain, reports, spots,
-                AiCrossing.watches - watchesBefore, AiCrossing.scouted - scoutedBefore, farSwam, nearSwam, AiCrossing.smokeWhy[0] - whyBefore[0],
+                AiCrossingBase.watches - watchesBefore, AiCrossingBase.scouted - scoutedBefore, farSwam, nearSwam, AiCrossing.smokeWhy[0] - whyBefore[0],
                 AiCrossing.smokeWhy[1] - whyBefore[1], AiCrossing.smokeWhy[2] - whyBefore[2]});
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
@@ -336,7 +336,7 @@ final class AiCheckCrossing {
         down.clear();
         AiCrossing.on = arm() != OFF;
         AiCrossing.STAND_ORDERS.clear();
-        if (arm() == ORDER || arm() == QUIET || arm() == SILENT) AiCrossing.STAND_ORDERS.put(SIDE, new AiCrossing.Task(CROSS_X, CROSS_Z, CrossingKind.SWIM, CROSS_X, FAR_Z));
+        if (arm() == ORDER || arm() == QUIET || arm() == SILENT) AiCrossing.STAND_ORDERS.put(SIDE, new AiCrossingBase.Task(CROSS_X, CROSS_Z, CrossingKind.SWIM, CROSS_X, FAR_Z));
         mainEarly = nearEarly = mostMain = reports = spots = farSwam = nearSwam = 0;
         lastReport = "none";
         AiSquads.on = true;
@@ -377,8 +377,8 @@ final class AiCheckCrossing {
         whyBefore = AiCrossing.smokeWhy.clone();
         begunBefore = AiCrossing.begun;
         backBefore = AiCrossing.back;
-        watchesBefore = AiCrossing.watches;
-        scoutedBefore = AiCrossing.scouted;
+        watchesBefore = AiCrossingBase.watches;
+        scoutedBefore = AiCrossingBase.scouted;
     }
 
     private boolean finish() {
