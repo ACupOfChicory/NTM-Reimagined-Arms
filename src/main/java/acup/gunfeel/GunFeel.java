@@ -49,7 +49,7 @@ public final class GunFeel {
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> ClickAim.frame());
         NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, GunFeel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, e -> {
-            if (Config.enabled && Feature.RECOIL.on() && CameraRecoil.roll != 0F) e.setRoll(e.getRoll() + CameraRecoil.roll);
+            if (Config.enabled && Feature.RECOIL.on() && CameraBurst.roll != 0F) e.setRoll(e.getRoll() + CameraBurst.roll);
         });
         NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, e -> {
             if (Feature.ARMS.on()) GripCommand.register(e.getDispatcher());
