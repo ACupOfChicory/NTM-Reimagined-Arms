@@ -74,7 +74,7 @@ public final class GrenadeType extends BulletConfig {
 
     // the grenades in the inventory's magazines with exactly an entry's contents (stacks counted)
     public int count(Container inv) {
-        return contents == null ? 0 : MagLogic.reserve(magazines(inv), counts(inv), contents);
+        return MagReload.count(contents, inv);
     }
 
     @Override
@@ -90,20 +90,11 @@ public final class GrenadeType extends BulletConfig {
 
     // the contents of every slot of the container (a list of the same size; null where there is no magazine with grenades)
     public static List<List<String>> magazines(Container inv) {
-        List<List<String>> out = new java.util.ArrayList<>();
-        if (inv == null) return out;
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
-            MagContents c = s.getItem() == Gl54Items.MAG.get() ? s.get(Gl54Items.MAG_CONTENTS.get()) : null;
-            out.add(c == null ? null : c.rounds());
-        }
-        return out;
+        return MagReload.magazines(inv);
     }
 
     // how many magazines lie in each slot (a stack of identical ones)
     public static int[] counts(Container inv) {
-        int[] out = new int[inv == null ? 0 : inv.getContainerSize()];
-        for (int i = 0; i < out.length; i++) out[i] = inv.getItem(i).getCount();
-        return out;
+        return MagReload.counts(inv);
     }
 }
