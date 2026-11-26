@@ -109,14 +109,6 @@ public final class AiCrossingBase {
     /** the stands: watches begun, scouts' points looked from, places found */
     public static int watches, scouted, found;
 
-    /** the check against the former code (the stands), or null */
-    static @Nullable CrossCheck check;
-
-    /** the check's hook: watch's answer compared with the former code's */
-    interface CrossCheck {
-        <B extends AiBotBase> long watch(Staff<B> staff, B bot, Object level, long tick);
-    }
-
     private AiCrossingBase() {
     }
 
@@ -195,12 +187,6 @@ public final class AiCrossingBase {
      * bank. The cell it goes to as a scout (its watch's far bank looked at), or NONE: it fights as it will.
      */
     static <B extends AiBotBase> long watch(Staff<B> staff, B bot, Object level, long tick) {
-        CrossCheck k = check;
-        if (k != null) return k.watch(staff, bot, level, tick);
-        return watchOf(staff, bot, level, tick);
-    }
-
-    static <B extends AiBotBase> long watchOf(Staff<B> staff, B bot, Object level, long tick) {
         PerLevel l = per(level);
         Watch<B> w = watching(level, bot);
         if (w == null) w = beginWatch(staff, l, bot, level, tick);

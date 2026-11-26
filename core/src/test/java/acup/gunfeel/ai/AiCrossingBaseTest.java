@@ -247,7 +247,6 @@ class AiCrossingBaseTest {
     @AfterEach
     void forget() {
         AiCrossingBase.forget(LEVEL);
-        AiCrossingBase.check = null;
         AiSquadsBase.forgetLevel(LEVEL);
         AiBotsBase.LEVELS.remove(LEVEL);
     }
@@ -1034,22 +1033,6 @@ class AiCrossingBaseTest {
     }
 
     // ------------------------------------------------------------------ for the mutants (n15-mut/run.py)
-
-    @Test
-    void theCheckTakesTheCallWhenSet() {
-        List<Bot> sq = squad();
-        List<String> asked = new ArrayList<>();
-        AiCrossingBase.check = new AiCrossingBase.CrossCheck() {
-            @Override
-            public <B extends AiBotBase> long watch(AiCrossingBase.Staff<B> s, B bot, Object level, long tick) {
-                asked.add(bot.body.id() + " " + tick);
-                return 77;
-            }
-        };
-        assertEquals(77, watch(sq.get(0), 5));
-        assertEquals(List.of("1 5"), asked);
-        assertNull(AiCrossingBase.LEVELS.get(LEVEL), "core's own not run");
-    }
 
     @Test
     void theWatchIsKeptOnceATick() {
