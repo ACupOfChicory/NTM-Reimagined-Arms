@@ -9,6 +9,8 @@ import java.util.WeakHashMap;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.ReaimTimes;
+import acup.gunfeel.ai.AiCrossingBase.Report;
+import acup.gunfeel.ai.AiCrossingBase.Task;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -37,20 +39,17 @@ public final class AiCrossing {
     /** off only for the stands' "before" */
     static boolean on = true;
     /** a foe this near, blocks; this many cells to swim on the way to it, at least; a squad this big, at least */
-    static final double NEAR = 64;
-    static final int SWIMS = 3, SQUAD = 3;
+    static final int SQUAD = AiCrossingBase.SQUAD;
     /** the near side's security: the base of fire, the marksman and this many riflemen at most; the far side's: this many */
     static final int RIFLES = 1, SECURITY = 2, PAIR = 2;
     /** the places held at the far bank's rally point, blocks across, and how far past it the one who watches goes */
     static final double ACROSS = 1.5, WATCH_PAST = 6, HOLD_DEEP = 3;
     /** ticks: the wait at the near bank; the security's crossing; a pair's; the last's; the crossing as a whole */
     static final int GATHER_MAX = 300, SMOKE_TRY = 80, SMOKE_SETTLE = 30, SECURITY_MAX = 400, PAIR_MAX = 200, LAST_MAX = 400, MAX = 3600;
-    /** a soldier looks for a river between it and a foe on its way every this many ticks, out of its sight every LOOK_FAR; a foe out of its sight this long, ticks */
-    static final int LOOK = 10, LOOK_FAR = 40, OUT_OF_SIGHT = 100;
-    /** a dry way found over to a foe (a bridge, a ford) is not looked for again this long, ticks; the search's cells at most */
-    static final int DRY_KEEP = 200, DRY_NODES = 3000;
+    /** a soldier looks for its staff's order to cross every this many ticks (AiCrossingBase.LOOK) */
+    static final int LOOK = AiCrossingBase.LOOK;
     /** one sent over that cannot get to its place this many times is let be; a crossing none of whose soldiers came by this long, ticks, is let go */
-    static final int FAILS = 3, STALE = 200;
+    static final int FAILS = 3, STALE = AiCrossingBase.STALE;
     /** one that swam back goes again this long after at the soonest, ticks */
     static final int BACK_WAIT = 60;
     /** one joins its side's crossing only this near its near bank, blocks */
@@ -61,23 +60,6 @@ public final class AiCrossing {
     static final int FIRED = 600;
     /** the smoke's burst this far past the far bank, blocks */
     static final double SMOKE_PAST = 2;
-    /** the watch at a bank: the scouts' points this far apart along it, so many each way; water this narrow at most is a place to swim; a report is fresh this long, ticks; a watch is let go after */
-    static final double SLANT = 1;
-    static final int BAND = 4, FAN = 30, SCOUT_BACK = 10, SCOUT_STEP = 12, SCOUT_POINTS = 2, NARROW = 8, FRESH = 1200, WATCH_MAX = 2400, KNOWN = 1200;
-
-    
-    /** a place to cross a squad found: where (on the river), how */
-    public record Spot(double x, double z, CrossingKind kind) {
-    }
-
-    /** a squad's report to its staff: a foe across a river, where it is on its bank, the places to cross it found */
-    public record Report(int squadId, long tick, double bankX, double bankZ, int[] foeIds, List<Spot> spots) {
-    }
-
-    /** an order to cross: at the place (on the near bank), how, and the far bank's rally point */
-    public record Task(double crossX, double crossZ, CrossingKind kind, double farX, double farZ) {
-    }
-
     /** the stands' orders, by side (till the staff's AiCommander.crossing is in) */
     static final Map<String, Task> STAND_ORDERS = new HashMap<>();
 
@@ -123,45 +105,15 @@ public final class AiCrossing {
         }
 
         boolean swims() {
-            return task.kind == CrossingKind.SWIM;
-        }
-    }
-
-    /** a squad at its bank with a foe across and no order: who, the foes, the banks, the scouts and their points, what it found */
-    static final class Watch {
-        final String team;
-        final int id;
-        final java.util.Set<Integer> foes = new java.util.HashSet<>();
-        final long near, far;
-        final double ux, uz;
-        final List<AiBot> members = new ArrayList<>();
-        final Map<AiBot, List<Long>> scouts = new HashMap<>();
-        final List<Spot> spots = new ArrayList<>();
-        long made;
-        long last = Long.MIN_VALUE;
-        Report report;
-
-        Watch(String team, int id, long near, long far, double ux, double uz, long tick) {
-            this.team = team;
-            this.id = id;
-            this.near = near;
-            this.far = far;
-            this.ux = ux;
-            this.uz = uz;
-            this.made = tick;
+            return task.kind() == CrossingKind.SWIM;
         }
     }
 
     private static final class PerLevel {
         final Map<String, Op> ops = new HashMap<>();
         final Int2ObjectOpenHashMap<Op> of = new Int2ObjectOpenHashMap<>();
-        final List<Watch> watches = new ArrayList<>();
-        final Int2ObjectOpenHashMap<Watch> watching = new Int2ObjectOpenHashMap<>();
-        /** side:foe with a dry way over found, till when */
-        final Map<String, Long> dryWay = new HashMap<>();
         /** each soldier's last tick under fire */
         final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap fired = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
-        long swept;
     }
 
     private static final Map<ServerLevel, PerLevel> LEVELS = new WeakHashMap<>();
@@ -174,7 +126,7 @@ public final class AiCrossing {
     public static final int[] whyNot = new int[4];
     /** the stands: why a crossing went under smoke: under fire, its own fire heard, a foe known at the far bank */
     public static final int[] smokeWhy = new int[3];
-    public static int begun, smoked, securitySent, pairsSent, lastSent, back, onward, over, notOver, watches, scouted, found;
+    public static int begun, smoked, securitySent, pairsSent, lastSent, back, onward, over, notOver;
     /** ones come into a crossing under way (a squad made since): at the near bank, or over already */
     public static int joined;
 
@@ -185,9 +137,31 @@ public final class AiCrossing {
         return on && ReaimTimes.flag(KEY, true);
     }
 
+    /** the watch at a bank (AiCrossingBase) on this version's map, soldiers and staff */
+    static final AiCrossingBase.Staff<AiBot> STAFF = new AiCrossingBase.Staff<>() {
+        @Override public CellSource map(Object level) { return TacticalMap.of((ServerLevel) level); }
+
+        @Override
+        public boolean inCrossing(Object level, AiBot b) {
+            PerLevel l = LEVELS.get((ServerLevel) level);
+            return l != null && l.of.containsKey(b.mob.getId());
+        }
+
+        @Override public void reported(Object level, String team) { AiCommander.reported((ServerLevel) level, team); }
+
+        @Override
+        public PathSearch.Result find(CellSource map, long start, long end, int nodes) {
+            return PathSearch.find(map, start, end, 1.5, nodes, PathSearch.Cost.NONE, true);
+        }
+
+        @Override public void sweepOps(Object level, long tick) { AiCrossing.sweepOps(LEVELS.get((ServerLevel) level), tick); }
+        @Override public void sweepFired(Object level, long tick) { AiCrossing.sweepFired(LEVELS.get((ServerLevel) level), tick); }
+    };
+
     /** crossings and watches let go (the stands) */
     public static void forget(ServerLevel level) {
         LEVELS.remove(level);
+        AiCrossingBase.forget(level);
     }
 
     static @Nullable Op of(AiBot bot) {
@@ -196,10 +170,9 @@ public final class AiCrossing {
         return l == null ? null : l.of.get(bot.mob.getId());
     }
 
-    static @Nullable Watch watchOf(AiBot bot) {
+    static AiCrossingBase.@Nullable Watch<AiBot> watchOf(AiBot bot) {
         if (!(bot.mob.level() instanceof ServerLevel level)) return null;
-        PerLevel l = LEVELS.get(level);
-        return l == null ? null : l.watching.get(bot.mob.getId());
+        return AiCrossingBase.watching(level, bot);
     }
 
     /** its part in the drill (the stands), or null */
@@ -229,27 +202,12 @@ public final class AiCrossing {
 
     /** the side's fresh reports, one a squad at a bank (its staff reads them) */
     public static List<Report> reports(ServerLevel level, String team) {
-        PerLevel l = LEVELS.get(level);
-        List<Report> out = new ArrayList<>();
-        if (l == null) return out;
-        long now = level.getGameTime();
-        for (Watch w : l.watches) if (w.team.equals(team) && w.report != null && now - w.report.tick() <= FRESH) out.add(w.report);
-        return out;
+        return AiCrossingBase.reports(level, team, level.getGameTime());
     }
 
     /** a report put in (a squad's own; the stands may put one as well) */
     public static void report(ServerLevel level, String team, Report r) {
-        PerLevel l = LEVELS.computeIfAbsent(level, k -> new PerLevel());
-        for (Watch w : l.watches)
-            if (w.team.equals(team) && w.id == r.squadId()) {
-                w.report = r;
-                AiCommander.reported(level, team);
-                return;
-            }
-        Watch w = new Watch(team, r.squadId(), BlockPos.asLong((int) Math.floor(r.bankX()), 0, (int) Math.floor(r.bankZ())), 0, 0, 0, r.tick());
-        w.report = r;
-        l.watches.add(w);
-        AiCommander.reported(level, team);
+        AiCrossingBase.report(STAFF, level, team, r);
     }
 
     /**
@@ -259,239 +217,27 @@ public final class AiCrossing {
      */
     static boolean step(AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         PerLevel l = LEVELS.computeIfAbsent(level, k -> new PerLevel());
-        if (tick - l.swept >= STALE) sweep(l, tick);
+        AiCrossingBase.sweep(STAFF, level, tick);
         if (AiWater.underFire(bot, tick)) l.fired.put(bot.mob.getId(), tick);
         Op op = l.of.get(bot.mob.getId());
         if (!on()) {
             if (op != null) end(l, op, false);
-            Watch w = l.watching.get(bot.mob.getId());
-            if (w != null) unwatch(l, w);
+            AiCrossingBase.unwatchOf(level, bot);
             return false;
         }
         if (op == null) op = ordered(l, bot, level, tick);
-        if (op == null) return watch(l, s, bot, level, tick);
+        if (op == null) {
+            // at its bank without an order: no swim (dry), a scout along the bank
+            long to = AiCrossingBase.watch(STAFF, bot, level, tick);
+            if (to == AiCrossingBase.NONE) return false;
+            s.moveFiring(bot, to, AiSoldier.WALK, centre(AiCrossingBase.watching(level, bot).far), tick, "along the bank, looking for a place to cross", AiThoughts.Why.RECON);
+            return true;
+        }
         if (op.last != tick) {
             op.last = tick;
             if (!advance(l, op, level, tick)) return false;
         }
         return drill(l, op, s, bot, level, tick);
-    }
-
-    // ------------------------------------------------------------------ the watch: no order
-
-    /** at its bank without an order: no swim (dry), a scout along the bank; a watch begun if a foe is across */
-    private static boolean watch(PerLevel l, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
-        Watch w = l.watching.get(bot.mob.getId());
-        if (w == null) w = beginWatch(l, bot, level, tick);
-        if (w == null) return false;
-        if (w.last != tick) {
-            w.last = tick;
-            if (!keep(l, w, level, tick)) return false;
-        }
-        List<Long> points = w.scouts.get(bot);
-        if (points == null || points.isEmpty()) return false;
-        // shot at on its way along the bank: no more of it, it fights as it will
-        if (AiWater.underFire(bot, tick)) {
-            w.scouts.remove(bot);
-            return false;
-        }
-        long to = points.get(0);
-        if (bot.mover.goalIs(to) && (bot.mover.arrived() || bot.mover.failed())) {
-            if (bot.mover.arrived()) look(w, TacticalMap.of(level), to, tick);
-            points.remove(0);
-            if (points.isEmpty()) {
-                w.scouts.remove(bot);
-                return false;
-            }
-            to = points.get(0);
-        }
-        s.moveFiring(bot, to, AiSoldier.WALK, centre(w.far), tick, "along the bank, looking for a place to cross", AiThoughts.Why.RECON);
-        return true;
-    }
-
-    /** a watch for its squad, if a foe is across water from it and no dry way over; null if not */
-    private static @Nullable Watch beginWatch(PerLevel l, AiBot bot, ServerLevel level, long tick) {
-        if ((tick + bot.mob.getId()) % LOOK != 0 || AiWater.swims(bot.mob)) return null;
-        AiSquads.Squad sq = AiSquads.of(bot);
-        if (sq == null || sq.bots.size() < SQUAD) return null;
-        TacticalMap map = TacticalMap.of(level);
-        Vec3 pos = bot.mob.position();
-        String team = AiSquads.team(bot);
-        long[] banks = null;
-        TargetMemory.Contact c = bot.memory.contact(bot.memory.focusId);
-        // its way to the foe (not to cover or a medic this side) swims; or, kept out of the water, it has no way to it
-        if (c != null && bot.mob.distanceToSqr(c.x, c.y, c.z) <= NEAR * NEAR) {
-            Vec3 foe = place(c);
-            long[] path = bot.mover.path();
-            if (path.length > 0 && toward(pos, centre(path[path.length - 1]), foe)) banks = banks(map, path);
-            if (banks == null && bot.mover.refused() && (bot.mover.failed() || bot.mover.noWay()) && bot.mover.goal() != Long.MIN_VALUE
-                    && toward(pos, centre(bot.mover.goal()), foe)) banks = line(map, pos, foe);
-            if (banks != null && !across(banks, foe)) banks = null;
-        }
-        // or a foe out of its sight a while across water, and no dry way over (a bridge, a ford: walked as any way)
-        if (banks == null && (tick + bot.mob.getId()) % LOOK_FAR == 0)
-            for (TargetMemory.Contact o : bot.memory.contacts()) {
-                if (o.state == TargetMemory.State.VISIBLE || o.state == TargetMemory.State.GLIMPSED || tick - o.lostTick < OUT_OF_SIGHT || tick - o.lostTick > KNOWN) continue;
-                if (bot.mob.distanceToSqr(o.lostX, o.lostY, o.lostZ) > NEAR * NEAR || l.dryWay.containsKey(team + ":" + o.id)) continue;
-                long[] b = line(map, pos, place(o));
-                if (b == null) continue;
-                long start = PathSearch.snap(map, pos.x, pos.y, pos.z);
-                if (start != PathSearch.NONE && PathSearch.find(map, start, b[1], 1.5, DRY_NODES, PathSearch.Cost.NONE, true).reached) {
-                    l.dryWay.put(team + ":" + o.id, tick + DRY_KEEP);
-                    continue;
-                }
-                banks = b;
-                c = o;
-                break;
-            }
-        if (banks == null || c == null) return null;
-        // its side's watch at this bank already: it joins
-        for (Watch w : l.watches)
-            if (w.team.equals(team) && w.far != 0 && centre(w.near).distanceToSqr(centre(banks[0])) < JOIN * JOIN) {
-                w.foes.add(c.id);
-                for (AiBot b : sq.bots) if (AiSquads.live(b) && !w.members.contains(b) && !l.of.containsKey(b.mob.getId()) && !l.watching.containsKey(b.mob.getId())) {
-                    w.members.add(b);
-                    l.watching.put(b.mob.getId(), w);
-                }
-                return l.watching.get(bot.mob.getId());
-            }
-        long near = banks[0], far = banks[1];
-        double dx = BlockPos.getX(far) - BlockPos.getX(near), dz = BlockPos.getZ(far) - BlockPos.getZ(near), d = Math.hypot(dx, dz);
-        if (d < 1) return null;
-        Watch w = new Watch(team, bot.mob.getId(), near, far, dx / d, dz / d, tick);
-        w.foes.add(c.id);
-        for (AiBot b : sq.bots) {
-            if (!AiSquads.live(b) || l.of.containsKey(b.mob.getId()) || l.watching.containsKey(b.mob.getId())) continue;
-            w.members.add(b);
-            l.watching.put(b.mob.getId(), w);
-        }
-        if (w.members.isEmpty()) return null;
-        // the scouts: two riflemen, one each way along the bank, a point every SCOUT_STEP blocks
-        double vx = -w.uz, vz = w.ux;
-        int way = 0;
-        for (AiBot b : w.members) {
-            if (way >= 2) break;
-            if (AiSquads.base(b) || AiMarksman.is(b)) continue;
-            int sign = way++ == 0 ? 1 : -1;
-            List<Long> pts = new ArrayList<>();
-            PathSearch.Reader r = new PathSearch.Reader(map);
-            for (int k = 1; k <= SCOUT_POINTS; k++) {
-                // along the bank, kept out of the water: back from it, away from the far bank, till dry (the way over
-                // may be slant to the river, and a point straight along would be in it)
-                long cell = PathSearch.NONE;
-                for (int back = 2; back <= 2 + SCOUT_BACK && cell == PathSearch.NONE; back++) {
-                    long q = PathSearch.snap(r, BlockPos.getX(near) + 0.5 - w.ux * back + vx * sign * k * SCOUT_STEP, BlockPos.getY(near),
-                            BlockPos.getZ(near) + 0.5 - w.uz * back + vz * sign * k * SCOUT_STEP);
-                    if (q != PathSearch.NONE && !wet(r, q)) cell = q;
-                }
-                if (cell != PathSearch.NONE) pts.add(cell);
-            }
-            if (!pts.isEmpty()) w.scouts.put(b, pts);
-        }
-        // what it sees from where it is: the water straight across
-        look(w, map, near, tick);
-        l.watches.add(w);
-        watches++;
-        return w;
-    }
-
-    /** the watch goes on: its members alive, a foe still known across; false: let go */
-    private static boolean keep(PerLevel l, Watch w, ServerLevel level, long tick) {
-        w.members.removeIf(b -> !AiSquads.live(b) || l.of.containsKey(b.mob.getId()));
-        w.scouts.keySet().removeIf(b -> !w.members.contains(b));
-        boolean known = false;
-        for (AiBot b : w.members)
-            for (int id : w.foes) {
-                TargetMemory.Contact c = b.memory.contact(id);
-                known |= c != null && (c.state == TargetMemory.State.VISIBLE || c.state == TargetMemory.State.GLIMPSED || tick - c.lostTick <= KNOWN);
-            }
-        if (w.members.isEmpty() || !known) {
-            unwatch(l, w);
-            return false;
-        }
-        // a long watch, the foe still known: it goes on (no tick between in which one may swim), its look along the bank again
-        if (tick - w.made > WATCH_MAX) w.made = tick;
-        // the report, fresh: the foe across, where it is, what it found; its staff told at once of a new one (a first, a place found)
-        boolean news = w.report == null;
-        if (news || tick - w.report.tick() >= LOOK_FAR) w.report = new Report(w.id, tick, BlockPos.getX(w.near) + 0.5, BlockPos.getZ(w.near) + 0.5,
-                w.foes.stream().mapToInt(Integer::intValue).toArray(), List.copyOf(w.spots));
-        if (news) AiCommander.reported(level, w.team);
-        return true;
-    }
-
-    private static void unwatch(PerLevel l, Watch w) {
-        l.watches.remove(w);
-        for (var it = l.watching.int2ObjectEntrySet().iterator(); it.hasNext(); ) if (it.next().getValue() == w) it.remove();
-    }
-
-    /**
-     * From a cell on the bank, a look straight across: no water to swim on the line, and a dry way there over: a
-     * bridge or a ford (wet on the way); water NARROW cells or less: a place to swim. Put in its spots, once a place.
-     */
-    private static void look(Watch w, TacticalMap map, long from, long tick) {
-        scouted++;
-        // a band along the bank, not one line: the way over it was found along may be slant to the river
-        double vx = -w.uz, vz = w.ux;
-        for (int o = -BAND; o <= BAND; o += 2) {
-            long c = BlockPos.asLong((int) Math.floor(BlockPos.getX(from) + 0.5 + vx * o), BlockPos.getY(from), (int) Math.floor(BlockPos.getZ(from) + 0.5 + vz * o));
-            if (lookAcross(w, map, c)) return;
-        }
-    }
-
-    /** one look straight across from the cell; whether a place was found there */
-    private static boolean lookAcross(Watch w, TacticalMap map, long from) {
-        PathSearch.Reader r = new PathSearch.Reader(map);
-        double width = Math.hypot(BlockPos.getX(w.far) - BlockPos.getX(w.near), BlockPos.getZ(w.far) - BlockPos.getZ(w.near));
-        // a fan of looks across, the way over and up to FAN degrees either side (the way over may be slant): the narrowest water
-        Vec3 a = new Vec3(BlockPos.getX(from) + 0.5 - w.ux * 3, BlockPos.getY(from), BlockPos.getZ(from) + 0.5 - w.uz * 3);
-        Vec3 b = new Vec3(a.x + w.ux * (width + 10), a.y, a.z + w.uz * (width + 10));
-        long[] banks = null;
-        double across = Double.MAX_VALUE;
-        boolean straightDry = false;
-        for (int deg = -FAN; deg <= FAN; deg += FAN / 3) {
-            double rad = Math.toRadians(deg), cx = w.ux * Math.cos(rad) - w.uz * Math.sin(rad), cz = w.ux * Math.sin(rad) + w.uz * Math.cos(rad);
-            long[] k = line(map, a, new Vec3(a.x + cx * (width + 10), a.y, a.z + cz * (width + 10)));
-            if (k == null) {
-                if (deg == 0) straightDry = true;
-                continue;
-            }
-            double d = Math.hypot(BlockPos.getX(k[1]) - BlockPos.getX(k[0]), BlockPos.getZ(k[1]) - BlockPos.getZ(k[0]));
-            if (d < across) {
-                across = d;
-                banks = k;
-            }
-        }
-        Spot spot = null;
-        // (a look a little slant measures the water a little wider: SLANT more)
-        if (banks != null && across - 1 <= NARROW + SLANT)
-            spot = new Spot((BlockPos.getX(banks[0]) + BlockPos.getX(banks[1])) / 2.0 + 0.5, (BlockPos.getZ(banks[0]) + BlockPos.getZ(banks[1])) / 2.0 + 0.5, CrossingKind.SWIM);
-        // straight across no water to swim, the river beside it (the lines to the side swim): a bridge or a ford there,
-        // if a dry way goes over to the far side of the river
-        else if (straightDry && banks != null) {
-            long start = PathSearch.snap(r, a.x, a.y, a.z), end = PathSearch.snap(r, b.x, b.y, b.z);
-            if (start != PathSearch.NONE && end != PathSearch.NONE) {
-                PathSearch.Result p = PathSearch.find(map, start, end, 1.5, DRY_NODES, PathSearch.Cost.NONE, true);
-                long last = p.cells.length == 0 ? PathSearch.NONE : p.cells[p.cells.length - 1];
-                boolean over = last != PathSearch.NONE
-                        && (BlockPos.getX(last) - BlockPos.getX(w.near)) * w.ux + (BlockPos.getZ(last) - BlockPos.getZ(w.near)) * w.uz > width;
-                if (p.reached && over && p.cells.length <= (width + 10) * 2) {
-                    boolean wet = false;
-                    for (long c : p.cells) wet |= wet(r, c);
-                    spot = new Spot(BlockPos.getX(from) + 0.5 + w.ux * (width / 2 + 3), BlockPos.getZ(from) + 0.5 + w.uz * (width / 2 + 3), wet ? CrossingKind.FORD : CrossingKind.BRIDGE);
-                }
-            }
-        }
-        if (spot == null) return false;
-        for (Spot o : w.spots) if (Math.hypot(o.x() - spot.x(), o.z() - spot.z()) < 4) return true;
-        w.spots.add(spot);
-        found++;
-        w.report = null;
-        return true;
-    }
-
-    private static boolean wet(PathSearch.Reader r, long cell) {
-        int x = BlockPos.getX(cell), y = BlockPos.getY(cell), z = BlockPos.getZ(cell);
-        return r.has(x, y, z) && (r.flags(x, y, z) & (SectionCells.SWIM | SectionCells.WATER)) != 0;
     }
 
     // ------------------------------------------------------------------ the drill: an order
@@ -523,8 +269,7 @@ public final class AiCrossing {
             }
             joined++;
             l.of.put(bot.mob.getId(), op);
-            Watch w = l.watching.remove(bot.mob.getId());
-            if (w != null) w.members.remove(bot);
+            AiCrossingBase.leave(level, bot);
             return op;
         }
         if (past(t, bot.mob.position())) return null;
@@ -552,8 +297,7 @@ public final class AiCrossing {
         if (!op.members.contains(bot)) return null;
         for (AiBot b : op.members) {
             l.of.put(b.mob.getId(), op);
-            Watch w = l.watching.remove(b.mob.getId());
-            if (w != null) w.members.remove(b);
+            AiCrossingBase.leave(level, b);
         }
         parts(op, map);
         l.ops.put(key, op);
@@ -561,20 +305,9 @@ public final class AiCrossing {
         return op;
     }
 
-    /** the last dry cell before the first water on the straight line from one place to another, or NONE */
+    /** the last dry cell before the first water on the straight line from one place to another, or NONE (AiCrossingBase.edge) */
     private static long edge(CellSource src, Vec3 from, Vec3 to) {
-        PathSearch.Reader r = new PathSearch.Reader(src);
-        double dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), y = from.y;
-        long last = PathSearch.NONE;
-        for (double t = 0; t <= d; t += 1) {
-            long cell = PathSearch.snap(r, from.x + dx * t / d, y, from.z + dz * t / d);
-            if (cell == PathSearch.NONE) cell = PathSearch.snap(r, from.x + dx * t / d, y - 2, from.z + dz * t / d);
-            if (cell == PathSearch.NONE) continue;
-            if (wet(r, cell)) return last;
-            last = cell;
-            y = BlockPos.getY(cell);
-        }
-        return PathSearch.NONE;
+        return AiCrossingBase.edge(src, from.x, from.y, from.z, to.x, to.z);
     }
 
     /** over already: past the place to cross, along the way over (the order done for it) */
@@ -616,7 +349,7 @@ public final class AiCrossing {
         double x = BlockPos.getX(op.far) + 0.5 + op.ux * past - op.uz * lat, z = BlockPos.getZ(op.far) + 0.5 + op.uz * past + op.ux * lat;
         PathSearch.Reader r = new PathSearch.Reader(map);
         long cell = PathSearch.snap(r, x, BlockPos.getY(op.far), z);
-        return cell != PathSearch.NONE && !swim(r, cell) ? cell : op.far;
+        return cell != PathSearch.NONE && !AiCrossingBase.swim(r, cell) ? cell : op.far;
     }
 
     /** sent over to its place (one place each, kept); whether it went (not one back from the water a moment ago) */
@@ -850,17 +583,17 @@ public final class AiCrossing {
         for (var it = l.of.int2ObjectEntrySet().iterator(); it.hasNext(); ) if (it.next().getValue() == op) it.remove();
     }
 
-    /** crossings and watches none of whose soldiers came by a while: let go */
-    private static void sweep(PerLevel l, long tick) {
-        l.swept = tick;
+    /** crossings none of whose soldiers came by a while: let go (AiCrossingBase.sweep's first part, before the watches) */
+    private static void sweepOps(PerLevel l, long tick) {
         for (Op op : new ArrayList<>(l.ops.values()))
             if (op.last != Long.MIN_VALUE && tick - op.last > STALE) {
                 whyNot[3]++;
                 end(l, op, false);
             }
-        for (Watch w : new ArrayList<>(l.watches))
-            if (w.far == 0 ? w.report == null || tick - w.report.tick() > FRESH : w.last != Long.MIN_VALUE && tick - w.last > STALE) unwatch(l, w);
-        l.dryWay.values().removeIf(until -> until < tick);
+    }
+
+    /** the fire a while ago let go (AiCrossingBase.sweep's last part, after the watches) */
+    private static void sweepFired(PerLevel l, long tick) {
         l.fired.values().removeIf(t -> tick - t > FIRED);
     }
 
@@ -899,17 +632,6 @@ public final class AiCrossing {
         return false;
     }
 
-    /** a way's end nearer the foe than the place it begins, by a few blocks */
-    private static boolean toward(Vec3 from, Vec3 end, Vec3 foe) {
-        double a = Math.hypot(from.x - foe.x, from.z - foe.z), b = Math.hypot(end.x - foe.x, end.z - foe.z);
-        return b < a - 4;
-    }
-
-    /** banks the foe is past: the far one nearer it than the near one */
-    private static boolean across(long[] banks, Vec3 foe) {
-        return centre(banks[1]).distanceToSqr(foe) < centre(banks[0]).distanceToSqr(foe);
-    }
-
     /** how far past the river's middle a place is, along the way across (less than nothing: on the near side) */
     static double side(Op op, Vec3 p) {
         double mx = (BlockPos.getX(op.near) + BlockPos.getX(op.far)) / 2.0 + 0.5, mz = (BlockPos.getZ(op.near) + BlockPos.getZ(op.far)) / 2.0 + 0.5;
@@ -926,58 +648,12 @@ public final class AiCrossing {
         return false;
     }
 
-    /** where a foe is (in sight) or was last */
-    private static Vec3 place(TargetMemory.Contact c) {
-        return c.state == TargetMemory.State.VISIBLE ? new Vec3(c.x, c.y, c.z) : new Vec3(c.lostX, c.lostY, c.lostZ);
-    }
-
     static Vec3 centre(long cell) {
         return new Vec3(BlockPos.getX(cell) + 0.5, BlockPos.getY(cell) + 1.1, BlockPos.getZ(cell) + 0.5);
     }
 
-    /** the banks of the first stretch of SWIMS cells or more to swim on a path: {near, far}, or null */
-    static long @Nullable [] banks(CellSource src, long[] path) {
-        PathSearch.Reader r = new PathSearch.Reader(src);
-        for (int i = 1; i < path.length; i++) {
-            if (!swim(r, path[i])) continue;
-            int j = i;
-            while (j < path.length && swim(r, path[j])) j++;
-            if (j - i >= SWIMS && j < path.length) return new long[] {path[i - 1], path[j]};
-            i = j;
-        }
-        return null;
-    }
-
-    private static boolean swim(PathSearch.Reader r, long cell) {
-        int x = BlockPos.getX(cell), y = BlockPos.getY(cell), z = BlockPos.getZ(cell);
-        return r.has(x, y, z) && (r.flags(x, y, z) & SectionCells.SWIM) != 0;
-    }
-
-    /** the banks of the first stretch of SWIMS cells or more to swim on the straight line from one place to another: {near, far}, or null */
+    /** the banks of the first stretch of SWIMS cells or more to swim on the straight line from one place to another: {near, far}, or null (AiCrossingBase.line) */
     static long @Nullable [] line(CellSource src, Vec3 from, Vec3 to) {
-        PathSearch.Reader r = new PathSearch.Reader(src);
-        double dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz);
-        long last = PathSearch.NONE, start = PathSearch.NONE;
-        int run = 0;
-        double y = from.y;
-        for (double t = 0; t <= d; t += 1) {
-            long cell = PathSearch.snap(r, from.x + dx * t / d, y, from.z + dz * t / d);
-            if (cell == PathSearch.NONE) {
-                cell = PathSearch.snap(r, from.x + dx * t / d, y - 2, from.z + dz * t / d);
-                if (cell == PathSearch.NONE) continue;
-            }
-            if (cell == last) continue;
-            boolean sw = swim(r, cell);
-            if (sw) {
-                if (run == 0) start = last;
-                run++;
-            } else {
-                if (run >= SWIMS && start != PathSearch.NONE) return new long[] {start, cell};
-                run = 0;
-            }
-            y = BlockPos.getY(cell);
-            last = cell;
-        }
-        return null;
+        return AiCrossingBase.line(src, from.x, from.y, from.z, to.x, to.y, to.z);
     }
 }

@@ -204,7 +204,7 @@ final class AiCheckWar {
     private final AiCheck check;
     private final ServerLevel level;
     /** AiCrossing's counters when the stage began */
-    private final int crossBegun0 = AiCrossing.begun, crossOver0 = AiCrossing.over, crossNotOver0 = AiCrossing.notOver, crossWatches0 = AiCrossing.watches, crossFound0 = AiCrossing.found;
+    private final int crossBegun0 = AiCrossing.begun, crossOver0 = AiCrossing.over, crossNotOver0 = AiCrossing.notOver, crossWatches0 = AiCrossingBase.watches, crossFound0 = AiCrossingBase.found;
     private final int[] crossWhy0 = AiCrossing.whyNot.clone();
     private final int crossSmoked0 = AiCrossing.smoked;
     private final int[] smokeWhy0 = AiCrossing.smokeWhy.clone();
@@ -1009,7 +1009,7 @@ final class AiCheckWar {
         check.out(String.format(Locale.ROOT, "     war, orders: the player out of the picture's circle when the side gave its orders %d times of %d (the picture as of its last report)",
                 orderedOut, orderedAt));
         check.out(String.format(Locale.ROOT, "     war, river crossings (AiCrossing, all rounds): begun %d, over %d, not over %d; watches at a bank %d, places found %d",
-                AiCrossing.begun - crossBegun0, AiCrossing.over - crossOver0, AiCrossing.notOver - crossNotOver0, AiCrossing.watches - crossWatches0, AiCrossing.found - crossFound0) + String.format(Locale.ROOT, "; not over: all down %d, too long %d, the order taken back %d, none came by %d",
+                AiCrossing.begun - crossBegun0, AiCrossing.over - crossOver0, AiCrossing.notOver - crossNotOver0, AiCrossingBase.watches - crossWatches0, AiCrossingBase.found - crossFound0) + String.format(Locale.ROOT, "; not over: all down %d, too long %d, the order taken back %d, none came by %d",
                 AiCrossing.whyNot[0] - crossWhy0[0], AiCrossing.whyNot[1] - crossWhy0[1], AiCrossing.whyNot[2] - crossWhy0[2], AiCrossing.whyNot[3] - crossWhy0[3])
                 + String.format(Locale.ROOT, "; with smoke %d (under fire %d, its own fire heard %d, a foe known at the far bank %d)", AiCrossing.smoked - crossSmoked0,
                 AiCrossing.smokeWhy[0] - smokeWhy0[0], AiCrossing.smokeWhy[1] - smokeWhy0[1], AiCrossing.smokeWhy[2] - smokeWhy0[2]));

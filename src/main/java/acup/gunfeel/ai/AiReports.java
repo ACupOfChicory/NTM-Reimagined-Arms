@@ -31,7 +31,7 @@ final class AiReports extends AiReportsBase {
         List<Report> out = new ArrayList<>();
         long now = level.getGameTime();
         fresh(keptSides(level), team, now, out);
-        for (AiCrossing.Report r : AiCrossing.reports(level, team)) out.add(new Report(r.squadId(), r.tick(), Kind.RIVER, r.bankX(), r.bankZ(), r.spots().size()));
+        for (AiCrossingBase.Report r : AiCrossing.reports(level, team)) out.add(new Report(r.squadId(), r.tick(), Kind.RIVER, r.bankX(), r.bankZ(), r.spots().size()));
         return out;
     }
 
