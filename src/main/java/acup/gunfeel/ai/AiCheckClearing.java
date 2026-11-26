@@ -112,7 +112,7 @@ final class AiCheckClearing {
         if (ticks < RUN && left > 0 && hidden.isAlive()) return false;
         if (ticks < MINUTE) roomsAtMinute = roomsBeen();
         results.add(new int[] {round % ARMS, round / ARMS % HIDES.length, found, hidden.isAlive() ? 0 : 1, left, ticks, roomsAtMinute, roomsBeen(), back, near * 100 / ticks,
-                AiClearing.checks - checksBefore, AiClearing.sweeps - sweepsBefore, AiClearing.stacks - stacksBefore});
+                AiClearingBase.checks - checksBefore, AiClearingBase.sweeps - sweepsBefore, AiClearingBase.stacks - stacksBefore});
         for (Mob m : squad) m.discard();
         hidden.discard();
         squad.clear();
@@ -175,7 +175,7 @@ final class AiCheckClearing {
         java.util.Arrays.fill(in, -1);
         for (boolean[] b : been) java.util.Arrays.fill(b, false);
         AiClearing.on = r % ARMS >= 1;
-        AiClearing.stack = r % ARMS == 2;
+        AiClearingBase.stack = r % ARMS == 2;
         AiEntry.on = true;
         AiSquads.on = true;
         AiSquads.offTeams.clear();
@@ -188,9 +188,9 @@ final class AiCheckClearing {
         hidden = spawn(hide[0], hide[1], "clear_in", hide[0] > MID_X ? (hide[1] > MID_Z ? 135F : 45F) : -45F);
         for (int i = 0; i < SQUAD; i++) squad.add(spawn(START_X[i], START_Z, "clear_out", 180F));
         AiBots.refreshTargets(level);
-        sweepsBefore = AiClearing.sweeps;
-        checksBefore = AiClearing.checks;
-        stacksBefore = AiClearing.stacks;
+        sweepsBefore = AiClearingBase.sweeps;
+        checksBefore = AiClearingBase.checks;
+        stacksBefore = AiClearingBase.stacks;
         startTick = level.getGameTime();
         for (Mob m : squad) {
             AiBot b = AiBots.get(m);
@@ -200,7 +200,7 @@ final class AiCheckClearing {
 
     private boolean finish() {
         AiClearing.on = true;
-        AiClearing.stack = true;
+        AiClearingBase.stack = true;
         String[] names = {"aiClearing off (before)", "aiClearing on, no stacking inside", "aiClearing on"}, hides = {"south-east", "north-west", "north-east"};
         double[][] sum = new double[ARMS][13];
         int[] n = new int[ARMS], foundIn = new int[ARMS];
