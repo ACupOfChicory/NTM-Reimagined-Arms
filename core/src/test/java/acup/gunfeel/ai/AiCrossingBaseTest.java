@@ -110,8 +110,6 @@ class AiCrossingBaseTest {
     private Grid grid = river(false);
     private long time = 1000;
     private final List<String> log = new ArrayList<>();
-    private final Set<Bot> crossing = new HashSet<>();
-    private int crossingAsked;
     /** set: the dry way search's answer, instead of the grid's */
     private PathSearch.@Nullable Result way;
 
@@ -122,12 +120,7 @@ class AiCrossingBaseTest {
             return grid;
         }
 
-        @Override
-        public boolean inCrossing(Object level, Bot b) {
-            assertSame(LEVEL, level);
-            crossingAsked++;
-            return crossing.contains(b);
-        }
+        @Override public boolean on() { return true; }
 
         @Override
         public void reported(Object level, String team) {
@@ -142,8 +135,13 @@ class AiCrossingBaseTest {
             return way != null ? way : PathSearch.find(map, start, end, 1.5, nodes, PathSearch.Cost.NONE, true);
         }
 
-        @Override public void sweepOps(Object level, long tick) { log.add("ops " + tick); }
-        @Override public void sweepFired(Object level, long tick) { log.add("fired " + tick); }
+        @Override public AiCrossingBase.@Nullable Task task(Bot b, long tick) { return null; }
+        @Override public void scout(Bot b, long to, long far, long tick) { throw new AssertionError("the drill's"); }
+        @Override public void crossing(Bot b, long cell, boolean run, boolean look, double lookX, double lookY, double lookZ, long tick, String what) { throw new AssertionError("the drill's"); }
+        @Override public void coverFire(Bot b, double x, double y, double z, long tick, boolean lifted) { throw new AssertionError("the drill's"); }
+        @Override public boolean smokeOver(Bot b, Object level, double x, double y, double z, long tick) { throw new AssertionError("the drill's"); }
+        @Override public boolean liveFoe(Object level, Bot b, int id) { throw new AssertionError("the drill's"); }
+        @Override public long shotTick(Bot b) { throw new AssertionError("the drill's"); }
     };
 
     private final WorldView world = (WorldView) Proxy.newProxyInstance(WorldView.class.getClassLoader(), new Class<?>[] {WorldView.class}, (p, m, a) -> {
@@ -303,6 +301,11 @@ class AiCrossingBaseTest {
 
     private AiCrossingBase.PerLevel level() {
         return AiCrossingBase.per(LEVEL);
+    }
+
+    /** one of an ordered crossing going on in the level (the drill's: of has it) */
+    private void crossing(Bot b) {
+        level().of.put(b.body.id(), new AiCrossingDrillBase.Op<Bot>("red", new AiCrossingBase.Task(16.5, 11.5, CrossingKind.SWIM, 16.5, 26.5), at(16, 0, 10), at(16, 0, 22), 0, 1, time));
     }
 
     @Test
@@ -765,7 +768,7 @@ class AiCrossingBaseTest {
         rest.get(0).memory.contacts().clear();
         sq.get(0).memory.contacts().removeIf(k -> k != c);
         rest.get(0).alive = false;
-        crossing.add(rest.get(1));
+        crossing(rest.get(1));
         watch(a, t + 1);
         assertEquals(List.of(a), w.members);
         assertFalse(w.scouts.containsKey(rest.get(0)));
@@ -806,7 +809,7 @@ class AiCrossingBaseTest {
         wayOver(a);
         long t = tickFor(a, time, AiCrossingBase.LOOK);
         watch(a, t);
-        for (Bot b : sq) crossing.add(b);
+        for (Bot b : sq) crossing(b);
         assertEquals(AiCrossingBase.NONE, watch(a, t + 1));
         assertTrue(level().watches.isEmpty());
     }
@@ -822,14 +825,34 @@ class AiCrossingBaseTest {
         watch(a, t);
         AiCrossingBase.report(staff, LEVEL, "red", new AiCrossingBase.Report(77, t, 16.5, 11.5, new int[] {9}, List.of()));
         assertEquals(2, level().watches.size());
-        log.clear();
-        // within STALE of the last sweep: nothing, not even the version's parts
-        AiCrossingBase.sweep(staff, LEVEL, t + AiCrossingBase.STALE - 1);
-        assertTrue(log.isEmpty(), log.toString());
-        // a sweep: the version's crossings first, the watches, its fire last; the watch came by STALE ago: kept
-        AiCrossingBase.sweep(staff, LEVEL, t + AiCrossingBase.STALE);
-        assertEquals(List.of("ops " + (t + AiCrossingBase.STALE), "fired " + (t + AiCrossingBase.STALE)), log);
+        // a crossing none came by since t - 1, one since t; fire a tick too long ago, fire just FIRED ago
+        long s = t + AiCrossingBase.STALE;
+        AiCrossingDrillBase.Op<Bot> stale = new AiCrossingDrillBase.Op<>("red", new AiCrossingBase.Task(16.5, 11.5, CrossingKind.SWIM, 16.5, 26.5), at(16, 0, 10), at(16, 0, 22), 0, 1, t);
+        AiCrossingDrillBase.Op<Bot> fresh = new AiCrossingDrillBase.Op<>("red", new AiCrossingBase.Task(30.5, 11.5, CrossingKind.SWIM, 30.5, 26.5), at(30, 0, 10), at(30, 0, 22), 0, 1, t);
+        stale.last = t - 1;
+        fresh.last = t;
+        level().ops.put("a", stale);
+        level().ops.put("b", fresh);
+        level().of.put(500, stale);
+        level().of.put(501, fresh);
+        level().fired.put(502, s - AiCrossingDrillBase.FIRED - 1);
+        level().fired.put(503, s - AiCrossingDrillBase.FIRED);
+        int why3 = AiCrossingDrillBase.whyNot[3], notOver = AiCrossingDrillBase.notOver;
+        // within STALE of the last sweep: nothing
+        AiCrossingBase.sweep(staff, LEVEL, s - 1);
+        assertEquals(2, level().ops.size());
+        assertEquals(2, level().fired.size());
+        // a sweep: the crossing none came by STALE + 1 let go (not over, none came by), the other kept; the fire
+        // FIRED + 1 ago let go; the watch came by STALE ago: kept
+        AiCrossingBase.sweep(staff, LEVEL, s);
+        assertEquals(java.util.Map.of("b", fresh), level().ops);
+        assertEquals(java.util.Set.of(501), level().of.keySet());
+        assertEquals(java.util.Set.of(503), level().fired.keySet());
+        assertEquals(why3 + 1, AiCrossingDrillBase.whyNot[3]);
+        assertEquals(notOver + 1, AiCrossingDrillBase.notOver);
         assertEquals(2, level().watches.size());
+        level().ops.clear();
+        level().of.clear();
         log.clear();
         // a second call in the same tick does not touch the watches, nor call the version's parts
         AiCrossingBase.Watch<?> w = level().watches.get(0);
@@ -1042,11 +1065,13 @@ class AiCrossingBaseTest {
         wayOver(a);
         long t = tickFor(a, time, AiCrossingBase.LOOK);
         watch(a, t);
-        int asked = crossingAsked;
-        for (Bot b : sq) watch(b, t);
-        assertEquals(asked, crossingAsked, "kept already this tick: none asked again");
+        AiCrossingBase.Watch<Bot> w = watchOf(a);
+        Bot c = w.members.get(0) != a ? w.members.get(0) : w.members.get(1);
+        crossing(c);
+        for (Bot b : sq) if (b != c) watch(b, t);
+        assertTrue(w.members.contains(c), "kept already this tick: none looked at again");
         watch(a, t + 1);
-        assertEquals(asked + 3, crossingAsked);
+        assertFalse(w.members.contains(c));
     }
 
     @Test
@@ -1130,7 +1155,7 @@ class AiCrossingBaseTest {
         for (Bot b : List.of(d, e, f, g)) b.x -= 40;
         assertEquals(4, AiSquadsBase.squadOf(d).bots.size());
         e.alive = false;
-        crossing.add(f);
+        crossing(f);
         AiCrossingBase.Watch<Bot> other = new AiCrossingBase.Watch<>("red", 99, at(1, 0, 1), at(1, 0, 9), 0, 1, 0);
         level().watching.put(g.body.id(), other);
         TargetMemory.Contact c = new TargetMemory.Contact(8);
@@ -1156,7 +1181,7 @@ class AiCrossingBaseTest {
         Bot a = sq.get(0);
         seen(a, 16.5, 26.5);
         wayOver(a);
-        crossing.add(sq.get(2));
+        crossing(sq.get(2));
         long t = tickFor(a, time, AiCrossingBase.LOOK);
         watch(a, t);
         AiCrossingBase.Watch<Bot> w = watchOf(a);
@@ -1166,7 +1191,7 @@ class AiCrossingBaseTest {
         forget();
         List<Bot> sq2 = squad();
         Bot b = sq2.get(0);
-        crossing.addAll(sq2);
+        for (Bot x : sq2) crossing(x);
         seen(b, 16.5, 26.5);
         wayOver(b);
         int watches0 = AiCrossingBase.watches, scouted0 = AiCrossingBase.scouted;

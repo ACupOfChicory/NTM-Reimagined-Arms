@@ -12,13 +12,14 @@ import org.jspecify.annotations.Nullable;
 import acup.gunfeel.LevelMap;
 import acup.gunfeel.PosLong;
 import acup.gunfeel.Vec3d;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
 /**
  * A squad at its bank of a river with a foe across it and no order to cross (the watch; AiCrossing, stage 6, T7):
  * none of it begins a swim, two of its riflemen go along the bank a way each side looking for a place to cross, and
  * it reports the foe across and the places found to its staff. The banks of a swim on a path or a straight line. The
- * ordered crossing itself (the drill) is the version's AiCrossing still. Server thread.
+ * ordered crossing itself (the drill) and a soldier's step at a river: AiCrossingDrillBase. Server thread.
  */
 public final class AiCrossingBase {
     /** a foe this near, blocks; this many cells to swim on the way to it, at least; a squad this big, at least */
@@ -50,13 +51,13 @@ public final class AiCrossingBase {
     public record Task(double crossX, double crossZ, CrossingKind kind, double farX, double farZ) {
     }
 
-    /** what the watch asks of its version (26.2: AiCrossing.STAFF) */
+    /** what the watch and the drill ask of their version (26.2: AiCrossing.STAFF) */
     public interface Staff<B extends AiBotBase> {
+        /** the server setting (AiCrossing.on()) */
+        boolean on();
+
         /** the level's tactical map */
         CellSource map(Object level);
-
-        /** one of a crossing going on in this level (26.2: its PerLevel's of has it) */
-        boolean inCrossing(Object level, B b);
 
         /** its side's staff told of a report (AiCommander.reported) */
         void reported(Object level, String team);
@@ -64,11 +65,26 @@ public final class AiCrossingBase {
         /** PathSearch.find(map, start, end, 1.5, nodes, Cost.NONE, true): a dry way */
         PathSearch.Result find(CellSource map, long start, long end, int nodes);
 
-        /** the sweep's first part: the version's crossings none of whose soldiers came by (before the watches) */
-        void sweepOps(Object level, long tick);
+        /** its staff's order to cross (AiCommander.crossing: not a plain read, it lets an order go once past it), or the stands' for its side, or null */
+        @Nullable Task task(B b, long tick);
 
-        /** the sweep's last part: the version's record of fire (after the watches and the dry ways) */
-        void sweepFired(Object level, long tick);
+        /** as a scout, along the bank to a cell, looking at the far bank's (moveFiring, WALK, RECON) */
+        void scout(B b, long to, long far, long tick);
+
+        /** AiSoldier.crossing: to a cell, at a run or a walk, looking at a place or none */
+        void crossing(B b, long cell, boolean run, boolean look, double lookX, double lookY, double lookZ, long tick, String what);
+
+        /** AiSoldier.coverFire: at a place, the fire lifted or not */
+        void coverFire(B b, double x, double y, double z, long tick, boolean lifted);
+
+        /** AiSoldier.smokeOver: a smoke grenade thrown at a place now; whether it threw */
+        boolean smokeOver(B b, Object level, double x, double y, double z, long tick);
+
+        /** a live foe of its by this id in the level (AiTeams.enemy) */
+        boolean liveFoe(Object level, B b, int id);
+
+        /** the tick it last shot (its gunner's), or Long.MIN_VALUE */
+        long shotTick(B b);
     }
 
     /** a squad at its bank with a foe across and no order: who, the foes, the banks, the scouts and their points, what it found */
@@ -101,6 +117,11 @@ public final class AiCrossingBase {
         final Int2ObjectOpenHashMap<Watch<?>> watching = new Int2ObjectOpenHashMap<>();
         /** side:foe with a dry way over found, till when */
         final Map<String, Long> dryWay = new HashMap<>();
+        /** the ordered crossings by side and place; who is in which (AiCrossingDrillBase) */
+        final Map<String, AiCrossingDrillBase.Op<?>> ops = new HashMap<>();
+        final Int2ObjectOpenHashMap<AiCrossingDrillBase.Op<?>> of = new Int2ObjectOpenHashMap<>();
+        /** each soldier's last tick under fire */
+        final Int2LongOpenHashMap fired = new Int2LongOpenHashMap();
         long swept;
     }
 
@@ -143,19 +164,19 @@ public final class AiCrossingBase {
     }
 
     /**
-     * Once in STALE ticks a level: the version's crossings, then the watches none of whose soldiers came by a while
-     * (one put in by a report alone: its report no longer fresh), the dry ways out of date, then the version's fire.
+     * Once in STALE ticks a level: the crossings, then the watches none of whose soldiers came by a while (one put in
+     * by a report alone: its report no longer fresh), the dry ways out of date, then the fire a while ago.
      * One gate for all of it: a second call in the same tick does nothing.
      */
     static <B extends AiBotBase> void sweep(Staff<B> staff, Object level, long tick) {
         PerLevel l = per(level);
         if (tick - l.swept < STALE) return;
         l.swept = tick;
-        staff.sweepOps(level, tick);
+        AiCrossingDrillBase.sweepOps(l, tick);
         for (Watch<?> w : new ArrayList<>(l.watches))
             if (w.far == 0 ? w.report == null || tick - w.report.tick() > FRESH : w.last != Long.MIN_VALUE && tick - w.last > STALE) unwatch(l, w);
         l.dryWay.values().removeIf(until -> until < tick);
-        staff.sweepFired(level, tick);
+        AiCrossingDrillBase.sweepFired(l, tick);
     }
 
     /** the side's fresh reports, one a squad at a bank (its staff reads them) */
@@ -263,7 +284,7 @@ public final class AiCrossingBase {
                 w.foes.add(c.id);
                 Watch<B> wb = (Watch<B>) w;
                 for (B b : sq.bots)
-                    if (AiSquadsBase.alive(b) && !wb.members.contains(b) && !staff.inCrossing(level, b) && !l.watching.containsKey(b.body.id())) {
+                    if (AiSquadsBase.alive(b) && !wb.members.contains(b) && !l.of.containsKey(b.body.id()) && !l.watching.containsKey(b.body.id())) {
                         wb.members.add(b);
                         l.watching.put(b.body.id(), wb);
                     }
@@ -275,7 +296,7 @@ public final class AiCrossingBase {
         Watch<B> w = new Watch<>(team, id, near, far, dx / d, dz / d, tick);
         w.foes.add(c.id);
         for (B b : sq.bots) {
-            if (!AiSquadsBase.alive(b) || staff.inCrossing(level, b) || l.watching.containsKey(b.body.id())) continue;
+            if (!AiSquadsBase.alive(b) || l.of.containsKey(b.body.id()) || l.watching.containsKey(b.body.id())) continue;
             w.members.add(b);
             l.watching.put(b.body.id(), w);
         }
@@ -311,7 +332,7 @@ public final class AiCrossingBase {
 
     /** the watch goes on: its members alive, a foe still known across; false: let go */
     private static <B extends AiBotBase> boolean keep(Staff<B> staff, PerLevel l, Watch<B> w, Object level, long tick) {
-        w.members.removeIf(b -> !AiSquadsBase.alive(b) || staff.inCrossing(level, b));
+        w.members.removeIf(b -> !AiSquadsBase.alive(b) || l.of.containsKey(b.body.id()));
         w.scouts.keySet().removeIf(b -> !w.members.contains(b));
         boolean known = false;
         for (B b : w.members)

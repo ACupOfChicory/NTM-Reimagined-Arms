@@ -204,10 +204,10 @@ final class AiCheckWar {
     private final AiCheck check;
     private final ServerLevel level;
     /** AiCrossing's counters when the stage began */
-    private final int crossBegun0 = AiCrossing.begun, crossOver0 = AiCrossing.over, crossNotOver0 = AiCrossing.notOver, crossWatches0 = AiCrossingBase.watches, crossFound0 = AiCrossingBase.found;
-    private final int[] crossWhy0 = AiCrossing.whyNot.clone();
-    private final int crossSmoked0 = AiCrossing.smoked;
-    private final int[] smokeWhy0 = AiCrossing.smokeWhy.clone();
+    private final int crossBegun0 = AiCrossingDrillBase.begun, crossOver0 = AiCrossingDrillBase.over, crossNotOver0 = AiCrossingDrillBase.notOver, crossWatches0 = AiCrossingBase.watches, crossFound0 = AiCrossingBase.found;
+    private final int[] crossWhy0 = AiCrossingDrillBase.whyNot.clone();
+    private final int crossSmoked0 = AiCrossingDrillBase.smoked;
+    private final int[] smokeWhy0 = AiCrossingDrillBase.smokeWhy.clone();
     private final int y, rounds;
     private boolean started;
     private int round = -1, ticks;
@@ -1009,10 +1009,10 @@ final class AiCheckWar {
         check.out(String.format(Locale.ROOT, "     war, orders: the player out of the picture's circle when the side gave its orders %d times of %d (the picture as of its last report)",
                 orderedOut, orderedAt));
         check.out(String.format(Locale.ROOT, "     war, river crossings (AiCrossing, all rounds): begun %d, over %d, not over %d; watches at a bank %d, places found %d",
-                AiCrossing.begun - crossBegun0, AiCrossing.over - crossOver0, AiCrossing.notOver - crossNotOver0, AiCrossingBase.watches - crossWatches0, AiCrossingBase.found - crossFound0) + String.format(Locale.ROOT, "; not over: all down %d, too long %d, the order taken back %d, none came by %d",
-                AiCrossing.whyNot[0] - crossWhy0[0], AiCrossing.whyNot[1] - crossWhy0[1], AiCrossing.whyNot[2] - crossWhy0[2], AiCrossing.whyNot[3] - crossWhy0[3])
-                + String.format(Locale.ROOT, "; with smoke %d (under fire %d, its own fire heard %d, a foe known at the far bank %d)", AiCrossing.smoked - crossSmoked0,
-                AiCrossing.smokeWhy[0] - smokeWhy0[0], AiCrossing.smokeWhy[1] - smokeWhy0[1], AiCrossing.smokeWhy[2] - smokeWhy0[2]));
+                AiCrossingDrillBase.begun - crossBegun0, AiCrossingDrillBase.over - crossOver0, AiCrossingDrillBase.notOver - crossNotOver0, AiCrossingBase.watches - crossWatches0, AiCrossingBase.found - crossFound0) + String.format(Locale.ROOT, "; not over: all down %d, too long %d, the order taken back %d, none came by %d",
+                AiCrossingDrillBase.whyNot[0] - crossWhy0[0], AiCrossingDrillBase.whyNot[1] - crossWhy0[1], AiCrossingDrillBase.whyNot[2] - crossWhy0[2], AiCrossingDrillBase.whyNot[3] - crossWhy0[3])
+                + String.format(Locale.ROOT, "; with smoke %d (under fire %d, its own fire heard %d, a foe known at the far bank %d)", AiCrossingDrillBase.smoked - crossSmoked0,
+                AiCrossingDrillBase.smokeWhy[0] - smokeWhy0[0], AiCrossingDrillBase.smokeWhy[1] - smokeWhy0[1], AiCrossingDrillBase.smokeWhy[2] - smokeWhy0[2]));
         check.out(String.format(Locale.ROOT, "     war, squads' own stretches past the staff's way: made %d, none (water, a cliff, off the map) %d", AiCommander.tails, AiCommander.tailsNot));
         check.check("war: all rounds ran", results.size() == rounds);
         check.check("war: the side's picture has the player at every report, always within its circle", reports > 0 && missing == 0 && outside == 0);
