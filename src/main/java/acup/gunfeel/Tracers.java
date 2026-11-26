@@ -16,16 +16,20 @@ import acup.gunfeel.HolePieces.Group;
 import acup.gunfeel.HolePieces.Piece;
 
 import static acup.gunfeel.HolePieces.addPoly;
-import static acup.gunfeel.HolePieces.box2;
 import static acup.gunfeel.HolePieces.cellShown;
 import static acup.gunfeel.HolePieces.centroid;
 import static acup.gunfeel.HolePieces.clip;
 import static acup.gunfeel.HolePieces.connectedPieces;
-import static acup.gunfeel.HolePieces.cut;
 import static acup.gunfeel.HolePieces.lerp;
 import static acup.gunfeel.HolePieces.overSolid;
 import static acup.gunfeel.HolePieces.square;
 import static acup.gunfeel.HolePieces.texels;
+import static acup.gunfeel.HoleShade.backed;
+import static acup.gunfeel.HoleShade.blastPoints;
+import static acup.gunfeel.HoleShade.hidden;
+import static acup.gunfeel.HoleShade.hiddenBy;
+import static acup.gunfeel.HoleShade.oneSidedFaces;
+import static acup.gunfeel.HoleShade.shade;
 
 import com.hbm.client.render.RenderBulletMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
@@ -1107,9 +1111,6 @@ public final class Tracers {
         return HolePieces.some(r);
     }
 
-    // where a polygon vertex keeps its alpha (shade()): core's
-    private static final int ALPHA = HolePieces.ALPHA;
-
     private static String ms(long ns) {
         return String.format(java.util.Locale.ROOT, "%.1f", ns / 1e6);
     }
@@ -1735,7 +1736,7 @@ public final class Tracers {
         // triangles in the grid boxes the line passes
         double[] bestK = {Double.POSITIVE_INFINITY};
         int[] bestAt = {-1};
-        new TriGrid(tris).each(o, new Vector3d(d).mul(reachTo).add(o), i -> {
+        new TriGrid<>(tris).each(o, new Vector3d(d).mul(reachTo).add(o), i -> {
             RenderedMesh.Tri t = tris.get(i);
             double k = t.cross(o, d);
             double from = !plain.contains(t) ? 0.0 : shape != null && pos.equals(t.block()) ? 0.89 : 0.99;
@@ -1782,7 +1783,7 @@ public final class Tracers {
         AABB reach = new AABB(world.x, world.y, world.z, world.x, world.y, world.z).inflate(half * 2.2);
         List<RenderedMesh.Tri> near = new ArrayList<>();
         for (RenderedMesh.Tri t : tris) if (t.meets(reach)) near.add(t);
-        TriGrid grid = new TriGrid(near);
+        TriGrid<RenderedMesh.Tri> grid = new TriGrid<>(near);
         List<Piece<RenderedMesh.Tri>> pieces = new ArrayList<>();
         for (RenderedMesh.Tri t : near) {
             Piece<RenderedMesh.Tri> pc = HolePieces.piece(t, frame, half, depth, scratch != null);
@@ -1912,139 +1913,6 @@ public final class Tracers {
 
     // ---- the decal. Positions u, v on the hole's two axes from the hit point, in the hit face's plane (a face turned
     // from it is unfolded into it first), with the point in the world: {u, v, x, y, z}
-
-    // a shown pixel of another triangle lies on the straight line from this point of the piece to the hit
-    private static RenderedMesh.Tri blocker(TriGrid grid, Piece<RenderedMesh.Tri> self, double[] at, Vector3d blast) {
-        Vector3d from = new Vector3d(at[2], at[3], at[4]).fma(1e-3, self.tn());
-        Vector3d d = new Vector3d(blast).sub(from);
-        double len = d.length();
-        if (len < 1e-4) return null;
-        d.div(len);
-        return grid.first(from, blast, o -> {
-            if (o == self.tri()) return false;
-            double k = o.cross(from, d);
-            if (Double.isNaN(k) || k <= 1e-4 || k >= len - 1e-4) return false;
-            double[] w = o.weights(new Vector3d(d).mul(k).add(from), 1e-6);
-            return w != null && o.opaqueAt(w);
-        });
-    }
-
-    // the centre and eight points on a circle of radius r round it, in the plane across n
-    private static List<Vector3d> blastPoints(Vector3d c, Vector3d n, double r) {
-        Vector3d a = Math.abs(n.y) < 0.9 ? new Vector3d(0, 1, 0) : new Vector3d(1, 0, 0);
-        Vector3d t1 = new Vector3d(n).cross(a).normalize(), t2 = new Vector3d(n).cross(t1).normalize();
-        List<Vector3d> out = new ArrayList<>(9);
-        out.add(new Vector3d(c));
-        for (int i = 0; i < 8; i++) {
-            double ang = i * Math.PI / 4;
-            out.add(new Vector3d(c).fma(r * Math.cos(ang), t1).fma(r * Math.sin(ang), t2));
-        }
-        return out;
-    }
-
-    // how much of the blast reaches a point: the share of the blast's points with a clear line to it, eased
-    private static double reach(TriGrid near, Piece<RenderedMesh.Tri> self, double[] v, List<Vector3d> blasts, Map<List<Long>, Double> lit) {
-        List<Long> key = List.of(Math.round(v[2] * 1e5), Math.round(v[3] * 1e5), Math.round(v[4] * 1e5));
-        Double got = lit.get(key);
-        if (got != null) return got;
-        int clear = 0;
-        for (Vector3d b : blasts) if (blocker(near, self, v, b) == null) clear++;
-        double x = (double) clear / blasts.size();
-        double a = x * x * (3 - 2 * x);
-        lit.put(key, a);
-        return a;
-    }
-
-    // a polygon of a hole on another block, shaded by what stands between it and the blast: whole where it is all
-    // reached, nothing where none of it is, else cells of 1/16 block (on the hole's u, v) with their vertices' share
-    // as alpha, so the shadow's edge fades
-    private static void shade(TriGrid near, Piece<RenderedMesh.Tri> self, List<double[]> poly, List<Vector3d> blasts, Map<List<Long>, Double> lit,
-            List<List<double[]>> out) {
-        // only what can stand between this polygon and the blast
-        double x0 = Double.MAX_VALUE, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1;
-        for (double[] v : poly) {
-            x0 = Math.min(x0, v[2]); y0 = Math.min(y0, v[3]); z0 = Math.min(z0, v[4]);
-            x1 = Math.max(x1, v[2]); y1 = Math.max(y1, v[3]); z1 = Math.max(z1, v[4]);
-        }
-        for (Vector3d b : blasts) {
-            x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); z0 = Math.min(z0, b.z);
-            x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); z1 = Math.max(z1, b.z);
-        }
-        AABB span = new AABB(x0, y0, z0, x1, y1, z1).inflate(1e-3);
-        if (!near.anyIn(span, o -> o != self.tri())) {
-            out.add(poly);
-            return;
-        }
-        double cs = 1.0 / 16;
-        double[] box = box2(poly);
-        int i0 = (int) Math.floor(box[0] / cs), i1 = (int) Math.ceil(box[1] / cs), j0 = (int) Math.floor(box[2] / cs), j1 = (int) Math.ceil(box[3] / cs);
-        List<List<double[]>> cells = new ArrayList<>();
-        boolean all = true, none = true;
-        for (int j = j0; j < j1; j++) for (int i = i0; i < i1; i++) {
-            List<double[]> r = cut(cut(cut(cut(poly, 0, i * cs, true), 0, (i + 1) * cs, false), 1, j * cs, true), 1, (j + 1) * cs, false);
-            if (r.size() < 3) continue;
-            List<double[]> withA = new ArrayList<>(r.size());
-            boolean any = false;
-            for (double[] v : r) {
-                double a = reach(near, self, v, blasts, lit);
-                double[] w = java.util.Arrays.copyOf(v, Math.max(v.length, ALPHA + 1));
-                w[ALPHA] = a;
-                withA.add(w);
-                if (a < 1) all = false;
-                if (a > 0) {
-                    any = true;
-                    none = false;
-                }
-            }
-            if (any) cells.add(withA);
-        }
-        if (none) return;
-        if (all) out.add(poly);
-        else out.addAll(cells);
-    }
-
-    // a shown pixel of another triangle lies over this point of the piece (along the hole's normal, as far as the hole
-    // reaches) and also between it and the shooter: a face under a ledge is hidden, but not one in a slit the shooter
-    // looks into (a bottom slab under a top slab: the top one lies over it, yet the hole on it is in plain sight)
-    private static boolean hidden(TriGrid grid, Piece<RenderedMesh.Tri> self, double[] at, Vector3d back) {
-        return hiddenBy(grid, self, at, self.frame()[3], 0) != null && hiddenBy(grid, self, at, back, 3.0) != null;
-    }
-
-    // the triangle in front of this point of the piece along n (hidden), or null; far 0: as far as the hole reaches
-    private static RenderedMesh.@org.jspecify.annotations.Nullable Tri hiddenBy(TriGrid grid, Piece<RenderedMesh.Tri> self, double[] at, Vector3d n, double reach) {
-        Vector3d from = new Vector3d(at[2], at[3], at[4]).fma(1e-3, self.tn());
-        // as far as the slab reaches (an occluder further out does not lie over the hole's faces)
-        double far = reach > 0 ? reach : 2 * Math.abs(self.frame()[0].distance(from)) + 0.1;
-        Vector3d to = new Vector3d(n).mul(far).add(from);
-        return grid.first(from, to, o -> {
-            if (o == self.tri()) return false;
-            double k = o.cross(from, n);
-            if (Double.isNaN(k) || k <= 1e-4 || k > far) return false;
-            double[] w = o.weights(new Vector3d(n).mul(k).add(from), 1e-6);
-            return w != null && o.opaqueAt(w);
-        });
-    }
-
-    // another face lies back to back with the group's (a thin sheet: bars, a pane): the hole is seen from both sides
-    private static boolean backed(List<double[]> faces, Group<RenderedMesh.Tri> g) {
-        for (double[] f : faces) {
-            if (new Vector3d(f[0], f[1], f[2]).dot(g.tn()) > -0.999) continue;
-            if (Math.abs(f[3] - g.plane()) < 2e-3) return true;
-        }
-        return false;
-    }
-
-    // the one-sided faces near: their normal and -normal . corner, for backed()
-    private static List<double[]> oneSidedFaces(List<RenderedMesh.Tri> near) {
-        List<double[]> out = new ArrayList<>();
-        for (RenderedMesh.Tri o : near) {
-            if (!o.oneSided()) continue;
-            Vector3d on = o.normal();
-            if (on == null) continue;
-            out.add(new double[] {on.x, on.y, on.z, -on.dot(o.corner(0))});
-        }
-        return out;
-    }
 
     private static Vector3d normalOf(BakedQuad q) {
         Vector3d p0 = v(q.position0()), p1 = v(q.position1()), p2 = v(q.position2()), p3 = v(q.position3());

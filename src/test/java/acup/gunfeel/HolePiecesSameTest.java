@@ -543,15 +543,16 @@ class HolePiecesSameTest {
         }
     }
 
-    private SplittableRandom r;
+    // HoleShadeSameTest makes its triangles with this one's generator
+    SplittableRandom r;
     private final StringBuilder a = new StringBuilder(), b = new StringBuilder();
     private long steps, pieces, steep, cellsCut, texelsCut, huge, nans, touching, degenerate, snapped, nullWeights, alpha;
 
-    private double d(double lo, double hi) {
+    double d(double lo, double hi) {
         return lo + (hi - lo) * r.nextDouble();
     }
 
-    private double odd(double x) {
+    double odd(double x) {
         int k = r.nextInt(200);
         if (k == 0) {
             nans++;
@@ -562,7 +563,7 @@ class HolePiecesSameTest {
         return x;
     }
 
-    private Vector3d unit() {
+    Vector3d unit() {
         if (r.nextInt(3) == 0) {
             Vector3d v = new Vector3d();
             v.setComponent(r.nextInt(3), r.nextBoolean() ? 1 : -1);
@@ -588,7 +589,7 @@ class HolePiecesSameTest {
 
     // a triangle round the hit: on the face's plane, a little off it, turned, steep, edge on, degenerate, a corner on
     // the square's edge
-    private RenderedMesh.Tri tri(Vector3d[] f, double half) {
+    RenderedMesh.Tri tri(Vector3d[] f, double half) {
         Vector3d w = f[0], t1 = f[1], t2 = f[2], n = f[3];
         double[] p = new double[9];
         int kind = r.nextInt(8);
@@ -638,17 +639,17 @@ class HolePiecesSameTest {
 
     // raw bits (±0.0 apart), but a NaN as NaN: the sign and payload of a NaN out of arithmetic are not Java's to say,
     // and the same expression gives 7ff8... interpreted and fff8... compiled
-    private static void put(StringBuilder s, double x) {
+    static void put(StringBuilder s, double x) {
         if (Double.isNaN(x)) s.append("NaN,");
         else s.append(Long.toHexString(Double.doubleToRawLongBits(x))).append(',');
     }
 
-    private static void put(StringBuilder s, float x) {
+    static void put(StringBuilder s, float x) {
         if (Float.isNaN(x)) s.append("NaN,");
         else s.append(Integer.toHexString(Float.floatToRawIntBits(x))).append(',');
     }
 
-    private static void put(StringBuilder s, double[] x) {
+    static void put(StringBuilder s, double[] x) {
         if (x == null) {
             s.append("null;");
             return;
@@ -668,7 +669,7 @@ class HolePiecesSameTest {
         s.append(']');
     }
 
-    private static void put(StringBuilder s, Vector3d v) {
+    static void put(StringBuilder s, Vector3d v) {
         if (v == null) {
             s.append("null;");
             return;
@@ -679,19 +680,19 @@ class HolePiecesSameTest {
         s.append(';');
     }
 
-    private static void polys(StringBuilder s, List<? extends List<double[]>> ps) {
+    static void polys(StringBuilder s, List<? extends List<double[]>> ps) {
         s.append('{').append(ps.size()).append(':');
         for (List<double[]> p : ps) poly(s, p);
         s.append('}');
     }
 
-    private static void poly(StringBuilder s, List<double[]> p) {
+    static void poly(StringBuilder s, List<double[]> p) {
         s.append('<').append(p.size()).append(':');
         for (double[] v : p) put(s, v);
         s.append('>');
     }
 
-    private static void v3s(StringBuilder s, List<Vector3d> p) {
+    static void v3s(StringBuilder s, List<Vector3d> p) {
         s.append('<').append(p.size()).append(':');
         for (Vector3d v : p) put(s, v);
         s.append('>');

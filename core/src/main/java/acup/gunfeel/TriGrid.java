@@ -2,14 +2,14 @@ package acup.gunfeel;
 
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.world.phys.AABB;
 import org.joml.Vector3d;
 
 // Client: the triangles near a hole sorted into a grid of boxes, so a line looks only at those in the boxes it
 // passes through instead of at all of them. It only picks which are looked at: the test on each stays the caller's,
-// and every triangle whose bounds the line's bounds meet is still among them
-final class TriGrid {
-    private final List<RenderedMesh.Tri> tris;
+// and every triangle whose bounds the line's bounds meet is still among them. Over core's MeshTri: the version's
+// triangle type comes back out as it went in (26.2: RenderedMesh.Tri, its block and anchor)
+public final class TriGrid<T extends MeshTri> {
+    private final List<T> tris;
     private final double[] bounds;
     private final double x0, y0, z0, cs;
     private final int nx, ny, nz;
@@ -17,7 +17,7 @@ final class TriGrid {
     private final int[] seen;
     private int stamp;
 
-    TriGrid(List<RenderedMesh.Tri> tris) {
+    public TriGrid(List<T> tris) {
         this.tris = tris;
         int n = tris.size();
         bounds = new double[n * 6];
@@ -90,15 +90,15 @@ final class TriGrid {
         }
     }
 
-    // a triangle whose bounds meet the box and that passes the test
-    boolean anyIn(AABB box, Predicate<RenderedMesh.Tri> test) {
+    // a triangle whose bounds meet the box (its corners as a box's fields: the version's AABB) and that passes the test
+    public boolean anyIn(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, Predicate<T> test) {
         next();
-        int i0 = cx(box.minX), i1 = cx(box.maxX), j0 = cy(box.minY), j1 = cy(box.maxY), k0 = cz(box.minZ), k1 = cz(box.maxZ);
+        int i0 = cx(minX), i1 = cx(maxX), j0 = cy(minY), j1 = cy(maxY), k0 = cz(minZ), k1 = cz(maxZ);
         for (int a = i0; a <= i1; a++) for (int b = j0; b <= j1; b++) for (int c = k0; c <= k1; c++) {
             for (int t : cells[(a * ny + b) * nz + c]) {
                 if (seen[t] == stamp) continue;
                 seen[t] = stamp;
-                if (boundsMeet(t, box.minX, box.maxX, box.minY, box.maxY, box.minZ, box.maxZ) && test.test(tris.get(t))) return true;
+                if (boundsMeet(t, minX, maxX, minY, maxY, minZ, maxZ) && test.test(tris.get(t))) return true;
             }
         }
         return false;
@@ -106,7 +106,7 @@ final class TriGrid {
 
     // the first triangle (in the order the line meets the boxes) whose bounds meet the bounds of the line from a to
     // b and that passes the test; null = none
-    RenderedMesh.Tri first(Vector3d a, Vector3d b, Predicate<RenderedMesh.Tri> test) {
+    public T first(Vector3d a, Vector3d b, Predicate<T> test) {
         int[] got = {-1};
         each(a, b, t -> {
             if (!test.test(tris.get(t))) return false;
@@ -118,7 +118,7 @@ final class TriGrid {
 
     // each triangle (its index in the list) whose bounds meet the bounds of the line from a to b, once, until visit
     // says stop
-    void each(Vector3d a, Vector3d b, java.util.function.IntPredicate visit) {
+    public void each(Vector3d a, Vector3d b, java.util.function.IntPredicate visit) {
         next();
         double lx = Math.min(a.x, b.x), hx = Math.max(a.x, b.x), ly = Math.min(a.y, b.y), hy = Math.max(a.y, b.y);
         double lz = Math.min(a.z, b.z), hz = Math.max(a.z, b.z);
