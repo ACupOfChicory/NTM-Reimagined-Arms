@@ -65,14 +65,13 @@ class AiEntryThrowTest {
     private boolean fragOn = true, powder;
     /** the steps' doings through the staff (N12b), in order; a corner's and a slice's answer; the grenade thrown */
     private final List<String> doings = new ArrayList<>();
-    private @Nullable Vec3d cornerAt;
     private final Vec3d sliceAt = new Vec3d(1, 2, 3);
     private boolean outFails;
     private static final Object SOLDIER = new Object();
     private Body grenade;
     /** the slicing's settings: on, asked how often; watchIn called how often */
     private boolean slicing = true;
-    private int slicesAsked, watches;
+    private int slicesAsked;
     private final List<String> plans = new ArrayList<>();
     /** the staff's plan: the points it asks safe about, and its answer (a throw at the first safe one, or none) */
     private final List<Vec3d> ask = new ArrayList<>();
@@ -86,7 +85,6 @@ class AiEntryThrowTest {
         @Override public Vec3d zero() { return Vec3d.ZERO; }
         @Override public boolean hidden() { return false; }
         @Override public boolean sliceOn() { slicesAsked++; return slicing; }
-        @Override public void watchIn(AiEntryBase.Op<?, Vec3d> op, long tick) { watches++; }
         @Override public boolean fragOn() { return fragOn; }
         @Override public boolean powder() { return powder; }
 
@@ -115,7 +113,6 @@ class AiEntryThrowTest {
             return grenade;
         }
         @Override public void stack(AiBotBase bot, long until) { doings.add("stack " + until); }
-        @Override public @Nullable Vec3d corner(AiEntryBase.Op<?, Vec3d> op, int i) { doings.add("corner " + i); return cornerAt; }
         @Override public void creep(AiBotBase bot, long cell) { doings.add("creep " + PosLong.blockX(cell) + "," + PosLong.blockZ(cell)); }
     };
 
@@ -125,6 +122,8 @@ class AiEntryThrowTest {
         @Nullable String team;
         float bb = 1.8F;
         boolean player, spectator, alive = true, removed, villager;
+        /** the last that hurt it (N13b's fell) */
+        @Nullable Body by;
     }
 
     private final Map<Body, Who> who = new HashMap<>();
@@ -150,6 +149,14 @@ class AiEntryThrowTest {
             case "ownerReferenced", "customNamed" -> false;
             case "bbHeight" -> w.bb;
             case "eyeHeight" -> 1.62F;
+            case "lastHurtBy" -> w.by;
+            case "eye" -> {
+                double[] o = (double[]) a[0];
+                o[0] = w.x;
+                o[1] = w.y + 1.62F;
+                o[2] = w.z;
+                yield null;
+            }
             case "height" -> {
                 assertEquals(Stance.STAND, (byte) a[0]);
                 yield 1.8F;
@@ -282,6 +289,7 @@ class AiEntryThrowTest {
 
     @AfterEach
     void forget() {
+        AiEntryBase.goLast = Long.MIN_VALUE;
         AiEntryBase.forget(level);
         AiBotsBase.LEVELS.remove(level);
     }
@@ -1039,7 +1047,7 @@ class AiEntryThrowTest {
         drill();
         op.phase = AiEntryBase.GO;
         advance(T + 3);
-        assertEquals(1, watches);
+        assertEquals(T + 3, op.deadSeen);
         assertEquals(AiEntryBase.GO, op.phase);
         op.done.add(me);
         advance(T + 7);
@@ -1053,15 +1061,15 @@ class AiEntryThrowTest {
         assertEquals(AiEntryBase.OVER, op.phase);
         assertEquals(0, counted()[10]);
         // over: watched till GO_MAX + ENTER_AIM + HOLD_AFTER after it, no plan none
-        int w = watches;
-        advance(T + AiEntryBase.GO_MAX + 1 + AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER);
-        assertEquals(w + 1, watches);
-        advance(T + AiEntryBase.GO_MAX + 2 + AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER);
-        assertEquals(w + 1, watches);
+        long w = T + AiEntryBase.GO_MAX + 1 + AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER;
+        advance(w);
+        assertEquals(w, op.deadSeen);
+        advance(w + 1);
+        assertEquals(w, op.deadSeen);
         op.plan = null;
         op.phaseAt = T;
         advance(T + 1);
-        assertEquals(w + 1, watches);
+        assertEquals(w, op.deadSeen);
         drill();
         op.phase = AiEntryBase.GO;
         op.members.clear();
@@ -1279,14 +1287,15 @@ class AiEntryThrowTest {
         op.members.add(two);
         op.inner = new long[0];
         assertSame(d, step(two, T));
-        assertEquals(List.of("go " + xz(op.plan.mid[op.room]) + " 0.5", "corner 1"), doings);
+        assertEquals(List.of("go " + xz(op.plan.mid[op.room]) + " 0.5"), doings);
         assertEquals(List.of(), op.done);
         doings.clear();
         op.inner = new long[] {AiEntryBaseTest.at(5, 5), AiEntryBaseTest.at(9, 9), AiEntryBaseTest.at(6, 6)};
-        cornerAt = new Vec3d(5, 1, 5);
         two.mover.arrived = true;
-        assertSame(cornerAt, step(two, T));
-        assertEquals(List.of("go 9,9 0.5", "corner 1"), doings);
+        // (its dead corner, core's (corner's own tests: the going in); this house's way none for it: the door)
+        assertNull(AiEntryBase.corner(staff, op, op.plan, 1));
+        assertSame(d, step(two, T));
+        assertEquals(List.of("go 9,9 0.5"), doings);
         assertEquals(List.of(two), op.done);
         // the inner places taken round: the fourth of it to the first
         doings.clear();
@@ -1295,8 +1304,9 @@ class AiEntryThrowTest {
         two.mover.failed = true;
         op.members.add(0, me);
         op.members.add(0, me);
-        assertSame(cornerAt, step(two, T));
-        assertEquals(List.of("go 5,5 0.5", "corner 3"), doings);
+        // (the fourth: no corner of its own)
+        assertSame(d, step(two, T));
+        assertEquals(List.of("go 5,5 0.5"), doings);
         assertEquals(List.of(two), op.done);
     }
 
@@ -1978,5 +1988,318 @@ class AiEntryThrowTest {
         AiEntryBase.sliceStep(staff, o, 1, me, T + 3);
         assertEquals(1, o.arcAt[1]);
         assertEquals(Long.MIN_VALUE, o.arcSince[1]);
+    }
+
+    // ---- going in (N13b): AiEntryBase.entering, watchIn, fell, through, corner ----
+
+    /** the house's way in from the south, (7, 10), its room north; me in it at (x, z) */
+    private void goingIn(double x, double z) {
+        drill();
+        op.phase = AiEntryBase.GO;
+        op.phaseAt = T;
+        op.inner = new long[] {AiEntryBaseTest.at(6, 8), AiEntryBaseTest.at(8, 8)};
+        AiEntryBase.goLast = T;
+        move(me, x, z);
+    }
+
+    private void move(Bot b, double x, double z) {
+        Who w = who.get(b.body);
+        w.x = x;
+        w.z = z;
+    }
+
+    private @Nullable Vec3d entering(Bot b, long tick) {
+        return AiEntryBase.entering(staff, b, level, tick);
+    }
+
+    /** the west corner (from (6, 8): to (5, 8) along the wall, l 1; two thirds along, a third in) and the east one */
+    private static final Vec3d WEST = new Vec3d(6.5 - 2.0 / 3, 1.1, 8.5 - 1.0 / 3), EAST = new Vec3d(8.5 + 2.0 / 3, 1.1, 8.5 - 1.0 / 3);
+
+    @Test
+    void enteringItsWindowByTheLastGoingIn() {
+        goingIn(7.5, 7.5);
+        assertEquals(Dirs.N, op.way.in(op.room));
+        long max = AiEntryBase.GO_MAX + AiEntryBase.ENTER_AIM + AiEntryBase.HOLD_AFTER;
+        // none gone in yet, before the last one, past it
+        AiEntryBase.goLast = Long.MIN_VALUE;
+        assertNull(entering(me, T));
+        AiEntryBase.goLast = T + 1;
+        assertNull(entering(me, T));
+        AiEntryBase.goLast = T - max - 1;
+        assertNull(entering(me, T));
+        assertEquals(Long.MIN_VALUE, op.deadSeen);
+        assertEquals(List.of(), doings);
+        // at its end: its corner
+        AiEntryBase.goLast = T - max;
+        int corners = AiEntryBase.cornerAims;
+        assertEquals(WEST, entering(me, T));
+        assertEquals(AiEntryBase.CORNER, AiEntryBase.lookWhy);
+        assertEquals(T, op.deadSeen);
+        assertEquals(Map.of(me, T), op.inAt);
+        assertEquals(List.of("go 6,8 0.5"), doings);
+        assertEquals(corners + 1, AiEntryBase.cornerAims);
+        // the next tick: counted once; done, no go
+        AiEntryBase.goLast = T;
+        doings.clear();
+        op.done.add(me);
+        assertEquals(WEST, entering(me, T + 1));
+        assertEquals(List.of(), doings);
+        assertEquals(corners + 1, AiEntryBase.cornerAims);
+        // ENTER_AIM after it came in: none; a null answer leaves the why as it was
+        AiEntryBase.lookWhy = 99;
+        assertEquals(WEST, entering(me, T + AiEntryBase.ENTER_AIM));
+        AiEntryBase.lookWhy = 99;
+        assertNull(entering(me, T + AiEntryBase.ENTER_AIM + 1));
+        assertEquals(99, AiEntryBase.lookWhy);
+    }
+
+    @Test
+    void enteringOnlyItsOwnGoingInOrOverInTime() {
+        goingIn(7.5, 7.5);
+        Bot two = bot(2, 7.5, 7.5, "red");
+        assertNull(entering(two, T));
+        op.members.add(two);
+        AiEntryBase.goLast = T;
+        doings.clear();
+        assertEquals(EAST, entering(two, T));
+        // (on to its own inner place, the second)
+        assertEquals(List.of("go 8,8 0.5"), doings);
+        // over: still, not on to its place; stacking or with no plan, or past its time since its phase: none
+        op.phase = AiEntryBase.OVER;
+        doings.clear();
+        assertEquals(EAST, entering(two, T));
+        assertEquals(List.of(), doings);
+        op.phase = AiEntryBase.STACK;
+        assertNull(entering(two, T));
+        op.phase = AiEntryBase.GO;
+        op.phaseAt = T - AiEntryBase.GO_MAX - AiEntryBase.ENTER_AIM - AiEntryBase.HOLD_AFTER - 1;
+        assertNull(entering(two, T));
+        op.phaseAt = T;
+        AiRooms.Plan plan = op.plan;
+        op.plan = null;
+        int faults = AiRooms.faults;
+        assertNull(entering(two, T));
+        assertEquals(faults, AiRooms.faults);
+        assertEquals(AiEntryBase.GO, op.phase);
+        op.plan = plan;
+        // an older entry over with none for it: the next one's answer
+        AiEntryBase.Op<Bot, Vec3d> older = new AiEntryBase.Op<>(Vec3d.ZERO);
+        older.plan = plan;
+        older.way = op.way;
+        older.room = op.room;
+        older.phase = AiEntryBase.OVER;
+        older.phaseAt = T;
+        older.members.add(me);
+        older.members.add(two);
+        AiEntryBase.<Bot, Vec3d>opsMade(level).clear();
+        AiEntryBase.<Bot, Vec3d>opsMade(level).put(0L, older);
+        AiEntryBase.<Bot, Vec3d>opsMade(level).put(1L, op);
+        assertEquals(EAST, entering(two, T + 1));
+        assertEquals(T + 1, older.deadSeen);
+        // the third: no corner of its own (seen in the next tick: watched once a tick)
+        Bot three = bot(3, 7.5, 7.5, "red");
+        op.members.add(three);
+        assertNull(entering(three, T + 1));
+        assertNull(op.inAt.get(three));
+        assertNull(entering(three, T + 2));
+        assertEquals(T + 2, op.inAt.get(three));
+    }
+
+    @Test
+    void enteringHeldByTheWayInAfterOneKilledInThere() {
+        goingIn(7.5, 14.5);
+        Bot two = bot(2, 7.5, 7.5, "red"), foe = bot(9, 7.5, 6.5, "blue");
+        op.members.add(two);
+        // two in, killed there by a foe alive: its eye the killer; one of it not in yet, held
+        assertEquals(EAST, entering(two, T));
+        assertEquals(Map.of(two, T), op.inAt);
+        doings.clear();
+        int held = AiEntryBase.heldAfter;
+        who.get(two.body).alive = false;
+        who.get(two.body).by = foe.body;
+        long place = op.places.get(0)[0];
+        me.mover.goal = place;
+        me.mover.arrived = true;
+        Vec3d killer = new Vec3d(7.5, 1.62F, 6.5);
+        assertEquals(killer, entering(me, T + 1));
+        assertEquals(AiEntryBase.HELD, AiEntryBase.lookWhy);
+        assertEquals(T + 1, op.downIn);
+        assertEquals(held + 1, AiEntryBase.heldAfter);
+        assertEquals(List.of("go " + xz(place) + " 0.35", "stack " + (T + 6)), doings);
+        // its goal there, not arrived: no stack; another goal: none either
+        doings.clear();
+        me.mover.arrived = false;
+        assertEquals(killer, entering(me, T + 2));
+        assertEquals(List.of("go " + xz(place) + " 0.35"), doings);
+        me.mover.arrived = true;
+        doings.clear();
+        me.mover.goal = 0;
+        assertEquals(killer, entering(me, T + 2));
+        assertEquals(List.of("go " + xz(place) + " 0.35"), doings);
+        // HOLD_AFTER on: none; over: none
+        assertEquals(killer, entering(me, T + 1 + AiEntryBase.HOLD_AFTER));
+        assertNull(entering(me, T + 2 + AiEntryBase.HOLD_AFTER));
+        op.phase = AiEntryBase.OVER;
+        assertNull(entering(me, T + 2));
+        // in: the gun on the killer (none moved)
+        op.phase = AiEntryBase.GO;
+        move(me, 7.5, 8.5);
+        doings.clear();
+        assertEquals(killer, entering(me, T + 3));
+        assertEquals(AiEntryBase.KILLER, AiEntryBase.lookWhy);
+        assertEquals(List.of(), doings);
+        assertEquals(held + 1, AiEntryBase.heldAfter);
+        // HOLD_AFTER on: its corner's time (ENTER_AIM after it came in) past too
+        assertNull(entering(me, T + 2 + AiEntryBase.HOLD_AFTER));
+        // the killer's ahead of its corner: in again a tick before the kill's HOLD_AFTER is out
+        op.inAt.put(me, T + 1 + AiEntryBase.HOLD_AFTER);
+        assertEquals(killer, entering(me, T + 1 + AiEntryBase.HOLD_AFTER));
+        assertEquals(AiEntryBase.KILLER, AiEntryBase.lookWhy);
+        assertEquals(WEST, entering(me, T + 2 + AiEntryBase.HOLD_AFTER));
+        assertEquals(AiEntryBase.CORNER, AiEntryBase.lookWhy);
+    }
+
+    @Test
+    void enteringAFaultOverAndTheNextOnesTurn() {
+        goingIn(7.5, 14.5);
+        Bot two = bot(2, 7.5, 7.5, "red");
+        op.members.add(two);
+        assertEquals(EAST, entering(two, T));
+        who.get(two.body).alive = false;
+        op.places.clear();
+        // (no place to be held at: the drill's fault, the entry over)
+        int faults = AiRooms.faults;
+        assertNull(entering(me, T + 1));
+        assertEquals(faults + 1, AiRooms.faults);
+        assertEquals(AiEntryBase.OVER, op.phase);
+        assertEquals(T + 1, op.phaseAt);
+    }
+
+    @Test
+    void fellItsKillerOrItsCornerOrWhereItFellTheFirstOnly() {
+        goingIn(7.5, 7.5);
+        Bot two = bot(2, 9.5, 8.5, "red"), three = bot(3, 6.5, 6.5, "red"), foe = bot(9, 7.5, 6.5, "blue");
+        op.members.add(two);
+        op.members.add(three);
+        AiEntryBase.watchIn(staff, op, op.plan, T);
+        assertEquals(3, op.inAt.size());
+        // not in: not counted
+        Bot four = bot(4, 7.5, 14.5, "red");
+        op.members.add(four);
+        AiEntryBase.fell(staff, op, op.plan, four, T + 1);
+        assertEquals(Long.MIN_VALUE, op.downIn);
+        // its killer down too: its side's corner (two: the second, east); none held after (all in but four)
+        who.get(foe.body).alive = false;
+        who.get(two.body).by = foe.body;
+        int held = AiEntryBase.heldAfter;
+        AiEntryBase.fell(staff, op, op.plan, two, T + 1);
+        assertEquals(T + 1, op.downIn);
+        assertEquals(EAST, op.killer);
+        assertEquals(held + 1, AiEntryBase.heldAfter);
+        // the first only
+        AiEntryBase.fell(staff, op, op.plan, three, T + 2);
+        assertEquals(T + 1, op.downIn);
+        assertEquals(EAST, op.killer);
+        // none known, no corner of its own (the third): where it fell, 1.1 up (-0.0 too as 0.0)
+        op.downIn = Long.MIN_VALUE;
+        who.get(three.body).x = -0.0;
+        who.get(three.body).z = -0.0;
+        op.inAt.put(three, T);
+        op.phase = AiEntryBase.OVER;
+        AiEntryBase.fell(staff, op, op.plan, three, T + 3);
+        assertEquals(new Vec3d(0.0, 1.1, 0.0), op.killer);
+        assertEquals(0L, Double.doubleToRawLongBits(op.killer.x()));
+        assertEquals(held + 1, AiEntryBase.heldAfter);
+        // all in (four gone from it): none held after
+        op.downIn = Long.MIN_VALUE;
+        op.phase = AiEntryBase.GO;
+        op.members.remove(four);
+        AiEntryBase.fell(staff, op, op.plan, three, T + 4);
+        assertEquals(held + 1, AiEntryBase.heldAfter);
+        // watchIn: the dead fall, the rest come in
+        op.downIn = Long.MIN_VALUE;
+        op.inAt.remove(two);
+        op.members.add(four);
+        move(four, 7.5, 9.5);
+        who.get(three.body).alive = false;
+        AiEntryBase.watchIn(staff, op, op.plan, T + 5);
+        assertEquals(T + 5, op.downIn);
+        assertEquals(T + 5, op.inAt.get(four));
+        assertEquals(T + 5, op.inAt.get(two));
+        assertEquals(T + 5, op.deadSeen);
+    }
+
+    @Test
+    void throughInTheRoomOrOnTheWaysCellsOneUpOrDown() {
+        goingIn(7.5, 14.5);
+        assertFalse(AiEntryBase.through(op, op.plan, me));
+        move(me, 7.5, 9.5);
+        assertTrue(AiEntryBase.through(op, op.plan, me));
+        long c = op.way.cells[0];
+        move(me, PosLong.blockX(c) + 0.5, PosLong.blockZ(c) + 0.5);
+        Who w = who.get(me.body);
+        for (double y : new double[] {PosLong.blockY(c) - 1.2, PosLong.blockY(c) + 1.75}) {
+            w.y = y;
+            assertTrue(AiEntryBase.through(op, op.plan, me), "y " + y);
+        }
+        for (double y : new double[] {PosLong.blockY(c) - 1.3, PosLong.blockY(c) + 1.85}) {
+            w.y = y;
+            assertFalse(AiEntryBase.through(op, op.plan, me), "y " + y);
+        }
+        w.y = 0;
+        move(me, PosLong.blockX(c) + 1.5, PosLong.blockZ(c) + 0.5);
+        assertFalse(AiEntryBase.through(op, op.plan, me));
+        op.way = null;
+        move(me, PosLong.blockX(c) + 0.5, PosLong.blockZ(c) + 0.5);
+        assertFalse(AiEntryBase.through(op, op.plan, me));
+    }
+
+    @Test
+    void cornerTheFirstTwoEachToItsSideNoneOnTheLineOrAgainstTheWall() {
+        goingIn(7.5, 7.5);
+        assertEquals(WEST, AiEntryBase.corner(staff, op, op.plan, 0));
+        assertEquals(EAST, AiEntryBase.corner(staff, op, op.plan, 1));
+        assertNull(AiEntryBase.corner(staff, op, op.plan, 2));
+        // on the opening's line; against the side wall
+        op.inner = new long[] {AiEntryBaseTest.at(7, 8)};
+        assertNull(AiEntryBase.corner(staff, op, op.plan, 0));
+        op.inner = new long[] {AiEntryBaseTest.at(5, 8), AiEntryBaseTest.at(9, 6)};
+        assertNull(AiEntryBase.corner(staff, op, op.plan, 0));
+        assertNull(AiEntryBase.corner(staff, op, op.plan, 1));
+        // the one inner place for both
+        op.inner = new long[] {AiEntryBaseTest.at(8, 8)};
+        assertEquals(EAST, AiEntryBase.corner(staff, op, op.plan, 1));
+        assertEquals(EAST, AiEntryBase.corner(staff, op, op.plan, 0));
+        op.inner = new long[0];
+        assertNull(AiEntryBase.corner(staff, op, op.plan, 0));
+        op.inner = new long[] {AiEntryBaseTest.at(8, 8)};
+        op.way = null;
+        assertNull(AiEntryBase.corner(staff, op, op.plan, 0));
+    }
+
+    @Test
+    void cornerItsWalkSixteenAtMostTheThirdInOnlyInTheRoom() {
+        // a long room, x 0..40, z 0..2 (room 0), its way in from the south at (2, 3)
+        Long2IntOpenHashMap rooms = new Long2IntOpenHashMap();
+        rooms.defaultReturnValue(AiRooms.OUTSIDE);
+        for (int x = 0; x <= 40; x++)
+            for (int z = 0; z <= 2; z++) rooms.put(PosLong.block(x, 0, z), 0);
+        AiEntryBase.Op<Bot, Vec3d> o = new AiEntryBase.Op<>(Vec3d.ZERO);
+        o.plan = new AiRooms.Plan(new int[] {123}, new long[] {PosLong.block(20, 0, 1)}, new AiRooms.Way[0], false, rooms, new byte[1], new long[0], new long[0],
+                new AiRooms.Window[0]);
+        o.way = new AiRooms.Way(new long[] {PosLong.block(2, 0, 3)}, Dirs.S, 0, AiRooms.OUTSIDE, 1, false, new long[0], new long[0]);
+        o.room = 0;
+        o.inner = new long[] {PosLong.block(3, 0, 1)};
+        // from (3, 1) east 16 cells to (19, 1): l 16; a third in (16/3) is out of the room: none in
+        assertEquals(new Vec3d(3.5 + 32.0 / 3, 1.1, 1.5), AiEntryBase.corner(staff, o, o.plan, 0));
+        // from (3, 2): one along to (4, 2)... the walk the same, its third in (1/3) in the room
+        // the room at the way's far end (b): its mouth the way's last cell, not its first
+        AiRooms.Way a = o.way;
+        o.way = new AiRooms.Way(new long[] {PosLong.block(9, 0, 4), PosLong.block(2, 0, 3)}, Dirs.N, AiRooms.OUTSIDE, 0, 1, false, new long[0], new long[0]);
+        assertEquals(Dirs.N, o.way.in(0));
+        assertEquals(new Vec3d(3.5 + 32.0 / 3, 1.1, 1.5), AiEntryBase.corner(staff, o, o.plan, 0));
+        o.way = a;
+        o.inner = new long[] {PosLong.block(38, 0, 2)};
+        assertEquals(new Vec3d(38.5 + 2 * 2.0 / 3, 1.1, 2.5 - 2.0 / 3), AiEntryBase.corner(staff, o, o.plan, 0));
     }
 }
