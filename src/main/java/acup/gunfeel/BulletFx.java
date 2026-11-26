@@ -32,25 +32,30 @@ public final class BulletFx {
         return BuiltInRegistries.SOUND_EVENT.getOptional(key).orElseGet(() -> SoundEvent.createVariableRangeEvent(key));
     }
 
-    // sound families: an event `x` may come with `x.f1`, `x.f2`… (groups of similar-sounding tracks, sounds.json).
-    // Hits of the same event within FAMILY_MS share one family, so one shot's pellets sound alike; the next shot rolls again
-    private static final long FAMILY_MS = 80L;
-    private static final java.util.Map<String, long[]> FAMILY = new java.util.HashMap<>();
+    // the level's generator as core's: one wrapper while the generator is the same (no new one a hit, a bit or a whizz)
+    private static @Nullable RandomSource lastSource;
+    private static @Nullable GameRandom lastRandom;
 
+    private static GameRandom rand(RandomSource r) {
+        if (r != lastSource || lastRandom == null) {
+            lastSource = r;
+            lastRandom = GameRandoms.of(r);
+        }
+        return lastRandom;
+    }
+
+    // the render thread's scratch: where a hit's bits fly (read by every bit), one bit's velocity, where a sound is
+    // set, a pass's nearest point and distance; each its own, so none overwrites another before its last read
+    private static final double[] OUT = new double[3], VEL = new double[3], PLACE = new double[3], PASS = new double[4];
+
+    // sound families (BulletFxBase.family): how many `x.f1`, `x.f2`… the sounds have for x
     private static String familyOf(String id, RandomSource r) {
         Identifier key = Identifier.tryParse(id);
         if (key == null) return id;
         var sm = Minecraft.getInstance().getSoundManager();
         int n = 0;
         while (n < 16 && sm.getSoundEvent(key.withSuffix(".f" + (n + 1))) != null) n++;
-        if (n == 0) return id;
-        long now = GunClock.millis();
-        long[] last = FAMILY.get(id);
-        if (last == null || now - last[0] > FAMILY_MS || last[1] >= n) {
-            last = new long[] {now, r.nextInt(n)};
-            FAMILY.put(id, last);
-        }
-        return id + ".f" + (last[1] + 1);
+        return BulletFxBase.family(id, n, rand(r));
     }
 
     // explosive: a round that blows up there; its own blast is loud enough, the hit sound stays at the rule's volume
@@ -86,10 +91,12 @@ public final class BulletFx {
         }
         Vec3 n = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
         // the bullet's direction bounced off the face, so the bits fly back towards the shooter
-        Vec3 out = dir.subtract(n.scale(2 * dir.dot(n))).normalize();
+        double[] out = OUT;
+        BulletFxBase.out(dir.x, dir.y, dir.z, n.x, n.y, n.z, out);
         RandomSource r = level.getRandom();
+        GameRandom gr = rand(r);
         Vec3 p0 = at.add(n.scale(0.02));
-        Crumbs drawn = null;
+        CrumbPick.At<RenderedMesh.Tri> drawn = null;
         boolean looked = false;
         // a block drawn by its renderer (NTM's machines) has no texture for crumbs (the purple and black "missing"
         // squares) or an odd one (its item's icon): crumbs of the colours its model has where the bullet hit
@@ -107,7 +114,7 @@ public final class BulletFx {
             if (part.id().equalsIgnoreCase("block") && byRenderer) {
                 if (!looked) {
                     looked = true;
-                    drawn = Crumbs.at(level, hit.getBlockPos(), hitAt, dir);
+                    drawn = crumbsAt(level, hit.getBlockPos(), hitAt, dir);
                 }
                 if (drawn == null) {
                     // no drawn model there: the block's own crumbs after all (no texture for them: steel-grey ones)
@@ -116,18 +123,16 @@ public final class BulletFx {
                     if (o instanceof net.minecraft.core.particles.BlockParticleOption block)
                         o = new net.minecraft.core.particles.BlockParticleOption(block.getType(), block.getState(), hit.getBlockPos());
                     for (int i = 0; o != null && i < count; i++) {
-                        double sp = 0.05 + r.nextDouble() * 0.15;
+                        BulletFxBase.scatter(out, gr, VEL);
                         emitted++;
-                        emit(level, o, hit.getBlockPos(), p0, (out.x + r.nextGaussian() * 0.35) * sp, (out.y + r.nextGaussian() * 0.35) * sp + 0.03,
-                                (out.z + r.nextGaussian() * 0.35) * sp);
+                        emit(level, o, hit.getBlockPos(), p0, VEL[0], VEL[1], VEL[2]);
                     }
                 }
                 if (drawn != null) {
                     for (int i = 0; i < count; i++) {
-                        double sp = 0.05 + r.nextDouble() * 0.15;
+                        BulletFxBase.scatter(out, gr, VEL);
                         emitted++;
-                        drawn.spawn(level, p0, (out.x + r.nextGaussian() * 0.35) * sp, (out.y + r.nextGaussian() * 0.35) * sp + 0.03,
-                                (out.z + r.nextGaussian() * 0.35) * sp);
+                        spawn(drawn, level, p0, VEL[0], VEL[1], VEL[2]);
                     }
                 }
                 continue;
@@ -137,9 +142,8 @@ public final class BulletFx {
             if (o instanceof net.minecraft.core.particles.BlockParticleOption block) o = new net.minecraft.core.particles.BlockParticleOption(block.getType(), block.getState(), hit.getBlockPos());
             for (int i = 0; i < count; i++) {
                 emitted++;
-                double sp = 0.05 + r.nextDouble() * 0.15;
-                emit(level, o, hit.getBlockPos(), p0, (out.x + r.nextGaussian() * 0.35) * sp, (out.y + r.nextGaussian() * 0.35) * sp + 0.03,
-                        (out.z + r.nextGaussian() * 0.35) * sp);
+                BulletFxBase.scatter(out, gr, VEL);
+                emit(level, o, hit.getBlockPos(), p0, VEL[0], VEL[1], VEL[2]);
             }
         }
         // В логе fx.particles — виды из правила, а не число созданных частиц. Здесь — число частиц, переданных движку.
@@ -153,9 +157,9 @@ public final class BulletFx {
         String id = s.id().equalsIgnoreCase("block") ? "block" : familyOf(s.id(), r);
         SoundEvent e = id.equals("block") ? state.getSoundType().getHitSound() : event(id);
         if (e == null) return;
-        float volume = s.volume() * (explosive ? Math.min(1F, Config.hitVolume) : Config.hitVolume);
+        float volume = BulletFxBase.hitVolume(s.volume(), explosive);
         if (volume <= 0F) return;
-        play(level, at, e, volume, s.pitch() * (0.9F + r.nextFloat() * 0.2F), fx.range());
+        play(level, at, e, volume, BulletFxBase.pitch(s.pitch(), gr), fx.range());
     }
 
     // Обычная физика TerrainParticle; место появления остаётся на входе в хитбокс.
@@ -190,19 +194,14 @@ public final class BulletFx {
         var probe = new net.minecraft.client.resources.sounds.SimpleSoundInstance(e, SoundSource.PLAYERS, 1F, 1F, RandomSource.create(seed), at.x, at.y, at.z);
         probe.resolve(sm);
         float fade = probe.getSound() == null ? 16F : Math.max(1, probe.getSound().getAttenuationDistance());
-        Vec3 p = at;
-        if (range > fade) {
-            Vec3 ear = Minecraft.getInstance().gameRenderer.mainCamera().position();
-            double d = at.distanceTo(ear);
-            if (d >= range) return;
-            p = ear.add(at.subtract(ear).scale(fade / range));
-        }
-        // Minecraft plays no louder than volume 1: louder, the same track at the same pitch several times at once
-        // (each copy at most 1, so each fades over `fade`)
-        int copies = Math.min(4, Math.max(1, (int) Math.ceil(volume - 1e-3F)));
+        Vec3 ear = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        double[] p = PLACE;
+        if (!BulletFxBase.placed(at.x, at.y, at.z, ear.x, ear.y, ear.z, range, fade, p)) return;
+        // each copy at most 1, so each fades over `fade`
+        int copies = BulletFxBase.copies(volume);
         for (int i = 0; i < copies; i++) {
             sm.play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(e, SoundSource.PLAYERS, volume / copies, pitch,
-                    RandomSource.create(seed), p.x, p.y, p.z));
+                    RandomSource.create(seed), p[0], p[1], p[2]));
         }
     }
 
@@ -228,134 +227,64 @@ public final class BulletFx {
         });
     }
 
-    // the drawn model under a hit point: its texture there, to take the crumbs' colours from
-    private record Crumbs(RenderedMesh.Tri tri, float u, float v, double du, double dv) {
-        // the bullet's line through the hit (the hit is on the block's cells or hitbox, up to a cell off the model):
-        // the first shown pixel it meets near there; else the triangle closest to the point
-        static @Nullable Crumbs at(ClientLevel level, net.minecraft.core.BlockPos pos, Vec3 at, Vec3 dir) {
-            Vec3 nd0 = dir.normalize();
-            // the server's hit may be on the block's hitbox, the model deeper in: up to 3 blocks along the line
-            var box = new net.minecraft.world.phys.AABB(at.subtract(nd0.scale(0.5)), at.add(nd0.scale(3))).inflate(0.5);
-            List<RenderedMesh.Tri> near = new java.util.ArrayList<>(RenderedMesh.within(level, box));
-            // a window's clear pixels have no colour to give
-            near.removeIf(t -> t.tex() instanceof RenderedMesh.Window);
-            int drawnBy = near.size();
-            // block models only of the machine's own mod (its other blocks): the line runs on through the hitbox,
-            // past the model, into the grass and stone behind it
-            String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getNamespace();
-            for (RenderedMesh.Tri t : RenderedMesh.models(level, box, pos, new net.minecraft.world.phys.AABB(pos), new boolean[1],
-                    java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()))) {
-                if (t.block() == null || t.block().equals(pos)
-                        || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(t.block()).getBlock()).getNamespace().equals(ns))
-                    near.add(t);
-            }
-            why = "no triangles";
-            Crumbs got = find(near, at, dir);
-            note(level, pos, drawnBy, near.size() - drawnBy, got);
-            return got;
+    // the drawn model under a hit point (CrumbPick): the bullet's line through the hit (the hit is on the block's cells
+    // or hitbox, up to a cell off the model)
+    private static CrumbPick.@Nullable At<RenderedMesh.Tri> crumbsAt(ClientLevel level, net.minecraft.core.BlockPos pos, Vec3 at, Vec3 dir) {
+        Vec3 nd0 = dir.normalize();
+        // the server's hit may be on the block's hitbox, the model deeper in: up to 3 blocks along the line
+        var box = new net.minecraft.world.phys.AABB(at.subtract(nd0.scale(0.5)), at.add(nd0.scale(3))).inflate(0.5);
+        List<RenderedMesh.Tri> near = new java.util.ArrayList<>(RenderedMesh.within(level, box));
+        // a window's clear pixels have no colour to give
+        near.removeIf(t -> t.tex() instanceof RenderedMesh.Window);
+        int drawnBy = near.size();
+        // block models only of the machine's own mod (its other blocks): the line runs on through the hitbox,
+        // past the model, into the grass and stone behind it
+        String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getNamespace();
+        for (RenderedMesh.Tri t : RenderedMesh.models(level, box, pos, new net.minecraft.world.phys.AABB(pos), new boolean[1],
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()))) {
+            if (t.block() == null || t.block().equals(pos)
+                    || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(t.block()).getBlock()).getNamespace().equals(ns))
+                near.add(t);
         }
+        CrumbPick.why = "no triangles";
+        CrumbPick.At<RenderedMesh.Tri> got = CrumbPick.find(near, at.x, at.y, at.z, dir.x, dir.y, dir.z, t -> RenderedMesh.texName(t.tex()));
+        note(level, pos, drawnBy, near.size() - drawnBy, got);
+        return got;
+    }
 
-        private static final java.util.Map<net.minecraft.world.level.block.Block, Integer> NOTED = new java.util.HashMap<>();
+    private static final java.util.Map<net.minecraft.world.level.block.Block, Integer> NOTED = new java.util.HashMap<>();
 
-        // the first few hits on each kind of block: what the crumbs were made from, to the log
-        private static void note(ClientLevel level, net.minecraft.core.BlockPos pos, int drawnBy, int models, @Nullable Crumbs got) {
-            var block = level.getBlockState(pos).getBlock();
-            int n = NOTED.merge(block, 1, Integer::sum);
-            if (n > 5) return;
-            String what = "none";
-            if (got != null) {
-                int c = got.tri().tex().color(got.u(), got.v());
-                what = String.format(java.util.Locale.ROOT, "%s colour #%08x", RenderedMesh.texName(got.tri().tex()), c);
-            }
-            GunFeel.LOGGER.info("Bullet crumbs on {}: {} renderer triangles, {} model triangles near, {}; crumbs from {}",
-                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block), drawnBy, models, why, what);
+    // the first few hits on each kind of block: what the crumbs were made from, to the log
+    private static void note(ClientLevel level, net.minecraft.core.BlockPos pos, int drawnBy, int models, CrumbPick.@Nullable At<RenderedMesh.Tri> got) {
+        var block = level.getBlockState(pos).getBlock();
+        int n = NOTED.merge(block, 1, Integer::sum);
+        if (n > 5) return;
+        String what = "none";
+        if (got != null) {
+            int c = got.tri().tex().color(got.u(), got.v());
+            what = String.format(java.util.Locale.ROOT, "%s colour #%08x", RenderedMesh.texName(got.tri().tex()), c);
         }
+        GunFeel.LOGGER.info("Bullet crumbs on {}: {} renderer triangles, {} model triangles near, {}; crumbs from {}",
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block), drawnBy, models, CrumbPick.why, what);
+    }
 
-        private static String why = "";
+    // one crumb: a pixel near the hit (up to 2 pixels off), shaded as block crumbs are
+    private static void spawn(CrumbPick.At<RenderedMesh.Tri> c, ClientLevel level, Vec3 p, double vx, double vy, double vz) {
+        Minecraft.getInstance().particleEngine.add(make(c, level, p, vx, vy, vz));
+    }
 
-        private static @Nullable Crumbs find(List<RenderedMesh.Tri> near, Vec3 at, Vec3 dir) {
-            if (near.isEmpty()) return null;
-            Vec3 nd = dir.normalize();
-            org.joml.Vector3d o = new org.joml.Vector3d(at.x - nd.x * 0.3, at.y - nd.y * 0.3, at.z - nd.z * 0.3), dv = new org.joml.Vector3d(nd.x, nd.y, nd.z);
-            Crumbs first = null;
-            double firstT = 3.3;
-            int crossing = 0, clear = 0, noColour = 0;
-            for (RenderedMesh.Tri t : near) {
-                double k = t.cross(o, dv);
-                if (Double.isNaN(k) || k < 0 || k >= 3.3) continue;
-                crossing++;
-                org.joml.Vector3d pt0 = new org.joml.Vector3d(dv).mul(k).add(o);
-                double[] w0 = t.weights(pt0, 1e-3);
-                if (w0 == null || !t.opaqueAt(w0)) {
-                    clear++;
-                    continue;
-                }
-                Crumbs c = of(t, pt0);
-                if (c == null) {
-                    noColour++;
-                    if (noColour == 1) why = "first colourless: " + RenderedMesh.texName(t.tex());
-                    continue;
-                }
-                if (k >= firstT) continue;
-                firstT = k;
-                first = c;
-            }
-            why = String.format(java.util.Locale.ROOT, "%d crossings (%d on clear pixels, %d without colour%s), first shown at %.2f",
-                    crossing, clear, noColour, noColour > 0 ? "; " + why : "", first == null ? Double.NaN : firstT - 0.3);
-            if (first != null) return first;
-            org.joml.Vector3d pt = new org.joml.Vector3d(at.x, at.y, at.z);
-            // no shown pixel on the line (the hitbox is bigger than the model): the machine's surface nearest the hit
-            Crumbs best = null;
-            double bestD = 1.0;
-            for (RenderedMesh.Tri t : near) {
-                org.joml.Vector3d tn = t.normal();
-                if (tn == null) continue;
-                double d = Math.abs(tn.dot(new org.joml.Vector3d(pt).sub(t.corner(0))));
-                if (d >= bestD) continue;
-                double[] w = t.weights(pt, 1e-3);
-                if (w == null || !t.opaqueAt(w)) continue;
-                float u = (float) (w[0] * t.uv()[0] + w[1] * t.uv()[2] + w[2] * t.uv()[4]);
-                float v = (float) (w[0] * t.uv()[1] + w[1] * t.uv()[3] + w[2] * t.uv()[5]);
-                if (t.tex().color(u, v) == 0) continue;
-                double[] g = t.tex().grid();
-                bestD = d;
-                best = new Crumbs(t, u, v, g == null ? 0.01 : g[1], g == null ? 0.01 : g[3]);
-            }
-            return best;
-        }
-
-        private static @Nullable Crumbs of(RenderedMesh.Tri t, org.joml.Vector3d pt) {
-            double[] w = t.weights(pt, 1e-3);
-            if (w == null || !t.opaqueAt(w)) return null;
-            float u = (float) (w[0] * t.uv()[0] + w[1] * t.uv()[2] + w[2] * t.uv()[4]);
-            float v = (float) (w[0] * t.uv()[1] + w[1] * t.uv()[3] + w[2] * t.uv()[5]);
-            if (t.tex().color(u, v) == 0) return null;
-            double[] g = t.tex().grid();
-            return new Crumbs(t, u, v, g == null ? 0.01 : g[1], g == null ? 0.01 : g[3]);
-        }
-
-        // one crumb: a pixel near the hit (up to 2 pixels off), shaded as block crumbs are
-        void spawn(ClientLevel level, Vec3 p, double vx, double vy, double vz) {
-            Minecraft.getInstance().particleEngine.add(make(level, p, vx, vy, vz));
-        }
-
-        net.minecraft.client.particle.TerrainParticle make(ClientLevel level, Vec3 p, double vx, double vy, double vz) {
-            RandomSource r = level.getRandom();
-            int c = 0;
-            for (int i = 0; i < 4 && (c >>> 24) < 26; i++)
-                c = tri.tex().color(u + (float) ((r.nextInt(5) - 2) * du), v + (float) ((r.nextInt(5) - 2) * dv));
-            if ((c >>> 24) < 26) c = tri.tex().color(u, v);
-            var particle = new net.minecraft.client.particle.TerrainParticle(level, p.x, p.y, p.z, vx, vy, vz,
-                    net.minecraft.world.level.block.Blocks.SNOW_BLOCK.defaultBlockState());
-            particle.setColor(0.6F * ((c >> 16) & 255) / 255F, 0.6F * ((c >> 8) & 255) / 255F, 0.6F * (c & 255) / 255F);
-            return particle;
-        }
+    private static net.minecraft.client.particle.TerrainParticle make(CrumbPick.At<RenderedMesh.Tri> at, ClientLevel level, Vec3 p, double vx, double vy, double vz) {
+        int c = BulletFxBase.crumbColor(at.tri().tex(), at.u(), at.v(), at.du(), at.dv(), rand(level.getRandom()));
+        var particle = new net.minecraft.client.particle.TerrainParticle(level, p.x, p.y, p.z, vx, vy, vz,
+                net.minecraft.world.level.block.Blocks.SNOW_BLOCK.defaultBlockState());
+        particle.setColor(BulletFxBase.shade(c, 16), BulletFxBase.shade(c, 8), BulletFxBase.shade(c, 0));
+        return particle;
     }
 
     // where a block's crumbs were looked up this tick: an explosion makes a dozen at once
     private static net.minecraft.core.BlockPos dustPos;
     private static long dustTick = Long.MIN_VALUE;
-    private static @Nullable Crumbs dustCrumbs;
+    private static CrumbPick.@Nullable At<RenderedMesh.Tri> dustCrumbs;
 
     // block crumbs anyone makes (NTM's explosion debris, vanilla's) of a block with no particle texture (NTM's
     // machine cells: purple and black squares): crumbs of the machine's drawn colours there instead, else steel-grey
@@ -374,7 +303,7 @@ public final class BulletFx {
                 pos = q.immutable();
             }
         }
-        Crumbs crumbs = null;
+        CrumbPick.At<RenderedMesh.Tri> crumbs = null;
         if (pos != null) {
             long tick = level.getGameTime();
             if (tick == dustTick && pos.equals(dustPos)) {
@@ -382,13 +311,13 @@ public final class BulletFx {
             } else {
                 Vec3 dir = Vec3.atCenterOf(pos).subtract(at);
                 if (dir.lengthSqr() < 0.01) dir = new Vec3(0, -1, 0);
-                crumbs = Crumbs.at(level, pos, at, dir);
+                crumbs = crumbsAt(level, pos, at, dir);
                 dustTick = tick;
                 dustPos = pos;
                 dustCrumbs = crumbs;
             }
         }
-        if (crumbs != null) return crumbs.make(level, at, vx, vy, vz);
+        if (crumbs != null) return make(crumbs, level, at, vx, vy, vz);
         return new net.minecraft.client.particle.TerrainParticle(level, x, y, z, vx, vy, vz,
                 net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
     }
@@ -404,12 +333,9 @@ public final class BulletFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || owner == mc.player.getId()) return null;
         Vec3 eye = mc.player.getEyePosition();
-        Vec3 ab = b.subtract(a);
-        double l2 = ab.lengthSqr();
-        double k = l2 < 1e-9 ? 0.0 : Math.clamp(eye.subtract(a).dot(ab) / l2, 0.0, 1.0);
-        if (l2 >= 1e-9 && (k <= 0.0 || k >= 1.0)) return null;
-        Vec3 near = a.add(ab.scale(k));
-        return new Pass(near, near.distanceTo(eye));
+        double[] q = PASS;
+        if (!BulletFxBase.pass(a.x, a.y, a.z, b.x, b.y, b.z, eye.x, eye.y, eye.z, q)) return null;
+        return new Pass(new Vec3(q[0], q[1], q[2]), q[3]);
     }
 
     // the bullet whizzes when it passed within the rule's radius of the player's eyes; true when it did, so it whizzes once
@@ -422,19 +348,18 @@ public final class BulletFx {
         if (d > w.radius()) return false;
         SoundEvent e = event(w.sound().id());
         if (e == null) return false;
-        RandomSource r = level.getRandom();
-        // closer: louder and a little higher; faster bullets (NTM's usual is 10 blocks a tick) higher too
-        float close = (float) (1.0 - d / w.radius());
-        float vol = w.sound().volume() * (0.4F + 0.6F * close);
-        float fast = (float) Math.clamp(Math.pow(speed / 10.0, 0.25), 0.9, 1.15);
-        float pitch = w.sound().pitch() * fast * (0.9F + 0.15F * close) * (0.88F + r.nextFloat() * 0.24F);
+        GameRandom r = rand(level.getRandom());
+        // closer: louder and a little higher; faster bullets higher too
+        float close = BulletFxBase.close(d, w.radius());
+        float vol = BulletFxBase.whizzVolume(w.sound().volume(), close);
+        float pitch = BulletFxBase.whizzPitch(w.sound().pitch(), speed, close, r);
         level.playLocalSound(near.x, near.y, near.z, e, SoundSource.PLAYERS, vol, pitch, false);
         // passing right by the head: the snap of the bullet's shock wave on top
         if (w.crack() != null && d <= w.crackRadius()) {
             SoundEvent c = event(w.crack().id());
             if (c != null) {
-                float cv = w.crack().volume() * (float) (0.6 + 0.4 * (1.0 - d / Math.max(0.01, w.crackRadius())));
-                level.playLocalSound(near.x, near.y, near.z, c, SoundSource.PLAYERS, cv, w.crack().pitch() * (0.9F + r.nextFloat() * 0.2F), false);
+                float cv = BulletFxBase.crackVolume(w.crack().volume(), d, w.crackRadius());
+                level.playLocalSound(near.x, near.y, near.z, c, SoundSource.PLAYERS, cv, BulletFxBase.pitch(w.crack().pitch(), r), false);
             }
         }
         return true;
