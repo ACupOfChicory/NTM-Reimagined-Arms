@@ -287,23 +287,9 @@ public final class Tracers {
         Follow(RenderedMesh.Anchor a, Vector3d world, float[] mesh, int light) {
             be = a.be();
             key = a.key();
-            org.joml.Matrix4f inv = new org.joml.Matrix4f(a.pose()).invert();
             Vector3f c = new Vector3f((float) (world.x - be.getX()), (float) (world.y - be.getY()), (float) (world.z - be.getZ()));
-            center = inv.transformPosition(c, new Vector3f());
-            model = mesh.clone();
-            Vector3f n = inv.transformDirection(new Vector3f(mesh[0], mesh[1], mesh[2]), new Vector3f()).normalize();
-            model[0] = n.x;
-            model[1] = n.y;
-            model[2] = n.z;
-            for (int k = 3; k < model.length; ) {
-                int count = (int) model[k++];
-                for (int i = 0; i < count; i++, k += 6) {
-                    Vector3f v = inv.transformPosition(c.x + mesh[k], c.y + mesh[k + 1], c.z + mesh[k + 2], new Vector3f());
-                    model[k] = v.x;
-                    model[k + 1] = v.y;
-                    model[k + 2] = v.z;
-                }
-            }
+            center = new Vector3f();
+            model = PartHoleMesh.toPart(a.pose(), c, mesh, center);
             placed = new org.joml.Matrix4f(a.pose());
             pos = new Vec3(world.x, world.y, world.z);
             this.mesh = mesh;
@@ -325,95 +311,17 @@ public final class Tracers {
             boolean samePose = now.pose().equals(placed), sameCut = java.util.Arrays.deepEquals(now.planes(), cut);
             if (samePose && sameCut) return false;
             if(HoleBenchMetrics.CHECK_MOTION) HoleBenchMetrics.poseUpdates++;
-            Perf.moved(be, !samePose, !sameCut, poseDiff(now.pose(), placed), cutDiff(now.planes(), cut));
+            Perf.moved(be, !samePose, !sameCut, PartHoleMesh.poseDiff(now.pose(), placed), PartHoleMesh.cutDiff(now.planes(), cut));
             placed = new org.joml.Matrix4f(now.pose());
-            cut = now.planes() == null ? null : copy(now.planes());
-            Vector3f c = placed.transformPosition(center, new Vector3f());
+            cut = now.planes() == null ? null : PartHoleMesh.copy(now.planes());
+            Vector3f c = new Vector3f(), n = new Vector3f();
+            mesh = PartHoleMesh.place(placed, cut, center, model, c, n);
             Vec3 at = new Vec3(be.getX() + c.x, be.getY() + c.y, be.getZ() + c.z);
-            Vector3f n = placed.transformDirection(new Vector3f(model[0], model[1], model[2]), new Vector3f()).normalize();
-            List<float[]> polys = new ArrayList<>();
-            for (int k = 3; k < model.length; ) {
-                int count = (int) model[k++];
-                List<float[]> poly = new ArrayList<>(count);
-                for (int i = 0; i < count; i++, k += 6) poly.add(new float[] {model[k], model[k + 1], model[k + 2], model[k + 3], model[k + 4], model[k + 5]});
-                if (cut != null) for (float[] plane : cut) poly = keep(poly, plane);
-                if (poly.size() < 3) continue;
-                float[] out = new float[poly.size() * 6];
-                for (int i = 0; i < poly.size(); i++) {
-                    float[] v = poly.get(i);
-                    Vector3f w = placed.transformPosition(v[0], v[1], v[2], new Vector3f());
-                    out[i * 6] = w.x - c.x;
-                    out[i * 6 + 1] = w.y - c.y;
-                    out[i * 6 + 2] = w.z - c.z;
-                    out[i * 6 + 3] = v[3];
-                    out[i * 6 + 4] = v[4];
-                    out[i * 6 + 5] = v[5];
-                }
-                polys.add(out);
-            }
-            if (polys.isEmpty()) {
-                mesh = null;
-            } else {
-                int size = 3;
-                for (float[] pl : polys) size += 1 + pl.length;
-                float[] m = new float[size];
-                m[0] = n.x;
-                m[1] = n.y;
-                m[2] = n.z;
-                int k = 3;
-                for (float[] pl : polys) {
-                    m[k++] = pl.length / 6;
-                    System.arraycopy(pl, 0, m, k, pl.length);
-                    k += pl.length;
-                }
-                mesh = m;
-            }
             if (at.distanceToSqr(pos) > 1e-4) light = LightCoordsUtil.getLightCoords(level, BlockPos.containing(at.x + n.x * 0.05, at.y + n.y * 0.05, at.z + n.z * 0.05));
             pos = at;
             return true;
         }
 
-        // the largest change of an element (for Perf)
-        private static float poseDiff(org.joml.Matrix4fc a, org.joml.Matrix4fc b) {
-            if (b == null) return Float.NaN;
-            float m = 0;
-            for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) m = Math.max(m, Math.abs(a.get(c, r) - b.get(c, r)));
-            return m;
-        }
-
-        private static float cutDiff(float[][] a, float[][] b) {
-            if (a == null || b == null || a.length != b.length) return Float.NaN;
-            float m = 0;
-            for (int i = 0; i < a.length; i++) {
-                if (a[i].length != b[i].length) return Float.NaN;
-                for (int j = 0; j < a[i].length; j++) m = Math.max(m, Math.abs(a[i][j] - b[i][j]));
-            }
-            return m;
-        }
-
-        private static float[][] copy(float[][] a) {
-            float[][] o = new float[a.length][];
-            for (int i = 0; i < a.length; i++) o[i] = a[i].clone();
-            return o;
-        }
-
-        // the polygon's part on the kept side of the plane (n . p - d >= 0), texture coordinates carried along
-        private static List<float[]> keep(List<float[]> poly, float[] plane) {
-            List<float[]> out = new ArrayList<>(poly.size() + 2);
-            for (int i = 0; i < poly.size(); i++) {
-                float[] a = poly.get(i), b = poly.get((i + 1) % poly.size());
-                float da = a[0] * plane[0] + a[1] * plane[1] + a[2] * plane[2] - plane[3];
-                float db = b[0] * plane[0] + b[1] * plane[1] + b[2] * plane[2] - plane[3];
-                if (da >= 0) out.add(a);
-                if ((da >= 0) != (db >= 0)) {
-                    float t = da / (da - db);
-                    float[] m = new float[6];
-                    for (int j = 0; j < 6; j++) m[j] = a[j] + (b[j] - a[j]) * t;
-                    out.add(m);
-                }
-            }
-            return out;
-        }
     }
 
     // holes on moving parts put where their part is this frame; gone with the part (the block entity gone, the part
