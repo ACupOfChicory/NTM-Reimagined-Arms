@@ -760,11 +760,7 @@ public final class AiEntryBase {
 
     /** the entry's next part, when its time has come (whoever of it thinks first this tick) */
     static <B extends AiBotBase, V> void advance(Staff<V> staff, Op<B, V> op, Object level, long tick) {
-        if (op.plan != null && (op.phase == GO || op.phase == OVER) && tick - op.phaseAt <= GO_MAX + ENTER_AIM + HOLD_AFTER) {
-            EnterCheck c = enterCheck;
-            if (c == null) watchIn(staff, op, op.plan, tick);
-            else c.watchIn(staff, op, op.plan, tick);
-        }
+        if (op.plan != null && (op.phase == GO || op.phase == OVER) && tick - op.phaseAt <= GO_MAX + ENTER_AIM + HOLD_AFTER) watchIn(staff, op, op.plan, tick);
         op.members.removeIf(b -> !AiSquadsBase.alive(b));
         switch (op.phase) {
             case STACK -> {
@@ -1280,8 +1276,7 @@ public final class AiEntryBase {
             if (i < 0) continue;
             try {
                 // (it may be of an older entry too, over: the next one's turn)
-                EnterCheck c = enterCheck;
-                V look = c == null ? entering(staff, op, op.plan, bot, i, tick) : c.entering(staff, op, op.plan, bot, i, tick);
+                V look = entering(staff, op, op.plan, bot, i, tick);
                 if (look != null) return look;
             } catch (RuntimeException e) {
                 AiRooms.fault("going in", op.lost, e);
@@ -1386,14 +1381,6 @@ public final class AiEntryBase {
         }
         return staff.vectors().make(x, PosLong.blockY(start) + 1.1, z);
     }
-
-    /** N13b's check (26.2's AiN13bAlike: core's going in, then the former code's); goes with its cleanup */
-    interface EnterCheck {
-        <B extends AiBotBase, V> @Nullable V entering(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, B bot, int i, long tick);
-        <B extends AiBotBase, V> void watchIn(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, long tick);
-    }
-
-    static @Nullable EnterCheck enterCheck;
 
     /** the thrower: out before the way in, its door opened, the grenade in; then back beside it as its arm goes over */
     static <B extends AiBotBase, V> void frag(Staff<V> staff, Op<B, V> op, Object s, B bot, Object level, long tick) {
