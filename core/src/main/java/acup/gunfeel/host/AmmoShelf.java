@@ -95,6 +95,38 @@ public interface AmmoShelf {
     /** (26.2: IMagazine.isInfiniteBag) */
     boolean isInfiniteBag(Object stack);
 
+    // ---- unload (AmmoLockBase.unload): rounds back as items
+
+    /** One item of the round's ammo, null or empty for none (26.2: ammoStack()). */
+    @Nullable Object ammoStack(Object round);
+
+    /** A new stack of the same item, n of it (26.2: copyWithCount(n)). */
+    Object copyWithCount(Object stack, int n);
+
+    /** n fewer in the stack itself (26.2: shrink(n)). */
+    void shrink(Object stack, int n);
+
+    /** (26.2: ItemStack.isSameItemSameComponents(a, b)) */
+    boolean isSameItemSameComponents(Object a, Object b);
+
+    /** What one slot of the container takes of that stack (26.2: the bag's getMaxStackSize(stack)). */
+    int getMaxStackSize(Object container, Object stack);
+
+    /** (26.2: setItem(j, stack)) */
+    void setItem(Object container, int j, Object stack);
+
+    /**
+     * Into the player's inventory, the stack passed itself shrinking by what was taken (26.2: Inventory.add; what it
+     * returns is not used). In creative the game empties it and takes all (hasInfiniteMaterials).
+     */
+    void add(Object inv, Object stack);
+
+    /** Dropped in the world at the player (26.2: player.drop(stack, false)). */
+    void drop(Object player, Object stack);
+
+    /** The player's inventory (26.2: getInventory()). */
+    Object inventory(Object player);
+
     AmmoShelf MISSING = new AmmoShelf() {
         private UnsupportedOperationException none() {
             return new UnsupportedOperationException("no AmmoShelf here");
@@ -123,5 +155,14 @@ public interface AmmoShelf {
         @Override public int getCount(Object stack) { throw none(); }
         @Override public @Nullable Object ammoBag(Object stack) { throw none(); }
         @Override public boolean isInfiniteBag(Object stack) { throw none(); }
+        @Override public @Nullable Object ammoStack(Object round) { throw none(); }
+        @Override public Object copyWithCount(Object stack, int n) { throw none(); }
+        @Override public void shrink(Object stack, int n) { throw none(); }
+        @Override public boolean isSameItemSameComponents(Object a, Object b) { throw none(); }
+        @Override public int getMaxStackSize(Object container, Object stack) { throw none(); }
+        @Override public void setItem(Object container, int j, Object stack) { throw none(); }
+        @Override public void add(Object inv, Object stack) { throw none(); }
+        @Override public void drop(Object player, Object stack) { throw none(); }
+        @Override public Object inventory(Object player) { throw none(); }
     };
 }

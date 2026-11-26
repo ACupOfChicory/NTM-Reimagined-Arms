@@ -28,8 +28,9 @@ import org.objectweb.asm.tree.MethodNode;
 import acup.gunfeel.host.AmmoShelf;
 
 // AmmoLockBase's shelf on 26.2 (AmmoLock.Shelf): each method the one game call the old AmmoLock made in its place
-// (2520a8b: count, pick, belt, reload), named after it; the facades MixinAmmoLock, MixinAmmoLockBelt, the HUD, the menu,
-// the AI and the stands call keep their descriptors, and only pass on to core
+// (2520a8b: count, pick, belt, reload; d186958: unload), named after it; the facades MixinAmmoLock, MixinAmmoLockBelt,
+// the HUD, the menu, the AI and the stands call keep their descriptors, and only pass on to core; select, still here,
+// reads and unloads as it did
 class AmmoShelfReads26Test {
     static final Map<String, List<String>> WANT = new TreeMap<>();
 
@@ -57,6 +58,15 @@ class AmmoShelfReads26Test {
         WANT.put("setFromBag", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "CHECKCAST com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase", "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.index:I", "indy makeConcatWithConstants [gunfeel_frombag\u0001]", "IFEQ", "ICONST_1", "GOTO", "ICONST_0", "com/hbm/items/weapon/sedna/ItemGunBaseNT.setValueInt(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;I)V", "RETURN"));
         WANT.put("setType", List.of("CHECKCAST com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase", "CHECKCAST net/minecraft/world/item/ItemStack", "CHECKCAST com/hbm/items/weapon/sedna/BulletConfig", "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.setType(Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/BulletConfig;)V", "RETURN"));
         WANT.put("unchoose", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "ldc gunfeel_ammonext", "ICONST_0", "com/hbm/items/weapon/sedna/ItemGunBaseNT.setValueInt(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;I)V", "RETURN"));
+        WANT.put("ammoStack", List.of("CHECKCAST com/hbm/items/weapon/sedna/BulletConfig", "com/hbm/items/weapon/sedna/BulletConfig.ammoStack()Lnet/minecraft/world/item/ItemStack;", "ARETURN"));
+        WANT.put("copyWithCount", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/item/ItemStack.copyWithCount(I)Lnet/minecraft/world/item/ItemStack;", "ARETURN"));
+        WANT.put("shrink", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/item/ItemStack.shrink(I)V", "RETURN"));
+        WANT.put("isSameItemSameComponents", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/item/ItemStack.isSameItemSameComponents(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z", "IRETURN"));
+        WANT.put("getMaxStackSize", List.of("CHECKCAST net/minecraft/world/Container", "CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/Container.getMaxStackSize(Lnet/minecraft/world/item/ItemStack;)I", "IRETURN"));
+        WANT.put("setItem", List.of("CHECKCAST net/minecraft/world/Container", "CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/Container.setItem(ILnet/minecraft/world/item/ItemStack;)V", "RETURN"));
+        WANT.put("add", List.of("CHECKCAST net/minecraft/world/entity/player/Inventory", "CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/entity/player/Inventory.add(Lnet/minecraft/world/item/ItemStack;)Z", "POP", "RETURN"));
+        WANT.put("drop", List.of("CHECKCAST net/minecraft/server/level/ServerPlayer", "CHECKCAST net/minecraft/world/item/ItemStack", "ICONST_0", "net/minecraft/server/level/ServerPlayer.drop(Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/world/entity/item/ItemEntity;", "POP", "RETURN"));
+        WANT.put("inventory", List.of("CHECKCAST net/minecraft/server/level/ServerPlayer", "net/minecraft/server/level/ServerPlayer.getInventory()Lnet/minecraft/world/entity/player/Inventory;", "ARETURN"));
     }
 
     static ClassNode node(Class<?> type) throws Exception {
@@ -131,5 +141,40 @@ class AmmoShelfReads26Test {
         for (String f : List.of("KEY:Ljava/lang/String;", "NEXT:Ljava/lang/String;", "FROM_BAG:Ljava/lang/String;", "INFINITE:I", "STACK:Ljava/lang/ThreadLocal;"))
             assertTrue(n.fields.stream().anyMatch(x -> (x.name + ":" + x.desc).equals(f) && (x.access & Opcodes.ACC_PUBLIC) != 0 && (x.access & Opcodes.ACC_STATIC) != 0), f);
         assertEquals(AmmoLockBase.INFINITE, AmmoLock.INFINITE);
+        assertEquals(List.of("acup/gunfeel/AmmoLockBase.unload(Ljava/lang/Object;Ljava/lang/Object;IZ)V", "RETURN"), code(own(n, "unload")));
+    }
+
+    // select at d186958, every game call in its order: unload, then the magazine emptied, its type set, the reload
+    @Test
+    void selectUnloadsThenEmptiesThenReloadsAsItDid() throws Exception {
+        assertEquals(List.of(
+                "net/minecraft/server/level/ServerPlayer.getMainHandItem()Lnet/minecraft/world/item/ItemStack;",
+                "net/minecraft/world/item/ItemStack.getItem()Lnet/minecraft/world/item/Item;",
+                "com/hbm/items/weapon/sedna/BulletConfig.configs:Ljava/util/List;",
+                "java/util/List.size()I",
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT.getConfigCount()I",
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT.getState(Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;",
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState.IDLE:Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;",
+                "acup/gunfeel/AmmoLock.primary(Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/IMagazine;",
+                "com/hbm/items/weapon/sedna/BulletConfig.configs:Ljava/util/List;",
+                "java/util/List.get(I)Ljava/lang/Object;",
+                "acup/gunfeel/AmmoLock.accepted(Lcom/hbm/items/weapon/sedna/mags/IMagazine;)Ljava/util/List;",
+                "java/util/List.contains(Ljava/lang/Object;)Z",
+                "net/minecraft/server/level/ServerPlayer.getInventory()Lnet/minecraft/world/entity/player/Inventory;",
+                "acup/gunfeel/AmmoLock.count(Lcom/hbm/items/weapon/sedna/BulletConfig;Lnet/minecraft/world/Container;)I",
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT.setValueInt(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;I)V",
+                "com/hbm/items/weapon/sedna/mags/MagazineBelt.setMagType(Lnet/minecraft/world/item/ItemStack;I)V",
+                "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.getType(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;",
+                "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.getAmount(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)I",
+                "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.getCapacity(Lnet/minecraft/world/item/ItemStack;)I",
+                "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.index:I",
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT.getValueInt(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;)I",
+                "acup/gunfeel/AmmoLock.unload(Lnet/minecraft/server/level/ServerPlayer;Lcom/hbm/items/weapon/sedna/BulletConfig;IZ)V",
+                "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.setAmount(Lnet/minecraft/world/item/ItemStack;I)V",
+                "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.setType(Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/BulletConfig;)V",
+                "com/hbm/handler/HbmKeybinds$EnumKeybind.RELOAD:Lcom/hbm/handler/HbmKeybinds$EnumKeybind;",
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT.handleKeybind(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/HbmKeybinds$EnumKeybind;Z)V",
+                "com/hbm/handler/HbmKeybinds$EnumKeybind.RELOAD:Lcom/hbm/handler/HbmKeybinds$EnumKeybind;",
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT.handleKeybind(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/HbmKeybinds$EnumKeybind;Z)V"), accesses(own(node(AmmoLock.class), "select")));
     }
 }

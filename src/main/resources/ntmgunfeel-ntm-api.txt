@@ -1,6 +1,5 @@
 AMMO_BAG field com/hbm/inventory/container/ModMenus AMMO_BAG Lcom/hbm/registration/RegistryHandle;
 AMMO_BAG method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
-AMMO_CHOICE class com/hbm/inventory/ItemStackContainer
 AMMO_CHOICE class com/hbm/items/weapon/sedna/BulletConfig
 AMMO_CHOICE class com/hbm/items/weapon/sedna/ItemGunBaseNT
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/IMagazine
@@ -25,10 +24,6 @@ AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineBelt acceptedBullets L
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase acceptedBullets Ljava/util/List;
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase index I
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getContainerSize ()I
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getItem (I)Lnet/minecraft/world/item/ItemStack;
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getMaxStackSize (Lnet/minecraft/world/item/ItemStack;)I
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer setItem (ILnet/minecraft/world/item/ItemStack;)V
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig matchesAmmo (Lnet/minecraft/world/item/ItemStack;)Z
 AMMO_CHOICE method com/hbm/items/weapon/sedna/GunConfig getDurability (Lnet/minecraft/world/item/ItemStack;)F
