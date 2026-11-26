@@ -28,7 +28,6 @@ AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase index I
 AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getContainerSize ()I
 AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getItem (I)Lnet/minecraft/world/item/ItemStack;
 AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getMaxStackSize (Lnet/minecraft/world/item/ItemStack;)I
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer removeItem (II)Lnet/minecraft/world/item/ItemStack;
 AMMO_CHOICE method com/hbm/inventory/ItemStackContainer setItem (ILnet/minecraft/world/item/ItemStack;)V
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig matchesAmmo (Lnet/minecraft/world/item/ItemStack;)Z
