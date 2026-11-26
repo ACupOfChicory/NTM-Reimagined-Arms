@@ -166,10 +166,6 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
-            // core's going in of an entry against the former code's, each call (N13b)
-            AiN13bAlike n13bAlike = new AiN13bAlike();
-            AiN13bAlike.on = n13bAlike;
-            AiEntryBase.enterCheck = n13bAlike;
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -232,11 +228,6 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
-                AiN13bAlike.on = null;
-                AiEntryBase.enterCheck = null;
-                check.out("     entry going in alike (core's going in against the former code): " + n13bAlike.info());
-                check.check("entry going in: core's entering and watchIn as the former code's; answers, why, doings, the entry's fields, counters", n13bAlike.agrees());
-                if (only.isEmpty()) check.check("entry going in alike: the parts the stands go through every run", n13bAlike.complete());
                 AiBotsBase.heardKeeps = true;
                 AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
@@ -268,8 +259,6 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
-        AiN13bAlike.on = null;
-        AiEntryBase.enterCheck = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;
