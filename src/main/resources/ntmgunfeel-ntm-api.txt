@@ -1,6 +1,5 @@
 AMMO_BAG field com/hbm/inventory/container/ModMenus AMMO_BAG Lcom/hbm/registration/RegistryHandle;
 AMMO_BAG method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
-AMMO_CHOICE class com/hbm/inventory/ItemStackContainer
 AMMO_CHOICE class com/hbm/items/weapon/sedna/BulletConfig
 AMMO_CHOICE class com/hbm/items/weapon/sedna/ItemGunBaseNT
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/IMagazine
@@ -25,10 +24,6 @@ AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineBelt acceptedBullets L
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase acceptedBullets Ljava/util/List;
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase index I
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getContainerSize ()I
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getItem (I)Lnet/minecraft/world/item/ItemStack;
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer getMaxStackSize (Lnet/minecraft/world/item/ItemStack;)I
-AMMO_CHOICE method com/hbm/inventory/ItemStackContainer setItem (ILnet/minecraft/world/item/ItemStack;)V
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig matchesAmmo (Lnet/minecraft/world/item/ItemStack;)Z
 AMMO_CHOICE method com/hbm/items/weapon/sedna/GunConfig getDurability (Lnet/minecraft/world/item/ItemStack;)F
@@ -1358,6 +1353,7 @@ NUCLEAR_BMG50 class com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmo
 NUCLEAR_BMG50 class com/hbm/explosion/vanillant/standard/PlayerProcessorStandard
 NUCLEAR_BMG50 class com/hbm/inventory/ItemStackContainer
 NUCLEAR_BMG50 class com/hbm/inventory/container/MenuItemBox
+NUCLEAR_BMG50 class com/hbm/items/tool/ItemAmmoBag
 NUCLEAR_BMG50 class com/hbm/items/weapon/sedna/BulletConfig
 NUCLEAR_BMG50 class com/hbm/items/weapon/sedna/GunConfig
 NUCLEAR_BMG50 class com/hbm/items/weapon/sedna/ItemGunBaseNT
@@ -1374,6 +1370,8 @@ NUCLEAR_BMG50 field com/hbm/inventory/container/ModMenus AMMO_BAG Lcom/hbm/regis
 NUCLEAR_BMG50 field com/hbm/items/EnumCasingType LARGE_STEEL Lcom/hbm/items/EnumCasingType;
 NUCLEAR_BMG50 field com/hbm/items/tool/ItemAmmoBag LAYOUT Lcom/hbm/inventory/container/MenuItemBox$Layout;
 NUCLEAR_BMG50 field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/Supplier;
+NUCLEAR_BMG50 field com/hbm/items/weapon/sedna/BulletConfig ammoReloadCount I
+NUCLEAR_BMG50 field com/hbm/items/weapon/sedna/BulletConfig configs Ljava/util/List;
 NUCLEAR_BMG50 field com/hbm/items/weapon/sedna/BulletConfig damageMult F
 NUCLEAR_BMG50 field com/hbm/items/weapon/sedna/BulletConfig id I
 NUCLEAR_BMG50 field com/hbm/items/weapon/sedna/BulletConfig spread F
@@ -1405,6 +1403,7 @@ NUCLEAR_BMG50 method com/hbm/explosion/vanillant/standard/PlayerProcessorStandar
 NUCLEAR_BMG50 method com/hbm/extprop/HbmLivingProps getRadiation (Lnet/minecraft/world/entity/LivingEntity;)D
 NUCLEAR_BMG50 method com/hbm/handler/radiation/RadiationSystemNT doseAt (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)D
 NUCLEAR_BMG50 method com/hbm/inventory/ItemStackContainer <init> (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V
+NUCLEAR_BMG50 method com/hbm/inventory/ItemStackContainer getContainerSize ()I
 NUCLEAR_BMG50 method com/hbm/inventory/ItemStackContainer getItem (I)Lnet/minecraft/world/item/ItemStack;
 NUCLEAR_BMG50 method com/hbm/inventory/ItemStackContainer setChanged ()V
 NUCLEAR_BMG50 method com/hbm/inventory/ItemStackContainer setItem (ILnet/minecraft/world/item/ItemStack;)V
@@ -1414,6 +1413,7 @@ NUCLEAR_BMG50 method com/hbm/inventory/container/MenuItemBox removed (Lnet/minec
 NUCLEAR_BMG50 method com/hbm/inventory/container/MenuItemBox$Layout slots ()I
 NUCLEAR_BMG50 method com/hbm/items/tool/ItemAmmoBag contents (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/inventory/ItemStackContainer;
 NUCLEAR_BMG50 method com/hbm/items/weapon/sedna/BulletConfig <init> ()V
+NUCLEAR_BMG50 method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
 NUCLEAR_BMG50 method com/hbm/items/weapon/sedna/BulletConfig setCasing (Lcom/hbm/items/EnumCasingType;I)Lcom/hbm/items/weapon/sedna/BulletConfig;
 NUCLEAR_BMG50 method com/hbm/items/weapon/sedna/BulletConfig setCasing (Lcom/hbm/particle/SpentCasing;)Lcom/hbm/items/weapon/sedna/BulletConfig;
 NUCLEAR_BMG50 method com/hbm/items/weapon/sedna/BulletConfig setDamage (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
