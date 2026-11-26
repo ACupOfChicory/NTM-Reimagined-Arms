@@ -170,6 +170,10 @@ public final class AiCheck {
             AiN13bAlike n13bAlike = new AiN13bAlike();
             AiN13bAlike.on = n13bAlike;
             AiEntryBase.enterCheck = n13bAlike;
+            // core's sweep of a building against the former code's, each call (N14)
+            AiN14Alike n14Alike = new AiN14Alike();
+            AiN14Alike.on = n14Alike;
+            AiClearingBase.check = n14Alike;
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -237,6 +241,11 @@ public final class AiCheck {
                 check.out("     entry going in alike (core's going in against the former code): " + n13bAlike.info());
                 check.check("entry going in: core's entering and watchIn as the former code's; answers, why, doings, the entry's fields, counters", n13bAlike.agrees());
                 if (only.isEmpty()) check.check("entry going in alike: the parts the stands go through every run", n13bAlike.complete());
+                AiN14Alike.on = null;
+                AiClearingBase.check = null;
+                check.out("     clearing alike (core's sweep against the former code): " + n14Alike.info());
+                check.check("clearing: core's step as the former code's; answers, the sweep, cleared, counters, doings, over and door", n14Alike.agrees());
+                if (only.isEmpty() || only.contains("clearing")) check.check("clearing alike: the parts the stands go through every run", n14Alike.complete());
                 AiBotsBase.heardKeeps = true;
                 AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
@@ -270,6 +279,8 @@ public final class AiCheck {
     static void endTrace() {
         AiN13bAlike.on = null;
         AiEntryBase.enterCheck = null;
+        AiN14Alike.on = null;
+        AiClearingBase.check = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;

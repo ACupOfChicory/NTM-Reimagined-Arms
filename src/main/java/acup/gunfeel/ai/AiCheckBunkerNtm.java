@@ -337,7 +337,7 @@ final class AiCheckBunkerNtm {
         for (Mob m : inside)
             where.append(String.format(Locale.ROOT, " %s %.1f %.1f %.1f %s;", m.isAlive() ? "up" : "down", m.getX(), m.getY(), m.getZ(),
                     AiBots.get(m) instanceof AiBot b && b.brain instanceof AiSoldier so ? so.mode() + "/" + so.why + " contacts " + b.memory.contacts().size() : ""));
-        where.append(String.format(Locale.ROOT, " | sweeps %d checks %d", AiClearing.sweeps, AiClearing.checks));
+        where.append(String.format(Locale.ROOT, " | sweeps %d checks %d", AiClearingBase.sweeps, AiClearingBase.checks));
         return where.toString();
     }
 
