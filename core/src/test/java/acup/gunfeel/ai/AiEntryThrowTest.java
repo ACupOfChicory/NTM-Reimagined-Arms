@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
+
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,8 +70,8 @@ class AiEntryThrowTest {
     private boolean outFails;
     private static final Object SOLDIER = new Object();
     private Body grenade;
-    /** the slicing (N13's, the staff's): found or not, asked how often; watchIn called how often */
-    private boolean sliceFound;
+    /** the slicing's settings: on, asked how often; watchIn called how often */
+    private boolean slicing = true;
     private int slicesAsked, watches;
     private final List<String> plans = new ArrayList<>();
     /** the staff's plan: the points it asks safe about, and its answer (a throw at the first safe one, or none) */
@@ -78,12 +80,12 @@ class AiEntryThrowTest {
 
     private final AiEntryBase.Staff<Vec3d> staff = new AiEntryBase.Staff<>() {
         @Override public CellSource map(Object l) { return grid; }
-        @Override public VoxelRay.Source voxels(Object l) { return grid::voxel; }
+        @Override public VoxelRay.Source voxels(Object l) { return ground != null ? ground : grid::voxel; }
         @Override public EntityView entities(Object l) { return view; }
         @Override public AiGrenadesBase.Vectors<Vec3d> vectors() { return AiGrenadesBaseTest.VECTORS; }
         @Override public Vec3d zero() { return Vec3d.ZERO; }
         @Override public boolean hidden() { return false; }
-        @Override public boolean slice(AiEntryBase.Op<?, Vec3d> op, Object level) { slicesAsked++; return sliceFound; }
+        @Override public boolean sliceOn() { slicesAsked++; return slicing; }
         @Override public void watchIn(AiEntryBase.Op<?, Vec3d> op, long tick) { watches++; }
         @Override public boolean fragOn() { return fragOn; }
         @Override public boolean powder() { return powder; }
@@ -114,7 +116,7 @@ class AiEntryThrowTest {
         }
         @Override public void stack(AiBotBase bot, long until) { doings.add("stack " + until); }
         @Override public @Nullable Vec3d corner(AiEntryBase.Op<?, Vec3d> op, int i) { doings.add("corner " + i); return cornerAt; }
-        @Override public Vec3d sliceStep(AiEntryBase.Op<?, Vec3d> op, int k, AiBotBase bot, long tick) { doings.add("slice " + k); return sliceAt; }
+        @Override public void creep(AiBotBase bot, long cell) { doings.add("creep " + PosLong.blockX(cell) + "," + PosLong.blockZ(cell)); }
     };
 
     /** a body: its place, team, height now; a player, watching only, alive, removed, spared */
@@ -678,6 +680,16 @@ class AiEntryThrowTest {
         b.mover.arrived = true;
     }
 
+    /**
+     * a slicing found: me slicing already (core's slice answers whether any is slicing; the room's own places, if any,
+     * come after), its arc two cells, its aims sliceAt
+     */
+    private void sliceFound() {
+        op.slicers.add(me);
+        op.arcs.add(new long[] {1, 2});
+        op.arcAims.add(new Vec3d[] {sliceAt, sliceAt});
+    }
+
     private void advance(long tick) {
         AiEntryBase.advance(staff, op, level, tick);
     }
@@ -733,6 +745,8 @@ class AiEntryThrowTest {
     void stackTwoThereGoAtOnceOneSlotOneEnough() {
         drill();
         fragOn = false;
+        // (two stands off the opening's line: the room's slicing would be found)
+        slicing = false;
         Bot two = bot(2, 6.5, 14.5, "red");
         op.members.add(two);
         at(me, 0);
@@ -774,14 +788,13 @@ class AiEntryThrowTest {
         drill();
         at(me, 0);
         op.slots = new long[] {1};
-        sliceFound = true;
+        sliceFound();
         advance(T + 1);
         assertEquals(AiEntryBase.SLICE, op.phase);
         assertEquals(1, counted()[11]);
         assertFalse(op.decided);
-        // the slicing under way: one slicer, its arc not through
-        op.slicers.add(me);
-        op.arcs.add(new long[] {1, 2});
+        // the slicing under way: one slicer (sliceFound's), its arc not through
+        assertEquals(List.of(me), op.slicers);
         op.arcAt = new int[] {1};
         advance(T + 2);
         assertEquals(AiEntryBase.SLICE, op.phase);
@@ -918,12 +931,15 @@ class AiEntryThrowTest {
         op.handing = T;
         op.why0 = AiEntryBase.why.clone();
         op.lostHow = "down";
-        sliceFound = true;
+        sliceFound();
         advance(T + AiEntryBase.HAND_MAX);
         assertEquals(Long.MIN_VALUE, op.handing);
         assertEquals(AiEntryBase.SLICE, op.phase);
-        assertEquals(List.of("thrower down, in without one: no throw found: none in the room 0, one of it not behind the wall 0, another of its side 0, a player 0, one to be spared 0"),
-                AiEntryBase.fates);
+        // (then the room's own slicing for two, off the opening's line, after sliceFound's)
+        assertEquals("thrower down, in without one: no throw found: none in the room 0, one of it not behind the wall 0, another of its side 0, a player 0, one to be spared 0",
+                AiEntryBase.fates.get(0));
+        assertEquals(2, AiEntryBase.fates.size());
+        assertTrue(AiEntryBase.fates.get(1).startsWith("slicing, side -1:"), AiEntryBase.fates.get(1));
     }
 
     @Test
@@ -980,7 +996,7 @@ class AiEntryThrowTest {
         advance(T + 1);
         assertEquals(AiEntryBase.WAIT, op.phase);
         who.get(g).removed = true;
-        sliceFound = true;
+        sliceFound();
         advance(T + 2);
         // in: through the slicing first, not done yet
         assertEquals(AiEntryBase.SLICE, op.phase);
@@ -1104,7 +1120,7 @@ class AiEntryThrowTest {
         fragOn = false;
         at(me, 0);
         op.slots = new long[] {1};
-        sliceFound = true;
+        sliceFound();
         op.liveAt = T;
         advance(T + 1);
         // decided first (no thrower: in, through the slicing)
@@ -1243,8 +1259,13 @@ class AiEntryThrowTest {
         Bot two = bot(2, 6.5, 14.5, "red");
         op.members.add(two);
         op.slicers.add(two);
+        long cell = PosLong.block(3, 0, 17);
+        op.arcs.add(new long[] {cell});
+        op.arcAims.add(new Vec3d[] {sliceAt});
+        op.arcAt = new int[] {0};
+        op.arcSince = new long[] {Long.MIN_VALUE};
         assertSame(sliceAt, step(two, T));
-        assertEquals(List.of("slice 0"), doings);
+        assertEquals(List.of("creep 3,17"), doings);
         doings.clear();
         assertSame(d, step(me, T));
         assertEquals(List.of("go " + xz(op.places.get(0)[0]) + " 0.35"), doings);
@@ -1592,5 +1613,370 @@ class AiEntryThrowTest {
         assertEquals(AiEntryBase.FRAG, op.phase);
         assertSame(me, op.thrower);
         assertEquals(lost, AiEntryBase.throwerLost);
+    }
+
+    // ---- the slicing (N13a): AiEntryBase.slice, band, arc, edge, far, depthIn, sliceStep ----
+
+    /**
+     * The slicing's ground (none: the house's): stone below y 0; at y 0 the room's cells and the opening (2, 0, 5) air,
+     * the rest stone unless opened (a place may stand there); air above but for what a test sets. The room x 0..4,
+     * z 0..4 (room 0), its opening (2, 5) one wide going south out of it.
+     */
+    private VoxelRay.@Nullable Source ground;
+    private final Map<Long, Integer> set = new HashMap<>();
+    private final Long2IntOpenHashMap roomOf = new Long2IntOpenHashMap();
+    private static final long MOUTH = PosLong.block(2, 0, 5);
+    private static final int STONE = AiEntryBaseTest.STONE;
+
+    private AiEntryBase.Op<Bot, Vec3d> sliceRoom() {
+        roomOf.defaultReturnValue(AiRooms.OUTSIDE);
+        for (int x = 0; x <= 4; x++)
+            for (int z = 0; z <= 4; z++) roomOf.put(PosLong.block(x, 0, z), 0);
+        set.put(MOUTH, (int) Voxel.AIR);
+        ground = (x, y, z) -> {
+            Integer v = set.get(PosLong.block(x, y, z));
+            if (v != null) return v;
+            if (y < 0) return STONE;
+            if (y == 0) return roomOf.get(PosLong.block(x, 0, z)) >= 0 ? Voxel.AIR : STONE;
+            return Voxel.AIR;
+        };
+        AiEntryBase.Op<Bot, Vec3d> o = new AiEntryBase.Op<>(Vec3d.ZERO);
+        o.plan = new AiRooms.Plan(new int[] {25}, new long[] {PosLong.block(2, 0, 2)}, new AiRooms.Way[0], false, roomOf, new byte[1], new long[0], new long[0],
+                new AiRooms.Window[0]);
+        o.way = new AiRooms.Way(new long[] {MOUTH}, Dirs.S, 0, AiRooms.OUTSIDE, 1, false, new long[0], new long[0]);
+        o.room = 0;
+        return o;
+    }
+
+    private void open(int x, int z) {
+        set.put(PosLong.block(x, 0, z), (int) Voxel.AIR);
+    }
+
+    /** the room's walls, three high: the opening's (z 5) and the rest round it (x -1 and 5, z -1) */
+    private void wall() {
+        for (int i = -1; i <= 5; i++)
+            for (int y = 0; y < 3; y++) {
+                if (i != 2 || y == 2) set.put(PosLong.block(i, y, 5), STONE);
+                set.put(PosLong.block(i, y, -1), STONE);
+                set.put(PosLong.block(-1, y, i), STONE);
+                set.put(PosLong.block(5, y, i), STONE);
+            }
+    }
+
+    private static String xz(long[] cells) {
+        StringBuilder b = new StringBuilder();
+        for (long c : cells) b.append(b.length() == 0 ? "" : " ").append(PosLong.blockX(c)).append(',').append(PosLong.blockZ(c));
+        return b.toString();
+    }
+
+    /** an entry into the slicing's room, its fates kept; a slicer at (x, z) of it */
+    private AiEntryBase.Op<Bot, Vec3d> slicing() {
+        fates = true;
+        AiEntryBase.fates.clear();
+        return sliceRoom();
+    }
+
+    private Bot slicer(AiEntryBase.Op<Bot, Vec3d> o, int id, double x, double z) {
+        Bot b = bot(id, x, z, "red");
+        o.members.add(b);
+        return b;
+    }
+
+    /** none found: no slicer, no fate, its clocks empty */
+    private void noSlicing(AiEntryBase.Op<Bot, Vec3d> o) {
+        assertFalse(AiEntryBase.slice(staff, o, level));
+        assertEquals(List.of(), o.slicers);
+        assertEquals(List.of(), o.arcs);
+        assertEquals(0, o.arcAt.length);
+        assertEquals(0, o.arcSince.length);
+        assertEquals(List.of(), AiEntryBase.fates);
+    }
+
+    @Test
+    void sliceBandOneTwoThreeWideAndItsEndByTheRoom() {
+        long a = PosLong.block(6, 0, 10), b = PosLong.block(7, 0, 10), c = PosLong.block(8, 0, 10);
+        // going north into room 0 (its a): end the last cell, the lanes to its right (along the left of north: east) none
+        AiRooms.Way one = new AiRooms.Way(new long[] {b}, Dirs.S, 0, AiRooms.OUTSIDE, 1, false, new long[0], new long[0]);
+        assertArrayEquals(new int[] {0, 0}, AiEntryBase.band(one, b, Dirs.N));
+        AiRooms.Way two = new AiRooms.Way(new long[] {b, c}, Dirs.S, 0, AiRooms.OUTSIDE, 2, false, new long[0], new long[0]);
+        assertArrayEquals(new int[] {-1, 0}, AiEntryBase.band(two, c, Dirs.N));
+        assertArrayEquals(new int[] {0, 1}, AiEntryBase.band(two, b, Dirs.N));
+        AiRooms.Way three = new AiRooms.Way(new long[] {a, b, c}, Dirs.S, 0, AiRooms.OUTSIDE, 3, false, new long[0], new long[0]);
+        assertArrayEquals(new int[] {-2, 0}, AiEntryBase.band(three, c, Dirs.N));
+        // two deep: only the cells level with its end count
+        AiRooms.Way deep = new AiRooms.Way(new long[] {PosLong.block(7, 0, 11), b, PosLong.block(8, 0, 11), c}, Dirs.S, 0, AiRooms.OUTSIDE, 2, false, new long[0],
+                new long[0]);
+        assertArrayEquals(new int[] {-1, 0}, AiEntryBase.band(deep, c, Dirs.N));
+        // wider further out: (6, 11) one aside, not level with its end
+        assertArrayEquals(new int[] {0, 0}, AiEntryBase.band(new AiRooms.Way(new long[] {PosLong.block(6, 0, 11), b}, Dirs.S, 0, AiRooms.OUTSIDE, 1, false,
+                new long[0], new long[0]), b, Dirs.N));
+        // going west: the left of it south
+        assertArrayEquals(new int[] {-2, 0}, AiEntryBase.band(new AiRooms.Way(new long[] {PosLong.block(5, 0, 6), PosLong.block(5, 0, 7), PosLong.block(5, 0, 8)},
+                Dirs.E, 0, 1, 3, false, new long[0], new long[0]), PosLong.block(5, 0, 6), Dirs.W));
+        // the end by the room: into b the first cell, into a the last
+        AiEntryBase.Op<Bot, Vec3d> o = slicing();
+        o.way = new AiRooms.Way(new long[] {PosLong.block(2, 0, 7), MOUTH}, Dirs.N, AiRooms.OUTSIDE, 0, 1, false, new long[0], new long[0]);
+        set.put(PosLong.block(2, 0, 7), (int) Voxel.AIR);
+        set.put(PosLong.block(2, 0, 6), (int) Voxel.AIR);
+        open(5, 6);
+        open(5, 8);
+        slicer(o, 5, 5.5, 9.5);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+        // (into b its end is the first cell, (2, 7): (5, 6) is behind it, depth -1; (5, 8) one out, 3 aside. From the last
+        // cell, MOUTH, (5, 6) would be first)
+        assertEquals("5,8", xz(o.arcs.get(0)));
+        // the sides too from that end: the way's (4, 7) end two aside of MOUTH, one at x 2 on its west side, not on its line
+        o = slicing();
+        o.way = new AiRooms.Way(new long[] {PosLong.block(4, 0, 7), MOUTH}, Dirs.N, AiRooms.OUTSIDE, 0, 1, false, new long[0], new long[0]);
+        open(1, 9);
+        Bot w = slicer(o, 5, 2.5, 9.5);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+        assertEquals(List.of(w), o.slicers);
+        assertEquals("1,9", xz(o.arcs.get(0)));
+    }
+
+    @Test
+    void sliceEdgeTheCellsNearestTheWallFarTheOneFurthestAside() {
+        long[] cells = {PosLong.block(1, 0, 4), PosLong.block(3, 0, 4), PosLong.block(0, 0, 2), PosLong.block(4, 0, 3), PosLong.block(2, 0, 0)};
+        // in north through (2, 5): one in from it at z 4
+        assertEquals(1, AiEntryBase.depthIn(cells[0], MOUTH, Dirs.N));
+        assertEquals(5, AiEntryBase.depthIn(cells[4], MOUTH, Dirs.N));
+        assertEquals(-2, AiEntryBase.depthIn(PosLong.block(7, 0, 3), PosLong.block(5, 0, 3), Dirs.W));
+        java.util.BitSet n = new java.util.BitSet();
+        n.set(0, 5);
+        assertEquals("{0, 1}", AiEntryBase.edge(n, cells, MOUTH, Dirs.N).toString());
+        n.clear(0);
+        n.clear(1);
+        assertEquals("{3}", AiEntryBase.edge(n, cells, MOUTH, Dirs.N).toString());
+        // far from the middle of (2, 5): (0, 2) 2 + 3, (4, 3) 2 + 2, (2, 0) 0 + 5: the first of the most
+        n.set(0, 5);
+        assertEquals("{2}", AiEntryBase.far(n, cells, 2.5, 5.5).toString());
+        n.clear(2);
+        assertEquals("{4}", AiEntryBase.far(n, cells, 2.5, 5.5).toString());
+        n.clear();
+        n.set(1);
+        assertEquals("{1}", AiEntryBase.far(n, cells, 1.5, 4.5).toString());
+    }
+
+    @Test
+    void sliceWalledRoomFarToNearEachShowingNewOneASide() {
+        AiEntryBase.Op<Bot, Vec3d> o = slicing();
+        wall();
+        for (int x = -6; x <= 10; x++)
+            for (int z = 6; z <= 12; z++) open(x, z);
+        Bot a = slicer(o, 5, 7.5, 8.5), b = slicer(o, 6, -2.5, 8.5);
+        // one more on each side, one on the opening's line: none of theirs
+        slicer(o, 7, 9.5, 7.5);
+        slicer(o, 8, 2.5, 9.5);
+        slicer(o, 9, -4.5, 7.5);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+        assertEquals(List.of(a, b), o.slicers);
+        // the east one sees the room's west part, far first; its gun on the cells nearest the opening's wall of what each shows new
+        assertEquals("3,10 3,8", xz(o.arcs.get(0)));
+        assertEquals("1,10 1,8", xz(o.arcs.get(1)));
+        assertArrayEquals(new Vec3d[] {new Vec3d(2.5, 1.2, 4.5), new Vec3d(1.5, 1.2, 3.5)}, o.arcAims.get(0));
+        assertArrayEquals(new Vec3d[] {new Vec3d(2.5, 1.2, 4.5), new Vec3d(3.5, 1.2, 3.5)}, o.arcAims.get(1));
+        assertSame(Vec3d[].class, o.arcAims.get(0).getClass());
+        assertArrayEquals(new int[] {0, 0}, o.arcAt);
+        assertArrayEquals(new long[] {Long.MIN_VALUE, Long.MIN_VALUE}, o.arcSince);
+        assertEquals(List.of("slicing, side 1: 3 10 (aim 2.5 4.5) 3 8 (aim 1.5 3.5)", "slicing, side -1: 1 10 (aim 2.5 4.5) 1 8 (aim 3.5 3.5)"), AiEntryBase.fates);
+        // at most points of them: one, the one showing most
+        AiEntryBase.arc(staff, o, level, a, 1, 1);
+        assertEquals(1, o.arcs.get(2).length);
+    }
+
+    @Test
+    void sliceEqualDistancesTheWiderAngleFirst() {
+        // the opening's wall alone, no side walls: from (7, 6) the room is seen round the wall's end
+        AiEntryBase.Op<Bot, Vec3d> o = slicing();
+        for (int x = -1; x <= 5; x++)
+            for (int y = 0; y < 3; y++) if (x != 2 || y == 2) set.put(PosLong.block(x, y, 5), STONE);
+        for (int x = -6; x <= 10; x++)
+            for (int z = 6; z <= 12; z++) open(x, z);
+        slicer(o, 5, 7.5, 8.5);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+        // (7, 6) and (3, 10) both 5 and 1 off the opening's end (26): the wider angle (5 aside) first
+        assertEquals("7,6 3,10 3,8", xz(o.arcs.get(0)));
+        assertEquals(new Vec3d(4.5, 1.2, 2.5), o.arcAims.get(0)[0]);
+    }
+
+    @Test
+    void sliceAllSeenFromEachOnePlaceTheFirstOfTheMost() {
+        // no walls: every place sees the whole room, the rest show none new (fewer than SLICE_NEW)
+        AiEntryBase.Op<Bot, Vec3d> o = slicing();
+        for (int x = -6; x <= 10; x++)
+            for (int z = 6; z <= 12; z++) open(x, z);
+        slicer(o, 5, 7.5, 8.5);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+        // the first of its side looked at (x then z from the least): one aside, one out
+        assertEquals("3,6", xz(o.arcs.get(0)));
+        // its gun on the cells nearest the opening's wall: the row z 4
+        assertEquals(new Vec3d(2.5, 1.2, 4.5), o.arcAims.get(0)[0]);
+        assertEquals(List.of("slicing, side 1: 3 6 (aim 2.5 4.5)"), AiEntryBase.fates);
+    }
+
+    @Test
+    void sliceAPlaceOpenOnItsSideItsFiltersEachAlone() {
+        // the one place (4, 7) on the east side: found
+        AiEntryBase.Op<Bot, Vec3d> o = slicing();
+        open(4, 7);
+        slicer(o, 5, 5.5, 8.5);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+        assertEquals("4,7", xz(o.arcs.get(0)));
+        // on the opening's line, the other side, out of the circle (5 and 4 off: 41 > 36), on the wall's line (depth 0)
+        int[][] off = {{2, 7}, {0, 7}, {7, 9}, {4, 5}};
+        for (int[] p : off) {
+            o = slicing();
+            set.clear();
+            open(p[0], p[1]);
+            slicer(o, 5, 5.5, 8.5);
+            noSlicing(o);
+        }
+        // in the circle at its edge (4 and 4 off: 32): found
+        o = slicing();
+        set.clear();
+        open(6, 9);
+        slicer(o, 5, 5.5, 8.5);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+        // no floor under it, its head in a block, not open where it stands, a cell of the room, nothing seen from it
+        for (int k = 0; k < 5; k++) {
+            o = slicing();
+            set.clear();
+            open(4, 7);
+            switch (k) {
+                case 0 -> set.put(PosLong.block(4, -1, 7), (int) Voxel.AIR);
+                case 1 -> set.put(PosLong.block(4, 1, 7), STONE);
+                case 2 -> set.put(PosLong.block(4, 0, 7), STONE);
+                case 3 -> roomOf.put(PosLong.block(4, 0, 7), 0);
+                default -> {
+                    for (int x = -6; x <= 10; x++) set.put(PosLong.block(x, 1, 6), STONE);
+                }
+            }
+            slicer(o, 5, 5.5, 8.5);
+            noSlicing(o);
+            roomOf.remove(PosLong.block(4, 0, 7));
+        }
+    }
+
+    @Test
+    void sliceNoneToDoNoPlanNoWayATurnNoRoomTooBigNoneOfIt() {
+        for (int k = 0; k < 6; k++) {
+            AiEntryBase.Op<Bot, Vec3d> o = slicing();
+            open(4, 7);
+            slicer(o, 5, 5.5, 8.5);
+            switch (k) {
+                case 0 -> o.plan = null;
+                case 1 -> o.way = null;
+                case 2 -> o.way.turn = Dirs.E;
+                case 3 -> o.room = AiRooms.OUTSIDE;
+                case 4 -> o.plan = new AiRooms.Plan(new int[] {AiEntryBase.SLICE_CELLS + 1}, o.plan.mid, o.plan.ways, false, roomOf, new byte[1], new long[0], new long[0],
+                        new AiRooms.Window[0]);
+                default -> o.members.clear();
+            }
+            noSlicing(o);
+        }
+        // as big as it may be: sliced
+        AiEntryBase.Op<Bot, Vec3d> o = slicing();
+        open(4, 7);
+        slicer(o, 5, 5.5, 8.5);
+        o.plan = new AiRooms.Plan(new int[] {AiEntryBase.SLICE_CELLS}, o.plan.mid, o.plan.ways, false, roomOf, new byte[1], new long[0], new long[0], new AiRooms.Window[0]);
+        assertTrue(AiEntryBase.slice(staff, o, level));
+    }
+
+    @Test
+    void sliceOnTheLineFarFromTheOpeningsMiddleGoingWest() {
+        // into the room west through (5, z): the gun on the cell furthest from (5.5, z + 0.5), its z counted too
+        for (int z = 1; z <= 2; z++) {
+            AiEntryBase.Op<Bot, Vec3d> o = slicing();
+            long mouth = PosLong.block(5, 0, z);
+            set.put(mouth, (int) Voxel.AIR);
+            o.way = new AiRooms.Way(new long[] {mouth}, Dirs.E, 0, AiRooms.OUTSIDE, 1, false, new long[0], new long[0]);
+            for (int x = 6; x <= 10; x++) open(x, z);
+            Bot b = slicer(o, 5, 8.5, z + 0.5);
+            AiEntryBase.arc(staff, o, level, b, 0, 1);
+            long[] cells = o.plan.cells()[0];
+            java.util.BitSet n = new java.util.BitSet();
+            n.set(0, cells.length);
+            long far = cells[AiEntryBase.far(n, cells, 5.5, z + 0.5).nextSetBit(0)];
+            assertEquals(0, PosLong.blockX(far));
+            assertEquals(new Vec3d(0.5, 1.2, PosLong.blockZ(far) + 0.5), o.arcAims.get(0)[0], "z " + z);
+        }
+    }
+
+    @Test
+    void sliceOnTheLineArcFromOnItTheFarthestCellAside() {
+        // SLICE_LINE's look (off in the game): from on the opening's line, the gun on the cell furthest aside of what it shows
+        AiEntryBase.Op<Bot, Vec3d> o = slicing();
+        for (int x = -6; x <= 10; x++)
+            for (int z = 6; z <= 12; z++) open(x, z);
+        Bot b = slicer(o, 5, 2.5, 9.5);
+        AiEntryBase.arc(staff, o, level, b, 0, 1);
+        assertEquals(List.of(b), o.slicers);
+        // the first on the line (z from the least): (2, 6); the room's corner (0, 0) first of the furthest from (2.5, 5.5)
+        assertEquals("2,6", xz(o.arcs.get(0)));
+        assertEquals(new Vec3d(0.5, 1.2, 0.5), o.arcAims.get(0)[0]);
+        assertEquals(List.of("slicing, side 0: 2 6 (aim 0.5 0.5)"), AiEntryBase.fates);
+    }
+
+    // ---- sliceStep ----
+
+    private AiEntryBase.Op<Bot, Vec3d> arcOf(Bot b) {
+        AiEntryBase.Op<Bot, Vec3d> o = new AiEntryBase.Op<>(Vec3d.ZERO);
+        o.slicers.add(bot(9, 0, 0, "red"));
+        o.slicers.add(b);
+        o.arcs.add(new long[] {1});
+        o.arcs.add(new long[] {PosLong.block(3, 0, 10), PosLong.block(3, 0, 8)});
+        o.arcAims.add(new Vec3d[] {Vec3d.ZERO});
+        o.arcAims.add(new Vec3d[] {new Vec3d(1, 1, 1), new Vec3d(2, 2, 2)});
+        o.arcAt = new int[] {0, 0};
+        o.arcSince = new long[] {Long.MIN_VALUE, Long.MIN_VALUE};
+        return o;
+    }
+
+    @Test
+    void sliceStepOnItsWayThereADwellThenOnTheEndHalts() {
+        AiEntryBase.Op<Bot, Vec3d> o = arcOf(me);
+        int points = AiEntryBase.slicePoints;
+        // on its way: crept to its first place, the gun on what that shows
+        assertEquals(new Vec3d(1, 1, 1), AiEntryBase.sliceStep(staff, o, 1, me, T));
+        assertEquals(List.of("creep 3,10"), doings);
+        assertArrayEquals(new int[] {0, 0}, o.arcAt);
+        // there: since now, one place stood at
+        me.mover.arrived = true;
+        assertEquals(new Vec3d(1, 1, 1), AiEntryBase.sliceStep(staff, o, 1, me, T + 1));
+        assertEquals(T + 1, o.arcSince[1]);
+        assertEquals(points + 1, AiEntryBase.slicePoints);
+        // the dwell: SLICE_DWELL ticks there, then on
+        AiEntryBase.sliceStep(staff, o, 1, me, T + AiEntryBase.SLICE_DWELL);
+        assertEquals(0, o.arcAt[1]);
+        assertEquals(T + 1, o.arcSince[1]);
+        assertEquals(new Vec3d(1, 1, 1), AiEntryBase.sliceStep(staff, o, 1, me, T + 1 + AiEntryBase.SLICE_DWELL));
+        assertArrayEquals(new int[] {0, 1}, o.arcAt);
+        assertArrayEquals(new long[] {Long.MIN_VALUE, Long.MIN_VALUE}, o.arcSince);
+        assertEquals(points + 1, AiEntryBase.slicePoints);
+        // the next place, its walk failed (though "arrived"): on, none stood at
+        me.mover.failed = true;
+        doings.clear();
+        assertEquals(new Vec3d(2, 2, 2), AiEntryBase.sliceStep(staff, o, 1, me, T + 20));
+        assertEquals(List.of("creep 3,8"), doings);
+        assertEquals(2, o.arcAt[1]);
+        assertEquals(Long.MIN_VALUE, o.arcSince[1]);
+        assertEquals(points + 1, AiEntryBase.slicePoints);
+        // through its places: halted, the gun on the last's
+        doings.clear();
+        assertEquals(new Vec3d(2, 2, 2), AiEntryBase.sliceStep(staff, o, 1, me, T + 21));
+        assertEquals(List.of("halt"), doings);
+        assertEquals(2, o.arcAt[1]);
+        assertEquals(0, o.arcAt[0]);
+    }
+
+    @Test
+    void sliceStepFailedAfterAWhileThereOnAtOnce() {
+        AiEntryBase.Op<Bot, Vec3d> o = arcOf(me);
+        o.arcSince[1] = T;
+        me.mover.failed = true;
+        AiEntryBase.sliceStep(staff, o, 1, me, T + 3);
+        assertEquals(1, o.arcAt[1]);
+        assertEquals(Long.MIN_VALUE, o.arcSince[1]);
     }
 }

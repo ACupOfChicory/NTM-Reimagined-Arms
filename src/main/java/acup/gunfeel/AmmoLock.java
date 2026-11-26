@@ -27,7 +27,7 @@ public final class AmmoLock {
     public static final String KEY = "gunfeel_ammolock";
     public static final String NEXT = "gunfeel_ammonext"; // chosen type id + 1, 0 = none
     public static final String FROM_BAG = "gunfeel_frombag"; // + magazine index: some of its rounds came from a bag
-    public static final int INFINITE = -1;
+    public static final int INFINITE = AmmoLockBase.INFINITE;
     // the gun a magazine is looking for ammo for (MixinAmmoLock: set where the search starts)
     public static final ThreadLocal<ItemStack> STACK = new ThreadLocal<>();
 
@@ -57,113 +57,26 @@ public final class AmmoLock {
         return List.of();
     }
 
-    // rounds of that ammo (items) in the inventory and its ammo bags; INFINITE when an infinite bag holds it
+    // rounds of that ammo (items) in the inventory and its ammo bags; INFINITE when an infinite bag holds it (core)
     public static int count(BulletConfig type, Container inv) {
-        if (type == null || inv == null) return 0;
-        // the GL-54's grenades are counted, in the magazines of the inventory (not in ammo bags: those are not supported)
-        if (type instanceof acup.gunfeel.gl54.GrenadeType g) return g.count(inv);
-        int n = 0;
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
-            if (s.isEmpty()) continue;
-            if (type.matchesAmmo(s)) n += s.getCount();
-            var bag = IMagazine.ammoBag(s);
-            if (bag == null) continue;
-            boolean infinite = IMagazine.isInfiniteBag(s);
-            for (int j = 0; j < bag.getContainerSize(); j++) {
-                ItemStack in = bag.getItem(j);
-                if (in.isEmpty() || !type.matchesAmmo(in)) continue;
-                if (infinite) return INFINITE;
-                n += in.getCount();
-            }
-        }
-        return n;
+        return AmmoLockBase.count(type, inv);
     }
 
-    // the type an empty magazine loads: a locked gun its own (none while there is none: it waits), else the type chosen
-    // in the menu while there is any, else the first found as NTM does
-    // found: in the inventory, then in ammo bags, then in infinite bags; null = none there
+    // the type an empty magazine loads: a locked gun its own, else the menu's choice while there is any, else the first
+    // found as NTM does (core: AmmoLockBase.pick)
     public static BulletConfig pick(List<BulletConfig> accepted, BulletConfig current, ItemStack gun, Container inv) {
-        if (locked(gun)) return current != null && count(current, inv) != 0 ? current : null;
-        BulletConfig next = chosen(gun);
-        if (next != null && accepted.contains(next) && count(next, inv) != 0) return next;
-        for (int pass = 0; pass < 3; pass++) {
-            for (int i = 0; i < inv.getContainerSize(); i++) {
-                ItemStack s = inv.getItem(i);
-                if (s.isEmpty()) continue;
-                if (pass == 0) {
-                    for (BulletConfig c : accepted) if (c.matchesAmmo(s)) return c;
-                    continue;
-                }
-                var bag = IMagazine.ammoBag(s);
-                if (bag == null || IMagazine.isInfiniteBag(s) != (pass == 2)) continue;
-                for (int j = 0; j < bag.getContainerSize(); j++) {
-                    ItemStack in = bag.getItem(j);
-                    if (!in.isEmpty()) for (BulletConfig c : accepted) if (c.matchesAmmo(in)) return c;
-                }
-            }
-        }
-        return null;
+        return (BulletConfig) AmmoLockBase.pick(accepted, current, gun, inv);
     }
 
-    // what a belt may feed: on a locked gun only the type it fed
+    // what a belt may feed: on a locked gun only the type it fed (core)
+    @SuppressWarnings("unchecked")
     public static List<BulletConfig> belt(MagazineBelt mag, ItemStack stack) {
-        if (stack == null || !locked(stack)) return mag.acceptedBullets;
-        int id = MagazineBelt.getMagType(stack);
-        BulletConfig c = id >= 0 && id < BulletConfig.configs.size() ? BulletConfig.configs.get(id) : null;
-        return c != null && mag.acceptedBullets.contains(c) ? List.of(c) : mag.acceptedBullets;
+        return (List<BulletConfig>) AmmoLockBase.belt(mag.acceptedBullets, stack);
     }
 
-    // NTM's standardReload in our order (inventory, bags, infinite bags); false = left to NTM (no inventory)
+    // NTM's standardReload in our order (inventory, bags, infinite bags); false = left to NTM (no inventory) (core)
     public static boolean reload(MagazineSingleTypeBase mag, ItemStack gun, Container inv, int loadLimit) {
-        if (inv == null) return false;
-        int loaded = mag.getAmount(gun, null);
-        BulletConfig type;
-        if (loaded > 0) {
-            type = mag.getType(gun, null);
-            if (type == null) type = mag.acceptedBullets.get(0);
-        } else {
-            // the menu's choice holds while there is any of it; once it has run out the gun takes ammo as NTM does
-            if (!locked(gun) && chosen(gun) != null && count(chosen(gun), inv) == 0) ItemGunBaseNT.setValueInt(gun, NEXT, 0);
-            type = pick(mag.acceptedBullets, mag.getType(gun, null), gun, inv);
-            if (type == null) return true;
-        }
-        mag.setType(gun, type);
-        int per = Math.max(1, type.ammoReloadCount);
-        int want = Math.min((int) Math.ceil((double) (mag.getCapacity(gun) - loaded) / per), loadLimit);
-        int took = 0;
-        boolean fromBag = false;
-        for (int pass = 0; pass < 3 && took < want; pass++) {
-            for (int i = 0; i < inv.getContainerSize() && took < want; i++) {
-                ItemStack s = inv.getItem(i);
-                if (s.isEmpty()) continue;
-                if (pass == 0) {
-                    if (!type.matchesAmmo(s)) continue;
-                    int n = Math.min(want - took, s.getCount());
-                    inv.removeItem(i, n);
-                    took += n;
-                    continue;
-                }
-                var bag = IMagazine.ammoBag(s);
-                boolean infinite = IMagazine.isInfiniteBag(s);
-                if (bag == null || infinite != (pass == 2)) continue;
-                for (int j = 0; j < bag.getContainerSize() && took < want; j++) {
-                    ItemStack in = bag.getItem(j);
-                    if (in.isEmpty() || !type.matchesAmmo(in)) continue;
-                    int n = infinite ? want - took : Math.min(want - took, in.getCount());
-                    if (!infinite) {
-                        bag.removeItem(j, n);
-                        fromBag = true;
-                    }
-                    took += n;
-                }
-            }
-        }
-        if (took == 0) return true;
-        mag.setAmount(gun, Math.min(loaded + took * per, mag.capacity));
-        String key = FROM_BAG + mag.index;
-        ItemGunBaseNT.setValueInt(gun, key, fromBag || (loaded > 0 && ItemGunBaseNT.getValueInt(gun, key) != 0) ? 1 : 0);
-        return true;
+        return AmmoLockBase.reload(mag, gun, inv, loadLimit);
     }
 
     // the server: the held gun's lock on or off
@@ -266,6 +179,52 @@ public final class AmmoLock {
         }
         if (!left.isEmpty()) inv.add(left);
         if (!left.isEmpty()) player.drop(left, false);
+    }
+
+    /** AmmoLockBase's shelf: each method the one call the old AmmoLock made there */
+    public static final class Shelf implements acup.gunfeel.host.AmmoShelf {
+        @Override public boolean locked(Object gun) { return AmmoLock.locked((ItemStack) gun); }
+        @Override public Object chosen(Object gun) { return AmmoLock.chosen((ItemStack) gun); }
+        @Override public void unchoose(Object gun) { ItemGunBaseNT.setValueInt((ItemStack) gun, NEXT, 0); }
+
+        @Override
+        public boolean fromBag(Object gun, Object mag) {
+            return ItemGunBaseNT.getValueInt((ItemStack) gun, FROM_BAG + ((MagazineSingleTypeBase) mag).index) != 0;
+        }
+
+        @Override
+        public void setFromBag(Object gun, Object mag, boolean on) {
+            ItemGunBaseNT.setValueInt((ItemStack) gun, FROM_BAG + ((MagazineSingleTypeBase) mag).index, on ? 1 : 0);
+        }
+
+        @Override
+        public Object beltType(Object gun) {
+            int id = MagazineBelt.getMagType((ItemStack) gun);
+            return id >= 0 && id < BulletConfig.configs.size() ? BulletConfig.configs.get(id) : null;
+        }
+
+        @Override public List<?> accepted(Object mag) { return AmmoLock.accepted((IMagazine<?>) mag); }
+        @Override public int getAmount(Object mag, Object gun) { return ((MagazineSingleTypeBase) mag).getAmount((ItemStack) gun, null); }
+        @Override public void setAmount(Object mag, Object gun, int n) { ((MagazineSingleTypeBase) mag).setAmount((ItemStack) gun, n); }
+        @Override public Object getType(Object mag, Object gun) { return ((MagazineSingleTypeBase) mag).getType((ItemStack) gun, null); }
+        @Override public void setType(Object mag, Object gun, Object round) { ((MagazineSingleTypeBase) mag).setType((ItemStack) gun, (BulletConfig) round); }
+        @Override public int getCapacity(Object mag, Object gun) { return ((MagazineSingleTypeBase) mag).getCapacity((ItemStack) gun); }
+        @Override public int capacity(Object mag) { return ((MagazineSingleTypeBase) mag).capacity; }
+        @Override public int ammoReloadCount(Object round) { return ((BulletConfig) round).ammoReloadCount; }
+        @Override public boolean matchesAmmo(Object round, Object stack) { return ((BulletConfig) round).matchesAmmo((ItemStack) stack); }
+
+        @Override
+        public int ownCount(Object round, Object inv) {
+            return round instanceof acup.gunfeel.gl54.GrenadeType g ? g.count((Container) inv) : NOT_OWN;
+        }
+
+        @Override public int getContainerSize(Object container) { return ((Container) container).getContainerSize(); }
+        @Override public Object getItem(Object container, int i) { return ((Container) container).getItem(i); }
+        @Override public void removeItem(Object container, int i, int n) { ((Container) container).removeItem(i, n); }
+        @Override public boolean isEmpty(Object stack) { return ((ItemStack) stack).isEmpty(); }
+        @Override public int getCount(Object stack) { return ((ItemStack) stack).getCount(); }
+        @Override public Object ammoBag(Object stack) { return IMagazine.ammoBag((ItemStack) stack); }
+        @Override public boolean isInfiniteBag(Object stack) { return IMagazine.isInfiniteBag((ItemStack) stack); }
     }
 
     /** NtmGuns' reads of the ammo menu (NtmGunsPort): RadialMenu's reads as they were, on the holder's hand */
