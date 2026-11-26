@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
 
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import com.mojang.blaze3d.PrimitiveTopology;
@@ -52,7 +51,6 @@ public final class ArmLayers {
     // pixels the parts other than the drawn arm are moved by while the layers run; geometry beyond KEEP (in the arm's
     // frame, blocks before its scale) is thrown away
     private static final float AWAY = 16000F;
-    private static final float KEEP = 64F;
 
     private static AvatarRenderer<AbstractClientPlayer> renderer;
     private static AvatarRenderState state;
@@ -300,10 +298,7 @@ public final class ArmLayers {
 
     // a point of a submitted pose beyond KEEP from the arm
     private static boolean far(Cut cut, Matrix4f pose, float x, float y, float z) {
-        Vector4f at = new Vector4f(x, y, z, 1F);
-        pose.transform(at);
-        cut.toArm.transform(at);
-        return !(Math.abs(at.x) <= KEEP && Math.abs(at.y) <= KEEP && Math.abs(at.z) <= KEEP);
+        return ArmLayerClip.far(cut.toArm, pose, x, y, z);
     }
 
     private static Object none(Class<?> t) {
@@ -414,46 +409,17 @@ public final class ArmLayers {
         }
     }
 
-    // The vertices as they come, then sent on primitive by primitive: dropped far from the arm, cut at its cut.
-    static final class Clip implements VertexConsumer {
-        static final int COLOR = 1, UV = 2, OVERLAY = 4, LIGHT = 8, NORMAL = 16;
-        final int per;
-        // x y z u v nx ny nz, then color, overlay, light, what was set
-        float[] f = new float[8 * 64];
-        int[] i = new int[4 * 64];
-        int count = -1;
-        int in, out;
-
+    // The vertices as they come (core's ArmLayerClip holds them), then sent on primitive by primitive: dropped far from
+    // the arm, cut at its cut. It is its own Out too, to the layer's buffer (no object a flush)
+    static final class Clip extends ArmLayerClip implements VertexConsumer, ArmLayerClip.Out {
         Clip(int per) {
-            this.per = per;
-        }
-
-        private VertexConsumer start(float x, float y, float z) {
-            count++;
-            if (count * 8 + 8 > f.length) {
-                f = java.util.Arrays.copyOf(f, f.length * 2);
-                i = java.util.Arrays.copyOf(i, i.length * 2);
-            }
-            int b = count * 8;
-            f[b] = x;
-            f[b + 1] = y;
-            f[b + 2] = z;
-            for (int k = 3; k < 8; k++) f[b + k] = 0F;
-            int c = count * 4;
-            i[c] = -1;
-            i[c + 1] = 0;
-            i[c + 2] = 0;
-            i[c + 3] = 0;
-            return this;
-        }
-
-        private void set(int what) {
-            if (count >= 0) i[count * 4 + 3] |= what;
+            super(per);
         }
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            return start(x, y, z);
+            inVertex(x, y, z);
+            return this;
         }
 
         @Override
@@ -463,44 +429,31 @@ public final class ArmLayers {
 
         @Override
         public VertexConsumer setColor(int argb) {
-            if (count < 0) return this;
-            i[count * 4] = argb;
-            set(COLOR);
+            inColor(argb);
             return this;
         }
 
         @Override
         public VertexConsumer setUv(float u, float v) {
-            if (count < 0) return this;
-            f[count * 8 + 3] = u;
-            f[count * 8 + 4] = v;
-            set(UV);
+            inUv(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setUv1(int u, int v) {
-            if (count < 0) return this;
-            i[count * 4 + 1] = u & 0xFFFF | v << 16;
-            set(OVERLAY);
+            inOverlay(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setUv2(int u, int v) {
-            if (count < 0) return this;
-            i[count * 4 + 2] = u & 0xFFFF | v << 16;
-            set(LIGHT);
+            inLight(u, v);
             return this;
         }
 
         @Override
         public VertexConsumer setNormal(float x, float y, float z) {
-            if (count < 0) return this;
-            f[count * 8 + 5] = x;
-            f[count * 8 + 6] = y;
-            f[count * 8 + 7] = z;
-            set(NORMAL);
+            inNormal(x, y, z);
             return this;
         }
 
@@ -511,128 +464,55 @@ public final class ArmLayers {
 
         @Override
         public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-            start(x, y, z);
-            int b = count * 8, c = count * 4;
-            f[b + 3] = u;
-            f[b + 4] = v;
-            f[b + 5] = nx;
-            f[b + 6] = ny;
-            f[b + 7] = nz;
-            i[c] = color;
-            i[c + 1] = overlay;
-            i[c + 2] = light;
-            i[c + 3] = COLOR | UV | OVERLAY | LIGHT | NORMAL;
+            inFull(x, y, z, color, u, v, overlay, light, nx, ny, nz);
         }
 
-        // the test log: what was sent on, in the arm's pixels (the arm box: x -3..1 or -2..1 on the right, -1..3 or
-        // -1..2 on the left, y from the cut to 10, z -2..2)
-        private boolean log;
-        private Matrix4f toArm;
-        private boolean right;
-        private final float[] box = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        // the layer's buffer, and the vertex begun last in it, while a flush sends on; held for the Clip's life (one
+        // layer in one frame): a Clip kept longer must clear them after flush
+        private VertexConsumer to, w;
 
         void flush(VertexConsumer to, Cut cut, RenderType type) {
-            log = TestLog.frames();
-            toArm = cut.toArm;
-            right = cut.right;
-            int total = count + 1;
-            in = total;
-            Vector4f p = new Vector4f();
-            float[] side = new float[per];
-            float[] poly = new float[8 * (per + 2)];
-            int[] polyI = new int[4 * (per + 2)];
-            for (int s = 0; s + per <= total; s += per) {
-                boolean far = false, all = true, none = true;
-                for (int k = 0; k < per; k++) {
-                    int b = (s + k) * 8;
-                    cut.toArm.transform(p.set(f[b], f[b + 1], f[b + 2], 1F));
-                    if (Math.abs(p.x) > KEEP || Math.abs(p.y) > KEEP || Math.abs(p.z) > KEEP) far = true;
-                    side[k] = Float.isNaN(cut.y) ? 1F : p.y - cut.y;
-                    if (side[k] < 0F) all = false;
-                    else none = false;
-                }
-                if (far || none) continue;
-                if (all) {
-                    for (int k = 0; k < per; k++) emit(to, f, i, s + k, p);
-                    out += per;
-                    continue;
-                }
-                // Sutherland-Hodgman against the cut plane, then back to this topology
-                int m = 0;
-                for (int k = 0; k < per; k++) {
-                    int a = s + k, b = s + (k + 1) % per;
-                    float da = side[k], db = side[(k + 1) % per];
-                    if (da >= 0F) copy(a, poly, polyI, m++);
-                    if ((da >= 0F) != (db >= 0F)) lerp(a, b, da / (da - db), poly, polyI, m++);
-                }
-                if (m < 3) continue;
-                if (per == 4) {
-                    for (int k = 1; k + 1 < m; k += 2) {
-                        int last = Math.min(k + 2, m - 1);
-                        emit(to, poly, polyI, 0, p);
-                        emit(to, poly, polyI, k, p);
-                        emit(to, poly, polyI, k + 1, p);
-                        emit(to, poly, polyI, last, p);
-                        out += 4;
-                    }
-                } else {
-                    for (int k = 1; k + 1 < m; k++) {
-                        emit(to, poly, polyI, 0, p);
-                        emit(to, poly, polyI, k, p);
-                        emit(to, poly, polyI, k + 1, p);
-                        out += 3;
-                    }
-                }
-            }
-            if (log && out > 0) TestLog.c(-1, "arm_layer", "right", right, "type", type.toString(), "cut", Float.isNaN(cut.y) ? 12 : 12 - Math.round(cut.y * 16F),
+            boolean log = TestLog.frames();
+            this.to = to;
+            flush(this, cut.toArm, cut.y, cut.right, log);
+            if (log && out > 0) TestLog.c(-1, "arm_layer", "right", cut.right, "type", type.toString(), "cut", Float.isNaN(cut.y) ? 12 : 12 - Math.round(cut.y * 16F),
                     "in", in, "out", out, "min", out == 0 ? null : new org.joml.Vector3f(box[0], box[1], box[2]),
                     "max", out == 0 ? null : new org.joml.Vector3f(box[3], box[4], box[5]));
         }
 
-        private void copy(int from, float[] pf, int[] pi, int to) {
-            System.arraycopy(f, from * 8, pf, to * 8, 8);
-            System.arraycopy(i, from * 4, pi, to * 4, 4);
+        @Override
+        public void full(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+            to.addVertex(x, y, z, color, u, v, overlay, light, nx, ny, nz);
         }
 
-        private void lerp(int a, int b, float t, float[] pf, int[] pi, int to) {
-            for (int k = 0; k < 8; k++) pf[to * 8 + k] = f[a * 8 + k] + (f[b * 8 + k] - f[a * 8 + k]) * t;
-            int ca = i[a * 4], cb = i[b * 4];
-            int color = 0;
-            for (int sh = 0; sh < 32; sh += 8) {
-                int va = ca >>> sh & 255, vb = cb >>> sh & 255;
-                color |= Math.round(va + (vb - va) * t) << sh;
-            }
-            pi[to * 4] = color;
-            // overlay and light from the end that is kept
-            int near = t < 0.5F ? a : b;
-            pi[to * 4 + 1] = i[near * 4 + 1];
-            pi[to * 4 + 2] = i[near * 4 + 2];
-            pi[to * 4 + 3] = i[a * 4 + 3] & i[b * 4 + 3];
+        @Override
+        public void vertex(float x, float y, float z) {
+            w = to.addVertex(x, y, z);
         }
 
-        private void emit(VertexConsumer to, float[] pf, int[] pi, int v, Vector4f p) {
-            int b = v * 8, c = v * 4, what = pi[c + 3];
-            if (log) {
-                toArm.transform(p.set(pf[b], pf[b + 1], pf[b + 2], 1F));
-                // arm frame -> the arm part's pixels (the part sits at x -5 / 5, y 2)
-                float x = p.x * 16F + (right ? 5F : -5F), y = p.y * 16F - 2F, z = p.z * 16F;
-                box[0] = Math.min(box[0], x);
-                box[1] = Math.min(box[1], y);
-                box[2] = Math.min(box[2], z);
-                box[3] = Math.max(box[3], x);
-                box[4] = Math.max(box[4], y);
-                box[5] = Math.max(box[5], z);
-            }
-            if (what == (COLOR | UV | OVERLAY | LIGHT | NORMAL)) {
-                to.addVertex(pf[b], pf[b + 1], pf[b + 2], pi[c], pf[b + 3], pf[b + 4], pi[c + 1], pi[c + 2], pf[b + 5], pf[b + 6], pf[b + 7]);
-                return;
-            }
-            VertexConsumer w = to.addVertex(pf[b], pf[b + 1], pf[b + 2]);
-            if ((what & COLOR) != 0) w.setColor(pi[c]);
-            if ((what & UV) != 0) w.setUv(pf[b + 3], pf[b + 4]);
-            if ((what & OVERLAY) != 0) w.setUv1(pi[c + 1] & 0xFFFF, pi[c + 1] >>> 16);
-            if ((what & LIGHT) != 0) w.setUv2(pi[c + 2] & 0xFFFF, pi[c + 2] >>> 16);
-            if ((what & NORMAL) != 0) w.setNormal(pf[b + 5], pf[b + 6], pf[b + 7]);
+        @Override
+        public void color(int argb) {
+            w.setColor(argb);
+        }
+
+        @Override
+        public void uv(float u, float v) {
+            w.setUv(u, v);
+        }
+
+        @Override
+        public void overlay(int u, int v) {
+            w.setUv1(u, v);
+        }
+
+        @Override
+        public void light(int u, int v) {
+            w.setUv2(u, v);
+        }
+
+        @Override
+        public void normal(float x, float y, float z) {
+            w.setNormal(x, y, z);
         }
     }
 }
