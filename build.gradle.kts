@@ -664,13 +664,18 @@ tasks.test {
     // ReuseTomlTest reads who made each file from the repository root
     inputs.file(root.resolve("REUSE.toml")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(root.resolve("LICENSES")).withPathSensitivity(PathSensitivity.RELATIVE)
-    // test JVMs side by side, each some 400 MB (up to 512 MB of heap): three while the machine keeps 5 GB free after them,
-    // fewer when it would not (one without /proc/meminfo); -PtestForks=<n> sets it
-    maxParallelForks = providers.gradleProperty("testForks").orNull?.toInt() ?: run {
-        val freeMb = runCatching {
-            File("/proc/meminfo").readLines().first { it.startsWith("MemAvailable:") }.split(Regex("\\s+"))[1].toLong() / 1024
-        }.getOrNull()
-        if (freeMb == null) 1 else ((freeMb - 5 * 1024) / 600).toInt().coerceIn(1, 3)
+    // test JVMs side by side, up to 512 MB of heap, 650 MB a JVM all told: three while the machine keeps 5 GB free after
+    // them, fewer when it would not (one without /proc/meminfo); -PtestForks=<n> sets it. Counted when the task starts:
+    // the configuration cache keeps what was counted when configuring. core's test tasks leave room for these
+    val forced = providers.gradleProperty("testForks").orNull?.toInt()
+    doFirst {
+        maxParallelForks = forced ?: run {
+            val freeMb = runCatching {
+                File("/proc/meminfo").readLines().first { it.startsWith("MemAvailable:") }.split(Regex("\\s+"))[1].toLong() / 1024
+            }.getOrNull()
+            if (freeMb == null) 1 else ((freeMb - 5 * 1024) / 650).toInt().coerceIn(1, 3)
+        }
+        logger.lifecycle("$path: $maxParallelForks test JVMs")
     }
     providers.gradleProperty("headDataset").orNull?.let {
         systemProperty("ntmgunfeel.headDataset",it)

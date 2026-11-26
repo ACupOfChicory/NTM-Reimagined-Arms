@@ -93,6 +93,24 @@ val compileForPorts = tasks.register<JavaCompile>("compileForPorts") {
     javaCompiler = javaToolchains.compilerFor(java.toolchain)
 }
 
+// test JVMs side by side, counted when the task starts (the configuration cache keeps what was counted when
+// configuring): of what the machine has free beyond 5 GB, 650 MB a JVM (a fulltest's twelve peaked at 5.6 GB, the
+// largest 632 MB), four kept for the versions' test and slowTest that run alongside, the rest shared in proportion to
+// most (slowTest 6, test 4), so the build as a whole leaves 5 GB free; one without /proc/meminfo; -PtestForks=<n>
+// sets it
+fun Test.forks(most: Int) {
+    val forced = providers.gradleProperty("testForks").orNull?.toInt()
+    doFirst {
+        maxParallelForks = forced ?: run {
+            val freeMb = runCatching {
+                File("/proc/meminfo").readLines().first { it.startsWith("MemAvailable:") }.split(Regex("\\s+"))[1].toLong() / 1024
+            }.getOrNull()
+            if (freeMb == null) 1 else (((freeMb - 5 * 1024) / 650 - 4) * most / 10).toInt().coerceIn(1, most)
+        }
+        logger.lifecycle("$path: $maxParallelForks test JVMs")
+    }
+}
+
 // test: every test but the slow ones (@Tag("slow")); slowTest: the slow ones only. As in the versions' build.
 val slowTest = tasks.register<Test>("slowTest") {
     group = "verification"
@@ -100,13 +118,18 @@ val slowTest = tasks.register<Test>("slowTest") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("slow") }
-    shouldRunAfter(tasks.test)
+    forks(6)
 }
 tasks.test {
     useJUnitPlatform { excludeTags("slow") }
     dependsOn(compileForPorts)
+    forks(4)
 }
 tasks.withType<Test>().configureEach {
+    // ArmEditorTest's shards side by side, one JVM each; their findings meet in the task's own folder, emptied at its start
+    val sweep = layout.buildDirectory.dir("arm-sweep/$name").get().asFile
+    systemProperty("ntmgunfeel.armSweepDir", sweep.absolutePath)
+    doFirst { sweep.deleteRecursively() }
     // the tests read src/main/resources, src/test/pinned and core/ from the repository root; CoreBoundaryTest reads
     // core's sources, comments and strings too
     workingDir = root

@@ -3,7 +3,6 @@ package acup.gunfeel;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.*;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 // The arm editor has no dead control: in every state of every gun, each control that can be pressed changes
@@ -88,23 +87,147 @@ class ArmEditorTest {
     // one (the double barrel) is seen as a variant too. Some 35 s of the six minutes the run of every gun takes
     static final Set<String> QUICK = Set.of("gunfeel:no_animations", "hbm:gun_henry", "hbm:gun_double_barrel", "hbm:gun_g3_zebra");
 
+    // the quick run cut in QUICK_SHARDS (this and ArmEditorQuick1Test) for the test task's JVMs side by side
+    static final int QUICK_SHARDS = 2;
+
     @Test
     void everyControlDoesSomethingOrSaysWhyNot() throws Exception {
-        sweep(QUICK);
+        sweepShard(QUICK, "quick", 0, QUICK_SHARDS);
     }
 
-    // every gun of the jar: some six minutes, too long for every build; ./gradlew slowTest runs it
-    @Test
-    @Tag("slow")
-    void everyControlOfEveryGunDoesSomethingOrSaysWhyNot() throws Exception {
-        sweep(null);
+    // every gun of the jar (some six minutes in one JVM) is ArmEditorAllGunsTest's, in ALL_SHARDS of the slowTest's JVMs
+    // side by side; the one that finishes last checks what only the run of every gun knows
+    static final int ALL_SHARDS = 6;
+
+    // what a sweep went through and found
+    record Swept(int states, int pressed, int grey, Set<String> seen, Set<String> shown, Set<String> guns) {
     }
 
-    // the guns of only (null = all of them)
-    private static void sweep(Set<String> only) throws Exception {
+    // shard k of n of the guns of only (null = all of them). With the sweep folder (ntmgunfeel.armSweepDir, each test
+    // task's own, emptied at its start) the n JVMs share the guns as they go: heaviest first, each takes the next gun no
+    // one has claimed (a file of the folder made at most once), so they end together whatever a gun costs; then each
+    // writes its findings there, and the last one checks them together: every gun gone through once, the controls of
+    // the list shown, and with every gun each shown control pressable somewhere. Without the folder (one shard run from
+    // an IDE) the shard takes its fixed share (shardOf) and nothing is checked together.
+    static void sweepShard(Set<String> only, String name, int k, int n) throws Exception {
+        String dir = System.getProperty("ntmgunfeel.armSweepDir");
+        var folder = dir == null ? null : java.nio.file.Path.of(dir);
+        if (folder != null) java.nio.file.Files.createDirectories(folder);
+        Swept s = sweep(only, k, n, folder == null ? null : folder.resolve(name + "-claims"));
+        if (folder == null) return;
+        List<String> lines = new ArrayList<>(List.of(s.states() + " " + s.pressed() + " " + s.grey()));
+        for (String id : s.seen()) lines.add("seen " + id);
+        for (String id : s.shown()) lines.add("shown " + id);
+        for (String gun : s.guns()) lines.add("gun " + gun);
+        var tmp = folder.resolve(name + "-" + k + "-of-" + n + ".tmp");
+        java.nio.file.Files.write(tmp, lines);
+        java.nio.file.Files.move(tmp, folder.resolve(name + "-" + k + "-of-" + n + ".txt"), java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        int states = 0, pressed = 0, grey = 0;
+        Set<String> seen = new TreeSet<>(), shown = new TreeSet<>();
+        List<String> guns = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            var f = folder.resolve(name + "-" + i + "-of-" + n + ".txt");
+            // not every shard done yet: the last one checks
+            if (!java.nio.file.Files.exists(f)) return;
+            var all = java.nio.file.Files.readAllLines(f);
+            String[] c = all.get(0).split(" ");
+            states += Integer.parseInt(c[0]);
+            pressed += Integer.parseInt(c[1]);
+            grey += Integer.parseInt(c[2]);
+            for (String l : all.subList(1, all.size())) {
+                String v = l.substring(l.indexOf(' ') + 1);
+                if (l.startsWith("seen ")) seen.add(v);
+                else if (l.startsWith("shown ")) shown.add(v);
+                else guns.add(v);
+            }
+        }
+        Collections.sort(guns);
+        assertEquals(new ArrayList<>(guns(only).keySet()), guns, "the shards went through every gun once");
+        System.out.println("ARMEDITOR " + name + ", all " + n + " shards: states " + states + " pressed " + pressed + " grey " + grey
+                + " controls " + shown.size());
+        if (only == null) checkAll(new Swept(states, pressed, grey, seen, shown, Set.copyOf(guns)));
+        else checkShown(shown);
+    }
+
+    // every control that was ever shown could be pressed somewhere: on some gun, so only the run of every gun knows
+    private static void checkAll(Swept s) {
+        var never = new TreeSet<>(s.shown());
+        never.removeAll(s.seen());
+        assertEquals(Set.of(), never, "shown but never pressable");
+        checkShown(s.shown());
+    }
+
+    // the ways a gun is seen: as it is, as a variant, the SPAS-12 with its pump
+    private static List<ArmEditor.Clips> looks(String gun, Set<String> clips) {
+        List<ArmEditor.Clips> looks = new ArrayList<>(List.of(ArmClips.clips(clips)));
+        if (VARIANTS.containsKey(gun)) looks.add(ArmClips.clips(clips, VARIANTS.get(gun), false));
+        if (gun.equals("hbm:gun_spas12")) looks.add(ArmClips.clips(clips, "", true, true));
+        return looks;
+    }
+
+    // the guns of only (null = all of them: the jar's and a gun with no animations), by id
+    private static TreeMap<String, Set<String>> guns(Set<String> only) throws Exception {
+        var guns = new TreeMap<>(ArmClips.jarGuns());
+        guns.put("gunfeel:no_animations", Set.of());
+        if (only != null) {
+            guns.keySet().retainAll(only);
+            assertEquals(only, guns.keySet(), "a gun of the quick run is gone from the jar");
+        }
+        return guns;
+    }
+
+    // the guns of shard k of n: heaviest first, each to the lightest shard so far (ties: the lower shard); the same cut
+    // in every JVM
+    static Set<String> shardOf(Map<String, Set<String>> guns, int k, int n) {
+        if (n == 1) return guns.keySet();
+        long[] load = new long[n];
+        Set<String> mine = new HashSet<>();
+        for (var w : heaviestFirst(guns)) {
+            int least = 0;
+            for (int i = 1; i < n; i++) if (load[i] < load[least]) least = i;
+            load[least] += w.getValue();
+            if (least == k) mine.add(w.getKey());
+        }
+        return mine;
+    }
+
+    // the guns with their weights, heaviest first (ties: by id): the states a fresh editor of the gun goes through
+    // times its setups
+    static List<Map.Entry<String, Long>> heaviestFirst(Map<String, Set<String>> guns) {
+        List<Map.Entry<String, Long>> weights = new ArrayList<>();
+        for (var g : guns.entrySet()) {
+            long w = 0;
+            for (var look : looks(g.getKey(), g.getValue())) {
+                var e = new ArmEditor(g.getKey(), look);
+                int setups = e.sharedWith() != null ? 4 : 2;
+                long states = 0;
+                for (var page : ArmEditor.Page.values()) {
+                    e.page = page;
+                    for (int c = 0; c < Math.max(1, e.clipList().size()); c++)
+                        for (int h = 0; h < (page == ArmEditor.Page.BOTH || page == ArmEditor.Page.FILE ? 1 : 2); h++)
+                            for (var t : lane(page) ? ArmEditor.Track.values() : new ArmEditor.Track[] {e.track}) {
+                                e.clip = c;
+                                e.hand = h;
+                                e.track = t;
+                                var times = new TreeSet<Float>(List.of(0F, e.duration() / 2F, (float) e.duration()));
+                                if (lane(page)) times.addAll(e.keys(t));
+                                states += (long) times.size() * (page == ArmEditor.Page.KEY ? ArmEditor.KeyView.values().length : 1) * 2;
+                            }
+                    if (!lane(page)) e.clip = 0;
+                }
+                w += states * setups;
+            }
+            weights.add(Map.entry(g.getKey(), w));
+        }
+        weights.sort(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
+        return weights;
+    }
+
+    // claims (null: shardOf's fixed share) is the folder whose files say which guns are taken
+    private static Swept sweep(Set<String> only, int shard, int shards, java.nio.file.Path claims) throws Exception {
         var opened = Grips.snapshot();
         int pressed = 0, grey = 0, states = 0;
-        Set<String> seen = new TreeSet<>(), shown = new TreeSet<>();
+        Set<String> seen = new TreeSet<>(), shown = new TreeSet<>(), done = new TreeSet<>();
         // exports go to a folder of the test's own, all at one time; Sexy has an older file too
         ArmFiles.dir = java.nio.file.Files.createTempDirectory("arm-editor");
         var when = java.time.LocalDateTime.of(2026, 11, 5, 3, 0, 0);
@@ -113,17 +236,14 @@ class ArmEditorTest {
         String sexy = "hbm:gun_autoshotgun_sexy";
         ArmFiles.write(sexy, ArmFiles.text(sexy, sexy, sexy, "X0-dev", when.minusDays(1), Map.of()), when.minusDays(1));
         try {
-            var guns = ArmClips.jarGuns();
-            guns.put("gunfeel:no_animations", Set.of());
-            if (only != null) {
-                guns.keySet().retainAll(only);
-                assertEquals(only, guns.keySet(), "a gun of the quick run is gone from the jar");
-            }
-            for (var g : guns.entrySet()) {
-                List<ArmEditor.Clips> looks = new ArrayList<>(List.of(ArmClips.clips(g.getValue())));
-                if (VARIANTS.containsKey(g.getKey())) looks.add(ArmClips.clips(g.getValue(), VARIANTS.get(g.getKey()), false));
-                if (g.getKey().equals("hbm:gun_spas12")) looks.add(ArmClips.clips(g.getValue(), "", true, true));
-                for (var look : looks) {
+            var guns = guns(only);
+            Set<String> mine = claims == null ? shardOf(guns, shard, shards) : null;
+            if (claims != null) java.nio.file.Files.createDirectories(claims);
+            for (var w : heaviestFirst(guns)) {
+                var g = Map.entry(w.getKey(), guns.get(w.getKey()));
+                if (mine != null ? !mine.contains(g.getKey()) : !claim(claims, g.getKey())) continue;
+                done.add(g.getKey());
+                for (var look : looks(g.getKey(), g.getValue())) {
                     var e = new ArmEditor(g.getKey(), look);
                     List<java.util.function.Consumer<ArmEditor>> setups = new ArrayList<>();
                     setups.add(x -> {});
@@ -175,11 +295,23 @@ class ArmEditorTest {
             Grips.restoreUnsaved(opened);
             Config.select(null);
         }
-        System.out.println("ARMEDITOR states " + states + " pressed " + pressed + " grey " + grey + " controls " + shown.size());
-        // every control that was ever shown could be pressed somewhere: on some gun, so only the run of every gun knows
-        var never = new TreeSet<>(shown);
-        never.removeAll(seen);
-        if (only == null) assertEquals(Set.of(), never, "shown but never pressable");
+        System.out.println("ARMEDITOR " + (shards > 1 ? "shard " + shard + " of " + shards + " " : "") + "states " + states + " pressed " + pressed
+                + " grey " + grey + " controls " + shown.size());
+        return new Swept(states, pressed, grey, seen, shown, done);
+    }
+
+    // the gun taken for this JVM, if no other took it before
+    private static boolean claim(java.nio.file.Path claims, String gun) throws java.io.IOException {
+        try {
+            java.nio.file.Files.createFile(claims.resolve(gun.replace(':', '_')));
+            return true;
+        } catch (java.nio.file.FileAlreadyExistsException taken) {
+            return false;
+        }
+    }
+
+    // the controls every sweep must have shown
+    private static void checkShown(Set<String> shown) {
         for (String id : List.of("clip.prev", "play", "time.start", "track.around", "key.next", "arms.own", "arms.shared", "undo", "redo", "reset", "close",
                 "page.grip", "grip.mode", "grip.reset", "grip.part.next", "grip.variant.own", "grip.variant.common", "set.grip.2.plus",
                 "set.armReachLeft.minus", "set.armMaxScale.plus", "set.armSlide.toggle", "set.armSlideNearest.reset", "set.armStretch.reset",
