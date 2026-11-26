@@ -175,6 +175,7 @@ final class NewAmmoStand {
         takes("gun_amat_penance", NuclearBmg.config(), true);
         takes("gun_m2", NuclearBmg.config(), false);
         ammoBag();
+        ammoUnload();
         wait(5, SHORT ? 50 : 10);
     }
 
@@ -217,6 +218,95 @@ final class NewAmmoStand {
                     "сумка " + bagId + ": AMAT перезаряжается ядерным из сумки, " + (infinite ? "в сумке патроны не убывают" : "из сумки ушло столько, сколько зарядилось")
                             + " (" + r + ")");
         }
+    }
+
+    // the menu's choice of another round unloads the magazine (AmmoLock.select): rounds taken from a bag go back into
+    // that bag; what the inventory cannot take drops at the player; either way rounds / k items, k the rounds one loads
+    private static void ammoUnload() {
+        String r = onServer(p -> {
+            BulletConfig nuke = NuclearBmg.config();
+            Item nukeItem = nuke.ammoStack().getItem();
+            StringBuilder out = new StringBuilder();
+            out.append(Math.max(1, nuke.ammoReloadCount));
+            // from the plain bag into the AMAT, then another round chosen: back into the bag
+            p.getInventory().clearContent();
+            ItemStack bag = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "ammo_bag")));
+            p.setItemInHand(InteractionHand.OFF_HAND, bag);
+            var c = new com.hbm.inventory.ItemStackContainer(p, bag, com.hbm.items.tool.ItemAmmoBag.LAYOUT.slots());
+            // more than the magazine takes: the bag still holds that round after the reload (only such a bag is one to unload into)
+            c.setItem(0, nuke.ammoStack().copyWithCount(64));
+            c.setChanged();
+            ItemStack gun = drawn(gun(p, "gun_amat", nuke, 0));
+            var mag = ((ItemGunBaseNT) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
+            mag.reloadAction(gun, p.getInventory());
+            int rounds = mag.getAmount(gun, p.getInventory());
+            BulletConfig other = null;
+            for (Object o : AmmoLock.accepted(mag)) if (o != nuke && other == null) other = (BulletConfig) o;
+            p.getInventory().setItem(9, other.ammoStack().copyWithCount(16));
+            int bagBefore = bagCount(p), before = held(p, nukeItem);
+            AmmoLock.select(p, BulletConfig.configs.indexOf(other));
+            out.append(' ').append(rounds).append(' ').append(bagCount(p) - bagBefore).append(' ').append(held(p, nukeItem) - before)
+                    .append(' ').append(mag.getAmount(gun, p.getInventory()));
+            // a full inventory and no bag: the rounds drop at the player
+            p.getInventory().clearContent();
+            dropped(p, nukeItem, true);
+            gun = drawn(gun(p, "gun_amat", nuke, 7));
+            mag = ((ItemGunBaseNT) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
+            for (int i = 0; i < 36; i++)
+                if (p.getInventory().getItem(i).isEmpty()) p.getInventory().setItem(i, new ItemStack(net.minecraft.world.item.Items.STONE, 64));
+            p.getInventory().setItem(9, other.ammoStack().copyWithCount(16));
+            before = held(p, nukeItem);
+            AmmoLock.select(p, BulletConfig.configs.indexOf(other));
+            out.append(' ').append(held(p, nukeItem) - before).append(' ').append(dropped(p, nukeItem, false));
+            p.getInventory().clearContent();
+            dropped(p, nukeItem, true);
+            return out.toString();
+        });
+        log("разрядка: k, патронов из сумки, в сумку вернулось, всего предметов прибавилось, в магазине после / полный инвентарь: "
+                + "прибавилось в инвентаре, упало в мир: {}", r);
+        String[] q = r.split(" ");
+        int k = Integer.parseInt(q[0]), rounds = Integer.parseInt(q[1]);
+        check(rounds > 0 && Integer.parseInt(q[2]) == rounds / k && Integer.parseInt(q[3]) == rounds / k && q[4].equals("0"),
+                "разрядка: патроны из сумки вернулись в ту же сумку, " + rounds / k + " предм. (" + r + ")");
+        check(q[5].equals("0") && Integer.parseInt(q[6]) == 7 / k,
+                "разрядка при полном инвентаре: " + 7 / k + " предм. упало в мир, в инвентаре не прибавилось (" + r + ")");
+    }
+
+    // a new gun's state is DRAWING (0 in its tag) until it ticks in the hand; select takes only an idle one
+    private static ItemStack drawn(ItemStack gun) {
+        for (int c = 0; c < ((ItemGunBaseNT) gun.getItem()).getConfigCount(); c++) ItemGunBaseNT.setState(gun, c, ItemGunBaseNT.GunState.IDLE);
+        return gun;
+    }
+
+    // the plain bag's slot 0 in the off hand
+    private static int bagCount(ServerPlayer p) {
+        return com.hbm.items.tool.ItemAmmoBag.contents(p.getOffhandItem()).getItem(0).getCount();
+    }
+
+    // that item in the inventory and in the ammo bags there
+    private static int held(ServerPlayer p, Item item) {
+        int n = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(item)) n += s.getCount();
+            if (s.getItem() instanceof com.hbm.items.tool.ItemAmmoBag) {
+                var in = com.hbm.items.tool.ItemAmmoBag.contents(s);
+                for (int j = 0; j < in.getContainerSize(); j++) if (in.getItem(j).is(item)) n += in.getItem(j).getCount();
+            }
+        }
+        return n;
+    }
+
+    // that item lying in the world by the player (and gone, with clear)
+    private static int dropped(ServerPlayer p, Item item, boolean clear) {
+        int n = 0;
+        for (var e : p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(8))) {
+            if (!e.getItem().is(item)) continue;
+            n += e.getItem().getCount();
+            if (clear) e.discard();
+        }
+        return n;
     }
 
     private static void takes(String gun, BulletConfig c, boolean want) {

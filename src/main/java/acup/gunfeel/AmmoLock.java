@@ -1,6 +1,5 @@
 package acup.gunfeel;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
@@ -136,49 +135,9 @@ public final class AmmoLock {
     }
 
     // rounds back as items: none while an infinite bag holds that ammo; taken from a bag: into the bags holding it
-    // first, then the inventory; what does not fit drops
+    // first, then the inventory; what does not fit drops (core)
     private static void unload(ServerPlayer player, BulletConfig type, int rounds, boolean fromBag) {
-        if (type == null) return;
-        int items = rounds / Math.max(1, type.ammoReloadCount);
-        ItemStack proto = type.ammoStack();
-        if (items <= 0 || proto == null || proto.isEmpty()) return;
-        var inv = player.getInventory();
-        if (count(type, inv) == INFINITE) return;
-        ItemStack left = proto.copyWithCount(items);
-        if (fromBag) {
-            List<com.hbm.inventory.ItemStackContainer> bags = new ArrayList<>();
-            for (int i = 0; i < inv.getContainerSize(); i++) {
-                ItemStack s = inv.getItem(i);
-                var bag = s.isEmpty() || IMagazine.isInfiniteBag(s) ? null : IMagazine.ammoBag(s);
-                if (bag == null) continue;
-                for (int j = 0; j < bag.getContainerSize(); j++) {
-                    if (type.matchesAmmo(bag.getItem(j))) {
-                        bags.add(bag);
-                        break;
-                    }
-                }
-            }
-            // onto its stacks there, then into the empty slots of those bags
-            for (int pass = 0; pass < 2 && !left.isEmpty(); pass++) {
-                for (var bag : bags) {
-                    for (int j = 0; j < bag.getContainerSize() && !left.isEmpty(); j++) {
-                        ItemStack in = bag.getItem(j);
-                        if (pass == 0 && !in.isEmpty() && ItemStack.isSameItemSameComponents(in, left)) {
-                            int n = Math.min(left.getCount(), bag.getMaxStackSize(in) - in.getCount());
-                            if (n <= 0) continue;
-                            bag.setItem(j, in.copyWithCount(in.getCount() + n));
-                            left.shrink(n);
-                        } else if (pass == 1 && in.isEmpty()) {
-                            int n = Math.min(left.getCount(), bag.getMaxStackSize(left));
-                            bag.setItem(j, left.copyWithCount(n));
-                            left.shrink(n);
-                        }
-                    }
-                }
-            }
-        }
-        if (!left.isEmpty()) inv.add(left);
-        if (!left.isEmpty()) player.drop(left, false);
+        AmmoLockBase.unload(player, type, rounds, fromBag);
     }
 
     /** AmmoLockBase's shelf: each method the one call the old AmmoLock made there */
@@ -225,6 +184,15 @@ public final class AmmoLock {
         @Override public int getCount(Object stack) { return ((ItemStack) stack).getCount(); }
         @Override public Object ammoBag(Object stack) { return IMagazine.ammoBag((ItemStack) stack); }
         @Override public boolean isInfiniteBag(Object stack) { return IMagazine.isInfiniteBag((ItemStack) stack); }
+        @Override public Object ammoStack(Object round) { return ((BulletConfig) round).ammoStack(); }
+        @Override public Object copyWithCount(Object stack, int n) { return ((ItemStack) stack).copyWithCount(n); }
+        @Override public void shrink(Object stack, int n) { ((ItemStack) stack).shrink(n); }
+        @Override public boolean isSameItemSameComponents(Object a, Object b) { return ItemStack.isSameItemSameComponents((ItemStack) a, (ItemStack) b); }
+        @Override public int getMaxStackSize(Object container, Object stack) { return ((Container) container).getMaxStackSize((ItemStack) stack); }
+        @Override public void setItem(Object container, int j, Object stack) { ((Container) container).setItem(j, (ItemStack) stack); }
+        @Override public void add(Object inv, Object stack) { ((net.minecraft.world.entity.player.Inventory) inv).add((ItemStack) stack); }
+        @Override public void drop(Object player, Object stack) { ((ServerPlayer) player).drop((ItemStack) stack, false); }
+        @Override public Object inventory(Object player) { return ((ServerPlayer) player).getInventory(); }
     }
 
     /** NtmGuns' reads of the ammo menu (NtmGunsPort): RadialMenu's reads as they were, on the holder's hand */

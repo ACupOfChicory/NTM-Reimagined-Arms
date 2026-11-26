@@ -1,5 +1,6 @@
 package acup.gunfeel;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -8,7 +9,8 @@ import acup.gunfeel.host.AmmoShelf;
 
 /**
  * The rules of ammo on a gun (what it is and why: 26.2's {@code AmmoLock}): which round an empty magazine loads, how
- * a reload takes rounds (the inventory, then ammo bags, then infinite bags) and what a belt may feed on a locked gun.
+ * a reload takes rounds (the inventory, then ammo bags, then infinite bags), what a belt may feed on a locked gun and
+ * where an unload puts them back.
  * The guns, rounds and shelves are the version's, reached through {@link AmmoShelf}; the lock and the menu's choice are
  * the gun's own state there. All on the thread the game reloads on.
  */
@@ -151,5 +153,57 @@ public final class AmmoLockBase {
         p.setAmount(mag, gun, Math.min(loaded + took * per, p.capacity(mag)));
         p.setFromBag(gun, mag, fromBag || (loaded > 0 && p.fromBag(gun, mag)));
         return true;
+    }
+    /**
+     * A magazine's rounds back as items to the player: none while an infinite bag holds that ammo; taken from a bag:
+     * onto its stacks in the bags holding it, then into those bags' empty slots, then the inventory; what does not fit
+     * drops. Rounds short of a whole item are not given back.
+     */
+    public static void unload(Object player, @Nullable Object type, int rounds, boolean fromBag) {
+        unload(player, type, rounds, fromBag, Ports.SHELF);
+    }
+
+    static void unload(Object player, @Nullable Object type, int rounds, boolean fromBag, AmmoShelf p) {
+        if (type == null) return;
+        int items = rounds / Math.max(1, p.ammoReloadCount(type));
+        Object proto = p.ammoStack(type);
+        if (items <= 0 || proto == null || p.isEmpty(proto)) return;
+        Object inv = p.inventory(player);
+        if (count(type, inv, p) == INFINITE) return;
+        Object left = p.copyWithCount(proto, items);
+        if (fromBag) {
+            List<Object> bags = new ArrayList<>();
+            for (int i = 0; i < p.getContainerSize(inv); i++) {
+                Object s = p.getItem(inv, i);
+                Object bag = p.isEmpty(s) || p.isInfiniteBag(s) ? null : p.ammoBag(s);
+                if (bag == null) continue;
+                for (int j = 0; j < p.getContainerSize(bag); j++) {
+                    if (p.matchesAmmo(type, p.getItem(bag, j))) {
+                        bags.add(bag);
+                        break;
+                    }
+                }
+            }
+            // onto its stacks there, then into the empty slots of those bags
+            for (int pass = 0; pass < 2 && !p.isEmpty(left); pass++) {
+                for (Object bag : bags) {
+                    for (int j = 0; j < p.getContainerSize(bag) && !p.isEmpty(left); j++) {
+                        Object in = p.getItem(bag, j);
+                        if (pass == 0 && !p.isEmpty(in) && p.isSameItemSameComponents(in, left)) {
+                            int n = Math.min(p.getCount(left), p.getMaxStackSize(bag, in) - p.getCount(in));
+                            if (n <= 0) continue;
+                            p.setItem(bag, j, p.copyWithCount(in, p.getCount(in) + n));
+                            p.shrink(left, n);
+                        } else if (pass == 1 && p.isEmpty(in)) {
+                            int n = Math.min(p.getCount(left), p.getMaxStackSize(bag, left));
+                            p.setItem(bag, j, p.copyWithCount(left, n));
+                            p.shrink(left, n);
+                        }
+                    }
+                }
+            }
+        }
+        if (!p.isEmpty(left)) p.add(inv, left);
+        if (!p.isEmpty(left)) p.drop(player, left);
     }
 }
