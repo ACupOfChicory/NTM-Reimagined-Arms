@@ -2,7 +2,7 @@ package acup.gunfeel.gl54;
 
 // What the corner HUD shows for the GL-54 (Hud draws it in its own layout, the same block as the other guns'), worked out
 // from the gun's data, without drawing: the numbers, the colour of the number, the order dots, LOW AMMO, the reload bar
-// (how far the reload is comes from the game: Gl54Gun.reloadFrac).
+// (how far the reload is: reloadFrac, from the game's animation and gun state).
 // Decided by the owner (2026-11-07, hud-live): the number is the barrel's grenade plus the magazine (009), in the colour of
 // the tip of the grenade that fires next; the icon is the magazine in the gun; the reserve is the grenades of the kind R
 // would load (0021); a mixed magazine has a strip of coloured dots of its order; reloading shows as a bar instead of the
@@ -12,7 +12,24 @@ public final class Gl54Hud {
     // LOW AMMO blinks: shown for 400 ms, hidden for 400 ms
     public static final int BLINK_MS = 400;
 
+    // reloading takes RELOAD_BEGIN + RELOAD_END ticks; the magazine is swapped where begin ends. An empty gun is cocked at
+    // the end: RELOAD_EMPTY_POST more (Gl54Gun's receiver has these)
+    public static final int RELOAD_BEGIN = 28, RELOAD_END = 12, RELOAD_EMPTY_POST = 10;
+    // reloadFrac's phase: the begin (NTM's cue RELOAD while the gun is RELOADING), the end and the post (cue RELOAD_END
+    // while it is DRAWING), none of a reload
+    public static final int PHASE_NONE = -1, PHASE_BEGIN = 0, PHASE_END = 1;
+
     private Gl54Hud() {
+    }
+
+    // how far a reload is, 0..1, from its phase and the age of the animation in ticks; -1 for none (or for one that is over)
+    public static float reloadFrac(int phase, int ticks, boolean wasEmpty) {
+        int total = RELOAD_BEGIN + RELOAD_END + (wasEmpty ? RELOAD_EMPTY_POST : 0);
+        float t;
+        if (phase == PHASE_BEGIN) t = ticks;
+        else if (phase == PHASE_END) t = RELOAD_BEGIN + ticks;
+        else return -1F;
+        return Math.min(Math.max(t / total, 0F), 1F) >= 1F ? -1F : Math.max(t / total, 0F);
     }
 
     // everything the HUD draws that depends on the gun: big = "009", small = "0021", number colour, whether the number is
