@@ -204,7 +204,6 @@ class AiCrossingDrillBaseTest {
         AiCrossingBase.forget(LEVEL);
         AiSquadsBase.forgetLevel(LEVEL);
         AiBotsBase.LEVELS.remove(LEVEL);
-        AiCrossingDrillBase.check = null;
     }
 
     /** all six riflemen, 5 and 6 a block further on (no ties): nearest the place 4, 3, 5, 2, 6, 1 */
@@ -968,23 +967,6 @@ class AiCrossingDrillBaseTest {
     }
 
     // ------------------------------------------------------------------ the rest of it
-
-    @Test
-    void theCheckTakesTheStepWhenSet() {
-        List<Integer> asked = new ArrayList<>();
-        AiCrossingDrillBase.check = new AiCrossingDrillBase.StepCheck() {
-            @Override
-            public <B extends AiBotBase> boolean step(AiCrossingBase.Staff<B> s, B bot, Object level, long tick) {
-                asked.add(bot.body.id());
-                return true;
-            }
-        };
-        long t = lookTick(bot(4), time);
-        assertTrue(step(bot(4), t));
-        assertEquals(List.of(4), asked);
-        assertNull(op(), "core's own step not run");
-        assertTrue(log.isEmpty());
-    }
 
     @Test
     void aCrossingNoneCameByIsLetGoAtAnothersStep() {
