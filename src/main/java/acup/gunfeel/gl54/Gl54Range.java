@@ -24,11 +24,11 @@ import net.minecraft.world.phys.Vec3;
 // the range and the holdover mark (ReflexDraw). A try that hits nothing clears the number.
 public final class Gl54Range {
     // how far the ray reaches, blocks
-    public static final double REACH = 200.0;
+    public static final double REACH = Gl54Flight.REACH;
     // the measure is off by up to this much either way (uniform), as a rangefinder's is
-    public static final double NOISE = 0.5;
+    public static final double NOISE = Gl54Flight.NOISE;
     // the burst's shift from the range, blocks: the most either way, and where it starts: past cover (a block hit), at a creature
-    public static final int OFFSET_MAX = 3, OFFSET_BLOCK = 1, OFFSET_ENTITY = 0;
+    public static final int OFFSET_MAX = Gl54Flight.OFFSET_MAX, OFFSET_BLOCK = Gl54Flight.OFFSET_BLOCK, OFFSET_ENTITY = Gl54Flight.OFFSET_ENTITY;
     // dev (Gl54ReflexStand): off, the measure is exact
     public static volatile boolean noiseOn = true;
 
@@ -76,17 +76,17 @@ public final class Gl54Range {
     }
 
     public static int clamp(int offset) {
-        return Math.max(-OFFSET_MAX, Math.min(OFFSET_MAX, offset));
+        return Gl54Flight.clamp(offset);
     }
 
     // where the shift starts for what the ray hit
     public static int defaultOffset(boolean entity) {
-        return entity ? OFFSET_ENTITY : OFFSET_BLOCK;
+        return Gl54Flight.defaultOffset(entity);
     }
 
     // the measure with its noise: the true distance and up to NOISE more or less, never under 0
     public static double noisy(double distance, double unit) {
-        return Math.max(0.0, distance + (unit * 2.0 - 1.0) * NOISE);
+        return Gl54Flight.noisy(distance, unit);
     }
 
     // the wheel while aimed (server): shifts the burst of the stored range by `delta`, within the limit; nothing without a range
@@ -170,6 +170,6 @@ public final class Gl54Range {
     }
 
     public static double horizontal(Vec3 from, Vec3 to) {
-        return Math.hypot(to.x - from.x, to.z - from.z);
+        return Gl54Flight.horizontal(from.x, from.z, to.x, to.z);
     }
 }

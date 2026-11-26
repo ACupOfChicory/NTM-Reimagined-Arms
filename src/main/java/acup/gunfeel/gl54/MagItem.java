@@ -88,18 +88,17 @@ public final class MagItem extends Item {
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        int n = contents(stack).size();
-        return !empty && n > 0 && n < MagContents.CAPACITY;
+        return MagLooks.barVisible(empty, contents(stack).size());
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        return Math.round(13F * contents(stack).size() / MagContents.CAPACITY);
+        return MagLooks.barWidth(contents(stack).size());
     }
 
     @Override
     public int getBarColor(ItemStack stack) {
-        return Mth.hsvToRgb(Math.max(0F, (float) contents(stack).size() / MagContents.CAPACITY) / 3F, 1F, 1F);
+        return Mth.hsvToRgb(MagLooks.barHue(contents(stack).size()), 1F, 1F);
     }
 
     @Override
@@ -115,14 +114,11 @@ public final class MagItem extends Item {
         if (GrenadeKind.MIXED.equals(kind)) {
             out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.order").withColor(0xAAAAAA));
             MutableComponent line = Component.empty();
-            int i = 0;
-            while (i < c.rounds().size()) {
-                String key = c.rounds().get(i);
-                int run = 1;
-                while (i + run < c.rounds().size() && c.rounds().get(i + run).equals(key)) run++;
-                if (i > 0) line.append(" ");
-                line.append(Component.literal(GrenadeKind.codeOf(key) + (run > 1 ? "×" + run : "")).withColor(GrenadeKind.argbOf(key) & 0xFFFFFF));
-                i += run;
+            boolean first = true;
+            for (MagLooks.Run run : MagLooks.runs(c.rounds())) {
+                if (!first) line.append(" ");
+                line.append(Component.literal(run.text()).withColor(run.rgb()));
+                first = false;
             }
             out.accept(line);
         } else if (GrenadeKind.of(kind) != null) {

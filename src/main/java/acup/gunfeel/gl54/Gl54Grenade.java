@@ -31,14 +31,14 @@ import net.minecraft.world.phys.Vec3;
 // its own: the bullet rules (ntmgunfeel-bullets.txt) fly every bullet through them. The speed is the owner's (4.7 blocks a tick), the drop Earth's.
 public final class Gl54Grenade {
     // the blast's reach in blocks; NTM's ExplosionVNT size is half of it (the entity processor doubles it)
-    public static final float RADIUS = 3F;
+    public static final float RADIUS = Gl54Flight.RADIUS;
     // the bullet's damage; a direct armed hit does about 31
-    public static final float BASE_DAMAGE = 45F;
+    public static final float BASE_DAMAGE = Gl54Flight.BASE_DAMAGE;
     // the mod's share of it that the blast does by area (ExplosiveDamage.BLAST)
-    public static final float AREA_SHARE = 0.4F;
+    public static final float AREA_SHARE = Gl54Flight.AREA_SHARE;
     // flight before the fuze is armed, blocks
-    public static final double ARM_DISTANCE = 3.0;
-    public static final float DUD_DAMAGE = 4F;
+    public static final double ARM_DISTANCE = Gl54Flight.ARM_DISTANCE;
+    public static final float DUD_DAMAGE = Gl54Flight.DUD_DAMAGE;
     // the flight's numbers are the ballistics' (Gl54Ballistics, in core: the HUD's range counts on them without the game)
     public static final float SPEED = Gl54Ballistics.SPEED;
     public static final double GRAVITY = Gl54Ballistics.GRAVITY;
@@ -56,16 +56,16 @@ public final class Gl54Grenade {
     // NTM's blast: the straight fall-off from the middle to the edge (EntityProcessorCrossSmooth.calculateDamage) of the bullet's
     // damage: what the glass takes
     public static float damageAt(double distance) {
-        return distance >= RADIUS ? 0F : (float) (BASE_DAMAGE * (1.0 - distance / RADIUS));
+        return Gl54Flight.damageAt(distance);
     }
 
     // the damage by area to a creature at this distance from the blast: 18 in the middle, 12 at a block, 6 at two
     public static float areaDamageAt(double distance) {
-        return damageAt(distance) * AREA_SHARE;
+        return Gl54Flight.areaDamageAt(distance);
     }
 
     public static boolean armed(double flown) {
-        return flown >= ARM_DISTANCE;
+        return Gl54Flight.armed(flown);
     }
 
     private static SpentCasing casing;
@@ -148,10 +148,7 @@ public final class Gl54Grenade {
     }
 
     static double distanceToBlock(Vec3 p, BlockPos pos) {
-        double dx = Math.max(Math.max(pos.getX() - p.x, 0), p.x - (pos.getX() + 1));
-        double dy = Math.max(Math.max(pos.getY() - p.y, 0), p.y - (pos.getY() + 1));
-        double dz = Math.max(Math.max(pos.getZ() - p.z, 0), p.z - (pos.getZ() + 1));
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return Gl54Flight.distanceToBlock(p.x, p.y, p.z, pos.getX(), pos.getY(), pos.getZ());
     }
 
     // nothing else solid between the blast and the glass (the blast stands in front of it, or in the air next to it)

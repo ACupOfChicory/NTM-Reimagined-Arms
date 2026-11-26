@@ -22,7 +22,8 @@ public final class Gl54Gun {
     public static final int DELAY = 14;
     // reloading takes 40 ticks (2.0 s) = begin + end; the magazine is swapped where begin ends. An empty gun is cocked at the
     // end: the handle feeds the first grenade in (post), 10 ticks more, 50 (2.5 s)
-    public static final int RELOAD_BEGIN = 28, RELOAD_END = 12, RELOAD_EMPTY_POST = 10;
+    public static final int RELOAD_BEGIN = Gl54Hud.RELOAD_BEGIN, RELOAD_END = Gl54Hud.RELOAD_END,
+            RELOAD_EMPTY_POST = Gl54Hud.RELOAD_EMPTY_POST;
     // TEMPORARY, waiting for the owner: the draw is Congo Lake's
     public static final int DRAW = 7;
     // NTM's camera kick: 4 degrees up give or take 0.5, sideways give or take 1
@@ -67,11 +68,8 @@ public final class Gl54Gun {
     // gun's state; -1 for none. A reload is begin + end (+ post when the gun was empty); the cue RELOAD runs begin, RELOAD_END
     // the end and the post.
     public static float reloadFrac(GunAnimation cue, int ticks, GunState state, boolean wasEmpty) {
-        int total = RELOAD_BEGIN + RELOAD_END + (wasEmpty ? RELOAD_EMPTY_POST : 0);
-        float t;
-        if (cue == GunAnimation.RELOAD && state == GunState.RELOADING) t = ticks;
-        else if (cue == GunAnimation.RELOAD_END && state == GunState.DRAWING) t = RELOAD_BEGIN + ticks;
-        else return -1F;
-        return Math.min(Math.max(t / total, 0F), 1F) >= 1F ? -1F : Math.max(t / total, 0F);
+        int phase = cue == GunAnimation.RELOAD && state == GunState.RELOADING ? Gl54Hud.PHASE_BEGIN
+                : cue == GunAnimation.RELOAD_END && state == GunState.DRAWING ? Gl54Hud.PHASE_END : Gl54Hud.PHASE_NONE;
+        return Gl54Hud.reloadFrac(phase, ticks, wasEmpty);
     }
 }

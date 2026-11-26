@@ -26,10 +26,10 @@ public record MagTint(int index) implements ItemTintSource {
 
     // the colour of the empty hole (the body's darkest, as the author's mag.py paints it) where there is no such grenade. Not
     // a transparent tint: a layer with alpha 0 does not leave the base showing, it blanks the pixel in the item's picture
-    public static final int EMPTY = 0xFF12121E;
+    public static final int EMPTY = MagLooks.EMPTY;
 
     static int colorOf(MagContents c, int index) {
-        return index < c.size() ? GrenadeKind.argbOf(c.rounds().get(index)) : EMPTY;
+        return MagLooks.colorOf(c.rounds(), index);
     }
 
     @Override
