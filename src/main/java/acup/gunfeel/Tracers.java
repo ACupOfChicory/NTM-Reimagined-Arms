@@ -76,7 +76,7 @@ public final class Tracers {
     private Tracers() {
     }
 
-    static final class Shot {
+    static final class Shot implements TracerFlight.Flown<ClientLevel> {
         final int id; // the server's entity id of the bullet (TestLog)
         final BulletConfig config;
         final int owner;
@@ -128,7 +128,7 @@ public final class Tracers {
             this.start = new Vec3(p.x(), p.y(), p.z());
             this.v = new Vec3(p.vx(), p.vy(), p.vz());
             this.g = p.gravity();
-            this.speed = Math.max(v.length(), 1e-3);
+            this.speed = TracerFlight.speed(v.x, v.y, v.z);
             this.drawn = colors != UNDRAWN;
             this.dark = colors[0];
             this.light = colors[1];
@@ -146,7 +146,7 @@ public final class Tracers {
             this.start = start;
             this.v = v;
             this.g = from.g;
-            this.speed = Math.max(v.length(), 1e-3);
+            this.speed = TracerFlight.speed(v.x, v.y, v.z);
             this.drawn = from.drawn;
             this.dark = from.dark;
             this.light = from.light;
@@ -160,7 +160,7 @@ public final class Tracers {
             this.whizzed = from.whizzed;
             this.suppressed = from.suppressed;
             this.reports = from.reports;
-            this.checked = 1e-4; // not at the very face it left
+            this.checked = TracerFlight.BOUNCED_CHECKED; // not at the very face it left
             this.waterF = from.waterF;
             this.waterSkips = from.waterSkips;
             this.waterOpened = from.waterOpened;
@@ -175,7 +175,7 @@ public final class Tracers {
             this.start = start;
             this.v = v;
             this.g = from.g;
-            this.speed = Math.max(v.length(), 1e-3);
+            this.speed = TracerFlight.speed(v.x, v.y, v.z);
             this.drawn = from.drawn;
             this.dark = from.dark;
             this.light = from.light;
@@ -201,7 +201,27 @@ public final class Tracers {
             if (Double.isNaN(from.confirmedEnd)) return;
             confirmedEnd = TracerStops.left(from.confirmedEnd, born - from.born);
             stopPoint = from.stopPoint;
-            if (checked >= confirmedEnd) end = confirmedEnd;
+            end = TracerFlight.endFrom(checked, confirmedEnd, end);
+        }
+
+        @Override
+        public double checked() {
+            return checked;
+        }
+
+        @Override
+        public double end() {
+            return end;
+        }
+
+        // one step of the test (TracerFlight.fly)
+        @Override
+        public void step(ClientLevel level, double t) {
+            try {
+                flyStep(this, level, t);
+            } finally {
+                waterHole = 1F; // not left on the next shot's holes when a step throws
+            }
         }
 
         // where the bullet is after t ticks (as the server moves it), plus the muzzle offset fading out
@@ -440,8 +460,9 @@ public final class Tracers {
         int found = TracerStops.piece(starts, packet.age());
         var recent = found >= 0 ? pieces.get(found) : RECENT_SHOTS.get(packet.shot());
         if(recent!=null){
-            PENDING.removeIf(p->p.shot()==packet.shot() && p.hit().getLocation().subtract(packet.point()).dot(recent.v)>1e-5);
-            HOLES.removeIf(d->{Hole h=(Hole)d.host;return h.shot()==packet.shot() && (h.hit()==null?h.pos():h.hit()).subtract(packet.point()).dot(recent.v)>1e-5;});
+            Vec3 sp = packet.point();
+            PENDING.removeIf(p->p.shot()==packet.shot() && past(p.hit().getLocation(), sp, recent.v));
+            HOLES.removeIf(d->{Hole h=(Hole)d.host;return h.shot()==packet.shot() && past(h.hit()==null?h.pos():h.hit(), sp, recent.v);});
         }
         // none begun by then (the first already gone from SHOTS): all of those left are past the stop
         if (recent != null) for (var shot : pieces) if (found < 0 || shot.born > recent.born) {
@@ -450,12 +471,17 @@ public final class Tracers {
             shot.struck = true; // never flown: no stop of its own
         }
         for(var shot:SHOTS)if(shot.id==packet.shot() && (recent==null || shot.born==recent.born)) {
-            shot.confirmedEnd=Math.max(0,packet.age()-(shot.born-shot.rootBorn));
-            shot.end=shot.checked>=shot.confirmedEnd?shot.confirmedEnd:Double.NaN;
+            shot.confirmedEnd=TracerFlight.confirmedEnd(packet.age(), shot.born, shot.rootBorn);
+            shot.end=TracerFlight.endAtStop(shot.checked, shot.confirmedEnd);
             shot.stopPoint=packet.point();
             strike(shot);
         }
     }
+    // p past the server's stop point along v (TracerFlight.past)
+    private static boolean past(Vec3 p, Vec3 stop, Vec3 v) {
+        return TracerFlight.past(p.x, p.y, p.z, stop.x, stop.y, stop.z, v.x, v.y, v.z);
+    }
+
     private static final List<Shot> BOUNCED = new ArrayList<>(); // bullets that bounced off this frame, flown from the next
     // every hole (core's list, drawn there: HoleDecals), each with its Hole as host
     private static final ArrayDeque<HoleDecal> HOLES = HoleDecals.HOLES;
@@ -614,7 +640,7 @@ public final class Tracers {
         Vec3 muzzle = mc.player != null && p.owner() == mc.player.getId() ? drawnMuzzle() : null;
         if (muzzle != null) {
             s.muzzleOffset = muzzle.subtract(s.start);
-            if (s.muzzleOffset.lengthSqr() > 9.0) s.muzzleOffset = Vec3.ZERO;
+            if (TracerFlight.farMuzzle(s.muzzleOffset.x, s.muzzleOffset.y, s.muzzleOffset.z)) s.muzzleOffset = Vec3.ZERO;
             if (GunFeel.LOGGER.isDebugEnabled()) {
                 Camera camera = mc.gameRenderer.mainCamera();
                 // both points in view space (x right, y up, -z forward), for debug.log
@@ -717,7 +743,7 @@ public final class Tracers {
             if (Double.isNaN(s.end) || head < s.end - 1e-6) {
                 Vec3 at = s.at(head);
                 double wf = s.waterPath != null ? s.waterPath.fAt(Vecs.of(at)) : s.waterF;
-                Vec3 vel = new Vec3(s.v.x, s.v.y - s.g * head, s.v.z);
+                Vec3 vel = new Vec3(s.v.x, TracerFlight.vy(s.v.y, s.g, head), s.v.z);
                 double k = s.waterF > 0 ? wf / s.waterF : 1;
                 acup.gunfeel.water.SunkBullets.flying(level, s.config, at, vel, wf, vel.length() * k);
             }
@@ -750,31 +776,25 @@ public final class Tracers {
     // the point of the tested path at t ticks. The first tick runs straight from the shooter's eyes to where the
     // bullet is after it, as the server tests it (a bend at the muzzle would cut corners the server's bullet passes)
     private static Vec3 tested(Shot s, double t) {
-        Vec3 p = s.start.add(s.v.x * t, s.v.y * t - 0.5 * s.g * t * t, s.v.z * t);
-        if (s.eye == null || t >= 1.0) return p;
-        Vec3 one = s.start.add(s.v.x, s.v.y - 0.5 * s.g, s.v.z);
-        return s.eye.add(one.subtract(s.eye).scale(t));
+        Vec3 e = s.eye;
+        TracerFlight.tested(s.start.x, s.start.y, s.start.z, s.v.x, s.v.y, s.v.z, s.g, e != null,
+                e == null ? 0 : e.x, e == null ? 0 : e.y, e == null ? 0 : e.z, t, VEC);
+        return new Vec3(VEC[0], VEC[1], VEC[2]);
     }
+
+    // scratch for TracerFlight's points, read at once into a Vec3 (the render thread's)
+    private static final double[] VEC = new double[3];
 
     // test the bullet's path up to t ticks against blocks and entities; stops it at the first thing it meets. A tick
     // at a time, as the server moves it: water changes the speed only at a tick's end (a slow frame spans several)
     private static void fly(Shot s, ClientLevel level, double t) {
-        for (int i = 0; i < 64 && Double.isNaN(s.end) && s.checked < t; i++) {
-            double before = s.checked;
-            try {
-                flyStep(s, level, Math.min(t, Math.floor(s.checked + 1e-9) + 1));
-            } finally {
-                waterHole = 1F; // not left on the next shot's holes when a step throws
-            }
-            if (s.checked <= before) break;
-        }
+        TracerFlight.fly(s, level, t);
     }
 
     private static void flyStep(Shot s, ClientLevel level, double t) {
         // a trace: the path is tested a whole tick at a time, as the server moves the bullet, and up to the whole tick
         // past the server's stop, so where it meets a block hangs neither on the frames nor on when the stop came
-        if (Trace.ON) t = Double.isNaN(s.confirmedEnd) ? Math.floor(t) : Math.min(Math.floor(t), Math.ceil(s.confirmedEnd));
-        else if(!Double.isNaN(s.confirmedEnd))t=Math.min(t,s.confirmedEnd);
+        t = TracerFlight.stepTo(t, s.confirmedEnd, Trace.ON);
         if (!Double.isNaN(s.end) || t <= s.checked) return;
         // water: not past where it cuts this piece
         water(s, level);
@@ -860,17 +880,18 @@ public final class Tracers {
         // the hits before what stops it (the first one, unless it goes through mobs)
         for (var m : met) {
             if (m.distance() >= reach) break;
-            HitReports.hit(s.id, m, s.born - s.rootBorn + s.checked + (t - s.checked) * m.distance() / len);
+            HitReports.hit(s.id, m, TracerFlight.hitTime(s.born, s.rootBorn, s.checked, t, m.distance(), len));
             if (TestLog.client) TestLog.c(s.id, "client_hit", "target", m.entity().getId(), "zone", m.zone(), "at", m.point());
             if (!s.config.doesPenetrate) break;
         }
         Vec3 stop = rb;
         if (!Double.isNaN(hitEntity)) {
-            s.end = s.checked + (t - s.checked) * hitEntity / len;
-            stop = ra.add(dir.scale(hitEntity / len));
+            s.end = TracerFlight.endByEntity(s.checked, t, hitEntity, len);
+            TracerFlight.along(ra.x, ra.y, ra.z, dir.x, dir.y, dir.z, hitEntity / len, VEC);
+            stop = new Vec3(VEC[0], VEC[1], VEC[2]);
             if (TestLog.client) TestLog.c(s.id, "end", "by", "entity", "at", stop);
         } else if (block.getType() != HitResult.Type.MISS) {
-            s.end = s.checked + (t - s.checked) * (len > 1e-6 ? reach / len : 0.0);
+            s.end = TracerFlight.endByBlock(s.checked, t, reach, len);
             stop = block.getLocation();
             standBlock(s, block.getBlockPos());
             // through shallow water into the bottom: its crumbs (WaterTick.blocks has it for the bullet)
@@ -882,7 +903,7 @@ public final class Tracers {
                 }
             }
             if (TestLog.client) TestLog.c(s.id, "end", "by", "block", "block", level.getBlockState(block.getBlockPos()), "pos", block.getBlockPos(), "at", stop);
-            Vec3 vel = new Vec3(s.v.x, s.v.y - s.g * s.end, s.v.z);
+            Vec3 vel = new Vec3(s.v.x, TracerFlight.vy(s.v.y, s.g, s.end), s.v.z);
             if (len > 1e-6 && ricochet(s, level, block, vel)) {
                 // NTM's standard ricochet: a scratch, no hit effects (the server plays the ricochet's sound; on steel
                 // ours, BulletFx.ricochetSound); the bullet flies on mirrored on the face's axis unless that was its last
@@ -897,18 +918,18 @@ public final class Tracers {
                     }
                 }
                 if (s.ricochets < s.config.maxRicochetCount) {
-                    Direction.Axis ax = block.getDirection().getAxis();
-                    Vec3 out = new Vec3(ax == Direction.Axis.X ? -vel.x : vel.x, ax == Direction.Axis.Y ? -vel.y : vel.y, ax == Direction.Axis.Z ? -vel.z : vel.z);
-                    long left = (long) Math.max(0.0, s.lifeTicks - s.end);
+                    int ax = block.getDirection().getAxis().ordinal();
+                    long left = TracerFlight.left(s.lifeTicks, s.end);
                     if (left > 0) {
                         // in water this tick: it bounces on at the f, damage and opening it has where it bounced, as the
                         // server's bullet (WaterTick.end), not at the tick's start
                         var wp = s.waterPath;
-                        double q = wp != null && s.waterF > 0 ? wp.fAt(Vecs.of(stop)) / s.waterF : 1;
-                        Shot bounced = new Shot(s, stop, out.scale(q), s.born + s.end, left);
+                        double q = wp != null && s.waterF > 0 ? TracerFlight.ratio(wp.fAt(Vecs.of(stop)), s.waterF) : 1;
+                        TracerFlight.bounce(ax, vel.x, vel.y, vel.z, q, VEC);
+                        Shot bounced = new Shot(s, stop, new Vec3(VEC[0], VEC[1], VEC[2]), s.born + s.end, left);
                         if (wp != null) {
                             bounced.waterF = s.waterF * q;
-                            bounced.damage = s.damage * (float) (q * q);
+                            bounced.damage = s.damage * TracerFlight.k(q);
                             bounced.waterOpened = wp.openedAt(wp.t(Vecs.of(stop)));
                         }
                         BOUNCED.add(bounced);
@@ -977,14 +998,13 @@ public final class Tracers {
     // what is left of the piece's damage at a point of this tick's path (WaterTick.k)
     private static float waterK(Shot s, Vec3 at) {
         if (s.waterPath == null || s.waterF <= 0) return 1F;
-        double q = s.waterPath.fAt(Vecs.of(at)) / s.waterF;
-        return (float) (q * q);
+        return TracerFlight.k(TracerFlight.ratio(s.waterPath.fAt(Vecs.of(at)), s.waterF));
     }
 
     // the water on the piece's next tick of path, worked out as the server's bullet does it (WaterTick): a whole tick
     // at a time, the speed changing at the tick's end, the path cut at a stop or a skip
     private static void water(Shot s, ClientLevel level) {
-        int k = (int) Math.floor(s.checked + 1e-9);
+        int k = TracerFlight.tick(s.checked);
         if (k == s.waterTick || !Double.isNaN(s.waterCut)) return;
         s.waterTick = k;
         s.waterPath = null;
@@ -1021,13 +1041,14 @@ public final class Tracers {
         if (r == null || r.stop != null || s.waterF <= 0 || s.waterFuzed) return null;
         int k = s.waterTick;
         double at = k + 1;
-        long left = (long) Math.max(0.0, s.lifeTicks - at);
+        long left = TracerFlight.left(s.lifeTicks, at);
         if (left <= 0) return null;
-        double f = r.skip != null ? r.skip.f() : r.f, ratio = f / s.waterF;
-        Vec3 vel = new Vec3(s.v.x, s.v.y - s.g * at, s.v.z);
+        double f = r.skip != null ? r.skip.f() : r.f, ratio = TracerFlight.ratio(f, s.waterF);
         Vec3 from = r.skip != null ? Vecs.mc(r.skip.at()) : tested(s, at);
-        Vec3 v = r.skip != null ? Vecs.mc(r.skip.dir()).scale(vel.length() * ratio) : vel.scale(ratio);
-        return new Shot(s, from, v, s.born + at, left, f, s.waterSkips + (r.skip != null ? 1 : 0), s.damage * (float) (ratio * ratio));
+        var d = r.skip != null ? r.skip.dir() : null;
+        TracerFlight.afterWater(s.v.x, s.v.y, s.v.z, s.g, at, d != null, d == null ? 0 : d.x(), d == null ? 0 : d.y(), d == null ? 0 : d.z(), ratio, VEC);
+        Vec3 v = new Vec3(VEC[0], VEC[1], VEC[2]);
+        return new Shot(s, from, v, s.born + at, left, f, s.waterSkips + (r.skip != null ? 1 : 0), s.damage * TracerFlight.k(ratio));
     }
 
     // NTM's steel panels: the only blocks the two rules below hold for (any other pair keeps its holes between them:
