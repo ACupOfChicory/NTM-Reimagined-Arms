@@ -7,19 +7,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.function.LongPredicate;
 
 import org.jspecify.annotations.Nullable;
 
 import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
 
+import acup.gunfeel.EntityBody;
 import acup.gunfeel.ReaimTimes;
+import acup.gunfeel.ai.AiHatchBase.Shaft;
+import acup.gunfeel.host.WorldView;
+import acup.gunfeel.host.Worlds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,159 +35,41 @@ import net.minecraft.world.phys.Vec3;
  */
 final class AiHatch {
     /** how far up or down a ladder its top or foot is looked for, blocks */
-    static final int LADDER_REACH = 12;
+    static final int LADDER_REACH = AiHatchBase.LADDER_REACH;
 
-    /** a ladder's rung, or a trapdoor open over one (the game climbs both) */
-    private static boolean rung(ServerLevel level, BlockPos p) {
-        BlockState s = level.getBlockState(p);
-        return s.is(BlockTags.CLIMBABLE) || s.getBlock() instanceof TrapDoorBlock && s.getValue(TrapDoorBlock.OPEN) && level.getBlockState(p.below()).is(BlockTags.CLIMBABLE);
-    }
+    /** the shaft's geometry (AiHatchBase) on this level's world and tactical map */
+    static final AiHatchBase.Staff STAFF = new AiHatchBase.Staff() {
+        @Override
+        public WorldView view(Object level) {
+            return Worlds.of(level);
+        }
 
-    /**
-     * Where one on a ladder steps off it: at its top a cell to stand in beside where the rungs end (out of a hatch on
-     * to the ground), else, the way up shut, its foot. MIN_VALUE: none known (the map not read there yet)
-     */
+        @Override
+        public TacticalMapBase map(Object level) {
+            return TacticalMap.of((ServerLevel) level);
+        }
+    };
+
+    /** where one on a ladder steps off it (AiHatchBase.offLadder) */
     static long offLadder(ServerLevel level, Mob mob) {
-        return offLadder(level, mob, 0, LADDER_REACH);
+        return AiHatchBase.offLadder(STAFF, level, EntityBody.of(mob));
     }
 
-    /**
-     * The same, the way given: up (1: its top only), down (-1: its foot only), or either (0: its top first), within
-     * reach blocks. The map asked for at the top when it has no cells there yet (a long shaft's top is out of the map
-     * its foot was read in)
-     */
+    /** the same, the way given (AiHatchBase.offLadder) */
     static long offLadder(ServerLevel level, Mob mob, int way, int reach) {
-        TacticalMap map = TacticalMap.of(level);
-        int x = mob.getBlockX(), z = mob.getBlockZ(), y0 = mob.getBlockY();
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        if (way >= 0) {
-            int top = y0;
-            while (top < y0 + reach && rung(level, p.set(x, top, z))) top++;
-            // (the rungs' end within reach only: a rung reach up is no top, though a cell)
-            if ((top > y0 || !rung(level, p.set(x, y0, z))) && !rung(level, p.set(x, top, z))) {
-                long out = exit(map, x, top, z);
-                if (out != Long.MIN_VALUE) return out;
-                if (top - y0 > LADDER_REACH) map.want(x, top, z, 8, 4);
-            }
-        }
-        if (way <= 0)
-            for (int y = y0; y > y0 - reach && y > level.getMinY(); y--) {
-                if (!rung(level, p.set(x, y - 1, z)) && walkable(map, x, y, z)) {
-                    // a cell beside its floor: the column's own is where the next comes down (one stood in it, the one
-                    // over it was sent there and hung on the ladder over it for good)
-                    long aside = besideFoot(BlockPos.asLong(x, y, z), c -> walkable(map, BlockPos.getX(c), BlockPos.getY(c), BlockPos.getZ(c)), Long.MIN_VALUE);
-                    return aside != Long.MIN_VALUE ? aside : BlockPos.asLong(x, y, z);
-                }
-            }
-        return Long.MIN_VALUE;
+        return AiHatchBase.offLadder(STAFF, level, EntityBody.of(mob), way, reach);
     }
 
-    /**
-     * A shaft's floor under a cell in its column: down its rungs to the cell over no rung, one to stand in (a path to a
-     * foe beside its foot ends a rung or two up the column, its goal near enough across and up); the cell itself if
-     * none within LADDER_REACH
-     */
-    static long floor(long foot, LongPredicate rung, LongPredicate stand) {
-        int x = BlockPos.getX(foot), z = BlockPos.getZ(foot);
-        for (int y = BlockPos.getY(foot); y > BlockPos.getY(foot) - LADDER_REACH; y--) {
-            if (!rung.test(BlockPos.asLong(x, y, z))) break;
-            if (!rung.test(BlockPos.asLong(x, y - 1, z))) return stand.test(BlockPos.asLong(x, y, z)) ? BlockPos.asLong(x, y, z) : foot;
-        }
-        return foot;
-    }
-
-    /**
-     * A cell to stand in beside a shaft's floor, off its column: on the floor's height first, else a step up or down;
-     * the nearest across to toward of them (MIN_VALUE: any, the sides in turn). MIN_VALUE: none
-     */
-    static long besideFoot(long floor, LongPredicate stand, long toward) {
-        int x = BlockPos.getX(floor), y = BlockPos.getY(floor), z = BlockPos.getZ(floor);
-        int[][] side = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        long best = Long.MIN_VALUE;
-        double bestD = Double.MAX_VALUE;
-        for (int dy : new int[] {0, 1, -1}) {
-            for (int[] d : side) {
-                long c = BlockPos.asLong(x + d[0], y + dy, z + d[1]);
-                if (!stand.test(c)) continue;
-                double e = toward == Long.MIN_VALUE ? 0 : Math.hypot(BlockPos.getX(c) - BlockPos.getX(toward), BlockPos.getZ(c) - BlockPos.getZ(toward));
-                if (e < bestD) {
-                    bestD = e;
-                    best = c;
-                }
-            }
-            if (best != Long.MIN_VALUE) return best;
-        }
-        return Long.MIN_VALUE;
-    }
-
-    /** a cell to stand in where a ladder's rungs end at y (its top), or beside it; MIN_VALUE: none */
-    private static long exit(TacticalMap map, int x, int y, int z) {
-        if (walkable(map, x, y, z)) return BlockPos.asLong(x, y, z);
-        int[][] side = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int[] d : side) if (walkable(map, x + d[0], y, z + d[1])) return BlockPos.asLong(x + d[0], y, z + d[1]);
-        return Long.MIN_VALUE;
-    }
-
-    /** a ladder up this long at most is looked for its top, blocks (NTM's bunker shaft is sixty) */
-    static final int UP_REACH = 96;
-
-    /**
-     * A foe lost up a shaft: the shaft's way out at its top, where one at its foot goes first (the search from there on,
-     * as on any ground; a ladder UP_NEAR off across: its foot first), or MIN_VALUE. Up a shaft: a ladder's column at its
-     * feet or a step beside, the bot DEEP under its
-     * top at least, the place it was lost at the top's height (a little under it to a few over) and this near the top
-     * across, FOE_NEAR: the way to that place is up this shaft
-     */
+    /** a foe lost up a shaft: the shaft's way out at its top, or its foot first (AiHatchBase.wayUp) */
     static long wayUp(ServerLevel level, AiBot bot, TargetMemory.Contact k) {
-        Mob m = bot.mob;
-        if (k.lostY < m.getY() + DEEP) return Long.MIN_VALUE;
-        int fx = m.getBlockX(), fy = m.getBlockY(), fz = m.getBlockZ();
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        // nearest first: at its feet or a step beside (up it), else UP_NEAR off across (to its foot first)
-        for (int d = 0; d <= UP_NEAR; d++)
-            for (int dx = -d; dx <= d; dx++)
-                for (int dz = -d; dz <= d; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;
-                    long w = wayUp(level, k, fx + dx, fy, fz + dz, d <= 1, p);
-                    if (w != Long.MIN_VALUE) return w;
-                }
-        return Long.MIN_VALUE;
-    }
-
-    /** a ladder looked for this far across from one at the foot of a shaft a foe was lost up, blocks */
-    static final int UP_NEAR = 8;
-
-    /** the way up the ladder at x z (its foot about y): its way out at the top when at it, else its foot's cell */
-    private static long wayUp(ServerLevel level, TargetMemory.Contact k, int x, int fy, int z, boolean at, BlockPos.MutableBlockPos p) {
-        if (!rung(level, p.set(x, fy, z)) && !rung(level, p.set(x, fy + 1, z))) return Long.MIN_VALUE;
-        int top = fy;
-        while (top < fy + UP_REACH && (rung(level, p.set(x, top, z)) || top == fy)) top++;
-        // the rungs end at top (the hatch's block, shut or open, or the ground's air): up there by the lost place
-        if (top - fy < DEEP || k.lostY < top - 2 || k.lostY > top + 6) return Long.MIN_VALUE;
-        double ox = k.lostX - x - 0.5, oz = k.lostZ - z - 0.5;
-        if (ox * ox + oz * oz > FOE_NEAR * FOE_NEAR) return Long.MIN_VALUE;
-        TacticalMap map = TacticalMap.of(level);
-        // not at it yet: to its foot first, the rung's cell at the bot's height or a cell beside it
-        if (!at) return walkable(map, x, fy, z) ? BlockPos.asLong(x, fy, z) : exit(map, x, fy, z);
-        long out = exit(map, x, top, z);
-        if (out == Long.MIN_VALUE) {
-            // its top not read yet: the cell over the hatch, read now and gone for in a while
-            map.want(x, top, z, 8, 4);
-            out = exit(map, x, top + 1, z);
-        }
-        return out;
-    }
-
-    private static boolean walkable(TacticalMap map, int x, int y, int z) {
-        SectionCells c = map.cellsAt(x, y, z);
-        return c != null && c.find(x & 15, y & 15, z & 15) >= 0;
+        return AiHatchBase.wayUp(STAFF, level, bot.body, k);
     }
 
     public static final String KEY = "aiHatches";
     /** off only for the stands' "before" */
     static boolean on = true;
     /** a foe this far under it at least, blocks; a ladder of this many rungs at least on the way */
-    static final int DEEP = 4, RUNGS = 3;
+    static final int DEEP = AiHatchBase.DEEP, RUNGS = AiHatchBase.RUNGS;
     /** a side looks for a way down this often at most, ticks; again after one is given up this long after */
     static final int BEGIN_EVERY = 40, AGAIN = 400;
     /** its squad this near it goes with it, blocks; at the hatch: this near the rim; gathered this long at most, ticks */
@@ -195,12 +78,12 @@ final class AiHatch {
     /** none of it thought of its way down this long (all of it fighting): given up, ticks */
     static final int STALE = 200;
     /** a foe lost this near the shaft's foot across is one down it, blocks */
-    static final double FOE_NEAR = 32;
+    static final double FOE_NEAR = AiHatchBase.FOE_NEAR;
     /** a grenade down: it gets to the foot so many ticks before its fuse is out at least; thrown down at this share of a throw */
     static final int FUSE_LEFT = 10;
     /** the others wait this far off the shaft while it goes down, blocks */
-    static final int BACK = 4;
-    static final float DROP_FORCE = 0.4F;
+    static final int BACK = AiHatchBase.BACK;
+    static final float DROP_FORCE = AiHatchBase.DROP_FORCE;
     /** a soldier down the ladder this long at most (and so many ticks a rung more), ticks */
     static final int CLIMB_BASE = 200, CLIMB_RUNG = 12;
     /** the next one starts down once the one before is this many rungs under the top, blocks */
@@ -222,17 +105,15 @@ final class AiHatch {
     /** the stands: ticks the thrower waited at the rim for its own side out of the grenade's reach, ticks it was not at the rim */
     public static int unsafe, notAtRim;
 
-    /** a shaft on a way: the cell before it (its rim), its top and foot rungs, the cell its way goes on to at its foot, the hatch over it */
-    record Shaft(long rim, long top, long foot, long out, @Nullable BlockPos hatch, int rungs, long back) {
-        Vec3 mid() {
-            return new Vec3(BlockPos.getX(top) + 0.5, BlockPos.getY(top) + 1.5, BlockPos.getZ(top) + 0.5);
-        }
+    /** the shaft's middle over its top, where one looks down it */
+    static Vec3 mid(Shaft sh) {
+        return new Vec3(BlockPos.getX(sh.top) + 0.5, BlockPos.getY(sh.top) + 1.5, BlockPos.getZ(sh.top) + 0.5);
+    }
 
-        /** where the one holding its way out looks: on along that way */
-        Vec3 onward() {
-            int dx = BlockPos.getX(out) - BlockPos.getX(foot), dz = BlockPos.getZ(out) - BlockPos.getZ(foot);
-            return new Vec3(BlockPos.getX(out) + 0.5 + dx * 4, BlockPos.getY(out) + 1.5, BlockPos.getZ(out) + 0.5 + dz * 4);
-        }
+    /** where the one holding its way out looks: on along that way */
+    static Vec3 onward(Shaft sh) {
+        int dx = BlockPos.getX(sh.out) - BlockPos.getX(sh.foot), dz = BlockPos.getZ(sh.out) - BlockPos.getZ(sh.foot);
+        return new Vec3(BlockPos.getX(sh.out) + 0.5 + dx * 4, BlockPos.getY(sh.out) + 1.5, BlockPos.getZ(sh.out) + 0.5 + dz * 4);
     }
 
     private static final int GATHER = 0, FRAG = 1, DOWN = 2, OVER = 3, HELD = 4, CONTAIN = 5, BYPASS = 6;
@@ -284,6 +165,8 @@ final class AiHatch {
     private static final class Op {
         final String team;
         final Shaft shaft;
+        /** its hatch (Shaft.hatch), made once: null for none */
+        final @Nullable BlockPos hatch;
         final List<AiBot> members;
         final @Nullable AiBot guard;
         final long made;
@@ -315,6 +198,7 @@ final class AiHatch {
             // (the others wait at shaft.back, BACK off the hatch: none stands over it when it is lifted)
             this.team = team;
             this.shaft = shaft;
+            this.hatch = shaft.hatch == AiHatchBase.NONE ? null : BlockPos.of(shaft.hatch);
             this.members = members;
             this.guard = guard;
             this.made = phaseAt = lastStep = tick;
@@ -376,54 +260,6 @@ final class AiHatch {
         return new Vec3(BlockPos.getX(cell) + 0.5, BlockPos.getY(cell) + up, BlockPos.getZ(cell) + 0.5);
     }
 
-    /** the first run of RUNGS rungs at least straight down on a path, with a cell before it: {the cell before, its top, its foot, the cell after (its foot if none)}, or null */
-    static long @Nullable [] run(long[] cells) {
-        for (int i = 1; i + 1 < cells.length; i++) {
-            long a = cells[i], b = cells[i + 1];
-            if (BlockPos.getX(a) != BlockPos.getX(b) || BlockPos.getZ(a) != BlockPos.getZ(b) || BlockPos.getY(b) != BlockPos.getY(a) - 1) continue;
-            int j = i + 1;
-            while (j + 1 < cells.length && BlockPos.getX(cells[j + 1]) == BlockPos.getX(a) && BlockPos.getZ(cells[j + 1]) == BlockPos.getZ(a)
-                    && BlockPos.getY(cells[j + 1]) < BlockPos.getY(cells[j]) && BlockPos.getY(cells[j + 1]) >= BlockPos.getY(cells[j]) - PathSearch.MAX_DROP) j++;
-            // (a drop past rungs knocked out is still down the shaft: PathSearch.gapDown)
-            if (BlockPos.getY(a) - BlockPos.getY(cells[j]) + 1 < RUNGS) {
-                i = j;
-                continue;
-            }
-            // the way on from its foot (none: the foe at the foot itself, the foot is the way out)
-            return new long[] {cells[i - 1], a, cells[j], j + 1 < cells.length ? cells[j + 1] : cells[j]};
-        }
-        return null;
-    }
-
-    /** the first shaft on a path (run), its hatch: at its top cell (one shut is a floor walked onto) or over it, up to the rim's height */
-    static @Nullable Shaft shaft(ServerLevel level, long[] cells, long goal) {
-        long[] r = run(cells);
-        if (r == null) return null;
-        long rim = r[0], top = r[1];
-        // the way come onto the shaft from straight over it (its hatch walked onto): the rim beside it instead, else
-        // they gathered, dropped the smoke and watched from over the hatch, in the fire up the shaft
-        if (BlockPos.getX(rim) == BlockPos.getX(top) && BlockPos.getZ(rim) == BlockPos.getZ(top)) rim = beside(level, rim, top);
-        BlockPos hatch = null;
-        for (int y = BlockPos.getY(top); y <= Math.max(BlockPos.getY(rim), BlockPos.getY(top) + 1); y++) {
-            BlockPos p = new BlockPos(BlockPos.getX(top), y, BlockPos.getZ(top));
-            if (level.getBlockState(p).getBlock() instanceof TrapDoorBlock) hatch = p;
-        }
-        // none down a hatch a hand cannot lift (an iron one), nor any while the AI opens no doors
-        if (hatch != null && (!PathSearch.doors || !AiDoors.byHand(level.getBlockState(hatch)))) return null;
-        long foot = r[2], out = r[3];
-        // the way ending in the column (to a foe beside its foot): its foot the floor under it, its way out a cell beside
-        // that (its foot a rung or two up, they hung over it short of it; and the one holding the way out stood in the
-        // column, in the way of the next down)
-        if (BlockPos.getX(out) == BlockPos.getX(foot) && BlockPos.getZ(out) == BlockPos.getZ(foot)) {
-            TacticalMap map = TacticalMap.of(level);
-            LongPredicate stand = c -> walkable(map, BlockPos.getX(c), BlockPos.getY(c), BlockPos.getZ(c));
-            foot = floor(foot, c -> rung(level, BlockPos.of(c)), stand);
-            long aside = besideFoot(foot, stand, goal);
-            out = aside != Long.MIN_VALUE ? aside : foot;
-        }
-        return new Shaft(rim, top, foot, out, hatch, BlockPos.getY(top) - BlockPos.getY(foot) + 1, back(level, rim, top));
-    }
-
     /**
      * One of its side's way down sent down the ladder, not at its foot yet: on down to it whatever it sees, firing at
      * a foe in sight (on a ladder there is no cover to take, and one that stops is shot off it); at the foot it is down
@@ -435,7 +271,7 @@ final class AiHatch {
         Op op = l == null ? null : l.ops.get(AiSquads.team(bot));
         if (op != null && op.backing.contains(bot) && bot.mob.onClimbable() && AiSquads.live(bot)) {
             // called back up: up it whatever it sees, as down (on a ladder there is no cover)
-            s.moveFiring(bot, op.shaft.back, AiSoldier.RUN, op.shaft.mid(), tick, "back up the ladder: the shaft's foot is held", AiThoughts.Why.HATCH, RIM);
+            s.moveFiring(bot, op.shaft.back, AiSoldier.RUN, mid(op.shaft), tick, "back up the ladder: the shaft's foot is held", AiThoughts.Why.HATCH, RIM);
             return true;
         }
         // (held at the foot, one under the shaft's middle goes on down: back up is the longer way)
@@ -457,8 +293,8 @@ final class AiHatch {
             op.holder = bot;
             return false;
         }
-        if (sh.hatch != null) AiDoors.open(level, bot.mob, sh.hatch);
-        s.moveFiring(bot, sh.out, AiSoldier.RUN, sh.onward(), tick, "down the ladder of a shaft, one after another", AiThoughts.Why.HATCH, 0.6);
+        if (op.hatch != null) AiDoors.open(level, bot.mob, op.hatch);
+        s.moveFiring(bot, sh.out, AiSoldier.RUN, onward(sh), tick, "down the ladder of a shaft, one after another", AiThoughts.Why.HATCH, 0.6);
         return true;
     }
 
@@ -473,37 +309,10 @@ final class AiHatch {
         return false;
     }
 
-    /** a foe lost out of sight down this shaft: under its top, this near its foot across */
-    static boolean down(Shaft sh, TargetMemory.Contact k) {
-        if (k.state == TargetMemory.State.VISIBLE) return false;
-        double dx = k.lostX - BlockPos.getX(sh.foot) - 0.5, dz = k.lostZ - BlockPos.getZ(sh.foot) - 0.5;
-        return k.lostY <= BlockPos.getY(sh.top) - DEEP && dx * dx + dz * dz <= FOE_NEAR * FOE_NEAR;
-    }
-
     /** it looks for a foe down this shaft */
     private static boolean looksDown(AiBot b, Shaft sh) {
-        for (TargetMemory.Contact k : b.memory.contacts()) if (down(sh, k)) return true;
+        for (TargetMemory.Contact k : b.memory.contacts()) if (AiHatchBase.down(sh, k)) return true;
         return false;
-    }
-
-    /** a cell to stand on beside the shaft's top about the rim's height (the rim itself if none) */
-    private static long beside(ServerLevel level, long rim, long top) {
-        TacticalMap map = TacticalMap.of(level);
-        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int[] d : dirs) {
-            long c = PathSearch.snap(map, BlockPos.getX(top) + d[0] + 0.5, BlockPos.getY(rim), BlockPos.getZ(top) + d[1] + 0.5);
-            if (c != Long.MIN_VALUE && (BlockPos.getX(c) != BlockPos.getX(top) || BlockPos.getZ(c) != BlockPos.getZ(top)) && Math.abs(BlockPos.getY(c) - BlockPos.getY(rim)) <= 1) return c;
-        }
-        return rim;
-    }
-
-    /** where the others wait while the grenade goes down: BACK blocks off the shaft out past its rim (the rim if no cell there) */
-    private static long back(ServerLevel level, long rim, long top) {
-        int dx = Integer.signum(BlockPos.getX(rim) - BlockPos.getX(top)), dz = Integer.signum(BlockPos.getZ(rim) - BlockPos.getZ(top));
-        if (dx == 0 && dz == 0) return rim;
-        TacticalMap map = TacticalMap.of(level);
-        long c = PathSearch.snap(map, BlockPos.getX(top) + dx * BACK + 0.5, BlockPos.getY(rim), BlockPos.getZ(top) + dz * BACK + 0.5);
-        return c == Long.MIN_VALUE ? rim : c;
     }
 
     /**
@@ -534,7 +343,7 @@ final class AiHatch {
             if (op == null) return null;
         }
         // another foe than one down its side's shaft: it searches as before
-        if (!down(op.shaft, c)) return null;
+        if (!AiHatchBase.down(op.shaft, c)) return null;
         // one of its side come up while its side goes down: it goes with them
         if (!op.members.contains(bot) && op.phase != OVER && AiSquads.live(bot) && bot.mob.distanceToSqr(mid(op.shaft.rim, 0)) <= NEAR * NEAR && AiCrossing.of(bot) == null
                 && bot.mob.getY() > BlockPos.getY(op.shaft.foot) + 1) op.members.add(bot);
@@ -592,7 +401,7 @@ final class AiHatch {
             else l.next.put(team, tick + AGAIN);
             return null;
         }
-        Shaft sh = shaft(level, r.cells, goal);
+        Shaft sh = AiHatchBase.shaft(STAFF, level, r.cells, goal);
         if (sh == null) {
             none[3]++;
             l.next.put(team, tick + AGAIN);
@@ -645,7 +454,7 @@ final class AiHatch {
 
     private static @Nullable Vec3 advance(Op op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         Shaft sh = op.shaft;
-        Vec3 hatch = sh.mid();
+        Vec3 hatch = mid(sh);
         switch (op.phase) {
             case GATHER -> {
                 boolean all = true;
@@ -702,10 +511,10 @@ final class AiHatch {
                     s.moveFiring(bot, sh.rim, AiSoldier.RUN, hatch, tick, "at the hatch, a grenade down the shaft", AiThoughts.Why.HATCH, 0.6);
                     boolean rimmed = at(bot, sh.rim, 0.8), safe = rimmed && safe(op, level, bot);
                     // the hatch lifted from its rim, none of its side on it
-                    if (safe && sh.hatch != null && !over(op, level)) AiDoors.open(level, bot.mob, sh.hatch);
+                    if (safe && op.hatch != null && !over(op, level)) AiDoors.open(level, bot.mob, op.hatch);
                     if (!rimmed) notAtRim++;
                     else if (!safe) unsafe++;
-                    if (safe && (sh.hatch == null || level.getBlockState(sh.hatch).getValue(TrapDoorBlock.OPEN))) {
+                    if (safe && (op.hatch == null || level.getBlockState(op.hatch).getValue(TrapDoorBlock.OPEN))) {
                         // dropped down the middle of the shaft from over it, sticking where it lands, bursting there
                         Vec3 burst = mid(sh.foot, 0.2);
                         AiGrenades.Throw down = new AiGrenades.Throw(bot.mob.getYRot(), 90F, burst, DROP_FORCE);
@@ -800,14 +609,14 @@ final class AiHatch {
                     return null;
                 }
                 if (op.sent.containsKey(bot) && !op.downs.contains(bot)) {
-                    if (sh.hatch != null) AiDoors.open(level, bot.mob, sh.hatch);
-                    s.moveFiring(bot, sh.out, AiSoldier.RUN, sh.onward(), tick, "down the ladder of a shaft, one after another", AiThoughts.Why.HATCH, 0.6);
-                    return sh.onward();
+                    if (op.hatch != null) AiDoors.open(level, bot.mob, op.hatch);
+                    s.moveFiring(bot, sh.out, AiSoldier.RUN, onward(sh), tick, "down the ladder of a shaft, one after another", AiThoughts.Why.HATCH, 0.6);
+                    return onward(sh);
                 }
                 if (bot == op.holder) {
                     if (op.downs.contains(bot) && !AiSquads.live(bot)) return null;
-                    s.moveFiring(bot, sh.out, AiSoldier.WALK, sh.onward(), tick, "at the foot of the shaft holding its way out till the next is down", AiThoughts.Why.HATCH, 0.6);
-                    return sh.onward();
+                    s.moveFiring(bot, sh.out, AiSoldier.WALK, onward(sh), tick, "at the foot of the shaft holding its way out till the next is down", AiThoughts.Why.HATCH, 0.6);
+                    return onward(sh);
                 }
                 if (op.downs.contains(bot)) return null;
                 // the others and the security up by the hatch, watching it
@@ -987,7 +796,7 @@ final class AiHatch {
     /** held, smoke going down: the one with it to the rim and drops it down the middle; the others off the hatch */
     private static @Nullable Vec3 held(Op op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         Shaft sh = op.shaft;
-        Vec3 hatch = sh.mid();
+        Vec3 hatch = mid(sh);
         if (op.smokeAt != Long.MIN_VALUE ? tick - op.smokeAt >= SMOKE_SETTLE : tick - op.phaseAt > SMOKE_MAX || op.smoker == null || !AiSquads.live(op.smoker)) {
             if (op.smokeAt == Long.MIN_VALUE && op.first) {
                 // no smoke got down: down without it, one at a time
@@ -1022,9 +831,9 @@ final class AiHatch {
             if (rimmed) smokerTicks[1]++;
             if (overIt) smokerTicks[2]++;
             if (rimmed && !overIt && bot.smokes > 0) {
-                if (sh.hatch != null) AiDoors.open(level, bot.mob, sh.hatch);
-                if (sh.hatch != null && !level.getBlockState(sh.hatch).getValue(TrapDoorBlock.OPEN)) smokerTicks[3]++;
-                if (sh.hatch == null || level.getBlockState(sh.hatch).getValue(TrapDoorBlock.OPEN)) {
+                if (op.hatch != null) AiDoors.open(level, bot.mob, op.hatch);
+                if (op.hatch != null && !level.getBlockState(op.hatch).getValue(TrapDoorBlock.OPEN)) smokerTicks[3]++;
+                if (op.hatch == null || level.getBlockState(op.hatch).getValue(TrapDoorBlock.OPEN)) {
                     Vec3 burst = mid(sh.foot, 0.2);
                     AiGrenades.Throw down = new AiGrenades.Throw(bot.mob.getYRot(), 90F, burst, DROP_FORCE);
                     Entity thrown = AiGrenades.launch(level, bot.mob, down, AiSmoke.item(bot.mob.getYRot()), DROP_FORCE);
@@ -1050,7 +859,7 @@ final class AiHatch {
      */
     private static @Nullable Vec3 contain(Op op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         Shaft sh = op.shaft;
-        Vec3 hatch = sh.mid();
+        Vec3 hatch = mid(sh);
         if (op.signTick != tick) {
             op.signTick = tick;
             if (sign(op, level, tick) >= 0) {
@@ -1087,7 +896,7 @@ final class AiHatch {
 
     /** too deep for a frag down it: it bursts in the air (the fuse out before the foot) */
     static boolean deep(Shaft sh) {
-        return fallTicks(BlockPos.getY(sh.top) + 1.5 - BlockPos.getY(sh.foot)) + FUSE_LEFT > AiGrenades.FUSE;
+        return AiHatchBase.fallTicks(BlockPos.getY(sh.top) + 1.5 - BlockPos.getY(sh.foot)) + FUSE_LEFT > AiGrenades.FUSE;
     }
 
     /** the smoke first: one of it (not the guard, not over the hatch) has some, and one of it lost the foe down this shaft */
@@ -1113,7 +922,7 @@ final class AiHatch {
             return null;
         }
         double fall = BlockPos.getY(sh.top) + 1.5 - BlockPos.getY(sh.foot);
-        if (fallTicks(fall) + FUSE_LEFT > AiGrenades.FUSE) {
+        if (AiHatchBase.fallTicks(fall) + FUSE_LEFT > AiGrenades.FUSE) {
             deepNoFrag++;
             noFrag++;
             return null;
@@ -1164,17 +973,6 @@ final class AiHatch {
     private static boolean overColumn(Shaft sh, AiBot b) {
         double x = BlockPos.getX(sh.top) + 0.5, z = BlockPos.getZ(sh.top) + 0.5;
         return Math.abs(b.mob.getX() - x) < 0.8 && Math.abs(b.mob.getZ() - z) < 0.8 && b.mob.getY() >= BlockPos.getY(sh.top);
-    }
-
-    /** ticks a grenade dropped down at DROP_FORCE takes to fall so far (the game's throwable: gravity, then drag) */
-    static int fallTicks(double fall) {
-        double y = 0, v = -DROP_FORCE * 1.5;
-        for (int t = 1; t <= 400; t++) {
-            y += v;
-            v = v * AiGrenades.DRAG - AiGrenades.GRAVITY;
-            if (-y >= fall) return t;
-        }
-        return Integer.MAX_VALUE / 2;
     }
 
     /** whether this is its side's grenade down a shaft and it out of the shaft: it does not run */
