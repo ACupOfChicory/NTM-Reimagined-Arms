@@ -29,9 +29,8 @@ import net.minecraft.world.item.ItemStack;
 public final class SprintFire {
     public static final float DEFAULT_TIME = 0.15F;
 
-    private static final class State {
-        float time;
-        int tick = Integer.MIN_VALUE;
+    // the sprint time and its tick are core's (SprintClock); the click held back is here
+    private static final class State extends SprintClock {
         // a click held back: its gun, config index, receiver and key (GUN_PRIMARY / GUN_SECONDARY)
         Item gun;
         int index, receiver;
@@ -63,9 +62,7 @@ public final class SprintFire {
 
     /** Sprint time after one tick: grows while sprinting, shrinks after, within 0..max (TaCZ's tickSprint). */
     static float step(float time, boolean sprinting, float max, float dt) {
-        float t = sprinting ? Math.min(max, time + dt) : time - dt;
-        // whole ticks in float leave a crumb (7e-9) that would hold the shot one tick longer
-        return t < 1e-4F ? 0F : t;
+        return SprintClock.step(time, sprinting, max, dt);
     }
 
     // ---- server
@@ -76,17 +73,13 @@ public final class SprintFire {
         Item gun = stack.getItem();
         State s = STATES.computeIfAbsent(player.getUUID(), k -> new State());
         int now = player.tickCount;
-        if (s.tick == now) return;
-        // a tick without a gun in hand (or another player object after respawn): TaCZ counts no sprint time then
-        if (now != s.tick + 1) s.time = 0F;
-        s.tick = now;
+        if (!s.next(now)) return;
         if (!on(gun)) {
             s.time = 0F;
             s.key = null;
             return;
         }
-        float before = s.time;
-        s.time = step(s.time, player.isSprinting() && !player.isCrouching(), time(gun), 0.05F);
+        float before = s.advance(player.isSprinting() && !player.isCrouching(), time(gun));
         if (TestLog.server && before != s.time) TestLog.s(-1, "sprintFire", "time", s.time, "sprinting", player.isSprinting());
     }
 
