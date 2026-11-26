@@ -91,4 +91,77 @@ public class MiniNukeCloudBase {
     public static int smokePuffs(double scale) {
         return (int) Math.max(8, Math.min(100, Math.round(100 * scale / 0.25)));
     }
+
+    // ---- the blasts remembered (server thread only): the hint of a blast's radius, a Tiny Tot volley's cloud and its
+    // waste
+
+    // the level held weakly: a world left to the menu is not kept by its last blast
+    public record Mark(java.lang.ref.WeakReference<Object> ref, double x, double y, double z, float size, long time) {
+        Mark(Object level, double x, double y, double z, float size, long time) {
+            this(new java.lang.ref.WeakReference<>(level), x, y, z, size, time);
+        }
+
+        boolean in(Object level) {
+            return ref.get() == level;
+        }
+    }
+
+    private static Mark hint, lastTiny, lastWaste;
+
+    static void mark(Object level, double x, double y, double z, float size, long time) {
+        if (size > 0F) hint = new Mark(level, x, y, z, size, time);
+    }
+
+    static float sizeAt(Object level, double x, double y, double z, long time) {
+        Mark h = hint;
+        if (h == null || !h.in(level) || h.time != time) return DEFAULT_SIZE;
+        double dx = h.x - x, dy = h.y - y, dz = h.z - z;
+        return dx * dx + dy * dy + dz * dz <= HINT_RANGE * HINT_RANGE ? h.size : DEFAULT_SIZE;
+    }
+
+    // a tiny blast of a volley whose cloud is already there: true, and nothing to spawn
+    static boolean joinsVolley(Object level, double x, double y, double z, long time) {
+        Mark t = lastTiny;
+        if (t != null && t.in(level) && time - t.time <= MERGE_TICKS && time >= t.time) {
+            double dx = t.x - x, dz = t.z - z;
+            if (dx * dx + dz * dz <= MERGE_RANGE * MERGE_RANGE) return true;
+        }
+        lastTiny = new Mark(level, x, y, z, TINY_VOLLEY_SIZE, time);
+        return false;
+    }
+
+    // a tiny blast of a volley whose ground is laid waste already: true, and nothing to lay
+    static boolean wasteJoins(Object level, double x, double y, double z, long time) {
+        Mark t = lastWaste;
+        if (t != null && t.in(level) && time - t.time <= MERGE_TICKS && time >= t.time) {
+            double dx = t.x - x, dz = t.z - z;
+            if (dx * dx + dz * dz <= MERGE_RANGE * MERGE_RANGE) return true;
+        }
+        lastWaste = new Mark(level, x, y, z, TINY_VOLLEY_SIZE, time);
+        return false;
+    }
+
+    // the hint as it is, to be put back after a pass of NTM's that would leave its own (MiniNukeCloud.lay)
+    static Mark hint() {
+        return hint;
+    }
+
+    static void hint(Mark kept) {
+        hint = kept;
+    }
+
+    // ---- the colours of NTM's types 0 and 1 (EntityNukeTorex.Cloudlet.updateColor) under the mod's two types, at a
+    // puff's col
+
+    public static double red(boolean bale, double col) {
+        return bale ? 0.1 + 0.9 * col : 0.1 + 2.4 * col;
+    }
+
+    public static double green(boolean bale, double col) {
+        return bale ? 0.1 + 1.9 * col : 0.075 + 1.225 * col;
+    }
+
+    public static double blue(boolean bale, double col) {
+        return bale ? 0.1 + 0.4 * col : 0.05 + 0.35 * col;
+    }
 }
