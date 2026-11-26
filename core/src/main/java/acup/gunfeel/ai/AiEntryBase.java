@@ -37,8 +37,6 @@ public final class AiEntryBase {
         boolean hidden();
         /** 26.2: AiEntry.slice() (its settings: the flag and the server setting AiEntry.SLICE_KEY) */
         boolean sliceOn();
-        /** 26.2: AiEntry.watchIn: who of op came through the way in, one killed in there (op.plan not null). Goes with N13 */
-        void watchIn(Op<?, V> op, long tick);
         /** 26.2: AiEntry.frag && AiGrenades.on && the setting AiEntry.FRAG_KEY (on unless set); goes with the rest of AiEntry */
         boolean fragOn();
         /** 26.2: AiEntry.powder (the setting AiEntry.FILLING_KEY); goes with the rest of AiEntry */
@@ -57,8 +55,6 @@ public final class AiEntryBase {
         Body threwInto(Object s, AiBotBase bot, Object level, AiGrenadesBase.Throw<V> t, boolean powder, long tick);
         /** 26.2: bot.stackUntil = until (the gun held up close at its place, AiPose.STACK) */
         void stack(AiBotBase bot, long until);
-        /** 26.2: AiEntry.corner (the dead corners by the wall with the opening); goes with N13 */
-        @Nullable V corner(Op<?, V> op, int i);
         /** 26.2: its goal not this cell, no costs and a creep there (AiSoldier.CREEP, radius 0.35): a slicing's next place */
         void creep(AiBotBase bot, long cell);
     }
@@ -764,7 +760,11 @@ public final class AiEntryBase {
 
     /** the entry's next part, when its time has come (whoever of it thinks first this tick) */
     static <B extends AiBotBase, V> void advance(Staff<V> staff, Op<B, V> op, Object level, long tick) {
-        if (op.plan != null && (op.phase == GO || op.phase == OVER) && tick - op.phaseAt <= GO_MAX + ENTER_AIM + HOLD_AFTER) staff.watchIn(op, tick);
+        if (op.plan != null && (op.phase == GO || op.phase == OVER) && tick - op.phaseAt <= GO_MAX + ENTER_AIM + HOLD_AFTER) {
+            EnterCheck c = enterCheck;
+            if (c == null) watchIn(staff, op, op.plan, tick);
+            else c.watchIn(staff, op, op.plan, tick);
+        }
         op.members.removeIf(b -> !AiSquadsBase.alive(b));
         switch (op.phase) {
             case STACK -> {
@@ -1243,7 +1243,7 @@ public final class AiEntryBase {
             if (bot.mover().arrived() || bot.mover().failed()) op.done.add(bot);
             // the dead corners by the wall with the opening, not seen from round it: the first two each to its own
             // (after its own grenade too: one it left alive may be there)
-            V at = staff.corner(op, i);
+            V at = corner(staff, op, op.plan, i);
             if (at != null) return at;
         } else if (op.phase == FRAG && bot == op.thrower) frag(staff, op, s, bot, level, tick);
         else {
@@ -1259,6 +1259,141 @@ public final class AiEntryBase {
     static long place(Op<?, ?> op, int i) {
         return op.places.get(i)[op.phase == FRAG || op.phase == WAIT ? 1 : 0];
     }
+
+    /** why one going in looks where entering says (lookWhy): at its dead corner, held by the way in at a killer, in at a killer */
+    static final byte CORNER = 1, HELD = 2, KILLER = 3;
+    /** entering's why, beside its answer (read only when that is not null; of the server's thread) */
+    static byte lookWhy;
+    /** the stands: the corner looked at going in, holds by the way in after one killed in there */
+    public static int cornerAims, heldAfter;
+    /** a killer's eye (fell; of the server's thread) */
+    private static final double[] EYE = new double[3];
+
+    /** one of an entry going in, this tick, no foe in its sight: where it looks (its corner, or its killed one's killer; why in lookWhy), or null */
+    static <B extends AiBotBase, V> @Nullable V entering(Staff<V> staff, B bot, Object level, long tick) {
+        if (goLast == Long.MIN_VALUE || tick < goLast || tick - goLast > GO_MAX + ENTER_AIM + HOLD_AFTER) return null;
+        Map<Long, Op<B, V>> ops = ops(level);
+        if (ops == null) return null;
+        for (Op<B, V> op : ops.values()) {
+            if (op.phase != GO && op.phase != OVER || op.plan == null || tick - op.phaseAt > GO_MAX + ENTER_AIM + HOLD_AFTER) continue;
+            int i = op.members.indexOf(bot);
+            if (i < 0) continue;
+            try {
+                // (it may be of an older entry too, over: the next one's turn)
+                EnterCheck c = enterCheck;
+                V look = c == null ? entering(staff, op, op.plan, bot, i, tick) : c.entering(staff, op, op.plan, bot, i, tick);
+                if (look != null) return look;
+            } catch (RuntimeException e) {
+                AiRooms.fault("going in", op.lost, e);
+                phase(op, OVER, tick);
+            }
+        }
+        return null;
+    }
+
+    static <B extends AiBotBase, V> @Nullable V entering(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, B bot, int i, long tick) {
+        // who of it came through the way in, and one killed in there (looked at once a tick)
+        if (op.deadSeen != tick) watchIn(staff, op, plan, tick);
+        Long in = op.inAt.get(bot);
+        if (in == null) {
+            // not in yet, one of it killed in there a moment ago: held by the way in, the gun on its killer
+            if (op.phase != GO || op.downIn == Long.MIN_VALUE || tick - op.downIn > HOLD_AFTER || op.killer == null) return null;
+            long at = place(op, i);
+            staff.go(bot, at, 0.35, op.exposed);
+            if (bot.mover().goalIs(at) && bot.mover().arrived()) staff.stack(bot, tick + 5);
+            lookWhy = HELD;
+            return op.killer;
+        }
+        // in: one of it killed in there, the gun on where the shot came from (the stands: one in the other corner,
+        // looking at its own, shot 6-16 ticks after the first)
+        if (op.downIn != Long.MIN_VALUE && tick - op.downIn <= HOLD_AFTER && op.killer != null) {
+            lookWhy = KILLER;
+            return op.killer;
+        }
+        if (tick - in > ENTER_AIM) return null;
+        V at = corner(staff, op, plan, i);
+        if (at == null) return null;
+        // on to its place inside as the entry has it (whatever turned its mind)
+        if (op.phase == GO && !op.done.contains(bot)) {
+            long to = op.inner.length > 0 ? op.inner[i % op.inner.length] : plan.mid[op.room];
+            staff.go(bot, to, 0.5, PathSearch.Cost.NONE);
+        }
+        if (tick == in) cornerAims++;
+        lookWhy = CORNER;
+        return at;
+    }
+
+    /** who of the entry came through the way in, and the first of it killed in there (once a tick, and before the dead leave it) */
+    static <B extends AiBotBase, V> void watchIn(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, long tick) {
+        op.deadSeen = tick;
+        for (B m : op.members) {
+            if (!AiSquadsBase.alive(m)) fell(staff, op, plan, m, tick);
+            else if (!op.inAt.containsKey(m) && through(op, plan, m)) op.inAt.put(m, tick);
+        }
+    }
+
+    static <B extends AiBotBase, V> void fell(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, B m, long tick) {
+        if (op.downIn != Long.MIN_VALUE || !op.inAt.containsKey(m)) return;
+        op.downIn = tick;
+        Body by = m.body.lastHurtBy();
+        AiGrenadesBase.Vectors<V> vec = staff.vectors();
+        // (its killer not known, or down too: its side's corner, else where it fell)
+        if (by != null && by.alive()) {
+            by.eye(EYE);
+            op.killer = vec.make(EYE[0], EYE[1], EYE[2]);
+        } else op.killer = corner(staff, op, plan, op.members.indexOf(m));
+        // (+ 0.0 as the former position().add(0, 1.1, 0): -0.0 comes out 0.0)
+        if (op.killer == null) op.killer = vec.make(m.body.x() + 0.0, m.body.y() + 1.1, m.body.z() + 0.0);
+        if (op.phase == GO && op.inAt.size() < op.members.size()) heldAfter++;
+    }
+
+    /** whether it is through the way in: in the room, or on the way's own cells */
+    static boolean through(Op<?, ?> op, AiRooms.Plan plan, AiBotBase b) {
+        long c = cell(b.body.x(), b.body.y(), b.body.z());
+        if (plan.room(c) == op.room) return true;
+        AiRooms.Way w = op.way;
+        if (w != null) for (long x : w.cells)
+            if (PosLong.blockX(x) == PosLong.blockX(c) && PosLong.blockZ(x) == PosLong.blockZ(c) && Math.abs(PosLong.blockY(x) - PosLong.blockY(c)) <= 1) return true;
+        return false;
+    }
+
+    /**
+     * going in, the first two each to its side: the gun on the dead corner of its side, the middle of the room's part
+     * not seen from before the opening (between the wall the opening is in, the side wall and the line at 45 degrees
+     * from the opening: two thirds of the way along the wall, a third as far in), not the corner's cell (one there stands
+     * off the wall: the stands, 30 degrees off its gun); else null
+     */
+    static <V> @Nullable V corner(Staff<V> staff, Op<?, V> op, AiRooms.Plan plan, int i) {
+        AiRooms.Way w = op.way;
+        if (w == null || i >= 2 || op.inner.length == 0) return null;
+        long start = op.inner[i % op.inner.length], mouth = op.room == w.b ? w.cells[w.cells.length - 1] : w.cells[0];
+        int in = w.in(op.room), lx = -Dirs.DZ[in], lz = Dirs.DX[in];
+        int side = Integer.signum((PosLong.blockX(start) - PosLong.blockX(mouth)) * lx + (PosLong.blockZ(start) - PosLong.blockZ(mouth)) * lz);
+        if (side == 0) return null;
+        long c = start;
+        for (int k = 0; k < 16; k++) {
+            long n = PosLong.block(PosLong.blockX(c) + lx * side, PosLong.blockY(c), PosLong.blockZ(c) + lz * side);
+            if (plan.room(n) != op.room) break;
+            c = n;
+        }
+        if (c == start) return null;
+        double l = Math.abs(PosLong.blockX(c) - PosLong.blockX(start)) + Math.abs(PosLong.blockZ(c) - PosLong.blockZ(start));
+        double along = l * 2 / 3, deep = l / 3;
+        double x = PosLong.blockX(start) + 0.5 + lx * side * along, z = PosLong.blockZ(start) + 0.5 + lz * side * along;
+        if (plan.room(cell(x + Dirs.DX[in] * deep, PosLong.blockY(start), z + Dirs.DZ[in] * deep)) == op.room) {
+            x += Dirs.DX[in] * deep;
+            z += Dirs.DZ[in] * deep;
+        }
+        return staff.vectors().make(x, PosLong.blockY(start) + 1.1, z);
+    }
+
+    /** N13b's check (26.2's AiN13bAlike: core's going in, then the former code's); goes with its cleanup */
+    interface EnterCheck {
+        <B extends AiBotBase, V> @Nullable V entering(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, B bot, int i, long tick);
+        <B extends AiBotBase, V> void watchIn(Staff<V> staff, Op<B, V> op, AiRooms.Plan plan, long tick);
+    }
+
+    static @Nullable EnterCheck enterCheck;
 
     /** the thrower: out before the way in, its door opened, the grenade in; then back beside it as its arm goes over */
     static <B extends AiBotBase, V> void frag(Staff<V> staff, Op<B, V> op, Object s, B bot, Object level, long tick) {
