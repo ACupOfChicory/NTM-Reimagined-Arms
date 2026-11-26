@@ -1,6 +1,5 @@
 package acup.gunfeel.gl54;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
@@ -43,18 +42,8 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
 
     @Override
     public void setAmount(ItemStack stack, int amount) {
-        GunMag g = gun(stack);
-        if (amount <= 0) {
-            set(stack, new GunMag(List.of(), "", g.want(), g.inserted(), false));
-            return;
-        }
-        // filled up or cut down (the dev stand, a mob): missing grenades are HE
-        List<String> all = new ArrayList<>();
-        if (g.hasChamber()) all.add(g.chamber());
-        all.addAll(g.mag());
-        while (all.size() < amount) all.add(GrenadeKind.HE.key);
-        while (all.size() > amount) all.remove(all.size() - 1);
-        set(stack, new GunMag(all.subList(1, all.size()), all.get(0), g.want(), true, false));
+        // filled up or cut down (the dev stand, a mob): missing grenades are HE (core: MagReload.setAmount)
+        MagReload.setAmount(stack, amount);
     }
 
     // the grenade that fires: the barrel's
@@ -104,8 +93,7 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
     // what R would load: exactly the contents the wheel chose or the gun last took, as a list of grenades in fire order; with none
     // of those about, the fullest magazine there is (MagLogic.wantedContents)
     public List<String> wanted(ItemStack stack, Container inv) {
-        GunMag g = gun(stack);
-        return MagLogic.wantedContents(g.want(), AmmoLock.locked(stack), GrenadeType.magazines(inv));
+        return MagReload.wanted(stack, inv);
     }
 
     // the kind of the first grenade wanted (NTM asks for a config; the HUD and the wheel use `wanted`)
@@ -119,50 +107,14 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
     // would a swap change anything; right after one the decider asks once more and must hear no (fresh)
     @Override
     public boolean canReload(ItemStack stack, Container inventory) {
-        GunMag g = gun(stack);
-        if (g.fresh()) return false;
-        if (inventory == null) return g.count() < getCapacity(stack) + 1;
-        return MagSwap.of(g, GrenadeType.magazines(inventory), wanted(stack, inventory), AmmoLock.locked(stack)) != null;
+        return MagReload.canReload(this, stack, inventory);
     }
 
+    // the swap (core: MagReload.reloadAction): a mob gets a full magazine of HE, a player the fullest of the wanted kind; the
+    // old one is poured into the fullest unfinished one of its kind or given back, to the floor when there is no room
     @Override
     public void reloadAction(ItemStack stack, Container inventory) {
-        GunMag g = gun(stack);
-        if (inventory == null) {
-            // a mob: a full magazine of the first kind
-            List<String> full = MagContents.filled(GrenadeKind.HE.key, getCapacity(stack)).rounds();
-            set(stack, g.withMagazine(full, full));
-            return;
-        }
-        List<List<String>> mags = GrenadeType.magazines(inventory);
-        MagSwap swap = MagSwap.of(g, mags, wanted(stack, inventory), AmmoLock.locked(stack));
-        if (swap == null) return;
-        // one magazine off the stack it lay in (magazines stack to 4)
-        inventory.removeItem(swap.taken(), 1);
-        set(stack, swap.gun());
-        if (swap.pourSlot() >= 0) {
-            ItemStack target = inventory.getItem(swap.pourSlot());
-            if (target.getCount() > 1) {
-                // one of an identical stack is filled up: it leaves the stack, and merges back if another is like it
-                target.shrink(1);
-                giveBack(inventory, swap.pourContents());
-            } else {
-                target.set(Gl54Items.MAG_CONTENTS.get(), new MagContents(swap.pourContents()));
-            }
-        }
-        // the old magazine back: an item of its own (an empty one, a mixed one, what did not fit a pour)
-        if (swap.back() != null) giveBack(inventory, swap.back());
-    }
-
-    // a magazine with those grenades into the inventory (an identical stack takes it), the floor if there is no room
-    private static void giveBack(Container inventory, List<String> contents) {
-        ItemStack back = Gl54Items.magazine(new MagContents(contents));
-        if (inventory instanceof Inventory pinv) {
-            pinv.add(back);
-            if (!back.isEmpty()) pinv.player.drop(back, false);
-        } else if (inventory instanceof net.minecraft.world.SimpleContainer sc) {
-            sc.addItem(back);
-        }
+        MagReload.reloadAction(this, stack, inventory);
     }
 
     @Override
@@ -196,5 +148,34 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
             gun.handleKeybind(player, stack, com.hbm.handler.HbmKeybinds.EnumKeybind.RELOAD, true);
             gun.handleKeybind(player, stack, com.hbm.handler.HbmKeybinds.EnumKeybind.RELOAD, false);
         }
+    }
+
+    /** MagReload's shelf: each method the one call GrenadeMagazine and GrenadeType made there */
+    public static final class Shelf implements acup.gunfeel.host.MagShelf {
+        @Override public GunMag gunMag(Object gun) { return gun((ItemStack) gun); }
+        @Override public void setGunMag(Object gun, GunMag g) { set((ItemStack) gun, g); }
+        @Override public boolean locked(Object gun) { return AmmoLock.locked((ItemStack) gun); }
+        @Override public int getCapacity(Object mag, Object gun) { return ((GrenadeMagazine) mag).getCapacity((ItemStack) gun); }
+        @Override public int getContainerSize(Object inv) { return ((Container) inv).getContainerSize(); }
+        @Override public Object getItem(Object inv, int i) { return ((Container) inv).getItem(i); }
+
+        @Override
+        public List<String> contents(Object stack) {
+            ItemStack s = (ItemStack) stack;
+            MagContents c = s.getItem() == Gl54Items.MAG.get() ? s.get(Gl54Items.MAG_CONTENTS.get()) : null;
+            return c == null ? null : c.rounds();
+        }
+
+        @Override public int getCount(Object stack) { return ((ItemStack) stack).getCount(); }
+        @Override public void removeItem(Object inv, int slot, int n) { ((Container) inv).removeItem(slot, n); }
+        @Override public void shrink(Object stack, int n) { ((ItemStack) stack).shrink(n); }
+        @Override public void setContents(Object stack, List<String> rounds) { ((ItemStack) stack).set(Gl54Items.MAG_CONTENTS.get(), new MagContents(rounds)); }
+        @Override public Object magazine(List<String> rounds) { return Gl54Items.magazine(new MagContents(rounds)); }
+        @Override public boolean isEmpty(Object stack) { return ((ItemStack) stack).isEmpty(); }
+        @Override public boolean isPlayerInventory(Object inv) { return inv instanceof Inventory; }
+        @Override public void add(Object inv, Object stack) { ((Inventory) inv).add((ItemStack) stack); }
+        @Override public void drop(Object inv, Object stack) { ((Inventory) inv).player.drop((ItemStack) stack, false); }
+        @Override public boolean isSimpleContainer(Object inv) { return inv instanceof net.minecraft.world.SimpleContainer; }
+        @Override public void addItem(Object inv, Object stack) { ((net.minecraft.world.SimpleContainer) inv).addItem((ItemStack) stack); }
     }
 }
