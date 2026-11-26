@@ -615,7 +615,6 @@ CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getBulletConfig ()Lcom
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getGravityVelocity ()D
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getId ()I
-CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getLookAngle ()Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getOwner ()Lnet/minecraft/world/entity/Entity;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getThrower ()Lnet/minecraft/world/entity/LivingEntity;
 CORE method com/hbm/entity/projectile/EntityBulletBaseMK4 getX ()D
@@ -842,6 +841,7 @@ GL54 field com/hbm/client/ClientRegistry GUN_CLIENT_SETUP_ID Lnet/minecraft/reso
 GL54 field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
 GL54 field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
 GL54 field com/hbm/client/render/RenderTextures WHITE Lnet/minecraft/resources/Identifier;
+GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 xo D
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 yo D
@@ -987,7 +987,6 @@ GL54 method com/hbm/render/item/weapon/sedna/RestBody part (Lorg/joml/Matrix4fc;
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
 GL54 method com/hbm/render/util/Vertices emit (Lcom/mojang/blaze3d/vertex/VertexConsumer;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;FFFIFFIFFF)V
 GL54 method com/hbm/sound/EntitySounds play (Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
-GL54 method com/hbm/util/EntityDamageUtil attackEntityFromNT (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FZZDFF)Z
 GUN_MECHANISMS class com/hbm/inventory/material/Mats$MaterialStack
 GUN_MECHANISMS class com/hbm/inventory/material/NTMMaterial
 GUN_MECHANISMS class com/hbm/inventory/recipes/CrucibleRecipes$Cast
