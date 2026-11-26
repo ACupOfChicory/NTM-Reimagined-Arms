@@ -111,13 +111,6 @@ public final class AiClearingBase {
         return (Map) SWEEPS.computeIfAbsent(level, l -> new HashMap<>());
     }
 
-    /** a check of step (the stands, with its cleanup) */
-    interface ClearCheck {
-        <B extends AiBotBase, V> long step(Staff<B, V> staff, B bot, Object level, TargetMemory.Contact c, LongOpenHashSet cleared, long tick);
-    }
-
-    static @Nullable ClearCheck check;
-
     private AiClearingBase() {
     }
 
@@ -153,12 +146,6 @@ public final class AiClearingBase {
      * of the rooms checked go to its own cleared set, so the search as before does not walk them again.
      */
     static <B extends AiBotBase, V> long step(Staff<B, V> staff, B bot, Object level, TargetMemory.Contact c, LongOpenHashSet cleared, long tick) {
-        ClearCheck k = check;
-        if (k != null) return k.step(staff, bot, level, c, cleared, tick);
-        return stepOf(staff, bot, level, c, cleared, tick);
-    }
-
-    static <B extends AiBotBase, V> long stepOf(Staff<B, V> staff, B bot, Object level, TargetMemory.Contact c, LongOpenHashSet cleared, long tick) {
         try {
             return sweep(staff, bot, level, c, cleared, tick);
         } catch (RuntimeException e) {

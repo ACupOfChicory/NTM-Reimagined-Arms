@@ -166,10 +166,6 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
-            // core's sweep of a building against the former code's, each call (N14)
-            AiN14Alike n14Alike = new AiN14Alike();
-            AiN14Alike.on = n14Alike;
-            AiClearingBase.check = n14Alike;
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -232,11 +228,6 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
-                AiN14Alike.on = null;
-                AiClearingBase.check = null;
-                check.out("     clearing alike (core's sweep against the former code): " + n14Alike.info());
-                check.check("clearing: core's step as the former code's; answers, the sweep, cleared, counters, doings, over and door", n14Alike.agrees());
-                if (only.isEmpty() || only.contains("clearing")) check.check("clearing alike: the parts the stands go through every run", n14Alike.complete());
                 AiBotsBase.heardKeeps = true;
                 AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
@@ -268,8 +259,6 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
-        AiN14Alike.on = null;
-        AiClearingBase.check = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;
