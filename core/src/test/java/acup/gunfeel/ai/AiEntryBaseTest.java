@@ -152,7 +152,7 @@ class AiEntryBaseTest {
         @Override public AiGrenadesBase.Vectors<Vec3d> vectors() { return AiGrenadesBaseTest.VECTORS; }
         @Override public Vec3d zero() { return Vec3d.ZERO; }
         @Override public boolean hidden() { return hidden; }
-        @Override public boolean slice(AiEntryBase.Op<?, Vec3d> op, Object level) { return false; }
+        @Override public boolean sliceOn() { return false; }
         @Override public void watchIn(AiEntryBase.Op<?, Vec3d> op, long tick) { }
         @Override public boolean fragOn() { throw new AssertionError(); }
         @Override public boolean powder() { throw new AssertionError(); }
@@ -168,7 +168,7 @@ class AiEntryBaseTest {
         @Override public Body threwInto(Object s, AiBotBase bot, Object level, AiGrenadesBase.Throw<Vec3d> t, boolean powder, long tick) { throw new AssertionError("threwInto"); }
         @Override public void stack(AiBotBase bot, long until) { throw new AssertionError("stack"); }
         @Override public @Nullable Vec3d corner(AiEntryBase.Op<?, Vec3d> op, int i) { throw new AssertionError("corner"); }
-        @Override public Vec3d sliceStep(AiEntryBase.Op<?, Vec3d> op, int k, AiBotBase bot, long tick) { throw new AssertionError("sliceStep"); }
+        @Override public void creep(AiBotBase bot, long cell) { throw new AssertionError("creep"); }
     };
 
     /** a body: its id, place, team; alive, a villager, an owner's, named; a stand's target */

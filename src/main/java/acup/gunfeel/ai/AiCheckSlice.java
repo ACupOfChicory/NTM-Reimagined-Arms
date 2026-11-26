@@ -232,7 +232,7 @@ final class AiCheckSlice {
         build();
         slices0 = AiEntryBase.slices;
         sliceSeen0 = AiEntryBase.sliceSeen;
-        slicePoints0 = AiEntry.slicePoints;
+        slicePoints0 = AiEntryBase.slicePoints;
         entries0 = AiEntryBase.entries;
         frags0 = AiEntryBase.frags;
         held.clear();
@@ -261,7 +261,7 @@ final class AiCheckSlice {
         check.out(String.format(Locale.ROOT, "     slice %d (%s): %d ticks; of the squad %d of %d left, fallen by the way in %d, the first in at %d (the one in the corner then %s);"
                 + " the known one down at %d, the one in the corner at %d; slicings %d (places %d, foes seen %d), entries %d, grenades in %d; fates %s",
                 round + 1, NAMES[arm()], ticks, left, SQUAD, atWayIn, firstIn, CORNER[cornerAtIn + 1], knownDown, hiddenDown, AiEntryBase.slices - slices0,
-                AiEntry.slicePoints - slicePoints0, res[9], res[7], res[8], AiEntryBase.fates));
+                AiEntryBase.slicePoints - slicePoints0, res[9], res[7], res[8], AiEntryBase.fates));
         AiEntryBase.fates.clear();
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
