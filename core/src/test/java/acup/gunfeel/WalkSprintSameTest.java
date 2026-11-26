@@ -278,9 +278,36 @@ class WalkSprintSameTest {
 
     private static final ThreadMXBean BEAN = (ThreadMXBean) ManagementFactory.getThreadMXBean();
 
-    /** What a frame allocates: no more than before (the poses' records and fromVector's matrices, as main had them). */
+    /**
+     * What a frame allocates: no more than before (the poses' records and fromVector's matrices, as main had them).
+     * Counted in a JVM of its own, interpreted (-Xint): with the JIT, under the full test's load, the rounds counted
+     * what the compiler made at the time (1510184 old, 1637144 new in delta-92; 1401800 both alone).
+     */
     @Test
-    void sameAllocations() {
+    void sameAllocations() throws Exception {
+        String jvm = ProcessHandle.current().info().command().orElseThrow();
+        Process pr = new ProcessBuilder(jvm, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
+                .redirectErrorStream(true).start();
+        String out = new String(pr.getInputStream().readAllBytes());
+        assertEquals(0, pr.waitFor(), out);
+        System.out.print(out);
+        String[] line = out.trim().split("\\n");
+        long[] last = java.util.Arrays.stream(line[line.length - 1].split(" ")).mapToLong(Long::parseLong).toArray();
+        long oldBytes = last[0], newBytes = last[1], steps = last[2];
+        // the test's own ops arrays are made alike by both; the third round is warm
+        assertTrue(newBytes <= oldBytes, "new " + newBytes + " > old " + oldBytes);
+        assertEquals(0L, steps);
+    }
+
+    static final class Alloc {
+        public static void main(String[] args) {
+            long[] r = measure();
+            System.out.println(r[0] + " " + r[1] + " " + r[2]);
+        }
+    }
+
+    /** the third round's bytes old and new, and the walker's steps' bytes */
+    static long[] measure() {
         Config.walkSway = 1F;
         Config.sprintPose = 1F;
         long thread = Thread.currentThread().threadId();
@@ -306,8 +333,6 @@ class WalkSprintSameTest {
         }
         System.out.println("WalkSprintSameTest alloc, 20000 frames: old " + java.util.Arrays.toString(oldBytes) + ", new "
                 + java.util.Arrays.toString(newBytes));
-        // the test's own ops arrays are made alike by both; the third round is warm
-        assertTrue(newBytes[2] <= oldBytes[2], "new " + newBytes[2] + " > old " + oldBytes[2]);
         // the walker's steps alone allocate nothing
         WalkSprintBase.Walker w = new WalkSprintBase.Walker();
         for (int i = 0; i < 50_000; i++) {
@@ -325,6 +350,6 @@ class WalkSprintSameTest {
         }
         long steps = BEAN.getThreadAllocatedBytes(thread) - start;
         System.out.println("WalkSprintSameTest alloc, 50000 steps: " + steps + " (" + acc + ")");
-        assertEquals(0L, steps);
+        return new long[] {oldBytes[2], newBytes[2], steps};
     }
 }
