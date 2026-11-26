@@ -66,28 +66,8 @@ public final class RenderedMesh {
     private RenderedMesh() {
     }
 
-    // what a texture shows at (u, v)
-    public interface Tex {
-        boolean opaque(float u, float v);
-
-        // it has see-through pixels anywhere
-        boolean seeThrough();
-
-        // its pixel grid in its (u, v): {u of a pixel edge, pixel width, v of a pixel edge, pixel height}; null =
-        // not known (holes are then cut on a grid of their own)
-        default double @Nullable [] grid() {
-            return null;
-        }
-
-        // glass: holes cover it whole, and what lies behind it shows through (its holes are drawn after the glass)
-        default boolean glass() {
-            return false;
-        }
-
-        // the pixel's colour, ARGB (0 = not known): bullet crumbs on a model drawn with its own texture
-        default int color(float u, float v) {
-            return 0;
-        }
+    // what a texture shows at (u, v): core's MeshTex, the textures here implement it
+    public interface Tex extends MeshTex {
     }
 
     public static final Tex OPAQUE = new Tex() {
@@ -119,86 +99,12 @@ public final class RenderedMesh {
     // faces culled; moving = drawn by a renderer (may move: a door's leaf), not a block model; anchor = the part of
     // the renderer it belongs to and that part's pose then (null: a block model, or a part that can not be followed)
     // block = the block whose model it is (null: drawn by a renderer)
-    public record Tri(double[] p, float[] uv, Tex tex, boolean oneSided, boolean moving, @Nullable Anchor anchor, @Nullable BlockPos block) {
-        public Vector3d corner(int i) {
-            return new Vector3d(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
-        }
-
-        public @Nullable Vector3d normal() {
-            Vector3d a = corner(0), n = corner(1).sub(a).cross(corner(2).sub(a));
-            return n.lengthSquared() < 1e-14 ? null : n.normalize();
-        }
-
+    public record Tri(double[] p, float[] uv, Tex tex, boolean oneSided, boolean moving, @Nullable Anchor anchor, @Nullable BlockPos block) implements MeshTri {
         public boolean meets(AABB box) {
             double x0 = Math.min(p[0], Math.min(p[3], p[6])), x1 = Math.max(p[0], Math.max(p[3], p[6]));
             double y0 = Math.min(p[1], Math.min(p[4], p[7])), y1 = Math.max(p[1], Math.max(p[4], p[7]));
             double z0 = Math.min(p[2], Math.min(p[5], p[8])), z1 = Math.max(p[2], Math.max(p[5], p[8]));
             return x1 >= box.minX && x0 <= box.maxX && y1 >= box.minY && y0 <= box.maxY && z1 >= box.minZ && z0 <= box.maxZ;
-        }
-
-        // barycentric weights of a point in the triangle's plane (null when outside it, by more than eps)
-        public double @Nullable [] weights(Vector3d pt, double eps) {
-            // as JOML's sub and dot work them out (fused multiply-adds, the same order), without new vectors
-            double ax = p[0], ay = p[1], az = p[2];
-            double e0x = p[3] - ax, e0y = p[4] - ay, e0z = p[5] - az, e1x = p[6] - ax, e1y = p[7] - ay, e1z = p[8] - az;
-            double e2x = pt.x - ax, e2y = pt.y - ay, e2z = pt.z - az;
-            double d00 = dot(e0x, e0y, e0z, e0x, e0y, e0z), d01 = dot(e0x, e0y, e0z, e1x, e1y, e1z), d11 = dot(e1x, e1y, e1z, e1x, e1y, e1z);
-            double d20 = dot(e2x, e2y, e2z, e0x, e0y, e0z), d21 = dot(e2x, e2y, e2z, e1x, e1y, e1z);
-            double den = d00 * d11 - d01 * d01;
-            if (Math.abs(den) < 1e-18) return null;
-            double wb = (d11 * d20 - d01 * d21) / den, wc = (d00 * d21 - d01 * d20) / den, wa = 1 - wb - wc;
-            if (wa < -eps || wb < -eps || wc < -eps) return null;
-            return new double[] {wa, wb, wc};
-        }
-
-        private static double dot(double x, double y, double z, double vx, double vy, double vz) {
-            return org.joml.Math.fma(x, vx, org.joml.Math.fma(y, vy, z * vz));
-        }
-
-        public boolean opaqueAt(double[] w) {
-            float u = (float) (w[0] * uv[0] + w[1] * uv[2] + w[2] * uv[4]);
-            float v = (float) (w[0] * uv[1] + w[1] * uv[3] + w[2] * uv[5]);
-            return tex.opaque(u, v);
-        }
-
-        // the point of the triangle nearest to pt (C. Ericson, Real-Time Collision Detection, 5.1.5)
-        public Vector3d closest(Vector3d pt) {
-            Vector3d a = corner(0), b = corner(1), c = corner(2);
-            Vector3d ab = new Vector3d(b).sub(a), ac = new Vector3d(c).sub(a), ap = new Vector3d(pt).sub(a);
-            double d1 = ab.dot(ap), d2 = ac.dot(ap);
-            if (d1 <= 0 && d2 <= 0) return a;
-            Vector3d bp = new Vector3d(pt).sub(b);
-            double d3 = ab.dot(bp), d4 = ac.dot(bp);
-            if (d3 >= 0 && d4 <= d3) return b;
-            double vc = d1 * d4 - d3 * d2;
-            if (vc <= 0 && d1 >= 0 && d3 <= 0) return a.fma(d1 / (d1 - d3), ab);
-            Vector3d cp = new Vector3d(pt).sub(c);
-            double d5 = ab.dot(cp), d6 = ac.dot(cp);
-            if (d6 >= 0 && d5 <= d6) return c;
-            double vb = d5 * d2 - d1 * d6;
-            if (vb <= 0 && d2 >= 0 && d6 <= 0) return a.fma(d2 / (d2 - d6), ac);
-            double va = d3 * d6 - d5 * d4;
-            if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b.fma((d4 - d3) / ((d4 - d3) + (d5 - d6)), new Vector3d(c).sub(b));
-            double den = 1 / (va + vb + vc);
-            return a.fma(vb * den, ab).fma(vc * den, ac);
-        }
-
-        // where the line from o along d meets it, as a distance along d; NaN = it does not
-        public double cross(Vector3d o, Vector3d d) {
-            double ax = p[0], ay = p[1], az = p[2];
-            double e1x = p[3] - ax, e1y = p[4] - ay, e1z = p[5] - az, e2x = p[6] - ax, e2y = p[7] - ay, e2z = p[8] - az;
-            // h = d x e2 (JOML's cross: fma(y, v.z, -z * v.y) ...)
-            double hx = org.joml.Math.fma(d.y, e2z, -d.z * e2y), hy = org.joml.Math.fma(d.z, e2x, -d.x * e2z), hz = org.joml.Math.fma(d.x, e2y, -d.y * e2x);
-            double det = dot(e1x, e1y, e1z, hx, hy, hz);
-            if (Math.abs(det) < 1e-12) return Double.NaN;
-            double f = 1 / det;
-            double sx = o.x - ax, sy = o.y - ay, sz = o.z - az;
-            double u = f * dot(sx, sy, sz, hx, hy, hz);
-            if (u < -1e-6 || u > 1 + 1e-6) return Double.NaN;
-            double qx = org.joml.Math.fma(sy, e1z, -sz * e1y), qy = org.joml.Math.fma(sz, e1x, -sx * e1z), qz = org.joml.Math.fma(sx, e1y, -sy * e1x);
-            double v = f * dot(d.x, d.y, d.z, qx, qy, qz);
-            if (v < -1e-6 || u + v > 1 + 1e-6) return Double.NaN;
-            return f * dot(e2x, e2y, e2z, qx, qy, qz);
         }
     }
 
