@@ -69,6 +69,7 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.NtmGuns.class, new NtmGunsPort());
         put(acup.gunfeel.host.AmmoShelf.class, new AmmoLock.Shelf());
         put(acup.gunfeel.host.MagShelf.class, new acup.gunfeel.gl54.GrenadeMagazine.Shelf());
+        put(acup.gunfeel.host.FragWorld.class, new acup.gunfeel.gl54.frag.FragBurst.World());
         put(acup.gunfeel.host.ItemTable.class, new ItemNames());
         put(acup.gunfeel.host.EntityTypeTable.class, new EntityTypeNames());
         put(acup.gunfeel.host.Hurts.class, new HurtsPort());
