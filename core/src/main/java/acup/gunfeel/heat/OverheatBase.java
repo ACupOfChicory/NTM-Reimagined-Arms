@@ -185,4 +185,39 @@ public class OverheatBase {
         else if (now - t > 0x40000000L) t += 0x80000000L;
         return Math.min(t, now);
     }
+
+    /** a shot's wear (the gun's worn so far plus the round's) as the heat has it: the part the shot adds times mult */
+    public static float worn(float before, float wear, float mult) {
+        if (mult <= 1F || wear <= before) return wear;
+        return before + (wear - before) * mult;
+    }
+
+    /** a shot's ticks to the next for its heat: the gun's own (Gun.delay) when it has no receiver to say */
+    public static boolean ownDelay(Object[] receivers) {
+        return receivers == null || receivers.length == 0;
+    }
+
+    // about where the muzzle is, from the eyes (ex, ey, ez) and the look (lx, ly, lz): 1.1 along the look, 0.25 to the
+    // right (the look's flat normal made unit as the game's Vec3.normalize does: none under 1e-5F) and 0.25 down; each
+    // sum in the game's order (eyes + look * 1.1, + right * 0.25, + (0, -0.25, 0))
+
+    public static double muzzleX(double ex, double lx, double lz) {
+        double d = right(lx, lz);
+        return ex + lx * 1.1 + (d < 1.0E-5F ? 0.0 : -lz / d) * 0.25 + 0.0;
+    }
+
+    public static double muzzleY(double ey, double ly, double lx, double lz) {
+        double d = right(lx, lz);
+        return ey + ly * 1.1 + (d < 1.0E-5F ? 0.0 : 0.0 / d) * 0.25 + -0.25;
+    }
+
+    public static double muzzleZ(double ez, double lx, double lz) {
+        double d = right(lx, lz);
+        return ez + lz * 1.1 + (d < 1.0E-5F ? 0.0 : lx / d) * 0.25 + 0.0;
+    }
+
+    /** the length of the look's flat normal (-lz, 0, lx) */
+    static double right(double lx, double lz) {
+        return Math.sqrt(-lz * -lz + 0.0 * 0.0 + lx * lx);
+    }
 }
