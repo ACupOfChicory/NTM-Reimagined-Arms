@@ -468,8 +468,8 @@ public final class Config {
     // (the file is written with every key) takes the preset's value, one changed by hand keeps it
     static Properties layered(Properties builtin, Properties global) {
         // forEach, not putAll: putAll walks entrySet, which snapshot()'s properties sort on every call; the same map in the
-        // end, sized up front
-        Properties p = new Properties(builtin.size() + global.size());
+        // end. Not sized up front: Properties(int) is Java 10's, and 1.12.2 runs core on Java 8 (OldJavaCallsTest)
+        Properties p = new Properties();
         builtin.forEach(p::put);
         global.forEach(p::put);
         java.util.Map<String, String> preset = PRESETS.get(p.getProperty("quality", "high").trim().toLowerCase(java.util.Locale.ROOT));

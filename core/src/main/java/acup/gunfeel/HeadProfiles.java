@@ -41,7 +41,7 @@ final class HeadProfiles {
         return Map.copyOf(out);
     }
     private static void read(Reader reader,Map<String,Profile> destination) {
-        var root=JsonParser.parseReader(reader).getAsJsonObject();
+        var root=new JsonParser().parse(reader).getAsJsonObject();
         if(root.get("schema").getAsInt()!=1) throw new IllegalArgumentException("Неизвестная версия разметки голов");
         var parsed=new HashMap<String,Profile>();
         for(var entry:root.getAsJsonObject("profiles").entrySet()) {

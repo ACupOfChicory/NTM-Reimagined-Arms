@@ -40,7 +40,7 @@ public record Gl54Casing(boolean present, int tick, double front, double height,
     }
 
     public static Gl54Casing parse(Reader reader) {
-        JsonObject j = JsonParser.parseReader(reader).getAsJsonObject();
+        JsonObject j = new JsonParser().parse(reader).getAsJsonObject();
         if (!j.has("present") || !j.get("present").getAsBoolean()) return none();
         JsonObject m = j.getAsJsonObject("port"), r = j.getAsJsonObject("rest");
         JsonObject p = j.getAsJsonObject("position"), o = j.getAsJsonObject("origin"), v = j.getAsJsonObject("velocity"), t = j.getAsJsonObject("turn");

@@ -2,6 +2,7 @@ package acup.gunfeel;
 
 import java.util.function.LongConsumer;
 
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 /**
@@ -21,7 +22,7 @@ public final class PaidBlocks {
 
     /** every block in it, in no order */
     public void forEach(LongConsumer each) {
-        paid.forEach(each);
+        for (LongIterator it = paid.iterator(); it.hasNext(); ) each.accept(it.nextLong());
     }
 
     public int size() {

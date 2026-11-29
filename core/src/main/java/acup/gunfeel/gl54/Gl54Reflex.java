@@ -38,7 +38,7 @@ public record Gl54Reflex(boolean present, double[][] corners, double[][] uv, dou
     }
 
     public static Gl54Reflex parse(Reader reader) {
-        JsonObject j = JsonParser.parseReader(reader).getAsJsonObject();
+        JsonObject j = new JsonParser().parse(reader).getAsJsonObject();
         if (!j.has("present") || !j.get("present").getAsBoolean()) return none();
         JsonObject p = j.getAsJsonObject("panel");
         JsonArray c = p.getAsJsonArray("corners"), uv = p.getAsJsonArray("uv");
