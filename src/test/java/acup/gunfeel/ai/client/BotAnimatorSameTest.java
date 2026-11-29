@@ -28,9 +28,18 @@ import acup.gunfeel.ai.client.old.OldFrame;
 class BotAnimatorSameTest {
     private static final long SEED = 0x4b31426f74416e69L;
 
+    interface FrameCheck {
+        void accept(acup.gunfeel.ai.client.old.BotAnimator.Frame old, BotAnimator.Frame frame, Seen seen, String at)
+                throws ReflectiveOperationException;
+    }
+
     @Test
     void twoThousandHistoriesOfTwoHundredFrames() throws ReflectiveOperationException {
-        System.out.println("BotAnimatorSameTest seed=" + SEED + "; histories=2000; frames=200");
+        histories(null, 2000);
+    }
+
+    static void histories(FrameCheck check, int histories) throws ReflectiveOperationException {
+        System.out.println("BotAnimatorSameTest seed=" + SEED + "; histories=" + histories + "; frames=200");
         BotAnimator.initialize();
         var before = BotGaitOverride.BY_ENTITY;
         String run = Config.botRunGait;
@@ -38,7 +47,7 @@ class BotAnimatorSameTest {
             BotGaitOverride.BY_ENTITY = BotGaitOverride.OWN;
             SplittableRandom random = new SplittableRandom(SEED);
             Bits bits = new Bits();
-            for (int history = 0; history < 2000; history++) {
+            for (int history = 0; history < histories; history++) {
                 Config.botRunGait = new String[] {"vanilla", "tempo", "stride"}[history % 3];
                 Object key = new Object();
                 var old = new acup.gunfeel.ai.client.old.BotAnimator();
@@ -106,7 +115,7 @@ class BotAnimatorSameTest {
                     s.positionY = s.yo + partial * (s.y - s.yo);
                     s.positionZ = s.zo + partial * (s.z - s.zo);
                     compare(bits, old, key, s, pose, game, partial, history % 7 == 0,
-                            "history=" + history + "; frame=" + frame + "; seed=" + SEED);
+                            "history=" + history + "; frame=" + frame + "; seed=" + SEED, check);
                 }
             }
         } finally {
@@ -120,7 +129,7 @@ class BotAnimatorSameTest {
     }
 
     private static void compare(Bits bits, acup.gunfeel.ai.client.old.BotAnimator old, Object key, Seen s,
-            AiPose pose, long game, float partial, boolean crouching, String at) throws ReflectiveOperationException {
+            AiPose pose, long game, float partial, boolean crouching, String at, FrameCheck check) throws ReflectiveOperationException {
         Object want = OldFrame.frame(old, s, pose, game, partial, crouching);
         BotAnimator.Frame got = BotAnimatorBase.frame(key, s, pose, game, partial, crouching);
         bits.same(want, got, at + ".Frame");
@@ -129,6 +138,10 @@ class BotAnimatorSameTest {
         Object current = ((Map<?, ?>) all.get(null)).get(key);
         assertNotNull(current);
         bits.same(old, current, at + ".state");
+        if (check != null) {
+            check.accept((acup.gunfeel.ai.client.old.BotAnimator.Frame) want, got, s, at);
+            return;
+        }
         // The poser writes the ankles back for the next frame; both animators receive the same deterministic feedback.
         Object oldFeet = Bits.field(want, "feet");
         float[] neutral = got.feet().neutral;
@@ -142,6 +155,13 @@ class BotAnimatorSameTest {
 
     @Test
     void recordedLegsInputs() throws Exception {
+        int[] n = recorded(null);
+        System.out.println("BotAnimatorSameTest recordings=" + n[0] + "; frames=" + n[1]
+                + "; legs logs contain position, body yaw and pose; entity motion, health and render partial are not recorded");
+    }
+
+    /** The legs logs among the test files and the one at LEGS_TSV: how many, and their frames. */
+    static int[] recorded(FrameCheck check) throws Exception {
         BotAnimator.initialize();
         int recordings = 0, frames = 0;
         try (var files = Files.walk(Path.of("src/test"))) {
@@ -150,20 +170,19 @@ class BotAnimatorSameTest {
                     String first = lines.findFirst().orElse("");
                     if (!first.startsWith("fight\ttick\tid\t")) continue;
                 }
-                frames += replay(path);
+                frames += replay(path, check);
                 recordings++;
             }
         }
         String external = System.getenv("LEGS_TSV");
         if (external != null && Files.isRegularFile(Path.of(external))) {
-            frames += replay(Path.of(external));
+            frames += replay(Path.of(external), check);
             recordings++;
         }
-        System.out.println("BotAnimatorSameTest recordings=" + recordings + "; frames=" + frames
-                + "; legs logs contain position, body yaw and pose; entity motion, health and render partial are not recorded");
+        return new int[] { recordings, frames };
     }
 
-    private static int replay(Path path) throws Exception {
+    private static int replay(Path path, FrameCheck check) throws Exception {
         int count = 0;
         Bits bits = new Bits();
         for (List<BotLegsReplayTest.Row> rows : BotLegsReplayTest.read(path.toString()).values()) {
@@ -202,7 +221,7 @@ class BotAnimatorSameTest {
                 s.headSent = s.yHeadRotO = s.yHeadRot = row.bodyYaw();
                 s.onGround = true;
                 s.maxHealth = s.health = 20F;
-                compare(bits, old, key, s, row.pose(), row.tick(), 0F, false, path + ":" + count++);
+                compare(bits, old, key, s, row.pose(), row.tick(), 0F, false, path + ":" + count++, check);
             }
         }
         return count;
