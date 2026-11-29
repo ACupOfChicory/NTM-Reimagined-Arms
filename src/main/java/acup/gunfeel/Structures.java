@@ -121,11 +121,15 @@ public final class Structures {
 
     // a cell (x, z) of a block turned by r, as BlockPos.rotate turns the block: {x, z}
     public static int[] turn(int x, int z, Rotation r) {
+        return ModelSurfaceBase.turn(x, z, quarter(r));
+    }
+
+    static int quarter(Rotation r) {
         return switch (r) {
-            case CLOCKWISE_90 -> new int[] {15 - z, x};
-            case CLOCKWISE_180 -> new int[] {15 - x, 15 - z};
-            case COUNTERCLOCKWISE_90 -> new int[] {z, 15 - x};
-            default -> new int[] {x, z};
+            case NONE -> 0;
+            case CLOCKWISE_90 -> 1;
+            case CLOCKWISE_180 -> 2;
+            case COUNTERCLOCKWISE_90 -> 3;
         };
     }
 
