@@ -94,6 +94,11 @@ class MagReloadSameTest {
 
     // the game, each call journalled
     static final class Fake implements MagShelf {
+        @Override public List<String> rounds(Object stack) { throw new AssertionError(); }
+        @Override public Object grenade(String kind) { throw new AssertionError(); }
+        @Override public String kind(Object stack) { throw new AssertionError(); }
+        @Override public boolean emptyMagazine(Object stack) { throw new AssertionError(); }
+        @Override public void setItem(Object inv, int slot, Object stack) { throw new AssertionError(); }
         final StringBuilder log = new StringBuilder();
 
         void j(String s) {
@@ -491,6 +496,11 @@ class MagReloadSameTest {
     }
 
     static final class Quiet implements MagShelf {
+        @Override public List<String> rounds(Object stack) { throw new AssertionError(); }
+        @Override public Object grenade(String kind) { throw new AssertionError(); }
+        @Override public String kind(Object stack) { throw new AssertionError(); }
+        @Override public boolean emptyMagazine(Object stack) { throw new AssertionError(); }
+        @Override public void setItem(Object inv, int slot, Object stack) { throw new AssertionError(); }
         @Override public GunMag gunMag(Object gun) { GunMag m = ((Gun) gun).mag; return m == null ? GunMag.NONE : m; }
         @Override public void setGunMag(Object gun, GunMag g) { ((Gun) gun).mag = g; }
         @Override public boolean locked(Object gun) { return ((Gun) gun).locked; }

@@ -26,6 +26,21 @@ public final class MagMenu extends AbstractContainerMenu {
     // the locked inventory slot + 1 (0 none), told to the client so it does not offer a move the server refuses
     private final DataSlot locked = DataSlot.standalone();
     private boolean fixing;
+    private final MagClicks.Window window = new MagClicks.Window() {
+        @Override public Object slot(int index) { return slots.get(index); }
+        @Override public int containerSlot(Object slot) { return ((Slot) slot).getContainerSlot(); }
+        @Override public int locked() { return locked.get(); }
+        @Override public boolean hasItem(Object slot) { return ((Slot) slot).hasItem(); }
+        @Override public Object item(Object slot) { return ((Slot) slot).getItem(); }
+        @Override public Object one(Object slot) { return ((Slot) slot).getItem().copyWithCount(1); }
+        @Override public void moveOut(Object one) { moveItemStackTo((ItemStack) one, MagWindow.CELLS, slots.size(), true); }
+        @Override public boolean isEmpty(Object stack) { return ((ItemStack) stack).isEmpty(); }
+        @Override public void shrink(Object stack) { ((ItemStack) stack).shrink(1); }
+        @Override public void changed(Object slot) { ((Slot) slot).setChanged(); }
+        @Override public String key(Object stack) { return MagMenu.key((ItemStack) stack); }
+        @Override public List<String> remaining() { return MagMenu.this.remaining(); }
+        @Override public void setCells(List<String> remaining) { MagMenu.this.setCells(remaining); }
+    };
 
     // the client's: the server sends what the cells hold
     public MagMenu(int id, Inventory inventory) {
@@ -83,23 +98,7 @@ public final class MagMenu extends AbstractContainerMenu {
     // a shift-click: one grenade, never the stack. Always returns empty, so the game does not repeat it for the rest.
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        Slot slot = slots.get(index);
-        if (index >= MagWindow.CELLS && slot.getContainerSlot() == locked.get() - 1) return ItemStack.EMPTY;
-        if (index < MagWindow.CELLS) {
-            List<String> now = remaining();
-            if (index != MagWindow.takeCell(now) || !slot.hasItem()) return ItemStack.EMPTY;
-            ItemStack one = slot.getItem().copyWithCount(1);
-            moveItemStackTo(one, MagWindow.CELLS, slots.size(), true);
-            if (one.isEmpty()) setCells(MagWindow.take(now));
-            return ItemStack.EMPTY;
-        }
-        ItemStack stack = slot.getItem();
-        String k = key(stack);
-        List<String> now = remaining();
-        if (!MagWindow.canInsert(now, k)) return ItemStack.EMPTY;
-        stack.shrink(1);
-        slot.setChanged();
-        setCells(MagWindow.insert(now, k));
+        MagClicks.quickMove(window, index);
         return ItemStack.EMPTY;
     }
 
@@ -112,7 +111,7 @@ public final class MagMenu extends AbstractContainerMenu {
     // no number key or offhand swap may reach the locked slot either (it is not the clicked slot then)
     @Override
     public void clicked(int slotIndex, int buttonNum, ContainerInput input, Player player) {
-        if (input == ContainerInput.SWAP && locked.get() > 0 && buttonNum == locked.get() - 1) return;
+        if (MagClicks.refused(input == ContainerInput.SWAP, input == ContainerInput.SWAP && locked.get() > 0 ? locked.get() : 0, buttonNum)) return;
         super.clicked(slotIndex, buttonNum, input, player);
     }
 
@@ -131,12 +130,12 @@ public final class MagMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack s) {
-            return getContainerSlot() != locked.get() - 1 && super.mayPlace(s);
+            return MagClicks.open(getContainerSlot(), locked.get()) && super.mayPlace(s);
         }
 
         @Override
         public boolean mayPickup(Player player) {
-            return getContainerSlot() != locked.get() - 1 && super.mayPickup(player);
+            return MagClicks.open(getContainerSlot(), locked.get()) && super.mayPickup(player);
         }
     }
 
@@ -148,7 +147,8 @@ public final class MagMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack s) {
-            return !hasItem() && s.getItem() instanceof GrenadeItem;
+            boolean occupied = hasItem();
+            return MagClicks.cellPlace(occupied, !occupied && s.getItem() instanceof GrenadeItem);
         }
 
         @Override
@@ -158,7 +158,7 @@ public final class MagMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPickup(Player player) {
-            return getContainerSlot() == MagWindow.takeCell(remaining());
+            return MagClicks.cellPickup(getContainerSlot(), remaining());
         }
     }
 }
