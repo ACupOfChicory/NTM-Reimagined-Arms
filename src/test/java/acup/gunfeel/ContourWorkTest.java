@@ -3,7 +3,6 @@ package acup.gunfeel;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -13,8 +12,8 @@ class ContourWorkTest {
         var boxes=new ArrayList<ModelBox>();
         for(int i=0;i<64;i++) boxes.add(new ModelBox("part"+i,i*4,0,0,1,0,0,0,1,0,0,0,1));
         var surface=new ContourSurface(boxes);
-        var lines=new ArrayList<Vec3>();
-        surface.append(lines,Vec3.ZERO,new Vec3(0,1,0),List.of(new double[]{0,1}),null);
+        var lines=new ArrayList<Vec3d>();
+        surface.append(lines,Vec3d.ZERO,new Vec3d(0,1,0),List.of(new double[]{0,1}),null);
         assertEquals(2,lines.size()); assertEquals(1,lines.getFirst().distanceTo(lines.getLast()),1e-8);
         assertTrue(surface.triangleChecks()<64,"Посещены "+surface.triangleChecks()+" из 768 треугольников");
     }
@@ -35,8 +34,8 @@ class ContourWorkTest {
             assertEquals(contour.size(),lines.size());
             for(int j=0;j<contour.size();j++) for(int i=0;i<contour.get(j).length;i++) {
                 var point=contour.get(j)[i];
-                var expected=matrix.transformPosition((float)point.x,(float)point.y,(float)point.z,new Vector3f());
-                assertEquals(0,lines.get(j)[i].distanceTo(new Vec3(expected)),2e-5,"Контур отстал от текущей матрицы");
+                var expected=matrix.transformPosition((float)point.x(),(float)point.y(),(float)point.z(),new Vector3f());
+                assertEquals(0,lines.get(j)[i].distanceTo(new Vec3d(expected.x,expected.y,expected.z)),2e-5,"Контур отстал от текущей матрицы");
             }
         }
         var changed=new ArrayList<>(base);
@@ -48,7 +47,7 @@ class ContourWorkTest {
         assertEquals(builds+2,ModelContours.builds(),"Изменение размера не является общим поворотом");
         assertEquals(length(contour)*2,length(resized),1e-5);
     }
-    private static double length(List<Vec3[]> strips) {
+    private static double length(List<Vec3d[]> strips) {
         double sum=0; for(var strip:strips) for(int i=0;i<strip.length;i+=2) sum+=strip[i].distanceTo(strip[i+1]); return sum;
     }
     private static ModelBox transform(ModelBox b,Matrix4f matrix) {

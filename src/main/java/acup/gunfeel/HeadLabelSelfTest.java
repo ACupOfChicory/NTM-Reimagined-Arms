@@ -22,7 +22,7 @@ final class HeadLabelSelfTest {
             var candidates=screen.boxes.stream().filter(b->b.part().toLowerCase(java.util.Locale.ROOT).contains("head")).toList();
             require(!candidates.isEmpty(),"в модели скелета найдена настоящая деталь головы");
             var head=candidates.getFirst();
-            var center=ModelContours.point(head,.5,.5,.5);
+            var center=Vecs.point(head,.5,.5,.5);
             var projected=screen.project(center);
             var hit=screen.pick(projected.x,projected.y);
             require(hit!=null && screen.boxes.get(hit.box()).part().toLowerCase(java.util.Locale.ROOT).contains("head"),"проекция головы выбирает голову, а не тело");

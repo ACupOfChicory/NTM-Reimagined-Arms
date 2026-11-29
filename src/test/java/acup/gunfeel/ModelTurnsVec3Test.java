@@ -89,8 +89,6 @@ class ModelTurnsVec3Test {
 
     @Test
     void pointsOnTheGamesVec3AsBefore() throws Exception {
-        var unturn = ModelHits.class.getDeclaredMethod("unturn", Vec3.class, double.class);
-        unturn.setAccessible(true);
         var world = ModelHits.class.getDeclaredMethod("world", ModelBox.class, double.class, double.class, Vec3.class);
         world.setAccessible(true);
         Random r = new Random(42);
@@ -98,7 +96,7 @@ class ModelTurnsVec3Test {
             double angle = r.nextGaussian() * 4, cos = Math.cos(angle), sin = Math.sin(angle);
             Vec3 p = new Vec3(num(r), num(r), num(r)), q = new Vec3(num(r), num(r), num(r));
             ModelBox b = new ModelBox("p", num(r), num(r), num(r), num(r), num(r), num(r), num(r), num(r), num(r), num(r), num(r), num(r), r.nextLong());
-            Vec3 o = Old.unturn(q, angle), n = (Vec3) unturn.invoke(null, q, angle);
+            Vec3 o = Old.unturn(q, angle), n = Vecs.mc(ModelHitsBase.unturn(Vecs.of(q), angle));
             assertEquals(bits(o.x), bits(n.x));
             assertEquals(bits(o.y), bits(n.y));
             assertEquals(bits(o.z), bits(n.z));

@@ -12,10 +12,6 @@ public final class ModelHeads {
     private static final Map<String,HeadProfiles.Profile> LIMBS=HeadProfiles.loadBank("/ntmgunfeel-limbs.json",java.nio.file.Path.of("config/ntmgunfeel-limbs.json"),false);
     private ModelHeads() {}
     static float multiplier(boolean head,boolean limb) { return head?1.75F:limb?.5F:1F; }
-    static String key(net.minecraft.world.entity.Entity entity) {
-        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()
-                +(entity instanceof net.minecraft.world.entity.LivingEntity living && living.isBaby()?"#baby":"");
-    }
     static boolean noHead(String type) { var p=HeadProfiles.get(type);return p!=null && p.none(); }
     private static long layout(List<ModelBox> boxes) {
         double largest=0;for(var b:boxes) for(double size:HeadProfiles.size(b)) largest=Math.max(largest,size);

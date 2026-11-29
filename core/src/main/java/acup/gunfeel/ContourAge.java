@@ -1,8 +1,6 @@
 package acup.gunfeel;
 
 import java.util.*;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec3;
 
 // Возраст контура F3+B (-PcontourAge, в замере мобов): каждый кадр каждую
 // точку контура моба (три на отрезок, в системе его тела) кладём на рёбра
@@ -14,7 +12,7 @@ final class ContourAge {
     static final boolean ENABLED=Boolean.getBoolean("ntmgunfeel.contourAge");
     private static final double UNDER=1e-3;
     private record Past(long at,List<ModelBox> boxes) {}
-    private static final Map<Entity,ArrayDeque<Past>> PAST=new WeakHashMap<>();
+    private static final Map<Object,ArrayDeque<Past>> PAST=new WeakHashMap<>();
     // счёт фазы: точек, на модели кадра, на прошлой или моложе порога, старше
     static long points,now,earlier,older;
     private ContourAge() {}
@@ -23,7 +21,7 @@ final class ContourAge {
     static void clear() { PAST.clear(); reset(); }
 
     // после ModelContours.outlines в ModelHitDebug: моб, его части этого кадра и его контур
-    static void check(Entity entity,List<ModelBox> boxes,ModelContours.Outline outline) {
+    static void check(Object entity,List<ModelBox> boxes,ModelContours.Outline outline) {
         if(boxes.isEmpty()) return;
         long at=ModelContours.callAt();
         var past=PAST.computeIfAbsent(entity,k -> new ArrayDeque<>());
@@ -39,7 +37,7 @@ final class ContourAge {
         for(var edge:outline.edges())
             for(int i=0;i+1<edge.length;i+=2)
                 for(double f:new double[]{.25,.5,.75}) {
-                    Vec3 p=edge[i].lerp(edge[i+1],f);
+                    Vec3d p=edge[i].lerp(edge[i+1],f);
                     points++;
                     if(current.on(p)) now++;
                     else if(allowed.stream().anyMatch(e -> e.on(p))) earlier++;
@@ -53,18 +51,18 @@ final class ContourAge {
     // меш — его собственный контур
     private static Index edges(List<ModelBox> boxes) {
         var frame=ModelContours.Frame.of(boxes.getFirst());
-        var out=new ArrayList<Vec3[]>();
+        var out=new ArrayList<Vec3d[]>();
         for(var box:boxes) {
             if(box.mesh()!=0) {
                 for(var strip:ModelContours.edges(List.of(box)))
-                    for(int i=0;i+1<strip.length;i+=2) out.add(new Vec3[]{frame.local(strip[i]),frame.local(strip[i+1])});
+                    for(int i=0;i+1<strip.length;i+=2) out.add(new Vec3d[]{frame.local(strip[i]),frame.local(strip[i+1])});
                 continue;
             }
             for(int corner=0;corner<8;corner++)
                 for(int axis=1;axis<=4;axis<<=1)
                     if((corner&axis)==0) {
                         int other=corner|axis;
-                        out.add(new Vec3[]{frame.local(ModelContours.point(box,corner&1,corner>>1&1,corner>>2&1)),
+                        out.add(new Vec3d[]{frame.local(ModelContours.point(box,corner&1,corner>>1&1,corner>>2&1)),
                                 frame.local(ModelContours.point(box,other&1,other>>1&1,other>>2&1))});
                     }
         }
@@ -75,18 +73,18 @@ final class ContourAge {
     // кусками длиной в ячейку, каждый в ячейки своих границ, расширенных на UNDER
     private static final class Index {
         private final double cell;
-        private final Map<Long,List<Vec3[]>> cells=new HashMap<>();
-        Index(List<Vec3[]> segments) {
+        private final Map<Long,List<Vec3d[]>> cells=new HashMap<>();
+        Index(List<Vec3d[]> segments) {
             double sum=0;
             for(var s:segments) sum+=s[0].distanceTo(s[1]);
             cell=Math.max(4*UNDER,Math.min(.25,segments.isEmpty()?.25:2*sum/segments.size()));
             for(var s:segments) {
                 int pieces=Math.max(1,(int)Math.ceil(s[0].distanceTo(s[1])/cell));
                 for(int k=0;k<pieces;k++) {
-                    Vec3 a=s[0].lerp(s[1],(double)k/pieces),b=s[0].lerp(s[1],(double)(k+1)/pieces);
-                    for(int x=cell(Math.min(a.x,b.x)-UNDER);x<=cell(Math.max(a.x,b.x)+UNDER);x++)
-                        for(int y=cell(Math.min(a.y,b.y)-UNDER);y<=cell(Math.max(a.y,b.y)+UNDER);y++)
-                            for(int z=cell(Math.min(a.z,b.z)-UNDER);z<=cell(Math.max(a.z,b.z)+UNDER);z++) {
+                    Vec3d a=s[0].lerp(s[1],(double)k/pieces),b=s[0].lerp(s[1],(double)(k+1)/pieces);
+                    for(int x=cell(Math.min(a.x(),b.x())-UNDER);x<=cell(Math.max(a.x(),b.x())+UNDER);x++)
+                        for(int y=cell(Math.min(a.y(),b.y())-UNDER);y<=cell(Math.max(a.y(),b.y())+UNDER);y++)
+                            for(int z=cell(Math.min(a.z(),b.z())-UNDER);z<=cell(Math.max(a.z(),b.z())+UNDER);z++) {
                                 var list=cells.computeIfAbsent(key(x,y,z),key -> new ArrayList<>());
                                 if(list.isEmpty() || list.getLast()!=s) list.add(s);
                             }
@@ -96,11 +94,11 @@ final class ContourAge {
         private int cell(double v) { return (int)Math.floor(v/cell); }
         private static long key(int x,int y,int z) { return ((long)x&0x1FFFFF)<<42|((long)y&0x1FFFFF)<<21|(long)z&0x1FFFFF; }
         // в пределах UNDER от одного из отрезков
-        boolean on(Vec3 p) {
-            var list=cells.get(key(cell(p.x),cell(p.y),cell(p.z)));
+        boolean on(Vec3d p) {
+            var list=cells.get(key(cell(p.x()),cell(p.y()),cell(p.z())));
             if(list==null) return false;
             for(var s:list) {
-                Vec3 d=s[1].subtract(s[0]);
+                Vec3d d=s[1].subtract(s[0]);
                 double length=d.lengthSqr();
                 double t=length<1e-18?0:Math.max(0,Math.min(1,p.subtract(s[0]).dot(d)/length));
                 if(s[0].add(d.scale(t)).distanceToSqr(p)<UNDER*UNDER) return true;

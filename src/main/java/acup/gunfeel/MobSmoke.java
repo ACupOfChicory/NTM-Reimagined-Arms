@@ -577,8 +577,8 @@ public final class MobSmoke {
 
     @SuppressWarnings("unchecked")
     private static java.util.Map<Integer,Object> poses(net.minecraft.world.level.Level level) throws ReflectiveOperationException {
-        var field=ModelHits.class.getDeclaredField("POSES");field.setAccessible(true);
-        return ((java.util.Map<net.minecraft.world.level.Level,java.util.Map<Integer,Object>>)field.get(null)).get(level);
+        var field=ModelHitsBase.class.getDeclaredField("POSES");field.setAccessible(true);
+        return ((java.util.Map<net.minecraft.world.level.Level,java.util.Map<Integer,Object>>)field.get(ModelHits.BASE)).get(level);
     }
     private static Object part(Object record,String name) throws ReflectiveOperationException {
         var method=record.getClass().getDeclaredMethod(name);method.setAccessible(true);return method.invoke(record);
@@ -612,8 +612,8 @@ public final class MobSmoke {
                 var target=(LivingEntity)Minecraft.getInstance().getSingleplayerServer().overworld().getEntity(id);
                 var level=target==null?null:(ServerLevel)target.level();var all=level==null?null:poses(level);
                 var fresh=all==null?null:all.get(id);var player=level==null?null:level.getServer().getPlayerList().getPlayers().getFirst();
-                var viewsField=ModelHits.class.getDeclaredField("VIEWS");viewsField.setAccessible(true);
-                var views=player==null?null:((java.util.Map<?,java.util.Map<Integer,Object>>)viewsField.get(null)).get(player);
+                var viewsField=ModelHitsBase.class.getDeclaredField("VIEWS");viewsField.setAccessible(true);
+                var views=player==null?null:((java.util.Map<?,java.util.Map<Integer,Object>>)viewsField.get(ModelHits.BASE)).get(player);
                 var view=views==null?null:views.get(id);
                 long age=view==null?-1:level.getGameTime()-(long)part(part(view,"pose"),"tick");
                 if(kept==null || fresh==null || server==null) RESULTS.add(new Result(false,label+": нет позы для сравнения"));
@@ -689,12 +689,8 @@ public final class MobSmoke {
         }
         var constructor=pose.getClass().getDeclaredConstructor(types);constructor.setAccessible(true);return constructor.newInstance(values);
     }
-    private static double turnRule(LivingEntity target,Object pose) throws ReflectiveOperationException {
-        for(var m:ModelHits.class.getDeclaredMethods())
-            if(m.getName().equals("turnAngle") && m.getParameterCount()==2 && m.getParameterTypes()[0]==LivingEntity.class) {
-                m.setAccessible(true);return (double)m.invoke(null,target,pose);
-            }
-        return Math.toRadians(net.minecraft.util.Mth.wrapDegrees(target.yBodyRot-(float)part(pose,"yaw")));
+    private static double turnRule(LivingEntity target,Object pose) {
+        return ModelHits.BASE.turnAngle(target,(ModelHitsBase.PoseAt)pose);
     }
     // a box's corner: the origin and the ends of its three edges, turned as the server turns a pose
     private static net.minecraft.world.phys.Vec3 corner(ModelBox b,int k,double angle) {
@@ -748,7 +744,7 @@ public final class MobSmoke {
                     if(Boolean.getBoolean("ntmgunfeel.checkHeads")) HeadSmoke.run((ServerLevel)target.level(),target,(ok,text)->RESULTS.add(new Result(ok,label+": "+text)));
                     if(target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon) {
                         var head=ModelHits.worldBoxes(dragon).stream().filter(b -> b.part().equals("root/head")).findFirst().orElseThrow();
-                        var center=ModelContours.point(head,.5,.5,.5);
+                        var center=Vecs.point(head,.5,.5,.5);
                         var a=center.add(0,0,-.01); var b=center.add(0,0,.01);
                         var result=ProjectileUtil.getEntityHitResult(dragon.level(),(Entity)null,a,b,new AABB(a,b).inflate(.3),
                                 e -> e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart part && part.parentMob==dragon,.3F);
@@ -808,8 +804,8 @@ public final class MobSmoke {
     private static List<MobRayOracle.Triangle> seen(ServerLevel level,LivingEntity target) {
         try {
             var player=level.getServer().getPlayerList().getPlayers().getFirst();
-            var field=ModelHits.class.getDeclaredField("VIEWS");field.setAccessible(true);
-            var views=((java.util.Map<?,java.util.Map<Integer,Object>>)field.get(null)).get(player);
+            var field=ModelHitsBase.class.getDeclaredField("VIEWS");field.setAccessible(true);
+            var views=((java.util.Map<?,java.util.Map<Integer,Object>>)field.get(ModelHits.BASE)).get(player);
             var view=views==null?null:views.get(target.getId());if(view==null) return null;
             var pose=part(view,"pose");
             if(level.getGameTime()-(long)part(pose,"tick")>ModelHits.MAX_SYNC_AGE) return null;

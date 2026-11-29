@@ -14,14 +14,13 @@ import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
 
 // Отладочная глубина объединяет мир и точную геометрию мобов без одежды.
 // Внешняя оболочка не прячет передние линии; задние скрываются телом.
 public final class ModelDebugRender {
-    record Shape(int id,boolean custom,List<ModelBox> boxes,List<Vec3[]> edges,ModelContours.Outline outline,float lineAlpha) {
-        Shape(int id,boolean custom,List<ModelBox> boxes,List<Vec3[]> edges,ModelContours.Outline outline) { this(id,custom,boxes,edges,outline,custom?1F:128/255F); }
-        Shape(int id,boolean custom,List<ModelBox> boxes,List<Vec3[]> edges) { this(id,custom,boxes,edges,null); }
+    record Shape(int id,boolean custom,List<ModelBox> boxes,List<Vec3d[]> edges,ModelContours.Outline outline,float lineAlpha) {
+        Shape(int id,boolean custom,List<ModelBox> boxes,List<Vec3d[]> edges,ModelContours.Outline outline) { this(id,custom,boxes,edges,outline,custom?1F:128/255F); }
+        Shape(int id,boolean custom,List<ModelBox> boxes,List<Vec3d[]> edges) { this(id,custom,boxes,edges,null); }
     }
     private static Identifier id(String name) { return Identifier.fromNamespaceAndPath("ntmgunfeel",name); }
     private static final RenderPipeline MASK=RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -77,8 +76,8 @@ public final class ModelDebugRender {
             for(var shape:shapes) for(var box:shape.boxes()) {
                 float[] triangles=box.mesh()==0?CUBE:ModelMesh.get(box.mesh()).triangles();
                 for(int i=0;i<triangles.length;i+=3) {
-                    var p=ModelContours.point(box,triangles[i],triangles[i+1],triangles[i+2]).subtract(cam);
-                    builder.addVertex((float)p.x,(float)p.y,(float)p.z).setColor(color(shape.id(),255));
+                    var p=ModelContours.point(box,triangles[i],triangles[i+1],triangles[i+2]).subtract(cam.x,cam.y,cam.z);
+                    builder.addVertex((float)p.x(),(float)p.y(),(float)p.z()).setColor(color(shape.id(),255));
                 }
             }
             try(var mesh=builder.build()) {
@@ -97,7 +96,7 @@ public final class ModelDebugRender {
     }
     public static void draw(List<Shape> shapes) {
         if(!captured || shapes.isEmpty()) return;
-        var cam=Minecraft.getInstance().gameRenderer.mainCamera().position();
+        var cam=Vecs.of(Minecraft.getInstance().gameRenderer.mainCamera().position());
         RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(terrain.getDepthTexture(),mask.getDepthTexture(),0,0,0,0,0,mask.width,mask.height);
         faces(shapes,mask);
         if(!MobBenchMetrics.LEGACY) {
@@ -113,8 +112,8 @@ public final class ModelDebugRender {
             for(var shape:shapes) for(var edges:shape.edges()) for(int i=0;i<edges.length;i+=2) {
                 var a=edges[i].subtract(cam); var b=edges[i+1].subtract(cam); var n=b.subtract(a);
                 if(n.lengthSqr()<1e-16) continue;
-                for(var p:new Vec3[]{a,b}) builder.addVertex((float)p.x,(float)p.y,(float)p.z)
-                        .setNormal((float)n.x,(float)n.y,(float)n.z).setColor(color(shape.id(),Math.round(shape.lineAlpha()*255))).setLineWidth(2.5F);
+                for(var p:new Vec3d[]{a,b}) builder.addVertex((float)p.x(),(float)p.y(),(float)p.z())
+                        .setNormal((float)n.x(),(float)n.y(),(float)n.z()).setColor(color(shape.id(),Math.round(shape.lineAlpha()*255))).setLineWidth(2.5F);
             }
             try(var mesh=builder.build()) {
                 if(mesh==null) return;
@@ -147,7 +146,7 @@ public final class ModelDebugRender {
         var own=new Shape(1,true,List.of(body),ModelContours.edges(List.of(body)),ModelContours.outline(List.of(body)));
         var other=new Shape(2,true,List.of(blocker),List.of());
         var outer=new ModelBox("outer",cam.x-1.2,cam.y+.8,cam.z+9.8,2.4,0,0,0,2.4,0,0,0,1.4);
-        var back=new Shape(1,true,List.of(body),List.<Vec3[]>of(new Vec3[]{ModelContours.point(body,.25,.5,1),ModelContours.point(body,.75,.5,1)}));
+        var back=new Shape(1,true,List.of(body),List.<Vec3d[]>of(new Vec3d[]{ModelContours.point(body,.25,.5,1),ModelContours.point(body,.75,.5,1)}));
         for(int test=0;test<12;test++) {
             int scenario=test%6;
             boolean stencil=test>=6;
@@ -215,13 +214,5 @@ public final class ModelDebugRender {
         if(mask!=null) { mask.destroyBuffers(); mask=null; }
         captured=false;
     }
-    static final float[] CUBE=cube();
-    private static float[] cube() {
-        float[] data=new float[108]; int at=0;
-        for(int axis=0;axis<3;axis++) for(int side=0;side<2;side++) for(int corner:new int[]{0,1,3,0,3,2}) {
-            float[] p=new float[3]; p[axis]=side; p[(axis+1)%3]=corner&1; p[(axis+2)%3]=(corner>>1)&1;
-            for(float value:p) data[at++]=value;
-        }
-        return data;
-    }
+    static final float[] CUBE=ModelMesh.CUBE;
 }

@@ -3,102 +3,49 @@ package acup.gunfeel;
 import static acup.gunfeel.ModelHitZones.*;
 import acup.gunfeel.ModelTurns.Turn;
 
-import java.util.HashMap;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.WeakHashMap;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class ModelHits {
     public static final int RANGE = 96, MAX_UPDATES = 16, INTERVAL = 2, MAX_SYNC_AGE = 5;
-    private record PoseAt(UUID entity, Vec3 position, float yaw, float bodyYaw, float yRot, int age, Pose pose, float width, float height, long tick, List<ModelBox> boxes, List<Object> gear) {}
-    private static final Map<Level, Map<Integer, PoseAt>> POSES = new WeakHashMap<>();
-    private static final Map<ServerPlayer, long[]> LIMITS = new WeakHashMap<>();
-    private record ViewAt(PoseAt pose,Vec3 rendered,Vec3 velocity,Level level) {}
-    private static final Map<ServerPlayer,Map<Integer,ViewAt>> VIEWS=new WeakHashMap<>();
-    private record Contact(Vec3 point,Vec3 origin,double time) {}
-    public static final class ShotContext {
-        private final ServerPlayer player;
-        private final double travel;
-        private final Map<UUID,List<Contact>> contacts=new HashMap<>();
-        private ShotContext(ServerPlayer player,double travel){this.player=player;this.travel=travel;}
+    public static final class ShotContext extends ModelHitsBase.ShotContext<ServerPlayer> {
+        private ShotContext(ServerPlayer player,double travel){super(player,travel);}
     }
-    private static final ThreadLocal<ShotContext> SHOOTER=new ThreadLocal<>();
 
-    public static ShotContext beginShot(Entity owner) {return beginProjectile(owner,0);}
-    public static ShotContext beginProjectile(Entity owner,double travel) {
-        var previous=SHOOTER.get();
-        if(owner instanceof ServerPlayer player)SHOOTER.set(new ShotContext(player,travel));else SHOOTER.remove();
-        return previous;
+    public static ShotContext beginShot(Entity owner) {
+        return (ShotContext)BASE.beginShot(owner);
     }
-    public static void endShot(ShotContext previous){if(previous==null)SHOOTER.remove();else SHOOTER.set(previous);}
+    public static ShotContext beginProjectile(Entity owner,double travel) {
+        return (ShotContext)BASE.beginProjectile(owner,travel);
+    }
+    public static void endShot(ShotContext previous){
+        BASE.endShot(previous);
+    }
 
     /** the stand: ticks since the server's pose of {@code target} was caught, -1 for none */
     static synchronized long poseAge(Entity target) {
-        var poses=POSES.get(target.level());var p=poses==null?null:poses.get(target.getId());
-        return p==null?-1:target.level().getGameTime()-p.tick();
+        return BASE.poseAge(target);
     }
 
     /** the stand: where a shot of the running shooter finds the mob's model (its place moved on from the shooter's view) */
     static synchronized Vec3 standOrigin(Entity target) {
-        return origin(target);
+        return Vecs.mc(BASE.standOrigin(target));
     }
 
     /** the stand (BlastStand's hits): the mob's way on from a pose as it was before (a grounded mob's gravity, an old way kept) */
     static volatile boolean standOldVelocity;
 
-    /**
-     * the mob's last step, the way it goes on: none standing (its stored motion holds the game's leftover gravity), the
-     * whole step walking (the stored one is after the ground's friction), its rise or fall in the air, its mount's way
-     * riding; a jump of more than two blocks is a teleport, no way on
-     */
-    static Vec3 moving(Entity target) {
-        var step=target.position().subtract(target.xo,target.yo,target.zo);
-        return step.lengthSqr()>4?Vec3.ZERO:step;
-    }
-
-    private static ViewAt view(Entity target) {
-        var context=SHOOTER.get();ServerPlayer player=context==null?null:context.player;
-        var views=player==null?null:VIEWS.get(player);
-        var view=views==null?null:views.get(target.getId());
-        return view!=null && player.level()==target.level() && view.level()==target.level() && compatible(target,view.pose())
-                && target.level().getGameTime()-view.pose().tick()<=MAX_SYNC_AGE?view:null;
-    }
-    private static PoseAt pose(Entity target,Map<Integer,PoseAt> poses) {
-        var view=view(target);
-        return view==null?(poses==null?null:poses.get(target.getId())):view.pose();
-    }
-    private static Vec3 origin(Entity target) {
-        var view=view(target);
-        // Отсчитываем движение от времени снимка, а не от порядка обхода сущностей.
-        return view==null?target.position():view.rendered().add(view.velocity().scale(target.level().getGameTime()-view.pose().tick()));
-    }
-    private static Vec3 impactOrigin(Entity target,Vec3 point){
-        var contact=contact(target,point);
-        return contact==null?origin(target):contact.origin();
-    }
     public static double contactTime(Entity target,Vec3 point){
-        var contact=contact(target,point);return contact==null?Double.NaN:contact.time();
-    }
-    private static Contact contact(Entity target,Vec3 point){
-        var parent=ModelPartEntities.parent(target);if(parent!=null)target=parent;
-        var context=SHOOTER.get();var contacts=context==null?null:context.contacts.get(target.getUUID());
-        if(contacts!=null)for(int i=contacts.size()-1;i>=0;i--)if(contacts.get(i).point().distanceToSqr(point)<1e-10)return contacts.get(i);
-        return null;
-    }
-    private static double angle(LivingEntity target,PoseAt pose) {
-        return view(target)!=null?0:turnAngle(target,pose);
+        return BASE.contactTime(target,point==null?null:Vecs.of(point));
     }
 
     private ModelHits() {}
@@ -127,18 +74,6 @@ public final class ModelHits {
                     :skull.getType()==net.minecraft.world.level.block.SkullBlock.Types.DRAGON?WornGear.Head.DRAGON:WornGear.Head.SKULL;
         return WornGear.Head.NONE;
     }
-    // The hitbox of what is worn. Armor is caught as it is drawn, as geometry of its layer: Flywheel's armor draws
-    // (".../armor/slots/<n>/draws/<n>/...") and, without Flywheel, the layer's model (MixinEquipmentLayerModel,
-    // NtmMeshHits.ARMOR_SUFFIX); NTM's suits as their own meshes. That drawn armor is the hitbox: open where its
-    // texture is clear (a helmet's face, a chestplate's forearms), leggings 0.4 and boots 0.9 pixels off the leg.
-    // The parts under it do not grow as well, or the hitbox stands off the armor up to a pixel all round. A skull, a
-    // dragon head or a block on the head grows the head (WornGear) unless it is caught as well: Flywheel draws it as
-    // a layer (".../wornHead/draws/..."); without Flywheel, and a block always, it is not caught. The head and limb
-    // zones grow with all of it (wornZones): a shot on a helmet is a shot in the head.
-    private static List<ModelBox> wornBoxes(Entity target,PoseAt p) {
-        if(bodyOnly(target)) return p.boxes();
-        return WornGear.boxes(p.boxes(),drawn(worn(target),p.boxes()));
-    }
     // The mob AI's bots (NTM's FBI agent and test dummy, the model of ten parts): hit where the body and the armour are
     // drawn, what they wear growing no box (an agent's glass block on the head made its head 10 px instead of 8). A
     // shot on a piece of armour is a shot in the part under it (armourZone): a helmet the head, a sleeve, a legging or
@@ -148,22 +83,6 @@ public final class ModelHits {
     static boolean bodyOnly(Entity target) {
         var id=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
         return "hbm".equals(id.getNamespace()) && ("entity_fbi".equals(id.getPath()) || "entity_test_dummy".equals(id.getPath()));
-    }
-
-    // zones ModelHeads found on the bare model, grown with what is worn
-    private static List<HeadZone> wornZones(Entity target,PoseAt p,List<HeadZone> zones) {
-        var worn=worn(target);
-        if(bodyOnly(target)) {
-            // the armour caught as its draws: armourZone tells a shot on it; the bare parts' zones stay their own
-            for(var b:p.boxes()) if(armourPiece(b.part())) return zones;
-            worn=armour(worn);
-        } else if(worn.any() && layered(target,p.boxes())) {
-            // the same for every other humanoid and a player: the pieces caught grow nothing (a skull or a block on the
-            // head, or a helmet drawn otherwise, still grows the head)
-            worn=unarmoured(worn,p.boxes());
-        }
-        if(suitsOn() && worn.any() && target instanceof LivingEntity living) worn=unsuited(worn,ntmWorn(living),p.boxes());
-        return worn.any()?WornGear.zones(zones,worn,WornGear.humanoid(p.boxes()),WornGear.split(p.boxes())):zones;
     }
 
     // the game's points into core's (ModelHitZones): a shot in the model's frame
@@ -202,7 +121,7 @@ public final class ModelHits {
      * a humanoid model: armourPartZone knows a person's parts, a horse's armoured legs would be its body.
      */
     static boolean layered(Entity target,List<ModelBox> boxes) {
-        return bodyOnly(target) || suitsOn() && WornGear.humanoid(boxes);
+        return BASE.layered(target,boxes);
     }
     public static boolean enabled() {
         return (!MobBenchMetrics.ENABLED || MobBenchMetrics.mode!=0)
@@ -216,156 +135,45 @@ public final class ModelHits {
     }
 
     private static void receiveTimed(ServerPlayer observer, ModelPosePayload p) {
-        ModelHitLog.count("server", "packet_received");
-        if (!enabled()) {
-            ModelHitLog.event("server", "disabled", observer, () -> "packet_entity=" + p.entity());
-            return;
-        }
-        long tick = observer.level().getGameTime();
-        long[] rate = LIMITS.computeIfAbsent(observer, k -> new long[] {tick / INTERVAL, 0});
-        if (rate[0] != tick / INTERVAL) { rate[0] = tick / INTERVAL; rate[1] = 0; }
-        if (++rate[1] > MAX_UPDATES * 2) {
-            ModelHitLog.event("server", "rate_rejected", observer, () -> "packets=" + rate[1] + " tick=" + tick);
-            return;
-        }
-        Entity target = observer.level().getEntity(p.entity());
-        if (!(target instanceof LivingEntity living) || !target.isAlive() || !target.getUUID().equals(p.uuid())
-                || observer.distanceToSqr(target) > RANGE * RANGE || !Double.isFinite(p.x()) || !Double.isFinite(p.y())
-                || !Double.isFinite(p.z()) || !Float.isFinite(p.yaw()) || target.position().distanceToSqr(new Vec3(p.x(), p.y(), p.z())) > 16
-                || p.boxes().isEmpty() || p.boxes().size() > ModelPosePayload.MAX_BOXES) {
-            ModelHitLog.event("server", "target_rejected", target, () -> "observer=" + observer.getId()
-                    + " packet_entity=" + p.entity() + " packet_uuid=" + p.uuid()
-                    + " target_uuid=" + (target == null ? null : target.getUUID())
-                    + " alive=" + (target != null && target.isAlive())
-                    + " distance2=" + (target == null ? -1 : observer.distanceToSqr(target))
-                    + " packet_pos=" + p.x() + "," + p.y() + "," + p.z()
-                    + " target_pos=" + (target == null ? null : target.position()) + " yaw=" + p.yaw() + " cubes=" + p.boxes().size());
-            return;
-        }
-        double radius = radius(target);
-        if (p.boxes().stream().anyMatch(b -> !b.valid(radius))) {
-            ModelHitLog.event("server", "geometry_rejected", target, () -> "radius=" + radius + " invalid_cube="
-                    + p.boxes().stream().filter(b -> !b.valid(radius)).findFirst().orElse(null));
-            return;
-        }
-        var filtered=PlaneHitPolicy.filter(living,AvatarHitPolicy.filter(living,p.boxes()));
-        if(filtered.isEmpty()) return;
-        put(observer.level(), living, p.yaw(), filtered);
-        var saved=POSES.get(observer.level()).get(target.getId());
-        var views=VIEWS.computeIfAbsent(observer,k->new HashMap<>());
-        var previous=views.get(target.getId());var rendered=new Vec3(p.x(),p.y(),p.z());
-        // how the mob moves on from the pose: from the last two poses when they are close, else its last step. Its stored
-        // motion (as before) holds a standing mob's leftover gravity (-0.0784 a tick): kept between a crowd's poses, the
-        // model sank up to 0.4 block in the 5 ticks a view lasts, and shots went over a standing bot's head
-        var velocity=standOldVelocity?target.getDeltaMovement():moving(target);
-        if(previous!=null && compatible(target,previous.pose())) {
-            long elapsed=tick-previous.pose().tick();
-            if(elapsed>0 && elapsed<=MAX_SYNC_AGE) velocity=rendered.subtract(previous.rendered()).scale(1.0/elapsed);
-            else if(standOldVelocity) velocity=previous.velocity();
-        }
-        views.put(target.getId(),new ViewAt(saved,rendered,velocity,observer.level()));
-        MobSmoke.accepted(living, p.yaw(), filtered.stream().filter(b -> ModelWool.visible(living,b)).toList());
-        ModelHitLog.event("server", "accepted", living, () -> "observer=" + observer.getId() + " cubes=" + p.boxes().size()
-                + " tick=" + tick + " rendered=" + p.x() + "," + p.y() + "," + p.z()
-                + " authority=" + living.position() + " first_cube=" + p.boxes().getFirst());
+        BASE.receive(observer,p.entity(),p.uuid(),p.x(),p.y(),p.z(),p.yaw(),p.boxes());
     }
 
     public static double radius(Entity target) {
-        // Also bounds candidate lookup: no accepted cube extends beyond this distance from the entity origin.
-        return Math.min(256, Math.max(16, Math.max(target.getBbWidth(), target.getBbHeight()) * 4));
+        return BASE.radius(target);
     }
 
     public static synchronized void put(Level level, LivingEntity target, float yaw, List<ModelBox> boxes) {
-        putAt(level, target, yaw, boxes, level.getGameTime());
+        BASE.put(level,target,yaw,boxes);
     }
 
     // Явная отметка захвата также позволяет воспроизвести пропуск кадров в серверном стенде.
     static synchronized void putAt(Level level, LivingEntity target, float yaw, List<ModelBox> boxes, long tick) {
-        Map<Integer, PoseAt> poses = POSES.computeIfAbsent(level, k -> new HashMap<>());
-        poses.put(target.getId(), new PoseAt(target.getUUID(), target.position(), yaw, target.yBodyRot, target.getYRot(), target.tickCount, target.getPose(),
-                target.getBbWidth(), target.getBbHeight(), tick, List.copyOf(boxes), gear(target)));
+        BASE.putAt(level,target,yaw,boxes,tick);
     }
 
     // Пропуск рендера не меняет модель сущности. Следим за корнем раз в игровой тик,
     // не запуская рендерер или анимацию, и удаляем только действительно несовместимые позы.
     public static synchronized void tick(Level level) {
-        Map<Integer, PoseAt> poses = POSES.get(level);
-        if (poses == null) return;
-        if (!enabled()) { clear(level); return; }
-        var it = poses.entrySet().iterator();
-        while (it.hasNext()) {
-            var entry = it.next();
-            PoseAt p = entry.getValue();
-            Entity target = level.getEntity(entry.getKey());
-            if (!compatible(target, p)) {
-                it.remove();
-            } else if (!target.position().equals(p.position())) {
-                entry.setValue(new PoseAt(p.entity(), target.position(), p.yaw(), p.bodyYaw(), p.yRot(), p.age(), p.pose(),
-                        p.width(), p.height(), p.tick(), p.boxes(), p.gear()));
-            }
-        }
-        for(var observer:VIEWS.entrySet()) {
-            observer.getValue().entrySet().removeIf(entry->{
-                var v=entry.getValue();
-                if(v.level()!=level)return false;
-                var target=level.getEntity(entry.getKey());
-                if(observer.getKey().level()!=level || !compatible(target,v.pose())
-                        || level.getGameTime()-v.pose().tick()>MAX_SYNC_AGE)return true;
-                var p=v.pose();
-                entry.setValue(new ViewAt(new PoseAt(p.entity(),target.position(),p.yaw(),p.bodyYaw(),p.yRot(),p.age(),p.pose(),
-                        p.width(),p.height(),p.tick(),p.boxes(),p.gear()),v.rendered(),v.velocity(),level));
-                return false;
-            });
-        }
+        BASE.tick(level);
     }
 
     /** the game tick the pose kept for this entity was caught, or Long.MIN_VALUE: none */
     public static synchronized long caught(Level level, Entity target) {
-        Map<Integer, PoseAt> poses = POSES.get(level);
-        PoseAt p = poses == null ? null : poses.get(target.getId());
-        return p == null ? Long.MIN_VALUE : p.tick();
+        return BASE.caught(level,target);
     }
 
     /** drops the pose kept for this entity if it is the one caught at this tick (a server's own: AiLean) */
     public static synchronized void forget(Level level, Entity target, long tick) {
-        Map<Integer, PoseAt> poses = POSES.get(level);
-        PoseAt p = poses == null ? null : poses.get(target.getId());
-        if (p != null && p.tick() == tick) poses.remove(target.getId());
+        BASE.forget(level,target,tick);
     }
 
     public static synchronized void clear(Level level) {
-        POSES.remove(level);
-        STAND.remove(level);
-        VIEWS.values().forEach(views->views.values().removeIf(v->v.level()==level));
+        BASE.clear(level);
     }
 
     public static synchronized List<Entity> candidates(Level level, Entity except, List<Entity> original, AABB area,
             java.util.function.Predicate<Entity> filter) {
-        Map<Integer, PoseAt> poses = POSES.get(level);
-        if (poses == null || !enabled()) return original;
-        List<Entity> out = new ArrayList<>(original);
-        for (var entry : poses.entrySet()) {
-            Entity target = level.getEntity(entry.getKey());
-            if(!compatible(target,entry.getValue()) || target==except || !target.getBoundingBox().inflate(radius(target)).intersects(area)) continue;
-            if(target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon)
-                for(var part:dragon.getSubEntities()) if(part!=except && filter.test(part) && !out.contains(part)) out.add(part);
-            for(var part:ModelPartEntities.parts(target))
-                if(part!=null && part!=except && filter.test(part) && !out.contains(part)) out.add(part);
-            if(filter.test(target) && !out.contains(target)) out.add(target);
-        }
-        return out;
-    }
-
-    // No data, teleport, changed size/posture: keep the original hitbox. An available model missed by the
-    // ray is a real miss, never replaced with a hit on the enclosing entity AABB.
-    private static boolean usable(Entity target, PoseAt p) {
-        return enabled() && compatible(target, p);
-    }
-
-    private static boolean compatible(Entity target, PoseAt p) {
-        return target != null && target.isAlive() && p != null && p.entity().equals(target.getUUID())
-                && target.position().distanceToSqr(p.position()) <= 16 && p.pose() == target.getPose()
-                && p.width() == target.getBbWidth() && p.height() == target.getBbHeight() && p.gear().equals(gear(target));
+        return BASE.candidates(level,except,original,area,filter);
     }
 
     // what it wore when the pose was caught: the armor layers (a wolf's or horse's body armor and a saddle too) are in
@@ -382,91 +190,25 @@ public final class ModelHits {
 
     // F3+B получает ровно ту же позу и те же проверки актуальности, что пересечение луча.
     public static synchronized boolean hasPose(Entity target) {
-        if(!(target instanceof LivingEntity)) return false;
-        var poses=POSES.get(target.level());
-        return poses!=null && usable(target,poses.get(target.getId()));
+        return BASE.hasPose(target);
     }
     public static synchronized ModelHeads.Hit head(Entity target,Vec3 point) {
-        if(!enabled()) return new ModelHeads.Hit(false,false,"disabled","точные хитбоксы отключены",0);
-        var parent=ModelPartEntities.parent(target);Entity root=parent==null?target:parent;
-        if(!(root instanceof LivingEntity living) || point==null) return new ModelHeads.Hit(true,false,"unknown","нет живой цели или точки",0);
-        String type=ModelHeads.key(root);
-        if(ModelHeads.noHead(type)) return new ModelHeads.Hit(true,false,"dataset","размечено без головы",1);
-        var poses=POSES.get(root.level());var pose=pose(root,poses);
-        if(!usable(root,pose)) return heightHead(living,point);
-        var resolved=ModelHeads.resolve(type,pose.boxes(),pose.yaw());
-        if(resolved.source().equals("height")) return heightHead(living,point);
-        double angle=angle(living,pose);
-        var local=unturn(point.subtract(impactOrigin(root,point)),angle);
-        var piece=layered(root,pose.boxes())?armourZone(pose.boxes(),local):null;
-        if(piece!=null) return new ModelHeads.Hit(true,piece==Zone.HEAD,resolved.source(),"броня: часть под ней",resolved.confidence());
-        if((helmetsOn() || suitsOn()) && !resolved.zones().isEmpty()) {
-            var on=partAt(pose.boxes(),local);
-            if(on!=null) {
-                var worn=ntmWorn(living);
-                if(helmetsOn() && helmet(worn[0],on.part())) return new ModelHeads.Hit(true,true,resolved.source(),"шлем",resolved.confidence());
-                // a suit's piece not on the head: not the head, whatever zone it reaches into
-                var suit=suitsOn()?suitPiece(worn,on.part()):null;
-                if(suit!=null && suit!=Zone.HEAD) return new ModelHeads.Hit(true,false,resolved.source(),"костюм: часть под ним",resolved.confidence());
-            }
-        }
-        boolean head=HeadZone.contains(wornZones(root,pose,resolved.zones()),local.x,local.y,local.z);
-        return new ModelHeads.Hit(true,head,resolved.source(),resolved.reason(),resolved.confidence());
+        return BASE.head(target,point==null?null:Vecs.of(point));
     }
-    private static ModelHeads.Hit heightHead(LivingEntity living,Vec3 point) {
-        double margin=living.getBbHeight()-living.getEyeHeight();
-        return new ModelHeads.Hit(true,living.isAlive() && point.y>impactOrigin(living,point).y+living.getBbHeight()-margin*2,
-                "height","высотная зона NTM с прежним допуском",0F);
-    }
+
     static synchronized boolean limb(Entity target,Vec3 point) {
-        if(!enabled() || point==null) return false;
-        var parent=ModelPartEntities.parent(target);Entity root=parent==null?target:parent;
-        if(!(root instanceof LivingEntity living) || !LimbPolicy.eligible(root.getType())) return false;
-        var poses=POSES.get(root.level());var pose=pose(root,poses);
-        if(!usable(root,pose)) return false;
-        double angle=angle(living,pose);
-        var local=unturn(point.subtract(impactOrigin(root,point)),angle);
-        var piece=layered(root,pose.boxes())?armourZone(pose.boxes(),local):null;
-        if(piece!=null) return piece==Zone.LIMB;
-        var limbs=ModelHeads.limbs(ModelHeads.key(root),pose.boxes(),pose.yaw()).zones();
-        // a suit's piece: the part it covers (a mob with limbs only)
-        var worn=suitsOn() && !limbs.isEmpty()?ntmWorn(living):NONE_WORN;
-        if(worn!=NONE_WORN) {
-            var on=partAt(pose.boxes(),local);
-            var suit=on==null?null:suitPiece(worn,on.part());
-            if(suit!=null) return suit==Zone.LIMB;
-        }
-        return HeadZone.contains(wornZones(root,pose,limbs),local.x,local.y,local.z);
+        return BASE.limb(target,point==null?null:Vecs.of(point));
     }
     public static synchronized List<HeadZone> headZones(Entity target) {
-        var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
-        if(!usable(target,pose) || !(target instanceof LivingEntity living)) return List.of();
-        String type=ModelHeads.key(target);
-        var resolved=ModelHeads.resolve(type,pose.boxes(),pose.yaw());
-        double angle=turnAngle(living,pose);
-        var out=new ArrayList<HeadZone>();
-        for(var zone:wornZones(target,pose,resolved.zones())) out.add(world(zone,angle,target.position()));
-        // a helmet is the head (head()): F3+B shows it as the head, not as the body
-        if(helmetsOn() && !resolved.zones().isEmpty()) {
-            boolean headWorn=ntmWorn(living)[0];
-            for(var b:pose.boxes()) if(helmet(headWorn,b.part())) out.add(world(new HeadZone(b,List.of()),angle,target.position()));
-        }
-        return List.copyOf(out);
+        return BASE.headZones(target);
     }
     /** the stand (BotStand): the limb zones in the world, as limb() takes them (grown with what is worn) */
     static synchronized List<HeadZone> standLimbZones(Entity target) {
-        var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
-        if(!usable(target,pose) || !(target instanceof LivingEntity living)) return List.of();
-        var zones=wornZones(target,pose,ModelHeads.limbs(ModelHeads.key(target),pose.boxes(),pose.yaw()).zones());
-        double angle=turnAngle(living,pose);
-        var out=new ArrayList<HeadZone>();
-        for(var zone:zones) out.add(world(zone,angle,target.position()));
-        return List.copyOf(out);
+        return BASE.standLimbZones(target);
     }
     // Зона в мир: коробка, плоскости и кубы (pieces) — одним поворотом на angle и сдвигом в position.
     static HeadZone world(HeadZone zone,double angle,Vec3 position) {
-        double cos=Math.cos(-angle),sin=Math.sin(-angle);var box=zone.box();
-        return HeadZone.local(world(box,cos,sin,position),zone.planes().stream().map(p->HeadZone.localPlane(box,p)).toList(),zone.pieces().stream().map(b->world(b,cos,sin,position)).toList());
+        return ModelHitsBase.world(zone,angle,position.x,position.y,position.z);
     }
     private static ModelBox world(ModelBox box,double cos,double sin,Vec3 position) {
         return ModelTurns.world(box,cos,sin,position.x,position.y,position.z);
@@ -474,24 +216,17 @@ public final class ModelHits {
     // Стенд и взрыв по частям (BlastParts): части позы в мире (без надетого, как worldBoxes) и размечена ли каждая головой и конечностью — сама
     // коробка зоны или куб коробки вокруг кубов части (HeadZone.pieces). По самой коробке, не по имени: у части
     // одного имени размечены бывают не все коробки (camel_husk: root/body/head трижды, зоны у двух).
-    record StandPart(ModelBox box,boolean head,boolean limb) {}
+    record StandPart(ModelBox box,boolean head,boolean limb) implements ModelHitsBase.StandPart {}
     static synchronized List<StandPart> standParts(Entity target) {
-        var at=standPose(target);
-        if(at==null) return List.of();
-        var out=new ArrayList<StandPart>(at.parts().size());
-        for(var part:at.parts()) out.add(new StandPart(at.world(part.box()),part.head(),part.limb()));
-        return List.copyOf(out);
+        return parts(BASE.standParts(target));
     }
     // The parts of a mob's pose in the model's frame with their head and limb marks (ModelHeads finds them slowly), kept
     // while its boxes and turn are the same: a client sends a mob's new pose every dozen ticks or so in a crowd, a
     // leaning bot puts the same boxes each tick, the mob moves and turns every tick. memo: what a caller works out of the
     // parts once per pose (BlastParts: which count and their shares).
-    static final class StandCache {
-        final List<ModelBox> boxes;final float yaw;final boolean sheared;final List<StandPart> parts;
-        volatile Object memo;
-        StandCache(List<ModelBox> boxes,float yaw,boolean sheared,List<StandPart> parts) {this.boxes=boxes;this.yaw=yaw;this.sheared=sheared;this.parts=parts;}
-        boolean same(PoseAt p,boolean sheared) {
-            return this.sheared==sheared && Float.compare(yaw,p.yaw())==0 && (boxes==p.boxes() || boxes.equals(p.boxes()));
+    static final class StandCache extends ModelHitsBase.StandCache<StandPart> {
+        StandCache(List<ModelBox> boxes,float yaw,boolean sheared,List<StandPart> parts) {
+            super(boxes,yaw,sheared,parts);
         }
     }
     // a pose's parts and the turn and place that put them in the world now
@@ -499,152 +234,35 @@ public final class ModelHits {
         List<StandPart> parts() {return cache.parts;}
         ModelBox world(ModelBox box) {return ModelHits.world(box,cos,sin,position);}
     }
-    private static final Map<Level,Map<Integer,StandCache>> STAND=new WeakHashMap<>();
     static synchronized StandPose standPose(Entity target) {
-        var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
-        if(!usable(target,pose) || !(target instanceof LivingEntity living)) return null;
-        boolean sheared=!target.level().isClientSide() && target instanceof net.minecraft.world.entity.animal.sheep.Sheep sheep && sheep.isSheared();
-        var cached=STAND.computeIfAbsent(target.level(),l->new HashMap<>());
-        var cache=cached.get(target.getId());
-        if(cache==null || !cache.same(pose,sheared)) {
-            String type=ModelHeads.key(target);
-            var heads=ModelHeads.resolve(type,pose.boxes(),pose.yaw()).zones();
-            var limbs=LimbPolicy.eligible(target.getType())?ModelHeads.limbs(type,pose.boxes(),pose.yaw()).zones():List.<HeadZone>of();
-            var parts=new ArrayList<StandPart>(pose.boxes().size());
-            for(var box:pose.boxes()) {
-                if(!target.level().isClientSide() && !ModelWool.visible(target,box)) continue;
-                parts.add(new StandPart(box,zoned(heads,box),zoned(limbs,box)));
-            }
-            // the ids of mobs gone stay behind: let the map go now and then
-            if(cached.size()>4096) cached.clear();
-            cache=new StandCache(pose.boxes(),pose.yaw(),sheared,List.copyOf(parts));
-            cached.put(target.getId(),cache);
-        }
-        double angle=turnAngle(living,pose);
-        return new StandPose(cache,Math.cos(-angle),Math.sin(-angle),target.position());
+        return BASE.standPose(target,(cache,cos,sin,e,x,y,z)->new StandPose((StandCache)cache,cos,sin,e.position()));
     }
-    private static boolean zoned(List<HeadZone> zones,ModelBox box) {
-        for(var zone:zones) if(zone.box().equals(box) || zone.pieces().contains(box)) return true;
-        return false;
-    }
+
     public static synchronized ModelHeads.Resolution headResolution(Entity target) {
-        var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
-        if(!usable(target,pose)) return new ModelHeads.Resolution(List.of(),"unknown","нет совместимой позы модели",0,0);
-        String type=ModelHeads.key(target);
-        return ModelHeads.resolve(type,pose.boxes(),pose.yaw());
+        return BASE.headResolution(target);
     }
-    public static synchronized List<Vec3[]> outlines(Entity target) {
-        return ModelContours.edges(worldBoxes(target));
+    public static synchronized List<Vec3d[]> outlines(Entity target) {
+        return BASE.outlines(target);
     }
 
     // Стенд: привязка конечностей по той же позе, что у headResolution.
     static synchronized ModelHeads.Resolution limbResolution(Entity target) {
-        var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
-        if(!usable(target,pose)) return new ModelHeads.Resolution(List.of(),"unknown","нет совместимой позы модели",0,0);
-        return ModelHeads.limbs(ModelHeads.key(target),pose.boxes(),pose.yaw());
+        return BASE.limbResolution(target);
     }
     // Стенд: части позы в кадре, где HeadProfiles.bind сравнивает их с разметкой (центр повёрнут на yaw позы),
     // и вершины сетки части в том же кадре.
-    record ProfilePart(HeadProfiles.Ref ref,List<Vec3> vertices) {}
+    record ProfilePart(HeadProfiles.Ref ref,List<Vec3d> vertices) implements ModelHitsBase.ProfilePart {}
     static synchronized List<ProfilePart> profileParts(Entity target) {
-        var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
-        if(!usable(target,pose)) return List.of();
-        double a=Math.toRadians(pose.yaw()),cos=Math.cos(a),sin=Math.sin(a);
-        java.util.function.UnaryOperator<Vec3> turn=c->new Vec3(cos*c.x+sin*c.z,c.y,-sin*c.x+cos*c.z);
-        return pose.boxes().stream().map(b->{
-            var data=HeadLabelGeometry.triangles(b);var vertices=new java.util.LinkedHashSet<Vec3>();
-            for(int at=0;at<data.length;at+=3) {
-                var v=turn.apply(ModelContours.point(b,data[at],data[at+1],data[at+2]));
-                vertices.add(new Vec3(Math.round(v.x*1e4)/1e4,Math.round(v.y*1e4)/1e4,Math.round(v.z*1e4)/1e4));
-            }
-            return new ProfilePart(new HeadProfiles.Ref(b.part(),HeadProfiles.size(b),HeadProfiles.shape(b),Vecs.of(turn.apply(ModelContours.point(b,.5,.5,.5))),-1),List.copyOf(vertices));
-        }).toList();
+        return profiles(BASE.profileParts(target));
     }
     public static synchronized List<ModelBox> worldBoxes(Entity target) {
-        Map<Integer, PoseAt> poses = POSES.get(target.level());
-        PoseAt p = poses == null ? null : poses.get(target.getId());
-        if (!usable(target, p) || !(target instanceof LivingEntity living)) return List.of();
-        double angle = turnAngle(living, p);
-        List<ModelBox> out = new ArrayList<>(p.boxes().size());
-        double cos=Math.cos(-angle),sin=Math.sin(-angle);
-        for (ModelBox box : wornBoxes(target,p)) {
-            if(!target.level().isClientSide() && !ModelWool.visible(target,box)) continue;
-            out.add(world(box,cos,sin,target.position()));
-        }
-        return out;
+        return BASE.worldBoxes(target);
     }
 
     public static synchronized Optional<Vec3> clip(Entity target, Vec3 from, Vec3 to, AABB fallback) {
-        var dragonPart=target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart part?part:null;
-        var parent=ModelPartEntities.parent(target);
-        Entity root=dragonPart!=null?dragonPart.parentMob:parent!=null?parent:target;
-        Map<Integer, PoseAt> poses = POSES.get(target.level());
-        PoseAt p = root==null ? null : pose(root,poses);
-        boolean fresh = usable(root, p);
-        if (!fresh || !(root instanceof LivingEntity living)) {
-            if (!from.equals(to)) ModelHitLog.event(target.level().isClientSide() ? "client" : "server", "clip_fallback", target,
-                    () -> "enabled=" + enabled() + " has_pose=" + (p != null) + " age=" + (p == null ? -1 : target.level().getGameTime() - p.tick())
-                            + " uuid_matches=" + (p != null && p.entity().equals(target.getUUID()))
-                            + " stored_pose=" + (p == null ? null : p.pose()) + " current_pose=" + target.getPose()
-                            + " stored_size=" + (p == null ? "none" : p.width() + "," + p.height())
-                            + " current_size=" + target.getBbWidth() + "," + target.getBbHeight()
-                            + " displacement2=" + (p == null ? -1 : target.position().distanceToSqr(p.position()))
-                            + " from=" + from + " to=" + to);
-            return fallback.contains(from) ? Optional.of(from) : fallback.clip(from, to);
-        }
-        Vec3 segmentFrom=from,segmentTo=to;
-        if(parent!=null && dragonPart==null) {
-            // Не расширяем область части на 0.3 вместе с AABB снаряда.
-            // Часть сохраняет свой урон, но её невидимая коробка сама по себе
-            // больше не является поверхностью попадания.
-            AABB region=target.getBoundingBox().move(origin(root).subtract(root.position()));
-            if(region.getXsize()<=0 || region.getYsize()<=0 || region.getZsize()<=0) return Optional.empty();
-            var carrier=new ModelBox("part_region",region.minX,region.minY,region.minZ,
-                    region.getXsize(),0,0,0,region.getYsize(),0,0,0,region.getZsize());
-            double[] span=carrier.carrierSpan(from.x,from.y,from.z,to.x,to.y,to.z);
-            if(span==null) return Optional.empty();
-            segmentFrom=from.lerp(to,span[0]); segmentTo=from.lerp(to,span[1]);
-        }
-        double angle = angle(living,p);
-        Vec3 rootOrigin=origin(root);
-        var context=SHOOTER.get();var view=view(root);
-        double duration=context==null || context.travel<=0 || from.equals(to)?0:Math.min(1,from.distanceTo(to)/context.travel);
-        Vec3 motion=view==null?Vec3.ZERO:view.velocity().scale(duration);
-        double length=from.distanceTo(to);
-        double first=length<=1e-12?0:from.distanceTo(segmentFrom)/length,last=length<=1e-12?0:from.distanceTo(segmentTo)/length;
-        Vec3 a = unturn(segmentFrom.subtract(rootOrigin.add(motion.scale(first))), angle),
-                b = unturn(segmentTo.subtract(rootOrigin.add(motion.scale(last))), angle);
-        double nearest = Double.POSITIVE_INFINITY;
-        String part = "";
-        for (ModelBox box : wornBoxes(root,p)) {
-            if(!target.level().isClientSide() && !ModelWool.visible(root,box)) continue;
-            if(dragonPart!=null) {
-                var center=unturn(ModelContours.point(box,.5,.5,.5),-angle).add(root.position());
-                if(!DragonModelParts.belongs(dragonPart.parentMob,dragonPart,box,center)) continue;
-            }
-            double t = box.clip(a.x, a.y, a.z, b.x, b.y, b.z);
-            if (t >= 0 && t < nearest) { nearest = t; part = box.part(); }
-        }
-        if (!from.equals(to)) {
-            final double at = nearest;
-            final String name = part;
-            ModelHitLog.event(target.level().isClientSide() ? "client" : "server", "clip_model", target,
-                    () -> "result=" + (Double.isFinite(at) ? "hit" : "miss") + " part=" + name + " t=" + at
-                            + " cubes=" + p.boxes().size() + " age=" + (target.level().getGameTime() - p.tick())
-                            + " shooter=" + (SHOOTER.get()==null?"none":SHOOTER.get().player.getId())
-                            + " origin=" + rootOrigin + " authority=" + root.position()
-                            + " from=" + from + " to=" + to);
-        }
-        if (WorldLog.on(target.level()) && !from.equals(to)) WorldLog.at(target.level(), -1, "model_hit", "target", target.getId(),
-                "part", part, "result", Double.isFinite(nearest) ? "hit" : "miss", "age", target.level().getGameTime() - p.tick());
-        if(!Double.isFinite(nearest))return Optional.empty();
-        Vec3 point=segmentFrom.lerp(segmentTo,nearest);
-        if(context!=null){
-            double time=first+(last-first)*nearest;
-            var contacts=context.contacts.computeIfAbsent(root.getUUID(),k->new ArrayList<>());
-            if(contacts.size()<32)contacts.add(new Contact(point,rootOrigin.add(motion.scale(time)),duration*time));
-        }
-        return Optional.of(point);
+        var point=BASE.clip(target,Vecs.of(from),Vecs.of(to));
+        if(point==ModelHitsBase.FALLBACK) return fallback.contains(from)?Optional.of(from):fallback.clip(from,to);
+        return point==null?Optional.empty():Optional.of(Vecs.mc(point));
     }
 
     // how a mob's renderer turns it: ModelTurns.Turn; core's turnAngle and the game's fields for it
@@ -658,10 +276,6 @@ public final class ModelHits {
         if(com.hbm.entity.mob.EntityUFO.class.isAssignableFrom(type)) return Turn.SPIN;
         if(com.hbm.entity.mob.EntityHunterChopper.class.isAssignableFrom(type)) return Turn.YAW;
         return Turn.BODY;
-    }
-    // How far the drawn model has turned since the pose was caught, in the body's terms.
-    static double turnAngle(LivingEntity target, PoseAt p) {
-        return turnAngle(target, p.yaw(), p.bodyYaw(), p.yRot(), p.age());
     }
     // yaw: the turn the pose was drawn at (the client's body; the drawn yRot for YAW, YAW_BACK, takenYaw); bodyYaw, yRot,
     // age: this side's when the pose came in.
@@ -678,11 +292,126 @@ public final class ModelHits {
         return t == Turn.YAW || t == Turn.YAW_BACK ? Mth.rotLerp(partial, e.yRotO, e.getYRot()) : body;
     }
 
-    private static Vec3 unturn(Vec3 p, double angle) {
-        return unturn(p, Math.cos(angle), Math.sin(angle));
-    }
-    // Для многих частей одной позы cos и sin считаются один раз.
-    private static Vec3 unturn(Vec3 p, double cos, double sin) {
-        return new Vec3(ModelTurns.unturnX(p.x, p.z, cos, sin), p.y, ModelTurns.unturnZ(p.x, p.z, cos, sin));
-    }
+    @SuppressWarnings("unchecked")
+    private static List<StandPart> parts(List<ModelHitsBase.StandPart> parts) {return (List<StandPart>)(List<?>)parts;}
+    @SuppressWarnings("unchecked")
+    private static List<ProfilePart> profiles(List<ModelHitsBase.ProfilePart> parts) {return (List<ProfilePart>)(List<?>)parts;}
+
+    private static String pointString(Vec3d point) {return "("+point.x()+", "+point.y()+", "+point.z()+")";}
+
+    static final ModelHitsBase<Level,Entity,ServerPlayer> BASE=new ModelHitsBase<>() {
+        @Override protected ServerPlayer player(Entity owner) {return owner instanceof ServerPlayer player?player:null;}
+        @Override protected ModelHitsBase.ShotContext<ServerPlayer> shotContext(ServerPlayer player,double travel) {return new ModelHits.ShotContext(player,travel);}
+        @Override protected Level level(Entity target) {return target.level();}
+        @Override protected Entity entity(Level level,int id) {return level.getEntity(id);}
+        @Override protected long time(Level level) {return level.getGameTime();}
+        @Override protected boolean client(Level level) {return level.isClientSide();}
+        @Override protected int id(Entity target) {return target.getId();}
+        @Override protected UUID uuid(Entity target) {return target.getUUID();}
+        @Override protected boolean alive(Entity target) {return target.isAlive();}
+        @Override protected boolean living(Entity target) {return target instanceof LivingEntity;}
+        @Override protected double x(Entity target) {return target.position().x;}
+        @Override protected double y(Entity target) {return target.position().y;}
+        @Override protected double z(Entity target) {return target.position().z;}
+        @Override protected double oldX(Entity target) {return target.xo;}
+        @Override protected double oldY(Entity target) {return target.yo;}
+        @Override protected double oldZ(Entity target) {return target.zo;}
+        @Override protected float bodyYaw(Entity target) {return ((LivingEntity)target).yBodyRot;}
+        @Override protected float yRot(Entity target) {return target.getYRot();}
+        @Override protected int age(Entity target) {return target.tickCount;}
+        @Override protected Object posture(Entity target) {return target.getPose();}
+        @Override protected float width(Entity target) {return target.getBbWidth();}
+        @Override protected float height(Entity target) {return target.getBbHeight();}
+        @Override protected float eyeHeight(Entity target) {return ((LivingEntity)target).getEyeHeight();}
+        @Override protected List<Object> gear(Entity target) {return ModelHits.gear(target);}
+        @Override protected WornGear.Worn worn(Entity target) {return ModelHits.worn(target);}
+        @Override protected boolean[] ntmWorn(Entity target) {return ModelHits.ntmWorn((LivingEntity)target);}
+        @Override protected boolean bodyOnly(Entity target) {return ModelHits.bodyOnly(target);}
+        @Override protected String key(Entity target) {return ModelHeadKeys.key(target);}
+        @Override protected boolean limbEligible(Entity target) {return LimbPolicy.eligible(target.getType());}
+        @Override protected boolean visible(Entity target,ModelBox box) {return ModelWool.visible(target,box);}
+        @Override protected boolean sheared(Entity target) {return target instanceof net.minecraft.world.entity.animal.sheep.Sheep sheep && sheep.isSheared();}
+        @Override protected List<ModelBox> filter(Entity target,List<ModelBox> boxes) {return PlaneHitPolicy.filter((LivingEntity)target,AvatarHitPolicy.filter((LivingEntity)target,boxes));}
+        @Override protected Entity parent(Entity target) {return ModelPartEntities.parent(target);}
+        @Override protected Entity[] parts(Entity target) {return ModelPartEntities.parts(target);}
+        @Override protected boolean dragon(Entity target) {return target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon;}
+        @Override protected Entity[] dragonParts(Entity target) {return ((net.minecraft.world.entity.boss.enderdragon.EnderDragon)target).getSubEntities();}
+        @Override protected boolean dragonPart(Entity target) {return target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;}
+        @Override protected Entity dragonParent(Entity target) {return ((net.minecraft.world.entity.boss.enderdragon.EnderDragonPart)target).parentMob;}
+        @Override protected boolean dragonBelongs(Entity part,ModelBox box,Vec3d center) {
+            var dragonPart=(net.minecraft.world.entity.boss.enderdragon.EnderDragonPart)part;
+            return DragonModelParts.belongs(dragonPart.parentMob,dragonPart,box,Vecs.mc(center));
+        }
+        @Override protected boolean intersects(Entity target,double radius,Object area) {return target.getBoundingBox().inflate(radius).intersects((AABB)area);}
+        @Override protected ModelBox region(Entity target,Vec3d offset) {
+            var region=target.getBoundingBox().move(offset.x(),offset.y(),offset.z());
+            if(region.getXsize()<=0 || region.getYsize()<=0 || region.getZsize()<=0) return null;
+            return ModelHitsBase.region(region.minX,region.minY,region.minZ,region.getXsize(),region.getYsize(),region.getZsize());
+        }
+        @Override protected Turn turn(Entity target) {return TURNS.get(target.getClass());}
+        @Override protected boolean enabled() {return ModelHits.enabled();}
+        @Override protected boolean standOldVelocity() {return standOldVelocity;}
+        @Override protected Vec3d oldVelocity(Entity target) {return Vecs.of(target.getDeltaMovement());}
+        @Override protected int maxBoxes() {return ModelPosePayload.MAX_BOXES;}
+        @Override protected double distanceToSqr(Entity from,Entity to) {return from.distanceToSqr(to);}
+        @Override protected ModelHitsBase.StandPart standPart(ModelBox box,boolean head,boolean limb) {return new ModelHits.StandPart(box,head,limb);}
+        @Override protected ModelHitsBase.StandCache<? extends ModelHitsBase.StandPart> standCache(List<ModelBox> boxes,float yaw,boolean sheared,List<ModelHitsBase.StandPart> parts) {
+            return new ModelHits.StandCache(boxes,yaw,sheared,ModelHits.parts(parts));
+        }
+        @Override protected ModelHitsBase.ProfilePart profilePart(HeadProfiles.Ref ref,List<Vec3d> vertices) {return new ModelHits.ProfilePart(ref,vertices);}
+        @Override protected void packetReceived() {ModelHitLog.count("server","packet_received");}
+        @Override protected void logDisabled(ServerPlayer observer,int packetEntity) {
+            ModelHitLog.event("server", "disabled", observer, () -> "packet_entity=" + packetEntity);
+        }
+        @Override protected void logRateRejected(ServerPlayer observer,long[] rate,long tick) {
+            ModelHitLog.event("server", "rate_rejected", observer, () -> "packets=" + rate[1] + " tick=" + tick);
+        }
+        @Override protected void logTargetRejected(ServerPlayer observer,Entity target,int packetEntity,UUID packetUuid,
+                double x,double y,double z,float yaw,List<ModelBox> boxes) {
+            ModelHitLog.event("server", "target_rejected", target, () -> "observer=" + observer.getId()
+                    + " packet_entity=" + packetEntity + " packet_uuid=" + packetUuid
+                    + " target_uuid=" + (target == null ? null : target.getUUID())
+                    + " alive=" + (target != null && target.isAlive())
+                    + " distance2=" + (target == null ? -1 : observer.distanceToSqr(target))
+                    + " packet_pos=" + x + "," + y + "," + z
+                    + " target_pos=" + (target == null ? null : target.position()) + " yaw=" + yaw + " cubes=" + boxes.size());
+        }
+        @Override protected void logGeometryRejected(Entity target,double radius,List<ModelBox> boxes) {
+            ModelHitLog.event("server", "geometry_rejected", target, () -> "radius=" + radius + " invalid_cube="
+                    + boxes.stream().filter(b -> !b.valid(radius)).findFirst().orElse(null));
+        }
+        @Override protected void accepted(Entity target,float yaw,List<ModelBox> filtered) {
+            var living=(LivingEntity)target;
+            MobSmoke.accepted(living, yaw, filtered.stream().filter(b -> ModelWool.visible(living,b)).toList());
+        }
+        @Override protected void logAccepted(ServerPlayer observer,Entity target,List<ModelBox> boxes,long tick,double x,double y,double z) {
+            ModelHitLog.event("server", "accepted", target, () -> "observer=" + observer.getId() + " cubes=" + boxes.size()
+                + " tick=" + tick + " rendered=" + x + "," + y + "," + z
+                + " authority=" + target.position() + " first_cube=" + boxes.getFirst());
+        }
+        @Override protected void logFallback(Entity target,ModelHitsBase.PoseAt p,Vec3d from,Vec3d to) {
+            ModelHitLog.event(target.level().isClientSide() ? "client" : "server", "clip_fallback", target,
+                    () -> "enabled=" + enabled() + " has_pose=" + (p != null) + " age=" + (p == null ? -1 : target.level().getGameTime() - p.tick())
+                            + " uuid_matches=" + (p != null && p.entity().equals(target.getUUID()))
+                            + " stored_pose=" + (p == null ? null : p.pose()) + " current_pose=" + target.getPose()
+                            + " stored_size=" + (p == null ? "none" : p.width() + "," + p.height())
+                            + " current_size=" + target.getBbWidth() + "," + target.getBbHeight()
+                            + " displacement2=" + (p == null ? -1 : target.position().distanceToSqr(p.x(),p.y(),p.z()))
+                            + " from=" + pointString(from) + " to=" + pointString(to));
+        }
+        @Override protected void logClip(Entity target,ModelHitsBase.PoseAt p,double nearest,String part,Vec3d rootOrigin,Entity root,Vec3d from,Vec3d to) {
+            final double at=nearest;
+            final String name=part;
+            ModelHitLog.event(target.level().isClientSide() ? "client" : "server", "clip_model", target,
+                    () -> "result=" + (Double.isFinite(at) ? "hit" : "miss") + " part=" + name + " t=" + at
+                            + " cubes=" + p.boxes().size() + " age=" + (target.level().getGameTime() - p.tick())
+                            + " shooter=" + (shooter()==null?"none":shooter().getId())
+                            + " origin=" + pointString(rootOrigin) + " authority=" + root.position()
+                            + " from=" + pointString(from) + " to=" + pointString(to));
+        }
+        @Override protected void worldLog(Entity target,Vec3d from,Vec3d to,String part,double nearest,ModelHitsBase.PoseAt p) {
+            if (WorldLog.on(target.level()) && !from.equals(to)) WorldLog.at(target.level(), -1, "model_hit", "target", target.getId(),
+                "part", part, "result", Double.isFinite(nearest) ? "hit" : "miss", "age", target.level().getGameTime() - p.tick());
+        }
+    };
 }
