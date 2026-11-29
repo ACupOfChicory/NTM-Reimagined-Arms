@@ -25,6 +25,10 @@ import net.minecraft.util.Mth;
 
 // Each AI mob's own gait ahead from recordings of people (BotGaits): one of each slot's variants by its entity id
 class BotGaitsTest {
+    static {
+        BotAnimator.initialize();
+    }
+
     static final String QUICK = "run_cmu16_56";
 
     @Test

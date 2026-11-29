@@ -35,9 +35,45 @@ class GameMathTest {
     }
 
     @Test
+    void rotationsGiveMthsBits() {
+        same("PI", Mth.PI, GameMath.PI);
+        same("HALF_PI", Mth.HALF_PI, GameMath.HALF_PI);
+        same("RAD_TO_DEG", Mth.RAD_TO_DEG, GameMath.RAD_TO_DEG);
+        double[] ends = {0.0, -0.0, 180.0, -180.0, 360.0, -360.0, 540.0, -540.0,
+                Math.nextDown(180.0), Math.nextUp(180.0), Math.nextDown(-180.0), Math.nextUp(-180.0),
+                Float.MAX_VALUE, -Float.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE,
+                Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        for (double a : ends) for (double b : ends) for (double c : ends) rotations(a, b, c, (long) a);
+        float[] fs = {Math.nextDown(180F), Math.nextUp(180F), Math.nextDown(-180F), Math.nextUp(-180F)};
+        for (float f : fs) rotations(f, -f, 0.5, (long) f);
+        for (long l : new long[] {Long.MIN_VALUE, Long.MAX_VALUE, -541, -540, -181, -180, 179, 180, 359, 360})
+            same("wrapL", Mth.wrapDegrees(l), GameMath.wrapDegrees(l));
+        for (int i : new int[] {Integer.MIN_VALUE, Integer.MAX_VALUE, -541, -540, -181, -180, 179, 180, 359, 360})
+            assertEquals(Mth.wrapDegrees(i), GameMath.wrapDegrees(i));
+        SplittableRandom r = new SplittableRandom(0x4b314d7468L);
+        for (int i = 0; i < 1_000_000; i++) {
+            double a = pick(r), b = pick(r), c = pick(r);
+            rotations(a, b, c, r.nextLong());
+            float f = Float.intBitsToFloat(r.nextInt());
+            same("wrap rawF", Mth.wrapDegrees(f), GameMath.wrapDegrees(f));
+            double d = Double.longBitsToDouble(r.nextLong());
+            same("wrap rawD", Mth.wrapDegrees(d), GameMath.wrapDegrees(d));
+        }
+    }
+
+    private static void rotations(double a, double b, double c, long l) {
+        assertEquals(Mth.wrapDegrees((int) l), GameMath.wrapDegrees((int) l));
+        same("wrapL", Mth.wrapDegrees(l), GameMath.wrapDegrees(l));
+        same("wrapF", Mth.wrapDegrees((float) a), GameMath.wrapDegrees((float) a));
+        same("wrapD", Mth.wrapDegrees(a), GameMath.wrapDegrees(a));
+        same("rotF", Mth.rotLerp((float) a, (float) b, (float) c), GameMath.rotLerp((float) a, (float) b, (float) c));
+        same("rotD", Mth.rotLerp(a, b, c), GameMath.rotLerp(a, b, c));
+    }
+
+    @Test
     void everyMethodGivesMthsBits() {
         SplittableRandom r = new SplittableRandom(20261119);
-        for (int i = 0; i < 200_000; i++) {
+        for (int i = 0; i < 1_000_000; i++) {
             double a = pick(r), b = pick(r), c = pick(r);
             float fa = (float) a, fb = (float) b, fc = (float) c;
             int ia = (int) (a * 1e3), ib = (int) (b * 1e3), ic = (int) (c * 1e3);
@@ -67,7 +103,7 @@ class GameMathTest {
             same("cos " + i, Mth.cos(v), GameMath.cos(v));
         }
         SplittableRandom r = new SplittableRandom(20261120);
-        for (int i = 0; i < 200_000; i++) {
+        for (int i = 0; i < 1_000_000; i++) {
             double v = pick(r);
             same("sin " + v, Mth.sin(v), GameMath.sin(v));
             same("cos " + v, Mth.cos(v), GameMath.cos(v));

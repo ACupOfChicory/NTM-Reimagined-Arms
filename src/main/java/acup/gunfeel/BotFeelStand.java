@@ -280,6 +280,7 @@ final class BotFeelStand {
             var p = server.getPlayerList().getPlayers().getFirst();
             p.teleportTo(level, 0.5, O.getY() + 24, 14.5, Set.of(), 0F, 90F, false);
         }).join();
+        acup.gunfeel.ai.client.BotAnimator.initialize();
         int a = scripted.getId(), l = live.getId();
         // -PbotGait=<n>: both play gait variant n (BotGaits.variant) in place of their own; below nought the mod's own
         // clips (the moves from recordings kept)

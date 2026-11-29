@@ -31,28 +31,28 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *                    pose layer walks it with its gun ready, or strolls with it lowered (pose-contract §5)
  */
 public record AiPose(byte stance, byte lean, byte prevLean, int leanTick, byte arms, byte action, int actionTick, short actionTicks,
-        byte alert) implements LeanPose {
-    public static final byte CALM = 0, FIGHT = 1;
+        byte alert) implements AiPoseView {
+    public static final byte CALM = AiPoseBase.CALM, FIGHT = AiPoseBase.FIGHT;
 
     /** calm */
     public AiPose(byte stance, byte lean, byte prevLean, int leanTick, byte arms, byte action, int actionTick, short actionTicks) {
         this(stance, lean, prevLean, leanTick, arms, action, actionTick, actionTicks, CALM);
     }
 
-    public static final byte STAND = Stance.STAND, CROUCH = Stance.CROUCH, PRONE = Stance.PRONE;
+    public static final byte STAND = AiPoseBase.STAND, CROUCH = AiPoseBase.CROUCH, PRONE = AiPoseBase.PRONE;
     /** the gun at the chest, aimed where it looks, held up blind over cover, no gun (gestures) */
-    public static final byte HOLD = 0, AIM = 1, BLIND = 2, NO_GUN = 3;
+    public static final byte HOLD = AiPoseBase.HOLD, AIM = AiPoseBase.AIM, BLIND = AiPoseBase.BLIND, NO_GUN = AiPoseBase.NO_GUN;
     /** waiting beside a doorway to go in: the gun close at the chest, its muzzle up (pose-contract §6) */
-    public static final byte STACK = 4;
-    public static final byte NONE = PoseAction.NONE, RELOAD = PoseAction.RELOAD, THROW = PoseAction.THROW, SIGNAL_POINT = PoseAction.SIGNAL_POINT,
-            SIGNAL_HALT = PoseAction.SIGNAL_HALT, SIGNAL_COME = PoseAction.SIGNAL_COME, SHOT = PoseAction.SHOT;
+    public static final byte STACK = AiPoseBase.STACK;
+    public static final byte NONE = AiPoseBase.NONE, RELOAD = AiPoseBase.RELOAD, THROW = AiPoseBase.THROW, SIGNAL_POINT = AiPoseBase.SIGNAL_POINT,
+            SIGNAL_HALT = AiPoseBase.SIGNAL_HALT, SIGNAL_COME = AiPoseBase.SIGNAL_COME, SHOT = AiPoseBase.SHOT;
     /**
      * a slide into cover, a forward roll under fire (AiDash): the whole body, crouched, no shot; only for these
      * actions' ticks the drawn head leaves the eye the server keeps (pose-contract §4)
      */
-    public static final byte SLIDE = PoseAction.SLIDE, ROLL = PoseAction.ROLL;
+    public static final byte SLIDE = AiPoseBase.SLIDE, ROLL = AiPoseBase.ROLL;
     /** a door pushed open with the free hand (pose-contract §6) */
-    public static final byte DOOR = PoseAction.DOOR;
+    public static final byte DOOR = AiPoseBase.DOOR;
 
     /** a crouching AI mob's size: a crouching player's (Avatar.CROUCHING_DIMENSIONS) */
     public static final net.minecraft.world.entity.EntityDimensions CROUCH_SIZE = net.minecraft.world.entity.EntityDimensions.scalable(Stance.CROUCH_WIDTH, Stance.CROUCH_HEIGHT)

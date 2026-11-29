@@ -13,6 +13,10 @@ import net.minecraft.client.model.geom.ModelPart;
 // The bot's clips on the move, falling dead, reloading and thrown back by a hit: they load, they play where they
 // should, and no change of speed, heading, death or reload makes a part jump between two frames.
 class BotMoveClipsTest {
+    static {
+        BotAnimator.initialize();
+    }
+
     static final float[] HOLD = { 1F, 0F, 0F, 0F };
 
     static BotAnimator.Frame moving(float speed, float heading, float deathSec, BotAnimator.Act act) {

@@ -19,6 +19,10 @@ import net.minecraft.client.model.geom.ModelPart;
 // (DOOR), down on a knee and walking bent low under the crouch's head, the four flinches by turns; all of it with the
 // head at the eye the server keeps and no jump coming or going.
 class BotTacticsTest {
+    static {
+        BotAnimator.initialize();
+    }
+
     static final float[] STACK = { 0F, 0F, 0F, 0F, 1F };
 
     static BotAnimator.Frame frame(float crouch, float[] arms, BotAnimator.Act act, float speed, float alert) {

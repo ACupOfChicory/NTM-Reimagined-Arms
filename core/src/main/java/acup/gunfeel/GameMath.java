@@ -16,6 +16,44 @@ public final class GameMath {
     /** Mth.TWO_PI */
     public static final float TWO_PI = 6.2831855F;
 
+    public static final float PI = 3.1415927F, HALF_PI = 1.5707964F, RAD_TO_DEG = 57.295776F;
+
+    public static int wrapDegrees(int value) {
+        int result = value % 360;
+        if (result >= 180) result -= 360;
+        if (result < -180) result += 360;
+        return result;
+    }
+
+    public static float wrapDegrees(long value) {
+        float result = (float) (value % 360L);
+        if (result >= 180F) result -= 360F;
+        if (result < -180F) result += 360F;
+        return result;
+    }
+
+    public static float wrapDegrees(float value) {
+        float result = value % 360F;
+        if (result >= 180F) result -= 360F;
+        if (result < -180F) result += 360F;
+        return result;
+    }
+
+    public static double wrapDegrees(double value) {
+        double result = value % 360.0;
+        if (result >= 180.0) result -= 360.0;
+        if (result < -180.0) result += 360.0;
+        return result;
+    }
+
+    public static float rotLerp(float delta, float start, float end) {
+        return start + delta * wrapDegrees(end - start);
+    }
+
+    public static double rotLerp(double delta, double start, double end) {
+        return start + delta * wrapDegrees(end - start);
+    }
+
     /** Mth's sine table: 65536 steps round the circle, each Math.sin of its angle as a float */
     private static final float[] SIN = new float[65536];
 

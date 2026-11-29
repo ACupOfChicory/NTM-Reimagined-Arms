@@ -4,7 +4,7 @@ import java.util.function.IntFunction;
 
 import org.jspecify.annotations.Nullable;
 
-import net.minecraft.util.Mth;
+import acup.gunfeel.GameMath;
 
 /**
  * A mob's gait clips put in place of the mod's: its own from recordings (BotGaits), or a
@@ -39,12 +39,20 @@ public record BotGaitOverride(@Nullable String walk, @Nullable String jog, @Null
     public record Aim(Way ahead, Way left, Way right, Way back) {
         /** the clip aside, to the side it goes at this heading (as BotPoser.gaitClips) */
         public Way side(float heading) {
-            return Mth.sin(heading) > 0F ? right : left;
+            return GameMath.sin(heading) > 0F ? right : left;
         }
     }
 
     /** each mob's own (BotGaits.own) */
-    public static final IntFunction<@Nullable BotGaitOverride> OWN = BotGaits::own;
+    private static volatile IntFunction<@Nullable BotGaitOverride> source = entity -> {
+        throw new IllegalStateException("The gait source has not been installed");
+    };
+    public static final IntFunction<@Nullable BotGaitOverride> OWN = entity -> source.apply(entity);
+
+    /** Installs the game's own gait source; stand overrides keep using BY_ENTITY independently. */
+    public static void source(IntFunction<@Nullable BotGaitOverride> own) {
+        source = java.util.Objects.requireNonNull(own);
+    }
     /** by the mob's entity id: its own, or a stand's in place of it (null: the mod's own clips) */
     public static volatile IntFunction<@Nullable BotGaitOverride> BY_ENTITY = OWN;
 
@@ -86,7 +94,7 @@ public record BotGaitOverride(@Nullable String walk, @Nullable String jog, @Null
 
     /** the clip aside, to the side it goes at this heading (as BotPoser.gaitClips: sin heading over nought its right) */
     public @Nullable Way side(float heading) {
-        return Mth.sin(heading) > 0F ? right : left;
+        return GameMath.sin(heading) > 0F ? right : left;
     }
 
     public static @Nullable BotGaitOverride of(int entity) {
