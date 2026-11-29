@@ -4,18 +4,10 @@ import java.util.OptionalDouble;
 
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 
-import acup.gunfeel.BulletRules;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 // The GL-54's laser rangefinder (design.md, 2026-11-07): the gun's second key while the gun is aimed measures the horizontal
@@ -123,40 +115,8 @@ public final class Gl54Range {
     // the first block or creature on the look ray from the eye; null if there is none in reach.
     // Blocks the grenade flies through (leaves, by the bullet rules) are not hits; glass is.
     public static Hit measure(Level level, LivingEntity shooter) {
-        Vec3 eye = shooter.getEyePosition(), look = shooter.getLookAngle();
-        Vec3 end = eye.add(look.scale(REACH));
-        Vec3 blockAt = null;
-        Vec3 from = eye;
-        for (int i = 0; i < 64; i++) {
-            BlockHitResult hit = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
-            if (hit.getType() == HitResult.Type.MISS) break;
-            BlockPos pos = hit.getBlockPos();
-            if (BulletRules.through(level.getBlockState(pos))) {
-                // on from just inside the block that lets the grenade through
-                from = hit.getLocation().add(look.scale(0.01));
-                continue;
-            }
-            blockAt = hit.getLocation();
-            break;
-        }
-        double limit = blockAt == null ? REACH : blockAt.distanceTo(eye);
-        Vec3 stop = eye.add(look.scale(limit));
-        AABB box = new AABB(eye, stop).inflate(1.0);
-        double best = Double.MAX_VALUE;
-        Vec3 where = blockAt;
-        boolean entity = false;
-        for (Entity e : level.getEntities(shooter, box, x -> x.isPickable() && x.isAlive() && !x.isSpectator())) {
-            var hit = e.getBoundingBox().inflate(e.getPickRadius()).clip(eye, stop);
-            if (hit.isEmpty()) continue;
-            double d = hit.get().distanceTo(eye);
-            if (d < best) {
-                best = d;
-                where = hit.get();
-                entity = true;
-            }
-        }
-        if (where == null) return null;
-        return new Hit(where, entity);
+        RangeFinder.Found hit = RangeFinder.measure(level, shooter);
+        return hit == null ? null : new Hit(new Vec3(hit.x(), hit.y(), hit.z()), hit.entity());
     }
 
     // the smoke's optical depth past which the laser comes back from the cloud, not from what is behind it (e^-3: 5 % through)

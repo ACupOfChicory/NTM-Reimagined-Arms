@@ -843,9 +843,6 @@ GL54 field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$Gamepla
 GL54 field com/hbm/client/render/RenderTextures WHITE Lnet/minecraft/resources/Identifier;
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
-GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 xo D
-GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 yo D
-GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 zo D
 GL54 field com/hbm/handler/HbmKeybinds$EnumKeybind RELOAD Lcom/hbm/handler/HbmKeybinds$EnumKeybind;
 GL54 field com/hbm/inventory/recipes/AmmoPressRecipes INSTANCE Lcom/hbm/inventory/recipes/AmmoPressRecipes;
 GL54 field com/hbm/items/weapon/sedna/BulletConfig casing Lcom/hbm/particle/SpentCasing;
@@ -890,14 +887,8 @@ GL54 method com/hbm/entity/effect/EntityFireLingering setArea (FF)Lcom/hbm/entit
 GL54 method com/hbm/entity/effect/EntityFireLingering setDuration (I)Lcom/hbm/entity/effect/EntityFireLingering;
 GL54 method com/hbm/entity/effect/EntityFireLingering setPos (DDD)V
 GL54 method com/hbm/entity/effect/EntityFireLingering setType (I)Lcom/hbm/entity/effect/EntityFireLingering;
-GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 discard ()V
 GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 getOwner ()Lnet/minecraft/world/entity/Entity;
 GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 getThrower ()Lnet/minecraft/world/entity/LivingEntity;
-GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 getX ()D
-GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 getZ ()D
-GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 isRemoved ()Z
-GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
-GL54 method com/hbm/entity/projectile/EntityBulletBaseMK4 position ()Lnet/minecraft/world/phys/Vec3;
 GL54 method com/hbm/handler/threading/TargetPoint <init> (Lnet/minecraft/server/level/ServerLevel;DDDD)V
 GL54 method com/hbm/inventory/container/MenuMachineAmmoPress blockEntity ()Lnet/minecraft/world/level/block/entity/BlockEntity;
 GL54 method com/hbm/inventory/recipes/AmmoPressRecipe output ()Lnet/minecraft/world/item/ItemStack;

@@ -1,8 +1,8 @@
 package acup.gunfeel.gl54;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
 
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
@@ -10,14 +10,20 @@ import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.particle.SpentCasing;
 import com.hbm.particle.SpentCasing.CasingType;
 
+import acup.gunfeel.BlockStates;
 import acup.gunfeel.BulletRules;
 import acup.gunfeel.BulletServer;
+import acup.gunfeel.EntityBody;
+import acup.gunfeel.host.Body;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -47,8 +53,6 @@ public final class Gl54Grenade {
 
     // dev (Gl54Stand): told where a grenade went off or fell as a dud (where, blocks flown, went off, where it was fired from)
     public static volatile java.util.function.Consumer<Object[]> watch;
-
-    private static final Map<Entity, Vec3> STARTS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private Gl54Grenade() {
     }
@@ -89,83 +93,103 @@ public final class Gl54Grenade {
 
     // every tick of the flight (server): where it began, from the first tick's old position; the range fuse (Gl54Fuse)
     static void update(Entity entity) {
-        if (entity.level().isClientSide()) return;
-        Vec3 start = STARTS.get(entity);
-        if (start == null) {
-            start = new Vec3(entity.xo, entity.yo, entity.zo);
-            STARTS.put(entity, start);
-            if (entity instanceof EntityBulletBaseMK4 bullet) Gl54Fuse.light(bullet, start);
-        }
-        if (entity instanceof EntityBulletBaseMK4 bullet) Gl54Fuse.step(bullet, start);
-    }
-
-    // blocks flown from where it was fired to `at`; 0 before the first tick is over
-    static double flown(EntityBulletBaseMK4 bullet, Vec3 at) {
-        Vec3 start = STARTS.get(bullet);
-        return start == null ? 0.0 : start.distanceTo(at);
+        Gl54Grenades.update(entity);
     }
 
     static void impact(EntityBulletBaseMK4 bullet, HitResult hit) {
-        if (!(bullet.level() instanceof ServerLevel level)) return;
-        double flown = flown(bullet, hit.getLocation());
-        Vec3 start = STARTS.remove(bullet);
-        var watching = watch;
-        if (watching != null) watching.accept(new Object[] {hit.getLocation(), flown, Gl54Server.enabled() && armed(flown), start});
-        if (!Gl54Server.enabled() || !armed(flown)) {
-            // a dud: a hit on a creature is NTM's own hit with 4, on a block it falls
-            if (hit instanceof EntityHitResult) bullet.damage = DUD_DAMAGE;
-            else bullet.discard();
-            return;
+        Gl54Grenades.impact(bullet, hit);
+    }
+
+    // Each method is the game read or effect named by Gl54World; flight and ray decisions are core's.
+    public static final class World implements acup.gunfeel.host.Gl54World {
+        @Override public boolean clientSide(Object entity) { return ((Entity) entity).level().isClientSide(); }
+        @Override public Object oldPos(Object entity) {
+            Entity e = (Entity) entity;
+            return new Vec3(e.xo, e.yo, e.zo);
         }
-        // the smoke and the gas grenades let their cloud out instead of a blast (acup.gunfeel.gas)
-        if (acup.gunfeel.gas.GasGrenades.burst(level, bullet, hit)) {
-            bullet.discard();
-            return;
+        @Override public boolean bullet(Object entity) { return entity instanceof EntityBulletBaseMK4; }
+        @Override public double px(Object point) { return ((Vec3) point).x; }
+        @Override public double py(Object point) { return ((Vec3) point).y; }
+        @Override public double pz(Object point) { return ((Vec3) point).z; }
+        @Override public double xo(Object entity) { return ((Entity) entity).xo; }
+        @Override public double yo(Object entity) { return ((Entity) entity).yo; }
+        @Override public double zo(Object entity) { return ((Entity) entity).zo; }
+        @Override public double x(Object entity) { return ((Entity) entity).getX(); }
+        @Override public double y(Object entity) { return ((Entity) entity).getY(); }
+        @Override public double z(Object entity) { return ((Entity) entity).getZ(); }
+        @Override public boolean removed(Object entity) { return ((Entity) entity).isRemoved(); }
+        @Override public @Nullable Object hand(Object bullet) {
+            return ((EntityBulletBaseMK4) bullet).getThrower() instanceof LivingEntity s ? s.getMainHandItem() : null;
         }
-        // airburst, armour-piercing airburst and incendiary go off as fragments
-        if (acup.gunfeel.gl54.frag.Frag.onImpact(bullet, hit)) return;
-        Lego.standardExplode(bullet, hit, RADIUS / 2F);
-        breakGlass(level, bullet, hit.getLocation());
-        bullet.discard();
-    }
-
-    // the glass in the blast's radius that the blast can reach takes the damage it would do there; the glass breaks by
-    // the mod's rule for it (hp 10: cracks, then gone), NTM's explosion itself breaks no block
-    static void breakGlass(ServerLevel level, EntityBulletBaseMK4 bullet, Vec3 centre) {
-        int r = (int) Math.ceil(RADIUS);
-        BlockPos middle = BlockPos.containing(centre);
-        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-r, -r, -r), middle.offset(r, r, r))) {
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir() || !glass(state)) continue;
-            Vec3 target = Vec3.atCenterOf(pos);
-            // the nearest point of its box is the glass's distance
-            double d = distanceToBlock(centre, pos);
-            float damage = damageAt(d);
-            if (damage <= 0F || !reaches(level, centre, pos, target)) continue;
-            BlockHitResult hit = new BlockHitResult(target, Direction.UP, pos.immutable(), false);
-            BulletServer.blockHit(bullet, bullet.getOwner(), damage, hit);
+        @Override public @Nullable Object target(Object stack) { return Gl54Range.target((ItemStack) stack); }
+        @Override public float range(Object stack) { return Gl54Range.get((ItemStack) stack); }
+        @Override public int offset(Object stack) { return Gl54Range.offset((ItemStack) stack); }
+        @Override public Object fuseHit(double x, double y, double z) {
+            Vec3 at = new Vec3(x, y, z);
+            return new BlockHitResult(at, Direction.UP, BlockPos.containing(at), false);
         }
-    }
-
-    static double distanceToBlock(Vec3 p, BlockPos pos) {
-        return Gl54Flight.distanceToBlock(p.x, p.y, p.z, pos.getX(), pos.getY(), pos.getZ());
-    }
-
-    // nothing else solid between the blast and the glass (the blast stands in front of it, or in the air next to it)
-    static boolean reaches(ServerLevel level, Vec3 centre, BlockPos pos, Vec3 target) {
-        BlockHitResult first = level.clip(new ClipContext(centre, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                net.minecraft.world.phys.shapes.CollisionContext.empty()));
-        return first.getType() == HitResult.Type.MISS || first.getBlockPos().equals(pos);
-    }
-
-    // what counts as glass here: a block with a bullet break rule that is glass (a tag of any mod's, or glass in its id)
-    static boolean glass(BlockState state) {
-        acup.gunfeel.BulletRuleText.Break rule = BulletRules.breakRule(state);
-        if (rule == null || rule.mode() == 0) return false;
-        return state.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
-                net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "glass_blocks")))
-                || state.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
-                        net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "glass_panes")))
-                || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().contains("glass");
+        @Override public @Nullable Object serverLevel(Object entity) {
+            return ((Entity) entity).level() instanceof ServerLevel level ? level : null;
+        }
+        @Override public void location(Object hit, double[] out) {
+            Vec3 at = ((HitResult) hit).getLocation();
+            out[0] = at.x;
+            out[1] = at.y;
+            out[2] = at.z;
+        }
+        @Override public boolean watching() { return watch != null; }
+        @Override public void watch(Object hit, double flown, boolean armed, @Nullable Object start) {
+            var watching = Gl54Grenade.watch;
+            if (watching != null) watching.accept(new Object[] {((HitResult) hit).getLocation(), flown, armed, start});
+        }
+        @Override public boolean entityHit(Object hit) { return hit instanceof EntityHitResult; }
+        @Override public void dud(Object bullet, float damage) { ((EntityBulletBaseMK4) bullet).damage = damage; }
+        @Override public void discard(Object entity) { ((Entity) entity).discard(); }
+        @Override public boolean gas(Object level, Object bullet, Object hit) {
+            return acup.gunfeel.gas.GasGrenades.burst((ServerLevel) level, (EntityBulletBaseMK4) bullet, (HitResult) hit);
+        }
+        @Override public void explode(Object bullet, Object hit, float size) {
+            Lego.standardExplode((EntityBulletBaseMK4) bullet, (HitResult) hit, size);
+        }
+        @Override public boolean glassNamed(int state) {
+            BlockState s = BlockStates.state(state);
+            return s.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "glass_blocks")))
+                    || s.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,
+                            net.minecraft.resources.Identifier.fromNamespaceAndPath("c", "glass_panes")))
+                    || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().contains("glass");
+        }
+        @Override public void glassHit(Object bullet, int x, int y, int z, float damage) {
+            EntityBulletBaseMK4 b = (EntityBulletBaseMK4) bullet;
+            BlockPos pos = new BlockPos(x, y, z);
+            BulletServer.blockHit(b, b.getOwner(), damage, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        }
+        @Override public void eye(Object shooter, double[] out) {
+            Vec3 at = ((LivingEntity) shooter).getEyePosition();
+            out[0] = at.x;
+            out[1] = at.y;
+            out[2] = at.z;
+        }
+        @Override public void look(Object shooter, double[] out) {
+            Vec3 at = ((LivingEntity) shooter).getLookAngle();
+            out[0] = at.x;
+            out[1] = at.y;
+            out[2] = at.z;
+        }
+        @Override public Body body(Object shooter) { return EntityBody.of((Entity) shooter); }
+        @Override public boolean through(int state) { return BulletRules.through(BlockStates.state(state)); }
+        @Override public List<?> pickable(Object level, Object shooter, double x0, double y0, double z0, double x1, double y1, double z1) {
+            return ((Level) level).getEntities((Entity) shooter, new AABB(x0, y0, z0, x1, y1, z1), x -> x.isPickable() && x.isAlive() && !x.isSpectator());
+        }
+        @Override public boolean pick(Object entity, double ex, double ey, double ez, double sx, double sy, double sz, double[] out) {
+            Entity e = (Entity) entity;
+            var hit = e.getBoundingBox().inflate(e.getPickRadius()).clip(new Vec3(ex, ey, ez), new Vec3(sx, sy, sz));
+            if (hit.isEmpty()) return false;
+            Vec3 at = hit.get();
+            out[0] = at.x;
+            out[1] = at.y;
+            out[2] = at.z;
+            return true;
+        }
     }
 }
