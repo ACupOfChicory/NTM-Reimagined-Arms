@@ -17,18 +17,14 @@ public final class AimButton {
     private AimButton() {
     }
 
-    // by button: 0 = the second key's (right), 1 = the third key's (middle)
-    private static final boolean[] DOWN = new boolean[2], SWAPPED = new boolean[2];
+    private static final AimSwap SWAP = new AimSwap();
 
-    // a button went down or up; returns NTM's second and third keys as they now stand
     public static boolean[] update(int button, boolean down) {
-        if (down && !DOWN[button]) SWAPPED[button] = swapFor(Minecraft.getInstance().player);
-        DOWN[button] = down;
-        return keys();
+        return SWAP.update(button, down, () -> swapFor(Minecraft.getInstance().player));
     }
 
     static boolean[] keys() {
-        return new boolean[] {DOWN[0] && !SWAPPED[0] || DOWN[1] && SWAPPED[1], DOWN[1] && !SWAPPED[1] || DOWN[0] && SWAPPED[0]};
+        return SWAP.keys();
     }
 
     static boolean swapFor(Player player) {

@@ -6,7 +6,6 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.joml.Matrix4f;
 
@@ -58,18 +57,13 @@ public final class ArmLayers {
     // weak: a player left for the main menu does not keep its world
     private static java.lang.ref.WeakReference<LocalPlayer> owner = new java.lang.ref.WeakReference<>(null);
     private static final boolean[] SLEEVE = new boolean[2];
-    private static final Set<Class<?>> WARNED = new java.util.HashSet<>();
-    // leave() runs on the network thread: it only asks, and the render thread lets the failures go (settle) before it
-    // reads them again, so a count it was writing does not come back into the next world
-    private static volatile boolean left;
-
     private ArmLayers() {
     }
 
     // leaving a world: the player and its render state are let go (read again in the next world)
     public static void leave() {
         prepared = false;
-        left = true;
+        ArmLayerFails.leave();
         state = null;
         owner = new java.lang.ref.WeakReference<>(null);
     }
@@ -77,15 +71,7 @@ public final class ArmLayers {
     // a new frame of the gun in hand: the player's render state is read again on first use
     public static void newFrame() {
         fresh = true;
-        frame++;
-        settle();
-    }
-
-    private static void settle() {
-        if (!left) return;
-        left = false;
-        FAILED.clear();
-        WARNED.clear();
+        ArmLayerFails.newFrame();
     }
 
     // whether the skin's second layer shows on this arm the way the third-person model has it now (NTM hides it under
@@ -195,56 +181,27 @@ public final class ArmLayers {
         }
     }
 
-    // in how many frames in a row a layer may throw with the same armour on before the arms leave it out (until the
-    // player leaves the world): a failure in the first frames, before the player's data came, is tried again, and a frame
-    // it draws in starts the count anew. A frame counts once, whether the layer threw on one arm or on both
-    static final int TRIES = 3;
-
-    // the frames of the gun in hand (newFrame); the render thread's alone, as FAILED and WARNED
-    private static long frame;
-
-    // a layer's failures by the armour worn: the frames in a row it threw in and the last of them; cleared when the
-    // player leaves the world
-    private static final Map<Failed, Fails> FAILED = new java.util.HashMap<>();
-
-    private record Fails(int frames, long last) {
-    }
+    static final int TRIES = ArmLayerFails.TRIES;
 
     // One layer on the arm at the arm's pose m. Each layer gets a stack of its own: one that throws between its own push
     // and pop, or pops more than it pushed, leaves the layers after it their pose all the same. False: left out, or it
     // threw.
     static boolean layer(Matrix4f m, Class<?> type, Object[] worn, java.util.function.Consumer<PoseStack> submit) {
-        settle();
-        Failed key = new Failed(type, worn);
-        Fails fails = FAILED.get(key);
-        if (fails != null && fails.frames() >= TRIES) return false;
+        ArmLayerFails.settle();
+        ArmLayerFails.Failed key = new ArmLayerFails.Failed(type, worn);
+        ArmLayerFails.Fails fails = ArmLayerFails.get(key);
+        if (ArmLayerFails.skipped(fails)) return false;
         PoseStack pose = new PoseStack();
         pose.mulPose(m);
         try {
             submit.accept(pose);
             return true;
         } catch (Throwable t) {
-            // this frame counted already (the other arm); the frame before it threw too; or anew
-            int n = fails == null || fails.last() < frame - 1 ? 1 : fails.last() == frame ? fails.frames() : fails.frames() + 1;
-            FAILED.put(key, new Fails(n, frame));
-            if (WARNED.add(type)) GunFeel.LOGGER.warn("armArmor: layer {} failed on the arm", type.getName(), t);
+            int n = ArmLayerFails.failed(key, fails);
+            if (ArmLayerFails.warn(type)) GunFeel.LOGGER.warn("armArmor: layer {} failed on the arm", type.getName(), t);
             if (n == TRIES) GunFeel.LOGGER.warn("armArmor: layer {} failed on the arm in {} frames in a row with this armour on, left out of the arms until the world is left",
                     type.getName(), TRIES);
             return false;
-        }
-    }
-
-    // a layer and the armour worn when it threw (the items in the four armour slots): the same layer with other armour
-    // on is tried anew
-    private record Failed(Class<?> layer, Object[] worn) {
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof Failed f && f.layer == layer && java.util.Arrays.equals(f.worn, worn);
-        }
-
-        @Override
-        public int hashCode() {
-            return System.identityHashCode(layer) * 31 + java.util.Arrays.hashCode(worn);
         }
     }
 

@@ -123,35 +123,9 @@ public final class GripCommand {
         Identifier id = held(c);
         String key = StringArgumentType.getString(c, "key");
         if (id == null || !checkKey(c, key)) return 0;
-        String gun = id.toString();
-        String own = Grips.own(gun, key), shipped = Grips.shipped(gun, key);
-        String global = Config.globalValue(key), code = Config.codeValue(key);
-        String now, from, inherited = own == null && Grips.inherited(gun, key) ? Grips.gunValue(gun, key) : null;
-        if (own != null && !own.isEmpty()) {
-            now = own;
-            from = "твоя настройка этой пушки";
-        } else if (inherited != null) {
-            now = inherited;
-            from = "как у " + Grips.inheritsFrom(gun);
-        } else if (shipped != null && own == null) {
-            now = shipped;
-            from = "по умолчанию для этой пушки в моде";
-        } else {
-            now = global;
-            from = global != null && !global.equals(code) ? "твоя общая настройка" : "общее по умолчанию";
-        }
-        StringBuilder out = new StringBuilder(key).append(" (").append(gun).append(")\n");
-        out.append("  сейчас: ").append(show(now)).append("  — ").append(from).append('\n');
-        out.append("  по умолчанию для этой пушки: ").append(shipped != null ? shipped : "нет, берётся общее").append('\n');
-        out.append("  общее по умолчанию: ").append(show(code));
-        if (global != null && !global.equals(code)) out.append(" (у тебя в общем конфиге: ").append(show(global)).append(')');
-        String text = out.toString();
+        String text = GripTexts.describe(id.toString(), key);
         c.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
-    }
-
-    private static String show(String v) {
-        return v == null ? "?" : v.isEmpty() ? "(пусто)" : v;
     }
 
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> keys(
@@ -169,8 +143,7 @@ public final class GripCommand {
         Identifier id = held(c);
         if (id == null) return 0;
         var own = Grips.overrides(id.toString());
-        c.getSource().sendSuccess(() -> Component.literal(id + (own.isEmpty() ? ": своих настроек нет, всё из общего конфига"
-                : ": " + own.toString().replaceAll("[{}]", ""))), false);
+        c.getSource().sendSuccess(() -> Component.literal(GripTexts.settings(id.toString(), own)), false);
         return 1;
     }
 
