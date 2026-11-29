@@ -24,7 +24,6 @@ import net.minecraft.world.item.ItemStack;
 //          | ======== durability
 // One block per receiver (akimbo and multi-barrel guns get several, stacked upward).
 public final class Hud {
-    private static final int GREY = 0xCCFFFFFF;
     private static final int H_INTS = acup.gunfeel.host.NtmGunHud.H_INTS, H_FLOATS = acup.gunfeel.host.NtmGunHud.H_FLOATS,
             H_OBJECTS = acup.gunfeel.host.NtmGunHud.H_OBJECTS, H_KIND = acup.gunfeel.host.NtmGunHud.H_KIND,
             H_AMOUNT = acup.gunfeel.host.NtmGunHud.H_AMOUNT, H_CAPACITY = acup.gunfeel.host.NtmGunHud.H_CAPACITY,
@@ -38,13 +37,15 @@ public final class Hud {
     public static void render(GuiGraphicsExtractor g, LocalPlayer player, ItemStack stack, ItemGunBaseNT gun) {
         ClientSmoke.hudDrawn();
         Font font = Minecraft.getInstance().font;
-        int right = g.guiWidth() - 8;
-        int bottom = g.guiHeight() - 8;
+        int right = HudPainter.edge(g.guiWidth());
+        int bottom = HudPainter.edge(g.guiHeight());
         int n = HudBase.read(EntityBody.of(player), acup.gunfeel.host.Body.MAIN_HAND);
-        for (int i = 0; i < n; i++) {
-            block(g, font, player, stack, HudBase.block(i), right, bottom);
-            bottom -= 34;
-        }
+        DRAW.g = g;
+        DRAW.font = font;
+        DRAW.player = player;
+        DRAW.stack = stack;
+        HudPainter.render(DRAW, stack, n, right, bottom);
+        DRAW.release();
     }
 
     // NTM's reads of the HUD (NtmGunHud.hudBlocks), in the order render and block made them before the port; the HUD's
@@ -126,80 +127,45 @@ public final class Hud {
         }
     }
 
-    private static void block(GuiGraphicsExtractor g, Font font, LocalPlayer player, ItemStack stack, HudBase.Block b,
-            int right, int bottom) {
-        if (HudShots.skip == 2) return;
-        int top = bottom - 30;
-        String big = b.big, small = b.small;
-        ItemStack icon = (ItemStack) b.icon;
-        acup.gunfeel.gl54.Gl54Hud.Model gl = b.gl;
-        boolean drawGun = b.drawGun;
-        float health = b.health;
+    private static final Drawing DRAW = new Drawing();
 
-        // ammo icon and reserve, right-aligned
-        // a fixed column (as wide as "0000"), so a short ∞ or a belt without reserve does not move the icon and padlock
-        int smallW = Math.max(16, font.width("0000"));
-        int smallX = right - smallW;
-        if (small != null) {
-            // digits fill the column; a lone ∞ sits in its middle
-            int sx = small.equals("\u221E") ? smallX + (smallW - font.width(small)) / 2 : smallX;
-            g.text(font, small, sx, top + 2, GREY, true);
-        }
-        if (icon != null && !icon.isEmpty()) g.item(icon, smallX, top + 12);
-        if (b.locked) lock(g, smallX + 18, top + 17);
+    private static final class Drawing implements HudPainter.Draw {
+        GuiGraphicsExtractor g;
+        Font font;
+        LocalPlayer player;
+        ItemStack stack;
+        Matrix3x2fStack pose;
 
-        // big magazine count at 2x, leading zeros dimmed
-        int bigW = font.width(big) * 2;
-        int bigX = smallX - 4 - bigW;
-        Matrix3x2fStack pose = g.pose();
-        pose.pushMatrix();
-        pose.translate(bigX, top + 2);
-        pose.scale(2F, 2F);
-        int lead = b.lead;
-        String zeros = big.substring(0, lead);
-        int color = b.color, dim = b.dim;
-        if (!zeros.isEmpty()) g.text(font, zeros, 0, 0, dim, true);
-        g.text(font, big.substring(lead), font.width(zeros), 0, color, true);
-        pose.popMatrix();
+        // not to keep the player and its world after the frame
+        void release() {
+            g = null;
+            font = null;
+            player = null;
+            stack = null;
+            pose = null;
+        }
 
-        // durability bar under the numbers
-        int barL = bigX, barR = right, barY = top + 28;
-        g.fill(barL, barY, barR, barY + 2, 0x80000000);
-        if (gl != null && gl.bar() >= 0F) { // reloading: the bar of the reload instead of the durability
-            g.fill(barL, barY, barL + Math.round((barR - barL) * gl.bar()), barY + 2, acup.gunfeel.gl54.Gl54Hud.BAR_COLOR);
-        } else {
-            int fillR = barL + Math.round((barR - barL) * health);
-            g.fill(barL, barY, fillR, barY + 2, HudColors.durabilityColor(health));
+        @Override public int skip() { return HudShots.skip; }
+        @Override public int width(String text) { return font.width(text); }
+        @Override public boolean empty(Object item) { return ((ItemStack) item).isEmpty(); }
+        @Override public void text(String text, int x, int y, int color, boolean shadow) { g.text(font, text, x, y, color, shadow); }
+        @Override public void fill(int x0, int y0, int x1, int y1, int color) { g.fill(x0, y0, x1, y1, color); }
+        @Override public void item(Object item, int x, int y) { g.item((ItemStack) item, x, y); }
+        @Override public void push2x(int x, int y) {
+            pose = g.pose();
+            pose.pushMatrix();
+            pose.translate(x, y);
+            pose.scale(2F, 2F);
         }
-        // the barrel's heat (acup.gunfeel.heat.Overheat, the M2 and the AM-180) just under it while warm: yellow, to red as
-        // its effects come on
-        float heat = acup.gunfeel.heat.Overheat.heat(stack, player.level().getGameTime());
-        if (heat > 0.02F) {
-            int heatY = barY + 3;
-            g.fill(barL, heatY, barR, heatY + 2, 0x80000000);
-            g.fill(barL, heatY, barL + Math.round((barR - barL) * heat), heatY + 2, HudColors.heatColor(heat));
+        @Override public void pop() { pose.popMatrix(); }
+        @Override public float heat() { return acup.gunfeel.heat.Overheat.heat(stack, player.level().getGameTime()); }
+        @Override public Object silhouette() { return Silhouette.get(stack.getItem()); }
+        @Override public void blit(Object silhouette, int x, int y, float u, float v, int w, int h, int tw, int th, int sw, int sh) {
+            g.blit(RenderPipelines.GUI_TEXTURED, (Identifier) silhouette, x, y, u, v, w, h, tw, th, sw, sh);
         }
-        // a mixed magazine: its order behind the barrel's grenade as coloured dots (2 x 2, 3 px apart)
-        if (gl != null) for (int i = 0; i < gl.dots().length; i++) g.fill(bigX + i * 3, top + 21, bigX + i * 3 + 2, top + 23, gl.dots()[i]);
-
-        // separator and gun icon
-        int sepX = bigX - 6;
-        g.fill(sepX, top, sepX + 1, bottom, 0xCCFFFFFF);
-        if (drawGun && HudShots.skip != 1) {
-            Identifier silhouette = Silhouette.get(stack.getItem());
-            if (silhouette != null) {
-                int w = 72, h = w * Silhouette.H / Silhouette.W;
-                g.blit(RenderPipelines.GUI_TEXTURED, silhouette, sepX - 6 - w, top + (30 - h) / 2, 0F, 0F, w, h,
-                        Silhouette.W, Silhouette.H, Silhouette.W, Silhouette.H);
-            } else {
-                g.item(stack, sepX - 6 - 16, top + 7);
-            }
-        }
-        // LOW AMMO blinking under the silhouette instead of the red number (this gun only)
-        if (gl != null && gl.lowAmmo() && drawGun && acup.gunfeel.gl54.Gl54Hud.blinkOn(lowClock())) {
-            String text = net.minecraft.client.resources.language.I18n.get("ntmgunfeel.gl54.low_ammo");
-            g.text(font, text, sepX - 6 - 72 + 36 - font.width(text) / 2, top + 28, acup.gunfeel.gl54.Gl54Hud.LOW_COLOR, true);
-        }
+        @Override public void nextStratum() { g.nextStratum(); }
+        @Override public long lowClock() { return Hud.lowClock(); }
+        @Override public String translate(String key) { return net.minecraft.client.resources.language.I18n.get(key); }
     }
 
     // the clock of the blink; a stand sets it (HudShots) to take a frame in a known half
@@ -209,18 +175,4 @@ public final class Hud {
         return lowClockFixed >= 0 ? lowClockFixed : net.minecraft.util.Util.getMillis();
     }
 
-    // the ammo lock: a small grey padlock (5 x 7), with a shadow
-    private static void lock(GuiGraphicsExtractor g, int x, int y) {
-        g.nextStratum(); // above the item icon
-        for (int pass = 0; pass < 2; pass++) {
-            int o = pass == 0 ? 1 : 0, c = pass == 0 ? 0x80000000 : 0xFFA0A0A0;
-            g.fill(x + 1 + o, y + o, x + 4 + o, y + 1 + o, c); // shackle top
-            g.fill(x + 1 + o, y + 1 + o, x + 2 + o, y + 3 + o, c);
-            g.fill(x + 3 + o, y + 1 + o, x + 4 + o, y + 3 + o, c);
-            g.fill(x + o, y + 3 + o, x + 5 + o, y + 7 + o, c); // body
-        }
-        g.fill(x + 2, y + 4, x + 3, y + 6, 0xFF505050); // keyhole
-    }
-
-    // yellow below the heat where it starts to tell, to red at the top
 }

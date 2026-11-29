@@ -29,8 +29,8 @@ import acup.gunfeel.host.AmmoShelf;
 
 // AmmoLockBase's shelf on 26.2 (AmmoLock.Shelf): each method the one game call the old AmmoLock made in its place
 // (2520a8b: count, pick, belt, reload; d186958: unload), named after it; the facades MixinAmmoLock, MixinAmmoLockBelt,
-// the HUD, the menu, the AI and the stands call keep their descriptors, and only pass on to core; select, still here,
-// reads and unloads as it did
+// the HUD, the menu, the AI and the stands call keep their descriptors, and only pass on to core; select's game reads
+// through its nested adapter still unload and reload in the same order
 class AmmoShelfReads26Test {
     static final Map<String, List<String>> WANT = new TreeMap<>();
 
@@ -82,6 +82,22 @@ class AmmoShelfReads26Test {
         List<String> out = new ArrayList<>();
         for (AbstractInsnNode i : m.instructions) {
             if (i instanceof MethodInsnNode x) out.add(x.owner + "." + x.name + x.desc);
+            if (i instanceof FieldInsnNode x) out.add(x.owner + "." + x.name + ":" + x.desc);
+        }
+        return out;
+    }
+
+    // Expand only select's version boundary: the old expected game calls below remain unchanged.
+    static List<String> selectionAccesses(MethodNode m) throws Exception {
+        ClassNode adapter = node(Class.forName("acup.gunfeel.AmmoLock$Selection", false, AmmoLock.class.getClassLoader()));
+        List<String> out = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) {
+            if (i instanceof MethodInsnNode x) {
+                if (x.owner.equals("acup/gunfeel/AmmoLockBase$Selection")) {
+                    MethodNode call = adapter.methods.stream().filter(a -> a.name.equals(x.name) && a.desc.equals(x.desc)).findFirst().orElseThrow();
+                    out.addAll(accesses(call));
+                } else out.add(x.owner + "." + x.name + x.desc);
+            }
             if (i instanceof FieldInsnNode x) out.add(x.owner + "." + x.name + ":" + x.desc);
         }
         return out;
@@ -147,6 +163,9 @@ class AmmoShelfReads26Test {
     // select at d186958, every game call in its order: unload, then the magazine emptied, its type set, the reload
     @Test
     void selectUnloadsThenEmptiesThenReloadsAsItDid() throws Exception {
+        assertEquals(List.of("acup/gunfeel/AmmoLock.SELECTION:Lacup/gunfeel/AmmoLock$Selection;",
+                "acup/gunfeel/AmmoLockBase.select(Ljava/lang/Object;ILacup/gunfeel/AmmoLockBase$Selection;)V", "RETURN"),
+                code(own(node(AmmoLock.class), "select")));
         assertEquals(List.of(
                 "net/minecraft/server/level/ServerPlayer.getMainHandItem()Lnet/minecraft/world/item/ItemStack;",
                 "net/minecraft/world/item/ItemStack.getItem()Lnet/minecraft/world/item/Item;",
@@ -175,6 +194,6 @@ class AmmoShelfReads26Test {
                 "com/hbm/handler/HbmKeybinds$EnumKeybind.RELOAD:Lcom/hbm/handler/HbmKeybinds$EnumKeybind;",
                 "com/hbm/items/weapon/sedna/ItemGunBaseNT.handleKeybind(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/HbmKeybinds$EnumKeybind;Z)V",
                 "com/hbm/handler/HbmKeybinds$EnumKeybind.RELOAD:Lcom/hbm/handler/HbmKeybinds$EnumKeybind;",
-                "com/hbm/items/weapon/sedna/ItemGunBaseNT.handleKeybind(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/HbmKeybinds$EnumKeybind;Z)V"), accesses(own(node(AmmoLock.class), "select")));
+                "com/hbm/items/weapon/sedna/ItemGunBaseNT.handleKeybind(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/HbmKeybinds$EnumKeybind;Z)V"), selectionAccesses(own(node(AmmoLockBase.class), "select")));
     }
 }

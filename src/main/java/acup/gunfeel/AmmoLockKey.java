@@ -20,10 +20,16 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class AmmoLockKey {
     public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath("ntmgunfeel", "main"));
     public static final KeyMapping KEY = new KeyMapping("key.ntmgunfeel.ammo_lock", 89 /* GLFW_KEY_Y */, CATEGORY);
-    private static final long HOLD_MS = 250;
+    private static final AmmoKeyClock CLOCK = new AmmoKeyClock();
+    private static final Menu MENU = new Menu();
 
-    private static boolean wasDown, held;
-    private static long downAt;
+    private static final class Menu implements AmmoKeyClock.Menu {
+        ItemStack stack;
+        Minecraft mc;
+        @Override public boolean isOpen() { return RadialMenu.isOpen(); }
+        @Override public boolean sameGun() { return stack.getItem() == RadialMenu.gun().getItem(); }
+        @Override public boolean screenOpen() { return mc.gui.screen() != null; }
+    }
 
     private AmmoLockKey() {
     }
@@ -68,24 +74,15 @@ public final class AmmoLockKey {
         boolean down = KEY.isDown() && mc.gui.screen() == null;
         long now = GunClock.millis();
 
-        if (RadialMenu.isOpen() && (!gun || stack.getItem() != RadialMenu.gun().getItem() || mc.gui.screen() != null)) RadialMenu.close();
-
-        if (down && !wasDown) {
-            downAt = now;
-            held = false;
-        }
-        if (down && !held && now - downAt >= HOLD_MS) {
-            held = true;
-            if (gun) RadialMenu.open(stack);
-        }
-        if (!down && wasDown) {
-            if (RadialMenu.isOpen()) {
-                RadialMenu.close(); // let go without a click: nothing changes
-            } else if (!held && gun) {
-                send(AmmoLockPayload.INSTANCE);
-            }
-        }
-        wasDown = down;
+        MENU.stack = stack;
+        MENU.mc = mc;
+        if (CLOCK.close(gun, MENU) == AmmoKeyClock.CLOSE) RadialMenu.close();
+        if (CLOCK.press(down, gun, now) == AmmoKeyClock.OPEN) RadialMenu.open(stack);
+        int action = CLOCK.release(down, gun, MENU);
+        if (action == AmmoKeyClock.CLOSE) RadialMenu.close();
+        else if (action == AmmoKeyClock.LOCK) send(AmmoLockPayload.INSTANCE);
+        CLOCK.finish(down);
+        MENU.stack = null;
     }
 
     private static void send(CustomPacketPayload p) {
