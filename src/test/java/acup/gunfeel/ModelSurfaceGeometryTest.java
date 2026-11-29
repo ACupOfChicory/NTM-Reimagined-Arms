@@ -13,14 +13,14 @@ class ModelSurfaceGeometryTest {
         var cube=ModelPoseCaptureTest.PARTS.cubes(root.getChild("right_leg")).getFirst();
         try(var stream=getClass().getResourceAsStream("/assets/minecraft/textures/entity/chicken/chicken_temperate.png")) {
             var image=javax.imageio.ImageIO.read(stream);
-            var mask=ModelTextureMask.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
+            var mask=MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
             var raw=new ArrayList<Float>();
             for(var face:cube.polygons) for(int i:new int[]{0,1,2,0,2,3}) {
                 var v=face.vertices()[i]; raw.add(v.x()/16); raw.add(v.y()/16); raw.add(v.z()/16); raw.add(v.u()); raw.add(v.v());
             }
             float[] data=new float[raw.size()]; for(int i=0;i<data.length;i++) data[i]=raw.get(i);
             var geometry=ModelSurfaceGeometry.bake(data,mask);
-            var expected=new ArrayList<ModelBox>(); ModelCubeGeometry.bake(cube,mask).append(expected,"cpu",new Matrix4f(),0,0,0);
+            var expected=new ArrayList<ModelBox>(); ModelCubes.bake(cube,mask).append(expected,"cpu",new Matrix4f(),0,0,0);
             var actual=new ArrayList<ModelBox>(); geometry.append(actual,"gpu",new Matrix4f(),0,0,0);
             assertFalse(geometry.solid());
             int hit=0,miss=0;

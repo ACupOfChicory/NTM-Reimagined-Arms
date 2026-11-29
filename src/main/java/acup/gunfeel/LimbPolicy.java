@@ -8,5 +8,5 @@ final class LimbPolicy {
     static boolean eligible(EntityType<?> type) {
         var size=type.getDimensions();return eligible(size.width(),size.height());
     }
-    static boolean eligible(float width,float height) { return Math.max(width,height)>=1.3F; }
+    static boolean eligible(float width,float height) { return HitFilters.limbs(width,height); }
 }

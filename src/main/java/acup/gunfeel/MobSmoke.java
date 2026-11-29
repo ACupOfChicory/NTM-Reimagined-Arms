@@ -345,7 +345,7 @@ public final class MobSmoke {
                 RESULTS.add(new Result(true,CASES.get(index)+": клиент, состояние рендера="+state.getClass().getSimpleName()
                         +", живое="+(state instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState)));
                 var rule=ModelHits.turn(target.getClass());
-                if(rule==ModelHits.Turn.YAW || rule==ModelHits.Turn.YAW_BACK) lagBody=target.getYRot()+LAG;
+                if(rule==ModelTurns.Turn.YAW || rule==ModelTurns.Turn.YAW_BACK) lagBody=target.getYRot()+LAG;
                 stage=12; since=System.nanoTime();
             } else stage=0;
         } else if(stage==12 && seconds()>2) {
@@ -655,7 +655,7 @@ public final class MobSmoke {
                             // by the client's frames: they part by 5 degrees a tick of how much longer one pose took to
                             // come in than the other, and the fit by its 1 degree step. Without the client's frames, a tick
                             double tolerance=3;
-                            if(ModelHits.turn(target.getClass())==ModelHits.Turn.SPIN) {
+                            if(ModelHits.turn(target.getClass())==ModelTurns.Turn.SPIN) {
                                 var a=phase(was);var b=phase(now);
                                 double delay=a==null || b==null?1:Math.abs(((int)part(fresh,"age")-(int)part(kept,"age"))-(b.tick()-a.tick()));
                                 tolerance=5*delay+(a==null || b==null?.5:1);

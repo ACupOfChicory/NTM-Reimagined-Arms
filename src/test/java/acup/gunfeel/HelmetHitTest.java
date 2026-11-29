@@ -6,7 +6,7 @@ import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-/** A shot on a helmet is a shot in the head (ModelHits.partAt, ModelHits.helmet). */
+/** A shot on a helmet is a shot in the head (ModelHits.partAt, ModelHitZones.helmet). */
 class HelmetHitTest {
     private static final double PX = 1.0 / 16;
 
@@ -34,45 +34,45 @@ class HelmetHitTest {
 
     @Test
     void helmetsByName() {
-        assertTrue(ModelHits.helmet(true, "mesh/Helmet"));
-        assertTrue(ModelHits.helmet(true, "mesh/Head"));
-        assertTrue(ModelHits.helmet(true, "mesh/Eyes"));
+        assertTrue(ModelHitZones.helmet(true, "mesh/Helmet"));
+        assertTrue(ModelHitZones.helmet(true, "mesh/Head"));
+        assertTrue(ModelHitZones.helmet(true, "mesh/Eyes"));
         // NTM's layer armour on a bot (the owner's log) and Flywheel's draw of vanilla's helmet
-        assertTrue(ModelHits.helmet(true, "root/head/hat/armor/draws/0"));
-        assertTrue(ModelHits.helmet(true, "mesh/root/armor/slots/0/draws/0/tree/head"));
-        assertFalse(ModelHits.helmet(true, "mesh/root/armor/slots/1/draws/0/tree/body"));
-        assertFalse(ModelHits.helmet(true, "mesh/Chest"));
+        assertTrue(ModelHitZones.helmet(true, "root/head/hat/armor/draws/0"));
+        assertTrue(ModelHitZones.helmet(true, "mesh/root/armor/slots/0/draws/0/tree/head"));
+        assertFalse(ModelHitZones.helmet(true, "mesh/root/armor/slots/1/draws/0/tree/body"));
+        assertFalse(ModelHitZones.helmet(true, "mesh/Chest"));
         // a mob's own part, and a suit's group with nothing on the head
-        assertFalse(ModelHits.helmet(true, "mesh/root/head"));
-        assertFalse(ModelHits.helmet(false, "mesh/Helmet"));
+        assertFalse(ModelHitZones.helmet(true, "mesh/root/head"));
+        assertFalse(ModelHitZones.helmet(false, "mesh/Helmet"));
         // a suit helmet's lamp (modelHitboxesSuits, on by default)
-        assertTrue(ModelHits.helmet(true, "mesh/Lamps"));
+        assertTrue(ModelHitZones.helmet(true, "mesh/Lamps"));
     }
 
     @Test
     void suitGroupsByThePieceThatDrawsThem() {
         // NTM's ArmorWorldRenderer: the helmet, the chest, the arms, the legs, the boots, the extras on the helmet or chest
-        assertEquals(ModelHits.Zone.HEAD, ModelHits.suitZone("mesh/Helmet"));
-        assertEquals(ModelHits.Zone.HEAD, ModelHits.suitZone("mesh/Lamps"));
-        assertEquals(ModelHits.Zone.BODY, ModelHits.suitZone("mesh/Chest"));
-        assertEquals(ModelHits.Zone.BODY, ModelHits.suitZone("mesh/Body"));
-        assertEquals(ModelHits.Zone.BODY, ModelHits.suitZone("mesh/Jetpack"));
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.suitZone("mesh/LeftArm"));
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.suitZone("mesh/RightLeg"));
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.suitZone("mesh/LeftBoot"));
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.suitZone("mesh/RightFoot"));
-        assertEquals(1, ModelHits.suitSlot("mesh/RightArm"));
-        assertEquals(2, ModelHits.suitSlot("mesh/LeftLeg"));
-        assertEquals(3, ModelHits.suitSlot("mesh/LeftFoot"));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHitZones.suitZone("mesh/Helmet"));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHitZones.suitZone("mesh/Lamps"));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHitZones.suitZone("mesh/Chest"));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHitZones.suitZone("mesh/Body"));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHitZones.suitZone("mesh/Jetpack"));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHitZones.suitZone("mesh/LeftArm"));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHitZones.suitZone("mesh/RightLeg"));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHitZones.suitZone("mesh/LeftBoot"));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHitZones.suitZone("mesh/RightFoot"));
+        assertEquals(1, ModelHitZones.suitSlot("mesh/RightArm"));
+        assertEquals(2, ModelHitZones.suitSlot("mesh/LeftLeg"));
+        assertEquals(3, ModelHitZones.suitSlot("mesh/LeftFoot"));
         // a mob's own part, a layer's draw, no group of a suit
-        assertNull(ModelHits.suitZone("mesh/root/left_arm"));
-        assertNull(ModelHits.suitZone("root/head/hat/armor/draws/0"));
-        assertNull(ModelHits.suitZone("mesh/Tail"));
+        assertNull(ModelHitZones.suitZone("mesh/root/left_arm"));
+        assertNull(ModelHitZones.suitZone("root/head/hat/armor/draws/0"));
+        assertNull(ModelHitZones.suitZone("mesh/Tail"));
         // only under its own piece: the arms are the chestplate's
         boolean[] chestOnly = {false, true, false, false};
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.suitPiece(chestOnly, "mesh/LeftArm"));
-        assertNull(ModelHits.suitPiece(chestOnly, "mesh/LeftLeg"));
-        assertNull(ModelHits.suitPiece(chestOnly, "mesh/Head"));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHitZones.suitPiece(chestOnly, "mesh/LeftArm"));
+        assertNull(ModelHitZones.suitPiece(chestOnly, "mesh/LeftLeg"));
+        assertNull(ModelHitZones.suitPiece(chestOnly, "mesh/Head"));
     }
 
     @Test
@@ -81,18 +81,18 @@ class HelmetHitTest {
         boolean[] ntm = {true, true, true, true};
         // the whole suit drawn by its own model: nothing left to grow the zones by
         var suit = List.of(HEAD, HELMET, CHEST, box("mesh/LeftLeg", 0, 0, 0, 4, 12, 4), box("mesh/RightBoot", 0, 0, 0, 4, 4, 4));
-        assertFalse(ModelHits.unsuited(all, ntm, suit).any());
+        assertFalse(ModelHitZones.unsuited(all, ntm, suit).any());
         // the chest and the helmet by their model; the legs and boots (not drawn as groups) still grow theirs
-        assertEquals(new WornGear.Worn(WornGear.Head.NONE, false, true, true), ModelHits.unsuited(all, ntm, BOXES));
+        assertEquals(new WornGear.Worn(WornGear.Head.NONE, false, true, true), ModelHitZones.unsuited(all, ntm, BOXES));
         // a group under no NTM piece (a mob's own "Head"), or no group at all: as worn
         boolean[] notNtm = {false, true, true, true};
-        assertEquals(new WornGear.Worn(WornGear.Head.ARMOR, false, true, true), ModelHits.unsuited(all, notNtm, BOXES));
-        assertEquals(all, ModelHits.unsuited(all, ntm, List.of(HEAD)));
+        assertEquals(new WornGear.Worn(WornGear.Head.ARMOR, false, true, true), ModelHitZones.unsuited(all, notNtm, BOXES));
+        assertEquals(all, ModelHitZones.unsuited(all, ntm, List.of(HEAD)));
         // an extra on the chest (a jetpack) over armour drawn as a layer: the chest still grows its zones
         var extra = List.of(HEAD, box("mesh/Jetpack", -4, 14, 2, 8, 8, 4), box("mesh/Lamps", -4, 30, -4, 8, 2, 8));
-        assertEquals(all, ModelHits.unsuited(all, ntm, extra));
+        assertEquals(all, ModelHitZones.unsuited(all, ntm, extra));
         // a skull on the head is no suit's helmet
         var skull = new WornGear.Worn(WornGear.Head.SKULL, true, false, false);
-        assertEquals(new WornGear.Worn(WornGear.Head.SKULL, false, false, false), ModelHits.unsuited(skull, ntm, BOXES));
+        assertEquals(new WornGear.Worn(WornGear.Head.SKULL, false, false, false), ModelHitZones.unsuited(skull, ntm, BOXES));
     }
 }

@@ -13,8 +13,8 @@ class ModelCubeGeometryTest {
         try(var stream=getClass().getResourceAsStream("/assets/minecraft/textures/entity/chicken/chicken_temperate.png")) {
             assertNotNull(stream);
             var image=javax.imageio.ImageIO.read(stream);
-            var mask=ModelTextureMask.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
-            var geometry=ModelCubeGeometry.bake(leg,mask);
+            var mask=MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
+            var geometry=ModelCubes.bake(leg,mask);
             assertFalse(geometry.meshes().isEmpty(),"Прозрачная нога не должна становиться сплошной коробкой");
             var boxes=new ArrayList<ModelBox>(); geometry.append(boxes,"leg",new Matrix4f(),0,0,0);
             int empty=0,opaque=0;
@@ -50,11 +50,11 @@ class ModelCubeGeometryTest {
         var root=net.minecraft.client.model.ambient.BatModel.createBodyLayer().bakeRoot();
         try(var stream=getClass().getResourceAsStream("/assets/minecraft/textures/entity/bat/bat.png")) {
             assertNotNull(stream); var image=javax.imageio.ImageIO.read(stream);
-            var mask=ModelTextureMask.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
+            var mask=MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
             int[] flat={0};
             root.visit(new com.mojang.blaze3d.vertex.PoseStack(),(pose,name,index,cube) -> {
                 if(cube.maxZ!=cube.minZ) return;
-                var geometry=ModelCubeGeometry.bake(cube,mask);
+                var geometry=ModelCubes.bake(cube,mask);
                 var boxes=new ArrayList<ModelBox>(); geometry.append(boxes,name,new Matrix4f(),0,0,0);
                 assertTrue(geometry.visible(),name);
                 assertFalse(boxes.isEmpty(),name);

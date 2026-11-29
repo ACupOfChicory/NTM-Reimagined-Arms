@@ -4,10 +4,10 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-// What ModelSurface knows without the game: a shape's exact faces after its 16³ cells (Face; attach, faces, the
-// size word, present, valid) and a face cut down to the block it lies in (crop). ModelSurface extends it on each
-// version and meets the faces with the game's vectors and sides (hit, local, rotate, overlaps, inSide): its callers
-// name these members through it, ModelSurface.Face, ModelSurface.attach and so on.
+// A shape's exact faces after its 16³ cells (Face; attach, faces, the size word, present, valid), a face cut down to the
+// block it lies in (crop), the faces turned and moved (local, rotate, overlaps, turn) and the ray's way through them
+// (hit, inSide). ModelSurface extends it on each version and turns the game's vectors, sides and rotations into numbers;
+// its callers name these members through it, ModelSurface.Face, ModelSurface.attach and so on.
 class ModelSurfaceBase {
     ModelSurfaceBase() {
     }
@@ -140,5 +140,130 @@ class ModelSurfaceBase {
 
     static double number(long[] data, int at) {
         return Double.longBitsToDouble(data[at]);
+    }
+
+    // Direction.ordinal bits: DOWN, UP, NORTH, SOUTH, WEST, EAST.
+    static final int DOWN = 0, UP = 1, NORTH = 2, SOUTH = 3, WEST = 4, EAST = 5;
+
+    static Face local(Face face, int posX, int posY, int posZ, int rotation) {
+        double[] p = face.p().clone();
+        for (int i = 0; i < 9; i += 3) {
+            double x = p[i] - posX, z = p[i + 2] - posZ;
+            p[i] = switch (rotation) {
+                case 1 -> 1 - z;
+                case 2 -> 1 - x;
+                case 3 -> z;
+                default -> x;
+            };
+            p[i + 1] -= posY;
+            p[i + 2] = switch (rotation) {
+                case 1 -> x;
+                case 2 -> 1 - z;
+                case 3 -> 1 - x;
+                default -> z;
+            };
+        }
+        return new Face(p, face.uv(), face.width(), face.height(), face.alpha(), face.glass());
+    }
+
+    static long[] rotate(long[] shape, int rotation) {
+        long[] out = new long[65];
+        out[64] = shape[64];
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+            int[] n = turn(x, z, rotation);
+            for (int y = 0; y < 16; y++) if (ShapeCells.cell(shape, x, y, z)) {
+                int k = n[0] + 16 * (y + 16 * n[1]);
+                out[k >> 6] |= 1L << (k & 63);
+            }
+        }
+        return present(shape) ? attach(out, faces(shape).stream().map(f -> local(f, 0, 0, 0, rotation)).toList()) : out;
+    }
+
+    static boolean overlaps(Face f, int posX, int posY, int posZ) {
+        for (int axis = 0; axis < 3; axis++) {
+            double min = Math.min(f.p()[axis], Math.min(f.p()[axis + 3], f.p()[axis + 6]));
+            double max = Math.max(f.p()[axis], Math.max(f.p()[axis + 3], f.p()[axis + 6]));
+            double lo = axis == 0 ? posX : axis == 1 ? posY : posZ;
+            if (max < lo - 1e-7 || min > lo + 1 + 1e-7) return false;
+        }
+        return true;
+    }
+
+    // Rotation quarters: 0 NONE, 1 CLOCKWISE_90, 2 CLOCKWISE_180, 3 COUNTERCLOCKWISE_90.
+    // a cell (x, z) of a block turned by r, as BlockPos.rotate turns the block: {x, z}
+    static int[] turn(int x, int z, int r) {
+        return switch (r) {
+            case 1 -> new int[] {15 - z, x};
+            case 2 -> new int[] {15 - x, 15 - z};
+            case 3 -> new int[] {z, 15 - x};
+            default -> new int[] {x, z};
+        };
+    }
+
+    record Hit(double best, double nx, double ny, double nz, boolean metGlass) {
+    }
+
+    // hidden: the block's sides (bit Direction.ordinal) its neighbours hide, as the game leaves them undrawn
+    // (Block.shouldRenderFace: the end of a bar against the next bar). A face lying in such a side meets nothing:
+    // there is no pixel there, the bullet goes on into the neighbour's part, as holes are not put on it (Tracers)
+    static @Nullable Hit hit(long[] shape, double ox, double oy, double oz, double dx, double dy, double dz,
+            boolean leaving, boolean withinCell, int hidden) {
+        double best = Double.POSITIVE_INFINITY;
+        boolean found = false;
+        double bestNx = 0, bestNy = 0, bestNz = 0;
+        boolean metGlass = false;
+        int windows = -1; // asked of the server's settings only when a window is there
+        int at = 66;
+        for (int i = 0; i < shape[65]; i++) {
+            double ax = number(shape, at), ay = number(shape, at + 1), az = number(shape, at + 2);
+            double ex = number(shape, at + 3) - ax, ey = number(shape, at + 4) - ay, ez = number(shape, at + 5) - az;
+            double fx = number(shape, at + 6) - ax, fy = number(shape, at + 7) - ay, fz = number(shape, at + 8) - az;
+            double nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx;
+            double facing = nx * dx + ny * dy + nz * dz;
+            int w = width(shape[at + 15]), h = (int) shape[at + 15];
+            boolean glass = (shape[at + 15] & GLASS) != 0;
+            if (glass && !leaving && windows < 0) windows = MachineGlass.on() ? 1 : 0;
+            if ((!glass || !leaving && windows == 1) && (leaving ? facing > 1e-12 : facing < -1e-12) && !(hidden != 0 && inSide(shape, at, hidden))) {
+                double px = dy * fz - dz * fy, py = dz * fx - dx * fz, pz = dx * fy - dy * fx;
+                double det = ex * px + ey * py + ez * pz;
+                double sx = ox - ax, sy = oy - ay, sz = oz - az;
+                double b = (sx * px + sy * py + sz * pz) / det;
+                double qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex;
+                double c = (dx * qx + dy * qy + dz * qz) / det;
+                double t = (fx * qx + fy * qy + fz * qz) / det;
+                if (b >= -1e-8 && c >= -1e-8 && b + c <= 1 + 1e-8 && t > 1e-8 && t <= 1 && t < best) {
+                    double a = 1 - b - c;
+                    int u = Math.clamp((int) Math.floor(a * number(shape, at + 9) + b * number(shape, at + 11) + c * number(shape, at + 13)), 0, w - 1);
+                    int v = Math.clamp((int) Math.floor(a * number(shape, at + 10) + b * number(shape, at + 12) + c * number(shape, at + 14)), 0, h - 1);
+                    int pixel = u + w * v;
+                    double scaledX = dx * t, scaledY = dy * t, scaledZ = dz * t;
+                    double pointX = ox + scaledX, pointY = oy + scaledY, pointZ = oz + scaledZ;
+                    boolean inside = !withinCell || pointX >= -1e-7 && pointX <= 1 + 1e-7
+                            && pointY >= -1e-7 && pointY <= 1 + 1e-7 && pointZ >= -1e-7 && pointZ <= 1 + 1e-7;
+                    if (inside && (shape[at + 16 + (pixel >> 6)] >>> (pixel & 63) & 1L) != 0) {
+                        best = t;
+                        found = true;
+                        bestNx = nx;
+                        bestNy = ny;
+                        bestNz = nz;
+                        metGlass = glass;
+                    }
+                }
+            }
+            at += 16 + (w * h + 63) / 64;
+        }
+        if (!found) return null;
+        return new Hit(best, bestNx, bestNy, bestNz, metGlass);
+    }
+
+    // the face at `at` lies in one of the block's sides in `sides` (bit Direction.ordinal)
+    static boolean inSide(long[] shape, int at, int sides) {
+        for (int axis = 0; axis < 3; axis++) {
+            double a = number(shape, at + axis), b = number(shape, at + 3 + axis), c = number(shape, at + 6 + axis);
+            if (Math.max(a, Math.max(b, c)) - Math.min(a, Math.min(b, c)) > 1e-6) continue;
+            if (Math.abs(a - 1) < 1e-6 && (sides >> (axis == 0 ? EAST : axis == 1 ? UP : SOUTH) & 1) != 0) return true;
+            if (Math.abs(a) < 1e-6 && (sides >> (axis == 0 ? WEST : axis == 1 ? DOWN : NORTH) & 1) != 0) return true;
+        }
+        return false;
     }
 }

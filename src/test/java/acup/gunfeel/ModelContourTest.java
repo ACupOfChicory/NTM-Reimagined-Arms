@@ -103,7 +103,7 @@ class ModelContourTest {
         var parts=new ModelPoseCapture.Parts() {
             public java.util.List<net.minecraft.client.model.geom.ModelPart.Cube> cubes(net.minecraft.client.model.geom.ModelPart part) { return access.cubes(part); }
             public java.util.Map<String,net.minecraft.client.model.geom.ModelPart> children(net.minecraft.client.model.geom.ModelPart part) { return access.children(part); }
-            public ModelCubeGeometry geometry(net.minecraft.client.model.geom.ModelPart.Cube cube) { return cache.computeIfAbsent(cube,c -> ModelCubeGeometry.bake(c,mask)); }
+            public ModelCubeGeometry geometry(net.minecraft.client.model.geom.ModelPart.Cube cube) { return cache.computeIfAbsent(cube,c -> ModelCubes.bake(c,mask)); }
         };
         return ModelPoseCapture.collect(root,new com.mojang.blaze3d.vertex.PoseStack(),0,0,0,parts).boxes();
     }
@@ -136,7 +136,7 @@ class ModelContourTest {
         for(int i=0;i<roots.size();i++) {
             var mask=png(textures[i]); String mob=textures[i];
             roots.get(i).visit(new com.mojang.blaze3d.vertex.PoseStack(),(pose,name,index,cube) -> {
-                for(var mesh:ModelCubeGeometry.bake(cube,mask).meshes()) {
+                for(var mesh:ModelCubes.bake(cube,mask).meshes()) {
                     var edges=mesh.edges(); var triangles=mesh.triangles();
                     for(int k=0;k<edges.length;k+=6) {
                         int plane=-1,planes=0;
@@ -170,10 +170,10 @@ class ModelContourTest {
         return false;
     }
 
-    private ModelTextureMask.Alpha png(String name) throws Exception {
+    private MaskAlpha png(String name) throws Exception {
         try(var stream=getClass().getResourceAsStream("/assets/minecraft/textures/entity/"+name)) {
             assertNotNull(stream,name); var image=javax.imageio.ImageIO.read(stream);
-            return ModelTextureMask.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
+            return MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
         }
     }
 

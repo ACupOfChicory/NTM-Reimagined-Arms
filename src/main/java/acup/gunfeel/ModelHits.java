@@ -1,5 +1,8 @@
 package acup.gunfeel;
 
+import static acup.gunfeel.ModelHitZones.*;
+import acup.gunfeel.ModelTurns.Turn;
+
 import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -146,13 +149,6 @@ public final class ModelHits {
         var id=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
         return "hbm".equals(id.getNamespace()) && ("entity_fbi".equals(id.getPath()) || "entity_test_dummy".equals(id.getPath()));
     }
-    static WornGear.Worn drawn(WornGear.Worn worn,List<ModelBox> boxes) {
-        if(!worn.any()) return worn;
-        var head=worn.head();
-        if(head==WornGear.Head.ARMOR || head!=WornGear.Head.NONE && boxes.stream().anyMatch(b->b.part().contains("/wornHead/draws/")))
-            head=WornGear.Head.NONE;
-        return head==WornGear.Head.NONE?WornGear.Worn.NOTHING:new WornGear.Worn(head,false,false,false);
-    }
 
     // zones ModelHeads found on the bare model, grown with what is worn
     private static List<HeadZone> wornZones(Entity target,PoseAt p,List<HeadZone> zones) {
@@ -170,132 +166,17 @@ public final class ModelHits {
         return worn.any()?WornGear.zones(zones,worn,WornGear.humanoid(p.boxes()),WornGear.split(p.boxes())):zones;
     }
 
-    /**
-     * What is worn, less the pieces an NTM suit draws by its own model (its groups among the pose's boxes): those are
-     * caught as they are drawn and a shot on them takes the part they cover (suitPiece), so they grow no zone. Grown,
-     * the head's and the arms' zones took the bare body by the neck and the shoulders where a suit leaves it open
-     * (Bismuth, Diesel: 5 % of the shots on the body as the head or a limb).
-     */
-    static WornGear.Worn unsuited(WornGear.Worn worn,boolean[] ntm,List<ModelBox> boxes) {
-        if(ntm==NONE_WORN) return worn;
-        boolean[] own=new boolean[4];boolean any=false;
-        for(var b:boxes) {
-            int s=suitSlot(b.part());
-            // by the piece's own group (an extra, a jetpack or a lamp, may ride on armour drawn as a layer); the helmet
-            // as the head only with modelHitboxesHelmet (helmet())
-            if(s<0 || !ntm[s] || own[s] || !SUIT_MAIN.contains(b.part().substring(b.part().lastIndexOf('/')+1)) || s==0 && !helmetsOn()) continue;
-            own[s]=true;any=true;
-        }
-        if(!any) return worn;
-        return new WornGear.Worn(own[0] && worn.head()==WornGear.Head.ARMOR?WornGear.Head.NONE:worn.head(),
-                worn.chest() && !own[1],worn.legs() && !own[2],worn.feet() && !own[3]);
-    }
-    enum Zone { HEAD, LIMB, BODY }
-
-    // a piece of armour as a layer's draw: NtmMeshHits' "<part>/armor/draws/0", Flywheel's ".../armor/slots/<n>/draws/<n>/tree/<part>"
-    static boolean armourPiece(String name) {
-        return name.contains("/armor/") && name.contains("/draws/");
-    }
-
-    // the part under a piece of armour, by its last name
-    static Zone armourPartZone(String piece) {
-        int tree=piece.indexOf("/tree/");
-        String part=tree>=0?piece.substring(tree+6):piece.substring(0,piece.indexOf("/armor/"));
-        return switch(WornGear.name(part)) {
-            case "head","hat" -> Zone.HEAD;
-            case "right_arm","left_arm","right_leg","left_leg",WornGear.FOREARM,WornGear.SHIN -> Zone.LIMB;
-            default -> Zone.BODY;
-        };
-    }
-
-    /** how far a point lies off a box's surface, blocks: out of it, or in from its nearest face */
-    static double surface(ModelBox b,Vec3 p) {
-        Vec3 u=new Vec3(b.ux(),b.uy(),b.uz()),v=new Vec3(b.vx(),b.vy(),b.vz()),w=new Vec3(b.wx(),b.wy(),b.wz());
-        double det=u.dot(v.cross(w));if(!Double.isFinite(det) || Math.abs(det)<1e-12) return Double.POSITIVE_INFINITY;
-        var d=p.subtract(b.x(),b.y(),b.z());
-        double[] f={d.dot(v.cross(w))/det,u.dot(d.cross(w))/det,u.dot(v.cross(d))/det},len={u.length(),v.length(),w.length()};
-        double out=0,in=Double.POSITIVE_INFINITY;
-        for(int i=0;i<3;i++) {
-            double o=Math.max(0,Math.max(-f[i],f[i]-1))*len[i];out+=o*o;
-            in=Math.min(in,Math.min(f[i],1-f[i])*len[i]);
-        }
-        return out>0?Math.sqrt(out):in;
-    }
-
-    /** a shot lies on the face of the box it hit: further off any face than this, it lies on none (blocks, 1/50 px) */
-    static final double ON_FACE=1.0/16/50;
-
-    /**
-     * The bots: the part of the piece of armour a shot (in the model's frame) lies on, or null when the box whose face
-     * it lies on is no armour (the bare model: its own zones) or it lies on none. The nearest face of all the boxes is
-     * the one hit: a shot through a helmet's open face onto the head lies on the head's face, within the helmet.
-     */
+    // the game's points into core's (ModelHitZones): a shot in the model's frame
     static Zone armourZone(List<ModelBox> boxes,Vec3 local) {
-        ModelBox best=null;double least=ON_FACE;
-        for(var b:boxes) { double d=surface(b,local);if(d<least) { least=d;best=b; } }
-        return best==null || !armourPiece(best.part())?null:armourPartZone(best.part());
+        return ModelHitZones.armourZone(boxes,local.x,local.y,local.z);
     }
 
-    /** how far off a part's drawn surface a shot may lie and still be on it, blocks (1/8 px) */
-    static final double ON_PART=1.0/16/8;
-
-    /**
-     * The part whose drawn surface (a cube's faces, a mesh's triangles) a shot (in the model's frame) lies on, the
-     * nearest within {@link #ON_PART}, or null. A short probe across the point along each axis, both ways: the part the
-     * shot met crosses it about its middle (the face it went in by or the one it would leave by), a part the point is
-     * merely inside of at its start. Parts further off the point than that are not probed.
-     */
     static ModelBox partAt(List<ModelBox> boxes,Vec3 local) {
-        ModelBox best=null;double least=ON_PART;
-        for(var b:boxes) {
-            if(!b.containsPoint(local.x,local.y,local.z) && surface(b,local)>ON_PART) continue;
-            for(int axis=0;axis<3;axis++) for(int sign=-1;sign<=1;sign+=2) {
-                double dx=axis==0?sign*ON_PART:0,dy=axis==1?sign*ON_PART:0,dz=axis==2?sign*ON_PART:0;
-                double t=b.clip(local.x-dx,local.y-dy,local.z-dz,local.x+dx,local.y+dy,local.z+dz);
-                if(t<0) continue;
-                double d=Math.abs(t-.5)*2*ON_PART;
-                if(d<least) { least=d;best=b; }
-            }
-        }
-        return best;
-    }
-
-    /**
-     * The groups of NTM's own suit models ("mesh/<group>"; T-51, HEV, AJR, NCR, BJ, FAU, Trenchmaster and the rest),
-     * by the piece that draws them and the part of the body it covers, as NTM's ArmorWorldRenderer registers them: the
-     * helmet, the chest, the arms, the legs, the boots, and the extras on the helmet (eyes, lamps, a light) or the chest
-     * (a jetpack, a fan, a glow, a cassette)
-     */
-    static final java.util.Set<String> SUIT_HELMETS=java.util.Set.of("Helmet","Head","Eyes","Lamps","Light");
-    /** the helmet's groups X953 knew (modelHitboxesSuits off keeps them alone) */
-    private static final java.util.Set<String> SUIT_HELMETS_X953=java.util.Set.of("Helmet","Head","Eyes");
-    static final java.util.Set<String> SUIT_CHEST=java.util.Set.of("Chest","Body","Jetpack","Fan","Glow","Cassette");
-    static final java.util.Set<String> SUIT_ARMS=java.util.Set.of("LeftArm","RightArm");
-    static final java.util.Set<String> SUIT_LEGS=java.util.Set.of("LeftLeg","RightLeg");
-    static final java.util.Set<String> SUIT_BOOTS=java.util.Set.of("LeftBoot","RightBoot","LeftFoot","RightFoot");
-    /** the groups that are the piece itself, not an extra on it */
-    private static final java.util.Set<String> SUIT_MAIN=java.util.Set.of("Helmet","Head","Chest","Body","LeftArm","RightArm","LeftLeg","RightLeg",
-            "LeftBoot","RightBoot","LeftFoot","RightFoot");
-
-    /** the slot whose piece draws a suit's group (0 head, 1 chest, 2 legs, 3 feet), or -1 for no group of a suit */
-    static int suitSlot(String part) {
-        if(!part.startsWith("mesh/") || part.startsWith("mesh/root")) return -1;
-        String g=part.substring(part.lastIndexOf('/')+1);
-        return SUIT_HELMETS.contains(g)?0:SUIT_CHEST.contains(g) || SUIT_ARMS.contains(g)?1:SUIT_LEGS.contains(g)?2:SUIT_BOOTS.contains(g)?3:-1;
-    }
-
-    /** the part of the body under a suit's group: the head, a limb (arms, legs, boots) or the body; null for none */
-    static Zone suitZone(String part) {
-        int slot=suitSlot(part);
-        if(slot<0) return null;
-        String g=part.substring(part.lastIndexOf('/')+1);
-        return slot==0?Zone.HEAD:SUIT_CHEST.contains(g)?Zone.BODY:Zone.LIMB;
+        return ModelHitZones.partAt(boxes,local.x,local.y,local.z);
     }
 
     private static final net.minecraft.world.entity.EquipmentSlot[] SUIT_SLOTS={net.minecraft.world.entity.EquipmentSlot.HEAD,
             net.minecraft.world.entity.EquipmentSlot.CHEST,net.minecraft.world.entity.EquipmentSlot.LEGS,net.minecraft.world.entity.EquipmentSlot.FEET};
-
-    private static final boolean[] NONE_WORN=new boolean[4];
 
     /**
      * which slots hold an NTM piece (a suit's group counts only under its piece: an NTM mob's own model may have a
@@ -314,40 +195,6 @@ public final class ModelHits {
         return out==null?NONE_WORN:out;
     }
 
-    /** the part a worn suit's group covers, or null when the part is no group of a piece worn */
-    static Zone suitPiece(boolean[] worn,String part) {
-        int slot=suitSlot(part);
-        return slot<0 || !worn[slot]?null:suitZone(part);
-    }
-
-    /**
-     * modelHitboxesHelmet (true; false: X949): a shot on a helmet is a shot in the head, whatever the helmet: vanilla's
-     * or NTM's layer armour caught as its draw over the head, an NTM suit's own helmet model (it stands further off the
-     * head than vanilla's 1.5 pixels the head's zone grows by: its edge was the body)
-     * by the part's name; {@code headWorn}: an NTM helmet is worn on the head (a lamp or a light of it: with
-     * modelHitboxesSuits)
-     */
-    static boolean helmet(boolean headWorn,String part) {
-        if(armourPiece(part)) return armourPartZone(part)==Zone.HEAD;
-        if(!headWorn || suitSlot(part)!=0) return false;
-        return SUIT_HELMETS_X953.contains(part.substring(part.lastIndexOf('/')+1)) || suitsOn();
-    }
-
-    /**
-     * modelHitboxesSuits (true; false: X953): a shot on an NTM suit's own model is a shot in the part its piece covers:
-     * the chest's (its collar, its breastplate) the body, the arms' (the shoulder pads, the sleeves) and the legs' and
-     * boots' the limb. The suit stands off the body further than the zones grow: its collar and shoulder pads were the
-     * head, its arms and legs the body (a bot in T-51: a quarter of the shots on the suit in the wrong part)
-     */
-    static boolean suitsOn() {
-        return ReaimTimes.flag("modelHitboxesSuits",true);
-    }
-
-    static boolean helmetsOn() {
-        return ReaimTimes.flag("modelHitboxesHelmet",true);
-    }
-
-    // what is worn, the armour of it: a helmet stays, a block or a skull on the head does not
     /**
      * Whose armour, caught as its layer's draws, is the part under it (armourZone): the bots always; every other mob
      * and a player with modelHitboxesSuits. Grown, a helmet's head zone reached a pixel past the neck into the
@@ -357,22 +204,6 @@ public final class ModelHits {
     static boolean layered(Entity target,List<ModelBox> boxes) {
         return bodyOnly(target) || suitsOn() && WornGear.humanoid(boxes);
     }
-    /**
-     * what is worn less the armour caught as a layer's draws: the head's piece takes the helmet's growth, a piece on
-     * the body or a limb the chest's, legs' and boots'; a skull or a block on the head stays
-     */
-    static WornGear.Worn unarmoured(WornGear.Worn worn,List<ModelBox> boxes) {
-        boolean head=false,rest=false;
-        for(var b:boxes) if(armourPiece(b.part())) { if(armourPartZone(b.part())==Zone.HEAD) head=true;else rest=true; }
-        if(!head && !rest) return worn;
-        return new WornGear.Worn(head && worn.head()==WornGear.Head.ARMOR?WornGear.Head.NONE:worn.head(),
-                worn.chest() && !rest,worn.legs() && !rest,worn.feet() && !rest);
-    }
-    static WornGear.Worn armour(WornGear.Worn worn) {
-        return worn.head()==WornGear.Head.ARMOR || worn.head()==WornGear.Head.NONE?worn
-                :new WornGear.Worn(WornGear.Head.NONE,worn.chest(),worn.legs(),worn.feet());
-    }
-
     public static boolean enabled() {
         return (!MobBenchMetrics.ENABLED || MobBenchMetrics.mode!=0)
                 && acup.gunfeel.compat.Feature.MODEL_HITBOXES.on() && ReaimTimes.flag("modelHitboxes", true);
@@ -638,9 +469,7 @@ public final class ModelHits {
         return HeadZone.local(world(box,cos,sin,position),zone.planes().stream().map(p->HeadZone.localPlane(box,p)).toList(),zone.pieces().stream().map(b->world(b,cos,sin,position)).toList());
     }
     private static ModelBox world(ModelBox box,double cos,double sin,Vec3 position) {
-        var origin=unturn(new Vec3(box.x(),box.y(),box.z()),cos,sin).add(position);
-        var u=unturn(new Vec3(box.ux(),box.uy(),box.uz()),cos,sin);var v=unturn(new Vec3(box.vx(),box.vy(),box.vz()),cos,sin);var w=unturn(new Vec3(box.wx(),box.wy(),box.wz()),cos,sin);
-        return new ModelBox(box.part(),origin.x,origin.y,origin.z,u.x,u.y,u.z,v.x,v.y,v.z,w.x,w.y,w.z,box.mesh());
+        return ModelTurns.world(box,cos,sin,position.x,position.y,position.z);
     }
     // Стенд и взрыв по частям (BlastParts): части позы в мире (без надетого, как worldBoxes) и размечена ли каждая головой и конечностью — сама
     // коробка зоны или куб коробки вокруг кубов части (HeadZone.pieces). По самой коробке, не по имени: у части
@@ -818,13 +647,7 @@ public final class ModelHits {
         return Optional.of(point);
     }
 
-    // How a mob's renderer turns it. Vanilla's turn a mob by its body, and so do most of NTM's (glyphids, Mask Man, the
-    // crabs); five do not. The hunter chopper is drawn by its yRot, the usual way round; its body follows yRot only while
-    // it moves, so a chopper that aims from where it hangs turns its model and not its body. The plastic bag is drawn by
-    // yRot the other way round; its body follows yRot only in water (Squid.aiStep). NTM's worm draws each piece by its
-    // yRot the other way round, and the body does not follow (the head sets yRot from its motion every tick). The FBI
-    // drone is drawn at a fixed angle of its id, the UFO spins 5 degrees a tick, whatever their body does.
-    enum Turn { BODY, YAW, YAW_BACK, WORM, FIXED, SPIN }
+    // how a mob's renderer turns it: ModelTurns.Turn; core's turnAngle and the game's fields for it
     private static final ClassValue<Turn> TURNS=new ClassValue<>() {
         @Override protected Turn computeValue(Class<?> type) { return turn(type); }
     };
@@ -844,22 +667,9 @@ public final class ModelHits {
     // age: this side's when the pose came in.
     // age is the mob's tickCount, which RenderUFO spins by; the client's game time jumps with the server's time packets.
     static double turnAngle(LivingEntity target, float yaw, float bodyYaw, float yRot, int age) {
-        return turnAngle(TURNS.get(target.getClass()), target.level().isClientSide(), target.yBodyRot, target.getYRot(),
+        return ModelTurns.turnAngle(TURNS.get(target.getClass()), target.level().isClientSide(), target.yBodyRot, target.getYRot(),
                 target.tickCount, yaw, bodyYaw, yRot, age);
     }
-    static double turnAngle(Turn turn, boolean client, float body, float yRotNow, long now, float yaw, float bodyYaw, float yRot, long tick) {
-        return switch(turn) {
-            case BODY -> turnAngle(client, body, yaw, bodyYaw);
-            // taken at the drawn yRot: turned by yRot alone, as the body is (the client's body is not sent)
-            case YAW -> turnAngle(client, yRotNow, yaw, yRot);
-            case YAW_BACK -> -turnAngle(client, yRotNow, yaw, yRot);
-            // the worm's bodies on the client and the server go each their own way: by yRot alone
-            case WORM -> -Math.toRadians(Mth.wrapDegrees(yRotNow - yRot));
-            case FIXED -> 0;
-            case SPIN -> -Math.toRadians(Mth.wrapDegrees((float)(5 * Math.floorMod(now - tick, 72L))));
-        };
-    }
-
     // The angle a client takes a pose at: its body, or for a mob drawn by its yRot (YAW, YAW_BACK) the yRot its renderer
     // turned it by. The client's body is not sent, and a mob that stands keeps it up to 50 degrees off its yRot
     // (LivingEntity.tickHeadTurn): a pose taken at that body would be turned on the server by the gap as well.
@@ -868,17 +678,11 @@ public final class ModelHits {
         return t == Turn.YAW || t == Turn.YAW_BACK ? Mth.rotLerp(partial, e.yRotO, e.getYRot()) : body;
     }
 
-    // Клиент сохраняет исходную интерполяцию и добавляет лишь движение корня после захвата.
-    // Сервер доворачивает от фактического угла полученной по сети геометрии.
-    static double turnAngle(boolean client, float currentYaw, float capturedYaw, float anchorYaw) {
-        return Math.toRadians(Mth.wrapDegrees(currentYaw - (client ? anchorYaw : capturedYaw)));
-    }
-
     private static Vec3 unturn(Vec3 p, double angle) {
         return unturn(p, Math.cos(angle), Math.sin(angle));
     }
     // Для многих частей одной позы cos и sin считаются один раз.
     private static Vec3 unturn(Vec3 p, double cos, double sin) {
-        return new Vec3(cos * p.x + sin * p.z, p.y, -sin * p.x + cos * p.z);
+        return new Vec3(ModelTurns.unturnX(p.x, p.z, cos, sin), p.y, ModelTurns.unturnZ(p.x, p.z, cos, sin));
     }
 }
