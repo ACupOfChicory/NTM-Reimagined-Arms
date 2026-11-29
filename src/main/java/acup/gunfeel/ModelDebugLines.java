@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.DynamicUniforms;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -33,7 +32,7 @@ final class ModelDebugLines {
         final GpuBuffer buffer; final int indices; long frame;
         Geometry(GpuBuffer buffer,int indices) { this.buffer=buffer; this.indices=indices; }
     }
-    private static final LinkedHashMap<List<Vec3[]>,Geometry> CACHE=new LinkedHashMap<>(256,.75F,true);
+    private static final LinkedHashMap<List<Vec3d[]>,Geometry> CACHE=new LinkedHashMap<>(256,.75F,true);
     private static final Vector3f NO_OFFSET=new Vector3f();
     private static final Matrix4f NO_TEXTURE=new Matrix4f();
     private static final List<String> DYNAMIC=List.of("DynamicTransforms");
@@ -46,7 +45,7 @@ final class ModelDebugLines {
     // place in it: a buffer of their own a frame cost its vertices through BufferBuilder and the driver's checks on
     // making and dropping it.
     static final int KEEP_AFTER=8;
-    private static HashMap<List<Vec3[]>,Integer> seen=new HashMap<>(),seenNow=new HashMap<>();
+    private static HashMap<List<Vec3d[]>,Integer> seen=new HashMap<>(),seenNow=new HashMap<>();
     private static GpuBuffer stream;
     private static ByteBuffer staging;
     private ModelDebugLines() {}
@@ -57,7 +56,7 @@ final class ModelDebugLines {
             return (RenderType)method.invoke(null,"model_hit_local_lines",RenderSetup.builder(PIPELINE).createRenderSetup());
         } catch(ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
     }
-    private static Geometry geometry(List<Vec3[]> strips) {
+    private static Geometry geometry(List<Vec3d[]> strips) {
         var cached=CACHE.get(strips); if(cached!=null) return cached;
         if(VERTICES!=null) {
             int vertices=ModelDebugLineVertices.count(strips);
@@ -74,12 +73,12 @@ final class ModelDebugLines {
             var builder=new BufferBuilder(storage,TYPE.primitiveTopology(),TYPE.format());
             for(var strip:strips) for(int i=0;i<strip.length;i+=2) {
                 var a=strip[i]; var b=strip[i+1];
-                double x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,length=x*x+y*y+z*z;
+                double x=b.x()-a.x(),y=b.y()-a.y(),z=b.z()-a.z(),length=x*x+y*y+z*z;
                 if(length<1e-16) continue;
                 double inverse=1/Math.sqrt(length);
-                builder.addVertex((float)a.x,(float)a.y,(float)a.z).setColor(-1)
+                builder.addVertex((float)a.x(),(float)a.y(),(float)a.z()).setColor(-1)
                         .setNormal((float)(x*inverse),(float)(y*inverse),(float)(z*inverse)).setLineWidth(ModelDebugLineVertices.WIDTH);
-                builder.addVertex((float)b.x,(float)b.y,(float)b.z).setColor(-1)
+                builder.addVertex((float)b.x(),(float)b.y(),(float)b.z()).setColor(-1)
                         .setNormal((float)(x*inverse),(float)(y*inverse),(float)(z*inverse)).setLineWidth(ModelDebugLineVertices.WIDTH);
             }
             try(var mesh=builder.build()) {
@@ -90,7 +89,7 @@ final class ModelDebugLines {
             }
         }
     }
-    private static Geometry keep(List<Vec3[]> strips,Geometry result,int vertices) {
+    private static Geometry keep(List<Vec3d[]> strips,Geometry result,int vertices) {
         CACHE.put(strips,result); bytes+=result.buffer.size(); created++; createdVertices+=vertices; return result;
     }
     // the staging memory, at least length bytes (createBuffer and writeToBuffer copy out of it before they return)
@@ -112,7 +111,7 @@ final class ModelDebugLines {
         int[] indices=new int[shapes.size()],bases=new int[shapes.size()];
         var transforms=new DynamicUniforms.Transform[shapes.size()];
         // the lines written into the frame's buffer: their first vertex there and their vertices
-        var streamed=new LinkedHashMap<List<Vec3[]>,int[]>();
+        var streamed=new LinkedHashMap<List<Vec3d[]>,int[]>();
         int count=0,maxIndices=0,streamVertices=0;
         for(var shape:shapes) {
             var outline=shape.outline();
@@ -141,10 +140,10 @@ final class ModelDebugLines {
             if(outline==null) matrix.translation((float)-camera.x,(float)-camera.y,(float)-camera.z);
             else {
                 var f=outline.frame();
-                matrix.m00((float)f.u().x).m01((float)f.u().y).m02((float)f.u().z)
-                        .m10((float)f.v().x).m11((float)f.v().y).m12((float)f.v().z)
-                        .m20((float)f.w().x).m21((float)f.w().y).m22((float)f.w().z)
-                        .m30((float)(f.origin().x-camera.x)).m31((float)(f.origin().y-camera.y)).m32((float)(f.origin().z-camera.z));
+                matrix.m00((float)f.u().x()).m01((float)f.u().y()).m02((float)f.u().z())
+                        .m10((float)f.v().x()).m11((float)f.v().y()).m12((float)f.v().z())
+                        .m20((float)f.w().x()).m21((float)f.w().y()).m22((float)f.w().z())
+                        .m30((float)(f.origin().x()-camera.x)).m31((float)(f.origin().y()-camera.y)).m32((float)(f.origin().z()-camera.z));
             }
             int owner=shape.id();
             transforms[count]=new DynamicUniforms.Transform(new Matrix4f(view).mul(matrix),

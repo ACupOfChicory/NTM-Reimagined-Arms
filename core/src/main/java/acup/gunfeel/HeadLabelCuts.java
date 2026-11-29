@@ -1,7 +1,6 @@
 package acup.gunfeel;
 
 import java.util.*;
-import net.minecraft.world.phys.Vec3;
 
 /** Полупространства разметки. Геометрия столкновений сущности не меняется. */
 final class HeadLabelCuts {
@@ -9,16 +8,16 @@ final class HeadLabelCuts {
         Plane {
             if(!Double.isFinite(nx+ny+nz+d) || nx*nx+ny*ny+nz*nz<1e-16) throw new IllegalArgumentException("Неверная плоскость");
         }
-        double distance(Vec3 point) { return nx*point.x+ny*point.y+nz*point.z+d; }
+        double distance(Vec3d point) { return nx*point.x()+ny*point.y()+nz*point.z()+d; }
         Plane flip() { return new Plane(-nx,-ny,-nz,-d); }
     }
     private HeadLabelCuts() {}
-    static List<Vec3[]> edges(List<ModelBox> boxes,Collection<String> tokens,Map<String,List<Plane>> cuts) {
+    static List<Vec3d[]> edges(List<ModelBox> boxes,Collection<String> tokens,Map<String,List<Plane>> cuts) {
         if(!tokens.isEmpty() && tokens.stream().allMatch(t->t.endsWith(":-1") && cuts.getOrDefault(t,List.of()).isEmpty())) {
             var selected=tokens.stream().map(t->boxes.get(Integer.parseInt(t.substring(0,t.indexOf(':'))))).toList();
             return ModelContours.edges(selected);
         }
-        var result=new ArrayList<Vec3[]>();
+        var result=new ArrayList<Vec3d[]>();
         for(String token:tokens) {
             var planes=cuts.getOrDefault(token,List.of());
             var original=HeadLabelGeometry.edges(boxes,List.of(token));
@@ -29,7 +28,7 @@ final class HeadLabelCuts {
             for(int at=triangle<0?0:triangle*9;at<(triangle<0?data.length:(triangle+1)*9);at+=9) {
                 var vertices=List.of(HeadLabelGeometry.point(box,data,at),HeadLabelGeometry.point(box,data,at+3),HeadLabelGeometry.point(box,data,at+6));
                 for(var plane:planes) {
-                    var crossing=new ArrayList<Vec3>();
+                    var crossing=new ArrayList<Vec3d>();
                     for(int i=0;i<3;i++) {
                         var a=vertices.get(i);var b=vertices.get((i+1)%3);
                         double da=plane.distance(a),db=plane.distance(b);
@@ -42,14 +41,14 @@ final class HeadLabelCuts {
         }
         return result;
     }
-    private static void add(List<Vec3[]> result,Vec3 a,Vec3 b,List<Plane> planes) {
+    private static void add(List<Vec3d[]> result,Vec3d a,Vec3d b,List<Plane> planes) {
         for(var plane:planes) {
             double da=plane.distance(a),db=plane.distance(b);
             if(da< -1e-8 && db< -1e-8) return;
             if(da<0 && db>=0) a=a.add(b.subtract(a).scale(da/(da-db)));
             else if(db<0 && da>=0) b=a.add(b.subtract(a).scale(da/(da-db)));
         }
-        if(a.distanceToSqr(b)>1e-16) result.add(new Vec3[]{a,b});
+        if(a.distanceToSqr(b)>1e-16) result.add(new Vec3d[]{a,b});
     }
-    static boolean contains(Vec3 point,List<Plane> planes) { return planes.stream().allMatch(p->p.distance(point)>=-1e-8); }
+    static boolean contains(Vec3d point,List<Plane> planes) { return planes.stream().allMatch(p->p.distance(point)>=-1e-8); }
 }

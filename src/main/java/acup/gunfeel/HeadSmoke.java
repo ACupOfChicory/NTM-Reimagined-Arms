@@ -39,7 +39,7 @@ final class HeadSmoke {
         if(Boolean.getBoolean("ntmgunfeel.dumpParts")) try {
             var parts=ModelHits.profileParts(target).stream().map(p->{var r=p.ref();return Map.of("name",r.name(),"size",r.size(),
                     "shape",Long.toUnsignedString(r.shape(),16),"center",new double[]{r.center().x(),r.center().y(),r.center().z()},
-                    "vertices",p.vertices().stream().map(v->new double[]{v.x,v.y,v.z}).toList());}).toList();
+                    "vertices",p.vertices().stream().map(v->new double[]{v.x(),v.y(),v.z()}).toList());}).toList();
             java.nio.file.Files.writeString(java.nio.file.Path.of("../notes/head-labels/research/parts-"+MobSmoke.current().replace(':','_').replace('#','-')+".json"),
                     new com.google.gson.Gson().toJson(parts));
         } catch(Exception ex) { check.accept(false,"снимок частей: "+ex); }
@@ -54,7 +54,7 @@ final class HeadSmoke {
                 var boxes=ModelHits.worldBoxes(entity);if(boxes.isEmpty()) return;
                 double x0=Double.POSITIVE_INFINITY,y0=x0,z0=x0,x1=-x0,y1=x1,z1=x1;
                 for(var b:boxes) for(int i=0;i<8;i++) {
-                    var p=ModelContours.point(b,i&1,i>>1&1,i>>2&1);
+                    var p=Vecs.point(b,i&1,i>>1&1,i>>2&1);
                     x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);z0=Math.min(z0,p.z);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);z1=Math.max(z1,p.z);
                 }
                 double distance=Math.min(85,Math.max(4,Math.max(x1-x0,Math.max(y1-y0,z1-z0))*2.5));
@@ -66,7 +66,7 @@ final class HeadSmoke {
         if(frames<15) return;
         PHOTOS.add(target.getId());
         bindings(target,(ok,text)->ClientSmoke.check(ok,MobSmoke.current()+": клиент: "+text));
-        String id=MobSmoke.current();var profile=HeadProfiles.get(ModelHeads.key(target));boolean expected=profile==null || !profile.none();
+        String id=MobSmoke.current();var profile=HeadProfiles.get(ModelHeadKeys.key(target));boolean expected=profile==null || !profile.none();
         net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().gameRenderer.mainRenderTarget(),image->{
             try(image) {
                 long cyan=Arrays.stream(image.getPixels()).filter(pixel->(pixel>>16&255)<90 && (pixel>>8&255)>230 && (pixel&255)>230).count();
@@ -84,7 +84,7 @@ final class HeadSmoke {
         var surface=new ArrayList<MobRayOracle.Triangle>();
         for(var box:boxes) {
             float[] data=HeadLabelGeometry.triangles(box);
-            for(int at=0;at<data.length;at+=9) surface.add(new MobRayOracle.Triangle(HeadLabelGeometry.point(box,data,at),HeadLabelGeometry.point(box,data,at+3),HeadLabelGeometry.point(box,data,at+6)));
+            for(int at=0;at<data.length;at+=9) surface.add(new MobRayOracle.Triangle(Vecs.mc(HeadLabelGeometry.point(box,data,at)),Vecs.mc(HeadLabelGeometry.point(box,data,at+3)),Vecs.mc(HeadLabelGeometry.point(box,data,at+6))));
         }
         // Крупная детская голова или ноги закрывают тело с одной стороны: смотрим ещё с трёх сторон и сверху.
         for(var side:SIDES) for(var ray:MobRayOracle.grid(surface,side)) if(ray.hit()) {
@@ -95,7 +95,7 @@ final class HeadSmoke {
         }
         strip(target,surface,check);
         check.accept(!zones.isEmpty()==!profile.none(),"голова: наличие зон соответствует ручной разметке"
-                +(zones.isEmpty()==!profile.none()?", "+ModelHits.headResolution(target).reason()+", части="+boxes.stream().map(b->b.part()+java.util.Arrays.toString(HeadProfiles.size(b))+"@"+ModelContours.point(b,.5,.5,.5).subtract(target.position())+"#"+Long.toUnsignedString(HeadProfiles.shape(b),16)+"/yaw"+target.getYRot()).toList():""));
+                +(zones.isEmpty()==!profile.none()?", "+ModelHits.headResolution(target).reason()+", части="+boxes.stream().map(b->b.part()+java.util.Arrays.toString(HeadProfiles.size(b))+"@"+Vecs.point(b,.5,.5,.5).subtract(target.position())+"#"+Long.toUnsignedString(HeadProfiles.shape(b),16)+"/yaw"+target.getYRot()).toList():""));
         // Закрытый шалкер прячет голову под панцирем (ванилла): видимой точки головы нет и в игре.
         boolean closed=head==null && target instanceof net.minecraft.world.entity.monster.Shulker shulker && peek(shulker)==0;
         if(closed && !profile.none()) check.accept(true,"голова: шалкер закрыт, голова под панцирем — видимой точки нет, как в игре");
@@ -187,7 +187,7 @@ final class HeadSmoke {
         for(var side:SIDES) for(var ray:MobRayOracle.grid(surface,side)) if(ray.hit()) {
             double epsilon=1e-5/ray.to().subtract(ray.from()).length(),best=Double.POSITIVE_INFINITY;var first=new ArrayList<ModelHits.StandPart>();
             for(var part:parts) {
-                var pick=HeadLabelGeometry.pick(List.of(part.box()),ray.from(),ray.to());if(pick==null || pick.t()>best+epsilon) continue;
+                var pick=HeadLabelGeometry.pick(List.of(part.box()),Vecs.of(ray.from()),Vecs.of(ray.to()));if(pick==null || pick.t()>best+epsilon) continue;
                 if(pick.t()<best-epsilon) first.clear();
                 first.add(part);best=Math.min(best,pick.t());
             }

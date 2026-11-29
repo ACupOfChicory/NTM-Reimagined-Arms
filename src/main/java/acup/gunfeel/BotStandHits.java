@@ -295,7 +295,7 @@ final class BotStandHits {
             ModelBox x = a.get(i), y = b.get(i);
             if (!x.part().equals(y.part())) return "часть " + i + ": " + x.part() + " против " + y.part();
             for (int c = 0; c < 8; c++) {
-                double d = ModelContours.point(x, c & 1, (c >> 1) & 1, (c >> 2) & 1).distanceTo(ModelContours.point(y, c & 1, (c >> 1) & 1, (c >> 2) & 1)) * 16;
+                double d = Vecs.point(x, c & 1, (c >> 1) & 1, (c >> 2) & 1).distanceTo(Vecs.point(y, c & 1, (c >> 1) & 1, (c >> 2) & 1)) * 16;
                 if (d > most) {
                     most = d;
                     part = x.part();

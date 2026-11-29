@@ -603,13 +603,13 @@ public final class BulletCheck {
             double lw = Math.sqrt(b.wx() * b.wx() + b.wy() * b.wy() + b.wz() * b.wz());
             int axis = lu >= lv && lu >= lw ? 0 : lv >= lw ? 1 : 2;
             List<Vec3> out = new ArrayList<>(rays);
-            out.add(ModelContours.point(b, .5, .5, .5));
+            out.add(Vecs.point(b, .5, .5, .5));
             for (int i = 1; out.size() < rays; i++) {
                 // 0.15 and 0.85 of the length, then halfway in to the middle and so on
                 double off = 0.35 / i;
                 for (double t : new double[] { .5 - off, .5 + off }) {
                     if (out.size() >= rays) break;
-                    out.add(ModelContours.point(b, axis == 0 ? t : .5, axis == 1 ? t : .5, axis == 2 ? t : .5));
+                    out.add(Vecs.point(b, axis == 0 ? t : .5, axis == 1 ? t : .5, axis == 2 ? t : .5));
                 }
             }
             return out;

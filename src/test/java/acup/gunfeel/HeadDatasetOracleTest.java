@@ -91,5 +91,5 @@ class HeadDatasetOracleTest {
         String hash=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(root.resolve("index.json"))));
         Files.writeString(root.resolve("research/oracle.json"),new Gson().toJson(new Oracle(hash,output)));
     }
-    private Vec3 point(ModelBox box,float[] data,int at) { return ModelContours.point(box,data[at],data[at+1],data[at+2]); }
+    private Vec3 point(ModelBox box,float[] data,int at) { return Vecs.point(box,data[at],data[at+1],data[at+2]); }
 }

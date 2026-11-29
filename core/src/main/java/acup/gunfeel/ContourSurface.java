@@ -5,7 +5,6 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.world.phys.Vec3;
 
 // Объединение обводки разных частей. Физические коробки и треугольники
 // не меняются. Малый допуск убирает служебный сдвиг от z-fighting (например,
@@ -14,25 +13,25 @@ import net.minecraft.world.phys.Vec3;
 // до бита, но без временных векторов и массивов на каждое ребро.
 final class ContourSurface {
     private static final double EPS=1.0/8192,STEP=EPS*4;
-    private record Triangle(Vec3 a,Vec3 b,Vec3 c,Vec3 normal,ModelBox owner,Bounds bounds) {}
+    private record Triangle(Vec3d a,Vec3d b,Vec3d c,Vec3d normal,ModelBox owner,Bounds bounds) {}
     private record Bounds(double x0,double y0,double z0,double x1,double y1,double z1) {
-        static Bounds of(Vec3 a,Vec3 b,Vec3 c) {
-            return new Bounds(Math.min(a.x,Math.min(b.x,c.x)),Math.min(a.y,Math.min(b.y,c.y)),
-                    Math.min(a.z,Math.min(b.z,c.z)),Math.max(a.x,Math.max(b.x,c.x)),
-                    Math.max(a.y,Math.max(b.y,c.y)),Math.max(a.z,Math.max(b.z,c.z)));
+        static Bounds of(Vec3d a,Vec3d b,Vec3d c) {
+            return new Bounds(Math.min(a.x(),Math.min(b.x(),c.x())),Math.min(a.y(),Math.min(b.y(),c.y())),
+                    Math.min(a.z(),Math.min(b.z(),c.z())),Math.max(a.x(),Math.max(b.x(),c.x())),
+                    Math.max(a.y(),Math.max(b.y(),c.y())),Math.max(a.z(),Math.max(b.z(),c.z())));
         }
-        boolean meets(Vec3 a,Vec3 b) {
-            return x1+EPS>=Math.min(a.x,b.x) && x0-EPS<=Math.max(a.x,b.x)
-                    && y1+EPS>=Math.min(a.y,b.y) && y0-EPS<=Math.max(a.y,b.y)
-                    && z1+EPS>=Math.min(a.z,b.z) && z0-EPS<=Math.max(a.z,b.z);
+        boolean meets(Vec3d a,Vec3d b) {
+            return x1+EPS>=Math.min(a.x(),b.x()) && x0-EPS<=Math.max(a.x(),b.x())
+                    && y1+EPS>=Math.min(a.y(),b.y()) && y0-EPS<=Math.max(a.y(),b.y())
+                    && z1+EPS>=Math.min(a.z(),b.z()) && z0-EPS<=Math.max(a.z(),b.z());
         }
         double center(int axis) { return axis==0?x0+x1:axis==1?y0+y1:z0+z1; }
     }
     private record Node(Bounds bounds,Node left,Node right,int from,int to) {}
     private static final class Plane {
-        final Vec3 normal,perpendicular,side;
+        final Vec3d normal,perpendicular,side;
         final List<Triangle> triangles=new ArrayList<>();
-        Plane(Vec3 normal,Vec3 direction) {
+        Plane(Vec3d normal,Vec3d direction) {
             this.normal=normal; perpendicular=normal.cross(direction).normalize(); side=perpendicular.scale(STEP);
         }
     }
@@ -84,7 +83,7 @@ final class ContourSurface {
         }
     }
     private record Point(long x,long y,long z) implements Comparable<Point> {
-        Point(Vec3 p) { this(Math.round(p.x*1e6),Math.round(p.y*1e6),Math.round(p.z*1e6)); }
+        Point(Vec3d p) { this(Math.round(p.x()*1e6),Math.round(p.y()*1e6),Math.round(p.z()*1e6)); }
         public int compareTo(Point p) {
             int c=Long.compare(x,p.x); if(c==0) c=Long.compare(y,p.y); return c==0?Long.compare(z,p.z):c;
         }
@@ -136,7 +135,7 @@ final class ContourSurface {
     }
     // Кандидаты обрабатываются сразу при обходе, в том же порядке, что
     // и прежний список: плоскости и разрезы получаются те же.
-    private void visit(Node node,Vec3 a,Vec3 b,Vec3 direction,double lengthSquared,List<Plane> planes) {
+    private void visit(Node node,Vec3d a,Vec3d b,Vec3d direction,double lengthSquared,List<Plane> planes) {
         if(node==null || !node.bounds.meets(a,b)) return;
         if(node.left!=null) {
             visit(node.left,a,b,direction,lengthSquared,planes); visit(node.right,a,b,direction,lengthSquared,planes); return;
@@ -154,18 +153,18 @@ final class ContourSurface {
         }
     }
     // Часть отрезка [from,to] строго внутри сплошной (без меша) детали index, с отступом 1e-6 от граней; null — не проходит.
-    double[] interiorSpan(int index,Vec3 from,Vec3 to) {
+    double[] interiorSpan(int index,Vec3d from,Vec3d to) {
         var solid=solids[index];
-        if(!solid.solid || !solid.span(from.x,from.y,from.z,to.x,to.y,to.z,1e-6,1-1e-6,span)) return null;
+        if(!solid.solid || !solid.span(from.x(),from.y(),from.z(),to.x(),to.y(),to.z(),1e-6,1-1e-6,span)) return null;
         return new double[]{span[0],span[1]};
     }
 
-    void append(List<Vec3> output,Vec3 a,Vec3 b,List<double[]> visible,ModelBox source) {
-        Vec3 direction=b.subtract(a); double lengthSquared=direction.lengthSqr();
+    void append(List<Vec3d> output,Vec3d a,Vec3d b,List<double[]> visible,ModelBox source) {
+        Vec3d direction=b.subtract(a); double lengthSquared=direction.lengthSqr();
         if(lengthSquared<1e-16 || visible.isEmpty()) return;
         cutCount=0;
         for(var s:visible) { cut(s[0]); cut(s[1]); }
-        for(var solid:solids) if(solid.span(a.x,a.y,a.z,b.x,b.y,b.z,0,1,span)) { cut(span[0]); cut(span[1]); }
+        for(var solid:solids) if(solid.span(a.x(),a.y(),a.z(),b.x(),b.y(),b.z(),0,1,span)) { cut(span[0]); cut(span[1]); }
         List<Plane> planes=new ArrayList<>(4);
         visit(root,a,b,direction,lengthSquared,planes);
         // Как TreeSet<Double>: порядок Double.compare, равные значения один раз.
@@ -179,10 +178,10 @@ final class ContourSurface {
             for(var s:visible) if(mid>=s[0] && mid<=s[1]) { shown=true; break; }
             if(!shown) continue;
             var point=a.add(direction.scale(mid)); boolean seam=false,sourceSeam=false,sourceCorner=false;
-            double px=point.x,py=point.y,pz=point.z;
+            double px=point.x(),py=point.y(),pz=point.z();
             for(var plane:planes) {
                 var side=plane.side;
-                double lx=px+side.x,ly=py+side.y,lz=pz+side.z,rx=px+-side.x,ry=py+-side.y,rz=pz+-side.z;
+                double lx=px+side.x(),ly=py+side.y(),lz=pz+side.z(),rx=px+-side.x(),ry=py+-side.y(),rz=pz+-side.z();
                 boolean flatSeam=false;
                 if(covered(plane,lx,ly,lz,null) && covered(plane,rx,ry,rz,null)) {
                     int l=exteriorSide(lx,ly,lz,plane.normal),r=exteriorSide(rx,ry,rz,plane.normal);
@@ -199,7 +198,7 @@ final class ContourSurface {
             // углом. Шов, возникший между разными частями, по-прежнему убираем.
             if(sourceSeam && sourceCorner) seam=false;
             if(seam) continue;
-            Vec3 from=a.add(direction.scale(start)),to=a.add(direction.scale(next));
+            Vec3d from=a.add(direction.scale(start)),to=a.add(direction.scale(next));
             Point p=new Point(from),q=new Point(to);
             Edge key=p.compareTo(q)<0?new Edge(p,q):new Edge(q,p);
             if(!p.equals(q) && seen.add(key)) { output.add(from); output.add(to); }
@@ -211,11 +210,11 @@ final class ContourSurface {
     }
 
     // (p-origin)·normal так же, как p.subtract(origin).dot(normal).
-    private static double offsetDot(Vec3 p,Vec3 origin,Vec3 normal) {
-        return (p.x+-origin.x)*normal.x+(p.y+-origin.y)*normal.y+(p.z+-origin.z)*normal.z;
+    private static double offsetDot(Vec3d p,Vec3d origin,Vec3d normal) {
+        return (p.x()+-origin.x())*normal.x()+(p.y()+-origin.y())*normal.y()+(p.z()+-origin.z())*normal.z();
     }
-    private int exteriorSide(double x,double y,double z,Vec3 normal) {
-        double sx=normal.x*STEP,sy=normal.y*STEP,sz=normal.z*STEP;
+    private int exteriorSide(double x,double y,double z,Vec3d normal) {
+        double sx=normal.x()*STEP,sy=normal.y()*STEP,sz=normal.z()*STEP;
         boolean positive=inside(x+sx,y+sy,z+sz),negative=inside(x+-sx,y+-sy,z+-sz);
         // При смене стороны занятого объёма это настоящий угол, а не шов.
         if(positive && negative) return 0;
@@ -225,18 +224,18 @@ final class ContourSurface {
         for(var solid:solids) if(solid.solid && solid.span(x,y,z,x,y,z,1e-6,1-1e-6,span)) return true;
         return false;
     }
-    private static boolean overlaps(Triangle t,Vec3 a,Vec3 b) {
+    private static boolean overlaps(Triangle t,Vec3d a,Vec3d b) {
         var o=t.bounds;
-        return Math.max(a.x,b.x)+EPS>=o.x0 && Math.min(a.x,b.x)-EPS<=o.x1
-                && Math.max(a.y,b.y)+EPS>=o.y0 && Math.min(a.y,b.y)-EPS<=o.y1
-                && Math.max(a.z,b.z)+EPS>=o.z0 && Math.min(a.z,b.z)-EPS<=o.z1;
+        return Math.max(a.x(),b.x())+EPS>=o.x0 && Math.min(a.x(),b.x())-EPS<=o.x1
+                && Math.max(a.y(),b.y())+EPS>=o.y0 && Math.min(a.y(),b.y())-EPS<=o.y1
+                && Math.max(a.z(),b.z())+EPS>=o.z0 && Math.min(a.z(),b.z())-EPS<=o.z1;
     }
-    private void cutTriangle(Triangle triangle,Vec3 a,Vec3 d,double lengthSquared,Vec3 side) {
+    private void cutTriangle(Triangle triangle,Vec3d a,Vec3d d,double lengthSquared,Vec3d side) {
         double t0=0,t1=0,t2=0,s0=0,s1=0,s2=0;
         for(int i=0;i<3;i++) {
             var p=i==0?triangle.a:i==1?triangle.b:triangle.c;
-            double ox=p.x+-a.x,oy=p.y+-a.y,oz=p.z+-a.z;
-            double t=(ox*d.x+oy*d.y+oz*d.z)/lengthSquared,s=ox*side.x+oy*side.y+oz*side.z;
+            double ox=p.x()+-a.x(),oy=p.y()+-a.y(),oz=p.z()+-a.z();
+            double t=(ox*d.x()+oy*d.y()+oz*d.z())/lengthSquared,s=ox*side.x()+oy*side.y()+oz*side.z();
             if(i==0) { t0=t; s0=s; } else if(i==1) { t1=t; s1=s; } else { t2=t; s2=s; }
         }
         edgeCut(t0,s0,t1,s1); edgeCut(t1,s1,t2,s2); edgeCut(t2,s2,t0,s0);
@@ -254,9 +253,9 @@ final class ContourSurface {
             boolean positive=true,negative=true;
             for(int i=0;i<3 && (positive || negative);i++) {
                 var v=i==0?t.a:i==1?t.b:t.c; var w=i==0?t.b:i==1?t.c:t.a;
-                double ex=w.x+-v.x,ey=w.y+-v.y,ez=w.z+-v.z;
-                double qx=x+-v.x,qy=y+-v.y,qz=z+-v.z;
-                double value=(ey*qz-ez*qy)*t.normal.x+(ez*qx-ex*qz)*t.normal.y+(ex*qy-ey*qx)*t.normal.z;
+                double ex=w.x()+-v.x(),ey=w.y()+-v.y(),ez=w.z()+-v.z();
+                double qx=x+-v.x(),qy=y+-v.y(),qz=z+-v.z();
+                double value=(ey*qz-ez*qy)*t.normal.x()+(ez*qx-ex*qz)*t.normal.y()+(ex*qy-ey*qx)*t.normal.z();
                 double tolerance=EPS*Math.sqrt(ex*ex+ey*ey+ez*ez);
                 positive&=value>=-tolerance; negative&=value<=tolerance;
             }

@@ -34,7 +34,7 @@ class ModelBoxPointTest {
             var box = new ModelBox("p", pick(r), pick(r), pick(r), pick(r), pick(r), pick(r), pick(r), pick(r), pick(r),
                     pick(r), pick(r), pick(r));
             double a = pick(r), b = pick(r), c = pick(r);
-            var want = ModelContours.point(box, a, b, c);
+            var want = Vecs.point(box, a, b, c);
             var got = box.point(a, b, c);
             String at = i + " " + box + " " + a + " " + b + " " + c;
             same("x " + at, want.x, got.x());

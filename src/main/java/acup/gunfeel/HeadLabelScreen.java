@@ -37,17 +37,17 @@ final class HeadLabelScreen extends Screen {
     private int poseFrames;
     private boolean waiting,cameraRestored;
     boolean waiting() { return waiting; }
-    private final Map<List<String>,List<Vec3[]>> edgeCache=new HashMap<>();
-    private final Map<List<Vec3[]>,ModelContours.Outline> localOutlines=new IdentityHashMap<>();
-    private List<Vec3[]> remainingEdges;
-    private final Vec3 lineOrigin=entity.position();
+    private final Map<List<String>,List<Vec3d[]>> edgeCache=new HashMap<>();
+    private final Map<List<Vec3d[]>,ModelContours.Outline> localOutlines=new IdentityHashMap<>();
+    private List<Vec3d[]> remainingEdges;
+    private final Vec3d lineOrigin=Vecs.of(entity.position());
     private void invalidateEdges() { edgeCache.clear();localOutlines.clear();remainingEdges=null; }
 
     HeadLabelScreen() {
         super(Component.literal("Разметка: "+HeadLabels.title()));
         double x0=Double.POSITIVE_INFINITY,y0=x0,z0=x0,x1=-x0,y1=x1,z1=x1;
         for(var box:boxes) for(int i=0;i<8;i++) {
-            var p=ModelContours.point(box,i&1,(i>>1)&1,(i>>2)&1);
+            var p=Vecs.point(box,i&1,(i>>1)&1,(i>>2)&1);
             x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); z0=Math.min(z0,p.z);
             x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); z1=Math.max(z1,p.z);
         }
@@ -116,11 +116,12 @@ final class HeadLabelScreen extends Screen {
         var v=camera.getViewRotationProjectionMatrix(new Matrix4f()).transformProject(new Vector3f((float)p.x,(float)p.y,(float)p.z));
         return new Vec3((v.x+1)*width/2,(1-v.y)*height/2,v.z);
     }
+    Vec3 project(Vec3d point) { return project(Vecs.mc(point)); }
     HeadLabelGeometry.Pick pick(double x,double y) {
         var camera=Minecraft.getInstance().gameRenderer.mainCamera();
         var v=camera.getViewRotationProjectionMatrix(new Matrix4f()).invert().transformProject(new Vector3f((float)(2*x/width-1),(float)(1-2*y/height),.5F));
         var from=camera.position();
-        return HeadLabelGeometry.pick(boxes,from,from.add(new Vec3(v.x,v.y,v.z).normalize().scale(4096)));
+        return HeadLabelGeometry.pick(boxes,Vecs.of(from),Vecs.of(from.add(new Vec3(v.x,v.y,v.z).normalize().scale(4096))));
     }
     private Vec3 ray(double x,double y) {
         var camera=Minecraft.getInstance().gameRenderer.mainCamera();
@@ -312,13 +313,13 @@ final class HeadLabelScreen extends Screen {
         }
         if(hover!=null && !labels.containsKey(hover.token(faces))) shapes.add(new ModelDebugRender.Shape(owner,true,List.of(),List.of(),localOutline(edges(List.of(hover.token(faces)))),.5F));
     }
-    private ModelContours.Outline localOutline(List<Vec3[]> world) {
+    private ModelContours.Outline localOutline(List<Vec3d[]> world) {
         return localOutlines.computeIfAbsent(world,edges->{
-            var local=edges.stream().map(strip->Arrays.stream(strip).map(p->p.subtract(lineOrigin)).toArray(Vec3[]::new)).toList();
-            return new ModelContours.Outline(new ModelContours.Frame(lineOrigin,new Vec3(1,0,0),new Vec3(0,1,0),new Vec3(0,0,1)),local);
+            var local=edges.stream().map(strip->Arrays.stream(strip).map(p->p.subtract(lineOrigin)).toArray(Vec3d[]::new)).toList();
+            return new ModelContours.Outline(new ModelContours.Frame(lineOrigin,new Vec3d(1,0,0),new Vec3d(0,1,0),new Vec3d(0,0,1)),local);
         });
     }
-    private List<Vec3[]> edges(List<String> tokens) {
+    private List<Vec3d[]> edges(List<String> tokens) {
         if(edgeCache.size()>64) edgeCache.clear();
         return edgeCache.computeIfAbsent(tokens,key->HeadLabelCuts.edges(boxes,key,cuts));
     }

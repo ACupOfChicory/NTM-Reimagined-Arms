@@ -72,7 +72,7 @@ class HeadProfilesTest {
     @Test void impactOnRotatedHeadSurfaceSurvivesCoordinateRoundTrip() {
         double a=.731,c=Math.cos(a),s=Math.sin(a);
         var box=new ModelBox("head",0,1.5,0,.5*c,0,.5*s,0,.5,0,-.5*s,0,.5*c);
-        var surface=ModelContours.point(box,0,.5,.5);
+        var surface=Vecs.point(box,0,.5,.5);
         // Вычитание большого мирового начала и обратный поворот в игре
         // оставляют точку на несколько ulp снаружи поверхности.
         var rounded=surface.add(-c*1e-14,0,-s*1e-14);
@@ -83,8 +83,8 @@ class HeadProfilesTest {
         var local=List.of(new HeadZone.Plane(0,1,0,-.7));
         var moved=new ModelBox("head",8,20,-3,0,0,-2,.3,2,0,2,0,0);
         var zone=HeadZone.local(moved,local);
-        assertTrue(HeadZoneTests.contains(zone,ModelContours.point(moved,.5,.85,.5)));
-        assertFalse(HeadZoneTests.contains(zone,ModelContours.point(moved,.5,.3,.5)));
+        assertTrue(HeadZoneTests.contains(zone,Vecs.point(moved,.5,.85,.5)));
+        assertFalse(HeadZoneTests.contains(zone,Vecs.point(moved,.5,.3,.5)));
         var restored=HeadZone.localPlane(moved,zone.planes().getFirst());
         assertEquals(.7,-restored.d()/restored.y(),1e-8);
     }
@@ -120,7 +120,7 @@ class HeadProfilesTest {
         var zones=HeadProfiles.zones(HeadProfiles.bind(profile,wounded,0),wounded);
         assertTrue(HeadZoneTests.contains(zones,new Vec3(0,4.5,.5)));
         var healthyZones=HeadProfiles.zones(HeadProfiles.bind(profile,healthy,0),healthy);
-        assertTrue(HeadZoneTests.contains(healthyZones,ModelContours.point(healthy.get(5),.5,.5,.5)));
+        assertTrue(HeadZoneTests.contains(healthyZones,Vecs.point(healthy.get(5),.5,.5,.5)));
     }
     // Части, которых модель может не нарисовать: шерсть стриженой овцы, рог козы, тыква снеговика, ковёр ламы,
     // скрещённые руки разбойника (в атаке и колдовстве модель рисует right_arm/left_arm).
@@ -208,7 +208,7 @@ class HeadProfilesTest {
         int head=0;var b=whole.stream().filter(x->x.part().equals("root/head")).findFirst().orElseThrow();
         var neck=cubes.stream().filter(x->x.part().equals("root/head")).toList();
         for(int i=0;i<=10;i++) for(int j=0;j<=10;j++) for(int k=0;k<=10;k++) {
-            var point=ModelContours.point(b,i/10.,j/10.,k/10.);
+            var point=Vecs.point(b,i/10.,j/10.,k/10.);
             boolean in=HeadZoneTests.contains(expected.zones(),point);if(in) head++;
             // без Flywheel зона — сами кубы, а не коробка вокруг них
             assertEquals(in && neck.stream().anyMatch(x->x.containsPoint(point.x,point.y,point.z)),HeadZoneTests.contains(resolved.zones(),point),point.toString());
@@ -260,7 +260,7 @@ class HeadProfilesTest {
         var around=cube.apply(new double[]{-.25,2.126,.25+2*px,8*px,11*px,10*px});
         float[] mesh=new float[2*ModelDebugRender.CUBE.length];
         for(int c=0;c<2;c++) for(int at=0;at<ModelDebugRender.CUBE.length;at+=3) {
-            var p=ModelContours.point(c==0?skull:nose,ModelDebugRender.CUBE[at],ModelDebugRender.CUBE[at+1],ModelDebugRender.CUBE[at+2]);
+            var p=Vecs.point(c==0?skull:nose,ModelDebugRender.CUBE[at],ModelDebugRender.CUBE[at+1],ModelDebugRender.CUBE[at+2]);
             int o=c*ModelDebugRender.CUBE.length+at;
             mesh[o]=(float)((p.x-around.x())/around.ux());mesh[o+1]=(float)((p.y-around.y())/around.vy());mesh[o+2]=(float)((p.z-around.z())/around.wz());
         }
@@ -291,7 +291,7 @@ class HeadProfilesTest {
         for(var ray:List.of(new Vec3[]{new Vec3(.2,1.8,1),new Vec3(.2,1.8,-1),new Vec3(.2,1.8,.25)},new Vec3[]{new Vec3(0,1,.3),new Vec3(0,3,.3),new Vec3(0,1.501-px,.3)},
                 new Vec3[]{new Vec3(.1,3,0),new Vec3(.1,1,0),new Vec3(.1,2.126,0)},new Vec3[]{new Vec3(0,1.6,1),new Vec3(0,1.6,-1),new Vec3(0,1.6,.25+2*px)}))
             for(boolean fly:new boolean[]{false,true}) {
-                var pick=HeadLabelGeometry.pick(fly?List.of(mesh1):List.of(skull,nose),ray[0],ray[1]);assertNotNull(pick);
+                var pick=HeadLabelGeometry.pick(fly?List.of(mesh1):List.of(skull,nose),Vecs.of(ray[0]),Vecs.of(ray[1]));assertNotNull(pick);
                 var at=ray[0].add(ray[1].subtract(ray[0]).scale(pick.t()));
                 assertEquals(0,at.distanceTo(ray[2]),1e-5,at.toString());
                 assertTrue(HeadZoneTests.contains((fly?with:without).zones(),at),(fly?"с":"без")+" Flywheel: "+at);
@@ -302,7 +302,7 @@ class HeadProfilesTest {
         assertEquals(without.zones().stream().map(z->z.pieces().size()).toList(),world.stream().map(z->z.pieces().size()).toList());
         int in=0,out=0;
         for(int i=0;i<13;i++) for(int j=0;j<13;j++) for(int k=0;k<13;k++) {
-            var p=ModelContours.point(around,(i+.5)/13,(j+.5)/13,(k+.5)/13);
+            var p=Vecs.point(around,(i+.5)/13,(j+.5)/13,(k+.5)/13);
             boolean head1=HeadZoneTests.contains(without.zones(),p);if(head1) in++; else out++;
             assertEquals(skull.containsPoint(p.x,p.y,p.z) || nose.containsPoint(p.x,p.y,p.z),head1,p.toString());
             assertEquals(head1,HeadZoneTests.contains(world,new Vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z).add(position)),"в мире: "+p);

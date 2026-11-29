@@ -277,7 +277,7 @@ final class BotHandStand {
         boolean isBot = POSES[poseIndex].bot();
         ModelBox limb = largest(boxes, isBot ? arm + "/forearm" : arm), upper = largest(boxes, isBot ? arm : "root/body");
         if (limb == null || upper == null) return false;
-        Vec3 ref = isBot ? ModelContours.point(upper, .5, .5, .5) : top(upper);
+        Vec3 ref = isBot ? Vecs.point(upper, .5, .5, .5) : top(upper);
         Vec3[] ends = ends(limb);
         Vec3 hand = ends[0].distanceTo(ref) > ends[1].distanceTo(ref) ? ends[0] : ends[1];
         // the subject faces yaw 180 (north); the hand's side: right is east
@@ -326,9 +326,9 @@ final class BotHandStand {
     /** the box's two end centres along its longest edge */
     private static Vec3[] ends(ModelBox b) {
         double u = len(b.ux(), b.uy(), b.uz()), v = len(b.vx(), b.vy(), b.vz()), w = len(b.wx(), b.wy(), b.wz());
-        if (u >= v && u >= w) return new Vec3[] { ModelContours.point(b, 0, .5, .5), ModelContours.point(b, 1, .5, .5) };
-        if (v >= w) return new Vec3[] { ModelContours.point(b, .5, 0, .5), ModelContours.point(b, .5, 1, .5) };
-        return new Vec3[] { ModelContours.point(b, .5, .5, 0), ModelContours.point(b, .5, .5, 1) };
+        if (u >= v && u >= w) return new Vec3[] { Vecs.point(b, 0, .5, .5), Vecs.point(b, 1, .5, .5) };
+        if (v >= w) return new Vec3[] { Vecs.point(b, .5, 0, .5), Vecs.point(b, .5, 1, .5) };
+        return new Vec3[] { Vecs.point(b, .5, .5, 0), Vecs.point(b, .5, .5, 1) };
     }
 
     /** the body's top: the end of its longest edge standing higher */

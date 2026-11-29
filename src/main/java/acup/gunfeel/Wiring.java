@@ -44,6 +44,7 @@ public final class Wiring implements Ports {
         // ---- core's nodes: folders, the test log, the settings' rereads, the versions
         put(GameDirs.class, new FmlGameDirs());
         put(TestLog.Printer.class, new TestLogPrint());
+        put(ModelContours.Failures.class, ex -> ModelHitLog.event("client","contour_failed",null,ex::toString));
         put(Config.Reread.class, new PistolHoldReread());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
         put(ServerSettings.Follow.class, new RemoteShapes());

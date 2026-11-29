@@ -18,6 +18,10 @@ public final class Vecs {
         return out;
     }
 
+    static Vec3 point(ModelBox b, double x, double y, double z) {
+        return mc(ModelContours.point(b, x, y, z));
+    }
+
     public static Vec3 mc(Vec3d v) {
         return new Vec3(v.x(), v.y(), v.z());
     }

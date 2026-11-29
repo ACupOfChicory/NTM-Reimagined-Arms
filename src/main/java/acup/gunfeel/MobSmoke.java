@@ -748,7 +748,7 @@ public final class MobSmoke {
                     if(Boolean.getBoolean("ntmgunfeel.checkHeads")) HeadSmoke.run((ServerLevel)target.level(),target,(ok,text)->RESULTS.add(new Result(ok,label+": "+text)));
                     if(target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon) {
                         var head=ModelHits.worldBoxes(dragon).stream().filter(b -> b.part().equals("root/head")).findFirst().orElseThrow();
-                        var center=ModelContours.point(head,.5,.5,.5);
+                        var center=Vecs.point(head,.5,.5,.5);
                         var a=center.add(0,0,-.01); var b=center.add(0,0,.01);
                         var result=ProjectileUtil.getEntityHitResult(dragon.level(),(Entity)null,a,b,new AABB(a,b).inflate(.3),
                                 e -> e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragonPart part && part.parentMob==dragon,.3F);

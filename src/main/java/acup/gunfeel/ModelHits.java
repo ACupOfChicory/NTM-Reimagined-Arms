@@ -390,7 +390,7 @@ public final class ModelHits {
         if(!enabled()) return new ModelHeads.Hit(false,false,"disabled","точные хитбоксы отключены",0);
         var parent=ModelPartEntities.parent(target);Entity root=parent==null?target:parent;
         if(!(root instanceof LivingEntity living) || point==null) return new ModelHeads.Hit(true,false,"unknown","нет живой цели или точки",0);
-        String type=ModelHeads.key(root);
+        String type=ModelHeadKeys.key(root);
         if(ModelHeads.noHead(type)) return new ModelHeads.Hit(true,false,"dataset","размечено без головы",1);
         var poses=POSES.get(root.level());var pose=pose(root,poses);
         if(!usable(root,pose)) return heightHead(living,point);
@@ -428,7 +428,7 @@ public final class ModelHits {
         var local=unturn(point.subtract(impactOrigin(root,point)),angle);
         var piece=layered(root,pose.boxes())?armourZone(pose.boxes(),local):null;
         if(piece!=null) return piece==Zone.LIMB;
-        var limbs=ModelHeads.limbs(ModelHeads.key(root),pose.boxes(),pose.yaw()).zones();
+        var limbs=ModelHeads.limbs(ModelHeadKeys.key(root),pose.boxes(),pose.yaw()).zones();
         // a suit's piece: the part it covers (a mob with limbs only)
         var worn=suitsOn() && !limbs.isEmpty()?ntmWorn(living):NONE_WORN;
         if(worn!=NONE_WORN) {
@@ -441,7 +441,7 @@ public final class ModelHits {
     public static synchronized List<HeadZone> headZones(Entity target) {
         var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
         if(!usable(target,pose) || !(target instanceof LivingEntity living)) return List.of();
-        String type=ModelHeads.key(target);
+        String type=ModelHeadKeys.key(target);
         var resolved=ModelHeads.resolve(type,pose.boxes(),pose.yaw());
         double angle=turnAngle(living,pose);
         var out=new ArrayList<HeadZone>();
@@ -457,7 +457,7 @@ public final class ModelHits {
     static synchronized List<HeadZone> standLimbZones(Entity target) {
         var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
         if(!usable(target,pose) || !(target instanceof LivingEntity living)) return List.of();
-        var zones=wornZones(target,pose,ModelHeads.limbs(ModelHeads.key(target),pose.boxes(),pose.yaw()).zones());
+        var zones=wornZones(target,pose,ModelHeads.limbs(ModelHeadKeys.key(target),pose.boxes(),pose.yaw()).zones());
         double angle=turnAngle(living,pose);
         var out=new ArrayList<HeadZone>();
         for(var zone:zones) out.add(world(zone,angle,target.position()));
@@ -507,7 +507,7 @@ public final class ModelHits {
         var cached=STAND.computeIfAbsent(target.level(),l->new HashMap<>());
         var cache=cached.get(target.getId());
         if(cache==null || !cache.same(pose,sheared)) {
-            String type=ModelHeads.key(target);
+            String type=ModelHeadKeys.key(target);
             var heads=ModelHeads.resolve(type,pose.boxes(),pose.yaw()).zones();
             var limbs=LimbPolicy.eligible(target.getType())?ModelHeads.limbs(type,pose.boxes(),pose.yaw()).zones():List.<HeadZone>of();
             var parts=new ArrayList<StandPart>(pose.boxes().size());
@@ -530,10 +530,10 @@ public final class ModelHits {
     public static synchronized ModelHeads.Resolution headResolution(Entity target) {
         var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
         if(!usable(target,pose)) return new ModelHeads.Resolution(List.of(),"unknown","нет совместимой позы модели",0,0);
-        String type=ModelHeads.key(target);
+        String type=ModelHeadKeys.key(target);
         return ModelHeads.resolve(type,pose.boxes(),pose.yaw());
     }
-    public static synchronized List<Vec3[]> outlines(Entity target) {
+    public static synchronized List<Vec3d[]> outlines(Entity target) {
         return ModelContours.edges(worldBoxes(target));
     }
 
@@ -541,23 +541,23 @@ public final class ModelHits {
     static synchronized ModelHeads.Resolution limbResolution(Entity target) {
         var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
         if(!usable(target,pose)) return new ModelHeads.Resolution(List.of(),"unknown","нет совместимой позы модели",0,0);
-        return ModelHeads.limbs(ModelHeads.key(target),pose.boxes(),pose.yaw());
+        return ModelHeads.limbs(ModelHeadKeys.key(target),pose.boxes(),pose.yaw());
     }
     // Стенд: части позы в кадре, где HeadProfiles.bind сравнивает их с разметкой (центр повёрнут на yaw позы),
     // и вершины сетки части в том же кадре.
-    record ProfilePart(HeadProfiles.Ref ref,List<Vec3> vertices) {}
+    record ProfilePart(HeadProfiles.Ref ref,List<Vec3d> vertices) {}
     static synchronized List<ProfilePart> profileParts(Entity target) {
         var poses=POSES.get(target.level());var pose=poses==null?null:poses.get(target.getId());
         if(!usable(target,pose)) return List.of();
         double a=Math.toRadians(pose.yaw()),cos=Math.cos(a),sin=Math.sin(a);
-        java.util.function.UnaryOperator<Vec3> turn=c->new Vec3(cos*c.x+sin*c.z,c.y,-sin*c.x+cos*c.z);
+        java.util.function.UnaryOperator<Vec3d> turn=c->new Vec3d(cos*c.x()+sin*c.z(),c.y(),-sin*c.x()+cos*c.z());
         return pose.boxes().stream().map(b->{
-            var data=HeadLabelGeometry.triangles(b);var vertices=new java.util.LinkedHashSet<Vec3>();
+            var data=HeadLabelGeometry.triangles(b);var vertices=new java.util.LinkedHashSet<Vec3d>();
             for(int at=0;at<data.length;at+=3) {
                 var v=turn.apply(ModelContours.point(b,data[at],data[at+1],data[at+2]));
-                vertices.add(new Vec3(Math.round(v.x*1e4)/1e4,Math.round(v.y*1e4)/1e4,Math.round(v.z*1e4)/1e4));
+                vertices.add(new Vec3d(Math.round(v.x()*1e4)/1e4,Math.round(v.y()*1e4)/1e4,Math.round(v.z()*1e4)/1e4));
             }
-            return new ProfilePart(new HeadProfiles.Ref(b.part(),HeadProfiles.size(b),HeadProfiles.shape(b),Vecs.of(turn.apply(ModelContours.point(b,.5,.5,.5))),-1),List.copyOf(vertices));
+            return new ProfilePart(new HeadProfiles.Ref(b.part(),HeadProfiles.size(b),HeadProfiles.shape(b),turn.apply(ModelContours.point(b,.5,.5,.5)),-1),List.copyOf(vertices));
         }).toList();
     }
     public static synchronized List<ModelBox> worldBoxes(Entity target) {
@@ -619,7 +619,7 @@ public final class ModelHits {
         for (ModelBox box : wornBoxes(root,p)) {
             if(!target.level().isClientSide() && !ModelWool.visible(root,box)) continue;
             if(dragonPart!=null) {
-                var center=unturn(ModelContours.point(box,.5,.5,.5),-angle).add(root.position());
+                var center=unturn(Vecs.point(box,.5,.5,.5),-angle).add(root.position());
                 if(!DragonModelParts.belongs(dragonPart.parentMob,dragonPart,box,center)) continue;
             }
             double t = box.clip(a.x, a.y, a.z, b.x, b.y, b.z);

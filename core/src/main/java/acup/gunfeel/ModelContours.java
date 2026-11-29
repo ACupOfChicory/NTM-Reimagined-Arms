@@ -2,16 +2,19 @@ package acup.gunfeel;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.world.phys.Vec3;
 
 // Обводка объединения частей: рёбра, спрятанные внутри соседней детали,
 // не являются внешним контуром. Геометрия попаданий от этого не меняется.
 public final class ModelContours {
     private ModelContours() {}
+    interface Failures {
+        void failed(RuntimeException ex);
+        Failures FALLBACK=ex -> ModLog.LOGGER.info("[modeldebug] client contour_failed entity=unknown#-1 {}",ex.toString());
+    }
     private static final float[] BOX_EDGES=boxEdges();
     // sum и alt — суммы чисел формы (простая и знакопеременная): дешёвый
     // отсев заведомо разных поз до поэлементного сравнения.
-    private record Cached(List<ModelBox> shape,List<Vec3[]> edges,double sum,double alt) {}
+    private record Cached(List<ModelBox> shape,List<Vec3d[]> edges,double sum,double alt) {}
     // Прежний кэш на 16 форм: только для замера LEGACY.
     private static final java.util.ArrayDeque<Cached> LEGACY_CACHE=new java.util.ArrayDeque<>();
     // Корзина — формы с одинаковым набором частей и мешей. Числа внутри
@@ -26,8 +29,8 @@ public final class ModelContours {
     // 0,25 с) или моложе LAG. Старше — кадр ждёт фоновую сборку этого моба
     // (не дольше 0,5 с), а если и она старая, строит контур сразу.
     // born и frame — время и номер вызова outlines, чья поза построена.
-    private record Shown(long key,List<Vec3[]> edges,long born,long frame) {
-        Shown(long key,List<Vec3[]> edges) { this(key,edges,callAt,calls); }
+    private record Shown(long key,List<Vec3d[]> edges,long born,long frame) {
+        Shown(long key,List<Vec3d[]> edges) { this(key,edges,callAt,calls); }
     }
     private static final class Flight {
         final Request request; final List<Object> owners=new ArrayList<>(2);
@@ -60,40 +63,40 @@ public final class ModelContours {
     private static long deadline;
     static synchronized long builds() { return builds; }
     static synchronized long callAt() { return callAt; }
-    record Frame(Vec3 origin,Vec3 u,Vec3 v,Vec3 w) {
-        Vec3 direction(Vec3 p) { return new Vec3(p.dot(u),p.dot(v),p.dot(w)); }
-        Vec3 local(Vec3 p) { return direction(p.subtract(origin)); }
-        Vec3 world(Vec3 p) {
-            if(MobBenchMetrics.LEGACY) return origin.add(u.scale(p.x)).add(v.scale(p.y)).add(w.scale(p.z));
-            return new Vec3(origin.x+u.x*p.x+v.x*p.y+w.x*p.z,origin.y+u.y*p.x+v.y*p.y+w.y*p.z,
-                    origin.z+u.z*p.x+v.z*p.y+w.z*p.z);
+    record Frame(Vec3d origin,Vec3d u,Vec3d v,Vec3d w) {
+        Vec3d direction(Vec3d p) { return new Vec3d(p.dot(u),p.dot(v),p.dot(w)); }
+        Vec3d local(Vec3d p) { return direction(p.subtract(origin)); }
+        Vec3d world(Vec3d p) {
+            if(MobBenchMetrics.LEGACY) return origin.add(u.scale(p.x())).add(v.scale(p.y())).add(w.scale(p.z()));
+            return new Vec3d(origin.x()+u.x()*p.x()+v.x()*p.y()+w.x()*p.z(),origin.y()+u.y()*p.x()+v.y()*p.y()+w.y()*p.z(),
+                    origin.z()+u.z()*p.x()+v.z()*p.y()+w.z()*p.z());
         }
         static Frame of(ModelBox b) {
-            Vec3 u=unit(new Vec3(b.ux(),b.uy(),b.uz()));
-            Vec3 v=new Vec3(b.vx(),b.vy(),b.vz()); v=unit(v.subtract(u.scale(u.dot(v))));
-            Vec3 w=u.cross(v);
-            if(w.dot(new Vec3(b.wx(),b.wy(),b.wz()))<0) w=w.scale(-1);
-            return new Frame(new Vec3(b.x(),b.y(),b.z()),u,v,w);
+            Vec3d u=unit(new Vec3d(b.ux(),b.uy(),b.uz()));
+            Vec3d v=new Vec3d(b.vx(),b.vy(),b.vz()); v=unit(v.subtract(u.scale(u.dot(v))));
+            Vec3d w=u.cross(v);
+            if(w.dot(new Vec3d(b.wx(),b.wy(),b.wz()))<0) w=w.scale(-1);
+            return new Frame(new Vec3d(b.x(),b.y(),b.z()),u,v,w);
         }
-        private static Vec3 unit(Vec3 p) { return p.scale(1/Math.sqrt(p.lengthSqr())); }
+        private static Vec3d unit(Vec3d p) { return p.scale(1/Math.sqrt(p.lengthSqr())); }
         ModelBox local(ModelBox b) {
-            Vec3 p=local(new Vec3(b.x(),b.y(),b.z())),a=direction(new Vec3(b.ux(),b.uy(),b.uz())),
-                    c=direction(new Vec3(b.vx(),b.vy(),b.vz())),d=direction(new Vec3(b.wx(),b.wy(),b.wz()));
-            return new ModelBox(b.part(),p.x,p.y,p.z,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z,b.mesh());
+            Vec3d p=local(new Vec3d(b.x(),b.y(),b.z())),a=direction(new Vec3d(b.ux(),b.uy(),b.uz())),
+                    c=direction(new Vec3d(b.vx(),b.vy(),b.vz())),d=direction(new Vec3d(b.wx(),b.wy(),b.wz()));
+            return new ModelBox(b.part(),p.x(),p.y(),p.z(),a.x(),a.y(),a.z(),c.x(),c.y(),c.z(),d.x(),d.y(),d.z(),b.mesh());
         }
     }
-    record Outline(Frame frame,List<Vec3[]> edges) {}
+    record Outline(Frame frame,List<Vec3d[]> edges) {}
     public static synchronized void clear() {
         LEGACY_CACHE.clear(); CACHE.clear(); cachedShapes=0;
         SHOWN.clear(); WAITING.clear(); FAILED.clear(); FLIGHTS.clear(); generation++;
         ModelContours.class.notifyAll();
     }
-    public static synchronized List<Vec3[]> edges(List<ModelBox> boxes) {
+    public static synchronized List<Vec3d[]> edges(List<ModelBox> boxes) {
         if(boxes.isEmpty()) return List.of();
         var outline=outline(boxes);
-        List<Vec3[]> result=new ArrayList<>(outline.edges().size());
+        List<Vec3d[]> result=new ArrayList<>(outline.edges().size());
         for(var strip:outline.edges()) {
-            Vec3[] transformed=new Vec3[strip.length];
+            Vec3d[] transformed=new Vec3d[strip.length];
             for(int i=0;i<strip.length;i++) transformed[i]=outline.frame().world(strip[i]);
             result.add(transformed);
         }
@@ -153,9 +156,9 @@ public final class ModelContours {
             }
             refs[i]=pending.size(); frames[i]=request.frame(); pending.add(request);
         }
-        List<List<Vec3[]>> built=pending.size()<2?pending.stream().map(r -> List.copyOf(collect(r.shape()))).toList()
+        List<List<Vec3d[]>> built=pending.size()<2?pending.stream().map(r -> List.copyOf(collect(r.shape()))).toList()
                 :pending.parallelStream().map(r -> List.copyOf(collect(r.shape()))).toList();
-        List<List<Vec3[]>> stored=new ArrayList<>(built.size());
+        List<List<Vec3d[]>> stored=new ArrayList<>(built.size());
         for(int p=0;p<pending.size();p++) stored.add(store(pending.get(p),built.get(p)));
         for(int i=0;i<out.length;i++) if(out[i]==null) {
             out[i]=new Outline(frames[i],stored.get(refs[i]));
@@ -214,10 +217,10 @@ public final class ModelContours {
     // поток сборки: построить форму и показать её мобам полёта
     private static void land(Flight flight,long started) {
         var request=flight.request;
-        List<Vec3[]> edges=null;
+        List<Vec3d[]> edges=null;
         try {
             try { edges=List.copyOf(collect(request.shape())); }
-            catch(RuntimeException ex) { ModelHitLog.event("client","contour_failed",null,ex::toString); }
+            catch(RuntimeException ex) { CoreServices.load(Failures.class,Failures.FALLBACK).failed(ex); }
         } finally {
             // сборка снимается с мобов при любом исходе, и при Error: иначе кадр ждал бы её до срока,
             // а моб с AHEAD такими сборками не начал бы новых
@@ -259,7 +262,7 @@ public final class ModelContours {
     }
     // Попадание возвращает тот же список рёбер: по нему же GPU-кэш
     // ModelDebugLines находит готовый буфер.
-    private static List<Vec3[]> lookup(Request request) {
+    private static List<Vec3d[]> lookup(Request request) {
         var bucket=CACHE.get(request.key());
         if(bucket==null) return null;
         for(int i=0;i<bucket.size();i++) {
@@ -270,7 +273,7 @@ public final class ModelContours {
         }
         return null;
     }
-    private static List<Vec3[]> store(Request request,List<Vec3[]> edges) {
+    private static List<Vec3d[]> store(Request request,List<Vec3d[]> edges) {
         builds++;
         var bucket=CACHE.computeIfAbsent(request.key(),k -> new ArrayList<>());
         bucket.addFirst(new Cached(request.shape(),edges,request.sum(),request.alt())); cachedShapes++;
@@ -373,8 +376,8 @@ public final class ModelContours {
                 && a.vx()==b.vx() && a.vy()==b.vy() && a.vz()==b.vz() && a.wx()==b.wx() && a.wy()==b.wy() && a.wz()==b.wz()
                 && a.part().equals(b.part());
     }
-    private static List<Vec3[]> collect(List<ModelBox> boxes) {
-        List<Vec3[]> out=new ArrayList<>();
+    private static List<Vec3d[]> collect(List<ModelBox> boxes) {
+        List<Vec3d[]> out=new ArrayList<>();
         var surface=new ContourSurface(boxes);
         var prefixes=new String[boxes.size()];
         for(int i=0;i<prefixes.length;i++) prefixes[i]=boxes.get(i).part()+"/";
@@ -388,9 +391,9 @@ public final class ModelContours {
             }
             if(nested) continue;
             float[] edges=box.mesh()==0?BOX_EDGES:ModelMesh.get(box.mesh()).edges();
-            List<Vec3> visible=new ArrayList<>();
+            List<Vec3d> visible=new ArrayList<>();
             for(int i=0;i<edges.length;i+=6) {
-                Vec3 a=point(box,edges[i],edges[i+1],edges[i+2]),b=point(box,edges[i+3],edges[i+4],edges[i+5]);
+                Vec3d a=point(box,edges[i],edges[i+1],edges[i+2]),b=point(box,edges[i+3],edges[i+4],edges[i+5]);
                 List<double[]> intervals=new ArrayList<>(); intervals.add(new double[]{0,1});
                 for(int o=0;o<boxes.size();o++) {
                     var other=boxes.get(o);
@@ -410,12 +413,12 @@ public final class ModelContours {
                 }
                 surface.append(visible,a,b,intervals,box);
             }
-            if(!visible.isEmpty()) out.add(visible.toArray(Vec3[]::new));
+            if(!visible.isEmpty()) out.add(visible.toArray(Vec3d[]::new));
         }
         return out;
     }
-    static Vec3 point(ModelBox b,double x,double y,double z) {
-        return new Vec3(b.x()+x*b.ux()+y*b.vx()+z*b.wx(),b.y()+x*b.uy()+y*b.vy()+z*b.wy(),b.z()+x*b.uz()+y*b.vz()+z*b.wz());
+    static Vec3d point(ModelBox b,double x,double y,double z) {
+        return new Vec3d(b.x()+x*b.ux()+y*b.vx()+z*b.wx(),b.y()+x*b.uy()+y*b.vy()+z*b.wy(),b.z()+x*b.uz()+y*b.vz()+z*b.wz());
     }
     private static float[] boxEdges() {
         float[] out=new float[72]; int at=0;
