@@ -235,12 +235,12 @@ final class AiCheckBypass {
         if (r > 0) build();
         drift(arm() == 1);
         AiHatch.on = hatchOn;
-        AiHatch.bypassOn = arm() != 2;
+        AiHatchBase.bypassOn = arm() != 2;
         AiHatch.forget(level);
         byDeep0 = AiHatch.bypassDeep;
         byHeld0 = AiHatch.bypassHeld;
         byKept0 = AiHatch.bypassKept;
-        none0 = AiHatch.bypassNone.clone();
+        none0 = AiHatchBase.bypassNone.clone();
         begun0 = AiHatch.begun;
         down0 = AiHatch.down;
         results.add(new int[20]);
@@ -299,8 +299,8 @@ final class AiCheckBypass {
         res[2] = shaft;
         res[3] = drift;
         res[5] = AiHatch.bypassDeep - byDeep0 + AiHatch.bypassHeld - byHeld0;
-        res[6] = AiHatch.bypassNone[0] - none0[0];
-        res[7] = AiHatch.bypassNone[1] - none0[1];
+        res[6] = AiHatchBase.bypassNone[0] - none0[0];
+        res[7] = AiHatchBase.bypassNone[1] - none0[1];
         res[8] = firstIn;
         res[9] = (int) held.stream().filter(Mob::isAlive).count();
         res[10] = door;
@@ -334,8 +334,8 @@ final class AiCheckBypass {
                 round + 1, AiEntryBase.entries - entry0[0], AiEntryBase.frags - entry0[1], AiEntryBase.noThrow - entry0[2], AiEntryBase.unstacked - entry0[3], AiEntryBase.noPlan - entry0[4],
                 java.util.Arrays.toString(new int[] {AiEntry.why[0] - entryWhy0[0], AiEntry.why[1] - entryWhy0[1], AiEntry.why[2] - entryWhy0[2], AiEntry.why[3] - entryWhy0[3]}),
                 AiEntryBase.fates, java.util.Arrays.toString(cameIn), heldDown[0], heldBy[0], heldDown[1], heldBy[1], rooms.length() > 120 ? rooms.substring(0, 120) : rooms));
-        check.out("     bypass " + (round + 1) + ": the last way round looked for: " + AiHatch.bypassLast + "; looked for on a map not built yet, in all " + AiHatch.bypassMissing);
-        AiHatch.bypassLast = "-";
+        check.out("     bypass " + (round + 1) + ": the last way round looked for: " + AiHatchBase.bypassLast + "; looked for on a map not built yet, in all " + AiHatchBase.bypassMissing);
+        AiHatchBase.bypassLast = "-";
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
         for (var e : level.getEntitiesOfClass(Entity.class, new AABB(X0 - 10, floor() - 2, Z0 - PZ - 2, X0 + PX + 2, y + 30, Z0 + PZ + 2),
@@ -347,7 +347,7 @@ final class AiCheckBypass {
         check.out("     bypass: going in after its grenade, foes in there noticed while looking for them " + (AiEntry.primedNoticed - primed0));
         check.out(String.format(Locale.ROOT, "     bypass: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntryBase.goes - goes0, AiEntryBase.goes == goes0 ? 0.0 : (AiEntryBase.goTicks - goTicks0) / (double) (AiEntryBase.goes - goes0)));
         AiHatch.on = hatchOn;
-        AiHatch.bypassOn = true;
+        AiHatchBase.bypassOn = true;
         AiHatch.forget(level);
         // by arm: rounds, left, down the shaft, in by the drift, fell in the shaft, ways round found, rounds with one in by the drift, rounds with one down the shaft
         int[][] s = new int[3][24];

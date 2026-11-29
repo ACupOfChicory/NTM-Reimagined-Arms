@@ -226,9 +226,9 @@ final class AiCheckHatch {
         hatch(up ? r % 2 == 1 : r / 2 % 2 == 1);
         frags0 = AiHatch.frags;
         begun0 = AiHatch.begun;
-        deep0 = AiHatch.deepNoFrag;
+        deep0 = AiHatchBase.deepNoFrag;
         down0 = AiHatch.down;
-        noFrag0 = AiHatch.noFrag;
+        noFrag0 = AiHatchBase.noFrag;
         unsafe0 = AiHatch.unsafe;
         rim0 = AiHatch.notAtRim;
         none0 = AiHatch.none.clone();
@@ -279,7 +279,7 @@ final class AiCheckHatch {
         results.add(new int[] {round >= ROUNDS ? 2 : AiHatch.on ? 1 : 0, steel ? 1 : 0, left, downs, belowAt, blast ? 1 : 0, AiHatch.frags - frags0, ownBlast});
         check.out(String.format(Locale.ROOT, "     hatch, round %d (%s, %s): %d ticks; of the squad %d of %d left, %d got " + (round >= ROUNDS ? "up" : "down") + "; the one below %s; ways down begun %d, grenades down %d (too deep %d, none %d, waited for its own %d, off the rim %d), down the ladder %d; bursts %s; the squad hurt by a blast %d",
                 round + 1, AiHatch.on ? "on" : "off", steel ? "steel" : "oak", ticks, left, SQUAD, downs, belowAt < 0 ? "up" : "down at " + belowAt + " by " + belowBy, AiHatch.begun - begun0,
-                AiHatch.frags - frags0, AiHatch.deepNoFrag - deep0, AiHatch.noFrag - noFrag0, AiHatch.unsafe - unsafe0, AiHatch.notAtRim - rim0, AiHatch.down - down0, bursts, ownBlast));
+                AiHatch.frags - frags0, AiHatchBase.deepNoFrag - deep0, AiHatchBase.noFrag - noFrag0, AiHatch.unsafe - unsafe0, AiHatch.notAtRim - rim0, AiHatch.down - down0, bursts, ownBlast));
         for (String n : AiHatch.noWay) check.out(String.format(Locale.ROOT, "     hatch, round %d: no way down: %s", round + 1, n));
         if (!AiHatch.noWay.isEmpty()) {
             TacticalMap map = TacticalMap.of(level);
