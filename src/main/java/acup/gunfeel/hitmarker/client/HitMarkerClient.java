@@ -1,17 +1,12 @@
 package acup.gunfeel.hitmarker.client;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.Config;
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.TestLog;
-import acup.gunfeel.hitmarker.HitMarkerLook;
 import acup.gunfeel.hitmarker.HitMarkerPayload;
+import acup.gunfeel.hitmarker.HitMarkerState;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -50,17 +45,22 @@ public final class HitMarkerClient {
         }
     }
 
-    private record Hurt(Vec3 from, double at) {
+    private static final HitMarkerState STATE = new HitMarkerState();
+    private static final HitMarkerState.Clock CLOCK = HitMarkerClient::now;
+    private static final Drawing DRAW = new Drawing();
+
+    private static final class Drawing implements HitMarkerState.Fill, HitMarkerState.View {
+        GuiGraphicsExtractor g;
+        DeltaTracker delta;
+        LocalPlayer player;
+        @Override public void fill(int x0, int y0, int x1, int y1, int color) { g.fill(x0, y0, x1, y1, color); }
+        @Override public void direction(float dir) { lastDir = dir; }
+        @Override public float partialTick() { return delta.getGameTimeDeltaPartialTick(false); }
+        @Override public double yaw(float pt) { return player.getViewYRot(pt); }
+        @Override public double x(float pt) { return player.getX(pt); }
+        @Override public double z(float pt) { return player.getZ(pt); }
     }
 
-    // the client's game ticks (not counting while paused) and this frame's partial tick
-    private static long tick;
-    private static HitMarkerLook.@Nullable Look look;
-    private static double markAt;
-    private static long markTick = Long.MIN_VALUE;
-    // what this tick's hits have sounded already
-    private static boolean bodySounded, headSounded, killSounded;
-    private static final List<Hurt> HURTS = new ArrayList<>();
     private static @Nullable DamageSource lastSource;
     // the stand: marks shown (packets), on the head, kills; indicators, where the last one came from and its direction
     // then (degrees), and the last direction drawn
@@ -75,7 +75,7 @@ public final class HitMarkerClient {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             if (Minecraft.getInstance().isPaused()) return;
-            tick++;
+            STATE.tick();
             damage();
         });
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone.class, e -> clear());
@@ -83,39 +83,30 @@ public final class HitMarkerClient {
     }
 
     public static void clear() {
-        look = null;
-        HURTS.clear();
+        STATE.clear();
         lastSource = null;
     }
 
     private static double now() {
-        return tick + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        return STATE.tick + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
     }
 
     // ---- the marker
 
     public static void receive(HitMarkerPayload p) {
-        marks++;
-        if (p.head()) heads++;
-        if (p.kill()) kills++;
+        STATE.marks = marks;
+        STATE.heads = heads;
+        STATE.kills = kills;
+        STATE.count(p.head(), p.kill());
+        marks = STATE.marks;
+        heads = STATE.heads;
+        kills = STATE.kills;
         if (TestLog.client) GunFeel.LOGGER.info("[hitmarker] head={} kill={}", p.head(), p.kill());
         if (!Config.hitMarker) return;
-        if (markTick != tick) {
-            markTick = tick;
-            bodySounded = headSounded = killSounded = false;
-            look = null;
-        }
-        // this tick's pellets: one mark, the head's over the body's
-        if (look == null || p.head()) {
-            look = p.head() ? HitMarkerLook.HEAD : HitMarkerLook.BODY;
-            markAt = now();
-        }
-        if (p.head() ? !headSounded : !bodySounded) (p.head() ? HEAD : BODY).play();
-        if (p.head()) headSounded = true; else bodySounded = true;
-        if (p.kill() && !killSounded) {
-            KILL.play();
-            killSounded = true;
-        }
+        int sounds = STATE.receive(p.head(), p.kill(), CLOCK);
+        if ((sounds & HitMarkerState.BODY) != 0) BODY.play();
+        if ((sounds & HitMarkerState.HEAD) != 0) HEAD.play();
+        if ((sounds & HitMarkerState.KILL) != 0) KILL.play();
     }
 
     // ---- the indicator
@@ -130,11 +121,13 @@ public final class HitMarkerClient {
         Vec3 from = from(s, p);
         if (from == null) return;
         double dx = from.x - p.getX(), dz = from.z - p.getZ();
-        if (dx * dx + dz * dz < 0.25) return;
-        HURTS.add(new Hurt(from, now()));
-        indicators++;
+        if (!STATE.distant(dx, dz)) return;
+        STATE.indicators = indicators;
+        STATE.damage(from.x, from.z, now());
+        indicators = STATE.indicators;
         lastFrom = from;
-        firstDir = (float) HitMarkerLook.bearing(p.getYRot(), dx, dz);
+        STATE.direction(p.getYRot(), dx, dz);
+        firstDir = STATE.firstDir;
         if (TestLog.client) GunFeel.LOGGER.info("[hitmarker] damage from {} dir={}", from, firstDir);
     }
 
@@ -152,25 +145,19 @@ public final class HitMarkerClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || mc.gui.hud.isHidden()) return;
-        double now = tick + delta.getGameTimeDeltaPartialTick(false);
+        double now = STATE.tick + delta.getGameTimeDeltaPartialTick(false);
         int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
-        if (!HURTS.isEmpty()) {
-            // several arcs: each pixel once, at the strongest of them
-            Map<Long, Integer> px = new HashMap<>();
-            float pt = delta.getGameTimeDeltaPartialTick(false);
-            double yaw = p.getViewYRot(pt), x = p.getX(pt), z = p.getZ(pt);
-            HURTS.removeIf(h -> {
-                double dir = HitMarkerLook.bearing(yaw, h.from.x - x, h.from.z - z);
-                lastDir = (float) dir;
-                return !HitMarkerLook.indicator(dir, now - h.at, (ix, iy, c) -> px.merge((long) ix << 32 | (iy & 0xFFFFFFFFL), c,
-                        (a, b) -> Integer.compareUnsigned(a, b) >= 0 ? a : b));
-            });
-            px.forEach((k, c) -> {
-                int ix = (int) (k >> 32), iy = (int) (long) k;
-                g.fill(cx + ix, cy + iy, cx + ix + 1, cy + iy + 1, c);
-            });
+        DRAW.g = g;
+        if (STATE.hasHurts()) {
+            DRAW.delta = delta;
+            DRAW.player = p;
+            STATE.lastDir = lastDir;
+            STATE.indicators(now, cx, cy, DRAW, DRAW);
         }
-        HitMarkerLook.Look l = look;
-        if (l != null && !HitMarkerLook.marker(l, now - markAt, (ix, iy, c) -> g.fill(cx + ix, cy + iy, cx + ix + 1, cy + iy + 1, c))) look = null;
+        STATE.marker(now, cx, cy, DRAW);
+        // not to keep the player and its world after the frame
+        DRAW.g = null;
+        DRAW.delta = null;
+        DRAW.player = null;
     }
 }

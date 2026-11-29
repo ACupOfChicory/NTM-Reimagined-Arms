@@ -25,6 +25,63 @@ public final class AmmoLockBase {
     private AmmoLockBase() {
     }
 
+    /** The menu selection's game reads and writes, each at the old select call site. */
+    public interface Selection {
+        Object mainHand(Object player);
+        Object gun(Object stack);
+        int roundCount();
+        int configCount(Object gun);
+        boolean idle(Object stack, int config);
+        Object primary(Object stack);
+        Object round(int id);
+        List<?> accepted(Object mag);
+        int count(Object target, Object player);
+        void next(Object stack, int id);
+        boolean grenades(Object mag);
+        boolean belt(Object mag);
+        void beltType(Object stack, int id);
+        Object single(Object mag);
+        Object type(Object single, Object stack);
+        int amount(Object single, Object stack);
+        int capacity(Object single, Object stack);
+        boolean fromBag(Object stack, Object single);
+        void unload(Object player, Object current, int rounds, boolean fromBag);
+        void amount(Object single, Object stack, int rounds);
+        void type(Object single, Object stack, Object target);
+        void reload(Object gun, Object player, Object stack, boolean down);
+    }
+
+    // the server: the radial menu chose `id` for the held gun: unload the magazine, reload with it (a locked gun stays
+    // locked, now on that type)
+    public static void select(Object player, int id, Selection p) {
+        Object stack = p.mainHand(player);
+        Object gun = p.gun(stack);
+        if (gun == null || id < 0 || id >= p.roundCount()) return;
+        for (int c = 0; c < p.configCount(gun); c++) if (!p.idle(stack, c)) return;
+        Object mag = p.primary(stack);
+        Object target = p.round(id);
+        if (mag == null || !p.accepted(mag).contains(target) || p.count(target, player) == 0) return;
+        p.next(stack, id + 1);
+        // the GL-54's wheel sends magazines' contents (Gl54SelectPayload), not a config
+        if (p.grenades(mag)) return;
+        if (p.belt(mag)) {
+            p.beltType(stack, id);
+            return;
+        }
+        Object single = p.single(mag);
+        if (single == null) return;
+        Object current = p.type(single, stack);
+        int rounds = p.amount(single, stack);
+        if (current == target && rounds >= p.capacity(single, stack)) return;
+        if (current != target && rounds > 0) {
+            p.unload(player, current, rounds, p.fromBag(stack, single));
+            p.amount(single, stack, 0);
+        }
+        p.type(single, stack, target);
+        p.reload(gun, player, stack, true);
+        p.reload(gun, player, stack, false);
+    }
+
     /** Rounds of that ammo (items) in the inventory and its ammo bags; {@link #INFINITE} when an infinite bag holds it. */
     public static int count(@Nullable Object type, @Nullable Object inv) {
         return count(type, inv, Ports.SHELF);
