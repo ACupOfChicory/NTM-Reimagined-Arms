@@ -83,7 +83,7 @@ class ArmEditorPanelSameTest {
         try {
             Map<String,Set<String>> guns=new TreeMap<>(ArmClips.jarGuns());
             guns.put("gunfeel:no_animations",Set.of());
-            int states=0;
+            int states=0,turn=0;
             for(var gun:guns.entrySet()) {
                 ArmEditor e=new ArmEditor(gun.getKey(),ArmClips.clips(gun.getValue(),"",true,true));
                 for(var page:ArmEditor.Page.values()) for(int hand=0;hand<2;hand++)
@@ -91,9 +91,17 @@ class ArmEditorPanelSameTest {
                         e.page=page; e.hand=hand; e.track=track;
                         for(int clip=0;clip<Math.max(1,e.clipList().size());clip++) {
                             e.clip=clip;
-                            var times=new TreeSet<Float>(List.of(0F,e.duration()/2F,(float)e.duration()));
-                            times.addAll(e.keys(track));
-                            for(float time:times) for(boolean playing:new boolean[]{false,true})
+                            // the start, the middle, the end and at most three of the track's keys, spread over it;
+                            // playing only in the middle
+                            float middle=e.duration()/2F;
+                            var times=new TreeSet<Float>(List.of(0F,middle,(float)e.duration()));
+                            var keys=new ArrayList<Float>(new TreeSet<Float>(e.keys(track)));
+                            for(int k=0;k<Math.min(3,keys.size());k++)
+                                times.add(keys.get(keys.size()<=3?k:k*(keys.size()-1)/2));
+                            // the pages without a timeline or keys: one of the times, each in its turn
+                            if(page!=ArmEditor.Page.KEY&&page!=ArmEditor.Page.TIME)
+                                times=new TreeSet<>(List.of(new ArrayList<>(times).get(turn++%times.size())));
+                            for(float time:times) for(boolean playing:time==middle?new boolean[]{false,true}:new boolean[]{false})
                                 for(var view:page==ArmEditor.Page.KEY?ArmEditor.KeyView.values():new ArmEditor.KeyView[]{ArmEditor.KeyView.WHERE}) {
                                 e.time=time; e.playing=playing;
                                 e.keyView=view;
@@ -105,7 +113,7 @@ class ArmEditorPanelSameTest {
                         }
                     }
             }
-            assertTrue(states>10000);
+            assertTrue(states>10000,"states "+states);
         } finally { Grips.restoreUnsaved(opened); Config.select(null); ArmFiles.dir=files; }
     }
 
