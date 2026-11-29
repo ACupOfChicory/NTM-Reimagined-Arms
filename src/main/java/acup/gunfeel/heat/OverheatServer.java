@@ -38,7 +38,7 @@ public final class OverheatServer {
         if (scale <= 0F) return;
         long now = level.getGameTime();
         Receiver[] recs = ctx.config().getReceivers(stack);
-        int delay = recs == null || recs.length == 0 ? gun.delay : recs[0].getDelayAfterFire(stack);
+        int delay = Overheat.ownDelay(recs) ? gun.delay : recs[0].getDelayAfterFire(stack);
         float h = Overheat.afterShot(Overheat.heat(stack, now), gun, scale, delay);
         Overheat.set(stack, h, now);
         ItemGunBaseNT.setValueInt(stack, Overheat.KEY_SHOT, Overheat.low(now));
@@ -50,8 +50,7 @@ public final class OverheatServer {
         if (shooter == null || shooter.level().isClientSide() || Overheat.gun(stack) == null) return wear;
         float before = ItemGunBaseNT.getWear(stack, index);
         float mult = Overheat.wearMult(Overheat.heat(stack, shooter.level().getGameTime()));
-        if (mult <= 1F || wear <= before) return wear;
-        return before + (wear - before) * mult;
+        return Overheat.worn(before, wear, mult);
     }
 
     /** the spread a shot gets on top of the rest from the heat */
@@ -77,63 +76,97 @@ public final class OverheatServer {
         return true;
     }
 
+    // the ticks' decisions (core's): NTM's gun, the one holding it and its level through these
+    private static final OverheatTicks<ItemStack, LivingEntity, ServerLevel> TICKS = new OverheatTicks<>() {
+        @Override
+        protected int value(ItemStack stack, String key) {
+            return ItemGunBaseNT.getValueInt(stack, key);
+        }
+
+        @Override
+        protected void value(ItemStack stack, String key, int v) {
+            ItemGunBaseNT.setValueInt(stack, key, v);
+        }
+
+        @Override
+        protected float stored(ItemStack stack) {
+            return ItemGunBaseNT.getValueFloat(stack, Overheat.KEY_HEAT);
+        }
+
+        @Override
+        protected float heat(ItemStack stack, long now) {
+            return Overheat.heat(stack, now);
+        }
+
+        @Override
+        protected void set(ItemStack stack, float h, long now) {
+            Overheat.set(stack, h, now);
+        }
+
+        @Override
+        protected long time(ServerLevel level) {
+            return level.getGameTime();
+        }
+
+        @Override
+        protected boolean wet(LivingEntity living) {
+            return living.isInWaterOrRain();
+        }
+
+        @Override
+        protected int id(LivingEntity living) {
+            return living.getId();
+        }
+
+        @Override
+        protected void steam(ServerLevel level, LivingEntity living, float h) {
+            Vec3 m = muzzle(living);
+            level.playSound(null, m.x, m.y, m.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, Overheat.wetHissVolume(h), 1.6F);
+            level.sendParticles(ParticleTypes.WHITE_SMOKE, m.x, m.y, m.z, Overheat.steamPuffs(h), 0.08, 0.04, 0.08, 0.01);
+        }
+
+        @Override
+        protected void hiss(ServerLevel level, LivingEntity living, float h) {
+            Vec3 m = muzzle(living);
+            level.playSound(null, m.x, m.y, m.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, Overheat.hissVolume(h), 1.9F);
+        }
+
+        @Override
+        protected boolean idleState(ItemStack stack) {
+            return ItemGunBaseNT.getState(stack, 0) == ItemGunBaseNT.GunState.IDLE;
+        }
+
+        @Override
+        protected boolean primary(ItemStack stack) {
+            return ItemGunBaseNT.getPrimary(stack, 0);
+        }
+
+        @Override
+        protected float nextFloat(LivingEntity living) {
+            return living.getRandom().nextFloat();
+        }
+
+        @Override
+        protected int nextInt(LivingEntity living, int bound) {
+            return living.getRandom().nextInt(bound);
+        }
+
+        @Override
+        protected void fire(ItemStack stack, LivingEntity living) {
+            cookFire(stack, living);
+        }
+    };
+
     /** NTM ticks the gun (server; slot null: in an inventory, not worn) */
     public static void tick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
         if (!Overheat.on()) return;
         Overheat.Gun gun = Overheat.gun(stack);
         if (gun == null || !(entity instanceof LivingEntity living)) return;
-        boolean held = slot == EquipmentSlot.MAINHAND;
-        if (!held) {
-            // out of the hand nothing waits: a stoppage or a cook-off set goes (a gun picked up later is not fired by an old one)
-            if (ItemGunBaseNT.getValueInt(stack, Overheat.KEY_JAM) != 0) ItemGunBaseNT.setValueInt(stack, Overheat.KEY_JAM, 0);
-            if (ItemGunBaseNT.getValueInt(stack, Overheat.KEY_COOK) != 0) ItemGunBaseNT.setValueInt(stack, Overheat.KEY_COOK, 0);
-        }
-        if (ItemGunBaseNT.getValueFloat(stack, Overheat.KEY_HEAT) <= 0F) return;
-        long now = level.getGameTime();
-        float h = Overheat.heat(stack, now);
-        if (living.isInWaterOrRain() && Overheat.wetNow(now)) {
-            // the faster cooling: the air's and the water's on top, 1/TAU_WET in all
-            float wet = Overheat.wetCooled(h);
-            if (held && Overheat.wetHisses(h)) {
-                Vec3 m = muzzle(living);
-                level.playSound(null, m.x, m.y, m.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, Overheat.wetHissVolume(h), 1.6F);
-                level.sendParticles(ParticleTypes.WHITE_SMOKE, m.x, m.y, m.z, Overheat.steamPuffs(h), 0.08, 0.04, 0.08, 0.01);
-            }
-            Overheat.set(stack, wet, now);
-            h = wet;
-        } else if (held && h > Overheat.HISS_FROM && Overheat.hissNow(now, living.getId())) {
-            Vec3 m = muzzle(living);
-            level.playSound(null, m.x, m.y, m.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, Overheat.hissVolume(h), 1.9F);
-        }
-        if (held && gun == Overheat.Gun.M2) cookOff(stack, level, living, h, now);
+        TICKS.tick(stack, level, living, gun, slot == EquipmentSlot.MAINHAND);
     }
 
-    /**
-     * The M2 fires from a closed bolt: let go with the barrel hot, the round in the chamber may go off on its own a
-     * moment after. Each stop rolls once (the tick of the last shot marks it); a pull before it goes takes it.
-     */
-    private static void cookOff(ItemStack stack, ServerLevel level, LivingEntity living, float h, long now) {
-        ItemGunBaseNT.GunState state = ItemGunBaseNT.getState(stack, 0);
-        int cook = ItemGunBaseNT.getValueInt(stack, Overheat.KEY_COOK);
-        boolean idle = state == ItemGunBaseNT.GunState.IDLE && !ItemGunBaseNT.getPrimary(stack, 0);
-        if (!idle) {
-            if (cook != 0) ItemGunBaseNT.setValueInt(stack, Overheat.KEY_COOK, 0);
-            return;
-        }
-        long last = Overheat.unwrap(ItemGunBaseNT.getValueInt(stack, Overheat.KEY_SHOT), now);
-        int lastLow = Overheat.low(last);
-        if (cook == 0) {
-            if (!Overheat.cookRolls(ItemGunBaseNT.getValueInt(stack, Overheat.KEY_ROLLED), lastLow, last, now)) return;
-            ItemGunBaseNT.setValueInt(stack, Overheat.KEY_ROLLED, lastLow);
-            if (living.getRandom().nextFloat() >= Overheat.cookChance(Overheat.Gun.M2, h)) return;
-            int delay = Overheat.COOK_DELAY_MIN + living.getRandom().nextInt(Overheat.COOK_DELAY_MAX - Overheat.COOK_DELAY_MIN + 1);
-            // 0 is none: the tick it goes, never 0
-            ItemGunBaseNT.setValueInt(stack, Overheat.KEY_COOK, Overheat.cookAt(now, delay));
-            return;
-        }
-        // not yet: its tick ahead of now (by under a quarter of the 31 bits; the bits wrap round)
-        if (!Overheat.cookDue(cook, now)) return;
-        ItemGunBaseNT.setValueInt(stack, Overheat.KEY_COOK, 0);
+    /** the M2's round cooking off: fired as NTM's receiver fires it, its stop's own (no second roll for it) */
+    private static void cookFire(ItemStack stack, LivingEntity living) {
         if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return;
         GunConfig cfg = gun.getConfig(stack, 0);
         Receiver rec = cfg.getReceivers(stack)[0];
@@ -156,8 +189,7 @@ public final class OverheatServer {
 
     /** about where the muzzle is: along the look from the eyes, a little down and to the right */
     public static Vec3 muzzle(LivingEntity e) {
-        Vec3 look = e.getViewVector(1F);
-        Vec3 right = new Vec3(-look.z, 0, look.x).normalize();
-        return e.getEyePosition().add(look.scale(1.1)).add(right.scale(0.25)).add(0, -0.25, 0);
+        Vec3 look = e.getViewVector(1F), eye = e.getEyePosition();
+        return new Vec3(Overheat.muzzleX(eye.x, look.x, look.z), Overheat.muzzleY(eye.y, look.y, look.x, look.z), Overheat.muzzleZ(eye.z, look.x, look.z));
     }
 }

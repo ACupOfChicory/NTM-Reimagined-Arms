@@ -1,11 +1,5 @@
 package acup.gunfeel.shock;
 
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
-
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
@@ -45,33 +39,42 @@ public final class ShockServer extends ShockServerBase {
 
     // ---- who is shocked
 
-    /** game ticks: when the shock started, how long at full, until when it lasts (faded out), until when it does not take again */
-    private record State(long start, int full, long until, long immuneUntil) {
-    }
+    // core's rules (ShockStates); every call under this class's lock, as before
+    private static final ShockStates<LivingEntity> S = new ShockStates<>() {
+        @Override
+        protected boolean client(LivingEntity e) {
+            return e == null || e.level().isClientSide();
+        }
 
-    private static final Map<LivingEntity, State> STATE = new WeakHashMap<>();
-    // the ones whose speed the shock holds down now
-    private static final Set<LivingEntity> SLOWED = Collections.newSetFromMap(new WeakHashMap<>());
+        @Override
+        protected long time(LivingEntity e) {
+            return e.level().getGameTime();
+        }
+
+        @Override
+        protected boolean live(LivingEntity e) {
+            return e.isAlive() && !e.isRemoved();
+        }
+
+        @Override
+        protected void slow(LivingEntity e, float k) {
+            ShockServer.slow(e, k);
+        }
+    };
 
     /** whether a shock holds {@code e} now (on the server) */
     public static synchronized boolean shocked(LivingEntity e) {
-        if (e == null || e.level().isClientSide()) return false;
-        State s = STATE.get(e);
-        return s != null && e.level().getGameTime() < s.until;
+        return S.shocked(e);
     }
 
     /** whether a hit on {@code e} now finds it shocked or immune (and shocks it no more): a repeated hit */
     public static synchronized boolean repeat(LivingEntity e) {
-        if (!on() || e == null || e.level().isClientSide()) return false;
-        State s = STATE.get(e);
-        return s != null && e.level().getGameTime() < s.immuneUntil;
+        return S.repeat(e);
     }
 
     /** the shock's strength on {@code e} now (on the server), 0 to 1: envelope */
     public static synchronized float strength(LivingEntity e) {
-        if (e == null || e.level().isClientSide()) return 0F;
-        State s = STATE.get(e);
-        return s == null ? 0F : envelope(e.level().getGameTime() - s.start, s.full);
+        return S.strength(e);
     }
 
     /** the spread a shot of {@code shooter}'s gets on top of its own (0 when not shocked; less as the shock wears off) */
@@ -106,47 +109,33 @@ public final class ShockServer extends ShockServerBase {
         if (!on() || !target.isAlive() || !(target.level() instanceof ServerLevel level)) return false;
         if (target instanceof Player p && (p.isSpectator() || p.isCreative())) return false;
         long now = level.getGameTime();
-        State s = STATE.get(target);
         // during a shock and in the immunity after it a hit adds nothing
-        if (s != null && now < s.immuneUntil) {
-            log(level, target, "immune", s.until - now, s.immuneUntil - now);
+        ShockStates.State s = S.immune(target, now);
+        if (s != null) {
+            log(level, target, "immune", s.until() - now, s.immuneUntil() - now);
             return false;
         }
-        int ticks = Math.round(seconds() * 20F);
-        long until = now + ticks + FADE_TICKS;
-        s = new State(now, ticks, until, until + Math.round(immunitySeconds() * 20F));
-        STATE.put(target, s);
-        SLOWED.add(target);
+        s = S.start(target, now);
+        int ticks = s.full();
         slow(target, 1F);
         if (target instanceof ServerPlayer sp) PacketDistributor.sendToPlayer(sp, new ShockPayloads.Shock(ticks));
-        log(level, target, "shock", ticks, s.immuneUntil - now);
+        log(level, target, "shock", ticks, s.immuneUntil() - now);
         return true;
     }
 
     /** the stand: {until, immuneUntil} in game ticks, or null */
     public static synchronized long[] state(LivingEntity e) {
-        State s = STATE.get(e);
-        return s == null ? null : new long[] {s.until, s.immuneUntil};
+        return S.state(e);
     }
 
     /** the stand: no shock nor immunity left on anyone */
     public static synchronized void clear() {
-        for (LivingEntity e : SLOWED) slow(e, 0F);
-        SLOWED.clear();
-        STATE.clear();
+        S.clear();
     }
 
     /** each server tick: the slowing follows the shock's strength, and goes when it ends (or the shock is turned off) */
     public static synchronized void tick() {
-        if (SLOWED.isEmpty()) return;
-        boolean on = on();
-        for (Iterator<LivingEntity> it = SLOWED.iterator(); it.hasNext();) {
-            LivingEntity e = it.next();
-            float k = e.isAlive() && !e.isRemoved() ? strength(e) : 0F;
-            // shock = false meanwhile: no slowing, but it comes back if turned on again within the shock
-            slow(e, on ? k : 0F);
-            if (k <= 0F) it.remove();
-        }
+        S.tick();
     }
 
     /** a player made anew (a respawn, back from the End): the old one's slowing may have been copied, and is not its own */
@@ -163,8 +152,8 @@ public final class ShockServer extends ShockServerBase {
             if (now != null) speed.removeModifier(SLOW_ID);
             return;
         }
-        double v = -SLOW * k;
-        if (now == null || Math.abs(now.amount() - v) > 1e-4) speed.addOrUpdateTransientModifier(new AttributeModifier(SLOW_ID, v, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        double v = ShockStates.slowBy(k);
+        if (now == null || ShockStates.resets(now.amount(), v)) speed.addOrUpdateTransientModifier(new AttributeModifier(SLOW_ID, v, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     private static void log(ServerLevel level, LivingEntity target, String what, long left, long immune) {

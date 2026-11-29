@@ -45,23 +45,36 @@ class WoodBoxesSameTest {
         }
     }
 
+    // Counted in a JVM of its own, interpreted (-Xint): with the JIT the least of five rounds still caught the
+    // compiler's own bytes under load (160 in charlie-72)
     @Test
-    void madeOnce() {
-        com.sun.management.ThreadMXBean bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-        long[][] first = new long[128][];
-        for (int i = 0; i < 128; i++) first[i] = WoodBoxesBase.cells(i / 32, i % 32);
-        long id = Thread.currentThread().threadId();
-        // the least of five rounds (as SmokeMarchAllocTest): a cold JVM's first rounds count a few hundred bytes of its own
-        // (the JIT at work: 160 and 208 in a JVM of this test alone), a copy per call would be 128 000 of them every round
-        long made = Long.MAX_VALUE;
-        for (int w = 0; w < 5 && made > 0; w++) {
-            long before = bean.getThreadAllocatedBytes(id);
-            int sum = 0;
-            for (int r = 0; r < 1000; r++) for (int i = 0; i < 128; i++) sum += WoodBoxesBase.cells(i / 32, i % 32).length;
-            made = Math.min(made, bean.getThreadAllocatedBytes(id) - before);
-            assertEquals(128 * 1000 * 65, sum);
+    void madeOnce() throws Exception {
+        String jvm = ProcessHandle.current().info().command().orElseThrow();
+        Process pr = new ProcessBuilder(jvm, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
+                .redirectErrorStream(true).start();
+        String out = new String(pr.getInputStream().readAllBytes());
+        assertEquals(0, pr.waitFor(), out);
+        String[] line = out.trim().split("\\n");
+        assertEquals(0L, Long.parseLong(line[line.length - 1].trim()), "bytes made by 128 000 cells calls: " + out);
+    }
+
+    static final class Alloc {
+        public static void main(String[] args) {
+            com.sun.management.ThreadMXBean bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+            long[][] first = new long[128][];
+            for (int i = 0; i < 128; i++) first[i] = WoodBoxesBase.cells(i / 32, i % 32);
+            long id = Thread.currentThread().threadId();
+            // the least of five rounds (as SmokeMarchAllocTest); a copy per call would be 128 000 of them every round
+            long made = Long.MAX_VALUE;
+            for (int w = 0; w < 5 && made > 0; w++) {
+                long before = bean.getThreadAllocatedBytes(id);
+                int sum = 0;
+                for (int r = 0; r < 1000; r++) for (int i = 0; i < 128; i++) sum += WoodBoxesBase.cells(i / 32, i % 32).length;
+                made = Math.min(made, bean.getThreadAllocatedBytes(id) - before);
+                if (sum != 128 * 1000 * 65) throw new AssertionError("sum " + sum);
+            }
+            for (int i = 0; i < 128; i++) if (first[i] != WoodBoxesBase.cells(i / 32, i % 32)) throw new AssertionError("cells " + i + " made again");
+            System.out.println(made);
         }
-        assertEquals(0L, made, "bytes made by 128 000 cells calls");
-        for (int i = 0; i < 128; i++) assertSame(first[i], WoodBoxesBase.cells(i / 32, i % 32));
     }
 }

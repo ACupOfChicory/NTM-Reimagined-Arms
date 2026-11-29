@@ -20,19 +20,6 @@ import net.minecraft.world.level.Level;
 // balefire bomb do and mark it small for the client: no bomb sound, no screen flash, no shake, a shorter shock ring
 // (MixinMiniNukeTorex). Server key miniNukeCloud (true); false or the mixin not applied: NTM's muke particles.
 public final class MiniNukeCloud extends MiniNukeCloudBase {
-    // the level held weakly: a world left to the menu is not kept by its last blast
-    private record Mark(java.lang.ref.WeakReference<Object> ref, double x, double y, double z, float size, long time) {
-        Mark(Object level, double x, double y, double z, float size, long time) {
-            this(new java.lang.ref.WeakReference<>(level), x, y, z, size, time);
-        }
-
-        boolean in(Object level) {
-            return ref.get() == level;
-        }
-    }
-
-    private static Mark hint, lastTiny;
-
     private MiniNukeCloud() {
     }
 
@@ -52,28 +39,6 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     // a blast's radius at a point, for the muke NTM may send there this tick (server thread only)
     public static void hint(Level level, double x, double y, double z, float size) {
         if (level instanceof ServerLevel server) mark(server, x, y, z, size, server.getGameTime());
-    }
-
-    static void mark(Object level, double x, double y, double z, float size, long time) {
-        if (size > 0F) hint = new Mark(level, x, y, z, size, time);
-    }
-
-    static float sizeAt(Object level, double x, double y, double z, long time) {
-        Mark h = hint;
-        if (h == null || !h.in(level) || h.time != time) return DEFAULT_SIZE;
-        double dx = h.x - x, dy = h.y - y, dz = h.z - z;
-        return dx * dx + dy * dy + dz * dz <= HINT_RANGE * HINT_RANGE ? h.size : DEFAULT_SIZE;
-    }
-
-    // a tiny blast of a volley whose cloud is already there: true, and nothing to spawn
-    static boolean joinsVolley(Object level, double x, double y, double z, long time) {
-        Mark t = lastTiny;
-        if (t != null && t.in(level) && time - t.time <= MERGE_TICKS && time >= t.time) {
-            double dx = t.x - x, dz = t.z - z;
-            if (dx * dx + dz * dz <= MERGE_RANGE * MERGE_RANGE) return true;
-        }
-        lastTiny = new Mark(level, x, y, z, TINY_VOLLEY_SIZE, time);
-        return false;
     }
 
     // NTM's muke packet (MixinMiniNukeSend): the cloud instead, sized by the blast that sent it. False: the blast is
@@ -131,17 +96,15 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     }
     public static int wastePasses;
 
-    private static Mark lastWaste;
-
     // a blast of this radius's ground laid waste (MiniWasteMutator, one more pass of NTM's rays, no harm and no sound):
     // whole out to WASTE_WHOLE times it, dying away in patches to wasteRadius
     public static void lay(ServerLevel level, double x, double y, double z, float size) {
         // (the pass is an ExplosionVNT too: the blast's radius it would leave for the cloud's size kept as it was)
-        Mark kept = hint;
+        Mark kept = hint();
         try {
             MiniWasteMutator.apply(new com.hbm.explosion.vanillant.ExplosionVNT(level, x, y, z, wasteRadius(size)), size * WASTE_WHOLE, wasteRadius(size)).explode();
         } finally {
-            hint = kept;
+            hint(kept);
         }
         wastePasses++;
     }
@@ -153,14 +116,7 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     public static void waste(ServerLevel level, double x, double y, double z, boolean tiny) {
         if (!ReaimTimes.flag("miniNukeWaste", true)) return;
         long time = level.getGameTime();
-        if (tiny) {
-            Mark t = lastWaste;
-            if (t != null && t.in(level) && time - t.time <= MERGE_TICKS && time >= t.time) {
-                double dx = t.x - x, dz = t.z - z;
-                if (dx * dx + dz * dz <= MERGE_RANGE * MERGE_RANGE) return;
-            }
-            lastWaste = new Mark(level, x, y, z, TINY_VOLLEY_SIZE, time);
-        }
+        if (tiny && wasteJoins(level, x, y, z, time)) return;
         float size = tiny ? TINY_VOLLEY_SIZE : sizeAt(level, x, y, z, time);
         lay(level, x, y, z, size);
     }
@@ -174,14 +130,14 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     public static void registerPalettes() {
         try {
             EntityNukeTorex.registerPalette(MINI, (c, col) -> {
-                c.colorR = 0.1 + 2.4 * col;
-                c.colorG = 0.075 + 1.225 * col;
-                c.colorB = 0.05 + 0.35 * col;
+                c.colorR = red(false, col);
+                c.colorG = green(false, col);
+                c.colorB = blue(false, col);
             });
             EntityNukeTorex.registerPalette(MINI_BALE, (c, col) -> {
-                c.colorR = 0.1 + 0.9 * col;
-                c.colorG = 0.1 + 1.9 * col;
-                c.colorB = 0.1 + 0.4 * col;
+                c.colorR = red(true, col);
+                c.colorG = green(true, col);
+                c.colorB = blue(true, col);
             });
         } catch (IllegalStateException e) {
             acup.gunfeel.DebugLog.LOGGER.warn("Small nuclear clouds keep NTM's colours: torex type {} or {} is taken ({})", MINI,

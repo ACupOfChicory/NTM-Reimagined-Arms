@@ -84,7 +84,7 @@ class DuplexBaseTest {
             for (double v : values) s += ":" + bits(v);
             writes.add(s);
         }
-        void rotation(String op, Object b, float value) { writes.add(name(b) + "." + op + ":" + Float.floatToRawIntBits(value)); }
+        void rotation(String op, Object b, float value) { writes.add(name(b) + "." + op + ":" + (Float.isNaN(value) ? "NaN" : Float.floatToRawIntBits(value))); }
         @Override public boolean duplex(Object b) {
             boolean result = b instanceof Bullet p && p.duplex;
             read("duplex", b, result);
@@ -115,7 +115,9 @@ class DuplexBaseTest {
         }
     }
 
-    private static long bits(double x) { return Double.doubleToRawLongBits(x); }
+    // raw bits, NaN as NaN: both sides make it from the same expressions (atan2 of a NaN motion, its toDegrees and float
+    // cast), but its sign bit is the machine's (interpreted 0x7FC00000, compiled x86 0xFFC00000), not the code's
+    private static String bits(double x) { return Double.isNaN(x) ? "NaN" : Long.toString(Double.doubleToRawLongBits(x)); }
 
     // Frozen pre-port place/shotStart, with the game's Vec3 operations above.
     private static final class Old {
