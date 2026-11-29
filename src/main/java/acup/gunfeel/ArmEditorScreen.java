@@ -1,5 +1,7 @@
 package acup.gunfeel;
 
+import static acup.gunfeel.ArmEditorPanel.*;
+
 import java.util.*;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
@@ -23,18 +25,12 @@ import net.minecraft.world.item.ItemStack;
 
 /** Экран «Руки пушки»: показывает {@link ArmEditor}. Каждая кнопка — действие модели с подсказкой. */
 public final class ArmEditorScreen extends Screen {
-    private static final int MIN_W = 248, H = 14, GAP = 2, LABEL = 84, ROW = 10, BUS = 4, SET_H = 12, SET_STEP = 13, SMALL = 16;
-    private static final int[] COLOR = {0xFF555566, 0xFFB07CFF, 0xFF4FC3F7, 0xFFFFB74D, 0xFFE57373, 0xFF81C784, 0xFF9E9E9E};
     private final Screen parent;
     private final Item item;
     private final ArmEditor model;
     private final Map<String, int[]> moves = new LinkedHashMap<>();
-    // the panel: a third of the screen, never narrower than MIN_W, where every label is whole; the rest shows the gun
-    private int panelW = MIN_W;
-    // the widest a row of this layout wanted, its labels whole: for the stand
-    private int need;
+    private final ArmEditorPanel panel;
     private int previewClip = -1;
-    private String actionsShown = "";
     private final Map<String, Button> buttons = new LinkedHashMap<>();
     // texts of the settings pages: where they stand, how wide they may be, and their hint
     record Text(String text, String hint, int x, int y, int w) {
@@ -55,6 +51,7 @@ public final class ArmEditorScreen extends Screen {
         String v = String.valueOf(acup.gunfeel.compat.Compat.modVersion());
         ArmEditor.modVersion = "X" + v.split("\\+")[0] + ", " + v;
         this.model = new ArmEditor(gun, new GameClips());
+        this.panel = new ArmEditorPanel(model, s -> font.width(s));
     }
 
     @Override
@@ -104,22 +101,7 @@ public final class ArmEditorScreen extends Screen {
         // two animations move the model's parts and the buses the settings name the same way
         private static boolean same(BusAnimation a, BusAnimation b) {
             if (a == b) return true;
-            if (a.getDuration() != b.getDuration()) return false;
-            var names = new LinkedHashSet<String>(Arms.editorParts());
-            for (String s : new String[] {Config.armReleaseLeft, Config.armReleaseRight}) if (!s.isEmpty()) names.add(s);
-            for (String s : new String[] {Config.armLeftCarry, Config.armRightCarry}) {
-                var c = ArmRig.carry(s);
-                if (c != null) names.addAll(List.of(c.buses()));
-            }
-            for (String n : names) {
-                var x = a.getBus(n);
-                var y = b.getBus(n);
-                if ((x == null) != (y == null)) return false;
-                if (x == null) continue;
-                for (int t = 0; t <= a.getDuration(); t += ArmEditor.STEP)
-                    if (!Arrays.equals(x.getTransformation(t), y.getTransformation(t))) return false;
-            }
-            return true;
+            return ArmEditorPanel.same(new Animation(a), new Animation(b), Arms::editorParts);
         }
 
         @Override
@@ -153,33 +135,7 @@ public final class ArmEditorScreen extends Screen {
         @Override
         public Map<String, int[]> moves(String clip) {
             BusAnimation a = animations.get(clip);
-            if (a == null) return Map.of();
-            var names = new LinkedHashSet<String>(Arms.editorParts());
-            for (String s : new String[] {Config.armReleaseLeft, Config.armReleaseRight}) if (!s.isEmpty()) names.add(s);
-            for (String s : new String[] {Config.armLeftCarry, Config.armRightCarry}) {
-                var c = ArmRig.carry(s);
-                if (c != null) names.addAll(List.of(c.buses()));
-            }
-            Map<String, int[]> out = new LinkedHashMap<>();
-            int end = a.getDuration();
-            for (String bus : names) {
-                var s = a.getBus(bus);
-                if (s == null) continue;
-                var spans = new ArrayList<Integer>();
-                double[] last = s.getTransformation(0);
-                boolean moving = false;
-                for (int t = ArmEditor.STEP; t <= end; t += ArmEditor.STEP) {
-                    double[] now = s.getTransformation(t);
-                    boolean m = !Arrays.equals(now, last);
-                    if (m != moving) spans.add(t - ArmEditor.STEP);
-                    moving = m;
-                    last = now;
-                }
-                if (moving) spans.add(end);
-                if (spans.isEmpty()) continue;
-                out.put(bus, spans.stream().mapToInt(Integer::intValue).toArray());
-            }
-            return out;
+            return ArmEditorPanel.moves(a == null ? null : new Animation(a), Arms::editorParts);
         }
 
         @Override
@@ -233,6 +189,14 @@ public final class ArmEditorScreen extends Screen {
         }
     }
 
+    private record Animation(BusAnimation animation) implements ArmEditorPanel.Animation {
+        public int duration() { return animation.getDuration(); }
+        public ArmEditorPanel.Bus bus(String name) {
+            var bus = animation.getBus(name);
+            return bus == null ? null : bus::getTransformation;
+        }
+    }
+
     // ---------------------------------------------------------------- preview: NTM's animation on its own clock
 
     private void syncPreview() {
@@ -261,7 +225,7 @@ public final class ArmEditorScreen extends Screen {
     // ---------------------------------------------------------------- widgets
 
     private Button button(ArmEditor.Action a, int x, int y, int w) {
-        String tip = a.hint() + (a.hotkey().isEmpty() ? "" : " Клавиша: " + a.hotkey() + ".") + (a.active() ? "" : "\nСейчас нельзя: " + a.why() + ".");
+        String tip = ArmEditorPanel.buttonTip(a);
         Button b = Button.builder(Component.literal(a.label()), p -> press(a.id())).bounds(x, y, w, H).build();
         b.setTooltip(Tooltip.create(Component.literal(tip)));
         b.active = a.active();
@@ -275,11 +239,11 @@ public final class ArmEditorScreen extends Screen {
     }
 
     int panel() {
-        return panelW;
+        return panel.panelW;
     }
 
     int need() {
-        return need;
+        return panel.need;
     }
 
     List<Text> texts() {
@@ -310,34 +274,6 @@ public final class ArmEditorScreen extends Screen {
         rebuildWidgets();
     }
 
-    private int timelineY, timelineH;
-
-    // a row of buttons across the panel: each as wide as its label needs, the rest of the line shared out; the
-    // buttons that do not fit go on to the next line. The y under the row
-    private int row(Map<String, ArmEditor.Action> a, int y, String... ids) {
-        var list = new ArrayList<ArmEditor.Action>();
-        for (String id : ids) if (a.containsKey(id)) list.add(a.get(id));
-        int from = 0;
-        while (from < list.size()) {
-            int to = from, used = 0;
-            while (to < list.size()) {
-                int w = font.width(list.get(to).label()) + 8;
-                if (to > from && used + GAP + w > panelW) break;
-                used += (to > from ? GAP : 0) + w;
-                to++;
-            }
-            need = Math.max(need, used);
-            int n = to - from, spare = Math.max(0, panelW - used), x = 4;
-            for (int i = from; i < to; i++) {
-                int width = font.width(list.get(i).label()) + 8 + spare / n + (i == to - 1 ? spare % n : 0);
-                button(list.get(i), x, y, width);
-                x += width + GAP;
-            }
-            y += H + GAP;
-            from = to;
-        }
-        return y;
-    }
 
     @Override
     protected void init() {
@@ -347,78 +283,21 @@ public final class ArmEditorScreen extends Screen {
         held = null;
         typing = null;
         typed = null;
-        panelW = Math.max(MIN_W, width / 3);
-        need = 0;
-        Map<String, ArmEditor.Action> a = new LinkedHashMap<>();
-        for (var x : model.actions()) a.put(x.id(), x);
-        int y = 14;
-        y = row(a, y, "page.time", "page.key", "page.grip", "page.arm", "page.both", "page.file");
-        if (model.page != ArmEditor.Page.TIME) {
-            settingsPage(a, y);
-            actionsShown = signature();
-            return;
-        }
-        actionsShown = signature();
-        y = row(a, y, "clip.prev", "clip.next", "hand.right", "hand.left");
-        y = row(a, y, "time.start", "time.back", "play", "time.forward", "time.end", "speed");
-        y = row(a, y, "key.prev", "key.next", "undo", "redo");
-        y = row(a, y, "reset", "arms.own", "arms.shared", "close");
-        textY = y + 1;
-        // two lines of text, then the time lane: ruler and "what moves the hand", the tracks, the buses
-        timelineY = y + 32;
-        int rows = ArmEditor.Track.values().length;
-        int fixed = 16 + rows * ROW + 2;
-        int busRows = Math.clamp((height - 4 - timelineY - fixed) / (BUS + 1), 0, Math.min(moves.size(), 8));
-        timelineH = fixed + busRows * (BUS + 1);
-        for (int i = 0; i < rows; i++) {
-            var t = ArmEditor.Track.values()[i];
-            var b = button(a.get("track." + t.name().toLowerCase(Locale.ROOT)), 4, timelineY + 16 + i * ROW, LABEL);
-            b.setHeight(ROW - 1);
-        }
-        addRenderableWidget(new Lane(4 + LABEL + 2, timelineY, panelW - LABEL - 2, timelineH));
-    }
-
-    private int textY;
-
-    // a settings page: the animation still plays above; then one line per setting, its buttons at the right
-    private void settingsPage(Map<String, ArmEditor.Action> a, int y) {
-        y = row(a, y, "clip.prev", "play", "clip.next", "speed");
-        y = row(a, y, "hand.right", "hand.left", "undo", "redo");
-        y = row(a, y, "reset", "arms.own", "arms.shared", "close");
-        if (model.page == ArmEditor.Page.KEY) {
-            y = row(a, y, "key.prev", "key.next", "key.add", "key.delete");
-            y = row(a, y, "key.view.where", "key.view.approach", "key.view.track", "key.view.hold");
-        }
-        textY = y + 1;
-        y += 12;
-        // as many lines as fit above the screen's bottom; the rest is scrolled to, with buttons the model now has
-        model.room = Math.max(2, (height - 2 - SET_H - y) / SET_STEP + 1);
-        a.clear();
-        for (var x : model.actions()) a.put(x.id(), x);
-        for (var r : model.shownRows()) {
-            int right = 4 + panelW;
-            for (int i = r.ids().size() - 1; i >= 0; i--) {
-                var act = a.get(r.ids().get(i));
-                if (act == null) continue;
-                int w = act.label().length() <= 1 ? SMALL : font.width(act.label()) + 8;
-                right -= w;
-                button(act, right, y, w).setHeight(SET_H);
-                right -= GAP;
+        panel.layout(width, height, moves, new ArmEditorPanel.Widgets() {
+            public void button(ArmEditor.Action action, int x, int y, int w, int h) {
+                Button b = ArmEditorScreen.this.button(action, x, y, w);
+                if (h != H) b.setHeight(h);
             }
-            int label = r.slider() != null ? font.width(r.slider().text()) + 4 : font.width(r.text());
-            need = Math.max(need, panelW - (right - 4) + label);
-            if (r.slider() != null) addRenderableWidget(new Slider(r.slider(), 4, y, right - 4, SET_H, r.hint()));
-            else texts.add(new Text(r.text(), r.hint(), 4, y + 2, right - 4));
-            y += SET_STEP;
-        }
+            public void slider(ArmEditor.Setting setting, int x, int y, int w, int h, String hint) {
+                addRenderableWidget(new Slider(setting, x, y, w, h, hint));
+            }
+            public void text(String text, String hint, int x, int y, int w) { texts.add(new Text(text, hint, x, y, w)); }
+            public void lane(int x, int y, int w, int h) { addRenderableWidget(new Lane(x, y, w, h)); }
+        });
     }
 
     // what the buttons show: rebuilt when it changes (a key passed while playing, the end reached)
-    private String signature() {
-        var sb = new StringBuilder();
-        for (var a : model.actions()) sb.append(a.id()).append(a.label()).append(a.why()).append(';');
-        return sb.toString();
-    }
+    private String signature() { return panel.signature(); }
 
     @Override
     public void tick() {
@@ -430,7 +309,7 @@ public final class ArmEditorScreen extends Screen {
         syncPreview();
         if (typing != null && !where().equals(typedWhere)) stopTyping();
         // not while a slider is dragged: it would be made anew under the mouse
-        if (held == null && typing == null && !signature().equals(actionsShown)) rebuildWidgets();
+        if (held == null && typing == null && !signature().equals(panel.actionsShown)) rebuildWidgets();
     }
 
     @Override
@@ -449,7 +328,7 @@ public final class ArmEditorScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int x, int y, float a) {
-        g.fill(0, 0, panelW + 8, height, 0x90101018);
+        g.fill(0, 0, panel.panelW + 8, height, 0x90101018);
     }
 
     @Override
@@ -457,7 +336,7 @@ public final class ArmEditorScreen extends Screen {
         if (model.playing) model.time = ArmAnimationPreview.millis();
         super.extractRenderState(g, mx, my, a);
         g.text(font, title(), 4, 4, 0xFFFFCC55);
-        g.text(font, now(), 4, textY, COLOR[model.driver(model.time).ordinal()] | 0xFF000000);
+        g.text(font, now(), 4, panel.textY, COLOR[model.driver(model.time).ordinal()] | 0xFF000000);
         if (model.page != ArmEditor.Page.TIME) {
             for (var t : texts) {
                 g.text(font, t.text(), t.x(), t.y(), 0xFFE0E0E0);
@@ -468,33 +347,17 @@ public final class ArmEditorScreen extends Screen {
         }
         String note = model.trackNote(model.track);
         if (note == null) note = "Дорожка «" + model.track.label + "»: ключей " + model.keys(model.track).size() + ".";
-        g.textWithWordWrap(font, Component.literal(note), 4, textY + 10, panelW, 0xFFAAAAAA);
+        g.textWithWordWrap(font, Component.literal(note), 4, panel.textY + 10, panel.panelW, 0xFFAAAAAA);
     }
 
     // the line at the top: the animation, its length, whose arms these are; what does not fit in the panel is left
     // out, the screen's name first, then the length
-    String title() {
-        var clip = model.clip();
-        String shared = model.sharedWith();
-        String from = Grips.inheritsFrom(baseGun());
-        String whose = shared == null ? from == null ? "" : " · наследует «" + model.clips.gunName(from) + "»"
-                : Grips.ownArms(baseGun()) ? " · свои руки" : " · руки общие с «" + model.clips.gunName(shared) + "»";
-        if (clip == null) return "Руки пушки · нет анимаций" + whose;
-        String head = clip.label() + " · " + ArmEditor.seconds(clip.ms());
-        for (String t : new String[] {"Руки пушки · " + head + whose, head + whose, head + whose.replace("руки общие", "общие")})
-            if (font.width(t) <= panelW) return t;
-        return clip.label() + whose.replace("руки общие", "общие");
-    }
+    String title() { return panel.title(); }
 
     // the line over the settings or the time lane: what moves the hand now
-    String now() {
-        return "Сейчас (" + Math.round(model.time) + " мс): " + model.driver(model.time).label;
-    }
+    String now() { return panel.now(); }
 
-    private String baseGun() {
-        int dash = model.gun.indexOf('-');
-        return dash < 0 ? model.gun : model.gun.substring(0, dash);
-    }
+    private String baseGun() { return panel.baseGun(); }
 
     // ---------------------------------------------------------------- a number typed for a slider
 
@@ -512,8 +375,7 @@ public final class ArmEditorScreen extends Screen {
         typing = new EditBox(font, sl.getX(), sl.getY(), sl.getWidth(), sl.getHeight(), Component.literal(typed.label()));
         typing.setMaxLength(24);
         typing.setValue(ArmRig.number(typed.value()).replace('.', ','));
-        typing.setTooltip(Tooltip.create(Component.literal(typed.label() + ": введи число и нажми Enter (Esc — не менять). Можно от "
-                + ArmEditor.number(typed.min(), typed.step()) + " до " + ArmEditor.number(typed.max(), typed.step()) + ".")));
+        typing.setTooltip(Tooltip.create(Component.literal(ArmEditorPanel.typingTip(typed))));
         addRenderableWidget(typing);
         setFocused(typing);
         typing.setFocused(true);
@@ -521,10 +383,7 @@ public final class ArmEditorScreen extends Screen {
 
     // Enter: the typed number goes to the model; a number it does not take keeps the box open and says why
     // the key, part and page a slider is about
-    private String where() {
-        return (model.clipList().isEmpty() ? "" : model.clip().id()) + "|" + model.hand + "|" + model.time + "|" + model.track + "|" + model.page + "|" + model.shownView()
-                + "|" + model.first;
-    }
+    private String where() { return panel.where(); }
 
     String finishTyping() {
         if (typing == null) return "нет поля";
@@ -550,8 +409,8 @@ public final class ArmEditorScreen extends Screen {
     // the wheel over the panel scrolls the lines of settings, when not all fit
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (mx < panelW + 8 && sy != 0 && typing == null) {
-            String id = sy > 0 ? "rows.up" : "rows.down";
+        String id = ArmEditorPanel.wheel(mx, sy, panel.panelW, typing != null);
+        if (id != null) {
             var b = buttons.get(id);
             if (b != null && b.active) {
                 press(id);
@@ -575,25 +434,7 @@ public final class ArmEditorScreen extends Screen {
             typing.keyPressed(event);
             return true;
         }
-        boolean ctrl = (event.modifiers() & 2) != 0;
-        String id = switch (event.key()) {
-            case 32 -> "play";
-            case 263 -> "time.back";
-            case 262 -> "time.forward";
-            case 268 -> "time.start";
-            case 269 -> "time.end";
-            case 266 -> "clip.prev";
-            case 267 -> "clip.next";
-            case 91 -> "key.prev";
-            case 93 -> "key.next";
-            case 260 -> "key.add";
-            case 261 -> "key.delete";
-            case 90 -> ctrl ? "undo" : null;
-            case 67 -> ctrl ? "key.copy" : null;
-            case 86 -> ctrl ? "key.paste" : null;
-            case 89 -> ctrl ? "redo" : null;
-            default -> null;
-        };
+        String id = ArmEditorPanel.key(event.key(), event.modifiers());
         if (id != null) {
             press(id);
             return true;
@@ -607,11 +448,10 @@ public final class ArmEditorScreen extends Screen {
         final ArmEditor.Setting setting;
 
         Slider(ArmEditor.Setting s, int x, int y, int w, int h, String hint) {
-            super(x, y, w, h, Component.literal(s.text()), Math.clamp((s.value() - s.min()) / (s.max() - s.min()), 0.0, 1.0));
+            super(x, y, w, h, Component.literal(s.text()), ArmEditorPanel.initial(s));
             this.setting = s;
             active = s.why() == null;
-            setTooltip(Tooltip.create(Component.literal(hint + " Тяни или щёлкни; правой кнопкой — ввести число." + (active ? "" : "\nСейчас нельзя: " + s.why() + ". Значение: "
-                    + ArmEditor.number(s.value(), s.step()) + (s.unit().isEmpty() ? "" : " " + s.unit()) + "."))));
+            setTooltip(Tooltip.create(Component.literal(ArmEditorPanel.sliderTip(s, hint))));
         }
 
         // a right click: type the number
@@ -624,16 +464,10 @@ public final class ArmEditorScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        private float target() {
-            return setting.min() + (float) value * (setting.max() - setting.min());
-        }
+        private float target() { return ArmEditorPanel.target(setting, value); }
 
         @Override
-        protected void updateMessage() {
-            float v = ArmEditor.snap(Math.clamp(target(), setting.min(), setting.max()), setting.step());
-            setMessage(Component.literal(new ArmEditor.Setting(setting.id(), setting.label(), setting.hint(), setting.unit(), v, setting.min(),
-                    setting.max(), setting.step(), setting.why(), setting.off()).text()));
-        }
+        protected void updateMessage() { setMessage(Component.literal(ArmEditorPanel.sliderText(setting, value))); }
 
         @Override
         protected void applyValue() {
@@ -670,16 +504,12 @@ public final class ArmEditorScreen extends Screen {
         Lane(int x, int y, int w, int h) {
             super(x, y, w, h, Component.literal("Время анимации"));
             setTooltip(Tooltip.create(Component.literal(
-                    "Время анимации. Щёлкни или тяни, чтобы выбрать момент. Верхняя полоса — что ведёт руку; ромбы — ключи дорожек; серое — дорожку перекрывает другая; внизу — когда двигаются детали.")));
+                    ArmEditorPanel.LANE_TIP)));
         }
 
-        private float timeAt(double mx) {
-            return (float) Math.clamp((mx - getX()) / getWidth(), 0, 1) * model.duration();
-        }
+        private float timeAt(double mx) { return panel.timeAt(mx, getX(), getWidth()); }
 
-        private int xAt(float t) {
-            return getX() + Math.round(t / Math.max(1, model.duration()) * (getWidth() - 1));
-        }
+        private int xAt(float t) { return panel.xAt(t, getX(), getWidth()); }
 
         @Override
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
@@ -699,54 +529,8 @@ public final class ArmEditorScreen extends Screen {
 
         @Override
         protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
-            int x = getX(), y = getY(), w = getWidth();
-            g.fill(x, y, x + w, y + getHeight(), 0xC0181820);
-            int duration = model.duration();
-            if (duration <= 0) return;
-            // ruler: a tick each 100 ms, a long one each second
-            for (int t = 0; t <= duration; t += 100) {
-                int tx = xAt(t);
-                g.fill(tx, y, tx + 1, y + (t % 1000 == 0 ? 6 : 3), 0xFF777777);
-            }
-            // what moves the hand along the animation
-            var drivers = model.drivers();
-            for (int i = 0; i < drivers.length; i++) {
-                int x0 = xAt(i * ArmEditor.STEP), x1 = Math.max(x0 + 1, xAt(Math.min((i + 1) * ArmEditor.STEP, duration)));
-                g.fill(x0, y + 8, x1, y + 14, COLOR[drivers[i].ordinal()]);
-            }
-            var tracks = ArmEditor.Track.values();
-            for (int r = 0; r < tracks.length; r++) {
-                var t = tracks[r];
-                int ry = y + 16 + r * ROW;
-                if (t == model.track) g.fill(x, ry, x + w, ry + ROW - 1, 0x40FFFFFF);
-                if (model.trackWhy(t) != null) {
-                    g.fill(x, ry, x + w, ry + ROW - 1, 0x60000000);
-                    continue;
-                }
-                for (int i = 0; i < drivers.length; i++) {
-                    if (ArmEditor.coveredBy(t, drivers[i]) == null) continue;
-                    int x0 = xAt(i * ArmEditor.STEP);
-                    g.fill(x0, ry + 4, x0 + 1, ry + ROW - 5, 0x80888888);
-                }
-                for (float k : model.keys(t)) {
-                    if (k < 0 || k > duration) continue;
-                    int kx = xAt(k), cy = ry + ROW / 2 - 1;
-                    int c = t == model.track ? 0xFFFFFFFF : 0xFFB0B0B0;
-                    g.fill(kx - 1, cy - 2, kx + 2, cy + 3, c);
-                    g.fill(kx - 2, cy - 1, kx + 3, cy + 2, c);
-                }
-            }
-            int by = y + 16 + tracks.length * ROW + 2, n = 0;
-            for (var e : moves.entrySet()) {
-                if (n++ >= 8) break;
-                int[] s = e.getValue();
-                for (int j = 0; j + 1 < s.length; j += 2) g.fill(xAt(s[j]), by, Math.max(xAt(s[j]) + 1, xAt(s[j + 1])), by + BUS, 0xFF607080);
-                if (my >= by && my < by + BUS + 1 && mx >= x && mx < x + w)
-                    g.setTooltipForNextFrame(font, Component.literal("Двигается деталь " + e.getKey()), mx, my);
-                by += BUS + 1;
-            }
-            int px = xAt(model.time);
-            g.fill(px, y, px + 1, y + getHeight(), 0xFFFF5555);
+            panel.lane(getX(), getY(), getWidth(), getHeight(), mx, my, moves, g::fill,
+                    tip -> g.setTooltipForNextFrame(font, Component.literal(tip), mx, my));
         }
 
         @Override

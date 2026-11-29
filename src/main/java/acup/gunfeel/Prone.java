@@ -40,21 +40,10 @@ public final class Prone {
     // ---- settings
 
     /** Lying down is allowed (the server's file, or its copy on a connected client). */
-    public static boolean enabled() {
-        return Feature.PRONE.on() && ReaimTimes.flag("prone", true);
-    }
-
-    public static boolean withoutGun() {
-        return ReaimTimes.flag("proneWithoutGun", true);
-    }
-
-    public static float maxUp() {
-        return Math.clamp(ReaimTimes.number("proneMaxUp", 45F), 0F, 90F);
-    }
-
-    public static float maxDown() {
-        return Math.clamp(ReaimTimes.number("proneMaxDown", 30F), 0F, 90F);
-    }
+    public static boolean enabled() { return ProneRules.enabled(Feature.PRONE.on()); }
+    public static boolean withoutGun() { return ProneRules.withoutGun(); }
+    public static float maxUp() { return ProneRules.maxUp(); }
+    public static float maxDown() { return ProneRules.maxDown(); }
 
     /** Lying as TaCZ tells it: the crawling pose out of water (vanilla's crawl under a trapdoor too). */
     public static boolean lying(LivingEntity e) {
@@ -74,12 +63,11 @@ public final class Prone {
      */
     public static float cameraRecoil(Player player) {
         float f = recoil(player);
-        return f < 1F && ReaimTimes.number("cameraScaleMin", 0F) > 0F ? Math.max(0.5F, f) : f;
+        return ProneRules.cameraRecoil(f);
     }
 
     static float factor(boolean lying, float key) {
-        if (!lying || Float.isNaN(key)) return 1F;
-        return Math.clamp(key, 0F, 1F);
+        return ProneRules.factor(lying, key);
     }
 
     // ---- server

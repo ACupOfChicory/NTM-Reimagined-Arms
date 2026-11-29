@@ -243,19 +243,9 @@ public final class Arms {
     // /gunfeel armdebug: every frame, how each arm was placed, to the log ("[armdebug]")
     public static boolean debugArms;
 
-    // the branch's name alone (rest, path, carry, release, around, hold, magazine): the trace compares it exactly
-    private static String branchName() {
-        int space = ArmPoses.branch.indexOf(' ');
-        return space < 0 ? ArmPoses.branch : ArmPoses.branch.substring(0, space);
-    }
-
-    private static String fmt(float v) {
-        return String.format(java.util.Locale.ROOT, "%.3f", v);
-    }
-
-    private static String fmt(Vector3f v) {
-        return String.format(java.util.Locale.ROOT, "(%.3f %.3f %.3f)", v.x, v.y, v.z);
-    }
+    private static String branchName() { return ArmScreenMath.branchName(ArmPoses.branch); }
+    private static String fmt(float v) { return ArmScreenMath.fmt(v); }
+    private static String fmt(Vector3f v) { return ArmScreenMath.fmt(v); }
 
     // the arm editor: the parts of the model drawn last
     static List<String> editorParts() {
@@ -273,36 +263,11 @@ public final class Arms {
         return F.partPose(name, nth);
     }
 
-    // /gunfeel armdebug: where the drawn arm lands on the screen, projected the way the hands are drawn
-    // (70 deg hud fov as NTM adjusts it, the window's aspect). hand / cut = middle of the hand end / of the
-    // cut (shoulder) end, screen fractions from the top left corner, "out" = outside the window or behind
-    // the eye; vis = share of points over the arm's surface inside the window. Not hidden by the gun.
     private static String onScreen(Matrix4f m, int crop, boolean right, boolean slim) {
         var mc = Minecraft.getInstance();
         float fov = com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase.adjustHudFov(70F);
         float aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
-        Matrix4f clip = new Matrix4f().perspective((float) Math.toRadians(fov), aspect, 0.05F, 100F)
-                .mul(new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewStack())).mul(m);
-        float cx = (right ? -1F : 1F) * (slim ? 5.5F : 6F) / 16F, half = (slim ? 1.5F : 2F) / 16F;
-        float top = 12F / 16F, cut = (12F - crop) / 16F;
-        int in = 0, all = 0;
-        for (int k = 0; k <= 8; k++) {
-            float y = cut + (top - cut) * k / 8F;
-            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-                if (a == 0 && b == 0) continue;
-                all++;
-                if (ArmMath.screenPoint(clip, cx + a * half, y, b * 2F / 16F) != null) in++;
-            }
-        }
-        return "screen hand=" + screenText(clip, cx, top) + " cut=" + screenText(clip, cx, cut) + " vis=" + Math.round(100F * in / all) + "%";
-    }
-
-    private static String screenText(Matrix4f clip, float x, float y) {
-        org.joml.Vector4f v = clip.transform(new org.joml.Vector4f(x, y, 0F, 1F));
-        if (v.w <= 1e-4F) return "behind";
-        float sx = (v.x / v.w + 1F) * 0.5F, sy = (1F - v.y / v.w) * 0.5F;
-        boolean out = sx < 0F || sx > 1F || sy < 0F || sy > 1F;
-        return String.format(java.util.Locale.ROOT, "(%.2f %.2f)%s", sx, sy, out ? "out" : "");
+        return ArmScreenMath.onScreen(m, crop, right, slim, fov, aspect, com.mojang.blaze3d.systems.RenderSystem.getModelViewStack());
     }
 
     private static void submit(SubmitNodeCollector collector, int light, ModelPart arm, Identifier skin, Matrix4f m,
@@ -315,15 +280,12 @@ public final class Arms {
         final int shown = crop;
         ClientSmoke.armBranch(right, branchName());
         if (TestLog.frames()) {
-            // three points of the drawn arm in camera space, for comparing in blocks: the grip (the hand end's middle,
-            // moved to the contact point while a path holds it), the wrist (4 pixels back) and the elbow (the far
-            // end of what is drawn, where the arm is cut; the shoulder when it is whole)
             HbmAnimations.Animation playing = HbmAnimations.getRelevantAnim(0);
-            Matrix4f inCamera = new Matrix4f(F.CAMERA).invert().mul(m);
-            Vector3f grip = ArmContact.pivot(right, slim, ArmPoses.pathContact[hand]);
-            Vector3f axis = ArmContact.pivot(right, slim, new Vector3f());
-            Vector3f wrist = inCamera.transformPosition(new Vector3f(axis.x, 8F / 16F, axis.z));
-            Vector3f elbow = inCamera.transformPosition(new Vector3f(axis.x, (12 - crop) / 16F, axis.z));
+            Matrix4f inCamera = ArmScreenMath.inCamera(F.CAMERA, m);
+            Vector3f grip = ArmScreenMath.grip(right, slim, ArmPoses.pathContact[hand]);
+            Vector3f axis = ArmScreenMath.axis(right, slim);
+            Vector3f wrist = ArmScreenMath.wrist(inCamera, axis);
+            Vector3f elbow = ArmScreenMath.elbow(inCamera, axis, crop);
             TestLog.c(-1, "arm", "right", right, "anim", playing == null ? "none" : HbmAnimations.getGunAnimation(0),
                     "t", playing == null ? -1L : com.hbm.util.GameTime.now() - playing.startMillis, "crop", crop, "slim", slim,
                     "branch", branchName(), "contact", new Vector3f(ArmPoses.pathContact[hand]),
@@ -356,25 +318,22 @@ public final class Arms {
 
     private static final Map<Integer, ModelPart[]> CUT = new HashMap<>();
 
-    // The hand end of the player's arm (and sleeve): its last `n` of 12 pixels, textured as on the whole arm.
-    // Same boxes, texture offsets and pivot as PlayerModel's arms; the sides take their texture from the hand
-    // end (texture offset moved by 12 - n), the end caps from the usual place.
     private static ModelPart[] cutArm(boolean right, boolean slim, int n) {
-        float w = slim ? 3F : 4F;
-        float x0 = right ? (slim ? -2F : -3F) : -1F;
-        float y0 = -2F + (12 - n);
-        int au = right ? 40 : 32, av = right ? 16 : 48, su = right ? 40 : 48, sv = right ? 32 : 48;
+        ArmBox box = ArmBox.cut(right, slim, n);
         java.util.Set<net.minecraft.core.Direction> sides = java.util.EnumSet.of(net.minecraft.core.Direction.NORTH,
                 net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST);
         java.util.Set<net.minecraft.core.Direction> caps = java.util.EnumSet.of(net.minecraft.core.Direction.UP, net.minecraft.core.Direction.DOWN);
-        ModelPart sleeve = new ModelPart(List.of(
-                new ModelPart.Cube(su, sv + 12 - n, x0, y0, -2F, w, n, 4F, 0.25F, 0.25F, 0.25F, false, 64F, 64F, sides),
-                new ModelPart.Cube(su, sv, x0, y0, -2F, w, n, 4F, 0.25F, 0.25F, 0.25F, false, 64F, 64F, caps)), Map.of());
-        ModelPart arm = new ModelPart(List.of(
-                new ModelPart.Cube(au, av + 12 - n, x0, y0, -2F, w, n, 4F, 0F, 0F, 0F, false, 64F, 64F, sides),
-                new ModelPart.Cube(au, av, x0, y0, -2F, w, n, 4F, 0F, 0F, 0F, false, 64F, 64F, caps)), Map.of("sleeve", sleeve));
-        arm.setInitialPose(net.minecraft.client.model.geom.PartPose.offset(right ? -5F : 5F, 2F, 0F));
+        ArmBox.Box sleeveBox = box.sleeve();
+        ModelPart sleeve = new ModelPart(List.of(cube(sleeveBox, false, sides), cube(sleeveBox, true, caps)), Map.of());
+        ArmBox.Box armBox = box.arm();
+        ModelPart arm = new ModelPart(List.of(cube(armBox, false, sides), cube(armBox, true, caps)), Map.of("sleeve", sleeve));
+        arm.setInitialPose(net.minecraft.client.model.geom.PartPose.offset(box.offsetX(), box.offsetY(), box.offsetZ()));
         sleeve.setInitialPose(net.minecraft.client.model.geom.PartPose.ZERO);
         return new ModelPart[] {arm, sleeve};
+    }
+
+    private static ModelPart.Cube cube(ArmBox.Box box, boolean cap, java.util.Set<net.minecraft.core.Direction> faces) {
+        return new ModelPart.Cube(box.u(), cap ? box.capV() : box.v(), box.x0(), box.y0(), box.z0(), box.w(), box.n(), box.depth(),
+                box.grow(), box.grow(), box.grow(), false, box.textureW(), box.textureH(), faces);
     }
 }

@@ -39,4 +39,25 @@ class ArmLayersLeaveTest {
         assertFalse(prepared.getBoolean(null));
         assertNull(state.get(null));
     }
+
+    @Test
+    void leavingOnlyAsksTheRenderThreadToClearFailures() throws Exception {
+        Field left = ArmLayerFails.class.getDeclaredField("left");
+        left.setAccessible(true);
+        assertTrue(java.lang.reflect.Modifier.isVolatile(left.getModifiers()));
+        ArmLayerFails.settle();
+        var key = new ArmLayerFails.Failed(ArmLayersLeaveTest.class, new Object[4]);
+        ArmLayerFails.failed(key, null);
+        assertTrue(ArmLayerFails.warn(ArmLayersLeaveTest.class));
+        ArmLayers.leave();
+        assertTrue(left.getBoolean(null));
+        assertNotNull(ArmLayerFails.get(key));
+        Thread render = new Thread(ArmLayers::newFrame);
+        render.start();
+        render.join();
+        assertFalse(left.getBoolean(null));
+        assertNull(ArmLayerFails.get(key));
+        assertTrue(ArmLayerFails.warn(ArmLayersLeaveTest.class));
+        ArmLayers.leave();
+    }
 }
