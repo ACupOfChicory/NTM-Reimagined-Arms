@@ -51,9 +51,13 @@ class Gl54GrenadeTest {
     @Test
     void distanceToABlockIsToItsNearestPoint() {
         BlockPos b = new BlockPos(10, 64, 10);
-        assertEquals(0.0, Gl54Grenade.distanceToBlock(new Vec3(10.5, 64.5, 10.5), b), 1e-9);
-        assertEquals(1.0, Gl54Grenade.distanceToBlock(new Vec3(9.0, 64.5, 10.5), b), 1e-9);
-        assertEquals(2.0, Gl54Grenade.distanceToBlock(new Vec3(13.0, 64.5, 10.5), b), 1e-9);
-        assertEquals(Math.sqrt(2), Gl54Grenade.distanceToBlock(new Vec3(9.0, 63.0, 10.5), b), 1e-9);
+        assertEquals(0.0, distanceToBlock(new Vec3(10.5, 64.5, 10.5), b), 1e-9);
+        assertEquals(1.0, distanceToBlock(new Vec3(9.0, 64.5, 10.5), b), 1e-9);
+        assertEquals(2.0, distanceToBlock(new Vec3(13.0, 64.5, 10.5), b), 1e-9);
+        assertEquals(Math.sqrt(2), distanceToBlock(new Vec3(9.0, 63.0, 10.5), b), 1e-9);
+    }
+
+    private static double distanceToBlock(Vec3 p, BlockPos b) {
+        return Gl54Flight.distanceToBlock(p.x, p.y, p.z, b.getX(), b.getY(), b.getZ());
     }
 }

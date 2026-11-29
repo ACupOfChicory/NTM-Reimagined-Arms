@@ -146,7 +146,6 @@ class Gl54FlightSameTest {
             Vec3 p = new Vec3(any(r, 300), any(r, 300), any(r, 300));
             BlockPos pos = new BlockPos((int) Math.floor(p.x) + r.nextInt(9) - 4, (int) Math.floor(p.y) + r.nextInt(9) - 4, (int) Math.floor(p.z) + r.nextInt(9) - 4);
             same(Old.distanceToBlock(p, pos), Gl54Flight.distanceToBlock(p.x, p.y, p.z, pos.getX(), pos.getY(), pos.getZ()), "block " + p + " " + pos);
-            same(Old.distanceToBlock(p, pos), Gl54Grenade.distanceToBlock(p, pos), "facade block " + p + " " + pos);
         }
         for (double d : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Math.nextDown(3.0), Math.nextUp(3.0)}) {
             same(Old.damageAt(d), Gl54Flight.damageAt(d), "damage " + d);
