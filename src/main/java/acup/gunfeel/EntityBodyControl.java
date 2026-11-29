@@ -40,6 +40,18 @@ final class EntityBodyControl implements BodyControl {
     }
 
     @Override
+    public void stanceBox(Body b, byte stance, double[] out) {
+        var e = EntityBody.entity(b);
+        var box = e.getDimensions(EntityBody.pose(stance)).makeBoundingBox(e.position());
+        out[0] = box.minX;
+        out[1] = box.minY;
+        out[2] = box.minZ;
+        out[3] = box.maxX;
+        out[4] = box.maxY;
+        out[5] = box.maxZ;
+    }
+
+    @Override
     public void speed(Body b, double modifier) {
         mob(b).getNavigation().setSpeedModifier(modifier);
     }
