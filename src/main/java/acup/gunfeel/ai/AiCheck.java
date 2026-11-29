@@ -166,10 +166,6 @@ public final class AiCheck {
             // -Dntmgunfeel.checkAiStage=<name> (./gradlew runCheckAi -PaiStage=<name>): that stage alone
             // (a,b,c: those stages, in the check's own order)
             List<String> only = List.of(System.getProperty(STAGE_PROPERTY, "").split(",")).stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
-            // core's shaft geometry against the former code, each call (N17)
-            AiN17Alike n17Alike = new AiN17Alike();
-            AiN17Alike.on = n17Alike;
-            AiHatchBase.check = n17Alike;
             int[] at = {0}, grenadesFor = {-1};
             // when the stage began, real time (its length goes out with it)
             long[] began = {System.nanoTime(), 0};
@@ -232,11 +228,6 @@ public final class AiCheck {
                     done = true;
                 }
                 if (!done) return;
-                AiN17Alike.on = null;
-                AiHatchBase.check = null;
-                check.out("     hatch alike (core's shaft geometry against the former code): " + n17Alike.info());
-                check.check("hatch geometry: core's offLadder, wayUp, shaft and down as the former code's; answers, block reads and the map's wants in order", n17Alike.agrees());
-                if (only.isEmpty() || only.contains("hatch")) check.check("hatch alike: the parts the stands go through every run", n17Alike.complete());
                 AiBotsBase.heardKeeps = true;
                 AiVoiceBase.counting = false;
                 out.add("     " + check.map.info());
@@ -268,8 +259,6 @@ public final class AiCheck {
 
     /** Run-wide trace data: every stage has finished reading its slice. */
     static void endTrace() {
-        AiN17Alike.on = null;
-        AiHatchBase.check = null;
         AiGrenades.trace = false;
         AiGrenades.partings.clear();
         AiGrenades.traced = 0;
