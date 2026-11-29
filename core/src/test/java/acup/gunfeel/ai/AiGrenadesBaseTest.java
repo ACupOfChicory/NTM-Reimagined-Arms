@@ -14,12 +14,12 @@ import acup.gunfeel.PosLong;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.GrenadeWorlds;
-import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.NtmGrenades;
 import acup.gunfeel.host.Worlds;
 
 class AiGrenadesBaseTest {
     static final class Projectile {
-        int kind = NtmGuns.UNIVERSAL, age, timer, fuze = NtmGuns.FUZE_S3, maxTimer = 60, expires = 4, ownerReads;
+        int kind = NtmGrenades.UNIVERSAL, age, timer, fuze = NtmGrenades.FUZE_S3, maxTimer = 60, expires = 4, ownerReads;
         double x = 0.5, y = 20, z = 0.5, vx = 0.123, vy = 0.04, vz = -0.07, bounce = 0.5, accel = 0.123456789123, gravity = 0.0123456789123;
         float velocity = 1.234567F;
         boolean removed, glue, config = true;
@@ -49,7 +49,7 @@ class AiGrenadesBaseTest {
         VoxelRay.Source src = AIR;
         final int partingsBefore = AiGrenadesBase.partings.size();
         final int tracedBefore = AiGrenadesBase.traced;
-        final NtmGuns guns = (NtmGuns) Proxy.newProxyInstance(NtmGuns.class.getClassLoader(), new Class<?>[] {NtmGuns.class}, (p, m, a) -> {
+        final NtmGrenades guns = (NtmGrenades) Proxy.newProxyInstance(NtmGrenades.class.getClassLoader(), new Class<?>[] {NtmGrenades.class}, (p, m, a) -> {
             if (m.getName().equals("fragForce")) return 0.7;
             if (m.getName().equals("fragBounce")) return 0.5;
             Projectile g = projectiles.get((Body) a[0]);
@@ -125,15 +125,15 @@ class AiGrenadesBaseTest {
         Projectile p = new Projectile();
         acup.gunfeel.host.Shell into = new acup.gunfeel.host.Shell();
         into.velocity = 3.5F; into.gravity = 0.123456789123; into.expires = 42;
-        assertEquals(NtmGuns.OTHER, NtmGuns.NONE.liveKind(p.body));
-        assertEquals(0, NtmGuns.NONE.grenadeMaxTimer(p.body));
-        assertEquals(0, NtmGuns.NONE.grenadeBounce(p.body));
-        assertEquals(-1, NtmGuns.NONE.grenadeFuze(p.body));
-        assertEquals(0, NtmGuns.NONE.grenadeTimer(p.body));
-        assertFalse(NtmGuns.NONE.grenadeGlue(p.body));
-        assertFalse(NtmGuns.NONE.mk4Config(p.body, into));
+        assertEquals(NtmGrenades.OTHER, NtmGrenades.NONE.liveKind(p.body));
+        assertEquals(0, NtmGrenades.NONE.grenadeMaxTimer(p.body));
+        assertEquals(0, NtmGrenades.NONE.grenadeBounce(p.body));
+        assertEquals(-1, NtmGrenades.NONE.grenadeFuze(p.body));
+        assertEquals(0, NtmGrenades.NONE.grenadeTimer(p.body));
+        assertFalse(NtmGrenades.NONE.grenadeGlue(p.body));
+        assertFalse(NtmGrenades.NONE.mk4Config(p.body, into));
         assertEquals(3.5F, into.velocity); bits(0.123456789123, into.gravity); assertEquals(42, into.expires);
-        assertEquals(0, NtmGuns.NONE.mk4Accel(p.body));
+        assertEquals(0, NtmGrenades.NONE.mk4Accel(p.body));
     }
 
     @Test void ownerIsReadOncePerCandidateAndTheFirstEqualAgeWins() {
@@ -165,7 +165,7 @@ class AiGrenadesBaseTest {
     @Test void predictionTokensUseReferencesEvenAtEqualCoordinatesAndRenewOnlyWhenDue() {
         try (FlightRig r = new FlightRig()) {
             Projectile a = r.add(), b = r.add(), fired = r.add();
-            fired.kind = NtmGuns.MK4;
+            fired.kind = NtmGrenades.MK4;
             var first = r.join(a); var second = r.join(b); var bullet = r.join(fired);
             assertNull(AiGrenadesBase.predicted(r.level, a.body));
             r.tick();
@@ -194,11 +194,11 @@ class AiGrenadesBaseTest {
     @Test void liveFlightCoversEveryFamilyFuzeExpiryGlueAndDoublePrecision() {
         try (FlightRig r = new FlightRig()) {
             Projectile p = r.add();
-            p.kind = NtmGuns.OTHER; assertNull(r.flight(p));
-            p.kind = NtmGuns.BOUNCY; p.age = 58;
+            p.kind = NtmGrenades.OTHER; assertNull(r.flight(p));
+            p.kind = NtmGrenades.BOUNCY; p.age = 58;
             assertEquals(AiGrenadesBase.burst(AIR, p.x, p.y, p.z, p.vx, p.vy, p.vz, 2, -1, p.bounce, -1000, Vec3d::new), r.flight(p));
             p.age = 60; assertEquals(new Vec3d(p.x, p.y, p.z), r.flight(p));
-            p.kind = NtmGuns.MK4; p.age = 1; p.config = false; assertNull(r.flight(p));
+            p.kind = NtmGrenades.MK4; p.age = 1; p.config = false; assertNull(r.flight(p));
             p.config = true;
             for (int expires : new int[] {4, 0, -1, 500}) {
                 p.expires = expires;
@@ -207,26 +207,26 @@ class AiGrenadesBaseTest {
                 assertEquals(AiGrenadesBase.burst(AIR, p.x, p.y, p.z, p.vx * m, p.vy * m, p.vz * m, ticks, 0, 0, -1000, p.gravity * m, 1, Vec3d::new), r.flight(p));
             }
             p.expires = 1; assertEquals(new Vec3d(p.x, p.y, p.z), r.flight(p));
-            p.kind = NtmGuns.UNIVERSAL; p.age = 999;
-            for (int fuze : new int[] {NtmGuns.FUZE_S3, NtmGuns.FUZE_S7, NtmGuns.FUZE_S15, NtmGuns.FUZE_IMPACT}) {
+            p.kind = NtmGrenades.UNIVERSAL; p.age = 999;
+            for (int fuze : new int[] {NtmGrenades.FUZE_S3, NtmGrenades.FUZE_S7, NtmGrenades.FUZE_S15, NtmGrenades.FUZE_IMPACT}) {
                 p.fuze = fuze;
-                int full = fuze == NtmGuns.FUZE_S3 ? 60 : fuze == NtmGuns.FUZE_S7 ? 140 : fuze == NtmGuns.FUZE_S15 ? 300 : 200;
+                int full = fuze == NtmGrenades.FUZE_S3 ? 60 : fuze == NtmGrenades.FUZE_S7 ? 140 : fuze == NtmGrenades.FUZE_S15 ? 300 : 200;
                 for (int timer : new int[] {0, 9, 10, full - 1, full, full + 1}) {
                     p.timer = timer;
-                    int ticks = fuze == NtmGuns.FUZE_IMPACT ? full : Math.max(0, full - timer);
+                    int ticks = fuze == NtmGrenades.FUZE_IMPACT ? full : Math.max(0, full - timer);
                     for (boolean glue : new boolean[] {false, true}) {
                         p.glue = glue;
                         double[] land = new double[3];
                         Vec3d expected = AiGrenadesBase.burst(AIR, p.x, p.y, p.z, p.vx, p.vy, p.vz, ticks,
-                                !glue && fuze == NtmGuns.FUZE_IMPACT ? Math.max(0, 10 - timer) : -1, p.bounce, -1000, 0.03, 0.99, null, land, Vec3d::new);
+                                !glue && fuze == NtmGrenades.FUZE_IMPACT ? Math.max(0, 10 - timer) : -1, p.bounce, -1000, 0.03, 0.99, null, land, Vec3d::new);
                         assertEquals(expected, r.flight(p));
                     }
                 }
             }
             p.fuze = -1; assertNull(r.flight(p)); p.fuze = 77; assertNull(r.flight(p));
-            p.fuze = NtmGuns.FUZE_S3; p.timer = 0; p.y = -1001; assertNull(r.flight(p));
+            p.fuze = NtmGrenades.FUZE_S3; p.timer = 0; p.y = -1001; assertNull(r.flight(p));
             p.y = 2; p.x = 0.5; p.vx = 1; p.vy = 0; p.vz = 0; p.glue = true; r.src = WALL;
-            p.fuze = NtmGuns.FUZE_IMPACT;
+            p.fuze = NtmGrenades.FUZE_IMPACT;
             assertEquals(new Vec3d(1, 2, p.z), r.flight(p));
             p.vy = 0.1; p.vz = 0.2;
             int[] reads = {0};
@@ -248,15 +248,15 @@ class AiGrenadesBaseTest {
     @Test void liveFlightMatchesDirectBurstAndVoxelReadsForEveryVariant() {
         try (FlightRig r = new FlightRig()) {
             Projectile p = r.add();
-            p.age = 7; p.timer = 9; p.expires = 23; p.fuze = NtmGuns.FUZE_IMPACT;
+            p.age = 7; p.timer = 9; p.expires = 23; p.fuze = NtmGrenades.FUZE_IMPACT;
             p.x = -0.0; p.y = 2; p.z = 0.75; p.bounce = 0.47;
             r.src = FLOOR;
-            p.kind = NtmGuns.BOUNCY;
+            p.kind = NtmGrenades.BOUNCY;
             assertFlightMatches(r, p, 0, 53, -1, 1, 0.03, 0.99);
-            p.kind = NtmGuns.MK4;
+            p.kind = NtmGrenades.MK4;
             double speed = p.velocity + p.accel;
             assertFlightMatches(r, p, 1, 16, 0, speed, p.gravity * speed, 1);
-            p.kind = NtmGuns.UNIVERSAL;
+            p.kind = NtmGrenades.UNIVERSAL;
             assertFlightMatches(r, p, 0, 200, 1, 1, 0.03, 0.99);
             p.glue = true;
             assertFlightMatches(r, p, 2, 200, -1, 1, 0.03, 0.99);
@@ -474,7 +474,7 @@ class AiGrenadesBaseTest {
             case "eyeHeight" -> { eyes++; yield eyes > 21 && !Float.isNaN(cornerEye) ? cornerEye : 1.75F; }
             default -> throw new AssertionError(m.getName());
         });
-        final NtmGuns guns = (NtmGuns) Proxy.newProxyInstance(NtmGuns.class.getClassLoader(), new Class<?>[] {NtmGuns.class}, (p, m, a) -> switch (m.getName()) {
+        final NtmGrenades guns = (NtmGrenades) Proxy.newProxyInstance(NtmGrenades.class.getClassLoader(), new Class<?>[] {NtmGrenades.class}, (p, m, a) -> switch (m.getName()) {
             case "fragForce" -> { forceReads++; yield force; }
             case "fragBounce" -> { bounceReads++; yield 0.5; }
             default -> throw new AssertionError(m.getName());
@@ -686,8 +686,8 @@ class AiGrenadesBaseTest {
             assertFalse(AiGrenadesBase.mayRefuge(a, Long.MIN_VALUE));
             assertTrue(AiGrenadesBase.mayPlan(a, Long.MIN_VALUE));
             assertFalse(AiGrenadesBase.mayPlan(a, Long.MIN_VALUE));
-            assertEquals(0, NtmGuns.NONE.fragForce());
-            assertEquals(0, NtmGuns.NONE.fragBounce());
+            assertEquals(0, NtmGrenades.NONE.fragForce());
+            assertEquals(0, NtmGrenades.NONE.fragBounce());
         } finally {
             AiGrenadesBase.forgetLevel(a);
             AiGrenadesBase.forgetLevel(b);

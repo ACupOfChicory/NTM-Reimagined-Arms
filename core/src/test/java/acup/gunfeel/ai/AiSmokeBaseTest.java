@@ -4,17 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.NtmGrenades;
 
 // Smoke on a fall back, off the game (AiSmokeBase): the stock the setting gives, 0 to 4 rounded; the burst half the
 // way, 5 to 10 blocks off; the throw FORCE up to the frag's force, harder farther.
 class AiSmokeBaseTest {
     /** NTM's frag thrown at 1 (EnumGrenadeShell.FRAG.getYeetForce), the rest none */
-    static final NtmGuns FRAG_1 = frag(1.0);
+    static final NtmGrenades FRAG_1 = frag(1.0);
 
     /** NTM thrown at this; nothing else of it read */
-    static NtmGuns frag(double force) {
-        return (NtmGuns) java.lang.reflect.Proxy.newProxyInstance(NtmGuns.class.getClassLoader(), new Class<?>[] {NtmGuns.class}, (p, m, a) -> {
+    static NtmGrenades frag(double force) {
+        return (NtmGrenades) java.lang.reflect.Proxy.newProxyInstance(NtmGrenades.class.getClassLoader(), new Class<?>[] {NtmGrenades.class}, (p, m, a) -> {
             if (m.getName().equals("fragForce")) return force;
             throw new AssertionError(m.getName());
         });
@@ -50,7 +50,7 @@ class AiSmokeBaseTest {
         assertEquals(Double.doubleToRawLongBits(AiSmokeBase.FORCE * Math.sqrt(20 / AiSmokeBase.MAX)), Double.doubleToRawLongBits(AiSmokeBase.force(FRAG_1, 20)));
         assertEquals(1.0, AiSmokeBase.force(FRAG_1, 33.06));
         assertEquals(1.0, AiSmokeBase.force(FRAG_1, 1e6));
-        NtmGuns frag2 = frag(2.0);
+        NtmGrenades frag2 = frag(2.0);
         assertEquals(Double.doubleToRawLongBits(AiSmokeBase.FORCE * Math.sqrt(100 / AiSmokeBase.MAX)), Double.doubleToRawLongBits(AiSmokeBase.force(frag2, 100)), "the frag's own force is the top");
     }
 }

@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 // The stand's "before" for AiCheckKit's hud: Hud.render's and Hud.block's reads and arithmetic as they were before
-// NtmGuns.hudBlocks and HudBase (2026-11-20), their draws left out (the heat bar's Overheat.heat, a draw's own, too), on
+// NtmGunHud.hudBlocks and HudBase (2026-11-20), their draws left out (the heat bar's Overheat.heat, a draw's own, too), on
 // a player given as the client's; dev only (NtmApiTest.DEV_ONLY), so its calls of NTM's are no system's
 final class HudWas {
     private static final int WHITE = 0xFFFFFFFF;

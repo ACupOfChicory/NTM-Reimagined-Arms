@@ -10,6 +10,7 @@ import com.hbm.items.weapon.sedna.mags.IMagazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
 import acup.gunfeel.host.Body;
+import acup.gunfeel.host.NtmGrenades;
 import acup.gunfeel.host.NtmGuns;
 
 import net.minecraft.server.level.ServerLevel;
@@ -225,13 +226,10 @@ public final class AiGunner extends AiGunnerBase {
         return acup.gunfeel.ProneFire.blocks(mob, mob.getMainHandItem());
     }
 
-    /**
-     * 26.2's NTM guns for core (host.NtmGuns): the stack in the body's hand now, read as this class read it (config 0,
-     * receiver 0). Here, in AiGunner, so that its calls into NTM stay the AI's (Feature.MOB_AI, ntmgunfeel-ntm-api.txt)
-     * and not the core's, whose NTM missing a member turns the whole mod off.
-     */
-    // its MOB_AI part; the ammo menu's reads are AmmoLock.Reads' (NtmGunsPort, what Wiring gives)
-    public abstract static class Guns implements NtmGuns {
+    /** 26.2's NTM grenades for core (host.NtmGrenades); its reads are AiGrenades' and AiGrenadier's, the AI's as Guns' */
+    public static final class Grenades implements NtmGrenades {
+        @Override public double fragForce() { return AiGrenades.fragForce(); }
+        @Override public double fragBounce() { return AiGrenades.fragBounce(); }
         @Override public int liveKind(Body p) { return AiGrenades.liveKind(p); }
         @Override public int grenadeMaxTimer(Body p) { return AiGrenades.grenadeMaxTimer(p); }
         @Override public double grenadeBounce(Body p) { return AiGrenades.grenadeBounce(p); }
@@ -243,10 +241,18 @@ public final class AiGunner extends AiGunnerBase {
 
         @Override
         public boolean grenadeShell(Body holder, acup.gunfeel.host.Shell into) {
-            BulletConfig b = AiGrenadier.shell(stack(holder, Body.MAIN_HAND));
+            BulletConfig b = AiGrenadier.shell(Guns.stack(holder, Body.MAIN_HAND));
             return AiGrenadier.shellNumbers(b, into);
         }
+    }
 
+    /**
+     * 26.2's NTM guns for core (host.NtmGuns): the stack in the body's hand now, read as this class read it (config 0,
+     * receiver 0). Here, in AiGunner, so that its calls into NTM stay the AI's (Feature.MOB_AI, ntmgunfeel-ntm-api.txt)
+     * and not the core's, whose NTM missing a member turns the whole mod off.
+     */
+    // its MOB_AI part; NtmGunsPort, what Wiring gives, adds the balance's reads
+    public abstract static class Guns implements NtmGuns {
         // core's numbers by NTM's states' names (NtmGuns.IDLE...), -1 for one core has none for; made the first time
         // a state is asked for, not when Wiring makes the port
         private static final class States {

@@ -25,12 +25,12 @@ import net.minecraft.world.item.ItemStack;
 // One block per receiver (akimbo and multi-barrel guns get several, stacked upward).
 public final class Hud {
     private static final int GREY = 0xCCFFFFFF;
-    private static final int H_INTS = acup.gunfeel.host.NtmGuns.H_INTS, H_FLOATS = acup.gunfeel.host.NtmGuns.H_FLOATS,
-            H_OBJECTS = acup.gunfeel.host.NtmGuns.H_OBJECTS, H_KIND = acup.gunfeel.host.NtmGuns.H_KIND,
-            H_AMOUNT = acup.gunfeel.host.NtmGuns.H_AMOUNT, H_CAPACITY = acup.gunfeel.host.NtmGuns.H_CAPACITY,
-            H_RESERVE = acup.gunfeel.host.NtmGuns.H_RESERVE, H_LOCKED = acup.gunfeel.host.NtmGuns.H_LOCKED,
-            H_WEAR = acup.gunfeel.host.NtmGuns.H_WEAR, H_DURABILITY = acup.gunfeel.host.NtmGuns.H_DURABILITY,
-            H_ICON = acup.gunfeel.host.NtmGuns.H_ICON, H_GL54 = acup.gunfeel.host.NtmGuns.H_GL54;
+    private static final int H_INTS = acup.gunfeel.host.NtmGunHud.H_INTS, H_FLOATS = acup.gunfeel.host.NtmGunHud.H_FLOATS,
+            H_OBJECTS = acup.gunfeel.host.NtmGunHud.H_OBJECTS, H_KIND = acup.gunfeel.host.NtmGunHud.H_KIND,
+            H_AMOUNT = acup.gunfeel.host.NtmGunHud.H_AMOUNT, H_CAPACITY = acup.gunfeel.host.NtmGunHud.H_CAPACITY,
+            H_RESERVE = acup.gunfeel.host.NtmGunHud.H_RESERVE, H_LOCKED = acup.gunfeel.host.NtmGunHud.H_LOCKED,
+            H_WEAR = acup.gunfeel.host.NtmGunHud.H_WEAR, H_DURABILITY = acup.gunfeel.host.NtmGunHud.H_DURABILITY,
+            H_ICON = acup.gunfeel.host.NtmGunHud.H_ICON, H_GL54 = acup.gunfeel.host.NtmGunHud.H_GL54;
 
     private Hud() {
     }
@@ -47,7 +47,7 @@ public final class Hud {
         }
     }
 
-    // NTM's reads of the HUD (NtmGuns.hudBlocks), in the order render and block made them before the port; the HUD's
+    // NTM's reads of the HUD (NtmGunHud.hudBlocks), in the order render and block made them before the port; the HUD's
     // system's class (Feature.HUD), so its calls of NTM's count there. Nothing of Hud's own: a server's stand reads
     // through it (AiCheckKit) without loading the drawing
     static final class Reads {
@@ -87,11 +87,11 @@ public final class Hud {
             if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine grenades) {
                 // the GL-54: the number is the barrel and the magazine in the colour of the next grenade, the reserve the
                 // grenades R would load, a bar for a reload; no red (gl54/Gl54Hud)
-                ints[k + H_KIND] = acup.gunfeel.host.NtmGuns.HUD_GL54;
+                ints[k + H_KIND] = acup.gunfeel.host.NtmGunHud.HUD_GL54;
                 objects[o + H_GL54] = glModel(grenades, stack, player, inv);
                 if (grenades.getAmount(stack, inv) == 0) icon = acup.gunfeel.gl54.Gl54Items.magazine(new acup.gunfeel.gl54.MagContents(grenades.wanted(stack, inv)));
             } else if (mag instanceof MagazineSingleTypeBase single) {
-                ints[k + H_KIND] = acup.gunfeel.host.NtmGuns.HUD_SINGLE;
+                ints[k + H_KIND] = acup.gunfeel.host.NtmGunHud.HUD_SINGLE;
                 int amount = single.getAmount(stack, inv);
                 ints[k + H_AMOUNT] = amount;
                 ints[k + H_CAPACITY] = single.getCapacity(stack);
@@ -101,9 +101,9 @@ public final class Hud {
                 if (type != null && amount == 0 && type.ammoStack() != null && !type.ammoStack().isEmpty()) icon = type.ammoStack();
             } else if (mag instanceof com.hbm.items.weapon.sedna.mags.MagazineBelt && mag.getAmount(stack, inv) >= 9999) {
                 // a belt off the inventory: an infinite ammo bag with its ammo counts 9999
-                ints[k + H_KIND] = acup.gunfeel.host.NtmGuns.HUD_BELT_INFINITE;
+                ints[k + H_KIND] = acup.gunfeel.host.NtmGunHud.HUD_BELT_INFINITE;
             } else {
-                ints[k + H_KIND] = acup.gunfeel.host.NtmGuns.HUD_OTHER;
+                ints[k + H_KIND] = acup.gunfeel.host.NtmGunHud.HUD_OTHER;
                 texts[n] = mag.reportAmmoStateForHUD(stack, player);
             }
             objects[o + H_ICON] = icon;

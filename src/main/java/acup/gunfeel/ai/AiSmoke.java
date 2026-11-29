@@ -37,7 +37,7 @@ public final class AiSmoke {
     static final double FORCE = AiSmokeBase.FORCE;
     static final double NEAR = AiSmokeBase.NEAR;
     static final int GAP = AiSmokeBase.GAP;
-    private static final acup.gunfeel.host.NtmGuns GUNS = acup.gunfeel.CoreServices.load(acup.gunfeel.host.NtmGuns.class, acup.gunfeel.host.NtmGuns.NONE);
+    private static final acup.gunfeel.host.NtmGrenades GUNS = acup.gunfeel.CoreServices.load(acup.gunfeel.host.NtmGrenades.class, acup.gunfeel.host.NtmGrenades.NONE);
     /** the stands: smoke grenades thrown, and of them those that let smoke out (a cloud, or more to one there) */
     static int thrown, clouds;
     /** the stands: falls back with no smoke, by why (WHY) */

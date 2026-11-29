@@ -195,7 +195,7 @@ public final class AmmoLock {
         @Override public Object inventory(Object player) { return ((ServerPlayer) player).getInventory(); }
     }
 
-    /** NtmGuns' reads of the ammo menu (NtmGunsPort): RadialMenu's reads as they were, on the holder's hand */
+    /** NtmGunHud's reads of the ammo menu (NtmGunHudPort): RadialMenu's reads as they were, on the holder's hand */
     public static final class Reads {
         private Reads() {
         }
@@ -214,7 +214,7 @@ public final class AmmoLock {
         public static int menuRounds(acup.gunfeel.host.Body holder, int hand, int[] out) {
             IMagazine<?> mag = primary(stack(holder, hand));
             if (mag == null) return -1;
-            if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine) return acup.gunfeel.host.NtmGuns.ROUNDS_GL54;
+            if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine) return acup.gunfeel.host.NtmGunHud.ROUNDS_GL54;
             List<BulletConfig> accepted = accepted(mag);
             int n = accepted.size();
             for (int i = 0; i < n && i < out.length; i++) out[i] = RoundNumbers.number(accepted.get(i));
@@ -242,10 +242,10 @@ public final class AmmoLock {
             try {
                 GunConfig cfg = gun.getConfig(stack, 0);
                 Receiver rec = cfg.getReceivers(stack)[0];
-                out[acup.gunfeel.host.NtmGuns.C_WEAR] = ItemGunBaseNT.getWear(stack, 0);
-                out[acup.gunfeel.host.NtmGuns.C_DURABILITY] = cfg.getDurability(stack);
-                out[acup.gunfeel.host.NtmGuns.C_BASE_DAMAGE] = rec.getBaseDamage(stack);
-                out[acup.gunfeel.host.NtmGuns.C_SPLIT] = rec.getSplitProjectiles(stack);
+                out[acup.gunfeel.host.NtmGunHud.C_WEAR] = ItemGunBaseNT.getWear(stack, 0);
+                out[acup.gunfeel.host.NtmGunHud.C_DURABILITY] = cfg.getDurability(stack);
+                out[acup.gunfeel.host.NtmGunHud.C_BASE_DAMAGE] = rec.getBaseDamage(stack);
+                out[acup.gunfeel.host.NtmGunHud.C_SPLIT] = rec.getSplitProjectiles(stack);
                 return true;
             } catch (RuntimeException e) {
                 // a gun without receivers: no numbers
@@ -256,12 +256,12 @@ public final class AmmoLock {
         // RadialMenu.statsFor's reads of a round
         public static void roundStats(int round, float[] out) {
             BulletConfig b = RoundNumbers.round(round);
-            out[acup.gunfeel.host.NtmGuns.S_DAMAGE_MULT] = b.damageMult;
-            out[acup.gunfeel.host.NtmGuns.S_PROJECTILES_MIN] = b.projectilesMin;
-            out[acup.gunfeel.host.NtmGuns.S_PROJECTILES_MAX] = b.projectilesMax;
-            out[acup.gunfeel.host.NtmGuns.S_HEADSHOT_MULT] = b.headshotMult;
-            out[acup.gunfeel.host.NtmGuns.S_THRESHOLD_NEGATION] = b.armorThresholdNegation;
-            out[acup.gunfeel.host.NtmGuns.S_ARMOR_PIERCING] = b.armorPiercingPercent;
+            out[acup.gunfeel.host.NtmGunHud.S_DAMAGE_MULT] = b.damageMult;
+            out[acup.gunfeel.host.NtmGunHud.S_PROJECTILES_MIN] = b.projectilesMin;
+            out[acup.gunfeel.host.NtmGunHud.S_PROJECTILES_MAX] = b.projectilesMax;
+            out[acup.gunfeel.host.NtmGunHud.S_HEADSHOT_MULT] = b.headshotMult;
+            out[acup.gunfeel.host.NtmGunHud.S_THRESHOLD_NEGATION] = b.armorThresholdNegation;
+            out[acup.gunfeel.host.NtmGunHud.S_ARMOR_PIERCING] = b.armorPiercingPercent;
         }
     }
 
