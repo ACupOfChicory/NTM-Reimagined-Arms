@@ -158,6 +158,17 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
         @Override public int getCapacity(Object mag, Object gun) { return ((GrenadeMagazine) mag).getCapacity((ItemStack) gun); }
         @Override public int getContainerSize(Object inv) { return ((Container) inv).getContainerSize(); }
         @Override public Object getItem(Object inv, int i) { return ((Container) inv).getItem(i); }
+        @Override public List<String> rounds(Object stack) { return MagItem.contents((ItemStack) stack).rounds(); }
+
+        @Override
+        public Object grenade(String kind) {
+            var h = Gl54Items.GRENADES.get(kind);
+            return h == null ? null : new ItemStack(h.get());
+        }
+
+        @Override public String kind(Object stack) { return ((ItemStack) stack).getItem() instanceof GrenadeItem g ? g.kind : null; }
+        @Override public boolean emptyMagazine(Object stack) { return ((ItemStack) stack).getItem() == Gl54Items.MAG_EMPTY.get(); }
+        @Override public void setItem(Object inv, int slot, Object stack) { ((Container) inv).setItem(slot, (ItemStack) stack); }
 
         @Override
         public List<String> contents(Object stack) {

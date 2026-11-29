@@ -1,12 +1,7 @@
 package acup.gunfeel.ai;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
 
 import org.jspecify.annotations.Nullable;
 
@@ -15,6 +10,11 @@ import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.ai.AiHatchBase.Shaft;
+import acup.gunfeel.ai.AiHatchBase.Op;
+import acup.gunfeel.ai.AiHatchBase.PerLevel;
+import acup.gunfeel.ai.AiHatchBase.Bypass;
+import acup.gunfeel.host.EntityView;
+import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.host.WorldView;
 import acup.gunfeel.host.Worlds;
 import net.minecraft.core.BlockPos;
@@ -38,7 +38,7 @@ final class AiHatch {
     static final int LADDER_REACH = AiHatchBase.LADDER_REACH;
 
     /** the shaft's geometry (AiHatchBase) on this level's world and tactical map */
-    static final AiHatchBase.Staff STAFF = new AiHatchBase.Staff() {
+    static final AiHatchBase.Ops STAFF = new AiHatchBase.Ops() {
         @Override
         public WorldView view(Object level) {
             return Worlds.of(level);
@@ -48,6 +48,21 @@ final class AiHatch {
         public TacticalMapBase map(Object level) {
             return TacticalMap.of((ServerLevel) level);
         }
+
+        @Override
+        public VoxelRay.Source voxels(Object level) { return AiBots.voxels((ServerLevel) level); }
+
+        @Override
+        public EntityView entities(Object level) { return Worlds.entities(level); }
+
+        @Override
+        public boolean grenadesOn() { return AiGrenades.on; }
+
+        @Override
+        public boolean entryFrag() { return AiEntry.frag; }
+
+        @Override
+        public boolean smokeReady() { return AiSmoke.on && AiSmoke.ready() && SmokeClouds.enabled(); }
     };
 
     /** where one on a ladder steps off it (AiHatchBase.offLadder) */
@@ -76,21 +91,21 @@ final class AiHatch {
     static final double NEAR = 40, RIM = 2.5, GATHERED = RIM;
     static final int GATHER_MAX = 400, FRAG_MAX = 200, OP_MAX = 9000;
     /** none of it thought of its way down this long (all of it fighting): given up, ticks */
-    static final int STALE = 200;
+    static final int STALE = AiHatchBase.STALE;
     /** a foe lost this near the shaft's foot across is one down it, blocks */
     static final double FOE_NEAR = AiHatchBase.FOE_NEAR;
     /** a grenade down: it gets to the foot so many ticks before its fuse is out at least; thrown down at this share of a throw */
-    static final int FUSE_LEFT = 10;
+    static final int FUSE_LEFT = AiHatchBase.FUSE_LEFT;
     /** the others wait this far off the shaft while it goes down, blocks */
     static final int BACK = AiHatchBase.BACK;
     static final float DROP_FORCE = AiHatchBase.DROP_FORCE;
     /** a soldier down the ladder this long at most (and so many ticks a rung more), ticks */
-    static final int CLIMB_BASE = 200, CLIMB_RUNG = 12;
+    static final int CLIMB_BASE = AiHatchBase.CLIMB_BASE, CLIMB_RUNG = AiHatchBase.CLIMB_RUNG;
     /** the next one starts down once the one before is this many rungs under the top, blocks */
-    static final int SPACING = 4;
+    static final int SPACING = AiHatchBase.SPACING;
 
-    /** the stands: ways down begun, grenades down, none thrown (a deep shaft, its own in reach, none with one), soldiers down */
-    public static int begun, frags, noFrag, deepNoFrag, down;
+    /** the stands: ways down begun, grenades down, soldiers down */
+    public static int begun, frags, down;
     /** the stands: shafts found held at their foot (by why: one of it hurt or down on the ladder from under, a foe seen
      * or heard at the foot, the first down put down there), smoke dropped down, ways down held off (none goes down) */
     public static final int[] heldWhy = new int[3];
@@ -116,114 +131,26 @@ final class AiHatch {
         return new Vec3(BlockPos.getX(sh.out) + 0.5 + dx * 4, BlockPos.getY(sh.out) + 1.5, BlockPos.getZ(sh.out) + 0.5 + dz * 4);
     }
 
-    private static final int GATHER = 0, FRAG = 1, DOWN = 2, OVER = 3, HELD = 4, CONTAIN = 5, BYPASS = 6;
-    /**
-     * Another way to the foe than down this shaft (held, or too deep for a frag): a way found with BYPASS_COST on each
-     * cell of the shaft's column, none of them on it, at most BYPASS_TIMES as long as the way down it or BYPASS_MORE
-     * cells more. Then the squad's paths keep off the column for BYPASS_MEMORY (it searches on round), and none goes
-     * down it; shot at on the way round after BYPASS_GRACE, the way round is given up for the shaft again, once an op.
-     */
-    static final float BYPASS_COST = 1000F;
-    static final int BYPASS_TIMES = 3, BYPASS_MORE = 60, BYPASS_MEMORY = 2400, BYPASS_GRACE = 100;
-    /**
-     * the way round's search, nodes at most: the mover's MAX_NODES was all spent on the ground round the hatch (a way
-     * round sixty blocks off is a wide fan of cells), and the way down the shaft came back for want of more. Once an op
-     */
-    static final int BYPASS_NODES = 4 * AiMover.MAX_NODES;
+    private static final int GATHER = AiHatchBase.GATHER, FRAG = AiHatchBase.FRAG, DOWN = AiHatchBase.DOWN, OVER = AiHatchBase.OVER, HELD = AiHatchBase.HELD, CONTAIN = AiHatchBase.CONTAIN, BYPASS = AiHatchBase.BYPASS;
+    static final int BYPASS_MEMORY = AiHatchBase.BYPASS_MEMORY;
     /** the stands: ways round found (the shaft too deep, held), none (no way, too long), given up (shot at on it), begins put off by one */
-    public static int bypassDeep, bypassHeld, bypassDropped, bypassKept, bypassMissing, bypassEntry;
+    public static int bypassDeep, bypassHeld, bypassKept, bypassEntry;
     /** round by another way this near where the foe was lost, a room it is in with a way in is gone into by AiEntry, blocks */
     static final double BYPASS_ENTRY = 14;
     /** the map about a way round not built yet: looked for again every BYPASS_AGAIN ticks, at most BYPASS_WAIT from the first look */
     static final int BYPASS_AGAIN = 20, BYPASS_WAIT = 400;
     /** one of it this near where the foe was lost, the way round is over: it searches from there, blocks */
     static final double BYPASS_NEAR = 6;
-    /** map sections wanted at a time for a way round (the mover wants 8) */
-    static final int BYPASS_WANT = 32;
-    public static final int[] bypassNone = new int[2];
-    /** the stands: the last way round looked for, told */
-    static String bypassLast = "-";
 
-    /** a team's way round a shaft: its column, till when, since when */
-    private record Bypass(long top, int x, int z, int y0, int y1, long until, long made) {
-        boolean on(int cx, int cy, int cz) {
-            return cx == x && cz == z && cy >= y0 && cy <= y1;
-        }
-    }
     /**
      * Held at its foot (a foe there fires up the shaft at one on the ladder): none more sent; smoke down it first if one
      * of it has any (the cloud at the foot blinds them, then down one after another close, FAST_SPACING), else, or held
      * again under the smoke, none goes down (CONTAIN): two watch the hatch from beside it, the others off it, CONTAIN_MAX
      * with nothing more from the foot and they try again. Known only by its own senses. Ticks; blocks
      */
-    /** a foe or a shot this near the foot across is at it, blocks; a loud sound this near in time to its own frag's burst is that, ticks */
-    static final int FOOT_NEAR = 8, OWN_BLAST = 5;
     /** a shaft that cost one of a squad going down: none down it again for this long, ticks (five minutes) */
     static final int COSTLY_MEMORY = 6000;
-    static final int SMOKE_MAX = 200, SMOKE_SETTLE = 30, CONTAIN_MAX = 1200, HELD_MEMORY = 1200, HEARD_RECENT = 40, FAST_SPACING = 2;
-
-    private static final class Op {
-        final String team;
-        final Shaft shaft;
-        /** its hatch (Shaft.hatch), made once: null for none */
-        final @Nullable BlockPos hatch;
-        final List<AiBot> members;
-        final @Nullable AiBot guard;
-        final long made;
-        /** when one of it last thought of it */
-        long lastStep;
-        int phase = GATHER, fragId = -1;
-        long phaseAt;
-        /** when each was sent down the ladder */
-        final Map<AiBot, Long> sent = new HashMap<>();
-        @Nullable AiBot thrower, holder;
-        final Set<AiBot> downs = new HashSet<>();
-        /** sent and called back up the ladder (the foot held, it was over the shaft's middle) */
-        final Set<AiBot> backing = new HashSet<>();
-        /** the smoke's: dropped down this shaft already, by whom, when; the last tick a sign of the foot held came */
-        boolean smoked;
-        @Nullable AiBot smoker;
-        /** the smoke goes down first (none held yet): the shaft too deep for a frag */
-        boolean first;
-        long blastAt = Long.MIN_VALUE / 2, smokeAt = Long.MIN_VALUE, lastSign = Long.MIN_VALUE, signTick = Long.MIN_VALUE;
-        int spacing = SPACING;
-        /** where the foe was lost, and the way there down the shaft's length in cells (a way round is weighed by it); a way round looked for */
-        long goal = Long.MIN_VALUE;
-        int through;
-        boolean bypassTried;
-        /** the map about a way round not built yet: the first look, and the next */
-        long bypassFirst = Long.MIN_VALUE, bypassNext = Long.MIN_VALUE;
-
-        Op(String team, Shaft shaft, List<AiBot> members, @Nullable AiBot guard, long tick) {
-            // (the others wait at shaft.back, BACK off the hatch: none stands over it when it is lifted)
-            this.team = team;
-            this.shaft = shaft;
-            this.hatch = shaft.hatch == AiHatchBase.NONE ? null : BlockPos.of(shaft.hatch);
-            this.members = members;
-            this.guard = guard;
-            this.made = phaseAt = lastStep = tick;
-        }
-
-        List<AiBot> order() {
-            List<AiBot> o = new ArrayList<>(members);
-            o.remove(guard);
-            return o;
-        }
-    }
-
-    private static final class PerLevel {
-        final Map<String, Op> ops = new HashMap<>();
-        final Map<String, Long> next = new HashMap<>();
-        /** shafts found held at their foot (by the top's cell), when last: a way down there begins held */
-        final Map<Long, Long> held = new HashMap<>();
-        /** of those, shafts that cost one going down, when: none goes down them again for COSTLY_MEMORY but under smoke */
-        final Map<Long, Long> costly = new HashMap<>();
-        /** each team's way round a shaft, and the shaft it gave a way round up on (none round it again) */
-        final Map<String, Bypass> bypass = new HashMap<>();
-        final Map<String, Long> switched = new HashMap<>();
-    }
-
-    private static final Map<ServerLevel, PerLevel> LEVELS = new WeakHashMap<>();
+    static final int SMOKE_MAX = 200, SMOKE_SETTLE = 30, CONTAIN_MAX = 1200, HELD_MEMORY = 1200, FAST_SPACING = 2;
 
     private AiHatch() {
     }
@@ -233,7 +160,7 @@ final class AiHatch {
     }
 
     public static void forget(ServerLevel level) {
-        LEVELS.remove(level);
+        AiHatchBase.forget(level);
     }
 
     /** stand trace: walks to a way up a shaft that failed (AiSoldier), where and who stood by; at most WAY_UP_FAILS kept */
@@ -252,10 +179,6 @@ final class AiHatch {
                 bot.mob.getY(), bot.mob.getZ(), BlockPos.of(up).toShortString(), misses, bot.mover.state(), by.length() == 0 ? " none" : by));
     }
 
-    private static PerLevel of(ServerLevel level) {
-        return LEVELS.computeIfAbsent(level, k -> new PerLevel());
-    }
-
     private static Vec3 mid(long cell, double up) {
         return new Vec3(BlockPos.getX(cell) + 0.5, BlockPos.getY(cell) + up, BlockPos.getZ(cell) + 0.5);
     }
@@ -267,27 +190,27 @@ final class AiHatch {
      */
     static boolean onLadder(AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         if (!on()) return false;
-        PerLevel l = LEVELS.get(level);
-        Op op = l == null ? null : l.ops.get(AiSquads.team(bot));
+        PerLevel<AiBot, BlockPos> l = AiHatchBase.get(level);
+        Op<AiBot, BlockPos> op = l == null ? null : l.ops.get(AiSquads.team(bot));
         if (op != null && op.backing.contains(bot) && bot.mob.onClimbable() && AiSquads.live(bot)) {
             // called back up: up it whatever it sees, as down (on a ladder there is no cover)
             s.moveFiring(bot, op.shaft.back, AiSoldier.RUN, mid(op.shaft), tick, "back up the ladder: the shaft's foot is held", AiThoughts.Why.HATCH, RIM);
             return true;
         }
         // (held at the foot, one under the shaft's middle goes on down: back up is the longer way)
-        if (op == null || op.phase != DOWN && op.phase != HELD && op.phase != CONTAIN && op.phase != BYPASS || !climbing(op, bot, tick)) return false;
+        if (op == null || op.phase != DOWN && op.phase != HELD && op.phase != CONTAIN && op.phase != BYPASS || !AiHatchBase.climbing(op, bot, tick)) return false;
         // (the foot held looked for here too: on the ladder they are in no search, and those up by the hatch may be
         // fighting down the shaft, so none of it may call step a while)
         if (op.phase == DOWN && op.signTick != tick) {
             op.signTick = tick;
-            int why = sign(op, level, tick);
+            int why = AiHatchBase.sign(op, tick);
             if (why >= 0) {
                 hold(op, why, level, tick);
-                if (!climbing(op, bot, tick)) return false;
+                if (!AiHatchBase.climbing(op, bot, tick)) return false;
             }
         }
         Shaft sh = op.shaft;
-        if (at(bot, sh.out, 1.0) || bot.mob.onGround() && bot.mob.getY() < BlockPos.getY(sh.foot) + 0.5) {
+        if (AiHatchBase.at(bot, sh.out, 1.0) || bot.mob.onGround() && bot.mob.getY() < BlockPos.getY(sh.foot) + 0.5) {
             down++;
             op.downs.add(bot);
             op.holder = bot;
@@ -298,39 +221,22 @@ final class AiHatch {
         return true;
     }
 
-    /** sent down the ladder, not at its foot yet, not given up on */
-    private static boolean climbing(Op op, AiBot b, long tick) {
-        Long sent = op.sent.get(b);
-        return sent != null && !op.downs.contains(b) && !op.backing.contains(b) && tick - sent <= CLIMB_BASE + CLIMB_RUNG * op.shaft.rungs;
-    }
-
-    private static boolean anyClimbing(Op op, long tick) {
-        for (AiBot b : op.members) if (AiSquads.live(b) && climbing(op, b, tick)) return true;
-        return false;
-    }
-
-    /** it looks for a foe down this shaft */
-    private static boolean looksDown(AiBot b, Shaft sh) {
-        for (TargetMemory.Contact k : b.memory.contacts()) if (AiHatchBase.down(sh, k)) return true;
-        return false;
-    }
-
     /**
      * A soldier looking for a foe out of sight, this tick: where it looks when it is one of its side's going down a
      * shaft (it goes, waits, holds as its part is), or null (none: it searches as before).
      */
     static @Nullable Vec3 step(AiSoldier s, AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick) {
         if (!on()) return null;
-        PerLevel l = of(level);
+        PerLevel<AiBot, BlockPos> l = AiHatchBase.of(level);
         String team = AiSquads.team(bot);
-        Op op = l.ops.get(team);
+        Op<AiBot, BlockPos> op = l.ops.get(team);
         if (op != null) {
             // over once none of it alive still looks for its foe (seen again: they fight; told it is down: forgotten),
             // or none of it thought of it a while (all of it in a fight)
             boolean live = false;
             // (one of it on the ladder now keeps it: on the way down it may see the foe and fight from there)
-            for (AiBot b : op.members) if (AiSquads.live(b) && (looksDown(b, op.shaft) || climbing(op, b, tick))) live = true;
-            if (op.phase == OVER || !live || tick - op.made > OP_MAX || tick - op.lastStep > STALE && !anyClimbing(op, tick)) {
+            for (AiBot b : op.members) if (AiSquads.live(b) && (AiHatchBase.looksDown(b, op.shaft) || AiHatchBase.climbing(op, b, tick))) live = true;
+            if (op.phase == OVER || !live || tick - op.made > OP_MAX || tick - op.lastStep > STALE && !AiHatchBase.anyClimbing(op, tick)) {
                 l.ops.remove(team);
                 l.next.put(team, tick + (op.phase == OVER ? BEGIN_EVERY : AGAIN));
                 op = null;
@@ -350,9 +256,9 @@ final class AiHatch {
         if (!op.members.contains(bot) || op.downs.contains(bot) && op.holder != bot) return null;
         // round by another way near a room the foe is in with a way in: the entry's drill from here (beside the way in,
         // a grenade in, in together), not on to where it was lost, one after another through the way in
-        if (op.phase == BYPASS && !climbing(op, bot, tick) && bot.mob.distanceToSqr(mid(op.goal, 0)) <= BYPASS_ENTRY * BYPASS_ENTRY && AiEntry.wayIn(bot, level, c, tick)) {
+        if (op.phase == BYPASS && !AiHatchBase.climbing(op, bot, tick) && bot.mob.distanceToSqr(mid(op.goal, 0)) <= BYPASS_ENTRY * BYPASS_ENTRY && AiEntry.wayIn(bot, level, c, tick)) {
             l.bypass.remove(team);
-            phase(op, OVER, tick);
+            AiHatchBase.phase(op, OVER, tick);
             bypassEntry++;
             return null;
         }
@@ -367,9 +273,9 @@ final class AiHatch {
         }
     }
 
-    private static @Nullable Op begin(PerLevel l, AiBot bot, ServerLevel level, String team, TargetMemory.Contact c, long tick) {
+    private static @Nullable Op<AiBot, BlockPos> begin(PerLevel<AiBot, BlockPos> l, AiBot bot, ServerLevel level, String team, TargetMemory.Contact c, long tick) {
         Bypass by = l.bypass.get(team);
-        if (by != null && tick >= by.until) l.bypass.remove(team);
+        if (by != null && tick >= by.until()) l.bypass.remove(team);
         else if (by != null) {
             // going round a shaft: none down it (nor another: the foe is reached round)
             bypassKept++;
@@ -412,7 +318,7 @@ final class AiHatch {
         // (those of them looking for the same foe: one fighting another is no part of it)
         for (AiBot b : AiBots.bots(level))
             if (AiSquads.live(b) && AiSquads.team(b).equals(team) && b.mob.distanceToSqr(bot.mob) <= NEAR * NEAR && AiCrossing.of(b) == null
-                    && looksDown(b, sh)) members.add(b);
+                    && AiHatchBase.looksDown(b, sh)) members.add(b);
         if (!members.contains(bot)) members.add(bot);
         // the security at the hatch: its base of fire, else the last of it; none for one alone
         AiBot guard = null;
@@ -420,7 +326,7 @@ final class AiHatch {
             for (AiBot b : members) if (AiRoles.of(b) == AiRole.BASE) guard = b;
             if (guard == null) guard = members.get(members.size() - 1);
         }
-        Op op = new Op(team, sh, members, guard, tick);
+        Op<AiBot, BlockPos> op = new Op<>(team, sh, sh.hatch == AiHatchBase.NONE ? null : BlockPos.of(sh.hatch), members, guard, tick);
         op.goal = goal;
         op.through = r.cells.length;
         // (a way round given up on this shaft once: none looked for again)
@@ -434,35 +340,24 @@ final class AiHatch {
         for (AiBot b : members) if (AiSquads.live(b) && b.smokes > 0) smoke = true;
         if (!smoke && (was != null && tick - was < HELD_MEMORY || cost != null && tick - cost < COSTLY_MEMORY)) {
             op.lastSign = was;
-            phase(op, CONTAIN, tick);
+            AiHatchBase.phase(op, CONTAIN, tick);
             contained++;
         }
         if (bot.brain instanceof AiSoldier so) so.note(bot, tick, "a foe under the ground down a shaft: the squad to its hatch");
         return op;
     }
 
-    private static void phase(Op op, int phase, long tick) {
-        op.phase = phase;
-        op.phaseAt = tick;
-    }
-
-    private static boolean at(AiBot b, long cell, double r) {
-        Vec3 m = mid(cell, 0);
-        double dx = b.mob.getX() - m.x, dz = b.mob.getZ() - m.z;
-        return dx * dx + dz * dz <= r * r && Math.abs(b.mob.getY() - m.y) <= 1.2;
-    }
-
-    private static @Nullable Vec3 advance(Op op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
+    private static @Nullable Vec3 advance(Op<AiBot, BlockPos> op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         Shaft sh = op.shaft;
         Vec3 hatch = mid(sh);
         switch (op.phase) {
             case GATHER -> {
                 boolean all = true;
-                for (AiBot b : op.members) if (AiSquads.live(b) && !at(b, sh.back, GATHERED)) all = false;
+                for (AiBot b : op.members) if (AiSquads.live(b) && !AiHatchBase.at(b, sh.back, GATHERED)) all = false;
                 if (all || tick - op.phaseAt > GATHER_MAX) {
                     // too deep for a frag (smoke first, else one at a time): a way round first, if there is one (the
                     // map about it not built yet: gathered a while longer, BYPASS_WAIT at most)
-                    if (deep(sh) && !op.bypassTried) {
+                    if (AiHatchBase.deep(sh) && !op.bypassTried) {
                         // (one look every BYPASS_AGAIN ticks for the op, not each of it each tick: a big search)
                         if (tick < op.bypassNext) {
                             s.moveFiring(bot, sh.back, AiSoldier.RUN, hatch, tick, "to the hatch of a shaft down to the foe", AiThoughts.Why.HATCH, RIM);
@@ -471,11 +366,11 @@ final class AiHatch {
                         op.bypassNext = tick + BYPASS_AGAIN;
                         if (op.bypassFirst == Long.MIN_VALUE) op.bypassFirst = tick;
                         long start = PathSearch.snap(TacticalMap.of(level), bot.mob.getX(), bot.mob.getY(), bot.mob.getZ());
-                        int found = start == Long.MIN_VALUE || op.goal == Long.MIN_VALUE ? 0 : bypassFind(of(level), level, op.team, sh, start, op.goal, op.through, tick);
+                        int found = start == Long.MIN_VALUE || op.goal == Long.MIN_VALUE ? 0 : AiHatchBase.bypassFind(STAFF, AiHatchBase.of(level), level, op.team, sh, start, op.goal, op.through, tick);
                         if (found > 0) {
                             op.bypassTried = true;
                             bypassDeep++;
-                            phase(op, BYPASS, tick);
+                            AiHatchBase.phase(op, BYPASS, tick);
                             if (bot.brain instanceof AiSoldier so) so.note(bot, tick, "a foe under the ground down a deep shaft: the squad round by another way");
                             return hatch;
                         }
@@ -485,14 +380,14 @@ final class AiHatch {
                         }
                         op.bypassTried = true;
                     }
-                    phase(op, FRAG, tick);
-                    op.thrower = thrower(op, level);
+                    AiHatchBase.phase(op, FRAG, tick);
+                    op.thrower = AiHatchBase.thrower(STAFF, op);
                     // too deep for a frag, the foe gone down this very shaft: smoke down first if one has any (it
                     // bursts where it lands, at the foot however deep), then down close under it
-                    if (op.thrower == null && deep(sh) && smokeFirst(op)) {
+                    if (op.thrower == null && AiHatchBase.deep(sh) && AiHatchBase.smokeFirst(STAFF, op)) {
                         op.first = true;
                         smokeFirst++;
-                        phase(op, HELD, tick);
+                        AiHatchBase.phase(op, HELD, tick);
                     }
                 }
                 // gathered off the shaft, none over the hatch (lifted, it is a hole)
@@ -509,9 +404,9 @@ final class AiHatch {
                 }
                 if (bot == t && op.fragId < 0) {
                     s.moveFiring(bot, sh.rim, AiSoldier.RUN, hatch, tick, "at the hatch, a grenade down the shaft", AiThoughts.Why.HATCH, 0.6);
-                    boolean rimmed = at(bot, sh.rim, 0.8), safe = rimmed && safe(op, level, bot);
+                    boolean rimmed = AiHatchBase.at(bot, sh.rim, 0.8), safe = rimmed && AiHatchBase.safe(STAFF, op, level, bot);
                     // the hatch lifted from its rim, none of its side on it
-                    if (safe && op.hatch != null && !over(op, level)) AiDoors.open(level, bot.mob, op.hatch);
+                    if (safe && op.hatch != null && !AiHatchBase.over(op)) AiDoors.open(level, bot.mob, op.hatch);
                     if (!rimmed) notAtRim++;
                     else if (!safe) unsafe++;
                     if (safe && (op.hatch == null || level.getBlockState(op.hatch).getValue(TrapDoorBlock.OPEN))) {
@@ -539,16 +434,16 @@ final class AiHatch {
                 for (AiBot b : op.members)
                     if (AiSquads.live(b) && b.mob.distanceToSqr(at) <= BYPASS_NEAR * BYPASS_NEAR) {
                         // there: the search from here, its ways free again, and a way down another shaft may begin
-                        of(level).bypass.remove(op.team);
-                        phase(op, OVER, tick);
+                        AiHatchBase.of(level).bypass.remove(op.team);
+                        AiHatchBase.phase(op, OVER, tick);
                         return null;
                     }
-                Bypass by = of(level).bypass.get(op.team);
+                Bypass by = AiHatchBase.of(level).bypass.get(op.team);
                 if (by == null || tick - op.phaseAt > BYPASS_MEMORY) {
-                    phase(op, OVER, tick);
+                    AiHatchBase.phase(op, OVER, tick);
                     return null;
                 }
-                if (op.downs.contains(bot) || climbing(op, bot, tick)) return null;
+                if (op.downs.contains(bot) || AiHatchBase.climbing(op, bot, tick)) return null;
                 s.moveFiring(bot, op.goal, AiSoldier.WALK, at, tick, "round by another way to the foe under the ground", AiThoughts.Why.HATCH, BYPASS_NEAR / 2);
                 return at;
             }
@@ -561,7 +456,7 @@ final class AiHatch {
             case DOWN -> {
                 if (op.signTick != tick) {
                     op.signTick = tick;
-                    int why = sign(op, level, tick);
+                    int why = AiHatchBase.sign(op, tick);
                     if (why >= 0) {
                         hold(op, why, level, tick);
                         return hatch;
@@ -589,7 +484,7 @@ final class AiHatch {
                         continue;
                     }
                     all = false;
-                    if (at(b, sh.out, 1.0) || b.mob.onGround() && b.mob.getY() < BlockPos.getY(sh.foot) + 0.5) {
+                    if (AiHatchBase.at(b, sh.out, 1.0) || b.mob.onGround() && b.mob.getY() < BlockPos.getY(sh.foot) + 0.5) {
                         // at the foot: it holds the shaft's way out till the next is down, the one before goes on
                         down++;
                         op.downs.add(b);
@@ -597,7 +492,7 @@ final class AiHatch {
                     }
                 }
                 // the next one down once the one before is SPACING rungs under the top (or down, or fallen)
-                boolean single = op.smokeAt == Long.MIN_VALUE && deep(sh) && (op.holder == null || !op.holder.mob.isAlive());
+                boolean single = op.smokeAt == Long.MIN_VALUE && AiHatchBase.deep(sh) && (op.holder == null || !op.holder.mob.isAlive());
                 if (last == null || op.downs.contains(last) || !single && last.mob.getY() <= BlockPos.getY(sh.top) + 1 - op.spacing)
                     for (AiBot b : order)
                         if (!op.sent.containsKey(b) && AiSquads.live(b)) {
@@ -605,7 +500,7 @@ final class AiHatch {
                             break;
                         }
                 if (all) {
-                    phase(op, OVER, tick);
+                    AiHatchBase.phase(op, OVER, tick);
                     return null;
                 }
                 if (op.sent.containsKey(bot) && !op.downs.contains(bot)) {
@@ -631,133 +526,22 @@ final class AiHatch {
     }
 
     /** on from the grenade (or none) to going down: held already at the foot (seen, heard), they hold instead */
-    private static void toDown(Op op, ServerLevel level, long tick) {
-        int why = sign(op, level, tick);
+    private static void toDown(Op<AiBot, BlockPos> op, ServerLevel level, long tick) {
+        int why = AiHatchBase.sign(op, tick);
         if (why >= 0) hold(op, why, level, tick);
-        else phase(op, DOWN, tick);
-    }
-
-    /**
-     * A sign, by its own senses, that the shaft's foot is held, or -1: (0) one of it on the ladder hurt by someone
-     * under it, or down there; (1) one of it up by the hatch sees a foe at the foot, or heard a shot there just now; (2)
-     * the first at the foot put down before the next is down
-     */
-    static int sign(Op op, ServerLevel level, long tick) {
-        Shaft sh = op.shaft;
-        double fx = BlockPos.getX(sh.foot) + 0.5, fy = BlockPos.getY(sh.foot), fz = BlockPos.getZ(sh.foot) + 0.5;
-        for (AiBot b : op.members) {
-            Long sent = op.sent.get(b);
-            boolean onIt = sent != null && !op.downs.contains(b) && !op.backing.contains(b);
-            if (onIt) {
-                if (!b.mob.isAlive()) return 0;
-                var n = b.memory.noise();
-                if (b.memory.shotTick() >= tick - 1 && n != null && n.hurt && n.y < b.mob.getY()) return 0;
-                continue;
-            }
-            if (sent != null || !AiSquads.live(b)) continue;
-            for (TargetMemory.Contact k : b.memory.contacts())
-                if (k.state == TargetMemory.State.VISIBLE && near(k.x, k.y, k.z, fx, fy, fz)) return 1;
-            var n = b.memory.noise();
-            if (n != null && n.loud && tick - n.tick <= HEARD_RECENT && Math.abs(n.tick - op.blastAt) > OWN_BLAST && near(n.x, n.y, n.z, fx, fy, fz)) return 1;
-        }
-        if (op.holder != null && op.smokeAt == Long.MIN_VALUE && op.holder.mob.isAlive() && op.holder.memory.shotTick() >= tick - HEARD_RECENT
-                && op.downs.size() < op.members.size() && op.downs.size() <= 1) return 2;
-        if (op.holder != null && !op.holder.mob.isAlive() && op.downs.size() < op.members.size()) {
-            for (AiBot b : op.members) if (b != op.holder && AiSquads.live(b) && !op.downs.contains(b)) return 2;
-        }
-        return -1;
-    }
-
-    /**
-     * A way round the shaft for this team, from start to goal, BYPASS_COST on its column: found (and kept for the team)
-     * or not. A team that gave up a way round this shaft looks for none.
-     */
-    private static boolean bypass(PerLevel l, ServerLevel level, String team, Shaft sh, long start, long goal, int through, long tick) {
-        return bypassFind(l, level, team, sh, start, goal, through, tick) > 0;
-    }
-
-    /** as bypass: 1 found, 0 none, -1 none on the map as built so far (the sections missing wanted: soon again) */
-    private static int bypassFind(PerLevel l, ServerLevel level, String team, Shaft sh, long start, long goal, int through, long tick) {
-        if (!bypassOn || Long.valueOf(sh.top).equals(l.switched.get(team))) return 0;
-        Bypass by = new Bypass(sh.top, BlockPos.getX(sh.top), BlockPos.getZ(sh.top), BlockPos.getY(sh.foot) + 1, BlockPos.getY(sh.top) - 1, tick + BYPASS_MEMORY, tick);
-        PathSearch.Result r = PathSearch.find(TacticalMap.of(level), start, goal, 1.5, BYPASS_NODES, (x, y, z) -> by.on(x, y, z) ? BYPASS_COST : 0F, true);
-        boolean on = false;
-        for (long cell : r.cells) if (by.on(BlockPos.getX(cell), BlockPos.getY(cell), BlockPos.getZ(cell))) on = true;
-        bypassLast = String.format(java.util.Locale.ROOT, "reached %s, %d cells (down the shaft %d), %d expanded, on the column %s", r.reached, r.cells.length, through, r.expanded, on);
-        if ((!r.reached || on) && r.missing.length > 0) {
-            // the map round about not built yet (it is built about the mobs): what is missing wanted
-            TacticalMap map = TacticalMap.of(level);
-            int k = 0;
-            for (long key : r.missing) {
-                if (k++ >= BYPASS_WANT) break;
-                map.want(net.minecraft.core.SectionPos.sectionToBlockCoord(net.minecraft.core.SectionPos.x(key), 8), net.minecraft.core.SectionPos.sectionToBlockCoord(net.minecraft.core.SectionPos.y(key), 8),
-                        net.minecraft.core.SectionPos.sectionToBlockCoord(net.minecraft.core.SectionPos.z(key), 8), 8, 8);
-            }
-            bypassMissing++;
-            return -1;
-        }
-        if (!r.reached || on) {
-            bypassNone[0]++;
-            return 0;
-        }
-        if (r.cells.length > Math.max(BYPASS_TIMES * through, through + BYPASS_MORE)) {
-            bypassNone[1]++;
-            return 0;
-        }
-        l.bypass.put(team, by);
-        return 1;
-    }
-
-    /** off only for the stands' "before" (the shaft taken as it was) */
-    static boolean bypassOn = true;
-
-    /**
-     * AiMover's cost for one of a team going round a shaft: BYPASS_COST on its column. Shot at by someone after
-     * BYPASS_GRACE, away from the column (on its way round), the way round is given up: the shaft again, once.
-     */
-    static PathSearch.Cost avoid(AiBot bot, ServerLevel level, long tick) {
-        PerLevel l = LEVELS.get(level);
-        if (l == null || l.bypass.isEmpty()) return PathSearch.Cost.NONE;
-        String team = AiSquads.team(bot);
-        Bypass by = l.bypass.get(team);
-        if (by == null) return PathSearch.Cost.NONE;
-        if (tick >= by.until) {
-            l.bypass.remove(team);
-            return PathSearch.Cost.NONE;
-        }
-        double dx = bot.mob.getX() - by.x - 0.5, dz = bot.mob.getZ() - by.z - 0.5;
-        if (bot.memory.shotTick() > by.made + BYPASS_GRACE && dx * dx + dz * dz > 4) {
-            l.bypass.remove(team);
-            l.switched.put(team, by.top);
-            l.next.remove(team);
-            bypassDropped++;
-            return PathSearch.Cost.NONE;
-        }
-        return (x, y, z) -> by.on(x, y, z) ? BYPASS_COST : 0F;
-    }
-
-    /** one of it sent down this shaft is fallen */
-    private static boolean lost(Op op) {
-        for (AiBot b : op.members) if (op.sent.containsKey(b) && !b.mob.isAlive()) return true;
-        return false;
-    }
-
-    /** at the shaft's foot: this near it across, not over it more than a few blocks */
-    private static boolean near(double x, double y, double z, double fx, double fy, double fz) {
-        double dx = x - fx, dz = z - fz;
-        return y <= fy + 3 && dx * dx + dz * dz <= FOOT_NEAR * FOOT_NEAR;
+        else AiHatchBase.phase(op, DOWN, tick);
     }
 
     /** the foot found held: none more sent, those on the upper half of the ladder back up it; smoke down, else they hold */
-    private static void hold(Op op, int why, ServerLevel level, long tick) {
+    private static void hold(Op<AiBot, BlockPos> op, int why, ServerLevel level, long tick) {
         held++;
         heldWhy[why]++;
         op.lastSign = tick;
         // (the fallen on the ladder and a fallen holder told once: else the same sign came every tick, for good)
         for (AiBot b : op.members) if (op.sent.containsKey(b) && !op.downs.contains(b) && !b.mob.isAlive()) op.downs.add(b);
         if (op.holder != null && !op.holder.mob.isAlive()) op.holder = null;
-        of(level).held.put(op.shaft.top, tick);
-        if (lost(op)) of(level).costly.put(op.shaft.top, tick);
+        AiHatchBase.of(level).held.put(op.shaft.top, tick);
+        if (AiHatchBase.lost(op)) AiHatchBase.of(level).costly.put(op.shaft.top, tick);
         double mid = (BlockPos.getY(op.shaft.top) + BlockPos.getY(op.shaft.foot)) / 2.0;
         for (AiBot b : op.members)
             if (op.sent.containsKey(b) && !op.downs.contains(b) && AiSquads.live(b) && b.mob.getY() > mid) op.backing.add(b);
@@ -769,44 +553,44 @@ final class AiHatch {
             if (from == null) for (AiBot b : op.backing) if (AiSquads.live(b)) from = b;
             TacticalMap map = TacticalMap.of(level);
             long start = from == null ? Long.MIN_VALUE : PathSearch.snap(map, from.mob.getX(), from.mob.getY(), from.mob.getZ());
-            if (start != Long.MIN_VALUE && op.goal != Long.MIN_VALUE && bypass(of(level), level, op.team, op.shaft, start, op.goal, op.through, tick)) {
+            if (start != Long.MIN_VALUE && op.goal != Long.MIN_VALUE && AiHatchBase.bypass(STAFF, AiHatchBase.of(level), level, op.team, op.shaft, start, op.goal, op.through, tick)) {
                 bypassHeld++;
-                phase(op, BYPASS, tick);
+                AiHatchBase.phase(op, BYPASS, tick);
                 return;
             }
         }
         if (op.smoked) {
-            phase(op, CONTAIN, tick);
+            AiHatchBase.phase(op, CONTAIN, tick);
             contained++;
             return;
         }
         op.smoker = null;
         for (AiBot b : op.members)
-            if (AiSquads.live(b) && b.smokes > 0 && !op.sent.containsKey(b) && !overColumn(op.shaft, b)) {
+            if (AiSquads.live(b) && b.smokes > 0 && !op.sent.containsKey(b) && !AiHatchBase.overColumn(op.shaft, b)) {
                 op.smoker = b;
                 break;
             }
         if (op.smoker == null) {
             op.smoked = true;
-            phase(op, CONTAIN, tick);
+            AiHatchBase.phase(op, CONTAIN, tick);
             contained++;
-        } else phase(op, HELD, tick);
+        } else AiHatchBase.phase(op, HELD, tick);
     }
 
     /** held, smoke going down: the one with it to the rim and drops it down the middle; the others off the hatch */
-    private static @Nullable Vec3 held(Op op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
+    private static @Nullable Vec3 held(Op<AiBot, BlockPos> op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         Shaft sh = op.shaft;
         Vec3 hatch = mid(sh);
         if (op.smokeAt != Long.MIN_VALUE ? tick - op.smokeAt >= SMOKE_SETTLE : tick - op.phaseAt > SMOKE_MAX || op.smoker == null || !AiSquads.live(op.smoker)) {
             if (op.smokeAt == Long.MIN_VALUE && op.first) {
                 // no smoke got down: down without it, one at a time
                 op.first = false;
-                phase(op, DOWN, tick);
+                AiHatchBase.phase(op, DOWN, tick);
                 return hatch;
             }
             op.smoked = true;
             if (op.smokeAt == Long.MIN_VALUE) {
-                phase(op, CONTAIN, tick);
+                AiHatchBase.phase(op, CONTAIN, tick);
                 contained++;
                 return hatch;
             }
@@ -814,7 +598,7 @@ final class AiHatch {
             for (AiBot b : op.backing) op.sent.remove(b);
             op.backing.clear();
             op.spacing = FAST_SPACING;
-            phase(op, DOWN, tick);
+            AiHatchBase.phase(op, DOWN, tick);
             return hatch;
         }
         if (op.backing.contains(bot)) {
@@ -824,10 +608,10 @@ final class AiHatch {
         if (bot == op.smoker && op.smokeAt == Long.MIN_VALUE) {
             smokerTicks[0]++;
             s.moveFiring(bot, sh.rim, AiSoldier.RUN, hatch, tick, op.first ? "at the hatch, smoke down the shaft: too deep for a grenade" : "at the hatch, smoke down the shaft: its foot is held",
-                    AiThoughts.Why.HATCH, overColumn(sh, bot) ? 0.2 : 0.6);
+                    AiThoughts.Why.HATCH, AiHatchBase.overColumn(sh, bot) ? 0.2 : 0.6);
             // (at the rim's edge by the hatch it is over the hatch itself: the others are what keeps it from the drop,
             // and it steps back to the rim's middle first)
-            boolean self = overColumn(sh, bot), rimmed = at(bot, sh.rim, self ? 0.3 : 0.8) && !self, overIt = rimmed && overOthers(op, bot);
+            boolean self = AiHatchBase.overColumn(sh, bot), rimmed = AiHatchBase.at(bot, sh.rim, self ? 0.3 : 0.8) && !self, overIt = rimmed && AiHatchBase.overOthers(op, bot);
             if (rimmed) smokerTicks[1]++;
             if (overIt) smokerTicks[2]++;
             if (rimmed && !overIt && bot.smokes > 0) {
@@ -857,24 +641,24 @@ final class AiHatch {
      * None goes down: two of it watch the hatch from beside it (not over it, in the fire up the shaft), the others off
      * it; CONTAIN_MAX with nothing more from the foot, and they try again (one after another, as at first)
      */
-    private static @Nullable Vec3 contain(Op op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
+    private static @Nullable Vec3 contain(Op<AiBot, BlockPos> op, AiSoldier s, AiBot bot, ServerLevel level, long tick) {
         Shaft sh = op.shaft;
         Vec3 hatch = mid(sh);
         if (op.signTick != tick) {
             op.signTick = tick;
-            if (sign(op, level, tick) >= 0) {
+            if (AiHatchBase.sign(op, tick) >= 0) {
                 op.lastSign = tick;
-                of(level).held.put(sh.top, tick);
+                AiHatchBase.of(level).held.put(sh.top, tick);
                 for (AiBot b : op.members) if (op.sent.containsKey(b) && !op.downs.contains(b) && !b.mob.isAlive()) op.downs.add(b);
                 if (op.holder != null && !op.holder.mob.isAlive()) op.holder = null;
             }
         }
         // (the shaft cost one of it already: none more goes down it, they hold the hatch till the op is over)
-        if (!lost(op) && tick - op.lastSign >= CONTAIN_MAX) {
+        if (!AiHatchBase.lost(op) && tick - op.lastSign >= CONTAIN_MAX) {
             for (AiBot b : op.backing) op.sent.remove(b);
             op.backing.clear();
             op.spacing = SPACING;
-            phase(op, DOWN, tick);
+            AiHatchBase.phase(op, DOWN, tick);
             return hatch;
         }
         if (op.downs.contains(bot) || op.sent.containsKey(bot) && !op.backing.contains(bot)) return null;
@@ -894,113 +678,20 @@ final class AiHatch {
         return hatch;
     }
 
-    /** too deep for a frag down it: it bursts in the air (the fuse out before the foot) */
-    static boolean deep(Shaft sh) {
-        return AiHatchBase.fallTicks(BlockPos.getY(sh.top) + 1.5 - BlockPos.getY(sh.foot)) + FUSE_LEFT > AiGrenades.FUSE;
+    static PathSearch.Cost avoid(AiBot bot, ServerLevel level, long tick) {
+        return AiHatchBase.avoid(bot, level, tick);
     }
 
-    /** the smoke first: one of it (not the guard, not over the hatch) has some, and one of it lost the foe down this shaft */
-    private static boolean smokeFirst(Op op) {
-        if (!AiSmoke.on || !AiSmoke.ready() || !acup.gunfeel.smoke.SmokeClouds.enabled()) return false;
-        boolean lost = false;
-        for (AiBot b : op.members) if (AiSquads.live(b) && looksDown(b, op.shaft)) lost = true;
-        if (!lost) return false;
-        op.smoker = null;
-        for (AiBot b : op.members)
-            if (b != op.guard && AiSquads.live(b) && b.smokes > 0 && !overColumn(op.shaft, b)) {
-                op.smoker = b;
-                return true;
-            }
-        return false;
-    }
-
-    /** the one to drop a grenade down, or null: none down this shaft (too deep for the fuse, its own in reach, none with one) */
-    private static @Nullable AiBot thrower(Op op, ServerLevel level) {
-        Shaft sh = op.shaft;
-        if (!AiGrenades.on || !AiEntry.frag) {
-            noFrag++;
-            return null;
-        }
-        double fall = BlockPos.getY(sh.top) + 1.5 - BlockPos.getY(sh.foot);
-        if (AiHatchBase.fallTicks(fall) + FUSE_LEFT > AiGrenades.FUSE) {
-            deepNoFrag++;
-            noFrag++;
-            return null;
-        }
-        AiBot best = null;
-        double bd = Double.MAX_VALUE;
-        for (AiBot b : op.members) {
-            if (b == op.guard || !AiSquads.live(b) || b.grenades <= 0 || overColumn(op.shaft, b)) continue;
-            double d = b.mob.distanceToSqr(mid(sh.rim, 0));
-            if (d < bd) {
-                bd = d;
-                best = b;
-            }
-        }
-        if (best == null) noFrag++;
-        return best;
-    }
-
-    /**
-     * None of its own side in the grenade's reach at the shaft's foot unshielded, now; the thrower aside: it is off
-     * the rim BACK blocks long before the fuse is out (its grenade at the foot in a few ticks, bursting at FUSE)
-     */
-    private static boolean safe(Op op, ServerLevel level, AiBot thrower) {
-        Vec3 burst = mid(op.shaft.foot, 0.2);
-        VoxelRay.Source src = AiBots.voxels(level);
-        double s2 = AiEntry.HE_HURTS * AiEntry.HE_HURTS;
-        for (AiBot b : AiBots.bots(level))
-            if (b != thrower && b.mob.isAlive() && AiTeams.own(b.mob, op.members.get(0).mob) && b.mob.distanceToSqr(burst) < s2
-                    && !AiGrenades.shielded(src, b.mob.getX(), b.mob.getY(), b.mob.getZ(), b.mob.getBbHeight(), burst)) return false;
-        for (var p : level.players())
-            if (p.isAlive() && !p.isSpectator() && AiTeams.own(p, op.members.get(0).mob) && p.distanceToSqr(burst) < s2
-                    && !AiGrenades.shielded(src, p.getX(), p.getY(), p.getZ(), p.getBbHeight(), burst)) return false;
-        return true;
-    }
-
-    /** one of its side stands over the shaft (on its hatch shut): lifted, the hatch would drop it down */
-    private static boolean over(Op op, ServerLevel level) {
-        for (AiBot b : op.members) if (AiSquads.live(b) && overColumn(op.shaft, b)) return true;
-        return false;
-    }
-
-    /** one of it but this one over the hatch */
-    private static boolean overOthers(Op op, AiBot but) {
-        for (AiBot b : op.members) if (b != but && AiSquads.live(b) && overColumn(op.shaft, b)) return true;
-        return false;
-    }
-
-    private static boolean overColumn(Shaft sh, AiBot b) {
-        double x = BlockPos.getX(sh.top) + 0.5, z = BlockPos.getZ(sh.top) + 0.5;
-        return Math.abs(b.mob.getX() - x) < 0.8 && Math.abs(b.mob.getZ() - z) < 0.8 && b.mob.getY() >= BlockPos.getY(sh.top);
-    }
-
-    /** whether this is its side's grenade down a shaft and it out of the shaft: it does not run */
     static boolean keeps(ServerLevel level, AiBot bot, int grenade) {
-        PerLevel l = LEVELS.get(level);
-        if (l == null) return false;
-        for (Op op : l.ops.values())
-            if (op.fragId == grenade && op.phase != OVER) return bot.mob.getY() >= BlockPos.getY(op.shaft.top) + 1;
-        return false;
+        return AiHatchBase.keeps(level, bot, grenade);
     }
 
-    /** its side's way down now, as words (the stands' traces) */
     static String describe(ServerLevel level, String team) {
-        PerLevel l = LEVELS.get(level);
-        Op op = l == null ? null : l.ops.get(team);
-        if (op == null) return "none";
-        return "phase " + op.phase + " members " + op.members.size() + " sent " + op.sent.size() + " downs " + op.downs.size() + " last " + (level.getGameTime() - op.lastStep) + " rim "
-                + BlockPos.of(op.shaft.rim).toShortString() + " back " + BlockPos.of(op.shaft.back).toShortString() + " top " + BlockPos.of(op.shaft.top).toShortString() + " foot "
-                + BlockPos.of(op.shaft.foot).toShortString();
+        return AiHatchBase.describe(level, team, level.getGameTime());
     }
 
-    /** whether it is going down a shaft with its side now (the stands) */
     static boolean going(AiBot bot) {
         if (!(bot.mob.level() instanceof ServerLevel level)) return false;
-        PerLevel l = LEVELS.get(level);
-        if (l == null) return false;
-        long now = level.getGameTime();
-        for (Op op : l.ops.values()) if (op.phase != OVER && now - op.lastStep <= STALE && op.members.contains(bot) && !op.downs.contains(bot)) return true;
-        return false;
+        return AiHatchBase.going(level, bot, level.getGameTime());
     }
 }

@@ -39,6 +39,21 @@ public interface MagShelf {
     /** A magazine's grenades, null when the stack is not a magazine with grenades (26.2: getItem() == MAG ? get(MAG_CONTENTS) : null, its rounds). */
     @Nullable List<String> contents(Object stack);
 
+    /** (26.2: MagItem.contents(stack).rounds()) */
+    List<String> rounds(Object stack);
+
+    /** A new grenade of this kind, null for an unknown kind. */
+    @Nullable Object grenade(String kind);
+
+    /** The grenade's kind, null for another item. */
+    @Nullable String kind(Object stack);
+
+    /** (26.2: stack.getItem() == Gl54Items.MAG_EMPTY.get()) */
+    boolean emptyMagazine(Object stack);
+
+    /** (26.2: Container.setItem) */
+    void setItem(Object inv, int slot, Object stack);
+
     /** (26.2: ItemStack.getCount) */
     int getCount(Object stack);
 
@@ -87,6 +102,11 @@ public interface MagShelf {
         @Override public int getContainerSize(Object inv) { throw none(); }
         @Override public Object getItem(Object inv, int i) { throw none(); }
         @Override public @Nullable List<String> contents(Object stack) { throw none(); }
+        @Override public List<String> rounds(Object stack) { throw none(); }
+        @Override public @Nullable Object grenade(String kind) { throw none(); }
+        @Override public @Nullable String kind(Object stack) { throw none(); }
+        @Override public boolean emptyMagazine(Object stack) { throw none(); }
+        @Override public void setItem(Object inv, int slot, Object stack) { throw none(); }
         @Override public int getCount(Object stack) { throw none(); }
         @Override public void removeItem(Object inv, int slot, int n) { throw none(); }
         @Override public void shrink(Object stack, int n) { throw none(); }

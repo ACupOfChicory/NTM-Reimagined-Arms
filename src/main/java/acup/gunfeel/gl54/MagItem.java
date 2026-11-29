@@ -51,16 +51,8 @@ public final class MagItem extends Item {
             // The game takes the stack back from the hand after use (ItemStack.use hands it over as the "transformed" stack), and
             // an emptied one wipes its slot: a grenade put there would be lost. So a lone magazine is never shrunk: it is
             // replaced in the hand by the empty one.
-            MagContents c = contents(held);
-            // one magazine unloaded: its grenades to the inventory (what does not fit falls at the feet), the empty one back
-            for (String k : c.rounds()) {
-                var g = Gl54Items.GRENADES.get(k);
-                if (g != null) give(player, new ItemStack(g.get()));
-            }
-            ItemStack empty = new ItemStack(Gl54Items.MAG_EMPTY.get());
-            if (held.getCount() == 1) return InteractionResult.SUCCESS.heldItemTransformedTo(empty);
-            held.shrink(1);
-            give(player, empty);
+            Object empty = MagUnload.use(player.getInventory(), held);
+            if (empty != null) return InteractionResult.SUCCESS.heldItemTransformedTo((ItemStack) empty);
             return InteractionResult.SUCCESS;
         }
         // 40 is the offhand's inventory slot
@@ -76,9 +68,7 @@ public final class MagItem extends Item {
 
     // into the inventory (merging into an identical stack), what does not fit at the player's feet
     public static void give(Player player, ItemStack stack) {
-        if (stack.isEmpty()) return;
-        player.getInventory().add(stack);
-        if (!stack.isEmpty()) player.drop(stack, false);
+        MagUnload.give(player.getInventory(), stack);
     }
 
     @Override

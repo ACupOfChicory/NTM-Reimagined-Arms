@@ -64,7 +64,8 @@ public final class BotClip {
                 : loop.getAsBoolean() ? Mode.LOOP : Mode.ONCE;
         BotClip c = new BotClip(a.get("animation_length").getAsFloat(), mode);
         JsonObject bones = a.getAsJsonObject("bones");
-        for (String bone : bones.keySet()) {
+        for (var e : bones.entrySet()) {
+            String bone = e.getKey();
             JsonObject b = bones.getAsJsonObject(bone);
             if (b.has("rotation")) c.rotation.put(bone, track(b.getAsJsonObject("rotation")));
             if (b.has("position")) c.position.put(bone, track(b.getAsJsonObject("position")));
@@ -74,7 +75,7 @@ public final class BotClip {
 
     private static Track track(JsonObject keys) {
         TreeMap<Float, JsonArray> sorted = new TreeMap<>();
-        for (String t : keys.keySet()) sorted.put(Float.parseFloat(t), keys.getAsJsonObject(t).getAsJsonArray("post"));
+        for (var e : keys.entrySet()) sorted.put(Float.parseFloat(e.getKey()), keys.getAsJsonObject(e.getKey()).getAsJsonArray("post"));
         float[] times = new float[sorted.size()], values = new float[sorted.size() * 3];
         int k = 0;
         for (var e : sorted.entrySet()) {

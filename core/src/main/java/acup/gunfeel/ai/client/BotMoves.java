@@ -393,8 +393,9 @@ public final class BotMoves {
                 return out;
             }
             try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                JsonObject all = JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("moves");
-                for (String name : all.keySet()) {
+                JsonObject all = new JsonParser().parse(r).getAsJsonObject().getAsJsonObject("moves");
+                for (var entry : all.entrySet()) {
+                    String name = entry.getKey();
                     // one move unreadable leaves the others
                     try {
                         Move m = parse(name, all.getAsJsonObject(name));
@@ -414,7 +415,8 @@ public final class BotMoves {
     static Move parse(String name, JsonObject o) {
         BotClip clip = new BotClip(o.get("length").getAsFloat(), BotClip.Mode.ONCE);
         JsonObject bones = o.getAsJsonObject("bones");
-        for (String bone : bones.keySet()) {
+        for (var e : bones.entrySet()) {
+            String bone = e.getKey();
             JsonObject b = bones.getAsJsonObject(bone);
             float[] t = floats(b.getAsJsonArray("t")), r = floats(b.getAsJsonArray("r"));
             // a key each time, three numbers each: else it would fail drawn, not read
