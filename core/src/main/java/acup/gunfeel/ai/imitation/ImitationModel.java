@@ -91,7 +91,7 @@ public final class ImitationModel {
 
     /** reads the model file; one whose numbers are not these (an older build's) is refused */
     public static ImitationModel parse(String json) {
-        JsonObject o = JsonParser.parseString(json).getAsJsonObject();
+        JsonObject o = new JsonParser().parse(json).getAsJsonObject();
         if (o.get("version").getAsInt() != 1) throw new IllegalArgumentException("model version " + o.get("version") + ", this build reads 1");
         check(o.getAsJsonArray("features"), FightFeatures.NAMES, "features");
         check(o.getAsJsonArray("spotFeatures"), FightFeatures.SPOT_NAMES, "spotFeatures");
