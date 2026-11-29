@@ -53,6 +53,16 @@ public class BotAnimatorBase {
 
     /** The clip names used by the shared arithmetic; the game's loader retains the same values. */
     public static final class Names {
+        public static final String CROUCH_WALK = "crouch_walk";
+        public static final String DEATH = "death";
+        public static final String DOOR = "door";
+        public static final String IDLE = "idle";
+        public static final String JUMP = "jump";
+        public static final String RELOAD = "reload";
+        public static final String ROLL_PERSON = "roll_person";
+        public static final String SLIDE = "slide";
+        public static final String THROW_PERSON = "throw_person";
+        public static final String WAVE = "wave";
         private Names() {
         }
         public static final String KNEEL = "kneel";
