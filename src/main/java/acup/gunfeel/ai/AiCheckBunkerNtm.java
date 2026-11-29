@@ -73,7 +73,7 @@ final class AiCheckBunkerNtm {
     private final boolean hatchOn = AiHatch.on;
     private long hub = Long.MIN_VALUE, hatch = Long.MIN_VALUE;
     private int ground;
-    private final int[] hatch0 = {AiHatch.begun, AiHatch.frags, AiHatch.noFrag, AiHatch.deepNoFrag, AiHatch.down};
+    private final int[] hatch0 = {AiHatch.begun, AiHatch.frags, AiHatchBase.noFrag, AiHatchBase.deepNoFrag, AiHatch.down};
     private final List<Mob> squad = new ArrayList<>(), inside = new ArrayList<>();
     private final boolean[] under = new boolean[SQUAD];
     /** fallen this round, and of those in the shaft (under the ground, over the foot's stack): fallen going down */
@@ -394,7 +394,7 @@ final class AiCheckBunkerNtm {
             a[6] += downs > 0 ? 1 : 0;
             a[7] += fellInShaft;
             check.out(String.format(Locale.ROOT, "     bunkerntm %d: %s; the foot held %d (why %s), smoke down %d (first %d all told), held off %d; fallen in the shaft %d; the smoker's ticks %s; ways round looked for on a map not built yet %d, none %s", round, smokeRound() ? "a smoke each" : "no smoke",
-                    AiHatch.held - held0[0], java.util.Arrays.toString(AiHatch.heldWhy), AiHatch.smokedDown - held0[1], AiHatch.smokeFirst, AiHatch.contained - held0[2], fellInShaft, java.util.Arrays.toString(AiHatch.smokerTicks), AiHatch.bypassMissing, java.util.Arrays.toString(AiHatch.bypassNone)));
+                    AiHatch.held - held0[0], java.util.Arrays.toString(AiHatch.heldWhy), AiHatch.smokedDown - held0[1], AiHatch.smokeFirst, AiHatch.contained - held0[2], fellInShaft, java.util.Arrays.toString(AiHatch.smokerTicks), AiHatchBase.bypassMissing, java.util.Arrays.toString(AiHatchBase.bypassNone)));
         }
         check.out(String.format(Locale.ROOT, "     bunkerntm %d (%s): %d ticks; of the squad %d of %d left, %d got to the shaft's foot (the first at tick %d); in the hub %d of %d left;%s", round,
                 AiHatch.on ? "on" : "off", rt, left, squad.size(), downs, firstDown, in, inside.size(), where()));
@@ -523,7 +523,7 @@ final class AiCheckBunkerNtm {
         check.out(String.format(Locale.ROOT, "     bunkerntm: rounds off: got under %d, the hub taken %d, of the squad left %d, of %d rounds; on: got under %d, the hub taken %d, of the squad left %d, of %d rounds",
                 sums[0][0], sums[0][1], sums[0][2], sums[0][3], sums[1][0], sums[1][1], sums[1][2], sums[1][3]));
         check.out(String.format(Locale.ROOT, "     bunkerntm: ways down a shaft begun %d, grenades down %d, none %d (too deep %d), down the ladder %d; none found: not under %d, no cell %d, no way %d, no shaft %d", AiHatch.begun - hatch0[0],
-                AiHatch.frags - hatch0[1], AiHatch.noFrag - hatch0[2], AiHatch.deepNoFrag - hatch0[3], AiHatch.down - hatch0[4], AiHatch.none[0], AiHatch.none[1], AiHatch.none[2], AiHatch.none[3]));
+                AiHatch.frags - hatch0[1], AiHatchBase.noFrag - hatch0[2], AiHatchBase.deepNoFrag - hatch0[3], AiHatch.down - hatch0[4], AiHatch.none[0], AiHatch.none[1], AiHatch.none[2], AiHatch.none[3]));
         if (hatchOn && sums[1][3] > 0) {
             // (got to the foot and lost are counted, not checked: off it goes down the ladder too, and either way the
             // two holding the foot shoot some going down; checked is what was wrong: hanging halfway, no drill down)

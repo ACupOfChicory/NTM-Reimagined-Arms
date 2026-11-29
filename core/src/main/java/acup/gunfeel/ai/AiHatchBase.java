@@ -1,6 +1,16 @@
 package acup.gunfeel.ai;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.LongPredicate;
+
+import acup.gunfeel.LevelMap;
+import acup.gunfeel.Vec3d;
+import acup.gunfeel.host.EntityView;
 
 import org.jspecify.annotations.Nullable;
 
@@ -284,5 +294,414 @@ public final class AiHatchBase {
             if (-y >= fall) return t;
         }
         return Integer.MAX_VALUE / 2;
+    }
+
+    /** what the operation reads of the game beside the geometry's Staff */
+    interface Ops extends Staff {
+        /** 26.2: AiBots.voxels(level); goes with the bots' voxels */
+        VoxelRay.Source voxels(Object level);
+
+        /** 26.2: Worlds.entities(level) */
+        EntityView entities(Object level);
+
+        /** 26.2: AiGrenades.on */
+        boolean grenadesOn();
+
+        /** 26.2: AiEntry.frag */
+        boolean entryFrag();
+
+        /** 26.2: AiSmoke.on, then ready(), then SmokeClouds.enabled(); goes with the smoke (N19) */
+        boolean smokeReady();
+    }
+
+    static final int GATHER = 0, FRAG = 1, DOWN = 2, OVER = 3, HELD = 4, CONTAIN = 5, BYPASS = 6;
+    /** a soldier down the ladder this long at most (and so many ticks a rung more), ticks */
+    static final int CLIMB_BASE = 200, CLIMB_RUNG = 12;
+    /** the next one starts down once the one before is this many rungs under the top, blocks */
+    static final int SPACING = 4;
+    /** none of it thought of its way down this long (all of it fighting): given up, ticks */
+    static final int STALE = 200;
+    /** a grenade down: it gets to the foot so many ticks before its fuse is out at least; thrown down at this share of a throw */
+    static final int FUSE_LEFT = 10;
+    /** a foe or a shot this near the foot across is at it, blocks; a loud sound this near in time to its own frag's burst is that, ticks */
+    static final int FOOT_NEAR = 8, OWN_BLAST = 5;
+    static final int HEARD_RECENT = 40;
+    /**
+     * Another way to the foe than down this shaft (held, or too deep for a frag): a way found with BYPASS_COST on each
+     * cell of the shaft's column, none of them on it, at most BYPASS_TIMES as long as the way down it or BYPASS_MORE
+     * cells more. Then the squad's paths keep off the column for BYPASS_MEMORY (it searches on round), and none goes
+     * down it; shot at on the way round after BYPASS_GRACE, the way round is given up for the shaft again, once an op.
+     */
+    static final float BYPASS_COST = 1000F;
+    static final int BYPASS_TIMES = 3, BYPASS_MORE = 60, BYPASS_MEMORY = 2400, BYPASS_GRACE = 100;
+    /**
+     * the way round's search, nodes at most: the mover's MAX_NODES was all spent on the ground round the hatch (a way
+     * round sixty blocks off is a wide fan of cells), and the way down the shaft came back for want of more. Once an op
+     */
+    static final int BYPASS_NODES = 4 * AiMoverBase.MAX_NODES;
+    /** map sections wanted at a time for a way round (the mover wants 8) */
+    static final int BYPASS_WANT = 32;
+    /** the stands: ways round on a map not built yet, given up (shot at on it); none (no way, too long) */
+    public static int bypassMissing, bypassDropped;
+    public static final int[] bypassNone = new int[2];
+    /** the stands: no grenade thrown (a deep shaft, none with one), of those too deep a shaft */
+    public static int noFrag, deepNoFrag;
+    /** the stands: the last way round looked for, told */
+    static String bypassLast = "-";
+    /** off only for the stands' "before" (the shaft taken as it was) */
+    static boolean bypassOn = true;
+
+    static final LevelMap<PerLevel<?, ?>> LEVELS = new LevelMap<>();
+
+    @SuppressWarnings("unchecked")
+    static <B extends AiBotBase, H> PerLevel<B, H> of(Object level) {
+        // a level is one version's: one B and one H in it all its life
+        return (PerLevel<B, H>) LEVELS.computeIfAbsent(level, k -> new PerLevel<>());
+    }
+
+    @SuppressWarnings("unchecked")
+    static <B extends AiBotBase, H> @Nullable PerLevel<B, H> get(Object level) {
+        // a level is one version's: one B and one H in it all its life
+        return (PerLevel<B, H>) LEVELS.get(level);
+    }
+
+    static void forget(Object level) {
+        LEVELS.remove(level);
+    }
+
+    /** safe's players, let go of after each answer, an early one too; the server's thread only */
+    private static Body[] PLAYERS = new Body[16];
+
+    private static Vec3d mid(long cell, double up) {
+        return new Vec3d(PosLong.blockX(cell) + 0.5, PosLong.blockY(cell) + up, PosLong.blockZ(cell) + 0.5);
+    }
+
+    private static double distanceToSqr(Body b, Vec3d point) {
+        double dx = b.x() - point.x(), dy = b.y() - point.y(), dz = b.z() - point.z();
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    static final class Op<B extends AiBotBase, H> {
+        final String team;
+        final Shaft shaft;
+        /** its hatch (Shaft.hatch), made once: null for none */
+        final @Nullable H hatch;
+        final List<B> members;
+        final @Nullable B guard;
+        final long made;
+        /** when one of it last thought of it */
+        long lastStep;
+        int phase = GATHER, fragId = -1;
+        long phaseAt;
+        /** when each was sent down the ladder */
+        final Map<B, Long> sent = new HashMap<>();
+        @Nullable B thrower, holder;
+        final Set<B> downs = new HashSet<>();
+        /** sent and called back up the ladder (the foot held, it was over the shaft's middle) */
+        final Set<B> backing = new HashSet<>();
+        /** the smoke's: dropped down this shaft already, by whom, when; the last tick a sign of the foot held came */
+        boolean smoked;
+        @Nullable B smoker;
+        /** the smoke goes down first (none held yet): the shaft too deep for a frag */
+        boolean first;
+        long blastAt = Long.MIN_VALUE / 2, smokeAt = Long.MIN_VALUE, lastSign = Long.MIN_VALUE, signTick = Long.MIN_VALUE;
+        int spacing = SPACING;
+        /** where the foe was lost, and the way there down the shaft's length in cells (a way round is weighed by it); a way round looked for */
+        long goal = Long.MIN_VALUE;
+        int through;
+        boolean bypassTried;
+        /** the map about a way round not built yet: the first look, and the next */
+        long bypassFirst = Long.MIN_VALUE, bypassNext = Long.MIN_VALUE;
+
+        Op(String team, Shaft shaft, @Nullable H hatch, List<B> members, @Nullable B guard, long tick) {
+            // (the others wait at shaft.back, BACK off the hatch: none stands over it when it is lifted)
+            this.team = team;
+            this.shaft = shaft;
+            this.hatch = hatch;
+            this.members = members;
+            this.guard = guard;
+            this.made = phaseAt = lastStep = tick;
+        }
+
+        List<B> order() {
+            List<B> o = new ArrayList<>(members);
+            o.remove(guard);
+            return o;
+        }
+    }
+
+    /** a team's way round a shaft: its column, till when, since when */
+    record Bypass(long top, int x, int z, int y0, int y1, long until, long made) {
+        boolean on(int cx, int cy, int cz) {
+            return cx == x && cz == z && cy >= y0 && cy <= y1;
+        }
+    }
+
+    static final class PerLevel<B extends AiBotBase, H> {
+        final Map<String, Op<B, H>> ops = new HashMap<>();
+        final Map<String, Long> next = new HashMap<>();
+        /** shafts found held at their foot (by the top's cell), when last: a way down there begins held */
+        final Map<Long, Long> held = new HashMap<>();
+        /** of those, shafts that cost one going down, when: none goes down them again for COSTLY_MEMORY but under smoke */
+        final Map<Long, Long> costly = new HashMap<>();
+        /** each team's way round a shaft, and the shaft it gave a way round up on (none round it again) */
+        final Map<String, Bypass> bypass = new HashMap<>();
+        final Map<String, Long> switched = new HashMap<>();
+    }
+
+    static <B extends AiBotBase, H> void phase(Op<B, H> op, int phase, long tick) {
+        op.phase = phase;
+        op.phaseAt = tick;
+    }
+
+    static boolean at(AiBotBase b, long cell, double r) {
+        Vec3d m = mid(cell, 0);
+        double dx = b.body.x() - m.x(), dz = b.body.z() - m.z();
+        return dx * dx + dz * dz <= r * r && Math.abs(b.body.y() - m.y()) <= 1.2;
+    }
+
+    /** sent down the ladder, not at its foot yet, not given up on */
+    static <B extends AiBotBase, H> boolean climbing(Op<B, H> op, B b, long tick) {
+        Long sent = op.sent.get(b);
+        return sent != null && !op.downs.contains(b) && !op.backing.contains(b) && tick - sent <= CLIMB_BASE + CLIMB_RUNG * op.shaft.rungs;
+    }
+
+    static <B extends AiBotBase, H> boolean anyClimbing(Op<B, H> op, long tick) {
+        for (B b : op.members) if (AiSquadsBase.alive(b) && climbing(op, b, tick)) return true;
+        return false;
+    }
+
+    /** it looks for a foe down this shaft */
+    static boolean looksDown(AiBotBase b, Shaft sh) {
+        for (TargetMemory.Contact k : b.memory.contacts()) if (down(sh, k)) return true;
+        return false;
+    }
+
+    /**
+     * A sign, by its own senses, that the shaft's foot is held, or -1: (0) one of it on the ladder hurt by someone
+     * under it, or down there; (1) one of it up by the hatch sees a foe at the foot, or heard a shot there just now; (2)
+     * the first at the foot put down before the next is down
+     */
+    static <B extends AiBotBase, H> int sign(Op<B, H> op, long tick) {
+        Shaft sh = op.shaft;
+        double fx = PosLong.blockX(sh.foot) + 0.5, fy = PosLong.blockY(sh.foot), fz = PosLong.blockZ(sh.foot) + 0.5;
+        for (B b : op.members) {
+            Long sent = op.sent.get(b);
+            boolean onIt = sent != null && !op.downs.contains(b) && !op.backing.contains(b);
+            if (onIt) {
+                if (!b.body.alive()) return 0;
+                var n = b.memory.noise();
+                if (b.memory.shotTick() >= tick - 1 && n != null && n.hurt && n.y < b.body.y()) return 0;
+                continue;
+            }
+            if (sent != null || !AiSquadsBase.alive(b)) continue;
+            for (TargetMemory.Contact k : b.memory.contacts())
+                if (k.state == TargetMemory.State.VISIBLE && near(k.x, k.y, k.z, fx, fy, fz)) return 1;
+            var n = b.memory.noise();
+            if (n != null && n.loud && tick - n.tick <= HEARD_RECENT && Math.abs(n.tick - op.blastAt) > OWN_BLAST && near(n.x, n.y, n.z, fx, fy, fz)) return 1;
+        }
+        if (op.holder != null && op.smokeAt == Long.MIN_VALUE && op.holder.body.alive() && op.holder.memory.shotTick() >= tick - HEARD_RECENT
+                && op.downs.size() < op.members.size() && op.downs.size() <= 1) return 2;
+        if (op.holder != null && !op.holder.body.alive() && op.downs.size() < op.members.size()) {
+            for (B b : op.members) if (b != op.holder && AiSquadsBase.alive(b) && !op.downs.contains(b)) return 2;
+        }
+        return -1;
+    }
+
+    /**
+     * A way round the shaft for this team, from start to goal, BYPASS_COST on its column: found (and kept for the team)
+     * or not. A team that gave up a way round this shaft looks for none.
+     */
+    static <B extends AiBotBase, H> boolean bypass(Staff staff, PerLevel<B, H> l, Object level, String team, Shaft sh, long start, long goal, int through, long tick) {
+        return bypassFind(staff, l, level, team, sh, start, goal, through, tick) > 0;
+    }
+
+    /** as bypass: 1 found, 0 none, -1 none on the map as built so far (the sections missing wanted: soon again) */
+    static <B extends AiBotBase, H> int bypassFind(Staff staff, PerLevel<B, H> l, Object level, String team, Shaft sh, long start, long goal, int through, long tick) {
+        if (!bypassOn || Long.valueOf(sh.top).equals(l.switched.get(team))) return 0;
+        Bypass by = new Bypass(sh.top, PosLong.blockX(sh.top), PosLong.blockZ(sh.top), PosLong.blockY(sh.foot) + 1, PosLong.blockY(sh.top) - 1, tick + BYPASS_MEMORY, tick);
+        PathSearch.Result r = PathSearch.find(staff.map(level), start, goal, 1.5, BYPASS_NODES, (x, y, z) -> by.on(x, y, z) ? BYPASS_COST : 0F, true);
+        boolean on = false;
+        for (long cell : r.cells) if (by.on(PosLong.blockX(cell), PosLong.blockY(cell), PosLong.blockZ(cell))) on = true;
+        bypassLast = String.format(java.util.Locale.ROOT, "reached %s, %d cells (down the shaft %d), %d expanded, on the column %s", r.reached, r.cells.length, through, r.expanded, on);
+        if ((!r.reached || on) && r.missing.length > 0) {
+            // the map round about not built yet (it is built about the mobs): what is missing wanted
+            TacticalMapBase map = staff.map(level);
+            int k = 0;
+            for (long key : r.missing) {
+                if (k++ >= BYPASS_WANT) break;
+                map.want(PosLong.sectionToBlock(PosLong.sectionX(key), 8), PosLong.sectionToBlock(PosLong.sectionY(key), 8),
+                        PosLong.sectionToBlock(PosLong.sectionZ(key), 8), 8, 8);
+            }
+            bypassMissing++;
+            return -1;
+        }
+        if (!r.reached || on) {
+            bypassNone[0]++;
+            return 0;
+        }
+        if (r.cells.length > Math.max(BYPASS_TIMES * through, through + BYPASS_MORE)) {
+            bypassNone[1]++;
+            return 0;
+        }
+        l.bypass.put(team, by);
+        return 1;
+    }
+
+    /**
+     * AiMover's cost for one of a team going round a shaft: BYPASS_COST on its column. Shot at by someone after
+     * BYPASS_GRACE, away from the column (on its way round), the way round is given up: the shaft again, once.
+     */
+    static PathSearch.Cost avoid(AiBotBase bot, Object level, long tick) {
+        PerLevel<?, ?> l = get(level);
+        if (l == null || l.bypass.isEmpty()) return PathSearch.Cost.NONE;
+        String team = AiSquadsBase.teamOf(bot);
+        Bypass by = l.bypass.get(team);
+        if (by == null) return PathSearch.Cost.NONE;
+        if (tick >= by.until) {
+            l.bypass.remove(team);
+            return PathSearch.Cost.NONE;
+        }
+        double dx = bot.body.x() - by.x - 0.5, dz = bot.body.z() - by.z - 0.5;
+        if (bot.memory.shotTick() > by.made + BYPASS_GRACE && dx * dx + dz * dz > 4) {
+            l.bypass.remove(team);
+            l.switched.put(team, by.top);
+            l.next.remove(team);
+            bypassDropped++;
+            return PathSearch.Cost.NONE;
+        }
+        return (x, y, z) -> by.on(x, y, z) ? BYPASS_COST : 0F;
+    }
+
+    /** one of it sent down this shaft is fallen */
+    static <B extends AiBotBase, H> boolean lost(Op<B, H> op) {
+        for (B b : op.members) if (op.sent.containsKey(b) && !b.body.alive()) return true;
+        return false;
+    }
+
+    /** at the shaft's foot: this near it across, not over it more than a few blocks */
+    static boolean near(double x, double y, double z, double fx, double fy, double fz) {
+        double dx = x - fx, dz = z - fz;
+        return y <= fy + 3 && dx * dx + dz * dz <= FOOT_NEAR * FOOT_NEAR;
+    }
+
+    /** too deep for a frag down it: it bursts in the air (the fuse out before the foot) */
+    static boolean deep(Shaft sh) {
+        return fallTicks(PosLong.blockY(sh.top) + 1.5 - PosLong.blockY(sh.foot)) + FUSE_LEFT > AiGrenadesBase.FUSE;
+    }
+
+    /** the smoke first: one of it (not the guard, not over the hatch) has some, and one of it lost the foe down this shaft */
+    static <B extends AiBotBase, H> boolean smokeFirst(Ops staff, Op<B, H> op) {
+        if (!staff.smokeReady()) return false;
+        boolean lost = false;
+        for (B b : op.members) if (AiSquadsBase.alive(b) && looksDown(b, op.shaft)) lost = true;
+        if (!lost) return false;
+        op.smoker = null;
+        for (B b : op.members)
+            if (b != op.guard && AiSquadsBase.alive(b) && b.smokes > 0 && !overColumn(op.shaft, b)) {
+                op.smoker = b;
+                return true;
+            }
+        return false;
+    }
+
+    /** the one to drop a grenade down, or null: none down this shaft (too deep for the fuse, its own in reach, none with one) */
+    static <B extends AiBotBase, H> @Nullable B thrower(Ops staff, Op<B, H> op) {
+        Shaft sh = op.shaft;
+        if (!staff.grenadesOn() || !staff.entryFrag()) {
+            noFrag++;
+            return null;
+        }
+        double fall = PosLong.blockY(sh.top) + 1.5 - PosLong.blockY(sh.foot);
+        if (fallTicks(fall) + FUSE_LEFT > AiGrenadesBase.FUSE) {
+            deepNoFrag++;
+            noFrag++;
+            return null;
+        }
+        B best = null;
+        double bd = Double.MAX_VALUE;
+        for (B b : op.members) {
+            if (b == op.guard || !AiSquadsBase.alive(b) || b.grenades <= 0 || overColumn(op.shaft, b)) continue;
+            double d = distanceToSqr(b.body, mid(sh.rim, 0));
+            if (d < bd) {
+                bd = d;
+                best = b;
+            }
+        }
+        if (best == null) noFrag++;
+        return best;
+    }
+
+    /**
+     * None of its own side in the grenade's reach at the shaft's foot unshielded, now; the thrower aside: it is off
+     * the rim BACK blocks long before the fuse is out (its grenade at the foot in a few ticks, bursting at FUSE)
+     */
+    static <B extends AiBotBase, H> boolean safe(Ops staff, Op<B, H> op, Object level, B thrower) {
+        Vec3d burst = mid(op.shaft.foot, 0.2);
+        VoxelRay.Source src = staff.voxels(level);
+        double s2 = AiEntryBase.HE_HURTS * AiEntryBase.HE_HURTS;
+        for (AiBotBase b : AiBotsBase.bots(level))
+            if (b != thrower && b.body.alive() && AiTeamsBase.own(b.body, op.members.get(0).body) && distanceToSqr(b.body, burst) < s2
+                    && !AiGrenadesBase.shielded(src, b.body.x(), b.body.y(), b.body.z(), b.body.bbHeight(), burst.x(), burst.y(), burst.z())) return false;
+        EntityView view = staff.entities(level);
+        int n = view.players(PLAYERS);
+        if (n < 0) {
+            PLAYERS = new Body[-n * 2];
+            n = view.players(PLAYERS);
+        }
+        try {
+            for (int i = 0; i < n; i++) {
+                Body p = PLAYERS[i];
+                if (p.alive() && !p.spectator() && AiTeamsBase.own(p, op.members.get(0).body) && distanceToSqr(p, burst) < s2
+                        && !AiGrenadesBase.shielded(src, p.x(), p.y(), p.z(), p.bbHeight(), burst.x(), burst.y(), burst.z())) return false;
+            }
+        } finally {
+            java.util.Arrays.fill(PLAYERS, 0, n, null);
+        }
+        return true;
+    }
+
+    /** one of its side stands over the shaft (on its hatch shut): lifted, the hatch would drop it down */
+    static <B extends AiBotBase, H> boolean over(Op<B, H> op) {
+        for (B b : op.members) if (AiSquadsBase.alive(b) && overColumn(op.shaft, b)) return true;
+        return false;
+    }
+
+    /** one of it but this one over the hatch */
+    static <B extends AiBotBase, H> boolean overOthers(Op<B, H> op, B but) {
+        for (B b : op.members) if (b != but && AiSquadsBase.alive(b) && overColumn(op.shaft, b)) return true;
+        return false;
+    }
+
+    static boolean overColumn(Shaft sh, AiBotBase b) {
+        double x = PosLong.blockX(sh.top) + 0.5, z = PosLong.blockZ(sh.top) + 0.5;
+        return Math.abs(b.body.x() - x) < 0.8 && Math.abs(b.body.z() - z) < 0.8 && b.body.y() >= PosLong.blockY(sh.top);
+    }
+
+    /** whether this is its side's grenade down a shaft and it out of the shaft: it does not run */
+    static boolean keeps(Object level, AiBotBase bot, int grenade) {
+        PerLevel<?, ?> l = get(level);
+        if (l == null) return false;
+        for (Op<?, ?> op : l.ops.values())
+            if (op.fragId == grenade && op.phase != OVER) return bot.body.y() >= PosLong.blockY(op.shaft.top) + 1;
+        return false;
+    }
+
+    /** its side's way down now, as words (the stands' traces) */
+    static String describe(Object level, String team, long now) {
+        PerLevel<?, ?> l = get(level);
+        Op<?, ?> op = l == null ? null : l.ops.get(team);
+        if (op == null) return "none";
+        return "phase " + op.phase + " members " + op.members.size() + " sent " + op.sent.size() + " downs " + op.downs.size() + " last " + (now - op.lastStep) + " rim "
+                + PosLong.shortString(op.shaft.rim) + " back " + PosLong.shortString(op.shaft.back) + " top " + PosLong.shortString(op.shaft.top) + " foot "
+                + PosLong.shortString(op.shaft.foot);
+    }
+
+    /** whether it is going down a shaft with its side now (the stands) */
+    static boolean going(Object level, AiBotBase bot, long now) {
+        PerLevel<?, ?> l = get(level);
+        if (l == null) return false;
+        for (Op<?, ?> op : l.ops.values()) if (op.phase != OVER && now - op.lastStep <= STALE && op.members.contains(bot) && !op.downs.contains(bot)) return true;
+        return false;
     }
 }

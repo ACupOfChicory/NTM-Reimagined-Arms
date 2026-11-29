@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.hbm.client.gui.ScreenMachineAmmoPress;
 
 import acup.gunfeel.gl54.PressScreenExtras;
+import acup.gunfeel.gl54.PressSelector;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -44,7 +45,7 @@ public abstract class MixinAmmoPressScreen {
     private void gunfeel$search(String term, CallbackInfo ci) {
         var press = (com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) gunfeel$self().getMenu().blockEntity();
         gunfeel$extras.search(press, term, recipes.size());
-        size = Math.max(0, (int) Math.ceil((recipes.size() + gunfeel$extras.shown() - 12) / 3.0));
+        size = PressSelector.pages(recipes.size(), gunfeel$extras.shown());
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
@@ -53,7 +54,7 @@ public abstract class MixinAmmoPressScreen {
         if (gunfeel$extras.changed(press)) {
             // the server sent the layouts again (one stored, moved, deleted): the list and the selection as it has them
             gunfeel$extras.search(press, search == null ? "" : search.getValue(), recipes.size());
-            size = Math.max(0, (int) Math.ceil((recipes.size() + gunfeel$extras.shown() - 12) / 3.0));
+            size = PressSelector.pages(recipes.size(), gunfeel$extras.shown());
             index = Math.min(index, size);
             selection = press.selectedRecipe;
         }

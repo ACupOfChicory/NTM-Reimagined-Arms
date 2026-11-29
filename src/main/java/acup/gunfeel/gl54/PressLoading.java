@@ -1,10 +1,8 @@
 package acup.gunfeel.gl54;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.world.Container;
-import net.minecraft.world.item.ItemStack;
 
 // The rules are core's (PressRules); here the press's slots are read and the magazine made.
 // Loading a 20 mm magazine in NTM's ammo press (MixinAmmoPress), with grenades in any order. It is not a recipe of the press
@@ -53,20 +51,6 @@ public final class PressLoading {
     // one pass of the press (the block entity's performRecipe while no recipe is chosen, or a stored layout is: layout);
     // the grenades of the magazine made, null when none was
     public static List<String> perform(int selectedRecipe, List<String> layout, Container c) {
-        if (layout == null && !ours(selectedRecipe)) return null;
-        List<String> slots = new ArrayList<>();
-        for (int i = 0; i < GRENADES; i++) {
-            ItemStack s = c.getItem(i);
-            slots.add(s.isEmpty() ? "" : s.getItem() instanceof GrenadeItem g ? g.kind : FOREIGN);
-        }
-        ItemStack mag = c.getItem(SLOT_MAG);
-        boolean empty = !mag.isEmpty() && mag.getItem() == Gl54Items.MAG_EMPTY.get();
-        boolean free = c.getItem(SLOT_OUT).isEmpty();
-        List<String> made = layout == null ? contents(selectedRecipe, slots, empty, free) : contentsLayout(layout, slots, empty, free);
-        if (made == null) return null;
-        for (int i = 0; i < GRENADES; i++) if (!slots.get(i).isEmpty()) c.removeItem(i, 1);
-        c.removeItem(SLOT_MAG, 1);
-        c.setItem(SLOT_OUT, Gl54Items.magazine(new MagContents(made)));
-        return made;
+        return PressWork.perform(selectedRecipe, layout, c);
     }
 }

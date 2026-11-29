@@ -14,6 +14,10 @@ import acup.gunfeel.host.render.ScreenCanvas;
 // draws (ScreenCanvas). Client only, one screen at a time.
 public final class PressSelector {
     public static final int NOT_HIT = Integer.MIN_VALUE;
+
+    public static int pages(int recipes, int shown) {
+        return Math.max(0, (int) Math.ceil((recipes + shown - 12) / 3.0));
+    }
     // the selected layout's ghost grenades: white at half alpha (26.2's ARGB.white(0.5F))
     public static final int GHOST = 0x7FFFFFFF;
 
