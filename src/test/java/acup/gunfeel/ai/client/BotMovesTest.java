@@ -11,6 +11,10 @@ import net.minecraft.util.Mth;
 
 /** The moves from recordings (BotMoves): read, mirrored, played by the mob's own turn, the feet left to them */
 class BotMovesTest {
+    static {
+        BotAnimator.initialize();
+    }
+
     static final double FRAME = 1.0 / 3.0;
 
     @Test
