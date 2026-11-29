@@ -1661,31 +1661,45 @@ public final class AiSoldier implements AiBrain {
         return ordered(bot, level, tick);
     }
 
+    private static final AiSmokeBase.Staff<AiBot, AiSoldier, Vec3> SMOKE_STAFF = new AiSmokeBase.Staff<>() {
+        @Override public boolean on() { return AiSmoke.on; }
+        @Override public boolean ready() { return AiSmoke.ready(); }
+        @Override public boolean enabled() { return acup.gunfeel.smoke.SmokeClouds.enabled(); }
+        @Override public boolean swims(AiBot bot) { return AiWater.swims(bot.mob); }
+        @Override public boolean noSmoke(int why) { return AiSoldier.noSmoke(why); }
+        @Override public long lastSmoke(AiSoldier s) { return s.lastSmoke; }
+        @Override public void lastSmoke(AiSoldier s, long tick) { s.lastSmoke = tick; }
+        @Override public long throwUntil(AiSoldier s) { return s.throwUntil; }
+        @Override public void throwUntil(AiSoldier s, long tick) { s.throwUntil = tick; }
+        @Override public int throwTicks() { return THROW_TICKS; }
+        @Override public java.util.@Nullable Collection<AiBot> squad(AiBot bot) {
+            AiSquads.Squad s = AiSquads.of(bot);
+            return s == null ? null : s.bots;
+        }
+        @Override public @Nullable AiSoldier soldier(AiBot bot) { return bot.brain instanceof AiSoldier os ? os : null; }
+        @Override public boolean mayPlan(Object level, long tick) { return AiGrenades.mayPlan((ServerLevel) level, tick); }
+        @Override public @Nullable Object plan(Object level, AiBot bot, Vec3 at) { return AiGrenades.plan((ServerLevel) level, bot.mob, at, true, 0); }
+        @Override public @Nullable Object plan(Object level, AiBot bot, Vec3 at, double force) { return AiGrenades.plan((ServerLevel) level, bot.mob, at, true, 0, force); }
+        @Override public void toss(Object level, AiBot bot, Object th) { AiSmoke.toss((ServerLevel) level, bot.mob, (AiGrenades.Throw) th); }
+        @Override public void toss(Object level, AiBot bot, Object th, double force) { AiSmoke.toss((ServerLevel) level, bot.mob, (AiGrenades.Throw) th, force); }
+        @Override public double force(double far) { return AiSmoke.force(far); }
+        @Override public void keepSmokes(AiBot bot) { AiAdapter.keepSmokes(bot); }
+        @Override public void smoked(AiSoldier s) { s.smoked++; }
+        @Override public boolean reloading(AiBot bot) { return bot.gunner.reloading(); }
+        @Override public void ceaseFire(AiBot bot) { bot.gunner.fire(false); }
+        @Override public void say(Object level, AiBot bot, long tick) { AiVoice.say((ServerLevel) level, bot, AiVoiceBase.Line.SMOKE_OUT, tick); }
+        @Override public void event(AiSoldier s, AiBot bot, long tick, String text) { s.event(bot, tick, text); }
+        @Override public Vec3 vector(double x, double y, double z) { return new Vec3(x, y, z); }
+        @Override public double x(Vec3 v) { return v.x; }
+        @Override public double z(Vec3 v) { return v.z; }
+    };
+
     /**
      * A smoke grenade half the way to the threat (AiSmoke), as it falls back: one left, the threat not too near, none by
      * it or its squad a while, the throw bursting within AiGrenades.LAND of the place. Whether it threw.
      */
     private boolean smoke(AiBot bot, ServerLevel level, Vec3 threat, long tick) {
-        if (!AiSmoke.on || bot.smokes <= 0 || AiWater.swims(bot.mob)) return noSmoke(0);
-        if (!AiSmoke.ready()) return noSmoke(1);
-        if (!acup.gunfeel.smoke.SmokeClouds.enabled()) return noSmoke(2);
-        double dx = threat.x - bot.mob.getX(), dz = threat.z - bot.mob.getZ(), d = Math.hypot(dx, dz);
-        if (d < AiSmoke.NEAR || tick - lastSmoke < AiSmoke.GAP) return noSmoke(3);
-        AiSquads.Squad s = AiSquads.of(bot);
-        if (s != null) for (AiBot o : s.bots)
-            if (o != bot && o.brain instanceof AiSoldier os && tick - os.lastSmoke < AiSmoke.GAP) return noSmoke(3);
-        if (!AiGrenades.mayPlan(level, tick)) return noSmoke(4);
-        double r = AiSmoke.aim(d);
-        AiGrenades.Throw th = AiGrenades.plan(level, bot.mob, new Vec3(bot.mob.getX() + dx / d * r, bot.mob.getY(), bot.mob.getZ() + dz / d * r), true, 0);
-        if (th == null) return noSmoke(5);
-        AiSmoke.toss(level, bot.mob, th);
-        bot.smokes--;
-        AiAdapter.keepSmokes(bot);
-        lastSmoke = tick;
-        throwUntil = tick + THROW_TICKS;
-        smoked++;
-        AiVoice.say(level, bot, AiVoiceBase.Line.SMOKE_OUT, tick);
-        return true;
+        return AiSmokeBase.smoke(SMOKE_STAFF, this, bot, level, threat, tick);
     }
 
     /**
@@ -1693,21 +1707,7 @@ public final class AiSoldier implements AiBrain {
      * if one is left and it may throw now. Whether it threw.
      */
     boolean smokeOver(AiBot bot, ServerLevel level, Vec3 at, long tick) {
-        if (!AiSmoke.on || bot.smokes <= 0 || AiWater.swims(bot.mob) || !AiSmoke.ready() || !acup.gunfeel.smoke.SmokeClouds.enabled()) return false;
-        if (tick < throwUntil || bot.gunner.reloading() || !AiGrenades.mayPlan(level, tick)) return false;
-        double force = AiSmoke.force(Math.hypot(at.x - bot.mob.getX(), at.z - bot.mob.getZ()));
-        AiGrenades.Throw th = AiGrenades.plan(level, bot.mob, at, true, 0, force);
-        if (th == null) return false;
-        AiSmoke.toss(level, bot.mob, th, force);
-        bot.smokes--;
-        AiAdapter.keepSmokes(bot);
-        lastSmoke = tick;
-        throwUntil = tick + THROW_TICKS;
-        smoked++;
-        bot.gunner.fire(false);
-        AiVoice.say(level, bot, AiVoiceBase.Line.SMOKE_OUT, tick);
-        event(bot, tick, "smoke onto the far bank for its wave");
-        return true;
+        return AiSmokeBase.smokeOver(SMOKE_STAFF, this, bot, level, at, tick);
     }
 
     /**

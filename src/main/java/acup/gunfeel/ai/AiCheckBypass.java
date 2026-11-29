@@ -237,12 +237,12 @@ final class AiCheckBypass {
         AiHatch.on = hatchOn;
         AiHatchBase.bypassOn = arm() != 2;
         AiHatch.forget(level);
-        byDeep0 = AiHatch.bypassDeep;
-        byHeld0 = AiHatch.bypassHeld;
-        byKept0 = AiHatch.bypassKept;
+        byDeep0 = AiHatchPhasesBase.bypassDeep;
+        byHeld0 = AiHatchPhasesBase.bypassHeld;
+        byKept0 = AiHatchPhasesBase.bypassKept;
         none0 = AiHatchBase.bypassNone.clone();
-        begun0 = AiHatch.begun;
-        down0 = AiHatch.down;
+        begun0 = AiHatchPhasesBase.begun;
+        down0 = AiHatchPhasesBase.down;
         results.add(new int[20]);
         cornerAtIn = -1;
         slices0 = AiEntryBase.slices;
@@ -250,7 +250,7 @@ final class AiCheckBypass {
         matesDown0 = AiBotsBase.matesDownHeard;
         heldDown[0] = heldDown[1] = -1;
         heldBy[0] = heldBy[1] = "-";
-        bypassEntry0 = AiHatch.bypassEntry;
+        bypassEntry0 = AiHatchPhasesBase.bypassEntry;
         double fy = floor() + 1;
         held.clear();
         for (int i = 0; i < 2; i++) {
@@ -298,17 +298,17 @@ final class AiCheckBypass {
         res[1] = left;
         res[2] = shaft;
         res[3] = drift;
-        res[5] = AiHatch.bypassDeep - byDeep0 + AiHatch.bypassHeld - byHeld0;
+        res[5] = AiHatchPhasesBase.bypassDeep - byDeep0 + AiHatchPhasesBase.bypassHeld - byHeld0;
         res[6] = AiHatchBase.bypassNone[0] - none0[0];
         res[7] = AiHatchBase.bypassNone[1] - none0[1];
         res[8] = firstIn;
         res[9] = (int) held.stream().filter(Mob::isAlive).count();
         res[10] = door;
-        res[11] = AiHatch.begun - begun0;
+        res[11] = AiHatchPhasesBase.begun - begun0;
         res[12] = AiEntryBase.entries - entry0[0];
         res[13] = AiEntryBase.frags - entry0[1];
         res[14] = fellAtDoor;
-        res[15] = AiHatch.bypassEntry - bypassEntry0;
+        res[15] = AiHatchPhasesBase.bypassEntry - bypassEntry0;
         // the one the squad knows of shot down by it from the way in before a grenade went in (the entry is over with it)
         res[17] = AiBotsBase.matesDownHeard - matesDown0;
         res[18] = cornerAtIn;
@@ -316,8 +316,8 @@ final class AiCheckBypass {
         res[16] = heldDown[0] >= 0 && heldBy[0].contains("bullet") && AiEntryBase.frags - entry0[1] == 0 ? 1 : 0;
         check.out(String.format(Locale.ROOT, "     bypass %d (%s): %d ticks; of the squad %d of %d left, down the shaft %d, down the drift to the room's way in %d, in by the drift %d, fell in the shaft %d, the first in at %d;"
                 + " the two below %d left; ways round found %d (at the deep shaft %d, held %d), none (no way %d, too long %d), begins put off %d; ways down begun %d, down the ladder %d;%s",
-                round + 1, new String[] {"on, drift open", "on, drift shut", "off, drift open"}[arm()], ticks, left, SQUAD, shaft, door, drift, res[4], firstIn, res[9], res[5], AiHatch.bypassDeep - byDeep0,
-                AiHatch.bypassHeld - byHeld0, res[6], res[7], AiHatch.bypassKept - byKept0, AiHatch.begun - begun0, AiHatch.down - down0, where()));
+                round + 1, new String[] {"on, drift open", "on, drift shut", "off, drift open"}[arm()], ticks, left, SQUAD, shaft, door, drift, res[4], firstIn, res[9], res[5], AiHatchPhasesBase.bypassDeep - byDeep0,
+                AiHatchPhasesBase.bypassHeld - byHeld0, res[6], res[7], AiHatchPhasesBase.bypassKept - byKept0, AiHatchPhasesBase.begun - begun0, AiHatchPhasesBase.down - down0, where()));
         // (the room's assault from the drift: did AiEntry take it, and what AiRooms read there)
         StringBuilder rooms = new StringBuilder();
         AiRooms.Plan plan = AiTrenches.place(TacticalMap.of(level), BlockPos.asLong(SX + 1, floor() + 1, SZ + 2));

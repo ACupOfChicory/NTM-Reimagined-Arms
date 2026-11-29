@@ -224,14 +224,14 @@ final class AiCheckHatch {
         AiHatch.on = hatchOn && !up && r % 2 == 1;
         AiHatch.forget(level);
         hatch(up ? r % 2 == 1 : r / 2 % 2 == 1);
-        frags0 = AiHatch.frags;
-        begun0 = AiHatch.begun;
+        frags0 = AiHatchPhasesBase.frags;
+        begun0 = AiHatchPhasesBase.begun;
         deep0 = AiHatchBase.deepNoFrag;
-        down0 = AiHatch.down;
+        down0 = AiHatchPhasesBase.down;
         noFrag0 = AiHatchBase.noFrag;
-        unsafe0 = AiHatch.unsafe;
-        rim0 = AiHatch.notAtRim;
-        none0 = AiHatch.none.clone();
+        unsafe0 = AiHatchPhasesBase.unsafe;
+        rim0 = AiHatchPhasesBase.notAtRim;
+        none0 = AiHatchPhasesBase.none.clone();
         AiHatch.trace = true;
         AiHatch.noWay.clear();
         double fy = floor() + 1;
@@ -276,10 +276,10 @@ final class AiCheckHatch {
         int left = (int) squad.stream().filter(Mob::isAlive).count();
         boolean steel = round >= ROUNDS ? round % 2 == 1 : round / 2 % 2 == 1;
         boolean blast = belowAt >= 0 && !belowBy.contains("bullet");
-        results.add(new int[] {round >= ROUNDS ? 2 : AiHatch.on ? 1 : 0, steel ? 1 : 0, left, downs, belowAt, blast ? 1 : 0, AiHatch.frags - frags0, ownBlast});
+        results.add(new int[] {round >= ROUNDS ? 2 : AiHatch.on ? 1 : 0, steel ? 1 : 0, left, downs, belowAt, blast ? 1 : 0, AiHatchPhasesBase.frags - frags0, ownBlast});
         check.out(String.format(Locale.ROOT, "     hatch, round %d (%s, %s): %d ticks; of the squad %d of %d left, %d got " + (round >= ROUNDS ? "up" : "down") + "; the one below %s; ways down begun %d, grenades down %d (too deep %d, none %d, waited for its own %d, off the rim %d), down the ladder %d; bursts %s; the squad hurt by a blast %d",
-                round + 1, AiHatch.on ? "on" : "off", steel ? "steel" : "oak", ticks, left, SQUAD, downs, belowAt < 0 ? "up" : "down at " + belowAt + " by " + belowBy, AiHatch.begun - begun0,
-                AiHatch.frags - frags0, AiHatchBase.deepNoFrag - deep0, AiHatchBase.noFrag - noFrag0, AiHatch.unsafe - unsafe0, AiHatch.notAtRim - rim0, AiHatch.down - down0, bursts, ownBlast));
+                round + 1, AiHatch.on ? "on" : "off", steel ? "steel" : "oak", ticks, left, SQUAD, downs, belowAt < 0 ? "up" : "down at " + belowAt + " by " + belowBy, AiHatchPhasesBase.begun - begun0,
+                AiHatchPhasesBase.frags - frags0, AiHatchBase.deepNoFrag - deep0, AiHatchBase.noFrag - noFrag0, AiHatchPhasesBase.unsafe - unsafe0, AiHatchPhasesBase.notAtRim - rim0, AiHatchPhasesBase.down - down0, bursts, ownBlast));
         for (String n : AiHatch.noWay) check.out(String.format(Locale.ROOT, "     hatch, round %d: no way down: %s", round + 1, n));
         if (!AiHatch.noWay.isEmpty()) {
             TacticalMap map = TacticalMap.of(level);
@@ -295,7 +295,7 @@ final class AiCheckHatch {
         }
         AiHatch.noWay.clear();
         check.out(String.format(Locale.ROOT, "     hatch, round %d: looks for a way down that found none: the foe not under it %d, no cell %d, no way there %d, no shaft on it %d",
-                round + 1, AiHatch.none[0] - none0[0], AiHatch.none[1] - none0[1], AiHatch.none[2] - none0[2], AiHatch.none[3] - none0[3]));
+                round + 1, AiHatchPhasesBase.none[0] - none0[0], AiHatchPhasesBase.none[1] - none0[1], AiHatchPhasesBase.none[2] - none0[2], AiHatchPhasesBase.none[3] - none0[3]));
         for (Mob m : squad) m.discard();
         below.discard();
         for (var e : level.getEntitiesOfClass(Entity.class, new AABB(X0 - 8, floor() - 2, Z0 - 24, X0 + 40, y + 30, Z0 + 24),
