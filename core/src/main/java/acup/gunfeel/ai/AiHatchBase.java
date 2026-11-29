@@ -58,29 +58,7 @@ public final class AiHatchBase {
         }
     }
 
-    /** the check against the former code (the stands, with its cleanup), or null */
-    static @Nullable Check check;
-
-    /** the check's hook: each entry 26.2 calls compared with the former code's, the map's wants journaled */
-    interface Check {
-        long offLadder(Staff staff, Object level, Body mob, int way, int reach);
-
-        long wayUp(Staff staff, Object level, Body m, TargetMemory.Contact k);
-
-        @Nullable Shaft shaft(Staff staff, Object level, long[] cells, long goal);
-
-        boolean down(Shaft sh, TargetMemory.Contact k);
-
-        void wanted(int x, int y, int z, int radiusXZ, int radiusY);
-    }
-
     private AiHatchBase() {
-    }
-
-    private static void want(TacticalMapBase map, int x, int y, int z, int radiusXZ, int radiusY) {
-        Check k = check;
-        if (k != null) k.wanted(x, y, z, radiusXZ, radiusY);
-        map.want(x, y, z, radiusXZ, radiusY);
     }
 
     /** a ladder's rung, or a trapdoor open over one (the game climbs both) */
@@ -105,12 +83,6 @@ public final class AiHatchBase {
      * its foot was read in)
      */
     public static long offLadder(Staff staff, Object level, Body mob, int way, int reach) {
-        Check k = check;
-        if (k != null) return k.offLadder(staff, level, mob, way, reach);
-        return offLadderOf(staff, level, mob, way, reach);
-    }
-
-    static long offLadderOf(Staff staff, Object level, Body mob, int way, int reach) {
         TacticalMapBase map = staff.map(level);
         WorldView view = staff.view(level);
         int x = mob.blockX(), z = mob.blockZ(), y0 = mob.blockY();
@@ -121,7 +93,7 @@ public final class AiHatchBase {
             if ((top > y0 || !rung(view, x, y0, z)) && !rung(view, x, top, z)) {
                 long out = exit(map, x, top, z);
                 if (out != NONE) return out;
-                if (top - y0 > LADDER_REACH) want(map, x, top, z, 8, 4);
+                if (top - y0 > LADDER_REACH) map.want(x, top, z, 8, 4);
             }
         }
         if (way <= 0)
@@ -189,12 +161,6 @@ public final class AiHatchBase {
      * under it to a few over) and this near the top across, FOE_NEAR: the way to that place is up this shaft
      */
     public static long wayUp(Staff staff, Object level, Body m, TargetMemory.Contact k) {
-        Check c = check;
-        if (c != null) return c.wayUp(staff, level, m, k);
-        return wayUpOf(staff, level, m, k);
-    }
-
-    static long wayUpOf(Staff staff, Object level, Body m, TargetMemory.Contact k) {
         if (k.lostY < m.y() + DEEP) return NONE;
         int fx = m.blockX(), fy = m.blockY(), fz = m.blockZ();
         WorldView view = staff.view(level);
@@ -224,7 +190,7 @@ public final class AiHatchBase {
         long out = exit(map, x, top, z);
         if (out == NONE) {
             // its top not read yet: the cell over the hatch, read now and gone for in a while
-            want(map, x, top, z, 8, 4);
+            map.want(x, top, z, 8, 4);
             out = exit(map, x, top + 1, z);
         }
         return out;
@@ -256,12 +222,6 @@ public final class AiHatchBase {
 
     /** the first shaft on a path (run), its hatch: at its top cell (one shut is a floor walked onto) or over it, up to the rim's height */
     public static @Nullable Shaft shaft(Staff staff, Object level, long[] cells, long goal) {
-        Check k = check;
-        if (k != null) return k.shaft(staff, level, cells, goal);
-        return shaftOf(staff, level, cells, goal);
-    }
-
-    static @Nullable Shaft shaftOf(Staff staff, Object level, long[] cells, long goal) {
         long[] r = run(cells);
         if (r == null) return null;
         long rim = r[0], top = r[1];
@@ -291,12 +251,6 @@ public final class AiHatchBase {
 
     /** a foe lost out of sight down this shaft: under its top, this near its foot across */
     public static boolean down(Shaft sh, TargetMemory.Contact k) {
-        Check c = check;
-        if (c != null) return c.down(sh, k);
-        return downOf(sh, k);
-    }
-
-    static boolean downOf(Shaft sh, TargetMemory.Contact k) {
         if (k.state == TargetMemory.State.VISIBLE) return false;
         double dx = k.lostX - PosLong.blockX(sh.foot) - 0.5, dz = k.lostZ - PosLong.blockZ(sh.foot) - 0.5;
         return k.lostY <= PosLong.blockY(sh.top) - DEEP && dx * dx + dz * dz <= FOE_NEAR * FOE_NEAR;
