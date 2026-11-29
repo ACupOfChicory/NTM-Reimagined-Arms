@@ -8,7 +8,7 @@ import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.EntityView;
-import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.NtmGrenades;
 import acup.gunfeel.host.Shell;
 
 /**
@@ -24,7 +24,7 @@ import acup.gunfeel.host.Shell;
  * (near it its shells cannot go; AiSquads).
  */
 public abstract class AiGrenadierBase {
-    private static final NtmGuns GUNS = CoreServices.load(NtmGuns.class, NtmGuns.NONE);
+    private static final NtmGrenades GUNS = CoreServices.load(NtmGrenades.class, NtmGrenades.NONE);
     /** the server setting: grenadiers lob their shells */
     public static final String KEY = "aiGrenadier";
     /** off only for the stands' "before" */
@@ -99,7 +99,7 @@ public abstract class AiGrenadierBase {
         return fight(staff, GUNS, s, bot, level, c, tick);
     }
 
-    static <B extends AiBotBase, S> boolean fight(Staff<B, S> staff, NtmGuns guns, S s, B bot, Object level, TargetMemory.Contact c, long tick) {
+    static <B extends AiBotBase, S> boolean fight(Staff<B, S> staff, NtmGrenades guns, S s, B bot, Object level, TargetMemory.Contact c, long tick) {
         if (!(bot.role() == AiRole.GRENADIER && enabled() && guns.grenadeShell(bot.body, bot.grenadeShell))) return false;
         AiGunnerBase g = bot.gunner();
         Shell shell = bot.grenadeShell;

@@ -49,7 +49,7 @@ public final class RadialMenu {
         if (player == null) return out;
         chosen = AmmoChoices.choices(EntityBody.of(player), CHOICES);
         // the GL-54: one entry per distinct contents of the magazines in the inventory (only magazines, not kinds)
-        if (chosen == acup.gunfeel.host.NtmGuns.ROUNDS_GL54) {
+        if (chosen == acup.gunfeel.host.NtmGunHud.ROUNDS_GL54) {
             var inv = player.getInventory();
             for (var e : acup.gunfeel.gl54.MagLogic.entries(acup.gunfeel.gl54.GrenadeType.magazines(inv), acup.gunfeel.gl54.GrenadeType.counts(inv))) {
                 if (out.size() < MAX) out.add(acup.gunfeel.gl54.GrenadeType.entry(e.contents(), e.magazines()));
@@ -64,7 +64,7 @@ public final class RadialMenu {
     static boolean open(ItemStack stack) {
         List<BulletConfig> list = choices();
         if (list.isEmpty()) return false;
-        boolean gl = chosen == acup.gunfeel.host.NtmGuns.ROUNDS_GL54;
+        boolean gl = chosen == acup.gunfeel.host.NtmGunHud.ROUNDS_GL54;
         var holder = EntityBody.of(Minecraft.getInstance().player);
         types = list;
         stats = AmmoChoices.stats(holder, CHOICES, list.size(), gl);

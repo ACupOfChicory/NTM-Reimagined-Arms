@@ -82,48 +82,6 @@ public interface NtmGuns {
      */
     int rounds(Body holder, int hand, int[] out);
 
-    /**
-     * The ammo menu's {@link #rounds}, its own read (AMMO_CHOICE's; the kit's is MOB_AI's): the same rounds of the first
-     * magazine into {@code out}, how many; -1 with no gun or no magazine, {@link #ROUNDS_GL54} for the GL-54's (its
-     * magazines hold the grenades, the menu's entries for them are 26.2's). Not caught, as the menu never caught it.
-     */
-    int menuRounds(Body holder, int hand, int[] out);
-
-    /** {@link #menuRounds}'s answer for the GL-54's magazine */
-    int ROUNDS_GL54 = -2;
-
-    /**
-     * Rounds of this one ({@link RoundTable} number) the holder carries (its inventory and its ammo bags; 0 for a
-     * holder with no inventory, a mob), {@link #INFINITE_ROUNDS} where an infinite bag holds it.
-     */
-    int reserve(Body holder, int round);
-
-    /** {@link #reserve}'s answer for an infinite bag */
-    int INFINITE_ROUNDS = -1;
-
-    /**
-     * The type of its first magazine ({@link RoundTable} number) as NTM gives it with the holder's inventory (a
-     * player's; none for a mob): the round loaded, or for a magazine not locked the first the inventory holds; 0 for
-     * none, no magazine or a type that is no bullet. The magazine is found once. Not caught.
-     */
-    int loadedRound(Body holder, int hand);
-
-    /** {@link #choiceStats}'s places, read in this order: the gun's wear and durability, the receiver's damage and split */
-    int C_WEAR = 0, C_DURABILITY = 1, C_BASE_DAMAGE = 2, C_SPLIT = 3, C_COUNT = 4;
-
-    /**
-     * The gun's numbers for the ammo menu's figures into {@code out} ({@link #C_COUNT} long), config 0 and receiver 0
-     * found once; false with no gun, one with no config, or where NTM threw on the way (out then as far as it got).
-     */
-    boolean choiceStats(Body holder, int hand, float[] out);
-
-    /** {@link #roundStats}'s places */
-    int S_DAMAGE_MULT = 0, S_PROJECTILES_MIN = 1, S_PROJECTILES_MAX = 2, S_HEADSHOT_MULT = 3, S_THRESHOLD_NEGATION = 4,
-            S_ARMOR_PIERCING = 5, S_COUNT = 6;
-
-    /** The round's numbers ({@link RoundTable} number) for the ammo menu's figures into {@code out} ({@link #S_COUNT} long). */
-    void roundStats(int round, float[] out);
-
     /** NTM's aiming (the gun's own state: down its sights) */
     boolean aiming(Body holder, int hand);
 
@@ -132,27 +90,6 @@ public interface NtmGuns {
 
     /** The barrel's heat now (the game's tick now): Overheat.heat, 0 off or for no gun of OverheatBase.Gun. */
     float heat(Body holder, int hand, long now);
-
-    /** {@link #hudBlocks}'s kinds of a block: the GL-54's, a magazine of single rounds of one type, a belt off an infinite bag, another */
-    int HUD_GL54 = 0, HUD_SINGLE = 1, HUD_BELT_INFINITE = 2, HUD_OTHER = 3;
-
-    /**
-     * {@link #hudBlocks}'s places in a block: its ints (kind, rounds in it, its capacity, the rounds it may yet load or
-     * {@link #INFINITE_ROUNDS}, the ammo lock 1 or 0), floats (the config's wear, its durability), objects (the icon, a
-     * version's own; the GL-54's {@code acup.gunfeel.gl54.Gl54Hud.Model}) and its one text (NTM's own words for another)
-     */
-    int H_KIND = 0, H_AMOUNT = 1, H_CAPACITY = 2, H_RESERVE = 3, H_LOCKED = 4, H_INTS = 5;
-    int H_WEAR = 0, H_DURABILITY = 1, H_FLOATS = 2;
-    int H_ICON = 0, H_GL54 = 1, H_OBJECTS = 2;
-
-    /**
-     * The corner HUD's blocks, read once a frame: one per magazine, configs from the last down, each config's receivers
-     * from the last down, a receiver with no magazine skipped (its magazine found once). Each is read in the HUD's own
-     * order (wear, durability, the icon, its kind's numbers, the lock) into its places, block i at i x H_INTS, i x
-     * H_FLOATS, i x H_OBJECTS and i of {@code texts}; what a kind has no number for is left as it was. Gives how many
-     * blocks there are: more than {@code texts} holds are counted, not read past the magazine. Not caught.
-     */
-    int hudBlocks(Body holder, int hand, int[] ints, float[] floats, Object[] objects, String[] texts);
 
     // --- 2. writes, each one of NTM's, in the caller's order
 
@@ -240,36 +177,6 @@ public interface NtmGuns {
         }
 
         @Override
-        public int menuRounds(Body holder, int hand, int[] out) {
-            return -1;
-        }
-
-        @Override
-        public int hudBlocks(Body holder, int hand, int[] ints, float[] floats, Object[] objects, String[] texts) {
-            return 0;
-        }
-
-        @Override
-        public int reserve(Body holder, int round) {
-            return 0;
-        }
-
-        @Override
-        public int loadedRound(Body holder, int hand) {
-            return 0;
-        }
-
-        @Override
-        public boolean choiceStats(Body holder, int hand, float[] out) {
-            return false;
-        }
-
-        @Override
-        public void roundStats(int round, float[] out) {
-            throw new IllegalStateException("no round");
-        }
-
-        @Override
         public void key(Body holder, int hand, int key, boolean down) {
             throw new IllegalStateException("no gun");
         }
@@ -308,22 +215,6 @@ public interface NtmGuns {
         public int maxDelay(Body holder, int hand) {
             return 0;
         }
-
-        @Override
-        public boolean grenadeShell(Body holder, Shell into) {
-            return false;
-        }
-
-        @Override public double fragForce() { return 0; }
-        @Override public double fragBounce() { return 0; }
-        @Override public int liveKind(Body p) { return OTHER; }
-        @Override public int grenadeMaxTimer(Body p) { return 0; }
-        @Override public double grenadeBounce(Body p) { return 0; }
-        @Override public int grenadeFuze(Body p) { return -1; }
-        @Override public int grenadeTimer(Body p) { return 0; }
-        @Override public boolean grenadeGlue(Body p) { return false; }
-        @Override public boolean mk4Config(Body p, Shell into) { return false; }
-        @Override public double mk4Accel(Body p) { return 0; }
     };
 
     /**
@@ -335,31 +226,4 @@ public interface NtmGuns {
 
     /** Longest delay after fire across all configs and receivers; 0 with no NTM gun. Not caught. */
     int maxDelay(Body holder, int hand);
-
-    /**
-     * 26.2: AiGrenadier.shell in the main hand, its velocity, gravity and expires into {@code into}; false with no
-     * grenade, {@code into} left as it was.
-     */
-    boolean grenadeShell(Body holder, Shell into);
-
-    /** 26.2: EnumGrenadeShell.FRAG.getYeetForce. */
-    double fragForce();
-
-    /** 26.2: EnumGrenadeShell.FRAG.getBounce. */
-    double fragBounce();
-
-    /** Live flight families, independent of whether the AI runs from them. */
-    int OTHER = 0, BOUNCY = 1, MK4 = 2, UNIVERSAL = 3;
-    int FUZE_S3 = 0, FUZE_S7 = 1, FUZE_S15 = 2, FUZE_IMPACT = 3;
-
-    int liveKind(Body p);
-    int grenadeMaxTimer(Body p);
-    double grenadeBounce(Body p);
-    /** Unknown fuze: -1, handled by the flight's default branch. */
-    int grenadeFuze(Body p);
-    int grenadeTimer(Body p);
-    boolean grenadeGlue(Body p);
-    /** False for null config, leaving into untouched. */
-    boolean mk4Config(Body p, Shell into);
-    double mk4Accel(Body p);
 }

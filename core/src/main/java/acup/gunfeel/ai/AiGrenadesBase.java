@@ -11,7 +11,7 @@ import acup.gunfeel.PosLong;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.EntityView;
-import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.NtmGrenades;
 import acup.gunfeel.host.Shell;
 import acup.gunfeel.host.WorldView;
 import acup.gunfeel.host.Worlds;
@@ -121,7 +121,7 @@ public abstract class AiGrenadesBase {
         return best == null ? null : new Object[] {staff.burstRef(best.e, new Vec3d(best.e.x(), best.e.y(), best.e.z()), true), best.burstRef};
     }
 
-    static void tick(Staff staff, NtmGuns guns, Object level) {
+    static void tick(Staff staff, NtmGrenades guns, Object level) {
         List<Live> list = LEVELS.get(level);
         if (list == null) return;
         for (int i = 0; i < list.size();) {
@@ -135,18 +135,18 @@ public abstract class AiGrenadesBase {
         WorldView world = Worlds.of(level);
         long now = world.gameTime();
         if (trace) for (Live g : list) follow(staff, level, g);
-        for (Live g : list) if (g.at == Long.MIN_VALUE || now - g.at >= (guns.liveKind(g.e) == NtmGuns.MK4 ? 1 : AGAIN)) {
+        for (Live g : list) if (g.at == Long.MIN_VALUE || now - g.at >= (guns.liveKind(g.e) == NtmGrenades.MK4 ? 1 : AGAIN)) {
             g.at = now;
             g.burst = burstOf(staff, guns, level, world, g);
             g.burstRef = g.burst == null ? null : staff.burstRef(g.e, g.burst, g.position);
         }
     }
 
-    static @Nullable Vec3d burstOf(Staff staff, NtmGuns guns, Object level, Live g) {
+    static @Nullable Vec3d burstOf(Staff staff, NtmGrenades guns, Object level, Live g) {
         return burstOf(staff, guns, level, Worlds.of(level), g);
     }
 
-    private static @Nullable Vec3d burstOf(Staff staff, NtmGuns guns, Object level, WorldView world, Live g) {
+    private static @Nullable Vec3d burstOf(Staff staff, NtmGrenades guns, Object level, WorldView world, Live g) {
         g.position = false;
         return flight(staff, guns, level, world, g) == null ? null : new Vec3d(g.bx, g.by, g.bz);
     }
@@ -156,34 +156,34 @@ public abstract class AiGrenadesBase {
         return g.make(g.e.x(), g.e.y(), g.e.z());
     }
 
-    private static @Nullable Live flight(Staff staff, NtmGuns guns, Object level, WorldView world, Live g) {
+    private static @Nullable Live flight(Staff staff, NtmGrenades guns, Object level, WorldView world, Live g) {
         Body p = g.e;
         p.motion(g.motion);
         double vx = g.motion[0], vy = g.motion[1], vz = g.motion[2];
         int kind = guns.liveKind(p);
-        if (kind == NtmGuns.BOUNCY) {
+        if (kind == NtmGrenades.BOUNCY) {
             int left = guns.grenadeMaxTimer(p) - p.age();
             if (left <= 0) return position(g);
             return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left, -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g);
         }
-        if (kind == NtmGuns.MK4) {
+        if (kind == NtmGrenades.MK4) {
             if (!guns.mk4Config(p, g.shell)) return null;
             double m = g.shell.velocity + guns.mk4Accel(p);
             int left = g.shell.expires > 0 ? Math.min(200, g.shell.expires - p.age()) : 200;
             if (left <= 0) return position(g);
             return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx * m, vy * m, vz * m, left, 0, 0, world.minY(), g.shell.gravity * m, 1, null, null, g);
         }
-        if (kind != NtmGuns.UNIVERSAL) return null;
+        if (kind != NtmGrenades.UNIVERSAL) return null;
         int f = guns.grenadeFuze(p);
         int left = switch (f) {
-            case NtmGuns.FUZE_S3 -> 60;
-            case NtmGuns.FUZE_S7 -> 140;
-            case NtmGuns.FUZE_S15 -> 300;
-            case NtmGuns.FUZE_IMPACT -> 200;
+            case NtmGrenades.FUZE_S3 -> 60;
+            case NtmGrenades.FUZE_S7 -> 140;
+            case NtmGrenades.FUZE_S15 -> 300;
+            case NtmGrenades.FUZE_IMPACT -> 200;
             default -> -1;
         };
         if (left < 0) return null;
-        if (f != NtmGuns.FUZE_IMPACT) left -= guns.grenadeTimer(p);
+        if (f != NtmGrenades.FUZE_IMPACT) left -= guns.grenadeTimer(p);
         if (left <= 0) return position(g);
         if (guns.grenadeGlue(p)) {
             double[] land = new double[3];
@@ -191,7 +191,7 @@ public abstract class AiGrenadesBase {
             return Double.isNaN(land[0]) ? b : g.make(land[0], land[1], land[2]);
         }
         return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left,
-                f == NtmGuns.FUZE_IMPACT ? Math.max(0, IMPACT_ARMED - guns.grenadeTimer(p)) : -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g);
+                f == NtmGrenades.FUZE_IMPACT ? Math.max(0, IMPACT_ARMED - guns.grenadeTimer(p)) : -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g);
     }
 
     static void follow(Staff staff, Object level, Live g) {
@@ -222,7 +222,7 @@ public abstract class AiGrenadesBase {
         partings.add(g.start + "; " + g.parted);
     }
 
-    static void tossed(Staff staff, NtmGuns guns, Object level, Body mob, Body grenade, float yaw, float pitch, double share) {
+    static void tossed(Staff staff, NtmGrenades guns, Object level, Body mob, Body grenade, float yaw, float pitch, double share) {
         if (!trace) return;
         traced++;
         Live live = joined(level, grenade);
@@ -599,7 +599,7 @@ public abstract class AiGrenadesBase {
         return Math.min(1, Math.sqrt(NEAR_SHORT * far / LOB));
     }
 
-    static <T> @Nullable Throw<T> planNow(Staff staff, NtmGuns guns, Object level, Body m, T at, boolean smoke, double down, double smokeForce, Vectors<T> vectors) {
+    static <T> @Nullable Throw<T> planNow(Staff staff, NtmGrenades guns, Object level, Body m, T at, boolean smoke, double down, double smokeForce, Vectors<T> vectors) {
         double dx = vectors.x(at) - m.x(), dz = vectors.z(at) - m.z();
         float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90F;
         // a smoke grenade: thrown softer, going off where it first hits once armed (AiSmoke), for the near throws it wants
@@ -709,7 +709,7 @@ public abstract class AiGrenadesBase {
                 GRAVITY, DRAG, path, land, maker);
     }
 
-    static <T> @Nullable Throw<T> planStick(Staff staff, NtmGuns guns, Object level, double x, double eye, double z, T at, java.util.function.Predicate<T> safe, Vectors<T> vectors) {
+    static <T> @Nullable Throw<T> planStick(Staff staff, NtmGrenades guns, Object level, double x, double eye, double z, T at, java.util.function.Predicate<T> safe, Vectors<T> vectors) {
         double dx = vectors.x(at) - x, dz = vectors.z(at) - z;
         float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90F;
         double share = share(Math.hypot(dx, dz)), force = guns.fragForce() * share, bounce = guns.fragBounce();

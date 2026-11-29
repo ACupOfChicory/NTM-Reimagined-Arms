@@ -67,6 +67,8 @@ public final class Wiring implements Ports {
         // ---- other: hitboxes, GL-54, HUD, tacz, NTM's guns, items
         put(acup.gunfeel.host.GamePause.class, new ClientPause());
         put(acup.gunfeel.host.NtmGuns.class, new NtmGunsPort());
+        put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
+        put(acup.gunfeel.host.NtmGrenades.class, new acup.gunfeel.ai.AiGunner.Grenades());
         put(acup.gunfeel.host.AmmoShelf.class, new AmmoLock.Shelf());
         put(acup.gunfeel.host.MagShelf.class, new acup.gunfeel.gl54.GrenadeMagazine.Shelf());
         put(acup.gunfeel.host.FragWorld.class, new acup.gunfeel.gl54.frag.FragBurst.World());
