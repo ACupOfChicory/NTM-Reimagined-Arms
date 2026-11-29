@@ -59,14 +59,14 @@ class WornGearHitsTest {
     void theHitboxTakesTheDrawnArmorAndGrowsNoPartUnderIt() {
         var boxes = zombie(1);
         var all = new WornGear.Worn(WornGear.Head.ARMOR, true, true, true);
-        assertSame(WornGear.Worn.NOTHING, ModelHits.drawn(all, boxes));
-        assertSame(boxes, WornGear.boxes(boxes, ModelHits.drawn(all, boxes)));
+        assertSame(WornGear.Worn.NOTHING, ModelHitZones.drawn(all, boxes));
+        assertSame(boxes, WornGear.boxes(boxes, ModelHitZones.drawn(all, boxes)));
         var skull = new WornGear.Worn(WornGear.Head.SKULL, true, false, true);
-        assertEquals(new WornGear.Worn(WornGear.Head.SKULL, false, false, false), ModelHits.drawn(skull, boxes));
+        assertEquals(new WornGear.Worn(WornGear.Head.SKULL, false, false, false), ModelHitZones.drawn(skull, boxes));
         var caught = new java.util.ArrayList<>(boxes);
         caught.add(part("mesh/root/wornHead/draws/0/tree/head", -4.75, 24, -4.75, 9.5, 9.5, 9.5, 1));
-        assertSame(WornGear.Worn.NOTHING, ModelHits.drawn(skull, caught));
-        assertSame(WornGear.Worn.NOTHING, ModelHits.drawn(WornGear.Worn.NOTHING, boxes));
+        assertSame(WornGear.Worn.NOTHING, ModelHitZones.drawn(skull, caught));
+        assertSame(WornGear.Worn.NOTHING, ModelHitZones.drawn(WornGear.Worn.NOTHING, boxes));
     }
 
     // the mob AI's bots (BotModel): each arm and leg in two parts, the lower one with 2 px of overlap into the upper
@@ -89,7 +89,7 @@ class WornGearHitsTest {
     void aShotOnABotsHelmetIsInItsHead() {
         var bot = bot();
         var zone = new HeadZone(find(bot, "root/head"), List.of());
-        var grown = WornGear.zones(List.of(zone), ModelHits.armour(HELMET), true, true);
+        var grown = WornGear.zones(List.of(zone), ModelHitZones.armour(HELMET), true, true);
         // on the helmet's face, its top and its side: half a pixel past the head, the helmet's face, its hat's
         for (Vec3 p : new Vec3[] { new Vec3(0, 28 * PX, -4.5 * PX), new Vec3(0, 33 * PX, 0), new Vec3(5 * PX, 28 * PX, 0),
                 new Vec3(0, 28 * PX, -5.5 * PX), new Vec3(5.5 * PX, 33.5 * PX, 0) }) {
@@ -103,12 +103,12 @@ class WornGearHitsTest {
     // a glass block on a bot's head (the GLASS+PAA loadout) is no armour: it grows neither its boxes nor its zones
     @Test
     void aBotsZonesGrowWithItsArmourAlone() {
-        assertSame(HELMET, ModelHits.armour(HELMET));
+        assertSame(HELMET, ModelHitZones.armour(HELMET));
         var glass = new WornGear.Worn(WornGear.Head.BLOCK, true, true, true);
-        assertEquals(new WornGear.Worn(WornGear.Head.NONE, true, true, true), ModelHits.armour(glass));
-        assertSame(WornGear.Worn.NOTHING, ModelHits.armour(WornGear.Worn.NOTHING));
+        assertEquals(new WornGear.Worn(WornGear.Head.NONE, true, true, true), ModelHitZones.armour(glass));
+        assertSame(WornGear.Worn.NOTHING, ModelHitZones.armour(WornGear.Worn.NOTHING));
         assertEquals(new WornGear.Worn(WornGear.Head.NONE, false, false, false),
-                ModelHits.armour(new WornGear.Worn(WornGear.Head.SKULL, false, false, false)));
+                ModelHitZones.armour(new WornGear.Worn(WornGear.Head.SKULL, false, false, false)));
     }
 
     // a husk or a player in a layer's armour (SECURITY, CMB, Schrabidium; Flywheel's ".../armor/slots/<n>/draws/..."):
@@ -122,17 +122,17 @@ class WornGearHitsTest {
         Vec3 collar = new Vec3(0, 24.5 * PX, -3 * PX);
         var grown = WornGear.zones(List.of(new HeadZone(find(boxes, "root/head"), List.of())), HELMET, true, false);
         assertTrue(HeadZoneTests.contains(grown, collar), "the grown head zone takes the collar");
-        assertEquals(ModelHits.Zone.BODY, ModelHits.armourZone(boxes, collar));
-        assertEquals(ModelHits.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(0, 28 * PX, -5 * PX)));
-        assertEquals(WornGear.Worn.NOTHING, ModelHits.unarmoured(new WornGear.Worn(WornGear.Head.ARMOR, true, true, true), boxes));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHits.armourZone(boxes, collar));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(0, 28 * PX, -5 * PX)));
+        assertEquals(WornGear.Worn.NOTHING, ModelHitZones.unarmoured(new WornGear.Worn(WornGear.Head.ARMOR, true, true, true), boxes));
         assertEquals(new WornGear.Worn(WornGear.Head.SKULL, false, false, false),
-                ModelHits.unarmoured(new WornGear.Worn(WornGear.Head.SKULL, true, false, true), boxes));
+                ModelHitZones.unarmoured(new WornGear.Worn(WornGear.Head.SKULL, true, false, true), boxes));
         // a helmet not caught as a layer (an NTM suit's own, drawn otherwise) still grows the head; the chest alone
         // caught leaves the head's growth
         var chestOnly = new java.util.ArrayList<>(zombie(1));
         chestOnly.add(find(boxes, "mesh/root/armor/slots/1/draws/0/tree/body"));
-        assertEquals(HELMET, ModelHits.unarmoured(new WornGear.Worn(WornGear.Head.ARMOR, true, true, false), chestOnly));
-        assertSame(HELMET, ModelHits.unarmoured(HELMET, zombie(1)));
+        assertEquals(HELMET, ModelHitZones.unarmoured(new WornGear.Worn(WornGear.Head.ARMOR, true, true, false), chestOnly));
+        assertSame(HELMET, ModelHitZones.unarmoured(HELMET, zombie(1)));
     }
 
     // the bots' armour caught as its layer's draws (NtmMeshHits: "<part>/armor/draws/0"): a shot on a piece is in the
@@ -145,20 +145,20 @@ class WornGearHitsTest {
         boxes.add(part("root/body/armor/draws/0", -5, 11, -3, 10, 14, 6, 1));
         boxes.add(part("root/right_leg/armor/draws/0", -4.5, 6, -2.5, 5, 6.5, 5, 1));
         boxes.add(part("root/right_arm/armor/draws/0", -9, 18, -3, 6, 7, 6, 1));
-        assertEquals(ModelHits.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(0, 28 * PX, -5 * PX)));
-        assertEquals(ModelHits.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(5 * PX, 32 * PX, 2 * PX)));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(0, 28 * PX, -5 * PX)));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(5 * PX, 32 * PX, 2 * PX)));
         // through the helmet's open face onto the head: the head's own zone decides
         assertNull(ModelHits.armourZone(boxes, new Vec3(0, 28 * PX, -4 * PX)));
         // the chestplate's lower edge over the thigh, and its side by the shoulder
-        assertEquals(ModelHits.Zone.BODY, ModelHits.armourZone(boxes, new Vec3(-2 * PX, 11.5 * PX, -3 * PX)));
-        assertEquals(ModelHits.Zone.BODY, ModelHits.armourZone(boxes, new Vec3(-5 * PX, 20 * PX, 2.5 * PX)));
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.armourZone(boxes, new Vec3(-9 * PX, 21 * PX, 0)));
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.armourZone(boxes, new Vec3(-2 * PX, 9 * PX, -2.5 * PX)));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHits.armourZone(boxes, new Vec3(-2 * PX, 11.5 * PX, -3 * PX)));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHits.armourZone(boxes, new Vec3(-5 * PX, 20 * PX, 2.5 * PX)));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHits.armourZone(boxes, new Vec3(-9 * PX, 21 * PX, 0)));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHits.armourZone(boxes, new Vec3(-2 * PX, 9 * PX, -2.5 * PX)));
         assertNull(ModelHits.armourZone(boxes, new Vec3(1, 1, 1)));
         // Flywheel's draws name the part after "tree"
-        assertEquals(ModelHits.Zone.LIMB, ModelHits.armourPartZone("mesh/root/armor/slots/1/draws/0/tree/right_arm/forearm"));
-        assertEquals(ModelHits.Zone.HEAD, ModelHits.armourPartZone("mesh/root/armor/slots/0/draws/0/tree/head/hat"));
-        assertEquals(ModelHits.Zone.BODY, ModelHits.armourPartZone("mesh/root/armor/slots/1/draws/0/tree/body"));
-        assertFalse(ModelHits.armourPiece("root/head/hat"));
+        assertEquals(ModelHitZones.Zone.LIMB, ModelHitZones.armourPartZone("mesh/root/armor/slots/1/draws/0/tree/right_arm/forearm"));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHitZones.armourPartZone("mesh/root/armor/slots/0/draws/0/tree/head/hat"));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHitZones.armourPartZone("mesh/root/armor/slots/1/draws/0/tree/body"));
+        assertFalse(ModelHitZones.armourPiece("root/head/hat"));
     }
 }

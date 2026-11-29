@@ -15,6 +15,14 @@ class AvatarHitPolicyTest {
         return ModelPoseCapture.collect(root,new PoseStack(),0,0,0,ModelPoseCaptureTest.PARTS).boxes();
     }
     private List<ModelBox> filter(String id,List<ModelBox> boxes) { return AvatarHitPolicy.filter(Identifier.parse(id),boxes); }
+    // the avatars by the game's own Identifier: its equals, as before
+    @Test void avatarsAreThePlayerAndTheMannequin() {
+        var player=Identifier.withDefaultNamespace("player");var mannequin=Identifier.withDefaultNamespace("mannequin");
+        for(String ns:List.of("minecraft","hbm","ntmgunfeel")) for(String path:List.of("player","mannequin","zombie","player/x","players")) {
+            var id=Identifier.fromNamespaceAndPath(ns,path);
+            assertEquals(id.equals(player) || id.equals(mannequin),AvatarHitPolicy.avatar(id),id.toString());
+        }
+    }
     @Test void classicAndSlimKeepTheirRealArmWidthAndVisibleSkinLayer() {
         for(boolean slim:new boolean[]{false,true}) for(String type:List.of("minecraft:player","minecraft:mannequin")) {
             var original=player(slim,0);var body=filter(type,original);

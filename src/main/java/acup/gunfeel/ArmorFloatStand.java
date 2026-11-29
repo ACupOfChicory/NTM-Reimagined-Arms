@@ -19,7 +19,7 @@ final class ArmorFloatStand {
     static void report(String label, LivingEntity target, List<ModelBox> boxes, java.util.function.BiConsumer<Boolean,String> check) {
         var worn = ModelHits.worn(target);
         // as the hitbox takes it (ModelHits.wornBoxes)
-        var grown = WornGear.boxes(boxes, ModelHits.drawn(worn, boxes));
+        var grown = WornGear.boxes(boxes, ModelHitZones.drawn(worn, boxes));
         var lines = new ArrayList<String>();
         lines.add("# " + label + " worn=" + worn + " boxes=" + boxes.size());
         for (int i = 0; i < boxes.size(); i++) {

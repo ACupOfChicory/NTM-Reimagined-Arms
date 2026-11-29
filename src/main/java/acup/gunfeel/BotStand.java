@@ -797,7 +797,7 @@ final class BotStand {
         server.submit(() -> {
             Mob m = (Mob) server.overworld().getEntity(one.getId());
             var boxes = ModelHits.worldBoxes(m);
-            for (var b : boxes) if (ModelHits.suitSlot(b.part()) == 0) suitHelmet[0] = true;
+            for (var b : boxes) if (ModelHitZones.suitSlot(b.part()) == 0) suitHelmet[0] = true;
             var sizes = BotStandHits.sizes(boxes, 180F);
             ClientSmoke.check(true, "броня " + l.name() + " (сведения), px поперёк×вверх×вдоль: " + sizes);
             ROWS.add("размеры\t" + l.name() + "\t" + sizes);
