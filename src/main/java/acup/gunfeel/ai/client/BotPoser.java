@@ -11,6 +11,110 @@ public final class BotPoser extends BotPoserCore {
         BotAnimator.initialize();
     }
 
+    // The statics below hide the inherited ones: a call through an inherited static would initialize only the class that
+    // declares it, so the block above (which installs the clip reader) would not run.
+
+    static float strolling(float speed) {
+        return BotPoserBase.strolling(speed);
+    }
+
+    static float running(float speed) {
+        return BotPoserBase.running(speed);
+    }
+
+    static float pace(float own, float speed, float heading, @Nullable BotGaitOverride o) {
+        return BotPoserBase.pace(own, speed, heading, o);
+    }
+
+    static float pace(float own, float speed, float gait, float heading, @Nullable BotGaitOverride o) {
+        return BotPoserBase.pace(own, speed, gait, heading, o);
+    }
+
+    static float pace(float own, float speed, float gait, float heading, float crouch, @Nullable BotGaitOverride o) {
+        return BotPoserBase.pace(own, speed, gait, heading, crouch, o);
+    }
+
+    static float pace(float own, float speed, float gait, float heading, float crouch, float aim, @Nullable BotGaitOverride o) {
+        return BotPoserBase.pace(own, speed, gait, heading, crouch, aim, o);
+    }
+
+    static float tempo(float speed) {
+        return BotPoserBase.tempo(speed);
+    }
+
+    static float stride(float speed) {
+        return BotPoserBase.stride(speed);
+    }
+
+    static float phase(String name, BotClip c) {
+        return BotPoserBase.phase(name, c);
+    }
+
+    static boolean gaitLegs(float speed, float gait, float heading, float walkPos, @Nullable BotGaitOverride o, float[] out, float[] a) {
+        return BotPoserBase.gaitLegs(speed, gait, heading, walkPos, o, out, a);
+    }
+
+    static boolean gaitLegs(float speed, float gait, float heading, float walkPos, float aim, @Nullable BotGaitOverride o, float[] out,
+            float[] a) {
+        return BotPoserBase.gaitLegs(speed, gait, heading, walkPos, aim, o, out, a);
+    }
+
+    public static String[] gaitClips(float heading) {
+        return BotPoserBase.gaitClips(heading);
+    }
+
+    static float[] strolled(float[] ws, float stroll) {
+        return BotPoserBase.strolled(ws, stroll);
+    }
+
+    static float[] aimed(float[] ws, float aim) {
+        return BotPoserBase.aimed(ws, aim);
+    }
+
+    static float[] shares(float speed, float gait, float heading, @Nullable BotGaitOverride o, float aim) {
+        return BotPoserBase.shares(speed, gait, heading, o, aim);
+    }
+
+    public static float[] gaitWeights(float speed, float heading) {
+        return BotPoserBase.gaitWeights(speed, heading);
+    }
+
+    public static float gaitOf(float speed) {
+        return BotPoserBase.gaitOf(speed);
+    }
+
+    public static float[] gaitShares(float gait, float heading) {
+        return BotPoserBase.gaitShares(gait, heading);
+    }
+
+    static boolean dash(byte kind) {
+        return BotPoserBase.dash(kind);
+    }
+
+    static float kneeFor(float reach) {
+        return BotPoserCore.kneeFor(reach);
+    }
+
+    static @Nullable BotClip throwClip() {
+        return BotPoserCore.throwClip();
+    }
+
+    static @Nullable BotClip rollClip() {
+        return BotPoserCore.rollClip();
+    }
+
+    static boolean throwing(BotAnimator.Frame f) {
+        return BotPoserCore.throwing(f);
+    }
+
+    public static float crawlWeight(float lying, float speed) {
+        return BotPoserCore.crawlWeight(lying, speed);
+    }
+
+    static float crouchBack(float heading) {
+        return BotPoserCore.crouchBack(heading);
+    }
+
     private BotPoser() {
     }
 
