@@ -9,8 +9,9 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class ArmRestSameTest {
+    // bit for bit, any NaN as a NaN: its sign is the JIT's choice of operand order
     static void bits(float a, float b) {
-        assertEquals(Float.floatToRawIntBits(a), Float.floatToRawIntBits(b));
+        assertEquals(Float.floatToIntBits(a), Float.floatToIntBits(b));
     }
 
     static void vector(Vector3f a, Vector3f b) {
@@ -109,7 +110,7 @@ class ArmRestSameTest {
         }
         public boolean middle(Object item, Vector3f m) { calls.add("middle"); m.set(mid); return middle; }
         public void placed(Object item, Vector3f b, Vector3f f, Vector3f d, Vector3f local, float len) {
-            calls.add(raw(b) + raw(f) + raw(d) + raw(local) + Float.floatToRawIntBits(len));
+            calls.add(raw(b) + raw(f) + raw(d) + raw(local) + Float.floatToIntBits(len));
         }
         public boolean animating() { calls.add("animating"); return animating; }
         public Vector3f[] corners(Object item) {
@@ -118,7 +119,7 @@ class ArmRestSameTest {
         }
         public Matrix4f moved(Object item) { calls.add("moved"); return moved; }
         static String raw(Vector3f v) {
-            return List.of(Float.floatToRawIntBits(v.x), Float.floatToRawIntBits(v.y), Float.floatToRawIntBits(v.z)).toString();
+            return List.of(Float.floatToIntBits(v.x), Float.floatToIntBits(v.y), Float.floatToIntBits(v.z)).toString();
         }
     }
 

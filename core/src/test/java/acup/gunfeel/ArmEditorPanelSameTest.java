@@ -27,8 +27,8 @@ class ArmEditorPanelSameTest {
         }
         public void slider(ArmEditor.Setting s,int x,int y,int w,int h,String hint) {
             sliders.add(new Slider(s.text(),hint,x,y,w,h));
-            assertEquals(Double.doubleToRawLongBits(ArmEditorPanelOld.initial(s)),
-                    Double.doubleToRawLongBits(ArmEditorPanel.initial(s)));
+            assertEquals(Double.doubleToLongBits(ArmEditorPanelOld.initial(s)),
+                    Double.doubleToLongBits(ArmEditorPanel.initial(s)));
             assertEquals(ArmEditorPanelOld.sliderTip(s,hint),ArmEditorPanel.sliderTip(s,hint));
             assertEquals(ArmEditorPanelOld.typingTip(s),ArmEditorPanel.typingTip(s));
             for(double value:new double[]{0,.125,.5,1,Double.NaN}) {
