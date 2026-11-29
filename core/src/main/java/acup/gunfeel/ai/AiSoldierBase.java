@@ -620,7 +620,7 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> {
         else if (c != null && breaksContact(bot, tick) && breakContact(bot, level, c, tick)) {
         }
         // in sight, sitting behind low cover (its legs hidden, still): a grenade over it
-        else if (c != null && c.state == TargetMemory.State.VISIBLE && contactSits(c) && grenade(bot, level, vectors.make(c.x, c.y, c.z), tick, false)) {
+        else if (c != null && c.state == TargetMemory.State.VISIBLE && sits(c) && grenade(bot, level, vectors.make(c.x, c.y, c.z), tick, false)) {
         }
         else if (c != null && c.state == TargetMemory.State.VISIBLE) combat(bot, level, c, tick);
         // its squad's flanker: round the side of the place they went out of sight, to cover that sees it
@@ -1807,8 +1807,6 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> {
     /** 26.2: AiUnderFire.on(). */
     abstract boolean underFireOn();
 
-    /** 26.2: sits(c). */
-    abstract boolean contactSits(TargetMemory.Contact c);
 
     /** 26.2: AiTerrain.ON. */
     abstract boolean terrainOn();
@@ -1831,56 +1829,22 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> {
     /** 26.2: event(B bot, long tick, String what). */
     abstract void event(B bot, long tick, String what);
 
-    /** 26.2: grenade(B bot, Object level, V at, long tick, boolean lost). */
-    abstract boolean grenade(B bot, Object level, V at, long tick, boolean lost);
 
-    /** 26.2: dodge(B bot, Object level, long tick). */
-    abstract boolean dodge(B bot, Object level, long tick);
 
-    /** 26.2: hit(B bot, Object level, TargetMemory.Noise n, long tick). */
-    abstract void hit(B bot, Object level, TargetMemory.Noise n, long tick);
 
-    /** 26.2: blindFire(B bot, Object level, V at, boolean aimThere, long tick). */
-    abstract boolean blindFire(B bot, Object level, V at, boolean aimThere, long tick);
 
-    /** 26.2: fallBack(B bot, Object level, TacticalMapBase map, TargetMemory.Contact c, V eye, long tick). */
-    abstract boolean fallBack(B bot, Object level, TacticalMapBase map, TargetMemory.Contact c, V eye, long tick);
 
-    /** 26.2: breakContact(B bot, Object level, TargetMemory.Contact c, long tick). */
-    abstract boolean breakContact(B bot, Object level, TargetMemory.Contact c, long tick);
 
-    /** 26.2: moveFiring(B bot, long cell, double speed, @Nullable V look, long tick, String what, Why why). */
-    abstract void moveFiring(B bot, long cell, double speed, @Nullable V look, long tick, String what, Why why);
 
-    /** 26.2: moveFiring(B bot, long cell, double speed, @Nullable V look, long tick, String what, Why why, double near). */
-    abstract void moveFiring(B bot, long cell, double speed, @Nullable V look, long tick, String what, Why why, double near);
 
-    /** 26.2: flank(B bot, Object level, TargetMemory.Contact c, long tick). */
-    abstract boolean flank(B bot, Object level, TargetMemory.Contact c, long tick);
 
-    /** 26.2: suppress(B bot, TargetMemory.Contact c, long tick, @Nullable V wayOut). */
-    abstract void suppress(B bot, TargetMemory.Contact c, long tick, @Nullable V wayOut);
 
-    /** 26.2: hold(B bot, Object level, TargetMemory.Contact c, long tick). */
-    abstract void hold(B bot, Object level, TargetMemory.Contact c, long tick);
 
-    /** 26.2: shelter(B bot, long cell, TargetMemory.@Nullable Contact c, long tick). */
-    abstract void shelter(B bot, long cell, TargetMemory.@Nullable Contact c, long tick);
 
-    /** 26.2: fought(B bot, Object level, long tick). */
-    abstract boolean fought(B bot, Object level, long tick);
 
-    /** 26.2: search(B bot, Object level, TargetMemory.Contact c, long tick). */
-    abstract void search(B bot, Object level, TargetMemory.Contact c, long tick);
 
-    /** 26.2: alert(B bot, Object level, TargetMemory.Noise n, long tick). */
-    abstract void alert(B bot, Object level, TargetMemory.Noise n, long tick);
 
-    /** 26.2: ordered(B bot, Object level, long tick). */
-    abstract boolean ordered(B bot, Object level, long tick);
 
-    /** 26.2: idle(B bot, long tick). */
-    abstract void idle(B bot, long tick);
 
     /** 26.2: AiPose.withStance(stance). */
     abstract Object poseStance(Object pose, byte stance);
@@ -1895,4 +1859,1080 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> {
 
     /** 26.2: Mth.atan2(y, x). */
     abstract double atan2(double y, double x);
+
+    /** this is its near throw's grenade, and it is down behind its cover for it (AiGrenades: it does not run from it) */
+    boolean downFor(Object g) {
+        return grenadeId(g) == downGrenade;
+    }
+
+    /**
+     * How high it is for its near throw's shield (AiGrenades.shielded): while its arm goes over and the ticks it takes
+     * to get down (DOWN_GETS), as high as it will be down (the grenade is far from going off then); then as high as it
+     * is (not down after all: 0, it runs as from any)
+     */
+    double downShield(B bot, long tick) {
+        if (tick < throwUntil + DOWN_GETS) return downHeight;
+        boolean down = downLying ? bot.prone().lying() : bot.body.stance() == Stance.CROUCH;
+        return down ? bot.body.bbHeight() : 0;
+    }
+
+    /** the stands: why it is not down for its near throw, as words (its pose, a slide or roll, may it lie, its feet, ticks since its arm went over) */
+    String downWhy(B bot, long tick) {
+        return String.format(java.util.Locale.ROOT, " (%s, %d ticks after the throw, pose %s, dash %d, may lie %s, on its feet %s, mode %s, running from %s)", downLying ? "to lie" : "to crouch",
+                tick - throwUntil, poseName(bot.body), bot.dash().kind(tick), AiProneBase.may(bot.body, proneOn()), bot.body.onGround(), mode, dodgeFrom == null ? "none" : String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", vectors.x(dodgeFrom), vectors.y(dodgeFrom), vectors.z(dodgeFrom)));
+    }
+
+    /** a line of its own in the decision journal (AiSupply) */
+    void note(B bot, long tick, String what) {
+        event(bot, tick, what);
+    }
+
+    // ------------------------------------------------------------------ grenades
+
+    /** in sight with its legs hidden (behind low cover, a beam over them: only its head and chest show) and still */
+    static boolean sits(TargetMemory.Contact c) {
+        return c.parts != 0 && (c.parts & SensesBase.LEGS) == 0 && c.vx * c.vx + c.vz * c.vz <= SITS * SITS;
+    }
+
+    /**
+     * A grenade at a target behind cover (lost there, or sitting there in sight): from its cover, the place 8 to 26
+     * blocks off, one of its own left, none thrown by it or its squad a short while; thrown if one bursts within 3
+     * blocks of the place and none of its own near the burst (AiGrenades.plan). Nearer than 15 blocks, a near throw:
+     * only where it can get down (lying if it may, else crouching) all of it behind blocks from the burst, and it stays
+     * down till that has gone off. Whether it threw.
+     */
+    boolean grenade(B bot, Object level, V at, long tick, boolean lost) {
+        AiSoldierBase<?, V> os;
+        if (!grenadesOn() || bot.grenades <= 0 || spot == null || tick < nextTry || tick - lastThrow < THROW_GAP) return false;
+        if (mode != Mode.COVER && mode != Mode.PEEK && mode != Mode.HOLD || !bot.mover().arrived() || bot.prone().lying() || bot.gunner().reloading()) return false;
+        Body m = bot.body;
+        // none thrown swimming
+        if (AiWaterBase.swims(m)) return false;
+        double d = vectors.distanceTo(position(m), at);
+        if (d < AiGrenadesBase.CLOSE || d > AiGrenadesBase.FAR) return false;
+        AiSquadsBase.Squad<B> s = AiSquadsBase.squadOf(bot);
+        if (s != null) for (B o : s.bots)
+            if (o != bot && (os = soldier(o)) != null && tick - os.lastThrow < SQUAD_THROW_GAP) return false;
+        if (!AiGrenadesBase.mayPlan(level, tick)) return false;
+        nextTry = tick + TRY_GAP;
+        boolean close = d < AiGrenadesBase.NEAR, lie = close && AiProneBase.may(m, proneOn());
+        double down = !close ? 0 : lie ? Stance.PRONE_HEIGHT : m.height(Stance.CROUCH);
+        AiGrenadesBase.Throw<V> t = grenadePlan(level, m, at, false, down);
+        if (t == null) return false;
+        planned = t.burst();
+        var g = grenadeToss(level, m, t);
+        bot.grenades--;
+        keepGrenades(bot);
+        lastThrow = tick;
+        throwUntil = tick + THROW_TICKS;
+        thrown++;
+        if (grenadeTrace()) throwNote = String.format(java.util.Locale.ROOT, "%s throw at %.1f blocks", close ? lie ? "a near (lying)" : "a near (crouched)" : "a", d);
+        if (close) {
+            downGrenade = grenadeId(g);
+            downHeight = down;
+            downLying = lie;
+            downUntil = tick + AiGrenadesBase.FUSE + DOWN_AFTER;
+            closeThrows++;
+        }
+        say(level, bot, AiVoiceBase.Line.FRAG_OUT, tick);
+        gFire(bot.gunner(), false);
+        why = Why.THROW;
+        if (close) event(bot, tick, lost ? "a near grenade where they went out of sight, then down" : "a near grenade at one behind cover, then down");
+        else event(bot, tick, lost ? "a grenade where they went out of sight" : "a grenade at one behind cover");
+        return true;
+    }
+
+    /**
+     * A grenade it knows of to burst within 10 blocks of it (13 once it runs; one of its own side's: 17, 19, and no
+     * block keeps that one off): it runs to the nearest place out of its reach or behind a block from it, and stays
+     * there till it bursts; then back to the fight, cover sought anew. Behind a block from it already, or with nowhere
+     * to run, it fights on where it is. Whether it runs.
+     */
+    boolean dodge(B bot, Object level, long tick) {
+        Object dg = AiGrenadesBase.any(level) ? grenadeDanger(level, bot, dodgeFrom == null ? AiGrenadesBase.DANGER : AiGrenadesBase.DANGER + 3) : null;
+        if (dg == null) {
+            if (dodgeFrom != null) {
+                dodgeFrom = null;
+                refugeFrom = null;
+                dodgeCell = Long.MIN_VALUE;
+                dodgeTried.clear();
+                // no cover to go back to: it stops where it ran to, and seeks some (not all who ran at once)
+                if (spot == null) bot.mover().stop();
+                nextQuery = tick + bot.body.random().nextInt(10);
+            }
+            return false;
+        }
+        V b = dangerBurst(dg);
+        // behind a block from it where it is, all of it (not its own side's: AiGrenades.cover): it stays and fights on
+        if (dodgeFrom == null && AiGrenadesBase.cover(voxels(level), vectors.x(b), vectors.y(b), vectors.z(b), bot.body.x(), bot.body.y(), bot.body.z(), dangerOwn(dg))) return false;
+        boolean first = dodgeFrom == null;
+        if (first) {
+            dodges++;
+            say(level, bot, AiVoiceBase.Line.GRENADE, tick);
+            event(bot, tick, "a grenade near: runs from it");
+        }
+        if (dodgeCell != Long.MIN_VALUE && bot.mover().failed()) {
+            dodgeTried.add(dodgeCell);
+            dodgeCell = Long.MIN_VALUE;
+        }
+        // sought again once the burst has gone 2 blocks from where the refuge was sought from, or the refuge is in its
+        // reach now (not behind a block from it; its own side's: a block short of where it was sought, not at once), or
+        // in another's it knows of (one thrown since it chose it)
+        boolean moved = refugeFrom != null && vectors.distanceToSqr(refugeFrom, b) > 4 || dodgeCell != Long.MIN_VALUE
+                && (!AiGrenadesBase.safe(voxels(level), vectors.x(b), vectors.y(b), vectors.z(b), dodgeCell, dangerOwn(dg) ? dangerClear(dg) - 1 : dangerClear(dg), dangerOwn(dg))
+                        || grenadeOthersReach(level, bot.body, b, dodgeCell));
+        dodgeFrom = b;
+        if ((dodgeCell == Long.MIN_VALUE || moved) && tick >= nextRefuge && AiGrenadesBase.mayRefuge(level, tick)) {
+            nextRefuge = tick + REFUGE_AGAIN;
+            refugeFrom = b;
+            long cell = grenadeRefuge(level, bot.body, b, dangerClear(dg), dangerOwn(dg), dodgeTried);
+            if (cell != Long.MIN_VALUE) {
+                dodgeCell = cell;
+                if (spot != null) drop(bot);
+                bot.mover().goTo(cell, 0.5, RUN);
+                mode(Mode.TO_COVER, tick);
+            }
+        }
+        // nowhere to run to (yet): it fights on where it is
+        if (dodgeCell == Long.MIN_VALUE) return false;
+        gFire(bot.gunner(), false);
+        throwUntil = Long.MIN_VALUE;
+        why = Why.GRENADE;
+        return true;
+    }
+
+    void hit(B bot, Object level, TargetMemory.Noise n, long tick) {
+        V from = vectors.make(n.x, n.y + 1.5, n.z);
+        watch = from;
+        gFire(bot.gunner(), false);
+        gAim(bot.gunner(), from);
+        // turned at once: the next look sees whoever shot
+        float yaw = (float) (atan2(n.z - bot.body.z(), n.x - bot.body.x()) * GameMath.RAD_TO_DEG) - 90F;
+        control.yHeadRot(bot.body, yaw);
+        control.yRot(bot.body, yaw);
+        why = Why.HIT;
+        say(level, bot, AiVoiceBase.Line.HIT, tick);
+        event(bot, tick, "hit from out of sight: turns there");
+        // hurt by someone (not a blast no one set off): the one it lost did it; it watches, looks out and searches
+        // where the shot came from, not where it lost them
+        if (bot.memory.wasShot(n.tick)) bot.memory.shotFrom(n.x, n.y, n.z, tick);
+        // hit in its cover: whoever shot sees into it, wherever the rough guess of where from puts them (a guess a few
+        // blocks off could fall behind a wall and leave it in the cover it was shot in). Other cover if there is any,
+        // once in a while (a burst's every hit is no new news), and not while on its way to cover already
+        if (spot != null && mode != Mode.TO_COVER && ask(bot, Ask.HIT_MOVE, tick - lastHitMove > HIT_MOVE_GAP, tick)) {
+            lastHitMove = tick;
+            // asked as if it had none: the query keeps the current place (past the cells it is not to take, with a
+            // bonus) and would send it back where it was shot
+            CoverQuery.Spot was = spot;
+            long s = was.cell();
+            spot = null;
+            boolean had = !unreachable.add(s);
+            CoverQuery.Spot other = query(bot, level, map(level), List.of(from), true, false);
+            if (other != null && other.cell() != s) {
+                go(bot, level, other, List.of(from));
+                relocations++;
+                why = Why.HIT_COVER;
+                say(level, bot, AiVoiceBase.Line.MOVING, tick);
+                event(bot, tick, "hit in its cover: other cover");
+            } else {
+                spot = was;
+                if (!had) unreachable.remove(s);
+            }
+        }
+        if (spot == null) {
+            nextQuery = tick + QUERY_EVERY;
+            if (takeCover(bot, level, map(level), List.of(from), true)) why = Why.HIT_COVER;
+        }
+    }
+
+    /**
+     * Pinned down behind low cover (shots close past it: AiProne.pinned), the place they are known to be in the open:
+     * it stays down and holds its gun up over the cover, with no look along it, for bursts at that place (its shots
+     * spread three times the gun's: AiGunner.blind). Not into a wall: a block that stops bullets between its gun and
+     * there (past its own cover, which the gun is held up over), and it holds fire. aimThere: it aims at that place
+     * (a target lost); else its aim stays as it is (a target it follows, in a fight: no new spot each tick for its
+     * hand). Whether it fires blind this tick.
+     */
+    boolean blindFire(B bot, Object level, V at, boolean aimThere, long tick) {
+        AiGunnerBase g = bot.gunner();
+        if (!blindOn || bot.prone().lying() || !bot.prone().pinned(tick) || g.reloading() || g.loaded() == 0) return false;
+        // from where its gun will be: in its raised hand over its head, turned to the place (the bullet starts there)
+        float yaw = (float) Math.toDegrees(Math.atan2(vectors.z(at) - bot.body.z(), vectors.x(at) - bot.body.x())) - 90F;
+        V gun = add(position(bot.body), blindMuzzle(AiPoseBase.CROUCH, 0F, yaw, bot.body.leftHanded()));
+        // a block over it in the way of its hand: the shot starts at its eye (MixinAiLeanShot), and is checked from there
+        V eye = add(position(bot.body), 0, crouchEyeHeight(), 0);
+        if (!VoxelRay.clear(voxels(level), vectors.x(eye), vectors.y(eye), vectors.z(eye), vectors.x(gun), vectors.y(gun), vectors.z(gun), Voxel.MOVE_MASK)) gun = eye;
+        if (VoxelRay.blocked(voxels(level), vectors.x(gun), vectors.y(gun), vectors.z(gun), vectors.x(at), vectors.y(at), vectors.z(at), Voxel.PROTECT_MASK) >= 0) {
+            blindWalled++;
+            return false;
+        }
+        crouch = true;
+        g.blind = true;
+        if (aimThere) gAim(g, at);
+        gFire(g, burst(bot, tick, false));
+        blindTicks++;
+        why = Why.BLIND;
+        return true;
+    }
+
+    /**
+     * Shaken (AiConfidence.fallsBack; FM 3-21.8's bounding back): to cover at least BACK_STEP farther from the threat,
+     * from cover it has got to, a moment there between two (BACK_GAP); in a squad only while one of the rest covers
+     * it and fewer than half are on the move (AiSquads.mayMove): the squad goes back in waves. Whether it went.
+     */
+    boolean fallBack(B bot, Object level, TacticalMapBase map, TargetMemory.Contact c, V eye, long tick) {
+        // a moment in the cover it fell back to before the next (from when it got there)
+        if (backTo != Long.MIN_VALUE && spot != null && spot.cell() == backTo && bot.mover().arrived() && backAt == Long.MIN_VALUE) backAt = tick;
+        if (backAt != Long.MIN_VALUE && tick < backAt + BACK_GAP) return false;
+        if (!bot.confidence.fallsBack(tick) || tick < nextBack || bot.prone().lying() || mode == Mode.TO_COVER && !bot.mover().arrived()) return false;
+        // hit a moment ago where it waits: it goes at once, covered or not (FM 3-21.8: under effective fire, move)
+        long shot = bot.memory.shotTick();
+        boolean hit = shot != Long.MIN_VALUE && tick - shot < BACK_HIT;
+        if (waves && !hit && !AiSquadsBase.mayMoveNow(bot)) return false;
+        nextBack = tick + BACK_GAP;
+        List<V> all = threats(bot, c, eye);
+        V t = all.get(0);
+        CoverQuery.Spot to = query(bot, level, map, all, false, true, null, Math.hypot(bot.body.x() - vectors.x(t), bot.body.z() - vectors.z(t)) + BACK_STEP);
+        if (to == null || spot != null && to.cell() == spot.cell()) return false;
+        // smoke between it and the threat first, one of its squad at a time; it is off at once, the arm going over on the way
+        boolean smoked = smoke(bot, level, t, tick);
+        go(bot, level, to, all);
+        backTo = to.cell();
+        fallBacks++;
+        if (!smoked) say(level, bot, AiVoiceBase.Line.FALLING_BACK, tick);
+        event(bot, tick, smoked ? "shaken: smoke, falls back" : "shaken: falls back");
+        why = Why.FALL_BACK;
+        return true;
+    }
+
+    /** breaking contact (C5): its smoke at the foe in sight (as on a fall back), then on by its order */
+    boolean breakContact(B bot, Object level, TargetMemory.Contact c, long tick) {
+        if (c.state == TargetMemory.State.VISIBLE) smoke(bot, level, vectors.make(c.x, c.y, c.z), tick);
+        return ordered(bot, level, tick);
+    }
+
+    /**
+     * On its way in its squad's crossing (AiCrossing): to the cell, nothing else; a foe in sight and it not swimming,
+     * it fires as it goes; else it looks where it is told.
+     */
+    void crossing(B bot, long cell, double speed, @Nullable V look, long tick, String what) {
+        moveFiring(bot, cell, speed, look, tick, what, Why.CROSS);
+    }
+
+    /** the same for another errand of its side's (why: what it is): AiCrossing's scout, AiBunker's thrower */
+    void moveFiring(B bot, long cell, double speed, @Nullable V look, long tick, String what, Why why) {
+        moveFiring(bot, cell, speed, look, tick, what, why, 0.6);
+    }
+
+    /** the same, there within this far of the cell's middle (blocks) */
+    void moveFiring(B bot, long cell, double speed, @Nullable V look, long tick, String what, Why why, double near) {
+        Object level;
+        if (spot != null) drop(bot);
+        if (bot.mover().failed() && bot.mover().goalIs(cell)) bot.mover().stop();
+        if (!bot.mover().goalIs(cell)) {
+            bot.mover().costs(PathSearch.Cost.NONE);
+            bot.mover().goTo(cell, near, speed);
+            event(bot, tick, what);
+        }
+        mode(bot.mover().arrived() ? Mode.COVER : Mode.TO_COVER, tick);
+        this.why = why;
+        TargetMemory.Contact c = bot.memory.focus(bot.body.x(), bot.body.z());
+        if (c != null && c.state == TargetMemory.State.VISIBLE && !AiWaterBase.swims(bot.body)) {
+            V at = vectors.make(c.x, c.y + 1.1, c.z);
+            watch = at;
+            gAim(bot.gunner(), at);
+            // its wave beside it at the edge, before it in the water: none of them in the cone (AiSoldier.COVER_CONE)
+            gFire(bot.gunner(), !((level = serverLevel(bot)) != null) || !friendInLine(level, bot.body, leanEye(bot.body), at, COVER_CONE));
+        } else {
+            gFire(bot.gunner(), false);
+            if (look != null) {
+                watch = look;
+                gAim(bot.gunner(), look);
+            }
+        }
+    }
+
+    /**
+     * the cover's fire in its squad's crossing (AiCrossing): where it stands, at the place, a burst of BURST ticks every
+     * BURST_EVERY; none while lifted (its own at the place)
+     */
+    void coverFire(B bot, V at, long tick, boolean lifted) {
+        Object level;
+        // its own swimming across the line to the foe: at a burst's start the aim goes aside along the far bank, a few
+        // blocks, till the line is clear (fire on the ground about it, not through them)
+        if ((tick + bot.body.id()) % COVER_EVERY == 0 && (level = serverLevel(bot)) != null) {
+            coverAside = 0;
+            V eye = leanEye(bot.body);
+            double dx = vectors.x(at) - vectors.x(eye), dz = vectors.z(at) - vectors.z(eye), d = Math.hypot(dx, dz);
+            if (d > 1e-3)
+                for (double k : COVER_ASIDE) {
+                    if (!friendInLine(level, bot.body, eye, add(at, -dz / d * k, 0, dx / d * k), COVER_CONE)) {
+                        coverAside = k;
+                        break;
+                    }
+                }
+            coverDx = d > 1e-3 ? -dz / d : 0;
+            coverDz = d > 1e-3 ? dx / d : 0;
+        }
+        at = add(at, coverDx * coverAside, 0, coverDz * coverAside);
+        watch = at;
+        gAim(bot.gunner(), at);
+        why = Why.CROSS;
+        AiGunnerBase g = bot.gunner();
+        if (g.loaded() == 0 && g.ammo.any()) {
+            gFire(g, false);
+            gReload(g);
+            return;
+        }
+        // its own gone in at the place: the fire lifted, the gun kept on it
+        // and each shot: none of its own in a cone wider than a shot's (a rifle's spread over those at the water's edge,
+        // over those swimming low)
+        gFire(g, !lifted && (tick + bot.body.id()) % COVER_EVERY < COVER_BURST && (level = serverLevel(bot)) != null
+                && !friendInLine(level, bot.body, leanEye(bot.body), at, COVER_CONE));
+    }
+
+    // ------------------------------------------------------------------ in a squad
+
+    /**
+     * Its squad's flanker, a target out of sight: once a loss, while one of the rest covers it, to cover that hides it
+     * from the place the target went out of sight and looks out on it from 45 degrees or more off the line from there
+     * to the squad (the side the target does not watch). There it looks out soon (coverCycle), and the fight goes on
+     * from there. Whether it went.
+     */
+    boolean flank(B bot, Object level, TargetMemory.Contact c, long tick) {
+        // holding back (AiConfidence): no way round the side
+        if (c.lostTick == flankLost || tick < nextFlank || !squadFlanks(bot, c.id) || bot.prone().lying() || mode == Mode.SEARCH
+                || mode == Mode.TO_COVER && !bot.mover().arrived() || bot.confidence.holdsBack(tick))
+            return false;
+        V middle = squadMiddle(bot);
+        if (middle == null || !AiSquadsBase.mayMoveNow(bot)) return false;
+        if (c.lostTick != triedLost) {
+            triedLost = c.lostTick;
+            tried = 0;
+        }
+        if (tried >= FLANK_TRIES) return false;
+        tried++;
+        nextFlank = tick + FLANK_AGAIN;
+        flankTries++;
+        List<V> from = List.of(vectors.make(c.lostX, c.lostY + 1.5, c.lostZ));
+        CoverQuery.Spot to = query(bot, level, map(level), from, true, true, middle);
+        if (to == null || spot != null && to.cell() == spot.cell()) return false;
+        flankLost = c.lostTick;
+        go(bot, level, to, from);
+        quickLook = true;
+        // a look out from there, and only then a hunt
+        blindLost = Long.MIN_VALUE;
+        flanks++;
+        why = Why.FLANK;
+        say(level, bot, AiVoiceBase.Line.FLANKING, tick);
+        event(bot, tick, "its squad's flanker: round the side");
+        return true;
+    }
+
+    /**
+     * One of its squad on the move, a target out of sight a moment ago: from its cover, a burst every few seconds at
+     * the bunker's slit they went behind (AiBunker), else at the way out it watches (wayOut, not null; the first burst
+     * waits till it is chosen), else at the place they went out of sight; out at a peek it sees that from if it has one,
+     * or up over low cover, and back in. The base of fire fires at the slit or where they went, a long burst, reloads less, and steps out
+     * beside its cover where that is in the way. The target there keeps its head down, or shows it.
+     */
+    void suppress(B bot, TargetMemory.Contact c, long tick, @Nullable V wayOut) {
+        Object sl;
+        Object level;
+        CoverQuery.Spot s = spot;
+        // gone behind a bunker's slit it sees: at the slit (AiBunker); one watching a way out: at that
+        V slit = (sl = serverLevel(bot)) != null ? bunkerSlitFor(sl, bot, c, tick) : null;
+        V lost = slit != null ? slit : wayOut != null ? wayOut : vectors.make(c.lostX, c.lostY + 1.1, c.lostZ);
+        watch = lost;
+        AiGunnerBase g = bot.gunner();
+        gAim(g, lost);
+        boolean low = s.peek() == s.cell() || !s.hasPeek();
+        boolean base = AiSquadsBase.baseOfFire(bot);
+        why = Why.SUPPRESS;
+        if (!suppressing) {
+            gFire(g, false);
+            if (mode == Mode.PEEK || mode == Mode.HOLD) mode(Mode.COVER, tick);
+            if (!bot.mover().goalIs(s.cell())) bot.mover().goTo(s.cell(), 0.35, WALK);
+            // the base of fire fires its magazine down: it reloads when a burst's worth is not left
+            boolean reload = g.loaded() >= 0 && g.loaded() < (base ? Math.min(BASE_LEFT, Math.max(1, g.capacity() / 3)) : Math.max(1, g.capacity() / 3))
+                    && g.ammo.any();
+            if (reload) gReload(g);
+            crouch = low && bot.mover().arrived();
+            // its way out still to be chosen (ExitSpots.mayPick put it off): the burst waits for it, not begun where they went
+            // (the base of fire fires where they went, one at a bunker's slit fires at that: no way out for them)
+            if (bot.mover().arrived() && !reload && !g.reloading() && g.loaded() != 0 && tick >= nextSuppress && (base || slit != null || !exitPending())) {
+                suppressing = true;
+                suppressSince = tick;
+                // its one burst: a rifleman's usual one, the base of fire's a long one
+                burstUntil = base ? tick + BASE_BURST_MIN + bot.body.random().nextInt(BASE_BURST_MAX - BASE_BURST_MIN) : 0;
+                if (base) bursts++;
+                suppressions++;
+                if (!low) {
+                    // a burst for others is no look out of its own: not counted toward other cover (choosePeek)
+                    int here = peeksHere, ofCover = coverPeeks, run = longestPeekRun;
+                    long last = lastPeek;
+                    peekOut(bot, lost);
+                    peeksHere = here;
+                    coverPeeks = ofCover;
+                    longestPeekRun = run;
+                    lastPeek = last;
+                    mode(Mode.PEEK, tick);
+                    peekSince = tick;
+                } else if (base && steppedFrom == s.cell() && (level = serverLevel(bot)) != null) sidestep(bot, level, lost);
+                event(bot, tick, "one of its squad on the move: a burst where they went");
+            }
+            return;
+        }
+        // out, or up over low cover: one burst at the place, then back in
+        boolean there = bot.mover().arrived();
+        gFire(g, there && bot.prone().upright(tick) && burst(bot, tick, false));
+        // its own cover in the way of the burst (high, with no place beside it to fire from): the base of fire steps out
+        // beside it, and from then on at once
+        if (base && there && g.coverTicks > BASE_BLOCKED && (level = serverLevel(bot)) != null) {
+            g.coverTicks = 0;
+            steppedFrom = s.cell();
+            burstUntil += BASE_BLOCKED;
+            sidestep(bot, level, lost);
+            event(bot, tick, "its cover in the way of its burst: a step aside");
+        }
+        boolean done = there && burstUntil != 0 && tick > burstUntil;
+        if (done || tick - suppressSince > PEEK_BLIND + (base ? BASE_BURST_MAX : 40) || g.loaded() == 0) {
+            suppressing = false;
+            gFire(g, false);
+            nextSuppress = tick + (base ? BASE_GAP_MIN + bot.body.random().nextInt(BASE_GAP_MAX - BASE_GAP_MIN)
+                    : SUPPRESS_GAP_MIN + bot.body.random().nextInt(SUPPRESS_GAP_MAX - SUPPRESS_GAP_MIN));
+            if (!low || steppedFrom == s.cell()) {
+                bot.mover().goTo(s.cell(), 0.35, WALK);
+                mode(Mode.COVER, tick);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ out of sight
+
+    /** it stays (in cover if it has any) and watches where they were last seen */
+    void hold(B bot, Object level, TargetMemory.Contact c, long tick) {
+        V lost = vectors.make(c.lostX, c.lostY + 1.1, c.lostZ), look = lookFor(bot, c, tick);
+        watch = look;
+        gFire(bot.gunner(), false);
+        gAim(bot.gunner(), look);
+        // (and back from beside its cover, where its burst for those on the move took it: suppress)
+        if (spot != null && (mode == Mode.PEEK || steppedFrom == spot.cell() && !bot.mover().goalIs(spot.cell()))) bot.mover().goTo(spot.cell(), 0.35, WALK);
+        if (spot == null && tick >= nextQuery) {
+            nextQuery = tick + QUERY_EVERY * 3;
+            takeCover(bot, level, map(level), List.of(vectors.make(c.lostX, c.lostY + 1.5, c.lostZ)), false);
+        }
+        mode(Mode.HOLD, tick);
+        why = spot != null && !bot.mover().arrived() ? Why.HOLD_RUN : bot.gunner().reloading() ? Why.HOLD_RELOAD : Why.HOLD;
+        // no cover to wait in: down on a knee, a smaller mark, where it sees what it watches from there as well
+        if (spot == null && kneels(bot, level, look)) {
+            crouch = true;
+            why = Why.HOLD_KNEEL;
+        }
+        // pinned down behind low cover while it waits: bursts blind over it where they went, as in coverCycle
+        AiGunnerBase g = bot.gunner();
+        if (spot != null && bot.mover().arrived() && (spot.peek() == spot.cell() || !spot.hasPeek())
+                && !(g.loaded() >= 0 && g.loaded() < Math.max(1, g.capacity() / 3) && g.ammo.any()) && vectors.distanceTo(lost, position(bot.body)) >= BLIND_NEAR
+                && blindFire(bot, level, lost, true, tick)) return;
+        if (spot != null && bot.mover().arrived() && g.loaded() >= 0 && g.loaded() < g.capacity() && g.ammo.any()) gReload(g);
+    }
+
+    /** standing still, and down on a knee would not hide the place from it (it sees it from there, or does not standing either) */
+    boolean kneels(B bot, Object level, V look) {
+        Body m = bot.body;
+        if (bot.mover().goal() != Long.MIN_VALUE && !bot.mover().arrived() || AiWaterBase.swims(m) || bot.prone().lying()) return false;
+        VoxelRay.Source v = voxels(level);
+        V up = add(position(m), 0, m.eyeHeight(Stance.STAND), 0), down = add(position(m), 0, crouchEyeHeight(), 0);
+        boolean seesUp = VoxelRay.clear(v, vectors.x(up), vectors.y(up), vectors.z(up), vectors.x(look), vectors.y(look), vectors.z(look), Voxel.SIGHT);
+        return !seesUp || VoxelRay.clear(v, vectors.x(down), vectors.y(down), vectors.z(down), vectors.x(look), vectors.y(look), vectors.z(look), Voxel.SIGHT);
+    }
+
+    /**
+     * at its place beside the way in till its entry's grenade has burst (Long.MIN_VALUE: where it stands, behind
+     * blocks from another's): a foe in sight under fire from there, no step out
+     */
+    void shelter(B bot, long cell, TargetMemory.@Nullable Contact c, long tick) {
+        if (cell == Long.MIN_VALUE) {
+            // held where it stands for a moment: its mode and cover kept (a search goes on after the burst)
+            if (!bot.mover().idle()) bot.mover().stop();
+            why = Why.SHELTER_HOLD;
+        } else {
+            if (spot != null) drop(bot);
+            if (!bot.mover().goalIs(cell)) {
+                bot.mover().costs(PathSearch.Cost.NONE);
+                bot.mover().goTo(cell, 0.35, RUN);
+            }
+            mode(bot.mover().arrived() ? Mode.COVER : Mode.TO_COVER, tick);
+            why = Why.SHELTER;
+        }
+        if (c != null && c.state == TargetMemory.State.VISIBLE) {
+            V at = vectors.make(c.x, c.y + 1.1, c.z);
+            watch = at;
+            gAim(bot.gunner(), at);
+            gFire(bot.gunner(), true);
+        } else gFire(bot.gunner(), false);
+    }
+
+    /** whether this one goes through a building a foe fell in, the foe this one (AiClearing's and AiSquads' counts) */
+    static boolean fights(AiBotBase b, int target, Object brain) {
+        return b.fought != null && b.fought.id == target && brain instanceof AiSoldierBase<?, ?> o && o.why == Why.FOUGHT;
+    }
+
+    /**
+     * Knows of no one, a foe its squad knew of fell in a building (AiBot.fought): the room it fell in by the room drill
+     * (AiEntry: beside the way in, a grenade in where that is safe, in together), then the building's rooms
+     * (AiClearing), that building's only; false when that is over (all checked, too long ago) or there is none, and
+     * for this tick while the sweep has nothing for it (the rooms left have their two): the place kept.
+     */
+    boolean fought(B bot, Object level, long tick) {
+        TargetMemory.Contact c = bot.fought;
+        if (c == null) return false;
+        // too long ago, or its side's commander gave it a new order since the foe fell (one it had before, it was
+        // fighting under: the building gone through first)
+        if (tick - c.lostTick > FOUGHT_MAX || commanderHas(bot, tick) && commanderGivenSince(bot, c.lostTick)) {
+            bot.fought = null;
+            return false;
+        }
+        V door = entryOn() ? entryStep(bot, level, c, tick) : null;
+        long room = door == null && clearingOn() ? clearingStep(bot, level, c, bot.clearedFor(c), tick) : AiClearingBase.NONE;
+        if (door == null && room == AiClearingBase.NONE) {
+            // over for good with the sweep over (no building, every room checked), or nothing for it this long (the
+            // rooms left out of its reach); with no sweep to go by, a moment for the entry's plan, then over
+            if (idleOf != c) {
+                idleOf = c;
+                idleSince = tick;
+            }
+            if (clearingOn() ? AiClearingBase.over(bot, level, c) || tick - idleSince > FOUGHT_IDLE : tick - c.lostTick > FOUGHT_SETTLE) bot.fought = null;
+            return false;
+        }
+        idleOf = null;
+        if (mode != Mode.SEARCH) {
+            drop(bot);
+            bot.mover().stop();
+            searchCell = Long.MIN_VALUE;
+        }
+        mode(Mode.SEARCH, tick);
+        why = Why.FOUGHT;
+        gFire(bot.gunner(), false);
+        if (door != null) {
+            searchCell = Long.MIN_VALUE;
+            watch = door;
+            gAim(bot.gunner(), door);
+            return true;
+        }
+        if (!yields(bot, level, room, tick) && !bot.mover().goalIs(room)) {
+            searchSpots++;
+            bot.mover().costs(PathSearch.Cost.NONE);
+            bot.mover().goTo(room, 0.6, WALK);
+        }
+        searchCell = room;
+        V way = AiClearingBase.door(bot, level, c);
+        watch = way != null ? way : vectors.make(PosLong.blockX(room) + 0.5, PosLong.blockY(room) + 1.1, PosLong.blockZ(room) + 0.5);
+        gAim(bot.gunner(), watch);
+        return true;
+    }
+
+    /**
+     * Two of a side on their way through one doorway to the rooms beyond (AiClearing's cells, changing as more is seen
+     * through it, so the way is made again and never fails) stand pushing at each other before it for good: the one of
+     * the two with the greater id steps back off the way a moment, the other goes through. True while it steps back.
+     */
+    boolean yields(B bot, Object level, long room, long tick) {
+        Body m = bot.body;
+        // (not on a sweep's way the tick before: where it stood then, and a step back begun then, tell nothing now)
+        if (yieldsAt == Long.MIN_VALUE || tick - yieldsAt > 1) {
+            stuckX = Double.NaN;
+            yieldUntil = Long.MIN_VALUE;
+        }
+        yieldsAt = tick;
+        if (tick < yieldUntil) {
+            if (!bot.mover().goalIs(yieldCell)) {
+                bot.mover().costs(PathSearch.Cost.NONE);
+                bot.mover().goTo(yieldCell, 0.5, WALK);
+            }
+            return true;
+        }
+        double dx = m.x() - stuckX, dz = m.z() - stuckZ;
+        if (Double.isNaN(stuckX) || dx * dx + dz * dz > 0.25 || tick - stuckSince > SWEEP_STUCK * 4L) {
+            stuckX = m.x();
+            stuckZ = m.z();
+            stuckSince = tick;
+            return false;
+        }
+        if (tick - stuckSince < SWEEP_STUCK || bot.mover().arrived()) return false;
+        AiBotBase by = null;
+        for (AiBotBase o : AiBotsBase.bots(level))
+            if (o != bot && o.body.alive() && o.body.id() < m.id() && own(m, o.body)
+                    && Math.abs(o.body.x() - m.x()) < 1.2 && Math.abs(o.body.z() - m.z()) < 1.2 && Math.abs(o.body.y() - m.y()) < 1) {
+                by = o;
+                break;
+            }
+        if (by == null) return false;
+        // back from the room's cell it went to, away from it
+        double gx = PosLong.blockX(room) + 0.5 - m.x(), gz = PosLong.blockZ(room) + 0.5 - m.z(), len = Math.sqrt(gx * gx + gz * gz);
+        if (len < 1e-6) return false;
+        yieldCell = PosLong.block(GameMath.floor(m.x() - gx / len * SWEEP_BACK), GameMath.floor(m.y() + 0.2), GameMath.floor(m.z() - gz / len * SWEEP_BACK));
+        yieldUntil = tick + SWEEP_YIELD;
+        stuckSince = tick;
+        sweepYields++;
+        bot.mover().costs(PathSearch.Cost.NONE);
+        bot.mover().goTo(yieldCell, 0.5, WALK);
+        return true;
+    }
+
+    /** slowly through the cells round where they were lost that it cannot see, nearest first */
+    void search(B bot, Object level, TargetMemory.Contact c, long tick) {
+        // (before the search's own start, which stops its legs: the way down keeps them going)
+        // lost under the ground down a shaft: to its hatch, a grenade down, down one at a time (AiHatch)
+        V shaft = hatchOn() ? hatchStep(bot, level, c, tick) : null;
+        if (shaft != null) {
+            searchCell = Long.MIN_VALUE;
+            watch = shaft;
+            gAim(bot.gunner(), shaft);
+            return;
+        }
+        if (mode != Mode.SEARCH) {
+            drop(bot);
+            bot.mover().stop();
+            searchCell = Long.MIN_VALUE;
+            why = Why.SEARCH;
+        }
+        mode(Mode.SEARCH, tick);
+        gFire(bot.gunner(), false);
+        // lost up a shaft over it: up it to its way out first, the search from there (the place is out of reach of
+        // the search from its foot: no cell near it was in the map, and none in sight)
+        // (looked for every WAY_UP_EVERY ticks: ladders a few blocks round, each up to its top)
+        if (tick >= wayUpNext) {
+            wayUpNext = tick + WAY_UP_EVERY;
+            wayUp = hatchOn() ? hatchWayUp(level, bot, c) : Long.MIN_VALUE;
+        }
+        long up = wayUp;
+        // its walk to it failed WayUpTries.TRIES times on this loss: the way up given up, its search from the foot
+        if (!wayUpTries.tried(c.id, c.lostTick)) up = Long.MIN_VALUE;
+        if (up != Long.MIN_VALUE) {
+            // (no way to it found: a while, and again)
+            if (wayUpTries.step(tick, bot.mover().goalIs(up), bot.mover().failed(), bot.body.climbing(), bot.body.y())) {
+                if (bot.mover().goalIs(up)) bot.mover().stop();
+                bot.mover().costs(PathSearch.Cost.NONE);
+                bot.mover().goTo(up, 0.35, WALK);
+            }
+            if (wayUpTries.missed) hatchWayUpFailed(bot, level, up, wayUpTries.misses());
+            searchCell = Long.MIN_VALUE;
+            why = Why.SEARCH;
+            watch = vectors.make(PosLong.blockX(up) + 0.5, PosLong.blockY(up) + 1.1, PosLong.blockZ(up) + 0.5);
+            gAim(bot.gunner(), watch);
+            return;
+        }
+        // lost in a room: beside the way in first, a grenade in, and in together (AiEntry)
+        V door = entryOn() ? entryStep(bot, level, c, tick) : null;
+        // a foe that shot one of its side down a moment ago, near and where it can see: its gun on where the shot came from
+        V shooter = toldAim(bot, level, c, tick);
+        if (door != null) {
+            searchCell = Long.MIN_VALUE;
+            watch = shooter != null ? shooter : door;
+            gAim(bot.gunner(), watch);
+            return;
+        }
+        var cleared = bot.clearedFor(c);
+        // lost in a building: room after room, two to a room, a room checked not gone into again (AiClearing)
+        long room = clearingOn() ? clearingStep(bot, level, c, cleared, tick) : AiClearingBase.NONE;
+        if (room != AiClearingBase.NONE && shooter != null) {
+            if (!yields(bot, level, room, tick) && !bot.mover().goalIs(room)) {
+                searchSpots++;
+                bot.mover().costs(PathSearch.Cost.NONE);
+                bot.mover().goTo(room, 0.6, WALK);
+            }
+            searchCell = room;
+            why = Why.SEARCH;
+            watch = shooter;
+            gAim(bot.gunner(), watch);
+            return;
+        }
+        if (room != AiClearingBase.NONE) {
+            if (!yields(bot, level, room, tick) && !bot.mover().goalIs(room)) {
+                searchSpots++;
+                bot.mover().costs(PathSearch.Cost.NONE);
+                bot.mover().goTo(room, 0.6, WALK);
+            }
+            searchCell = room;
+            why = Why.SEARCH;
+            V way = AiClearingBase.door(bot, level, c);
+            watch = way != null ? way : vectors.make(PosLong.blockX(room) + 0.5, PosLong.blockY(room) + 1.1, PosLong.blockZ(room) + 0.5);
+            gAim(bot.gunner(), watch);
+            return;
+        }
+        boolean reached = searchCell != Long.MIN_VALUE && (bot.mover().arrived() || bot.mover().failed());
+        if (reached) {
+            cleared.add(searchCell);
+            searchCell = Long.MIN_VALUE;
+        }
+        if (searchCell == Long.MIN_VALUE && tick >= nextSearchPick) {
+            nextSearchPick = tick + 10;
+            double r = bot.memory.searchRadius(c, tick);
+            long[] spots = SearchSpots.pick(map(level), voxels(level), vec(eye(bot.body)), c.lostX, c.lostY, c.lostZ, c.vx, c.vz, r, 1,
+                    cleared, bot.body.random(), 24);
+            if (spots.length > 0) {
+                searchCell = spots[0];
+                searchSpots++;
+                bot.mover().costs(PathSearch.Cost.NONE);
+                bot.mover().goTo(searchCell, 0.6, CREEP);
+                why = Why.SEARCH;
+            } else why = Why.SEARCH_NONE;
+        }
+        if (shooter != null) {
+            watch = shooter;
+            gAim(bot.gunner(), shooter);
+        } else if (searchCell != Long.MIN_VALUE) {
+            V at = vectors.make(PosLong.blockX(searchCell) + 0.5, PosLong.blockY(searchCell) + 1.1, PosLong.blockZ(searchCell) + 0.5);
+            watch = at;
+            gAim(bot.gunner(), at);
+        } else {
+            watch = vectors.make(c.lostX, c.lostY + 1.1, c.lostZ);
+            gAim(bot.gunner(), watch);
+        }
+    }
+
+    /**
+     * Where to hold its gun while it goes after a foe that shot one of its side down lately, near it and in its sight
+     * (where the shot was heard from, at chest height): it is looked at as it is come on, not the room's cells. Else null.
+     */
+    @Nullable V toldAim(B bot, Object level, TargetMemory.Contact c, long tick) {
+        if (c.mateDown == Long.MIN_VALUE || tick - c.mateDown > TOLD_AIM) return null;
+        V at = vectors.make(c.lostX, c.lostY + 1.1, c.lostZ), eye = eye(bot.body);
+        if (vectors.distanceToSqr(eye, at) > TOLD_NEAR * TOLD_NEAR) return null;
+        return clipMiss(level, eye, at, bot) ? at : null;
+    }
+
+    // ------------------------------------------------------------------ heard only, nothing
+
+    void alert(B bot, Object level, TargetMemory.Noise n, long tick) {
+        V at = vectors.make(n.x, n.y + 1.1, n.z);
+        watch = at;
+        gFire(bot.gunner(), false);
+        gAim(bot.gunner(), at);
+        if (n.tick == checkNoise) {
+            investigate(bot, level, n, at, tick);
+            return;
+        }
+        boolean took = false;
+        if ((n.loud || n.hurt) && spot == null && tick >= nextQuery) {
+            nextQuery = tick + QUERY_EVERY * 2;
+            took = takeCover(bot, level, map(level), List.of(vectors.make(n.x, n.y + 1.5, n.z)), true);
+        }
+        // in high cover from it: it does not hide for good, it looks out the way it came from now and then
+        if (!took && spot != null && spot.hasPeek() && spot.peek() != spot.cell() && (mode != Mode.TO_COVER || bot.mover().arrived())) {
+            lookOut(bot, tick);
+            return;
+        }
+        if (mode != Mode.TO_COVER || bot.mover().arrived()) mode(Mode.ALERT, tick);
+        // on its way to cover still: the reason it went stays
+        if (took) why = n.hurt ? Why.HIT_COVER : Why.NOISE_COVER;
+        else if (mode == Mode.ALERT) why = n.hurt ? Why.ALERT_HIT : n.loud ? Why.ALERT_LOUD : Why.ALERT_SOUND;
+    }
+
+    /**
+     * Heard only, in high cover from it: it hides a while, then looks out from its peek the way the noise came from,
+     * gets back in and looks again every few seconds, till it sees someone ({@link #combat} goes on from there, out
+     * at its peek or in) or forgets the noise.
+     */
+    void lookOut(B bot, long tick) {
+        CoverQuery.Spot s = spot;
+        if (mode != Mode.COVER && mode != Mode.PEEK) {
+            mode(Mode.COVER, tick);
+            hideUntil = tick + HIDE_MIN + bot.body.random().nextInt(HIDE_MAX - HIDE_MIN);
+        }
+        if (mode == Mode.COVER) {
+            why = Why.ALERT_HIDE;
+            if (!bot.mover().goalIs(s.cell())) bot.mover().goTo(s.cell(), 0.35, WALK);
+            AiGunnerBase g = bot.gunner();
+            boolean reload = g.loaded() >= 0 && g.loaded() < g.capacity() && g.ammo.any();
+            if (reload) gReload(g);
+            if (bot.mover().arrived() && !reload && !g.reloading() && ask(bot, Ask.LOOK_NOISE, tick >= hideUntil && tick >= lookAgain, tick)) {
+                peekOut(bot, watch != null ? watch : add(leanEye(bot.body), scale(lookAngle(bot.body), 16)));
+                mode(Mode.PEEK, tick);
+                peekSince = tick;
+                peekThere = 0;
+                burstUntil = 0;
+            }
+        }
+        if (mode == Mode.PEEK) {
+            why = Why.ALERT_PEEK;
+            boolean there = bot.mover().arrived();
+            if (there && peekThere == 0) peekThere = tick;
+            if (there && tick - peekThere > PEEK_BLIND || tick - peekSince > PEEK_BLIND + 60) {
+                TargetMemory.Noise n = bot.memory.noise();
+                // a lean saw nothing: the eye was a quarter block out, and the noise, heard blocks off where it was,
+                // may be round the corner still (the end of a wall). It steps out to the peek, its whole eye past the
+                // edge, before it gives the look up
+                if (n != null && leanSide != 0 && steppedFor != n.tick && peekPick != Long.MIN_VALUE) {
+                    steppedFor = n.tick;
+                    leanSide = 0;
+                    bot.mover().goTo(peekPick, PEEK_AT, WALK);
+                    peekSince = tick;
+                    peekThere = 0;
+                    event(bot, tick, "leaned out, nothing: steps out to look");
+                    return;
+                }
+                // one look a noise: nothing seen, it goes to see where it came from, carefully (a new noise is
+                // looked at in turn)
+                if (n != null) {
+                    checkNoise = n.tick;
+                    drop(bot);
+                    // the way to its peek, failed or not, is no way to the noise
+                    bot.mover().stop();
+                    mode(Mode.ALERT, tick);
+                    event(bot, tick, "looked out, nothing: goes to see where the noise came from");
+                } else {
+                    bot.mover().goTo(s.cell(), 0.35, WALK);
+                    mode(Mode.COVER, tick);
+                }
+                hideUntil = tick + HIDE_MIN;
+                lookAgain = tick + LOOK_AGAIN_MIN + bot.body.random().nextInt(LOOK_AGAIN_MAX - LOOK_AGAIN_MIN);
+            }
+        }
+    }
+
+    /** it looked out for a noise and saw nothing: it creeps to where the noise came from, gun up, and there forgets it */
+    void investigate(B bot, Object level, TargetMemory.Noise n, V at, long tick) {
+        mode(Mode.ALERT, tick);
+        why = Why.INVESTIGATE;
+        double d = Math.hypot(n.x - bot.body.x(), n.z - bot.body.z());
+        if (d < CHECKED || bot.mover().failed() || tick - n.tick > CHECK_FOR) {
+            bot.memory.quiet();
+            checkNoise = Long.MIN_VALUE;
+            bot.mover().stop();
+            return;
+        }
+        if (bot.mover().goal() == Long.MIN_VALUE || bot.mover().arrived()) {
+            long cell = PathSearch.ground(map(level), n.x, n.y, n.z, bot.body.y());
+            if (cell == Long.MIN_VALUE) {
+                bot.memory.quiet();
+                checkNoise = Long.MIN_VALUE;
+                return;
+            }
+            bot.mover().costs(PathSearch.Cost.NONE);
+            bot.mover().goTo(cell, 1.5, CREEP);
+        }
+    }
+
+    /** to an area its side's commander sent its squad to, and through it (AiCommander); false: no order */
+    boolean ordered(B bot, Object level, long tick) {
+        if (!commanderHas(bot, tick)) return false;
+        if (mode != Mode.IDLE || why != Why.ORDER) {
+            gAim(bot.gunner(), null);
+            drop(bot);
+            bot.mover().stop();
+            watch = null;
+        }
+        if (!commanderStep(bot, level, tick)) return false;
+        mode(Mode.IDLE, tick);
+        why = Why.ORDER;
+        orderedNow = true;
+        return true;
+    }
+
+    /** short of the way up a shaft, its walk to it failed (WayUpTries): no hunter of its side (AiSquads) */
+    boolean wayUpStuck() {
+        return wayUpTries.stuck();
+    }
+
+    /**
+     * On a ladder with nothing to do (an order or a search over while it climbed, a drill not its own): on the way it
+     * went to the ladder's end, off it (left on a rung it hung there, halfway up or down a long shaft, for good). On
+     * its feet at a shaft's foot, the rungs over its head: a step aside off the column (it stood there, the next of its
+     * own hung on the ladder over it). Whether it goes so
+     */
+    boolean offLadderIdle(B bot, long tick) {
+        Body m = bot.body;
+        // (a shaft's rungs over it, two at least: not a vine or a ladder on a wall it stands by)
+        boolean foot = m.onGround() && climbableAbove(m, 1)
+                && climbableAbove(m, 2);
+        if (!m.climbing() || m.onGround() && !foot) return false;
+        if (mode == Mode.IDLE && why == Why.OFF_LADDER && bot.mover().goal() != Long.MIN_VALUE && !bot.mover().failed() && !bot.mover().noWay()) return true;
+        if (tick < offLadderNext) return false;
+        // an end a step or two off first (at the foot pushed up a rung by its own: not back up the whole shaft), else on
+        // the way it went
+        long off = offLadder(m.level(), m, foot ? -1 : 0, OFF_LADDER_NEAR);
+        if (off == Long.MIN_VALUE && !foot) off = offLadder(m.level(), m, climbWay, OFF_LADDER_REACH);
+        // (none beside a shaft's floor walled in: its own cell is no way off, it stood there sent to it for good)
+        if (foot && off == PosLong.block(m.blockX(), m.blockY(), m.blockZ())) off = Long.MIN_VALUE;
+        if (off == Long.MIN_VALUE) {
+            offLadderNext = tick + OFF_LADDER_AGAIN;
+            return false;
+        }
+        if (mode != Mode.IDLE || why != Why.OFF_LADDER) {
+            gFire(bot.gunner(), false);
+            gAim(bot.gunner(), null);
+            drop(bot);
+            watch = null;
+        }
+        mode(Mode.IDLE, tick);
+        why = Why.OFF_LADDER;
+        bot.mover().costs(PathSearch.Cost.NONE);
+        bot.mover().goTo(off, 0.35, WALK);
+        offLadderNext = tick + OFF_LADDER_AGAIN;
+        return true;
+    }
+
+    void idle(B bot, long tick) {
+        if (offLadderIdle(bot, tick)) return;
+        // after anything but standing or a sentry's look round (an answer to a contact fires with no move out of IDLE: its
+        // target shot dead and forgotten, the trigger was left down at that place for the rest of the fight)
+        if (mode != Mode.IDLE || why != Why.IDLE && why != Why.SENTRY) {
+            gFire(bot.gunner(), false);
+            gAim(bot.gunner(), null);
+            drop(bot);
+            bot.mover().stop();
+            watch = null;
+        }
+        mode(Mode.IDLE, tick);
+        why = sentry(bot, tick) ? Why.SENTRY : Why.IDLE;
+    }
+
+    /** whether it looks round now (not while it walks, lies, swims or has a look set by something else) */
+    boolean sentry(B bot, long tick) {
+        Body m = bot.body;
+        boolean fresh = tick - sentryLast > 1;
+        sentryLast = tick;
+        // new to idle, or its head turned by something else since (put to face somewhere, knocked round): the way it
+        // faces now is the way it watches, and it holds it SENTRY_AFTER ticks first
+        if (fresh || Math.abs(GameMath.wrapDegrees(m.yHeadRot() - sentryYaw)) > SENTRY_TURNED) {
+            sentryBase = sentryYaw = sentryTo = GameMath.wrapDegrees(m.yHeadRot());
+            sentryRest = sentryFrom = tick + SENTRY_AFTER;
+        }
+        if (bot.mover().goal() != Long.MIN_VALUE && !bot.mover().arrived() || bot.prone().lying() || AiWaterBase.swims(m)
+                || gAimPoint(bot.gunner()) != null) {
+            // its base and the yaw it turns from follow the head while something else turns it
+            sentryBase = sentryYaw = sentryTo = GameMath.wrapDegrees(m.yHeadRot());
+            return false;
+        }
+        // something in the corner of its eye: it turns to it (the way it faces from now on), not on round away from it
+        TargetMemory.Contact glimpse = null;
+        for (TargetMemory.Contact c : bot.memory.contacts())
+            if (c.state == TargetMemory.State.GLIMPSED) {
+                glimpse = c;
+                break;
+            }
+        if (glimpse != null) {
+            float to = sentryYaw + GameMath.wrapDegrees(
+                    (float) Math.toDegrees(Math.atan2(glimpse.glimpseZ - m.z(), glimpse.glimpseX - m.x())) - 90F - sentryYaw);
+            float d = to - sentryYaw;
+            sentryYaw += Math.abs(d) <= SENTRY_GLIMPSE_TURN ? d : Math.signum(d) * SENTRY_GLIMPSE_TURN;
+            sentryBase = sentryTo = sentryYaw;
+            sentryRest = Math.max(sentryRest, tick + SENTRY_REST_MIN);
+        } else if (tick >= sentryRest) {
+            // the yaws kept unwrapped, within SENTRY_ARC of the base: the turn goes the way in front, not through its back
+            float d = sentryTo - sentryYaw;
+            if (Math.abs(d) <= SENTRY_TURN) {
+                sentryYaw = sentryTo;
+                sentryRest = tick + SENTRY_REST_MIN + m.random().nextInt(SENTRY_REST_MAX - SENTRY_REST_MIN);
+                // the other side of the way it faced
+                float side = sentryYaw > sentryBase ? -1F : 1F;
+                sentryTo = sentryBase + side * (SENTRY_NEAR + m.random().nextFloat() * (SENTRY_ARC - SENTRY_NEAR));
+            } else sentryYaw += Math.signum(d) * SENTRY_TURN;
+        }
+        // its look held there each tick (with none set the head turns back to its body)
+        V eye = eye(m), at = add(eye, scale(direction(0F, sentryYaw), 16));
+        control.lookAt(m, vectors.x(at), vectors.y(at), vectors.z(at), SENTRY_TURN * 4, 10F);
+        return tick >= sentryFrom;
+    }
+    V scale(V v, double n) { return vectors.make(vectors.x(v) * n, vectors.y(v) * n, vectors.z(v) * n); }
+    V direction(float x, float y) { GameMath.direction(x, y, scratch); return vectors.make(scratch[0], scratch[1], scratch[2]); }
+    V lookAngle(Body m) { m.look(scratch); return vectors.make(scratch[0], scratch[1], scratch[2]); }
+
+    /** 26.2: AiGrenades.on. */
+    abstract boolean grenadesOn();
+
+    /** 26.2: AiGrenades.plan((ServerLevel) level, (Mob) EntityBody.entity(m), at, smoke, down). */
+    abstract AiGrenadesBase.Throw<V> grenadePlan(Object level, Body m, V at, boolean smoke, double down);
+
+    /** 26.2: AiGrenades.toss((ServerLevel) level, (Mob) EntityBody.entity(m), t). */
+    abstract Object grenadeToss(Object level, Body m, AiGrenadesBase.Throw<V> t);
+
+    /** 26.2: ((Entity) g).getId(). */
+    abstract int grenadeId(Object g);
+
+    /** 26.2: AiAdapter.keepGrenades(bot). */
+    abstract void keepGrenades(B bot);
+
+    /** 26.2: AiGrenades.danger((ServerLevel) level, bot, within). */
+    abstract Object grenadeDanger(Object level, B bot, double within);
+
+    /** 26.2: ((AiGrenades.Danger) danger).burst(). */
+    abstract V dangerBurst(Object danger);
+
+    /** 26.2: ((AiGrenades.Danger) danger).own(). */
+    abstract boolean dangerOwn(Object danger);
+
+    /** 26.2: ((AiGrenades.Danger) danger).clear(). */
+    abstract double dangerClear(Object danger);
+
+    /** 26.2: AiGrenades.othersReach((ServerLevel) level, (Mob) EntityBody.entity(m), b, cell). */
+    abstract boolean grenadeOthersReach(Object level, Body m, V b, long cell);
+
+    /** 26.2: AiGrenades.refuge((ServerLevel) level, (Mob) EntityBody.entity(m), b, clear, own, tried). */
+    abstract long grenadeRefuge(Object level, Body m, V b, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongOpenHashSet tried);
+
+    /** 26.2: AiPoseGeometry.blindMuzzle(stance, lean, yaw, left). */
+    abstract V blindMuzzle(byte stance, float lean, float yaw, boolean left);
+
+    /** 26.2: AiPose.CROUCH_SIZE.eyeHeight(). */
+    abstract float crouchEyeHeight();
+
+    /** 26.2: smoke(bot, (ServerLevel) level, threat, tick). */
+    abstract boolean smoke(B bot, Object level, V threat, long tick);
+
+    /** 26.2: AiSquads.flanks(bot, id). */
+    abstract boolean squadFlanks(B bot, int id);
+
+    /** 26.2: AiSquads.middle(bot). */
+    abstract V squadMiddle(B bot);
+
+    /** 26.2: AiBunker.slitFor((ServerLevel) level, bot, c, tick). */
+    abstract V bunkerSlitFor(Object level, B bot, TargetMemory.Contact c, long tick);
+
+    /** 26.2: AiCommander.has(bot, tick). */
+    abstract boolean commanderHas(B bot, long tick);
+
+    /** 26.2: AiCommander.givenSince(bot.order, since). */
+    abstract boolean commanderGivenSince(B bot, long since);
+
+    /** 26.2: AiCommander.step(bot, (ServerLevel) level, tick). */
+    abstract boolean commanderStep(B bot, Object level, long tick);
+
+    /** 26.2: AiEntry.step(this, bot, (ServerLevel) level, c, tick). */
+    abstract V entryStep(B bot, Object level, TargetMemory.Contact c, long tick);
+
+    /** 26.2: AiClearing.on(). */
+    abstract boolean clearingOn();
+
+    /** 26.2: AiClearing.step(bot, (ServerLevel) level, c, cleared, tick). */
+    abstract long clearingStep(B bot, Object level, TargetMemory.Contact c, it.unimi.dsi.fastutil.longs.LongOpenHashSet cleared, long tick);
+
+    /** 26.2: AiHatch.on(). */
+    abstract boolean hatchOn();
+
+    /** 26.2: AiHatch.step(this, bot, (ServerLevel) level, c, tick). */
+    abstract V hatchStep(B bot, Object level, TargetMemory.Contact c, long tick);
+
+    /** 26.2: AiHatch.wayUp((ServerLevel) level, bot, c). */
+    abstract long hatchWayUp(Object level, B bot, TargetMemory.Contact c);
+
+    /** 26.2: AiHatch.wayUpFailed(bot, (ServerLevel) level, up, misses). */
+    abstract void hatchWayUpFailed(B bot, Object level, long up, int misses);
+
+    /** 26.2: ((ServerLevel) level).clip(new net.minecraft.world.level.ClipContext(eye, at, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, bot.mob)).getType() == net.minecraft.world.phys.HitResult.Type.MISS. */
+    abstract boolean clipMiss(Object level, V eye, V at, B bot);
+
+    /** 26.2: EntityBody.entity(m).level().getBlockState(EntityBody.entity(m).blockPosition().above(above)).is(net.minecraft.tags.BlockTags.CLIMBABLE). */
+    abstract boolean climbableAbove(Body m, int above);
+
+    /** 26.2: AiHatch.offLadder((ServerLevel) level, (Mob) EntityBody.entity(m), way, reach). */
+    abstract long offLadder(Object level, Body m, int way, int reach);
+
+    /** 26.2: EntityBody.entity(m).getPose().toString(). */
+    abstract String poseName(Body m);
+
+    /** 26.2: acup.gunfeel.Prone.enabled(). */
+    abstract boolean proneOn();
 }

@@ -39,6 +39,9 @@ final class SoldierFixture implements AutoCloseable {
         double length() { return Math.sqrt(x * x + y * y + z * z); }
         double dot(Vector v) { return x * v.x + y * v.y + z * v.z; }
         double distanceTo(Vector v) { double a=v.x-x,b=v.y-y,c=v.z-z; return Math.sqrt(a*a+b*b+c*c); }
+        double distanceToSqr(Vector v) { double a=v.x-x,b=v.y-y,c=v.z-z;return a*a+b*b+c*c; }
+        Vector scale(double n){return new Vector(x*n,y*n,z*n);}
+        static Vector directionFromRotation(float x,float y){double[] out=new double[3];GameMath.direction(x,y,out);return new Vector(out[0],out[1],out[2]);}
         static Vector atBottomCenterOf(Block p) { return new Vector(Block.getX(p.cell)+0.5,Block.getY(p.cell),Block.getZ(p.cell)+0.5); }
     }
     static final AiGrenadesBase.Vectors<Vector> VECTORS = new AiGrenadesBase.Vectors<>() {
@@ -59,6 +62,7 @@ final class SoldierFixture implements AutoCloseable {
         static int getX(long c) { return PosLong.blockX(c); }
         static int getY(long c) { return PosLong.blockY(c); }
         static int getZ(long c) { return PosLong.blockZ(c); }
+        static long asLong(int x,int y,int z){return PosLong.block(x,y,z);}
         long asLong() { return cell; }
     }
     record Box(double minX,double minY,double minZ,double maxX,double maxY,double maxZ) {
@@ -77,6 +81,7 @@ final class SoldierFixture implements AutoCloseable {
         final int id;
         final Body body;
         double x=0.5,y=4,z=0.5;
+        float yaw,head;
         byte stance=Stance.STAND;
         boolean removed, alive=true;
         boolean dimensions;
@@ -100,11 +105,12 @@ final class SoldierFixture implements AutoCloseable {
                 case "inWater","eyeInWater" -> water;
                 case "speed" -> scenario%11==0?0.0:0.25;
                 case "bbHeight" -> 1.8F;
+                case "yHeadRot" -> head;case "yRot" -> yaw;
                 case "eyeHeight" -> a==null?1.62F:((byte)a[0]==Stance.CROUCH?1.27F:1.62F);
                 case "height" -> (byte)a[0]==Stance.CROUCH?1.5F:1.8F;
                 case "random" -> rng;
                 case "team" -> "a";
-                case "motion","eye","view","box" -> {
+                case "motion","eye","view","look","box" -> {
                     double[] out=(double[])a[a.length-1];
                     if(n.equals("box")) { out[0]=x-0.3;out[1]=y;out[2]=z-0.3;out[3]=x+0.3;out[4]=y+1.8F;out[5]=z+0.3; }
                     else { out[0]=n.equals("eye")?x:0;out[1]=n.equals("eye")?y+1.62F:n.equals("motion")?(step%2==0?0.07:-0.07):0;out[2]=n.equals("eye")?z:1; }
@@ -114,6 +120,10 @@ final class SoldierFixture implements AutoCloseable {
             };
         }
         double getX(){return body.x();} double getY(){return body.y();} double getZ(){return body.z();}
+        int getId(){return body.id();} boolean isLeftHanded(){return body.leftHanded();}
+        float getYHeadRot(){return body.yHeadRot();}
+        void setYHeadRot(float v){control.yHeadRot(body,v);} void setYRot(float v){control.yRot(body,v);}
+        Vector getLookAngle(){double[] a=new double[3];body.look(a);return new Vector(a[0],a[1],a[2]);}
         int getBlockX(){return body.blockX();} int getBlockY(){return body.blockY();} int getBlockZ(){return body.blockZ();}
         float getEyeHeight(){return body.eyeHeight();} float getBbHeight(){return body.bbHeight();}
         GameRandom getRandom(){return body.random();} Level level(){body.level();return level;}
@@ -248,7 +258,9 @@ final class SoldierFixture implements AutoCloseable {
                 Body b=(Body)a[0];Pawn pawn=pawn(b);double[] o=(double[])a[2];
                 log("stanceBox",b,a[1]);o[0]=pawn.x-0.3;o[1]=pawn.y;o[2]=pawn.z-0.3;o[3]=pawn.x+0.3;o[4]=pawn.y+1.8F;o[5]=pawn.z+0.3;return null;
             }
-            log("control."+m.getName(),Arrays.asList(a));if(m.getName().equals("stance"))pawn((Body)a[0]).stance=(byte)a[1];return defaultValue(m.getReturnType());
+            log("control."+m.getName(),Arrays.asList(a));if(m.getName().equals("stance"))pawn((Body)a[0]).stance=(byte)a[1];
+            if(m.getName().equals("yHeadRot"))pawn((Body)a[0]).head=(float)a[1];
+            if(m.getName().equals("yRot"))pawn((Body)a[0]).yaw=(float)a[1];return defaultValue(m.getReturnType());
         });
         world=(WorldView)Proxy.newProxyInstance(WorldView.class.getClassLoader(),new Class<?>[]{WorldView.class},(p,m,a)->{
             log("world."+m.getName(),a==null?List.of():Arrays.asList(a));return switch(m.getName()){
@@ -284,6 +296,9 @@ final class SoldierFixture implements AutoCloseable {
         if(o instanceof Vector v)return "v"+identities.computeIfAbsent(v,k->identities.size())+"("+encode(v.x)+","+encode(v.y)+","+encode(v.z)+")";
         if(o instanceof Vec3d v)return "("+encode(v.x())+","+encode(v.y())+","+encode(v.z())+")";
         if(o instanceof Body b)return "body"+pawn(b).id;if(o instanceof Bot b)return "bot"+b.mob.id;
+        if(o instanceof Pawn p)return "entity"+p.id;
+        if(o instanceof AiGrenadesBase.Throw<?> t)return "throw"+identities.computeIfAbsent(t,k->identities.size())+"("+encode(t.yaw())+","+encode(t.pitch())+","+encode(t.burst())+","+encode(t.share())+")";
+        if(o instanceof Danger d)return "danger"+identities.computeIfAbsent(d,k->identities.size())+"("+encode(d.burst())+","+encode(d.clear())+","+d.own()+")";
         if(o instanceof CoverQuery.Spot v)return "spot("+v.cell()+","+encode(v.score())+","+v.height()+","+v.hard()+","+v.peek()+","+Arrays.toString(v.peeks())+")";
         if(o instanceof WayUpTries)return fields(o);
         if(o==level||o==world)return "level";if(o==map)return "map";if(o instanceof double[])return "out";
@@ -295,9 +310,33 @@ final class SoldierFixture implements AutoCloseable {
     String fields(Object o){
         try{StringBuilder out=new StringBuilder();for(Field v:o.getClass().getDeclaredFields())if(!Modifier.isStatic(v.getModifiers())){v.setAccessible(true);out.append(v.getName()).append('=').append(encode(v.get(o))).append(';');}return out.toString();}catch(ReflectiveOperationException e){throw new AssertionError(e);}
     }
+    String baseFields(Object o,Class<?> type) throws Exception{
+        StringBuilder out=new StringBuilder();for(Field v:type.getDeclaredFields())if(!Modifier.isStatic(v.getModifiers())){v.setAccessible(true);out.append(v.getName()).append('=').append(encode(v.get(o))).append(';');}return out.toString();
+    }
     Object call(String name,Object...a){
         log(name,a);
         return switch(name){
+            case "grenadesOn","proneOn","clearingOn","hatchOn"->scenario%2==0;
+            case "grenadePlan"->scenario%3==0?null:throwToken;
+            case "grenadeToss"->{if(a[2]!=throwToken)throw new AssertionError("throw identity");yield enemy;}
+            case "grenadeId"->((Pawn)a[0]).body.id();
+            case "grenadeDanger"->scenario==17||scenario==22?danger:null;
+            case "dangerBurst"->{if(a[0]!=danger)throw new AssertionError("danger identity");yield danger.burst;}
+            case "dangerOwn"->danger.own;case "dangerClear"->danger.clear;
+            case "grenadeOthersReach"->scenario%3==0;
+            case "grenadeRefuge"->scenario%3==0?Long.MIN_VALUE:PosLong.block(14,4,14);
+            case "blindMuzzle"->new Vector(0.2,1.7,0.3);case "crouchEyeHeight"->1.27F;
+            case "squadFlanks"->scenario%3==0;case "squadMiddle"->new Vector(0.5,4,0.5);
+            case "bunkerSlitFor"->scenario==10?new Vector(9,5,8):null;
+            case "commanderHas"->scenario==12||scenario==18;case "commanderStep"->true;
+            case "commanderGivenSince","clipMiss"->scenario%2==0;
+            case "entryStep"->scenario==2?new Vector(4,5,6):null;
+            case "clearingStep"->scenario%3==0?AiClearingBase.NONE:PosLong.block(8,4,8);
+            case "hatchStep"->scenario==11?new Vector(5,8,4):null;
+            case "hatchWayUp"->scenario==21?PosLong.block(0,10,0):Long.MIN_VALUE;
+            case "climbableAbove"->scenario==21;
+            case "poseName"->Posture.values()[pawn((Body)a[0]).stance<0?3:pawn((Body)a[0]).stance].toString();
+            case "smoke"->false;
             case "serverLevel"->level;case "map"->map;case "voxels"->voxels;
             case "thoughtsOn","grenadeTrace","leanMay","underFireOn","terrainOn","entryOn"->scenario%2==0;
             case "entryEntering"->scenario==2?new EntryLook(new Vector(4,5,6),Why.ENTRY_CORNER):null;
@@ -315,7 +354,8 @@ final class SoldierFixture implements AutoCloseable {
             case "leanEye"->{Pawn p=pawn((Body)a[0]);yield new Vector(p.x,p.y+1.62F,p.z);}
             case "eyeOffset"->AiLeanBase.eyeOffset((byte)a[0],(float)a[1],(float)a[2],(float)a[3],Vector::new);
             case "leanBoxes"->tick;case "leanDrop"->Long.MIN_VALUE;
-            case "offLadder","bunkerAside"->Long.MIN_VALUE;
+            case "offLadder"->a.length==4&&scenario==21?PosLong.block(2,4,2):Long.MIN_VALUE;
+            case "bunkerAside"->Long.MIN_VALUE;
             case "pose"->pose;case "poseSet"->{pose=(TestPose)a[1];yield null;}
             case "terrainPeek"->null;case "bunkerAvoid","hatchAvoid","fireLines"->PathSearch.Cost.NONE;
             case "friendInLine"->scenario%3==0;case "own"->scenario!=27;
@@ -330,6 +370,9 @@ final class SoldierFixture implements AutoCloseable {
         };
     }
     final VoxelRay.Source voxels=(x,y,z)->(scenario%4==0&&x==2)?Voxel.SIGHT:0;
+    record Danger(Vector burst,double clear,boolean own){}
+    final Danger danger=new Danger(new Vector(3,4,3),10,true);
+    final AiGrenadesBase.Throw<Vector> throwToken=new AiGrenadesBase.Throw<>(30,-20,new Vector(10,4,8),1);
     record EntryLook(Vector at,Why why) implements AiSoldierBase.Look<Vector>{}
     void prepare(int history,int t){
         current=this;recording=false;step=t;tick=500+t;scenario=(history*23+t/5)%28;
@@ -339,6 +382,7 @@ final class SoldierFixture implements AutoCloseable {
         lying=(t+history)%11==0;pinned=(t+history)%3==0;fresh=lying&&t%2==0;stooping=t%13==0;
         dash=(byte)(t%19==0?AiPoseBase.SLIDE:0);free=t%3!=0;water=scenario==20;climb=scenario==21;ground=t%2==0;
         for(Bot b:bots){
+            b.grenades=(history+t)%4;
             b.mob.x=0.5+t/40.0;b.mob.stance=(byte)((history+t)%4==3?-1:(history+t)%3);
             b.gunner.loaded=(t+history)%9==0?0:(t+history)%7==0?2:25;b.gunner.reload=t%17==0;b.gunner.reloadTicks=t%2==0?45:20;
             b.gunner.blockedTicks=t%29==0?25:t%7;b.gunner.coverTicks=t%31==0?25:0;b.gunner.ammo.set(t%37==0?0:60);
@@ -358,9 +402,14 @@ final class SoldierFixture implements AutoCloseable {
             Object v=f.get(s);b.append(f.getName()).append('=').append(encode(v)).append(';');
         }
         for(Bot bot:bots)b.append(bot.mob.stance).append(':').append(bot.mover.goal).append(':').append(encode(bot.gunner.aim)).append(':').append(bot.gunner.wantFire).append(':').append(bot.gunner.wantReload).append(':').append(bot.prone.wanted).append(':').append(bot.gunner.low).append(':').append(bot.gunner.blind).append(':').append(encode(bot.gunner.halfHeight));
+        for(Bot bot:bots){
+            b.append(baseFields(bot.confidence,AiConfidence.class)).append(baseFields(bot.memory,TargetMemory.class));
+            for(Field v:AiBotBase.class.getDeclaredFields())if(!Modifier.isStatic(v.getModifiers())&&!Set.of("body","profile","memory","confidence","grenadeShell").contains(v.getName())){v.setAccessible(true);b.append(v.getName()).append('=').append(encode(v.get(bot))).append(';');}
+            b.append(encode(bot.mob.head)).append(':').append(encode(bot.mob.yaw));
+        }
         return b.append(pose).toString();
     }
-    public void close(){AiBotsBase.LEVELS.remove(level);AiSquadsBase.forgetLevel(level);Worlds.forget(level);}
+    public void close(){AiBotsBase.LEVELS.remove(level);AiSquadsBase.forgetLevel(level);AiGrenadesBase.forgetLevel(level);Worlds.forget(level);}
 
     static class Soldier extends AiSoldierBase<Bot,Vector> {
         final SoldierFixture f;
@@ -376,7 +425,7 @@ final class SoldierFixture implements AutoCloseable {
         long leanDrop(Level l,Pawn p,long put){return leanDrop(l,p.body,put);}
         boolean own(Pawn p,Pawn o){return own(p.body,o.body);} long offLadder(Level l,Pawn p){return offLadder(l,p.body);}
         PathSearch.Cost fireLines(Level l,Pawn p){return fireLines(l,f.bots.get(0));}
-        boolean friendInLine(Level l,Pawn p,Vector from,Vector at,double cone){return friendInLine(l,p.body,from,at,cone);}
+        boolean friendInLine(Object l,Pawn p,Vector from,Vector at,double cone){return friendInLine(l,p.body,from,at,cone);}
         boolean waterSwims(Pawn p){return AiWaterBase.swims(p.body);} long waterAshore(MapFake m,Pawn p,long bad){return AiWaterBase.ashore(m,p.body,bad);}
         boolean clearLine(VoxelRay.Source v,Object smoke,Vector eye,Vector at){return SensesBase.clearLine(v,null,eye.x,eye.y,eye.z,at.x,at.y,at.z);}
         @Override Object serverLevel(Bot bot) { return bot.mob.level(); }
@@ -427,7 +476,6 @@ final class SoldierFixture implements AutoCloseable {
         @Override void gReload(AiGunnerBase g) { ((Gunner)g).reload(); }
         @Override boolean gWantsFire(AiGunnerBase g) { return ((Gunner)g).wantsFire(); }
         @Override boolean underFireOn() { return (boolean)f.call("underFireOn"); }
-        @Override boolean contactSits(TargetMemory.Contact c) { return (boolean)f.call("contactSits" ,c); }
         @Override boolean terrainOn() { return (boolean)f.call("terrainOn"); }
         @Override Skyline.Tiles terrainPeek(Object level) { return (Skyline.Tiles)f.call("terrainPeek" ,level); }
         @Override PathSearch.Cost fireLines(Object level, Bot bot) { return (PathSearch.Cost)f.call("fireLines" ,level,bot); }
@@ -435,28 +483,52 @@ final class SoldierFixture implements AutoCloseable {
         @Override boolean own(Body m, Body o) { return (boolean)f.call("own" ,m,o); }
         @Override AiSoldierBase<?, Vector> soldier(AiBotBase bot) { return ((Bot)bot).brain; }
         @Override void event(Bot bot, long tick, String what) { f.call("event" ,bot,tick,what); }
-        @Override boolean grenade(Bot bot, Object level, Vector at, long tick, boolean lost) { return (boolean)f.call("grenade" ,bot,level,at,tick,lost); }
-        @Override boolean dodge(Bot bot, Object level, long tick) { return (boolean)f.call("dodge" ,bot,level,tick); }
-        @Override void hit(Bot bot, Object level, TargetMemory.Noise n, long tick) { f.call("hit" ,bot,level,n,tick); }
-        @Override boolean blindFire(Bot bot, Object level, Vector at, boolean aimThere, long tick) { return (boolean)f.call("blindFire" ,bot,level,at,aimThere,tick); }
-        @Override boolean fallBack(Bot bot, Object level, TacticalMapBase map, TargetMemory.Contact c, Vector eye, long tick) { return (boolean)f.call("fallBack" ,bot,level,map,c,eye,tick); }
-        @Override boolean breakContact(Bot bot, Object level, TargetMemory.Contact c, long tick) { return (boolean)f.call("breakContact" ,bot,level,c,tick); }
-        @Override void moveFiring(Bot bot, long cell, double speed, @Nullable Vector look, long tick, String what, Why why) { f.call("moveFiring" ,bot,cell,speed,look,tick,what,why); }
-        @Override void moveFiring(Bot bot, long cell, double speed, @Nullable Vector look, long tick, String what, Why why, double near) { f.call("moveFiring" ,bot,cell,speed,look,tick,what,why,near); }
-        @Override boolean flank(Bot bot, Object level, TargetMemory.Contact c, long tick) { return (boolean)f.call("flank" ,bot,level,c,tick); }
-        @Override void suppress(Bot bot, TargetMemory.Contact c, long tick, @Nullable Vector wayOut) { f.call("suppress" ,bot,c,tick,wayOut); }
-        @Override void hold(Bot bot, Object level, TargetMemory.Contact c, long tick) { f.call("hold" ,bot,level,c,tick); }
-        @Override void shelter(Bot bot, long cell, TargetMemory.@Nullable Contact c, long tick) { f.call("shelter" ,bot,cell,c,tick); }
-        @Override boolean fought(Bot bot, Object level, long tick) { return (boolean)f.call("fought" ,bot,level,tick); }
-        @Override void search(Bot bot, Object level, TargetMemory.Contact c, long tick) { f.call("search" ,bot,level,c,tick); }
-        @Override void alert(Bot bot, Object level, TargetMemory.Noise n, long tick) { f.call("alert" ,bot,level,n,tick); }
-        @Override boolean ordered(Bot bot, Object level, long tick) { return (boolean)f.call("ordered" ,bot,level,tick); }
-        @Override void idle(Bot bot, long tick) { f.call("idle" ,bot,tick); }
         @Override Object poseStance(Object pose, byte stance) { return ((TestPose)pose).withStance(stance); }
         @Override Object poseLean(Object pose, byte lean, long tick) { return ((TestPose)pose).withLean(lean,tick); }
         @Override Object poseArms(Object pose, byte arms) { return ((TestPose)pose).withArms(arms); }
         @Override Object poseAlert(Object pose, byte alert) { return ((TestPose)pose).withAlert(alert); }
         @Override Object poseAction(Object pose, byte action, int tick, short ticks) { return ((TestPose)pose).withAction(action,tick,ticks); }
+
+        boolean proneMay(Pawn p){return AiProneBase.may(p.body,proneOn());}
+        @SuppressWarnings("unchecked") Collection<Bot> oldBots(Object l){return (Collection<Bot>)(Collection<?>)AiBotsBase.bots(l);}
+        long offLadder(Object l,Pawn p,int way,int reach){return offLadder(l,p.body,way,reach);}
+        AiGrenadesBase.Throw<Vector> grenadePlan(Object l,Pawn p,Vector at,boolean smoke,double down){return grenadePlan(l,p.body,at,smoke,down);}
+        Object grenadeToss(Object l,Pawn p,AiGrenadesBase.Throw<Vector> t){return grenadeToss(l,p.body,t);}
+        boolean grenadeOthersReach(Object l,Pawn p,Vector b,long c){return grenadeOthersReach(l,p.body,b,c);}
+        long grenadeRefuge(Object l,Pawn p,Vector b,double clear,boolean own,it.unimi.dsi.fastutil.longs.LongOpenHashSet tried){return grenadeRefuge(l,p.body,b,clear,own,tried);}
+        void lookAt(Pawn p,double x,double y,double z,float yMax,float xMax){control.lookAt(p.body,x,y,z,yMax,xMax);}
+        @Override boolean grenadesOn() { return (boolean)f.call("grenadesOn"); }
+        @Override AiGrenadesBase.Throw<Vector> grenadePlan(Object level, Body m, Vector at, boolean smoke, double down) { return (AiGrenadesBase.Throw<Vector>)f.call("grenadePlan", level,m,at,smoke,down); }
+        @Override Object grenadeToss(Object level, Body m, AiGrenadesBase.Throw<Vector> t) { return (Object)f.call("grenadeToss", level,m,t); }
+        @Override int grenadeId(Object g) { return (int)f.call("grenadeId", g); }
+        @Override void keepGrenades(Bot bot) { f.call("keepGrenades", bot); }
+        @Override Object grenadeDanger(Object level, Bot bot, double within) { return (Object)f.call("grenadeDanger", level,bot,within); }
+        @Override Vector dangerBurst(Object danger) { return (Vector)f.call("dangerBurst", danger); }
+        @Override boolean dangerOwn(Object danger) { return (boolean)f.call("dangerOwn", danger); }
+        @Override double dangerClear(Object danger) { return (double)f.call("dangerClear", danger); }
+        @Override boolean grenadeOthersReach(Object level, Body m, Vector b, long cell) { return (boolean)f.call("grenadeOthersReach", level,m,b,cell); }
+        @Override long grenadeRefuge(Object level, Body m, Vector b, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongOpenHashSet tried) { return (long)f.call("grenadeRefuge", level,m,b,clear,own,tried); }
+        @Override Vector blindMuzzle(byte stance, float lean, float yaw, boolean left) { return (Vector)f.call("blindMuzzle", stance,lean,yaw,left); }
+        @Override float crouchEyeHeight() { return (float)f.call("crouchEyeHeight"); }
+        @Override boolean smoke(Bot bot, Object level, Vector threat, long tick) { return (boolean)f.call("smoke", bot,level,threat,tick); }
+        @Override boolean squadFlanks(Bot bot, int id) { return (boolean)f.call("squadFlanks", bot,id); }
+        @Override Vector squadMiddle(Bot bot) { return (Vector)f.call("squadMiddle", bot); }
+        @Override Vector bunkerSlitFor(Object level, Bot bot, TargetMemory.Contact c, long tick) { return (Vector)f.call("bunkerSlitFor", level,bot,c,tick); }
+        @Override boolean commanderHas(Bot bot, long tick) { return (boolean)f.call("commanderHas", bot,tick); }
+        @Override boolean commanderGivenSince(Bot bot, long since) { return (boolean)f.call("commanderGivenSince", bot,since); }
+        @Override boolean commanderStep(Bot bot, Object level, long tick) { return (boolean)f.call("commanderStep", bot,level,tick); }
+        @Override Vector entryStep(Bot bot, Object level, TargetMemory.Contact c, long tick) { return (Vector)f.call("entryStep", bot,level,c,tick); }
+        @Override boolean clearingOn() { return (boolean)f.call("clearingOn"); }
+        @Override long clearingStep(Bot bot, Object level, TargetMemory.Contact c, it.unimi.dsi.fastutil.longs.LongOpenHashSet cleared, long tick) { return (long)f.call("clearingStep", bot,level,c,cleared,tick); }
+        @Override boolean hatchOn() { return (boolean)f.call("hatchOn"); }
+        @Override Vector hatchStep(Bot bot, Object level, TargetMemory.Contact c, long tick) { return (Vector)f.call("hatchStep", bot,level,c,tick); }
+        @Override long hatchWayUp(Object level, Bot bot, TargetMemory.Contact c) { return (long)f.call("hatchWayUp", level,bot,c); }
+        @Override void hatchWayUpFailed(Bot bot, Object level, long up, int misses) { f.call("hatchWayUpFailed", bot,level,up,misses); }
+        @Override boolean clipMiss(Object level, Vector eye, Vector at, Bot bot) { return (boolean)f.call("clipMiss", level,eye,at,bot); }
+        @Override boolean climbableAbove(Body m, int above) { return (boolean)f.call("climbableAbove", m,above); }
+        @Override long offLadder(Object level, Body m, int way, int reach) { return (long)f.call("offLadder", level,m,way,reach); }
+        @Override String poseName(Body m) { return (String)f.call("poseName", m); }
+        @Override boolean proneOn() { return (boolean)f.call("proneOn"); }
         @Override double atan2(double y, double x) { return Math.atan2(y,x); }
     }
 }

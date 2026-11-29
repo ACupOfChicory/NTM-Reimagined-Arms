@@ -201,6 +201,23 @@ public final class AiGrenades extends AiGrenadesBase {
         return plan(level, m, at, smoke, down, Double.NaN);
     }
 
+    /** The soldier's throw in core's form, with the same planning timer. */
+    static AiGrenadesBase.@Nullable Throw<Vec3> planBase(ServerLevel level, Mob m, Vec3 at, boolean smoke, double down) {
+        long t0 = System.nanoTime();
+        try {
+            return AiGrenadesBase.planNow(STAFF, GUNS, level, EntityBody.of(m), at, smoke, down, AiSmoke.FORCE, VECTORS);
+        } finally {
+            planNanos += System.nanoTime() - t0;
+        }
+    }
+
+    /** NTM's frag with HE and a three seconds' fuze, thrown by the mob with this turn (core's throw) */
+    static EntityGrenadeUniversal toss(ServerLevel level, Mob m, AiGrenadesBase.Throw<Vec3> t) {
+        EntityGrenadeUniversal g = launch(level, m, t.yaw(), t.pitch(), ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3), t.share());
+        AiGrenadesBase.tossed(STAFF, GUNS, level, EntityBody.of(m), EntityBody.of(g), t.yaw(), t.pitch(), t.share());
+        return g;
+    }
+
     /** the same, a smoke grenade thrown this hard (NaN: AiSmoke.FORCE) */
     static @Nullable Throw plan(ServerLevel level, Mob m, Vec3 at, boolean smoke, double down, double smokeForce) {
         long t0 = System.nanoTime();
@@ -225,17 +242,6 @@ public final class AiGrenades extends AiGrenadesBase {
         return AiGrenadesBase.ownNear(STAFF, level, src, EntityBody.of(m), bx, by, bz, down);
     }
 
-    /** NTM's frag with HE and a three seconds' fuze, thrown by the mob with this turn */
-    static EntityGrenadeUniversal toss(ServerLevel level, Mob m, Throw t) {
-        EntityGrenadeUniversal g = launch(level, m, t, ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3), t.share());
-        tossed(level, m, g, t);
-        return g;
-    }
-
-    static void tossed(ServerLevel level, Mob m, EntityGrenadeUniversal g, Throw t) {
-        AiGrenadesBase.tossed(STAFF, GUNS, level, EntityBody.of(m), EntityBody.of(g), t.yaw(), t.pitch(), t.share());
-    }
-
     static @Nullable String parted(ServerLevel level, net.minecraft.world.entity.@Nullable Entity owner) {
         String answer = AiGrenadesBase.parted(level, owner == null ? null : EntityBody.of(owner));
         return answer;
@@ -249,10 +255,14 @@ public final class AiGrenades extends AiGrenadesBase {
 
     /** this grenade (a frag's shell: its flight) thrown by the mob with this turn, this share of a frag's force */
     static EntityGrenadeUniversal launch(ServerLevel level, Mob m, Throw t, net.minecraft.world.item.ItemStack item, double force) {
-        m.setYRot(t.yaw());
-        m.setYHeadRot(t.yaw());
-        m.setYBodyRot(t.yaw());
-        m.setXRot(t.pitch());
+        return launch(level, m, t.yaw(), t.pitch(), item, force);
+    }
+
+    private static EntityGrenadeUniversal launch(ServerLevel level, Mob m, float yaw, float pitch, net.minecraft.world.item.ItemStack item, double force) {
+        m.setYRot(yaw);
+        m.setYHeadRot(yaw);
+        m.setYBodyRot(yaw);
+        m.setXRot(pitch);
         EntityGrenadeUniversal g = new EntityGrenadeUniversal(level, m, item);
         if (force != 1) g.setDeltaMovement(g.getDeltaMovement().scale(force));
         level.addFreshEntity(g);
