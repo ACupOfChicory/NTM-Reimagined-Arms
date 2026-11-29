@@ -17,6 +17,7 @@ import acup.gunfeel.gl54.Gl54Items;
 import acup.gunfeel.gl54.PressLayouts;
 import acup.gunfeel.gl54.PressLoading;
 import acup.gunfeel.gl54.PressMemory;
+import acup.gunfeel.gl54.PressRules;
 import acup.gunfeel.gl54.PressSync;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,8 +71,7 @@ public abstract class MixinAmmoPress implements PressMemory {
         List<String> sel = gunfeel$selected();
         gunfeel$layouts = next;
         if (sel != null) {
-            int at = PressLayouts.indexOf(next, sel);
-            hbm$syncSet$BlockEntityMachineAmmoPress$selectedRecipe(at < 0 ? -1 : PressSync.recipes() + at);
+            hbm$syncSet$BlockEntityMachineAmmoPress$selectedRecipe(PressRules.follow(next, sel, PressSync::recipes));
         }
         ((net.minecraft.world.level.block.entity.BlockEntity) (Object) this).setChanged();
         PressSync.broadcast((BlockEntityMachineAmmoPress) (Object) this);
@@ -106,11 +106,9 @@ public abstract class MixinAmmoPress implements PressMemory {
     private void gunfeel$place(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         List<String> layout = gunfeel$selected();
         boolean empty = stack.getItem() == Gl54Items.MAG_EMPTY.get();
-        if (layout != null) {
-            cir.setReturnValue(PressLoading.acceptsLayout(layout, slot, stack.getItem() instanceof GrenadeItem g ? g.kind : "", empty));
-        } else if (PressLoading.accepts(selectedRecipe, slot, stack.getItem() instanceof GrenadeItem, empty)) {
-            cir.setReturnValue(true);
-        }
+        String kind = stack.getItem() instanceof GrenadeItem g ? g.kind : null;
+        int answer = PressRules.place(layout, selectedRecipe, slot, kind, empty);
+        if (answer != PressRules.PASS) cir.setReturnValue(answer == PressRules.YES);
     }
 
     // a window opening gets the press's layouts
@@ -125,7 +123,7 @@ public abstract class MixinAmmoPress implements PressMemory {
         if (data.contains("gunfeelForget")) {
             gunfeel$store(PressLayouts.forget(gunfeel$layouts, data.getIntOr("gunfeelForget", -1)));
             ci.cancel();
-        } else if (data.getIntOr("selection", -1) >= PressSync.recipes() + gunfeel$layouts.size()) {
+        } else if (PressRules.past(data.getIntOr("selection", -1), PressSync.recipes(), gunfeel$layouts.size())) {
             ci.cancel();
         }
     }

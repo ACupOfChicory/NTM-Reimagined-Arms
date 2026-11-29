@@ -3,6 +3,9 @@ package acup.gunfeel.gl54;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.IntSupplier;
+
+import org.jspecify.annotations.Nullable;
 
 // The rules of loading a 20 mm magazine in NTM's ammo press, and of the layouts a press remembers, on the grenades' keys
 // only (the 26.2 PressLoading and PressLayouts read the press's slots and save the layouts, and ask these).
@@ -17,8 +20,24 @@ public final class PressRules {
     // a slot with something that is not our grenade
     public static final String FOREIGN = "?";
     public static final int MAX = 6;
+    public static final int PASS = -1, NO = 0, YES = 1;
 
     private PressRules() {
+    }
+
+    // Follow the selected layout only when it survived; NTM's recipe count is asked for only then.
+    public static int follow(List<List<String>> next, @Nullable List<String> sel, IntSupplier recipes) {
+        int at = indexOf(next, sel);
+        return at < 0 ? -1 : recipes.getAsInt() + at;
+    }
+
+    public static int place(@Nullable List<String> layout, int selectedRecipe, int slot, @Nullable String kind, boolean emptyMagazine) {
+        if (layout != null) return acceptsLayout(layout, slot, kind == null ? "" : kind, emptyMagazine) ? YES : NO;
+        return accepts(selectedRecipe, slot, kind != null, emptyMagazine) ? YES : PASS;
+    }
+
+    public static boolean past(int selection, int recipes, int stored) {
+        return selection >= recipes + stored;
     }
 
     // is the press ours: no recipe chosen
