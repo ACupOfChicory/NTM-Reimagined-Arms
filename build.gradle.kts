@@ -635,6 +635,16 @@ sourceSets.main {
     java.srcDir(root.resolve("core/src/main/java"))
 }
 
+// src/ldlstub: LambDynamicLights' API as far as the fire's light uses it (FireLdlBehavior), compiled against only: never
+// in the jar nor in the dev runs' mod (in the game LDL's own; FireLdl looks for LDL first)
+val ldlStub: SourceSet = sourceSets.create("ldlStub") {
+    java.setSrcDirs(listOf(root.resolve("src/ldlstub/java")))
+    compileClasspath = configurations["compileClasspath"]
+}
+sourceSets.main {
+    compileClasspath += ldlStub.output
+}
+
 // the tests see what the mod compiles against, the Minecraft client included; and core's contract tests
 // (core/src/testFixtures: what every version's ports must do), which 26.2's tests extend with its own ports
 sourceSets.test {

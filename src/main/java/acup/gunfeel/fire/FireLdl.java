@@ -1,17 +1,14 @@
 package acup.gunfeel.fire;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.Arrays;
 
 import acup.gunfeel.DebugLog;
 import net.minecraft.core.BlockPos;
 
 /**
- * The fires' lights through LambDynamicLights (4.x, its DynamicLightBehavior API), by reflection: with LDL missing
- * nothing happens. Up to 8 lights as {@link FireLight} picks them; every change makes LDL light the blocks again and
+ * The fires' lights through LambDynamicLights (4.x, its DynamicLightBehavior API): LDL looked for by reflection, with it
+ * missing nothing happens; each light a FireLdlBehavior. Up to 8 lights as {@link FireLight} picks them; every change makes LDL light the blocks again and
  * rebuild the sections in the light's box (its cost is on the CPU and in the frame's worst times, the stand counts the
  * changes), so a light changes once a second at most: it moves only when its fire's middle is more than {@link #MOVE}
  * blocks off, its level only when the fire's is more than {@link #BAND} off it, by whole levels; never flickers. A light: its level minus distance times LDL's falloff, as LDL's own line lights have it. (From the fire
@@ -22,7 +19,6 @@ final class FireLdl {
     private static Object manager;
     private static Method add, remove;
     private static Class<?> behaviour;
-    private static Constructor<?> box;
     private static final Light[] POOL = new Light[FireLight.MAX];
     /** The stand: light changes made (each a rebuild of LDL's sections round it). */
     static int changes;
@@ -31,7 +27,7 @@ final class FireLdl {
     private FireLdl() {
     }
 
-    static final class Light implements InvocationHandler {
+    static final class Light {
         volatile double x, y, z, lum;
         volatile int bx, by, bz, reach;
         volatile boolean changed, removed;
@@ -39,38 +35,8 @@ final class FireLdl {
         // mob drawn; made by reflection each time, it was the most of the particles' gathering under many fires)
         volatile Object boxed;
         int lastChange = Integer.MIN_VALUE / 2;
+        // the light LDL holds (FireLdlBehavior)
         Object proxy;
-
-        @Override
-        public Object invoke(Object p, Method m, Object[] a) throws Exception {
-            // the method by its name's identity (the VM's names are interned, as the literals are): the proxy's Method is
-            // not the one looked up, and Method.equals compares the parameter types (12-03: a fifth of LDL's asking)
-            String n = m.getName();
-            if (n == "lightAtPos") {
-                BlockPos pos = (BlockPos) a[0];
-                double fall = (Double) a[1];
-                if (fall != falloff) falloff = fall;
-                double dx = pos.getX() + 0.5 - x, dy = pos.getY() + 0.5 - y, dz = pos.getZ() + 0.5 - z, d = dx * dx + dy * dy + dz * dz;
-                // past its reach (most of the blocks LDL asks about): nothing, without the root
-                return d * fall * fall >= lum * lum ? ZERO : (Double) (lum - Math.sqrt(d) * fall);
-            }
-            if (n == "getBoundingBox") {
-                Object b = boxed;
-                return b != null ? b : (boxed = boxOf(this));
-            }
-            if (n == "hasChanged") {
-                boolean c = changed;
-                changed = false;
-                return c;
-            }
-            if (n == "isRemoved") return removed;
-            return switch (n) {
-                case "hashCode" -> System.identityHashCode(p);
-                case "equals" -> p == a[0];
-                case "toString" -> "NTM fire light";
-                default -> null;
-            };
-        }
     }
 
     /** Each light lit now (Flywheel's dynamic lights take them too, FireFlywheelLight). */
@@ -120,8 +86,9 @@ final class FireLdl {
             Class<?> mgr = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehaviorManager");
             add = mgr.getMethod("add", behaviour);
             remove = mgr.getMethod("remove", behaviour);
-            box = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior$BoundingBox").getConstructor(int.class, int.class,
-                    int.class, int.class, int.class, int.class);
+            behaviour.getMethod("hasChanged");
+            // ours, made against LDL's API (linked here: an LDL without it is no LDL for us)
+            Class.forName("acup.gunfeel.fire.FireLdlBehavior", true, FireLdl.class.getClassLoader());
             ok = true;
             DebugLog.LOGGER.info("[fire] LambDynamicLights found: NTM's fires light through it");
         } catch (Throwable t) {
@@ -173,7 +140,7 @@ final class FireLdl {
                 for (k = 0; k < POOL.length && POOL[k] != null; k++);
                 if (k == POOL.length) continue;
                 Light li = new Light();
-                li.proxy = Proxy.newProxyInstance(behaviour.getClassLoader(), new Class<?>[] {behaviour}, li);
+                li.proxy = FireLdlBehavior.of(li);
                 set(li, l, o, Math.round(level));
                 li.lastChange = ticks;
                 POOL[k] = li;
@@ -209,16 +176,7 @@ final class FireLdl {
         li.bz = (int) Math.floor(l[o + 2]);
         li.reach = (int) Math.ceil(Math.min(15.0, lum));
         li.lum = lum;
-        try {
-            li.boxed = boxOf(li);
-        } catch (ReflectiveOperationException e) {
-            li.boxed = null;
-        }
-    }
-
-    private static Object boxOf(Light li) throws ReflectiveOperationException {
-        int bx = li.bx, by = li.by, bz = li.bz, r = li.reach;
-        return box.newInstance(bx - r, by - r, bz - r, bx + r, by + r, bz + r);
+        li.boxed = FireLdlBehavior.box(li.bx, li.by, li.bz, li.reach);
     }
 
     private static void drop(int k) {
@@ -234,8 +192,7 @@ final class FireLdl {
     }
 
     // LDL's falloff, as it last asked a light (the stand's field)
-    private static volatile double falloff = 1.0;
-    private static final Double ZERO = 0.0;
+    static volatile double falloff = 1.0;
     private static int[] field;
 
     /**
