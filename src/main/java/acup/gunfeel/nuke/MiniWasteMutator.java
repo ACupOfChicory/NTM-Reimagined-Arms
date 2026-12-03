@@ -108,7 +108,7 @@ public final class MiniWasteMutator implements IBlockMutator {
     // id and tags looked up once, not for each of its blocks): empty, left as it is
     private final java.util.IdentityHashMap<Block, java.util.Optional<Block>> sure = new java.util.IdentityHashMap<>();
     // the stand's -Dntmgunfeel.standNtmRays=true: NTM's rays and no blocks remembered (what the pass cost before)
-    static final boolean STAND_NTM = Boolean.getBoolean("ntmgunfeel.standNtmRays");
+    static final boolean STAND_NTM = WasteRays.STAND_NTM;
     private static final Map<String, TagKey<Block>> TAG_KEYS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private MiniWasteMutator(double inner, double outer) {

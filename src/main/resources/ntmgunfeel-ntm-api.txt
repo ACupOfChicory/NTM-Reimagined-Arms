@@ -1565,6 +1565,7 @@ NUCLEAR_BMG50 method com/hbm/registration/NeoForgeRegistrar registerItem (Ljava/
 NUCLEAR_BMG50 method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 NUCLEAR_BMG50 method com/hbm/saveddata/satellites/SatelliteDetector reportEvent (Lnet/minecraft/server/level/ServerLevel;ILcom/hbm/saveddata/satellites/SatelliteDetector$BurstIntensity;DD)V
 NUCLEAR_BMG50 method com/hbm/util/ContaminationUtil calculateRadiationMod (Lnet/minecraft/world/entity/LivingEntity;)D
+NUKE_RAYS class com/hbm/explosion/vanillant/ExplosionVNT
 OVERHEAT class com/hbm/entity/projectile/EntityBulletBaseMK4
 OVERHEAT class com/hbm/items/weapon/sedna/BulletConfig
 OVERHEAT class com/hbm/items/weapon/sedna/ItemGunBaseNT

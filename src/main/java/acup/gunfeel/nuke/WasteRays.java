@@ -14,7 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The mini nuke's wasteland pass's rays ({@link MiniWasteMutator}): NTM's {@link BlockAllocatorStandard} worked out
+ * NTM's blast rays for the mini nuke's wasteland pass ({@link MiniWasteMutator}) and NTM's own big blasts (the mini
+ * nukes, at resolution {@link #NTM_FROM}: MixinNukeRays): NTM's {@link BlockAllocatorStandard} worked out
  * cheaper, its blocks the same and in the same order. NTM's steps a ray 0.3 of a block at a time and looks up the
  * block, its resistance and the set at each step, three or four times a block, and the many rays near the middle the
  * same blocks again: here a block's resistance is looked up once for the whole pass, and a block goes into the set the
@@ -32,6 +33,44 @@ public final class WasteRays implements IBlockAllocator {
     @Override
     public HashSet<BlockPos> allocate(ExplosionVNT explosion, Level world, double x, double y, double z, float size) {
         if (explosion.exploder != null) return new BlockAllocatorStandard(resolution).allocate(explosion, world, x, y, z, size);
+        return inWorld(explosion, world, x, y, z, size, resolution);
+    }
+
+    /** the stand's -Dntmgunfeel.standNtmRays=true: NTM's own rays everywhere (what they cost before) */
+    public static final boolean STAND_NTM = Boolean.getBoolean("ntmgunfeel.standNtmRays");
+    /** NTM's blasts with rays this fine or finer (the mini nukes, the det charge, the shuttle) get them worked out here */
+    public static final int NTM_FROM = 64;
+    private static volatile Boolean alone;
+
+    /**
+     * whether NTM's {@code allocator}'s rays go here (MixinNukeRays): NTM's own allocator, no exploder (whose rules
+     * may hang on the power left), {@link #NTM_FROM} or finer, and no other mod's mixin in that class (then NTM's rays
+     * are left as they are, and one line says so)
+     */
+    public static boolean forNtm(Object allocator, ExplosionVNT explosion, int resolution) {
+        if (STAND_NTM || resolution < NTM_FROM || explosion.exploder != null || allocator.getClass() != BlockAllocatorStandard.class) return false;
+        Boolean a = alone;
+        if (a == null) alone = a = alone();
+        return a;
+    }
+
+    private static boolean alone() {
+        try {
+            var info = org.spongepowered.asm.mixin.transformer.ClassInfo.forName("com/hbm/explosion/vanillant/standard/BlockAllocatorStandard");
+            if (info != null) for (var m : info.getAppliedMixins()) {
+                if (m.getClassName().startsWith("acup.gunfeel.")) continue;
+                acup.gunfeel.DebugLog.LOGGER.info("[nuke] NTM's blast rays are changed by {} as well: left to NTM", m.getClassName());
+                return false;
+            }
+            acup.gunfeel.DebugLog.LOGGER.info("[nuke] NTM's big blasts' rays worked out here (resolution {} and finer)", NTM_FROM);
+        } catch (Throwable t) {
+            // the check itself not there (another Mixin): the rays go here, as with no other mod
+        }
+        return true;
+    }
+
+    /** NTM's rays in {@code world}, as its allocator would give them (no exploder) */
+    public static HashSet<BlockPos> inWorld(ExplosionVNT explosion, Level world, double x, double y, double z, float size, int resolution) {
         return rays(resolution, size, x, y, z, () -> world.getRandom().nextFloat(), pos -> {
             BlockState state = world.getBlockState(pos);
             return state.isAir() ? AIR : explosion.blockResistance(world, pos, state);

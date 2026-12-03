@@ -48,6 +48,7 @@
   "ntmgunfeel.feature.dynamic_crosshair": "Динамический прицел",
   "ntmgunfeel.feature.overheat": "Перегрев ствола (M2, AM-180)",
   "ntmgunfeel.feature.mini_nuke_cloud": "Малые ядерные взрывы — облаком ядерных бомб",
+  "ntmgunfeel.feature.nuke_rays": "Лучи больших взрывов NTM (мини-ядерки) — дешевле",
   "ntmgunfeel.feature.ntm_gas": "Фосгеновый крипер и химомёт NTM оставляют газовые облака",
   "ntmgunfeel.feature.ntm_wp": "Белый фосфор NTM (граната, 40 мм, ракета, артиллерия, HIMARS) выпускает белый дым",
   "ntmgunfeel.feature.flamer_arc": "Mister Topaz и турель «Фриц»: огонь падает, как у ручного огнемёта",

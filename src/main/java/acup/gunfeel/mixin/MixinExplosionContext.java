@@ -22,7 +22,7 @@ public abstract class MixinExplosionContext {
         ExplosiveDamage.enter();
         // the blast blows the gas around it away and punches a hole in the smoke (its reach where it hurts: twice NTM's size)
         ExplosionVNT self=(ExplosionVNT)(Object)this;
-        if(self.world instanceof net.minecraft.server.level.ServerLevel server){
+        if(self.world instanceof net.minecraft.server.level.ServerLevel server && !acup.gunfeel.nuke.WastePass.is(self)){
             net.minecraft.world.phys.Vec3 at=new net.minecraft.world.phys.Vec3(self.posX,self.posY,self.posZ);
             acup.gunfeel.gas.GasStir.blast(server,at,self.size*2F);
             acup.gunfeel.smoke.SmokeHole.blast(server,at,self.size*2F);

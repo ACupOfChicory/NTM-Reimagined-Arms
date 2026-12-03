@@ -48,6 +48,7 @@
   "ntmgunfeel.feature.dynamic_crosshair": "Dynamic crosshair",
   "ntmgunfeel.feature.overheat": "Barrel overheating (M2, AM-180)",
   "ntmgunfeel.feature.mini_nuke_cloud": "Small nuclear blasts drawn as the bombs' cloud",
+  "ntmgunfeel.feature.nuke_rays": "NTM's big blasts (the mini nukes) work out their rays cheaper",
   "ntmgunfeel.feature.ntm_gas": "NTM's phosgene creeper and chemical thrower leave gas clouds",
   "ntmgunfeel.feature.ntm_wp": "NTM's white phosphorus (grenade, 40 mm, rocket, artillery, HIMARS) lets out white smoke",
   "ntmgunfeel.feature.flamer_arc": "Mister Topaz and the Fritz turret: the flame falls as the hand flamer's",

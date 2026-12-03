@@ -140,7 +140,9 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
         Mark kept = hint;
         long start = System.nanoTime();
         try {
-            MiniWasteMutator.apply(new com.hbm.explosion.vanillant.ExplosionVNT(level, x, y, z, wasteRadius(size)), size * WASTE_WHOLE, wasteRadius(size)).explode();
+            var pass = MiniWasteMutator.apply(new com.hbm.explosion.vanillant.ExplosionVNT(level, x, y, z, wasteRadius(size)), size * WASTE_WHOLE, wasteRadius(size));
+            // not a blast of its own: the hooks on a blast going off leave it out (WastePass)
+            WastePass.run(pass, pass::explode);
         } finally {
             hint = kept;
         }

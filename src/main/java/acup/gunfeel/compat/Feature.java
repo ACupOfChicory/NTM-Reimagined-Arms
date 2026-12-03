@@ -45,6 +45,7 @@ public enum Feature {
     BLAST_PARTICLES("blast_particles", List.of("MixinBlastParticleCap"), List.of("ParticleStand")),
     THERMAL_OUTLINES("thermal_outlines", List.of("MixinThermalEdges"), List.of("BoxEdges")),
     MINI_NUKE_CLOUD("mini_nuke_cloud", List.of("MukePayloadAccess", "MixinMiniNukeSend", "MixinMiniNukeSize", "MixinMiniNukeParams", "MixinMiniNukeMk5", "MixinMiniNukeCreeper", "MixinMiniNukeTorex", "MixinMiniNukeFx"), List.of("MiniNukeCloud", "MiniNukeStand")),
+    NUKE_RAYS("nuke_rays", List.of("MixinNukeRays"), List.of()),
     FLAMER_ARC("flamer_arc", List.of("MixinFritzArc", "MixinFlamerGas"), List.of("FlamerGravity", "FireBulletFlight")),
     AMMO_BAG("ammo_bag", List.of("MixinAmmoBagOurs"), List.of("AmmoBagOurs")),
     NTM_GAS("ntm_gas", List.of("MistAccess", "MixinPhosgeneCreeper", "MixinChemthrowerCloud"), List.of("ChemClouds", "ChemStand")),

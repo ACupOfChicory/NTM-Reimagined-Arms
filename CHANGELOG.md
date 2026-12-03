@@ -34,8 +34,20 @@
   `armorInstances` (on by default). Ejected casings now take the fire's GPU
   light too.
 - The small nuclear blasts (the Fat Mine, the Fat Man's shells, the Tiny Tot
-  and the rest) lay their wasteland faster: the server stalls about a third less
-  after the blast, and the same blocks die as before.
+  and the rest) lay their wasteland faster: the server stalls about half as
+  long after the blast, and the same blocks die as before.
+- NTM's own big blasts (the Fat Mine, the Fat Man's shells, the artillery,
+  HIMARS and grenade mini nukes, the det charge and the shuttle missile) work
+  out which blocks they reach faster: the server stalls about 40 % less, and the
+  same blocks go as before. Where another mod changes how NTM's blasts reach
+  blocks, NTM works them out as before.
+- A small nuke's wasteland pass no longer counts as a second, bigger blast: it
+  set off the suppression, the water's plume and the gas and smoke blown away
+  once more, wider than the blast itself.
+- Joining a world is close to a second quicker from the second start on: the
+  shapes bullets meet in block models are kept in `cache/ntmgunfeel/` in the
+  game's folder and made again only when the mod, NTM, the models or their
+  textures change.
 - The flamethrowers' stream is a rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
   your aim smoothly as you swing, sheds flames right from the nozzle, hugging
