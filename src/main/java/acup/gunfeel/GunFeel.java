@@ -79,9 +79,13 @@ public final class GunFeel {
             if (Feature.TRACERS.on()) Tracers.afterWeather(e);
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.sound.PlaySoundEvent.class, e -> SoundNoWait.played++);
-        // NTM's casings first: they are opaque, and the smoke's copy of the depth comes after them
+        // NTM's casings and suits first: they are opaque, and the smoke's copy of the depth comes after them
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
-                net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures.class, e -> CasingInstances.draw(e.getModelViewMatrix()));
+                net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures.class, e -> {
+                    CasingInstances.draw(e.getModelViewMatrix());
+                    ArmorInstances.draw(e.getModelViewMatrix());
+                });
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> ArmorInstances.frame());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures.class, e -> {
             if (Feature.TRACERS.on()) Tracers.afterOpaqueFeatures(e);
         });
@@ -94,6 +98,7 @@ public final class GunFeel {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             ModelHitClient.clear();
             CasingInstances.leave();
+            ArmorInstances.leave();
             SoundNoWait.leaving();
             CompatClient.leave();
             ArmLayers.leave();

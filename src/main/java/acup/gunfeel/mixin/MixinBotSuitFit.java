@@ -13,7 +13,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import acup.gunfeel.ArmorInstances;
 import acup.gunfeel.ModelPoseCapture;
+import acup.gunfeel.NtmMeshHits;
 import acup.gunfeel.ai.client.BotModel;
 import acup.gunfeel.ai.client.SuitBend;
 import net.minecraft.client.model.geom.ModelPart;
@@ -27,7 +29,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 // whole straight limb instead; the mesh is posed by the limb itself.
 //
 // On such a limb the mesh bends with it (SuitBend): what is below the knee or the elbow goes with the shin or the
-// forearm, a band across the cut.
+// forearm, a band across the cut. A straight limb's piece is drawn by the GPU (ArmorInstances).
 @Mixin(value = ArmorWorldRenderer.class, remap = false)
 public abstract class MixinBotSuitFit {
     private static final String LIMB = "limb(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;"
@@ -62,7 +64,10 @@ public abstract class MixinBotSuitFit {
         gunfeel$parent = null;
         SuitBend.Bent bent = parent == null || !SuitBend.on ? null : SuitBend.bent(parent, limb, pose.last().pose());
         if (bent == null) {
-            original.call(collector, pose, type, renderer);
+            // a straight limb: its piece drawn by the GPU (ArmorInstances); where the hits on the model are taken it is
+            // still submitted, to be measured only
+            if (!ArmorInstances.take(pose, type, mesh, group, light, tint, renderer)) original.call(collector, pose, type, renderer);
+            else if (NtmMeshHits.measuring()) original.call(collector, pose, type, ArmorInstances.measure(mesh, group));
             return;
         }
         boolean smoothing = mesh.smoothing();

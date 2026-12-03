@@ -1276,6 +1276,7 @@ MOB_AI class com/hbm/items/weapon/sedna/mags/MagazineBelt
 MOB_AI class com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase
 MOB_AI class com/hbm/render/loader/GroupObject
 MOB_AI class com/hbm/render/loader/HFRWavefrontObject
+MOB_AI field com/hbm/client/render/WorldRenderPipeline ONE_SIDED_CUTOUT_PIPELINE Lcom/mojang/blaze3d/pipeline/RenderPipeline;
 MOB_AI field com/hbm/handler/HbmKeybinds$EnumKeybind GUN_PRIMARY Lcom/hbm/handler/HbmKeybinds$EnumKeybind;
 MOB_AI field com/hbm/handler/HbmKeybinds$EnumKeybind GUN_TERTIARY Lcom/hbm/handler/HbmKeybinds$EnumKeybind;
 MOB_AI field com/hbm/handler/HbmKeybinds$EnumKeybind RELOAD Lcom/hbm/handler/HbmKeybinds$EnumKeybind;
@@ -1338,6 +1339,7 @@ MOB_AI method com/hbm/render/loader/GroupObject <init> (Ljava/lang/String;[F[F)V
 MOB_AI method com/hbm/render/loader/GroupObject emit (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIZ)V
 MOB_AI method com/hbm/render/loader/GroupObject faceCount ()I
 MOB_AI method com/hbm/render/loader/GroupObject quads (Z)[F
+MOB_AI method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 MOB_AI method com/hbm/render/loader/HFRWavefrontObject smoothing ()Z
 MODEL_HITBOXES class com/hbm/entity/mob/EntityQuackos
 MODEL_HITBOXES class com/hbm/entity/mob/glyphid/EntityGlyphid

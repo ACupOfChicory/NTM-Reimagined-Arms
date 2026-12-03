@@ -75,6 +75,7 @@ public final class GunFeelMod {
             GunFeel.init();
             HoleRender.register(modBus);
             CasingInstances.register(modBus);
+            ArmorInstances.register(modBus);
             ModelDebugRender.register(modBus);
             if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
             if (Feature.ARMS.on()) GunEditor.register(modBus);

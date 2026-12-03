@@ -26,6 +26,13 @@
   with many fires on screen, also while a flamethrower's stream sweeps over them.
   With CrankShaft (Flywheel) installed it lights items lying on the ground and
   in item frames too, as it lights mobs.
+- NTM's power armour (T51 and the other suits drawn from NTM's 3D models) costs
+  less frame time: each suit piece's model is sent to the GPU once, and every
+  suit of a kind is drawn in one go from there. It looks as before. With an
+  Iris shader pack on, in the inventory screen and where another mod changes
+  how the suits are drawn, NTM draws them as before. Switch it off with
+  `armorInstances` (on by default). Ejected casings now take the fire's GPU
+  light too.
 - The flamethrowers' stream is a rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
   your aim smoothly as you swing, sheds flames right from the nozzle, hugging

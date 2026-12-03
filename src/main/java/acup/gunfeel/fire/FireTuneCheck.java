@@ -189,10 +189,16 @@ public final class FireTuneCheck {
      */
     public static void standTune(String spec) {
         FireTuneScreen.reset();
+        acup.gunfeel.ArmorInstances.on = true;
         if (spec == null || spec.isEmpty()) return;
         // several at once: key=value:key=value (the owner's own, 11-23)
         for (String one : spec.split(":")) {
             String[] p = one.split("=");
+            // NTM's suits drawn by the GPU (1) or NTM's way (0): not the fire's, the stand's way to set them side by side
+            if (p[0].equals("armor")) {
+                acup.gunfeel.ArmorInstances.on = Double.parseDouble(p[1]) >= 0.5;
+                continue;
+            }
             var toggle = java.util.Arrays.stream(FireTuneScreen.ALL_TOGGLES).filter(t -> t.key().equals(p[0])).findFirst();
             if (toggle.isPresent()) {
                 // a look at the nozzle on or off (1, 0)

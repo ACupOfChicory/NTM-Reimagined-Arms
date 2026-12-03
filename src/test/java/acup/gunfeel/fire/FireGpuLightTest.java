@@ -71,4 +71,16 @@ class FireGpuLightTest {
         String noFog = GAME.replace("d = fog_spherical_distance(pos);", "d = 0.0;");
         assertEquals(noFog, FireGpuLight.put(Identifier.parse("minecraft:core/x"), noFog));
     }
+
+    @Test
+    void theInstancedEntitiesShaderTakesTheLightToo() throws java.io.IOException {
+        // NTM's casings and suits drawn by the GPU (casing_instances.vsh): lit by the fires as the game's entities are
+        String src;
+        try (var in = FireGpuLightTest.class.getResourceAsStream("/assets/ntmgunfeel/shaders/core/casing_instances.vsh")) {
+            src = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        String out = FireGpuLight.put(Identifier.parse("ntmgunfeel:core/casing_instances"), src);
+        assertTrue(out.contains("lightMapColor = sample_lightmap(Sampler2, ntmFireUv(UV2, pos));"), out);
+        assertTrue(out.indexOf("uniform NtmFireLights") < out.indexOf("void main()"), out);
+    }
 }

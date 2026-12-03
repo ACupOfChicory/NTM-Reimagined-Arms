@@ -230,6 +230,8 @@ public final class ParticleStand {
             // clouds; what a frame costs with Bob's fire at N against ours at 2N
             new Scene("fire-load-0", What.FIRE, 0, 24, 0), new Scene("fire-load-15", What.FIRE, 0, 24, 0), new Scene("fire-load-30", What.FIRE, 0, 24, 0),
             new Scene("fire-load-60", What.FIRE, 0, 24, 0), new Scene("fire-load-100", What.FIRE, 0, 24, 0),
+            // fire-load-0's mobs from four blocks off the front row (NTM's suits near: ArmorInstances' picture)
+            new Scene("fire-load-0n", What.FIRE, 0, 24, 0),
             // and wide ones (a napalm fight's ground: Bob's 6 by 6 lingering fire): fire-loadbig-<8|16|32>, seven blocks apart
             new Scene("fire-loadbig-8", What.FIRE, 0, 24, 0), new Scene("fire-loadbig-16", What.FIRE, 0, 24, 0), new Scene("fire-loadbig-32", What.FIRE, 0, 24, 0),
             // NTM's fire on NTM's mobs (glyphids, the nuclear creeper, the cyber crab, the undead soldier, the mask man)
@@ -1851,9 +1853,9 @@ public final class ParticleStand {
                 ltChecked = false;
                 acup.gunfeel.fire.VoxelFire.standOldStreamLight(s.name.equals("fire-lt-30-so"));
             }
-            case "fire-load-0", "fire-load-15", "fire-load-30", "fire-load-60", "fire-load-100", "fire-loadbig-8", "fire-loadbig-16", "fire-loadbig-32" -> {
+            case "fire-load-0", "fire-load-0n", "fire-load-15", "fire-load-30", "fire-load-60", "fire-load-100", "fire-loadbig-8", "fire-loadbig-16", "fire-loadbig-32" -> {
                 boolean big = s.name.startsWith("fire-loadbig-");
-                int n = Integer.parseInt(s.name.substring(big ? 13 : 10)), cols = big ? 8 : 10;
+                int n = s.name.equals("fire-load-0n") ? 0 : Integer.parseInt(s.name.substring(big ? 13 : 10)), cols = big ? 8 : 10;
                 for (int k = 0; k < n; k++)
                     if (big) lingering(level, -24.5 + 7 * (k % cols), 14.5 + 7 * (k / cols), 6F, 1F, 0);
                     else lingering(level, -13.5 + 3 * (k % cols), 14.5 + 3 * (k / cols), 1.5F, 1F, 0);
@@ -2168,6 +2170,7 @@ public final class ParticleStand {
             // high over the two fires, looking down at them from their near side
             case "fire-pt", "fire-ptn" -> new Vec3(0.5, Y + 11, 11.5);
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> new Vec3(0.5, Y + 1.8, 12.5);
+            case "fire-load-0n" -> new Vec3(0, Y + 1.8, 13);
             // fire-nm's row from before it, a little high
             case "fire-nm" -> new Vec3(0.5, Y + 4.5, 5.5);
             case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-lt-30-s", "fire-lt-30-so", "fire-dc-lt", "fire-dc-ltnd" -> new Vec3(0.5, Y + 12, 6.5);
@@ -2216,6 +2219,7 @@ public final class ParticleStand {
             case "fire-pv", "fire-pvn" -> 28F;
             case "fire-pt", "fire-ptn" -> 52F;
             case "fire-mob", "fire-mobn", "fire-van", "fire-vann", "fire-walkn", "fire-runn" -> 6F;
+            case "fire-load-0n" -> 8F;
             case "fire-nm" -> 13F;
             case "fire-lt-30", "fire-lt-60", "fire-lt-100", "fire-lt-30-s", "fire-lt-30-so", "fire-dc-lt", "fire-dc-ltnd" -> 38F;
             case "fire-stick", "fire-stickn", "fire-k-napalm", "fire-k-napalmn", "fire-k-diesel", "fire-k-dieseln", "fire-k-day", "fire-k-dayn" -> 6F;
