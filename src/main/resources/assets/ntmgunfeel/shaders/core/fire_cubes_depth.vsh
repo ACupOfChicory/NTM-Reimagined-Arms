@@ -24,7 +24,9 @@ const int FACES[36] = int[36](
 void main() {
     int c = FACES[gl_VertexID];
     vec3 corner = vec3(float(c & 1), float((c >> 1) & 1), float((c >> 2) & 1)) * 2.0 - 1.0;
-    vec3 pos = Center + corner * (1.0 / 32.0);
+    // a lump of size³ cubes as one cube that big (its size in x's two lowest bits: FireCubes.size)
+    float size = float((floatBitsToInt(Center.x) & 3) + 1);
+    vec3 pos = Center + corner * (size / 32.0);
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
     if (max(Color.r, max(Color.g, Color.b)) < 0.1 && Color.a < 0.1) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

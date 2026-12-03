@@ -55,6 +55,11 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public void sized(int size) {
+        cubes.sized(size);
+    }
+
+    @Override
     public boolean spawnAged(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float age,
             float t) {
         await();
@@ -163,7 +168,7 @@ final class CpuCubes implements FireCubeSim {
             cubes.step(dt, t);
         }
         stepped = false;
-        if (!out || cubes.count == 0) return Batch.NONE;
+        if (!out || cubes.count == 0 && cubes.snaps == 0) return Batch.NONE;
         int darkAt = cubes.capacity * STRIDE;
         if (ring == null) ring = new MappableRingBuffer(() -> "NTM fire cubes", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, (cubes.capacity + maxDark) * STRIDE);
         // the last frame's buffer left to the GPU

@@ -23,7 +23,11 @@ const int FACES[36] = int[36](
 void main() {
     int c = FACES[gl_VertexID];
     vec3 corner = vec3(float(c & 1), float((c >> 1) & 1), float((c >> 2) & 1)) * 2.0 - 1.0;
-    vec3 pos = Center + corner * (1.0 / 32.0);
+    // a lump of size³ cubes as one cube that big (its size in x's two lowest bits: FireCubes.size)
+    float size = float((floatBitsToInt(Center.x) & 3) + 1);
+    vec3 pos = Center + corner * (size / 32.0);
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
-    vertexColor = Color;
+    // as bright as its size layers of cubes one behind another (each laid over the last by its alpha; added, at 0)
+    float a = Color.a, k = a > 0.002 ? (1.0 - pow(1.0 - a, size)) / a : size;
+    vertexColor = vec4(Color.rgb * k, a * k);
 }

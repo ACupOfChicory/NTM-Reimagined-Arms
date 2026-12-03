@@ -103,6 +103,19 @@ final class FireCubes {
 
     final int capacity;
     int count;
+    /**
+     * A frame's snapshots (held over 0, still: the stream's shell and lumps, the lying lumps' glow), apart from the moving
+     * cubes (12-03: 6 000 a frame under many streams, each 19 fields set, killed one by one at the next step, a tenth of
+     * the frame's main thread): where (to the anchor), colour (held), ramp, day, size; drawn once, gone at the next step.
+     */
+    static final int SNAP_CAPACITY = 16384;
+    final float[] sx = new float[SNAP_CAPACITY], sy = new float[SNAP_CAPACITY], sz = new float[SNAP_CAPACITY], sheld = new float[SNAP_CAPACITY],
+            sday = new float[SNAP_CAPACITY];
+    // sseen: drawn, or through a step undrawn (out of sight): gone at the next step (as the moving cubes' held ones were)
+    final byte[] stype = new byte[SNAP_CAPACITY], ssize = new byte[SNAP_CAPACITY], sseen = new byte[SNAP_CAPACITY];
+    int snaps;
+    // the last spawn a snapshot (sized() sizes it)
+    private boolean lastSnap;
     // position from the anchor, speed (blocks a second), age and life (seconds), seed, the ground it bounces off
     final float[] x, y, z, vx, vy, vz, age, life, seed, floor;
     // its rise (the demo's "height": buoyancy times it), its day (0 in the dark: its light added to the frame; 1 under
@@ -113,6 +126,11 @@ final class FireCubes {
     // burning fuel (FireCubeSim's spawn): above 0 an externally managed render snapshot; below 0 a falling drop
     final float[] held;
     final byte[] type;
+    /**
+     * Its edge in cubes (1, 2 or 3): a lump of size³ cubes drawn as one cube that big (FireMuzzleLook's ragged lumps,
+     * 12-03: as bright as the lump's layers, fire_cubes.vsh), carried to the frame in its centre's x's two lowest bits.
+     */
+    final byte[] size;
     final boolean[] stream;
     FireLumpsMotion.Clip obstacles;
     /** The anchor (whole blocks): positions are from it. */
@@ -135,6 +153,7 @@ final class FireCubes {
         timeScale = new float[capacity];
         held = new float[capacity];
         type = new byte[capacity];
+        size = new byte[capacity];
         stream = new boolean[capacity];
     }
 
@@ -143,7 +162,22 @@ final class FireCubes {
      * (1 the demo's); {@code dayK} its day (0..1).
      */
     boolean spawn(double wx, double wy, double wz, float sx, float sy, float sz, float lifeS, double floorY, int ramp, float s, float up, float dayK, float hold) {
+        if (hold > 0F && sx == 0F && sy == 0F && sz == 0F) {
+            if (snaps >= SNAP_CAPACITY || lifeS <= 0F) return false;
+            int i = snaps++;
+            this.sx[i] = (float) (wx - ax);
+            this.sy[i] = (float) (wy - ay);
+            this.sz[i] = (float) (wz - az);
+            sheld[i] = hold;
+            sday[i] = dayK;
+            stype[i] = (byte) ramp;
+            ssize[i] = 1;
+            sseen[i] = 0;
+            lastSnap = true;
+            return true;
+        }
         if (count >= capacity || lifeS <= 0F) return false;
+        lastSnap = false;
         int i = count++;
         x[i] = (float) (wx - ax);
         y[i] = (float) (wy - ay);
@@ -159,6 +193,7 @@ final class FireCubes {
         day[i] = dayK;
         held[i] = hold;
         type[i] = (byte) ramp;
+        size[i] = 1;
         stream[i] = false;
         timeScale[i] = 1F;
         return true;
@@ -173,13 +208,27 @@ final class FireCubes {
             z[i] += dz;
             floor[i] += dy;
         }
+        for (int i = 0; i < snaps; i++) {
+            sx[i] += dx;
+            sy[i] += dy;
+            sz[i] += dz;
+        }
         ax = nx;
         ay = ny;
         az = nz;
     }
 
+    /** The last spawned cube's size (cubes a side, 1..3). */
+    void sized(int s) {
+        byte b = (byte) Math.clamp(s, 1, 3);
+        if (lastSnap) {
+            if (snaps > 0) ssize[snaps - 1] = b;
+        } else if (count > 0) size[count - 1] = b;
+    }
+
     void clear() {
         count = 0;
+        snaps = 0;
     }
 
     /**
@@ -188,13 +237,31 @@ final class FireCubes {
      */
     void step(float dt, float t) {
         if (dt <= 0F) return;
+        // a frame's snapshots drawn (or one step undrawn): gone; one put since the frame drawn kept for the next
+        int kept = 0;
+        for (int k = 0; k < snaps; k++) {
+            if (sseen[k] != 0) continue;
+            if (kept != k) {
+                sx[kept] = sx[k];
+                sy[kept] = sy[k];
+                sz[kept] = sz[k];
+                sheld[kept] = sheld[k];
+                sday[kept] = sday[k];
+                stype[kept] = stype[k];
+                ssize[kept] = ssize[k];
+            }
+            sseen[kept++] = 1;
+        }
+        snaps = kept;
         float drag = (float) Math.exp(-DRAG * dt), dragUp = (float) Math.exp(-DRAG_UP * dt);
         float lift = RISE * dt, swirl = SWIRL * dt, tx = t * 3F, tz = t * 2.6F;
         int i = 0;
         while (i < count) {
             float step = dt * timeScale[i];
             float a = age[i] + step, h = held[i];
-            // External snapshots are drawn once; their owner advances the persistent particle.
+            // External snapshots are drawn once (write marks them drawn: 12-03, put before this step on the worker,
+            // they lived to its next and were drawn a second frame where they had been); their owner advances the
+            // persistent particle.
             if (h > 0F && age[i] > 0F || a >= life[i]) {
                 kill(i);
                 continue;
@@ -389,6 +456,7 @@ final class FireCubes {
         day[i] = day[last];
         held[i] = held[last];
         type[i] = type[last];
+        size[i] = size[last];
         stream[i] = stream[last];
         timeScale[i] = timeScale[last];
     }
@@ -436,12 +504,15 @@ final class FireCubes {
         long glowAt = MemoryUtil.memAddress(glow), darkAt = MemoryUtil.memAddress(dark);
         float near2 = near * near, last = LUT_N - 1;
         for (int i = 0; i < count; i++) {
+            float h = held[i];
+            // a frame's snapshot drawn (or not, out of sight): gone at the next step
+            if (h > 0F && age[i] == 0F) age[i] = Float.MIN_VALUE;
             float px = x[i] + ox, py = y[i] + oy, pz = z[i] + oz;
             // behind the eye (a cube's half diagonal of slack)
             if (px * fx + py * fy + pz * fz < -0.06F) continue;
             int ramp = type[i];
             float[] lut = LUT[ramp];
-            float h = held[i], at, fade = 1F;
+            float at, fade = 1F;
             if (h == 0F) at = Math.min(1F, age[i] / life[i]);
             else if (h < 0F && rise[i] == 0F) {
                 // a lump lying: its colour going from the fuel's to a dull red as it smoulders, out over its last 0.4 s
@@ -469,7 +540,41 @@ final class FireCubes {
                 rgba = plain && d == 0F ? NIGHT[ramp][step] : plain && d == 1F ? DAY[ramp][step] : glow(lut, k4, a, d);
                 to = glowAt + (long) nGlow++ * STRIDE;
             }
-            MemoryUtil.memPutFloat(to, px);
+            // (its size in x's two lowest bits: a few millionths of a block)
+            MemoryUtil.memPutInt(to, Float.floatToRawIntBits(px) & ~3 | size[i] - 1);
+            MemoryUtil.memPutFloat(to + 4, py);
+            MemoryUtil.memPutFloat(to + 8, pz);
+            MemoryUtil.memPutInt(to + 12, rgba);
+        }
+        // the frame's snapshots: held at a colour, never fading but by the eye
+        for (int i = 0; i < snaps; i++) {
+            sseen[i] = 1;
+            float px = sx[i] + ox, py = sy[i] + oy, pz = sz[i] + oz;
+            if (px * fx + py * fy + pz * fz < -0.06F) continue;
+            int ramp = stype[i];
+            float[] lut = LUT[ramp];
+            int step = (int) (sheld[i] * last + 0.5F), k4 = step << 2;
+            float a = lut[k4 + 3];
+            float d2 = px * px + py * py + pz * pz;
+            boolean plain = true;
+            if (d2 < near2) {
+                a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);
+                plain = false;
+            }
+            if (a <= 0.004F) continue;
+            int rgba;
+            long to;
+            if (ramp == BLACK) {
+                if (nDark >= darkRoom) continue;
+                rgba = RGB[ramp][step] | unit(a) << 24;
+                to = darkAt + (long) nDark++ * STRIDE;
+            } else {
+                if (nGlow >= glowRoom) continue;
+                float d = sday[i];
+                rgba = plain && d == 0F ? NIGHT[ramp][step] : plain && d == 1F ? DAY[ramp][step] : glow(lut, k4, a, d);
+                to = glowAt + (long) nGlow++ * STRIDE;
+            }
+            MemoryUtil.memPutInt(to, Float.floatToRawIntBits(px) & ~3 | ssize[i] - 1);
             MemoryUtil.memPutFloat(to + 4, py);
             MemoryUtil.memPutFloat(to + 8, pz);
             MemoryUtil.memPutInt(to + 12, rgba);

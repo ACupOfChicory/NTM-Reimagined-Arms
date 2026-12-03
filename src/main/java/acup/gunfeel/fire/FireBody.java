@@ -37,10 +37,14 @@ final class FireBody {
     final String[] part;
     /** The faces' areas summed so far, 6 a part: 0/1 the faces across u (at 0, at 1), 2/3 across v, 4/5 across w. */
     private final double[] sum;
+    /** Per part its bounds in the world (3 numbers each): a quick test before {@link #within}. */
+    private final double[] lo, hi;
 
     private FireBody(List<ModelBox> boxes) {
         n = boxes.size();
         box = new double[n * 12];
+        lo = new double[n * 3];
+        hi = new double[n * 3];
         part = new String[n];
         sum = new double[n * 6];
         double total = 0;
@@ -56,7 +60,24 @@ final class FireBody {
                 total += a;
                 sum[i * 6 + f] = total;
             }
+            for (int k = 0; k < 3; k++) {
+                double l = box[i * 12 + k], h = l;
+                for (int e = 0; e < 3; e++) {
+                    double d = box[i * 12 + 3 + e * 3 + k];
+                    if (d < 0) l += d;
+                    else h += d;
+                }
+                lo[i * 3 + k] = l;
+                hi[i * 3 + k] = h;
+            }
         }
+    }
+
+    // whether a world point is within part q, its bounds tested first
+    private boolean inPart(int q, double x, double y, double z) {
+        int o = q * 3;
+        if (x < lo[o] || x > hi[o] || y < lo[o + 1] || y > hi[o + 1] || z < lo[o + 2] || z > hi[o + 2]) return false;
+        return within(q, x, y, z);
     }
 
     /** The body's parts now; null when there is no pose. */
@@ -180,7 +201,7 @@ final class FireBody {
         onFace(i, f, Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, v)), out);
         // jittered under another part: the skin's own point
         double x = out[0] + out[3] * OUT, y = out[1] + out[4] * OUT, z = out[2] + out[5] * OUT;
-        for (int q = 0; q < n; q++) if (q != i && within(q, x, y, z)) {
+        for (int q = 0; q < n; q++) if (q != i && inPart(q, x, y, z)) {
             onFace(i, f, s.a[k], s.b[k], out);
             break;
         }
@@ -195,18 +216,6 @@ final class FireBody {
         s.used = now;
         double total = total();
         int m = (int) Math.max(LEAST, Math.min(MOST, total * CELL * CELL * 3));
-        // the parts' bounds in the world, for a quick test first
-        double[] lo = new double[n * 3], hi = new double[n * 3];
-        for (int i = 0; i < n; i++) for (int k = 0; k < 3; k++) {
-            double l = box[i * 12 + k], h = l;
-            for (int e = 0; e < 3; e++) {
-                double d = box[i * 12 + 3 + e * 3 + k];
-                if (d < 0) l += d;
-                else h += d;
-            }
-            lo[i * 3 + k] = l;
-            hi[i * 3 + k] = h;
-        }
         int[] part = new int[m];
         byte[] face = new byte[m];
         float[] a = new float[m], b = new float[m];
@@ -224,10 +233,7 @@ final class FireBody {
             onFace(i, f, u, v, pt);
             double x = pt[0] + pt[3] * OUT, y = pt[1] + pt[4] * OUT, z = pt[2] + pt[5] * OUT;
             boolean in = false;
-            for (int q = 0; q < n && !in; q++) {
-                if (q == i || x < lo[q * 3] || x > hi[q * 3] || y < lo[q * 3 + 1] || y > hi[q * 3 + 1] || z < lo[q * 3 + 2] || z > hi[q * 3 + 2]) continue;
-                in = within(q, x, y, z);
-            }
+            for (int q = 0; q < n && !in; q++) in = q != i && inPart(q, x, y, z);
             if (in) continue;
             long cx = (long) Math.floor(pt[0] * CELL) - bx + 0x8000, cy = (long) Math.floor(pt[1] * CELL) - by + 0x8000, cz = (long) Math.floor(pt[2] * CELL) - bz + 0x8000;
             part[kept] = i;

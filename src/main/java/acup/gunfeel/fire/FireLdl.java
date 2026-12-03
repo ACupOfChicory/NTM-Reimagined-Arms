@@ -22,6 +22,9 @@ final class FireLdl {
     private static Object manager;
     private static Method add, remove;
     private static Class<?> behaviour;
+    // the behaviour's methods, told apart by identity (12-03: LDL asks lightAtPos for each block about a light and
+    // each mob drawn; the name's switch was a third of the proxy's own time)
+    private static Method atPos, boxOf;
     private static Constructor<?> box;
     private static final Light[] POOL = new Light[FireLight.MAX];
     /** The stand: light changes made (each a rebuild of LDL's sections round it). */
@@ -40,6 +43,15 @@ final class FireLdl {
 
         @Override
         public Object invoke(Object p, Method m, Object[] a) throws Exception {
+            if (m.equals(atPos)) {
+                BlockPos pos = (BlockPos) a[0];
+                double fall = (Double) a[1];
+                if (fall != falloff) falloff = fall;
+                double dx = pos.getX() + 0.5 - x, dy = pos.getY() + 0.5 - y, dz = pos.getZ() + 0.5 - z, d = dx * dx + dy * dy + dz * dz;
+                // past its reach (most of the blocks LDL asks about): nothing, without the root
+                return d * fall * fall >= lum * lum ? ZERO : (Double) (lum - Math.sqrt(d) * fall);
+            }
+            if (m.equals(boxOf)) return box.newInstance(bx - reach, by - reach, bz - reach, bx + reach, by + reach, bz + reach);
             switch (m.getName()) {
                 case "lightAtPos": {
                     BlockPos pos = (BlockPos) a[0];
@@ -74,6 +86,13 @@ final class FireLdl {
         for (Light li : POOL) if (li != null && !li.removed) each.light(li.x, li.y, li.z, (int) Math.round(li.lum));
     }
 
+    /** The stand: the lights LDL has of ours now. */
+    static int live() {
+        int n = 0;
+        for (Light li : POOL) if (li != null && !li.removed) n++;
+        return n;
+    }
+
     /** Whether LambDynamicLights is there (looked for once). */
     static boolean available() {
         return ready();
@@ -85,6 +104,13 @@ final class FireLdl {
     static final double MOVE = 1.0;
     /** Levels its fire's level (a fraction) goes off it before a light takes the new one. */
     static final double BAND = 0.75;
+    /**
+     * Its level alone (not moved) changes at most once in this many ticks, and only when more than {@link #BAND_SLOW}
+     * levels off: a fire burning down (the stand 12-03: after ten streams, 12 changes a second, each rebuilding about
+     * 19 of LDL's sections, 220 a second).
+     */
+    static final int LEVEL_TICKS = 40;
+    static final double BAND_SLOW = 1.5;
 
     private static boolean ready() {
         if (tried) return ok;
@@ -94,6 +120,8 @@ final class FireLdl {
             Object inst = ldl.getField("INSTANCE").get(null);
             manager = ldl.getMethod("dynamicLightBehaviorManager").invoke(inst);
             behaviour = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior");
+            atPos = behaviour.getMethod("lightAtPos", BlockPos.class, double.class);
+            boxOf = behaviour.getMethod("getBoundingBox");
             Class<?> mgr = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehaviorManager");
             add = mgr.getMethod("add", behaviour);
             remove = mgr.getMethod("remove", behaviour);
@@ -166,7 +194,8 @@ final class FireLdl {
             if (ticks - li.lastChange < MIN_TICKS) continue;
             double dx = li.x - l[o], dy = li.y - l[o + 1], dz = li.z - l[o + 2];
             boolean moved = dx * dx + dy * dy + dz * dz > MOVE * MOVE;
-            double lum = Math.abs(level - li.lum) > BAND ? Math.round(level) : li.lum;
+            double off = Math.abs(level - li.lum);
+            double lum = moved && off > BAND || off > BAND_SLOW && ticks - li.lastChange >= LEVEL_TICKS ? Math.round(level) : li.lum;
             if (moved || li.lum != lum) {
                 set(li, l, o, lum);
                 li.changed = true;
@@ -201,6 +230,7 @@ final class FireLdl {
 
     // LDL's falloff, as it last asked a light (the stand's field)
     private static volatile double falloff = 1.0;
+    private static final Double ZERO = 0.0;
     private static int[] field;
 
     /**

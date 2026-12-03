@@ -110,11 +110,72 @@ public final class ParticleStand {
         }
 
         double end() {
-            return stream() ? ("fire-lu-end".equals(name) ? 20 : 15) : what == What.WP ? 14 : 12;
+            return stream() ? ("fire-lu-end".equals(name) ? 20 : course(name) ? (courseLong(name) ? 84 : 19) : 15) : what == What.WP ? 14 : 12;
         }
     }
 
-    private static final List<Scene> SCENES = java.util.stream.Stream.concat(java.util.stream.Stream.of(new Scene("he1", What.HE, 1, 15, 2.5),
+    // -PstandBase=x,y,z,yaw,pitch: the fire scenes fire-base-* in a player's own world (the stand's world a copy of his),
+    // round where he stood, as he looked: no field laid (his blocks kept), the camera there
+    private static final double[] BASE = base();
+
+    private static double[] base() {
+        String v = System.getProperty("ntmgunfeel.standBase", "");
+        if (v.isBlank()) return null;
+        return java.util.Arrays.stream(v.split(",")).mapToDouble(Double::parseDouble).toArray();
+    }
+
+    private static boolean onBase(Scene s) {
+        return BASE != null && (s.name.startsWith("fire-base-") || course(s.name));
+    }
+
+    private static boolean course(String name) {
+        return name.startsWith("fire-course-");
+    }
+
+    private static boolean courseLong(String name) {
+        return name.startsWith("fire-course-long-") || courseFar(name);
+    }
+
+    private static boolean courseFar(String name) {
+        return name.equals("fire-course-far-n") || courseF9(name);
+    }
+
+    private static boolean courseF9(String name) {
+        return name.equals("fire-course-f9-n");
+    }
+
+    // fire-course-f9: F9 presses made so far
+    private static int f9Pressed;
+
+    // fire-course: the server ticks it flies before it fires; its fuels in turn, COURSE_FUEL ticks each
+    private static final int COURSE_WAIT = 80, COURSE_FUEL = 50;
+    private static int courseWait;
+
+    // fire-base-<d|n>-<fires>-<throwers>: by day or night, fires 0, 10, 20 or 40, flamethrowers 0, 5 or 10 (baseScene)
+    private static java.util.stream.Stream<Scene> baseScenes() {
+        List<Scene> l = new ArrayList<>();
+        for (String dn : new String[] {"d", "n"}) for (int f : new int[] {0, 10, 20, 40}) for (int t : new int[] {0, 5, 10})
+            l.add(new Scene("fire-base-" + dn + "-" + f + "-" + t, What.FIRE, t, 0, 0));
+        // -w: his bots walking about with auto shotguns, none burning, none firing (the owner 12-03: his fall was with these)
+        for (String dn : new String[] {"d", "n"}) for (int f : new int[] {0, 3, 10})
+            l.add(new Scene("fire-base-" + dn + "-" + f + "-0-w", What.FIRE, 0, 0, 0));
+        // fire-course-<d|n>: his own world as it is (the owner 12-03: «в мир course зайдите, взлетите и покрутитесь,
+        // постреляйте из огнемётов ... и поменяйте режимы огня»): 10 blocks over where he stood, the eye turning round
+        // once in 8 s all the scene; 4 s only flying (fly), then 10 s his flamethrower fired, its fuel changed every
+        // 2.5 s (diesel, napalm, gas, balefire; stream), then 5 s after
+        for (String dn : new String[] {"d", "n"}) l.add(new Scene("fire-course-" + dn, What.FIRE, 0, 0, 0));
+        // fire-course-long-<d|n>: as fire-course, fired for 60 s (what builds up: the burning ground spreading), its
+        // windows 15 s each, then 20 s after
+        for (String dn : new String[] {"d", "n"}) l.add(new Scene("fire-course-long-" + dn, What.FIRE, 0, 0, 0));
+        // fire-course-far-n (the owner 12-03: «ночью, от первого лица, смотрел и стрелял издалека»): standing where he
+        // stood, the aim a little up and swung 20 degrees each side every 8 s, the fire lying 20 to 40 blocks on; as long;
+        // fire-course-f9-n: the same with F9 pressed every 10 s from 10 s (his «стрелял, менял, потом стрелял и менял»)
+        l.add(new Scene("fire-course-far-n", What.FIRE, 0, 0, 0));
+        l.add(new Scene("fire-course-f9-n", What.FIRE, 0, 0, 0));
+        return l.stream();
+    }
+
+    private static final List<Scene> SCENES = java.util.stream.Stream.concat(baseScenes(), java.util.stream.Stream.concat(java.util.stream.Stream.of(new Scene("he1", What.HE, 1, 15, 2.5),
             new Scene("he5", What.HE, 5, 15, 2.5), new Scene("wp1", What.WP, 1, 15, 2.5),
             new Scene("wp3", What.WP, 3, 15, 2.5), new Scene("flamer", What.FLAMER, 1, 0, 0),
             new Scene("flamerfp", What.FLAMER, 1, 0, 0, true, NEAR), new Scene("chem", What.CHEM, 1, 0, 0), new Scene("gunfire", What.GUNFIRE, 4, 0, 0),
@@ -189,7 +250,7 @@ public final class ParticleStand {
             new Scene("fire-dc-many", What.FIRE, 0, 38, 0), new Scene("fire-dc-manynd", What.FIRE, 0, 38, 0),
             new Scene("fire-dc-lt", What.FIRE, 0, 24, 0), new Scene("fire-dc-ltnd", What.FIRE, 0, 24, 0),
             // NTM's small explosion only, every half second (both shots with its cloud before the fire)
-            new Scene("fire-boomh", What.FIRE, 0, 36, 0), new Scene("fire-boomhn", What.FIRE, 0, 37, 0)), streamScenes())
+            new Scene("fire-boomh", What.FIRE, 0, 36, 0), new Scene("fire-boomhn", What.FIRE, 0, 37, 0)), streamScenes()))
             .filter(s -> ONLY.contains("") || ONLY.contains(s.name)).toList();
 
     // the flamethrowers' stream (FireStream): fire-s-<fuel>-<view>, each fuel and gun (Mister Topaz's napalm, the
@@ -365,7 +426,7 @@ public final class ParticleStand {
     private static boolean night(String name) {
         if (demo(name)) return true;
         return NIGHT.contains(name) || (name.startsWith("fire-s-") || name.startsWith("fire-k-")) && name.endsWith("n") || name.startsWith("fire-sl-") && !name.endsWith("d") || "fire-ff-n".equals(name) || "fire-c-n".equals(name) || name.startsWith("fire-lt-")
-                || name.startsWith("fire-lu-") || name.startsWith("fire-dc-") || name.startsWith("fire-p-") && name.endsWith("n");
+                || name.startsWith("fire-lu-") || name.startsWith("fire-dc-") || name.startsWith("fire-base-n-") || name.startsWith("fire-course-n") || name.startsWith("fire-course-long-n") || courseFar(name) || name.startsWith("fire-p-") && name.endsWith("n");
     }
 
     private static com.hbm.items.weapon.sedna.BulletConfig streamConfig(String name) {
@@ -450,7 +511,7 @@ public final class ParticleStand {
         long gpuQuadsDrawn, gpuFwDrawn, gpuFwHidden, gpuFireDrawn, gpuLightDrawn;
         int gpuDrawn, gpuHidden;
         // NTM's fire as cubes (VoxelFire): its frame on the CPU, cubes drawn, its lights, mobs burning, LDL's light changes
-        long fireBuildNs, fireInst, fireLights, fireMobs, fireModel, marks0 = -1, marks1, rebuilds0 = -1, rebuilds1;
+        long fireCells, ldlLive, fireBuildNs, fireInst, fireLights, fireMobs, fireModel, marks0 = -1, marks1, rebuilds0 = -1, rebuilds1;
         int fireFrames, ldlChanges0 = -1, ldlChanges1;
 
         void gpu(boolean hid, long quads, long fw, long fire, long light) {
@@ -815,7 +876,7 @@ public final class ParticleStand {
         ROWS.add("run\twindow\tfps\tframe_ms\tdrawn_ms\tdrawn_p95\tdrawn_p99\tdrawn_n\thidden_ms\thidden_p95\thidden_n\talive_avg\talive_max"
                 + "\tspawned_s\trefused_s\ttick_ms\ttick_ms_s\textract_ms\tsubmit_ms\tprepare_ms\texecute_ms\tfw_frame_ms\tfw_render_ms\tload"
                 + "\tcpu_ms\tdrawn_cpu\thidden_cpu\tgpu_quads_ms\tgpu_fw_drawn_ms\tgpu_fw_hidden_ms\tgpu_n"
-                + "\tgpu_fire_ms\tgpu_light_ms\tfire_build_ms\tfire_inst\tfire_lights\tfire_mobs\tldl_changes_s\tfire_model\tlight_marks_s\trebuilds_s");
+                + "\tgpu_fire_ms\tgpu_light_ms\tfire_build_ms\tfire_inst\tfire_lights\tfire_mobs\tldl_changes_s\tfire_model\tlight_marks_s\trebuilds_s\tfire_cells\tldl_live");
         GROUPS.add("run\twindow\tgroup\talive_avg\ttick_us\textract_us\tsubmit_us");
         CENSUS_ROWS.add("run\tclass\torigin\tadded\tmade_by_ntm\tmade_by_ours\tmade_by_game\tmade_by_other\tmakers");
         LIVE.add("run\tt_s\tclass\talive\tflywheel\tasleep");
@@ -838,6 +899,7 @@ public final class ParticleStand {
 
     // the floor: lime concrete a block under Y, air 20 up; what a blast broke laid again (the same block is no change)
     private static void field(ServerLevel level) {
+        if (BASE != null) return;
         var floor = Blocks.CONCRETE.pick(net.minecraft.world.item.DyeColor.LIME).defaultBlockState();
         var air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -883,7 +945,17 @@ public final class ParticleStand {
     private static void stream(ServerLevel level) {
         What w = streaming;
         if (w == null || streamLeft <= 0 || THROWERS.isEmpty()) return;
+        if (courseWait > 0) {
+            courseWait--;
+            return;
+        }
         int tick = STREAM_TICKS - streamLeft;
+        if (course(streamName)) streamConfig = switch (tick / COURSE_FUEL % 4) {
+            case 0 -> XFactoryFlamer.flame_diesel;
+            case 1 -> XFactoryFlamer.flame_napalm;
+            case 2 -> XFactoryFlamer.flame_gas;
+            default -> XFactoryFlamer.flame_balefire;
+        };
         // fire-lu-end, -cost: the thrower swung 25 degrees each side every two seconds (its lumps lie apart)
         boolean swing = "fire-lu-end".equals(streamName) || streamName.startsWith("fire-lu-cost");
         for (LivingEntity t : THROWERS) {
@@ -900,7 +972,7 @@ public final class ParticleStand {
                     // flamethrowers' none of their own, the ammo's times 1: gas and Topaz 0.05, the rest none; the bullet
                     // takes no other), Topaz two a tick, the Daybreaker one in ten ticks
                     boolean own = streamName.startsWith("fire-s-") || streamName.startsWith("fire-k-") || streamName.startsWith("fire-h-") || streamName.startsWith("fire-p-")
-                            || streamName.startsWith("fire-d-") || streamName.startsWith("fire-g-") || streamName.startsWith("fire-lu-") || ltStream(streamName);
+                            || streamName.startsWith("fire-d-") || streamName.startsWith("fire-g-") || streamName.startsWith("fire-lu-") || ltStream(streamName) || course(streamName);
                     if (own && streamConfig == XFactoryFlamer.flame_daybreaker_napalm && tick % 10 != 0) continue;
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
@@ -939,8 +1011,8 @@ public final class ParticleStand {
             if (s.stream()) {
                 // fire-p: the camera's own player fires
                 if ((s.name.startsWith("fire-p-") && !s.name.endsWith("-two") && !demo(s.name)) || s.name.startsWith("fire-d-") || s.name.startsWith("fire-g-")
-                        || ltStream(s.name)) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
-                else for (int i = 0; i < s.count; i++) {
+                        || ltStream(s.name) || course(s.name)) THROWERS.add(server.getPlayerList().getPlayers().getFirst());
+                else if (!onBase(s)) for (int i = 0; i < s.count; i++) {
                     double x = s.count == 1 ? GX - 1 : GX - 3 + 2 * i;
                     var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
                     // fire-h-fb: the thrower held up (it has no gravity) level with the hanging block's side, over its top
@@ -991,6 +1063,89 @@ public final class ParticleStand {
     private static final double WALK_R = 3;
     private static final int WALK_TICKS = 160, RUN_TICKS = 40;
     private static final List<Entity> STAND_MOBS = new ArrayList<>();
+
+    // fire-base-<d|n>-<fires>-<throwers> (-PstandBase): before where he stood, across 70 degrees of his look, 6 to 24
+    // blocks on, on the ground there (his floor, not a roof over it): <fires> of NTM's lingering fires 3 by 3 (the first
+    // ten of twenty the same ten: Bob's N against ours 2N), twelve husks in T51 (every other burning) and six zombies,
+    // two smoke clouds, and <throwers> armour stands in T51 on a ring of 10 about the middle (15 on), each firing NTM's
+    // diesel flamethrower at the middle for 10 s
+    private static void baseScene(ServerLevel level, Scene s) {
+        if (course(s.name)) return;
+        String[] p = s.name.split("-");
+        int fires = Integer.parseInt(p[3]);
+        boolean walk = s.name.endsWith("-w");
+        double yaw = Math.toRadians(BASE[3]), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        java.util.Random at = new java.util.Random(0x6A5E);
+        for (int k = 0; k < fires; k++) {
+            double[] q = sector(at, fx, fz);
+            var f = new com.hbm.entity.effect.EntityFireLingering(level).setArea(1.5F, 1F).setDuration(400).setType(0);
+            f.setPos(q[0], ground(level, q[0], q[1]), q[1]);
+            level.addFreshEntity(f);
+        }
+        String[] t51 = {"hbm:t51_helmet", "hbm:t51_plate", "hbm:t51_legs", "hbm:t51_boots"};
+        net.minecraft.world.entity.EquipmentSlot[] slots = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+        java.util.Random mobs = new java.util.Random(0x30B5);
+        for (int k = 0; k < 18; k++) {
+            double[] q = sector(mobs, fx, fz);
+            var mob = (k < 12 ? EntityTypes.HUSK : EntityTypes.ZOMBIE).create(level, EntitySpawnReason.COMMAND);
+            mob.snapTo(q[0], ground(level, q[0], q[1]), q[1], (float) BASE[3] + 180F + 20 * k, 0F);
+            mob.setNoAi(!walk);
+            mob.setInvulnerable(true);
+            mob.setSilent(true);
+            mob.setPersistenceRequired();
+            if (k < 12) suit(mob, t51, slots);
+            if (walk) mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("hbm:gun_autoshotgun"))));
+            level.addFreshEntity(mob);
+            STAND_MOBS.add(mob);
+            if (k < 12 && k % 2 == 0 && !walk) com.hbm.extprop.HbmLivingProps.getData(mob).fire = 100000;
+        }
+        double cx = BASE[0] + 15 * fx, cz = BASE[2] + 15 * fz, cy = ground(level, cx, cz);
+        acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(cx - 4 * fz, cy + 0.5, cz + 4 * fx), new Vec3(0, 0.2, 0).add(-fx, 0, -fz).normalize(),
+                acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
+        acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(cx + 4 * fz, cy + 0.5, cz - 4 * fx), new Vec3(0, 0.2, 0).add(fx, 0, fz).normalize(),
+                acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
+        for (int i = 0; i < s.count; i++) {
+            // on the ring's far half and its sides (none between the camera and the middle)
+            double a = yaw + Math.PI / 2 + Math.PI * (i + 0.5) / s.count;
+            double x = cx - 10 * Math.sin(a), z = cz + 10 * Math.cos(a), y = ground(level, x, z);
+            var stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
+            float toward = (float) Math.toDegrees(Math.atan2(-(cx - x), cz - z));
+            stand.snapTo(x, y, z, toward, 8F);
+            stand.setYHeadRot(toward);
+            stand.setNoGravity(true);
+            suit(stand, t51, slots);
+            level.addFreshEntity(stand);
+            THROWERS.add(stand);
+        }
+    }
+
+    private static void suit(LivingEntity mob, String[] items, net.minecraft.world.entity.EquipmentSlot[] slots) {
+        for (int e = 0; e < items.length; e++)
+            mob.setItemSlot(slots[e], new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(items[e]))));
+    }
+
+    // a point before him: 6 to 24 blocks on, within 35 degrees of his look
+    private static double[] sector(java.util.Random r, double fx, double fz) {
+        double d = 6 + 18 * r.nextDouble(), a = Math.toRadians(70) * (r.nextDouble() - 0.5);
+        double dx = fx * Math.cos(a) - fz * Math.sin(a), dz = fz * Math.cos(a) + fx * Math.sin(a);
+        return new double[] {BASE[0] + d * dx, BASE[2] + d * dz};
+    }
+
+    // his floor there: the nearest height to where he stood (12 up or down at most) with room for a man over something
+    // solid (his floor, not a roof over it)
+    private static double ground(ServerLevel level, double x, double z) {
+        int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z), b = net.minecraft.util.Mth.floor(BASE[1]);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i <= 24; i++) {
+            int y = b + ((i & 1) == 0 ? -i / 2 : (i + 1) / 2);
+            boolean free = level.getBlockState(p.set(bx, y, bz)).getCollisionShape(level, p).isEmpty()
+                    && level.getBlockState(p.set(bx, y + 1, bz)).getCollisionShape(level, p).isEmpty();
+            if (free && !level.getBlockState(p.set(bx, y - 1, bz)).getCollisionShape(level, p).isEmpty()) return y;
+        }
+        return BASE[1];
+    }
 
     private static void lingering(ServerLevel level, double x, double z, float w, float h, int type) {
         var f = new com.hbm.entity.effect.EntityFireLingering(level).setArea(w, h).setDuration(400).setType(type);
@@ -1569,6 +1724,10 @@ public final class ParticleStand {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), night(s.name) ? "time set midnight" : "time set noon");
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
                 s.name.endsWith("-rain") ? "weather rain 300" : "weather clear 300");
+        if (onBase(s)) {
+            baseScene(level, s);
+            return;
+        }
         if (demo(s.name)) {
             for (int z = -3; z <= 3; z++) for (int y = Y; y < Y + 4; y++)
                 level.setBlock(BlockPos.containing(demoPoint(9, y - Y, z)), Blocks.STONE.defaultBlockState(), 2);
@@ -1990,6 +2149,7 @@ public final class ParticleStand {
 
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
     private static Vec3 eye(Scene s) {
+        if (onBase(s)) return new Vec3(BASE[0], BASE[1] + 1.62 + (course(s.name) && !courseFar(s.name) ? 10 : 0), BASE[2]);
         if (s.name.equals("fire-p-gas-two")) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
         if (demo(s.name)) return demoPoint(1.5, 3.2, 10.5);
         if (streamNear(s.name)) return new Vec3(GX - 1, Y + 1.7775, 16 - streamDistance(s.name) - 1);
@@ -2028,6 +2188,7 @@ public final class ParticleStand {
     }
 
     private static float yaw(Scene s) {
+        if (onBase(s)) return (float) BASE[3];
         if (demo(s.name)) {
             Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(eye(s));
             return (float) Math.toDegrees(Math.atan2(-toward.x, toward.z));
@@ -2040,6 +2201,7 @@ public final class ParticleStand {
     }
 
     private static float pitch(Scene s) {
+        if (onBase(s)) return courseFar(s.name) ? -6F : course(s.name) ? 25F : (float) BASE[4];
         if (demo(s.name)) {
             Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(eye(s));
             return (float) -Math.toDegrees(Math.atan2(toward.y, toward.horizontalDistance()));
@@ -2083,7 +2245,8 @@ public final class ParticleStand {
         if (mc.player == null) return;
         Vec3 e = eye(s);
         float pitch = pitch(s);
-        if (s.what == What.FIRE) mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+        // (his own clouds on his base)
+        if (s.what == What.FIRE && !onBase(s)) mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
         mc.player.setPos(e.x, e.y - mc.player.getEyeHeight(), e.z);
         mc.player.setYRot(yaw(s) + turned);
         mc.player.setXRot(pitch + tilt);
@@ -2128,6 +2291,14 @@ public final class ParticleStand {
         if (r.scene.name.startsWith("fire-p-") && (r.scene.name.endsWith("-w") || r.scene.name.endsWith("-wn"))) turned = (float) (30 * Math.sin(2 * Math.PI * Math.max(0, t)));
         // fire-lt-30-s, -so: the stream swung 25 degrees each side over the fires every 2 s
         if (ltStream(r.scene.name)) turned = (float) (25 * Math.sin(Math.PI * Math.max(0, t)));
+        if (course(r.scene.name)) turned = courseFar(r.scene.name) ? (float) (20 * Math.sin(2 * Math.PI * t / 8)) : (float) (360 * t / 8);
+        if (courseF9(r.scene.name) && phase == 2) {
+            int due = t < 10 ? 0 : Math.min(5, (int) (t / 10));
+            while (f9Pressed < due) {
+                acup.gunfeel.fire.VoxelFire.toggleLook();
+                f9Pressed++;
+            }
+        } else f9Pressed = 0;
         // fire-d: the stream swung over the ground, then the Daybreaker's aim held on the spot
         tilt = 0F;
         if (r.scene.name.startsWith("fire-p-") && r.scene.name.endsWith("-lob")) tilt = -40F - pitch(r.scene);
@@ -2139,7 +2310,7 @@ public final class ParticleStand {
         }
         place(r.scene);
         acup.gunfeel.fire.VoxelFire.standStream(phase == 2 && streamLeft > 0 && (r.scene.name.startsWith("fire-p-") || r.scene.name.startsWith("fire-g-")
-                || r.scene.name.startsWith("fire-d-") || ltStream(r.scene.name)) && !r.scene.name.endsWith("-two") && !demo(r.scene.name), streamConfig, null);
+                || r.scene.name.startsWith("fire-d-") || ltStream(r.scene.name) || course(r.scene.name) && courseWait <= 0) && !r.scene.name.endsWith("-two") && !demo(r.scene.name), streamConfig, null);
         acup.gunfeel.fire.VoxelFire.standBulletsAtMuzzle(demo(r.scene.name));
         // its bullets made at the offsets of the throwers' shots (FLAMER, FIRE)
         acup.gunfeel.fire.VoxelFire.standBulletOffset(FP ? new Vec3(-0.25, -0.0625, 0.75) : new Vec3(0, -0.25, 0.5));
@@ -2188,20 +2359,26 @@ public final class ParticleStand {
                     FP = r.scene.fp;
                     streamLeft = r.scene.name.startsWith("fire-stick") || r.scene.name.startsWith("fire-k-") || r.scene.name.startsWith("fire-h-") ? STICK_TICKS
                             : r.scene.name.startsWith("fire-d-") ? (r.scene.name.equals("fire-d-day") ? 0 : D_STREAM)
-                            : LU_SHORT.contains(r.scene.name) ? 60 : STREAM_TICKS;
+                            : LU_SHORT.contains(r.scene.name) ? 60 : courseLong(r.scene.name) ? 1200 : STREAM_TICKS;
                     streaming = r.scene.what;
                     streamConfig = streamConfig(r.scene.name);
                     streamName = r.scene.name;
+                    courseWait = course(r.scene.name) ? COURSE_WAIT : 0;
                 } else burst(r.scene);
                 phase = 2;
             }
             case 2 -> {
                 if (r.scene.what == What.FIRE) dripFrame();
                 // fire-d: the fourth and fifth shells' flare a window of its own (the frame's cost at its peak)
-                boolean dPeak = r.scene.name.startsWith("fire-d-");
+                boolean dPeak = r.scene.name.startsWith("fire-d-"), crs = course(r.scene.name);
                 double[][] w = dPeak ? new double[][] {{2, D_AT + 3}, {D_AT + 3, D_AT + 5.5}, {D_AT + 5.5, 15}}
+                        : crs && courseF9(r.scene.name) ? new double[][] {{0, 4}, {5, 10}, {11, 20}, {21, 30}, {31, 40}, {41, 50}, {51, 64}, {64, 74}, {74, 84}}
+                        : crs && courseLong(r.scene.name) ? new double[][] {{0, 4}, {5, 20}, {20, 35}, {35, 50}, {50, 64}, {64, 74}, {74, 84}}
+                        : crs ? new double[][] {{0, 4}, {5, 14}, {14, 19}}
                         : r.scene.stream() ? new double[][] {{2, 10}, {10, 15}} : new double[][] {{0, 3}, {3, 12}};
-                String[] names = dPeak ? new String[] {"stream", "peak", "after"} : r.scene.stream() ? new String[] {"stream", "after"} : new String[] {"0-3s", "3-12s"};
+                String[] names = dPeak ? new String[] {"stream", "peak", "after"} : crs && courseF9(r.scene.name) ? new String[] {"fly", "s1-new", "s2-ntm", "s3-new", "s4-ntm", "s5-new", "s6-ntm", "after", "after2"}
+                        : crs && courseLong(r.scene.name) ? new String[] {"fly", "stream", "stream2", "stream3", "stream4", "after", "after2"}
+                        : crs ? new String[] {"fly", "stream", "after"} : r.scene.stream() ? new String[] {"stream", "after"} : new String[] {"0-3s", "3-12s"};
                 if (cur != null && t >= cur.to) close(r);
                 if (cur == null && window - 1 < w.length && t >= w[window - 1][0]) open(names[window - 1], w[window - 1][0], w[window - 1][1]);
                 if (r.scene.what == What.FIRE) {
@@ -2309,6 +2486,8 @@ public final class ParticleStand {
         if (a == null || wasHidden) return;
         a.fireBuildNs += acup.gunfeel.fire.VoxelFire.buildNs;
         a.fireInst += acup.gunfeel.fire.VoxelFire.cubesLast;
+        a.fireCells += acup.gunfeel.fire.VoxelFire.cellsLast;
+        a.ldlLive += acup.gunfeel.fire.VoxelFire.ldlLive();
         a.fireLights += acup.gunfeel.fire.VoxelFire.lightsLast;
         a.fireMobs += acup.gunfeel.fire.VoxelFire.mobsLast;
         a.fireModel += acup.gunfeel.fire.VoxelFire.modelLast;
@@ -2689,8 +2868,9 @@ public final class ParticleStand {
                 a.gpuLightDrawn / 1e6 / Math.max(1, a.gpuDrawn), a.fireBuildNs / 1e6 / Math.max(1, a.fireFrames), a.fireInst / (double) Math.max(1, a.fireFrames),
                 a.fireLights / (double) Math.max(1, a.fireFrames), a.fireMobs / (double) Math.max(1, a.fireFrames),
                 a.ldlChanges0 < 0 ? 0 : (a.ldlChanges1 - a.ldlChanges0) / secs)
-                + String.format(Locale.ROOT, "\t%.2f\t%.1f\t%.1f", a.fireModel / (double) Math.max(1, a.fireFrames),
-                        a.marks0 < 0 ? 0 : (a.marks1 - a.marks0) / secs, a.rebuilds0 < 0 ? 0 : (a.rebuilds1 - a.rebuilds0) / secs);
+                + String.format(Locale.ROOT, "\t%.2f\t%.1f\t%.1f\t%.0f\t%.2f", a.fireModel / (double) Math.max(1, a.fireFrames),
+                        a.marks0 < 0 ? 0 : (a.marks1 - a.marks0) / secs, a.rebuilds0 < 0 ? 0 : (a.rebuilds1 - a.rebuilds0) / secs,
+                        a.fireCells / (double) Math.max(1, a.fireFrames), a.ldlLive / (double) Math.max(1, a.fireFrames));
         ROWS.add(row);
         GunFeel.LOGGER.info("[particlestand] {}", row);
         for (var e : a.groups.entrySet()) {

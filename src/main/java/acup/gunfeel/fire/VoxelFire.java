@@ -1942,8 +1942,7 @@ public final class VoxelFire {
                 return;
             }
             if (e.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS || e.getKey() != org.lwjgl.glfw.GLFW.GLFW_KEY_F9 || mc.gui.screen() != null) return;
-            look = "ntm".equals(look) ? "new" : "ntm";
-            clearView();
+            toggleLook();
             String shown = !Feature.NTM_FIRE.on() ? "как в NTM (новый выключен в настройках)" : SmokeRender.irisPack() ? "как в NTM (с шейдерами Iris новый не рисуется)"
                     : "ntm".equals(look) ? "как в NTM" : "новый, кубиками";
             mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Огонь NTM: " + shown + " (F9 — переключить)"), false);
@@ -1972,6 +1971,17 @@ public final class VoxelFire {
     }
 
     // what is drawn gone; the lumps the server told of kept (they are its, told only when they change)
+    /** F9's switch (the stand's fire-course-f9 presses it as he did). */
+    public static void toggleLook() {
+        look = "ntm".equals(look) ? "new" : "ntm";
+        clearView();
+    }
+
+    /** The stand: the lights given to LambDynamicLights now. */
+    public static int ldlLive() {
+        return FireLdl.live();
+    }
+
     private static void clearView() {
         SIM.clear();
         FUEL.clear();

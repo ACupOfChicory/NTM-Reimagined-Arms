@@ -11,6 +11,9 @@
   nozzle. Vanilla's fire on burning entities is drawn the same way. Smoke and an
   explosion's flash in front of a fire are drawn over it. With an Iris shader
   pack on, NTM's own look is kept.
+- NTM's fire costs less frame time with many flamethrowers firing at once and
+  many mobs around: the stream's flames, its hits on mobs and the burning fuel
+  lying on the ground are cheaper to work out and to draw.
 - NTM's fire lights the world around it: through LambDynamicLights when it is
   installed, otherwise through the blocks' own light. The light holds steady
   with many fires on screen, also while a flamethrower's stream sweeps over them.

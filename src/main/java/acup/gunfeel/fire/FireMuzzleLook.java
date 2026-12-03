@@ -1,6 +1,7 @@
 package acup.gunfeel.fire;
 
 import acup.gunfeel.ParticleStandHooks;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -42,6 +43,21 @@ final class FireMuzzleLook {
 
     /** This frame's seconds (FireStreamClient): pieces torn off as often a second at any frame rate. */
     static float dt = 1 / 60F;
+
+    /**
+     * The shells' cubes a frame of all streams at most (12-03: ten bots' streams were 61 000 cubes, most of them their
+     * shells, the frame half the Bob's): past it each drop's shell has as many fewer, a stream alone keeps all of its.
+     */
+    static final int SHELL_BUDGET = 6000;
+    // the share of its shell's cubes a drop has this frame (by the last frame's) and the cubes the shells wanted so far
+    private static float budget = 1F;
+    private static double shellWant;
+
+    /** A frame of the streams begins: the shells' share by the drops of the last. */
+    static void frame() {
+        budget = shellWant <= SHELL_BUDGET ? 1F : (float) (SHELL_BUDGET / shellWant);
+        shellWant = 0;
+    }
 
     private FireMuzzleLook() {
     }
@@ -109,8 +125,11 @@ final class FireMuzzleLook {
         float fl = flicker(d.owner, fuel);
         boolean ragged = RAGGED[fuel] >= 0.5;
         double chaos = ragged ? CHAOS[fuel] : 0, tear = ragged ? TEAR[fuel] : 0;
-        // fewer where it fades, more in a bright tick
-        int n = (int) Math.round(SHELL_CUBES[fuel] * f * (1F + 0.5F * fl));
+        // fewer where it fades, more in a bright tick (and with many streams, the budget's share: the rest by chance)
+        double want = SHELL_CUBES[fuel] * f * (1F + 0.5F * fl);
+        shellWant += want;
+        want *= budget;
+        int n = budget < 1F ? (int) want + (VoxelFire.RNG.next() < want % 1 ? 1 : 0) : (int) Math.round(want);
         if (n <= 0) return;
         // across its way: two ways at right angles to it
         Vec3 a = d.axis.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : d.axis.normalize();
@@ -121,8 +140,9 @@ final class FireMuzzleLook {
         for (int i = 0; i < n; i++) {
             double turn = 2 * Math.PI * hash(d.id, i, 1), r = r0 * (0.7 + 0.3 * hash(d.id, i, 2));
             // bulges going round it (ragged)
-            if (chaos > 0) r *= 1 + chaos * 0.7 * (0.5 * Math.sin(5 * turn + t * 9 + d.owner) + 0.5 * Math.sin(3 * turn - t * 13 + i));
-            double along = (hash(d.id, i, 3) - 0.5) * 0.15, c = Math.cos(turn) * r, s = Math.sin(turn) * r;
+            // (the game's sine table: four per cube, 6 000 cubes a frame under many streams)
+            if (chaos > 0) r *= 1 + chaos * 0.7 * (0.5 * Mth.sin((float) (5 * turn + t * 9 + d.owner)) + 0.5 * Mth.sin((float) (3 * turn - t * 13 + i)));
+            double along = (hash(d.id, i, 3) - 0.5) * 0.15, c = Mth.cos((float) turn) * r, s = Mth.sin((float) turn) * r;
             double x = d.line.x + u.x * c + w.x * s + a.x * along, y = d.line.y + u.y * c + w.y * s + a.y * along, z = d.line.z + u.z * c + w.z * s + a.z * along;
             float rr = (float) Math.min(1, r / Math.max(0.1, wide));
             float held = COLOUR[fuel] >= 0.5 ? middle + (edge - middle) * rr * rr - 0.08F * fl : SHELL_HELD;
@@ -176,14 +196,9 @@ final class FireMuzzleLook {
             float fl = flicker(owner, fuel), off = side > 0F ? (float) Math.min(1, Math.sqrt(sx * sx + sz * sz) / side) : 0F;
             from = Math.clamp(f * (0.25F + 0.35F * off - 0.3F * fl), 0F, 0.8F);
         }
-        double o = (size - 1) * FireCubes.SIZE / 2;
-        for (int i = 0; i < size; i++)
-            for (int j = 0; j < size; j++)
-                for (int k = 0; k < size; k++) {
-                    double x = p.x - o + i * FireCubes.SIZE, y = p.y - o + j * FireCubes.SIZE, z = p.z - o + k * FireCubes.SIZE;
-                    VoxelFire.SIM.spawnTongueFrom(x, y, z, vx, vy, vz, life, floor, ramp, seed, day, from);
-                    if (ParticleStandHooks.ON) FireStreamProbe.tongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F);
-                }
+        // the lump one cube that big (12-03: a 3-lump was 27 cubes moving as one)
+        if (VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, from)) VoxelFire.SIM.sized(size);
+        if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
     }
 
     // a lump's size (cubes a side) for a share 0..1: one; two and three as the chaos grows
@@ -194,14 +209,10 @@ final class FireMuzzleLook {
         return 1;
     }
 
-    // size³ cubes a sixteenth of a block apart about a point, held at a colour, drawn this frame
+    // a lump size cubes a side about a point (one cube that big, as bright as its size³: FireCubes.size), held at a
+    // colour, drawn this frame
     private static void lump(double x, double y, double z, int size, int ramp, float day, float held) {
-        double o = (size - 1) * FireCubes.SIZE / 2;
-        for (int i = 0; i < size; i++)
-            for (int j = 0; j < size; j++)
-                for (int k = 0; k < size; k++)
-                    VoxelFire.SIM.spawn(x - o + i * FireCubes.SIZE, y - o + j * FireCubes.SIZE, z - o + k * FireCubes.SIZE, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day,
-                            Math.max(held, 1e-3F));
+        if (VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, Math.max(held, 1e-3F)) && size > 1) VoxelFire.SIM.sized(size);
     }
 
     // 0..1 from three numbers

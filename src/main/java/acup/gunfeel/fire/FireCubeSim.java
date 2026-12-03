@@ -31,6 +31,9 @@ interface FireCubeSim {
      */
     boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float held);
 
+    /** The cube spawned last drawn {@code size} (1..3) cubes a side: a lump of size³ as one (FireCubes.size). */
+    default void sized(int size) { }
+
     /** A stream's ordinary tongue, swept against the same blocks as its fuel drop. */
     default boolean spawnTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float day) {
         return spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, 1F, day);

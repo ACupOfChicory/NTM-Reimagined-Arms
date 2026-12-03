@@ -198,6 +198,8 @@ neoForge {
             systemProperty("ntmgunfeel.particleStand",providers.gradleProperty("particleStand").orElse("").get())
             systemProperty("ntmgunfeel.particleScenes",providers.gradleProperty("particleScenes").orElse("").get())
             systemProperty("ntmgunfeel.particleRounds",providers.gradleProperty("particleRounds").orElse("3").get())
+            // -PstandBase=x,y,z,yaw,pitch: the fire-base-* scenes round that place of the stand's world (-PstandWorld)
+            systemProperty("ntmgunfeel.standBase",providers.gradleProperty("standBase").orElse("").get())
             // -PfireLooks=ntm,new+auto,new+own the fire scenes' variants (ParticleStand, VoxelFire: look[+light]);
             // -PfireLook=new|ntm|off / -PfireLight=auto|ldl|own|none NTM's fire's look and light outside the stand
             providers.gradleProperty("fireLooks").orNull?.let { systemProperty("ntmgunfeel.fireLooks", it) }
@@ -832,7 +834,12 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         }
         if(!review || stand || !world.resolve("level.dat").exists()) {
             world.deleteRecursively()
-            if(holes && providers.gradleProperty("holeBenchLoaded").isPresent) {
+            // -PstandWorld=<a player's world folder>: the stand in a copy of it (reflink: no room taken till it changes)
+            val standWorld = providers.gradleProperty("standWorld").orNull?.let { file(it).canonicalFile }
+            if(standWorld != null) {
+                world.parentFile.mkdirs()
+                check(ProcessBuilder("cp","--reflink=always","-a",standWorld.path,world.path).inheritIO().start().waitFor()==0)
+            } else if(holes && providers.gradleProperty("holeBenchLoaded").isPresent) {
                 val saved=file(providers.gradleProperty("holeBenchWorld").get()).canonicalFile
                 world.parentFile.mkdirs()
                 check(ProcessBuilder("cp","--reflink=always","-a",saved.path,world.path).inheritIO().start().waitFor()==0)
@@ -842,7 +849,10 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         dir.resolve("mods").mkdirs()
         dir.resolve("config").mkdirs()
         dir.resolve("config/fml.toml").writeText("earlyWindowControl = false\n")
-        root.resolve("libs/mods/crankshaft-neoforge-1.6.0+mc26.2.jar")
+        // CrankShaft: the libs' one, or with -PstandInstance the player's own
+        (providers.gradleProperty("standInstance").orNull?.let { file(it).canonicalFile.resolve("mods").listFiles()!!
+                .firstOrNull { it.name.startsWith("crankshaft-") && it.name.endsWith(".jar") } }
+            ?: root.resolve("libs/mods/crankshaft-neoforge-1.6.0+mc26.2.jar"))
             .copyTo(dir.resolve("mods/crankshaft.jar"), overwrite = true)
         // -PstandMods=<dir>: other mods' jars for the stand (Sodium, Iris), copied in (reflink) as stand-<name>; -PstandShader=<zip>:
         // an Iris shader pack, turned on. What a run before brought is taken out first
@@ -864,6 +874,17 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         dir.resolve("config/crankshaft-client.toml").writeText(
             "backend = \"${if(providers.gradleProperty("mobCpuGeometry").isPresent) "flywheel:off" else "DEFAULT"}\"\n")
         dir.resolve("options.txt").writeText("pauseOnLostFocus:false\nenableVsync:false\nguiScale:2\nrenderDistance:${if(stand) 10 else if(review || bench || smoke) 8 else 3}\nsimulationDistance:5\ninactivityFpsLimit:minimized\nmaxFps:${providers.gradleProperty("standMaxFps").orNull ?: if(stand && providers.gradleProperty("glassStandCheck").isPresent) 260 else 60}\n${if(stand || smoke) "tutorialStep:none\n" else ""}")
+        // -PstandInstance=<a player's game folder>: its config folder and options.txt over the stand's, read only (its
+        // Sodium, CrankShaft, LDL, Voxy, render distance, particles...); on top only what a stand needs: no pause, no
+        // vsync, windowed, no 30 FPS for want of a hand on the keys (his "afk"), the early window off; its Iris shaders
+        // only as -PstandShader says
+        providers.gradleProperty("standInstance").orNull?.let { file(it).canonicalFile }?.let { original ->
+            original.resolve("config").copyRecursively(dir.resolve("config"), overwrite = true)
+            dir.resolve("config/fml.toml").writeText("earlyWindowControl = false\n")
+            if (standShader != null) dir.resolve("config/iris.properties").writeText("enableShaders=true\nshaderPack=${standShader.name}\n")
+            original.resolve("options.txt").copyTo(dir.resolve("options.txt"), overwrite = true)
+            dir.resolve("options.txt").appendText("\npauseOnLostFocus:false\nenableVsync:false\nfullscreen:false\ntutorialStep:none\ninactivityFpsLimit:\"minimized\"\n")
+        }
         if(holes && providers.gradleProperty("holeBenchLoaded").isPresent) {
             val original=file(providers.gradleProperty("holeBenchInstance").get()).canonicalFile
             original.resolve("config").copyRecursively(dir.resolve("config"),overwrite=true)

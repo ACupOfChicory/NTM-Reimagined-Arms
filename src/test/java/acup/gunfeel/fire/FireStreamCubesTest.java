@@ -30,12 +30,21 @@ class FireStreamCubesTest {
 
     @Test
     void externalSnapshotIsDrawnOneFrame() {
+        // put before a step (undrawn): through it, then gone
         FireCubes c = new FireCubes(16);
         c.spawn(1, 2, 3, 0, 0, 0, 1F, 0, FireCubes.FIRE, 0F, 0F, 0F, 0.2F);
+        assertEquals(0, c.count, "a snapshot, not a moving cube");
         c.step(1 / 60F, 0F);
-        assertEquals(1, c.count, "drawn the frame it is put there");
+        assertEquals(1, c.snaps, "drawn the frame it is put there");
         c.step(1 / 60F, 0F);
-        assertEquals(0, c.count, "gone the next");
+        assertEquals(0, c.snaps, "gone the next");
+        // put after the step and drawn: gone at the next step, never drawn twice
+        c.spawn(1, 2, 3, 0, 0, 0, 1F, 0, FireCubes.FIRE, 0F, 0F, 0F, 0.2F);
+        var buf = java.nio.ByteBuffer.allocateDirect(16 * FireCubes.STRIDE).order(java.nio.ByteOrder.nativeOrder());
+        var dark = java.nio.ByteBuffer.allocateDirect(16 * FireCubes.STRIDE).order(java.nio.ByteOrder.nativeOrder());
+        assertEquals(1L, c.write(buf, dark, 0, 0, 0, 0F, 0F, 1F, 0F), "drawn");
+        c.step(1 / 60F, 0F);
+        assertEquals(0, c.snaps, "gone after it was drawn");
     }
 
     @Test

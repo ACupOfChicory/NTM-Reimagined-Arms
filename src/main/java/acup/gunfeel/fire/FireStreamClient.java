@@ -135,14 +135,71 @@ final class FireStreamClient {
         }
     }
 
+    // the living things of the level, gathered once a frame for the drops' hits (12-03: the level's own search, each
+    // drop's way each frame, was a twentieth of the frame with ten streams)
+    // the frame's living things by 4-block columns (x, z), each in every column its box is over (12-03: every drop went
+    // over all of them, 150 mobs in his world: a sixth of the frame's main thread under a stream)
+    private static final java.util.ArrayList<LivingEntity> LIVING = new java.util.ArrayList<>();
+    private static final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.ints.IntArrayList> COLUMNS =
+            new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    private static final java.util.ArrayList<it.unimi.dsi.fastutil.ints.IntArrayList> SPARE = new java.util.ArrayList<>();
+    private static AABB[] boxes = new AABB[64];
+    private static boolean livingTaken;
+    private static final int COLUMN = 2; // 4 blocks
+
+    private static void living(ClientLevel level) {
+        if (livingTaken) return;
+        livingTaken = true;
+        LIVING.clear();
+        for (var list : COLUMNS.values()) {
+            list.clear();
+            SPARE.add(list);
+        }
+        COLUMNS.clear();
+        for (var e : level.entitiesForRendering()) if (e instanceof LivingEntity l && l.isAlive()) LIVING.add(l);
+        if (boxes.length < LIVING.size()) boxes = new AABB[LIVING.size() * 2];
+        for (int i = 0; i < LIVING.size(); i++) {
+            AABB b = boxes[i] = LIVING.get(i).getBoundingBox();
+            int x0 = Mth.floor(b.minX) >> COLUMN, x1 = Mth.floor(b.maxX) >> COLUMN, z0 = Mth.floor(b.minZ) >> COLUMN, z1 = Mth.floor(b.maxZ) >> COLUMN;
+            // (a giant's box: at most 8 columns a side, the rest never hit by a drop)
+            if (x1 - x0 > 8 || z1 - z0 > 8) {
+                x1 = Math.min(x1, x0 + 8);
+                z1 = Math.min(z1, z0 + 8);
+            }
+            for (int cx = x0; cx <= x1; cx++) for (int cz = z0; cz <= z1; cz++) {
+                long k = (long) cx << 32 | cz & 0xFFFFFFFFL;
+                var list = COLUMNS.get(k);
+                if (list == null) COLUMNS.put(k, list = SPARE.isEmpty() ? new it.unimi.dsi.fastutil.ints.IntArrayList(4) : SPARE.removeLast());
+                list.add(i);
+            }
+        }
+    }
+
     static FireStreamDrops.World world(ClientLevel level) {
         return new FireStreamDrops.World() {
             public FireStreamDrops.Hit hit(Vec3 from, Vec3 to, int owner) {
                 var h = PassableClip.clip(level, from, to);
                 Vec3 end = h.getType() == HitResult.Type.BLOCK ? h.getLocation() : to;
                 var targets = new java.util.ArrayList<FireStreamContact.Target>();
-                for (var e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(0.01), e -> e.isAlive() && e.getId() != owner))
-                    targets.add(new FireStreamContact.Target(e.getId(), true, e.getBoundingBox()));
+                AABB box = new AABB(from, end).inflate(0.01);
+                living(level);
+                if (!COLUMNS.isEmpty()) {
+                    int x0 = Mth.floor(box.minX) >> COLUMN, x1 = Mth.floor(box.maxX) >> COLUMN, z0 = Mth.floor(box.minZ) >> COLUMN, z1 = Mth.floor(box.maxZ) >> COLUMN;
+                    for (int cx = x0; cx <= x1; cx++) for (int cz = z0; cz <= z1; cz++) {
+                        var list = COLUMNS.get((long) cx << 32 | cz & 0xFFFFFFFFL);
+                        if (list == null) continue;
+                        for (int j = 0; j < list.size(); j++) {
+                            int i = list.getInt(j);
+                            LivingEntity e = LIVING.get(i);
+                            AABB b = boxes[i];
+                            if (e.getId() == owner || !b.intersects(box) || !e.isAlive()) continue;
+                            // (one over two columns the drop's box is over: once)
+                            boolean seen = false;
+                            for (var t : targets) if (t.id() == e.getId()) seen = true;
+                            if (!seen) targets.add(new FireStreamContact.Target(e.getId(), true, b));
+                        }
+                    }
+                }
                 return FireStreamContact.hit(from, to, owner, h, targets);
             }
 
@@ -311,11 +368,14 @@ final class FireStreamClient {
         SIM.density = VoxelFire.density();
         long emitted = SIM.emitted, tongues = SIM.tongues, drawn = SIM.drawn;
         FireMuzzleLook.dt = Math.min(dt, 0.1F);
+        FireMuzzleLook.frame();
+        livingTaken = false;
         SIM.frame(dt, world(level));
         streamLights();
         FireStream.shotsLast = (int) (SIM.drawn - drawn);
         FireStream.spotsLast = 0;
-        if (ParticleStandHooks.ON) {
+        // (the stand's probe only while it is taken: the bullets against every slice cost a twentieth of the frame)
+        if (ParticleStandHooks.ON && FireStreamProbe.capture != null) {
             FireStreamProbe.rates(SIM.emitted - emitted, SIM.tongues - tongues);
             // the bullets against the stream's line: the stream goes where they fly
             for (Packet p : PACKETS.values()) {
