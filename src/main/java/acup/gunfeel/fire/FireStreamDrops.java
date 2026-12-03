@@ -219,6 +219,8 @@ final class FireStreamDrops {
         Vec3 origin, axis, position, velocity, line;
         /** Its age (seconds) and the way it has flown from the gun (blocks). */
         double age, out, previousSpeed;
+        /** The age it burns out at in the air or its flight ends (seconds; what it meets not counted). */
+        double life = Double.MAX_VALUE;
         float day;
     }
 
@@ -399,6 +401,12 @@ final class FireStreamDrops {
         return die <= 0F ? Double.MAX_VALUE : 0.1 + (-Math.log(1F - hash(s.seed, j, 5) * 0.999F) / die);
     }
 
+    // the age (seconds) burnt() first holds at: past 2 blocks and its first stream's age to burn out
+    private static double burnAge(Slice s, int j) {
+        double b = burnsOut(s, j);
+        return b == Double.MAX_VALUE ? b : Math.max(2, b * FireBulletFlight.SHAPE_SPEED) / s.flight.speed();
+    }
+
     private static boolean burnt(Slice s, int j, double age) {
         return age * s.flight.speed() > 2 && shapeAge(s, age) >= burnsOut(s, j);
     }
@@ -434,6 +442,7 @@ final class FireStreamDrops {
         d.previousSpeed = s.flight.velocity(v0, Math.max(0, age - dt)).length();
         d.age = age;
         d.out = age * s.flight.speed();
+        d.life = Math.min(s.flight.life(), burnAge(s, j));
         d.day = day;
         return true;
     }
@@ -527,6 +536,7 @@ final class FireStreamDrops {
         d.previousSpeed = d.velocity.length();
         d.age = age;
         d.out = age * s.flight.speed();
+        d.life = age;
         endedLength += d.position.distanceTo(d.origin);
         endedCount++;
         world.ended(d, hit);
@@ -643,6 +653,7 @@ final class FireStreamDrops {
             d.previousSpeed = e.speed();
             d.age = 0;
             d.out = 0;
+            d.life = e.flight.life();
             d.day = world.day(e.muzzle);
             drawn++;
             world.drop(d);

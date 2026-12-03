@@ -28,31 +28,58 @@ final class FireTuneScreen extends Screen {
     static final int[] FUELS = {FireStreamDrops.DIESEL, FireStreamDrops.GAS, FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE};
     static final String[] NAMES = {"Дизель", "Газ", "Напалм", "Balefire"};
 
-    /** A setting: its key in the file, its label (%s: the value), its values by fuel, range, step, hint. */
-    record Row(String key, String label, double[] values, double min, double max, double step, String hint) {
+    /**
+     * A setting: its key in the file, its label (%s: the value), its values by fuel, range, step (the wheel's and a drag's;
+     * with Shift a tenth of it), hint, and its label at its most when that means something else ("вся струя").
+     */
+    record Row(String key, String label, double[] values, double min, double max, double step, String hint, String top) {
+        Row(String key, String label, double[] values, double min, double max, double step, String hint) {
+            this(key, label, values, min, max, step, hint, null);
+        }
+
+        /** The fine step (Shift): a tenth, but a whole count's one. */
+        double fine() {
+            return step >= 1 ? step : step / 10;
+        }
+
         String text(double v) {
-            return label.formatted(number(v, step));
+            return top != null && v >= max - 1e-9 ? top : label.formatted(number(v, fine()));
         }
     }
 
     // (the tongues' three, X2227's, are gone: on the stand 11-23 at their least and most neither the drops nor the frames
     // changed past a frame's own chance; they stay X2223's)
+    // (12-03, the owner: «чтобы больше точности в настройки было»: steps a fifth of X2235's, a tenth more with Shift)
     static final Row[] ROWS = {
-            new Row("width", "Ширина у дула: %s бл", FireStreamDrops.TUNE_WIDTH, 0, 1.5, 0.05,
+            new Row("width", "Ширина у дула: %s бл", FireStreamDrops.TUNE_WIDTH, 0, 1.5, 0.01,
                     "Струя: ширина у самого дула. Струя такой ширины с дула и дальше (раскрытие прибавляется к ней): 0 — тонкая нить, как в X2223."),
-            new Row("open_from", "Раскрывается с %s бл", FireStreamDrops.TUNE_OPEN_FROM, 0, 10, 0.1,
+            new Row("open_from", "Раскрывается с %s бл", FireStreamDrops.TUNE_OPEN_FROM, 0, 10, 0.05,
                     "Струя: где начинает раскрываться. До этого расстояния от дула она почти не шире, чем у дула; дальше расширяется. Ширина на другом расстоянии к этому не привязана."),
-            new Row("open", "Раскрытие: ×%s", FireStreamDrops.TUNE_OPEN, 0, 5, 0.05,
+            new Row("open", "Раскрытие: ×%s", FireStreamDrops.TUNE_OPEN, 0, 5, 0.01,
                     "Струя: насколько широко раскрывается после начала. 1 — как в X2223, 0 — не раскрывается совсем, 2 — вдвое шире на том же расстоянии."),
-            // the looks at the nozzle (11-23 ~20:55, FireMuzzleLook), each with its switch (TOGGLES, the same order) to its left
-            new Row("shell_r", "Оболочка у дула: %s бл", FireMuzzleLook.SHELL_R, 0.1, 0.8, 0.05,
-                    "У дула: огненная оболочка вокруг струи — бело-жёлтый стержень внутри, рваный оранжево-красный огонь вокруг. Число — на сколько огонь отходит от струи."),
-            new Row("flicker", "Мерцание: %s", FireMuzzleLook.FLICKER, 0, 1, 0.05,
-                    "У дула: цвет от белого в середине через оранжевый к тёмно-красному по краям, яркость мерцает каждый тик. Число — насколько сильно мерцает (0 — ровно)."),
-            new Row("chaos", "Хаос у дула: %s", FireMuzzleLook.CHAOS, 0, 1, 0.05,
-                    "У дула: рваные края — кубики разного размера, края выпячиваются, от оболочки отрываются куски. Число — сколько этого."),
+            // the looks (11-23 ~20:55, FireMuzzleLook; the shell along the stream 12-03), their switches (TOGGLES) above them
+            new Row("shell_r", "Толщина: %s бл", FireMuzzleLook.SHELL_R, 0.1, 1.5, 0.01,
+                    "Оболочка: огненная оболочка вокруг струи — бело-жёлтый стержень внутри, рваный оранжево-красный огонь вокруг. Число — на сколько огонь отходит от струи в блоке от дула."),
+            new Row("shell_len", "Длина: %s бл", FireMuzzleLook.SHELL_LEN, 0.5, FireMuzzleLook.LEN_ALL, 0.1,
+                    "Оболочка: на сколько блоков от дула она тянется. До упора вправо — вся струя.", "Длина: вся струя"),
+            new Row("shell_grow", "Рост: +%s бл/бл", FireMuzzleLook.SHELL_GROW, 0, 0.5, 0.01,
+                    "Оболочка: насколько толще становится с каждым блоком от дула (после первого). 0 — одной толщины по всей длине."),
+            new Row("shell_fade", "Затухание: %s", FireMuzzleLook.SHELL_FADE, 0, 1, 0.01,
+                    "Оболочка: какая доля её длины к концу (и жизни каждой капли) гаснет плавно. 0 — обрывается резко, 1 — гаснет от самого дула."),
+            new Row("shell_cubes", "Плотность: %s", FireMuzzleLook.SHELL_CUBES, 0, 40, 1,
+                    "Оболочка: кубиков вокруг каждой капли струи. Больше — гуще огонь, но тяжелее для FPS."),
+            new Row("chaos", "Хаос: %s", FireMuzzleLook.CHAOS, 0, 1, 0.01,
+                    "Края: кубики разного размера (по два и три в стороне), оболочка выпячивается. Число — сколько этого."),
+            new Row("tear", "Отрыв: %s /с", FireMuzzleLook.TEAR, 0, 6, 0.05,
+                    "Края: сколько раз в секунду от каждого кубика оболочки отрывается кусок и улетает в сторону. 0 — не отрываются."),
+            new Row("flicker", "Мерцание: %s", FireMuzzleLook.FLICKER, 0, 1, 0.01,
+                    "Цвет: яркость мерцает каждый тик. Число — насколько сильно (0 — ровно)."),
+            new Row("core", "Стержень: %s", FireMuzzleLook.CORE, 0, 0.95, 0.01,
+                    "Цвет: цвет середины струи у дула и внутри оболочки. 0 — белый, 0.3 — оранжевый, 0.7 — тёмно-красный."),
+            new Row("edge", "Край: %s", FireMuzzleLook.EDGE, 0, 0.95, 0.01,
+                    "Цвет: цвет наружного края оболочки. 0 — белый, 0.3 — оранжевый, 0.7 — тёмно-красный."),
     };
-    /** The stream's own (the first three rows): full width; the looks' rows after them, each with its switch. */
+    /** The stream's own (the first three rows); the looks' rows after them. */
     static final int STREAM_ROWS = 3;
 
     /** A look's switch by fuel (1 on, 0 off): its key in the file, its slider's row. */
@@ -63,9 +90,9 @@ final class FireTuneScreen extends Screen {
     }
 
     static final Toggle[] TOGGLES = {
-            new Toggle("shell", "оболочка", FireMuzzleLook.SHELL),
-            new Toggle("colour", "цвет", FireMuzzleLook.COLOUR),
-            new Toggle("ragged", "края", FireMuzzleLook.RAGGED),
+            new Toggle("shell", "Оболочка", FireMuzzleLook.SHELL),
+            new Toggle("colour", "Цвет", FireMuzzleLook.COLOUR),
+            new Toggle("ragged", "Края", FireMuzzleLook.RAGGED),
     };
     static final double[][] FIRST_ON = new double[TOGGLES.length][];
     static {
@@ -88,8 +115,9 @@ final class FireTuneScreen extends Screen {
 
     // the fuel whose sliders are shown (a tab each: four columns went past a small window's width), kept between opens
     static int tab;
-    // where things are, from the top (fits 240: the smallest GUI height)
-    private static final int TABS_Y = 16, SLIDERS_Y = 40, PITCH = 22, BUTTONS_Y = SLIDERS_Y + 6 * PITCH + 4, NOTE_Y = BUTTONS_Y + 26, SWITCH = 44;
+    // where things are, from the top (fits 240: the smallest GUI height): the tabs, the looks' switches, the sliders in
+    // two columns, the buttons, the note
+    private static final int TABS_Y = 15, SWITCHES_Y = 37, SLIDERS_Y = 59, PITCH = 21, BUTTONS_Y = SLIDERS_Y + 7 * PITCH + 2, NOTE_Y = BUTTONS_Y + 22;
 
     @Override
     protected void init() {
@@ -103,28 +131,27 @@ final class FireTuneScreen extends Screen {
             b.active = c != tab;
             addRenderableWidget(b);
         }
-        int w = Math.min(260, width - 16), x = (width - w) / 2;
-        for (int r = 0; r < ROWS.length; r++) {
-            int y = SLIDERS_Y + r * PITCH;
-            if (r < STREAM_ROWS) {
-                addRenderableWidget(new Slider(ROWS[r], FUELS[tab], x, y, w, 20));
-                continue;
-            }
-            Toggle t = TOGGLES[r - STREAM_ROWS];
-            int fuel = FUELS[tab];
+        int all = Math.min(440, width - 12), x = (width - all) / 2, w = (all - 6) / 2, fuel = FUELS[tab];
+        int sw = (all - 8) / TOGGLES.length;
+        for (int i = 0; i < TOGGLES.length; i++) {
+            Toggle t = TOGGLES[i];
             addRenderableWidget(Button.builder(Component.literal(switchText(t, fuel)), b -> {
                 t.values[fuel] = t.on(fuel) ? 0 : 1;
                 b.setMessage(Component.literal(switchText(t, fuel)));
                 save();
-            }).tooltip(Tooltip.create(Component.literal("Включить или выключить: " + t.name + " у дула."))).bounds(x, y, SWITCH, 20).build());
-            addRenderableWidget(new Slider(ROWS[r], fuel, x + SWITCH + 4, y, w - SWITCH - 4, 20));
+            }).tooltip(Tooltip.create(Component.literal("Включить или выключить: " + t.name.toLowerCase(Locale.ROOT) + "."))).bounds(x + i * (sw + 4), SWITCHES_Y, sw, 20).build());
+        }
+        // the left column: the stream's three and the shell's first four; the right: the rest
+        for (int r = 0; r < ROWS.length; r++) {
+            int col = r < 7 ? 0 : 1, row = col == 0 ? r : r - 7;
+            addRenderableWidget(new Slider(ROWS[r], fuel, x + col * (w + 6), SLIDERS_Y + row * PITCH, w, 20));
         }
         int bw = Math.min(150, (width - 20) / 2);
         addRenderableWidget(Button.builder(Component.literal("Сбросить всё"), b -> {
             reset();
             save();
             rebuildWidgets();
-        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223, виды у дула включены."))).bounds(width / 2 - bw - 4, BUTTONS_Y, bw, 20).build());
+        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223, оболочка по всей струе, виды включены."))).bounds(width / 2 - bw - 4, BUTTONS_Y, bw, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose()).bounds(width / 2 + 4, BUTTONS_Y, bw, 20).build());
     }
 
@@ -138,9 +165,7 @@ final class FireTuneScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float a) {
         super.extractRenderState(g, mx, my, a);
         g.text(font, title, (width - font.width(title)) / 2, 4, 0xFFFFCC55);
-        int y = NOTE_Y;
-        g.text(font, note(), 6, y, 0xFFB0B0B0);
-        for (String l : shown(tab)) g.text(font, l, 6, y += 11, 0xFFFFFFFF);
+        g.text(font, note(), (width - font.width(note())) / 2, NOTE_Y, 0xFFB0B0B0);
     }
 
     /** X2223's values back (the looks at the nozzle as they come: on). */
@@ -150,35 +175,21 @@ final class FireTuneScreen extends Screen {
     }
 
     static String switchText(Toggle t, int fuel) {
-        return t.on(fuel) ? "вкл" : "выкл";
+        return t.name + ": " + (t.on(fuel) ? "вкл" : "выкл");
     }
 
-    /** The lines under the sliders (the check: they fit). */
+    /** The lines under the sliders (the check: they fit; each slider shows its value, the values' lines are gone). */
     List<String> lines() {
-        List<String> l = new ArrayList<>();
-        l.add(note());
-        for (int c = 0; c < FUELS.length; c++) l.addAll(shown(c));
-        return l;
-    }
-
-    // the open fuel's values on the screen, short: the stream's three, the looks at the nozzle (all four fuels' lines
-    // went below a small screen with the looks' rows: their tabs show them)
-    private static List<String> shown(int c) {
-        int f = FUELS[c];
-        double[] v = new double[ROWS.length];
-        for (int r = 0; r < ROWS.length; r++) v[r] = ROWS[r].values[f];
-        String looks = "у дула: оболочка " + (TOGGLES[0].on(f) ? number(v[3], 0.01) + " бл" : "выкл") + ", мерцание " + (TOGGLES[1].on(f) ? number(v[4], 0.01) : "выкл")
-                + ", хаос " + (TOGGLES[2].on(f) ? number(v[5], 0.01) : "выкл");
-        return List.of(NAMES[c] + ": ширина " + number(v[0], 0.01) + " бл, раскрывается с " + number(v[1], 0.1) + " бл, раскрытие ×" + number(v[2], 0.01), looks);
+        return List.of(note());
     }
 
     /** Where the last of those lines ends, from the top (the check: within the screen). */
     int linesBottom() {
-        return NOTE_Y + 11 * 2 + 9;
+        return NOTE_Y + 9;
     }
 
     private static String note() {
-        return "Сразу в игре. Всё сохраняется в config/" + FILE;
+        return "Сразу в игре, в config/" + FILE + ". Shift — точнее, колесо — на шаг";
     }
 
     @Override
@@ -190,13 +201,15 @@ final class FireTuneScreen extends Screen {
     // one fuel's values as a line
     private static String line(int c) {
         StringBuilder b = new StringBuilder(NAMES[c]).append(':');
-        for (Row r : ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[FUELS[c]], r.step));
+        for (Row r : ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[FUELS[c]], r.fine()));
         for (Toggle t : TOGGLES) b.append(' ').append(t.key).append('=').append(t.on(FUELS[c]) ? 1 : 0);
         return b.toString();
     }
 
-    private static String number(double v, double step) {
-        return String.format(Locale.ROOT, step >= 0.1 ? "%.1f" : "%.2f", v);
+    /** A value with as many digits as its step has (the check's too). */
+    static String number(double v, double step) {
+        int digits = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : step >= 0.001 ? 3 : 4;
+        return String.format(Locale.ROOT, "%." + digits + "f", v);
     }
 
     static Path file() {
@@ -262,9 +275,23 @@ final class FireTuneScreen extends Screen {
             setTooltip(Tooltip.create(Component.literal(row.hint)));
         }
 
+        // the value under the handle, to the step (with Shift its tenth)
         private double target() {
-            double v = row.min + value * (row.max - row.min);
-            return Math.clamp(Math.round(v / row.step) * row.step, row.min, row.max);
+            double v = row.min + value * (row.max - row.min), st = Minecraft.getInstance().hasShiftDown() ? row.fine() : row.step;
+            return Math.clamp(Math.round(v / st) * st, row.min, row.max);
+        }
+
+        // the wheel over it: a step up or down (with Shift its tenth), kept at once
+        @Override
+        public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+            if (sy == 0) return false;
+            double st = Minecraft.getInstance().hasShiftDown() ? row.fine() : row.step;
+            double v = Math.clamp(Math.round((row.values[fuel] + Math.signum(sy) * st) / row.fine()) * row.fine(), row.min, row.max);
+            row.values[fuel] = v;
+            value = (v - row.min) / (row.max - row.min);
+            setMessage(Component.literal(row.text(v)));
+            save();
+            return true;
         }
 
         @Override
