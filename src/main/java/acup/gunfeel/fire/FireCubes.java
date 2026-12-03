@@ -139,6 +139,11 @@ final class FireCubes {
     }
 
     Open open;
+    /**
+     * The view's cone (cos² of its corner's angle and a margin; 0: none, only those behind the eye left out): a cube
+     * past it 2 blocks or more from the eye not drawn (12-03: those aside, off the screen, were written and sent too).
+     */
+    float cone2;
     // the last block asked this step
     private int openX, openY, openZ;
     private boolean openAsked, openAir;
@@ -536,8 +541,9 @@ final class FireCubes {
             // a frame's snapshot drawn (or not, out of sight): gone at the next step
             if (h > 0F && age[i] == 0F) age[i] = Float.MIN_VALUE;
             float px = x[i] + ox, py = y[i] + oy, pz = z[i] + oz;
-            // behind the eye (a cube's half diagonal of slack)
-            if (px * fx + py * fy + pz * fz < -0.06F) continue;
+            // behind the eye (a cube's half diagonal of slack), out of the view's cone
+            float dot = px * fx + py * fy + pz * fz, d2 = px * px + py * py + pz * pz;
+            if (dot < -0.06F || d2 > 4F && cone2 > 0F && (dot <= 0F || dot * dot < cone2 * d2)) continue;
             int ramp = type[i];
             float[] lut = LUT[ramp];
             float at, fade = 1F;
@@ -549,7 +555,6 @@ final class FireCubes {
             } else at = Math.abs(h);
             int step = (int) (at * last + 0.5F), k4 = step << 2;
             float a = lut[k4 + 3] * fade;
-            float d2 = px * px + py * py + pz * pz;
             boolean plain = fade == 1F;
             if (d2 < near2) {
                 a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);
@@ -578,12 +583,12 @@ final class FireCubes {
         for (int i = 0; i < snaps; i++) {
             sseen[i] = 1;
             float px = sx[i] + ox, py = sy[i] + oy, pz = sz[i] + oz;
-            if (px * fx + py * fy + pz * fz < -0.06F) continue;
+            float dot = px * fx + py * fy + pz * fz, d2 = px * px + py * py + pz * pz;
+            if (dot < -0.06F || d2 > 4F && cone2 > 0F && (dot <= 0F || dot * dot < cone2 * d2)) continue;
             int ramp = stype[i];
             float[] lut = LUT[ramp];
             int step = (int) (sheld[i] * last + 0.5F), k4 = step << 2;
             float a = lut[k4 + 3];
-            float d2 = px * px + py * py + pz * pz;
             boolean plain = true;
             if (d2 < near2) {
                 a *= Math.max(0F, (float) Math.sqrt(d2) / near * 2F - 1F);

@@ -15,7 +15,9 @@
   many mobs around: the stream's flames, its hits on mobs and the burning fuel
   lying on the ground are cheaper to work out and to draw, and the stream is
   worked out on the fire's own thread while the world is drawn. Fire on a
-  burning mob far off is drawn in fewer, bigger cubes.
+  burning mob far off is drawn in fewer, bigger cubes, and flames off the
+  screen are not drawn. Through LambDynamicLights the fire's light costs
+  particles and mobs less, and it follows the flames at most once a second.
 - NTM's fire lights the world around it: through LambDynamicLights when it is
   installed, otherwise through the blocks' own light. The light holds steady
   with many fires on screen, also while a flamethrower's stream sweeps over them.

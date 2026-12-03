@@ -13,7 +13,7 @@ import net.minecraft.core.BlockPos;
  * The fires' lights through LambDynamicLights (4.x, its DynamicLightBehavior API), by reflection: with LDL missing
  * nothing happens. Up to 8 lights as {@link FireLight} picks them; every change makes LDL light the blocks again and
  * rebuild the sections in the light's box (its cost is on the CPU and in the frame's worst times, the stand counts the
- * changes), so a light changes twice a second at most: it moves only when its fire's middle is more than {@link #MOVE}
+ * changes), so a light changes once a second at most: it moves only when its fire's middle is more than {@link #MOVE}
  * blocks off, its level only when the fire's is more than {@link #BAND} off it, by whole levels; never flickers. A light: its level minus distance times LDL's falloff, as LDL's own line lights have it. (From the fire
  * prototype of 11-18.)
  */
@@ -35,6 +35,9 @@ final class FireLdl {
         volatile double x, y, z, lum;
         volatile int bx, by, bz, reach;
         volatile boolean changed, removed;
+        // LDL's box of it, made when it is set (12-03: LDL asks for it with each light it reads, for every particle and
+        // mob drawn; made by reflection each time, it was the most of the particles' gathering under many fires)
+        volatile Object boxed;
         int lastChange = Integer.MIN_VALUE / 2;
         Object proxy;
 
@@ -51,7 +54,10 @@ final class FireLdl {
                 // past its reach (most of the blocks LDL asks about): nothing, without the root
                 return d * fall * fall >= lum * lum ? ZERO : (Double) (lum - Math.sqrt(d) * fall);
             }
-            if (n == "getBoundingBox") return box.newInstance(bx - reach, by - reach, bz - reach, bx + reach, by + reach, bz + reach);
+            if (n == "getBoundingBox") {
+                Object b = boxed;
+                return b != null ? b : (boxed = boxOf(this));
+            }
             if (n == "hasChanged") {
                 boolean c = changed;
                 changed = false;
@@ -84,10 +90,13 @@ final class FireLdl {
         return ready();
     }
 
-    /** A light changes at most once in this many ticks. */
-    static final int MIN_TICKS = 10;
+    /**
+     * A light changes at most once in this many ticks (12-03: once a second, moved two blocks, its level alone each 3 s by
+     * over two levels: the burning down after many streams made LDL rebuild 200 sections a second).
+     */
+    static final int MIN_TICKS = 20;
     /** Blocks its fire's middle moves before a light moves. */
-    static final double MOVE = 1.0;
+    static final double MOVE = 2.0;
     /** Levels its fire's level (a fraction) goes off it before a light takes the new one. */
     static final double BAND = 0.75;
     /**
@@ -95,8 +104,8 @@ final class FireLdl {
      * levels off: a fire burning down (the stand 12-03: after ten streams, 12 changes a second, each rebuilding about
      * 19 of LDL's sections, 220 a second).
      */
-    static final int LEVEL_TICKS = 40;
-    static final double BAND_SLOW = 1.5;
+    static final int LEVEL_TICKS = 60;
+    static final double BAND_SLOW = 2.0;
 
     private static boolean ready() {
         if (tried) return ok;
@@ -200,6 +209,16 @@ final class FireLdl {
         li.bz = (int) Math.floor(l[o + 2]);
         li.reach = (int) Math.ceil(Math.min(15.0, lum));
         li.lum = lum;
+        try {
+            li.boxed = boxOf(li);
+        } catch (ReflectiveOperationException e) {
+            li.boxed = null;
+        }
+    }
+
+    private static Object boxOf(Light li) throws ReflectiveOperationException {
+        int bx = li.bx, by = li.by, bz = li.bz, r = li.reach;
+        return box.newInstance(bx - r, by - r, bz - r, bx + r, by + r, bz + r);
     }
 
     private static void drop(int k) {

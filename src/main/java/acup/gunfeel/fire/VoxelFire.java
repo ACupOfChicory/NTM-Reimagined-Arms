@@ -622,6 +622,9 @@ public final class VoxelFire {
         // (a sprint's or a bow's wider view is within the margin)
         double corner = Math.atan(Math.tan(v) * Math.sqrt(1 + aspect * aspect));
         viewCos = Math.cos(Math.min(Math.PI, corner + MARGIN));
+        // the cubes' cone: the corner and 12° (a sprint's wider view); none from a right angle on
+        double cone = corner + Math.toRadians(12);
+        if (SIM instanceof CpuCubes c) c.cubes().cone2 = cone >= Math.PI / 2 ? 0F : (float) (Math.cos(cone) * Math.cos(cone));
     }
 
     /** Whether a thing {@code r} across at a place is in the view or its margin this frame (near the eye: always). */
