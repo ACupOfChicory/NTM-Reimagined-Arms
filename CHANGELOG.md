@@ -18,8 +18,11 @@
   burning mob far off is drawn in fewer, bigger cubes, and flames off the
   screen are not drawn. Through LambDynamicLights the fire's light costs
   particles and mobs less, and it follows the flames at most once a second.
-- NTM's fire lights the world around it: through LambDynamicLights when it is
-  installed, otherwise through the blocks' own light. The light holds steady
+- NTM's fire lights the world around it on the GPU when the game runs on
+  OpenGL 4.2 or newer without a shader pack: blocks, mobs, particles and items
+  near the flames take its light smoothly, with no chunk rebuilt and no steps by
+  blocks. Otherwise it lights through LambDynamicLights when it is installed,
+  otherwise through the blocks' own light. The light holds steady
   with many fires on screen, also while a flamethrower's stream sweeps over them.
   With CrankShaft (Flywheel) installed it lights items lying on the ground and
   in item frames too, as it lights mobs.

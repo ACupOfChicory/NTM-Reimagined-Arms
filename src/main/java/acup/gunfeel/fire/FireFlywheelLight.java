@@ -67,6 +67,10 @@ final class FireFlywheelLight {
             };
             if (VoxelFire.ldlLight()) FireLdl.each(each);
             else if (VoxelFire.ownLight()) FireBlockLight.each(each);
+            else if (VoxelFire.gpuLight()) {
+                double[] l = FireLight.lights();
+                for (int o = 0; o < l.length; o += FireLight.STRIDE) each.light(l[o], l[o + 1], l[o + 2], (int) Math.round(l[o + 3]));
+            }
             given = n[0];
         } catch (Throwable t) {
             broken = true;

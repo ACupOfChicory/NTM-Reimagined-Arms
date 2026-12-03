@@ -50,7 +50,10 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class VoxelFire {
     /** {@code new} this, {@code ntm} NTM's own, {@code off} none at all (the stand's frame with no fire). */
     public static volatile String look = System.getProperty("ntmgunfeel.fireLook", "new");
-    /** {@code auto} LambDynamicLights when it is there, else our own; {@code ldl}; {@code own}; {@code none}. */
+    /**
+     * {@code auto} on the GPU when it can (FireGpuLight), else LambDynamicLights when it is there, else our own block
+     * light; {@code gpu}; {@code ldl}; {@code own}; {@code none}.
+     */
     public static volatile String light = System.getProperty("ntmgunfeel.fireLight", "auto");
     /** The stand's hidden frames: nothing drawn, everything still moving. */
     public static volatile boolean skip;
@@ -89,13 +92,18 @@ public final class VoxelFire {
         return "off".equals(look);
     }
 
+    /** The fires' light on the GPU (FireGpuLight): the world's shaders took it. */
+    static boolean gpuLight() {
+        return drawing() && ("gpu".equals(light) || "auto".equals(light)) && FireGpuLight.on();
+    }
+
     static boolean ldlLight() {
-        return drawing() && ("ldl".equals(light) || "auto".equals(light) && FireLdl.available());
+        return drawing() && ("ldl".equals(light) || "auto".equals(light) && !FireGpuLight.on() && FireLdl.available());
     }
 
     /** Without LambDynamicLights: our own block light (FireBlockLight). */
     static boolean ownLight() {
-        return drawing() && ("own".equals(light) || "auto".equals(light) && !FireLdl.available());
+        return drawing() && ("own".equals(light) || "auto".equals(light) && !FireGpuLight.on() && !FireLdl.available());
     }
 
     /** The stand: sections our light marked to be built again; rebuilds Sodium was asked for (everyone's). */
@@ -1977,6 +1985,10 @@ public final class VoxelFire {
         // before the translucent terrain (with it Flywheel's OIT composite), the translucent particles and the smoke: they
         // go over the fire
         bus.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> frameStart());
+        // the fires' light on the GPU from this frame's eye, before the world's blocks are drawn
+        bus.addListener(RenderLevelStageEvent.AfterSky.class, e -> {
+            FireGpuLight.frame(e.getLevelRenderState().cameraRenderState.pos, gpuLight() && !failed);
+        });
         bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterTranslucentFeatures.class, VoxelFire::afterFeatures);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
         FireBlockWatch.onClient = at -> {
