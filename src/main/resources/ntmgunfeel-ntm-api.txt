@@ -439,6 +439,7 @@ CORE class com/hbm/entity/projectile/EntityBulletBaseMK4
 CORE class com/hbm/entity/projectile/EntityBulletBeamBase
 CORE class com/hbm/entity/projectile/EntityThrowableNT
 CORE class com/hbm/explosion/vanillant/ExplosionVNT
+CORE class com/hbm/explosion/vanillant/interfaces/IBlockAllocator
 CORE class com/hbm/explosion/vanillant/interfaces/IBlockMutator
 CORE class com/hbm/explosion/vanillant/interfaces/IExplosionSFX
 CORE class com/hbm/explosion/vanillant/standard/BlockAllocatorStandard
@@ -715,14 +716,18 @@ CORE method com/hbm/entity/projectile/EntityThrowableNT getThrower ()Lnet/minecr
 CORE method com/hbm/explosion/ExplosionNukeGeneric dealDamage (Lnet/minecraft/world/level/Level;DDDD)V
 CORE method com/hbm/explosion/vanillant/ExplosionVNT <init> (Lnet/minecraft/world/level/Level;DDDF)V
 CORE method com/hbm/explosion/vanillant/ExplosionVNT <init> (Lnet/minecraft/world/level/Level;DDDFLnet/minecraft/world/entity/Entity;)V
+CORE method com/hbm/explosion/vanillant/ExplosionVNT blockResistance (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)F
 CORE method com/hbm/explosion/vanillant/ExplosionVNT explode ()V
 CORE method com/hbm/explosion/vanillant/ExplosionVNT setBlockAllocator (Lcom/hbm/explosion/vanillant/interfaces/IBlockAllocator;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
 CORE method com/hbm/explosion/vanillant/ExplosionVNT setBlockProcessor (Lcom/hbm/explosion/vanillant/interfaces/IBlockProcessor;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
 CORE method com/hbm/explosion/vanillant/ExplosionVNT setEntityProcessor (Lcom/hbm/explosion/vanillant/interfaces/IEntityProcessor;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
 CORE method com/hbm/explosion/vanillant/ExplosionVNT setPlayerProcessor (Lcom/hbm/explosion/vanillant/interfaces/IPlayerProcessor;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
 CORE method com/hbm/explosion/vanillant/ExplosionVNT setSFX ([Lcom/hbm/explosion/vanillant/interfaces/IExplosionSFX;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
+CORE method com/hbm/explosion/vanillant/interfaces/IBlockMutator mutatePre (Lcom/hbm/explosion/vanillant/ExplosionVNT;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V
 CORE method com/hbm/explosion/vanillant/standard/BlockAllocatorStandard <init> (I)V
+CORE method com/hbm/explosion/vanillant/standard/BlockAllocatorStandard allocate (Lcom/hbm/explosion/vanillant/ExplosionVNT;Lnet/minecraft/world/level/Level;DDDF)Ljava/util/HashSet;
 CORE method com/hbm/explosion/vanillant/standard/BlockProcessorNoDamage <init> ()V
+CORE method com/hbm/explosion/vanillant/standard/BlockProcessorNoDamage process (Lcom/hbm/explosion/vanillant/ExplosionVNT;Lnet/minecraft/world/level/Level;DDDLjava/util/HashSet;)V
 CORE method com/hbm/explosion/vanillant/standard/BlockProcessorNoDamage withBlockEffect (Lcom/hbm/explosion/vanillant/interfaces/IBlockMutator;)Lcom/hbm/explosion/vanillant/standard/BlockProcessorNoDamage;
 CORE method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth <init> (DF)V
 CORE method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth setKnockback (D)Lcom/hbm/explosion/vanillant/standard/EntityProcessorCross;

@@ -33,6 +33,9 @@
   how the suits are drawn, NTM draws them as before. Switch it off with
   `armorInstances` (on by default). Ejected casings now take the fire's GPU
   light too.
+- The small nuclear blasts (the Fat Mine, the Fat Man's shells, the Tiny Tot
+  and the rest) lay their wasteland faster: the server stalls about a third less
+  after the blast, and the same blocks die as before.
 - The flamethrowers' stream is a rope of burning fuel that flies the same arc
   as its bullets: it leaves the gun at the muzzle the moment you fire, follows
   your aim smoothly as you swing, sheds flames right from the nozzle, hugging

@@ -138,12 +138,14 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     public static void lay(ServerLevel level, double x, double y, double z, float size) {
         // (the pass is an ExplosionVNT too: the blast's radius it would leave for the cloud's size kept as it was)
         Mark kept = hint;
+        long start = System.nanoTime();
         try {
             MiniWasteMutator.apply(new com.hbm.explosion.vanillant.ExplosionVNT(level, x, y, z, wasteRadius(size)), size * WASTE_WHOLE, wasteRadius(size)).explode();
         } finally {
             hint = kept;
         }
         wastePasses++;
+        acup.gunfeel.DebugLog.LOGGER.debug("[nuke] waste pass, radius {}, in {} ms", wasteRadius(size), (System.nanoTime() - start) / 1_000_000);
     }
 
     // NTM's muke packet (MixinMiniNukeSend, before the blast or after it): the ground round the blast laid waste as a
