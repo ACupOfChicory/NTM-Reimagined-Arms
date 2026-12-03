@@ -750,7 +750,7 @@ final class FireStream {
         VoxelFire.flare(at.x, at.y, at.z, fuel == BALEFIRE ? 3.75F : 3F, fuel == BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE);
     }
 
-    static void frame(ClientLevel level, float dt, float partial, boolean draw) {
+    static void frame(ClientLevel level, float dt, float partial, boolean draw, boolean streamDone) {
         long now = level.getGameTime();
         LIVE.clear();
         for (var it = SHOTS.values().iterator(); it.hasNext();) {
@@ -793,7 +793,7 @@ final class FireStream {
             Shot s = LIVE.get(i);
             FireLight.candidate(s.px + s.cx, s.py + s.cy, s.pz + s.cz, 1.0, RAMP[s.fuel] == FireCubes.BALEFIRE ? FireCubes.BALEFIRE : FireCubes.FIRE, true);
         }
-        FireStreamClient.frame(level, dt, partial);
+        if (!streamDone) FireStreamClient.frame(level, dt, partial);
     }
 
     // the Daybreaker's shot: a ball of fire with a tail along the way it came this frame

@@ -125,14 +125,27 @@ final class CpuCubes implements FireCubeSim {
 
     @Override
     public void begin(float dt, float t, net.minecraft.world.level.Level level, Runnable before) {
+        begin(dt, t, level, before, null);
+    }
+
+    /** {@link #begin}, and {@code after} run there once the cubes have moved (the stream's: its spawns drawn unmoved). */
+    public void begin(float dt, float t, net.minecraft.world.level.Level level, Runnable before, Runnable after) {
         await();
         stepped = true;
-        if (cubes.count == 0 && before == null) return;
+        if (cubes.count == 0 && before == null && after == null) return;
         cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
+        cubes.open = level == null ? null : air(level);
         pending = WORKER.submit(() -> {
             if (before != null) before.run();
             cubes.step(dt, t);
+            if (after != null) after.run();
         });
+    }
+
+    // whether a block is air (a position of its own: each frame's on the one thread that steps)
+    private static FireCubes.Open air(net.minecraft.world.level.Level level) {
+        var p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        return (x, y, z) -> level.getBlockState(p.set(x, y, z)).isAir();
     }
 
     @Override
@@ -165,6 +178,7 @@ final class CpuCubes implements FireCubeSim {
         if (!stepped) {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
+            cubes.open = level == null ? null : air(level);
             cubes.step(dt, t);
         }
         stepped = false;

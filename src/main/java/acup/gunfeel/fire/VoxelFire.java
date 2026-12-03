@@ -120,6 +120,10 @@ public final class VoxelFire {
     static final Rng RNG = new Rng(0x5EEDL);
     /** The burning ground's own (ground() runs on the cubes' thread, while RNG is the render thread's). */
     private static final Rng GROUND_RNG = new Rng(0x6A0DL);
+    /** The stream's (FireStreamClient's, FireStreamDrops', FireMuzzleLook's: on the cubes' thread too). */
+    static final Rng STREAM_RNG = new Rng(0x57AEL);
+    // the frame's stream begun on the cubes' thread (frameStart): not run again after the world is drawn
+    private static boolean streamBegun;
 
     /** The fire's clock: seconds on screen, stopped while the game is paused. */
     static float clock;
@@ -509,7 +513,10 @@ public final class VoxelFire {
                 b.inView = false;
                 continue;
             }
-            float area = 4F * w * h + w * w, rate = MOB_CUBES * Math.min(4F, area / MOB_AREA) * density() * (STUCK.containsKey(en.getIntKey()) ? LUMPED_BODY : 1F);
+            double ex = p.x - viewX, ey = p.y + h * 0.5 - viewY, ez = p.z - viewZ;
+            int size = bodySize(ex * ex + ey * ey + ez * ez);
+            float area = 4F * w * h + w * w, rate = MOB_CUBES * Math.min(4F, area / MOB_AREA) * density() * (STUCK.containsKey(en.getIntKey()) ? LUMPED_BODY : 1F)
+                    / (size * size);
             b.carry += rate * dt;
             int k = (int) b.carry, aged = 0;
             b.carry -= k;
@@ -532,7 +539,7 @@ public final class VoxelFire {
                     // as the demo's off its sides: out across the face a fifth of a block a second, along it as much
                     float sx = (float) PT[3] * 0.2F + RNG.range(-0.1F, 0.1F), sz = (float) PT[5] * 0.2F + RNG.range(-0.1F, 0.1F);
                     cube(PT[0] + PT[3] * 0.02, PT[1] + PT[4] * 0.02, PT[2] + PT[5] * 0.02, sx, RNG.range(0.5F, 1.0F) + (float) Math.max(0, PT[4]) * 0.2F, sz, life,
-                            p.y, r, day, age);
+                            p.y, r, day, age, size);
                     if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, true, p, PT[0], PT[1], PT[2]);
                     continue;
                 }
@@ -562,7 +569,7 @@ public final class VoxelFire {
                         pz = RNG.range(-half, half);
                     }
                 }
-                cube(p.x + px, p.y + py, p.z + pz, px * 0.6F, RNG.range(0.5F, 1.0F), pz * 0.6F, life, p.y, r, day, age);
+                cube(p.x + px, p.y + py, p.z + pz, px * 0.6F, RNG.range(0.5F, 1.0F), pz * 0.6F, life, p.y, r, day, age, size);
                 if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, false, p, p.x + px, p.y + py, p.z + pz);
             }
         }
@@ -573,9 +580,26 @@ public final class VoxelFire {
 
     // a flame cube: new ({@code age} below 0), or {@code age} seconds into its life (warmed up)
     private static void cube(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float day, float age) {
-        if (age < 0F) SIM.spawn(x, y, z, vx, vy, vz, life, floor, ramp, RNG.next() * 100F, 1F, day);
-        else SIM.spawnAged(x, y, z, vx, vy, vz, life, floor, ramp, RNG.next() * 100F, 1F, day, age, clock);
+        cube(x, y, z, vx, vy, vz, life, floor, ramp, day, age, 1);
     }
+
+    // (size: cubes a side, 1..3)
+    private static void cube(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float day, float age, int size) {
+        boolean put = age < 0F ? SIM.spawn(x, y, z, vx, vy, vz, life, floor, ramp, RNG.next() * 100F, 1F, day)
+                : SIM.spawnAged(x, y, z, vx, vy, vz, life, floor, ramp, RNG.next() * 100F, 1F, day, age, clock);
+        if (put && size > 1) SIM.sized(size);
+    }
+
+    /**
+     * A burning body's cubes by its distance (blocks, squared): bigger and fewer as far as it is (2 a side from
+     * {@link #BODY_NEAR}, 3 from twice it), as many of the screen's pixels covered at a quarter or a ninth of the cubes
+     * (12-03: a day's burning zombies a third of the fire's cubes).
+     */
+    static int bodySize(double d2) {
+        return d2 >= 4 * BODY_NEAR * BODY_NEAR ? 3 : d2 >= BODY_NEAR * BODY_NEAR ? 2 : 1;
+    }
+
+    static final double BODY_NEAR = 16;
 
     // ---------------------------------------------------------------- the view
 
@@ -2018,11 +2042,20 @@ public final class VoxelFire {
         lastNs = nowNs;
         begun = true;
         groundBegun = false;
+        streamBegun = false;
         if (failed || mc.level == null || !replacing() || mc.isPaused() || SYNC) return;
         try {
             float dt = frameDt;
             groundBegun = drawing() && FUEL.count > 0;
-            SIM.begin(dt, clock + dt, mc.level, groundBegun ? () -> ground(dt, GROUND_RNG) : null);
+            // (the last frame's run done: a frame whose world was not drawn never waited for it)
+            SIM.sync();
+            Runnable ground = groundBegun ? () -> ground(dt, GROUND_RNG) : null;
+            // the stream after the cubes' step there: its cubes drawn where they are born, as when it ran here
+            Runnable stream = drawing() && SIM instanceof CpuCubes && dt > 0F
+                    ? FireStreamClient.begin(mc.level, dt, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) : null;
+            streamBegun = stream != null;
+            if (SIM instanceof CpuCubes c) c.begin(dt, clock + dt, mc.level, ground, stream);
+            else SIM.begin(dt, clock + dt, mc.level, ground);
         } catch (RuntimeException ex) {
             fail(ex);
         }
@@ -2041,8 +2074,9 @@ public final class VoxelFire {
             frameDt = lastNs == 0 ? 0F : Math.min(0.05F, (nowNs - lastNs) / 1e9F);
             lastNs = nowNs;
         }
-        if (!begun) groundBegun = false;
-        begun = false;
+        if (!begun) groundBegun = streamBegun = false;
+        boolean streamDone = streamBegun;
+        streamBegun = begun = false;
         float dt = frameDt;
         cubesLast = cellsLast = lightsLast = 0;
         buildNs = 0;
@@ -2075,7 +2109,7 @@ public final class VoxelFire {
                 corpses(mc.level, dt);
                 lumps(mc.level, dt, partial);
             }
-            FireStream.frame(mc.level, dt, partial, drawing());
+            FireStream.frame(mc.level, dt, partial, drawing(), streamDone);
             FireLight.pick(cam);
             cellsLast = FUEL.count;
             lightsLast = FireLight.count();

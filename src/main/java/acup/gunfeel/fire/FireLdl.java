@@ -22,9 +22,6 @@ final class FireLdl {
     private static Object manager;
     private static Method add, remove;
     private static Class<?> behaviour;
-    // the behaviour's methods, told apart by identity (12-03: LDL asks lightAtPos for each block about a light and
-    // each mob drawn; the name's switch was a third of the proxy's own time)
-    private static Method atPos, boxOf;
     private static Constructor<?> box;
     private static final Light[] POOL = new Light[FireLight.MAX];
     /** The stand: light changes made (each a rebuild of LDL's sections round it). */
@@ -43,7 +40,10 @@ final class FireLdl {
 
         @Override
         public Object invoke(Object p, Method m, Object[] a) throws Exception {
-            if (m.equals(atPos)) {
+            // the method by its name's identity (the VM's names are interned, as the literals are): the proxy's Method is
+            // not the one looked up, and Method.equals compares the parameter types (12-03: a fifth of LDL's asking)
+            String n = m.getName();
+            if (n == "lightAtPos") {
                 BlockPos pos = (BlockPos) a[0];
                 double fall = (Double) a[1];
                 if (fall != falloff) falloff = fall;
@@ -51,33 +51,19 @@ final class FireLdl {
                 // past its reach (most of the blocks LDL asks about): nothing, without the root
                 return d * fall * fall >= lum * lum ? ZERO : (Double) (lum - Math.sqrt(d) * fall);
             }
-            if (m.equals(boxOf)) return box.newInstance(bx - reach, by - reach, bz - reach, bx + reach, by + reach, bz + reach);
-            switch (m.getName()) {
-                case "lightAtPos": {
-                    BlockPos pos = (BlockPos) a[0];
-                    double fall = (Double) a[1];
-                    falloff = fall;
-                    double dx = pos.getX() + 0.5 - x, dy = pos.getY() + 0.5 - y, dz = pos.getZ() + 0.5 - z;
-                    return Math.max(0.0, lum - Math.sqrt(dx * dx + dy * dy + dz * dz) * fall);
-                }
-                case "getBoundingBox":
-                    return box.newInstance(bx - reach, by - reach, bz - reach, bx + reach, by + reach, bz + reach);
-                case "hasChanged": {
-                    boolean c = changed;
-                    changed = false;
-                    return c;
-                }
-                case "isRemoved":
-                    return removed;
-                case "hashCode":
-                    return System.identityHashCode(p);
-                case "equals":
-                    return p == a[0];
-                case "toString":
-                    return "NTM fire light";
-                default:
-                    return null;
+            if (n == "getBoundingBox") return box.newInstance(bx - reach, by - reach, bz - reach, bx + reach, by + reach, bz + reach);
+            if (n == "hasChanged") {
+                boolean c = changed;
+                changed = false;
+                return c;
             }
+            if (n == "isRemoved") return removed;
+            return switch (n) {
+                case "hashCode" -> System.identityHashCode(p);
+                case "equals" -> p == a[0];
+                case "toString" -> "NTM fire light";
+                default -> null;
+            };
         }
     }
 
@@ -120,8 +106,8 @@ final class FireLdl {
             Object inst = ldl.getField("INSTANCE").get(null);
             manager = ldl.getMethod("dynamicLightBehaviorManager").invoke(inst);
             behaviour = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior");
-            atPos = behaviour.getMethod("lightAtPos", BlockPos.class, double.class);
-            boxOf = behaviour.getMethod("getBoundingBox");
+            behaviour.getMethod("lightAtPos", BlockPos.class, double.class);
+            behaviour.getMethod("getBoundingBox");
             Class<?> mgr = Class.forName("dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehaviorManager");
             add = mgr.getMethod("add", behaviour);
             remove = mgr.getMethod("remove", behaviour);

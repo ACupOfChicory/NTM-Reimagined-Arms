@@ -48,6 +48,28 @@ class FireStreamCubesTest {
     }
 
     @Test
+    void streamCubeInAnAirBlockIsNotClipped() {
+        var sim = new CpuCubes(4, 0);
+        sim.spawnTongue(0.5, 0.5, 0.5, 0.2F, 0F, 0F, 5F, -10, FireCubes.FIRE, 1F, 0F);
+        FireCubes c = sim.cubes();
+        int[] clips = {0};
+        c.obstacles = (a, b) -> {
+            clips[0]++;
+            return net.minecraft.world.phys.BlockHitResult.miss(b, net.minecraft.core.Direction.UP, net.minecraft.core.BlockPos.ZERO);
+        };
+        boolean[] air = {true};
+        c.open = (x, y, z) -> air[0];
+        c.step(1 / 60F, 0F);
+        assertEquals(0, clips[0], "within one block of air: no clip");
+        air[0] = false;
+        c.step(1 / 60F, 0F);
+        assertEquals(1, clips[0], "not air: clipped");
+        c.open = null;
+        c.step(1 / 60F, 0F);
+        assertEquals(2, clips[0], "not asked: clipped");
+    }
+
+    @Test
     void dropFallsAndLiesAsALump() {
         FireCubes c = new FireCubes(16);
         c.spawn(0, 3, 0, 1F, 0, 0, 3F, 0, FireCubes.FIRE, 0F, FireStream.FALL, 0F, -0.2F);

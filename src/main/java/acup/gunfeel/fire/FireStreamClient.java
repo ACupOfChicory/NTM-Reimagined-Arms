@@ -229,7 +229,7 @@ final class FireStreamClient {
                 FireMuzzleLook.shell(d, ramp, d.day);
                 // what flies off it (the owner's F10, 12-03: sparks, embers, smoke, drips)
                 FireAmbient.around(level, d, ramp);
-                if (hot > 0F) halo(p.x, p.y, p.z, ramp, hot, VoxelFire.RNG);
+                if (hot > 0F) halo(p.x, p.y, p.z, ramp, hot, VoxelFire.STREAM_RNG);
                 if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
                 // the stream's light: its drops' middle (streamLights); the stand's before (a light at every third
                 // slice's first drop)
@@ -259,7 +259,7 @@ final class FireStreamClient {
             }
 
             public void fall(int fuel, Vec3 at, Vec3 v, float day) {
-                var r = VoxelFire.RNG;
+                var r = VoxelFire.STREAM_RNG;
                 // (its ground the block it meets falling, not one under where it broke off: lobbed, that was 6 blocks
                 // down at most, then it lay in the air)
                 VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, level.getMinY(), FireStream.RAMP[fuel], r.next() * 100F,
@@ -267,7 +267,7 @@ final class FireStreamClient {
             }
 
             public void pilot(Vec3 at, Vec3 v, float day) {
-                var r = VoxelFire.RNG;
+                var r = VoxelFire.STREAM_RNG;
                 VoxelFire.SIM.spawn(at.x + r.range(-0.04F, 0.04F), at.y + r.range(-0.04F, 0.04F), at.z + r.range(-0.04F, 0.04F), (float) v.x + r.range(-0.2F, 0.2F),
                         r.range(0.2F, 0.6F), (float) v.z + r.range(-0.2F, 0.2F), r.range(0.15F, 0.3F), at.y - 2, FireCubes.FIRE, r.next() * 100F, 0.6F, 0F); // light added by day too
             }
@@ -290,7 +290,7 @@ final class FireStreamClient {
     // demo's (by the nozzle: there a tongue drifting off a jet 0.05 blocks wide looked one jumping about it); none through
     // a block
     static void puff(ClientLevel level, Vec3 at, int count, int ramp, Vec3 v, float day, float calm) {
-        var r = VoxelFire.RNG;
+        var r = VoxelFire.STREAM_RNG;
         double floor = floor(level, at);
         float side = 0.6F * calm, jitter = 0.05F * calm;
         for (int i = 0; i < count; i++) {
@@ -338,7 +338,17 @@ final class FireStreamClient {
     private static ClientLevel streamLevel;
 
     static void frame(ClientLevel level, float dt, float partial) {
-        if (dt <= 0) return;
+        Runnable r = begin(level, dt, partial);
+        if (r != null) r.run();
+    }
+
+    /**
+     * The frame's stream: what the render thread must read (who fires, from where, along what aim) taken now; the rest
+     * (the drops' flight against the blocks and the mobs, the stream's cubes) the returned run, on the cubes' thread
+     * while the world is drawn (12-03: a fifth of the render thread under a stream). Null: nothing to run.
+     */
+    static Runnable begin(ClientLevel level, float dt, float partial) {
+        if (dt <= 0) return null;
         if (level != streamLevel) {
             SIM.clear();
             PACKETS.clear();
@@ -370,6 +380,10 @@ final class FireStreamClient {
         FireMuzzleLook.dt = Math.min(dt, 0.1F);
         FireMuzzleLook.frame();
         livingTaken = false;
+        return () -> run(level, dt, partial, emitted, tongues, drawn);
+    }
+
+    private static void run(ClientLevel level, float dt, float partial, long emitted, long tongues, long drawn) {
         SIM.frame(dt, world(level));
         streamLights();
         FireStream.shotsLast = (int) (SIM.drawn - drawn);

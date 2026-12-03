@@ -129,7 +129,7 @@ final class FireMuzzleLook {
         double want = SHELL_CUBES[fuel] * f * (1F + 0.5F * fl);
         shellWant += want;
         want *= budget;
-        int n = budget < 1F ? (int) want + (VoxelFire.RNG.next() < want % 1 ? 1 : 0) : (int) Math.round(want);
+        int n = budget < 1F ? (int) want + (VoxelFire.STREAM_RNG.next() < want % 1 ? 1 : 0) : (int) Math.round(want);
         if (n <= 0) return;
         // across its way: two ways at right angles to it
         Vec3 a = d.axis.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : d.axis.normalize();
@@ -149,10 +149,10 @@ final class FireMuzzleLook {
             int size = chaos > 0 ? lump(fuel, hash(d.id, i, 4)) : 1;
             lump(x, y, z, size, ramp, day, Math.clamp(held, 0F, 0.95F));
             // a piece torn off: on its own, flying out from the jet, burning out
-            if (tear > 0 && r > 1e-6 && VoxelFire.RNG.next() < tear * f * dt) {
-                double out = 1.5 + VoxelFire.RNG.next();
+            if (tear > 0 && r > 1e-6 && VoxelFire.STREAM_RNG.next() < tear * f * dt) {
+                double out = 1.5 + VoxelFire.STREAM_RNG.next();
                 VoxelFire.SIM.spawn(x, y, z, (float) ((u.x * c + w.x * s) / r * out + d.velocity.x * 0.2), (float) ((u.y * c + w.y * s) / r * out + d.velocity.y * 0.2),
-                        (float) ((u.z * c + w.z * s) / r * out + d.velocity.z * 0.2), VoxelFire.RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.RNG.next(), 1F, day);
+                        (float) ((u.z * c + w.z * s) / r * out + d.velocity.z * 0.2), VoxelFire.STREAM_RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.STREAM_RNG.next(), 1F, day);
             }
         }
     }
@@ -168,7 +168,7 @@ final class FireMuzzleLook {
      * in a lump of its size, and torn off now and then, flung aside out of the jet.
      */
     static void tongue(net.minecraft.client.multiplayer.ClientLevel level, Vec3 at, int fuel, int ramp, Vec3 v, float day, float calm, double out, int owner) {
-        var r = VoxelFire.RNG;
+        var r = VoxelFire.STREAM_RNG;
         float f = share(out);
         double floor = FireStreamClient.floor(level, at);
         float side = 0.6F * calm, jitter = 0.05F * calm;

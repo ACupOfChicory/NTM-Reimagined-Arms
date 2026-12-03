@@ -114,8 +114,8 @@ final class FireCubes {
     // sseen: drawn, or through a step undrawn (out of sight): gone at the next step (as the moving cubes' held ones were)
     final byte[] stype = new byte[SNAP_CAPACITY], ssize = new byte[SNAP_CAPACITY], sseen = new byte[SNAP_CAPACITY];
     int snaps;
-    // the last spawn a snapshot (sized() sizes it)
-    private boolean lastSnap;
+    // the last spawn (sized() sizes it): 0 none (it failed), 1 a moving cube, 2 a snapshot
+    private int last;
     // position from the anchor, speed (blocks a second), age and life (seconds), seed, the ground it bounces off
     final float[] x, y, z, vx, vy, vz, age, life, seed, floor;
     // its rise (the demo's "height": buoyancy times it), its day (0 in the dark: its light added to the frame; 1 under
@@ -133,6 +133,32 @@ final class FireCubes {
     final byte[] size;
     final boolean[] stream;
     FireLumpsMotion.Clip obstacles;
+    /** Whether a block is air (null: never asked, every step clipped). */
+    interface Open {
+        boolean air(int x, int y, int z);
+    }
+
+    Open open;
+    // the last block asked this step
+    private int openX, openY, openZ;
+    private boolean openAsked, openAir;
+
+    // a step within one block of air: nothing to meet there (12-03: the clip's walk for each stream cube, each frame,
+    // was three fifths of the cubes' thread under a stream; a cube goes a few hundredths of a block a frame)
+    private boolean inAir(double fx, double fy, double fz, double tx, double ty, double tz) {
+        if (open == null) return false;
+        int bx = Mth.floor(fx), by = Mth.floor(fy), bz = Mth.floor(fz);
+        if (bx != Mth.floor(tx) || by != Mth.floor(ty) || bz != Mth.floor(tz)) return false;
+        if (!openAsked || bx != openX || by != openY || bz != openZ) {
+            openAsked = true;
+            openX = bx;
+            openY = by;
+            openZ = bz;
+            openAir = open.air(bx, by, bz);
+        }
+        return openAir;
+    }
+
     /** The anchor (whole blocks): positions are from it. */
     double ax, ay, az;
 
@@ -162,6 +188,7 @@ final class FireCubes {
      * (1 the demo's); {@code dayK} its day (0..1).
      */
     boolean spawn(double wx, double wy, double wz, float sx, float sy, float sz, float lifeS, double floorY, int ramp, float s, float up, float dayK, float hold) {
+        last = 0;
         if (hold > 0F && sx == 0F && sy == 0F && sz == 0F) {
             if (snaps >= SNAP_CAPACITY || lifeS <= 0F) return false;
             int i = snaps++;
@@ -173,11 +200,11 @@ final class FireCubes {
             stype[i] = (byte) ramp;
             ssize[i] = 1;
             sseen[i] = 0;
-            lastSnap = true;
+            last = 2;
             return true;
         }
         if (count >= capacity || lifeS <= 0F) return false;
-        lastSnap = false;
+        last = 1;
         int i = count++;
         x[i] = (float) (wx - ax);
         y[i] = (float) (wy - ay);
@@ -221,9 +248,8 @@ final class FireCubes {
     /** The last spawned cube's size (cubes a side, 1..3). */
     void sized(int s) {
         byte b = (byte) Math.clamp(s, 1, 3);
-        if (lastSnap) {
-            if (snaps > 0) ssize[snaps - 1] = b;
-        } else if (count > 0) size[count - 1] = b;
+        if (last == 2) ssize[snaps - 1] = b;
+        else if (last == 1) size[count - 1] = b;
     }
 
     void clear() {
@@ -253,6 +279,8 @@ final class FireCubes {
             sseen[kept++] = 1;
         }
         snaps = kept;
+        // (the blocks may have changed since the last step)
+        openAsked = false;
         float drag = (float) Math.exp(-DRAG * dt), dragUp = (float) Math.exp(-DRAG_UP * dt);
         float lift = RISE * dt, swirl = SWIRL * dt, tx = t * 3F, tz = t * 2.6F;
         int i = 0;
@@ -294,7 +322,7 @@ final class FireCubes {
         uy *= dragUp;
         float px = x[i] + ux * dt, py = y[i] + uy * dt, pz = z[i] + uz * dt;
         float ground = floor[i] + LIFT;
-        if (stream[i] && obstacles != null) {
+        if (stream[i] && obstacles != null && !inAir(ax + x[i], ay + y[i], az + z[i], ax + px, ay + py, az + pz)) {
             var from = new net.minecraft.world.phys.Vec3(ax + x[i], ay + y[i], az + z[i]);
             var to = new net.minecraft.world.phys.Vec3(ax + px, ay + py, az + pz);
             var hit = obstacles.clip(from, to);
@@ -355,7 +383,7 @@ final class FireCubes {
         float px = x[i] + vx[i] * dt, py = y[i] + uy * dt, pz = z[i] + vz[i] * dt;
         // through no block (the owner 11-21: lobbed, they lay in the air where the ground under where they broke off
         // was): it lies on the top it meets, falls on down a wall it meets, a ceiling stops its rise
-        if (obstacles != null) {
+        if (obstacles != null && !inAir(ax + x[i], ay + y[i], az + z[i], ax + px, ay + py, az + pz)) {
             var hit = obstacles.clip(new net.minecraft.world.phys.Vec3(ax + x[i], ay + y[i], az + z[i]), new net.minecraft.world.phys.Vec3(ax + px, ay + py, az + pz));
             if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !hit.isInside()) {
                 var d = hit.getDirection();

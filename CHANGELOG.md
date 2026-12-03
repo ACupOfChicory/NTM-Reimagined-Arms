@@ -13,7 +13,9 @@
   pack on, NTM's own look is kept.
 - NTM's fire costs less frame time with many flamethrowers firing at once and
   many mobs around: the stream's flames, its hits on mobs and the burning fuel
-  lying on the ground are cheaper to work out and to draw.
+  lying on the ground are cheaper to work out and to draw, and the stream is
+  worked out on the fire's own thread while the world is drawn. Fire on a
+  burning mob far off is drawn in fewer, bigger cubes.
 - NTM's fire lights the world around it: through LambDynamicLights when it is
   installed, otherwise through the blocks' own light. The light holds steady
   with many fires on screen, also while a flamethrower's stream sweeps over them.
