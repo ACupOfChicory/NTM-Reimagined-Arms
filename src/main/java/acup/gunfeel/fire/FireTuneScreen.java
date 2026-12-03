@@ -94,15 +94,38 @@ final class FireTuneScreen extends Screen {
             new Toggle("colour", "Цвет", FireMuzzleLook.COLOUR),
             new Toggle("ragged", "Края", FireMuzzleLook.RAGGED),
     };
-    static final double[][] FIRST_ON = new double[TOGGLES.length][];
+    // the second page (12-03, the owner: «пусть добавит разных партиклов амбиентных»): what flies off the stream (FireAmbient)
+    static final Row[] PARTICLE_ROWS = {
+            new Row("sparks_n", "Искры: ×%s", FireAmbient.SPARKS_N, 0, 5, 0.01,
+                    "Искры: одиночные бело-жёлтые кубики, быстро вылетают из струи вверх и в стороны и гаснут за доли секунды. Число — сколько (1 — обычно)."),
+            new Row("embers_n", "Угольки: ×%s", FireAmbient.EMBERS_N, 0, 5, 0.01,
+                    "Угольки: оранжевые кубики медленно поднимаются над струёй и темнеют секунду-две. Число — сколько."),
+            new Row("smoke_n", "Дым: ×%s", FireAmbient.SMOKE_N, 0, 5, 0.01,
+                    "Дым: дым игры поднимается над струёй (у дизеля и напалма густой). Число — сколько."),
+            new Row("drips_n", "Капли: ×%s", FireAmbient.DRIPS_N, 0, 5, 0.01,
+                    "Капли: горящие капли топлива падают из струи и горят там, где упали. Число — сколько."),
+    };
+    static final Toggle[] PARTICLE_TOGGLES = {
+            new Toggle("sparks", "Искры", FireAmbient.SPARKS),
+            new Toggle("embers", "Угольки", FireAmbient.EMBERS),
+            new Toggle("smoke", "Дым", FireAmbient.SMOKE),
+            new Toggle("drips", "Капли", FireAmbient.DRIPS),
+    };
+
+    /** Both pages' settings and switches (the file, «Сбросить»). */
+    static final Row[] ALL_ROWS = java.util.stream.Stream.concat(java.util.Arrays.stream(ROWS), java.util.Arrays.stream(PARTICLE_ROWS)).toArray(Row[]::new);
+    static final Toggle[] ALL_TOGGLES = java.util.stream.Stream.concat(java.util.Arrays.stream(TOGGLES), java.util.Arrays.stream(PARTICLE_TOGGLES)).toArray(Toggle[]::new);
+
+    static final double[][] FIRST_ON = new double[ALL_TOGGLES.length][];
     static {
-        for (int t = 0; t < TOGGLES.length; t++) FIRST_ON[t] = TOGGLES[t].values.clone();
+        for (int t = 0; t < ALL_TOGGLES.length; t++) FIRST_ON[t] = ALL_TOGGLES[t].values.clone();
     }
-    // X2223's, for «Сбросить»
-    static final double[][] FIRST = new double[ROWS.length][];
+    // X2223's, for «Сбросить» (FIRST: the first page's, in ROWS' order; FIRST_ALL: every row's, in ALL_ROWS')
+    static final double[][] FIRST_ALL = new double[ALL_ROWS.length][];
     static {
-        for (int r = 0; r < ROWS.length; r++) FIRST[r] = ROWS[r].values.clone();
+        for (int r = 0; r < ALL_ROWS.length; r++) FIRST_ALL[r] = ALL_ROWS[r].values.clone();
     }
+    static final double[][] FIRST = java.util.Arrays.copyOf(FIRST_ALL, ROWS.length);
 
     FireTuneScreen() {
         super(Component.literal("Струя огнемёта: настройка по топливам"));
@@ -113,6 +136,8 @@ final class FireTuneScreen extends Screen {
         return false;
     }
 
+    // the page shown: 0 the stream and its shell, 1 what flies off it; kept between opens
+    static int page;
     // the fuel whose sliders are shown (a tab each: four columns went past a small window's width), kept between opens
     static int tab;
     // where things are, from the top (fits 240: the smallest GUI height): the tabs, the looks' switches, the sliders in
@@ -132,27 +157,34 @@ final class FireTuneScreen extends Screen {
             addRenderableWidget(b);
         }
         int all = Math.min(440, width - 12), x = (width - all) / 2, w = (all - 6) / 2, fuel = FUELS[tab];
-        int sw = (all - 8) / TOGGLES.length;
-        for (int i = 0; i < TOGGLES.length; i++) {
-            Toggle t = TOGGLES[i];
+        Toggle[] toggles = page == 0 ? TOGGLES : PARTICLE_TOGGLES;
+        Row[] rows = page == 0 ? ROWS : PARTICLE_ROWS;
+        int sw = (all - 4 * (toggles.length - 1)) / toggles.length;
+        for (int i = 0; i < toggles.length; i++) {
+            Toggle t = toggles[i];
             addRenderableWidget(Button.builder(Component.literal(switchText(t, fuel)), b -> {
                 t.values[fuel] = t.on(fuel) ? 0 : 1;
                 b.setMessage(Component.literal(switchText(t, fuel)));
                 save();
             }).tooltip(Tooltip.create(Component.literal("Включить или выключить: " + t.name.toLowerCase(Locale.ROOT) + "."))).bounds(x + i * (sw + 4), SWITCHES_Y, sw, 20).build());
         }
-        // the left column: the stream's three and the shell's first four; the right: the rest
-        for (int r = 0; r < ROWS.length; r++) {
-            int col = r < 7 ? 0 : 1, row = col == 0 ? r : r - 7;
-            addRenderableWidget(new Slider(ROWS[r], fuel, x + col * (w + 6), SLIDERS_Y + row * PITCH, w, 20));
+        // the left column: the stream's three and the shell's first four (the first half); the right: the rest
+        int half = (rows.length + 1) / 2;
+        for (int r = 0; r < rows.length; r++) {
+            int col = r < half ? 0 : 1, row = col == 0 ? r : r - half;
+            addRenderableWidget(new Slider(rows[r], fuel, x + col * (w + 6), SLIDERS_Y + row * PITCH, w, 20));
         }
-        int bw = Math.min(150, (width - 20) / 2);
+        int bw = Math.min(120, (width - 24) / 3);
         addRenderableWidget(Button.builder(Component.literal("Сбросить всё"), b -> {
             reset();
             save();
             rebuildWidgets();
-        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223, оболочка по всей струе, виды включены."))).bounds(width / 2 - bw - 4, BUTTONS_Y, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose()).bounds(width / 2 + 4, BUTTONS_Y, bw, 20).build());
+        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223, оболочка по всей струе, всё включено."))).bounds(width / 2 - bw * 3 / 2 - 4, BUTTONS_Y, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(page == 0 ? "Частицы ▸" : "◂ Струя"), b -> {
+            page = 1 - page;
+            rebuildWidgets();
+        }).tooltip(Tooltip.create(Component.literal(page == 0 ? "Искры, угольки, дым и капли вокруг струи." : "Струя и её оболочка."))).bounds(width / 2 - bw / 2, BUTTONS_Y, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose()).bounds(width / 2 + bw / 2 + 4, BUTTONS_Y, bw, 20).build());
     }
 
     @Override
@@ -170,8 +202,8 @@ final class FireTuneScreen extends Screen {
 
     /** X2223's values back (the looks at the nozzle as they come: on). */
     static void reset() {
-        for (int r = 0; r < ROWS.length; r++) System.arraycopy(FIRST[r], 0, ROWS[r].values, 0, FIRST[r].length);
-        for (int t = 0; t < TOGGLES.length; t++) System.arraycopy(FIRST_ON[t], 0, TOGGLES[t].values, 0, FIRST_ON[t].length);
+        for (int r = 0; r < ALL_ROWS.length; r++) System.arraycopy(FIRST_ALL[r], 0, ALL_ROWS[r].values, 0, FIRST_ALL[r].length);
+        for (int t = 0; t < ALL_TOGGLES.length; t++) System.arraycopy(FIRST_ON[t], 0, ALL_TOGGLES[t].values, 0, FIRST_ON[t].length);
     }
 
     static String switchText(Toggle t, int fuel) {
@@ -201,8 +233,8 @@ final class FireTuneScreen extends Screen {
     // one fuel's values as a line
     private static String line(int c) {
         StringBuilder b = new StringBuilder(NAMES[c]).append(':');
-        for (Row r : ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[FUELS[c]], r.fine()));
-        for (Toggle t : TOGGLES) b.append(' ').append(t.key).append('=').append(t.on(FUELS[c]) ? 1 : 0);
+        for (Row r : ALL_ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[FUELS[c]], r.fine()));
+        for (Toggle t : ALL_TOGGLES) b.append(' ').append(t.key).append('=').append(t.on(FUELS[c]) ? 1 : 0);
         return b.toString();
     }
 
@@ -237,9 +269,9 @@ final class FireTuneScreen extends Screen {
                         continue;
                     }
                     if (!Double.isFinite(v)) continue;
-                    for (Row r : ROWS)
+                    for (Row r : ALL_ROWS)
                         if (r.key.equals(p[0])) r.values[FUELS[c]] = Math.clamp(v, r.min, r.max);
-                    for (Toggle t : TOGGLES)
+                    for (Toggle t : ALL_TOGGLES)
                         if (t.key.equals(p[0])) t.values[FUELS[c]] = v >= 0.5 ? 1 : 0;
                 }
             }

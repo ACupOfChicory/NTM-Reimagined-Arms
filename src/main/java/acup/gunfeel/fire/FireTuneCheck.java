@@ -50,6 +50,7 @@ public final class FireTuneCheck {
             try { Files.deleteIfExists(FireTuneScreen.file()); } catch (Exception e) { check.accept(false, "файл настроек не удалён: " + e); }
             FireTuneScreen.reset();
             FireTuneScreen.tab = 0;
+            FireTuneScreen.page = 0;
             screen = new FireTuneScreen();
             mc.gui.setScreen(screen);
         });
@@ -192,13 +193,13 @@ public final class FireTuneCheck {
         // several at once: key=value:key=value (the owner's own, 11-23)
         for (String one : spec.split(":")) {
             String[] p = one.split("=");
-            var toggle = java.util.Arrays.stream(FireTuneScreen.TOGGLES).filter(t -> t.key().equals(p[0])).findFirst();
+            var toggle = java.util.Arrays.stream(FireTuneScreen.ALL_TOGGLES).filter(t -> t.key().equals(p[0])).findFirst();
             if (toggle.isPresent()) {
                 // a look at the nozzle on or off (1, 0)
                 for (int f : FireTuneScreen.FUELS) toggle.get().values()[f] = Double.parseDouble(p[1]) >= 0.5 ? 1 : 0;
                 continue;
             }
-            var row = java.util.Arrays.stream(FireTuneScreen.ROWS).filter(r -> r.key().equals(p[0])).findFirst()
+            var row = java.util.Arrays.stream(FireTuneScreen.ALL_ROWS).filter(r -> r.key().equals(p[0])).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("no F10 setting " + one));
             double v = p[1].equals("min") ? row.min() : p[1].equals("max") ? row.max() : Double.parseDouble(p[1]);
             for (int f : FireTuneScreen.FUELS) row.values()[f] = v;

@@ -170,6 +170,8 @@ final class FireStreamClient {
                 // its looks at the nozzle (the owner's F10, FireMuzzleLook: a fire shell, colour, ragged edges)
                 FireMuzzleLook.cube(d, ramp, d.day * (1F - hot), FireMuzzleLook.held(d, hold + (WHITE - hold) * hot));
                 FireMuzzleLook.shell(d, ramp, d.day);
+                // what flies off it (the owner's F10, 12-03: sparks, embers, smoke, drips)
+                FireAmbient.around(level, d, ramp);
                 if (hot > 0F) halo(p.x, p.y, p.z, ramp, hot, VoxelFire.RNG);
                 if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
                 // the stream's light: its drops' middle (streamLights); the stand's before (a light at every third
