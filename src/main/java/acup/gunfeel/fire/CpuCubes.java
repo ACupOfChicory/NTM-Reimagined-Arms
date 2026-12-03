@@ -20,6 +20,17 @@ final class CpuCubes implements FireCubeSim {
     private final int maxDark;
     private MappableRingBuffer ring;
     private boolean used;
+    /** The frame's motion on {@link #WORKER} (begun at the frame's start), and whether this frame's is done or doing. */
+    private volatile java.util.concurrent.Future<?> pending;
+    private boolean stepped;
+    private static volatile Thread worker;
+    /** The cubes' own thread: the motion is plain arithmetic on their arrays (and the client's blocks, read only). */
+    private static final java.util.concurrent.ExecutorService WORKER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "NTM fire cubes");
+        t.setDaemon(true);
+        worker = t;
+        return t;
+    });
 
     CpuCubes(int capacity, int maxDark) {
         cubes = new FireCubes(capacity);
@@ -28,6 +39,7 @@ final class CpuCubes implements FireCubeSim {
 
     /** The stand's: the cubes themselves (where they are, of what ramp, held or free). */
     FireCubes cubes() {
+        await();
         return cubes;
     }
 
@@ -36,6 +48,7 @@ final class CpuCubes implements FireCubeSim {
 
     @Override
     public boolean spawn(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float held) {
+        await();
         if (!cubes.spawn(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day, held)) return false;
         if (ParticleStandHooks.ON) BORN[ramp & 7]++;
         return true;
@@ -44,6 +57,7 @@ final class CpuCubes implements FireCubeSim {
     @Override
     public boolean spawnAged(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float age,
             float t) {
+        await();
         return cubes.spawnAged(x, y, z, vx, vy, vz, life, floor, ramp, seed, rise, day, age, t);
     }
 
@@ -71,6 +85,7 @@ final class CpuCubes implements FireCubeSim {
 
     @Override
     public int[] fuel() {
+        await();
         int[] n = new int[3];
         for (int i = 0; i < cubes.count; i++) {
             float h = cubes.held[i];
@@ -82,16 +97,19 @@ final class CpuCubes implements FireCubeSim {
 
     @Override
     public int killIn(double x0, double y0, double z0, double x1, double y1, double z1, int ramp) {
+        await();
         return cubes.killIn(x0, y0, z0, x1, y1, z1, ramp);
     }
 
     @Override
     public int killOver(it.unimi.dsi.fastutil.longs.LongSet blocks) {
+        await();
         return cubes.killOver(blocks);
     }
 
     @Override
     public int count() {
+        await();
         return cubes.count;
     }
 
@@ -101,13 +119,50 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
+    public void begin(float dt, float t, net.minecraft.world.level.Level level, Runnable before) {
+        await();
+        stepped = true;
+        if (cubes.count == 0 && before == null) return;
+        cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
+        pending = WORKER.submit(() -> {
+            if (before != null) before.run();
+            cubes.step(dt, t);
+        });
+    }
+
+    @Override
+    public void sync() {
+        await();
+    }
+
+    // the motion begun on the worker done (its arrays this thread's again); its failure this thread's
+    private void await() {
+        var f = pending;
+        // (the worker's own spawns: it is what is waited for)
+        if (f == null || Thread.currentThread() == worker) return;
+        pending = null;
+        try {
+            f.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted waiting for the fire's cubes", e);
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw new IllegalStateException("the fire's cubes' motion failed", e.getCause());
+        }
+    }
+
+    @Override
     public Batch frame(float dt, float t, double cx, double cy, double cz, float fx, float fy, float fz, boolean out) {
         // the anchor kept within 512 blocks of the camera (floats exact to a hundredth of a pixel there)
         if (Math.abs(cx - cubes.ax) > 512 || Math.abs(cy - cubes.ay) > 512 || Math.abs(cz - cubes.az) > 512)
             cubes.anchor(Math.floor(cx), Math.floor(cy), Math.floor(cz));
-        var level = net.minecraft.client.Minecraft.getInstance().level;
-        cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
-        cubes.step(dt, t);
+        await();
+        if (!stepped) {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
+            cubes.step(dt, t);
+        }
+        stepped = false;
         if (!out || cubes.count == 0) return Batch.NONE;
         int darkAt = cubes.capacity * STRIDE;
         if (ring == null) ring = new MappableRingBuffer(() -> "NTM fire cubes", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, (cubes.capacity + maxDark) * STRIDE);
@@ -127,6 +182,8 @@ final class CpuCubes implements FireCubeSim {
 
     @Override
     public void clear() {
+        await();
+        stepped = false;
         cubes.clear();
     }
 }

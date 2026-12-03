@@ -164,6 +164,13 @@ public final class ParticleStand {
             // and the camera's own player's stream swung over the thirty (the owner 11-21: the light flickered again):
             // fire-lt-30-s the stream's one light, -so its lights as before (one at every third slice's first drop)
             new Scene("fire-lt-30-s", What.FIRE, 0, 24, 0), new Scene("fire-lt-30-so", What.FIRE, 0, 24, 0),
+            // the owner's load (12-03: «в обычном мире при обычной нагрузке … боты в броне, дым»): fire-load-<0|15|30|60|100>,
+            // fire-lt's grid of fires by day among twelve husks in T51 (half of them burning), six zombies and two smoke
+            // clouds; what a frame costs with Bob's fire at N against ours at 2N
+            new Scene("fire-load-0", What.FIRE, 0, 24, 0), new Scene("fire-load-15", What.FIRE, 0, 24, 0), new Scene("fire-load-30", What.FIRE, 0, 24, 0),
+            new Scene("fire-load-60", What.FIRE, 0, 24, 0), new Scene("fire-load-100", What.FIRE, 0, 24, 0),
+            // and wide ones (a napalm fight's ground: Bob's 6 by 6 lingering fire): fire-loadbig-<8|16|32>, seven blocks apart
+            new Scene("fire-loadbig-8", What.FIRE, 0, 24, 0), new Scene("fire-loadbig-16", What.FIRE, 0, 24, 0), new Scene("fire-loadbig-32", What.FIRE, 0, 24, 0),
             // NTM's fire on NTM's mobs (glyphids, the nuclear creeper, the cyber crab, the undead soldier, the mask man)
             // and two of vanilla's, held still in a row (the owner 11-19: a fountain of fire here and there on NTM's
             // detailed models; it should burn evenly all over)
@@ -1684,6 +1691,33 @@ public final class ParticleStand {
                 ltMoved = 0;
                 ltChecked = false;
                 acup.gunfeel.fire.VoxelFire.standOldStreamLight(s.name.equals("fire-lt-30-so"));
+            }
+            case "fire-load-0", "fire-load-15", "fire-load-30", "fire-load-60", "fire-load-100", "fire-loadbig-8", "fire-loadbig-16", "fire-loadbig-32" -> {
+                boolean big = s.name.startsWith("fire-loadbig-");
+                int n = Integer.parseInt(s.name.substring(big ? 13 : 10)), cols = big ? 8 : 10;
+                for (int k = 0; k < n; k++)
+                    if (big) lingering(level, -24.5 + 7 * (k % cols), 14.5 + 7 * (k / cols), 6F, 1F, 0);
+                    else lingering(level, -13.5 + 3 * (k % cols), 14.5 + 3 * (k / cols), 1.5F, 1F, 0);
+                String[] t51 = {"hbm:t51_helmet", "hbm:t51_plate", "hbm:t51_legs", "hbm:t51_boots"};
+                net.minecraft.world.entity.EquipmentSlot[] slots = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                        net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+                for (int k = 0; k < 18; k++) {
+                    var mob = (k < 12 ? EntityTypes.HUSK : EntityTypes.ZOMBIE).create(level, EntitySpawnReason.COMMAND);
+                    mob.snapTo(-12.0 + 3 * (k % 9) + 1.5, Y, 16.0 + 6 * (k / 9) + 1.5, 180F + 20 * k, 0F);
+                    mob.setNoAi(true);
+                    mob.setInvulnerable(true);
+                    mob.setSilent(true);
+                    mob.setPersistenceRequired();
+                    if (k < 12) for (int e = 0; e < 4; e++) {
+                        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(t51[e]));
+                        mob.setItemSlot(slots[e], new net.minecraft.world.item.ItemStack(item));
+                    }
+                    level.addFreshEntity(mob);
+                    STAND_MOBS.add(mob);
+                    if (k < 12 && k % 2 == 0) com.hbm.extprop.HbmLivingProps.getData(mob).fire = 100000;
+                }
+                acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(-6.5, Y + 0.5, 20.0), new Vec3(0, 0.2, -1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
+                acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(7.5, Y + 0.5, 26.0), new Vec3(0, 0.2, 1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
             }
             case "fire-smoken" -> {
                 // a smoke cloud between the eye and the fire

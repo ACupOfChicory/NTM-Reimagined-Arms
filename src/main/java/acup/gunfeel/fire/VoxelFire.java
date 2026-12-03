@@ -118,6 +118,8 @@ public final class VoxelFire {
     static final FireCubeSim SIM = new CpuCubes(MAX_CUBES, MAX_DARK);
     static final FireFuel FUEL = new FireFuel();
     static final Rng RNG = new Rng(0x5EEDL);
+    /** The burning ground's own (ground() runs on the cubes' thread, while RNG is the render thread's). */
+    private static final Rng GROUND_RNG = new Rng(0x6A0DL);
 
     /** The fire's clock: seconds on screen, stopped while the game is paused. */
     static float clock;
@@ -149,6 +151,7 @@ public final class VoxelFire {
     }
 
     public static String fuelReport() {
+        SIM.sync();
         int[] cells = new int[8];
         double[] fuel = new double[8];
         for (int i = 0; i < FUEL.count; i++) {
@@ -903,7 +906,7 @@ public final class VoxelFire {
                 int i = FUEL.find(p.keys[p.warmed]);
                 // (out of the view: warmed as it comes into it, ground)
                 if (i < 0 || FUEL.fuel[i] <= 0.02F || !inView((FUEL.cx[i] + 0.5) * inv, FUEL.y[i], (FUEL.cz[i] + 0.5) * inv, 0.2)) continue;
-                warmCell(i);
+                warmCell(i, RNG);
                 FUEL.seen[i] = 1;
             }
             if (p.warmed >= p.ground) p.warm = false;
@@ -911,17 +914,17 @@ public final class VoxelFire {
     }
 
     // a cell's cubes as they are while it burns (their ages even over their lives), within the frame's budget
-    private static void warmCell(int i) {
+    private static void warmCell(int i, Rng rng) {
         float inv = 1F / FireFuel.PER_BLOCK, f = FUEL.fuel[i];
         float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
         float e = FireFuel.CUBES * density() * f * 0.9F * lifeK;
         int m = (int) e;
-        if (RNG.next() < e - m) m++;
+        if (rng.next() < e - m) m++;
         double y = FUEL.y[i];
         for (int k = 0; k < m && warmLeft > 0; k++, warmLeft--) {
-            float life = RNG.range(0.5F, 1.3F) * lifeK;
-            SIM.spawnAged((FUEL.cx[i] + RNG.next()) * inv, y + FireCubes.LIFT, (FUEL.cz[i] + RNG.next()) * inv, RNG.range(-0.15F, 0.15F), RNG.range(0.4F, 1.0F),
-                    RNG.range(-0.15F, 0.15F), life, y, FUEL.ramp[i], RNG.next() * 100F, h, day, RNG.next() * life, clock);
+            float life = rng.range(0.5F, 1.3F) * lifeK;
+            SIM.spawnAged((FUEL.cx[i] + rng.next()) * inv, y + FireCubes.LIFT, (FUEL.cz[i] + rng.next()) * inv, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F),
+                    rng.range(-0.15F, 0.15F), life, y, FUEL.ramp[i], rng.next() * 100F, h, day, rng.next() * life, clock);
         }
     }
 
@@ -1330,6 +1333,7 @@ public final class VoxelFire {
      * lumps lying}.
      */
     public static int[] standIn(double x0, double y0, double z0, double x1, double y1, double z1) {
+        SIM.sync();
         int[] n = new int[3];
         float inv = 1F / FireFuel.PER_BLOCK;
         for (int i = 0; i < FUEL.count; i++) {
@@ -1646,7 +1650,7 @@ public final class VoxelFire {
     }
 
     // the cubes off the burning ground: as the demo's, more where more fuel is
-    private static void ground(float dt) {
+    private static void ground(float dt, Rng rng) {
         float per = FireFuel.CUBES * dt * density(), inv = 1F / FireFuel.PER_BLOCK;
         for (int i = 0; i < FUEL.count; i++) {
             float f = FUEL.fuel[i];
@@ -1659,20 +1663,20 @@ public final class VoxelFire {
             }
             if (FUEL.seen[i] == 0) {
                 if (warmLeft <= 0) continue;
-                warmCell(i);
+                warmCell(i, rng);
             }
             FUEL.seen[i] = 1;
             float e = per * f;
             int m = (int) e;
-            if (RNG.next() < e - m) m++;
+            if (rng.next() < e - m) m++;
             if (m == 0) continue;
             double y = FUEL.y[i];
             // the demo's: life by the fuel there, rise and life by the fire's height
             float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
             for (int s = 0; s < m; s++) {
-                double x = (FUEL.cx[i] + RNG.next()) * inv, z = (FUEL.cz[i] + RNG.next()) * inv;
-                SIM.spawn(x, y + FireCubes.LIFT, z, RNG.range(-0.15F, 0.15F), RNG.range(0.4F, 1.0F), RNG.range(-0.15F, 0.15F), RNG.range(0.5F, 1.3F) * lifeK, y,
-                        FUEL.ramp[i], RNG.next() * 100F, h, day);
+                double x = (FUEL.cx[i] + rng.next()) * inv, z = (FUEL.cz[i] + rng.next()) * inv;
+                SIM.spawn(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F), rng.range(-0.15F, 0.15F), rng.range(0.5F, 1.3F) * lifeK, y,
+                        FUEL.ramp[i], rng.next() * 100F, h, day);
                 if (acup.gunfeel.ParticleStandHooks.ON) standSupport(0, x, y, z, 0, 0);
             }
         }
@@ -1946,6 +1950,7 @@ public final class VoxelFire {
         });
         // before the translucent terrain (with it Flywheel's OIT composite), the translucent particles and the smoke: they
         // go over the fire
+        bus.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> frameStart());
         bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterTranslucentFeatures.class, VoxelFire::afterFeatures);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
         FireBlockWatch.onClient = at -> {
@@ -1986,11 +1991,49 @@ public final class VoxelFire {
     private static final Matrix4f INVERSE = new Matrix4f();
     private static final Vector3f LOOK = new Vector3f();
 
-    private static void afterFeatures(RenderLevelStageEvent.AfterTranslucentFeatures e) {
+    // the frame's time, taken at its start (frameStart), and whether the cubes' motion was begun then
+    private static float frameDt;
+    /** The stand's: the cubes moved on this thread, as before (-Dntmgunfeel.fireSync=true). */
+    private static final boolean SYNC = Boolean.getBoolean("ntmgunfeel.fireSync");
+    private static boolean begun;
+    // whether this frame's burning ground was begun on the cubes' thread with their motion
+    private static boolean groundBegun;
+
+    // the frame's start: its time, and the cubes' motion begun on their thread while the world is drawn (spawned this
+    // frame, they are drawn where they are born and move from the next)
+    private static void frameStart() {
         Minecraft mc = Minecraft.getInstance();
         long nowNs = System.nanoTime();
-        float dt = lastNs == 0 ? 0F : Math.min(0.05F, (nowNs - lastNs) / 1e9F);
+        frameDt = lastNs == 0 ? 0F : Math.min(0.05F, (nowNs - lastNs) / 1e9F);
         lastNs = nowNs;
+        begun = true;
+        groundBegun = false;
+        if (failed || mc.level == null || !replacing() || mc.isPaused() || SYNC) return;
+        try {
+            float dt = frameDt;
+            groundBegun = drawing() && FUEL.count > 0;
+            SIM.begin(dt, clock + dt, mc.level, groundBegun ? () -> ground(dt, GROUND_RNG) : null);
+        } catch (RuntimeException ex) {
+            fail(ex);
+        }
+    }
+
+    private static void afterFeatures(RenderLevelStageEvent.AfterTranslucentFeatures e) {
+        // the cubes' thread done before anything of the fire's is touched (it reads FUEL and the view, and spawns)
+        try {
+            SIM.sync();
+        } catch (RuntimeException ex) {
+            fail(ex);
+        }
+        Minecraft mc = Minecraft.getInstance();
+        long nowNs = System.nanoTime();
+        if (!begun) {
+            frameDt = lastNs == 0 ? 0F : Math.min(0.05F, (nowNs - lastNs) / 1e9F);
+            lastNs = nowNs;
+        }
+        if (!begun) groundBegun = false;
+        begun = false;
+        float dt = frameDt;
         cubesLast = cellsLast = lightsLast = 0;
         buildNs = 0;
         if (failed || mc.level == null || !replacing()) {
@@ -2013,7 +2056,7 @@ public final class VoxelFire {
             puddles(mc.level);
             if (drawing()) {
                 warmUp();
-                ground(dt);
+                if (!groundBegun) ground(dt, RNG);
                 fuelLumps(mc.level, dt);
                 walls(mc.level, dt);
                 BODIES.clear();

@@ -70,6 +70,18 @@ interface FireCubeSim {
      * The frame: {@code dt} seconds moved on ({@code t} the fire's clock, seconds) and, when {@code out}, the living
      * cubes into the instance buffer as the camera at {@code cx, cy, cz} looking along {@code fx, fy, fz} sees them.
      */
+    /**
+     * The frame's motion begun early, on another thread, while the world is drawn (dt, t as {@link #frame}'s; level the
+     * blocks the stream's cubes meet; before run first there, on the same thread, as the burning ground's spawning): {@link #frame}
+     * then only waits for it. Anything else asked meanwhile waits too.
+     */
+    default void begin(float dt, float t, net.minecraft.world.level.Level level, Runnable before) {
+    }
+
+    /** What {@link #begin} began done. */
+    default void sync() {
+    }
+
     Batch frame(float dt, float t, double cx, double cy, double cz, float fx, float fy, float fz, boolean out);
 
     void clear();
