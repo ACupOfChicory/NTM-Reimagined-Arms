@@ -1,6 +1,5 @@
 package acup.gunfeel;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.anim.HbmAnimations;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.item.Item;
@@ -69,10 +68,10 @@ public final class PistolHold {
     /**
      * The gun is aimed through a scope (the Little Macintosh): NTM's aimed place puts the scope at the eye, with the
      * gun's back behind it, not the sights on the line, and a hip place next to it would put the gun into the camera.
-     * NTM's own hold is kept for it.
+     * NTM's own hold is kept for it. (GunScope's: the server asks it too, and this class is the client's.)
      */
     public static boolean scoped(ItemStack stack) {
-        return stack.getItem() instanceof ItemGunBaseNT gun && gun.getConfig(stack, 0).getScopeTexture(stack) != null;
+        return GunScope.scoped(stack);
     }
 
     /**

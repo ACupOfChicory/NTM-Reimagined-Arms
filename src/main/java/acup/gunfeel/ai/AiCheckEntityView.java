@@ -1695,7 +1695,7 @@ final class AiCheckEntityView {
             dummy.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, stack);
             AiRole now = AiRoles.by(db, stack);
             AiRole was = oldBase(gun, stack) ? AiRole.BASE : AiGrenadier.shell(stack) != null ? AiRole.GRENADIER
-                    : acup.gunfeel.PistolHold.scoped(stack) ? AiRole.MARKSMAN : AiRole.RIFLE;
+                    : acup.gunfeel.GunScope.scoped(stack) ? AiRole.MARKSMAN : AiRole.RIFLE;
             String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
             count.merge(now, 1, Integer::sum);
             check.out("     roles: " + id + " " + was + (now == was ? "" : " -> " + now));

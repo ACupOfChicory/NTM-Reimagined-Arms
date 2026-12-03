@@ -8,6 +8,8 @@
   revolver's barrel, the Panzerschreck rocket and the pepperbox cylinder. These
   guns and the chemical thrower, G3, laser pistol, Mare's Leg, missile launcher,
   MK108, N I 4 N I and Tau also get new hip, grip, arm and recoil settings.
+- Fixed the dedicated server crashing when an AI mob with an NTM gun picks its
+  role.
 
 ## X2159
 
