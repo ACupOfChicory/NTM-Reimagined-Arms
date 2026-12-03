@@ -34,16 +34,23 @@ public final class FireGpuLight {
     static final int BINDING = 31;
     /** Lights in the buffer. */
     static final int MAX = 32;
+    /**
+     * Levels a light loses a block: as far as LambDynamicLights' lights reach (a level 15 one 7.75 blocks), so the fire
+     * lights as far either way (12-03: at one a block every fire lit twice as far, the whole ground round the eye).
+     */
+    static final float FALLOFF = 15F / 7.75F;
+    // (without GLSL 4.20's binding layout: the shader reads no light of ours, it compiles as it was)
     private static final String BLOCK = """
+            #ifdef GL_ARB_shading_language_420pack
             layout(std140, binding = 31) uniform NtmFireLights {
                 vec4 ntmFire[32]; // its place from the eye, its level
-                vec4 ntmFireCount; // x: the lights
+                vec4 ntmFireCount; // x: the lights, y: levels lost a block
             };
-            // a place's block light from the fires: the most of each's level less its distance in blocks
+            // a place's block light from the fires: the most of each's level less its distance
             float ntmFireLevel(vec3 p) {
                 float l = 0.0;
                 int n = int(ntmFireCount.x);
-                for (int i = 0; i < n; i++) l = max(l, ntmFire[i].w - distance(p, ntmFire[i].xyz));
+                for (int i = 0; i < n; i++) l = max(l, ntmFire[i].w - distance(p, ntmFire[i].xyz) * ntmFireCount.y);
                 return min(l, 15.0);
             }
             ivec2 ntmFireUv(ivec2 uv, vec3 p) {
@@ -53,6 +60,14 @@ public final class FireGpuLight {
                 float l = ntmFireLevel(p);
                 return l > 0.0 ? vec2(max(st.x, (l * 16.0 + 8.0) / 256.0), st.y) : st;
             }
+            #else
+            ivec2 ntmFireUv(ivec2 uv, vec3 p) {
+                return uv;
+            }
+            vec2 ntmFireSt(vec2 st, vec3 p) {
+                return st;
+            }
+            #endif
             """;
     // the game's lightmap read and the place it gives its fog; Sodium's
     private static final Pattern MC_LIGHT = Pattern.compile("sample_lightmap\\(\\s*Sampler2\\s*,\\s*UV2\\s*\\)"),
@@ -61,6 +76,7 @@ public final class FireGpuLight {
             SODIUM_PLACE = Pattern.compile("getFragDistance\\(\\s*([A-Za-z_]\\w*)\\s*\\)"),
             VERSION = Pattern.compile("#version\\s+(\\d+)[^\\n]*\\n"), MAIN = Pattern.compile("void\\s+main\\s*\\(");
 
+    private static final boolean ENABLED = "true".equals(System.getProperty("ntmgunfeel.fireGpuLight", "true"));
     private static Boolean supported;
     /** Shaders taken; of them the world's blocks (Sodium's or the game's terrain): only with those is it the light. */
     static volatile int patched;
@@ -82,20 +98,24 @@ public final class FireGpuLight {
         } catch (Throwable t) {
             ok = false; // no GL context: another backend
         }
-        if (!"true".equals(System.getProperty("ntmgunfeel.fireGpuLight", "true"))) ok = false;
+        if (!ENABLED) ok = false;
         supported = ok;
         DebugLog.LOGGER.info("[fire] the fires' light on the GPU: {}", ok ? "can" : "cannot (no GL 4.2), the old way");
         return ok;
     }
 
-    /** Whether the fires light through it: the GL takes it and the world's blocks' shader was taken. */
+    /** Whether the fires light through it: the world's blocks' shader was taken and the GL takes it. */
     public static boolean on() {
-        return terrain && Boolean.TRUE.equals(supported);
+        return terrain && supported();
     }
 
-    /** A shader's text as loaded, with the fires' light put in (or as it was). */
+    /**
+     * A shader's text as the game hands it to be compiled (its static pipelines at a resource reload, the rest when first
+     * drawn; Sodium's too), with the fires' light put in (or as it was). Not by the GL's version: the text itself takes
+     * the light only where GLSL 4.20's layout is there, so it is the same text whenever it is asked for.
+     */
     public static String patch(Identifier id, ShaderType type, String src) {
-        if (type != ShaderType.VERTEX || src == null || !supported()) return src;
+        if (type != ShaderType.VERTEX || src == null || !ENABLED) return src;
         return put(id, src);
     }
 
@@ -118,7 +138,7 @@ public final class FireGpuLight {
             String read = sodium ? "texture(u_LightTex, ntmFireSt(_vert_tex_light_coord, " + at + "))"
                     : "sample_lightmap(Sampler2, ntmFireUv(UV2, " + at + "))";
             body = (sodium ? SODIUM_LIGHT : MC_LIGHT).matcher(body).replaceAll(Matcher.quoteReplacement(read));
-            String ext = Integer.parseInt(version.group(1)) < 420 ? "#extension GL_ARB_shading_language_420pack : require\n" : "";
+            String ext = Integer.parseInt(version.group(1)) < 420 ? "#extension GL_ARB_shading_language_420pack : enable\n" : "";
             String out = src.substring(0, version.end()) + ext + body;
             patched++;
             String p = id.getPath();
@@ -161,6 +181,7 @@ public final class FireGpuLight {
             }
         }
         DATA.putFloat(MAX * 16, n);
+        DATA.putFloat(MAX * 16 + 4, FALLOFF);
         // the game's own binding of the generic target kept (its state cache knows nothing of ours)
         int was = GL15.glGetInteger(GL31.GL_UNIFORM_BUFFER_BINDING);
         if (buffer == 0) {

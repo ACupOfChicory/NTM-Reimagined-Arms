@@ -49,7 +49,7 @@ class FireGpuLightTest {
     @Test
     void theGamesShaderReadsItsLightmapAtTheFogsPlace() {
         String out = FireGpuLight.put(Identifier.parse("minecraft:core/terrain"), GAME);
-        assertTrue(out.startsWith("#version 330\n#extension GL_ARB_shading_language_420pack : require\n"), out);
+        assertTrue(out.startsWith("#version 330\n#extension GL_ARB_shading_language_420pack : enable\n"), out);
         assertTrue(out.contains("c = sample_lightmap(Sampler2, ntmFireUv(UV2, pos));"), out);
         // its block after the shader's own declarations, before main; the include's own function left as it was
         assertTrue(out.indexOf("uniform NtmFireLights") > out.indexOf("out float d;"), out);
@@ -61,7 +61,7 @@ class FireGpuLightTest {
     void sodiumsShaderReadsItsLightTextureAtItsPlace() {
         String out = FireGpuLight.put(Identifier.parse("sodium:blocks/block_layer_opaque"), SODIUM);
         assertTrue(out.contains("vec4 c = texture(u_LightTex, ntmFireSt(_vert_tex_light_coord, position));"), out);
-        assertTrue(out.startsWith("#version 330 core\n#extension GL_ARB_shading_language_420pack : require\n"), out);
+        assertTrue(out.startsWith("#version 330 core\n#extension GL_ARB_shading_language_420pack : enable\n"), out);
     }
 
     @Test
