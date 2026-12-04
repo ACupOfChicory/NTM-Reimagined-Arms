@@ -260,10 +260,12 @@ final class FireStreamClient {
 
             public void fall(int fuel, Vec3 at, Vec3 v, float day) {
                 var r = VoxelFire.STREAM_RNG;
+                float lod = FireLod.thin(FireLod.STREAM, at.x, at.y, at.z, r);
+                if (lod == 0F) return;
                 // (its ground the block it meets falling, not one under where it broke off: lobbed, that was 6 blocks
                 // down at most, then it lay in the air)
-                VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, level.getMinY(), FireStream.RAMP[fuel], r.next() * 100F,
-                        FireStream.FALL, day, -FireStreamDrops.HOLD[fuel]);
+                FireLod.sized(VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, level.getMinY(), FireStream.RAMP[fuel], r.next() * 100F,
+                        FireStream.FALL, day, -FireStreamDrops.HOLD[fuel]), lod);
             }
 
             public void pilot(Vec3 at, Vec3 v, float day) {
@@ -298,7 +300,9 @@ final class FireStreamClient {
             if (PassableClip.clip(level, at, p).getType() == HitResult.Type.BLOCK) p = at;
             float vx = (float) v.x * 0.2F + r.range(-side, side), vy = (float) v.y * 0.2F + r.range(0, calm), vz = (float) v.z * 0.2F + r.range(-side, side);
             float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
-            VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F);
+            float lod = FireLod.thin(FireLod.STREAM, p.x, p.y, p.z, r);
+            if (lod == 0F) continue;
+            FireLod.sized(VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F), lod);
             if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
         }
     }
@@ -449,7 +453,9 @@ final class FireStreamClient {
         for (int i = 0; i < m; i++) {
             float ax = r.range(-1F, 1F), ay = r.range(-1F, 1F), az = r.range(-1F, 1F), d2 = ax * ax + ay * ay + az * az;
             if (d2 > 1F || d2 < 0.05F) continue;
-            VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD);
+            float lod = FireLod.thin(FireLod.STREAM, x, y, z, r);
+            if (lod == 0F) continue;
+            FireLod.sized(VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD), lod);
         }
     }
 }

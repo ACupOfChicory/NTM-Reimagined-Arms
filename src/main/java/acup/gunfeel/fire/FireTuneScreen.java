@@ -68,6 +68,8 @@ final class FireTuneScreen extends Screen {
                     "Оболочка: какая доля её длины к концу (и жизни каждой капли) гаснет плавно. 0 — обрывается резко, 1 — гаснет от самого дула."),
             new Row("shell_cubes", "Плотность: %s", FireMuzzleLook.SHELL_CUBES, 0, 40, 1,
                     "Оболочка: кубиков вокруг каждой капли струи. Больше — гуще огонь, но тяжелее для FPS."),
+            new Row("shell_size", "Размер кубиков: ×%s", FireMuzzleLook.SHELL_SIZE, 0.1, 2, 0.01,
+                    "Оболочка: размер её кубиков, рваных языков у дула и оторванных кусков. 1 — кубик 1/16 блока, как было; меньше — тоньше огонь."),
             new Row("chaos", "Хаос: %s", FireMuzzleLook.CHAOS, 0, 1, 0.01,
                     "Края: кубики разного размера (по два и три в стороне), оболочка выпячивается. Число — сколько этого."),
             new Row("tear", "Отрыв: %s /с", FireMuzzleLook.TEAR, 0, 6, 0.05,
@@ -112,6 +114,27 @@ final class FireTuneScreen extends Screen {
             new Toggle("drips", "Капли", FireAmbient.DRIPS),
     };
 
+    // the third page (12-04, the owner: «вводим постепенные красивые LOD для всего огня»): the far fire's cubes bigger
+    // and fewer, by the fire's kind (FireLod), its tabs the kinds; in the file a line each, «LOD <kind>: ...»
+    static final Row[] LOD_ROWS = {
+            new Row("start", "Начало: %s бл", FireLod.START, 2, 96, 1,
+                    "LOD: с какого расстояния от глаза кубики начинают расти (середина первого перехода к вдвое большим)."),
+            new Row("step", "Шаг: %s бл", FireLod.STEP, 2, 96, 1,
+                    "LOD: через сколько блоков после начала следующий рост (втрое больше кубики, потом вчетверо)."),
+            new Row("band", "Переход: %s бл", FireLod.BAND, 0.5, 48, 0.5,
+                    "LOD: на скольких блоках кубики растут плавно. Больше — переход незаметнее. Каждый кубик держит размер, с которым родился, так что огонь меняется постепенно, пока горит."),
+            new Row("max", "Крупнее до: ×%s", FireLod.MAX, 1, 4, 0.1,
+                    "LOD: самые большие кубики вдали (в кубиках 1/16 по стороне). Их во столько² раз меньше, на экране огонь той же площади. 1 — без LOD."),
+    };
+    static final Toggle[] LOD_TOGGLES = {new Toggle("on", "LOD", FireLod.ON)};
+    static final double[][] FIRST_LOD = new double[LOD_ROWS.length + 1][];
+    static {
+        for (int r = 0; r < LOD_ROWS.length; r++) FIRST_LOD[r] = LOD_ROWS[r].values.clone();
+        FIRST_LOD[LOD_ROWS.length] = FireLod.ON.clone();
+    }
+    // the kind whose LOD is shown, kept between opens
+    static int lodTab;
+
     /** Both pages' settings and switches (the file, «Сбросить»). */
     static final Row[] ALL_ROWS = java.util.stream.Stream.concat(java.util.Arrays.stream(ROWS), java.util.Arrays.stream(PARTICLE_ROWS)).toArray(Row[]::new);
     static final Toggle[] ALL_TOGGLES = java.util.stream.Stream.concat(java.util.Arrays.stream(TOGGLES), java.util.Arrays.stream(PARTICLE_TOGGLES)).toArray(Toggle[]::new);
@@ -146,19 +169,24 @@ final class FireTuneScreen extends Screen {
 
     @Override
     protected void init() {
-        int cols = FUELS.length, gap = 4, tw = Math.min(80, (width - 8 - gap * (cols - 1)) / cols), left = (width - tw * cols - gap * (cols - 1)) / 2;
+        boolean lod = page == 2;
+        String[] names = lod ? FireLod.NAMES : NAMES;
+        int on = lod ? lodTab : tab;
+        int cols = names.length, gap = 4, tw = Math.min(80, (width - 8 - gap * (cols - 1)) / cols), left = (width - tw * cols - gap * (cols - 1)) / 2;
         for (int c = 0; c < cols; c++) {
             int k = c;
-            Button b = Button.builder(Component.literal(c == tab ? "▶ " + NAMES[c] : NAMES[c]), p -> {
-                tab = k;
+            Button b = Button.builder(Component.literal(c == on ? "▶ " + names[c] : names[c]), p -> {
+                if (lod) lodTab = k;
+                else tab = k;
                 rebuildWidgets();
             }).bounds(left + c * (tw + gap), TABS_Y, tw, 20).build();
-            b.active = c != tab;
+            b.active = c != on;
             addRenderableWidget(b);
         }
-        int all = Math.min(440, width - 12), x = (width - all) / 2, w = (all - 6) / 2, fuel = FUELS[tab];
-        Toggle[] toggles = page == 0 ? TOGGLES : PARTICLE_TOGGLES;
-        Row[] rows = page == 0 ? ROWS : PARTICLE_ROWS;
+        // (on the LOD page the index is the fire's kind, else the fuel)
+        int all = Math.min(440, width - 12), x = (width - all) / 2, w = (all - 6) / 2, fuel = lod ? lodTab : FUELS[tab];
+        Toggle[] toggles = page == 0 ? TOGGLES : page == 1 ? PARTICLE_TOGGLES : LOD_TOGGLES;
+        Row[] rows = page == 0 ? ROWS : page == 1 ? PARTICLE_ROWS : LOD_ROWS;
         int sw = (all - 4 * (toggles.length - 1)) / toggles.length;
         for (int i = 0; i < toggles.length; i++) {
             Toggle t = toggles[i];
@@ -179,11 +207,12 @@ final class FireTuneScreen extends Screen {
             reset();
             save();
             rebuildWidgets();
-        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223, оболочка по всей струе, всё включено."))).bounds(width / 2 - bw * 3 / 2 - 4, BUTTONS_Y, bw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal(page == 0 ? "Частицы ▸" : "◂ Струя"), b -> {
-            page = 1 - page;
+        }).tooltip(Tooltip.create(Component.literal("Все топлива — как в X2223, оболочка по всей струе, всё включено; LOD — как в моде."))).bounds(width / 2 - bw * 3 / 2 - 4, BUTTONS_Y, bw, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(page == 0 ? "Частицы ▸" : page == 1 ? "LOD ▸" : "◂ Струя"), b -> {
+            page = (page + 1) % 3;
             rebuildWidgets();
-        }).tooltip(Tooltip.create(Component.literal(page == 0 ? "Искры, угольки, дым и капли вокруг струи." : "Струя и её оболочка."))).bounds(width / 2 - bw / 2, BUTTONS_Y, bw, 20).build());
+        }).tooltip(Tooltip.create(Component.literal(page == 0 ? "Искры, угольки, дым и капли вокруг струи."
+                : page == 1 ? "LOD: огонь вдали крупнее и реже, по видам огня." : "Струя и её оболочка."))).bounds(width / 2 - bw / 2, BUTTONS_Y, bw, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose()).bounds(width / 2 + bw / 2 + 4, BUTTONS_Y, bw, 20).build());
     }
 
@@ -204,6 +233,8 @@ final class FireTuneScreen extends Screen {
     static void reset() {
         for (int r = 0; r < ALL_ROWS.length; r++) System.arraycopy(FIRST_ALL[r], 0, ALL_ROWS[r].values, 0, FIRST_ALL[r].length);
         for (int t = 0; t < ALL_TOGGLES.length; t++) System.arraycopy(FIRST_ON[t], 0, ALL_TOGGLES[t].values, 0, FIRST_ON[t].length);
+        for (int r = 0; r < LOD_ROWS.length; r++) System.arraycopy(FIRST_LOD[r], 0, LOD_ROWS[r].values, 0, FIRST_LOD[r].length);
+        System.arraycopy(FIRST_LOD[LOD_ROWS.length], 0, FireLod.ON, 0, FireLod.ON.length);
     }
 
     static String switchText(Toggle t, int fuel) {
@@ -238,6 +269,14 @@ final class FireTuneScreen extends Screen {
         return b.toString();
     }
 
+    // one kind's LOD as a line
+    private static String lodLine(int k) {
+        StringBuilder b = new StringBuilder("LOD ").append(FireLod.NAMES[k]).append(':');
+        for (Toggle t : LOD_TOGGLES) b.append(' ').append(t.key).append('=').append(t.on(k) ? 1 : 0);
+        for (Row r : LOD_ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[k], r.fine()));
+        return b.toString();
+    }
+
     /** A value with as many digits as its step has (the check's too). */
     static String number(double v, double step) {
         int digits = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : step >= 0.001 ? 3 : 4;
@@ -256,7 +295,9 @@ final class FireTuneScreen extends Screen {
             for (String l : Files.readAllLines(f)) {
                 int colon = l.indexOf(':');
                 if (colon < 0) continue;
-                int c = List.of(NAMES).indexOf(l.substring(0, colon).trim());
+                String name = l.substring(0, colon).trim();
+                boolean lod = name.startsWith("LOD ");
+                int c = lod ? List.of(FireLod.NAMES).indexOf(name.substring(4).trim()) : List.of(NAMES).indexOf(name);
                 if (c < 0) continue;
                 for (String kv : l.substring(colon + 1).trim().split("\\s+")) {
                     String[] p = kv.split("=");
@@ -269,10 +310,10 @@ final class FireTuneScreen extends Screen {
                         continue;
                     }
                     if (!Double.isFinite(v)) continue;
-                    for (Row r : ALL_ROWS)
-                        if (r.key.equals(p[0])) r.values[FUELS[c]] = Math.clamp(v, r.min, r.max);
-                    for (Toggle t : ALL_TOGGLES)
-                        if (t.key.equals(p[0])) t.values[FUELS[c]] = v >= 0.5 ? 1 : 0;
+                    for (Row r : lod ? LOD_ROWS : ALL_ROWS)
+                        if (r.key.equals(p[0])) r.values[lod ? c : FUELS[c]] = Math.clamp(v, r.min, r.max);
+                    for (Toggle t : lod ? LOD_TOGGLES : ALL_TOGGLES)
+                        if (t.key.equals(p[0])) t.values[lod ? c : FUELS[c]] = v >= 0.5 ? 1 : 0;
                 }
             }
             GunFeel.LOGGER.info("[fire-tune] read {}: {}", f, String.join(" | ", Files.readAllLines(f)));
@@ -286,6 +327,7 @@ final class FireTuneScreen extends Screen {
         try {
             List<String> out = new ArrayList<>();
             for (int c = 0; c < FUELS.length; c++) out.add(line(c));
+            for (int k = 0; k < FireLod.NAMES.length; k++) out.add(lodLine(k));
             Path f = file();
             Files.createDirectories(f.getParent());
             Files.write(f, out);

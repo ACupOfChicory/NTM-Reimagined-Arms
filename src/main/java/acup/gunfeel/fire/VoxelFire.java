@@ -423,7 +423,9 @@ public final class VoxelFire {
             float yaw = net.minecraft.util.Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot), w = e.getBbWidth(), h = e.getBbHeight();
             if (!inView(p.x, p.y + h * 0.5, p.z, Math.max(w, h))) continue;
             float day = sky(level, p.x, p.y + h * 0.9, p.z) * daylight;
-            l.carry += LUMP_CUBES * l.n * dt * density();
+            // (the LOD: far off bigger and fewer, FireLod)
+            float lod = FireLod.size(FireLod.LUMP, p.x, p.y + h * 0.5, p.z);
+            l.carry += LUMP_CUBES * l.n * dt * density() / (lod * lod);
             int k = (int) l.carry;
             l.carry -= k;
             FireBody body = drawing() ? body(e) : null;
@@ -437,7 +439,9 @@ public final class VoxelFire {
                     PT[1] = at.y;
                     PT[2] = at.z;
                 }
-                SIM.spawn(PT[0], PT[1], PT[2], 0F, 0F, 0F, 1F, p.y, (int) l.at[j + 3], 0F, 0F, day, LUMP_HELD);
+                // (far off one in lod² kept, bigger, the rest shrunk away each at its distance)
+                float held = FireLod.held(lod, FireMuzzleLook.hash(en.getIntKey(), i, 7));
+                if (held > 0F) FireLod.sized(SIM.spawn(PT[0], PT[1], PT[2], 0F, 0F, 0F, 1F, p.y, (int) l.at[j + 3], 0F, 0F, day, LUMP_HELD), held);
             }
             for (int i = 0; i < k; i++) {
                 int j = RNG.nextInt(l.n) * Lumps.L, part = -1;
@@ -466,8 +470,8 @@ public final class VoxelFire {
                 // out from the body's (the part's) axis
                 double ox = ax - cx, oz = az - cz, r = Math.sqrt(ox * ox + oz * oz);
                 float nx = r > 1e-3 ? (float) (ox / r) : 0F, nz = r > 1e-3 ? (float) (oz / r) : 0F;
-                SIM.spawn(ax + RNG.range(-0.05F, 0.05F), ay + RNG.range(-0.05F, 0.05F), az + RNG.range(-0.05F, 0.05F), nx * 0.3F,
-                        RNG.range(0.5F, 1.0F) + Math.max(0F, up), nz * 0.3F, RNG.range(0.35F, 0.8F), p.y, (int) l.at[j + 3], RNG.next() * 100F, 1F, day);
+                FireLod.sized(SIM.spawn(ax + RNG.range(-0.05F, 0.05F), ay + RNG.range(-0.05F, 0.05F), az + RNG.range(-0.05F, 0.05F), nx * 0.3F,
+                        RNG.range(0.5F, 1.0F) + Math.max(0F, up), nz * 0.3F, RNG.range(0.35F, 0.8F), p.y, (int) l.at[j + 3], RNG.next() * 100F, 1F, day), lod);
             }
         }
     }
@@ -522,7 +526,7 @@ public final class VoxelFire {
                 continue;
             }
             double ex = p.x - viewX, ey = p.y + h * 0.5 - viewY, ez = p.z - viewZ;
-            int size = bodySize(ex * ex + ey * ey + ez * ez);
+            float size = FireLod.size(FireLod.BODY, ex * ex + ey * ey + ez * ez);
             float area = 4F * w * h + w * w, rate = MOB_CUBES * Math.min(4F, area / MOB_AREA) * density() * (STUCK.containsKey(en.getIntKey()) ? LUMPED_BODY : 1F)
                     / (size * size);
             b.carry += rate * dt;
@@ -591,34 +595,27 @@ public final class VoxelFire {
         cube(x, y, z, vx, vy, vz, life, floor, ramp, day, age, 1);
     }
 
-    // (size: cubes a side, 1..3)
-    private static void cube(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float day, float age, int size) {
+    // (size: cubes a side, FireLod's: 12-03 a day's burning zombies were a third of the fire's cubes)
+    private static void cube(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float day, float age, float size) {
         boolean put = age < 0F ? SIM.spawn(x, y, z, vx, vy, vz, life, floor, ramp, RNG.next() * 100F, 1F, day)
                 : SIM.spawnAged(x, y, z, vx, vy, vz, life, floor, ramp, RNG.next() * 100F, 1F, day, age, clock);
-        if (put && size > 1) SIM.sized(size);
+        FireLod.sized(put, size);
     }
-
-    /**
-     * A burning body's cubes by its distance (blocks, squared): bigger and fewer as far as it is (2 a side from
-     * {@link #BODY_NEAR}, 3 from twice it), as many of the screen's pixels covered at a quarter or a ninth of the cubes
-     * (12-03: a day's burning zombies a third of the fire's cubes).
-     */
-    static int bodySize(double d2) {
-        return d2 >= 4 * BODY_NEAR * BODY_NEAR ? 3 : d2 >= BODY_NEAR * BODY_NEAR ? 2 : 1;
-    }
-
-    static final double BODY_NEAR = 16;
 
     // ---------------------------------------------------------------- the view
 
     // the view this frame and how wide it is computed: its corners and 25° more all round (the owner 11-19: no fire's
     // cubes made out of sight; one coming into it has those it would have by now at once, the budget allowing, and the
     // margin warms it a little before it is on the screen)
-    private static double viewX, viewY, viewZ, lookX, lookY, lookZ, viewCos = -1;
+    static double viewX, viewY, viewZ;
+    /** Whether the view above is the game's (a frame's been drawn): FireLod's distances (none with no game: the tests'). */
+    static boolean viewKnown;
+    private static double lookX, lookY, lookZ, viewCos = -1;
     static final double MARGIN = Math.toRadians(25);
 
     private static void view(Minecraft mc, Vec3 cam, Vector3f look) {
         viewX = cam.x;
+        viewKnown = true;
         viewY = cam.y;
         viewZ = cam.z;
         lookX = look.x;
@@ -734,14 +731,15 @@ public final class VoxelFire {
             }
             float day = sky(level, c.x, c.y + 0.5, c.z) * daylight, half = c.w * 0.7F + 0.2F;
             FireLight.candidate(c.x, c.y + 0.5, c.z, 1.5 * k, c.ramp);
-            c.carry += MOB_CUBES * Math.min(4F, (4F * c.w * c.h + c.w * c.w) / MOB_AREA) * 0.8F * k * dt * density();
+            float lod = FireLod.size(FireLod.BODY, c.x, c.y + 0.5, c.z);
+            c.carry += MOB_CUBES * Math.min(4F, (4F * c.w * c.h + c.w * c.w) / MOB_AREA) * 0.8F * k * dt * density() / (lod * lod);
             int n = (int) c.carry;
             c.carry -= n;
             // the body down on the ground: lower and wider as it burns out
             float top = c.h * 0.5F * k + 0.1F;
             for (int j = 0; j < n; j++)
-                SIM.spawn(c.x + RNG.range(-half, half), c.y + FireCubes.LIFT + RNG.range(0F, top), c.z + RNG.range(-half, half), RNG.range(-0.15F, 0.15F),
-                        RNG.range(0.4F, 1.0F), RNG.range(-0.15F, 0.15F), RNG.range(0.35F, 0.8F) * (0.5F + 0.5F * k), c.y, c.ramp, RNG.next() * 100F, 1F, day);
+                FireLod.sized(SIM.spawn(c.x + RNG.range(-half, half), c.y + FireCubes.LIFT + RNG.range(0F, top), c.z + RNG.range(-half, half), RNG.range(-0.15F, 0.15F),
+                        RNG.range(0.4F, 1.0F), RNG.range(-0.15F, 0.15F), RNG.range(0.35F, 0.8F) * (0.5F + 0.5F * k), c.y, c.ramp, RNG.next() * 100F, 1F, day), lod);
         }
     }
 
@@ -958,8 +956,11 @@ public final class VoxelFire {
         double y = FUEL.y[i];
         for (int k = 0; k < m && warmLeft > 0; k++, warmLeft--) {
             float life = rng.range(0.5F, 1.3F) * lifeK;
-            SIM.spawnAged((FUEL.cx[i] + rng.next()) * inv, y + FireCubes.LIFT, (FUEL.cz[i] + rng.next()) * inv, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F),
-                    rng.range(-0.15F, 0.15F), life, y, FUEL.ramp[i], rng.next() * 100F, h, day, rng.next() * life, clock);
+            double x = (FUEL.cx[i] + rng.next()) * inv, z = (FUEL.cz[i] + rng.next()) * inv;
+            float lod = FireLod.thin(FireLod.GROUND, x, y, z, rng);
+            if (lod == 0F) continue;
+            FireLod.sized(SIM.spawnAged(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F),
+                    rng.range(-0.15F, 0.15F), life, y, FUEL.ramp[i], rng.next() * 100F, h, day, rng.next() * life, clock), lod);
         }
     }
 
@@ -1435,8 +1436,9 @@ public final class VoxelFire {
             }
             lumpAdvance(l, dt, (from, to) -> level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())));
             if (l.face < 0 || l.sliding) {
-                if (inView(l.x, l.y, l.z, 0.5)) SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.y - 1, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD));
-                int emitted = lumpFlames(l, dt, density());
+                if (inView(l.x, l.y, l.z, 0.5))
+                    FireLod.sized(SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.y - 1, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD)), FireLod.size(FireLod.LUMP, l.x, l.y, l.z));
+                int emitted = lumpFlames(l, dt, density(), true);
                 if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(l.sliding ? FireDripProbe.WALL : FireDripProbe.FLIGHT, emitted);
                 continue;
             }
@@ -1453,8 +1455,9 @@ public final class VoxelFire {
             }
             double ly = up ? l.y + FireCubes.LIFT : l.y, floor = up ? l.y : l.y - 2;
             float burnt = Math.min(1F, (clock - l.born) / 20F);
-            SIM.spawn(l.x, ly, l.z, 0F, 0F, 0F, 1F, floor, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD + 0.12F * burnt));
-            int emitted = lumpFlames(l, dt, density());
+            FireLod.sized(SIM.spawn(l.x, ly, l.z, 0F, 0F, 0F, 1F, floor, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD + 0.12F * burnt)),
+                    FireLod.size(FireLod.LUMP, l.x, ly, l.z));
+            int emitted = lumpFlames(l, dt, density(), true);
             if (acup.gunfeel.ParticleStandHooks.ON) {
                 FireDripProbe.sample(up ? FireDripProbe.GROUND : FireDripProbe.WALL, emitted);
                 if (up && l.standWallDrop) standWallDropFloorCubes += emitted;
@@ -1464,12 +1467,18 @@ public final class VoxelFire {
 
     // The shared emitter, used both in a frame and by the probe with no game world.
     static int lumpFlames(Lump l, float dt, float density) {
+        return lumpFlames(l, dt, density, false);
+    }
+
+    // (lod: its flames far off bigger and fewer, FireLod; the probe's without)
+    static int lumpFlames(Lump l, float dt, float density, boolean lod) {
+        float size = lod ? FireLod.size(FireLod.LUMP, l.x, l.y, l.z) : 1F;
         boolean moving = l.face < 0 || l.sliding;
         boolean up = l.face == 1;
         var d = net.minecraft.core.Direction.from3DDataValue(Math.max(0, l.face));
         float nx = up ? 0 : d.getStepX(), nz = up ? 0 : d.getStepZ();
         double ly = up ? l.y + FireCubes.LIFT : l.y, floor = up ? l.y : l.y - 2;
-        l.carry += (moving ? LUMP_FIRE * 0.5F : LUMP_FIRE) * dt * density;
+        l.carry += (moving ? LUMP_FIRE * 0.5F : LUMP_FIRE) * dt * density / (size * size);
         int k = (int) l.carry;
         l.carry -= k;
         int emitted = 0;
@@ -1479,7 +1488,10 @@ public final class VoxelFire {
                     RNG.range(0.5F, 1.0F) + (moving ? Math.min(0.4F, -l.vy * 0.04F) : 0F),
                     (moving ? -l.vz * 0.08F : nz * 0.25F) + RNG.range(-0.1F, 0.1F),
                     moving ? RNG.range(0.2F, 0.4F) : RNG.range(0.35F, 0.8F), floor, l.ramp,
-                    RNG.next() * 100F, 1F, l.day)) emitted++;
+                    RNG.next() * 100F, 1F, l.day)) {
+                emitted++;
+                FireLod.sized(true, size);
+            }
         return emitted;
     }
 
@@ -1602,8 +1614,10 @@ public final class VoxelFire {
             double px = p.x + p.nx * 0.03 + p.nz * u, pz = p.z + p.nz * 0.03 - p.nx * u;
             float lat = RNG.range(-0.15F, 0.15F), life = RNG.range(0.4F, 1.0F);
             float vx = p.nx * RNG.range(0.1F, 0.4F) + p.nz * lat, vy = RNG.range(0.3F, 0.8F), vz = p.nz * RNG.range(0.1F, 0.4F) - p.nx * lat;
-            if (age < 0F) SIM.spawn(px, y, pz, vx, vy, vz, life, p.foot, p.ramp, RNG.next() * 100F, 1F, day);
-            else SIM.spawnAged(px, y, pz, vx, vy, vz, life, p.foot, p.ramp, RNG.next() * 100F, 1F, day, age * life, clock);
+            float lod = FireLod.thin(FireLod.GROUND, px, y, pz, RNG);
+            if (lod == 0F) return;
+            FireLod.sized(age < 0F ? SIM.spawn(px, y, pz, vx, vy, vz, life, p.foot, p.ramp, RNG.next() * 100F, 1F, day)
+                    : SIM.spawnAged(px, y, pz, vx, vy, vz, life, p.foot, p.ramp, RNG.next() * 100F, 1F, day, age * life, clock), lod);
             if (acup.gunfeel.ParticleStandHooks.ON) standSupport(1, px, y, pz, p.nx, p.nz);
             return;
         }
@@ -1710,8 +1724,10 @@ public final class VoxelFire {
             float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
             for (int s = 0; s < m; s++) {
                 double x = (FUEL.cx[i] + rng.next()) * inv, z = (FUEL.cz[i] + rng.next()) * inv;
-                SIM.spawn(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F), rng.range(-0.15F, 0.15F), rng.range(0.5F, 1.3F) * lifeK, y,
-                        FUEL.ramp[i], rng.next() * 100F, h, day);
+                float lod = FireLod.thin(FireLod.GROUND, x, y, z, rng);
+                if (lod == 0F) continue;
+                FireLod.sized(SIM.spawn(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F), rng.range(-0.15F, 0.15F), rng.range(0.5F, 1.3F) * lifeK, y,
+                        FUEL.ramp[i], rng.next() * 100F, h, day), lod);
                 if (acup.gunfeel.ParticleStandHooks.ON) standSupport(0, x, y, z, 0, 0);
             }
         }

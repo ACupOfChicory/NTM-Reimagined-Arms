@@ -14,9 +14,13 @@
 - NTM's fire costs less frame time with many flamethrowers firing at once and
   many mobs around: the stream's flames, its hits on mobs and the burning fuel
   lying on the ground are cheaper to work out and to draw, and the stream is
-  worked out on the fire's own thread while the world is drawn. Fire on a
-  burning mob far off is drawn in fewer, bigger cubes, and flames off the
-  screen are not drawn. Through LambDynamicLights the fire's light costs
+  worked out on the fire's own thread while the world is drawn. All of NTM's
+  fire far off (on mobs, on the ground, the stream and its drops, the lumps,
+  the shell round the stream, what flies off it and its sparks) is drawn in
+  fewer, bigger cubes, growing smoothly with the distance, with no step to
+  jump; the fire settings (F10) set where and how much for each kind of fire,
+  and how big the shell's cubes are for each fuel. Flames off the screen are
+  not drawn. Through LambDynamicLights the fire's light costs
   particles and mobs less, and it follows the flames at most once a second.
 - NTM's fire lights the world around it on the GPU when the game runs on
   OpenGL 4.2 or newer without a shader pack: blocks, mobs, particles and items

@@ -20,6 +20,29 @@ final class FireCubes {
     /** A cube's edge: a sixteenth of a block. */
     static final float SIZE = 1F / 16F;
     /**
+     * A cube's size (its edge in {@link #SIZE}s) as a byte kept with it and drawn in its centre's lowest bits (x's
+     * three, y's three, z's two: a millionth of its distance, under a pixel): 2 to the code/24 - 4, a sixteenth to ten
+     * and a half, 3% a step (12-04: the far fire's LOD grows its cubes smoothly, FireLod; the shell's cubes smaller).
+     */
+    static int code(float size) {
+        return Math.clamp(Math.round(((float) (Math.log(Math.max(size, 1e-3F)) / Math.log(2)) + 4F) * 24F), 0, 255);
+    }
+
+    /** A code's size (fire_cubes.vsh's). */
+    static float sizeOf(int code) {
+        return (float) Math.pow(2, (code & 255) / 24.0 - 4.0);
+    }
+
+    /** One cube's size, 1. */
+    static final byte ONE = (byte) 96;
+
+    /** A centre with its size's code in its lowest bits (fire_cubes.vsh reads them). */
+    static void put(long to, float px, float py, float pz, int code) {
+        MemoryUtil.memPutInt(to, Float.floatToRawIntBits(px) & ~7 | code & 7);
+        MemoryUtil.memPutInt(to + 4, Float.floatToRawIntBits(py) & ~7 | code >> 3 & 7);
+        MemoryUtil.memPutInt(to + 8, Float.floatToRawIntBits(pz) & ~3 | code >> 6 & 3);
+    }
+    /**
      * Colour ramps: NTM's fire (and phosphorus), balefire (green), black fire (dark, drawn over the frame, not added),
      * the flamethrower's gas (blue at the nozzle, then yellow and orange) and diesel (yellow, sooty).
      */
@@ -203,7 +226,7 @@ final class FireCubes {
             sheld[i] = hold;
             sday[i] = dayK;
             stype[i] = (byte) ramp;
-            ssize[i] = 1;
+            ssize[i] = ONE;
             sseen[i] = 0;
             last = 2;
             return true;
@@ -225,7 +248,7 @@ final class FireCubes {
         day[i] = dayK;
         held[i] = hold;
         type[i] = (byte) ramp;
-        size[i] = 1;
+        size[i] = ONE;
         stream[i] = false;
         timeScale[i] = 1F;
         return true;
@@ -250,9 +273,9 @@ final class FireCubes {
         az = nz;
     }
 
-    /** The last spawned cube's size (cubes a side, 1..3). */
-    void sized(int s) {
-        byte b = (byte) Math.clamp(s, 1, 3);
+    /** The last spawned cube's size (its edge in cubes: 1 one, 2 a lump of 2³ as one; FireLod's, between). */
+    void sized(float s) {
+        byte b = (byte) code(s);
         if (last == 2) ssize[snaps - 1] = b;
         else if (last == 1) size[count - 1] = b;
     }
@@ -573,10 +596,8 @@ final class FireCubes {
                 rgba = plain && d == 0F ? NIGHT[ramp][step] : plain && d == 1F ? DAY[ramp][step] : glow(lut, k4, a, d);
                 to = glowAt + (long) nGlow++ * STRIDE;
             }
-            // (its size in x's two lowest bits: a few millionths of a block)
-            MemoryUtil.memPutInt(to, Float.floatToRawIntBits(px) & ~3 | size[i] - 1);
-            MemoryUtil.memPutFloat(to + 4, py);
-            MemoryUtil.memPutFloat(to + 8, pz);
+            // (its size in the lowest bits: a millionth of its distance)
+            put(to, px, py, pz, size[i] & 255);
             MemoryUtil.memPutInt(to + 12, rgba);
         }
         // the frame's snapshots: held at a colour, never fading but by the eye
@@ -607,9 +628,7 @@ final class FireCubes {
                 rgba = plain && d == 0F ? NIGHT[ramp][step] : plain && d == 1F ? DAY[ramp][step] : glow(lut, k4, a, d);
                 to = glowAt + (long) nGlow++ * STRIDE;
             }
-            MemoryUtil.memPutInt(to, Float.floatToRawIntBits(px) & ~3 | ssize[i] - 1);
-            MemoryUtil.memPutFloat(to + 4, py);
-            MemoryUtil.memPutFloat(to + 8, pz);
+            put(to, px, py, pz, ssize[i] & 255);
             MemoryUtil.memPutInt(to + 12, rgba);
         }
         return (long) nDark << 32 | nGlow;

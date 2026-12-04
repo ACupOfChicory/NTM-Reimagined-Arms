@@ -55,7 +55,7 @@ final class CpuCubes implements FireCubeSim {
     }
 
     @Override
-    public void sized(int size) {
+    public void sized(float size) {
         cubes.sized(size);
     }
 

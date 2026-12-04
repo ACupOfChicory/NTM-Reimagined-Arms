@@ -23,11 +23,14 @@ const int FACES[36] = int[36](
 void main() {
     int c = FACES[gl_VertexID];
     vec3 corner = vec3(float(c & 1), float((c >> 1) & 1), float((c >> 2) & 1)) * 2.0 - 1.0;
-    // a lump of size³ cubes as one cube that big (its size in x's two lowest bits: FireCubes.size)
-    float size = float((floatBitsToInt(Center.x) & 3) + 1);
+    // a lump of size³ cubes as one cube that big; its size's code in the centre's lowest bits (x's three, y's three,
+    // z's two: FireCubes.code), 2 to the code/24 - 4 (the centre is from the camera: a millionth of its distance off)
+    int code = (floatBitsToInt(Center.x) & 7) | (floatBitsToInt(Center.y) & 7) << 3 | (floatBitsToInt(Center.z) & 3) << 6;
+    float size = exp2(float(code) / 24.0 - 4.0);
     vec3 pos = Center + corner * (size / 32.0);
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
-    // as bright as its size layers of cubes one behind another (each laid over the last by its alpha; added, at 0)
-    float a = Color.a, k = a > 0.002 ? (1.0 - pow(1.0 - a, size)) / a : size;
+    // as bright as its size layers of cubes one behind another (each laid over the last by its alpha; added, at 0);
+    // a cube under one (the shell's smaller ones, F10) as bright as one
+    float a = Color.a, layers = max(size, 1.0), k = a > 0.002 ? (1.0 - pow(1.0 - a, layers)) / a : layers;
     vertexColor = vec4(Color.rgb * k, a * k);
 }

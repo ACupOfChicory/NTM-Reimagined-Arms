@@ -2150,7 +2150,19 @@ public final class ParticleStand {
     }
 
     // a stream behind its thrower (fp: at its eye, an armour stand's 1.7775); the rifles from behind them (their casings in sight)
+    // the stand's -Dntmgunfeel.standEyeBack=<blocks>: the scene's eye that much further back along its look (12-04: the
+    // fire's LOD seen near, at 16 to 32 blocks and far)
+    private static final double EYE_BACK = Double.parseDouble(System.getProperty("ntmgunfeel.standEyeBack", "0"));
+
     private static Vec3 eye(Scene s) {
+        Vec3 e = sceneEye(s);
+        if (EYE_BACK == 0) return e;
+        float yaw = yaw(s) * ((float) Math.PI / 180F), pitch = pitch(s) * ((float) Math.PI / 180F);
+        Vec3 look = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        return e.subtract(look.scale(EYE_BACK));
+    }
+
+    private static Vec3 sceneEye(Scene s) {
         if (onBase(s)) return new Vec3(BASE[0], BASE[1] + 1.62 + (course(s.name) && !courseFar(s.name) ? 10 : 0), BASE[2]);
         if (s.name.equals("fire-p-gas-two")) return new Vec3(GX + 7, Y + 2.2, GZ - 7);
         if (demo(s.name)) return demoPoint(1.5, 3.2, 10.5);
@@ -2193,7 +2205,7 @@ public final class ParticleStand {
     private static float yaw(Scene s) {
         if (onBase(s)) return (float) BASE[3];
         if (demo(s.name)) {
-            Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(eye(s));
+            Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(sceneEye(s));
             return (float) Math.toDegrees(Math.atan2(-toward.x, toward.z));
         }
         if (s.name.equals("fire-pv") || s.name.equals("fire-pvn")) return 110F;
@@ -2206,7 +2218,7 @@ public final class ParticleStand {
     private static float pitch(Scene s) {
         if (onBase(s)) return courseFar(s.name) ? -6F : course(s.name) ? 25F : (float) BASE[4];
         if (demo(s.name)) {
-            Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(eye(s));
+            Vec3 toward = demoPoint(3.5, 0.6, 0).subtract(sceneEye(s));
             return (float) -Math.toDegrees(Math.atan2(toward.y, toward.horizontalDistance()));
         }
         if (streamNear(s.name)) return 0F;

@@ -51,9 +51,11 @@ class FireCubesWriteTest {
                 rgba = FireCubes.unit(lut[k4] * k) | FireCubes.unit(lut[k4 + 1] * k) << 8 | FireCubes.unit(lut[k4 + 2] * k) << 16 | FireCubes.unit(a * d) << 24;
                 to = glowAt + (long) nGlow++ * FireCubes.STRIDE;
             }
-            MemoryUtil.memPutInt(to, Float.floatToRawIntBits(px) & ~3 | c.size[i] - 1);
-            MemoryUtil.memPutFloat(to + 4, py);
-            MemoryUtil.memPutFloat(to + 8, pz);
+            // (12-04: the size's code in the centre's lowest bits, x's three, y's three, z's two)
+            int code = c.size[i] & 255;
+            MemoryUtil.memPutInt(to, Float.floatToRawIntBits(px) & ~7 | code & 7);
+            MemoryUtil.memPutInt(to + 4, Float.floatToRawIntBits(py) & ~7 | code >> 3 & 7);
+            MemoryUtil.memPutInt(to + 8, Float.floatToRawIntBits(pz) & ~3 | code >> 6 & 3);
             MemoryUtil.memPutInt(to + 12, rgba);
         }
         return (long) nDark << 32 | nGlow;

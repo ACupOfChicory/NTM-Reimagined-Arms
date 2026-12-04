@@ -736,9 +736,10 @@ final class FireStream {
         VoxelFire.ballCubes += n;
         for (int i = 0; i < n; i++) {
             float dx = r.range(-1F, 1F), dy = r.range(-1F, 1F), dz = r.range(-1F, 1F), len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-3F;
-            float sp = r.range(1.5F, 5F) / len;
-            VoxelFire.SIM.spawn(at.x + dx * 0.4, at.y + dy * 0.4 + 0.3, at.z + dz * 0.4, dx * sp, dy * sp + 1F, dz * sp, r.range(0.6F, 1.4F), at.y - 1,
-                    ramp, r.next() * 100F, 1.3F, day);
+            float sp = r.range(1.5F, 5F) / len, lod = FireLod.thin(FireLod.STREAM, at.x, at.y, at.z, r);
+            if (lod == 0F) continue;
+            FireLod.sized(VoxelFire.SIM.spawn(at.x + dx * 0.4, at.y + dy * 0.4 + 0.3, at.z + dz * 0.4, dx * sp, dy * sp + 1F, dz * sp, r.range(0.6F, 1.4F), at.y - 1,
+                    ramp, r.next() * 100F, 1.3F, day), lod);
         }
         FireLight.candidate(at.x, at.y + 1, at.z, 3, ramp);
     }
@@ -803,7 +804,10 @@ final class FireStream {
         for (int i = 0; i < 48; i++) {
             float dx = r.range(-1F, 1F), dy = r.range(-1F, 1F), dz = r.range(-1F, 1F);
             if (dx * dx + dy * dy + dz * dz > 1F) continue;
-            VoxelFire.SIM.spawn(s.px + dx * 0.28, s.py + dy * 0.28, s.pz + dz * 0.28, 0F, 0F, 0F, 1F, s.py - 1, ramp, 0F, 0F, day, r.range(0.02F, 0.25F));
+            // (new each frame: far off fewer and bigger by chance, FireLod)
+            float lod = FireLod.thin(FireLod.STREAM, s.px, s.py, s.pz, r);
+            if (lod == 0F) continue;
+            FireLod.sized(VoxelFire.SIM.spawn(s.px + dx * 0.28, s.py + dy * 0.28, s.pz + dz * 0.28, 0F, 0F, 0F, 1F, s.py - 1, ramp, 0F, 0F, day, r.range(0.02F, 0.25F)), lod);
         }
         s.carry += 220F * dt * VoxelFire.density();
         int k = (int) s.carry;
@@ -812,8 +816,10 @@ final class FireStream {
         for (int i = 0; i < k; i++) {
             float t = r.next();
             double x = s.lx + (s.px - s.lx) * t, y = s.ly + (s.py - s.ly) * t, z = s.lz + (s.pz - s.lz) * t;
-            VoxelFire.SIM.spawn(x + r.range(-0.2F, 0.2F), y + r.range(-0.2F, 0.2F), z + r.range(-0.2F, 0.2F), -tvx * 0.05F + r.range(-0.5F, 0.5F),
-                    -tvy * 0.05F + r.range(0F, 0.8F), -tvz * 0.05F + r.range(-0.5F, 0.5F), r.range(0.3F, 0.7F), y - 3, ramp, r.next() * 100F, 1F, day);
+            float lod = FireLod.thin(FireLod.STREAM, x, y, z, r);
+            if (lod == 0F) continue;
+            FireLod.sized(VoxelFire.SIM.spawn(x + r.range(-0.2F, 0.2F), y + r.range(-0.2F, 0.2F), z + r.range(-0.2F, 0.2F), -tvx * 0.05F + r.range(-0.5F, 0.5F),
+                    -tvy * 0.05F + r.range(0F, 0.8F), -tvz * 0.05F + r.range(-0.5F, 0.5F), r.range(0.3F, 0.7F), y - 3, ramp, r.next() * 100F, 1F, day), lod);
         }
     }
 

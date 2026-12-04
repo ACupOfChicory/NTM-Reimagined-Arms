@@ -27,6 +27,11 @@ final class FireMuzzleLook {
     /** On (1) or off (0), and how strong, by fuel. */
     static final double[] SHELL = {1, 1, 1, 1}, SHELL_R = {0.4, 0.4, 0.4, 0.4}, COLOUR = {1, 1, 1, 1}, FLICKER = {0.5, 0.5, 0.5, 0.5},
             RAGGED = {1, 1, 1, 1}, CHAOS = {0.5, 0.5, 0.5, 0.5};
+    /**
+     * The shell's cubes' size, its ragged tongues' and the pieces torn off it, times a sixteenth (12-04, the owner at
+     * shell_r 0.01: «нужно ещё меньше, всё равно толсто»).
+     */
+    static final double[] SHELL_SIZE = {1, 1, 1, 1};
     /** The shell's length (blocks; {@link #LEN_ALL}: the whole stream) and the share of it (and of a drop's life) it fades over. */
     static final double[] SHELL_LEN = {40, 40, 40, 40}, SHELL_FADE = {0.4, 0.4, 0.4, 0.4};
     static final double LEN_ALL = 40;
@@ -137,7 +142,11 @@ final class FireMuzzleLook {
         // the shell out from near the jet at the nozzle to its whole width a block out, and wider on by its growth
         double wide = SHELL_R[fuel] + SHELL_GROW[fuel] * Math.max(0, d.out - 1), r0 = wide - SHELL_R[fuel] * 0.7 * (1 - Math.min(1, d.out)), t = VoxelFire.clock;
         float core = (float) CORE[fuel], edge = (float) EDGE[fuel], middle = core + (edge - core) * MIDDLE;
+        // (far off one in lod² of its cubes kept, bigger, the rest shrunk away: FireLod)
+        float lod = FireLod.size(FireLod.SHELL, d.position.x, d.position.y, d.position.z), small = (float) SHELL_SIZE[fuel];
         for (int i = 0; i < n; i++) {
+            float kept = FireLod.held(lod, hash(d.id, i, 5));
+            if (kept <= 0F) continue;
             double turn = 2 * Math.PI * hash(d.id, i, 1), r = r0 * (0.7 + 0.3 * hash(d.id, i, 2));
             // bulges going round it (ragged)
             // (the game's sine table: four per cube, 6 000 cubes a frame under many streams)
@@ -147,12 +156,13 @@ final class FireMuzzleLook {
             float rr = (float) Math.min(1, r / Math.max(1e-3, wide));
             float held = COLOUR[fuel] >= 0.5 ? middle + (edge - middle) * rr * rr - 0.08F * fl : SHELL_HELD;
             int size = chaos > 0 ? lump(fuel, hash(d.id, i, 4)) : 1;
-            lump(x, y, z, size, ramp, day, Math.clamp(held, 0F, 0.95F));
+            lump(x, y, z, size * small * kept, ramp, day, Math.clamp(held, 0F, 0.95F));
             // a piece torn off: on its own, flying out from the jet, burning out
             if (tear > 0 && r > 1e-6 && VoxelFire.STREAM_RNG.next() < tear * f * dt) {
                 double out = 1.5 + VoxelFire.STREAM_RNG.next();
-                VoxelFire.SIM.spawn(x, y, z, (float) ((u.x * c + w.x * s) / r * out + d.velocity.x * 0.2), (float) ((u.y * c + w.y * s) / r * out + d.velocity.y * 0.2),
-                        (float) ((u.z * c + w.z * s) / r * out + d.velocity.z * 0.2), VoxelFire.STREAM_RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.STREAM_RNG.next(), 1F, day);
+                if (VoxelFire.SIM.spawn(x, y, z, (float) ((u.x * c + w.x * s) / r * out + d.velocity.x * 0.2), (float) ((u.y * c + w.y * s) / r * out + d.velocity.y * 0.2),
+                        (float) ((u.z * c + w.z * s) / r * out + d.velocity.z * 0.2), VoxelFire.STREAM_RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.STREAM_RNG.next(), 1F, day))
+                    VoxelFire.SIM.sized(small * lod);
             }
         }
     }
@@ -177,10 +187,12 @@ final class FireMuzzleLook {
         float sx = r.range(-side, side), sz = r.range(-side, side);
         float vx = (float) v.x * 0.2F + sx, vy = (float) v.y * 0.2F + r.range(0, calm), vz = (float) v.z * 0.2F + sz;
         float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
-        int size = 1;
+        // (far off bigger and fewer: FireLod)
+        float size = FireLod.thin(FireLod.STREAM, p.x, p.y, p.z, r);
+        if (size == 0F) return;
         if (RAGGED[fuel] >= 0.5) {
             double chaos = CHAOS[fuel];
-            size = lump(fuel, r.next() * (1F / Math.max(f, 1e-3F)));
+            size *= lump(fuel, r.next() * (1F / Math.max(f, 1e-3F))) * (float) SHELL_SIZE[fuel];
             // torn off: flung aside out of the jet, burning out sooner
             if (r.next() < 0.5 * chaos * f) {
                 double turn = r.next() * 2 * Math.PI, fling = 1.5 + 2 * r.next();
@@ -197,7 +209,7 @@ final class FireMuzzleLook {
             from = Math.clamp(f * (0.25F + 0.35F * off - 0.3F * fl), 0F, 0.8F);
         }
         // the lump one cube that big (12-03: a 3-lump was 27 cubes moving as one)
-        if (VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, from)) VoxelFire.SIM.sized(size);
+        FireLod.sized(VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, from), size);
         if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
     }
 
@@ -211,8 +223,8 @@ final class FireMuzzleLook {
 
     // a lump size cubes a side about a point (one cube that big, as bright as its size³: FireCubes.size), held at a
     // colour, drawn this frame
-    private static void lump(double x, double y, double z, int size, int ramp, float day, float held) {
-        if (VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, Math.max(held, 1e-3F)) && size > 1) VoxelFire.SIM.sized(size);
+    private static void lump(double x, double y, double z, float size, int ramp, float day, float held) {
+        FireLod.sized(VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, Math.max(held, 1e-3F)), size);
     }
 
     // 0..1 from three numbers
