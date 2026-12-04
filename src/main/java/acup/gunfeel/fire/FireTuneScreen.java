@@ -17,6 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.fml.loading.FMLPaths;
 
 import acup.gunfeel.GunFeel;
+import acup.gunfeel.fire.FireTune.Row;
+import acup.gunfeel.fire.FireTune.Sheet;
+import acup.gunfeel.fire.FireTune.Toggle;
 
 /**
  * TEMPORARY, the owner's test jar (11-21): «сделай мне просто, чтобы я сам мог в игре настроить как лучше, для каждого
@@ -27,25 +30,6 @@ final class FireTuneScreen extends Screen {
     static final String FILE = "ntmgunfeel-fire-tune.txt";
     static final int[] FUELS = {FireStreamDrops.DIESEL, FireStreamDrops.GAS, FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE};
     static final String[] NAMES = {"Дизель", "Газ", "Напалм", "Balefire"};
-
-    /**
-     * A setting: its key in the file, its label (%s: the value), its values by fuel, range, step (the wheel's and a drag's;
-     * with Shift a tenth of it), hint, and its label at its most when that means something else ("вся струя").
-     */
-    record Row(String key, String label, double[] values, double min, double max, double step, String hint, String top) {
-        Row(String key, String label, double[] values, double min, double max, double step, String hint) {
-            this(key, label, values, min, max, step, hint, null);
-        }
-
-        /** The fine step (Shift): a tenth, but a whole count's one. */
-        double fine() {
-            return step >= 1 ? step : step / 10;
-        }
-
-        String text(double v) {
-            return top != null && v >= max - 1e-9 ? top : label.formatted(number(v, fine()));
-        }
-    }
 
     // (the tongues' three, X2227's, are gone: on the stand 11-23 at their least and most neither the drops nor the frames
     // changed past a frame's own chance; they stay X2223's)
@@ -83,13 +67,6 @@ final class FireTuneScreen extends Screen {
     };
     /** The stream's own (the first three rows); the looks' rows after them. */
     static final int STREAM_ROWS = 3;
-
-    /** A look's switch by fuel (1 on, 0 off): its key in the file, its slider's row. */
-    record Toggle(String key, String name, double[] values) {
-        boolean on(int fuel) {
-            return values[fuel] >= 0.5;
-        }
-    }
 
     static final Toggle[] TOGGLES = {
             new Toggle("shell", "Оболочка", FireMuzzleLook.SHELL),
@@ -129,7 +106,7 @@ final class FireTuneScreen extends Screen {
     static final Toggle[] LOD_TOGGLES = {new Toggle("on", "LOD", FireLod.ON)};
     static final double[][] FIRST_LOD = new double[LOD_ROWS.length + 1][];
     static {
-        for (int r = 0; r < LOD_ROWS.length; r++) FIRST_LOD[r] = LOD_ROWS[r].values.clone();
+        for (int r = 0; r < LOD_ROWS.length; r++) FIRST_LOD[r] = LOD_ROWS[r].values().clone();
         FIRST_LOD[LOD_ROWS.length] = FireLod.ON.clone();
     }
     // the kind whose LOD is shown, kept between opens
@@ -141,12 +118,12 @@ final class FireTuneScreen extends Screen {
 
     static final double[][] FIRST_ON = new double[ALL_TOGGLES.length][];
     static {
-        for (int t = 0; t < ALL_TOGGLES.length; t++) FIRST_ON[t] = ALL_TOGGLES[t].values.clone();
+        for (int t = 0; t < ALL_TOGGLES.length; t++) FIRST_ON[t] = ALL_TOGGLES[t].values().clone();
     }
     // X2223's, for «Сбросить» (FIRST: the first page's, in ROWS' order; FIRST_ALL: every row's, in ALL_ROWS')
     static final double[][] FIRST_ALL = new double[ALL_ROWS.length][];
     static {
-        for (int r = 0; r < ALL_ROWS.length; r++) FIRST_ALL[r] = ALL_ROWS[r].values.clone();
+        for (int r = 0; r < ALL_ROWS.length; r++) FIRST_ALL[r] = ALL_ROWS[r].values().clone();
     }
     static final double[][] FIRST = java.util.Arrays.copyOf(FIRST_ALL, ROWS.length);
 
@@ -191,10 +168,10 @@ final class FireTuneScreen extends Screen {
         for (int i = 0; i < toggles.length; i++) {
             Toggle t = toggles[i];
             addRenderableWidget(Button.builder(Component.literal(switchText(t, fuel)), b -> {
-                t.values[fuel] = t.on(fuel) ? 0 : 1;
+                t.values()[fuel] = t.on(fuel) ? 0 : 1;
                 b.setMessage(Component.literal(switchText(t, fuel)));
                 save();
-            }).tooltip(Tooltip.create(Component.literal("Включить или выключить: " + t.name.toLowerCase(Locale.ROOT) + "."))).bounds(x + i * (sw + 4), SWITCHES_Y, sw, 20).build());
+            }).tooltip(Tooltip.create(Component.literal("Включить или выключить: " + t.name().toLowerCase(Locale.ROOT) + "."))).bounds(x + i * (sw + 4), SWITCHES_Y, sw, 20).build());
         }
         // the left column: the stream's three and the shell's first four (the first half); the right: the rest
         int half = (rows.length + 1) / 2;
@@ -231,14 +208,14 @@ final class FireTuneScreen extends Screen {
 
     /** X2223's values back (the looks at the nozzle as they come: on). */
     static void reset() {
-        for (int r = 0; r < ALL_ROWS.length; r++) System.arraycopy(FIRST_ALL[r], 0, ALL_ROWS[r].values, 0, FIRST_ALL[r].length);
-        for (int t = 0; t < ALL_TOGGLES.length; t++) System.arraycopy(FIRST_ON[t], 0, ALL_TOGGLES[t].values, 0, FIRST_ON[t].length);
-        for (int r = 0; r < LOD_ROWS.length; r++) System.arraycopy(FIRST_LOD[r], 0, LOD_ROWS[r].values, 0, FIRST_LOD[r].length);
+        for (int r = 0; r < ALL_ROWS.length; r++) System.arraycopy(FIRST_ALL[r], 0, ALL_ROWS[r].values(), 0, FIRST_ALL[r].length);
+        for (int t = 0; t < ALL_TOGGLES.length; t++) System.arraycopy(FIRST_ON[t], 0, ALL_TOGGLES[t].values(), 0, FIRST_ON[t].length);
+        for (int r = 0; r < LOD_ROWS.length; r++) System.arraycopy(FIRST_LOD[r], 0, LOD_ROWS[r].values(), 0, FIRST_LOD[r].length);
         System.arraycopy(FIRST_LOD[LOD_ROWS.length], 0, FireLod.ON, 0, FireLod.ON.length);
     }
 
     static String switchText(Toggle t, int fuel) {
-        return t.name + ": " + (t.on(fuel) ? "вкл" : "выкл");
+        return t.name() + ": " + (t.on(fuel) ? "вкл" : "выкл");
     }
 
     /** The lines under the sliders (the check: they fit; each slider shows its value, the values' lines are gone). */
@@ -261,26 +238,13 @@ final class FireTuneScreen extends Screen {
         Minecraft.getInstance().gui.setScreen(null);
     }
 
-    // one fuel's values as a line
-    private static String line(int c) {
-        StringBuilder b = new StringBuilder(NAMES[c]).append(':');
-        for (Row r : ALL_ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[FUELS[c]], r.fine()));
-        for (Toggle t : ALL_TOGGLES) b.append(' ').append(t.key).append('=').append(t.on(FUELS[c]) ? 1 : 0);
-        return b.toString();
-    }
-
-    // one kind's LOD as a line
-    private static String lodLine(int k) {
-        StringBuilder b = new StringBuilder("LOD ").append(FireLod.NAMES[k]).append(':');
-        for (Toggle t : LOD_TOGGLES) b.append(' ').append(t.key).append('=').append(t.on(k) ? 1 : 0);
-        for (Row r : LOD_ROWS) b.append(' ').append(r.key).append('=').append(number(r.values[k], r.fine()));
-        return b.toString();
-    }
+    // the file's lines: a fuel's (its settings, then its switches), a fire's kind's LOD («LOD <kind>:», its switch first)
+    static final Sheet FUEL_LINES = new Sheet("", NAMES, FUELS, ALL_ROWS, ALL_TOGGLES);
+    static final Sheet LOD_LINES = new Sheet("LOD ", FireLod.NAMES, java.util.stream.IntStream.range(0, FireLod.NAMES.length).toArray(), LOD_ROWS, LOD_TOGGLES);
 
     /** A value with as many digits as its step has (the check's too). */
     static String number(double v, double step) {
-        int digits = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : step >= 0.001 ? 3 : 4;
-        return String.format(Locale.ROOT, "%." + digits + "f", v);
+        return FireTune.number(v, step);
     }
 
     static Path file() {
@@ -292,30 +256,7 @@ final class FireTuneScreen extends Screen {
         try {
             Path f = file();
             if (!Files.exists(f)) return;
-            for (String l : Files.readAllLines(f)) {
-                int colon = l.indexOf(':');
-                if (colon < 0) continue;
-                String name = l.substring(0, colon).trim();
-                boolean lod = name.startsWith("LOD ");
-                int c = lod ? List.of(FireLod.NAMES).indexOf(name.substring(4).trim()) : List.of(NAMES).indexOf(name);
-                if (c < 0) continue;
-                for (String kv : l.substring(colon + 1).trim().split("\\s+")) {
-                    String[] p = kv.split("=");
-                    if (p.length != 2) continue;
-                    double v;
-                    try {
-                        v = Double.parseDouble(p[1]);
-                    } catch (NumberFormatException e) {
-                        GunFeel.LOGGER.error("[fire-tune] not a number, left as it was: {}", kv);
-                        continue;
-                    }
-                    if (!Double.isFinite(v)) continue;
-                    for (Row r : lod ? LOD_ROWS : ALL_ROWS)
-                        if (r.key.equals(p[0])) r.values[lod ? c : FUELS[c]] = Math.clamp(v, r.min, r.max);
-                    for (Toggle t : lod ? LOD_TOGGLES : ALL_TOGGLES)
-                        if (t.key.equals(p[0])) t.values[lod ? c : FUELS[c]] = v >= 0.5 ? 1 : 0;
-                }
-            }
+            FireTune.read(Files.readAllLines(f), new Sheet[] {LOD_LINES, FUEL_LINES}, kv -> GunFeel.LOGGER.error("[fire-tune] not a number, left as it was: {}", kv));
             GunFeel.LOGGER.info("[fire-tune] read {}: {}", f, String.join(" | ", Files.readAllLines(f)));
         } catch (Exception e) {
             // a broken file: X2223's values (and said: 11-23 the owner's file was not known to be read or kept)
@@ -326,8 +267,8 @@ final class FireTuneScreen extends Screen {
     static void save() {
         try {
             List<String> out = new ArrayList<>();
-            for (int c = 0; c < FUELS.length; c++) out.add(line(c));
-            for (int k = 0; k < FireLod.NAMES.length; k++) out.add(lodLine(k));
+            for (int c = 0; c < FUELS.length; c++) out.add(FireTune.line(FUEL_LINES, c, false));
+            for (int k = 0; k < FireLod.NAMES.length; k++) out.add(FireTune.line(LOD_LINES, k, true));
             Path f = file();
             Files.createDirectories(f.getParent());
             Files.write(f, out);
@@ -343,26 +284,26 @@ final class FireTuneScreen extends Screen {
         final int fuel;
 
         Slider(Row row, int fuel, int x, int y, int w, int h) {
-            super(x, y, w, h, Component.literal(row.text(row.values[fuel])), (row.values[fuel] - row.min) / (row.max - row.min));
+            super(x, y, w, h, Component.literal(row.text(row.values()[fuel])), (row.values()[fuel] - row.min()) / (row.max() - row.min()));
             this.row = row;
             this.fuel = fuel;
-            setTooltip(Tooltip.create(Component.literal(row.hint)));
+            setTooltip(Tooltip.create(Component.literal(row.hint())));
         }
 
         // the value under the handle, to the step (with Shift its tenth)
         private double target() {
-            double v = row.min + value * (row.max - row.min), st = Minecraft.getInstance().hasShiftDown() ? row.fine() : row.step;
-            return Math.clamp(Math.round(v / st) * st, row.min, row.max);
+            double v = row.min() + value * (row.max() - row.min()), st = Minecraft.getInstance().hasShiftDown() ? row.fine() : row.step();
+            return Math.clamp(Math.round(v / st) * st, row.min(), row.max());
         }
 
         // the wheel over it: a step up or down (with Shift its tenth), kept at once
         @Override
         public boolean mouseScrolled(double mx, double my, double sx, double sy) {
             if (sy == 0) return false;
-            double st = Minecraft.getInstance().hasShiftDown() ? row.fine() : row.step;
-            double v = Math.clamp(Math.round((row.values[fuel] + Math.signum(sy) * st) / row.fine()) * row.fine(), row.min, row.max);
-            row.values[fuel] = v;
-            value = (v - row.min) / (row.max - row.min);
+            double st = Minecraft.getInstance().hasShiftDown() ? row.fine() : row.step();
+            double v = Math.clamp(Math.round((row.values()[fuel] + Math.signum(sy) * st) / row.fine()) * row.fine(), row.min(), row.max());
+            row.values()[fuel] = v;
+            value = (v - row.min()) / (row.max() - row.min());
             setMessage(Component.literal(row.text(v)));
             save();
             return true;
@@ -375,7 +316,7 @@ final class FireTuneScreen extends Screen {
 
         @Override
         protected void applyValue() {
-            row.values[fuel] = target();
+            row.values()[fuel] = target();
         }
 
         @Override
