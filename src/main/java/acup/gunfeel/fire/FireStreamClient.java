@@ -180,6 +180,10 @@ final class FireStreamClient {
 
     static FireStreamDrops.World world(ClientLevel level) {
         return new FireStreamDrops.World() {
+            // the game's smoke off the stream (FireAmbient)
+            final FireAmbient.Smoke smoke = (thick, x, y, z, vx, vy, vz) -> level.addParticle(thick ? net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE
+                    : net.minecraft.core.particles.ParticleTypes.SMOKE, x, y, z, vx, vy, vz);
+
             public FireStreamDrops.Hit hit(Vec3d fromD, Vec3d toD, int owner) {
                 Vec3 from = Vecs.mc(fromD), to = Vecs.mc(toD);
                 var h = PassableClip.clip(level, from, to);
@@ -230,10 +234,10 @@ final class FireStreamClient {
                 int ramp = FireStream.RAMP[d.fuel];
                 float hold = FireStreamDrops.HOLD[d.fuel], hot = d.day * young((float) d.out);
                 // its looks at the nozzle (the owner's F10, FireMuzzleLook: a fire shell, colour, ragged edges)
-                FireMuzzleLook.cube(d, ramp, d.day * (1F - hot), FireMuzzleLook.held(d, hold + (WHITE - hold) * hot));
-                FireMuzzleLook.shell(d, ramp, d.day);
+                FireMuzzleLook.cube(VoxelFire.SIM, d, ramp, d.day * (1F - hot), FireMuzzleLook.held(d, hold + (WHITE - hold) * hot, VoxelFire.clock));
+                FireMuzzleLook.shell(VoxelFire.SIM, VoxelFire.STREAM_RNG, VoxelFire.clock, d, ramp, d.day);
                 // what flies off it (the owner's F10, 12-03: sparks, embers, smoke, drips)
-                FireAmbient.around(level, d, ramp);
+                FireAmbient.around(VoxelFire.SIM, VoxelFire.RNG, smoke, level.getMinY(), d, ramp);
                 if (hot > 0F) halo(p.x(), p.y(), p.z(), ramp, hot, VoxelFire.STREAM_RNG);
                 if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
                 // the stream's light: its drops' middle (streamLights); the stand's before (a light at every third
@@ -261,7 +265,7 @@ final class FireStreamClient {
             public void tongue(int fuel, Vec3d atD, Vec3d velocityD, float day, float calm, double out, int owner) {
                 Vec3 at = Vecs.mc(atD), velocity = Vecs.mc(velocityD);
                 if (!FireMuzzleLook.onTongues(fuel, out)) FireStreamClient.puff(level, at, 1, FireStream.RAMP[fuel], velocity, day, calm);
-                else FireMuzzleLook.tongue(level, at, fuel, FireStream.RAMP[fuel], velocity, day, calm, out, owner);
+                else lookTongue(level, at, fuel, FireStream.RAMP[fuel], velocity, day, calm, out, owner);
             }
 
             public void fall(int fuel, Vec3d atD, Vec3d vD, float day) {
@@ -294,6 +298,18 @@ final class FireStreamClient {
         var h = level.clip(new ClipContext(at, at.add(0, -6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY,
                 net.minecraft.world.phys.shapes.CollisionContext.empty()));
         return h.getType() == HitResult.Type.BLOCK ? h.getLocation().y : at.y - 6;
+    }
+
+    // a tongue by the nozzle with its looks (FireMuzzleLook.tongue), from a point jittered about the drop (its calm of
+    // 0.05 blocks), not through a block
+    static void lookTongue(ClientLevel level, Vec3 at, int fuel, int ramp, Vec3 v, float day, float calm, double out, int owner) {
+        var r = VoxelFire.STREAM_RNG;
+        double floor = floor(level, at);
+        float jitter = 0.05F * calm;
+        Vec3 p = at.add(r.range(-jitter, jitter), r.range(-jitter, jitter), r.range(-jitter, jitter));
+        if (PassableClip.clip(level, at, p).getType() == HitResult.Type.BLOCK) p = at;
+        FireMuzzleLook.tongue(VoxelFire.SIM, r, VoxelFire.clock, Vecs.of(p), floor, fuel, ramp, Vecs.of(v), day, calm, out, owner,
+                ParticleStandHooks.ON ? FireStreamProbe::tongue : null);
     }
 
     // the demo's puff: tongues off a point, drifting a fifth of the way they were going, aside and up calm (0..1) of the

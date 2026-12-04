@@ -205,22 +205,46 @@ final class CpuCubes implements FireCubeSim {
         return new Batch(buffer, 0, (int) n, darkAt, (int) (n >>> 32));
     }
 
+    /** The game's blocks met going from one point to the other (the client's level, the server's, a test's). */
+    @FunctionalInterface
+    interface Clip {
+        net.minecraft.world.phys.BlockHitResult clip(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to);
+    }
+
     /** The game's blocks for the cubes ({@link FireCubes.Walls}): what {@code clip} meets, its face and point. */
-    static FireCubes.Walls walls(FireLumpsMotion.Clip clip) {
-        return (fx, fy, fz, tx, ty, tz, hit) -> {
-            var r = clip.clip(new net.minecraft.world.phys.Vec3(fx, fy, fz), new net.minecraft.world.phys.Vec3(tx, ty, tz));
-            if (r.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return false;
-            var d = r.getDirection();
-            var at = r.getLocation();
-            hit.x = at.x;
-            hit.y = at.y;
-            hit.z = at.z;
-            hit.stepX = d.getStepX();
-            hit.stepY = d.getStepY();
-            hit.stepZ = d.getStepZ();
-            hit.inside = r.isInside();
-            return true;
-        };
+    static FireCubes.Walls walls(Clip clip) {
+        return (fx, fy, fz, tx, ty, tz, hit) -> hit(clip.clip(new net.minecraft.world.phys.Vec3(fx, fy, fz), new net.minecraft.world.phys.Vec3(tx, ty, tz)), hit);
+    }
+
+    /** {@link #walls}, keeping its last clip's own result (the block it met, for the server's lumps). */
+    static final class Recorded implements FireCubes.Walls {
+        private final Clip clip;
+        net.minecraft.world.phys.BlockHitResult last;
+
+        Recorded(Clip clip) {
+            this.clip = clip;
+        }
+
+        @Override
+        public boolean clip(double fx, double fy, double fz, double tx, double ty, double tz, FireCubes.Hit hit) {
+            last = clip.clip(new net.minecraft.world.phys.Vec3(fx, fy, fz), new net.minecraft.world.phys.Vec3(tx, ty, tz));
+            return hit(last, hit);
+        }
+    }
+
+    // a clip's result into core's hit: true when it met a block
+    private static boolean hit(net.minecraft.world.phys.BlockHitResult r, FireCubes.Hit hit) {
+        if (r.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return false;
+        var d = r.getDirection();
+        var at = r.getLocation();
+        hit.x = at.x;
+        hit.y = at.y;
+        hit.z = at.z;
+        hit.stepX = d.getStepX();
+        hit.stepY = d.getStepY();
+        hit.stepZ = d.getStepZ();
+        hit.inside = r.isInside();
+        return true;
     }
 
     /**

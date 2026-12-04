@@ -157,7 +157,7 @@ final class FireCubesOld {
      */
     final byte[] size;
     final boolean[] stream;
-    FireLumpsMotion.Clip obstacles;
+    CpuCubes.Clip obstacles;
     /** Whether a block is air (null: never asked, every step clipped). */
     interface Open {
         boolean air(int x, int y, int z);

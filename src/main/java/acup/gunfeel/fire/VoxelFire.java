@@ -604,7 +604,7 @@ public final class VoxelFire {
 
     /** The last cube born sized {@code s} (FireLod's), if it was born and is not one. */
     static void sized(boolean born, float s) {
-        if (born && s != 1F) SIM.sized(s);
+        SIM.sized(born, s);
     }
 
     // ---------------------------------------------------------------- the view
@@ -1336,12 +1336,12 @@ public final class VoxelFire {
     }
 
     // Fixed server ticks, with the next tick interpolated for any frame rate; collision queries are the same sweeps.
-    static void lumpAdvance(Lump l, float dt, FireLumpsMotion.Clip world) {
+    static void lumpAdvance(Lump l, float dt, CpuCubes.Clip world) {
         l.phase += dt * FireLumpsMotion.TICKS;
         for (;;) {
             if (!l.nextReady) {
                 l.next.set(l.motion);
-                if (l.next.face < 0 || l.next.sliding) FireLumpsMotion.step(l.next, world);
+                if (l.next.face < 0 || l.next.sliding) FireLumpsMotion.step(l.next, CpuCubes.walls(world), new FireCubes.Hit());
                 l.nextReady = true;
             }
             if (l.phase < 1) break;

@@ -341,7 +341,9 @@ public final class FireLumps {
         }
         boolean sliding = l.sliding;
         Vec3 from = new Vec3(l.x, l.y, l.z);
-        BlockHitResult block = FireLumpsMotion.step(l, world::clip);
+        var walls = new CpuCubes.Recorded(world::clip);
+        FireLumpsMotion.step(l, walls, new FireCubes.Hit());
+        BlockHitResult block = walls.last;
         Vec3 end = block.getType() == HitResult.Type.BLOCK ? block.getLocation() : new Vec3(l.x, l.y, l.z);
         if (sliding && !l.sliding) l.age = 0;
         LivingEntity mob = null;

@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 final class FireStream {
     static final int DIESEL = 0, GAS = 1, NAPALM = 2, BALEFIRE = 3;
     static final int[] RAMP = {FireCubes.DIESEL, FireCubes.GAS, FireCubes.FIRE, FireCubes.BALEFIRE};
-    static final float FALL = 8F;
+    static final float FALL = FireAmbient.FALL;
     static final int PATH = 200;
     static final float BEND = 2.5F;
     private static final float[] OFF = new float[4];
