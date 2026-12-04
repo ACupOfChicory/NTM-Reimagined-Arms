@@ -1,5 +1,7 @@
 package acup.gunfeel.fire;
 
+import acup.gunfeel.Vec3d;
+
 import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -100,9 +102,9 @@ final class FireMuzzleLook {
 
     /** The drop's own cube drawn in a lump of its size (ragged), or alone. */
     static void cube(FireStreamDrops.Drop d, int ramp, float day, float held) {
-        Vec3 p = d.position;
+        Vec3d p = d.position;
         int size = RAGGED[d.fuel] >= 0.5 && share(d.out) > 0F ? lump(d.fuel, hash(d.id, 0, 11)) : 1;
-        lump(p.x, p.y, p.z, size, ramp, day, held);
+        lump(p.x(), p.y(), p.z(), size, ramp, day, held);
     }
 
     /**
@@ -137,13 +139,13 @@ final class FireMuzzleLook {
         int n = budget < 1F ? (int) want + (VoxelFire.STREAM_RNG.next() < want % 1 ? 1 : 0) : (int) Math.round(want);
         if (n <= 0) return;
         // across its way: two ways at right angles to it
-        Vec3 a = d.axis.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : d.axis.normalize();
-        Vec3 u = Math.abs(a.y) > 0.9 ? new Vec3(1, 0, 0).cross(a).normalize() : new Vec3(0, 1, 0).cross(a).normalize(), w = a.cross(u);
+        Vec3d a = d.axis.lengthSqr() < 1e-9 ? new Vec3d(1, 0, 0) : d.axis.normalize();
+        Vec3d u = Math.abs(a.y()) > 0.9 ? new Vec3d(1, 0, 0).cross(a).normalize() : new Vec3d(0, 1, 0).cross(a).normalize(), w = a.cross(u);
         // the shell out from near the jet at the nozzle to its whole width a block out, and wider on by its growth
         double wide = SHELL_R[fuel] + SHELL_GROW[fuel] * Math.max(0, d.out - 1), r0 = wide - SHELL_R[fuel] * 0.7 * (1 - Math.min(1, d.out)), t = VoxelFire.clock;
         float core = (float) CORE[fuel], edge = (float) EDGE[fuel], middle = core + (edge - core) * MIDDLE;
         // (far off one in lod² of its cubes kept, bigger, the rest shrunk away: FireLod)
-        float lod = FireLod.size(FireLod.SHELL, d.position.x, d.position.y, d.position.z), small = (float) SHELL_SIZE[fuel];
+        float lod = FireLod.size(FireLod.SHELL, d.position.x(), d.position.y(), d.position.z()), small = (float) SHELL_SIZE[fuel];
         for (int i = 0; i < n; i++) {
             float kept = FireLod.held(lod, hash(d.id, i, 5));
             if (kept <= 0F) continue;
@@ -152,7 +154,7 @@ final class FireMuzzleLook {
             // (the game's sine table: four per cube, 6 000 cubes a frame under many streams)
             if (chaos > 0) r *= 1 + chaos * 0.7 * (0.5 * Mth.sin((float) (5 * turn + t * 9 + d.owner)) + 0.5 * Mth.sin((float) (3 * turn - t * 13 + i)));
             double along = (hash(d.id, i, 3) - 0.5) * 0.15, c = Mth.cos((float) turn) * r, s = Mth.sin((float) turn) * r;
-            double x = d.line.x + u.x * c + w.x * s + a.x * along, y = d.line.y + u.y * c + w.y * s + a.y * along, z = d.line.z + u.z * c + w.z * s + a.z * along;
+            double x = d.line.x() + u.x() * c + w.x() * s + a.x() * along, y = d.line.y() + u.y() * c + w.y() * s + a.y() * along, z = d.line.z() + u.z() * c + w.z() * s + a.z() * along;
             float rr = (float) Math.min(1, r / Math.max(1e-3, wide));
             float held = COLOUR[fuel] >= 0.5 ? middle + (edge - middle) * rr * rr - 0.08F * fl : SHELL_HELD;
             int size = chaos > 0 ? lump(fuel, hash(d.id, i, 4)) : 1;
@@ -160,8 +162,8 @@ final class FireMuzzleLook {
             // a piece torn off: on its own, flying out from the jet, burning out
             if (tear > 0 && r > 1e-6 && VoxelFire.STREAM_RNG.next() < tear * f * dt) {
                 double out = 1.5 + VoxelFire.STREAM_RNG.next();
-                if (VoxelFire.SIM.spawn(x, y, z, (float) ((u.x * c + w.x * s) / r * out + d.velocity.x * 0.2), (float) ((u.y * c + w.y * s) / r * out + d.velocity.y * 0.2),
-                        (float) ((u.z * c + w.z * s) / r * out + d.velocity.z * 0.2), VoxelFire.STREAM_RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.STREAM_RNG.next(), 1F, day))
+                if (VoxelFire.SIM.spawn(x, y, z, (float) ((u.x() * c + w.x() * s) / r * out + d.velocity.x() * 0.2), (float) ((u.y() * c + w.y() * s) / r * out + d.velocity.y() * 0.2),
+                        (float) ((u.z() * c + w.z() * s) / r * out + d.velocity.z() * 0.2), VoxelFire.STREAM_RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.STREAM_RNG.next(), 1F, day))
                     VoxelFire.SIM.sized(small * lod);
             }
         }

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import net.minecraft.world.phys.Vec3;
+import acup.gunfeel.Vec3d;
 
 /**
  * The owner 11-23 on X2231, the gas: «первые пару метров она идёт с подъёмом, потом уходит вниз, потом идёт вверх»,
@@ -21,9 +21,9 @@ class GasNoDipTest {
     // the drops' mean height every half block 0.5..11 out along the look (blocks over the eye)
     static double[] heights(double pitchDown) {
         double p = Math.toRadians(pitchDown);
-        Vec3 eye = new Vec3(0, 50, 0), aim = new Vec3(Math.cos(p), -Math.sin(p), 0), right = new Vec3(0, 0, 1), up = right.cross(aim);
-        Vec3 muzzle = eye.add(aim).add(right.scale(0.28)).add(0, -0.32, 0);
-        Vec3 spawn = eye.add(aim.scale(0.75)).add(up.scale(-0.0625)).add(right.scale(0.25));
+        Vec3d eye = new Vec3d(0, 50, 0), aim = new Vec3d(Math.cos(p), -Math.sin(p), 0), right = new Vec3d(0, 0, 1), up = right.cross(aim);
+        Vec3d muzzle = eye.add(aim).add(right.scale(0.28)).add(0, -0.32, 0);
+        Vec3d spawn = eye.add(aim.scale(0.75)).add(up.scale(-0.0625)).add(right.scale(0.25));
         var sim = new FireStreamDrops(31);
         double[] sum = new double[22], n = new double[22];
         for (int i = 0; i < 150; i++) {
@@ -31,15 +31,15 @@ class GasNoDipTest {
             e.spawn = spawn;
             boolean count = i >= 60;
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 at, int c, Vec3 v, float day) { }
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d at, int c, Vec3d v, float day) { }
                 public void drop(FireStreamDrops.Drop d) {
                     if (d.id < 0 || !count) return;
-                    Vec3 o = d.position.subtract(eye);
+                    Vec3d o = d.position.subtract(eye);
                     int k = (int) Math.round(o.dot(aim) * 2) - 1;
                     if (k < 0 || k >= 22) return;
-                    sum[k] += o.y;
+                    sum[k] += o.y();
                     n[k]++;
                 }
             });

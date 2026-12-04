@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import net.minecraft.world.phys.Vec3;
+import acup.gunfeel.Vec3d;
 
 /**
  * TEMPORARY, with FireTuneScreen. The owner on X2233 (11-23): «Ширина у дула» at 1.5 seen only on the gas, the others
@@ -19,27 +19,27 @@ class MuzzleWidthTest {
     // within 2 blocks of the nozzle, 3 s of a still gun: drops' and tongues' rms off the line across and up (blocks)
     static double[] near(int fuel) {
         var sim = new FireStreamDrops(31);
-        FireBulletFlight flight = fuel == FireStreamDrops.GAS ? FireStreamPhysicsTest.GAS : FireStreamPhysicsTest.NAPALM;
+        FireFlight flight = fuel == FireStreamDrops.GAS ? FireStreamPhysicsTest.GAS : FireStreamPhysicsTest.NAPALM;
         double[] s = new double[6];
         for (int i = 0; i < 240; i++) {
             boolean count = i >= 60;
-            sim.source(1, fuel, false, flight, new Vec3(0, 50, 0), new Vec3(1, 0, 0), true);
+            sim.source(1, fuel, false, flight, new Vec3d(0, 50, 0), new Vec3d(1, 0, 0), true);
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 at, int c, Vec3 v, float day) { tongue(at); }
-                public void puff(int f, Vec3 at, int c, Vec3 v, float day, float calm) { tongue(at); }
-                void tongue(Vec3 at) {
-                    if (!count || at.x > 2) return;
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d at, int c, Vec3d v, float day) { tongue(at); }
+                public void puff(int f, Vec3d at, int c, Vec3d v, float day, float calm) { tongue(at); }
+                void tongue(Vec3d at) {
+                    if (!count || at.x() > 2) return;
                     s[3]++;
-                    s[4] += at.z * at.z;
-                    s[5] += (at.y - 50) * (at.y - 50);
+                    s[4] += at.z() * at.z();
+                    s[5] += (at.y() - 50) * (at.y() - 50);
                 }
                 public void drop(FireStreamDrops.Drop d) {
-                    if (d.id < 0 || !count || d.position.x > 2) return;
+                    if (d.id < 0 || !count || d.position.x() > 2) return;
                     s[0]++;
-                    s[1] += Math.pow(d.position.z - d.line.z, 2);
-                    s[2] += Math.pow(d.position.y - d.line.y, 2);
+                    s[1] += Math.pow(d.position.z() - d.line.z(), 2);
+                    s[2] += Math.pow(d.position.y() - d.line.y(), 2);
                 }
             });
         }
@@ -72,8 +72,8 @@ class MuzzleWidthTest {
         FireTuneCheck.standTune("shell=0:colour=0:ragged=0");
         var d = new FireStreamDrops.Drop();
         d.fuel = FireStreamDrops.DIESEL;
-        d.position = new Vec3(0.3, 0.2, 1);
-        d.line = new Vec3(0, 0, 1);
+        d.position = new Vec3d(0.3, 0.2, 1);
+        d.line = new Vec3d(0, 0, 1);
         for (double out : new double[] {0, 1, 2, 3}) {
             d.out = out;
             assertEquals(0.2F, FireMuzzleLook.held(d, 0.2F), 1e-6, "at " + out);

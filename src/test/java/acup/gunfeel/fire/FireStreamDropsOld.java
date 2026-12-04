@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  * laid not on NTM's bullets (each off the line by its own random spread: the stream zigzagged, jumped when the bullet
  * it ran to changed or came late, and was gone near a wall the bullets hit before they were drawn) but on the fuel's
  * own way: fuel let out of the muzzle at a moment flies the bullets' arc (their speed, fall, the gas's rise, their life:
- * FireBulletFlight, as NTM flies them) from where the muzzle was, the way it aimed then.
+ * FireBulletFlightOld, as NTM flies them) from where the muzzle was, the way it aimed then.
  * <p>
  * The stream is cut into slices, one a tick of firing; a drop is a slice and its number, let out at its own moment
  * between its slice's and the next one's (the muzzle and aim the gun had then, kept whatever it does after), so where
@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
  * drop ends where its own way (its line and its place off it, as a bullet's spread) meets a block or a living thing, so
  * some pass a fence's or bars' gaps as some bullets do; all end in water, and at their life's end.
  */
-final class FireStreamDrops {
+/** The stream's drops as they were on 26.2 (Vec3, Direction): FireStreamDropsCoreTest's reference. */
+final class FireStreamDropsOld {
     static final int DIESEL = 0, GAS = 1, NAPALM = 2, BALEFIRE = 3;
     // the first stream's (the demo's AMMO): spread (rad), cone, die (/s past 2 blocks), flames (/s a drop), the colour
     // its core is held at; sticky fuels' pieces break off and fall
@@ -113,7 +114,7 @@ final class FireStreamDrops {
         Vec3 lastMuzzle, lastDirection, lastSpawn;
         int fuel;
         boolean topaz;
-        FireBulletFlight flight;
+        FireBulletFlightOld flight;
         boolean firing, remote;
         double lastPacket = -1e9, lastBullet = -1e9, keyedSince = -1;
         long emitted;
@@ -131,7 +132,7 @@ final class FireStreamDrops {
         final long id, seed;
         final int owner, fuel, n;
         final boolean topaz;
-        final FireBulletFlight flight;
+        final FireBulletFlightOld flight;
         final double born;
         final Vec3 muzzle, direction;
         // the next slice's moment, and when the emitter stopped (none of its drops let out past that)
@@ -149,10 +150,10 @@ final class FireStreamDrops {
         // each drop's own way swept up to an age, and the age it met something at
         final double[] dropChecked, dropEnd;
         float carry;
-        Slice(long id, int owner, int fuel, boolean topaz, FireBulletFlight flight, double born, Vec3 muzzle, Vec3 direction) {
+        Slice(long id, int owner, int fuel, boolean topaz, FireBulletFlightOld flight, double born, Vec3 muzzle, Vec3 direction) {
             this(id, owner, fuel, topaz, flight, born, muzzle, direction, muzzle);
         }
-        Slice(long id, int owner, int fuel, boolean topaz, FireBulletFlight flight, double born, Vec3 muzzle, Vec3 direction, Vec3 spawn) {
+        Slice(long id, int owner, int fuel, boolean topaz, FireBulletFlightOld flight, double born, Vec3 muzzle, Vec3 direction, Vec3 spawn) {
             this.id = id;
             this.owner = owner;
             this.fuel = fuel;
@@ -260,12 +261,12 @@ final class FireStreamDrops {
     double time, endedLength;
     long endedCount;
 
-    FireStreamDrops(long seed) { random = new SplittableRandom(seed); }
+    FireStreamDropsOld(long seed) { random = new SplittableRandom(seed); }
 
     Emitter emitter(int owner) { return emitters.computeIfAbsent(owner, Emitter::new); }
 
     /** Fires or holds: its muzzle and aim now, its fuel and arc. */
-    Emitter source(int owner, int fuel, boolean topaz, FireBulletFlight flight, Vec3 muzzle, Vec3 direction, boolean firing) {
+    Emitter source(int owner, int fuel, boolean topaz, FireBulletFlightOld flight, Vec3 muzzle, Vec3 direction, boolean firing) {
         Emitter e = emitter(owner);
         if (e.newest != null && (e.fuel != fuel || !flight.equals(e.flight))) {
             // another fuel: what is in the air flies on; the next slice starts a new stream
@@ -386,13 +387,13 @@ final class FireStreamDrops {
     // the first stream's age of fuel this far out (it flew 20 b/s): its cone and burning out go by the way flown, so a
     // faster fuel (our gas) has the first stream's shape along its way
     private static double shapeAge(Slice s, double age) {
-        return age * s.flight.speed() / FireBulletFlight.SHAPE_SPEED;
+        return age * s.flight.speed() / FireBulletFlightOld.SHAPE_SPEED;
     }
 
     private static float cone(Slice s, double age) {
         // (from the owner's F10: opening from TUNE_OPEN_FROM blocks out TUNE_OPEN times as fast as X2223's; by default
         // 3 blocks and 1, as X2223)
-        double out = Math.max(0.0, shapeAge(s, age) - TUNE_OPEN_FROM[s.fuel] / FireBulletFlight.SHAPE_SPEED);
+        double out = Math.max(0.0, shapeAge(s, age) - TUNE_OPEN_FROM[s.fuel] / FireBulletFlightOld.SHAPE_SPEED);
         return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (coneOf(s.fuel, out) * TUNE_OPEN[s.fuel]) + (s.topaz ? 0.05F : 0F);
     }
 
@@ -445,7 +446,7 @@ final class FireStreamDrops {
     // the age (seconds) burnt() first holds at: past 2 blocks and its first stream's age to burn out
     private static double burnAge(Slice s, int j) {
         double b = burnsOut(s, j);
-        return b == Double.MAX_VALUE ? b : Math.max(2, b * FireBulletFlight.SHAPE_SPEED) / s.flight.speed();
+        return b == Double.MAX_VALUE ? b : Math.max(2, b * FireBulletFlightOld.SHAPE_SPEED) / s.flight.speed();
     }
 
     private static boolean burnt(Slice s, int j, double age) {

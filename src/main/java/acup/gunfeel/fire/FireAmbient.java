@@ -2,7 +2,6 @@ package acup.gunfeel.fire;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * TEMPORARY, the owner's test jar (12-03: «пусть добавит разных партиклов амбиентных для этого а то всеравно чот не
@@ -32,29 +31,29 @@ final class FireAmbient {
         int fuel = d.fuel;
         var r = VoxelFire.RNG;
         float dt = FireMuzzleLook.dt;
-        Vec3 p = d.position, v = d.velocity;
+        acup.gunfeel.Vec3d p = d.position, v = d.velocity;
         if (SPARKS[fuel] >= 0.5) for (int i = count(SPARKS_N[fuel] * RATE[0] * dt); i > 0; i--) {
             double turn = r.next() * 2 * Math.PI, out = r.range(2F, 5F);
             // (far off fewer, a little bigger: FireLod's sparks)
-            float lod = FireLod.thin(FireLod.SPARK, p.x, p.y, p.z, r);
+            float lod = FireLod.thin(FireLod.SPARK, p.x(), p.y(), p.z(), r);
             if (lod == 0F) continue;
-            if (VoxelFire.SIM.spawn(p.x, p.y, p.z, (float) (v.x * 0.3 + Math.cos(turn) * out), (float) (v.y * 0.3 + r.range(1F, 3.5F)), (float) (v.z * 0.3 + Math.sin(turn) * out),
-                    r.range(0.15F, 0.4F), p.y - 3, ramp, r.next() * 100F, 0.2F, d.day)) VoxelFire.sized(true, lod);
+            if (VoxelFire.SIM.spawn(p.x(), p.y(), p.z(), (float) (v.x() * 0.3 + Math.cos(turn) * out), (float) (v.y() * 0.3 + r.range(1F, 3.5F)), (float) (v.z() * 0.3 + Math.sin(turn) * out),
+                    r.range(0.15F, 0.4F), p.y() - 3, ramp, r.next() * 100F, 0.2F, d.day)) VoxelFire.sized(true, lod);
         }
         if (EMBERS[fuel] >= 0.5) for (int i = count(EMBERS_N[fuel] * RATE[1] * dt); i > 0; i--) {
-            float lod = FireLod.thin(FireLod.AMBIENT, p.x, p.y, p.z, r);
+            float lod = FireLod.thin(FireLod.AMBIENT, p.x(), p.y(), p.z(), r);
             if (lod == 0F) continue;
-            VoxelFire.sized(VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, (float) v.x * 0.1F + r.range(-0.6F, 0.6F), r.range(0.4F, 1.4F), (float) v.z * 0.1F + r.range(-0.6F, 0.6F),
-                    r.range(1F, 2.2F), p.y - 3, ramp, r.next() * 100F, d.day, 0.3F), lod);
+            VoxelFire.sized(VoxelFire.SIM.spawnTongueFrom(p.x(), p.y(), p.z(), (float) v.x() * 0.1F + r.range(-0.6F, 0.6F), r.range(0.4F, 1.4F), (float) v.z() * 0.1F + r.range(-0.6F, 0.6F),
+                    r.range(1F, 2.2F), p.y() - 3, ramp, r.next() * 100F, d.day, 0.3F), lod);
         }
         if (SMOKE[fuel] >= 0.5) for (int i = count(SMOKE_N[fuel] * RATE[2] * dt); i > 0; i--) {
             var type = fuel == FireStreamDrops.DIESEL || fuel == FireStreamDrops.NAPALM ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE;
-            level.addParticle(type, p.x + r.range(-0.2F, 0.2F), p.y + r.range(0.2F, 0.5F), p.z + r.range(-0.2F, 0.2F), v.x * 0.01, r.range(0.03F, 0.08F), v.z * 0.01);
+            level.addParticle(type, p.x() + r.range(-0.2F, 0.2F), p.y() + r.range(0.2F, 0.5F), p.z() + r.range(-0.2F, 0.2F), v.x() * 0.01, r.range(0.03F, 0.08F), v.z() * 0.01);
         }
         if (DRIPS[fuel] >= 0.5) for (int i = count(DRIPS_N[fuel] * RATE[3] * dt); i > 0; i--) {
-            float lod = FireLod.thin(FireLod.AMBIENT, p.x, p.y, p.z, r);
+            float lod = FireLod.thin(FireLod.AMBIENT, p.x(), p.y(), p.z(), r);
             if (lod == 0F) continue;
-            VoxelFire.sized(VoxelFire.SIM.spawn(p.x, p.y, p.z, (float) v.x * 0.3F, (float) v.y * 0.3F - 1F, (float) v.z * 0.3F, r.range(0.8F, 1.6F), level.getMinY(), ramp, r.next() * 100F,
+            VoxelFire.sized(VoxelFire.SIM.spawn(p.x(), p.y(), p.z(), (float) v.x() * 0.3F, (float) v.y() * 0.3F - 1F, (float) v.z() * 0.3F, r.range(0.8F, 1.6F), level.getMinY(), ramp, r.next() * 100F,
                     FireStream.FALL, d.day, -FireStreamDrops.HOLD[fuel]), lod);
         }
     }

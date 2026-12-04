@@ -18,7 +18,7 @@ final class FireStreamContact {
             Vec3 at = target.box.contains(from) ? from : target.box.clip(from, end).orElse(null);
             if (at != null && at.distanceToSqr(from) < distance) { nearest = at; distance = at.distanceToSqr(from); }
         }
-        return nearest != null ? new FireStreamDrops.Hit(nearest, null)
-                : block.getType() == HitResult.Type.BLOCK ? new FireStreamDrops.Hit(end, block.getDirection()) : null;
+        return nearest != null ? new FireStreamDrops.Hit(acup.gunfeel.Vecs.of(nearest), FireStreamDrops.LIVING)
+                : block.getType() == HitResult.Type.BLOCK ? new FireStreamDrops.Hit(acup.gunfeel.Vecs.of(end), block.getDirection().get3DDataValue()) : null;
     }
 }

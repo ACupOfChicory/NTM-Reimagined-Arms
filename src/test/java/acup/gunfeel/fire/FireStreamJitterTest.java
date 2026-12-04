@@ -7,8 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.core.Direction;
-import net.minecraft.world.phys.Vec3;
+import acup.gunfeel.Vec3d;
 
 /**
  * The owner's complaints about the stream, against the stream itself: no drop jumps from one frame to the next (still
@@ -16,16 +15,16 @@ import net.minecraft.world.phys.Vec3;
  * however near, two shooters two streams.
  */
 class FireStreamJitterTest {
-    static final FireBulletFlight NAPALM = FireStreamPhysicsTest.NAPALM, GAS = FireStreamPhysicsTest.GAS;
+    static final FireFlight NAPALM = FireStreamPhysicsTest.NAPALM, GAS = FireStreamPhysicsTest.GAS;
 
     // a run: fps, swung (±30° once a second) or still, firing for 'firing' s of 'seconds'; a wall (or a mob) at 'wall'
     // blocks (0: none); returns {drops seen in two frames, jumps, the muzzle's gap's 95th percentile (s 1..firing), drops a block
     // before the wall (mean, from 1 s)}
-    static double[] run(FireBulletFlight f, int fuel, int fps, boolean swung, double firing, double seconds, double wall, boolean mob) {
+    static double[] run(FireFlight f, int fuel, int fps, boolean swung, double firing, double seconds, double wall, boolean mob) {
         var sim = new FireStreamDrops(11);
         double dt = 1.0 / fps;
-        Map<Long, Vec3> last = new HashMap<>();
-        Map<Long, Vec3> now = new HashMap<>();
+        Map<Long, Vec3d> last = new HashMap<>();
+        Map<Long, Vec3d> now = new HashMap<>();
         Map<Long, Double> speed = new HashMap<>();
         double[] out = new double[4];
         double[] gap = {Double.MAX_VALUE};
@@ -33,27 +32,27 @@ class FireStreamJitterTest {
         java.util.List<Double> gaps = new java.util.ArrayList<>();
         for (int i = 0; i < seconds * fps; i++) {
             double t = (i + 1) * dt, yaw = swung ? Math.toRadians(30) * Math.sin(2 * Math.PI * t) : 0;
-            Vec3 dir = new Vec3(Math.sin(yaw), 0, Math.cos(yaw)), muzzle = new Vec3(0.28, 1.3, 0);
+            Vec3d dir = new Vec3d(Math.sin(yaw), 0, Math.cos(yaw)), muzzle = new Vec3d(0.28, 1.3, 0);
             sim.source(1, fuel, false, f, muzzle, dir, t <= firing);
             now.clear();
             gap[0] = Double.MAX_VALUE;
             int[] near = {0};
             sim.frame(dt, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) {
-                    if (wall <= 0 || b.z < wall) return null;
-                    return new FireStreamDrops.Hit(a.lerp(b, (wall - a.z) / (b.z - a.z)), mob ? null : Direction.NORTH);
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) {
+                    if (wall <= 0 || b.z() < wall) return null;
+                    return new FireStreamDrops.Hit(a.lerp(b, (wall - a.z()) / (b.z() - a.z())), mob ? FireStreamDrops.LIVING : 2 /* north */);
                 }
-                public boolean wet(Vec3 a, Vec3 b, int fl) { return false; }
-                public void puff(int fl, Vec3 at, int count, Vec3 v, float day) { }
+                public boolean wet(Vec3d a, Vec3d b, int fl) { return false; }
+                public void puff(int fl, Vec3d at, int count, Vec3d v, float day) { }
                 public void drop(FireStreamDrops.Drop d) {
                     now.put(d.id, d.position);
                     speed.put(d.id, Math.max(d.previousSpeed, d.velocity.length()));
                     gap[0] = Math.min(gap[0], d.position.distanceTo(muzzle));
-                    if (wall > 0 && d.position.z < wall) near[0]++;
+                    if (wall > 0 && d.position.z() < wall) near[0]++;
                 }
             });
             for (var e : now.entrySet()) {
-                Vec3 p = last.get(e.getKey());
+                Vec3d p = last.get(e.getKey());
                 if (p == null) continue;
                 out[0]++;
                 // its own way this frame, the cone's widening (the thicker stream's: a far diesel drop 2.4 s out widens
@@ -78,7 +77,7 @@ class FireStreamJitterTest {
     @Test void noDropJumpsStillOrSwungAtAnyFrameRate() {
         for (int fps : new int[] {30, 60, 144, 260}) for (boolean swung : new boolean[] {false, true}) {
             for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}}) {
-                double[] r = run((FireBulletFlight) fuel[0], (int) fuel[1], fps, swung, 2, 3, 0, false);
+                double[] r = run((FireFlight) fuel[0], (int) fuel[1], fps, swung, 2, 3, 0, false);
                 assertTrue(r[0] > 1000, "drops followed " + r[0]);
                 assertEquals(0, r[1], "jumps at " + fps + " fps, swung " + swung + ", fuel " + fuel[1]);
             }
@@ -103,21 +102,21 @@ class FireStreamJitterTest {
 
     @Test void whatIsInTheAirFliesOnWhenTheFireStopsAndTheGunTurns() {
         var sim = new FireStreamDrops(12);
-        Map<Long, Vec3> last = new HashMap<>();
+        Map<Long, Vec3d> last = new HashMap<>();
         int[] jumps = {0}, seen = {0};
         for (int i = 0; i < 120; i++) {
             double t = (i + 1) / 60.0;
             // fires a second, then turns away fast
-            Vec3 dir = t <= 1 ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
-            sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, Vec3.ZERO, dir, t <= 1);
-            Map<Long, Vec3> now = new HashMap<>();
+            Vec3d dir = t <= 1 ? new Vec3d(0, 0, 1) : new Vec3d(1, 0, 0);
+            sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, Vec3d.ZERO, dir, t <= 1);
+            Map<Long, Vec3d> now = new HashMap<>();
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d at, int count, Vec3d v, float day) { }
                 public void drop(FireStreamDrops.Drop d) {
                     now.put(d.id, d.position);
-                    Vec3 p = last.get(d.id);
+                    Vec3d p = last.get(d.id);
                     if (p != null && t > 1) {
                         seen[0]++;
                         if (d.position.distanceTo(p) > d.velocity.length() / 60 + 0.05) jumps[0]++;
@@ -133,35 +132,35 @@ class FireStreamJitterTest {
 
     @Test void twoShootersTwoStreams() {
         var sim = new FireStreamDrops(13);
-        Map<Integer, Vec3> nearest = new HashMap<>();
+        Map<Integer, Vec3d> nearest = new HashMap<>();
         for (int i = 0; i < 60; i++) {
-            sim.source(1, FireStreamDrops.GAS, false, GAS, new Vec3(-2, 1, 0), new Vec3(0, 0, 1), true);
-            sim.source(2, FireStreamDrops.GAS, false, GAS, new Vec3(2, 1, 0), new Vec3(0, 0, 1), true);
+            sim.source(1, FireStreamDrops.GAS, false, GAS, new Vec3d(-2, 1, 0), new Vec3d(0, 0, 1), true);
+            sim.source(2, FireStreamDrops.GAS, false, GAS, new Vec3d(2, 1, 0), new Vec3d(0, 0, 1), true);
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d at, int count, Vec3d v, float day) { }
                 public void drop(FireStreamDrops.Drop d) {
-                    assertEquals(d.owner == 1 ? -2 : 2, d.origin.x, 1e-9);
-                    nearest.merge(d.owner, d.position, (a, b) -> a.z < b.z ? a : b);
+                    assertEquals(d.owner == 1 ? -2 : 2, d.origin.x(), 1e-9);
+                    nearest.merge(d.owner, d.position, (a, b) -> a.z() < b.z() ? a : b);
                 }
             });
         }
         assertEquals(2, nearest.size());
-        assertTrue(nearest.get(1).x < -1.5 && nearest.get(2).x > 1.5);
+        assertTrue(nearest.get(1).x() < -1.5 && nearest.get(2).x() > 1.5);
     }
 
     // the gun strafes (5 b/s) and turns fast (a full turn a second, back and forth), frames of 30..260 fps by turns
-    static Vec3 swungAim(double t) {
+    static Vec3d swungAim(double t) {
         double yaw = Math.toRadians(180) * Math.sin(Math.PI * t), pitch = Math.toRadians(10) * Math.sin(3 * t);
-        return new Vec3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        return new Vec3d(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     }
 
     @Test void aDropLetOutKeepsItsMuzzleAndAimHoweverTheGunMovesAfter() {
         for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}}) {
             var sim = new FireStreamDrops(21);
             var rnd = new java.util.SplittableRandom(5);
-            Map<Long, Vec3[]> last = new HashMap<>();
+            Map<Long, Vec3d[]> last = new HashMap<>();
             int[] seen = {0}, moved = {0}, jumped = {0};
             double t = 0;
             double[] dtNow = {0};
@@ -169,17 +168,17 @@ class FireStreamJitterTest {
                 double dt = 1.0 / rnd.nextInt(30, 261);
                 dtNow[0] = dt;
                 t += dt;
-                Vec3 muzzle = new Vec3(5 * t, 1.3, 0);
-                sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], muzzle, swungAim(t), true);
-                Map<Long, Vec3[]> now = new HashMap<>();
+                Vec3d muzzle = new Vec3d(5 * t, 1.3, 0);
+                sim.source(1, (int) fuel[1], false, (FireFlight) fuel[0], muzzle, swungAim(t), true);
+                Map<Long, Vec3d[]> now = new HashMap<>();
                 sim.frame(dt, new FireStreamDrops.World() {
-                    public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                    public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                    public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                    public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                    public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                    public void puff(int f, Vec3d at, int count, Vec3d v, float day) { }
                     public void drop(FireStreamDrops.Drop d) {
                         if (d.id < 0) return;
-                        Vec3[] was = last.get(d.id);
-                        now.put(d.id, new Vec3[] {d.origin, d.axis, d.position.subtract(d.line)});
+                        Vec3d[] was = last.get(d.id);
+                        now.put(d.id, new Vec3d[] {d.origin, d.axis, d.position.subtract(d.line)});
                         if (was == null) return;
                         seen[0]++;
                         if (was[0].distanceTo(d.origin) > 1e-9 || was[1].distanceTo(d.axis) > 1e-9) moved[0]++;
@@ -203,25 +202,25 @@ class FireStreamJitterTest {
         for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}}) {
             var sim = new FireStreamDrops(22);
             int[] through = {0}, seen = {0};
-            Map<Long, Vec3> was = new HashMap<>();
+            Map<Long, Vec3d> was = new HashMap<>();
             for (int i = 0; i < 300; i++) {
                 double t = (i + 1) / 60.0, yaw = Math.toRadians(60) * Math.sin(2 * Math.PI * t);
-                sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], new Vec3(0, 1.3, 0), new Vec3(Math.sin(yaw), 0, Math.cos(yaw)), true);
+                sim.source(1, (int) fuel[1], false, (FireFlight) fuel[0], new Vec3d(0, 1.3, 0), new Vec3d(Math.sin(yaw), 0, Math.cos(yaw)), true);
                 sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                    public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) {
-                        if ((a.z - 3) * (b.z - 3) > 0 || Math.abs(b.z - a.z) < 1e-12) return null;
-                        Vec3 at = a.lerp(b, (3 - a.z) / (b.z - a.z));
-                        return at.x < 0 ? new FireStreamDrops.Hit(at, Direction.NORTH) : null;
+                    public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) {
+                        if ((a.z() - 3) * (b.z() - 3) > 0 || Math.abs(b.z() - a.z()) < 1e-12) return null;
+                        Vec3d at = a.lerp(b, (3 - a.z()) / (b.z() - a.z()));
+                        return at.x() < 0 ? new FireStreamDrops.Hit(at, 2 /* north */) : null;
                     }
-                    public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                    public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                    public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                    public void puff(int f, Vec3d at, int count, Vec3d v, float day) { }
                     public void drop(FireStreamDrops.Drop d) {
                         seen[0]++;
                         // a drop that crossed the wall's plane inside its edge since the last frame (each drop's own way
                         // swept; past the edge it may fly on behind the wall)
-                        Vec3 p = was.put(d.id, d.position);
-                        if (p != null && p.z < 3 && d.position.z > 3.01) {
-                            double x = p.x + (d.position.x - p.x) * (3 - p.z) / (d.position.z - p.z);
+                        Vec3d p = was.put(d.id, d.position);
+                        if (p != null && p.z() < 3 && d.position.z() > 3.01) {
+                            double x = p.x() + (d.position.x() - p.x()) * (3 - p.z()) / (d.position.z() - p.z());
                             if (x < -0.01) through[0]++;
                         }
                     }
@@ -239,20 +238,20 @@ class FireStreamJitterTest {
             var sim = new FireStreamDrops(23);
             int[] past = {0}, seen = {0};
             for (int i = 0; i < 240; i++) {
-                sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
+                sim.source(1, (int) fuel[1], false, (FireFlight) fuel[0], new Vec3d(0, 1.3, 0), new Vec3d(0, 0, 1), true);
                 sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                    public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) {
-                        if ((a.z - 3) * (b.z - 3) > 0 || Math.abs(b.z - a.z) < 1e-12) return null;
-                        Vec3 at = a.lerp(b, (3 - a.z) / (b.z - a.z));
-                        double r = Math.abs(at.x - Math.round(at.x * 4) / 4.0);
-                        return r < 0.05 ? new FireStreamDrops.Hit(at, Direction.NORTH) : null;
+                    public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) {
+                        if ((a.z() - 3) * (b.z() - 3) > 0 || Math.abs(b.z() - a.z()) < 1e-12) return null;
+                        Vec3d at = a.lerp(b, (3 - a.z()) / (b.z() - a.z()));
+                        double r = Math.abs(at.x() - Math.round(at.x() * 4) / 4.0);
+                        return r < 0.05 ? new FireStreamDrops.Hit(at, 2 /* north */) : null;
                     }
-                    public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                    public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                    public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                    public void puff(int f, Vec3d at, int count, Vec3d v, float day) { }
                     public void drop(FireStreamDrops.Drop d) {
                         if (sim.time < 1 || d.id < 0) return;
                         seen[0]++;
-                        if (d.position.z > 3.5) past[0]++;
+                        if (d.position.z() > 3.5) past[0]++;
                     }
                 });
             }
@@ -268,24 +267,24 @@ class FireStreamJitterTest {
             var sim = new FireStreamDrops(25);
             int[] across = {0}, tongues = {0}, drops = {0};
             for (int i = 0; i < 180; i++) {
-                sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), i < 120);
+                sim.source(1, (int) fuel[1], false, (FireFlight) fuel[0], new Vec3d(0, 1.3, 0), new Vec3d(0, 0, 1), i < 120);
                 sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                    public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) {
-                        if ((a.x - 0.12) * (b.x - 0.12) > 0 || Math.abs(b.x - a.x) < 1e-12) return null;
+                    public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) {
+                        if ((a.x() - 0.12) * (b.x() - 0.12) > 0 || Math.abs(b.x() - a.x()) < 1e-12) return null;
                         // the pane ends a tenth of a block past the muzzle: a drop's way round its end is no way out
-                        Vec3 at = a.lerp(b, (0.12 - a.x) / (b.x - a.x));
-                        return at.z <= 0.1 ? new FireStreamDrops.Hit(at, Direction.WEST) : null;
+                        Vec3d at = a.lerp(b, (0.12 - a.x()) / (b.x() - a.x()));
+                        return at.z() <= 0.1 ? new FireStreamDrops.Hit(at, 4 /* west */) : null;
                     }
-                    public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                    public void puff(int f, Vec3 at, int count, Vec3 v, float day) {
+                    public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                    public void puff(int f, Vec3d at, int count, Vec3d v, float day) {
                         tongues[0]++;
-                        if (at.x > 0.12 + 1e-9 && at.z <= 0.1) across[0]++;
+                        if (at.x() > 0.12 + 1e-9 && at.z() <= 0.1) across[0]++;
                     }
                     public void drop(FireStreamDrops.Drop d) {
                         drops[0]++;
                         // a drop out across the pane in its first frame: farther than its cone grows that soon (round the
                         // pane's end the cone may take one past 0.12 lawfully)
-                        if (d.position.x > 0.16 && d.age < 1 / 60.0) across[0]++;
+                        if (d.position.x() > 0.16 && d.age < 1 / 60.0) across[0]++;
                     }
                 });
             }
@@ -297,39 +296,39 @@ class FireStreamJitterTest {
     // per fuel: the drops' widest off their line within a block of the muzzle; the mean change of the width (sd off the
     // line) between two frames of the drops 1 to 2 blocks out, to that width; the gas's height to its width (sd up and
     // level off the line) near 5 and 10 blocks for its drops, and for its tongues
-    static double[] shape(FireBulletFlight flight, int fuel, double fps) {
+    static double[] shape(FireFlight flight, int fuel, double fps) {
         var sim = new FireStreamDrops(26);
         double near = 0, change = 0, frames = 0, last = -1;
         double[][] sd = new double[4][3];
         for (int i = 0; i < 3 * fps; i++) {
-            sim.source(1, fuel, false, flight, new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
+            sim.source(1, fuel, false, flight, new Vec3d(0, 1.3, 0), new Vec3d(0, 0, 1), true);
             double[] w = new double[3], at = {0};
             boolean measure = i > fps;
             double[] nearNow = {0};
             sim.frame(1 / fps, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 p, int count, Vec3 v, float day) {
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d p, int count, Vec3d v, float day) {
                     if (!measure) return;
-                    for (int k = 0; k < 2; k++) if (Math.abs(p.z - (k == 0 ? 5 : 10)) < 0.5) {
+                    for (int k = 0; k < 2; k++) if (Math.abs(p.z() - (k == 0 ? 5 : 10)) < 0.5) {
                         // tongues about the gas's line there (it rises: 4.5 (t - 0.12)^2 at its way's time)
-                        double t = p.z / 20, rise = 4.5 * Math.max(0, t - 0.12) * Math.max(0, t - 0.12);
-                        sd[2 + k][0] += p.x * p.x;
-                        sd[2 + k][1] += (p.y - 1.3 - rise) * (p.y - 1.3 - rise);
+                        double t = p.z() / 20, rise = 4.5 * Math.max(0, t - 0.12) * Math.max(0, t - 0.12);
+                        sd[2 + k][0] += p.x() * p.x();
+                        sd[2 + k][1] += (p.y() - 1.3 - rise) * (p.y() - 1.3 - rise);
                         sd[2 + k][2]++;
                     }
                 }
                 public void drop(FireStreamDrops.Drop d) {
                     if (!measure || d.id < 0) return;
-                    Vec3 off = d.position.subtract(d.line);
-                    if (d.out < 1) nearNow[0] = Math.max(nearNow[0], Math.hypot(off.x, off.y));
+                    Vec3d off = d.position.subtract(d.line);
+                    if (d.out < 1) nearNow[0] = Math.max(nearNow[0], Math.hypot(off.x(), off.y()));
                     if (d.out >= 1 && d.out < 2) {
-                        w[0] += off.x * off.x + off.y * off.y;
+                        w[0] += off.x() * off.x() + off.y() * off.y();
                         w[1]++;
                     }
                     for (int k = 0; k < 2; k++) if (Math.abs(d.out - (k == 0 ? 5 : 10)) < 0.5) {
-                        sd[k][0] += off.x * off.x;
-                        sd[k][1] += off.y * off.y;
+                        sd[k][0] += off.x() * off.x();
+                        sd[k][1] += off.y() * off.y();
                         sd[k][2]++;
                     }
                 }
@@ -351,7 +350,7 @@ class FireStreamJitterTest {
     @Test void narrowAtTheMuzzleItsWidthSteadyFrameToFrameTheGasRound() {
         // the owner on X2212: «прямо у дула уже широкое, хотя там должно быть узко», «газ опять плоский»
         for (double fps : new double[] {60, 144}) for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}}) {
-            double[] r = shape((FireBulletFlight) fuel[0], (int) fuel[1], fps);
+            double[] r = shape((FireFlight) fuel[0], (int) fuel[1], fps);
             String at = " at " + fps + " fps, fuel " + fuel[1];
             assertTrue(r[0] < 0.1, "the drops' widest off the line within a block of the muzzle" + at + ": " + r[0]);
             assertTrue(r[1] < 0.2, "the width 1 to 2 blocks out, its change a frame" + at + ": " + r[1]);
@@ -370,18 +369,18 @@ class FireStreamJitterTest {
             // nozzle and 3 to 4 out
             double[] nearest = {Double.MAX_VALUE}, off = new double[6];
             for (int i = 0; i < 120; i++) {
-                sim.source(1, (int) fuel[1], false, (FireBulletFlight) fuel[0], new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
+                sim.source(1, (int) fuel[1], false, (FireFlight) fuel[0], new Vec3d(0, 1.3, 0), new Vec3d(0, 0, 1), true);
                 sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                    public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                    public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                    public void puff(int f, Vec3 p, int count, Vec3 v, float day) { puff(f, p, count, v, day, 1F); }
-                    public void puff(int f, Vec3 p, int count, Vec3 v, float day, float calm) {
-                        nearest[0] = Math.min(nearest[0], p.z);
+                    public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                    public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                    public void puff(int f, Vec3d p, int count, Vec3d v, float day) { puff(f, p, count, v, day, 1F); }
+                    public void puff(int f, Vec3d p, int count, Vec3d v, float day, float calm) {
+                        nearest[0] = Math.min(nearest[0], p.z());
                         // off the line: level only (the line's own fall is in y)
-                        int at = p.z < 0.5 ? 0 : p.z > 3 && p.z < 4 ? 3 : -1;
+                        int at = p.z() < 0.5 ? 0 : p.z() > 3 && p.z() < 4 ? 3 : -1;
                         if (at < 0) return;
                         off[at] += count;
-                        off[at + 1] += count * Math.abs(p.x);
+                        off[at + 1] += count * Math.abs(p.x());
                         off[at + 2] += count * calm;
                     }
                     public void drop(FireStreamDrops.Drop d) { }
@@ -398,25 +397,25 @@ class FireStreamJitterTest {
     }
 
     // a stream's width level across it (sd off its line, drops and tongues together) near 3, 6 and 10 blocks out
-    static double[] widths(FireBulletFlight flight, int fuel) {
+    static double[] widths(FireFlight flight, int fuel) {
         var sim = new FireStreamDrops(27);
         double[][] w = new double[3][2];
         int[] at = {3, 6, 10};
         for (int i = 0; i < 180; i++) {
             boolean measure = i > 60;
-            sim.source(1, fuel, false, flight, new Vec3(0, 1.3, 0), new Vec3(0, 0, 1), true);
+            sim.source(1, fuel, false, flight, new Vec3d(0, 1.3, 0), new Vec3d(0, 0, 1), true);
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 p, int count, Vec3 v, float day) {
-                    if (measure) for (int k = 0; k < 3; k++) if (Math.abs(p.z - at[k]) < 0.5) {
-                        w[k][0] += p.x * p.x;
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d p, int count, Vec3d v, float day) {
+                    if (measure) for (int k = 0; k < 3; k++) if (Math.abs(p.z() - at[k]) < 0.5) {
+                        w[k][0] += p.x() * p.x();
                         w[k][1]++;
                     }
                 }
                 public void drop(FireStreamDrops.Drop d) {
                     if (measure && d.id >= 0) for (int k = 0; k < 3; k++) if (Math.abs(d.out - at[k]) < 0.5) {
-                        w[k][0] += d.position.x * d.position.x;
+                        w[k][0] += d.position.x() * d.position.x();
                         w[k][1]++;
                     }
                 }
@@ -449,22 +448,22 @@ class FireStreamJitterTest {
     @Test void theStreamLeavesTheMuzzleAndJoinsTheBulletsLine() {
         // NTM lets the bullets out 0.3 block left and up of the muzzle
         var sim = new FireStreamDrops(24);
-        Vec3 muzzle = new Vec3(0.3, 1.0, 0), spawn = new Vec3(0, 1.3, 0);
+        Vec3d muzzle = new Vec3d(0.3, 1.0, 0), spawn = new Vec3d(0, 1.3, 0);
         double[] nearMuzzle = {Double.MAX_VALUE}, offFar = {0};
         for (int i = 0; i < 120; i++) {
-            var e = sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, muzzle, new Vec3(0, 0, 1), true);
+            var e = sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, muzzle, new Vec3d(0, 0, 1), true);
             e.spawn = spawn;
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d at, int count, Vec3d v, float day) { }
                 public void drop(FireStreamDrops.Drop d) {
                     if (d.id < 0) return;
-                    if (d.line.z < 0.3) nearMuzzle[0] = Math.min(nearMuzzle[0], d.line.distanceTo(muzzle));
-                    if (d.line.z > FireStreamDrops.JOIN) {
+                    if (d.line.z() < 0.3) nearMuzzle[0] = Math.min(nearMuzzle[0], d.line.distanceTo(muzzle));
+                    if (d.line.z() > FireStreamDrops.JOIN) {
                         // on the bullets' line: off it only along it (it left from the muzzle's plane)
-                        Vec3 bullet = NAPALM.at(spawn, new Vec3(0, 0, 1).scale(NAPALM.speed()), d.age);
-                        offFar[0] = Math.max(offFar[0], Math.hypot(d.line.x - bullet.x, d.line.y - bullet.y));
+                        Vec3d bullet = NAPALM.at(spawn, new Vec3d(0, 0, 1).scale(NAPALM.speed()), d.age);
+                        offFar[0] = Math.max(offFar[0], Math.hypot(d.line.x() - bullet.x(), d.line.y() - bullet.y()));
                     }
                 }
             });
@@ -476,19 +475,19 @@ class FireStreamJitterTest {
     @Test void itsFirstDropsDoNotBunchAtAMuzzleAheadOfTheBullets() {
         // the muzzle half a block on from where NTM lets the bullets out: the drops a block out of it as many as further
         var sim = new FireStreamDrops(25);
-        Vec3 muzzle = new Vec3(0.3, 1.0, 1.0), spawn = new Vec3(0, 1.3, 0.5);
+        Vec3d muzzle = new Vec3d(0.3, 1.0, 1.0), spawn = new Vec3d(0, 1.3, 0.5);
         int[] near = {0}, far = {0};
         for (int i = 0; i < 120; i++) {
-            var e = sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, muzzle, new Vec3(0, 0, 1), true);
+            var e = sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, muzzle, new Vec3d(0, 0, 1), true);
             e.spawn = spawn;
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                public void puff(int f, Vec3 at, int count, Vec3 v, float day) { }
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                public void puff(int f, Vec3d at, int count, Vec3d v, float day) { }
                 public void drop(FireStreamDrops.Drop d) {
                     if (d.id < 0 || sim.time < 1) return;
-                    if (d.position.z >= 1 && d.position.z < 2) near[0]++;
-                    else if (d.position.z >= 4 && d.position.z < 5) far[0]++;
+                    if (d.position.z() >= 1 && d.position.z() < 2) near[0]++;
+                    else if (d.position.z() >= 4 && d.position.z() < 5) far[0]++;
                 }
             });
         }

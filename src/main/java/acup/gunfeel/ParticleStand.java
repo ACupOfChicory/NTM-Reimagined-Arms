@@ -1676,7 +1676,7 @@ public final class ParticleStand {
             double seconds = b.tickCount / 20.0, out = seconds * flight.speed() * at[1].length();
             int bin = Math.abs(out - 5) <= 1.25 ? 0 : Math.abs(out - 10) <= 1.25 ? 1 : -1;
             if (bin < 0) continue;
-            Vec3 model = flight.at(at[0], at[1].scale(flight.speed()), seconds);
+            Vec3 model = Vecs.mc(flight.at(Vecs.of(at[0]), Vecs.of(at[1].scale(flight.speed())), seconds));
             ARC_OFF[bin][0]++;
             ARC_OFF[bin][1] = Math.max(ARC_OFF[bin][1], model.distanceTo(b.position()));
             if (bin == 1 && flight.risingGas()) {

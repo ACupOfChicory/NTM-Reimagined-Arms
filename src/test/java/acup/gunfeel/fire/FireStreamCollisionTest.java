@@ -26,10 +26,10 @@ class FireStreamCollisionTest {
         var glass = new BlockHitResult(new Vec3(0.2, 0.65, 0), Direction.NORTH, BlockPos.ZERO, false);
         var mobBehind = new FireStreamContact.Target(2, true, new AABB(0, 0, 1, 1, 2, 2));
         var hit = FireStreamContact.hit(from, to, 1, glass, List.of(mobBehind));
-        assertEquals(Direction.NORTH, hit.face()); assertEquals(0, hit.position().z);
+        assertEquals(Direction.NORTH.get3DDataValue(), hit.face()); assertEquals(0, hit.position().z());
         var mobInFront = new FireStreamContact.Target(3, true, new AABB(0, 0, -2, 1, 2, -1));
         hit = FireStreamContact.hit(from, to, 1, glass, List.of(mobBehind, mobInFront));
-        assertNull(hit.face()); assertEquals(-2, hit.position().z);
+        assertEquals(FireStreamDrops.LIVING, hit.face()); assertEquals(-2, hit.position().z());
     }
 
     @Test void fenceAndBarsUseTheSameGeometryAsPassableClip() throws Exception {
@@ -66,7 +66,7 @@ class FireStreamCollisionTest {
         assertNull(FireStreamContact.hit(from, to, 1, miss(to), List.of(minecart, boat, owner)));
         var mob = new FireStreamContact.Target(12, true, box.move(0, 0, 2));
         var hit = FireStreamContact.hit(from, to, 1, miss(to), List.of(minecart, boat, owner, mob));
-        assertNotNull(hit); assertNull(hit.face()); assertEquals(3, hit.position().z);
+        assertNotNull(hit); assertEquals(FireStreamDrops.LIVING, hit.face()); assertEquals(3, hit.position().z());
     }
 
     @Test void aLobbedLumpFallsOnToTheBlockItMeetsNotIntoTheAir() {

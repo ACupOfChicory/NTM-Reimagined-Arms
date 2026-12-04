@@ -5,24 +5,23 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.ammo.FlamerArc;
-import net.minecraft.core.Direction;
-import net.minecraft.world.phys.Vec3;
+import acup.gunfeel.Vec3d;
 
-/** The stream flies the bullets' arc (FireBulletFlight as NTM's MK4 moves a bullet), the first stream's look on it. */
+/** The stream flies the bullets' arc (FireFlight as NTM's MK4 moves a bullet), the first stream's look on it. */
 class FireStreamPhysicsTest {
-    static final FireBulletFlight NAPALM = new FireBulletFlight(20, 0.02, 0, 199, false);
-    static final FireBulletFlight GAS = new FireBulletFlight(FlamerArc.GAS_SPEED * 20, 0, 0, FlamerArc.GAS_LIFE, true);
+    static final FireFlight NAPALM = new FireFlight(20, 0.02, 0, 199, false);
+    static final FireFlight GAS = new FireFlight(FlamerArc.GAS_SPEED * 20, 0, 0, FlamerArc.GAS_LIFE, true);
 
     // NTM's MK4 a tick: it moves heading × velocity (the gas's heading first raised by its step), then the heading loses
     // the config's gravity
-    static Vec3[] ticks(FireBulletFlight f, Vec3 heading, int n) {
-        Vec3[] at = new Vec3[n + 1];
-        at[0] = Vec3.ZERO;
-        double v = f.speed() / 20, hx = heading.x, hy = heading.y, hz = heading.z;
-        Vec3 p = Vec3.ZERO;
+    static Vec3d[] ticks(FireFlight f, Vec3d heading, int n) {
+        Vec3d[] at = new Vec3d[n + 1];
+        at[0] = Vec3d.ZERO;
+        double v = f.speed() / 20, hx = heading.x(), hy = heading.y(), hz = heading.z();
+        Vec3d p = Vec3d.ZERO;
         for (int t = 0; t < n; t++) {
             // the gas's heading raised by its rise so far (MixinFlamerGas: gasStep(t) / v in all), so it moves up gasStep(t)
-            p = p.add(hx * v, hy * v + (f.risingGas() ? FireBulletFlight.gasStep(t, f.speed()) : 0), hz * v);
+            p = p.add(hx * v, hy * v + (f.risingGas() ? FireFlight.gasStep(t, f.speed()) : 0), hz * v);
             hy -= f.risingGas() ? 0 : f.gravity();
             at[t + 1] = p;
         }
@@ -30,58 +29,58 @@ class FireStreamPhysicsTest {
     }
 
     @Test void theLineIsTheBulletsArcAtEachTickAndStraightBetween() {
-        for (FireBulletFlight f : new FireBulletFlight[] {NAPALM, GAS}) {
-            Vec3 heading = new Vec3(0.3, 0.2, 1).normalize();
+        for (FireFlight f : new FireFlight[] {NAPALM, GAS}) {
+            Vec3d heading = new Vec3d(0.3, 0.2, 1).normalize();
             int n = (int) Math.round(f.life() * 20);
-            Vec3[] at = ticks(f, heading, n);
+            Vec3d[] at = ticks(f, heading, n);
             for (int t = 0; t <= n; t++) {
-                Vec3 line = f.at(Vec3.ZERO, heading.scale(f.speed()), t / 20.0);
+                Vec3d line = f.at(Vec3d.ZERO, heading.scale(f.speed()), t / 20.0);
                 assertEquals(0, line.distanceTo(at[t]), 1e-9, "tick " + t);
             }
             for (int t = 0; t < n; t++) {
-                Vec3 mid = f.at(Vec3.ZERO, heading.scale(f.speed()), (t + 0.5) / 20.0);
+                Vec3d mid = f.at(Vec3d.ZERO, heading.scale(f.speed()), (t + 0.5) / 20.0);
                 assertEquals(0, mid.distanceTo(at[t].lerp(at[t + 1], 0.5)), 1e-9, "between " + t);
             }
         }
     }
 
     @Test void gasRisesAsTheDemosNoFall() {
-        Vec3 heading = new Vec3(0, 0, 1);
+        Vec3d heading = new Vec3d(0, 0, 1);
         for (int t = 0; t <= GAS.life() * 20; t++) {
-            double s = t / 20.0, y = GAS.at(Vec3.ZERO, heading.scale(GAS.speed()), s).y;
+            double s = t / 20.0, y = GAS.at(Vec3d.ZERO, heading.scale(GAS.speed()), s).y();
             // the demo's curl along the way: 4.5 (t − 0.12)² at 20 b/s, t the demo's time to this far out
             double out = s * GAS.speed();
             assertEquals(4.5 * Math.pow(Math.max(0, out / 20 - 0.12), 2), y, 1e-12);
         }
         // as high 10 blocks out as the demo's gas (half a second at 20 b/s)
-        double far = GAS.at(Vec3.ZERO, heading.scale(GAS.speed()), 10 / GAS.speed()).y;
+        double far = GAS.at(Vec3d.ZERO, heading.scale(GAS.speed()), 10 / GAS.speed()).y();
         assertEquals(4.5 * 0.38 * 0.38, far, 0.05);
     }
 
     static final FireStreamDrops.World AIR = new FireStreamDrops.World() {
-        public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-        public boolean wet(Vec3 a, Vec3 b, int fuel) { return false; }
-        public void puff(int fuel, Vec3 at, int count, Vec3 v, float day) { }
+        public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+        public boolean wet(Vec3d a, Vec3d b, int fuel) { return false; }
+        public void puff(int fuel, Vec3d at, int count, Vec3d v, float day) { }
     };
 
     // the drops near a distance out (±0.5 block), their mean off the bullets' arc there, over frames of 2..4 s firing
-    static double[] centre(FireBulletFlight f, int fuel, double out) {
+    static double[] centre(FireFlight f, int fuel, double out) {
         var sim = new FireStreamDrops(3);
-        Vec3 dir = new Vec3(0, 0.05, 1).normalize();
+        Vec3d dir = new Vec3d(0, 0.05, 1).normalize();
         double[] s = new double[4];
         for (int i = 0; i < 240; i++) {
-            sim.source(1, fuel, false, f, Vec3.ZERO, dir, true);
+            sim.source(1, fuel, false, f, Vec3d.ZERO, dir, true);
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int fuel) { return false; }
-                public void puff(int fuel, Vec3 at, int count, Vec3 v, float day) { }
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int fuel) { return false; }
+                public void puff(int fuel, Vec3d at, int count, Vec3d v, float day) { }
                 public void drop(FireStreamDrops.Drop d) {
-                    if (sim.time < 2 || Math.abs(d.line.z - out) > 0.5) return;
+                    if (sim.time < 2 || Math.abs(d.line.z() - out) > 0.5) return;
                     // the arc at this drop's way out: the line its own fuel flies
                     s[0]++;
-                    s[1] += d.position.x - d.line.x;
-                    s[2] += d.position.y - d.line.y;
-                    s[3] = Math.max(s[3], d.line.distanceTo(f.at(Vec3.ZERO, d.axis.scale(f.speed()), d.age)));
+                    s[1] += d.position.x() - d.line.x();
+                    s[2] += d.position.y() - d.line.y();
+                    s[3] = Math.max(s[3], d.line.distanceTo(f.at(Vec3d.ZERO, d.axis.scale(f.speed()), d.age)));
                 }
             });
         }
@@ -107,19 +106,19 @@ class FireStreamPhysicsTest {
         for (int fuel : new int[] {FireStreamDrops.DIESEL, FireStreamDrops.NAPALM}) {
             var sim = new FireStreamDrops(5);
             for (int i = 0; i < 180; i++) {
-                sim.source(1, fuel, false, NAPALM, Vec3.ZERO, new Vec3(0, 0, 1), true);
+                sim.source(1, fuel, false, NAPALM, Vec3d.ZERO, new Vec3d(0, 0, 1), true);
                 sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                    public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                    public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-                    public void puff(int f, Vec3 at, int count, Vec3 v, float day) { if (count == 4) events[0]++; }
-                    public void fall(int f, Vec3 at, Vec3 v, float day) { events[1]++; }
+                    public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                    public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+                    public void puff(int f, Vec3d at, int count, Vec3d v, float day) { if (count == 4) events[0]++; }
+                    public void fall(int f, Vec3d at, Vec3d v, float day) { events[1]++; }
                 });
             }
             assertEquals(FireStreamDrops.PER_BLOCK, sim.slices.getFirst().n, "drops a block at 20 b/s");
         }
         assertTrue(events[0] > 0, "diesel burns out in the air");
         assertTrue(events[1] > 0, "napalm's pieces break off and fall");
-        var gas = new FireStreamDrops.Slice(1, 1, FireStreamDrops.GAS, false, GAS, 0, Vec3.ZERO, new Vec3(0, 0, 1));
+        var gas = new FireStreamDrops.Slice(1, 1, FireStreamDrops.GAS, false, GAS, 0, Vec3d.ZERO, new Vec3d(0, 0, 1));
         assertEquals(Math.round(GAS.speed() * FireStreamDrops.SLICE * FireStreamDrops.PER_BLOCK), gas.n, "gas as dense a block as the demo's");
     }
 
@@ -128,15 +127,15 @@ class FireStreamPhysicsTest {
         int[] puffs = new int[1];
         double[] far = new double[1];
         FireStreamDrops.World wall = new FireStreamDrops.World() {
-            public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) {
-                return b.z < 3 ? null : new FireStreamDrops.Hit(a.lerp(b, (3 - a.z) / (b.z - a.z)), Direction.NORTH);
+            public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) {
+                return b.z() < 3 ? null : new FireStreamDrops.Hit(a.lerp(b, (3 - a.z()) / (b.z() - a.z())), 2 /* north */);
             }
-            public boolean wet(Vec3 a, Vec3 b, int f) { return false; }
-            public void puff(int f, Vec3 at, int count, Vec3 v, float day) { if (count == 5) puffs[0]++; }
-            public void drop(FireStreamDrops.Drop d) { far[0] = Math.max(far[0], d.position.z); }
+            public boolean wet(Vec3d a, Vec3d b, int f) { return false; }
+            public void puff(int f, Vec3d at, int count, Vec3d v, float day) { if (count == 5) puffs[0]++; }
+            public void drop(FireStreamDrops.Drop d) { far[0] = Math.max(far[0], d.position.z()); }
         };
         for (int i = 0; i < 120; i++) {
-            sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, Vec3.ZERO, new Vec3(0, 0, 1), true);
+            sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, Vec3d.ZERO, new Vec3d(0, 0, 1), true);
             sim.frame(1 / 60.0, wall);
         }
         assertTrue(puffs[0] > 0);
@@ -147,11 +146,11 @@ class FireStreamPhysicsTest {
         var sim = new FireStreamDrops(7);
         int[] puffs = new int[1];
         for (int i = 0; i < 60; i++) {
-            sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, Vec3.ZERO, new Vec3(0, 0, 1), true);
+            sim.source(1, FireStreamDrops.NAPALM, false, NAPALM, Vec3d.ZERO, new Vec3d(0, 0, 1), true);
             sim.frame(1 / 60.0, new FireStreamDrops.World() {
-                public FireStreamDrops.Hit hit(Vec3 a, Vec3 b, int owner) { return null; }
-                public boolean wet(Vec3 a, Vec3 b, int f) { return b.z > 2; }
-                public void puff(int f, Vec3 at, int count, Vec3 v, float day) { if (at.z > 2.2) puffs[0]++; }
+                public FireStreamDrops.Hit hit(Vec3d a, Vec3d b, int owner) { return null; }
+                public boolean wet(Vec3d a, Vec3d b, int f) { return b.z() > 2; }
+                public void puff(int f, Vec3d at, int count, Vec3d v, float day) { if (at.z() > 2.2) puffs[0]++; }
             });
         }
         assertEquals(0, puffs[0]);

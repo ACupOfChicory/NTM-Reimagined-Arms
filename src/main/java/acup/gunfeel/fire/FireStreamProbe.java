@@ -136,11 +136,11 @@ public final class FireStreamProbe {
             cubes.add(new Cube(new Id(id, j, ahead), new Position(x, y, z), v0, v1, 0, -1));
         }
         void drop(FireStreamDrops.Drop d) {
-            cubes.add(new Cube(new Id(d.id, 0, false), new Position(d.position.x, d.position.y, d.position.z),
+            cubes.add(new Cube(new Id(d.id, 0, false), new Position(d.position.x(), d.position.y(), d.position.z()),
                     d.previousSpeed, d.velocity.length(), d.age, d.owner));
             var offset = d.position.subtract(d.origin);
             double along = offset.dot(d.axis);
-            var right = new net.minecraft.world.phys.Vec3(d.axis.z, 0, -d.axis.x).normalize();
+            var right = new acup.gunfeel.Vec3d(d.axis.z(), 0, -d.axis.x()).normalize();
             var up = right.cross(d.axis);
             for (int i = 0; i < 2; i++) if (Math.abs(along - (i == 0 ? 5 : 10)) <= 0.25) {
                 double x = offset.dot(right), y = offset.dot(up);
