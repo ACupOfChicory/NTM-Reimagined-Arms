@@ -86,7 +86,7 @@ final class FireMuzzleLook {
         float h = held;
         if (SHELL[fuel] >= 0.5 || COLOUR[fuel] >= 0.5) h += ((float) CORE[fuel] - h) * f;
         if (COLOUR[fuel] >= 0.5) {
-            double r = d.position.distanceTo(d.line) / Math.max(0.1, SHELL_R[fuel]);
+            double r = d.position.distanceTo(d.line) / Math.max(1e-3, SHELL_R[fuel]);
             h += (float) ((EDGE[fuel] - CORE[fuel]) * Math.min(1, r * r)) * f;
             h -= 0.08F * flicker(d.owner, fuel) * f;
         }
@@ -144,7 +144,7 @@ final class FireMuzzleLook {
             if (chaos > 0) r *= 1 + chaos * 0.7 * (0.5 * Mth.sin((float) (5 * turn + t * 9 + d.owner)) + 0.5 * Mth.sin((float) (3 * turn - t * 13 + i)));
             double along = (hash(d.id, i, 3) - 0.5) * 0.15, c = Mth.cos((float) turn) * r, s = Mth.sin((float) turn) * r;
             double x = d.line.x + u.x * c + w.x * s + a.x * along, y = d.line.y + u.y * c + w.y * s + a.y * along, z = d.line.z + u.z * c + w.z * s + a.z * along;
-            float rr = (float) Math.min(1, r / Math.max(0.1, wide));
+            float rr = (float) Math.min(1, r / Math.max(1e-3, wide));
             float held = COLOUR[fuel] >= 0.5 ? middle + (edge - middle) * rr * rr - 0.08F * fl : SHELL_HELD;
             int size = chaos > 0 ? lump(fuel, hash(d.id, i, 4)) : 1;
             lump(x, y, z, size, ramp, day, Math.clamp(held, 0F, 0.95F));

@@ -58,7 +58,7 @@ final class FireTuneScreen extends Screen {
             new Row("open", "Раскрытие: ×%s", FireStreamDrops.TUNE_OPEN, 0, 5, 0.01,
                     "Струя: насколько широко раскрывается после начала. 1 — как в X2223, 0 — не раскрывается совсем, 2 — вдвое шире на том же расстоянии."),
             // the looks (11-23 ~20:55, FireMuzzleLook; the shell along the stream 12-03), their switches (TOGGLES) above them
-            new Row("shell_r", "Толщина: %s бл", FireMuzzleLook.SHELL_R, 0.1, 1.5, 0.01,
+            new Row("shell_r", "Толщина: %s бл", FireMuzzleLook.SHELL_R, 0, 1.5, 0.01,
                     "Оболочка: огненная оболочка вокруг струи — бело-жёлтый стержень внутри, рваный оранжево-красный огонь вокруг. Число — на сколько огонь отходит от струи в блоке от дула."),
             new Row("shell_len", "Длина: %s бл", FireMuzzleLook.SHELL_LEN, 0.5, FireMuzzleLook.LEN_ALL, 0.1,
                     "Оболочка: на сколько блоков от дула она тянется. До упора вправо — вся струя.", "Длина: вся струя"),
