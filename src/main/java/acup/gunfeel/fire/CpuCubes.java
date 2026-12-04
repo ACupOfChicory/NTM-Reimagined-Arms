@@ -3,6 +3,8 @@ package acup.gunfeel.fire;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
+import org.lwjgl.system.MemoryUtil;
+
 import com.mojang.blaze3d.buffers.GpuBuffer;
 
 import acup.gunfeel.ParticleStandHooks;
@@ -225,11 +227,12 @@ final class CpuCubes implements FireCubeSim {
      * {@link FireCubes#write} into two buffers (native order, from their positions, which stay): as many cubes as they
      * have room for. Returns its counts.
      */
+    // the frame's ints straight into the buffers' memory (the one Memory in the game: inlined)
+    private static final FireCubes.Memory MEMORY = MemoryUtil::memPutInt;
+
     static long write(FireCubes cubes, ByteBuffer glow, ByteBuffer dark, double cx, double cy, double cz, float fx, float fy, float fz, float near) {
-        long n = cubes.write(glow.remaining() / STRIDE, dark.remaining() / STRIDE, cx, cy, cz, fx, fy, fz, near);
-        glow.duplicate().order(ByteOrder.nativeOrder()).asIntBuffer().put(cubes.glowOut, 0, (int) n * FireCubes.INTS);
-        dark.duplicate().order(ByteOrder.nativeOrder()).asIntBuffer().put(cubes.darkOut, 0, (int) (n >>> 32) * FireCubes.INTS);
-        return n;
+        return cubes.write(MEMORY, MemoryUtil.memAddress(glow), glow.remaining() / STRIDE, MemoryUtil.memAddress(dark), dark.remaining() / STRIDE,
+                cx, cy, cz, fx, fy, fz, near);
     }
 
     @Override

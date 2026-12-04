@@ -12,8 +12,7 @@ import acup.gunfeel.PosLong;
  * Positions are kept against an anchor near the camera (floats stay exact); {@link #write} gives each living cube to
  * the frame: its centre from the camera and its colour, already times its alpha (the cubes add their light, no sorting).
  * Plain arrays and arithmetic, nothing of the game's or the GPU's: the blocks a cube meets come through {@link Walls}
- * and {@link Open}, the frame's instances go out as ints ({@link #glowOut}, {@link #darkOut}) for the version to copy
- * into its buffer.
+ * and {@link Open}, the frame's instances go out an int at a time to the version's {@link Memory}.
  */
 final class FireCubes {
     /** A cube's edge: a sixteenth of a block. */
@@ -36,11 +35,19 @@ final class FireCubes {
     static final byte ONE = (byte) 96;
 
     /** A centre with its size's code in its lowest bits (fire_cubes.vsh reads them), and its colour: an instance. */
-    static void put(int[] to, int at, float px, float py, float pz, int code, int rgba) {
-        to[at] = Float.floatToRawIntBits(px) & ~7 | code & 7;
-        to[at + 1] = Float.floatToRawIntBits(py) & ~7 | code >> 3 & 7;
-        to[at + 2] = Float.floatToRawIntBits(pz) & ~3 | code >> 6 & 3;
-        to[at + 3] = rgba;
+    /**
+     * A frame's memory, written an int at an address in the native order: the version's (on 26.2 LWJGL's
+     * MemoryUtil.memPutInt, the one kind in the game, so the JIT inlines it: straight into the mapped buffer).
+     */
+    interface Memory {
+        void putInt(long address, int value);
+    }
+
+    static void put(Memory m, long to, float px, float py, float pz, int code, int rgba) {
+        m.putInt(to, Float.floatToRawIntBits(px) & ~7 | code & 7);
+        m.putInt(to + 4, Float.floatToRawIntBits(py) & ~7 | code >> 3 & 7);
+        m.putInt(to + 8, Float.floatToRawIntBits(pz) & ~3 | code >> 6 & 3);
+        m.putInt(to + 12, rgba);
     }
     /**
      * Colour ramps: NTM's fire (and phosphorus), balefire (green), black fire (dark, drawn over the frame, not added),
@@ -49,11 +56,10 @@ final class FireCubes {
     static final int FIRE = 0, BALEFIRE = 1, BLACK = 2, GAS = 3, DIESEL = 4;
     /**
      * Bytes a cube takes in the frame's buffer (FireCubeSim's instance): its centre from the camera (3 floats, the
-     * size's code in their lowest bits) and its colour (RGBA8), each an int of {@link #glowOut} in the native order.
+     * size's code in their lowest bits) and its colour (RGBA8), each an int in the native order.
      */
     static final int STRIDE = 16;
     /** The ints of an instance. */
-    static final int INTS = STRIDE / 4;
 
     // the demo's numbers (its defaults: height 1, speed 1, opacity 0.75)
     static final float RISE = 2.2F, SWIRL = 1.4F, DRAG = 1.6F, DRAG_UP = 0.6F, ALPHA = 0.75F, GLOW = 1.4F;
@@ -568,17 +574,15 @@ final class FireCubes {
      * the way it looks: glowing cubes to {@code glow} (premultiplied: colour times alpha times the demo's 1.4, its alpha
      * times its day, so in the dark it is added to the frame and by day laid over it), black fire's (colour and alpha,
      * laid over the frame) to {@code dark}. A cube behind the camera is left out, one
-     * within {@code near} blocks of the eye fades out. At most {@code glowRoom} and {@code darkRoom} cubes, into
-     * {@link #glowOut} and {@link #darkOut} ({@link #INTS} ints a cube, from 0). Returns the glowing count in the low 32
-     * bits, the dark in the high.
+     * within {@code near} blocks of the eye fades out. At most {@code glowRoom} and {@code darkRoom} cubes, {@link #STRIDE}
+     * bytes each from {@code glowAt} and {@code darkAt}, written through {@code m}. Returns the glowing count in the low
+     * 32 bits, the dark in the high.
      */
-    long write(int glowRoom, int darkRoom, double cx, double cy, double cz, float fx, float fy, float fz, float near) {
+    long write(Memory m, long glowAt, int glowRoom, long darkAt, int darkRoom, double cx, double cy, double cz, float fx, float fy, float fz, float near) {
         float ox = (float) (ax - cx), oy = (float) (ay - cy), oz = (float) (az - cz);
         int nGlow = 0, nDark = 0;
-        // (plain arrays: the buffers' own puts cost a third of the frame's fire at 13 000 cubes; the version copies them
-        // in one go)
-        int most = count + snaps;
-        int[] glowAt = glowOut = room(glowOut, Math.min(glowRoom, most)), darkAt = darkOut = room(darkOut, Math.min(darkRoom, most));
+        // (straight to the mapped memory: the buffers' own puts cost a third of the frame's fire at 13 000 cubes, and
+        // arrays copied in after it a sixth more, lod-perf 12-04)
         float near2 = near * near, last = LUT_N - 1;
         for (int i = 0; i < count; i++) {
             float h = held[i];
@@ -606,22 +610,19 @@ final class FireCubes {
             }
             if (a <= 0.004F) continue;
             int rgba;
-            int[] to;
-            int slot;
+            long to;
             if (ramp == BLACK) {
                 if (nDark >= darkRoom) continue;
                 rgba = RGB[ramp][step] | unit(a) << 24;
-                to = darkAt;
-                slot = nDark++ * INTS;
+                to = darkAt + (long) nDark++ * STRIDE;
             } else {
                 if (nGlow >= glowRoom) continue;
                 float d = day[i];
                 rgba = plain && d == 0F ? NIGHT[ramp][step] : plain && d == 1F ? DAY[ramp][step] : glow(lut, k4, a, d);
-                to = glowAt;
-                slot = nGlow++ * INTS;
+                to = glowAt + (long) nGlow++ * STRIDE;
             }
             // (its size in the lowest bits: a millionth of its distance)
-            put(to, slot, px, py, pz, size[i] & 255, rgba);
+            put(m, to, px, py, pz, size[i] & 255, rgba);
         }
         // the frame's snapshots: held at a colour, never fading but by the eye
         for (int i = 0; i < snaps; i++) {
@@ -640,31 +641,19 @@ final class FireCubes {
             }
             if (a <= 0.004F) continue;
             int rgba;
-            int[] to;
-            int slot;
+            long to;
             if (ramp == BLACK) {
                 if (nDark >= darkRoom) continue;
                 rgba = RGB[ramp][step] | unit(a) << 24;
-                to = darkAt;
-                slot = nDark++ * INTS;
+                to = darkAt + (long) nDark++ * STRIDE;
             } else {
                 if (nGlow >= glowRoom) continue;
                 float d = sday[i];
                 rgba = plain && d == 0F ? NIGHT[ramp][step] : plain && d == 1F ? DAY[ramp][step] : glow(lut, k4, a, d);
-                to = glowAt;
-                slot = nGlow++ * INTS;
+                to = glowAt + (long) nGlow++ * STRIDE;
             }
-            put(to, slot, px, py, pz, ssize[i] & 255, rgba);
+            put(m, to, px, py, pz, ssize[i] & 255, rgba);
         }
         return (long) nDark << 32 | nGlow;
-    }
-
-    /** The last {@link #write}'s instances: the glowing cubes', the black fire's ({@link #INTS} ints a cube). */
-    int[] glowOut = new int[0], darkOut = new int[0];
-
-    // an array for n cubes' instances: this one, or a bigger one when it is too small (grown by half again, kept)
-    private static int[] room(int[] a, int n) {
-        int need = Math.max(0, n) * INTS;
-        return a.length >= need ? a : new int[Math.max(need, a.length + (a.length >> 1))];
     }
 }
