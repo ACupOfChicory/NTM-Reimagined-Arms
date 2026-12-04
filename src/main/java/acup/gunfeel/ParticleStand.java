@@ -496,6 +496,8 @@ public final class ParticleStand {
 
     /** Every other 32 frames of an N run: ParticleEngine.extract skipped. */
     public static boolean hide;
+    // -Dntmgunfeel.standNoHide=true: every frame drawn whole (FPS and its 1% low of the frames as played, 12-04)
+    private static final boolean NO_HIDE = Boolean.getBoolean("ntmgunfeel.standNoHide");
     /** An X run: every particle refused. */
     public static boolean refuse;
     // a T run's trial ("" none)
@@ -511,12 +513,17 @@ public final class ParticleStand {
         int ticks, extracts, fwFrames;
         // the GPU's time (GL_TIMESTAMP pairs) of the quad particles' draw and of Flywheel's, in drawn and in hidden frames
         long gpuQuadsDrawn, gpuFwDrawn, gpuFwHidden, gpuFireDrawn, gpuLightDrawn;
+        // the whole frame's on the GPU (RenderFrameEvent Pre to Post, GL_TIMESTAMP), every frame
+        long gpuFrameNs;
+        int gpuFrames;
         int gpuDrawn, gpuHidden;
         // NTM's fire as cubes (VoxelFire): its frame on the CPU, cubes drawn, its lights, mobs burning, LDL's light changes
         long fireCells, ldlLive, fireBuildNs, fireInst, fireLights, fireMobs, fireModel, marks0 = -1, marks1, rebuilds0 = -1, rebuilds1;
         int fireFrames, ldlChanges0 = -1, ldlChanges1;
 
-        void gpu(boolean hid, long quads, long fw, long fire, long light) {
+        void gpu(boolean hid, long quads, long fw, long fire, long light, long whole) {
+            gpuFrameNs += whole;
+            gpuFrames++;
             if (hid) {
                 gpuFwHidden += fw;
                 gpuHidden++;
@@ -662,10 +669,10 @@ public final class ParticleStand {
     // ---------------------------------------------------------------- the GPU's time (OpenGL only), read back frames later
 
     /** Parts timed on the GPU: the quad particles' draw (executeGroup), Flywheel's (render, renderOit). */
-    public static final int GPU_QUADS = 0, GPU_FLYWHEEL = 1, GPU_FIRE = 2, GPU_LIGHT = 3;
+    public static final int GPU_QUADS = 0, GPU_FLYWHEEL = 1, GPU_FIRE = 2, GPU_LIGHT = 3, GPU_FRAME = 4;
     private static boolean gpu;
     private static final java.util.ArrayDeque<Integer> POOL = new java.util.ArrayDeque<>();
-    private static final int[] OPEN = {-1, -1, -1, -1};
+    private static final int[] OPEN = {-1, -1, -1, -1, -1};
     private static final List<int[]> FRAME_QUERIES = new ArrayList<>();
 
     private record Pending(Acc acc, boolean hidden, List<int[]> queries) {
@@ -708,18 +715,19 @@ public final class ParticleStand {
                 }
             if (!ready && PENDING.size() < 8) break;
             PENDING.poll();
-            long quads = 0, fw = 0, fire = 0, light = 0;
+            long quads = 0, fw = 0, fire = 0, light = 0, whole = 0;
             for (int[] q : p.queries) {
                 long d = org.lwjgl.opengl.GL33.glGetQueryObjecti64(q[2], org.lwjgl.opengl.GL15.GL_QUERY_RESULT)
                         - org.lwjgl.opengl.GL33.glGetQueryObjecti64(q[1], org.lwjgl.opengl.GL15.GL_QUERY_RESULT);
                 if (q[0] == GPU_QUADS) quads += d;
                 else if (q[0] == GPU_FIRE) fire += d;
                 else if (q[0] == GPU_LIGHT) light += d;
+                else if (q[0] == GPU_FRAME) whole += d;
                 else fw += d;
                 POOL.add(q[1]);
                 POOL.add(q[2]);
             }
-            if (p.acc != null) p.acc.gpu(p.hidden, quads, fw, fire, light);
+            if (p.acc != null) p.acc.gpu(p.hidden, quads, fw, fire, light, whole);
         }
     }
 
@@ -878,7 +886,7 @@ public final class ParticleStand {
         ROWS.add("run\twindow\tfps\tframe_ms\tdrawn_ms\tdrawn_p95\tdrawn_p99\tdrawn_n\thidden_ms\thidden_p95\thidden_n\talive_avg\talive_max"
                 + "\tspawned_s\trefused_s\ttick_ms\ttick_ms_s\textract_ms\tsubmit_ms\tprepare_ms\texecute_ms\tfw_frame_ms\tfw_render_ms\tload"
                 + "\tcpu_ms\tdrawn_cpu\thidden_cpu\tgpu_quads_ms\tgpu_fw_drawn_ms\tgpu_fw_hidden_ms\tgpu_n"
-                + "\tgpu_fire_ms\tgpu_light_ms\tfire_build_ms\tfire_inst\tfire_lights\tfire_mobs\tldl_changes_s\tfire_model\tlight_marks_s\trebuilds_s\tfire_cells\tldl_live");
+                + "\tgpu_fire_ms\tgpu_light_ms\tfire_build_ms\tfire_inst\tfire_lights\tfire_mobs\tldl_changes_s\tfire_model\tlight_marks_s\trebuilds_s\tfire_cells\tldl_live\tlow1_ms\tgpu_frame_ms\tcpu_p99");
         GROUPS.add("run\twindow\tgroup\talive_avg\ttick_us\textract_us\tsubmit_us");
         CENSUS_ROWS.add("run\tclass\torigin\tadded\tmade_by_ntm\tmade_by_ours\tmade_by_game\tmade_by_other\tmakers");
         LIVE.add("run\tt_s\tclass\talive\tflywheel\tasleep");
@@ -2153,13 +2161,20 @@ public final class ParticleStand {
     // the stand's -Dntmgunfeel.standEyeBack=<blocks>: the scene's eye that much further back along its look (12-04: the
     // fire's LOD seen near, at 16 to 32 blocks and far)
     private static final double EYE_BACK = Double.parseDouble(System.getProperty("ntmgunfeel.standEyeBack", "0"));
+    // the run's own (its tune's eye=<blocks>, 12-04: X2249 against X2250 at three distances in one stand)
+    private static double eyeBack = EYE_BACK;
+
+    private static double tuned(String tune, String key, double or) {
+        if (tune != null) for (String one : tune.split(":")) if (one.startsWith(key + "=")) return Double.parseDouble(one.substring(key.length() + 1));
+        return or;
+    }
 
     private static Vec3 eye(Scene s) {
         Vec3 e = sceneEye(s);
-        if (EYE_BACK == 0) return e;
+        if (eyeBack == 0) return e;
         float yaw = yaw(s) * ((float) Math.PI / 180F), pitch = pitch(s) * ((float) Math.PI / 180F);
         Vec3 look = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-        return e.subtract(look.scale(EYE_BACK));
+        return e.subtract(look.scale(eyeBack));
     }
 
     private static Vec3 sceneEye(Scene s) {
@@ -2286,6 +2301,11 @@ public final class ParticleStand {
         }
     }
 
+    /** RenderFrameEvent.Post: the frame's GPU timestamp pair closed. */
+    static void frameEnd() {
+        gpuEnd(GPU_FRAME);
+    }
+
     static void frame() {
         long now = System.nanoTime();
         long dt = now - last;
@@ -2298,8 +2318,10 @@ public final class ParticleStand {
             (wasHidden ? cur.hiddenCpu : cur.drawnCpu).add(dcpu);
         }
         gpuFrame(cur, wasHidden);
+        gpuBegin(GPU_FRAME);
         if (run >= RUNS.size()) return;
         Run r = RUNS.get(run);
+        eyeBack = tuned(r.tune, "eye", EYE_BACK);
         double t = (now - startedAt) / 1e9 - PRE;
         // fire-turn: the eye turned away from 6 s to 9 s
         turned = phase == 2 && r.scene.name.startsWith("fire-turn") && t >= 6 && t < 9 ? Float.parseFloat(r.scene.name.substring("fire-turn".length()).split("-")[0]) : 0F;
@@ -2492,7 +2514,7 @@ public final class ParticleStand {
         if (consecutive && !wasHidden) streamScreenshot(r, streamFrame++);
         // N and T: the drawing off every other 32 frames
         wasHidden = hide;
-        hide = phase != 0 && !r.refused() && shotLeft == 0 && !r.scene.name.startsWith("fire-p-") && !consecutive && !(burstShot >= 0 && burstShot < BURST) && (frameNo++ / 32) % 2 == 1;
+        hide = !NO_HIDE && phase != 0 && !r.refused() && shotLeft == 0 && !r.scene.name.startsWith("fire-p-") && !consecutive && !(burstShot >= 0 && burstShot < BURST) && (frameNo++ / 32) % 2 == 1;
         acup.gunfeel.fire.VoxelFire.skip = hide;
     }
 
@@ -2886,7 +2908,8 @@ public final class ParticleStand {
                 a.ldlChanges0 < 0 ? 0 : (a.ldlChanges1 - a.ldlChanges0) / secs)
                 + String.format(Locale.ROOT, "\t%.2f\t%.1f\t%.1f\t%.0f\t%.2f", a.fireModel / (double) Math.max(1, a.fireFrames),
                         a.marks0 < 0 ? 0 : (a.marks1 - a.marks0) / secs, a.rebuilds0 < 0 ? 0 : (a.rebuilds1 - a.rebuilds0) / secs,
-                        a.fireCells / (double) Math.max(1, a.fireFrames), a.ldlLive / (double) Math.max(1, a.fireFrames));
+                        a.fireCells / (double) Math.max(1, a.fireFrames), a.ldlLive / (double) Math.max(1, a.fireFrames))
+                + String.format(Locale.ROOT, "\t%.3f\t%.4f\t%.3f", low1(all), a.gpuFrameNs / 1e6 / Math.max(1, a.gpuFrames), pct(all(a.drawnCpu, a.hiddenCpu), 0.99));
         ROWS.add(row);
         GunFeel.LOGGER.info("[particlestand] {}", row);
         for (var e : a.groups.entrySet()) {
@@ -2905,6 +2928,23 @@ public final class ParticleStand {
 
     private static double mean(List<Long> t) {
         return t.isEmpty() ? 0 : t.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6;
+    }
+
+    // the worst 1% of the frames' mean (1000 / it: the 1% low FPS)
+    private static double low1(List<Long> t) {
+        if (t.isEmpty()) return 0;
+        List<Long> s = new ArrayList<>(t);
+        s.sort(java.util.Comparator.reverseOrder());
+        int n = Math.max(1, s.size() / 100);
+        long sum = 0;
+        for (int i = 0; i < n; i++) sum += s.get(i);
+        return sum / 1e6 / n;
+    }
+
+    private static List<Long> all(List<Long> a, List<Long> b) {
+        List<Long> l = new ArrayList<>(a);
+        l.addAll(b);
+        return l;
     }
 
     private static double pct(List<Long> t, double q) {

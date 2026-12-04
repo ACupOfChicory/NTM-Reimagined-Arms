@@ -190,11 +190,18 @@ public final class FireTuneCheck {
     public static void standTune(String spec) {
         FireTuneScreen.reset();
         acup.gunfeel.ArmorInstances.on = true;
+        FireLod.standOld = FireLod.STAND_OLD;
         if (spec == null || spec.isEmpty()) return;
         // several at once: key=value:key=value (the owner's own, 11-23)
         for (String one : spec.split(":")) {
             String[] p = one.split("=");
             // NTM's suits drawn by the GPU (1) or NTM's way (0): not the fire's, the stand's way to set them side by side
+            // the eye that far back (ParticleStand's own), X2249's LOD (1)
+            if (p[0].equals("eye")) continue;
+            if (p[0].equals("lodOld")) {
+                FireLod.standOld = Double.parseDouble(p[1]) >= 0.5;
+                continue;
+            }
             if (p[0].equals("armor")) {
                 acup.gunfeel.ArmorInstances.on = Double.parseDouble(p[1]) >= 0.5;
                 continue;

@@ -203,6 +203,9 @@ neoForge {
             // -PfireLooks=ntm,new+auto,new+own the fire scenes' variants (ParticleStand, VoxelFire: look[+light]);
             // -PfireLook=new|ntm|off / -PfireLight=auto|ldl|own|none NTM's fire's look and light outside the stand
             providers.gradleProperty("fireLooks").orNull?.let { systemProperty("ntmgunfeel.fireLooks", it) }
+            // -PstandNoHide=true every frame drawn whole (FPS and 1% low as played); -PstandEyeBack=<blocks> the eye further back
+            providers.gradleProperty("standNoHide").orNull?.let { systemProperty("ntmgunfeel.standNoHide", it) }
+            providers.gradleProperty("standEyeBack").orNull?.let { systemProperty("ntmgunfeel.standEyeBack", it) }
             providers.gradleProperty("streamFrames").orNull?.let { systemProperty("ntmgunfeel.streamFrames", it) }
             providers.gradleProperty("streamFramesAt").orNull?.let { systemProperty("ntmgunfeel.streamFramesAt", it) }
             providers.gradleProperty("fireLook").orNull?.let { systemProperty("ntmgunfeel.fireLook", it) }

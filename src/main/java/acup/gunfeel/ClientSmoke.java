@@ -59,6 +59,9 @@ public final class ClientSmoke {
     public static void init() {
         if (!ENABLED) return;
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> frame());
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> {
+            if (phase == 57) ParticleStand.frameEnd();
+        });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tick());
     }
 

@@ -28,10 +28,12 @@ final class FireLod {
 
     /** The stand's -Dntmgunfeel.standLodOld=true: X2249's LOD, the burning mobs' only, 2 a side from 16 blocks, 3 from 32. */
     static final boolean STAND_OLD = Boolean.getBoolean("ntmgunfeel.standLodOld");
+    // the stand's run's own (its tune's lodOld=1: X2249 and X2250 by turns in one stand, 12-04)
+    static boolean standOld = STAND_OLD;
 
     /** A cube's size (cubes a side, 1 and up) for its kind this far (squared, blocks) from the eye. */
     static float size(int kind, double d2) {
-        if (STAND_OLD) return kind != BODY ? 1F : d2 >= 32 * 32 ? 3F : d2 >= 16 * 16 ? 2F : 1F;
+        if (standOld) return kind != BODY ? 1F : d2 >= 32 * 32 ? 3F : d2 >= 16 * 16 ? 2F : 1F;
         if (ON[kind] < 0.5 || MAX[kind] <= 1) return 1F;
         double start = START[kind], step = Math.max(1, STEP[kind]), band = Math.max(0.5, BAND[kind]), max = MAX[kind];
         double near = start - band * 0.5;
