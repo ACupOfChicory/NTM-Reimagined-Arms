@@ -137,6 +137,8 @@ public final class Config {
     public static boolean holeCache = true;
     // NTM's spent casings drawn by the graphics card, one draw a part for all of them (CasingInstances)
     public static boolean casingInstances = true;
+    // NTM's suits (T-51 and the rest ArmorWorldRenderer draws) drawn by the graphics card, a piece's mesh kept there (ArmorInstances)
+    public static boolean armorInstances = true;
     // a new sound does not hold the frame while the sound thread is busy: its channel is taken in the sound thread's
     // turn (SoundNoWait)
     public static boolean soundNoWait = true;
@@ -356,6 +358,9 @@ public final class Config {
               every frame (false = the old way, every hole sent again each frame)
             casingInstances: NTM's spent casings drawn by the graphics card, all of a kind in one draw (false = NTM's
               way, each casing sent again each frame); off by itself under an Iris shader pack
+            armorInstances: NTM's suits (T-51, HEV and the rest) drawn by the graphics card, each piece's mesh kept
+              there and only its place sent each frame (false = NTM's way, every vertex turned on the CPU each frame);
+              off by itself under an Iris shader pack
             soundNoWait: a new sound no longer makes the frame wait while the sound thread is busy (many shots, Sound
               Physics); it starts in the sound thread's turn as before (false = the game's way)
             ntmRenderFixes: NTM blocks drawn as their textures are (NTM Decentralized Edition: the reinforced laminate
@@ -623,6 +628,7 @@ public final class Config {
         shockGlitch = Math.max(0F, Math.min(1F, num(p, "shockGlitch", shockGlitch)));
         holeCache = bool(p, "holeCache", holeCache);
         casingInstances = bool(p, "casingInstances", casingInstances);
+        armorInstances = bool(p, "armorInstances", armorInstances);
         soundNoWait = bool(p, "soundNoWait", soundNoWait);
         ntmRenderFixes = bool(p, "ntmRenderFixes", ntmRenderFixes);
         armBaseRight = num(p, "armBaseRight", armBaseRight);
@@ -770,6 +776,7 @@ public final class Config {
         p.setProperty("shockGlitch", Float.toString(shockGlitch));
         p.setProperty("holeCache", Boolean.toString(holeCache));
         p.setProperty("casingInstances", Boolean.toString(casingInstances));
+        p.setProperty("armorInstances", Boolean.toString(armorInstances));
         p.setProperty("soundNoWait", Boolean.toString(soundNoWait));
         p.setProperty("ntmRenderFixes", Boolean.toString(ntmRenderFixes));
         p.setProperty("armBaseRight", Float.toString(armBaseRight));

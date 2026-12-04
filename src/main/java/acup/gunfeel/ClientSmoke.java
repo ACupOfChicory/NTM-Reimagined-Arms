@@ -46,6 +46,8 @@ public final class ClientSmoke {
         if(ENABLED && WEAPON_SWAY && value==0)suppressedLag++;
     }
     static final boolean ARM_SCREEN=Boolean.getBoolean("ntmgunfeel.armScreenSelfTest");
+    // TEMPORARY with the owner's F10 (11-21): the stream's tuning screen in a world (FireTuneCheck)
+    static final boolean FIRE_TUNE=Boolean.getBoolean("ntmgunfeel.fireTuneSelfTest");
     // the branch each hand was last drawn with (Arms), for ArmScreenCheck
     static final String[] drawnBranch=new String[2];
     static void armBranch(boolean right,String branch) {
@@ -57,6 +59,9 @@ public final class ClientSmoke {
     public static void init() {
         if (!ENABLED) return;
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> frame());
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> {
+            if (phase == 57) ParticleStand.frameEnd();
+        });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tick());
     }
 
@@ -186,6 +191,9 @@ public final class ClientSmoke {
                 if (ARM_SCREEN) {
                     phase=40;since=System.nanoTime();return;
                 }
+                if (FIRE_TUNE) {
+                    phase=42;since=System.nanoTime();return;
+                }
                 mc.gui.setScreen(null);
                 reset();
                 remaining = 5;
@@ -242,6 +250,7 @@ public final class ClientSmoke {
             if (phase == 12) HoleBenchmark.frame();
             if (phase == 13) TraceScenario.frame();
             if (phase == 40) ArmScreenCheck.frame();
+            if (phase == 42) acup.gunfeel.fire.FireTuneCheck.frame(ClientSmoke::check, ClientSmoke::finish);
             if (phase == 14) MachineGlassCheck.frame();
             if (phase == 16) ShapesFallbackCheck.frame();
             if (phase == 17) FenceSeamCheck.frame();

@@ -34,7 +34,7 @@ public enum Feature {
     PRONE_FIRE("prone_fire", List.of("MixinProneFireClick", "MixinProneFireDecider", "MixinProneFireKeys"), List.of("ProneFire", "ProneFireStand")),
     BALANCE("balance", List.of("MixinBalanceArmor", "MixinBlastGrenadeFilling", "MixinBalanceElectric", "MixinBalanceGunShot", "MixinBalanceGunBeam", "MixinBalanceFinalSub", "MixinBalanceFinalBeamSub", "MixinBalanceGunHit", "ReceiverAccess", "MixinBalanceGunTooltip", "MixinArmorAbilities", "MixinArmorEsp", "MixinBalanceShield", "MixinBalanceShieldTick", "MixinBalanceShieldFlask", "MixinBalanceSyringe", "MixinBalanceInsert", "MixinEuphImmunity", "MixinEuphEffects", "MixinRadonTomb", "MixinBalanceDns", "MixinBalanceImmunity"), List.of("BalanceArmor", "BalanceGuns", "ArmorAbilities", "BalanceKit", "EuphImmunity")),
     GUN_MECHANISMS("gun_mechanisms", List.of("MixinMechanismAutogen"), List.of("GunMechanisms", "MechanismCheck")),
-    MOB_AI("mob_ai", List.of("MixinAiFbi", "MixinAiDummy", "MixinAiSmoke", "MixinAiLeanShot", "MixinBotModel", "MixinBotSuitFit", "MixinAiRadiation"), List.of("SuitBend", "AiGunner", "AiCommand", "AiKitCommand", "AiCheckKit", "AiCheckSpread", "AiCheckAim", "AiCheckRecoil", "FightLook", "GunScope")),
+    MOB_AI("mob_ai", List.of("MixinAiFbi", "MixinAiDummy", "MixinAiSmoke", "MixinAiLeanShot", "MixinBotModel", "MixinBotSuitFit", "MixinAiRadiation"), List.of("SuitBend", "ArmorInstances", "AiGunner", "AiCommand", "AiKitCommand", "AiCheckKit", "AiCheckSpread", "AiCheckAim", "AiCheckRecoil", "FightLook", "GunScope")),
     SUPPRESSION("suppression", List.of("MixinSuppressionBlast"), List.of("Suppression", "SuppressionServer", "SuppressionStand")),
     SHOCK("shock", List.of("MixinShockSpread"), List.of("ShockAmmo", "ShockServer", "ShockStand")),
     RUBBER_SLUG("rubber_slug", List.of(), List.of("RubberSlug", "RubberServer", "NewAmmo")),
@@ -45,10 +45,13 @@ public enum Feature {
     BLAST_PARTICLES("blast_particles", List.of("MixinBlastParticleCap"), List.of("ParticleStand")),
     THERMAL_OUTLINES("thermal_outlines", List.of("MixinThermalEdges"), List.of("BoxEdges")),
     MINI_NUKE_CLOUD("mini_nuke_cloud", List.of("MukePayloadAccess", "MixinMiniNukeSend", "MixinMiniNukeSize", "MixinMiniNukeParams", "MixinMiniNukeMk5", "MixinMiniNukeCreeper", "MixinMiniNukeTorex", "MixinMiniNukeFx"), List.of("MiniNukeCloud", "MiniNukeStand")),
-    FLAMER_ARC("flamer_arc", List.of("MixinFritzArc"), List.of("FlamerGravity")),
+    NUKE_RAYS("nuke_rays", List.of("MixinNukeRays"), List.of()),
+    FLAMER_ARC("flamer_arc", List.of("MixinFritzArc", "MixinFlamerGas"), List.of("FlamerGravity", "FireBulletFlight")),
     AMMO_BAG("ammo_bag", List.of("MixinAmmoBagOurs"), List.of("AmmoBagOurs")),
     NTM_GAS("ntm_gas", List.of("MistAccess", "MixinPhosgeneCreeper", "MixinChemthrowerCloud"), List.of("ChemClouds", "ChemStand")),
     NTM_WP("ntm_wp", List.of("MixinWpGrenade", "MixinWp40mm", "MixinWpRocket", "MixinWpArtillery", "MixinWpHimars"), List.of("WpSmoke", "WpStand")),
+    NTM_FIRE("ntm_fire", List.of("MixinFireFlame", "MixinFireAshes", "MixinFireCompose", "MixinFireLinger", "FireLingerAccess", "MixinFireBullet", "MixinFireOver"), List.of("FireOver", "FireSupport")),
+    STICKY_FUEL("sticky_fuel", List.of("MixinStickyFuelHit", "MixinDaybreakerFire"), List.of("StickyFuel", "FireLumps")),
     // its mixin is the HUD's (MixinClientRegistry): not listed here, so the crosshair going off leaves the HUD on
     DYNAMIC_CROSSHAIR("dynamic_crosshair", List.of(), List.of("DynamicCrosshair", "CrosshairSpread", "CrosshairClass", "CrosshairStyle", "CrosshairStand")),
     OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat"));

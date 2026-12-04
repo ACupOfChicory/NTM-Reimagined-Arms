@@ -14,6 +14,7 @@ import acup.gunfeel.water.WaterBlast;
 public abstract class MixinWaterBlast {
     @Inject(method = "explode", at = @At("HEAD"), require = 1)
     private void gunfeel$water(CallbackInfo ci) {
-        WaterBlast.announce((ExplosionVNT) (Object) this);
+        ExplosionVNT e = (ExplosionVNT) (Object) this;
+        if (!acup.gunfeel.nuke.WastePass.is(e)) WaterBlast.announce(e);
     }
 }

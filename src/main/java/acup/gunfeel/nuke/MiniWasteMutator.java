@@ -7,7 +7,6 @@ import java.util.function.Predicate;
 import com.hbm.config.VersatileConfig;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.interfaces.IBlockMutator;
-import com.hbm.explosion.vanillant.standard.BlockAllocatorStandard;
 import com.hbm.explosion.vanillant.standard.BlockProcessorNoDamage;
 
 import net.minecraft.core.BlockPos;
@@ -98,12 +97,19 @@ public final class MiniWasteMutator implements IBlockMutator {
      * and dying away to none at {@code outer} in patches and tongues (a smooth noise over x z, not block by block)
      */
     public static ExplosionVNT apply(ExplosionVNT vnt, double inner, double outer) {
-        vnt.setBlockAllocator(new BlockAllocatorStandard(RESOLUTION));
-        vnt.setBlockProcessor(new BlockProcessorNoDamage().withBlockEffect(new MiniWasteMutator(inner, outer)));
+        // NTM's rays, cheaper (WasteRays: the same blocks); the stand's -Dntmgunfeel.standNtmRays=true: NTM's own
+        vnt.setBlockAllocator(STAND_NTM ? new com.hbm.explosion.vanillant.standard.BlockAllocatorStandard(RESOLUTION) : new WasteRays(RESOLUTION));
+        vnt.setBlockProcessor((STAND_NTM ? new BlockProcessorNoDamage() : new Processor()).withBlockEffect(new MiniWasteMutator(inner, outer)));
         return vnt;
     }
 
     private final double inner, outer;
+    // what a block with no chance in it (all but URANIUM's and TRINITITE's) turns into, worked out once a blast (its
+    // id and tags looked up once, not for each of its blocks): empty, left as it is
+    private final java.util.IdentityHashMap<Block, java.util.Optional<Block>> sure = new java.util.IdentityHashMap<>();
+    // the stand's -Dntmgunfeel.standNtmRays=true: NTM's rays and no blocks remembered (what the pass cost before)
+    static final boolean STAND_NTM = WasteRays.STAND_NTM;
+    private static final Map<String, TagKey<Block>> TAG_KEYS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private MiniWasteMutator(double inner, double outer) {
         this.inner = inner;
@@ -149,19 +155,52 @@ public final class MiniWasteMutator implements IBlockMutator {
             long seed = (long) Math.floor(vnt.posX) * 31L + (long) Math.floor(vnt.posZ) * 1_000_003L;
             if (!laid(pos.getX() + 0.5 - vnt.posX, pos.getZ() + 0.5 - vnt.posZ, inner, outer, seed)) return;
         }
+        java.util.Optional<Block> known = STAND_NTM ? null : sure.get(state.getBlock());
+        if (known != null) {
+            if (known.isPresent()) level.setBlock(pos, known.get().defaultBlockState(), 3);
+            return;
+        }
         String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
         int roll;
+        boolean chance = true;
         if (URANIUM.containsKey(id)) roll = level.getRandom().nextInt(Math.max(1, VersatileConfig.getSchrabOreChance()));
         else if (TRINITITE.containsKey(id)) roll = level.getRandom().nextInt(TRINITITE_ONE_IN);
-        else roll = 1;
-        String to = waste(id, tag -> state.is(TagKey.create(Registries.BLOCK, Identifier.parse(tag))), roll);
-        if (to == null) return;
+        else {
+            roll = 1;
+            chance = false;
+        }
+        Block b = target(waste(id, tag -> state.is(TAG_KEYS.computeIfAbsent(tag, t -> TagKey.create(Registries.BLOCK, Identifier.parse(t)))), roll));
+        if (!chance) sure.put(state.getBlock(), java.util.Optional.ofNullable(b));
+        if (b != null) level.setBlock(pos, b.defaultBlockState(), 3);
+    }
+
+    // the block waste()'s answer names; null: left as it is (none, or a block this NTM has not)
+    private static Block target(String to) {
+        if (to == null) return null;
         Block b = to.equals(AIR) ? Blocks.AIR : BuiltInRegistries.BLOCK.getValue(Identifier.parse(to));
-        if (b == Blocks.AIR && !to.equals(AIR)) return; // a block this NTM has not
-        level.setBlock(pos, b.defaultBlockState(), 3);
+        return b == Blocks.AIR && !to.equals(AIR) ? null : b;
     }
 
     @Override
     public void mutatePost(ExplosionVNT vnt, BlockPos pos) {
+    }
+
+    /**
+     * NTM's BlockProcessorNoDamage but for its second round over the blocks, which looks every one up again (the air
+     * too, most of a blast's) to hand the air ones to mutatePost, which here does nothing
+     */
+    static final class Processor extends BlockProcessorNoDamage {
+        @Override
+        public void process(ExplosionVNT explosion, Level world, double x, double y, double z, java.util.HashSet<BlockPos> affected) {
+            if (!(convert instanceof MiniWasteMutator)) {
+                super.process(explosion, world, x, y, z, affected);
+                return;
+            }
+            for (BlockPos pos : affected) {
+                BlockState state = world.getBlockState(pos);
+                if (!state.isAir()) convert.mutatePre(explosion, state, pos);
+            }
+            affected.clear();
+        }
     }
 }

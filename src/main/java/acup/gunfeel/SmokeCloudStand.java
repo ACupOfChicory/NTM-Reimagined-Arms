@@ -185,7 +185,7 @@ final class SmokeCloudStand {
      * game corrects a file set to OFF back to the default at start). Without its translucent terrain OIT Flywheel leaves
      * improved transparency to the vanilla transparency chain.
      */
-    private static void flywheelTerrainOff() {
+    static void flywheelTerrainOff() {
         try {
             Class<?> cfg = Class.forName("dev.engine_room.flywheel.impl.NeoForgeFlwConfig");
             Object client = cfg.getField("client").get(cfg.getField("INSTANCE").get(null));

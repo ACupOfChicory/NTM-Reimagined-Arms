@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 // Every block a loaded chunk changes, NTM's explosions included: the AI's tactical map marks what it copied of the
-// section stale. Leaves at once while no mob uses the AI.
+// section stale; the fire lying on it goes (FireBlockWatch). Leaves at once while no mob uses the AI and no fire lies.
 @Mixin(LevelChunk.class)
 public abstract class MixinAiBlockChange {
     @Shadow @Final private Level level;
@@ -26,6 +26,8 @@ public abstract class MixinAiBlockChange {
         long t0 = TacticalMap.costOn ? System.nanoTime() : 0L;
         if (TacticalMap.active && level instanceof ServerLevel server) TacticalMap.blockChanging(server, pos, state);
         if (acup.gunfeel.ai.AiTerrain.active && level instanceof ServerLevel server) acup.gunfeel.ai.AiTerrain.blockChanging(server, pos);
+        if ((acup.gunfeel.fire.FireBlockWatch.server | acup.gunfeel.fire.FireBlockWatch.client) != 0)
+            acup.gunfeel.fire.FireBlockWatch.changing(level, pos, ((LevelChunk) (Object) this).getBlockState(pos), state);
         if (TacticalMap.costOn) {
             TacticalMap.hookNanos += System.nanoTime() - t0;
             TacticalMap.hookCalls++;

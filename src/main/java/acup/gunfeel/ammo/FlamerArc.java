@@ -20,6 +20,12 @@ public final class FlamerArc {
     public static final int TOPAZ_LIFE = 140;
     /** the Fritz's, the hand flamer's: diesel 100, balefire 200 (a 45° arc of the turret ends in ~95) */
     public static final int FRITZ_LIFE = 100, FRITZ_BALEFIRE_LIFE = 200;
+    /**
+     * the gas burner's jet, the hand flamer's and Topaz's (the owner 11-19: "газ должен быть быстрее"): blocks a tick and
+     * its life, ticks; NTM's 1 and 10, so the same 10 blocks' reach
+     */
+    public static final float GAS_SPEED = 2.5F;
+    public static final int GAS_LIFE = 4;
 
     private static final double LOW = Math.toRadians(-80), HIGH = Math.toRadians(80);
 

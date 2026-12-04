@@ -52,6 +52,8 @@ public final class NtmMeshHits {
     }
 
     public static void end() { SUBMIT.remove(); }
+    /** whether the hits on the model are being taken from the mob now being submitted (ArmorInstances: its pieces measured) */
+    public static boolean measuring() { return SUBMIT.get() != null; }
 
     public static void model(Object state, Object model,PoseStack stack) {
         Frame frame = SUBMIT.get();
