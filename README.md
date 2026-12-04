@@ -549,6 +549,7 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `shockGlitch` | `1` | How much the HUD glitches and shakes, and how bright the discharges and the vignette at the screen's edges are, when a shock shell hits you, 0 to 1 (the server sets the most and the least) |
 | `casingMax` | `96` | Most of NTM's spent casings drawn at once, the nearest on screen (`-1` = no limit, `0` = none); casings off screen or over 48 blocks away are never drawn |
 | `casingInstances` | `true` | NTM's spent casings drawn by the graphics card, all of a kind in one draw (`false` = NTM's way); off by itself under an Iris shader pack |
+| `armorInstances` | `true` | NTM's suits (T-51, HEV and the rest) drawn by the graphics card: each piece's mesh is kept there and only its place is sent each frame (`false` = NTM's way); off by itself under an Iris shader pack |
 | `soundNoWait` | `true` | A new sound no longer makes the frame wait while the sound thread is busy (many shots, Sound Physics); it starts in the sound thread's turn as before (`false` = the game's way) |
 | `botRunGait` | `vanilla` | AI soldiers' legs on the run: `vanilla`, `tempo` (fewer steps, nearer the run's own pace; the feet slide more), `stride` (longer steps; the feet slide less) |
 | `smokeQuality` | `high` | Smoke clouds: `off`, `slices`, `low`, `medium`, `high`, `ultra` |

@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import acup.gunfeel.ParticleStand;
+import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.client.particle.ParticleGroup;
 
 // The particle stand only (ParticleStand, off in the game): each particle group's tick timed
@@ -17,11 +18,11 @@ public abstract class MixinParticleStandGroup {
 
     @Inject(method = "tickParticles", at = @At("HEAD"))
     private void gunfeel$standStart(CallbackInfo ci) {
-        if (ParticleStand.ENABLED) gunfeel$standAt = System.nanoTime();
+        if (ParticleStandHooks.ON) gunfeel$standAt = System.nanoTime();
     }
 
     @Inject(method = "tickParticles", at = @At("RETURN"))
     private void gunfeel$standEnd(CallbackInfo ci) {
-        if (ParticleStand.ENABLED) ParticleStand.groupTicked(this, System.nanoTime() - gunfeel$standAt);
+        if (ParticleStandHooks.ON) ParticleStand.groupTicked(this, System.nanoTime() - gunfeel$standAt);
     }
 }

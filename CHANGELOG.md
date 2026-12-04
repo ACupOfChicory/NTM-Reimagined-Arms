@@ -10,6 +10,84 @@
   MK108, N I 4 N I and Tau also get new hip, grip, arm and recoil settings.
 - Fixed the dedicated server crashing when an AI mob with an NTM gun picks its
   role.
+- NTM's fire has a new look. Lingering fires (napalm, phosphorus, balefire and
+  the rest), burning mobs and players, and the flamethrowers' stream are drawn
+  as small glowing cubes that rise, swirl and fade from white through yellow and
+  orange to red and soot. The more fuel lands on a spot, the bigger its fire; it
+  burns down as the fuel burns off. A burning body burns over its model, not its
+  box. By day the stream is white-hot for its first few blocks out of the
+  nozzle. Vanilla's fire on burning entities is drawn the same way. Smoke and an
+  explosion's flash in front of a fire are drawn over it. With an Iris shader
+  pack on, NTM's own look is kept.
+- NTM's fire costs less frame time with many flamethrowers firing at once and
+  many mobs around: the stream's flames, its hits on mobs and the burning fuel
+  lying on the ground are cheaper to work out and to draw, and the stream is
+  worked out on the fire's own thread while the world is drawn. All of NTM's
+  fire far off (on mobs, on the ground, the stream and its drops, the lumps,
+  the shell round the stream, what flies off it and its sparks) is drawn in
+  fewer, bigger cubes, growing smoothly with the distance, with no step to
+  jump; the fire settings (F10) set where and how much for each kind of fire,
+  and how big the shell's cubes are for each fuel. Flames off the screen are
+  not drawn. Through LambDynamicLights the fire's light costs
+  particles and mobs less, and it follows the flames at most once a second.
+- NTM's fire lights the world around it on the GPU when the game runs on
+  OpenGL 4.2 or newer without a shader pack: blocks, mobs, particles and items
+  near the flames take its light smoothly, with no chunk rebuilt and no steps by
+  blocks. Otherwise it lights through LambDynamicLights when it is installed,
+  otherwise through the blocks' own light. The light holds steady
+  with many fires on screen, also while a flamethrower's stream sweeps over them.
+  With CrankShaft (Flywheel) installed it lights items lying on the ground and
+  in item frames too, as it lights mobs.
+- NTM's power armour (T51 and the other suits drawn from NTM's 3D models) costs
+  less frame time: each suit piece's model is sent to the GPU once, and every
+  suit of a kind is drawn in one go from there. It looks as before. With an
+  Iris shader pack on, in the inventory screen and where another mod changes
+  how the suits are drawn, NTM draws them as before. Switch it off with
+  `armorInstances` (on by default). Ejected casings now take the fire's GPU
+  light too.
+- The small nuclear blasts (the Fat Mine, the Fat Man's shells, the Tiny Tot
+  and the rest) lay their wasteland faster: the server stalls about half as
+  long after the blast, and the same blocks die as before.
+- NTM's own big blasts (the Fat Mine, the Fat Man's shells, the artillery,
+  HIMARS and grenade mini nukes, the det charge and the shuttle missile) work
+  out which blocks they reach faster: the server stalls about 40 % less, and the
+  same blocks go as before. Where another mod changes how NTM's blasts reach
+  blocks, NTM works them out as before.
+- A small nuke's wasteland pass no longer counts as a second, bigger blast: it
+  set off the suppression, the water's plume and the gas and smoke blown away
+  once more, wider than the blast itself.
+- Joining a world is close to a second quicker from the second start on: the
+  shapes bullets meet in block models are kept in `cache/ntmgunfeel/` in the
+  game's folder and made again only when the mod, NTM, the models or their
+  textures change.
+- The flamethrowers' stream is a rope of burning fuel that flies the same arc
+  as its bullets: it leaves the gun at the muzzle the moment you fire, follows
+  your aim smoothly as you swing, sheds flames right from the nozzle, hugging
+  the jet there and spreading out over the first few blocks, widens into its fuel's cone, and
+  ends where the bullets hit, on blocks of any shape and on a mob's or player's
+  model. It no longer jitters or jumps, and it reaches a wall or a mob right in
+  front of you. Diesel burns out in puffs in the air; burning pieces of napalm
+  and balefire drip from the stream as it flies and fall to the ground, even
+  when you lob it high.
+- The flamethrowers' gas no longer falls: past its first few blocks it curls
+  upwards like a hot gas, a round torch that opens wide, and its damage follows
+  the same rising path.
+- Napalm dripping off a wall falls to the floor and keeps burning there.
+- Napalm and balefire from a flamethrower stick to what they hit and keep it
+  burning: 10 s for napalm, 15 s for balefire. Water and rain put napalm out.
+  Each piece that hits a wall or the ground leaves a burning lump there, which
+  burns whoever stands in it and goes out with its fire. A mob that dies with
+  napalm or balefire on it leaves that fuel burning where it lay. A Daybreaker
+  shell that hits a mob leaves its fire at the mob's feet, and it bursts into
+  fire once, where it hits.
+- New fire now starts over ground that is already burning: fire of another kind
+  (balefire on ordinary fire, or the other way round) always starts its own, and
+  a Daybreaker shell hitting ground burning with its own fire flares the fire
+  there up, to as much as twice its size, for about three seconds.
+- NTM's lingering fire goes out when the block it burns on, or the wall it hangs
+  on, is broken.
+- The ashes and skeleton a mob leaves when it burns to death lie for 10 s
+  instead of a minute.
 
 ## X2159
 

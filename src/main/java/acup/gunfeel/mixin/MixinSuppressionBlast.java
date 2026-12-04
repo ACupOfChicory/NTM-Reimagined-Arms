@@ -20,7 +20,7 @@ public abstract class MixinSuppressionBlast {
     @Inject(method = "explode", at = @At("HEAD"), require = 1)
     private void gunfeel$suppression(CallbackInfo ci) {
         ExplosionVNT e = (ExplosionVNT) (Object) this;
-        if (!(e.world instanceof ServerLevel level)) return;
+        if (!(e.world instanceof ServerLevel level) || acup.gunfeel.nuke.WastePass.is(e)) return;
         LivingEntity by = e.getIndirectSourceEntity();
         if (by == null && e.exploder instanceof EntityThrowableNT t) by = t.getThrower();
         SuppressionServer.blast(level, new Vec3(e.posX, e.posY, e.posZ), e.size, by);
