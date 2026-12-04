@@ -42,7 +42,7 @@ class FireStreamCubesTest {
         c.spawn(1, 2, 3, 0, 0, 0, 1F, 0, FireCubes.FIRE, 0F, 0F, 0F, 0.2F);
         var buf = java.nio.ByteBuffer.allocateDirect(16 * FireCubes.STRIDE).order(java.nio.ByteOrder.nativeOrder());
         var dark = java.nio.ByteBuffer.allocateDirect(16 * FireCubes.STRIDE).order(java.nio.ByteOrder.nativeOrder());
-        assertEquals(1L, c.write(buf, dark, 0, 0, 0, 0F, 0F, 1F, 0F), "drawn");
+        assertEquals(1L, CpuCubes.write(c, buf, dark, 0, 0, 0, 0F, 0F, 1F, 0F), "drawn");
         c.step(1 / 60F, 0F);
         assertEquals(0, c.snaps, "gone after it was drawn");
     }
@@ -53,10 +53,10 @@ class FireStreamCubesTest {
         sim.spawnTongue(0.5, 0.5, 0.5, 0.2F, 0F, 0F, 5F, -10, FireCubes.FIRE, 1F, 0F);
         FireCubes c = sim.cubes();
         int[] clips = {0};
-        c.obstacles = (a, b) -> {
+        c.obstacles = CpuCubes.walls((a, b) -> {
             clips[0]++;
             return net.minecraft.world.phys.BlockHitResult.miss(b, net.minecraft.core.Direction.UP, net.minecraft.core.BlockPos.ZERO);
-        };
+        });
         boolean[] air = {true};
         c.open = (x, y, z) -> air[0];
         c.step(1 / 60F, 0F);

@@ -185,7 +185,7 @@ final class FireBody {
      * A point on body {@code id}'s outer skin, each cell of it as likely as any other, jittered within half a cell
      * along its face: {@code out} x, y, z, nx, ny, nz. False while it has no skin yet: {@link #sample} then.
      */
-    boolean even(int id, long now, VoxelFire.Rng r, double[] out) {
+    boolean even(int id, long now, FireRng r, double[] out) {
         Skin s = SKINS.get(id);
         if ((s == null || s.parts != n || now - s.built >= KEEP || now < s.built) && !madeThisFrame) {
             madeThisFrame = true;
@@ -221,7 +221,7 @@ final class FireBody {
         float[] a = new float[m], b = new float[m];
         long[] order = new long[m];
         double[] pt = new double[6];
-        VoxelFire.Rng r = new VoxelFire.Rng(id * 0x9E3779B97F4A7C15L + 7);
+        FireRng r = new FireRng(id * 0x9E3779B97F4A7C15L + 7);
         long bx = (long) Math.floor(box[0] * CELL), by = (long) Math.floor(box[1] * CELL), bz = (long) Math.floor(box[2] * CELL);
         int kept = 0;
         for (int j = 0; j < m; j++) {

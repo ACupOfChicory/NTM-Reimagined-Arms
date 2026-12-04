@@ -7,6 +7,8 @@ import org.lwjgl.system.MemoryUtil;
 import net.minecraft.util.Mth;
 
 /**
+ * FireCubes as it was on 26.2 before it went to core (f9/voxel-fire-opt 0a86803), the reference of FireCubesCoreTest.
+ * <p>
  * NTM's fire as cubes (the owner's pick 11-19, notes/owner-web/voxel-fire.html, look 2 "glowing"): cubes a sixteenth
  * of a block, square to the world, never shrinking, moving smoothly, dying out by their alpha. Each moves as the demo
  * moves its cubes: rising faster and faster, swirled sideways by the place it is at, slowed by the air, bouncing off
@@ -16,7 +18,7 @@ import net.minecraft.util.Mth;
  * the frame: its centre from the camera and its colour, already times its alpha (the cubes add their light, no sorting).
  * Plain arrays and arithmetic, nothing of the GPU's: {@link CpuCubes} hands the result to the frame.
  */
-final class FireCubes {
+final class FireCubesOld {
     /** A cube's edge: a sixteenth of a block. */
     static final float SIZE = 1F / 16F;
     /**
@@ -190,7 +192,7 @@ final class FireCubes {
     /** The anchor (whole blocks): positions are from it. */
     double ax, ay, az;
 
-    FireCubes(int capacity) {
+    FireCubesOld(int capacity) {
         this.capacity = capacity;
         x = new float[capacity];
         y = new float[capacity];

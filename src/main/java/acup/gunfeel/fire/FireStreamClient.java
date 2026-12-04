@@ -264,7 +264,7 @@ final class FireStreamClient {
                 if (lod == 0F) return;
                 // (its ground the block it meets falling, not one under where it broke off: lobbed, that was 6 blocks
                 // down at most, then it lay in the air)
-                FireLod.sized(VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, level.getMinY(), FireStream.RAMP[fuel], r.next() * 100F,
+                VoxelFire.sized(VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, level.getMinY(), FireStream.RAMP[fuel], r.next() * 100F,
                         FireStream.FALL, day, -FireStreamDrops.HOLD[fuel]), lod);
             }
 
@@ -302,7 +302,7 @@ final class FireStreamClient {
             float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
             float lod = FireLod.thin(FireLod.STREAM, p.x, p.y, p.z, r);
             if (lod == 0F) continue;
-            FireLod.sized(VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F), lod);
+            VoxelFire.sized(VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F), lod);
             if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
         }
     }
@@ -446,7 +446,7 @@ final class FireStreamClient {
 
     // a glow round a white-hot core cube: faint white cubes about it, a third of a block out at most, drawn a frame
     // each (new each frame, so it shimmers); their light added by day too
-    private static void halo(double x, double y, double z, int ramp, float hot, VoxelFire.Rng r) {
+    private static void halo(double x, double y, double z, int ramp, float hot, FireRng r) {
         float e = HALO * hot;
         int m = (int) e;
         if (r.next() < e - m) m++;
@@ -455,7 +455,7 @@ final class FireStreamClient {
             if (d2 > 1F || d2 < 0.05F) continue;
             float lod = FireLod.thin(FireLod.STREAM, x, y, z, r);
             if (lod == 0F) continue;
-            FireLod.sized(VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD), lod);
+            VoxelFire.sized(VoxelFire.SIM.spawn(x + ax * 0.3, y + ay * 0.3, z + az * 0.3, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, 0F, HALO_HELD), lod);
         }
     }
 }

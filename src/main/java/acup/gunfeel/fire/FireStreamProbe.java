@@ -176,7 +176,7 @@ public final class FireStreamProbe {
                 tongueSim.timeScale[tongueSim.count - 1] = timeScale;
             }
         }
-        public void obstacles(FireLumpsMotion.Clip clip) { tongueSim.obstacles = clip; }
+        public void obstacles(FireLumpsMotion.Clip clip) { tongueSim.obstacles = CpuCubes.walls(clip); }
         public void end() {
             inFrame = false;
             // the same pure simulation as CpuCubes': the tongues alive counted, not only this frame's births

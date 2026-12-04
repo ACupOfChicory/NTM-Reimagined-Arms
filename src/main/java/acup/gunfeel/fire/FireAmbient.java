@@ -39,12 +39,12 @@ final class FireAmbient {
             float lod = FireLod.thin(FireLod.SPARK, p.x, p.y, p.z, r);
             if (lod == 0F) continue;
             if (VoxelFire.SIM.spawn(p.x, p.y, p.z, (float) (v.x * 0.3 + Math.cos(turn) * out), (float) (v.y * 0.3 + r.range(1F, 3.5F)), (float) (v.z * 0.3 + Math.sin(turn) * out),
-                    r.range(0.15F, 0.4F), p.y - 3, ramp, r.next() * 100F, 0.2F, d.day)) FireLod.sized(true, lod);
+                    r.range(0.15F, 0.4F), p.y - 3, ramp, r.next() * 100F, 0.2F, d.day)) VoxelFire.sized(true, lod);
         }
         if (EMBERS[fuel] >= 0.5) for (int i = count(EMBERS_N[fuel] * RATE[1] * dt); i > 0; i--) {
             float lod = FireLod.thin(FireLod.AMBIENT, p.x, p.y, p.z, r);
             if (lod == 0F) continue;
-            FireLod.sized(VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, (float) v.x * 0.1F + r.range(-0.6F, 0.6F), r.range(0.4F, 1.4F), (float) v.z * 0.1F + r.range(-0.6F, 0.6F),
+            VoxelFire.sized(VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, (float) v.x * 0.1F + r.range(-0.6F, 0.6F), r.range(0.4F, 1.4F), (float) v.z * 0.1F + r.range(-0.6F, 0.6F),
                     r.range(1F, 2.2F), p.y - 3, ramp, r.next() * 100F, d.day, 0.3F), lod);
         }
         if (SMOKE[fuel] >= 0.5) for (int i = count(SMOKE_N[fuel] * RATE[2] * dt); i > 0; i--) {
@@ -54,7 +54,7 @@ final class FireAmbient {
         if (DRIPS[fuel] >= 0.5) for (int i = count(DRIPS_N[fuel] * RATE[3] * dt); i > 0; i--) {
             float lod = FireLod.thin(FireLod.AMBIENT, p.x, p.y, p.z, r);
             if (lod == 0F) continue;
-            FireLod.sized(VoxelFire.SIM.spawn(p.x, p.y, p.z, (float) v.x * 0.3F, (float) v.y * 0.3F - 1F, (float) v.z * 0.3F, r.range(0.8F, 1.6F), level.getMinY(), ramp, r.next() * 100F,
+            VoxelFire.sized(VoxelFire.SIM.spawn(p.x, p.y, p.z, (float) v.x * 0.3F, (float) v.y * 0.3F - 1F, (float) v.z * 0.3F, r.range(0.8F, 1.6F), level.getMinY(), ramp, r.next() * 100F,
                     FireStream.FALL, d.day, -FireStreamDrops.HOLD[fuel]), lod);
         }
     }

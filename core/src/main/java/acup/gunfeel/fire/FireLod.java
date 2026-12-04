@@ -7,7 +7,8 @@ package acup.gunfeel.fire;
  * jump: the size grows with the distance continuously (each step a smoothstep {@link #BAND} wide about its distance), a
  * cube takes its size when it is born and keeps it, so a fire coming nearer or going off turns into its new size as its
  * cubes burn out (a second or so); what is held a frame (a mob's lumps, the shell) shrinks its spare cubes away, each at
- * its own distance. Set in F10 by the fire's kind ({@link FireTuneScreen}'s LOD page).
+ * its own distance. Set in F10 by the fire's kind (FireTuneScreen's LOD page). The eye's place is the frame's
+ * ({@link #viewX}: VoxelFire sets it as it draws).
  */
 final class FireLod {
     private FireLod() {
@@ -47,10 +48,15 @@ final class FireLod {
         return (float) Math.min(s, max);
     }
 
+    /** The eye this frame (VoxelFire's view: its cone, its distances). */
+    static double viewX, viewY, viewZ;
+    /** Whether the view above is the game's (a frame's been drawn): the distances (none with no game: the tests'). */
+    static boolean viewKnown;
+
     /** {@link #size} at a point. */
     static float size(int kind, double x, double y, double z) {
-        if (!VoxelFire.viewKnown) return 1F;
-        double dx = x - VoxelFire.viewX, dy = y - VoxelFire.viewY, dz = z - VoxelFire.viewZ;
+        if (!viewKnown) return 1F;
+        double dx = x - viewX, dy = y - viewY, dz = z - viewZ;
         return size(kind, dx * dx + dy * dy + dz * dz);
     }
 
@@ -58,7 +64,7 @@ final class FireLod {
      * A cube born at a point: its size, or 0 to leave it unborn (one in size² born: as many pixels covered by fewer bigger
      * cubes), {@code r} the caller's thread's.
      */
-    static float thin(int kind, double x, double y, double z, VoxelFire.Rng r) {
+    static float thin(int kind, double x, double y, double z, FireRng r) {
         float s = size(kind, x, y, z);
         return s <= 1F || r.next() * s * s < 1F ? s : 0F;
     }
@@ -72,10 +78,5 @@ final class FireLod {
         float t = (1F / (s * s) - h) / 0.12F + 1F;
         if (t <= 0F) return 0F;
         return t >= 1F ? s : s * t * t * (3F - 2F * t);
-    }
-
-    /** The last cube born sized {@code s}, if it was born and is not one. */
-    static void sized(boolean born, float s) {
-        if (born && s != 1F) VoxelFire.SIM.sized(s);
     }
 }

@@ -74,11 +74,11 @@ class FireStreamCollisionTest {
         // ground was 6 blocks under where it broke off; here a floor 20 blocks down and a wall 8 blocks on up to 10 over the floor
         var c = new FireCubes(4);
         c.spawn(0, 20, 0, 0, 0, 4, 3F, -64, FireCubes.FIRE, 1, FireStream.FALL, 0, -0.2F);
-        c.obstacles = (a, b) -> {
+        c.obstacles = CpuCubes.walls((a, b) -> {
             if (a.z < 8 && b.z >= 8 && b.y < 10) return new BlockHitResult(a.lerp(b, (8 - a.z) / (b.z - a.z)), Direction.NORTH, BlockPos.ZERO, false);
             if (a.y > 0 && b.y <= 0) return new BlockHitResult(a.lerp(b, a.y / (a.y - b.y)), Direction.UP, BlockPos.ZERO, false);
             return miss(b);
-        };
+        });
         for (int i = 0; i < 170 && c.rise[0] != 0; i++) {
             c.step(1 / 60F, i / 60F);
             assertTrue(c.ay + c.y[0] > -0.01 && c.az + c.z[0] < 8.01, "through a block at " + (c.ay + c.y[0]) + ", " + (c.az + c.z[0]));
@@ -91,8 +91,8 @@ class FireStreamCollisionTest {
         var c = new FireCubes(4);
         c.spawn(0, 1, -0.05, 0, 0, 10, 0.7F, -1, FireCubes.GAS, 1, 1, 0, 0);
         c.stream[0] = true;
-        c.obstacles = (a, b) -> a.z < 0 && b.z >= 0
-                ? new BlockHitResult(a.lerp(b, -a.z / (b.z - a.z)), Direction.NORTH, BlockPos.ZERO, false) : miss(b);
+        c.obstacles = CpuCubes.walls((a, b) -> a.z < 0 && b.z >= 0
+                ? new BlockHitResult(a.lerp(b, -a.z / (b.z - a.z)), Direction.NORTH, BlockPos.ZERO, false) : miss(b));
         for (int i = 0; i < 20; i++) {
             c.step(1 / 60F, i / 60F);
             assertTrue(c.z[0] < 0);

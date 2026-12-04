@@ -209,7 +209,7 @@ final class FireMuzzleLook {
             from = Math.clamp(f * (0.25F + 0.35F * off - 0.3F * fl), 0F, 0.8F);
         }
         // the lump one cube that big (12-03: a 3-lump was 27 cubes moving as one)
-        FireLod.sized(VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, from), size);
+        VoxelFire.sized(VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, from), size);
         if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
     }
 
@@ -224,7 +224,7 @@ final class FireMuzzleLook {
     // a lump size cubes a side about a point (one cube that big, as bright as its size³: FireCubes.size), held at a
     // colour, drawn this frame
     private static void lump(double x, double y, double z, float size, int ramp, float day, float held) {
-        FireLod.sized(VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, Math.max(held, 1e-3F)), size);
+        VoxelFire.sized(VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, Math.max(held, 1e-3F)), size);
     }
 
     // 0..1 from three numbers

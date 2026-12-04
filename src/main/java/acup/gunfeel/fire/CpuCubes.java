@@ -32,6 +32,10 @@ final class CpuCubes implements FireCubeSim {
         return t;
     });
 
+    static {
+        FireCubes.standCount = ParticleStandHooks.ON;
+    }
+
     CpuCubes(int capacity, int maxDark) {
         cubes = new FireCubes(capacity);
         this.maxDark = maxDark;
@@ -133,7 +137,7 @@ final class CpuCubes implements FireCubeSim {
         await();
         stepped = true;
         if (cubes.count == 0 && before == null && after == null) return;
-        cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
+        cubes.obstacles = level == null ? null : walls((a, b) -> acup.gunfeel.PassableClip.clip(level, a, b));
         cubes.open = level == null ? null : air(level);
         pending = WORKER.submit(() -> {
             if (before != null) before.run();
@@ -177,7 +181,7 @@ final class CpuCubes implements FireCubeSim {
         await();
         if (!stepped) {
             var level = net.minecraft.client.Minecraft.getInstance().level;
-            cubes.obstacles = level == null ? null : (a, b) -> acup.gunfeel.PassableClip.clip(level, a, b);
+            cubes.obstacles = level == null ? null : walls((a, b) -> acup.gunfeel.PassableClip.clip(level, a, b));
             cubes.open = level == null ? null : air(level);
             cubes.step(dt, t);
         }
@@ -194,9 +198,38 @@ final class CpuCubes implements FireCubeSim {
             ByteBuffer all = mapped.data().order(ByteOrder.nativeOrder());
             ByteBuffer glow = all.duplicate().order(ByteOrder.nativeOrder()).position(0).limit(darkAt);
             ByteBuffer dark = all.duplicate().order(ByteOrder.nativeOrder()).position(darkAt).limit(all.capacity());
-            n = cubes.write(glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
+            n = write(cubes, glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
         }
         return new Batch(buffer, 0, (int) n, darkAt, (int) (n >>> 32));
+    }
+
+    /** The game's blocks for the cubes ({@link FireCubes.Walls}): what {@code clip} meets, its face and point. */
+    static FireCubes.Walls walls(FireLumpsMotion.Clip clip) {
+        return (fx, fy, fz, tx, ty, tz, hit) -> {
+            var r = clip.clip(new net.minecraft.world.phys.Vec3(fx, fy, fz), new net.minecraft.world.phys.Vec3(tx, ty, tz));
+            if (r.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return false;
+            var d = r.getDirection();
+            var at = r.getLocation();
+            hit.x = at.x;
+            hit.y = at.y;
+            hit.z = at.z;
+            hit.stepX = d.getStepX();
+            hit.stepY = d.getStepY();
+            hit.stepZ = d.getStepZ();
+            hit.inside = r.isInside();
+            return true;
+        };
+    }
+
+    /**
+     * {@link FireCubes#write} into two buffers (native order, from their positions, which stay): as many cubes as they
+     * have room for. Returns its counts.
+     */
+    static long write(FireCubes cubes, ByteBuffer glow, ByteBuffer dark, double cx, double cy, double cz, float fx, float fy, float fz, float near) {
+        long n = cubes.write(glow.remaining() / STRIDE, dark.remaining() / STRIDE, cx, cy, cz, fx, fy, fz, near);
+        glow.duplicate().order(ByteOrder.nativeOrder()).asIntBuffer().put(cubes.glowOut, 0, (int) n * FireCubes.INTS);
+        dark.duplicate().order(ByteOrder.nativeOrder()).asIntBuffer().put(cubes.darkOut, 0, (int) (n >>> 32) * FireCubes.INTS);
+        return n;
     }
 
     @Override

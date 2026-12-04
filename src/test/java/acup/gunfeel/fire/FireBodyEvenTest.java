@@ -49,7 +49,7 @@ class FireBodyEvenTest {
     void aDetailedBodyBurnsEvenlyOverItsOuterSkin() {
         List<ModelBox> boxes = detailed();
         FireBody body = FireBody.of(boxes);
-        VoxelFire.Rng r = new VoxelFire.Rng(5);
+        FireRng r = new FireRng(5);
         int n = 60_000;
         double[][] even = new double[n][], area = new double[n][];
         FireBody.frame(0);
@@ -80,7 +80,7 @@ class FireBodyEvenTest {
     @Test
     void aSkinIsMadeOneBodyAFrame() {
         FireBody a = FireBody.of(detailed()), b = FireBody.of(detailed());
-        VoxelFire.Rng r = new VoxelFire.Rng(9);
+        FireRng r = new FireRng(9);
         double[] out = new double[6];
         FireBody.frame(100);
         assertTrue(a.even(2, 100, r, out));

@@ -103,7 +103,7 @@ class FireCubesWriteTest {
             int darkRoom = f % 3 == 0 ? 40 : CAP;
             da.limit(darkRoom * FireCubes.STRIDE);
             db.limit(darkRoom * FireCubes.STRIDE);
-            assertEquals(WRITE(a, ga, da, cx, 65.62, cz, fx, 0F, fz, CpuCubes.NEAR), b.write(gb, db, cx, 65.62, cz, fx, 0F, fz, CpuCubes.NEAR), "frame " + f);
+            assertEquals(WRITE(a, ga, da, cx, 65.62, cz, fx, 0F, fz, CpuCubes.NEAR), CpuCubes.write(b, gb, db, cx, 65.62, cz, fx, 0F, fz, CpuCubes.NEAR), "frame " + f);
             da.limit(da.capacity());
             db.limit(db.capacity());
             assertEquals(ga, gb, "frame " + f + ": glow's bytes");

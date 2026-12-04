@@ -13,7 +13,7 @@ interface FireCubeSim {
      * A cube's instance in the buffer: its centre from the camera (3 floats), its colour (RGBA8: glowing cubes'
      * premultiplied by their alpha, their alpha times their day; black fire's with their alpha, laid over the frame).
      */
-    int STRIDE = 16;
+    int STRIDE = FireCubes.STRIDE;
 
     /**
      * A new cube at a world point; false when there is no room. {@code floor}: the world height it bounces off;
