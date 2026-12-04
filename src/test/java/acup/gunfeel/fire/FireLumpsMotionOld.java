@@ -5,8 +5,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** A drop's tick, shared by the server and the client's prediction. Velocities are blocks a tick. */
-final class FireLumpsMotion {
+/** FireLumpsMotion as it was on 26.2 (Vec3, BlockHitResult): FireLumpsMotionCoreTest's reference. A drop's tick, shared by the server and the client's prediction. Velocities are blocks a tick. */
+final class FireLumpsMotionOld {
     static final double TICKS = 20, GRAVITY = 8.0 / 400, SLIDE_GRAVITY = 0.15 / 400;
     static final double SLIDE_START = -0.015, BREAK_SPEED = 0.008;
     static final double SUPPORT_DOWN = 0.04, SUPPORT_REACH = 0.1, FACE_GAP = 0.03, CEILING_GAP = 0.05;
@@ -31,7 +31,7 @@ final class FireLumpsMotion {
         BlockHitResult clip(Vec3 from, Vec3 to);
     }
 
-    private FireLumpsMotion() {}
+    private FireLumpsMotionOld() {}
 
     /** Advances one tick; returns its sweep for the server's mob and water checks before landing. */
     static BlockHitResult step(Body b, Clip world) {

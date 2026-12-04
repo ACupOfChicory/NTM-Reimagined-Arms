@@ -39,33 +39,17 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * lingering fire at the thing's feet, as where it hits a block ({@link #entityFire}).
  * </ul>
  * Clients are told a thing's lumps when they change and when they start seeing it ({@link StickyFuelPayload}); they
- * draw them (VoxelFire). Nothing is saved with the world: lumps live seconds.
+ * draw them (VoxelFire). Nothing is saved with the world: lumps live seconds. The lumps' own reckoning is core's
+ * (StickyLumps); here the bodies, NTM's burning, the lingering fires and the packets.
  */
 public final class StickyFuel {
-    public static final int NAPALM = 0, BALEFIRE = 1;
-    /** Ticks a lump burns after the last hit on it: napalm 10 s, balefire 15 s (the owner 11-19). */
-    static final int[] LIFE = {200, 300};
-    /** NTM's burning kept at least this many ticks while a lump is on (NTM's own then goes on a second after the last). */
-    static final int KEEP = 20;
-    /** A hit this close to a lump of its kind makes that one new again. */
-    static final double SAME = 0.25;
+    public static final int NAPALM = StickyLumps.NAPALM, BALEFIRE = StickyLumps.BALEFIRE;
+    /** Ticks a lump burns after the last hit on it (StickyLumps.LIFE). */
+    static final int[] LIFE = StickyLumps.LIFE;
+    /** NTM's burning kept at least this many ticks while a lump is on (StickyLumps.KEEP). */
+    static final int KEEP = StickyLumps.KEEP;
 
-    /**
-     * A lump on a body: where (from the body's centre at its feet, in the body's turn: x and z in half widths, y in
-     * heights); on the part of its model it hit when the body's pose is known (the model hitboxes' capture: the owner
-     * 11-19, the fire goes with the arm or the leg it is on): the part's name, which of the parts so named, the place
-     * along its edges (0..1).
-     */
-    static final class Lump {
-        float x, y, z;
-        byte kind;
-        int left;
-        String part;
-        int nth;
-        float a, b, c;
-    }
-
-    private static final Map<LivingEntity, List<Lump>> STUCK = new WeakHashMap<>();
+    private static final Map<LivingEntity, List<StickyLumps.Lump>> STUCK = new WeakHashMap<>();
 
     private StickyFuel() {
     }
@@ -86,12 +70,12 @@ public final class StickyFuel {
     /** The server: a living thing died; its lumps fall where it lay, a lingering fire of each fuel on it. */
     static void died(LivingEntity e) {
         if (!(e.level() instanceof ServerLevel level)) return;
-        List<Lump> lumps = STUCK.remove(e);
+        List<StickyLumps.Lump> lumps = STUCK.remove(e);
         if (lumps == null || lumps.isEmpty() || !Feature.STICKY_FUEL.on()) return;
         Vec3 at = ground(level, e.position(), e);
         for (int kind = NAPALM; kind <= BALEFIRE; kind++) {
             int n = 0, left = 0;
-            for (Lump l : lumps) if (l.kind == kind) {
+            for (StickyLumps.Lump l : lumps) if (l.kind == kind) {
                 n++;
                 left = Math.max(left, l.left);
             }
@@ -160,8 +144,7 @@ public final class StickyFuel {
 
     /** Lumps a body holds at most: its box's sides and top in square blocks, 3 to 16 (a zombie or a player 5). */
     static int most(Entity e) {
-        float w = e.getBbWidth(), h = e.getBbHeight();
-        return Math.max(3, Math.min(16, Math.round(4F * w * h + w * w)));
+        return StickyLumps.most(e.getBbWidth(), e.getBbHeight());
     }
 
     /**
@@ -195,29 +178,12 @@ public final class StickyFuel {
      * FireLumps): a lump of it sticks there, or one of its kind a quarter block off it is new again.
      */
     static void stick(LivingEntity living, Vec3 at, int kind) {
-        Lump n = local(living, at);
+        StickyLumps.Lump n = local(living, at);
         attach(living, at, n);
-        n.kind = (byte) kind;
-        n.left = LIFE[kind];
-        List<Lump> lumps = STUCK.computeIfAbsent(living, k -> new ArrayList<>());
-        float hw = living.getBbWidth() * 0.5F, h = living.getBbHeight();
-        for (Lump l : lumps) {
-            if (l.kind != kind) continue;
-            double dx = (l.x - n.x) * hw, dy = (l.y - n.y) * h, dz = (l.z - n.z) * hw;
-            if (dx * dx + dy * dy + dz * dz < SAME * SAME) {
-                l.left = LIFE[kind];
-                keep(living, lumps);
-                return;
-            }
-        }
-        if (lumps.size() >= most(living)) {
-            Lump oldest = lumps.getFirst();
-            for (Lump l : lumps) if (l.left < oldest.left) oldest = l;
-            lumps.remove(oldest);
-        }
-        lumps.add(n);
+        List<StickyLumps.Lump> lumps = STUCK.computeIfAbsent(living, k -> new ArrayList<>());
+        boolean added = StickyLumps.stick(lumps, n, kind, living.getBbWidth(), living.getBbHeight(), most(living));
         keep(living, lumps);
-        send(living, lumps);
+        if (added) send(living, lumps);
     }
 
     // where on the body the bullet hit: its path through the model (the box without a pose), else the box's nearest
@@ -232,27 +198,12 @@ public final class StickyFuel {
 
     // a point on the body to a lump: turned into the body's frame; one on its sides put on the round of it (the box does
     // not turn with the body, the lump does)
-    private static Lump local(LivingEntity e, Vec3 at) {
-        float hw = Math.max(0.05F, e.getBbWidth() * 0.5F), h = Math.max(0.05F, e.getBbHeight());
-        double dx = at.x - e.getX(), dz = at.z - e.getZ();
-        double yaw = Math.toRadians(e.yBodyRot), c = Math.cos(yaw), s = Math.sin(yaw);
-        double lx = dx * c + dz * s, lz = -dx * s + dz * c;
-        Lump l = new Lump();
-        l.y = (float) Math.max(0.0, Math.min(1.0, (at.y - e.getY()) / h));
-        double r = Math.sqrt(lx * lx + lz * lz);
-        boolean top = l.y > 0.97F && r < hw * 0.95;
-        if (!top && r > 1e-4) {
-            lx *= hw / r;
-            lz *= hw / r;
-        }
-        l.x = (float) (lx / hw);
-        l.z = (float) (lz / hw);
-        if (top) l.y = 1F;
-        return l;
+    private static StickyLumps.Lump local(LivingEntity e, Vec3 at) {
+        return StickyLumps.local(at.x, at.y, at.z, e.getX(), e.getY(), e.getZ(), e.yBodyRot, e.getBbWidth(), e.getBbHeight());
     }
 
     // the lump on the model's part nearest the point, when the body's pose is known
-    private static void attach(LivingEntity e, Vec3 at, Lump l) {
+    private static void attach(LivingEntity e, Vec3 at, StickyLumps.Lump l) {
         FireBody body = FireBody.of(e);
         double[] r = body == null ? null : body.nearest(at);
         if (r == null) return;
@@ -265,18 +216,13 @@ public final class StickyFuel {
 
     /** A lump's place in the world: from a body at {@code px, py, pz} turned {@code bodyYaw} degrees, its box w x h. */
     static Vec3 world(float lx, float ly, float lz, double px, double py, double pz, float bodyYaw, float w, float h) {
-        double yaw = Math.toRadians(bodyYaw), c = Math.cos(yaw), s = Math.sin(yaw);
-        double x = lx * w * 0.5, z = lz * w * 0.5;
-        return new Vec3(px + x * c - z * s, py + ly * h, pz + x * s + z * c);
+        return acup.gunfeel.Vecs.mc(StickyLumps.world(lx, ly, lz, px, py, pz, bodyYaw, w, h));
     }
 
     // NTM's burning kept going while lumps of its kind are on
-    private static void keep(LivingEntity e, List<Lump> lumps) {
-        boolean napalm = false, bale = false;
-        for (Lump l : lumps) {
-            napalm |= l.kind == NAPALM;
-            bale |= l.kind == BALEFIRE;
-        }
+    private static void keep(LivingEntity e, List<StickyLumps.Lump> lumps) {
+        int b = StickyLumps.burning(lumps);
+        boolean napalm = (b & 1) != 0, bale = (b & 2) != 0;
         HbmLivingProps props = HbmLivingProps.getData(e);
         if (napalm && props.fire < KEEP) props.fire = KEEP;
         if (bale && props.balefire < KEEP) props.balefire = KEEP;
@@ -285,22 +231,15 @@ public final class StickyFuel {
     /** The server's tick: lumps burn down, go out in water, keep their bodies burning. */
     public static void tick() {
         if (STUCK.isEmpty()) return;
-        for (Iterator<Map.Entry<LivingEntity, List<Lump>>> it = STUCK.entrySet().iterator(); it.hasNext();) {
+        for (Iterator<Map.Entry<LivingEntity, List<StickyLumps.Lump>>> it = STUCK.entrySet().iterator(); it.hasNext();) {
             var en = it.next();
             LivingEntity e = en.getKey();
-            List<Lump> lumps = en.getValue();
+            List<StickyLumps.Lump> lumps = en.getValue();
             if (e == null || !e.isAlive() || e.isRemoved()) {
                 it.remove();
                 continue;
             }
-            boolean wet = e.isInWaterOrRain(), changed = false;
-            for (Iterator<Lump> li = lumps.iterator(); li.hasNext();) {
-                Lump l = li.next();
-                if (--l.left <= 0 || wet && l.kind == NAPALM) {
-                    li.remove();
-                    changed = true;
-                }
-            }
+            boolean changed = StickyLumps.burn(lumps, e.isInWaterOrRain());
             if (!lumps.isEmpty()) keep(e, lumps);
             if (changed) send(e, lumps);
             if (lumps.isEmpty()) it.remove();
@@ -310,16 +249,15 @@ public final class StickyFuel {
     /** The server: a living thing hurt another in melee: one of its lumps (the newest) passes on. */
     public static void melee(LivingEntity attacker, LivingEntity target) {
         if (!Feature.STICKY_FUEL.on() || attacker == target || !target.isAlive()) return;
-        List<Lump> from = STUCK.get(attacker);
+        List<StickyLumps.Lump> from = STUCK.get(attacker);
         if (from == null || from.isEmpty()) return;
-        Lump best = from.getFirst();
-        for (Lump l : from) if (l.left > best.left) best = l;
+        StickyLumps.Lump best = StickyLumps.newest(from);
         if (best.kind == NAPALM && (target.fireImmune() || target.isInWaterOrRain())) return;
-        List<Lump> to = STUCK.computeIfAbsent(target, k -> new ArrayList<>());
+        List<StickyLumps.Lump> to = STUCK.computeIfAbsent(target, k -> new ArrayList<>());
         if (to.size() >= most(target)) return;
         // on the side of it facing the attacker, at its middle
         Vec3 at = new Vec3(attacker.getX(), target.getY() + target.getBbHeight() * 0.5, attacker.getZ());
-        Lump n = local(target, at);
+        StickyLumps.Lump n = local(target, at);
         attach(target, at, n);
         n.kind = best.kind;
         n.left = best.left;
@@ -333,45 +271,23 @@ public final class StickyFuel {
     /** A player started seeing a thing: its lumps, if any. */
     public static void tracking(Entity e, Player player) {
         if (!(e instanceof LivingEntity living) || !(player instanceof net.minecraft.server.level.ServerPlayer sp)) return;
-        List<Lump> lumps = STUCK.get(living);
+        List<StickyLumps.Lump> lumps = STUCK.get(living);
         if (lumps != null && !lumps.isEmpty()) PacketDistributor.sendToPlayer(sp, payload(living, lumps));
     }
 
-    private static void send(LivingEntity e, List<Lump> lumps) {
+    private static void send(LivingEntity e, List<StickyLumps.Lump> lumps) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(e, payload(e, lumps));
     }
 
-    private static StickyFuelPayload payload(LivingEntity e, List<Lump> lumps) {
-        int w = StickyFuelPayload.BYTES;
-        byte[] b = new byte[lumps.size() * w];
+    private static StickyFuelPayload payload(LivingEntity e, List<StickyLumps.Lump> lumps) {
         List<String> parts = new ArrayList<>();
-        for (int i = 0; i < lumps.size(); i++) {
-            Lump l = lumps.get(i);
-            int o = i * w;
-            b[o] = (byte) Math.round(l.x * 127F);
-            b[o + 1] = (byte) Math.round(l.y * 255F - 128F);
-            b[o + 2] = (byte) Math.round(l.z * 127F);
-            b[o + 3] = l.kind;
-            int pi = -1;
-            if (l.part != null && l.part.length() <= StickyFuelPayload.PART_NAME) {
-                pi = parts.indexOf(l.part);
-                if (pi < 0) {
-                    pi = parts.size();
-                    parts.add(l.part);
-                }
-            }
-            b[o + 4] = (byte) pi;
-            b[o + 5] = (byte) Math.min(127, l.nth);
-            b[o + 6] = (byte) Math.round(l.a * 255F);
-            b[o + 7] = (byte) Math.round(l.b * 255F);
-            b[o + 8] = (byte) Math.round(l.c * 255F);
-        }
+        byte[] b = StickyLumps.encode(lumps, StickyFuelPayload.BYTES, StickyFuelPayload.PART_NAME, parts);
         return new StickyFuelPayload(e.getId(), b, parts);
     }
 
     /** The stand: lumps on a thing now. */
     public static int count(LivingEntity e) {
-        List<Lump> l = STUCK.get(e);
+        List<StickyLumps.Lump> l = STUCK.get(e);
         return l == null ? 0 : l.size();
     }
 }

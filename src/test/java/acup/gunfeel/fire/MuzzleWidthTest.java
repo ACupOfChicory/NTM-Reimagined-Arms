@@ -76,13 +76,13 @@ class MuzzleWidthTest {
         d.line = new Vec3d(0, 0, 1);
         for (double out : new double[] {0, 1, 2, 3}) {
             d.out = out;
-            assertEquals(0.2F, FireMuzzleLook.held(d, 0.2F), 1e-6, "at " + out);
+            assertEquals(0.2F, FireMuzzleLook.held(d, 0.2F, 0F), 1e-6, "at " + out);
         }
         // on: the core white-yellow at the nozzle, gone past TO
         FireTuneCheck.standTune("shell=1:colour=0:ragged=0");
         d.out = 0.5;
-        assertEquals((float) FireMuzzleLook.CORE[FireStreamDrops.DIESEL], FireMuzzleLook.held(d, 0.2F), 1e-6);
+        assertEquals((float) FireMuzzleLook.CORE[FireStreamDrops.DIESEL], FireMuzzleLook.held(d, 0.2F, 0F), 1e-6);
         d.out = FireMuzzleLook.TO;
-        assertEquals(0.2F, FireMuzzleLook.held(d, 0.2F), 1e-6);
+        assertEquals(0.2F, FireMuzzleLook.held(d, 0.2F, 0F), 1e-6);
     }
 }

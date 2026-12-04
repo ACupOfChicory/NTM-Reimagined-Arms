@@ -2,12 +2,11 @@ package acup.gunfeel.fire;
 
 import acup.gunfeel.Vec3d;
 
-import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * TEMPORARY, the owner's test jar (11-23, on X2233: at the nozzle the stream looked «как струя мочи»; he chose «бери 1,
+ * FireMuzzleLook as it was on 26.2 (FireLooksCoreTest's reference). TEMPORARY, the owner's test jar (11-23, on X2233: at the nozzle the stream looked «как струя мочи»; he chose «бери 1,
  * 2 и 3, но чтобы в игре отключить можно было»): the stream's first blocks out of the nozzle, each look on and off and
  * its strength by fuel in F10 (FireTuneScreen), drawn from the drops' own cubes each frame (FireStreamClient.drop).
  * <ol>
@@ -25,7 +24,15 @@ import net.minecraft.world.phys.Vec3;
  * побольше к ней настроек») runs {@link #SHELL_LEN} blocks (by default the whole stream), fading over its last
  * {@link #SHELL_FADE} share and over each drop's own last share of its life, so it thins out with the stream, not cut.
  */
-final class FireMuzzleLook {
+final class FireMuzzleLookOld {
+    // (the test's, in place of the game's globals)
+    static FireSpawn SIM;
+    static FireRng STREAM_RNG;
+    static float clock;
+    static java.util.function.ToDoubleFunction<Vec3> FLOOR;
+    static java.util.function.BiPredicate<Vec3, Vec3> BLOCKED;
+    static FireMuzzleLook.Probe PROBE;
+
     /** On (1) or off (0), and how strong, by fuel. */
     static final double[] SHELL = {1, 1, 1, 1}, SHELL_R = {0.4, 0.4, 0.4, 0.4}, COLOUR = {1, 1, 1, 1}, FLICKER = {0.5, 0.5, 0.5, 0.5},
             RAGGED = {1, 1, 1, 1}, CHAOS = {0.5, 0.5, 0.5, 0.5};
@@ -66,7 +73,7 @@ final class FireMuzzleLook {
         shellWant = 0;
     }
 
-    private FireMuzzleLook() {
+    private FireMuzzleLookOld() {
     }
 
     // a share 0..1 of the stream's looks this far out
@@ -78,7 +85,7 @@ final class FireMuzzleLook {
     // the brightness flicker now for a gun (-1..1, a new one each tick)
     static float flicker(int owner, int fuel) {
         if (COLOUR[fuel] < 0.5) return 0F;
-        long tick = (long) Math.floor(VoxelFire.clock * 20F);
+        long tick = (long) Math.floor(clock * 20F);
         return (float) (FLICKER[fuel] * (hash(owner, (int) tick, 7) * 2 - 1));
     }
 
@@ -136,13 +143,13 @@ final class FireMuzzleLook {
         double want = SHELL_CUBES[fuel] * f * (1F + 0.5F * fl);
         shellWant += want;
         want *= budget;
-        int n = budget < 1F ? (int) want + (VoxelFire.STREAM_RNG.next() < want % 1 ? 1 : 0) : (int) Math.round(want);
+        int n = budget < 1F ? (int) want + (STREAM_RNG.next() < want % 1 ? 1 : 0) : (int) Math.round(want);
         if (n <= 0) return;
         // across its way: two ways at right angles to it
         Vec3d a = d.axis.lengthSqr() < 1e-9 ? new Vec3d(1, 0, 0) : d.axis.normalize();
         Vec3d u = Math.abs(a.y()) > 0.9 ? new Vec3d(1, 0, 0).cross(a).normalize() : new Vec3d(0, 1, 0).cross(a).normalize(), w = a.cross(u);
         // the shell out from near the jet at the nozzle to its whole width a block out, and wider on by its growth
-        double wide = SHELL_R[fuel] + SHELL_GROW[fuel] * Math.max(0, d.out - 1), r0 = wide - SHELL_R[fuel] * 0.7 * (1 - Math.min(1, d.out)), t = VoxelFire.clock;
+        double wide = SHELL_R[fuel] + SHELL_GROW[fuel] * Math.max(0, d.out - 1), r0 = wide - SHELL_R[fuel] * 0.7 * (1 - Math.min(1, d.out)), t = clock;
         float core = (float) CORE[fuel], edge = (float) EDGE[fuel], middle = core + (edge - core) * MIDDLE;
         // (far off one in lod² of its cubes kept, bigger, the rest shrunk away: FireLod)
         float lod = FireLod.size(FireLod.SHELL, d.position.x(), d.position.y(), d.position.z()), small = (float) SHELL_SIZE[fuel];
@@ -160,11 +167,11 @@ final class FireMuzzleLook {
             int size = chaos > 0 ? lump(fuel, hash(d.id, i, 4)) : 1;
             lump(x, y, z, size * small * kept, ramp, day, Math.clamp(held, 0F, 0.95F));
             // a piece torn off: on its own, flying out from the jet, burning out
-            if (tear > 0 && r > 1e-6 && VoxelFire.STREAM_RNG.next() < tear * f * dt) {
-                double out = 1.5 + VoxelFire.STREAM_RNG.next();
-                if (VoxelFire.SIM.spawn(x, y, z, (float) ((u.x() * c + w.x() * s) / r * out + d.velocity.x() * 0.2), (float) ((u.y() * c + w.y() * s) / r * out + d.velocity.y() * 0.2),
-                        (float) ((u.z() * c + w.z() * s) / r * out + d.velocity.z() * 0.2), VoxelFire.STREAM_RNG.range(0.2F, 0.45F), y - 1, ramp, VoxelFire.STREAM_RNG.next(), 1F, day))
-                    VoxelFire.SIM.sized(small * lod);
+            if (tear > 0 && r > 1e-6 && STREAM_RNG.next() < tear * f * dt) {
+                double out = 1.5 + STREAM_RNG.next();
+                if (SIM.spawn(x, y, z, (float) ((u.x() * c + w.x() * s) / r * out + d.velocity.x() * 0.2), (float) ((u.y() * c + w.y() * s) / r * out + d.velocity.y() * 0.2),
+                        (float) ((u.z() * c + w.z() * s) / r * out + d.velocity.z() * 0.2), STREAM_RNG.range(0.2F, 0.45F), y - 1, ramp, STREAM_RNG.next(), 1F, day))
+                    SIM.sized(small * lod);
             }
         }
     }
@@ -179,13 +186,13 @@ final class FireMuzzleLook {
      * dark red flying off aside (the drops' core white-yellow), whiter in a bright tick and redder in a dark one; ragged,
      * in a lump of its size, and torn off now and then, flung aside out of the jet.
      */
-    static void tongue(net.minecraft.client.multiplayer.ClientLevel level, Vec3 at, int fuel, int ramp, Vec3 v, float day, float calm, double out, int owner) {
-        var r = VoxelFire.STREAM_RNG;
+    static void tongue(Vec3 at, int fuel, int ramp, Vec3 v, float day, float calm, double out, int owner) {
+        var r = STREAM_RNG;
         float f = share(out);
-        double floor = FireStreamClient.floor(level, at);
+        double floor = FLOOR.applyAsDouble(at);
         float side = 0.6F * calm, jitter = 0.05F * calm;
         Vec3 p = at.add(r.range(-jitter, jitter), r.range(-jitter, jitter), r.range(-jitter, jitter));
-        if (acup.gunfeel.PassableClip.clip(level, at, p).getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) p = at;
+        if (BLOCKED.test(at, p)) p = at;
         float sx = r.range(-side, side), sz = r.range(-side, side);
         float vx = (float) v.x * 0.2F + sx, vy = (float) v.y * 0.2F + r.range(0, calm), vz = (float) v.z * 0.2F + sz;
         float life = r.range(0.3F, 0.7F), seed = r.next() * 100;
@@ -211,8 +218,8 @@ final class FireMuzzleLook {
             from = Math.clamp(f * (0.25F + 0.35F * off - 0.3F * fl), 0F, 0.8F);
         }
         // the lump one cube that big (12-03: a 3-lump was 27 cubes moving as one)
-        VoxelFire.sized(VoxelFire.SIM.spawnTongueFrom(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, from), size);
-        if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
+        sized(SIM.spawnTongueFrom(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, from), size);
+        if (PROBE != null) PROBE.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
     }
 
     // a lump's size (cubes a side) for a share 0..1: one; two and three as the chaos grows
@@ -226,7 +233,7 @@ final class FireMuzzleLook {
     // a lump size cubes a side about a point (one cube that big, as bright as its size³: FireCubes.size), held at a
     // colour, drawn this frame
     private static void lump(double x, double y, double z, float size, int ramp, float day, float held) {
-        VoxelFire.sized(VoxelFire.SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, Math.max(held, 1e-3F)), size);
+        sized(SIM.spawn(x, y, z, 0F, 0F, 0F, 1F, y - 1, ramp, 0F, 0F, day, Math.max(held, 1e-3F)), size);
     }
 
     // 0..1 from three numbers
@@ -238,5 +245,9 @@ final class FireMuzzleLook {
         h *= 0xC4CEB9FE1A85EC53L;
         h ^= h >>> 33;
         return (h >>> 40) / (float) (1L << 24);
+    }
+
+    private static void sized(boolean born, float s) {
+        if (born && s != 1F) SIM.sized(s);
     }
 }
