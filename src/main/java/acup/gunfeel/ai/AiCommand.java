@@ -45,7 +45,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class AiCommand {
     /** where the decision journal goes (DebugLog's file) */
-    static final String JOURNAL = "logs/ntm-gunfeel-debug.log";
+    static final String JOURNAL = AiCommandBase.JOURNAL;
 
     private AiCommand() {
     }
@@ -95,46 +95,33 @@ public final class AiCommand {
     private static int debug(CommandContext<CommandSourceStack> c, int radius) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         boolean on = AiDebug.toggle(p, radius);
-        c.getSource().sendSuccess(() -> Component.literal(on ? "AI cells shown, radius " + radius + "; AI decisions go to " + JOURNAL : "AI cells hidden"),
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.debug(on, radius)),
                 false);
         return 1;
     }
 
     /** what the colours of /armsai debug rooms mean, said as it is turned on */
-    static final String[] LEGEND = {
-            "Buildings as the AI reads them, radius %d (again: hide):",
-            " floor in a colour: a room, each its own; over its middle its number, room or corridor, its cells",
-            " orange cell with a frame: a way (a doorway, a hole, a corridor's mouth); red: with a door; bright blue: over a sill (a window they climb through); a post in it: it leads out from under the roof",
-            " small yellow and pink blocks: the cells beside a way where a squad stacks up (pink: the first room's side, yellow: the other side or outside)",
-            " light blue pane in a wall: a window seen and shot through and not walked through; paler: glazed",
-            " white bars on a floor: stairs; white rungs: a ladder",
-            " grey cross: under a roof, but no building (a cave, under a tree)",
-            " /armsai debug walls: the blocks of the rooms' shells (brown: the ground, blue-grey: put there, green: someone lives there)",
-            " /armsai debug dump: all of it in numbers, here and in " + JOURNAL};
+    static final String[] LEGEND = AiCommandBase.LEGEND;
 
     private static int rooms(CommandContext<CommandSourceStack> c, int radius) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         boolean on = AiDebug.toggleRooms(p, radius);
-        if (!on) c.getSource().sendSuccess(() -> Component.literal("AI buildings hidden"), false);
-        else for (String line : LEGEND) c.getSource().sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, line, radius)), false);
+        if (!on) c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.rooms(false, null, radius)), false);
+        else for (String line : LEGEND) c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.rooms(true, line, radius)), false);
         return 1;
     }
 
     private static int terrain(CommandContext<CommandSourceStack> c, int radius) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         boolean on = AiDebug.toggleTerrain(p, radius);
-        c.getSource().sendSuccess(() -> Component.literal(!on ? "AI terrain hidden"
-                : "The lie of the land as the AI reads it, radius " + radius + " (again: hide): squares of 4 x 4 blocks, red where one sees nowhere to green where one sees far; "
-                        + "a white frame: a height, dark blue: a hollow, light blue: water; a green cross: under the crowns of trees; "
-                        + "over each chunk how far one sees from it (blocks) and how high it stands over the land around"), false);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.terrain(on, radius)), false);
         return 1;
     }
 
     private static int walls(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         boolean on = AiDebug.toggleWalls(p);
-        c.getSource().sendSuccess(() -> Component.literal(on ? "AI buildings: the blocks of the rooms' shells shown (brown: the ground, blue-grey: put there, green: someone lives there)"
-                : "AI buildings: the blocks of the rooms' shells hidden"), false);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.walls(on)), false);
         return 1;
     }
 
@@ -143,15 +130,14 @@ public final class AiCommand {
         int radius = AiDebug.roomsRadius(p);
         java.util.List<String> lines = AiDebug.dump(TacticalMap.of(p.level()), p.blockPosition(), radius < 0 ? 24 : radius);
         for (String line : lines) acup.gunfeel.DebugLog.LOGGER.info("armsai rooms: " + line);
-        c.getSource().sendSuccess(() -> Component.literal(lines.get(0)), false);
-        c.getSource().sendSuccess(() -> Component.literal((lines.size() - 1) + " more lines in " + JOURNAL), false);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.dumpFirst(lines)), false);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.dumpMore(lines.size())), false);
         return 1;
     }
 
     private static int log(CommandContext<CommandSourceStack> c, boolean on) {
         AiThoughts.log = on;
-        c.getSource().sendSuccess(() -> Component.literal(on ? "AI decisions go to " + JOURNAL
-                : "AI decision journal off" + (AiDebug.watching() ? " (on while anyone watches /armsai debug)" : "")), true);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.log(on, !on && AiDebug.watching())), true);
         return 1;
     }
 
@@ -175,7 +161,7 @@ public final class AiCommand {
         if (gunId != null) {
             gun = BuiltInRegistries.ITEM.getOptional(gunId).orElse(null);
             if (gun == null) {
-                c.getSource().sendFailure(Component.literal("no item " + gunId));
+                c.getSource().sendFailure(Component.literal(AiCommandBase.noItem(gunId.toString())));
                 return 0;
             }
         }
@@ -188,11 +174,9 @@ public final class AiCommand {
         // a number and no role named: the roles are dealt among them (each a supplier or a medic by chance, aiSupplyShare,
         // aiMedicShare, from two up)
         int[] dealt = kit.role() == null ? AiRoles.deal(mobs, c.getSource().getLevel().getRandom()) : new int[2];
-        String kitted = kit.putOn(mobs) + (dealt[0] == 0 ? "" : ", " + dealt[0] + (dealt[0] == 1 ? " of them a supplier" : " of them suppliers"))
-                + (dealt[1] == 0 ? "" : ", " + dealt[1] + (dealt[1] == 1 ? " of them a medic" : " of them medics"));
+        String kitted = AiCommandBase.spawnKit(kit.putOn(mobs), dealt[0], dealt[1]);
         int n = mobs.size();
-        c.getSource().sendSuccess(() -> Component.literal(n + " AI " + kind.name().toLowerCase(java.util.Locale.ROOT) + (n == 1 ? "" : "s")
-                + " spawned" + (team == null ? "" : " in team " + team) + kitted + (n < count ? " (no room for " + (count - n) + ")" : "")), true);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.spawn(n, kind.name(), team, kitted, count)), true);
         if (c.getSource().getEntity() instanceof ServerPlayer p && (p.isCreative() || p.isSpectator()))
             c.getSource().sendSuccess(() -> Component.translatable("ntmgunfeel.armsai.unseen"), false);
         return n;
@@ -202,7 +186,7 @@ public final class AiCommand {
         var bots = AiBots.all(c.getSource().getLevel());
         for (AiBot b : bots) b.mob.discard();
         int n = bots.size();
-        c.getSource().sendSuccess(() -> Component.literal(n + " AI mobs removed"), true);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.clear(n)), true);
         return n;
     }
 
@@ -213,22 +197,20 @@ public final class AiCommand {
             else b.gunner.ammo.set(rounds);
             AiAdapter.keep(b);
         }
-        c.getSource().sendSuccess(() -> Component.literal(bots.size() + " AI mobs now carry "
-                + (rounds == AiAmmo.INFINITE ? "endless rounds" : rounds + " rounds") + " besides their guns"), true);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.ammo(bots.size(), rounds, rounds == AiAmmo.INFINITE)), true);
         return bots.size();
     }
 
     /** /armsai bunker: the box's middle this far ahead of the player, blocks */
-    static final int BUNKER_AWAY = 20;
+    static final int BUNKER_AWAY = AiBunkerBuild.BUNKER_AWAY;
     /** the low wall before the squad, blocks either side of the middle */
-    static final int BUNKER_WALL = 6;
+    static final int BUNKER_WALL = AiBunkerBuild.BUNKER_WALL;
 
     private static int bunker(CommandContext<CommandSourceStack> c, int size) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         var made = bunker(c.getSource().getLevel(), p.position(), p.getDirection(), size);
         int n = made[1].size();
-        c.getSource().sendSuccess(() -> Component.literal("A bunker " + BUNKER_AWAY + " blocks ahead, its slit facing you, one inside at it (team bunker_in); " + n
-                + " AI dummies beside you behind a low wall with a grenade each (team bunker_out)" + (AiBunker.on() ? "" : "; aiBunker is off: they take it as any building")), true);
+        c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.bunker(n, AiBunker.on())), true);
         if (p.isCreative() || p.isSpectator()) c.getSource().sendSuccess(() -> Component.translatable("ntmgunfeel.armsai.unseen"), false);
         return n;
     }
@@ -239,37 +221,20 @@ public final class AiCommand {
      */
     @SuppressWarnings("unchecked")
     static java.util.List<net.minecraft.world.entity.Mob>[] bunker(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at, net.minecraft.core.Direction f, int size) {
-        int fx = f.getStepX(), fz = f.getStepZ(), rx = -fz, rz = fx;
-        int cx = net.minecraft.util.Mth.floor(at.x) + fx * BUNKER_AWAY, cz = net.minecraft.util.Mth.floor(at.z) + fz * BUNKER_AWAY;
-        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
-        var brick = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
-        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-        // across a -3..3, along b -3..3 away from the place: the front wall two thick (b -3, -2) with the slit at a 0 a
-        // block over the floor, the back wall (b 3) with a doorway at a 1; inside a -2..2, b -1..2; a roof over it all
-        // (stone bricks: natural stone under a roof is a cave to the AI)
-        for (int a = -3; a <= 3; a++)
-            for (int b = -3; b <= 3; b++) {
-                int x = cx + rx * a + fx * b, z = cz + rz * a + fz * b;
-                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y - 1, z), brick);
-                boolean wall = Math.abs(a) == 3 || b == 3 || b <= -2;
-                for (int h = 0; h < 3; h++) {
-                    boolean open = a == 0 && h == 1 && b <= -2 || a == 1 && b == 3 && h < 2;
-                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y + h, z), wall && !open ? brick : air);
-                }
-                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y + 3, z), brick);
-                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y + 4, z), air);
+        AiBunkerBuild.Site site = new AiBunkerBuild.Site() {
+            private final net.minecraft.world.level.block.state.BlockState brick = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+            private final net.minecraft.world.level.block.state.BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            @Override public void set(int x, int y, int z, boolean solid) {
+                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y, z), solid ? brick : air);
             }
-        // a low wall two ahead of the place, across: the squad starts out of the slit's sight, as in the stand, and has
-        // its drill to do (out of the wedge, at the slit along the wall, a grenade in), not a shot at a head from afar
-        int wx = net.minecraft.util.Mth.floor(at.x) + fx * 2, wz = net.minecraft.util.Mth.floor(at.z) + fz * 2;
-        int half = Math.max(BUNKER_WALL, size + 1);
-        for (int a = -half; a <= half; a++) {
-            int x = wx + rx * a, z = wz + rz * a;
-            int g = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            for (int h = 0; h < 2; h++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, g + h, z), brick);
-        }
+            @Override public int height(int x, int z) {
+                return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            }
+        };
+        var place = AiBunkerBuild.build(site, at.x, at.z, f.getStepX(), f.getStepZ(), size);
         float toPlace = f.getOpposite().toYRot();
-        double ix = cx - fx + 0.5, iz = cz - fz + 0.5;
+        double ix = place.x(), iz = place.z();
+        int y = place.y();
         var inside = AiSpawn.spawn(level, new net.minecraft.world.phys.Vec3(ix, y, iz), AiSpawn.Kind.DUMMY, 1, null);
         var squad = AiSpawn.spawn(level, at, AiSpawn.Kind.DUMMY, size, null);
         for (var m : inside) {
@@ -280,11 +245,9 @@ public final class AiCommand {
             var speed = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
             if (speed != null) speed.setBaseValue(0);
         }
-        // in a row behind the wall, two apart (spawned round the place, some stood before it in the slit's sight)
         for (int i = 0; i < squad.size(); i++) {
-            double off = i * 2 - (squad.size() - 1), sx = at.x + rx * off, sz = at.z + rz * off;
-            int g = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, net.minecraft.util.Mth.floor(sx), net.minecraft.util.Mth.floor(sz));
-            squad.get(i).setPos(sx, g, sz);
+            var row = AiBunkerBuild.row(site, at.x, at.z, f.getStepX(), f.getStepZ(), i, squad.size());
+            squad.get(i).setPos(row.x(), row.y(), row.z());
         }
         for (var m : squad) {
             AiTeams.join(level, m, "bunker_out");
@@ -307,10 +270,11 @@ public final class AiCommand {
 
     private static int info(CommandContext<CommandSourceStack> c) {
         TacticalMap map = TacticalMap.peek(c.getSource().getLevel());
-        String text = (map == null ? "no tactical map in this level" : map.info()) + "\nAI mobs "
-                + AiBots.count(c.getSource().getLevel()) + " (" + AiSquads.roles(AiBots.all(c.getSource().getLevel())) + "); senses: " + Senses.info() + "; " + CoverQuery.info() + "; " + AiMarksman.info() + "; " + AiGrenadier.info() + "; " + AiMedic.info() + "; " + AiCommander.info();
+        String text = AiCommandBase.info(map == null ? null : map.info(),
+                AiBots.count(c.getSource().getLevel()), AiSquads.roles(AiBots.all(c.getSource().getLevel())),
+                Senses.info(), CoverQuery.info(), AiMarksman.info(), AiGrenadier.info(), AiMedic.info(), AiCommander.info());
         AiTerrain terrain = AiTerrain.peek(c.getSource().getLevel());
-        String all = terrain == null ? text : text + "\n" + terrain.info();
+        String all = AiCommandBase.infoTerrain(text, terrain == null ? null : terrain.info());
         c.getSource().sendSuccess(() -> Component.literal(all), false);
         return 1;
     }
