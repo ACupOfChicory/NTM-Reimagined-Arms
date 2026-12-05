@@ -8,32 +8,21 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
  * The live world as {@link Voxel} bytes, for rays on the server thread: always the blocks as they are now, and far
  * past the cells the map keeps (a mob sees further than it plans). A chunk that is not loaded reads as a wall.
  */
-public final class LiveVoxels implements VoxelRay.Source {
-    private static final int BELOW = Voxel.of(Voxel.SOLID, true, 3, false, false, false);
+public final class LiveVoxels extends LiveVoxelsBase implements LiveVoxelsBase.Staff {
     private final ServerLevel level;
-    private final int minY, maxY;
-    private int lastX = Integer.MIN_VALUE, lastZ;
-    private LevelChunk last;
 
     public LiveVoxels(ServerLevel level) {
+        super(level.getMinY(), level.getMaxY());
         this.level = level;
-        this.minY = level.getMinY();
-        this.maxY = level.getMaxY();
     }
 
-    @Override
-    public int voxel(int x, int y, int z) {
-        if (y < minY) return BELOW;
-        if (y > maxY) return Voxel.AIR;
-        int cx = x >> 4, cz = z >> 4;
-        if (cx != lastX || cz != lastZ) {
-            lastX = cx;
-            lastZ = cz;
-            last = level.getChunkSource().getChunkNow(cx, cz);
-        }
-        if (last == null) return Voxel.UNKNOWN;
-        LevelChunkSection s = last.getSection(last.getSectionIndex(y));
-        if (s.hasOnlyAir()) return Voxel.AIR;
-        return BlockClasses.live(s.getBlockState(x & 15, y & 15, z & 15));
+    public Object chunk(int x, int z) { return level.getChunkSource().getChunkNow(x, z); }
+    public Object section(Object chunk, int y) {
+        LevelChunk c = (LevelChunk) chunk;
+        return c.getSection(c.getSectionIndex(y));
+    }
+    public boolean hasOnlyAir(Object section) { return ((LevelChunkSection) section).hasOnlyAir(); }
+    public int live(Object section, int x, int y, int z) {
+        return BlockClasses.live(((LevelChunkSection) section).getBlockState(x, y, z));
     }
 }

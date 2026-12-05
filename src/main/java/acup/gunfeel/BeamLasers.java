@@ -1,7 +1,5 @@
 package acup.gunfeel;
 
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -47,24 +45,27 @@ public final class BeamLasers {
             // the mobs' laser shots: bullets (EntityBulletBaseMK4), NTM's laser damage
             {"com.hbm.items.weapon.sedna.factory.XFactoryNPC", "maskman_bolt", "maskman_tracer", "maskman_orb", "worm_bolt", "worm_laser"}};
 
-    private static volatile @Nullable Set<BulletConfig> lasers;
-    // looks that found some fields but not all: kept after this many (an NTM without one of them), till then asked again
-    // (asked while NTM was still making its configs)
-    private static final int TRIES = 64;
-    private static volatile int tries;
-
-    private static Set<BulletConfig> lasers() {
-        Set<BulletConfig> s = lasers;
-        if (s != null) return s;
-        Set<BulletConfig> out = Collections.newSetFromMap(new IdentityHashMap<>());
-        int all = 0;
-        for (String[] row : FIELDS) for (int i = 1; i < row.length; i++) {
-            all++;
-            if (field(row[0], row[i]) instanceof BulletConfig c) out.add(c);
+    private static final LaserSteps<Level,BulletConfig,Vec3,BlockHitResult> LASERS = new LaserSteps<>(new LaserSteps.Access<>() {
+        public BulletConfig field(String owner, String name) { return BeamLasers.field(owner,name) instanceof BulletConfig c ? c : null; }
+        public boolean throughGlass(BulletConfig round) { return BeamLasers.throughGlass(round); }
+        public Consumer<BlockHitResult> told(Level level, Consumer<BlockHitResult> passed) {
+            return h -> {
+                if (!BeamLasers.glass(level, h)) passed.accept(h);
+            };
         }
-        if (out.size() == all || !out.isEmpty() && ++tries >= TRIES) lasers = out;
-        return out;
-    }
+        public BlockHitResult clip(Level level, Vec3 from, Vec3 to, Consumer<BlockHitResult> passed) { return PassableClip.clip(level,from,to,passed); }
+        public BlockHitResult clip(Level level, Vec3 from, Vec3 to) { return PassableClip.clip(level,from,to); }
+        public boolean block(BlockHitResult hit) { return hit.getType() == HitResult.Type.BLOCK; }
+        public boolean glass(Level level, BlockHitResult hit) { return BeamLasers.glass(level,hit); }
+        public Vec3 subtractNormalize(Vec3 to, Vec3 from) { return to.subtract(from).normalize(); }
+        public double distanceSqr(Vec3 from, Vec3 to) { return from.distanceToSqr(to); }
+        public BlockHitResult exit(Level level, BlockHitResult hit, Vec3 dir) { return PassableClip.exit(level,hit,dir); }
+        public Vec3 location(BlockHitResult hit) { return hit.getLocation(); }
+        public Vec3 addScaled(Vec3 at, Vec3 dir, double scale) { return at.add(dir.scale(scale)); }
+        public BlockHitResult miss(Vec3 to, BlockHitResult hit) { return BlockHitResult.miss(to,hit.getDirection(),BlockPos.containing(to)); }
+    });
+
+    private static Set<BulletConfig> lasers() { return LASERS.lasers(FIELDS); }
 
     private static @Nullable Object field(String owner, String name) {
         try {
@@ -87,19 +88,7 @@ public final class BeamLasers {
     // the first block that stops a shot of `round` going from `from` to `to` (PassableClip.clip, `passed` told of the
     // blocks it flies through); a laser goes on through the glass on its way, the glass not told of
     public static BlockHitResult clip(Level level, @Nullable BulletConfig round, Vec3 from, Vec3 to, Consumer<BlockHitResult> passed) {
-        if (!throughGlass(round)) return PassableClip.clip(level, from, to, passed);
-        Consumer<BlockHitResult> told = h -> {
-            if (!glass(level, h)) passed.accept(h);
-        };
-        Vec3 dir = to.subtract(from).normalize(), at = from;
-        double len = from.distanceToSqr(to);
-        for (int i = 0; i < STEPS; i++) {
-            BlockHitResult hit = PassableClip.clip(level, at, to, told);
-            if (hit.getType() != HitResult.Type.BLOCK || !glass(level, hit)) return hit;
-            at = past(level, hit, dir);
-            if (at.distanceToSqr(from) >= len) return BlockHitResult.miss(to, hit.getDirection(), BlockPos.containing(to));
-        }
-        return PassableClip.clip(level, at, to);
+        return LASERS.clip(level, round, from, to, passed);
     }
 
     // the same with no blocks to tell of (a client's bullet): a plain shot takes PassableClip's short way
@@ -113,9 +102,7 @@ public final class BeamLasers {
 
     // just past the block it hit, going along `dir` (unit): out of its shape, else a little on
     static Vec3 past(Level level, BlockHitResult hit, Vec3 dir) {
-        BlockHitResult out = PassableClip.exit(level, hit, dir);
-        Vec3 p = out != null ? out.getLocation() : hit.getLocation().add(dir.scale(0.05));
-        return p.add(dir.scale(1e-3));
+        return LASERS.past(level, hit, dir);
     }
 
     // the block hit is glass by the bullet rules (what a bullet pierces and holes as glass)

@@ -15,6 +15,7 @@ public interface BodyControl {
         }
 
         @Override public void stance(Body b, byte stance) { throw none(); }
+        @Override public void stanceBox(Body b, byte stance, double[] out) { throw none(); }
         @Override public void speed(Body b, double modifier) { throw none(); }
         @Override public void stop(Body b) { throw none(); }
         @Override public boolean done(Body b) { throw none(); }
@@ -41,6 +42,9 @@ public interface BodyControl {
      * the pose an AI mob lies down in); after it {@code b.stance()} is {@code stance}.
      */
     void stance(Body b, byte stance);
+
+    /** getDimensions(pose).makeBoundingBox(position()), into out as Body.typeBox */
+    void stanceBox(Body b, byte stance, double[] out);
 
     /** the walk under way at this speed modifier (the game's PathNavigation.setSpeedModifier) */
     void speed(Body b, double modifier);

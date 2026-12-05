@@ -20,10 +20,10 @@ import net.minecraft.world.phys.Vec3;
  * side's, not a creative or spectating player's, not a laser, not a grenade in flight (its blast counts). Server thread.
  */
 public final class AiUnderFire extends AiUnderFireBase {
-    /** the last blast counted: the same one told twice (vanilla's within NTM's) counts once */
-    private static @Nullable Vec3 lastBlast;
-    private static long lastBlastTick = Long.MIN_VALUE / 2;
-    private static float lastBlastSize;
+    private static final BlastHistory<Vec3> BLASTS = new BlastHistory<>();
+    private static final Positions<Vec3> POSITIONS = new Positions<>() {
+        public double distanceSqr(Vec3 from, Vec3 to) { return from.distanceToSqr(to); }
+    };
 
     private AiUnderFire() {
     }
@@ -71,9 +71,7 @@ public final class AiUnderFire extends AiUnderFireBase {
             if (!bot.active || owner == bot.mob || !bot.mob.isAlive()) continue;
             Vec3 eye = bot.mob.getEyePosition();
             double k = l2 < 1e-9 ? 0.0 : eye.subtract(a).dot(ab) / l2;
-            double kk = Math.clamp(k, 0.0, 1.0);
-            double nx = a.x + ab.x * kk - eye.x, ny = a.y + ab.y * kk - eye.y, nz = a.z + ab.z * kk - eye.z;
-            double d2 = nx * nx + ny * ny + nz * nz;
+            double d2 = AiUnderFireBase.distanceSqr(a.x, a.y, a.z, ab.x, ab.y, ab.z, eye.x, eye.y, eye.z, k);
             if (d2 > reach * reach) continue;
             if (owner instanceof LivingEntity o && AiTeams.own(bot.mob, o)) continue;
             // passing: the nearest point is along the stretch, not its end (else it is still coming or already gone)
@@ -91,10 +89,7 @@ public final class AiUnderFire extends AiUnderFireBase {
         long tick = level.getGameTime();
         // a creative or spectating player's blast is none to them, as their shots
         if (by instanceof net.minecraft.world.entity.player.Player pl && (pl.isCreative() || pl.isSpectator())) return;
-        if (lastBlast != null && Math.abs(tick - lastBlastTick) <= 2 && lastBlast.distanceToSqr(at) <= 1.0 && size <= lastBlastSize) return;
-        lastBlast = at;
-        lastBlastTick = tick;
-        lastBlastSize = size;
+        if (BLASTS.repeated(at, tick, size, POSITIONS)) return;
         double range = SuppressionServer.blastRange(), reach = SuppressionScale.blastRange(size, range);
         for (AiBot bot : AiBots.bots(level)) {
             // its own side's blast is none to it, as its shots
