@@ -118,7 +118,7 @@ public final class VoxelFire {
     /** Cubes at most: the demo's puddle is some 2000, a 6x6 phosphorus fire some 12000. */
     static final int MAX_CUBES = 65536, MAX_DARK = 8192;
     /** Cubes a second off a burning mob the size of the demo's (0.6 x 1.8: its sides and top 4.68 square blocks). */
-    static final float MOB_CUBES = 1800F, MOB_AREA = 4.68F;
+    static final float MOB_CUBES = FireBurning.MOB_CUBES, MOB_AREA = FireBurning.MOB_AREA;
     /** Ticks a mob burns on after NTM's last flame in it (the server sends one a tick). */
     static final int MOB_TICKS = 10;
 
@@ -256,17 +256,15 @@ public final class VoxelFire {
 
     // ---------------------------------------------------------------- NTM's flames burning on mobs
 
-    private static final class Burn {
+    // a mob NTM's fire (or vanilla's) burns, its fire's cubes due (FireBurning.Fire)
+    private static final class Burn extends FireBurning.Fire {
         // the game time each ramp was last seen in it (NTM's burning)
         final long[] seen = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
         // vanilla's fire on it last seen (it burns as NTM's fire does)
         long vanilla = Long.MIN_VALUE / 2;
-        float carry;
         // it died burning: its fire left where it lies; the entry kept (and not drawn) till the body goes, so that its
         // death's frames (vanilla's fire still on it) leave no more
         boolean died;
-        // in the view last frame (inView): coming into it, its fire's cubes as they are by now
-        boolean inView = true;
     }
 
     private static final Int2ObjectOpenHashMap<Burn> BURNING = new Int2ObjectOpenHashMap<>();
@@ -338,7 +336,7 @@ public final class VoxelFire {
     /** Cubes a second off a lump: a sixth of the demo's burning mob. */
     static final float LUMP_CUBES = MOB_CUBES / 6F;
     /** A body with lumps on it burns all over at this much of its rate (the fire is where the lumps are). */
-    static final float LUMPED_BODY = 0.3F;
+    static final float LUMPED_BODY = FireBurning.LUMPED_BODY;
 
     private static final class Lumps {
         // per lump (L floats): x, y, z in the body's frame (StickyFuel's), its ramp, its part (an index in parts, -1
@@ -527,68 +525,14 @@ public final class VoxelFire {
             }
             double ex = p.x - FireLod.viewX, ey = p.y + h * 0.5 - FireLod.viewY, ez = p.z - FireLod.viewZ;
             float size = FireLod.size(FireLod.BODY, ex * ex + ey * ey + ez * ez);
-            float area = 4F * w * h + w * w, rate = MOB_CUBES * Math.min(4F, area / MOB_AREA) * density() * (STUCK.containsKey(en.getIntKey()) ? LUMPED_BODY : 1F)
-                    / (size * size);
-            b.carry += rate * dt;
-            int k = (int) b.carry, aged = 0;
-            b.carry -= k;
-            if (!b.inView && FireGround.warmLeft > 0) {
-                aged = Math.min(FireGround.warmLeft, (int) (rate * MOB_LIFE));
-                FireGround.warmLeft -= aged;
-            }
-            b.inView = true;
-            float half = w * 0.5F;
-            FireBody body = k + aged > 0 && e instanceof LivingEntity le ? body(le) : null;
+            FireBurning.due(b, w, h, size, density(), STUCK.containsKey(en.getIntKey()), dt);
+            FireBody body = b.due + b.aged > 0 && e instanceof LivingEntity le ? body(le) : null;
             if (body != null) modelLast++;
-            for (int i = 0; i < k + aged; i++) {
-                float life = RNG.range(0.35F, 0.8F), age = i >= k ? RNG.next() * life : -1F;
-                // a ramp among those burning in it
-                int r = 0, pick = RNG.nextInt(active);
-                for (int t = 0; t < 3; t++) if (on[t] && pick-- == 0) r = t;
-                if (body != null) {
-                    // evenly over its outer skin (FireBody.even), by its faces' area its first frame
-                    if (!body.even(e.getId(), now, RNG, PT)) body.sample(RNG.next(), RNG.next(), RNG.next(), PT);
-                    // as the demo's off its sides: out across the face a fifth of a block a second, along it as much
-                    float sx = (float) PT[3] * 0.2F + RNG.range(-0.1F, 0.1F), sz = (float) PT[5] * 0.2F + RNG.range(-0.1F, 0.1F);
-                    cube(PT[0] + PT[3] * 0.02, PT[1] + PT[4] * 0.02, PT[2] + PT[5] * 0.02, sx, RNG.range(0.5F, 1.0F) + (float) Math.max(0, PT[4]) * 0.2F, sz, life,
-                            p.y, r, day, age, size);
-                    if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, true, p, PT[0], PT[1], PT[2]);
-                    continue;
-                }
-                int face = RNG.nextInt(5);
-                float u = RNG.range(-half, half), yy = RNG.range(0.05F, h);
-                float px, py = yy, pz;
-                switch (face) {
-                    case 0 -> {
-                        px = half;
-                        pz = u;
-                    }
-                    case 1 -> {
-                        px = -half;
-                        pz = u;
-                    }
-                    case 2 -> {
-                        px = u;
-                        pz = half;
-                    }
-                    case 3 -> {
-                        px = u;
-                        pz = -half;
-                    }
-                    default -> {
-                        px = u;
-                        py = h;
-                        pz = RNG.range(-half, half);
-                    }
-                }
-                cube(p.x + px, p.y + py, p.z + pz, px * 0.6F, RNG.range(0.5F, 1.0F), pz * 0.6F, life, p.y, r, day, age, size);
-                if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, false, p, p.x + px, p.y + py, p.z + pz);
-            }
+            FireBurning.emit(b, on, active, p.x, p.y, p.z, w, h, day, size, body, e.getId(), now, SIM, RNG, clock,
+                    acup.gunfeel.ParticleStandHooks.ON ? (model, x, y, z) -> standCube(e, model, p, x, y, z) : null);
         }
     }
 
-    /** A body's fire's cubes' mean life (s). */
-    private static final float MOB_LIFE = 0.575F;
 
     // a flame cube: new ({@code age} below 0), or {@code age} seconds into its life (warmed up)
     private static void cube(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float day, float age) {
