@@ -385,7 +385,7 @@ final class FireStreamClient {
         }
         if (ParticleStandHooks.ON) {
             FireStreamProbe.begin(dt, VoxelFire.clock);
-            if (FireStreamProbe.capture != null) FireStreamProbe.capture.obstacles((a, b) -> PassableClip.clip(level, a, b));
+            if (FireStreamProbe.capture != null) FireStreamProbe.capture.obstacles(CpuCubes.walls((a, b) -> PassableClip.clip(level, a, b)));
         }
         PACKETS.values().removeIf(p -> p.bullet.isRemoved() || p.bullet.level() != level);
         var mc = Minecraft.getInstance();
