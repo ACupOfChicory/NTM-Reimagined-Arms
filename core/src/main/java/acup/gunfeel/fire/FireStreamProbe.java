@@ -8,7 +8,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** The stand's probe of the stream: the game calls it only under ParticleStandHooks.ON; its sums need no world. */
+/**
+ * The stand's probe of the stream: the game calls it only under ParticleStandHooks.ON; its sums need no world (the
+ * blocks its tongues meet the version's, {@link Capture#obstacles}).
+ */
 public final class FireStreamProbe {
     public record Position(double x, double y, double z) {
         double distance(Position p) { return Math.sqrt(sq(x - p.x) + sq(y - p.y) + sq(z - p.z)); }
@@ -176,7 +179,7 @@ public final class FireStreamProbe {
                 tongueSim.timeScale[tongueSim.count - 1] = timeScale;
             }
         }
-        public void obstacles(CpuCubes.Clip clip) { tongueSim.obstacles = CpuCubes.walls(clip); }
+        public void obstacles(FireCubes.Walls walls) { tongueSim.obstacles = walls; }
         public void end() {
             inFrame = false;
             // the same pure simulation as CpuCubes': the tongues alive counted, not only this frame's births

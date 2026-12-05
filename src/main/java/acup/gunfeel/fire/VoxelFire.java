@@ -118,7 +118,7 @@ public final class VoxelFire {
     /** Cubes at most: the demo's puddle is some 2000, a 6x6 phosphorus fire some 12000. */
     static final int MAX_CUBES = 65536, MAX_DARK = 8192;
     /** Cubes a second off a burning mob the size of the demo's (0.6 x 1.8: its sides and top 4.68 square blocks). */
-    static final float MOB_CUBES = 1800F, MOB_AREA = 4.68F;
+    static final float MOB_CUBES = FireBurning.MOB_CUBES, MOB_AREA = FireBurning.MOB_AREA;
     /** Ticks a mob burns on after NTM's last flame in it (the server sends one a tick). */
     static final int MOB_TICKS = 10;
 
@@ -256,17 +256,15 @@ public final class VoxelFire {
 
     // ---------------------------------------------------------------- NTM's flames burning on mobs
 
-    private static final class Burn {
+    // a mob NTM's fire (or vanilla's) burns, its fire's cubes due (FireBurning.Fire)
+    private static final class Burn extends FireBurning.Fire {
         // the game time each ramp was last seen in it (NTM's burning)
         final long[] seen = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
         // vanilla's fire on it last seen (it burns as NTM's fire does)
         long vanilla = Long.MIN_VALUE / 2;
-        float carry;
         // it died burning: its fire left where it lies; the entry kept (and not drawn) till the body goes, so that its
         // death's frames (vanilla's fire still on it) leave no more
         boolean died;
-        // in the view last frame (inView): coming into it, its fire's cubes as they are by now
-        boolean inView = true;
     }
 
     private static final Int2ObjectOpenHashMap<Burn> BURNING = new Int2ObjectOpenHashMap<>();
@@ -338,7 +336,7 @@ public final class VoxelFire {
     /** Cubes a second off a lump: a sixth of the demo's burning mob. */
     static final float LUMP_CUBES = MOB_CUBES / 6F;
     /** A body with lumps on it burns all over at this much of its rate (the fire is where the lumps are). */
-    static final float LUMPED_BODY = 0.3F;
+    static final float LUMPED_BODY = FireBurning.LUMPED_BODY;
 
     private static final class Lumps {
         // per lump (L floats): x, y, z in the body's frame (StickyFuel's), its ramp, its part (an index in parts, -1
@@ -370,7 +368,7 @@ public final class VoxelFire {
     private static FireBody body(LivingEntity e) {
         Object b = BODIES.get(e.getId());
         if (b == null) {
-            FireBody fb = FireBody.of(e);
+            FireBody fb = FireBody.of(acup.gunfeel.ModelHits.worldBoxes(e));
             BODIES.put(e.getId(), b = fb == null ? NO_BODY : fb);
         }
         return b == NO_BODY ? null : (FireBody) b;
@@ -527,68 +525,14 @@ public final class VoxelFire {
             }
             double ex = p.x - FireLod.viewX, ey = p.y + h * 0.5 - FireLod.viewY, ez = p.z - FireLod.viewZ;
             float size = FireLod.size(FireLod.BODY, ex * ex + ey * ey + ez * ez);
-            float area = 4F * w * h + w * w, rate = MOB_CUBES * Math.min(4F, area / MOB_AREA) * density() * (STUCK.containsKey(en.getIntKey()) ? LUMPED_BODY : 1F)
-                    / (size * size);
-            b.carry += rate * dt;
-            int k = (int) b.carry, aged = 0;
-            b.carry -= k;
-            if (!b.inView && warmLeft > 0) {
-                aged = Math.min(warmLeft, (int) (rate * MOB_LIFE));
-                warmLeft -= aged;
-            }
-            b.inView = true;
-            float half = w * 0.5F;
-            FireBody body = k + aged > 0 && e instanceof LivingEntity le ? body(le) : null;
+            FireBurning.due(b, w, h, size, density(), STUCK.containsKey(en.getIntKey()), dt);
+            FireBody body = b.due + b.aged > 0 && e instanceof LivingEntity le ? body(le) : null;
             if (body != null) modelLast++;
-            for (int i = 0; i < k + aged; i++) {
-                float life = RNG.range(0.35F, 0.8F), age = i >= k ? RNG.next() * life : -1F;
-                // a ramp among those burning in it
-                int r = 0, pick = RNG.nextInt(active);
-                for (int t = 0; t < 3; t++) if (on[t] && pick-- == 0) r = t;
-                if (body != null) {
-                    // evenly over its outer skin (FireBody.even), by its faces' area its first frame
-                    if (!body.even(e.getId(), now, RNG, PT)) body.sample(RNG.next(), RNG.next(), RNG.next(), PT);
-                    // as the demo's off its sides: out across the face a fifth of a block a second, along it as much
-                    float sx = (float) PT[3] * 0.2F + RNG.range(-0.1F, 0.1F), sz = (float) PT[5] * 0.2F + RNG.range(-0.1F, 0.1F);
-                    cube(PT[0] + PT[3] * 0.02, PT[1] + PT[4] * 0.02, PT[2] + PT[5] * 0.02, sx, RNG.range(0.5F, 1.0F) + (float) Math.max(0, PT[4]) * 0.2F, sz, life,
-                            p.y, r, day, age, size);
-                    if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, true, p, PT[0], PT[1], PT[2]);
-                    continue;
-                }
-                int face = RNG.nextInt(5);
-                float u = RNG.range(-half, half), yy = RNG.range(0.05F, h);
-                float px, py = yy, pz;
-                switch (face) {
-                    case 0 -> {
-                        px = half;
-                        pz = u;
-                    }
-                    case 1 -> {
-                        px = -half;
-                        pz = u;
-                    }
-                    case 2 -> {
-                        px = u;
-                        pz = half;
-                    }
-                    case 3 -> {
-                        px = u;
-                        pz = -half;
-                    }
-                    default -> {
-                        px = u;
-                        py = h;
-                        pz = RNG.range(-half, half);
-                    }
-                }
-                cube(p.x + px, p.y + py, p.z + pz, px * 0.6F, RNG.range(0.5F, 1.0F), pz * 0.6F, life, p.y, r, day, age, size);
-                if (acup.gunfeel.ParticleStandHooks.ON) standCube(e, false, p, p.x + px, p.y + py, p.z + pz);
-            }
+            FireBurning.emit(b, on, active, p.x, p.y, p.z, w, h, day, size, body, e.getId(), now, SIM, RNG, clock,
+                    acup.gunfeel.ParticleStandHooks.ON ? (model, x, y, z) -> standCube(e, model, p, x, y, z) : null);
         }
     }
 
-    /** A body's fire's cubes' mean life (s). */
-    private static final float MOB_LIFE = 0.575F;
 
     // a flame cube: new ({@code age} below 0), or {@code age} seconds into its life (warmed up)
     private static void cube(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float day, float age) {
@@ -613,7 +557,6 @@ public final class VoxelFire {
     // cubes made out of sight; one coming into it has those it would have by now at once, the budget allowing, and the
     // margin warms it a little before it is on the screen)
     // (where the eye is: FireLod's viewX, viewY, viewZ, core's distances)
-    private static double lookX, lookY, lookZ, viewCos = -1;
     static final double MARGIN = Math.toRadians(25);
 
     private static void view(Minecraft mc, Vec3 cam, Vector3f look) {
@@ -621,26 +564,23 @@ public final class VoxelFire {
         FireLod.viewKnown = true;
         FireLod.viewY = cam.y;
         FireLod.viewZ = cam.z;
-        lookX = look.x;
-        lookY = look.y;
-        lookZ = look.z;
+        FireLod.lookX = look.x;
+        FireLod.lookY = look.y;
+        FireLod.lookZ = look.z;
         double v = Math.toRadians(mc.options.fov().get()) * 0.5;
         var win = mc.getWindow();
         double aspect = win.getHeight() <= 0 ? 16.0 / 9.0 : (double) win.getWidth() / win.getHeight();
         // (a sprint's or a bow's wider view is within the margin)
         double corner = Math.atan(Math.tan(v) * Math.sqrt(1 + aspect * aspect));
-        viewCos = Math.cos(Math.min(Math.PI, corner + MARGIN));
+        FireLod.viewCos = Math.cos(Math.min(Math.PI, corner + MARGIN));
         // the cubes' cone: the corner and 12° (a sprint's wider view); none from a right angle on
         double cone = corner + Math.toRadians(12);
         if (SIM instanceof CpuCubes c) c.cubes().cone2 = cone >= Math.PI / 2 ? 0F : (float) (Math.cos(cone) * Math.cos(cone));
     }
 
-    /** Whether a thing {@code r} across at a place is in the view or its margin this frame (near the eye: always). */
+    /** Whether a thing {@code r} across at a place is in the view or its margin this frame (FireLod.inView). */
     static boolean inView(double x, double y, double z, double r) {
-        double dx = x - FireLod.viewX, dy = y - FireLod.viewY, dz = z - FireLod.viewZ, d2 = dx * dx + dy * dy + dz * dz, near = r + 3;
-        if (d2 < near * near) return true;
-        double d = Math.sqrt(d2);
-        return (dx * lookX + dy * lookY + dz * lookZ) / d >= viewCos - r / d;
+        return FireLod.inView(x, y, z, r);
     }
 
     // ---------------------------------------------------------------- the stand's: fire on nothing
@@ -748,75 +688,24 @@ public final class VoxelFire {
 
     // ---------------------------------------------------------------- NTM's lingering fires
 
-    private static final class Puddle {
-        // where it is drawn (on the face of what it is at), NTM's entity's place when laid
-        double x, y, z, top, ex, ez;
-        float w, h;
-        // a lingering fire at a wall (NTM's puts it where the bullet hit, half in the block): it burns on the wall's face,
-        // its fuel run down (sticky: napalm, balefire) to its foot; the way out of the wall, the foot's height
-        boolean wall, sticky;
-        float nx, nz;
-        double foot;
-        float carry;
-        int ramp = -1;
-        long tick, laid;
-        // a wall's face (faceMask): its columns' eighths of a block with the wall behind them (bit r: r eighths down from
-        // maskTop), how far down each goes unbroken from where it hit (NaN: no wall there), whether to the foot
-        long[] mask;
-        double[] bottom;
-        boolean[] footOk;
-        int cols;
-        double maskTop;
-        // its own client tick's sweep (unseen); first seen already burning: its cubes put as they would be by now (from
-        // cell warmed on), its wall's too
-        int swept = -1;
-        boolean warm, wallWarm, wallSeen = true;
-        // something solid touched its square once (FireBlockWatch.touches); put out (it no longer does: the server's
-        // FireSupport puts NTM's out the same tick), its cells and cubes gone then
-        boolean held, putOut;
-        // a block under it was broken (it still stands on the rest): its fire laid no lower than it is, not down into
-        // the hole (NTM's fire burns where it is)
-        boolean broken;
-        int warmed;
-        // its cells: key, column (eighths of a block) and ground, how far out from its middle (0 there, 1 at its edge);
-        // those from ground on are at a wall's foot
-        long[] keys = new long[0];
-        int[] kx = new int[0], kz = new int[0];
-        double[] ky = new double[0];
-        float[] out = new float[0];
-        // the fuel it laid in each (FireFuel.hold: fires over one cell add up)
-        float[] fuel = new float[0];
-        int n, ground;
-        double strength;
-        // when it was first seen (game ticks), the stream's bullets that hit in it since (it burns up the faster)
-        long born;
-        int hits;
+    // a lingering fire of NTM's, as the client draws it (FirePuddle, core's)
+    private static final class Puddle extends FirePuddle {
     }
 
     /** Seconds a lingering fire takes to burn up from where it was laid to its full size, hit once. */
-    static final float SPREAD = 0.7F;
-    /** Seconds sooner it is full for each bullet of the stream that hits in it. */
-    static final float SPREAD_HIT = 0.04F;
+    static final float SPREAD = FirePuddle.SPREAD;
 
-    /**
-     * How far burnt up a cell of a lingering fire is (0..1 of its laid fuel), {@code out} of the way from its middle to
-     * its edge, {@code tau} seconds into it (the owner 11-19: the fire grows over half a second or so where the stream
-     * hits, not all there at once): the burning reaches out from the middle, and burns harder, over SPREAD.
-     */
     static float spread(float out, float tau) {
-        float r = smooth(tau / SPREAD), reach = 0.2F + 0.9F * r;
-        float c = Math.max(0F, Math.min(1F, (reach - out) / 0.25F));
-        return c * (0.3F + 0.7F * r);
+        return FirePuddle.spread(out, tau);
     }
 
     static float smooth(float x) {
-        x = Math.max(0F, Math.min(1F, x));
-        return x * x * (3F - 2F * x);
+        return FirePuddle.smooth(x);
     }
 
     // a lingering fire's time into it, seconds (its hits bring it on)
     private static float tau(Puddle p, long now) {
-        return (now - p.born) / 20F + SPREAD_HIT * p.hits;
+        return p.tau(now);
     }
 
     /** A bullet of the stream hit there (FireStream): the lingering fires it is in burn up the faster. */
@@ -829,23 +718,16 @@ public final class VoxelFire {
 
     private static final Int2ObjectOpenHashMap<Puddle> PUDDLES = new Int2ObjectOpenHashMap<>();
 
-    /** NTM's lingering fire's type to a ramp, or -1 (oxy: NTM shows nothing for it). */
     static int puddleRamp(int type) {
-        return type == 3 ? -1 : type == 1 ? FireCubes.BALEFIRE : type == 4 ? FireCubes.BLACK : FireCubes.FIRE;
+        return FirePuddle.ramp(type);
     }
 
-    /** Fuel a lingering fire lays when it is first seen: the wide ones (grenades, rockets) more than the stream's. */
     static float firstFuel(float width) {
-        // (the Daybreaker's blasts, 6 and 7.5 wide: thinner, so no dearer to draw than NTM's own)
-        return width >= 5F ? 0.7F : 0.6F;
+        return FirePuddle.firstFuel(width);
     }
 
-    /**
-     * A lingering fire's tongues' rise (the demo's "height"): taller the wider it is, the demo's at a 2 block one, half
-     * as tall again at 6 (the owner 11-19: taller tongues over the fire, not a carpet of sparks).
-     */
     static float puddleRise(float width) {
-        return Math.max(1F, Math.min(1.7F, 0.8F + 0.12F * width));
+        return FirePuddle.rise(width);
     }
 
     /** The open sky over a place, 0..1 (its sky light), for its cubes' day. */
@@ -928,17 +810,15 @@ public final class VoxelFire {
     }
 
     /** Cubes put at most a frame for fires first seen already burning (warmUp, wall fires'): theirs over two or three frames. */
-    private static final int WARM = 2000;
-    private static int warmLeft;
 
     // the burning ground of fires first seen already burning: each cell's cubes as they would be by now (its births a
     // second times their life, each that far into it), WARM a frame at most
     private static void warmUp() {
-        warmLeft = WARM;
+        FireGround.warmLeft = FireGround.WARM;
         float inv = 1F / FireFuel.PER_BLOCK;
         for (Puddle p : PUDDLES.values()) {
             if (!p.warm) continue;
-            for (; p.warmed < p.ground && warmLeft > 0; p.warmed++) {
+            for (; p.warmed < p.ground && FireGround.warmLeft > 0; p.warmed++) {
                 int i = FUEL.find(p.keys[p.warmed]);
                 // (out of the view: warmed as it comes into it, ground)
                 if (i < 0 || FUEL.fuel[i] <= 0.02F || !inView((FUEL.cx[i] + 0.5) * inv, FUEL.y[i], (FUEL.cz[i] + 0.5) * inv, 0.2)) continue;
@@ -949,22 +829,9 @@ public final class VoxelFire {
         }
     }
 
-    // a cell's cubes as they are while it burns (their ages even over their lives), within the frame's budget
+    // a cell's cubes as they are while it burns (FireGround.warmCell)
     private static void warmCell(int i, FireRng rng) {
-        float inv = 1F / FireFuel.PER_BLOCK, f = FUEL.fuel[i];
-        float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
-        float e = FireFuel.CUBES * density() * f * 0.9F * lifeK;
-        int m = (int) e;
-        if (rng.next() < e - m) m++;
-        double y = FUEL.y[i];
-        for (int k = 0; k < m && warmLeft > 0; k++, warmLeft--) {
-            float life = rng.range(0.5F, 1.3F) * lifeK;
-            double x = (FUEL.cx[i] + rng.next()) * inv, z = (FUEL.cz[i] + rng.next()) * inv;
-            float lod = FireLod.thin(FireLod.GROUND, x, y, z, rng);
-            if (lod == 0F) continue;
-            sized(SIM.spawnAged(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F),
-                    rng.range(-0.15F, 0.15F), life, y, FUEL.ramp[i], rng.next() * 100F, h, day, rng.next() * life, clock), lod);
-        }
+        FireGround.warmCell(FUEL, i, SIM, rng, daylight, clock);
     }
 
     /** A client tick of NTM's lingering fire (its own is not run: MixinFireLinger). */
@@ -991,17 +858,7 @@ public final class VoxelFire {
             p.laid = now;
         }
         if (p.ramp < 0) return;
-        double sum = 0;
-        float tau = tau(p, now), drop = p.wall ? (float) Math.max(0.0, p.y - p.foot) : 0F;
-        for (int k = 0; k < p.n; k++) {
-            int i = FUEL.find(p.keys[k]);
-            if (i < 0) i = FUEL.touch(p.kx[k], p.kz[k], p.ky[k], p.ramp);
-            // a wall's foot burns once its fuel has run down there
-            float t = k >= p.ground ? tau - 0.25F - 0.3F * drop : tau;
-            FUEL.hold(i, clock, p.fuel[k], spread(p.out[k], t), now);
-            sum += FUEL.fuel[i];
-        }
-        p.strength = sum / (FireFuel.PER_BLOCK * FireFuel.PER_BLOCK);
+        p.burn(FUEL, clock, now);
     }
 
     // its cells: the ground under each block of its square (NTM's flames go down to it the same way), not on water,
@@ -1090,15 +947,12 @@ public final class VoxelFire {
     /** The stand's: lingering fires the client put out (putOut). */
     public static int standOut;
 
-    // a cell's share of a fire's fuel, 0.7..1.3: its own for the fire (laid again the same)
     private static float jitter(int cx, int cz, long seed) {
-        return 0.7F + 0.6F * (float) FireFuel.rnd(seed, (cx * 31 + cz) * 8 + 7);
+        return FirePuddle.jitter(cx, cz, seed);
     }
 
-    // cells along a wall's foot at most (FireFuel's per block, its width along, 0.75 out)
     private static int wallCells(float width) {
-        int c = FireFuel.PER_BLOCK;
-        return (int) Math.ceil(width * c + 2) * (int) Math.ceil(0.75 * c + 1);
+        return FirePuddle.wallCells(width);
     }
 
     // whether a lingering fire is at a wall: a side face of a block's collision shape where it is (a ray across it from
@@ -1239,10 +1093,10 @@ public final class VoxelFire {
             float g = smooth(tau(p, level.getGameTime()) / SPREAD), wide = 0.3F + 0.7F * g;
             float rate = (p.sticky ? 220F : 70F) * p.w * (0.15F + 0.85F * g) * density();
             // first seen already burning: its cubes as they are a while into it (warm)
-            if (p.wallWarm && warmLeft > 0) {
+            if (p.wallWarm && FireGround.warmLeft > 0) {
                 p.wallWarm = false;
                 int n = (int) (rate * WALL_LIFE);
-                for (int i = 0; i < n && warmLeft > 0; i++, warmLeft--) wallCube(p, wide, g, day, RNG.next());
+                for (int i = 0; i < n && FireGround.warmLeft > 0; i++, FireGround.warmLeft--) wallCube(p, wide, g, day, RNG.next());
             }
             p.carry += rate * dt;
             int k = (int) p.carry;
@@ -1253,27 +1107,17 @@ public final class VoxelFire {
     }
 
     /** The colour (its ramp's age) a lump of thick fuel is drawn in: yellow going orange. */
-    static final float LUMP_HELD = 0.22F;
+    static final float LUMP_HELD = FireDrawnLump.HELD;
     /** Cubes a second off a lump lying: its own small fire. */
-    static final float LUMP_FIRE = 40F;
+    static final float LUMP_FIRE = FireDrawnLump.FIRE;
     /** Lumps kept at most. */
     static final int LUMPS_MOST = 600;
 
-    // a lump of thick fuel the server told of (FireLumps): its drawn place, its way (a second) while it falls, the face it lies
-    // on (a Direction's ordinal; -1 falling), the block it lies on and the one it is in, its ramp, its day; when it was
-    // told of, its own beat, its fire's cubes owed
-    static final class Lump {
-        double x, y, z;
-        float vx, vy, vz;
-        int face = -1;
-        boolean sliding, standWallDrop;
+    // a lump of thick fuel the server told of (FireLumps), as drawn (FireDrawnLump, core's): the block it lies on and the
+    // one it is in, the stand's mark of one first told of sliding down a wall
+    static final class Lump extends FireDrawnLump {
+        boolean standWallDrop;
         long on, in;
-        int ramp;
-        float day, born, seed, carry;
-        final FireLumpsMotion.Body motion = new FireLumpsMotion.Body(), next = new FireLumpsMotion.Body();
-        double phase, errorX, errorY, errorZ;
-        float correcting;
-        boolean nextReady;
     }
 
     private static final Int2ObjectOpenHashMap<Lump> LUMPS = new Int2ObjectOpenHashMap<>();
@@ -1318,53 +1162,14 @@ public final class VoxelFire {
         }
     }
 
-    // A state event replaces prediction; its old drawn place is kept as an offset, then eased to the new path.
+    // a word from the server on a lump (FireDrawnLump.event)
     static void lumpEvent(Lump l, FireLumpsPayload.Event e, boolean fresh) {
-        l.errorX = fresh ? 0 : l.x - e.x();
-        l.errorY = fresh ? 0 : l.y - e.y();
-        l.errorZ = fresh ? 0 : l.z - e.z();
-        l.correcting = fresh ? 0 : FireLumpsMotion.CORRECT_SECONDS;
-        l.motion.x = e.x(); l.motion.y = e.y(); l.motion.z = e.z();
-        l.motion.vx = e.vx(); l.motion.vy = e.vy(); l.motion.vz = e.vz();
-        l.motion.face = e.face();
-        l.motion.sliding = e.type() == FireLumpsPayload.SLIDING;
-        l.face = l.motion.face;
-        l.sliding = l.motion.sliding;
-        l.phase = 0;
-        l.nextReady = false;
-        if (fresh) { l.x = e.x(); l.y = e.y(); l.z = e.z(); }
+        l.event(e.x(), e.y(), e.z(), e.vx(), e.vy(), e.vz(), e.face(), e.type() == FireLumpsPayload.SLIDING, fresh);
     }
 
-    // Fixed server ticks, with the next tick interpolated for any frame rate; collision queries are the same sweeps.
+    // a lump's fall on, among the blocks {@code world} meets (FireDrawnLump.advance)
     static void lumpAdvance(Lump l, float dt, CpuCubes.Clip world) {
-        l.phase += dt * FireLumpsMotion.TICKS;
-        for (;;) {
-            if (!l.nextReady) {
-                l.next.set(l.motion);
-                if (l.next.face < 0 || l.next.sliding) FireLumpsMotion.step(l.next, CpuCubes.walls(world), new FireCubes.Hit());
-                l.nextReady = true;
-            }
-            if (l.phase < 1) break;
-            l.motion.set(l.next);
-            l.phase -= 1;
-            l.nextReady = false;
-        }
-        double length = Math.sqrt(l.errorX * l.errorX + l.errorY * l.errorY + l.errorZ * l.errorZ);
-        if (length > 0) {
-            double share = l.correcting > 0 ? Math.min(1, dt / l.correcting) : 1;
-            // A large discrepancy takes longer rather than moving the correction more than a tenth in one frame.
-            share = Math.min(share, FireLumpsMotion.CORRECT_STEP / length);
-            l.errorX *= 1 - share; l.errorY *= 1 - share; l.errorZ *= 1 - share;
-        }
-        l.correcting = Math.max(0, l.correcting - dt);
-        l.x = l.motion.x + (l.next.x - l.motion.x) * l.phase + l.errorX;
-        l.y = l.motion.y + (l.next.y - l.motion.y) * l.phase + l.errorY;
-        l.z = l.motion.z + (l.next.z - l.motion.z) * l.phase + l.errorZ;
-        l.vx = (float) (l.motion.vx * FireLumpsMotion.TICKS);
-        l.vy = (float) (l.motion.vy * FireLumpsMotion.TICKS);
-        l.vz = (float) (l.motion.vz * FireLumpsMotion.TICKS);
-        l.face = l.motion.face;
-        l.sliding = l.motion.sliding;
+        l.advance(dt, CpuCubes.walls(world));
     }
 
     /**
@@ -1415,11 +1220,9 @@ public final class VoxelFire {
         return String.format(java.util.Locale.ROOT, "lumps %d oldest %.1f falling %d", lying, oldest, LUMPS.size() - lying);
     }
 
-    // a lump's colour flickering about {@code held} (yellow to orange, its own beat), as burning fuel's glow does (the
-    // owner 11-19: they did not change colour as the fire round them does)
+    // a lump's colour flickering about {@code held} (FireDrawnLump.glow)
     private static float lumpGlow(float seed, float held) {
-        float beat = 3F + seed * 4F, phase = (seed * 7.31F) % 1F * 6.2832F;
-        return held + 0.05F * net.minecraft.util.Mth.sin(clock * beat + phase);
+        return FireDrawnLump.glow(seed, held, clock);
     }
 
     // the lumps of thick fuel the server told of: falling as its do (FireLumps.fall) till it says where they landed;
@@ -1468,34 +1271,14 @@ public final class VoxelFire {
         }
     }
 
-    // The shared emitter, used both in a frame and by the probe with no game world.
+    // a lump's own small fire into the pool (FireDrawnLump.flames): in a frame, and by the probe with no game world
     static int lumpFlames(Lump l, float dt, float density) {
         return lumpFlames(l, dt, density, false);
     }
 
     // (lod: its flames far off bigger and fewer, FireLod; the probe's without)
     static int lumpFlames(Lump l, float dt, float density, boolean lod) {
-        float size = lod ? FireLod.size(FireLod.LUMP, l.x, l.y, l.z) : 1F;
-        boolean moving = l.face < 0 || l.sliding;
-        boolean up = l.face == 1;
-        var d = net.minecraft.core.Direction.from3DDataValue(Math.max(0, l.face));
-        float nx = up ? 0 : d.getStepX(), nz = up ? 0 : d.getStepZ();
-        double ly = up ? l.y + FireCubes.LIFT : l.y, floor = up ? l.y : l.y - 2;
-        l.carry += (moving ? LUMP_FIRE * 0.5F : LUMP_FIRE) * dt * density / (size * size);
-        int k = (int) l.carry;
-        l.carry -= k;
-        int emitted = 0;
-        for (int i = 0; i < k; i++)
-            if (SIM.spawn(l.x + nx * 0.04 + RNG.range(-0.06F, 0.06F), ly + RNG.range(0F, 0.05F), l.z + nz * 0.04 + RNG.range(-0.06F, 0.06F),
-                    (moving ? -l.vx * 0.08F : nx * 0.25F) + RNG.range(-0.1F, 0.1F),
-                    RNG.range(0.5F, 1.0F) + (moving ? Math.min(0.4F, -l.vy * 0.04F) : 0F),
-                    (moving ? -l.vz * 0.08F : nz * 0.25F) + RNG.range(-0.1F, 0.1F),
-                    moving ? RNG.range(0.2F, 0.4F) : RNG.range(0.35F, 0.8F), floor, l.ramp,
-                    RNG.next() * 100F, 1F, l.day)) {
-                emitted++;
-                sized(true, size);
-            }
-        return emitted;
+        return l.flames(SIM, RNG, dt, density, lod);
     }
 
     /** The stand: tongues emitted on the floor by drops first observed sliding off a wall. */
@@ -1703,37 +1486,7 @@ public final class VoxelFire {
 
     // the cubes off the burning ground: as the demo's, more where more fuel is
     private static void ground(float dt, FireRng rng) {
-        float per = FireFuel.CUBES * dt * density(), inv = 1F / FireFuel.PER_BLOCK;
-        for (int i = 0; i < FUEL.count; i++) {
-            float f = FUEL.fuel[i];
-            if (f <= 0.02F) continue;
-            // out of the view and its margin: none; coming into it (not new): its cubes as they are by now, the frame's
-            // budget allowing (else the next frame's)
-            if (!inView((FUEL.cx[i] + 0.5) * inv, FUEL.y[i], (FUEL.cz[i] + 0.5) * inv, 0.2)) {
-                FUEL.seen[i] = 0;
-                continue;
-            }
-            if (FUEL.seen[i] == 0) {
-                if (warmLeft <= 0) continue;
-                warmCell(i, rng);
-            }
-            FUEL.seen[i] = 1;
-            float e = per * f;
-            int m = (int) e;
-            if (rng.next() < e - m) m++;
-            if (m == 0) continue;
-            double y = FUEL.y[i];
-            // the demo's: life by the fuel there, rise and life by the fire's height
-            float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
-            for (int s = 0; s < m; s++) {
-                double x = (FUEL.cx[i] + rng.next()) * inv, z = (FUEL.cz[i] + rng.next()) * inv;
-                float lod = FireLod.thin(FireLod.GROUND, x, y, z, rng);
-                if (lod == 0F) continue;
-                sized(SIM.spawn(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F), rng.range(-0.15F, 0.15F), rng.range(0.5F, 1.3F) * lifeK, y,
-                        FUEL.ramp[i], rng.next() * 100F, h, day), lod);
-                if (acup.gunfeel.ParticleStandHooks.ON) standSupport(0, x, y, z, 0, 0);
-            }
-        }
+        FireGround.ground(FUEL, SIM, rng, dt, daylight, clock, acup.gunfeel.ParticleStandHooks.ON ? (x, y, z) -> standSupport(0, x, y, z, 0, 0) : null);
     }
 
     // the stand's: the stream's shape, frame by frame (the owner 11-20: the gas a flat sheet, out in blocks): its cubes of
@@ -1956,8 +1709,7 @@ public final class VoxelFire {
 
     /** Fewer cubes born as the pool fills (from three quarters full to full). */
     static float density() {
-        float fill = SIM.count() / (float) SIM.capacity();
-        return fill < 0.75F ? 1F : Math.max(0F, (1F - fill) * 4F);
+        return SIM.density();
     }
 
     // ---------------------------------------------------------------- the frame

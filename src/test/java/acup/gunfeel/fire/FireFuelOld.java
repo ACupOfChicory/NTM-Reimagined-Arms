@@ -3,6 +3,8 @@ package acup.gunfeel.fire;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
 /**
+ * FireFuel as it was on 26.2 (BlockPos.asLong in dropOn): FireFuelCoreTest's reference.
+ *
  * The burning fuel on the ground (only what is seen; NTM's damage is its own): cells an eighth of a block, each with
  * its fuel. The more fuel, the more cubes rise from the cell (the demo: 6 a second for each unit of fuel, a full cell
  * 1.5) and the longer they live. Fuel is there only while NTM burns there: while one of NTM's lingering fires covers a
@@ -13,7 +15,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
  * one fuel over one cell add up (to {@link #CAP}: the owner 11-19, fire on fire is thicker).
  * A cell also keeps its tongues' rise (a wide fire's are taller) and how much open sky is over it (its cubes' day).
  */
-final class FireFuel {
+final class FireFuelOld {
     /** Cells to a block's side. */
     static final int PER_BLOCK = 8;
     /** The demo's: cubes a second from a cell for each unit of fuel (its 1800 / 300). */
@@ -46,7 +48,7 @@ final class FireFuel {
     long[] at = new long[256];
     float[] sum = new float[256], last = new float[256];
 
-    FireFuel() {
+    FireFuelOld() {
         index.defaultReturnValue(-1);
     }
 
