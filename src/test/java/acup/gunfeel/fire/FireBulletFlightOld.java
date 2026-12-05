@@ -1,0 +1,37 @@
+package acup.gunfeel.fire;
+
+import net.minecraft.world.phys.Vec3;
+
+/** FireBulletFlightOld's flight as it was on 26.2 (Vec3): FireStreamDropsCoreTest's reference. MK4 moves heading * velocity, then subtracts gravity from heading; its air drag is 1. */
+public record FireBulletFlightOld(double speed, double gravity, double spread, int expires, boolean risingGas) {
+    // MK4 discards AFTER moving when tickCount > expires, so the final sweep is expires + 1.
+    public double life() { return (expires + 1) / 20.0; }
+
+    // the demo's gas (and the first stream's) flew 20 b/s and curled up 9 b/s² past 0.12 s: the same curl along the
+    // way at any speed (ours is faster: the same rise a block out, sooner)
+    static final double SHAPE_SPEED = 20;
+
+    public static double gasRise(double seconds, double speed) {
+        double t = Math.max(0, seconds * speed / SHAPE_SPEED - 0.12);
+        return 4.5 * t * t;
+    }
+
+    public static double gasStep(int tick, double speed) {
+        return gasRise((tick + 1) / 20.0, speed) - gasRise(tick / 20.0, speed);
+    }
+
+    /** Linear interpolation of actual tick endpoints, also used between frames at variable FPS. */
+    public Vec3 at(Vec3 origin, Vec3 initialVelocity, double seconds) {
+        double ticks = Math.max(0, Math.min(seconds, life())) * 20;
+        int n = (int) Math.floor(ticks);
+        double f = ticks - n;
+        double dy = risingGas ? gasRise(n / 20.0, speed) * (1 - f) + gasRise((n + 1) / 20.0, speed) * f
+                : -speed / 20 * gravity * (n * (n - 1) / 2.0 + n * f);
+        return origin.add(initialVelocity.scale(ticks / 20)).add(0, dy, 0);
+    }
+
+    public Vec3 velocity(Vec3 initialVelocity, double seconds) {
+        int tick = (int) Math.floor(Math.max(0, seconds) * 20 + 1e-9);
+        return initialVelocity.add(0, risingGas ? gasStep(tick, speed) * 20 : -speed * gravity * tick, 0);
+    }
+}

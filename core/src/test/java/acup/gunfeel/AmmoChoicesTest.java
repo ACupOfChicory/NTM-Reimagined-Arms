@@ -11,9 +11,9 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.host.Body;
-import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.NtmGunHud;
 
-// AmmoChoices on NtmGuns' reads picks and figures as 26.2's RadialMenu.choices and statsFor did on NTM's own (copied
+// AmmoChoices on NtmGunHud's reads picks and figures as 26.2's RadialMenu.choices and statsFor did on NTM's own (copied
 // here as they were, a round being its number): the same choices in the same order, the same figures bit for bit, and
 // NTM asked for a round's reserve no more often
 class AmmoChoicesTest {
@@ -22,8 +22,8 @@ class AmmoChoicesTest {
     private record Gun(int[] rounds, int gl, int[] reserve, boolean stats, float[] gun, float[][] round) {
     }
 
-    private static NtmGuns port(Gun g, int[] asked) {
-        return (NtmGuns) Proxy.newProxyInstance(NtmGuns.class.getClassLoader(), new Class<?>[] {NtmGuns.class}, (p, m, a) -> {
+    private static NtmGunHud port(Gun g, int[] asked) {
+        return (NtmGunHud) Proxy.newProxyInstance(NtmGunHud.class.getClassLoader(), new Class<?>[] {NtmGunHud.class}, (p, m, a) -> {
             switch (m.getName()) {
                 case "menuRounds" -> {
                     if (g.gl != 0) return g.gl;
@@ -37,11 +37,11 @@ class AmmoChoicesTest {
                 }
                 case "choiceStats" -> {
                     if (!g.stats) return false;
-                    System.arraycopy(g.gun, 0, (float[]) a[2], 0, NtmGuns.C_COUNT);
+                    System.arraycopy(g.gun, 0, (float[]) a[2], 0, NtmGunHud.C_COUNT);
                     return true;
                 }
                 case "roundStats" -> {
-                    System.arraycopy(g.round[(Integer) a[0]], 0, (float[]) a[1], 0, NtmGuns.S_COUNT);
+                    System.arraycopy(g.round[(Integer) a[0]], 0, (float[]) a[1], 0, NtmGunHud.S_COUNT);
                     return null;
                 }
                 default -> throw new AssertionError(m.getName());
@@ -67,20 +67,20 @@ class AmmoChoicesTest {
             int[] reserve = new int[kinds + 1];
             for (int i = 1; i <= kinds; i++) reserve[i] = switch (r.nextInt(4)) {
                 case 0 -> 0;
-                case 1 -> NtmGuns.INFINITE_ROUNDS;
+                case 1 -> NtmGunHud.INFINITE_ROUNDS;
                 default -> r.nextInt(1, 500);
             };
-            float[] gun = new float[NtmGuns.C_COUNT];
+            float[] gun = new float[NtmGunHud.C_COUNT];
             for (int i = 0; i < gun.length; i++) gun[i] = pick(r);
-            float[][] round = new float[kinds + 1][NtmGuns.S_COUNT];
+            float[][] round = new float[kinds + 1][NtmGunHud.S_COUNT];
             for (float[] s : round) {
                 for (int i = 0; i < s.length; i++) s[i] = pick(r);
-                s[NtmGuns.S_PROJECTILES_MIN] = r.nextInt(0, 30);
-                s[NtmGuns.S_PROJECTILES_MAX] = r.nextInt(0, 30);
+                s[NtmGunHud.S_PROJECTILES_MIN] = r.nextInt(0, 30);
+                s[NtmGunHud.S_PROJECTILES_MAX] = r.nextInt(0, 30);
             }
-            Gun g = new Gun(rounds, t % 97 == 0 ? NtmGuns.ROUNDS_GL54 : t % 89 == 0 ? -1 : 0, reserve, r.nextInt(8) != 0, gun, round);
+            Gun g = new Gun(rounds, t % 97 == 0 ? NtmGunHud.ROUNDS_GL54 : t % 89 == 0 ? -1 : 0, reserve, r.nextInt(8) != 0, gun, round);
             int[] asked = {0};
-            NtmGuns port = port(g, asked);
+            NtmGunHud port = port(g, asked);
 
             List<Integer> want = oldChoices(g, asked);
             int oldAsked = asked[0];
@@ -88,15 +88,15 @@ class AmmoChoicesTest {
             int[] out = new int[MAX];
             int n = AmmoChoices.choices(port, null, out);
             String at = "case " + t;
-            if (g.gl == NtmGuns.ROUNDS_GL54) {
-                assertEquals(NtmGuns.ROUNDS_GL54, n, at);
+            if (g.gl == NtmGunHud.ROUNDS_GL54) {
+                assertEquals(NtmGunHud.ROUNDS_GL54, n, at);
             } else {
                 List<Integer> got = new ArrayList<>();
                 for (int i = 0; i < n; i++) got.add(out[i]);
                 assertEquals(want, got, at);
                 assertEquals(oldAsked, asked[0], at);
             }
-            boolean gl = g.gl == NtmGuns.ROUNDS_GL54;
+            boolean gl = g.gl == NtmGunHud.ROUNDS_GL54;
             int count = gl ? r.nextInt(0, 5) : n;
             assertArrayEquals(oldStatsFor(g, want, gl, count), AmmoChoices.stats(port, null, out, count, gl), at);
         }
@@ -121,13 +121,13 @@ class AmmoChoicesTest {
     private static AmmoStats[] oldStatsFor(Gun g, List<Integer> list, boolean gl, int count) {
         AmmoStats[] out = new AmmoStats[count];
         if (!g.stats) return out;
-        float wear = AmmoStats.wear(g.gun[NtmGuns.C_WEAR], g.gun[NtmGuns.C_DURABILITY]);
-        float base = g.gun[NtmGuns.C_BASE_DAMAGE], split = g.gun[NtmGuns.C_SPLIT];
+        float wear = AmmoStats.wear(g.gun[NtmGunHud.C_WEAR], g.gun[NtmGunHud.C_DURABILITY]);
+        float base = g.gun[NtmGunHud.C_BASE_DAMAGE], split = g.gun[NtmGunHud.C_SPLIT];
         for (int i = 0; i < out.length; i++) {
             if (gl) continue;
             float[] b = g.round[list.get(i)];
-            out[i] = AmmoStats.of(base, wear, split, b[NtmGuns.S_DAMAGE_MULT], (int) b[NtmGuns.S_PROJECTILES_MIN], (int) b[NtmGuns.S_PROJECTILES_MAX],
-                    b[NtmGuns.S_HEADSHOT_MULT], b[NtmGuns.S_THRESHOLD_NEGATION], b[NtmGuns.S_ARMOR_PIERCING]);
+            out[i] = AmmoStats.of(base, wear, split, b[NtmGunHud.S_DAMAGE_MULT], (int) b[NtmGunHud.S_PROJECTILES_MIN], (int) b[NtmGunHud.S_PROJECTILES_MAX],
+                    b[NtmGunHud.S_HEADSHOT_MULT], b[NtmGunHud.S_THRESHOLD_NEGATION], b[NtmGunHud.S_ARMOR_PIERCING]);
         }
         return out;
     }

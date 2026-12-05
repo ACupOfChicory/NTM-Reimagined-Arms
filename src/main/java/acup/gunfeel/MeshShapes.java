@@ -60,23 +60,173 @@ public final class MeshShapes {
         if (done) return;
         done = true;
         long start = System.nanoTime();
-        Map<String, long[]> made = new TreeMap<>();
-        // states drawn with the same model (powered, waterlogged) share its cells
-        Map<Object, long[]> byModel = new java.util.IdentityHashMap<>();
-        boolean differs = false;
+        // states drawn with the same model (powered, waterlogged) share its cells: each model's first state makes them
+        Map<Object, Integer> modelIndex = new java.util.IdentityHashMap<>();
+        List<BlockState> firsts = new ArrayList<>(), states = new ArrayList<>();
+        List<Integer> modelOf = new ArrayList<>();
+        var models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
         for (Block block : listed()) {
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-                long[] bits = byModel.computeIfAbsent(Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state), m -> cells(state));
-                String key = PassableClip.key(state);
-                long[] had = PassableClip.shape(state);
-                if (had == null || !java.util.Arrays.equals(had, bits)) differs = true;
-                made.put(key, bits);
+                modelOf.add(modelIndex.computeIfAbsent(models.get(state), m -> {
+                    firsts.add(state);
+                    return firsts.size() - 1;
+                }));
+                states.add(state);
             }
         }
-        if (made.isEmpty()) return;
-        GunFeel.LOGGER.info("Made {} bullet shapes ({} models) in {} ms", made.size(), byModel.size(), (System.nanoTime() - start) / 1_000_000);
+        if (states.isEmpty()) return;
+        List<String> keys = new ArrayList<>(states.size());
+        for (BlockState s : states) keys.add(PassableClip.key(s));
+        int[] model = modelOf.stream().mapToInt(Integer::intValue).toArray();
+        // made on an earlier start with the same build, models and textures (ShapeCache): read, not made again
+        byte[] key = cacheKey(firsts, keys, model);
+        java.nio.file.Path file = FMLPaths.GAMEDIR.get().resolve(CACHE_FILE);
+        ShapeCache.Shapes cached = key == null ? null : ShapeCache.read(file, key);
+        if (cached != null && !(cached.keys().equals(keys) && java.util.Arrays.equals(cached.model(), model) && cached.models().size() == firsts.size())) cached = null;
+        ShapeCache.Shapes shapes = cached;
+        if (shapes == null) {
+            List<long[]> cells = new ArrayList<>(firsts.size());
+            for (BlockState s : firsts) cells.add(cells(s));
+            shapes = new ShapeCache.Shapes(cells, keys, model);
+        }
+        Map<String, long[]> made = new TreeMap<>(shapes.byKey());
+        boolean differs = false;
+        for (int i = 0; i < states.size(); i++) {
+            long[] had = PassableClip.shape(states.get(i));
+            if (had == null || !java.util.Arrays.equals(had, shapes.models().get(model[i]))) differs = true;
+        }
+        GunFeel.LOGGER.info("Made {} bullet shapes ({} models) in {} ms{}", made.size(), firsts.size(), (System.nanoTime() - start) / 1_000_000,
+                cached != null ? ", from the cache" : "");
+        if (cached != null && Boolean.getBoolean("ntmgunfeel.standShapesCache")) {
+            // the stand: the cache's shapes against shapes made now, long for long
+            int same = 0;
+            String first = null;
+            for (int i = 0; i < firsts.size(); i++) {
+                if (java.util.Arrays.equals(cells(firsts.get(i)), cached.models().get(i))) same++;
+                else if (first == null) for (int j = 0; j < model.length; j++) if (model[j] == i) {
+                    first = keys.get(j);
+                    break;
+                }
+            }
+            GunFeel.LOGGER.info("[shapes] cache against made: {} of {} models the same{}", same, firsts.size(), first == null ? "" : ", first other: " + first);
+        }
+        if (cached == null && key != null) {
+            var toWrite = shapes;
+            Thread t = new Thread(() -> {
+                try {
+                    ShapeCache.write(file, key, toWrite);
+                } catch (Exception e) {
+                    GunFeel.LOGGER.warn("Could not keep the bullet shapes for the next start", e);
+                }
+            }, "ntmgunfeel shape cache");
+            t.setDaemon(true);
+            t.start();
+        }
         PassableClip.putShapes(made);
         if (differs) write();
+    }
+
+    // the bullet shapes kept for the next start (ShapeCache), in the game's folder
+    static final String CACHE_FILE = "cache/ntmgunfeel/bullet-shapes.bin";
+
+    /**
+     * What the shapes are made from, hashed (SHA-256): the mod's build and its shape code (these classes' bytes), the
+     * states' keys and models, and each model's faces (positions, texture coordinates, the texture's place and its
+     * pixels' alpha) and hitbox; null if it cannot be worked out (then no cache)
+     */
+    static byte[] cacheKey(List<BlockState> firsts, List<String> keys, int[] model) {
+        try {
+            var md = java.security.MessageDigest.getInstance("SHA-256");
+            var buf = java.nio.ByteBuffer.allocate(1 << 16);
+            KeyFeed f = new KeyFeed(md, buf);
+            f.str(acup.gunfeel.compat.Compat.modVersion());
+            f.str(acup.gunfeel.compat.Compat.hbmVersion());
+            for (Class<?> c : new Class<?>[] {MeshShapes.class, ModelSurface.class, ModelSurfaceBase.class, ShapeCells.class}) {
+                try (var in = c.getResourceAsStream("/" + c.getName().replace('.', '/') + ".class")) {
+                    if (in == null) return null;
+                    f.bytes(in.readAllBytes());
+                }
+            }
+            f.i(keys.size());
+            for (int i = 0; i < keys.size(); i++) {
+                f.str(keys.get(i));
+                f.i(model[i]);
+            }
+            Map<TextureAtlasSprite, Integer> sprites = new java.util.IdentityHashMap<>();
+            f.i(firsts.size());
+            for (BlockState state : firsts) {
+                var boxes = state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
+                f.i(boxes.size());
+                for (var b : boxes) {
+                    f.d(b.minX); f.d(b.minY); f.d(b.minZ); f.d(b.maxX); f.d(b.maxY); f.d(b.maxZ);
+                }
+                List<BakedQuad> quads = quads(state);
+                f.i(quads.size());
+                for (BakedQuad q : quads) {
+                    for (int k = 0; k < 4; k++) {
+                        var p = q.position(k);
+                        f.fl(p.x()); f.fl(p.y()); f.fl(p.z());
+                        f.l(q.packedUV(k));
+                    }
+                    TextureAtlasSprite s = q.materialInfo().sprite();
+                    Integer known = sprites.get(s);
+                    if (known != null) {
+                        f.i(known);
+                        continue;
+                    }
+                    sprites.put(s, sprites.size());
+                    f.i(-1);
+                    var c = s.contents();
+                    f.str(c.name().toString());
+                    f.fl(s.getU0()); f.fl(s.getU1()); f.fl(s.getV0()); f.fl(s.getV1());
+                    int w = c.width(), h = c.height();
+                    f.i(w); f.i(h);
+                    long bits = 0;
+                    int n = 0;
+                    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                        if (c.isTransparent(0, x, y)) bits |= 1L << n;
+                        if (++n == 64) {
+                            f.l(bits);
+                            bits = 0;
+                            n = 0;
+                        }
+                    }
+                    f.l(bits);
+                }
+            }
+            return f.done();
+        } catch (Exception e) {
+            GunFeel.LOGGER.warn("Could not key the bullet shapes for the cache, made as before", e);
+            return null;
+        }
+    }
+
+    // a hash fed through a buffer
+    private record KeyFeed(java.security.MessageDigest md, java.nio.ByteBuffer buf) {
+        private void room(int n) {
+            if (buf.remaining() < n) flush();
+        }
+        private void flush() {
+            buf.flip();
+            md.update(buf);
+            buf.clear();
+        }
+        void i(int v) { room(4); buf.putInt(v); }
+        void l(long v) { room(8); buf.putLong(v); }
+        void fl(float v) { room(4); buf.putFloat(v); }
+        void d(double v) { room(8); buf.putDouble(v); }
+        void bytes(byte[] b) {
+            i(b.length);
+            flush();
+            md.update(b);
+        }
+        void str(String s) {
+            bytes(s.getBytes(StandardCharsets.UTF_8));
+        }
+        byte[] done() {
+            flush();
+            return md.digest();
+        }
     }
 
     private static final ShapeStore STORE=ShapeStore.background();

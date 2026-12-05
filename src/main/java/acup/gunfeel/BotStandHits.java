@@ -40,9 +40,9 @@ final class BotStandHits {
     /** where a part's name puts it: the head, a limb or the body */
     static String zone(String part) {
         if (part.isEmpty()) return "";
-        // an NTM suit's own model (T-51, HEV, ...): its groups by the piece that draws them (ModelHits.suitZone)
-        var suit = ModelHits.suitZone(part);
-        if (suit != null) return suit == ModelHits.Zone.HEAD ? "head" : suit == ModelHits.Zone.LIMB ? "limb" : "body";
+        // an NTM suit's own model (T-51, HEV, ...): its groups by the piece that draws them (ModelHitZones.suitZone)
+        var suit = ModelHitZones.suitZone(part);
+        if (suit != null) return suit == ModelHitZones.Zone.HEAD ? "head" : suit == ModelHitZones.Zone.LIMB ? "limb" : "body";
         if (part.contains("head") || part.contains("hat")) return "head";
         if (part.contains("_arm") || part.contains("_leg")) return "limb";
         return "body";
@@ -113,11 +113,11 @@ final class BotStandHits {
             Vec3 p = hit.get();
             String zone = ModelHits.head(m, p).head() ? "head" : ModelHits.limb(m, p) ? "limb" : "body";
             // a ray on a helmet as drawn (a layer's over the head, a suit's own): the head on the server too
-            boolean helmet = ModelHits.helmet(true, r.part());
+            boolean helmet = ModelHitZones.helmet(true, r.part());
             if (helmet) helmets++;
             if (helmet && !zone.equals("head")) helmetsWrong++;
             // a ray on a suit's own model (its groups, "mesh/<group>"): the part its piece covers
-            if (ModelHits.suitZone(r.part()) != null) {
+            if (ModelHitZones.suitZone(r.part()) != null) {
                 suit++;
                 if (!zone.equals(r.drawn())) suitWrong++;
             }
@@ -229,7 +229,7 @@ final class BotStandHits {
         for (ModelBox b : boxes) {
             String p = b.part();
             boolean bare = p.equals("root/head") || p.equals("root/body") || p.equals("root/right_leg") || p.equals("root/right_leg/shin");
-            if (!bare && !(p.startsWith("mesh/") && ModelHits.suitSlot(p) >= 0)) continue;
+            if (!bare && !(p.startsWith("mesh/") && ModelHitZones.suitSlot(p) >= 0)) continue;
             double c = centreOf(b).y, half = extent(b, up) / 2;
             out.add(new Span(p, (c - half - feet) * 16, (c + half - feet) * 16));
         }
@@ -244,7 +244,7 @@ final class BotStandHits {
         double boot = Double.NaN, shin = Double.NaN;
         for (Span s : spans) {
             String g = s.part().substring(s.part().lastIndexOf('/') + 1);
-            if (s.part().startsWith("mesh/") && ModelHits.SUIT_BOOTS.contains(g)) boot = Double.isNaN(boot) ? s.low() : Math.min(boot, s.low());
+            if (s.part().startsWith("mesh/") && ModelHitZones.SUIT_BOOTS.contains(g)) boot = Double.isNaN(boot) ? s.low() : Math.min(boot, s.low());
             if (s.part().equals("root/right_leg/shin")) shin = Double.isNaN(shin) ? s.low() : Math.min(shin, s.low());
         }
         return boot - shin;
@@ -295,7 +295,7 @@ final class BotStandHits {
             ModelBox x = a.get(i), y = b.get(i);
             if (!x.part().equals(y.part())) return "часть " + i + ": " + x.part() + " против " + y.part();
             for (int c = 0; c < 8; c++) {
-                double d = ModelContours.point(x, c & 1, (c >> 1) & 1, (c >> 2) & 1).distanceTo(ModelContours.point(y, c & 1, (c >> 1) & 1, (c >> 2) & 1)) * 16;
+                double d = Vecs.point(x, c & 1, (c >> 1) & 1, (c >> 2) & 1).distanceTo(Vecs.point(y, c & 1, (c >> 1) & 1, (c >> 2) & 1)) * 16;
                 if (d > most) {
                     most = d;
                     part = x.part();

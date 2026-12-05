@@ -8,8 +8,8 @@ import net.neoforged.bus.api.IEventBus;
 
 /**
  * Both sides, at load: Mister Topaz's diesel, napalm and balefire and the Fritz turret's two flames get FlamerArc's speed,
- * gravity and life. Topaz's gas (a burner's flame, NTM's 10 ticks with no fall), the hand flamer and the Daybreaker
- * stay NTM's. A config NTM has changed from the straight beam this was made for is left as it is; the Fritz aims for the
+ * gravity and life. The gas (a burner's flame, NTM's 10 ticks with no fall), the hand flamer's and Topaz's, is faster
+ * and as long (FlamerArc.GAS_SPEED, GAS_LIFE). The hand flamer's other fuels and the Daybreaker stay NTM's. A config NTM has changed from the straight beam this was made for is left as it is; the Fritz aims for the
  * arc (MixinFritzArc) only when its flames fall.
  */
 public final class FlamerGravity {
@@ -44,6 +44,12 @@ public final class FlamerGravity {
             arc(c, FlamerArc.TOPAZ_LIFE);
             topaz++;
         }
+        int gas = 0;
+        for (BulletConfig c : new BulletConfig[] {XFactoryFlamer.flame_gas, XFactoryFlamer.flame_topaz_gas}) {
+            if (!beam(c, 10)) continue;
+            c.setVel(FlamerArc.GAS_SPEED).setLife(FlamerArc.GAS_LIFE);
+            gas++;
+        }
         // both or neither: a falling flame the turret aimed at in a straight line would fall short
         BulletConfig diesel = XFactoryFlamer.flame_nograv, balefire = XFactoryFlamer.flame_nograv_bf;
         if (beam(diesel, 100) && beam(balefire, 100)) {
@@ -51,8 +57,8 @@ public final class FlamerGravity {
             arc(balefire, FlamerArc.FRITZ_BALEFIRE_LIFE);
             fritz = true;
         }
-        DebugLog.LOGGER.info("Flamer gravity: {} of Topaz's 3 flames fall, the Fritz's {} (speed {}, drop {} a tick²)",
-                topaz, fritz ? "too" : "not", FlamerArc.SPEED, FlamerArc.FALL);
+        DebugLog.LOGGER.info("Flamer gravity: {} of Topaz's 3 flames fall, the Fritz's {} (speed {}, drop {} a tick²); {} of 2 gas jets at {} a tick",
+                topaz, fritz ? "too" : "not", FlamerArc.SPEED, FlamerArc.FALL, gas, FlamerArc.GAS_SPEED);
     }
 
     // NTM's straight beam this was made for: speed 1, no gravity, this life

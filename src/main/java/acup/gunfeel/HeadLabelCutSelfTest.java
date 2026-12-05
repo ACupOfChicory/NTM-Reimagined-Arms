@@ -4,7 +4,6 @@ import java.util.*;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.*;
-import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 /** Реальное выделение шеи верблюда, отсечение мышью, отмена и чтение файла. */
@@ -38,11 +37,11 @@ final class HeadLabelCutSelfTest {
             }
             require(index>=0 && span>.6,"найдена общая деталь головы и шеи верблюда");
             var box=screen.boxes.get(index);var data=HeadLabelGeometry.triangles(box);
-            Vec3 head=null,neck=null;
+            Vec3d head=null,neck=null;
             for(int at=0;at<data.length;at+=9) {
                 var point=HeadLabelGeometry.point(box,data,at).add(HeadLabelGeometry.point(box,data,at+3)).add(HeadLabelGeometry.point(box,data,at+6)).scale(1.0/3);
-                if(head==null || point.y>head.y) head=point;
-                if(neck==null || point.y<neck.y) neck=point;
+                if(head==null || point.y()>head.y()) head=point;
+                if(neck==null || point.y()<neck.y()) neck=point;
             }
             var h=screen.project(head);var n=screen.project(neck);
             click(screen,h.x,h.y);

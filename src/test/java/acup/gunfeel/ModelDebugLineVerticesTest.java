@@ -12,7 +12,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 // F3+B writes its line vertices straight into memory: the bytes BufferBuilder wrote for them, every element of every
@@ -20,35 +19,35 @@ import org.junit.jupiter.api.Test;
 class ModelDebugLineVerticesTest {
     static final VertexFormat FORMAT=DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH;
 
-    static List<Vec3[]> strips(long seed) {
+    static List<Vec3d[]> strips(long seed) {
         var random=new Random(seed);
-        var strips=new ArrayList<Vec3[]>();
+        var strips=new ArrayList<Vec3d[]>();
         for(int s=0;s<40;s++) {
-            var strip=new Vec3[2*(1+random.nextInt(6))];
+            var strip=new Vec3d[2*(1+random.nextInt(6))];
             for(int i=0;i<strip.length;i++)
-                strip[i]=new Vec3(random.nextGaussian()*3-1e3,random.nextGaussian()*2+64,random.nextGaussian()*5+2e4);
+                strip[i]=new Vec3d(random.nextGaussian()*3-1e3,random.nextGaussian()*2+64,random.nextGaussian()*5+2e4);
             // a segment along an axis (a normal of ±1), one of no length, one shorter than the cut-off
             if(s%7==0) strip[1]=strip[0].add(0,0,-.5);
             if(s%9==0) strip[strip.length-1]=strip[strip.length-2];
             if(s%11==0) strip[1]=strip[0].add(1e-9,0,0);
             // a part of no size gives a NaN end: BufferBuilder wrote it, and count has to count it as write writes it
-            if(s%13==0) strip[strip.length-1]=new Vec3(Double.NaN,strip[0].y,strip[0].z);
+            if(s%13==0) strip[strip.length-1]=new Vec3d(Double.NaN,strip[0].y(),strip[0].z());
             strips.add(strip);
         }
         return strips;
     }
 
-    static byte[] builder(List<Vec3[]> strips) {
+    static byte[] builder(List<Vec3d[]> strips) {
         try(var storage=new ByteBufferBuilder(1<<20)) {
             var builder=new BufferBuilder(storage,PrimitiveTopology.LINES,FORMAT);
             for(var strip:strips) for(int i=0;i<strip.length;i+=2) {
                 var a=strip[i]; var b=strip[i+1];
-                double x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,length=x*x+y*y+z*z;
+                double x=b.x()-a.x(),y=b.y()-a.y(),z=b.z()-a.z(),length=x*x+y*y+z*z;
                 if(length<1e-16) continue;
                 double inverse=1/Math.sqrt(length);
-                builder.addVertex((float)a.x,(float)a.y,(float)a.z).setColor(-1)
+                builder.addVertex((float)a.x(),(float)a.y(),(float)a.z()).setColor(-1)
                         .setNormal((float)(x*inverse),(float)(y*inverse),(float)(z*inverse)).setLineWidth(2.5F);
-                builder.addVertex((float)b.x,(float)b.y,(float)b.z).setColor(-1)
+                builder.addVertex((float)b.x(),(float)b.y(),(float)b.z()).setColor(-1)
                         .setNormal((float)(x*inverse),(float)(y*inverse),(float)(z*inverse)).setLineWidth(2.5F);
             }
             try(var mesh=builder.build()) {

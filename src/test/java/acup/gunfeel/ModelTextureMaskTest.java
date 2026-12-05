@@ -12,7 +12,7 @@ class ModelTextureMaskTest {
             assertNotNull(stream);
             var image = javax.imageio.ImageIO.read(stream);
             int w = image.getWidth(), h = image.getHeight();
-            var mask = ModelTextureMask.alpha(w, h, image.getRGB(0, 0, w, h, null, 0, w));
+            var mask = MaskAlpha.alpha(w, h, image.getRGB(0, 0, w, h, null, 0, w));
             var root = LayerDefinition.create(VillagerModel.createBodyModel(), 64, 64).bakeRoot();
             int[] checked = {0, 0};
             root.visit(new PoseStack(), (pose, name, index, cube) -> {
@@ -29,12 +29,12 @@ class ModelTextureMaskTest {
         }
     }
 
-    private static ModelTextureMask.Alpha mask(String path) throws Exception {
+    private static MaskAlpha mask(String path) throws Exception {
         try (var stream = ModelTextureMaskTest.class.getResourceAsStream("/assets/minecraft/textures/entity/" + path)) {
             assertNotNull(stream, path);
             var image = javax.imageio.ImageIO.read(stream);
             int w = image.getWidth(), h = image.getHeight();
-            return ModelTextureMask.alpha(w, h, image.getRGB(0, 0, w, h, null, 0, w));
+            return MaskAlpha.alpha(w, h, image.getRGB(0, 0, w, h, null, 0, w));
         }
     }
 
@@ -43,7 +43,7 @@ class ModelTextureMaskTest {
         var root = net.minecraft.client.model.animal.golem.IronGolemModel.createBodyLayer().bakeRoot();
         for (var level : new String[] {"low", "medium", "high"}) {
             var cracks = mask("iron_golem/iron_golem_crackiness_" + level + ".png");
-            var overlay = ModelTextureMask.difference(cracks, body);
+            var overlay = MaskAlpha.difference(cracks, body);
             int[] counts = {0, 0};
             root.visit(new PoseStack(), (pose, name, index, cube) -> {
                 if (ModelTextureMask.visible(cube, cracks)) counts[0]++;
@@ -56,7 +56,7 @@ class ModelTextureMaskTest {
 
     @Test void professionLayerKeepsHatMissingFromTheBase() throws Exception {
         var base = mask("villager/villager.png");
-        var overlay = ModelTextureMask.difference(mask("villager/profession/farmer.png"), base);
+        var overlay = MaskAlpha.difference(mask("villager/profession/farmer.png"), base);
         var root = LayerDefinition.create(VillagerModel.createBodyModel(), 64, 64).bakeRoot();
         int[] checked = {0, 0};
         root.visit(new PoseStack(), (pose, name, index, cube) -> {
@@ -68,7 +68,7 @@ class ModelTextureMaskTest {
     }
 
     @Test void alphaEdgesDoNotPickPixelsOutsideTheFace() {
-        var mask = ModelTextureMask.alpha(2, 2, new int[] {0xFFFFFFFF, 0, 0, 0});
+        var mask = MaskAlpha.alpha(2, 2, new int[] {0xFFFFFFFF, 0, 0, 0});
         assertTrue(mask.any(0, 0, .5F, .5F));
         assertFalse(mask.any(.5F, 0, 1, .5F));
         assertFalse(mask.any(0, .5F, .5F, 1));

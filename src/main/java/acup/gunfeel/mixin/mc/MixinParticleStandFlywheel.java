@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import acup.gunfeel.ParticleStand;
+import acup.gunfeel.ParticleStandHooks;
 
 // The particle stand only (ParticleStand, off in the game): Flywheel's frame (its visuals updated, NTM's particle
 // visuals among them) and its drawing, timed. Nothing when Flywheel (CrankShaft) is missing or changed
@@ -20,39 +21,39 @@ public abstract class MixinParticleStandFlywheel {
 
     @Inject(method = "beginFrame", at = @At("HEAD"), require = 0)
     private void gunfeel$standFrame(CallbackInfo ci) {
-        if (ParticleStand.ENABLED) gunfeel$standFrameAt = System.nanoTime();
+        if (ParticleStandHooks.ON) gunfeel$standFrameAt = System.nanoTime();
     }
 
     @Inject(method = "beginFrame", at = @At("RETURN"), require = 0)
     private void gunfeel$standFramed(CallbackInfo ci) {
-        if (ParticleStand.ENABLED) ParticleStand.flywheelFrame(System.nanoTime() - gunfeel$standFrameAt);
+        if (ParticleStandHooks.ON) ParticleStand.flywheelFrame(System.nanoTime() - gunfeel$standFrameAt);
     }
 
     // render: the solid visuals; renderOit: the translucent ones (NTM's particle visuals), each on the GPU too
     @Inject(method = "render", at = @At("HEAD"), require = 0)
     private void gunfeel$standRender(CallbackInfo ci) {
-        if (!ParticleStand.ENABLED) return;
+        if (!ParticleStandHooks.ON) return;
         gunfeel$standRenderAt = System.nanoTime();
         ParticleStand.gpuBegin(ParticleStand.GPU_FLYWHEEL);
     }
 
     @Inject(method = "render", at = @At("RETURN"), require = 0)
     private void gunfeel$standRendered(CallbackInfo ci) {
-        if (!ParticleStand.ENABLED) return;
+        if (!ParticleStandHooks.ON) return;
         ParticleStand.gpuEnd(ParticleStand.GPU_FLYWHEEL);
         ParticleStand.flywheelRender(System.nanoTime() - gunfeel$standRenderAt);
     }
 
     @Inject(method = "renderOit", at = @At("HEAD"), require = 0)
     private void gunfeel$standOit(CallbackInfoReturnable<Boolean> cir) {
-        if (!ParticleStand.ENABLED) return;
+        if (!ParticleStandHooks.ON) return;
         gunfeel$standRenderAt = System.nanoTime();
         ParticleStand.gpuBegin(ParticleStand.GPU_FLYWHEEL);
     }
 
     @Inject(method = "renderOit", at = @At("RETURN"), require = 0)
     private void gunfeel$standOitDone(CallbackInfoReturnable<Boolean> cir) {
-        if (!ParticleStand.ENABLED) return;
+        if (!ParticleStandHooks.ON) return;
         ParticleStand.gpuEnd(ParticleStand.GPU_FLYWHEEL);
         ParticleStand.flywheelRender(System.nanoTime() - gunfeel$standRenderAt);
     }

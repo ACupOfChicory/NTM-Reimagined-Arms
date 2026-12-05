@@ -14,7 +14,7 @@ import com.hbm.items.weapon.grenade.ItemGrenadeUniversal;
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.host.Body;
-import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.NtmGrenades;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +49,7 @@ public final class AiGrenades extends AiGrenadesBase {
         @Override public double distanceToSqr(Vec3 a, Vec3 b) { return a.distanceToSqr(b); }
     };
     private static final DangerMaker<Danger> DANGER_MAKER = (r, c, o) -> new Danger((Vec3) r, c, o);
-    private static final NtmGuns GUNS = CoreServices.load(NtmGuns.class, NtmGuns.NONE);
+    private static final NtmGrenades GUNS = CoreServices.load(NtmGrenades.class, NtmGrenades.NONE);
     static final Staff STAFF = new Staff() {
         @Override public Object burstRef(Body body, acup.gunfeel.Vec3d burst, boolean position) {
             return position ? EntityBody.entity(body).position() : new Vec3(burst.x(), burst.y(), burst.z());
@@ -319,9 +319,9 @@ public final class AiGrenades extends AiGrenadesBase {
     /** API reads stay in the AI's category. */
     public static int liveKind(Body p) {
         var e = EntityBody.entity(p);
-        if (e instanceof com.hbm.entity.grenade.EntityGrenadeBouncyGeneric) return NtmGuns.BOUNCY;
-        if (e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4) return NtmGuns.MK4;
-        return e instanceof EntityGrenadeUniversal ? NtmGuns.UNIVERSAL : NtmGuns.OTHER;
+        if (e instanceof com.hbm.entity.grenade.EntityGrenadeBouncyGeneric) return NtmGrenades.BOUNCY;
+        if (e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4) return NtmGrenades.MK4;
+        return e instanceof EntityGrenadeUniversal ? NtmGrenades.UNIVERSAL : NtmGrenades.OTHER;
     }
 
     public static int grenadeMaxTimer(Body p) {
@@ -336,10 +336,10 @@ public final class AiGrenades extends AiGrenadesBase {
 
     public static int grenadeFuze(Body p) {
         return switch (((EntityGrenadeUniversal) EntityBody.entity(p)).getFuze()) {
-            case S3 -> NtmGuns.FUZE_S3;
-            case S7 -> NtmGuns.FUZE_S7;
-            case S15 -> NtmGuns.FUZE_S15;
-            case IMPACT -> NtmGuns.FUZE_IMPACT;
+            case S3 -> NtmGrenades.FUZE_S3;
+            case S7 -> NtmGrenades.FUZE_S7;
+            case S15 -> NtmGrenades.FUZE_S15;
+            case IMPACT -> NtmGrenades.FUZE_IMPACT;
             default -> -1;
         };
     }

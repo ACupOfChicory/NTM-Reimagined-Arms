@@ -5,7 +5,6 @@ import java.util.List;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 // F3+B's line vertices written straight into memory, byte for byte as BufferBuilder writes them in vanilla's line
@@ -26,29 +25,29 @@ final class ModelDebugLineVertices {
     }
     // the vertices the strips make: four a segment, each end twice running (BufferBuilder writes a vertex of LINES
     // twice, the line drawn as a quad from them), a segment of no length left out (as ModelDebugLines left it out)
-    static int count(List<Vec3[]> strips) {
+    static int count(List<Vec3d[]> strips) {
         int vertices=0;
         for(var strip:strips) for(int i=0;i<strip.length;i+=2) if(!skipped(strip[i],strip[i+1])) vertices+=4;
         return vertices;
     }
     // the one rule count and write share (the frame's buffer is laid out by count): a segment shorter than 1e-8 is
     // left out, one with a NaN end is written, as ModelDebugLines wrote it through BufferBuilder
-    private static boolean skipped(Vec3 a,Vec3 b) { double x=b.x-a.x,y=b.y-a.y,z=b.z-a.z; return x*x+y*y+z*z<1e-16; }
+    private static boolean skipped(Vec3d a,Vec3d b) { double x=b.x()-a.x(),y=b.y()-a.y(),z=b.z()-a.z(); return x*x+y*y+z*z<1e-16; }
     // the strips' vertices from byte at of to, which is in the native byte order; the vertices written
-    int write(ByteBuffer to,int at,List<Vec3[]> strips) {
+    int write(ByteBuffer to,int at,List<Vec3d[]> strips) {
         int vertices=0;
         for(var strip:strips) for(int i=0;i<strip.length;i+=2) {
             var a=strip[i]; var b=strip[i+1];
             if(skipped(a,b)) continue;
-            double x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,inverse=1/Math.sqrt(x*x+y*y+z*z);
+            double x=b.x()-a.x(),y=b.y()-a.y(),z=b.z()-a.z(),inverse=1/Math.sqrt(x*x+y*y+z*z);
             byte nx=normal((float)(x*inverse)),ny=normal((float)(y*inverse)),nz=normal((float)(z*inverse));
             vertex(to,at+vertices++*size,a,nx,ny,nz); vertex(to,at+vertices++*size,a,nx,ny,nz);
             vertex(to,at+vertices++*size,b,nx,ny,nz); vertex(to,at+vertices++*size,b,nx,ny,nz);
         }
         return vertices;
     }
-    private void vertex(ByteBuffer to,int at,Vec3 p,byte nx,byte ny,byte nz) {
-        to.putFloat(at+position,(float)p.x).putFloat(at+position+4,(float)p.y).putFloat(at+position+8,(float)p.z);
+    private void vertex(ByteBuffer to,int at,Vec3d p,byte nx,byte ny,byte nz) {
+        to.putFloat(at+position,(float)p.x()).putFloat(at+position+4,(float)p.y()).putFloat(at+position+8,(float)p.z());
         to.putInt(at+color,-1);
         to.put(at+normal,nx).put(at+normal+1,ny).put(at+normal+2,nz);
         to.putFloat(at+width,WIDTH);

@@ -11,9 +11,7 @@ public final class ArmAnimationPreview {
     private static Item item;
     private static HbmAnimations.Animation animation;
     private static GunAnimation type;
-    private static double position, speed = .25;
-    private static long sampled;
-    private static boolean playing;
+    private static final PreviewClock CLOCK = new PreviewClock();
     private ArmAnimationPreview() {}
     public static boolean active() {
         var mc = Minecraft.getInstance();
@@ -28,27 +26,19 @@ public final class ArmAnimationPreview {
         var stack = player.getMainHandItem();
         item = gun; type = cue;
         animation = new HbmAnimations.Animation(stack.getItem().getDescriptionId(), com.hbm.util.GameTime.now(), buses, true);
-        sampled = GunClock.nanos();
+        CLOCK.sampled(GunClock.nanos());
     }
     public static HbmAnimations.Animation animation() { return animation; }
     public static GunAnimation type() { return type; }
     static int duration() { return animation == null ? 0 : Math.max(1,animation.animation.getDuration()); }
-    public static int millis() {
-        long now = GunClock.nanos();
-        if (playing && sampled != 0) {
-            position += (now-sampled)/1e6*speed;
-            if (position > duration()) position %= duration();
-        }
-        sampled = now;
-        return (int)Math.round(position);
-    }
-    static void seek(double time) { position = Math.clamp(time,0,duration()); sampled=GunClock.nanos(); }
-    static void play(boolean value) { millis(); playing=value; }
-    static void speed(double value) { millis(); speed=value; }
+    public static int millis() { return CLOCK.millis(GunClock.nanos(), ArmAnimationPreview::duration); }
+    static void seek(double time) { CLOCK.seek(time, duration(), GunClock::nanos); }
+    static void play(boolean value) { CLOCK.play(value, GunClock.nanos(), ArmAnimationPreview::duration); }
+    static void speed(double value) { CLOCK.speed(value, GunClock.nanos(), ArmAnimationPreview::duration); }
     public static double[] transform(String bus) {
         var sequence = animation.animation.getBus(bus);
         var result = sequence == null ? null : sequence.getTransformation(millis());
         return result == null ? HbmAnimations.identity() : result;
     }
-    static void clear() { animation=null; item=null; playing=false; position=0; sampled=0; }
+    static void clear() { animation=null; item=null; CLOCK.clear(); }
 }

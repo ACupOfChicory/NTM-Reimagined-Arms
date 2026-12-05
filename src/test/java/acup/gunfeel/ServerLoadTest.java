@@ -136,6 +136,22 @@ class ServerLoadTest {
         assertEquals(Set.of(), hits, "classes Wiring names that name the client's (a holder called on the client only, or CLIENT_NAMING)");
     }
 
+    // the AI's marksman (AiRoles.by) asks GunScope, not PistolHold: PistolHold's fields are the client's, and the first
+    // AI mob with an NTM gun stopped a dedicated server while it asked PistolHold (a tick's class, past the tests above)
+    @Test
+    void theAisScopeNamesNoClientClass() throws Exception {
+        Path root = Path.of(Wiring.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        for (String c : List.of("acup/gunfeel/ai/AiRoles", "acup/gunfeel/GunScope")) {
+            Set<String> names = classes(Files.readAllBytes(root.resolve(c + ".class")));
+            assertFalse(names.contains("acup/gunfeel/PistolHold"), c + " names PistolHold");
+            for (String x : names)
+                for (String p : CLIENT) assertFalse(x.startsWith(p.replace('.', '/')), c + " names " + x);
+        }
+        try (ServerLoader loader = new ServerLoader()) {
+            Class.forName(GunScope.class.getName(), true, loader).getDeclaredMethods();
+        }
+    }
+
     // the classes a class file names: its CONSTANT_Class entries and the types in its descriptors
     static Set<String> classes(byte[] b) {
         java.nio.ByteBuffer in = java.nio.ByteBuffer.wrap(b);

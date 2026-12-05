@@ -11,7 +11,7 @@ class ModelContourTest {
         double length=0;
         for(var line:edges) for(int i=0;i<line.length;i+=2) {
             var p=line[i]; var q=line[i+1];
-            assertTrue(p.y==0 && q.y==0 || p.y==1 && q.y==1 || p.x==0 && q.x==0 || p.x==3 && q.x==3,
+            assertTrue(p.y()==0 && q.y()==0 || p.y()==1 && q.y()==1 || p.x()==0 && q.x()==0 || p.x()==3 && q.x()==3,
                     "Граница соседней детали осталась внутри общей плоскости: "+p+" -> "+q);
             length+=p.distanceTo(q);
         }
@@ -28,7 +28,7 @@ class ModelContourTest {
         for(var edges:ModelContours.edges(boxes)) for(int i=0;i<edges.length;i+=2) {
             double n=edges[i].distanceTo(edges[i+1]); length+=n;
             var mid=edges[i].lerp(edges[i+1],.5);
-            if(mid.x>=1 && mid.x<=2 && mid.y>=1 && mid.y<=2) hole+=n;
+            if(mid.x()>=1 && mid.x()<=2 && mid.y()>=1 && mid.y()<=2) hole+=n;
         }
         assertEquals(16,length,1e-5); assertEquals(4,hole,1e-5);
     }
@@ -48,7 +48,7 @@ class ModelContourTest {
         double crease=0;
         for(var edges:ModelContours.edges(java.util.List.of(low,high))) for(int i=0;i<edges.length;i+=2) {
             var a=edges[i]; var b=edges[i+1];
-            if(Math.abs(a.x-1)<1e-6 && Math.abs(b.x-1)<1e-6 && Math.abs(a.y-1)<1e-6 && Math.abs(b.y-1)<1e-6)
+            if(Math.abs(a.x()-1)<1e-6 && Math.abs(b.x()-1)<1e-6 && Math.abs(a.y()-1)<1e-6 && Math.abs(b.y()-1)<1e-6)
                 crease+=a.distanceTo(b);
         }
         assertEquals(1,crease,1e-5,"Настоящий угол ступеньки должен остаться один раз");
@@ -60,7 +60,7 @@ class ModelContourTest {
         double crease=0;
         for(var edges:ModelContours.edges(java.util.List.of(a,b))) for(int i=0;i<edges.length;i+=2) {
             var p=edges[i]; var q=edges[i+1];
-            if(Math.abs(p.x-1)<1e-6 && Math.abs(q.x-1)<1e-6 && Math.abs(p.y-1)<1e-6 && Math.abs(q.y-1)<1e-6)
+            if(Math.abs(p.x()-1)<1e-6 && Math.abs(q.x()-1)<1e-6 && Math.abs(p.y()-1)<1e-6 && Math.abs(q.y()-1)<1e-6)
                 crease+=p.distanceTo(q);
         }
         assertEquals(1,crease,1e-5,"Смена стороны объёма не является плоским швом");
@@ -73,12 +73,12 @@ class ModelContourTest {
         int front=0,back=0;
         for(var edges:ModelContours.edges(boxes)) for(int i=0;i<edges.length;i+=2) {
             var a=edges[i]; var b=edges[i+1];
-            boolean onFront=Math.abs(a.z+.25)<1e-5 && Math.abs(b.z+.25)<1e-5;
-            boolean onBack=Math.abs(a.z-5./16)<1e-5 && Math.abs(b.z-5./16)<1e-5;
+            boolean onFront=Math.abs(a.z()+.25)<1e-5 && Math.abs(b.z()+.25)<1e-5;
+            boolean onBack=Math.abs(a.z()-5./16)<1e-5 && Math.abs(b.z()-5./16)<1e-5;
             if(!onFront && !onBack) continue;
             if(onFront) front++; if(onBack) back++;
             var mid=a.lerp(b,.5);
-            assertFalse(Math.abs(a.y-b.y)<1e-5 && mid.y>18./16+1e-4 && mid.y<23./16-1e-4,
+            assertFalse(Math.abs(a.y()-b.y())<1e-5 && mid.y()>18./16+1e-4 && mid.y()<23./16-1e-4,
                     "Шов головы/тела лягушки: "+a+" -> "+b);
         }
         assertTrue(front>0 && back>0,"Настоящий внешний контур передней и задней граней должен остаться");
@@ -90,8 +90,8 @@ class ModelContourTest {
         var boxes=capture(model.root(),"fox/fox.png");
         for(var edges:ModelContours.edges(boxes)) for(int i=0;i<edges.length;i+=2) {
             var a=edges[i]; var b=edges[i+1]; var mid=a.lerp(b,.5);
-            boolean insideFlank=Math.abs(a.x+3.001/16)<1e-5 && Math.abs(b.x+3.001/16)<1e-5
-                    && Math.abs(a.y-17.999/16)<1e-5 && Math.abs(b.y-17.999/16)<1e-5 && Math.abs(mid.z)<1.01/16;
+            boolean insideFlank=Math.abs(a.x()+3.001/16)<1e-5 && Math.abs(b.x()+3.001/16)<1e-5
+                    && Math.abs(a.y()-17.999/16)<1e-5 && Math.abs(b.y()-17.999/16)<1e-5 && Math.abs(mid.z())<1.01/16;
             assertFalse(insideFlank,"Служебный сдвиг ноги оставил шов на боку лисы: "+a+" -> "+b);
         }
     }
@@ -103,7 +103,7 @@ class ModelContourTest {
         var parts=new ModelPoseCapture.Parts() {
             public java.util.List<net.minecraft.client.model.geom.ModelPart.Cube> cubes(net.minecraft.client.model.geom.ModelPart part) { return access.cubes(part); }
             public java.util.Map<String,net.minecraft.client.model.geom.ModelPart> children(net.minecraft.client.model.geom.ModelPart part) { return access.children(part); }
-            public ModelCubeGeometry geometry(net.minecraft.client.model.geom.ModelPart.Cube cube) { return cache.computeIfAbsent(cube,c -> ModelCubeGeometry.bake(c,mask)); }
+            public ModelCubeGeometry geometry(net.minecraft.client.model.geom.ModelPart.Cube cube) { return cache.computeIfAbsent(cube,c -> ModelCubes.bake(c,mask)); }
         };
         return ModelPoseCapture.collect(root,new com.mojang.blaze3d.vertex.PoseStack(),0,0,0,parts).boxes();
     }
@@ -136,7 +136,7 @@ class ModelContourTest {
         for(int i=0;i<roots.size();i++) {
             var mask=png(textures[i]); String mob=textures[i];
             roots.get(i).visit(new com.mojang.blaze3d.vertex.PoseStack(),(pose,name,index,cube) -> {
-                for(var mesh:ModelCubeGeometry.bake(cube,mask).meshes()) {
+                for(var mesh:ModelCubes.bake(cube,mask).meshes()) {
                     var edges=mesh.edges(); var triangles=mesh.triangles();
                     for(int k=0;k<edges.length;k+=6) {
                         int plane=-1,planes=0;
@@ -170,10 +170,10 @@ class ModelContourTest {
         return false;
     }
 
-    private ModelTextureMask.Alpha png(String name) throws Exception {
+    private MaskAlpha png(String name) throws Exception {
         try(var stream=getClass().getResourceAsStream("/assets/minecraft/textures/entity/"+name)) {
             assertNotNull(stream,name); var image=javax.imageio.ImageIO.read(stream);
-            return ModelTextureMask.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
+            return MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getRGB(0,0,image.getWidth(),image.getHeight(),null,0,image.getWidth()));
         }
     }
 
@@ -182,7 +182,7 @@ class ModelContourTest {
         var leg=new ModelBox("leg",.5,-1,.5,.5,0,0,0,2,0,0,0,.5);
         var lines=ModelContours.edges(java.util.List.of(body,leg));
         assertEquals(2,lines.size());
-        for(var p:lines.get(1)) assertTrue(p.y<=.00001,"Ребро ноги погружено в тело");
+        for(var p:lines.get(1)) assertTrue(p.y()<=.00001,"Ребро ноги погружено в тело");
         assertTrue(leg.clip(.75,-2,.75,.75,2,.75)>=0,"Физическая геометрия ноги сохранена");
     }
 

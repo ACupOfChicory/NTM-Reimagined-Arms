@@ -1,15 +1,14 @@
 package acup.gunfeel;
 
 import java.util.*;
-import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SelectionContoursTest {
     @Test void selectedMiddleOfMergedEdgeLeavesOnlyUnselectedEnds() {
-        var edges=SelectionContours.remaining(List.<Vec3[]>of(new Vec3[]{Vec3.ZERO,new Vec3(4,0,0)}),
-                List.<Vec3[]>of(new Vec3[]{new Vec3(3,0,0),new Vec3(1,0,0)}));
-        assertEquals(2,edges.size());assertEquals(new Vec3(1,0,0),edges.getFirst()[1]);assertEquals(new Vec3(3,0,0),edges.getLast()[0]);
+        var edges=SelectionContours.remaining(List.<Vec3d[]>of(new Vec3d[]{Vec3d.ZERO,new Vec3d(4,0,0)}),
+                List.<Vec3d[]>of(new Vec3d[]{new Vec3d(3,0,0),new Vec3d(1,0,0)}));
+        assertEquals(2,edges.size());assertEquals(new Vec3d(1,0,0),edges.getFirst()[1]);assertEquals(new Vec3d(3,0,0),edges.getLast()[0]);
     }
     @Test void selectingWholeCompositeBodyLeavesNoOrangeOutline() {
         var a=new ModelBox("body",0,0,0,2,0,0,0,1,0,0,0,1);

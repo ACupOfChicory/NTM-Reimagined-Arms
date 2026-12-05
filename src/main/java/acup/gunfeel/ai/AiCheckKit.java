@@ -409,7 +409,7 @@ final class AiCheckKit {
                 differ.isEmpty() && loaded > guns / 2);
     }
 
-    // AmmoChoices (NtmGuns.menuRounds, reserve, choiceStats, roundStats, loadedRound) and RadialMenu's way from its
+    // AmmoChoices (NtmGunHud.menuRounds, reserve, choiceStats, roundStats, loadedRound) and RadialMenu's way from its
     // numbers to the menu's entries against RadialMenu.choices, statsFor and open's type as they were (copied below), on
     // a fake player holding each of NTM's guns in the registry with: no ammo, each round its magazine takes, every other
     // one, and each with the gun loaded with the last of them: the same entries, figures and type, and the stack after
@@ -448,7 +448,7 @@ final class AiCheckKit {
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, other);
                 stack = other;
                 int n = acup.gunfeel.AmmoChoices.choices(body, nums);
-                boolean gl = n == acup.gunfeel.host.NtmGuns.ROUNDS_GL54;
+                boolean gl = n == acup.gunfeel.host.NtmGunHud.ROUNDS_GL54;
                 List<BulletConfig> now = new ArrayList<>();
                 if (gl) {
                     var inv = player.getInventory();
@@ -483,7 +483,7 @@ final class AiCheckKit {
                 differ.isEmpty() && entries > guns && typed > guns);
     }
 
-    // HudBase.read (NtmGuns.hudBlocks and its arithmetic) against Hud.render's and block's reads and arithmetic as they
+    // HudBase.read (NtmGunHud.hudBlocks and its arithmetic) against Hud.render's and block's reads and arithmetic as they
     // were (HudWas), on a fake player holding each of NTM's guns in the registry with: no ammo, each round its magazine
     // takes, every other one, and each with the gun loaded with the last of them: the same blocks (numbers, words,
     // colours, the durability's bits, the lock, the icon, the GL-54's model) and the stack after them the same byte for

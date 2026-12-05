@@ -25,7 +25,7 @@ class SubmittedModelGeometryTest {
             var transform=new Matrix4f().translation(4+i*.1F,2,8).rotateY(i*.11F)
                     .scale(1.4F,.7F,2).rotateZ(i*.07F);
             var expected=new ArrayList<ModelBox>();
-            ModelCubeGeometry.bake(cube,null).append(expected,"native",transform,-3,-2,-8);
+            ModelCubes.bake(cube,null).append(expected,"native",transform,-3,-2,-8);
             var actual=SubmittedModelGeometry.capture(stream(cube,transform),PrimitiveTopology.QUADS,null,false,-3,-2,-8);
             assertEquals(1,actual.size(),"шесть граней настоящего куба должны сохранить его объём");
             assertEquals(0,actual.getFirst().mesh());

@@ -19,7 +19,7 @@ final class ArmorFloatStand {
     static void report(String label, LivingEntity target, List<ModelBox> boxes, java.util.function.BiConsumer<Boolean,String> check) {
         var worn = ModelHits.worn(target);
         // as the hitbox takes it (ModelHits.wornBoxes)
-        var grown = WornGear.boxes(boxes, ModelHits.drawn(worn, boxes));
+        var grown = WornGear.boxes(boxes, ModelHitZones.drawn(worn, boxes));
         var lines = new ArrayList<String>();
         lines.add("# " + label + " worn=" + worn + " boxes=" + boxes.size());
         for (int i = 0; i < boxes.size(); i++) {
@@ -35,7 +35,7 @@ final class ArmorFloatStand {
             var b = boxes.get(i);
             if (b.part().contains("/draws/")) continue;
             var g = grown.get(i);
-            var center = ModelContours.point(b, .5, .5, .5);
+            var center = Vecs.point(b, .5, .5, .5);
             for (var a : boxes) {
                 if (!a.part().contains("/draws/") || !inside(a, center)) continue;
                 matched++;
@@ -69,7 +69,7 @@ final class ArmorFloatStand {
 
     // the box's corner and its three edges' lengths, in pixels
     private static String describe(ModelBox b) {
-        var c = ModelContours.point(b, .5, .5, .5);
+        var c = Vecs.point(b, .5, .5, .5);
         return String.format(java.util.Locale.ROOT, "c=%.3f,%.3f,%.3f len=%.3f,%.3f,%.3f", c.x * 16, c.y * 16, c.z * 16,
                 16 * Math.sqrt(b.ux() * b.ux() + b.uy() * b.uy() + b.uz() * b.uz()),
                 16 * Math.sqrt(b.vx() * b.vx() + b.vy() * b.vy() + b.vz() * b.vz()),
@@ -108,7 +108,7 @@ final class ArmorFloatStand {
         double[] lo = {Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY};
         double[] hi = {Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY};
         for (int k = 0; k < 8; k++) {
-            var p = ModelContours.point(b, k & 1, (k >> 1) & 1, (k >> 2) & 1);
+            var p = Vecs.point(b, k & 1, (k >> 1) & 1, (k >> 2) & 1);
             double[] f = local(a, p);
             for (int i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], f[i]); hi[i] = Math.max(hi[i], f[i]); }
         }

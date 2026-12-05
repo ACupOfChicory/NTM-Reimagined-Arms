@@ -51,7 +51,7 @@ class AiGrenadierBaseTest {
             assertEquals("minY", m.getName());
             return -64;
         });
-        final NtmGuns guns = proxy(NtmGuns.class, (p, m, a) -> {
+        final NtmGrenades guns = proxy(NtmGrenades.class, (p, m, a) -> {
             assertEquals("grenadeShell", m.getName());
             assertSame(body, a[0]);
             assertSame(this.bot.grenadeShell, a[1]);
@@ -447,7 +447,7 @@ class AiGrenadierBaseTest {
         Rig r = new Rig();
         assertNull(AiGrenadierBase.burstOf(r.bot));
         Shell into = shell(5.5F, 0.123456789012345, 123);
-        assertFalse(NtmGuns.NONE.grenadeShell(r.body, into));
+        assertFalse(NtmGrenades.NONE.grenadeShell(r.body, into));
         assertEquals(5.5F, into.velocity);
         assertEquals(0.123456789012345, into.gravity);
         assertEquals(123, into.expires);

@@ -2,7 +2,7 @@ package acup.gunfeel.ai;
 
 import acup.gunfeel.GameMath;
 import acup.gunfeel.ReaimTimes;
-import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.NtmGrenades;
 
 /**
  * Smoke on a fall back, what of it is no game's (stage3-plan 3.3b): how many smoke grenades a bot carries, how far
@@ -145,9 +145,9 @@ public final class AiSmokeBase {
 
     /**
      * as hard as it must be thrown to burst this far off: FORCE to MAX blocks, harder farther (a throw's reach grows
-     * with the square of its speed), a frag's at most (NtmGuns.fragForce)
+     * with the square of its speed), a frag's at most (NtmGrenades.fragForce)
      */
-    public static double force(NtmGuns guns, double far) {
+    public static double force(NtmGrenades guns, double far) {
         return GameMath.clamp(FORCE * Math.sqrt(far / MAX), FORCE, guns.fragForce());
     }
 }

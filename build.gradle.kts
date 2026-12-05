@@ -110,6 +110,8 @@ neoForge {
             gameDirectory = root.resolve("run-client-check")
             // -ParmScreenSelfTest: the arm editor screen on five guns: every button, the layout, "what moves the hand" per frame
             systemProperty("ntmgunfeel.armScreenSelfTest",providers.gradleProperty("armScreenSelfTest").isPresent.toString())
+            // -PfireTuneSelfTest (TEMPORARY, the owner's F10): the stream's tuning screen in a world (FireTuneCheck)
+            systemProperty("ntmgunfeel.fireTuneSelfTest",providers.gradleProperty("fireTuneSelfTest").isPresent.toString())
             systemProperty("ntmgunfeel.weaponSwaySelfTest",providers.gradleProperty("weaponSwaySelfTest").isPresent.toString())
             // -PmachineGlass: windows of real NTM machines are glass (MachineGlassCheck) instead of the smoke check
             systemProperty("ntmgunfeel.machineGlassCheck",providers.gradleProperty("machineGlass").isPresent.toString())
@@ -204,6 +206,18 @@ neoForge {
             systemProperty("ntmgunfeel.particleStand",providers.gradleProperty("particleStand").orElse("").get())
             systemProperty("ntmgunfeel.particleScenes",providers.gradleProperty("particleScenes").orElse("").get())
             systemProperty("ntmgunfeel.particleRounds",providers.gradleProperty("particleRounds").orElse("3").get())
+            // -PstandBase=x,y,z,yaw,pitch: the fire-base-* scenes round that place of the stand's world (-PstandWorld)
+            systemProperty("ntmgunfeel.standBase",providers.gradleProperty("standBase").orElse("").get())
+            // -PfireLooks=ntm,new+auto,new+own the fire scenes' variants (ParticleStand, VoxelFire: look[+light]);
+            // -PfireLook=new|ntm|off / -PfireLight=auto|ldl|own|none NTM's fire's look and light outside the stand
+            providers.gradleProperty("fireLooks").orNull?.let { systemProperty("ntmgunfeel.fireLooks", it) }
+            // -PstandNoHide=true every frame drawn whole (FPS and 1% low as played); -PstandEyeBack=<blocks> the eye further back
+            providers.gradleProperty("standNoHide").orNull?.let { systemProperty("ntmgunfeel.standNoHide", it) }
+            providers.gradleProperty("standEyeBack").orNull?.let { systemProperty("ntmgunfeel.standEyeBack", it) }
+            providers.gradleProperty("streamFrames").orNull?.let { systemProperty("ntmgunfeel.streamFrames", it) }
+            providers.gradleProperty("streamFramesAt").orNull?.let { systemProperty("ntmgunfeel.streamFramesAt", it) }
+            providers.gradleProperty("fireLook").orNull?.let { systemProperty("ntmgunfeel.fireLook", it) }
+            providers.gradleProperty("fireLight").orNull?.let { systemProperty("ntmgunfeel.fireLight", it) }
             // -PminiNukeStand=<dir>: NTM's small nuclear blasts, its particles against the bombs' cloud (MiniNukeStand)
             systemProperty("ntmgunfeel.miniNukeStand",providers.gradleProperty("miniNukeStand").orElse("").get())
             // -PminiNukeScenes=mine,bmg50: only these scenes
@@ -632,6 +646,16 @@ sourceSets.main {
     java.srcDir(root.resolve("core/src/main/java"))
 }
 
+// src/ldlstub: LambDynamicLights' API as far as the fire's light uses it (FireLdlBehavior), compiled against only: never
+// in the jar nor in the dev runs' mod (in the game LDL's own; FireLdl looks for LDL first)
+val ldlStub: SourceSet = sourceSets.create("ldlStub") {
+    java.setSrcDirs(listOf(root.resolve("src/ldlstub/java")))
+    compileClasspath = configurations["compileClasspath"]
+}
+sourceSets.main {
+    compileClasspath += ldlStub.output
+}
+
 // the tests see what the mod compiles against, the Minecraft client included; and core's contract tests
 // (core/src/testFixtures: what every version's ports must do), which 26.2's tests extend with its own ports
 sourceSets.test {
@@ -837,7 +861,12 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         }
         if(!review || stand || !world.resolve("level.dat").exists()) {
             world.deleteRecursively()
-            if(holes && providers.gradleProperty("holeBenchLoaded").isPresent) {
+            // -PstandWorld=<a player's world folder>: the stand in a copy of it (reflink: no room taken till it changes)
+            val standWorld = providers.gradleProperty("standWorld").orNull?.let { file(it).canonicalFile }
+            if(standWorld != null) {
+                world.parentFile.mkdirs()
+                check(ProcessBuilder("cp","--reflink=always","-a",standWorld.path,world.path).inheritIO().start().waitFor()==0)
+            } else if(holes && providers.gradleProperty("holeBenchLoaded").isPresent) {
                 val saved=file(providers.gradleProperty("holeBenchWorld").get()).canonicalFile
                 world.parentFile.mkdirs()
                 check(ProcessBuilder("cp","--reflink=always","-a",saved.path,world.path).inheritIO().start().waitFor()==0)
@@ -847,7 +876,10 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         dir.resolve("mods").mkdirs()
         dir.resolve("config").mkdirs()
         dir.resolve("config/fml.toml").writeText("earlyWindowControl = false\n")
-        root.resolve("libs/mods/crankshaft-neoforge-1.6.0+mc26.2.jar")
+        // CrankShaft: the libs' one, or with -PstandInstance the player's own
+        (providers.gradleProperty("standInstance").orNull?.let { file(it).canonicalFile.resolve("mods").listFiles()!!
+                .firstOrNull { it.name.startsWith("crankshaft-") && it.name.endsWith(".jar") } }
+            ?: root.resolve("libs/mods/crankshaft-neoforge-1.6.0+mc26.2.jar"))
             .copyTo(dir.resolve("mods/crankshaft.jar"), overwrite = true)
         // -PstandMods=<dir>: other mods' jars for the stand (Sodium, Iris), copied in (reflink) as stand-<name>; -PstandShader=<zip>:
         // an Iris shader pack, turned on. What a run before brought is taken out first
@@ -869,6 +901,17 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         dir.resolve("config/crankshaft-client.toml").writeText(
             "backend = \"${if(providers.gradleProperty("mobCpuGeometry").isPresent) "flywheel:off" else "DEFAULT"}\"\n")
         dir.resolve("options.txt").writeText("pauseOnLostFocus:false\nenableVsync:false\nguiScale:2\nrenderDistance:${if(stand) 10 else if(review || bench || smoke) 8 else 3}\nsimulationDistance:5\ninactivityFpsLimit:minimized\nmaxFps:${providers.gradleProperty("standMaxFps").orNull ?: if(stand && providers.gradleProperty("glassStandCheck").isPresent) 260 else 60}\n${if(stand || smoke) "tutorialStep:none\n" else ""}")
+        // -PstandInstance=<a player's game folder>: its config folder and options.txt over the stand's, read only (its
+        // Sodium, CrankShaft, LDL, Voxy, render distance, particles...); on top only what a stand needs: no pause, no
+        // vsync, windowed, no 30 FPS for want of a hand on the keys (his "afk"), the early window off; its Iris shaders
+        // only as -PstandShader says
+        providers.gradleProperty("standInstance").orNull?.let { file(it).canonicalFile }?.let { original ->
+            original.resolve("config").copyRecursively(dir.resolve("config"), overwrite = true)
+            dir.resolve("config/fml.toml").writeText("earlyWindowControl = false\n")
+            if (standShader != null) dir.resolve("config/iris.properties").writeText("enableShaders=true\nshaderPack=${standShader.name}\n")
+            original.resolve("options.txt").copyTo(dir.resolve("options.txt"), overwrite = true)
+            dir.resolve("options.txt").appendText("\npauseOnLostFocus:false\nenableVsync:false\nfullscreen:false\ntutorialStep:none\ninactivityFpsLimit:\"minimized\"\n")
+        }
         if(holes && providers.gradleProperty("holeBenchLoaded").isPresent) {
             val original=file(providers.gradleProperty("holeBenchInstance").get()).canonicalFile
             original.resolve("config").copyRecursively(dir.resolve("config"),overwrite=true)

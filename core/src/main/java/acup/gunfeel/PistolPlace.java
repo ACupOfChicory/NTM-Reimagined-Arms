@@ -64,6 +64,11 @@ final class PistolPlace {
         return !MainHand.get().left();
     }
 
+    static boolean aimOn() {
+        if (!Config.enabled || Config.aimHold <= 0F || !pistol(Config.kickPreset)) return false;
+        return !MainHand.get().left();
+    }
+
     /**
      * NTM's linear aiming progress (0.2 s) on a smooth start and a smooth stop, the same in and out, as the measured
      * pistols aim: 10 / 50 / 90 % at 0.05..0.10 / 0.10..0.18 / 0.18..0.26 s, here (a tick's half late, as NTM starts)

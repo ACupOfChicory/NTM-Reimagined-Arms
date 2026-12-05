@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import acup.gunfeel.ParticleStand;
+import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.ParticleGroupRenderState;
@@ -18,7 +19,7 @@ public abstract class MixinParticleStandSubmit {
     @WrapOperation(method = "submit", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/state/level/ParticleGroupRenderState;submit(Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"))
     private void gunfeel$standGroupSubmit(ParticleGroupRenderState state, SubmitNodeCollector collector, CameraRenderState camera, Operation<Void> op) {
-        if (!ParticleStand.ENABLED) {
+        if (!ParticleStandHooks.ON) {
             op.call(state, collector, camera);
             return;
         }

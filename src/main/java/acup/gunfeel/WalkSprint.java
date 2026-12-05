@@ -38,31 +38,21 @@ public final class WalkSprint {
     // the walk and the run: their weights, the steps, the frame's poses (core)
     private static final WalkSprintBase.Walker WALKER = new WalkSprintBase.Walker();
     private static long last;
-    // the gun at a wall (GunAtWall): how far in, eased toward the rays' share, and its muzzle lowered by a fire key or aiming
-    private static float wall, wallLow, wallPitch;
+    private static final WallMove WALL = new WallMove();
     // the sprint pose's weight as applied the last frame, for the stand
     private static float sprintShare;
     // run, walk or idle for the player, from the last client tick
     private static MoveState state = MoveState.IDLE;
     // the player the distances belong to (a new world or a respawn starts over)
     private static Object lastPlayer;
-    // view-space pivot of the turns, from the last frame: the middle of the gun's cloud of vertices (their mean across,
-    // halfway along), as the measurements turn the gun around its middle; the ends' axis (x = y = 0 of the model) may
-    // be far from it, and a turn of the run around it would carry the middle away
-    private static final Vector3f PIVOT = new Vector3f(0.35F, -0.45F, -0.7F);
-    // the gun's length in the view space, from the last frame: the L the shifts are measured in
-    private static float length = 1F;
-    private static final Matrix4f APPLIED = new Matrix4f();
-    // this frame's move in view space from the start of NTM's first-person transform to its setupFirstPerson: the
-    // turn's sway (WeaponSway), WalkSprint and NTM's own bob, all but NTM's half turn about y (identity at rest).
-    // PistolHold places the gun from the hip in the frame before them, and the move goes on top (moved). BASE is the
-    // pose at that start, before WeaponSway
-    private static final Matrix4f MOVED = new Matrix4f(), IDENTITY = new Matrix4f(), BASE = new Matrix4f();
-    private static boolean based;
-    private static boolean haveApplied;
-    private static Item appliedItem;
-    // the gun PIVOT and length were measured on; another gun starts from rest and is measured first
-    private static Item measuredItem;
+    private static final GunPlaceFrame<Item> FRAME = new GunPlaceFrame<>();
+    private static final GunPlaceFrame.Guns<Item> GUNS = new GunPlaceFrame.Guns<Item>() {
+        public boolean ends(Item item, Vector3f back, Vector3f front) { return Arms.F.gunEndsRendered(item, back, front); }
+        public boolean middle(Item item, Vector3f mid) { return Arms.F.gunMiddleRendered(item, mid); }
+        public void placed(Item item, Vector3f back, Vector3f front, Vector3f drawn, Vector3f localFront, float length) {
+            GunAtWall.placed(item, back, front, drawn, localFront, length);
+        }
+    };
 
     private WalkSprint() {
     }
@@ -123,8 +113,7 @@ public final class WalkSprint {
     public static void apply(PoseStack pose, LocalPlayer player, ItemStack stack) {
         Item item = stack.getItem();
         long now = System.nanoTime();
-        // the gun out of the hands (no apply for a while): the wall's pose starts over
-        if (last != 0 && now - last > 200_000_000L) wall = wallPitch = wallLow = 0F;
+        WALL.reset(now, last);
         float dt = WalkSprintBase.dt(now, last);
         last = now;
         float partial = ItemRenderWeaponBase.interp;
@@ -146,35 +135,33 @@ public final class WalkSprint {
         // NTM animation other than a shot's takes it out while it plays (the animation shows whole, nothing held back)
         boolean givesWay = busy && GunAtWall.givesWay(HbmAnimations.getGunAnimation(0));
         float wallTo = givesWay ? 0F : GunAtWall.into(player, item);
-        wall = WalkSprintBase.toward(wall, wallTo, dt / GunAtWall.IN, dt / GunAtWall.OUT);
-        wallLow = WalkSprintBase.approach(wallLow, firing || aiming >= 0.05F, dt, GunAtWall.LOWER, GunAtWall.OUT);
+        WALL.step(wallTo, dt, firing, aiming, GunAtWall.IN, GunAtWall.OUT, GunAtWall.LOWER);
         // a gun not yet measured would turn around the last gun's middle: it stays at rest until gunPlaced measures it,
         // then comes in as usual
-        if (measuredItem != item) {
+        if (FRAME.measuredItem != item) {
             WALKER.rest();
-            wall = wallPitch = 0F;
+            WALL.rest();
         }
         // the muzzle turned up as far as it takes to stay before the wall, drawn back by how far in
-        float wallBack = GunAtWall.back(ease(wall), length, PIVOT.length()) * (1F - Math.clamp(aiming, 0F, 1F));
-        float pitchTo = measuredItem == item && !givesWay ? GunAtWall.pitchNow(item, PIVOT, wallBack * length) : 0F;
-        float rate = GunAtWall.MAX_PITCH * dt;
-        wallPitch = WalkSprintBase.toward(wallPitch, pitchTo, rate / GunAtWall.IN, rate / GunAtWall.OUT);
-        if (TestLog.frames()) TestLog.c(-1, "gunAtWall", "item", item, "wall", wall, "wallTo", wallTo, "low", wallLow, "pitch", wallPitch, "pitchTo", pitchTo,
+        float wallBack = WALL.wallBack(GunAtWall.back(ease(WALL.wall), FRAME.length, FRAME.PIVOT.length()), aiming);
+        float pitchTo = FRAME.measuredItem == item && !givesWay ? GunAtWall.pitchNow(item, FRAME.PIVOT, wallBack * FRAME.length) : 0F;
+        WALL.pitch(pitchTo, GunAtWall.MAX_PITCH, dt, GunAtWall.IN, GunAtWall.OUT);
+        if (TestLog.frames()) TestLog.c(-1, "gunAtWall", "item", item, "wall", WALL.wall, "wallTo", wallTo, "low", WALL.wallLow, "pitch", WALL.wallPitch, "pitchTo", pitchTo,
                 "limit", GunAtWall.limitNow(), "blocksPerUnit", GunAtWall.blocksPerUnitNow(), "muzzle", GunAtWall.muzzle(item),
-                "back", GunAtWall.backEnd(item), "length", length, "middle", PIVOT.length());
+                "back", GunAtWall.backEnd(item), "length", FRAME.length, "middle", FRAME.PIVOT.length());
         // the gun is measured every frame, moving or not (gunPlaced)
-        float js = WalkSprintBase.jumpSway(measuredItem == item, jump);
-        if (WALKER.still(wall, wallPitch, js)) {
+        float js = WalkSprintBase.jumpSway(FRAME.measuredItem == item, jump);
+        if (WALKER.still(WALL.wall, WALL.wallPitch, js)) {
             sprintShare = 0F;
             applied(pose, item);
             return;
         }
         // the wall's pose takes the place of the walk's and the sprint's, all of it pressed against the wall
         boolean pistol = pistol(Config.kickPreset);
-        WALKER.frame(GunAtWall.others(wall), pistol, aiming);
+        WALKER.frame(GunAtWall.others(WALL.wall), pistol, aiming);
         sprintShare = WALKER.ss;
         WalkSprintBase.Pose w = WALKER.w, s = WALKER.s;
-        Pose a = GunAtWall.pose(wallPitch, ease(wallLow), wallBack);
+        Pose a = GunAtWall.pose(WALL.wallPitch, ease(WALL.wallLow), wallBack);
         // a pistol in pistolHold is where the measured pistols are: it takes the full drop
         float down = pistol && PistolHold.on() && !PistolHold.scoped(stack) ? 1F : WalkSprintBase.DROP;
         float jumpL = WalkSprintBase.Walker.jumpL(pistol, js);
@@ -182,9 +169,9 @@ public final class WalkSprint {
                 "aiming", aiming, "busy", busy, "calm", WALKER.calm, "firing", firing, "sprinting", running, "pistol", pistol, "down", down,
                 "walkTurn", new Vector3f(w.pitch(), w.yaw(), w.roll()), "walkPos", new Vector3f(w.x(), w.y(), w.z()),
                 "sprintTurn", new Vector3f(s.pitch(), s.yaw(), s.roll()), "sprintPos", new Vector3f(s.x(), s.y(), s.z()),
-                "pivot", PIVOT, "length", length, "state", state.name(), "ground", ground, "dist", WALKER.groundDist, "jump", jumpL);
+                "pivot", FRAME.PIVOT, "length", FRAME.length, "state", state.name(), "ground", ground, "dist", WALKER.groundDist, "jump", jumpL);
         // the shifts are in the gun's length
-        WALKER.shift(down, jumpL, a.z(), length);
+        WALKER.shift(down, jumpL, a.z(), FRAME.length);
         pose.translate(WALKER.x, WALKER.y, WALKER.z);
         // all turn around the gun's middle, as the measurements turn it
         turn(pose, a.pitch(), a.yaw(), a.roll());
@@ -195,12 +182,12 @@ public final class WalkSprint {
 
     /** For the stand: the gun at a wall's weight now, and its muzzle lowered. */
     static float wallNow() {
-        return wall;
+        return WALL.wall;
     }
 
     /** For the stand: the gun the last apply was for (its wall's weight and turn are that gun's). */
     static Item appliedNow() {
-        return appliedItem;
+        return FRAME.appliedItem;
     }
 
     static float sprintShareNow() {
@@ -208,46 +195,18 @@ public final class WalkSprint {
     }
 
     static float wallPitchNow() {
-        return wallPitch;
+        return WALL.wallPitch;
     }
 
     static float wallLowNow() {
-        return wallLow;
+        return WALL.wallLow;
     }
 
-    /** The pose before the turn's sway (WeaponSway) and apply, at the start of NTM's first-person transform. */
-    public static void base(PoseStack pose) {
-        BASE.set(pose.last().pose());
-        based = true;
-    }
-
-    /**
-     * At NTM's setupFirstPerson: the move since base, past NTM's half turn about y (its only fixed step there), for
-     * moved; identity when base was not called for this pass (the rest pose's measuring pass, our code off).
-     */
-    public static void setup(PoseStack pose) {
-        MOVED.identity();
-        if (!based) return;
-        based = false;
-        Matrix4f rest = new Matrix4f(BASE).rotateY((float) Math.PI);
-        if (Math.abs(rest.determinant()) > 1e-12F) new Matrix4f(pose.last().pose()).mul(rest.invert(), MOVED);
-    }
-
-    /** The pose past apply for the gun drawn, for gunPlaced; moved belongs to this gun from now. */
-    static void applied(PoseStack pose, Item item) {
-        appliedItem = item;
-        haveApplied = true;
-        APPLIED.set(pose.last().pose());
-    }
-
-    /**
-     * This frame's move of the gun drawn in view space before NTM places it: the turn's sway, WalkSprint (its shift
-     * and turns around the gun's middle) and NTM's own bob, identity while none moves it; for PistolHold.hip, called
-     * between setup and gunPlaced.
-     */
-    public static Matrix4f moved(Item item) {
-        return haveApplied && appliedItem == item ? MOVED : IDENTITY;
-    }
+    public static void base(PoseStack pose) { FRAME.base(pose.last().pose()); }
+    private static final java.util.function.Function<PoseStack, Matrix4f> MATRIX = pose -> pose.last().pose();
+    public static void setup(PoseStack pose) { FRAME.setup(pose, MATRIX); }
+    static void applied(PoseStack pose, Item item) { FRAME.applied(pose, item, MATRIX); }
+    public static Matrix4f moved(Item item) { return FRAME.moved(item); }
 
     private static boolean firing(LocalPlayer player) {
         var props = com.hbm.extprop.HbmPlayerProps.getData(player);
@@ -258,7 +217,7 @@ public final class WalkSprint {
     // a pose's turn around the gun's middle (PIVOT): roll, then yaw, then pitch, outermost first
     private static void turn(PoseStack pose, float pitch, float yaw, float roll) {
         if (pitch == 0F && yaw == 0F && roll == 0F) return;
-        float px = PIVOT.x, py = PIVOT.y, pz = PIVOT.z;
+        float px = FRAME.PIVOT.x, py = FRAME.PIVOT.y, pz = FRAME.PIVOT.z;
         pose.translate(px, py, pz);
         pose.mulPose(Axis.ZP.rotationDegrees(roll));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
@@ -337,27 +296,6 @@ public final class WalkSprint {
             if (Arms.gunEndsRendered(item, back, front)) TestLog.c(-1, "walkSprintHand", "hand", hand, "back", back, "front", front);
             else TestLog.c(-1, "walkSprintHand", "hand", hand);
         }
-        if (!haveApplied || appliedItem != item) return;
-        // once per apply: a second pass of the same gun (the other hand) is not measured against this one's matrix
-        haveApplied = false;
-        Vector3f back = new Vector3f(), front = new Vector3f(), mid = new Vector3f();
-        if (!Arms.gunEndsRendered(item, back, front) || !Arms.gunMiddleRendered(item, mid)) return;
-        // APPLIED = view·T; a point in view space is view⁻¹·p, and before T it is T⁻¹ of that
-        Matrix4f inv = new Matrix4f(APPLIED).invert();
-        Vector3f drawn = new Vector3f(front);
-        inv.transformPosition(back);
-        inv.transformPosition(front);
-        inv.transformPosition(mid);
-        // the ends at rest (without the sway and our poses: BASE is the pose before both) for the gun at a wall
-        float len = back.distance(front);
-        GunAtWall.placed(item, BASE.transformPosition(back, new Vector3f()), BASE.transformPosition(front, new Vector3f()), drawn, front, len);
-        if (!WalkSprintBase.measurable(len, mid)) {
-            // a gun not measured stays still: say so in a trace
-            if (TestLog.frames()) TestLog.c(-1, "walkSprintSkip", "item", item, "length", len, "middle", mid);
-            return;
-        }
-        PIVOT.set(mid);
-        length = len;
-        measuredItem = item;
+        FRAME.gunPlaced(item, GUNS);
     }
 }

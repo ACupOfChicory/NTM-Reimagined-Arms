@@ -691,7 +691,7 @@ final class BlastStand {
             headEnd = Double.NEGATIVE_INFINITY;
             feetEnd = Double.POSITIVE_INFINITY;
             for (ModelBox b : boxes) for (int i = 0; i < 8; i++) {
-                Vec3 c = ModelContours.point(b, i & 1, (i >> 1) & 1, (i >> 2) & 1);
+                Vec3 c = Vecs.point(b, i & 1, (i >> 1) & 1, (i >> 2) & 1);
                 double s = (c.x - A.x) * axis.x + (c.z - A.z) * axis.z;
                 headEnd = Math.max(headEnd, s);
                 feetEnd = Math.min(feetEnd, s);

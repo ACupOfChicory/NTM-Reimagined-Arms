@@ -7,7 +7,7 @@ import org.joml.Matrix4fc;
 // Общая неизменяемая геометрия треугольников: OBJ, GPU и блочные слои.
 // Вход: x,y,z,u,v. Маска режет сами поверхности, а не их ограничивающий куб.
 public record ModelSurfaceGeometry(float[] bounds,List<ModelMesh> meshes,boolean solid) {
-    public static ModelSurfaceGeometry bake(float[] data,ModelTextureMask.Alpha mask) {
+    public static ModelSurfaceGeometry bake(float[] data,MaskAlpha mask) {
         List<float[]> triangles=new ArrayList<>();
         for(int i=0;i<data.length;i+=15) {
             var poly=new ArrayList<float[]>();

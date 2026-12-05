@@ -73,6 +73,6 @@ public final class AiRoles {
         if (!(stack.getItem() instanceof ItemGunBaseNT)) return AiRole.RIFLE;
         if (AiRoleBase.base(body)) return AiRole.BASE;
         if (AiGrenadier.shell(stack) != null) return AiRole.GRENADIER;
-        return acup.gunfeel.PistolHold.scoped(stack) ? AiRole.MARKSMAN : AiRole.RIFLE;
+        return acup.gunfeel.GunScope.scoped(stack) ? AiRole.MARKSMAN : AiRole.RIFLE;
     }
 }

@@ -3,12 +3,11 @@ package acup.gunfeel;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec3;
 
 /** Контур среза кэшируется в координатах части; анимация меняет лишь матрицу. */
 final class HeadDebug {
     private record Key(long mesh,List<HeadZone.Plane> planes) {}
-    private static final LinkedHashMap<Key,List<Vec3[]>> CACHE=new LinkedHashMap<>(32,.75F,true);
+    private static final LinkedHashMap<Key,List<Vec3d[]>> CACHE=new LinkedHashMap<>(32,.75F,true);
     private HeadDebug() {}
     static void add(List<ModelDebugRender.Shape> shapes,int owner,Entity entity) {
         for(var zone:ModelHits.headZones(entity)) for(var box:zone.pieces().isEmpty()?List.of(zone.box()):zone.pieces()) {
@@ -24,7 +23,7 @@ final class HeadDebug {
                 edges=HeadLabelCuts.edges(List.of(unit),List.of("0:-1"),Map.of("0:-1",cuts));
                 CACHE.put(key,edges);while(CACHE.size()>128) CACHE.remove(CACHE.keySet().iterator().next());
             }
-            var frame=new ModelContours.Frame(new Vec3(box.x(),box.y(),box.z()),new Vec3(box.ux(),box.uy(),box.uz()),new Vec3(box.vx(),box.vy(),box.vz()),new Vec3(box.wx(),box.wy(),box.wz()));
+            var frame=new ModelContours.Frame(new Vec3d(box.x(),box.y(),box.z()),new Vec3d(box.ux(),box.uy(),box.uz()),new Vec3d(box.vx(),box.vy(),box.vz()),new Vec3d(box.wx(),box.wy(),box.wz()));
             shapes.add(new ModelDebugRender.Shape(owner,true,List.of(box),List.of(),new ModelContours.Outline(frame,edges),.65F));
         }
     }
