@@ -44,6 +44,17 @@ interface FireSpawn {
     boolean spawnAged(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp, float seed, float rise, float day, float age,
             float t);
 
+    /** How many of the cubes to be born are: fewer as the pool fills (1 with no pool to fill: the tests'). */
+    default float density() {
+        return 1F;
+    }
+
+    /** Fewer cubes born as a pool fills: {@code count} of {@code capacity}, from three quarters full to full. */
+    static float density(int count, int capacity) {
+        float fill = count / (float) capacity;
+        return fill < 0.75F ? 1F : Math.max(0F, (1F - fill) * 4F);
+    }
+
     /** {@link #sized} the cube just born ({@code born}), when it is not 1. */
     default void sized(boolean born, float s) {
         if (born && s != 1F) sized(s);

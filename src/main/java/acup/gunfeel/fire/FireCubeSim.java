@@ -30,6 +30,11 @@ interface FireCubeSim extends FireSpawn {
     /** Cubes at most. */
     int capacity();
 
+    @Override
+    default float density() {
+        return FireSpawn.density(count(), capacity());
+    }
+
     /**
      * The frame: {@code dt} seconds moved on ({@code t} the fire's clock, seconds) and, when {@code out}, the living
      * cubes into the instance buffer as the camera at {@code cx, cy, cz} looking along {@code fx, fy, fz} sees them.

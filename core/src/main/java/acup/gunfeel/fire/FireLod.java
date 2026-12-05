@@ -52,6 +52,16 @@ final class FireLod {
     static double viewX, viewY, viewZ;
     /** Whether the view above is the game's (a frame's been drawn): the distances (none with no game: the tests'). */
     static boolean viewKnown;
+    /** Where the eye looks this frame (a unit way) and the cosine the view and its margin reach to off it. */
+    static double lookX, lookY, lookZ, viewCos = -1;
+
+    /** Whether a thing {@code r} across at a place is in the view or its margin this frame (near the eye: always). */
+    static boolean inView(double x, double y, double z, double r) {
+        double dx = x - viewX, dy = y - viewY, dz = z - viewZ, d2 = dx * dx + dy * dy + dz * dz, near = r + 3;
+        if (d2 < near * near) return true;
+        double d = Math.sqrt(d2);
+        return (dx * lookX + dy * lookY + dz * lookZ) / d >= viewCos - r / d;
+    }
 
     /** {@link #size} at a point. */
     static float size(int kind, double x, double y, double z) {

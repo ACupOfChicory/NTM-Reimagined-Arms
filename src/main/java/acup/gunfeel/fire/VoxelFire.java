@@ -532,9 +532,9 @@ public final class VoxelFire {
             b.carry += rate * dt;
             int k = (int) b.carry, aged = 0;
             b.carry -= k;
-            if (!b.inView && warmLeft > 0) {
-                aged = Math.min(warmLeft, (int) (rate * MOB_LIFE));
-                warmLeft -= aged;
+            if (!b.inView && FireGround.warmLeft > 0) {
+                aged = Math.min(FireGround.warmLeft, (int) (rate * MOB_LIFE));
+                FireGround.warmLeft -= aged;
             }
             b.inView = true;
             float half = w * 0.5F;
@@ -613,7 +613,6 @@ public final class VoxelFire {
     // cubes made out of sight; one coming into it has those it would have by now at once, the budget allowing, and the
     // margin warms it a little before it is on the screen)
     // (where the eye is: FireLod's viewX, viewY, viewZ, core's distances)
-    private static double lookX, lookY, lookZ, viewCos = -1;
     static final double MARGIN = Math.toRadians(25);
 
     private static void view(Minecraft mc, Vec3 cam, Vector3f look) {
@@ -621,26 +620,23 @@ public final class VoxelFire {
         FireLod.viewKnown = true;
         FireLod.viewY = cam.y;
         FireLod.viewZ = cam.z;
-        lookX = look.x;
-        lookY = look.y;
-        lookZ = look.z;
+        FireLod.lookX = look.x;
+        FireLod.lookY = look.y;
+        FireLod.lookZ = look.z;
         double v = Math.toRadians(mc.options.fov().get()) * 0.5;
         var win = mc.getWindow();
         double aspect = win.getHeight() <= 0 ? 16.0 / 9.0 : (double) win.getWidth() / win.getHeight();
         // (a sprint's or a bow's wider view is within the margin)
         double corner = Math.atan(Math.tan(v) * Math.sqrt(1 + aspect * aspect));
-        viewCos = Math.cos(Math.min(Math.PI, corner + MARGIN));
+        FireLod.viewCos = Math.cos(Math.min(Math.PI, corner + MARGIN));
         // the cubes' cone: the corner and 12° (a sprint's wider view); none from a right angle on
         double cone = corner + Math.toRadians(12);
         if (SIM instanceof CpuCubes c) c.cubes().cone2 = cone >= Math.PI / 2 ? 0F : (float) (Math.cos(cone) * Math.cos(cone));
     }
 
-    /** Whether a thing {@code r} across at a place is in the view or its margin this frame (near the eye: always). */
+    /** Whether a thing {@code r} across at a place is in the view or its margin this frame (FireLod.inView). */
     static boolean inView(double x, double y, double z, double r) {
-        double dx = x - FireLod.viewX, dy = y - FireLod.viewY, dz = z - FireLod.viewZ, d2 = dx * dx + dy * dy + dz * dz, near = r + 3;
-        if (d2 < near * near) return true;
-        double d = Math.sqrt(d2);
-        return (dx * lookX + dy * lookY + dz * lookZ) / d >= viewCos - r / d;
+        return FireLod.inView(x, y, z, r);
     }
 
     // ---------------------------------------------------------------- the stand's: fire on nothing
@@ -928,17 +924,15 @@ public final class VoxelFire {
     }
 
     /** Cubes put at most a frame for fires first seen already burning (warmUp, wall fires'): theirs over two or three frames. */
-    private static final int WARM = 2000;
-    private static int warmLeft;
 
     // the burning ground of fires first seen already burning: each cell's cubes as they would be by now (its births a
     // second times their life, each that far into it), WARM a frame at most
     private static void warmUp() {
-        warmLeft = WARM;
+        FireGround.warmLeft = FireGround.WARM;
         float inv = 1F / FireFuel.PER_BLOCK;
         for (Puddle p : PUDDLES.values()) {
             if (!p.warm) continue;
-            for (; p.warmed < p.ground && warmLeft > 0; p.warmed++) {
+            for (; p.warmed < p.ground && FireGround.warmLeft > 0; p.warmed++) {
                 int i = FUEL.find(p.keys[p.warmed]);
                 // (out of the view: warmed as it comes into it, ground)
                 if (i < 0 || FUEL.fuel[i] <= 0.02F || !inView((FUEL.cx[i] + 0.5) * inv, FUEL.y[i], (FUEL.cz[i] + 0.5) * inv, 0.2)) continue;
@@ -949,22 +943,9 @@ public final class VoxelFire {
         }
     }
 
-    // a cell's cubes as they are while it burns (their ages even over their lives), within the frame's budget
+    // a cell's cubes as they are while it burns (FireGround.warmCell)
     private static void warmCell(int i, FireRng rng) {
-        float inv = 1F / FireFuel.PER_BLOCK, f = FUEL.fuel[i];
-        float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
-        float e = FireFuel.CUBES * density() * f * 0.9F * lifeK;
-        int m = (int) e;
-        if (rng.next() < e - m) m++;
-        double y = FUEL.y[i];
-        for (int k = 0; k < m && warmLeft > 0; k++, warmLeft--) {
-            float life = rng.range(0.5F, 1.3F) * lifeK;
-            double x = (FUEL.cx[i] + rng.next()) * inv, z = (FUEL.cz[i] + rng.next()) * inv;
-            float lod = FireLod.thin(FireLod.GROUND, x, y, z, rng);
-            if (lod == 0F) continue;
-            sized(SIM.spawnAged(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F),
-                    rng.range(-0.15F, 0.15F), life, y, FUEL.ramp[i], rng.next() * 100F, h, day, rng.next() * life, clock), lod);
-        }
+        FireGround.warmCell(FUEL, i, SIM, rng, daylight, clock);
     }
 
     /** A client tick of NTM's lingering fire (its own is not run: MixinFireLinger). */
@@ -1239,10 +1220,10 @@ public final class VoxelFire {
             float g = smooth(tau(p, level.getGameTime()) / SPREAD), wide = 0.3F + 0.7F * g;
             float rate = (p.sticky ? 220F : 70F) * p.w * (0.15F + 0.85F * g) * density();
             // first seen already burning: its cubes as they are a while into it (warm)
-            if (p.wallWarm && warmLeft > 0) {
+            if (p.wallWarm && FireGround.warmLeft > 0) {
                 p.wallWarm = false;
                 int n = (int) (rate * WALL_LIFE);
-                for (int i = 0; i < n && warmLeft > 0; i++, warmLeft--) wallCube(p, wide, g, day, RNG.next());
+                for (int i = 0; i < n && FireGround.warmLeft > 0; i++, FireGround.warmLeft--) wallCube(p, wide, g, day, RNG.next());
             }
             p.carry += rate * dt;
             int k = (int) p.carry;
@@ -1632,37 +1613,7 @@ public final class VoxelFire {
 
     // the cubes off the burning ground: as the demo's, more where more fuel is
     private static void ground(float dt, FireRng rng) {
-        float per = FireFuel.CUBES * dt * density(), inv = 1F / FireFuel.PER_BLOCK;
-        for (int i = 0; i < FUEL.count; i++) {
-            float f = FUEL.fuel[i];
-            if (f <= 0.02F) continue;
-            // out of the view and its margin: none; coming into it (not new): its cubes as they are by now, the frame's
-            // budget allowing (else the next frame's)
-            if (!inView((FUEL.cx[i] + 0.5) * inv, FUEL.y[i], (FUEL.cz[i] + 0.5) * inv, 0.2)) {
-                FUEL.seen[i] = 0;
-                continue;
-            }
-            if (FUEL.seen[i] == 0) {
-                if (warmLeft <= 0) continue;
-                warmCell(i, rng);
-            }
-            FUEL.seen[i] = 1;
-            float e = per * f;
-            int m = (int) e;
-            if (rng.next() < e - m) m++;
-            if (m == 0) continue;
-            double y = FUEL.y[i];
-            // the demo's: life by the fuel there, rise and life by the fire's height
-            float h = FUEL.rise[i], lifeK = (0.6F + 0.4F * Math.min(f, FireFuel.CAP + FireFuel.FLARE)) * h, day = FUEL.sky[i] * daylight;
-            for (int s = 0; s < m; s++) {
-                double x = (FUEL.cx[i] + rng.next()) * inv, z = (FUEL.cz[i] + rng.next()) * inv;
-                float lod = FireLod.thin(FireLod.GROUND, x, y, z, rng);
-                if (lod == 0F) continue;
-                sized(SIM.spawn(x, y + FireCubes.LIFT, z, rng.range(-0.15F, 0.15F), rng.range(0.4F, 1.0F), rng.range(-0.15F, 0.15F), rng.range(0.5F, 1.3F) * lifeK, y,
-                        FUEL.ramp[i], rng.next() * 100F, h, day), lod);
-                if (acup.gunfeel.ParticleStandHooks.ON) standSupport(0, x, y, z, 0, 0);
-            }
-        }
+        FireGround.ground(FUEL, SIM, rng, dt, daylight, clock, acup.gunfeel.ParticleStandHooks.ON ? (x, y, z) -> standSupport(0, x, y, z, 0, 0) : null);
     }
 
     // the stand's: the stream's shape, frame by frame (the owner 11-20: the gas a flat sheet, out in blocks): its cubes of
@@ -1885,8 +1836,7 @@ public final class VoxelFire {
 
     /** Fewer cubes born as the pool fills (from three quarters full to full). */
     static float density() {
-        float fill = SIM.count() / (float) SIM.capacity();
-        return fill < 0.75F ? 1F : Math.max(0F, (1F - fill) * 4F);
+        return SIM.density();
     }
 
     // ---------------------------------------------------------------- the frame
