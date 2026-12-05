@@ -62,13 +62,13 @@ public final class AiKit {
     static @Nullable String ntmSet(String typed) {
         String own = TABLE_SETS.get(typed);
         if (own != null) return own;
-        return acup.gunfeel.BalanceArmor.knownSet(typed) ? typed : null;
+        return acup.gunfeel.BalanceArmorBase.knownSet(typed) ? typed : null;
     }
 
     /** every name a set may be typed by, in order */
     static List<String> setNames() {
         TreeSet<String> out = new TreeSet<>(TABLE_SETS.keySet());
-        out.addAll(acup.gunfeel.BalanceArmor.knownSets());
+        out.addAll(acup.gunfeel.BalanceArmorBase.knownSets());
         return List.copyOf(out);
     }
 

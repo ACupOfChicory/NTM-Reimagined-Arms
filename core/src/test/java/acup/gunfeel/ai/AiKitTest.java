@@ -59,7 +59,7 @@ class AiKitTest {
                     assertTrue(armor[i].startsWith("hbm:") && armor[i].endsWith(AiKit.SUFFIX[i]), set + ": " + armor[i]);
                     // the mod reads the set back off the piece's name (BalanceArmor.setOf), and has numbers for it
                     String own = armor[i].substring(4, armor[i].length() - AiKit.SUFFIX[i].length());
-                    assertTrue(acup.gunfeel.BalanceArmor.knownSet(own), set + " -> " + own);
+                    assertTrue(acup.gunfeel.BalanceArmorBase.knownSet(own), set + " -> " + own);
                 }
             }
         }

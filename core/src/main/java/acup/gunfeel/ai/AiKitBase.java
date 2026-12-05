@@ -1,5 +1,7 @@
 package acup.gunfeel.ai;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -22,6 +24,46 @@ public final class AiKitBase {
     private static final RoundTable ROUNDS = CoreServices.load(RoundTable.class, RoundTable.MISSING);
 
     private AiKitBase() {
+    }
+
+    /** Empty names are air; null slots stay as they are. */
+    static String armorTold(String[] armor) {
+        List<String> pieces = new ArrayList<>();
+        boolean bare = true;
+        for (int i = 0; i < 4; i++) {
+            if (armor[i] == null) continue;
+            bare &= armor[i].isEmpty();
+            pieces.add(armor[i].isEmpty() ? "no " + AiKit.SLOTS[i] + " piece" : armor[i]);
+        }
+        return bare && pieces.size() == 4 ? ", no armour" : ", wearing " + String.join(", ", pieces);
+    }
+
+    static String ammoTold(String ammo, List<@Nullable String> reasons) {
+        StringBuilder told = new StringBuilder();
+        int loaded = 0;
+        Map<String, Integer> not = new LinkedHashMap<>();
+        for (String why : reasons) {
+            if (why == null) loaded++;
+            else not.merge(why, 1, Integer::sum);
+        }
+        if (loaded > 0) told.append(", ").append(loaded == reasons.size() ? "" : loaded + " ").append("loading ").append(ammo);
+        not.forEach((why, n) -> told.append("; ").append(n).append(" keep").append(n == 1 ? "s its" : " their").append(" rounds: ").append(why));
+        return told.toString();
+    }
+
+    static String roleTold(@Nullable AiRole given) {
+        return given == null ? ", their roles by their guns" : ", role " + given.word();
+    }
+
+    // a round none of them takes is a mistake, told before anything is changed
+    static @Nullable String noneLoads(List<@Nullable String> reasons) {
+        boolean any = false;
+        String why = null;
+        for (String w : reasons) {
+            any |= w == null;
+            if (why == null) why = w;
+        }
+        return any ? null : why;
     }
 
     /** a round as typed: the balance's name, or the ammo item's id (hbm:ammo_standard_r556_ap) */

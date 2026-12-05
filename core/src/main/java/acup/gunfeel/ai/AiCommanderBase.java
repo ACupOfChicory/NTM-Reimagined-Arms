@@ -510,8 +510,16 @@ public abstract class AiCommanderBase {
     public static long pressed;
 
 
+    static String info(Staff<?, ?, ?> staff) {
+        StringBuilder t = new StringBuilder();
+        for (StaffPlan.Kind k : StaffPlan.Kind.values()) t.append(t.length() == 0 ? "" : ", ").append(k.name().toLowerCase(java.util.Locale.ROOT)).append(' ').append(given[k.ordinal()]);
+        return String.format(java.util.Locale.ROOT, "commanders: %d orders, %d times a squad held in reserve, %d sent where the side loses soldiers, %d groups given up, %d ways (%.2f ms each, off the server thread); tasks given: %s, %d to catch up with a squad, %d steps moved asleep; %s; %s", orders,
+                reserve, helped, gaveUp, routes.get(), routes.get() == 0 ? 0 : routeNanos.get() / 1e6 / routes.get(), t, strays, drifted, staff.intelInfo(), staff.hqInfo());
+    }
     /** What remains in 26.2 while the staff's decisions live in core. */
     interface Staff<B extends AiBotBase, J extends Job<B, J>, O extends Order<B, J>> {
+        default String intelInfo() { throw new UnsupportedOperationException(); }
+        default String hqInfo() { throw new UnsupportedOperationException(); }
         /** 26.2: AiBot.order. */
         @Nullable O order(B b);
         /** 26.2: AiBot.order set. */
