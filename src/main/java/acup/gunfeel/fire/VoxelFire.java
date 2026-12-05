@@ -370,7 +370,7 @@ public final class VoxelFire {
     private static FireBody body(LivingEntity e) {
         Object b = BODIES.get(e.getId());
         if (b == null) {
-            FireBody fb = FireBody.of(e);
+            FireBody fb = FireBody.of(acup.gunfeel.ModelHits.worldBoxes(e));
             BODIES.put(e.getId(), b = fb == null ? NO_BODY : fb);
         }
         return b == NO_BODY ? null : (FireBody) b;

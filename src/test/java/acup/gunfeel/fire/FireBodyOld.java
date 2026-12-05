@@ -12,6 +12,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
+ * FireBody as it was on 26.2 (its parts from an Entity, nearest of a Vec3): FireBodyCoreTest's reference.
+ *
  * A body's parts as it is drawn, for the fire on it (the owner 11-19: fire on a mob follows its head, arms, legs and
  * body, not its hitbox): the model hitboxes' capture read as it is ({@link ModelHits#worldBoxes}, every frame's pose
  * of the model drawn, in the world), each part a box of a corner and three edges. A burning body's cubes are born on
@@ -27,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * their area, none within another part, put into cells of an eighth of a block, as many cubes born in each cell as in
  * any other. Made again each second as the pose moves (one body a frame), kept in the parts' own edges between.
  */
-final class FireBody {
+final class FireBodyOld {
     /** A face looking down more than this (its normal's y) gets no fire: cubes would be born into the ground or the body. */
     private static final double DOWN = -0.7;
 
@@ -40,7 +42,7 @@ final class FireBody {
     /** Per part its bounds in the world (3 numbers each): a quick test before {@link #within}. */
     private final double[] lo, hi;
 
-    private FireBody(List<ModelBox> boxes) {
+    private FireBodyOld(List<ModelBox> boxes) {
         n = boxes.size();
         box = new double[n * 12];
         lo = new double[n * 3];
@@ -81,14 +83,14 @@ final class FireBody {
     }
 
     /** The body's parts now; null when there is no pose. */
-    static FireBody of(Entity e) {
+    static FireBodyOld of(Entity e) {
         return of(ModelHits.worldBoxes(e));
     }
 
     /** A body of these parts (in the world); null when there are none or they have no faces. */
-    static FireBody of(List<ModelBox> boxes) {
+    static FireBodyOld of(List<ModelBox> boxes) {
         if (boxes.isEmpty()) return null;
-        FireBody b = new FireBody(boxes);
+        FireBodyOld b = new FireBodyOld(boxes);
         return b.total() > 1e-6 ? b : null;
     }
 

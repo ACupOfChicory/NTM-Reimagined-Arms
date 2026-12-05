@@ -204,8 +204,8 @@ public final class StickyFuel {
 
     // the lump on the model's part nearest the point, when the body's pose is known
     private static void attach(LivingEntity e, Vec3 at, StickyLumps.Lump l) {
-        FireBody body = FireBody.of(e);
-        double[] r = body == null ? null : body.nearest(at);
+        FireBody body = FireBody.of(acup.gunfeel.ModelHits.worldBoxes(e));
+        double[] r = body == null ? null : body.nearest(at.x, at.y, at.z);
         if (r == null) return;
         l.part = body.part[(int) r[0]];
         l.nth = (int) r[1];
