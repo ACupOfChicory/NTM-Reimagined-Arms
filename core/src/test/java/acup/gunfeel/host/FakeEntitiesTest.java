@@ -258,6 +258,14 @@ class FakeEntitiesTest extends EntityViewContract {
         double modifier, wantX, wantY, wantZ;
 
         @Override public void stance(Body b, byte s) { ((Fake) b).stance = s; }
+        @Override public void stanceBox(Body b, byte s, double[] out) {
+            out[0] = b.x() - 0.3;
+            out[1] = b.y();
+            out[2] = b.z() - 0.3;
+            out[3] = b.x() + 0.3;
+            out[4] = b.y() + b.height(s);
+            out[5] = b.z() + 0.3;
+        }
         @Override public void speed(Body b, double m) { modifier = m; }
         @Override public void stop(Body b) { walking = null; }
         @Override public boolean done(Body b) { return walking == null; }

@@ -235,7 +235,7 @@ public final class AiEntry {
     }
 
     /** where one going in looks (at its corner, or at the killer of one of it killed in there) and why */
-    record Look(Vec3 at, AiThoughts.Why why) {
+    record Look(Vec3 at, AiThoughts.Why why) implements AiSoldierBase.Look<Vec3> {
     }
 
     /** one of an entry going in, this tick, no foe in its sight: where it looks (its corner, or its killed one's killer), or null (AiEntryBase.entering) */
