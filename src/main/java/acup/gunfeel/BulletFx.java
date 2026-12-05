@@ -44,9 +44,9 @@ public final class BulletFx {
         return lastRandom;
     }
 
-    // the render thread's scratch: where a hit's bits fly (read by every bit), one bit's velocity, where a sound is
-    // set, a pass's nearest point and distance; each its own, so none overwrites another before its last read
-    private static final double[] OUT = new double[3], VEL = new double[3], PLACE = new double[3], PASS = new double[4];
+    // the render thread's scratch: where a sound is set, a pass's nearest point and distance;
+    // each its own, so none overwrites another before its last read (hit velocities: BulletHitSteps)
+    private static final double[] PLACE = new double[3], PASS = new double[4];
 
     // sound families (BulletFxBase.family): how many `x.f1`, `x.f2`… the sounds have for x
     private static String familyOf(String id, RandomSource r) {
@@ -60,106 +60,93 @@ public final class BulletFx {
 
     // explosive: a round that blows up there; its own blast is loud enough, the hit sound stays at the rule's volume
     public static void blockHit(ClientLevel level, BlockHitResult hit, Vec3 dir, boolean explosive) {
-        // a machine's window (MachineGlass): the sound and crumbs of glass
-        boolean window = hit instanceof ModelSurface.GlassHit;
-        BlockState state = window ? net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState() : level.getBlockState(hit.getBlockPos());
-        if (!Config.bulletFx) return;
-        if (state.isAir()) return;
-        // a cell of an NTM multiblock (the shared multiblock_cell_* blocks): the rules of its machine
-        BlockState ruleState = window ? state : Cells.ruleState(level, hit.getBlockPos(), state);
-        BulletRuleText.Effect fx = BulletRules.hit(ruleState);
-        if (TestLog.client) TestLog.c(TestLog.shot(), "fx", "block", ruleState, "pos", hit.getBlockPos(), "material", WorldLog.material(level, hit),
-                "sound", fx.sound() == null ? "none" : fx.sound().id(), "particles", fx.particles().size(),
-                "full", state.isCollisionShapeFullBlock(level, hit.getBlockPos()), "explosive", explosive, "fxOn", Config.bulletFx);
-        if (fx.empty()) return;
-        Vec3 at = hit.getLocation();
-        Direction face = hit.getDirection();
-        Vec3 hitAt = at;
-        // a hit inside the block's collision box (a bar of a grate or scaffold, inside its full cube): the crumbs start
-        // where the bullet came into the box, else they are stuck inside it
-        // (or of the grate in front of it the bullet came through): back along its line until out of every one
-        Vec3 back = dir.normalize().scale(-0.04);
-        Vec3 probe = at.add(new Vec3(face.getStepX(), face.getStepY(), face.getStepZ()).scale(0.02));
-        boolean walked = false;
-        for (int i = 0; i < 80 && !window && insideCollision(level, probe); i++) {
-            probe = probe.add(back);
-            walked = true;
+        HIT_STAFF.dir = dir;
+        HIT_STEPS.blockHit(level, hit, dir.x, dir.y, dir.z, explosive);
+    }
+
+    private static final HitStaff HIT_STAFF = new HitStaff();
+    private static final BulletHitSteps<ClientLevel, BlockHitResult> HIT_STEPS = new BulletHitSteps<>(HIT_STAFF);
+
+    private static final class HitStaff implements BulletHitSteps.Staff<ClientLevel, BlockHitResult> {
+        private Vec3 dir, at, p0;
+        public boolean window(BlockHitResult hit) { return hit instanceof ModelSurface.GlassHit; }
+        public Object glass() { return net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(); }
+        public Object state(ClientLevel level, BlockHitResult hit) {
+            return level.getBlockState(hit.getBlockPos());
         }
-        if (walked) {
-            at = probe;
-            face = Direction.getApproximateNearest(-dir.x, -dir.y, -dir.z);
+        public boolean enabled() { return Config.bulletFx; }
+        public boolean air(Object state) { return ((BlockState) state).isAir(); }
+        public Object ruleState(ClientLevel level, BlockHitResult hit, Object state) {
+            return Cells.ruleState(level, hit.getBlockPos(), (BlockState) state);
         }
-        Vec3 n = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
-        // the bullet's direction bounced off the face, so the bits fly back towards the shooter
-        double[] out = OUT;
-        BulletFxBase.out(dir.x, dir.y, dir.z, n.x, n.y, n.z, out);
-        RandomSource r = level.getRandom();
-        GameRandom gr = rand(r);
-        Vec3 p0 = at.add(n.scale(0.02));
-        CrumbPick.At<RenderedMesh.Tri> drawn = null;
-        boolean looked = false;
-        // a block drawn by its renderer (NTM's machines) has no texture for crumbs (the purple and black "missing"
-        // squares) or an odd one (its item's icon): crumbs of the colours its model has where the bullet hit
-        boolean byRenderer = noParticleTexture(state) || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL;
-        if (HIT_NOTED.merge(state.getBlock(), 1, Integer::sum) <= 5)
+        public BulletRuleText.Effect effect(Object state) { return BulletRules.hit((BlockState) state); }
+        public void logRule(ClientLevel level, BlockHitResult hit, Object state, Object rule, BulletRuleText.Effect fx, boolean explosive) {
+            if (TestLog.client) TestLog.c(TestLog.shot(), "fx", "block", rule, "pos", hit.getBlockPos(), "material", WorldLog.material(level, hit),
+                    "sound", fx.sound() == null ? "none" : fx.sound().id(), "particles", fx.particles().size(),
+                    "full", ((BlockState) state).isCollisionShapeFullBlock(level, hit.getBlockPos()), "explosive", explosive, "fxOn", Config.bulletFx);
+        }
+        public Object location(BlockHitResult hit) { return hit.getLocation(); }
+        public double x(Object point) { return ((Vec3) point).x; }
+        public double y(Object point) { return ((Vec3) point).y; }
+        public double z(Object point) { return ((Vec3) point).z; }
+        public int face(BlockHitResult hit) { return hit.getDirection().get3DDataValue(); }
+        public int nearest(double x, double y, double z) { return Direction.getApproximateNearest(x, y, z).get3DDataValue(); }
+        public int nx(int face) { return Direction.from3DDataValue(face).getStepX(); }
+        public int ny(int face) { return Direction.from3DDataValue(face).getStepY(); }
+        public int nz(int face) { return Direction.from3DDataValue(face).getStepZ(); }
+        public boolean inside(ClientLevel level, double x, double y, double z) { return insideCollision(level, new Vec3(x, y, z)); }
+        public Object random(ClientLevel level) { return level.getRandom(); }
+        public GameRandom gameRandom(Object random) { return rand((RandomSource) random); }
+        public void place(BlockHitResult hit, boolean walked, double ax, double ay, double az, double x, double y, double z) {
+            at = walked ? new Vec3(ax, ay, az) : hit.getLocation();
+            p0 = new Vec3(x, y, z);
+        }
+        public boolean noTexture(Object state) { return noParticleTexture((BlockState) state); }
+        public boolean model(Object state) { return ((BlockState) state).getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL; }
+        public Object block(Object state) { return ((BlockState) state).getBlock(); }
+        public void noteHit(Object object, BulletRuleText.Effect fx) {
+            BlockState state = (BlockState) object;
             GunFeel.LOGGER.info("Bullet hit effects on {}: render shape {}, particle texture {}, {} particle kinds, sound {}",
                     net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()), state.getRenderShape(),
                     noParticleTexture(state) ? "missing" : "ok", fx.particles().size(), fx.sound() == null ? "none" : fx.sound().id());
-        // only full blocks give off particles: on grates, scaffold, slabs and the like they got stuck inside the
-        // model; the sound stays
-        boolean full = window || state.isCollisionShapeFullBlock(level, hit.getBlockPos());
-        int emitted = 0;
-        for (BulletRuleText.Particle part : full ? fx.particles() : java.util.List.<BulletRuleText.Particle>of()) {
-            int count = Config.scaledCount(part.count(), Config.particleScale, r.nextDouble());
-            if (part.id().equalsIgnoreCase("block") && byRenderer) {
-                if (!looked) {
-                    looked = true;
-                    drawn = crumbsAt(level, hit.getBlockPos(), hitAt, dir);
-                }
-                if (drawn == null) {
-                    // no drawn model there: the block's own crumbs after all (no texture for them: steel-grey ones)
-                    ParticleOptions o = BulletServer.particle("block", noParticleTexture(state)
-                            ? net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState() : state);
-                    if (o instanceof net.minecraft.core.particles.BlockParticleOption block)
-                        o = new net.minecraft.core.particles.BlockParticleOption(block.getType(), block.getState(), hit.getBlockPos());
-                    for (int i = 0; o != null && i < count; i++) {
-                        BulletFxBase.scatter(out, gr, VEL);
-                        emitted++;
-                        emit(level, o, hit.getBlockPos(), p0, VEL[0], VEL[1], VEL[2]);
-                    }
-                }
-                if (drawn != null) {
-                    for (int i = 0; i < count; i++) {
-                        BulletFxBase.scatter(out, gr, VEL);
-                        emitted++;
-                        spawn(drawn, level, p0, VEL[0], VEL[1], VEL[2]);
-                    }
-                }
-                continue;
-            }
-            ParticleOptions o = BulletServer.particle(part.id(), state);
-            if (o == null) continue;
-            if (o instanceof net.minecraft.core.particles.BlockParticleOption block) o = new net.minecraft.core.particles.BlockParticleOption(block.getType(), block.getState(), hit.getBlockPos());
-            for (int i = 0; i < count; i++) {
-                emitted++;
-                BulletFxBase.scatter(out, gr, VEL);
-                emit(level, o, hit.getBlockPos(), p0, VEL[0], VEL[1], VEL[2]);
-            }
         }
-        // В логе fx.particles — виды из правила, а не число созданных частиц. Здесь — число частиц, переданных движку.
-        if (TestLog.client) TestLog.c(TestLog.shot(), "fx_particles", "block", state, "pos", hit.getBlockPos(),
-                "requested", emitted, "full", full, "at", p0, "hitAt", hitAt,
-                "texture", drawn != null ? RenderedMesh.texName(drawn.tri().tex())
-                        : net.minecraft.client.Minecraft.getInstance().getModelManager().getBlockStateModelSet()
-                                .getParticleMaterial(state, level, hit.getBlockPos()).sprite().contents().name());
-        BulletRuleText.Sound s = fx.sound();
-        if (s == null) return;
-        String id = s.id().equalsIgnoreCase("block") ? "block" : familyOf(s.id(), r);
-        SoundEvent e = id.equals("block") ? state.getSoundType().getHitSound() : event(id);
-        if (e == null) return;
-        float volume = BulletFxBase.hitVolume(s.volume(), explosive);
-        if (volume <= 0F) return;
-        play(level, at, e, volume, BulletFxBase.pitch(s.pitch(), gr), fx.range());
+        public boolean full(ClientLevel level, BlockHitResult hit, Object state) {
+            return ((BlockState) state).isCollisionShapeFullBlock(level, hit.getBlockPos());
+        }
+        public Object crumbs(ClientLevel level, BlockHitResult hit, Object hitAt, double dx, double dy, double dz) {
+            return crumbsAt(level, hit.getBlockPos(), (Vec3) hitAt, dir);
+        }
+        public Object particle(String name, Object state, BlockHitResult hit) {
+            ParticleOptions o = BulletServer.particle(name, (BlockState) state);
+            if (o instanceof net.minecraft.core.particles.BlockParticleOption block)
+                o = new net.minecraft.core.particles.BlockParticleOption(block.getType(), block.getState(), hit.getBlockPos());
+            return o;
+        }
+        public Object iron() { return net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(); }
+        public void emit(ClientLevel level, BlockHitResult hit, Object particle, double x, double y, double z, double vx, double vy, double vz) {
+            BulletFx.emit(level, (ParticleOptions) particle, hit.getBlockPos(), p0, vx, vy, vz);
+        }
+        @SuppressWarnings("unchecked")
+        public void spawn(ClientLevel level, Object drawn, double x, double y, double z, double vx, double vy, double vz) {
+            BulletFx.spawn((CrumbPick.At<RenderedMesh.Tri>) drawn, level, p0, vx, vy, vz);
+        }
+        @SuppressWarnings("unchecked")
+        public void logParticles(ClientLevel level, BlockHitResult hit, Object state, int emitted, boolean full,
+                double x, double y, double z, Object hitAt, Object object) {
+            CrumbPick.At<RenderedMesh.Tri> drawn = (CrumbPick.At<RenderedMesh.Tri>) object;
+            // В логе fx.particles — виды из правила, а не число созданных частиц. Здесь — число частиц, переданных движку.
+            if (TestLog.client) TestLog.c(TestLog.shot(), "fx_particles", "block", state, "pos", hit.getBlockPos(),
+                    "requested", emitted, "full", full, "at", p0, "hitAt", hitAt,
+                    "texture", drawn != null ? RenderedMesh.texName(drawn.tri().tex())
+                            : net.minecraft.client.Minecraft.getInstance().getModelManager().getBlockStateModelSet()
+                                    .getParticleMaterial((BlockState) state, level, hit.getBlockPos()).sprite().contents().name());
+        }
+        public String family(String id, Object random) { return familyOf(id, (RandomSource) random); }
+        public Object blockSound(Object state) { return ((BlockState) state).getSoundType().getHitSound(); }
+        public Object event(String id) { return BulletFx.event(id); }
+        public void play(ClientLevel level, double x, double y, double z, Object sound, float volume, float pitch, float range) {
+            BulletFx.play(level, at, (SoundEvent) sound, volume, pitch, range);
+        }
     }
 
     // Обычная физика TerrainParticle; место появления остаётся на входе в хитбокс.
@@ -213,7 +200,6 @@ public final class BulletFx {
         return false;
     }
 
-    private static final java.util.Map<net.minecraft.world.level.block.Block, Integer> HIT_NOTED = new java.util.HashMap<>();
     private static final java.util.Map<BlockState, Boolean> NO_TEXTURE = new java.util.IdentityHashMap<>();
 
     private static boolean noParticleTexture(BlockState state) {
@@ -252,13 +238,10 @@ public final class BulletFx {
         return got;
     }
 
-    private static final java.util.Map<net.minecraft.world.level.block.Block, Integer> NOTED = new java.util.HashMap<>();
-
     // the first few hits on each kind of block: what the crumbs were made from, to the log
     private static void note(ClientLevel level, net.minecraft.core.BlockPos pos, int drawnBy, int models, CrumbPick.@Nullable At<RenderedMesh.Tri> got) {
         var block = level.getBlockState(pos).getBlock();
-        int n = NOTED.merge(block, 1, Integer::sum);
-        if (n > 5) return;
+        if (!DustCrumbs.note(block)) return;
         String what = "none";
         if (got != null) {
             int c = got.tri().tex().color(got.u(), got.v());
@@ -281,45 +264,35 @@ public final class BulletFx {
         return particle;
     }
 
-    // where a block's crumbs were looked up this tick: an explosion makes a dozen at once
-    private static net.minecraft.core.BlockPos dustPos;
-    private static long dustTick = Long.MIN_VALUE;
-    private static CrumbPick.@Nullable At<RenderedMesh.Tri> dustCrumbs;
+    private static final DustCrumbs<ClientLevel> DUST = new DustCrumbs<>(new DustStaff());
 
     // block crumbs anyone makes (NTM's explosion debris, vanilla's) of a block with no particle texture (NTM's
     // machine cells: purple and black squares): crumbs of the machine's drawn colours there instead, else steel-grey
     // ones; null for every other block, made as usual
     public static net.minecraft.client.particle.@Nullable Particle missingTextureCrumb(ClientLevel level, BlockState state,
             double x, double y, double z, double vx, double vy, double vz) {
-        if (state.isAir() || !noParticleTexture(state)) return null;
-        Vec3 at = new Vec3(x, y, z);
-        net.minecraft.core.BlockPos c = net.minecraft.core.BlockPos.containing(x, y, z), pos = null;
-        double best = Double.MAX_VALUE;
-        for (net.minecraft.core.BlockPos q : net.minecraft.core.BlockPos.betweenClosed(c.offset(-1, -1, -1), c.offset(1, 1, 1))) {
-            if (level.getBlockState(q) != state) continue;
-            double d = Vec3.atCenterOf(q).distanceToSqr(at);
-            if (d < best) {
-                best = d;
-                pos = q.immutable();
-            }
+        return (net.minecraft.client.particle.Particle) DUST.missingTextureCrumb(level, state, x, y, z, vx, vy, vz);
+    }
+
+    private static final class DustStaff implements DustCrumbs.Staff<ClientLevel> {
+        private final net.minecraft.core.BlockPos.MutableBlockPos probe = new net.minecraft.core.BlockPos.MutableBlockPos();
+        public boolean air(Object state) { return ((BlockState) state).isAir(); }
+        public boolean noTexture(Object state) { return noParticleTexture((BlockState) state); }
+        public Object point(double x, double y, double z) { return new Vec3(x, y, z); }
+        public Object state(ClientLevel level, int x, int y, int z) { return level.getBlockState(probe.set(x, y, z)); }
+        public Object position(int x, int y, int z) { return new net.minecraft.core.BlockPos(x, y, z); }
+        public long tick(ClientLevel level) { return level.getGameTime(); }
+        public Object crumbs(ClientLevel level, Object pos, Object at, double dx, double dy, double dz) {
+            return crumbsAt(level, (net.minecraft.core.BlockPos) pos, (Vec3) at, new Vec3(dx, dy, dz));
         }
-        CrumbPick.At<RenderedMesh.Tri> crumbs = null;
-        if (pos != null) {
-            long tick = level.getGameTime();
-            if (tick == dustTick && pos.equals(dustPos)) {
-                crumbs = dustCrumbs;
-            } else {
-                Vec3 dir = Vec3.atCenterOf(pos).subtract(at);
-                if (dir.lengthSqr() < 0.01) dir = new Vec3(0, -1, 0);
-                crumbs = crumbsAt(level, pos, at, dir);
-                dustTick = tick;
-                dustPos = pos;
-                dustCrumbs = crumbs;
-            }
+        @SuppressWarnings("unchecked")
+        public Object make(Object crumbs, ClientLevel level, Object at, double vx, double vy, double vz) {
+            return BulletFx.make((CrumbPick.At<RenderedMesh.Tri>) crumbs, level, (Vec3) at, vx, vy, vz);
         }
-        if (crumbs != null) return make(crumbs, level, at, vx, vy, vz);
-        return new net.minecraft.client.particle.TerrainParticle(level, x, y, z, vx, vy, vz,
-                net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
+        public Object iron(ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+            return new net.minecraft.client.particle.TerrainParticle(level, x, y, z, vx, vy, vz,
+                    net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
+        }
     }
 
     // a bullet passing the player: the nearest point of its stretch to the eyes, and how far

@@ -32,6 +32,11 @@ public record AmmoStats(float damage, float projectiles, float headshotMult, flo
         return p < 0.75F ? 1F : 1F - (p - 0.75F) * 2F;
     }
 
+    /** The shooter's wear diagnostic, after the version has read the held gun. */
+    public static String wearText(float worn, float durability) {
+        return String.format(java.util.Locale.ROOT, "%.0f/%.0f x%.2f", worn, durability, wear(worn, durability));
+    }
+
     // what is left of one hit after armour with that threshold and resistance (DamageResistanceHandler.calculateDamage)
     public static float throughArmor(float amount, float dt, float dr, float thresholdNegation, float piercing) {
         dt = Math.max(0F, dt - thresholdNegation);

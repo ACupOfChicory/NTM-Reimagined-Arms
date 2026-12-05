@@ -1,12 +1,8 @@
 package acup.gunfeel;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
@@ -40,6 +36,96 @@ public final class PassableClip extends ClipContext {
     public static final TagKey<net.minecraft.world.level.block.Block> PASSABLE =
             TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("ntmgunfeel", "bullet_passable"));
     private final Set<BlockPos> skip;
+    private static final BulletClip<BlockGetter,BlockState,BlockPos,Vec3,BlockHitResult,VoxelShape> CLIP =
+            new BulletClip<>(new BulletClip.Access<>() {
+                public Vec3 location(BlockHitResult h) { return h.getLocation(); }
+                public BlockPos pos(BlockHitResult h) { return h.getBlockPos(); }
+                public int face(BlockHitResult h) { return h.getDirection().ordinal(); }
+                public boolean inside(BlockHitResult h) { return h.isInside(); }
+                public boolean miss(BlockHitResult h) { return h.getType() == HitResult.Type.MISS; }
+                public boolean glass(BlockHitResult h) { return h instanceof ModelSurface.GlassHit; }
+                public int x(BlockPos p) { return p.getX(); }
+                public int y(BlockPos p) { return p.getY(); }
+                public int z(BlockPos p) { return p.getZ(); }
+                public double vx(Vec3 v) { return v.x; }
+                public double vy(Vec3 v) { return v.y; }
+                public double vz(Vec3 v) { return v.z; }
+                public Vec3 subtract(Vec3 a, Vec3 b) { return a.subtract(b); }
+                public Vec3 addScaled(Vec3 at, Vec3 dir, double scale) { return at.add(dir.scale(scale)); }
+                public double distanceSqr(Vec3 a, Vec3 b) { return a.distanceToSqr(b); }
+                public BlockPos relative(BlockPos p, int f) { return p.relative(FACES[f]); }
+                public BlockPos immutable(BlockPos p) { return p.immutable(); }
+                public BlockHitResult hit(double x, double y, double z, int f, BlockPos p) { return hit(new Vec3(x,y,z), f, p); }
+                public Vec3 makePoint(double x, double y, double z) { return new Vec3(x,y,z); }
+                public BlockHitResult hit(Vec3 at, int f, BlockPos p) { return new BlockHitResult(at, FACES[f], p, false); }
+                public BlockHitResult miss(Vec3 to, double dx, double dy, double dz) {
+                    return BlockHitResult.miss(to, Direction.getApproximateNearest(dx,dy,dz), BlockPos.containing(to));
+                }
+                public BlockHitResult walk(BlockGetter level, Vec3 from, Vec3 to, Set<BlockPos> skip) {
+                    return PassableClip.walk((Level) level, new PassableClip(from, to, skip));
+                }
+                public BlockState state(BlockGetter level, BlockPos pos) { return level.getBlockState(pos); }
+                public long[] shape(BlockState state) { return PassableClip.shape(state); }
+                public long[] cells(BlockGetter level, BlockPos pos, BlockState state) { return Structures.cells((Level) level, pos, state); }
+                public boolean present(long[] bits) { return ModelSurface.present(bits); }
+                public BlockHitResult model(long[] bits, BlockPos pos, Vec3 from, Vec3 to, boolean exit, boolean cells, int hidden) {
+                    if (exit) return ModelSurface.hit(bits, pos, from, to, true);
+                    return cells ? ModelSurface.hit(bits, pos, from, to, false, true)
+                            : ModelSurface.hit(bits, pos, from, to, false, false, hidden);
+                }
+                public BlockHitResult solid(BlockGetter level, BlockPos pos, BlockState state, Vec3 from, Vec3 to) {
+                    return Structures.solid((Level) level, pos, state, from, to);
+                }
+                public long[][] mask(BlockState state) { return maskOf(state); }
+                public boolean fullCube(BlockState state) { return state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
+                public boolean shown(BlockState state, BlockState neighbour, int face) {
+                    return net.minecraft.world.level.block.Block.shouldRenderFace(state, neighbour, FACES[face]);
+                }
+                public Object[] faces() { return Direction.values(); }
+                public int ordinal(Object face) { return ((Direction) face).ordinal(); }
+                public void step(BlockGetter world, int i, BlockHitResult hit, BlockState state) {
+                    Level level = (Level) world;
+                    if (debug)
+                        LOGGER.info("[holedebug]   {} step {}: {} {} face={} at={} inside={} shape={} cells={}{}", side(level), i, hit.getBlockPos(), key(state),
+                                hit.getDirection(), hit.getLocation(), hit.isInside(), shape(state) != null, Structures.cells(level, hit.getBlockPos(), state) != null,
+                                Structures.debug(level, hit.getBlockPos(), state));
+                }
+                public void modelStep(BlockGetter world, BlockHitResult in, BlockHitResult solid) {
+                    Level level = (Level) world;
+                    if (debug)
+                        LOGGER.info("[holedebug]     {} model cells: {}, solid part: {}", side(level),
+                                in == null ? "none" : in.getLocation(), solid == null ? "none" : solid.getLocation());
+                }
+                public void gap(BlockGetter world, BlockState state, BlockHitResult hit, long[] cells, long[] vox) {
+                    Level level = (Level) world;
+                    if (WorldLog.on(level) && TestLog.shot() >= 0)
+                        WorldLog.at(level, "gap", "block", state, "pos", hit.getBlockPos(), "at", hit.getLocation(),
+                                "how", cells != null ? "cells" : vox != null ? (ShapeCells.shell(vox) ? "shell" : "model") : maskOf(state) != null ? "mask" : "open");
+                }
+                public boolean anyThrough() { return BulletRules.anyThrough(); }
+                public BlockPos cursor() { return new BlockPos.MutableBlockPos(); }
+                public BlockPos set(BlockPos pos, int x, int y, int z) { return ((BlockPos.MutableBlockPos) pos).set(x,y,z); }
+                public boolean air(BlockState state) { return state.isAir(); }
+                public ThroughWalk.Visit<BlockPos> throughVisit(BlockGetter level, Vec3 from, Vec3 end, java.util.function.Consumer<BlockHitResult> passed) {
+                    return (pos, x, y, z) -> CLIP.throughAt(level, from, end, passed, pos, x, y, z);
+                }
+                public VoxelShape collision(BlockGetter l, BlockPos p, BlockState s) { return s.getCollisionShape(l,p); }
+                public VoxelShape outline(BlockGetter l, BlockPos p, BlockState s) { return s.getShape(l,p); }
+                public boolean empty(VoxelShape s) { return s.isEmpty(); }
+                public VoxelShape blockShape() { return Shapes.block(); }
+                public BlockHitResult shapeClip(VoxelShape s, Vec3 from, Vec3 to, BlockPos p) { return s.clip(from,to,p); }
+                public boolean passable(BlockState s) { return s.is(PASSABLE); }
+                public boolean through(BlockState s) { return BulletRules.through(s); }
+                public boolean isLevel(BlockGetter l) { return l instanceof Level; }
+                public double glassPath() { return MachineGlass.PATH; }
+                public BlockHitResult interaction(BlockGetter level, Object context, BlockState state, BlockPos pos, Vec3 from, Vec3 to) {
+                    VoxelShape shape = ((PassableClip) context).getBlockShape(state, level, pos);
+                    return level.clipWithInteractionOverride(from, to, pos, shape, state);
+                }
+                public Vec3 contextFrom(Object context) { return ((PassableClip) context).getFrom(); }
+                public Vec3 contextTo(Object context) { return ((PassableClip) context).getTo(); }
+            });
+
 
     private PassableClip(Vec3 from, Vec3 to, Set<BlockPos> skip) {
         super(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
@@ -48,13 +134,8 @@ public final class PassableClip extends ClipContext {
 
     @Override
     public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
-        if (state.is(PASSABLE) || skip.contains(pos) || BulletRules.through(state)) return Shapes.empty();
-        // a model inside its hitbox: only the model's cells stop a bullet (march), whatever the collision box
-        // (scaffolding has none unless you stand on it). A shell (door, trapdoor) keeps its hitbox: see clip().
-        long[] vox = shape(state);
-        if (vox != null && !ShapeCells.shell(vox)) return Shapes.block();
-        if (level instanceof Level l && Structures.cells(l, pos, state) != null) return Shapes.block();
-        return super.getBlockShape(state, level, pos);
+        int shape = CLIP.blockShape(state, level, pos, skip);
+        return shape < 0 ? Shapes.empty() : shape > 0 ? Shapes.block() : super.getBlockShape(state, level, pos);
     }
 
     // /gunfeel holedebug: the client's steps through blocks, to the log
@@ -73,43 +154,13 @@ public final class PassableClip extends ClipContext {
     // as clip(), and every block the bullet always flies through (bullet rules "through") that it crossed before it
     // stopped, entered from outside: one hit each (a path starting inside such a block does not count it again)
     public static BlockHitResult clip(Level level, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> passed) {
-        BlockHitResult r = clip(level, from, to);
-        if (!BulletRules.anyThrough()) return r;
-        Vec3 end = r.getType() == HitResult.Type.MISS ? to : r.getLocation();
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        ThroughWalk.walk(from.x, from.y, from.z, end.x, end.y, end.z, at, (pos, x, y, z) -> {
-            pos.set(x, y, z);
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir() || !BulletRules.through(state)) return;
-            BlockHitResult in = state.getShape(level, pos).clip(from, end, pos);
-            if (in != null) passed.accept(in);
-        });
-        return r;
+        return CLIP.passed(level, from, to, clip(level, from, to), passed);
     }
 
     // a bullet that pierces the block it hit (bullet rules "pierce"): where it comes out of the block's shape, going
     // along `dir` (unit), as a hit on that far face from outside; null when its shape gives no way out
     public static @Nullable BlockHitResult exit(Level level, BlockHitResult in, Vec3 dir) {
-        BlockPos pos = in.getBlockPos();
-        // a machine's window: out a pixel further on, into the machine (what is inside it is met on its own)
-        if (in instanceof ModelSurface.GlassHit)
-            return new BlockHitResult(in.getLocation().add(dir.scale(MachineGlass.PATH)), in.getDirection().getOpposite(), pos, false);
-        BlockState state = level.getBlockState(pos);
-        // a model's cells (a scaffold's post, a board): out where its pixels end along the way, not through the
-        // whole hitbox
-        long[] vox = shape(state);
-        long[] cells = vox != null ? (ShapeCells.shell(vox) ? null : vox) : Structures.cells(level, pos, state);
-        if (vox != null && ModelSurface.present(vox)) {
-            BlockHitResult out = ModelSurface.hit(vox, pos, in.getLocation(), in.getLocation().add(dir.scale(2)), true);
-            if (out != null) return out;
-        }
-        if (cells != null) return leave(cells, in, dir);
-        VoxelShape shape = state.getCollisionShape(level, pos);
-        if (shape.isEmpty()) shape = state.getShape(level, pos);
-        if (shape.isEmpty()) shape = Shapes.block();
-        Vec3 far = in.getLocation().add(dir.scale(2.0));
-        BlockHitResult out = shape.clip(far, in.getLocation(), pos);
-        return out == null || out.isInside() ? null : out;
+        return CLIP.exit(level, in, dir);
     }
 
     // a bullet with this much damage goes into the block at `in` and would come out at `out` (exit()): the damage
@@ -176,11 +227,7 @@ public final class PassableClip extends ClipContext {
     // NTM's multiblock shapes name the block that holds the hit point (BlockPos.containing): a point on the top face
     // of a block (the elevator's platform on its base) is then put in the block above it. The block whose face it is.
     private static BlockHitResult owner(BlockHitResult hit) {
-        Direction f = hit.getDirection();
-        BlockPos pos = hit.getBlockPos();
-        Vec3 at = hit.getLocation();
-        if (!HitOwner.moves(f.ordinal(), at.x, at.y, at.z, pos.getX(), pos.getY(), pos.getZ(), hit.isInside())) return hit;
-        return new BlockHitResult(at, f, pos.relative(f.getOpposite()), false);
+        return CLIP.owner(hit);
     }
 
     // level.clip (BlockGetter.clip) as 26.2 has it: its walk of the blocks in core (BlockWalk, the same blocks in the
@@ -189,20 +236,11 @@ public final class PassableClip extends ClipContext {
     private static BlockHitResult walk(Level level, PassableClip c) {
         Vec3 from = c.getFrom(), to = c.getTo();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        return BlockWalk.walk(from.x, from.y, from.z, to.x, to.y, to.z, c, (ctx, x, y, z) -> blockHit(level, ctx, pos.set(x, y, z)), PassableClip::miss);
+        return BulletClip.walk(from.x, from.y, from.z, to.x, to.y, to.z, c, (ctx, x, y, z) -> blockHit(level, ctx, pos.set(x, y, z)), PassableClip::miss);
     }
 
     private static @Nullable BlockHitResult blockHit(Level level, PassableClip c, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        Vec3 from = c.getFrom(), to = c.getTo();
-        VoxelShape shape = c.getBlockShape(state, level, pos);
-        BlockHitResult block = level.clipWithInteractionOverride(from, to, pos, shape, state);
-        // No fluid is read: this context's is Fluid.NONE (its one constructor), whose canPick is false, so the game's
-        // fluid shape here is always empty and its clip null (the owner's word, 2026-11-20: the empty read gone). The
-        // game's choice between the block and the fluid stays as it was against that null: a hit at a distance that is
-        // NaN or past Double.MAX_VALUE (+infinity) was not the block's but the fluid's null, and still is
-        double b = block == null ? Double.MAX_VALUE : c.getFrom().distanceToSqr(block.getLocation());
-        return b <= Double.MAX_VALUE ? block : null;
+        return CLIP.blockHit(level, c, pos);
     }
 
     private static BlockHitResult miss(PassableClip c) {
@@ -211,63 +249,31 @@ public final class PassableClip extends ClipContext {
     }
 
     private static BlockHitResult clip0(Level level, Vec3 from, Vec3 to) {
-        Set<BlockPos> skip = new HashSet<>();
-        for (int i = 0; i < 16; i++) {
-            BlockHitResult hit = walk(level, new PassableClip(from, to, skip));
-            if (hit.getType() == HitResult.Type.MISS) return hit;
-            hit = owner(hit);
-            BlockState state = level.getBlockState(hit.getBlockPos());
-            if (debug)
-                LOGGER.info("[holedebug]   {} step {}: {} {} face={} at={} inside={} shape={} cells={}{}", side(level), i, hit.getBlockPos(), key(state),
-                        hit.getDirection(), hit.getLocation(), hit.isInside(), shape(state) != null, Structures.cells(level, hit.getBlockPos(), state) != null,
-                        Structures.debug(level, hit.getBlockPos(), state));
-            long[] vox = shape(state);
-            long[] cells = vox == null ? Structures.cells(level, hit.getBlockPos(), state) : null;
-            if (cells != null) {
-                // a block of a big model (NTM's cargo door): its cells as drawn, then its solid parts (an elevator's
-                // platform) as NTM has them
-                // whichever the bullet meets first: the elevator's platform lies over its base, in the same block
-                BlockHitResult in = ModelSurface.present(cells) ? ModelSurface.hit(cells, hit.getBlockPos(), from, to, false, true)
-                        : march(cells, hit, to.subtract(from), 64);
-                BlockHitResult solid = Structures.solid(level, hit.getBlockPos(), state, from, to);
-                if (debug)
-                    LOGGER.info("[holedebug]     {} model cells: {}, solid part: {}", side(level),
-                            in == null ? "none" : in.getLocation(), solid == null ? "none" : solid.getLocation());
-                if (solid != null && (in == null || solid.getLocation().distanceToSqr(from) < in.getLocation().distanceToSqr(from))) in = solid;
-                if (in != null) return in;
-            } else if (vox != null) {
-                // a shell (its model closes the hitbox all round: a door, a trapdoor, a lantern) is decided where the
-                // bullet comes in, as a mask block is: a shown pixel stops it there, a see-through one lets it through
-                // the whole block (not onto its far inner face, seen through the window). Already inside it (came in
-                // through a see-through pixel the last tick): flies on.
-                BlockHitResult in = ModelSurface.present(vox) ? ModelSurface.hit(vox, hit.getBlockPos(), from, to, false, false, hiddenSides(level, hit.getBlockPos(), state))
-                        : !ShapeCells.shell(vox) ? march(vox, hit, to.subtract(from), 64)
-                        : hit.isInside() ? null : march(vox, hit, to.subtract(from), 1);
-                if (in != null) return in;
-            } else if (hit.isInside() && maskOf(state) != null) {
-                // already inside a see-through block (the last tick or frame ended there after it came in through a
-                // clear pixel): its faces were passed, it flies on
-            } else if (maskOf(state) != null && hiddenFace(level, hit, state)) {
-                // came in through a face its neighbour hides (two copper grates or iron bars side by side are drawn as
-                // one thick grate, with no face between them): no pixel there to meet
-            } else if (solid(state, hit)) {
-                return hit;
-            }
-            if (WorldLog.on(level) && TestLog.shot() >= 0)
-                WorldLog.at(level, "gap", "block", state, "pos", hit.getBlockPos(), "at", hit.getLocation(),
-                        "how", cells != null ? "cells" : vox != null ? (ShapeCells.shell(vox) ? "shell" : "model") : maskOf(state) != null ? "mask" : "open");
-            skip.add(hit.getBlockPos().immutable());
-        }
-        Vec3 d = to.subtract(from);
-        return BlockHitResult.miss(to, Direction.getApproximateNearest(d.x, d.y, d.z), BlockPos.containing(to));
+        return CLIP.clip0(level, from, to);
     }
 
     // Blocks with a 3D model inside their hitbox (NTM's steel scaffold, poles): 16 x 16 x 16 cells, set where the
     // model shows a pixel (the table: ShapeTable). Bit x + 16 * (y + 16 * z). Key: block id and its properties, see key().
     // A block state's cells as bullets meet them, till the table or the bullet rules change.
-    private static final Map<BlockState, long[]> SHAPE_OF = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final long[] NONE = new long[0];
-    private static volatile int shapesOfRules = -1;
+    private static final BulletShapes<BlockState, net.minecraft.world.level.block.Block, Identifier> SHAPES =
+            new BulletShapes<>(new BulletShapes.Access<>() {
+                public int generation() { return BulletRules.generation(); }
+                public String path(BlockState state) { return BulletRules.path(state); }
+                public String key(BlockState state) { return PassableClip.key(state); }
+                public net.minecraft.world.level.block.Block block(BlockState state) { return state.getBlock(); }
+                public String classFamily(net.minecraft.world.level.block.Block block) { return PassableClip.classFamily(block); }
+                public Map<String,String> properties(BlockState state) {
+                    Map<String,String> props = new HashMap<>();
+                    for (var prop : state.getProperties()) props.put(prop.getName(), name(state, prop));
+                    return props;
+                }
+                public java.io.InputStream masksFile() { return PassableClip.class.getResourceAsStream("/ntmgunfeel-bullet-masks.properties"); }
+                public Identifier identifier(String id) { return Identifier.tryParse(id); }
+                public net.minecraft.world.level.block.Block resolve(Identifier id) { return BuiltInRegistries.BLOCK.getOptional(id).orElse(null); }
+                public Map<net.minecraft.world.level.block.Block,long[][]> masks() { return PassableClip.masks(); }
+                public void masksFailed(Exception failure) { LOGGER.warn("Could not read the bullet masks", failure); }
+                public void clearStructures() { Structures.clear(); }
+            });
 
     public static String key(BlockState state) {
         StringBuilder b = new StringBuilder(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
@@ -287,21 +293,7 @@ public final class PassableClip extends ClipContext {
     }
 
     public static long[] shape(BlockState state) {
-        ShapeTable.load();
-        int g = BulletRules.generation();
-        if (g != shapesOfRules) {
-            // the bullet rules were read anew: their shape lines may have changed
-            SHAPE_OF.clear();
-            shapesOfRules = g;
-        }
-        long[] v = SHAPE_OF.get(state);
-        if (v == null) {
-            // not in computeIfAbsent: cellsOf takes the class's lock (masks), which putShapes holds while clearing
-            long[] bits = cellsOf(state);
-            v = bits == null ? NONE : bits;
-            SHAPE_OF.putIfAbsent(state, v);
-        }
-        return v == NONE ? null : v;
+        return SHAPES.shape(state);
     }
 
     // The cells a bullet meets in the block. A "path" bullet rule says how (model: its own cells; a family: that
@@ -310,22 +302,11 @@ public final class PassableClip extends ClipContext {
     // Fences, gates and walls have a collision box that is a solid wall up to 1.5 blocks: with the family's cells
     // (tools/fence_shapes.py) the bullet goes through the gaps (пролёт).
     private static long @Nullable [] cellsOf(BlockState state) {
-        String path = BulletRules.path(state);
-        if (path == null || path.equals("model")) {
-            long[] own = ShapeTable.shapes().get(key(state));
-            if (own != null || path != null) return own;
-        }
-        String family = familyKey(state, path);
-        return family == null ? null : ShapeTable.shapes().get(family);
+        return SHAPES.cellsOf(state);
     }
 
     static @Nullable String familyKey(BlockState state, @Nullable String path) {
-        net.minecraft.world.level.block.Block b = state.getBlock();
-        String family = family(path, classFamily(b), masks().containsKey(b));
-        if (family == null) return null;
-        Map<String, String> props = new HashMap<>();
-        for (var prop : state.getProperties()) props.put(prop.getName(), name(state, prop));
-        return familyKey(family, props);
+        return SHAPES.familyKey(state, path);
     }
 
     // the family a block takes: FenceFamilies.family
@@ -338,9 +319,7 @@ public final class PassableClip extends ClipContext {
 
     // the block's pixel mask, unless a path rule says other than pixels
     static long[] @Nullable [] maskOf(BlockState state) {
-        String path = BulletRules.path(state);
-        if (path != null && !path.equals("pixels")) return null;
-        return masks().get(state.getBlock());
+        return SHAPES.maskOf(state);
     }
 
     // У узкой модели UV разных граней и точка встречи с лучом не совпадают с её collision box.
@@ -374,19 +353,16 @@ public final class PassableClip extends ClipContext {
 
     // shapes made by this client: ShapeTable.put; the cells by block state forgotten under the class's lock
     public static synchronized void putShapes(Map<String, long[]> shapes) {
-        ShapeTable.put(shapes);
-        forget();
+        SHAPES.putShapes(shapes);
     }
 
     // the server's shapes beyond the jar's (packed, by key), or null: ShapeTable.useRemote; the cells by block state forgotten
     public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed) {
-        ShapeTable.useRemote(packed);
-        forget();
+        SHAPES.useRemoteShapes(packed);
     }
 
     private static void forget() {
-        SHAPE_OF.clear();
-        Structures.clear();
+        SHAPES.forget();
     }
 
     // ShapeTable.localVersion
@@ -419,95 +395,35 @@ public final class PassableClip extends ClipContext {
     // From where the bullet enters the block's hitbox, along its way, to the first set cell: the hit there, or null
     // when it leaves the block without meeting one (the walk: ShapeCells.march).
     static BlockHitResult march(long[] bits, BlockHitResult hit, Vec3 way, int cells) {
-        BlockPos pos = hit.getBlockPos();
-        double len = way.length();
-        if (len < 1e-9) return hit;
-        double dx = way.x / len, dy = way.y / len, dz = way.z / len;
-        double px = (hit.getLocation().x - pos.getX()) * 16, py = (hit.getLocation().y - pos.getY()) * 16, pz = (hit.getLocation().z - pos.getZ()) * 16;
-        double[] t = new double[1];
-        int face = ShapeCells.march(bits, px, py, pz, dx, dy, dz, cells, t);
-        if (face < 0) return null;
-        Vec3 at = new Vec3(pos.getX() + (px + dx * t[0]) / 16, pos.getY() + (py + dy * t[0]) / 16, pos.getZ() + (pz + dz * t[0]) / 16);
-        return new BlockHitResult(at, face == ShapeCells.KEPT ? hit.getDirection() : FACES[face], pos, false);
+        return CLIP.march(bits, hit, way, cells);
     }
 
     // From where the bullet meets a set cell, along `dir` (unit), to the first empty cell or the block's side: the
     // hit there on that far face, as exit() gives it (the walk: ShapeCells.leave)
     static BlockHitResult leave(long[] bits, BlockHitResult in, Vec3 dir) {
-        BlockPos pos = in.getBlockPos();
-        // a little into the cell it met: on its boundary the floor may name the empty one before it
-        double px = (in.getLocation().x - pos.getX()) * 16 + dir.x * 1e-3, py = (in.getLocation().y - pos.getY()) * 16 + dir.y * 1e-3,
-                pz = (in.getLocation().z - pos.getZ()) * 16 + dir.z * 1e-3;
-        double[] t = new double[1];
-        int face = ShapeCells.leave(bits, px, py, pz, dir.x, dir.y, dir.z, t);
-        Vec3 at = new Vec3(pos.getX() + (px + dir.x * t[0]) / 16, pos.getY() + (py + dir.y * t[0]) / 16, pos.getZ() + (pz + dir.z * t[0]) / 16);
-        return new BlockHitResult(at, face == ShapeCells.KEPT ? in.getDirection().getOpposite() : FACES[face], pos, false);
+        return CLIP.leave(bits, in, dir);
     }
 
     // the sides by ShapeCells' numbers (Direction's own order)
     private static final Direction[] FACES = Direction.values();
 
     // Masks per block: [axis 0 x, 1 y, 2 z, 3 any face] -> 256 bits, rows from the top
-    private static Map<net.minecraft.world.level.block.Block, long[][]> masks;
-
     private static synchronized Map<net.minecraft.world.level.block.Block, long[][]> masks() {
-        if (masks != null) return masks;
-        Map<net.minecraft.world.level.block.Block, long[][]> out = new HashMap<>();
-        try (var in = PassableClip.class.getResourceAsStream("/ntmgunfeel-bullet-masks.properties")) {
-            if (in != null) {
-                Properties p = new Properties();
-                p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-                for (String key : p.stringPropertyNames()) {
-                    int dot = key.lastIndexOf('.');
-                    String axis = key.substring(dot + 1), hex = p.getProperty(key).trim();
-                    Identifier id = Identifier.tryParse(key.substring(0, dot));
-                    if (id == null || hex.length() != 64) continue;
-                    var block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
-                    if (block == null) continue;
-                    long[] bits = new long[4];
-                    for (int j = 0; j < 4; j++) bits[j] = Long.parseUnsignedLong(hex.substring(j * 16, j * 16 + 16), 16);
-                    int slot = switch (axis) {
-                        case "x" -> 0;
-                        case "y" -> 1;
-                        case "z" -> 2;
-                        default -> 3;
-                    };
-                    out.computeIfAbsent(block, k -> new long[4][])[slot] = bits;
-                }
-            }
-        } catch (Exception e) {
-            LOGGER.warn("Could not read the bullet masks", e);
-        }
-        return masks = out;
+        return SHAPES.readMasks();
     }
 
     // the block's sides its neighbours hide (bit Direction.ordinal): the game does not draw its faces there
     static int hiddenSides(BlockGetter level, BlockPos pos, BlockState state) {
-        int out = 0;
-        for (Direction d : Direction.values())
-            if (!net.minecraft.world.level.block.Block.shouldRenderFace(state, level.getBlockState(pos.relative(d)), d)) out |= 1 << d.ordinal();
-        return out;
+        return CLIP.hiddenSides(level, pos, state);
     }
 
     // the hit lies on the block's own face toward a neighbour that hides that face (it is not drawn)
     private static boolean hiddenFace(BlockGetter level, BlockHitResult hit, BlockState state) {
-        Direction face = hit.getDirection();
-        BlockPos pos = hit.getBlockPos();
-        Vec3 at = hit.getLocation();
-        if (!MaskPixels.onFace(face.ordinal(), at.x - pos.getX(), at.y - pos.getY(), at.z - pos.getZ())) return false;
-        return !net.minecraft.world.level.block.Block.shouldRenderFace(state, level.getBlockState(pos.relative(face)), face);
+        return CLIP.hiddenFace(level, hit, state);
     }
 
     // true unless the block has a mask and the hit lands on one of its clear pixels (MaskPixels)
     private static boolean solid(BlockState state, BlockHitResult hit) {
-        long[][] m = maskOf(state);
-        if (m == null) return true;
-        Direction face = hit.getDirection();
-        long[] bits = MaskPixels.side(m, face.ordinal());
-        if (bits == null) return true;
-        Vec3 at = hit.getLocation();
-        BlockPos pos = hit.getBlockPos();
-        return MaskPixels.shown(bits, face.ordinal(), at.x - pos.getX(), at.y - pos.getY(), at.z - pos.getZ(),
-                state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+        return CLIP.solid(state, hit);
     }
 }

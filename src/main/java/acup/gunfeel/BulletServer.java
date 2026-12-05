@@ -400,18 +400,33 @@ public final class BulletServer {
 
     // NTM's headshot test (BulletConfig.LAMBDA_STANDARD_ENTITY_HIT): the hit point in the top two head heights
     private static boolean head(EntityBulletBaseMK4 bullet, Entity target, @org.jspecify.annotations.Nullable Vec3 at) {
-        if (!(target instanceof LivingEntity living) || at == null || bullet.config == null || !(bullet.config.headshotMult > 1F)) return false;
-        var precise=HeadDamage.last(bullet,target,at);
-        if(precise.applied()) return precise.head();
-        return HeadHeight.byHeight(at.y, living.getY(), living.getBbHeight(), living.getEyeHeight());
+        return HeadHeight.head(HEAD, bullet, target, at);
     }
+
+    private static final HeadHeight.Staff HEAD = new HeadHeight.Staff() {
+        private boolean head;
+        public boolean living(Object target) { return target instanceof LivingEntity; }
+        public Object config(Object bullet) { return ((EntityBulletBaseMK4) bullet).config; }
+        public float multiplier(Object config) { return ((com.hbm.items.weapon.sedna.BulletConfig) config).headshotMult; }
+        public boolean preciseApplied(Object bullet, Object target, Object at) {
+            var precise = HeadDamage.last((EntityBulletBaseMK4) bullet, (Entity) target, (Vec3) at);
+            if (!precise.applied()) return false;
+            head = precise.head();
+            return true;
+        }
+        public boolean preciseHead() { return head; }
+        public double atY(Object at) { return ((Vec3) at).y; }
+        public double y(Object target) { return ((LivingEntity) target).getY(); }
+        public float height(Object target) { return ((LivingEntity) target).getBbHeight(); }
+        public float eyes(Object target) { return ((LivingEntity) target).getEyeHeight(); }
+    };
 
     // the test log: how worn the shooter's gun is (worn / durability) and NTM's factor on its damage by that
     public static String wearText(@org.jspecify.annotations.Nullable Entity owner) {
         if (!(owner instanceof LivingEntity le) || !(le.getMainHandItem().getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return "-";
         net.minecraft.world.item.ItemStack stack = le.getMainHandItem();
         float dura = gun.getConfig(stack, 0).getDurability(stack), worn = com.hbm.items.weapon.sedna.ItemGunBaseNT.getWear(stack, 0);
-        return String.format(java.util.Locale.ROOT, "%.0f/%.0f x%.2f", worn, dura, AmmoStats.wear(worn, dura));
+        return AmmoStats.wearText(worn, dura);
     }
 
     // a particle from its rule name: "block" (of `hit`), "block:<id>", or a plain particle id

@@ -27,114 +27,56 @@ public final class BlockClasses {
     private BlockClasses() {
     }
 
-    /** each state's byte and the marks a live look reads ({@link Voxel#LEAVES}, {@link Voxel#GRASS}); 0: not worked out yet */
-    private static int[] values = new int[0];
-    private static final int KNOWN = 1 << 16;
-    private static int rulesGeneration = Integer.MIN_VALUE;
+    private static final BlockClassesBase<BlockState> CORE = new BlockClassesBase<>(new Staff());
 
     /** server thread only */
-    public static byte of(BlockState state) {
-        return (byte) live(state);
-    }
-
+    public static byte of(BlockState state) { return CORE.of(state); }
     /** the byte (as unsigned) with the marks a live look reads: {@link LiveVoxels}; server thread only */
-    public static int live(BlockState state) {
-        int generation = BulletRules.generation();
-        if (generation != rulesGeneration) {
-            rulesGeneration = generation;
-            values = new int[0];
-        }
-        // by our number for the state (BlockStates), not the game's: NeoForge renumbers the game's states when a client
-        // joins a server, ours stay the same all the game's run
-        int id = BlockStates.number(state);
-        if (id >= values.length) values = java.util.Arrays.copyOf(values, Math.max(id + 1, Math.max(1024, values.length * 2)));
-        int v = values[id];
-        if (v == 0) values[id] = v = classify(state) & 0xFF | veil(state) | KNOWN;
-        return v & ~KNOWN;
-    }
+    public static int live(BlockState state) { return CORE.live(state); }
 
     /**
      * Leaves, and grass, ferns and bushes (short and tall, dry ones too, a dead bush) and the tall flowers: a look goes
      * some way through them (Senses)
      */
-    static int veil(BlockState state) {
-        if (state.is(BlockTags.LEAVES)) return Voxel.LEAVES;
-        Block b = state.getBlock();
-        return b instanceof TallGrassBlock || b instanceof DoublePlantBlock || b instanceof BushBlock || b instanceof DryVegetationBlock ? Voxel.GRASS : 0;
-    }
+    static int veil(BlockState state) { return CORE.veil(state); }
+    static final double COVERS = BlockClassesBase.COVERS, THICK = BlockClassesBase.THICK,
+            CLIMB_PLATE = BlockClassesBase.CLIMB_PLATE;
+    static byte classify(BlockState state) { return CORE.classify(state); }
 
-    /** a block covering this much of a side, seen along x or z, hides what is behind it and stops bullets in full */
-    static final double COVERS = 0.6;
-    /** a part this thin or thinner along the look is seen through (a fence's outline is a quarter thick, a stone wall's three eighths) */
-    static final double THICK = 0.3;
-    /** a climbable block taking less than this of its space is stood in (a ladder, vines), more is a block (scaffolding) */
-    static final double CLIMB_PLATE = 0.5;
-
-    static byte classify(BlockState state) {
-        FluidState fluid = state.getFluidState();
-        boolean water = !fluid.isEmpty() && fluid.is(FluidTags.WATER);
-        // lava and every other liquid (NTM's acids, mud, toxic and radioactive ones, corium): a wall, never walked into
-        boolean liquid = !fluid.isEmpty() && !water || finiteFluid(state.getBlock().getClass());
-        boolean door = state.is(BlockTags.DOORS) || state.is(BlockTags.FENCE_GATES) || state.is(BlockTags.TRAPDOORS)
-                || state.getBlock().getClass().getSimpleName().contains("Door");
-        boolean climb = state.is(BlockTags.CLIMBABLE);
-        VoxelShape shape;
-        try {
-            shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-        } catch (RuntimeException e) {
-            // a block that needs its world to tell its shape: a stone wall, as unknown
-            return Voxel.UNKNOWN;
+    private static final class Staff implements BlockClassesBase.Staff<BlockState> {
+        private java.util.List<AABB> boxes;
+        public int generation() { return BulletRules.generation(); }
+        public int number(BlockState state) { return BlockStates.number(state); }
+        public Object fluid(BlockState state) { return state.getFluidState(); }
+        public boolean fluidEmpty(Object fluid) { return ((FluidState) fluid).isEmpty(); }
+        public boolean water(Object fluid) { return ((FluidState) fluid).is(FluidTags.WATER); }
+        public boolean finite(BlockState state) { return finiteFluid(state.getBlock().getClass()); }
+        public boolean door(BlockState state) {
+            return state.is(BlockTags.DOORS) || state.is(BlockTags.FENCE_GATES) || state.is(BlockTags.TRAPDOORS)
+                    || state.getBlock().getClass().getSimpleName().contains("Door");
         }
-        int move;
-        double volume = 0, face = 0;
-        if (liquid) move = Voxel.TALL;
-        else if (shape.isEmpty()) move = Voxel.OPEN;
-        else {
-            double top = shape.max(Direction.Axis.Y);
-            for (AABB box : shape.toAabbs()) volume += box.getXsize() * box.getYsize() * box.getZsize();
-            // what covers a side is what is drawn, not what is bumped into (a fence's collision is a solid board
-            // a block and a half high, its look a post and two rails)
-            VoxelShape look;
-            try {
-                look = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-            } catch (RuntimeException e) {
-                look = shape;
-            }
-            double fx = 0, fz = 0;
-            for (AABB box : look.toAabbs()) {
-                // only parts thicker than THICK along the look count (a pane, bars or a fence are seen through), and
-                // only their height within the block (a fence's post stands taller)
-                double h = Math.max(0, Math.min(1, box.maxY) - Math.max(0, box.minY));
-                if (box.getXsize() >= THICK) fx += h * box.getZsize();
-                if (box.getZsize() >= THICK) fz += h * box.getXsize();
-            }
-            // how much of a side it covers, seen along x or along z, whichever more (a row of sandbags half a block
-            // thick covers a whole side; a lone sandbag's post half of one)
-            face = Math.min(1, Math.max(fx, fz));
-            move = top <= 0.2 ? Voxel.OPEN : top <= 0.5 ? Voxel.LOW : top <= 1.0 ? Voxel.SOLID : Voxel.TALL;
+        public boolean climb(BlockState state) { return state.is(BlockTags.CLIMBABLE); }
+        public Object collision(BlockState state) { return state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
+        public boolean empty(Object shape) { return ((VoxelShape) shape).isEmpty(); }
+        public double top(Object shape) { return ((VoxelShape) shape).max(Direction.Axis.Y); }
+        public Object look(BlockState state) { return state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
+        public int boxes(Object shape) { boxes = ((VoxelShape) shape).toAabbs(); return boxes.size(); }
+        public void box(int index, double[] into) {
+            AABB b = boxes.get(index);
+            into[0] = b.minX; into[1] = b.minY; into[2] = b.minZ;
+            into[3] = b.maxX; into[4] = b.maxY; into[5] = b.maxZ;
         }
-        if (door && state.hasProperty(BlockStateProperties.OPEN) && state.getValue(BlockStateProperties.OPEN)) move = Voxel.OPEN;
-        // a ladder (a plate on a wall, its shape a board a block high) is stood in and climbed, not bumped into
-        if (climb && !liquid && volume < CLIMB_PLATE) move = Voxel.OPEN;
-        boolean blocks = move == Voxel.SOLID || move == Voxel.TALL;
-        int protect = 0;
-        boolean glass = false;
-        if (blocks && !liquid && !BulletRules.through(state)) {
-            var material = BulletRules.material(state).material();
-            glass = material.glass();
-            protect = switch (material) {
-                case NONE, GLASS, SOFT -> 0;
-                case WOOD, TOUGH_GLASS -> 1;
-                case SOIL, STONE, METAL, MACHINE, REINFORCED_GLASS -> 2;
-                case CONCRETE, STEEL, LAMINATE, UNBREAKABLE -> 3;
-            };
-            // a pane, a post, a fence: covering little of a side, it stops less
-            if (face < COVERS) protect = Math.max(0, protect - 1);
+        public boolean hasOpen(BlockState state) { return state.hasProperty(BlockStateProperties.OPEN); }
+        public boolean open(BlockState state) { return state.getValue(BlockStateProperties.OPEN); }
+        public boolean through(BlockState state) { return BulletRules.through(state); }
+        public acup.gunfeel.Materials.Material material(BlockState state) { return BulletRules.material(state).material(); }
+        public boolean canOcclude(BlockState state) { return state.canOcclude(); }
+        public boolean leaves(BlockState state) { return state.is(BlockTags.LEAVES); }
+        public boolean grass(BlockState state) {
+            Block b = state.getBlock();
+            return b instanceof TallGrassBlock || b instanceof DoublePlantBlock || b instanceof BushBlock || b instanceof DryVegetationBlock;
         }
-        // hides: an opaque block, leaves, or a solid one with a model of its own that stops bullets (sandbags, NTM's
-        // machines: the game does not take their models as hiding); glass of any kind, bars, panes and fences do not
-        boolean sight = blocks && face >= COVERS && (state.canOcclude() || state.is(BlockTags.LEAVES) || protect >= 1 && !glass);
-        return Voxel.of(move, sight, protect, water, climb, AiDoors.byHand(state));
+        public boolean byHand(BlockState state) { return AiDoors.byHand(state); }
     }
 
     /**
@@ -142,21 +84,11 @@ public final class BlockClasses {
      * by name (the mod's list of what it needs of NTM, NtmApiTest, stays as it is)
      */
     static boolean finiteFluid(Class<?> c) {
-        for (; c != null && c != Block.class; c = c.getSuperclass())
-            if (c.getSimpleName().equals("BlockFluidFiniteBase")) return true;
-        return false;
+        return BlockClassesBase.finiteFluid(c, Block.class);
     }
 
     /** for the tests and /armsai: the name of a voxel byte */
     public static String describe(int v) {
-        String move = switch (Voxel.move(v)) {
-            case Voxel.OPEN -> "open";
-            case Voxel.SOLID -> "solid";
-            case Voxel.TALL -> "tall";
-            default -> "low";
-        };
-        return move + (Voxel.sight(v) ? " sight" : "") + " protect" + Voxel.protect(v)
-                + ((v & Voxel.WATER) != 0 ? " water" : "") + ((v & Voxel.CLIMB) != 0 ? " climb" : "")
-                + ((v & Voxel.DOOR) != 0 ? " door" : "");
+        return BlockClassesBase.describe(v);
     }
 }
