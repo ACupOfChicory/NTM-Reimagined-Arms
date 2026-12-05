@@ -2,6 +2,7 @@ package acup.gunfeel.ai;
 
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 
+import acup.gunfeel.GameRandoms;
 import acup.gunfeel.host.Body;
 import net.minecraft.world.item.ItemStack;
 
@@ -13,11 +14,40 @@ public final class AiRoles {
     private AiRoles() {
     }
 
+    private static final AiRoleBase.Staff<AiBot> STAFF = new AiRoleBase.Staff<>() {
+        @Override public AiBot bot(Object mob) { return AiBots.get((net.minecraft.world.entity.Mob) mob); }
+        @Override public AiRole assigned(AiBot b) { return b.assigned; }
+        @Override public void assigned(AiBot b, AiRole role) { b.assigned = role; }
+        @Override public void stored(AiBot b, String word) {
+            if (word == null) b.mob.getPersistentData().remove(AiRole.ROLE_KEY);
+            else b.mob.getPersistentData().putString(AiRole.ROLE_KEY, word);
+        }
+        @Override public String stored(AiBot b) { return b.mob.getPersistentData().getString(AiRole.ROLE_KEY).orElse(null); }
+        @Override public boolean supplyOn() { return AiSupply.on(); }
+        @Override public float supplyShare() { return AiSupply.share(); }
+        @Override public boolean medicOn() { return AiMedic.on(); }
+        @Override public float medicShare() { return AiMedic.share(); }
+        @Override public Object hand(AiBot b) { return b.mob.getMainHandItem(); }
+        @Override public Body body(AiBot b) { return b.gunner.body; }
+        @Override public boolean gunChanged(AiBot b, Object hand) {
+            ItemStack stack = (ItemStack) hand;
+            if (stack.getItem() != b.roleFor) {
+                b.roleFor = stack.getItem();
+                return true;
+            }
+            return false;
+        }
+        @Override public AiRole role(AiBot b) { return b.role; }
+        @Override public void role(AiBot b, AiRole role) { b.role = role; }
+        @Override public boolean isGun(Object hand) { return ((ItemStack) hand).getItem() instanceof ItemGunBaseNT; }
+        @Override public boolean base(Body body) { return AiRoleBase.base(body); }
+        @Override public boolean shell(Object hand) { return AiGrenadier.shell((ItemStack) hand) != null; }
+        @Override public boolean scoped(Object hand) { return acup.gunfeel.GunScope.scoped((ItemStack) hand); }
+    };
+
     /** a role by word for this mob, kept on it (null: by its gun again) */
     static void assign(AiBot bot, @org.jspecify.annotations.Nullable AiRole role) {
-        bot.assigned = role;
-        if (role == null) bot.mob.getPersistentData().remove(AiRole.ROLE_KEY);
-        else bot.mob.getPersistentData().putString(AiRole.ROLE_KEY, role.word());
+        AiRoleBase.assign(STAFF, bot, role);
     }
 
     /** a role by word for this AI mob, from outside the package (the bench); nothing for a mob that is none or a word that is no role */
@@ -29,7 +59,7 @@ public final class AiRoles {
 
     /** the role kept on the mob, when it comes back into the world */
     static void restore(AiBot bot) {
-        bot.assigned = bot.mob.getPersistentData().getString(AiRole.ROLE_KEY).map(AiRole::named).orElse(null);
+        AiRoleBase.restore(STAFF, bot);
     }
 
     /**
@@ -38,41 +68,16 @@ public final class AiRoles {
      * squad, there may be none or several. The rest go by their guns. How many were made {suppliers, medics}.
      */
     static int[] deal(java.util.List<? extends net.minecraft.world.entity.Mob> mobs, net.minecraft.util.RandomSource rng) {
-        int[] dealt = new int[2];
-        if (!AiRole.on() || mobs.size() < AiRole.DEAL_FROM) return dealt;
-        float supply = AiSupply.on() ? AiSupply.share() : 0F, medic = AiMedic.on() ? AiMedic.share() : 0F;
-        for (net.minecraft.world.entity.Mob m : mobs) {
-            AiBot b = AiBots.get(m);
-            if (b == null || b.assigned != null) continue;
-            float r = rng.nextFloat();
-            if (r < supply) {
-                assign(b, AiRole.SUPPLIER);
-                dealt[0]++;
-            } else if (r < supply + medic) {
-                assign(b, AiRole.MEDIC);
-                dealt[1]++;
-            }
-        }
-        return dealt;
+        return AiRoleBase.deal(STAFF, mobs, GameRandoms.of(rng));
     }
 
     /** what it is to its squad: the role it was given by word, else the one its gun makes it */
     static AiRole of(AiBot bot) {
-        if (!AiRole.on()) return AiRole.RIFLE;
-        if (bot.assigned != null) return bot.assigned;
-        ItemStack stack = bot.mob.getMainHandItem();
-        if (stack.getItem() != bot.roleFor) {
-            bot.roleFor = stack.getItem();
-            bot.role = by(bot.gunner.body, stack);
-        }
-        return bot.role;
+        return AiRoleBase.of(STAFF, bot);
     }
 
     /** the role the gun in its main hand makes ({@code stack}, the one there) */
     static AiRole by(Body body, ItemStack stack) {
-        if (!(stack.getItem() instanceof ItemGunBaseNT)) return AiRole.RIFLE;
-        if (AiRoleBase.base(body)) return AiRole.BASE;
-        if (AiGrenadier.shell(stack) != null) return AiRole.GRENADIER;
-        return acup.gunfeel.GunScope.scoped(stack) ? AiRole.MARKSMAN : AiRole.RIFLE;
+        return AiRoleBase.by(STAFF, body, stack);
     }
 }

@@ -1,6 +1,11 @@
 package acup.gunfeel.ai;
 
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
 import acup.gunfeel.CoreServices;
+import acup.gunfeel.GameRandom;
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.NtmGuns;
@@ -12,6 +17,82 @@ import acup.gunfeel.host.NtmGuns;
  */
 public final class AiRoleBase {
     private static final NtmGuns GUNS = CoreServices.load(NtmGuns.class, NtmGuns.NONE);
+
+    interface Staff<B> {
+        @Nullable B bot(Object mob);
+        @Nullable AiRole assigned(B bot);
+        void assigned(B bot, @Nullable AiRole role);
+        void stored(B bot, @Nullable String word);
+        @Nullable String stored(B bot);
+        boolean supplyOn();
+        float supplyShare();
+        boolean medicOn();
+        float medicShare();
+        Object hand(B bot);
+        Body body(B bot);
+        boolean gunChanged(B bot, Object hand);
+        AiRole role(B bot);
+        void role(B bot, AiRole role);
+        boolean isGun(Object hand);
+        boolean base(Body body);
+        boolean shell(Object hand);
+        boolean scoped(Object hand);
+    }
+
+    /** a role by word for this mob, kept on it (null: by its gun again) */
+    static <B> void assign(Staff<B> staff, B bot, @Nullable AiRole role) {
+        staff.assigned(bot, role);
+        staff.stored(bot, role == null ? null : role.word());
+    }
+
+    /** the role kept on the mob, when it comes back into the world */
+    static <B> void restore(Staff<B> staff, B bot) {
+        String word = staff.stored(bot);
+        staff.assigned(bot, word == null ? null : AiRole.named(word));
+    }
+
+    /**
+     * The roles dealt among mobs spawned by number with no role named (the owner, 2026-11-14): each is a supplier
+     * with the share aiSupplyShare, else a medic with the share aiMedicShare, by chance, each on its own; no most to a
+     * squad, there may be none or several. The rest go by their guns. How many were made {suppliers, medics}.
+     */
+    static <B> int[] deal(Staff<B> staff, List<?> mobs, GameRandom rng) {
+        int[] dealt = new int[2];
+        if (!AiRole.on() || mobs.size() < AiRole.DEAL_FROM) return dealt;
+        float supply = staff.supplyOn() ? staff.supplyShare() : 0F, medic = staff.medicOn() ? staff.medicShare() : 0F;
+        for (Object m : mobs) {
+            B b = staff.bot(m);
+            if (b == null || staff.assigned(b) != null) continue;
+            float r = rng.nextFloat();
+            if (r < supply) {
+                assign(staff, b, AiRole.SUPPLIER);
+                dealt[0]++;
+            } else if (r < supply + medic) {
+                assign(staff, b, AiRole.MEDIC);
+                dealt[1]++;
+            }
+        }
+        return dealt;
+    }
+
+    /** what it is to its squad: the role it was given by word, else the one its gun makes it */
+    static <B> AiRole of(Staff<B> staff, B bot) {
+        if (!AiRole.on()) return AiRole.RIFLE;
+        if (staff.assigned(bot) != null) return staff.assigned(bot);
+        Object stack = staff.hand(bot);
+        if (staff.gunChanged(bot, stack)) {
+            staff.role(bot, by(staff, staff.body(bot), stack));
+        }
+        return staff.role(bot);
+    }
+
+    /** the role the gun in its main hand makes ({@code stack}, the one there) */
+    static <B> AiRole by(Staff<B> staff, Body body, Object stack) {
+        if (!staff.isGun(stack)) return AiRole.RIFLE;
+        if (staff.base(body)) return AiRole.BASE;
+        if (staff.shell(stack)) return AiRole.GRENADIER;
+        return staff.scoped(stack) ? AiRole.MARKSMAN : AiRole.RIFLE;
+    }
 
     /** the server setting: a base of fire's magazine from this many rounds */
     public static final String MAG_KEY = "aiBaseMagazine";

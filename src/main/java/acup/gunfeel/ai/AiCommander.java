@@ -68,6 +68,8 @@ public final class AiCommander extends AiCommanderBase {
         @Override public double speed(StaffMoveBase.Pace p) { return switch (p) { case RUN -> AiSoldier.RUN; case MARCH -> AiSoldier.MARCH; case WALK -> AiSoldier.WALK; case CREEP -> AiSoldier.CREEP; }; }
         @Override public void held(AiBot b, long tick) { AiHold.held(b, tick); }
         @Override public boolean movingHeld(AiBot b) { return AiHold.moving(b); }
+        @Override public String intelInfo() { return AiIntel.info(); }
+        @Override public String hqInfo() { return AiHqMap.info(); }
     };
 
     public static void forget(ServerLevel level) {
@@ -175,10 +177,7 @@ public final class AiCommander extends AiCommanderBase {
     }
 
     public static String info() {
-        StringBuilder t = new StringBuilder();
-        for (StaffPlan.Kind k : StaffPlan.Kind.values()) t.append(t.length() == 0 ? "" : ", ").append(k.name().toLowerCase(java.util.Locale.ROOT)).append(' ').append(given[k.ordinal()]);
-        return String.format(java.util.Locale.ROOT, "commanders: %d orders, %d times a squad held in reserve, %d sent where the side loses soldiers, %d groups given up, %d ways (%.2f ms each, off the server thread); tasks given: %s, %d to catch up with a squad, %d steps moved asleep; %s; %s", orders,
-                reserve, helped, gaveUp, routes.get(), routes.get() == 0 ? 0 : routeNanos.get() / 1e6 / routes.get(), t, strays, drifted, AiIntel.info(), AiHqMap.info());
+        return info(STAFF);
     }
 
 }
