@@ -30,11 +30,16 @@ final class HeadLabelSelfTest {
             if(stage==1) {
                 require(hit!=null && screen.boxes.get(hit.box()).part().toLowerCase(java.util.Locale.ROOT).contains("head"),"после поворота камеры мышь по-прежнему выбирает голову");
                 screen.mouseClicked(event,false);screen.mouseReleased(event);
-                screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ENTER,0,0));
-                require(HeadLabels.store.done(MobSmoke.current()),"Enter подтверждает разметку");
                 stage=2;frames=0;return;
             }
+            if(stage==5) {
+                screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_RIGHT,0,0));
+                ClientSmoke.check(Minecraft.getInstance().gui.screen()==screen && screen.waiting() && !screen.isPauseScreen(),
+                        "Разметка: стрелка сохраняет интерфейс и отпускает паузу для загрузки моба");
+                stage=3;frames=0;return;
+            }
             if(stage==2) {
+                // the shot goes before Enter: Enter saves and turns to the next mob, which has no head picked
                 stage=4;
                 net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(),image->{
                     try(image) {
@@ -42,10 +47,10 @@ final class HeadLabelSelfTest {
                         ClientSmoke.check(cyan>5,"Разметка: на настоящем GPU видна бирюзовая голова, пикселей="+cyan);
                         image.writeToFile(Path.of("../notes/head-labels/self-test/screen.png"));
                     } catch(Exception e) { ClientSmoke.check(false,"Разметка: снимок "+e); }
-                    screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_RIGHT,0,0));
-                    ClientSmoke.check(Minecraft.getInstance().gui.screen()==screen && screen.waiting() && !screen.isPauseScreen(),
-                            "Разметка: стрелка сохраняет интерфейс и отпускает паузу для загрузки моба");
-                    stage=3;frames=0;
+                    String mob=MobSmoke.current();
+                    screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ENTER,0,0));
+                    ClientSmoke.check(HeadLabels.store.done(mob),"Разметка: Enter подтверждает разметку");
+                    stage=5;frames=0;
                 });
                 return;
             }
