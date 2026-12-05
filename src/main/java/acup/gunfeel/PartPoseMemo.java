@@ -5,9 +5,9 @@ import org.joml.Matrix4f;
 
 // Одна неизменяемая поза на часть, общая для всех следов на ней. Отдельный
 // след проверяет ссылку; матрица и плоскости сравниваются один раз на часть.
-final class PartPoseMemo<K> {
+final class PartPoseMemo<K> implements MeshCache.Memo<K,RenderedMesh.PartPose> {
     private Map<K,RenderedMesh.PartPose> previous=Map.of();
-    Map<K,RenderedMesh.PartPose> frame(Map<K,RenderedMesh.PartPose> submitted) {
+    public Map<K,RenderedMesh.PartPose> frame(Map<K,RenderedMesh.PartPose> submitted) {
         boolean unchanged=previous.size()==submitted.size();
         if(unchanged) for(var entry:submitted.entrySet()) if(!same(previous.get(entry.getKey()),entry.getValue())) { unchanged=false; break; }
         if(unchanged) return previous;

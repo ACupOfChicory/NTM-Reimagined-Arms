@@ -87,32 +87,18 @@ public final class TacticalMap extends TacticalMapBase {
         if (!(level.getChunkSource().getChunkNow(sx, sz) instanceof LevelChunk chunk)) return null;
         long t0 = System.nanoTime();
         LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sy));
-        SectionSnapshot snap;
-        if (section.hasOnlyAir()) snap = SectionSnapshot.air(key, version);
-        else {
-            byte[] v = new byte[SectionSnapshot.SIZE], kinds = new byte[SectionSnapshot.SIZE / 4];
-            AiBlockKinds.refresh();
-            BlockState last = null;
-            byte lastV = 0, lastK = 0;
-            int i = 0, mixed = 0, firstK = -1;
-            for (int y = 0; y < 16; y++)
-                for (int z = 0; z < 16; z++)
-                    for (int x = 0; x < 16; x++) {
-                        BlockState st = section.getBlockState(x, y, z);
-                        if (st != last) {
-                            last = st;
-                            lastV = BlockClasses.of(st);
-                            lastK = AiBlockKinds.of(st);
-                            if (firstK < 0) firstK = lastK;
-                            mixed |= lastK ^ firstK;
-                        }
-                        kinds[i >> 2] |= (byte) (lastK << ((i & 3) << 1));
-                        v[i++] = lastV;
-                    }
-            snap = mixed != 0 ? SectionSnapshot.of(key, version, v, kinds, (byte) 0) : SectionSnapshot.of(key, version, v, null, (byte) firstK);
-        }
+        SectionSnapshot snap = TacticalSnapshots.copy(key, version, section, SNAPSHOTS);
         snapshots++;
         snapshotNanos += System.nanoTime() - t0;
         return snap;
     }
+
+    private static final TacticalSnapshots.Section<BlockState> SNAPSHOTS = new TacticalSnapshots.Section<>() {
+        public boolean hasOnlyAir(Object section) { return ((LevelChunkSection) section).hasOnlyAir(); }
+        public void refresh() { AiBlockKinds.refresh(); }
+        public BlockState state(Object section, int x, int y, int z) { return ((LevelChunkSection) section).getBlockState(x, y, z); }
+        public byte voxel(BlockState state) { return BlockClasses.of(state); }
+        public byte kind(BlockState state) { return AiBlockKinds.of(state); }
+    };
+
 }

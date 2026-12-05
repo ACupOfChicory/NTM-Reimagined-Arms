@@ -1,13 +1,7 @@
 package acup.gunfeel;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
@@ -41,24 +35,63 @@ public final class Structures {
     private Structures() {
     }
 
-    private static @Nullable Set<Block> listed;
+    private static final StructureCells<Level,BlockState,BlockPos,Vec3,BlockHitResult,Rotation,Block,
+            net.minecraft.world.level.block.entity.BlockEntity,AABB,Identifier> CELLS = new StructureCells<>(new StructureCells.Access<>() {
+        public java.io.InputStream listedFile() { return Structures.class.getResourceAsStream("/ntmgunfeel-bullet-shapes.properties"); }
+        public Identifier identifier(String id) { return Identifier.tryParse(id); }
+        public Block resolve(Identifier id) { return BuiltInRegistries.BLOCK.getOptional(id).orElse(null); }
+        public void listedFailed(Exception failure) { DebugLog.LOGGER.warn("Could not read the bullet structure list", failure); }
+        public boolean door(BlockState state) { return state.getBlock() instanceof BlockDoorGeneric; }
+        public boolean elevator(BlockState state) { return state.getBlock() instanceof BlockCargoElevator; }
+        public net.minecraft.world.level.block.entity.BlockEntity entity(Level level, BlockPos pos) { return level.getBlockEntity(pos); }
+        public boolean doorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof BlockEntityDoorGeneric; }
+        public int doorState(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((BlockEntityDoorGeneric) entity).state; }
+        public boolean elevatorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof BlockEntityCargoElevator; }
+        public double extension(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((BlockEntityCargoElevator) entity).extension; }
+        public BlockPos core(Level level, BlockPos pos, BlockState state) { return Structures.core(level,pos,state); }
+        public BlockState state(Level level, BlockPos pos) { return level.getBlockState(pos); }
+        public int x(BlockPos pos) { return pos.getX(); }
+        public int y(BlockPos pos) { return pos.getY(); }
+        public int z(BlockPos pos) { return pos.getZ(); }
+        public Rotation toNorth(BlockState state) { return Structures.toNorth(state.getValue(BlockMultiblockCore.FACING)); }
+        public BlockPos rotate(int dx, int dy, int dz, Rotation r) { return new BlockPos(dx,dy,dz).rotate(r); }
+        public String northKey(BlockState state) {
+            BlockState north = state.setValue(BlockMultiblockCore.FACING, Direction.NORTH);
+            if (north.hasProperty(BlockDoorGeneric.SKIN)) north = north.setValue(BlockDoorGeneric.SKIN, 0);
+            return PassableClip.key(north);
+        }
+        public int ordinal(Rotation r) { return r.ordinal(); }
+        public Rotation back(Rotation r) {
+            return switch (r) {
+                case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
+                case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
+                default -> r;
+            };
+        }
+        public long[] wood(Level level, BlockPos pos, BlockState state) { return WoodBoxes.cells(level,pos,state); }
+        public boolean meshAvailable() { return ElevatorMesh.available(); }
+        public BlockHitResult meshHit(BlockPos core, net.minecraft.world.level.block.entity.BlockEntity elevator, BlockPos pos, Vec3 from, Vec3 to) {
+            return ElevatorMesh.hit(core,((BlockEntityCargoElevator) elevator).extension,pos,from,to);
+        }
+        public long[] byKey(String key) { return PassableClip.byKey(key); }
+        public boolean pending(String key) { return ShapePack.pending(key); }
+        public long[] rotate(long[] north, Rotation back) { return ModelSurface.rotate(north,back); }
+        public AABB box(double x0, double y0, double z0, double x1, double y1, double z1) { return new AABB(x0,y0,z0,x1,y1,z1); }
+        public AABB move(AABB box, double x, double y, double z) { return box.move(x,y,z); }
+        public double minX(AABB box) { return box.minX; }
+        public double minY(AABB box) { return box.minY; }
+        public double minZ(AABB box) { return box.minZ; }
+        public double maxX(AABB box) { return box.maxX; }
+        public double maxY(AABB box) { return box.maxY; }
+        public double maxZ(AABB box) { return box.maxZ; }
+        public AABB intersect(AABB box, AABB other) { return box.intersect(other); }
+        public BlockHitResult clip(List<AABB> boxes, Vec3 from, Vec3 to, BlockPos pos) { return AABB.clip(boxes,from,to,pos); }
+    });
+
+
 
     public static synchronized Set<Block> listed() {
-        if (listed != null) return listed;
-        Set<Block> out = new HashSet<>();
-        try (var in = Structures.class.getResourceAsStream("/ntmgunfeel-bullet-shapes.properties")) {
-            if (in != null) {
-                Properties p = new Properties();
-                p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-                for (String id : p.getProperty("structures", "").split(",")) {
-                    Identifier i = Identifier.tryParse(id.trim());
-                    if (i != null) BuiltInRegistries.BLOCK.getOptional(i).ifPresent(out::add);
-                }
-            }
-        } catch (Exception e) {
-            DebugLog.LOGGER.warn("Could not read the bullet structure list", e);
-        }
-        return listed = out;
+        return CELLS.listed();
     }
 
     // a core whose cells are read from what is drawn: any NTM multiblock core with a facing, or a listed block
@@ -83,15 +116,12 @@ public final class Structures {
 
     // its model stands still: a door shut or open, not on its way (its cells are then NTM's)
     public static boolean atRest(Level level, BlockPos core, BlockState coreState) {
-        if (coreState.getBlock() instanceof BlockDoorGeneric) {
-            return level.getBlockEntity(core) instanceof BlockEntityDoorGeneric door && (door.state == 0 || door.state == 1);
-        }
-        return true;
+        return CELLS.atRest(level, core, coreState);
     }
 
     // the elevator's sections above its base are all alike: one layer stands for them
     public static int layer(BlockState coreState, int dy) {
-        return coreState.getBlock() instanceof BlockCargoElevator ? Math.min(dy, 1) : dy;
+        return CELLS.layer(coreState, dy);
     }
 
     // the renderer's model counts (a door's leaves); not the elevator's: its platform moves, NTM's box stays for it
@@ -111,12 +141,7 @@ public final class Structures {
 
     // the key of the block at (dx, dy, dz) from the core (in the world)
     public static String key(BlockState coreState, int dx, int dy, int dz) {
-        Rotation r = toNorth(coreState.getValue(BlockMultiblockCore.FACING));
-        BlockPos o = new BlockPos(dx, layer(coreState, dy), dz).rotate(r);
-        BlockState north = coreState.setValue(BlockMultiblockCore.FACING, Direction.NORTH);
-        // a door's skins are one model with other colours: skin 0 stands for all
-        if (north.hasProperty(BlockDoorGeneric.SKIN)) north = north.setValue(BlockDoorGeneric.SKIN, 0);
-        return PassableClip.key(north) + "@" + o.getX() + "," + o.getY() + "," + o.getZ();
+        return CELLS.key(coreState, dx, dy, dz);
     }
 
     // a cell (x, z) of a block turned by r, as BlockPos.rotate turns the block: {x, z}
@@ -135,39 +160,12 @@ public final class Structures {
 
     // the cells (as in the world) of the listed multiblock's block here, or null (none known, a door on its way)
     public static long @Nullable [] cells(Level level, BlockPos pos, BlockState state) {
-        // NTM's wooden trench blocks: their boards as drawn, joined with their neighbours
-        long[] wood = WoodBoxes.cells(level, pos, state);
-        if (wood != null) return wood;
-        BlockPos core = core(level, pos, state);
-        if (core == null) return null;
-        BlockState coreState = level.getBlockState(core);
-        if (!atRest(level, core, coreState)) return null;
-        // the elevator's base layer: its cells too when the platform is known as drawn (it lies over the base at the
-        // bottom; Structures.solid meets it there), else NTM's hitbox
-        if (coreState.getBlock() instanceof BlockCargoElevator && pos.getY() == core.getY() && !ElevatorMesh.available()) return null;
-        String key = key(coreState, pos.getX() - core.getX(), pos.getY() - core.getY(), pos.getZ() - core.getZ());
-        Rotation r = toNorth(coreState.getValue(BlockMultiblockCore.FACING));
-        String world = key + "/" + r.ordinal();
-        long[] got = WORLD.get(world);
-        if (got != null) return got == NONE ? null : got;
-        long[] north = PassableClip.byKey(key);
-        // the jar's pack has the machine but is still reading or unpacking it: asked again later, nothing kept meanwhile
-        if (north == null && ShapePack.pending(key)) return null;
-        Rotation back = switch (r) {
-            case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
-            case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
-            default -> r;
-        };
-        long[] out = north == null ? NONE : ModelSurface.rotate(north, back);
-        WORLD.put(world, out);
-        return out == NONE ? null : out;
+        return CELLS.cells(level, pos, state);
     }
 
-    private static final Map<String, long[]> WORLD = new ConcurrentHashMap<>();
-    private static final long[] NONE = new long[0];
 
     static void clear() {
-        WORLD.clear();
+        CELLS.clear();
     }
 
     // /gunfeel holedebug: the elevator's platform as this side has it
@@ -180,17 +178,6 @@ public final class Structures {
 
     // what the bullet meets in this block besides its cells: the elevator's platform (and piston)
     public static @Nullable BlockHitResult solid(Level level, BlockPos pos, BlockState state, Vec3 from, Vec3 to) {
-        BlockPos core = core(level, pos, state);
-        if (core == null || !(level.getBlockEntity(core) instanceof BlockEntityCargoElevator elevator)) return null;
-        // the platform and piston as drawn: only their shown pixels
-        if (ElevatorMesh.available()) return ElevatorMesh.hit(core, elevator.extension, pos, from, to);
-        // BlockEntityCargoElevator.shape(): the platform, from the core
-        AABB platform = new AABB(-1.0, 0.75 + elevator.extension, -1.0, 2.0, 1.0 + elevator.extension, 2.0)
-                .move(core.getX() - pos.getX(), core.getY() - pos.getY(), core.getZ() - pos.getZ());
-        // not in this block: checked before intersect(), whose new AABB swaps min and max of boxes that miss each
-        // other into a box ending on this block's face
-        if (platform.maxX <= 0 || platform.minX >= 1 || platform.maxY <= 0 || platform.minY >= 1 || platform.maxZ <= 0 || platform.minZ >= 1) return null;
-        AABB in = platform.intersect(new AABB(0, 0, 0, 1, 1, 1));
-        return AABB.clip(List.of(in), from, to, pos);
+        return CELLS.solid(level, pos, state, from, to);
     }
 }
