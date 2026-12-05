@@ -28,7 +28,7 @@ public final class AiTerrain implements Skyline.Tiles {
     /** the server thread's time for copying chunks, per tick */
     static final long BUDGET_NANOS = 150_000L;
     /** the deepest water counted, blocks */
-    static final int MAX_WATER = 32;
+    static final int MAX_WATER = TerrainColumns.MAX_WATER;
     /** no tile there, or no derived layers yet */
     public static final int NONE = Integer.MIN_VALUE;
 
@@ -114,40 +114,19 @@ public final class AiTerrain implements Skyline.Tiles {
         Heightmap all = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING);
         Heightmap bed = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        int bx = cx << 4, bz = cz << 4, minY = level.getMinY();
-        for (int z = 0; z < 16; z++)
-            for (int x = 0; x < 16; x++) {
-                int i = z << 4 | x;
-                // the first block over the top one that stops a mob or holds a fluid, leaves aside; and with leaves
-                int over = noLeaves.getFirstAvailable(x, z), leaves = all.getFirstAvailable(x, z);
-                int depth = 0;
-                if (bed.getFirstAvailable(x, z) != over && over > minY) {
-                    int top = over - 1;
-                    at.set(bx + x, top, bz + z);
-                    FluidState fluid = chunk.getFluidState(at);
-                    if (!fluid.isEmpty() && fluid.is(FluidTags.WATER)) {
-                        depth = 1;
-                        while (depth < MAX_WATER && top - depth >= minY) {
-                            at.setY(top - depth);
-                            FluidState below = chunk.getFluidState(at);
-                            if (below.isEmpty() || !below.is(FluidTags.WATER)) break;
-                            depth++;
-                        }
-                    }
-                }
-                ground[i] = (short) (over - depth);
-                water[i] = (byte) depth;
-                canopy[i] = (byte) Math.max(0, Math.min(127, leaves - over));
-                // the lowest leaves over the ground: a crown one looks under, or underwood in the way
-                int u = 0;
-                if (canopy[i] > 0) {
-                    at.set(bx + x, over, bz + z);
-                    while (u < canopy[i] - 1 && !chunk.getBlockState(at).is(BlockTags.LEAVES)) at.setY(over + ++u);
-                }
-                under[i] = (byte) u;
-            }
+        TerrainColumns.read(cx, cz, level.getMinY(), chunk, noLeaves, all, bed, at, ground, canopy, under, water, COLUMNS);
         return true;
     }
+
+    private static final TerrainColumns.Staff COLUMNS = new TerrainColumns.Staff() {
+        public int height(Object map, int x, int z) { return ((Heightmap) map).getFirstAvailable(x, z); }
+        public void set(Object at, int x, int y, int z) { ((BlockPos.MutableBlockPos) at).set(x, y, z); }
+        public void setY(Object at, int y) { ((BlockPos.MutableBlockPos) at).setY(y); }
+        public Object fluid(Object chunk, Object at) { return ((LevelChunk) chunk).getFluidState((BlockPos) at); }
+        public boolean empty(Object fluid) { return ((FluidState) fluid).isEmpty(); }
+        public boolean water(Object fluid) { return ((FluidState) fluid).is(FluidTags.WATER); }
+        public boolean leaves(Object chunk, Object at) { return ((LevelChunk) chunk).getBlockState((BlockPos) at).is(BlockTags.LEAVES); }
+    };
 
     // ------------------------------------------------------------------ reading (any thread)
 
