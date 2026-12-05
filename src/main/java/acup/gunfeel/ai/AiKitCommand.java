@@ -2,7 +2,6 @@ package acup.gunfeel.ai;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
@@ -21,7 +20,6 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
-import acup.gunfeel.AmmoLock;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -112,16 +110,11 @@ public final class AiKitCommand {
         List<AiBot> bots = bots(c);
         List<Mob> mobs = new ArrayList<>();
         for (AiBot b : bots) mobs.add(b.mob);
-        // a round none of them takes is a mistake, told before anything is changed
         if (kit.ammo != null) {
-            boolean any = false;
-            String why = null;
-            for (AiBot b : bots) {
-                String w = cannotLoad(b.mob.getMainHandItem(), kit.ammo);
-                any |= w == null;
-                if (why == null) why = w;
-            }
-            if (!any) throw bad(why);
+            List<@Nullable String> reasons = new ArrayList<>();
+            for (AiBot b : bots) reasons.add(cannotLoad(b.mob.getMainHandItem(), kit.ammo));
+            String why = AiKitBase.noneLoads(reasons);
+            if (why != null) throw bad(why);
         }
         String told = kit.putOn(mobs);
         int n = bots.size();
@@ -143,26 +136,21 @@ public final class AiKitCommand {
             StringBuilder told = new StringBuilder();
             if (armor != null) {
                 for (Mob m : mobs) dress(m, armor);
-                List<String> pieces = new ArrayList<>();
-                boolean bare = true;
+                String[] names = new String[4];
                 for (int i = 0; i < 4; i++) {
                     if (armor[i] == null) continue;
-                    bare &= armor[i] == Items.AIR;
-                    pieces.add(armor[i] == Items.AIR ? "no " + AiKit.SLOTS[i] + " piece" : BuiltInRegistries.ITEM.getKey(armor[i]).getPath());
+                    names[i] = armor[i] == Items.AIR ? "" : BuiltInRegistries.ITEM.getKey(armor[i]).getPath();
                 }
-                told.append(bare && pieces.size() == 4 ? ", no armour" : ", wearing " + String.join(", ", pieces));
+                told.append(AiKitBase.armorTold(names));
             }
             if (ammo != null) {
-                int loaded = 0;
-                Map<String, Integer> not = new LinkedHashMap<>();
+                List<@Nullable String> reasons = new ArrayList<>();
                 for (Mob m : mobs) {
                     AiBot bot = AiBots.get(m);
                     String why = bot == null ? "is no AI mob" : load(bot, ammo);
-                    if (why == null) loaded++;
-                    else not.merge(why, 1, Integer::sum);
+                    reasons.add(why);
                 }
-                if (loaded > 0) told.append(", ").append(loaded == mobs.size() ? "" : loaded + " ").append("loading ").append(ammo);
-                not.forEach((why, n) -> told.append("; ").append(n).append(" keep").append(n == 1 ? "s its" : " their").append(" rounds: ").append(why));
+                told.append(AiKitBase.ammoTold(ammo, reasons));
             }
             if (role != null) {
                 AiRole given = AiRole.named(role);
@@ -170,7 +158,7 @@ public final class AiKitCommand {
                     AiBot bot = AiBots.get(m);
                     if (bot != null) AiRoles.assign(bot, given);
                 }
-                told.append(given == null ? ", their roles by their guns" : ", role " + given.word());
+                told.append(AiKitBase.roleTold(given));
             }
             return told.toString();
         }
