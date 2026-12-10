@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## X2705
 
 - The hands now follow the gun's moving parts through more reloads and
   inspections: the FatMan (handle, then the mini nuke), the flare gun (flare and
