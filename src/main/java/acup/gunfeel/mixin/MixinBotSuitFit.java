@@ -37,9 +37,11 @@ public abstract class MixinBotSuitFit {
             + "Lcom/hbm/client/render/ArmorWorldRenderer$Bone;Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;"
             + "Lnet/minecraft/resources/Identifier;IFII)V";
 
-    /** the pose a split limb's mesh is entered from (its parent's), on the render thread; null for any other limb */
+    /** the pose a split limb's mesh is entered from (its parent's), on the render thread; set only while gunfeel$split */
     @Unique
-    private static Matrix4f gunfeel$parent;
+    private static final Matrix4f gunfeel$parent = new Matrix4f();
+    @Unique
+    private static boolean gunfeel$split;
 
     @ModifyVariable(method = "fit", at = @At("HEAD"), argsOnly = true, require = 1)
     private static ModelPart gunfeel$wholeLimb(ModelPart limb) {
@@ -49,8 +51,8 @@ public abstract class MixinBotSuitFit {
     @WrapOperation(method = LIMB, require = 1, at = @At(value = "INVOKE",
             target = "Lcom/hbm/client/render/ArmorWorldRenderer;enterFrame(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart;Lcom/hbm/client/render/ArmorWorldRenderer$Bone;Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"))
     private static void gunfeel$enter(PoseStack pose, ModelPart limb, ArmorWorldRenderer.Bone bone, HumanoidRenderState state, Operation<Void> original) {
-        gunfeel$parent = BotModel.lower(limb) != null && state.entityType != net.minecraft.world.entity.EntityTypes.ARMOR_STAND
-                ? new Matrix4f(pose.last().pose()) : null;
+        gunfeel$split = BotModel.lower(limb) != null && state.entityType != net.minecraft.world.entity.EntityTypes.ARMOR_STAND;
+        if (gunfeel$split) gunfeel$parent.set(pose.last().pose());
         original.call(pose, limb, bone, state);
     }
 
@@ -60,9 +62,13 @@ public abstract class MixinBotSuitFit {
             Operation<Void> original, @Local(argsOnly = true) HFRWavefrontObject mesh, @Local(argsOnly = true) ModelPart limb,
             @Local(argsOnly = true) ArmorWorldRenderer.Bone bone, @Local(argsOnly = true, ordinal = 1) int group,
             @Local(argsOnly = true, ordinal = 2) int light, @Local(argsOnly = true, ordinal = 3) int tint) {
-        Matrix4f parent = gunfeel$parent;
-        gunfeel$parent = null;
-        SuitBend.Bent bent = parent == null || !SuitBend.on ? null : SuitBend.bent(parent, limb, pose.last().pose());
+        boolean split = gunfeel$split;
+        gunfeel$split = false;
+        SuitBend.Drawing bent = split && SuitBend.on ? SuitBend.Drawing.take() : null;
+        if (bent != null && !SuitBend.bent(gunfeel$parent, limb, pose.last().pose(), bent.turn, bent.pivot)) {
+            bent.free();
+            bent = null;
+        }
         if (bent == null) {
             // a straight limb: its piece drawn by the GPU (ArmorInstances); where the hits on the model are taken it is
             // still submitted, to be measured only
@@ -71,11 +77,7 @@ public abstract class MixinBotSuitFit {
             return;
         }
         boolean smoothing = mesh.smoothing();
-        SuitBend.Cut cut = SuitBend.cut(mesh.groups[group], smoothing, bent.plane());
-        original.call(collector, pose, type, (SubmitNodeCollector.CustomGeometryRenderer) (p, buffer) -> {
-            SuitBend.draw(cut, p, buffer, light, tint, smoothing, bent.turn(), bent.pivot());
-            if (SuitBend.capture != null) SuitBend.record(bone.name(), mesh.groups[group], smoothing, cut, p, bent,
-                    net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position());
-        });
+        var piece = mesh.groups[group];
+        original.call(collector, pose, type, bent.of(SuitBend.cut(piece, smoothing, bent.pivot.y), piece, bone.name(), light, tint, smoothing));
     }
 }
