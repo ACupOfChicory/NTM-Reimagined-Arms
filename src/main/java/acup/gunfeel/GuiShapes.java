@@ -18,6 +18,8 @@ public final class GuiShapes extends ShapeMesh implements GuiElementRenderState 
     private final Matrix3x2f pose;
     private ScreenRectangle rectangle;
     private int bx, by, bw, bh;
+    // the rectangle ShapeMesh.cover gives, made once
+    private final int[] box = new int[4];
 
     public GuiShapes(GuiGraphicsExtractor g) {
         pose = new Matrix3x2f(g.pose());
@@ -54,18 +56,8 @@ public final class GuiShapes extends ShapeMesh implements GuiElementRenderState 
 
     @Override
     public ScreenRectangle bounds() {
-        int x = 0, y = 0, w = 0, h = 0;
-        if (n != 0) {
-            // JOML 1.10.8 transformPosition: two multiplications, addition, addition (no FMA).
-            float ax = tx(minX, minY), ay = ty(minX, minY), bx = tx(maxX, maxY), by = ty(maxX, maxY);
-            float cx = tx(minX, maxY), cy = ty(minX, maxY), dx = tx(maxX, minY), dy = ty(maxX, minY);
-            float x0 = Math.min(Math.min(ax, bx), Math.min(cx, dx)), y0 = Math.min(Math.min(ay, by), Math.min(cy, dy));
-            float x1 = Math.max(Math.max(ax, bx), Math.max(cx, dx)), y1 = Math.max(Math.max(ay, by), Math.max(cy, dy));
-            x = (int) Math.floor(x0);
-            y = (int) Math.floor(y0);
-            w = (int) Math.ceil(x1 - x0) + 1;
-            h = (int) Math.ceil(y1 - y0) + 1;
-        }
+        cover(pose.m00(), pose.m01(), pose.m10(), pose.m11(), pose.m20(), pose.m21(), box);
+        int x = box[0], y = box[1], w = box[2], h = box[3];
         if (rectangle == null || x != bx || y != by || w != bw || h != bh) {
             rectangle = new ScreenRectangle(x, y, w, h);
             bx = x;
@@ -74,13 +66,5 @@ public final class GuiShapes extends ShapeMesh implements GuiElementRenderState 
             bh = h;
         }
         return rectangle;
-    }
-
-    private float tx(float x, float y) {
-        return pose.m00() * x + pose.m10() * y + pose.m20();
-    }
-
-    private float ty(float x, float y) {
-        return pose.m01() * x + pose.m11() * y + pose.m21();
     }
 }

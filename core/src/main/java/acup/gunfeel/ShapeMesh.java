@@ -257,4 +257,29 @@ public class ShapeMesh {
                     ox + px(r1, q1), oy + py(r1, q1), fg, ox + px(r0, i1), oy + py(r0, i1), fg);
         }
     }
+
+    /**
+     * The GUI rectangle the shapes cover under a 2D pose (the m00 to m21 of JOML's Matrix3x2f): x, y, width and height
+     * into out, all 0 with no shapes. Each corner as JOML 1.10.8's transformPosition: two multiplications, addition,
+     * addition (no FMA).
+     */
+    public void cover(float m00, float m01, float m10, float m11, float m20, float m21, int[] out) {
+        int x = 0, y = 0, w = 0, h = 0;
+        if (n != 0) {
+            float ax = m00 * minX + m10 * minY + m20, ay = m01 * minX + m11 * minY + m21;
+            float bx = m00 * maxX + m10 * maxY + m20, by = m01 * maxX + m11 * maxY + m21;
+            float cx = m00 * minX + m10 * maxY + m20, cy = m01 * minX + m11 * maxY + m21;
+            float dx = m00 * maxX + m10 * minY + m20, dy = m01 * maxX + m11 * minY + m21;
+            float x0 = Math.min(Math.min(ax, bx), Math.min(cx, dx)), y0 = Math.min(Math.min(ay, by), Math.min(cy, dy));
+            float x1 = Math.max(Math.max(ax, bx), Math.max(cx, dx)), y1 = Math.max(Math.max(ay, by), Math.max(cy, dy));
+            x = (int) Math.floor(x0);
+            y = (int) Math.floor(y0);
+            w = (int) Math.ceil(x1 - x0) + 1;
+            h = (int) Math.ceil(y1 - y0) + 1;
+        }
+        out[0] = x;
+        out[1] = y;
+        out[2] = w;
+        out[3] = h;
+    }
 }
