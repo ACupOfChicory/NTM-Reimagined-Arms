@@ -1344,8 +1344,8 @@ final class BotStand {
     /** -PsuitBendStand=cost: the cost alone */
     private static final boolean SUIT_COST = System.getProperty("ntmgunfeel.suitBendStand", "").equals("cost");
     private static final List<BotStandHits.Loadout> SUIT_SETS = Arrays.stream(BotStandHits.LOADOUTS).filter(l -> OWN_MODEL.contains(l.name())).toList();
-    /** the suit 100 agents wear for the cost: Steamsuit, NTM's most faces on the limbs */
-    private static final String COST_SUIT = "STEAM";
+    /** the suit 100 agents wear for the cost: Steamsuit, NTM's most faces on the limbs (-PsuitCostSuit=T51: another) */
+    private static final String COST_SUIT = System.getProperty("ntmgunfeel.suitCostSuit", "STEAM");
     private static int suitSet, suitCase, suitFrame;
     /** per suit: the worst of the bent and of the rigid mesh, poke px and gap rays */
     private static final double[] SUIT_WORST = new double[4];

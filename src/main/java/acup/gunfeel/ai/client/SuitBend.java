@@ -54,15 +54,40 @@ public final class SuitBend {
     }
 
     /** the cuts by group (NTM's meshes, dropped with them on a reload) and by plane and shading */
-    private static final Map<GroupObject, Map<Integer, Cut>> CUTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<GroupObject, Planes> CUTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** a group's cuts by plane and shading (the key {@link #cut} makes), replaced whole when one is added */
+    private record Planes(int[] keys, Cut[] cuts) {
+    }
 
     private SuitBend() {
     }
 
     /** the group cut at {@code y = plane} of its own frame (y down the limb), built once */
     public static Cut cut(GroupObject group, boolean smoothing, float plane) {
-        Map<Integer, Cut> byPlane = CUTS.computeIfAbsent(group, g -> new java.util.concurrent.ConcurrentHashMap<>());
-        return byPlane.computeIfAbsent(Math.round(plane * 1000F) * 2 + (smoothing ? 1 : 0), k -> cut(group.name, group.quads(smoothing), group.faceCount(), plane));
+        int key = Math.round(plane * 1000F) * 2 + (smoothing ? 1 : 0);
+        Cut found = find(CUTS.get(group), key);
+        if (found != null) return found;
+        synchronized (CUTS) {
+            Planes planes = CUTS.get(group);
+            found = find(planes, key);
+            if (found != null) return found;
+            Cut cut = cut(group.name, group.quads(smoothing), group.faceCount(), plane);
+            int n = planes == null ? 0 : planes.keys().length;
+            int[] keys = planes == null ? new int[1] : java.util.Arrays.copyOf(planes.keys(), n + 1);
+            Cut[] cuts = planes == null ? new Cut[1] : java.util.Arrays.copyOf(planes.cuts(), n + 1);
+            keys[n] = key;
+            cuts[n] = cut;
+            CUTS.put(group, new Planes(keys, cuts));
+            return cut;
+        }
+    }
+
+    private static @Nullable Cut find(@Nullable Planes planes, int key) {
+        if (planes == null) return null;
+        int[] keys = planes.keys();
+        for (int i = 0; i < keys.length; i++) if (keys[i] == key) return planes.cuts()[i];
+        return null;
     }
 
     /** the faces ({@code quads}: four corners of {@link GroupObject#STRIDE} floats each, a triangle with its last corner twice) cut at y = plane */
@@ -183,29 +208,116 @@ public final class SuitBend {
      * mesh} the mesh's pose on it. Null for a limb not split, or a mesh not standing along the limb.
      */
     public static @Nullable Bent bent(Matrix4fc parent, net.minecraft.client.model.geom.ModelPart limb, Matrix4fc mesh) {
+        Matrix4f turn = new Matrix4f();
+        Vector3f pivot = new Vector3f();
+        return bent(parent, limb, mesh, turn, pivot) ? new Bent(pivot.y, turn, pivot) : null;
+    }
+
+    // bent's and draw's steps, each frame's the same objects: the render thread's alone (NTM's suits are drawn there)
+    private static final PoseStack OWN = new PoseStack(), CHILD = new PoseStack();
+    private static final Matrix4f LIMB = new Matrix4f(), FIT = new Matrix4f(), UNFIT = new Matrix4f(), STRAIGHT = new Matrix4f(), PART = new Matrix4f();
+    private static final Vector3f ALONG = new Vector3f(), DRIFT = new Vector3f(), MOVED = new Vector3f(), P = new Vector3f(), N = new Vector3f();
+    private static final Quaternionf ROTATION = new Quaternionf(), TURN = new Quaternionf();
+    private static final PoseStack.Pose LOWER = new PoseStack.Pose();
+    private static final PoseStack.Pose[] RINGS = new PoseStack.Pose[SEGMENTS + 1];
+
+    static {
+        for (int i = 1; i < SEGMENTS; i++) RINGS[i] = new PoseStack.Pose();
+    }
+
+    /** {@link #bent(Matrix4fc, net.minecraft.client.model.geom.ModelPart, Matrix4fc)} into {@code turn} and {@code pivot} (its y the plane): false for none */
+    public static boolean bent(Matrix4fc parent, net.minecraft.client.model.geom.ModelPart limb, Matrix4fc mesh, Matrix4f turn, Vector3f pivot) {
         net.minecraft.client.model.geom.ModelPart lower = BotModel.lower(limb);
-        if (lower == null) return null;
-        PoseStack own = new PoseStack();
-        limb.translateAndRotate(own);
-        Matrix4f limbPose = new Matrix4f(parent).mul(own.last().pose());
+        if (lower == null) return false;
+        OWN.setIdentity();
+        limb.translateAndRotate(OWN);
+        Matrix4f limbPose = LIMB.set(parent).mul(OWN.last().pose());
         // the mesh's frame in the limb's: NTM's fit, a move and a scale
-        Matrix4f fit = limbPose.invert(new Matrix4f()).mul(mesh);
-        Matrix4f unfit = fit.invert(new Matrix4f());
-        Vector3f along = unfit.transformDirection(new Vector3f(0F, 1F, 0F)).normalize();
-        if (!(along.y > 0.999F)) return null;
-        PoseStack child = new PoseStack();
-        lower.translateAndRotate(child);
+        Matrix4f fit = limbPose.invert(FIT).mul(mesh);
+        Matrix4f unfit = fit.invert(UNFIT);
+        Vector3f along = unfit.transformDirection(ALONG.set(0F, 1F, 0F)).normalize();
+        if (!(along.y > 0.999F)) return false;
+        CHILD.setIdentity();
+        lower.translateAndRotate(CHILD);
         // the lower part's move from where it hangs straight (its initial pose) to where it is now
         var rest = lower.getInitialPose();
-        Matrix4f straight = new Matrix4f().translation(rest.x() / 16F, rest.y() / 16F, rest.z() / 16F)
-                .rotate(new Quaternionf().rotationZYX(rest.zRot(), rest.yRot(), rest.xRot())).scale(rest.xScale(), rest.yScale(), rest.zScale());
-        Matrix4f turn = new Matrix4f(unfit).mul(child.last().pose()).mul(straight.invert()).mul(fit);
+        Matrix4f straight = STRAIGHT.translation(rest.x() / 16F, rest.y() / 16F, rest.z() / 16F)
+                .rotate(ROTATION.rotationZYX(rest.zRot(), rest.yRot(), rest.xRot())).scale(rest.xScale(), rest.yScale(), rest.zScale());
+        turn.set(unfit).mul(CHILD.last().pose()).mul(straight.invert()).mul(fit);
         // the cut where the joint is straight: a clip that moves the part does not move the cut (nor make a new one)
-        Vector3f pivot = unfit.transformPosition(new Vector3f(rest.x() / 16F, rest.y() / 16F, rest.z() / 16F));
-        return new Bent(pivot.y, turn, pivot);
+        unfit.transformPosition(pivot.set(rest.x() / 16F, rest.y() / 16F, rest.z() / 16F));
+        return true;
     }
 
     // ---------------------------------------------------------------- drawing
+
+    /**
+     * A bent limb's piece as submitted (MixinBotSuitFit), drawn later in the frame (the feature's build): the joint, the
+     * cut, the light and the colour kept on it till then. Once drawn it is free for the next limb, so a frame makes none
+     * after the first; one submitted and never drawn is left to the collector.
+     */
+    public static final class Drawing implements net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer {
+        private static final java.util.ArrayDeque<Drawing> FREE = new java.util.ArrayDeque<>();
+        /** the joint: the lower part's turn and its pivot (its y the plane cut at) */
+        public final Matrix4f turn = new Matrix4f();
+        public final Vector3f pivot = new Vector3f();
+        private @Nullable Cut cut;
+        private @Nullable GroupObject group;
+        private String bone = "";
+        private int light, color;
+        private boolean smoothing, taken;
+
+        private Drawing() {
+        }
+
+        /** a free one (its joint to be set by {@link SuitBend#bent(Matrix4fc, net.minecraft.client.model.geom.ModelPart, Matrix4fc, Matrix4f, Vector3f)}) */
+        public static Drawing take() {
+            Drawing d;
+            synchronized (FREE) {
+                d = FREE.poll();
+            }
+            if (d == null) d = new Drawing();
+            d.taken = true;
+            return d;
+        }
+
+        /** back unused */
+        public void free() {
+            cut = null;
+            group = null;
+            if (!taken) return;
+            taken = false;
+            synchronized (FREE) {
+                FREE.push(this);
+            }
+        }
+
+        /** the piece to draw: NTM's group of the suit's mesh cut at the joint, as NTM would draw it whole */
+        public Drawing of(Cut cut, GroupObject group, String bone, int light, int color, boolean smoothing) {
+            this.cut = cut;
+            this.group = group;
+            this.bone = bone;
+            this.light = light;
+            this.color = color;
+            this.smoothing = smoothing;
+            return this;
+        }
+
+        @Override
+        public void render(PoseStack.Pose pose, VertexConsumer buffer) {
+            Cut c = cut;
+            GroupObject g = group;
+            if (c == null || g == null) return;
+            try {
+                draw(c, pose, buffer, light, color, smoothing, turn, pivot);
+                if (capture != null) record(bone, g, smoothing, c, pose, new Bent(pivot.y, turn, pivot),
+                        net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position());
+            } finally {
+                free();
+            }
+        }
+    }
+
 
     /**
      * The cut group drawn: its upper half in {@code pose}, the lower one in {@code pose} times {@code bend} (the lower
@@ -214,24 +326,22 @@ public final class SuitBend {
     public static void draw(Cut cut, PoseStack.Pose pose, VertexConsumer buffer, int light, int color, boolean smoothing, Matrix4fc bend,
             Vector3fc pivot) {
         if (cut.upper() != null) cut.upper().emit(pose, buffer, light, color, smoothing);
-        PoseStack lower = new PoseStack();
-        lower.last().set(pose);
-        lower.mulPose(new Matrix4f(bend));
-        if (cut.lower() != null) cut.lower().emit(lower.last(), buffer, light, color, smoothing);
+        PoseStack.Pose lower = LOWER;
+        lower.set(pose);
+        lower.mulPose(bend);
+        if (cut.lower() != null) cut.lower().emit(lower, buffer, light, color, smoothing);
         if (!band || cut.seamEdges() == 0) return;
         float[] seam = cut.seam();
         int edges = 0;
-        Vector3f p = new Vector3f(), n = new Vector3f();
+        Vector3f p = P, n = N;
         for (int e = 0; e < seam.length; e += 2 * STRIDE) if (opens(bend, seam, e, p)) edges++;
         if (edges == 0) return;
-        PoseStack.Pose[] rings = new PoseStack.Pose[SEGMENTS + 1];
+        PoseStack.Pose[] rings = RINGS;
         rings[0] = pose;
-        rings[SEGMENTS] = lower.last();
+        rings[SEGMENTS] = lower;
         for (int i = 1; i < SEGMENTS; i++) {
-            PoseStack s = new PoseStack();
-            s.last().set(pose);
-            s.mulPose(partway(bend, pivot, (float) i / SEGMENTS));
-            rings[i] = s.last();
+            rings[i].set(pose);
+            rings[i].mulPose(partway(bend, pivot, (float) i / SEGMENTS, PART));
         }
         // NTM's own block of vertices when the buffer has it
         com.hbm.interfaces.injected.IBufferBuilderExtension block = buffer instanceof com.hbm.interfaces.injected.IBufferBuilderExtension fast
@@ -248,6 +358,7 @@ public final class SuitBend {
             }
         }
         if (block != null) block.hbm$endBlock();
+        rings[0] = null;
     }
 
     private static void vertex(VertexConsumer buffer, com.hbm.interfaces.injected.@Nullable IBufferBuilderExtension block, PoseStack.Pose pose, float[] d, int i,
@@ -279,9 +390,18 @@ public final class SuitBend {
      * pivot, and what it moves the pivot by (none for a joint's hinge) t of the way
      */
     static Matrix4f partway(Matrix4fc m, Vector3fc pivot, float t) {
-        Quaternionf q = new Quaternionf().slerp(m.getNormalizedRotation(new Quaternionf()), t);
-        Vector3f drift = m.transformPosition(new Vector3f(pivot)).sub(pivot).mul(t);
-        return new Matrix4f().translation(new Vector3f(pivot).add(drift)).rotate(q).translate(new Vector3f(pivot).negate());
+        return partway(m, pivot, t, new Matrix4f(), new Quaternionf(), new Quaternionf(), new Vector3f(), new Vector3f());
+    }
+
+    /** {@link #partway(Matrix4fc, Vector3fc, float)} into {@code into}, on the render thread's own steps */
+    private static Matrix4f partway(Matrix4fc m, Vector3fc pivot, float t, Matrix4f into) {
+        return partway(m, pivot, t, into, TURN, ROTATION, DRIFT, MOVED);
+    }
+
+    private static Matrix4f partway(Matrix4fc m, Vector3fc pivot, float t, Matrix4f into, Quaternionf q, Quaternionf whole, Vector3f drift, Vector3f moved) {
+        q.identity().slerp(m.getNormalizedRotation(whole), t);
+        m.transformPosition(drift.set(pivot)).sub(pivot).mul(t);
+        return into.translation(moved.set(pivot).add(drift)).rotate(q).translate(-pivot.x(), -pivot.y(), -pivot.z());
     }
 
     // ---------------------------------------------------------------- the stand's record

@@ -354,6 +354,8 @@ neoForge {
             // (BotAnimator.lowMoves), to set the two side by side
             providers.gradleProperty("botLowMoves").orNull?.let { systemProperty("ntmgunfeel.botLowMoves", it) }
             systemProperty("ntmgunfeel.suitBendNoBand",providers.gradleProperty("suitBendNoBand").isPresent.toString())
+            // -PsuitCostSuit=<name>: the cost's suit (BotStandHits.LOADOUTS' name, e.g. T51) instead of Steamsuit
+            providers.gradleProperty("suitCostSuit").orNull?.let { systemProperty("ntmgunfeel.suitCostSuit", it) }
             // -PbotStandJfr: a flight recording of the run beside its table
             if(providers.gradleProperty("botStandJfr").isPresent) jvmArgument("-XX:StartFlightRecording=filename=${root.resolve("notes/ai/bot-stand/$label.jfr").path},settings=profile,dumponexit=true")
             providers.gradleProperty("mobBenchFps").orNull?.let { systemProperty("ntmgunfeel.benchFps",it) }
