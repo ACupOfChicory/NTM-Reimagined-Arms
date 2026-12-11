@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The AI check's step up a block walking back: an AI mob with no mind of its own aims ahead (north) and walks to a
  * place 5 blocks behind it up a ledge a block high that starts 2 blocks behind it; straight back, to its side, and back
- * and aside. Each once with its jumps pushed the way it faces, as before (AiMoveControl.steerJumps off: it jumped where
+ * and aside. Each once with its jumps pushed the way it faces, as before (AiLegs.steerJumps off: it jumped where
  * it stood, the owner's fight; the guard, a few jumps with no way made, turns it to its path), then as now. Counted:
  * whether it got there and when, its jumps, the times it was stuck.
  */
@@ -66,7 +66,7 @@ final class AiCheckStep {
         wasOnGround = on;
         if (reachedAt < 0 && bot.mover.arrived() && mob.getY() > y + 0.9) reachedAt = ticks;
         if (ticks < RUN) return false;
-        rounds.add(new int[] { round / 2, AiMoveControl.steerJumps ? 1 : 0, reachedAt, jumps, bot.mover.stuckJumps });
+        rounds.add(new int[] { round / 2, AiLegs.steerJumps ? 1 : 0, reachedAt, jumps, bot.mover.stuckJumps });
         mob.discard();
         mob = null;
         if (round + 1 >= WAYS.length * 2) return finish();
@@ -84,7 +84,7 @@ final class AiCheckStep {
         reachedAt = -1;
         wasOnGround = true;
         int[] w = WAYS[r / 2];
-        AiMoveControl.steerJumps = r % 2 == 1;
+        AiLegs.steerJumps = r % 2 == 1;
         BlockState stone = Blocks.STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         for (int x = X0; x < X0 + SIZE; x++)
             for (int z = Z0; z < Z0 + SIZE; z++) {
@@ -110,7 +110,7 @@ final class AiCheckStep {
     }
 
     private boolean finish() {
-        AiMoveControl.steerJumps = true;
+        AiLegs.steerJumps = true;
         if (mob != null) mob.discard();
         boolean nowOk = true, beforeUp = true;
         int beforeStuck = 0;

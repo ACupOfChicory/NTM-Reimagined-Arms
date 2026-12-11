@@ -51,6 +51,12 @@ public final class AiBots {
             this.level = level;
             this.voxels = new LiveVoxels(level);
         }
+
+        @Override
+        void looked() {
+            targetList.clear();
+            for (int i = 0; i < targetCount; i++) targetList.add((LivingEntity) EntityBody.entity(targets[i]));
+        }
     }
 
     /** the level's own, null before its first AI mob (core's AiBotsBase.LEVELS) */
@@ -128,9 +134,7 @@ public final class AiBots {
      * says whom each fights) and the stands' tagged targets
      */
     static List<LivingEntity> targets(PerLevel l, long tick) {
-        if (!AiBotsBase.targets(l, l.level, tick)) return l.targetList;
-        l.targetList.clear();
-        for (int i = 0; i < l.targetCount; i++) l.targetList.add((LivingEntity) EntityBody.entity(l.targets[i]));
+        AiBotsBase.targets(l, l.level, tick);
         return l.targetList;
     }
 
@@ -179,36 +183,24 @@ public final class AiBots {
             acup.gunfeel.EuphImmunity.forget(b.mob);
         }
         l.bots.values().removeIf(b -> b.mob.isRemoved());
-        double r = radius(), r2 = r * r;
-        for (AiBot b : l.bots.values()) {
-            // here, between the mobs' ticks: a goal set must not change while it ticks
-            AiAdapter.strip(b);
-            // a player in any mode but spectator (an operator watching in creative too), or a stand's tagged target
-            boolean near = awake;
-            for (Player p : level.players()) {
-                if (p.isSpectator()) continue;
-                double dx = p.getX() - b.mob.getX(), dz = p.getZ() - b.mob.getZ();
-                if (dx * dx + dz * dz <= r2) {
-                    near = true;
-                    break;
-                }
-            }
-            if (!near) for (LivingEntity t : targets(l, level.getGameTime())) {
-                if (get(t) != null) continue;
-                double dx = t.getX() - b.mob.getX(), dz = t.getZ() - b.mob.getZ();
-                if (dx * dx + dz * dz <= r2) {
-                    near = true;
-                    break;
-                }
-            }
-            if (b.active && !near) {
-                b.gunner.release();
-                b.mover.pause();
-                if (b.brain != null) b.brain.sleep(b, level.getGameTime());
-            }
-            b.active = near;
-        }
+        // who thinks (core's AiBotsBase.wake)
+        AiBotsBase.wake(l, level, acup.gunfeel.host.Worlds.entities(level), level.getGameTime(), radius(), awake, REST);
     }
+
+    /** the game's part as an AI mob wakes or rests: its goal set, its brain */
+    private static final AiBotsBase.Rest<AiBot> REST = new AiBotsBase.Rest<>() {
+        @Override
+        public void strip(AiBot b) {
+            AiAdapter.strip(b);
+        }
+
+        @Override
+        public void sleep(AiBot b, long tick) {
+            b.gunner.release();
+            b.mover.pause();
+            if (b.brain != null) b.brain.sleep(b, tick);
+        }
+    };
 
     private static void claimGone(PerLevel l, int id) {
         AiBotsBase.claimGone(l, id);

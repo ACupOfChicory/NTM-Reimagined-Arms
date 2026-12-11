@@ -43,6 +43,10 @@ final class AiBotsBase {
         int targetCount;
         /** when they were looked up; MIN_VALUE: look them up at the next asking */
         long targetsTick = Long.MIN_VALUE;
+
+        /** the targets were looked up just now (the version keeps its own list of them) */
+        void looked() {
+        }
     }
 
     /** the targets are looked up again after this many ticks */
@@ -88,6 +92,7 @@ final class AiBotsBase {
         }
         java.util.Arrays.fill(TAGGED, 0, n, null);
         for (AiBotBase b : l.bots.values()) if (b.body.alive() && b.body.team() != null && !hasTarget(l, b.body)) addTarget(l, b.body);
+        l.looked();
     }
 
     private static void addTarget(PerLevelBase<?> l, Body b) {
@@ -99,6 +104,59 @@ final class AiBotsBase {
     private static boolean hasTarget(PerLevelBase<?> l, Body b) {
         for (int i = 0; i < l.targetCount; i++) if (l.targets[i] == b) return true;
         return false;
+    }
+
+    /** what the version does as its AI mobs wake or rest (wake) */
+    interface Rest<B extends AiBotBase> {
+        /** between the mobs' ticks: a goal set must not change while it ticks */
+        void strip(B b);
+
+        /** no one near any more: it lets go of its gun, stops, and its brain rests */
+        void sleep(B b, long tick);
+    }
+
+    // the players, taken for one wake (server thread), let go after
+    private static Body[] WAKE_PLAYERS = new Body[16];
+
+    /**
+     * Which AI mobs think (once a second): those with a player in any mode but spectator (an operator watching in
+     * creative too) within r blocks across, or a target that is no AI mob (a stand's tagged one), or all of them while
+     * the stands keep them awake. One that was thinking with no one near lets go of its gun and stops; its brain rests.
+     */
+    static <B extends AiBotBase> void wake(PerLevelBase<B> l, Object level, EntityView view, long tick, double r, boolean awake, Rest<B> rest) {
+        int np;
+        while ((np = view.players(WAKE_PLAYERS)) < 0) WAKE_PLAYERS = new Body[Math.max(-np, WAKE_PLAYERS.length * 2)];
+        Body[] ps = WAKE_PLAYERS;
+        try {
+            double r2 = r * r;
+            for (B b : l.bots.values()) {
+                rest.strip(b);
+                boolean near = awake;
+                double bx = b.body.x(), bz = b.body.z();
+                for (int i = 0; i < np && !near; i++) {
+                    Body p = ps[i];
+                    if (p.spectator()) continue;
+                    double dx = p.x() - bx, dz = p.z() - bz;
+                    if (dx * dx + dz * dz <= r2) near = true;
+                }
+                if (!near) {
+                    if (targetsDue(l, tick)) targets(l, tick, view);
+                    for (int i = 0; i < l.targetCount; i++) {
+                        Body t = l.targets[i];
+                        if (of(level, t) != null) continue;
+                        double dx = t.x() - bx, dz = t.z() - bz;
+                        if (dx * dx + dz * dz <= r2) {
+                            near = true;
+                            break;
+                        }
+                    }
+                }
+                if (b.active && !near) rest.sleep(b, tick);
+                b.active = near;
+            }
+        } finally {
+            java.util.Arrays.fill(ps, 0, np, null);
+        }
     }
 
     /** the stands: look the targets up at the next asking, not within the second */
