@@ -18,6 +18,28 @@ public record Gl54Casing(boolean present, int tick, double front, double height,
     // How fast the case leaves, blocks a tick: Congo Lake's (0.12 sideways, 0.18 up), the one constant for it. The direction is the
     // model's (its animation); the model's own speed is a tenth of this and is not used.
     public static final double SPEED = Math.hypot(0.12, 0.18);
+
+    // Where the model's origin is from the eye (front, height, side + = left; blocks) and the blocks a model unit comes to along
+    // those three, hip-fired and aimed: measured on the stand through the real render (Gl54Probe: o, ux, uy, uz). Aimed, the
+    // view's field of view is narrower and x and y of a unit shrink (0.345 against 0.5). The port itself is the model's
+    // (gl54_casing.json); these only say where the hand holds the model, and follow ItemRenderGl54's hip and aim places.
+    static final double[] HIP_ORIGIN = {1.625, -1.76, -0.72}, HIP_SCALE = {0.5, 0.5, 0.5};
+    static final double[] AIM_ORIGIN = {1.125, -0.7496, 0.0}, AIM_SCALE = {0.5, 0.3451, 0.3451};
+
+    // what the GL-54's animation asks for at a tick of it (the server, Gl54Orchestra), in this order: the muzzle's flash, the
+    // spent case (when the model has one, at its tick), the reload's sound
+    public static final int CUE_FLASH = 1, CUE_EJECT = 2, CUE_RELOAD = 4;
+
+    // the cues of the shot's animation (cycle) or the reload's at this tick of it; the case's tick and presence the model's
+    public static int cues(boolean cycle, boolean reload, int timer, boolean casePresent, int caseTick) {
+        int c = 0;
+        if (cycle) {
+            if (timer == 0) c |= CUE_FLASH;
+            if (casePresent && timer == caseTick) c |= CUE_EJECT;
+        }
+        if (reload && timer == 0) c |= CUE_RELOAD;
+        return c;
+    }
     public static final String RESOURCE = "/assets/ntmgunfeel/models/weapons/gl54_casing.json";
     private static volatile Gl54Casing loaded;
 
@@ -64,6 +86,11 @@ public record Gl54Casing(boolean present, int tick, double front, double height,
     // of the model (units: x left, y up, z forward) put where the hand holds the gun. `origin` is the model's origin from the eye
     // and `scale` the blocks a model unit comes to along front, height and side, as the stand measures the real render
     // (Gl54Probe: the origin and the unit axes in the world's view space; aimed, the view's field of view shrinks x and y).
+    // the case's place from the eye where the hand holds the gun hip-fired or aimed
+    public double[] eyeOffset(boolean aiming) {
+        return eyeOffset(aiming ? AIM_ORIGIN : HIP_ORIGIN, aiming ? AIM_SCALE : HIP_SCALE);
+    }
+
     public double[] eyeOffset(double[] origin, double[] scale) {
         return new double[] {origin[0] + portZ * scale[0], origin[1] + portY * scale[1], origin[2] + portX * scale[2]};
     }

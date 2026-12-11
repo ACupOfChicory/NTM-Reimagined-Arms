@@ -36,6 +36,16 @@ public record GunMag(List<String> mag, String chamber, List<String> want, boolea
         return hasChamber() ? chamber : mag.isEmpty() ? "" : mag.get(0);
     }
 
+    // NTM's HUD line of the gun's grenades: "8+1 / 8", the barrel's as +1
+    public String hudText(int capacity) {
+        return mag.size() + (hasChamber() ? "+1" : "") + " / " + capacity;
+    }
+
+    // whether the wheel's choice of these contents means another magazine than the one in the gun (a reload follows)
+    public boolean swapsFor(List<String> contents) {
+        return !mag.equals(contents);
+    }
+
     public GunMag withWant(List<String> w) {
         return new GunMag(mag, chamber, w, inserted, fresh);
     }

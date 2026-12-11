@@ -56,6 +56,11 @@ public final class MagLogic {
         return new Poured(t, new ArrayList<>(old.subList(Math.max(n, 0), old.size())));
     }
 
+    // whether the wheel may ask for these contents at all: some grenades, no more than a magazine holds
+    public static boolean selectable(List<String> contents) {
+        return !contents.isEmpty() && contents.size() <= CAPACITY;
+    }
+
     // the first slot holding exactly those grenades in that order; -1 for none
     public static int exact(List<List<String>> mags, List<String> contents) {
         if (contents.isEmpty()) return -1;

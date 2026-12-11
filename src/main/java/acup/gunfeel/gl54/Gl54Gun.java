@@ -68,8 +68,7 @@ public final class Gl54Gun {
     // gun's state; -1 for none. A reload is begin + end (+ post when the gun was empty); the cue RELOAD runs begin, RELOAD_END
     // the end and the post.
     public static float reloadFrac(GunAnimation cue, int ticks, GunState state, boolean wasEmpty) {
-        int phase = cue == GunAnimation.RELOAD && state == GunState.RELOADING ? Gl54Hud.PHASE_BEGIN
-                : cue == GunAnimation.RELOAD_END && state == GunState.DRAWING ? Gl54Hud.PHASE_END : Gl54Hud.PHASE_NONE;
+        int phase = Gl54Hud.phase(cue == GunAnimation.RELOAD, state == GunState.RELOADING, cue == GunAnimation.RELOAD_END, state == GunState.DRAWING);
         return Gl54Hud.reloadFrac(phase, ticks, wasEmpty);
     }
 }

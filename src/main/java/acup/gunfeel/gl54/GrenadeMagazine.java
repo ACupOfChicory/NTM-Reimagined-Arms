@@ -84,8 +84,7 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
 
     @Override
     public String reportAmmoStateForHUD(ItemStack stack, Player player) {
-        GunMag g = gun(stack);
-        return g.mag().size() + (g.hasChamber() ? "+1" : "") + " / " + getCapacity(stack);
+        return gun(stack).hudText(getCapacity(stack));
     }
 
     // ---- what a reload does ----
@@ -133,13 +132,13 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
     public boolean choose(ItemStack stack, List<String> contents) {
         GunMag g = gun(stack);
         set(stack, g.withWant(contents));
-        return !g.mag().equals(contents);
+        return g.swapsFor(contents);
     }
 
     // the server: the wheel chose these contents for the held gun (a magazine with exactly them has to be in the inventory)
     public static void select(net.minecraft.server.level.ServerPlayer player, List<String> contents) {
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun) || contents.isEmpty() || contents.size() > MagContents.CAPACITY) return;
+        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun) || !MagLogic.selectable(contents)) return;
         var mag = AmmoLock.primary(stack);
         if (!(mag instanceof GrenadeMagazine grenades)) return;
         for (int c = 0; c < gun.getConfigCount(); c++) if (com.hbm.items.weapon.sedna.ItemGunBaseNT.getState(stack, c) != com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.IDLE) return;
