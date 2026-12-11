@@ -22,6 +22,11 @@ public final class Gl54Hud {
     private Gl54Hud() {
     }
 
+    // the phase of NTM's last animation cue and the gun's state: the cue RELOAD while RELOADING, RELOAD_END while DRAWING
+    public static int phase(boolean reloadCue, boolean reloading, boolean endCue, boolean drawing) {
+        return reloadCue && reloading ? PHASE_BEGIN : endCue && drawing ? PHASE_END : PHASE_NONE;
+    }
+
     // how far a reload is, 0..1, from its phase and the age of the animation in ticks; -1 for none (or for one that is over)
     public static float reloadFrac(int phase, int ticks, boolean wasEmpty) {
         int total = RELOAD_BEGIN + RELOAD_END + (wasEmpty ? RELOAD_EMPTY_POST : 0);
