@@ -66,12 +66,13 @@ val tools: SourceSet = sourceSets.create("tools") {
     java.include("*.java")
 }
 
-// src/checks: the checks, stands, benches and the mob review (runCheck*, runReviewMobs, the client's stands), never in the
-// jar: the dev runs have them as part of the mod (same module, so the same packages), through their own @Mod
-// (CheckMod) and the client's port of checks (ClientChecks, Wiring); the jar has neither, so its port is the empty one
-val checks: SourceSet = sourceSets.create("checks") {
-    java.setSrcDirs(listOf(root.resolve("src/checks/java")))
-    resources.setSrcDirs(listOf(root.resolve("src/checks/resources")))
+// src/dev: what only the dev runs have: the checks, stands, benches and the mob review (runCheck*, runReviewMobs, the
+// client's stands), never in the jar. The dev runs have them as part of the mod (same module, so the same packages),
+// through their own @Mod (CheckMod) and the client's port of checks (ClientChecks, Wiring); the jar has neither, so its
+// port is the empty one
+val dev: SourceSet = sourceSets.create("dev") {
+    java.setSrcDirs(listOf(root.resolve("src/dev/java")))
+    resources.setSrcDirs(listOf(root.resolve("src/dev/resources")))
 }
 
 dependencies {
@@ -105,7 +106,7 @@ neoForge {
     mods {
         register(property("mod.id") as String) {
             sourceSet(sourceSets.main.get())
-            sourceSet(checks)
+            sourceSet(dev)
         }
     }
 
@@ -121,6 +122,8 @@ neoForge {
             systemProperty("ntmgunfeel.armScreenSelfTest",providers.gradleProperty("armScreenSelfTest").isPresent.toString())
             // -PfireTuneSelfTest (TEMPORARY, the owner's F10): the stream's tuning screen in a world (FireTuneCheck)
             systemProperty("ntmgunfeel.fireTuneSelfTest",providers.gradleProperty("fireTuneSelfTest").isPresent.toString())
+            // -PeditorsSelfTest: the editors in the dev client (EditorsCheck): the O key, /gunfeel set|unset, F9 and F10
+            systemProperty("ntmgunfeel.editorsSelfTest",providers.gradleProperty("editorsSelfTest").isPresent.toString())
             systemProperty("ntmgunfeel.weaponSwaySelfTest",providers.gradleProperty("weaponSwaySelfTest").isPresent.toString())
             // -PmachineGlass: windows of real NTM machines are glass (MachineGlassCheck) instead of the smoke check
             systemProperty("ntmgunfeel.machineGlassCheck",providers.gradleProperty("machineGlass").isPresent.toString())
@@ -668,15 +671,15 @@ val ldlStub: SourceSet = sourceSets.create("ldlStub") {
 sourceSets.main {
     compileClasspath += ldlStub.output
 }
-checks.compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
-checks.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
+dev.compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+dev.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
 
 // the tests see what the mod compiles against, the Minecraft client included; and core's contract tests
-// (core/src/testFixtures: what every version's ports must do), which 26.2's tests extend with its own ports; the checks (src/checks) are on its classpath too, for their own tests
+// (core/src/testFixtures: what every version's ports must do), which 26.2's tests extend with its own ports; the dev set (src/dev) is on its classpath too, for their own tests
 sourceSets.test {
     java.srcDir(root.resolve("core/src/testFixtures/java"))
-    compileClasspath += sourceSets.main.get().compileClasspath + checks.output
-    runtimeClasspath += sourceSets.main.get().compileClasspath + checks.output
+    compileClasspath += sourceSets.main.get().compileClasspath + dev.output
+    runtimeClasspath += sourceSets.main.get().compileClasspath + dev.output
 }
 
 tasks.withType<JavaCompile>().configureEach {

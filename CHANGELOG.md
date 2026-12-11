@@ -3,6 +3,13 @@
 ## Unreleased
 
 - Fixed: the client now asks the server again for a smoke cloud whose copy drifted.
+- The gun editor (key O) and the `/gunfeel set`, `/gunfeel unset` and
+  `/gunfeel settings` commands are no longer in the release: they were tools
+  for tuning the mod. A gun's settings and its recoil preset are still set in
+  `config/ntm-gunfeel-guns.properties`, as
+  `hbm\:gun_g3.kickPreset = shotgun`, or for every gun in
+  `config/ntm-gunfeel.properties`. What the editor wrote there, and the presets
+  it saved in `config/ntm-gunfeel-recoil.properties`, stay in effect.
 
 ## X2705
 

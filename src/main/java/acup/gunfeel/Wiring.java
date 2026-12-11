@@ -98,7 +98,7 @@ public final class Wiring implements Ports {
         if (client) put(acup.gunfeel.host.render.RenderPort.class, RenderPortClient.port());
     }
 
-    // ---- checks and stands (src/checks: only the dev runs have them, the jar none). The client's port of them is the
+    // ---- checks and stands (src/dev: only the dev runs have them, the jar none). The client's port of them is the
     // empty one till the check runs' own @Mod (CheckModClient) gives its own here while the mod is made: so it is a slot,
     // not a port in the map, and the game takes it at each call (checks()), never keeps it
     private static volatile ClientChecks checks = ClientChecks.NONE;

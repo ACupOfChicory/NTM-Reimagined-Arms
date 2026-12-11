@@ -49,8 +49,8 @@ class MuzzleWidthTest {
     @Test void theWidthAtTheNozzleIsSeenRoundForEveryFuel() {
         StringBuilder all = new StringBuilder();
         java.util.List<Runnable> checks = new java.util.ArrayList<>();
-        for (int fuel : FireTuneScreen.FUELS) {
-            String name = FireTuneScreen.NAMES[fuel];
+        for (int fuel : FireTuneFile.FUELS) {
+            String name = FireTuneFile.NAMES[fuel];
             FireTuneCheck.standTune("width=0");
             double[] thin = near(fuel);
             FireTuneCheck.standTune("width=1.5");

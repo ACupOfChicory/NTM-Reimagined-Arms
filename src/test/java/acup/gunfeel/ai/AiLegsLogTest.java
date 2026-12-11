@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 
-/** The AI check's legs' record (AiLegsLogBase, in src/checks: the jar has no checks), out of TerrainMapContract as it was. */
+/** The AI check's legs' record (AiLegsLogBase, in src/dev: the jar has no checks), out of TerrainMapContract as it was. */
 class AiLegsLogTest {
     static final int SCENES = 2000;
 

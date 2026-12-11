@@ -60,13 +60,13 @@ class FireTuneShapeTest {
     @Test void eachStreamSettingChangesItsWidthForEveryFuel() {
         StringBuilder all = new StringBuilder();
         java.util.List<Runnable> checks = new java.util.ArrayList<>();
-        for (int fuel : FireTuneScreen.FUELS) {
+        for (int fuel : FireTuneFile.FUELS) {
             FireTuneScreen.reset();
             double[] first = widths(fuel);
             double[] w0 = with("width", "min", fuel), w1 = with("width", "max", fuel);
             double[] f0 = with("open_from", "min", fuel), f1 = with("open_from", "max", fuel);
             double[] o0 = with("open", "min", fuel), o1 = with("open", "max", fuel);
-            String name = FireTuneScreen.NAMES[fuel];
+            String name = FireTuneFile.NAMES[fuel];
             all.append(String.format(Locale.ROOT, "%n%s at 1/5/10 bl: X2223 %s | width %s → %s | open_from %s → %s | open %s → %s", name, text(first), text(w0), text(w1),
                     text(f0), text(f1), text(o0), text(o1)));
             // the least of each is X2223's or narrower, the most wider: by a third of a block at the nozzle (width), by

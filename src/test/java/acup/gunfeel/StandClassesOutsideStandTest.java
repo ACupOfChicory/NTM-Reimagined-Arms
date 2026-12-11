@@ -64,7 +64,7 @@ class StandClassesOutsideStandTest {
 
     @Test
     void theMixinsNameNoClassOfTheChecks() throws IOException {
-        // the checks (src/checks) are not in the jar: a mixin naming one in its code would fail in a player's game
+        // the checks (src/dev) are not in the jar: a mixin naming one in its code would fail in a player's game
         List<String> named = new ArrayList<>();
         try (Stream<Path> files = Files.walk(MIXINS)) {
             for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
@@ -72,11 +72,11 @@ class StandClassesOutsideStandTest {
                 Matcher m = REF.matcher(code);
                 while (m.find()) {
                     String name = m.group(1);
-                    if (Files.exists(Path.of("src/checks/java/acup/gunfeel/" + name.replace('.', '/') + ".java"))) named.add(f.getFileName() + ": " + name);
+                    if (Files.exists(Path.of("src/dev/java/acup/gunfeel/" + name.replace('.', '/') + ".java"))) named.add(f.getFileName() + ": " + name);
                 }
             }
         }
-        assertTrue(Files.isDirectory(Path.of("src/checks/java/acup/gunfeel")));
+        assertTrue(Files.isDirectory(Path.of("src/dev/java/acup/gunfeel")));
         assertEquals(List.of(), named);
     }
 

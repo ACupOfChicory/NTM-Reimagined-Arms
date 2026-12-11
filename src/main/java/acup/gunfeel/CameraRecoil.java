@@ -41,7 +41,7 @@ public final class CameraRecoil {
     @Hook(HookPoint.RECOIL_SHOT)
     public static void addImpulse(float vertical, float horizontal) {
         LocalPlayer holder = Minecraft.getInstance().player;
-        if (holder != null && !GunEditor.replaying) LAST.put(holder.getMainHandItem().getItem(), new float[] {vertical, horizontal});
+        if (holder != null && !Wiring.checks().editorReplaying()) LAST.put(holder.getMainHandItem().getItem(), new float[] {vertical, horizontal});
         CameraKick.makeRoom();
         float min = ReaimTimes.number("cameraScaleMin", 0F);
         boolean aiming = holder != null && com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(holder.getMainHandItem());
