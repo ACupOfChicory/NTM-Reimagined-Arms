@@ -222,7 +222,7 @@ public final class AiBots {
     }
 
     private static void tickBot0(AiBot bot) {
-        if (!bot.active || !acup.gunfeel.compat.Feature.MOB_AI.on() || !(bot.mob.level() instanceof ServerLevel level)) return;
+        if (!bot.active || !(bot.mob.level() instanceof ServerLevel level)) return;
         PerLevel l = of(level);
         if (l == null) return;
         AiBotsBase.tickBot(TICKS, l, bot, level, level.getGameTime());

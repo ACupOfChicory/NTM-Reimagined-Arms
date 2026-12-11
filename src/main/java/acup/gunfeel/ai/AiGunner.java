@@ -168,7 +168,7 @@ public final class AiGunner extends AiGunnerBase {
 
     @Override
     boolean recoilLying() {
-        return acup.gunfeel.compat.Feature.PRONE.on() && acup.gunfeel.Prone.lying(mob);
+        return acup.gunfeel.Prone.lying(mob);
     }
 
     @Override
@@ -181,7 +181,7 @@ public final class AiGunner extends AiGunnerBase {
 
     @Override
     float @Nullable [] rubberDrift() {
-        return acup.gunfeel.compat.Feature.RUBBER_SLUG.on() ? acup.gunfeel.ammo.RubberServer.drift(mob) : null;
+        return acup.gunfeel.ammo.RubberServer.drift(mob);
     }
 
     @Override
@@ -309,7 +309,7 @@ public final class AiGunner extends AiGunnerBase {
             out[B_SPREAD] = b.spread;
             out[B_PROJECTILES_MAX] = b.projectilesMax;
             out[B_DAMAGE_MULT] = b.damageMult;
-            out[B_DUPLEX] = b.projectilesMax > 1 && acup.gunfeel.compat.Feature.DUPLEX.on() && acup.gunfeel.ammo.Duplex.is(b) ? 1F : 0F;
+            out[B_DUPLEX] = b.projectilesMax > 1 && acup.gunfeel.ammo.Duplex.is(b) ? 1F : 0F;
             return true;
         }
 

@@ -251,7 +251,7 @@ public abstract class AiGunnerBase {
             on = AiAim.onTarget(skill, eye[0], eye[1], eye[2], sight.seenYaw, sight.seenPitch, aimX, aimY, aimZ, halfHeight);
         }
         // a rubber slug's confusion swings the aim off (it fires all the same, as it believes it is on)
-        float[] off = rubberDrift();
+        float[] off = acup.gunfeel.compat.Feature.RUBBER_SLUG.on() ? rubberDrift() : null;
         if (off != null) {
             y += off[0];
             p = Math.clamp(p + off[1], -90F, 90F);
@@ -277,7 +277,7 @@ public abstract class AiGunnerBase {
             return;
         }
         AiSkill skill = AiSkill.current();
-        boolean aiming = GUNS.aiming(body, Body.MAIN_HAND), lying = recoilLying();
+        boolean aiming = GUNS.aiming(body, Body.MAIN_HAND), lying = acup.gunfeel.compat.Feature.PRONE.on() && recoilLying();
         for (int i = 0; i < shots; i++) {
             burstShots++;
             drift = AiRecoil.drift(drift, first && i == 0, (float) random.nextGaussian());
@@ -392,13 +392,13 @@ public abstract class AiGunnerBase {
     abstract void countSuppressHold();
 
 
-    /** it lies for its recoil: the prone feature on and it lying (Feature.PRONE, Prone.lying) */
+    /** it lies (Prone.lying), asked only with the prone feature on (Feature.PRONE) */
     abstract boolean recoilLying();
 
     /** the eye it aims from, leaned as it leans (AiLean.eye) */
     abstract void leanEye(double[] out);
 
-    /** a rubber slug's confusion now, {yaw, pitch} degrees, read only with the rubber slug on (null: off) */
+    /** a rubber slug's confusion now, {yaw, pitch} degrees (null: none), asked only with the rubber slug on (Feature.RUBBER_SLUG) */
     abstract float @Nullable [] rubberDrift();
 
     /** the cone kept clear for the gun it holds */
@@ -473,7 +473,7 @@ public abstract class AiGunnerBase {
             double spread = rec[NtmGuns.R_INNATE_SPREAD] + bul[NtmGuns.B_SPREAD] * rec[NtmGuns.R_AMMO_SPREAD] + rec[NtmGuns.R_HIPFIRE_SPREAD];
             double at = spread <= 1e-4 ? 40 : Math.max(8, Math.min(40, 0.5 / spread));
             // buckshot, not a Duplex round's two bullets (a rifle's)
-            if (bul[NtmGuns.B_PROJECTILES_MAX] > 1 && bul[NtmGuns.B_DUPLEX] == 0F) return Math.min(at, 12);
+            if (bul[NtmGuns.B_PROJECTILES_MAX] > 1 && (bul[NtmGuns.B_DUPLEX] == 0F || !acup.gunfeel.compat.Feature.DUPLEX.on())) return Math.min(at, 12);
             GUNS.receiver(body, Body.MAIN_HAND, 1 << NtmGuns.R_BASE_DAMAGE, rec);
             if (rec[NtmGuns.R_BASE_DAMAGE] * bul[NtmGuns.B_DAMAGE_MULT] >= 25 && delay() >= 20) return Math.max(at, 32);
             return at;

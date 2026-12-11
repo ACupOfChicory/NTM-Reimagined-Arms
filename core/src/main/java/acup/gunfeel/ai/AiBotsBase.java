@@ -568,11 +568,12 @@ final class AiBotsBase {
     }
 
     /**
-     * An AI mob's tick (26.2's AiBots.tickBot0, after its checks): the map wanted round it now and then; senses and
+     * An AI mob's tick, with the mob AI's feature on (26.2's AiBots.tickBot0, after its checks): the map wanted round it now and then; senses and
      * memory; a shot that flies close past it is one at it, heard as a hit from where it was fired; its brain, its legs
      * and its gun.
      */
     public static <B extends AiBotBase> void tickBot(Ticks<B> staff, PerLevelBase<B> l, B bot, Object level, long tick) {
+        if (!acup.gunfeel.compat.Feature.MOB_AI.on()) return;
         TacticalMapBase map = staff.map(level);
         if ((tick + bot.body.id()) % 40 == 0) staff.want(level, map, bot);
         targets(l, level, tick);
