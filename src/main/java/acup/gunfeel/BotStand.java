@@ -172,6 +172,7 @@ final class BotStand {
         until = now() + 40;
         changed();
         if (SUITS) startSuits();
+        if (SUIT_HITS) startSuitHits();
         if (BotHandStand.ENABLED) {
             step = 7;
             BotHandStand.start(one);
@@ -208,6 +209,7 @@ final class BotStand {
                 case 6 -> suits();
                 case 7 -> BotHandStand.frame();
                 case 8 -> BotFeelStand.frame();
+                case 9 -> suitHits();
                 default -> {
                 }
             }
@@ -1436,6 +1438,139 @@ final class BotStand {
             }
         }
         setSuitPose();
+    }
+
+    // ---------------------------------------------------------------- the suits' hits on the bent limbs (T51)
+
+    /** -PsuitHitsStand: each suit of its own model in each pose at four turns, shot through (SuitHitsStand) into a file */
+    static final boolean SUIT_HITS = Boolean.getBoolean("ntmgunfeel.suitHitsStand");
+    private static int hitsYaw, hitsFrame, hitsScenes, hitsMoved;
+    private static List<ModelBox> hitsBoxes;
+    private static SuitHitsStand.Shot hitsShot;
+    private static java.io.DataOutputStream hitsOut;
+
+    private static void startSuitHits() {
+        step = 9;
+        suitSet = suitCase = hitsYaw = 0;
+        try {
+            Path f = Path.of(System.getProperty("ntmgunfeel.botStandFile").replace(".tsv", "-hits.bin.gz"));
+            Files.createDirectories(f.getParent());
+            hitsOut = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.util.zip.GZIPOutputStream(Files.newOutputStream(f))));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        setHitsPose();
+    }
+
+    private static void setHitsPose() {
+        var l = SUIT_SETS.get(suitSet);
+        Case cc = CASES[suitCase];
+        float yaw = 90F * hitsYaw;
+        var server = mc().getSingleplayerServer();
+        server.submit(() -> {
+            Mob m = (Mob) server.overworld().getEntity(one.getId());
+            if (suitCase == 0 && hitsYaw == 0) BotStandHits.wear(m, l);
+            m.setYRot(yaw);
+            m.setYBodyRot(yaw);
+            m.setYHeadRot(yaw);
+            m.yRotO = m.yBodyRotO = m.yHeadRotO = yaw;
+            int at = (int) server.overworld().getGameTime();
+            m.setData(AiPose.Sync.TYPE, new AiPose(cc.stance(), (byte) cc.lean(), (byte) 0, at, cc.arms(), AiPose.NONE, 0, (short) 0, AiPose.FIGHT));
+            m.setPose(cc.lying() ? Pose.SWIMMING : cc.stance() == AiPose.CROUCH ? Pose.CROUCHING : Pose.STANDING);
+        }).join();
+        changed();
+        hitsFrame = 0;
+    }
+
+    /**
+     * Each scene settled, a few frames on: the client's boxes of the drawn model shot through, the same boxes four frames
+     * later (or the scene marked as moving), and the server's zone of every other ray met; into the file
+     */
+    private static void suitHits() {
+        if (hitsFrame == 0 && !settled()) return;
+        hitsFrame++;
+        var seen = mc().level.getEntity(one.getId());
+        if (seen == null) throw new IllegalStateException("клиент не видит бота");
+        if (hitsFrame == 6) {
+            hitsBoxes = ModelHits.worldBoxes(seen);
+            return;
+        }
+        if (hitsFrame < 10) return;
+        var l = SUIT_SETS.get(suitSet);
+        Case c = CASES[suitCase];
+        float yaw = 90F * hitsYaw;
+        var boxes = ModelHits.worldBoxes(seen);
+        boolean still = boxes.equals(hitsBoxes);
+        if (!still) hitsMoved++;
+        // the bot's middle: where it stands, 0.9 up, the same in every pose
+        Mob m = one;
+        double cx = m.getX(), cy = m.getY() + 0.9, cz = m.getZ();
+        var shot = SuitHitsStand.shoot(boxes, cx, cy, cz, yaw);
+        if (shot.parts().stream().noneMatch(p -> ModelHitZones.suitZone(p) != null))
+            ClientSmoke.check(false, "попадания костюма " + l.name() + " в позе " + c.name() + ": в коробках нет частей костюма " + shot.parts());
+        int[] asked = SuitHitsStand.serverRays(shot);
+        byte[] zones = new byte[asked.length];
+        var server = mc().getSingleplayerServer();
+        server.submit(() -> {
+            Mob sm = (Mob) server.overworld().getEntity(one.getId());
+            AABB model = sm.getBoundingBox(), box = new AABB(model.minX, model.minY, model.minZ, model.maxX, model.maxY, model.maxZ);
+            double[] from = new double[3], dir = new double[3];
+            for (int i = 0; i < asked.length; i++) {
+                SuitHitsStand.ray(asked[i], cx, cy, cz, yaw, from, dir);
+                Vec3 a = new Vec3(from[0], from[1], from[2]), b = a.add(dir[0], dir[1], dir[2]);
+                var hit = ModelHits.clip(sm, a, b, box);
+                zones[i] = (byte) (hit.isEmpty() ? 0 : ModelHits.head(sm, hit.get()).head() ? 1 : ModelHits.limb(sm, hit.get()) ? 2 : 3);
+            }
+        }).join();
+        String scene = l.name() + "\t" + c.name() + "\t" + (int) yaw;
+        try {
+            SuitHitsStand.write(hitsOut, scene, still, shot, asked, zones);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        // the boxes by part: how many and their bounds together, px from the bot's middle
+        Map<String, double[]> parts = new java.util.TreeMap<>();
+        for (ModelBox b : boxes) {
+            double[] r = parts.computeIfAbsent(b.part(), k -> new double[] { 0, 1e9, 1e9, 1e9, -1e9, -1e9, -1e9 });
+            r[0]++;
+            for (int k = 0; k < 8; k++) {
+                double x = b.x() + (k & 1) * b.ux() + ((k >> 1) & 1) * b.vx() + ((k >> 2) & 1) * b.wx() - cx;
+                double y = b.y() + (k & 1) * b.uy() + ((k >> 1) & 1) * b.vy() + ((k >> 2) & 1) * b.wy() - cy;
+                double z = b.z() + (k & 1) * b.uz() + ((k >> 1) & 1) * b.vz() + ((k >> 2) & 1) * b.wz() - cz;
+                r[1] = Math.min(r[1], x * 16);
+                r[2] = Math.min(r[2], y * 16);
+                r[3] = Math.min(r[3], z * 16);
+                r[4] = Math.max(r[4], x * 16);
+                r[5] = Math.max(r[5], y * 16);
+                r[6] = Math.max(r[6], z * 16);
+            }
+        }
+        for (var e : parts.entrySet()) {
+            double[] r = e.getValue();
+            ROWS.add(String.format(Locale.ROOT, "коробки\t%s\t%s\t%.0f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f", scene, e.getKey(), r[0], r[1], r[2], r[3], r[4], r[5], r[6]));
+        }
+        hitsScenes++;
+        if (++hitsYaw == 4) {
+            hitsYaw = 0;
+            if (++suitCase == CASES.length) {
+                suitCase = 0;
+                if (++suitSet == SUIT_SETS.size()) {
+                    try {
+                        hitsOut.close();
+                    } catch (java.io.IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                    write();
+                    ClientSmoke.check(hitsScenes == SUIT_SETS.size() * CASES.length * 4,
+                            "попадания костюмов: " + hitsScenes + " сцен, коробки двигались между кадрами в " + hitsMoved);
+                    ClientSmoke.check(true, "стенд ботов завершён");
+                    ClientSmoke.finish();
+                    step = -1;
+                    return;
+                }
+            }
+        }
+        setHitsPose();
     }
 
     // ---------------------------------------------------------------- 3. the cost of 100

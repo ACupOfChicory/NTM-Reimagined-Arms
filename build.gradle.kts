@@ -343,6 +343,9 @@ neoForge {
             // -PsuitBendStand: only the suits bent at the knee and the elbow (SuitBend) in every pose and 100 in a
             // suit; =cost: the 100 alone
             providers.gradleProperty("suitBendStand").orNull?.let { systemProperty("ntmgunfeel.suitBendStand",it.ifEmpty { "all" }) }
+            // -PsuitHitsStand: the suits' hits on the bent limbs, each suit in each pose at four turns (SuitHitsStand),
+            // the rays into notes/ai/bot-stand/<name>-hits.bin.gz
+            systemProperty("ntmgunfeel.suitHitsStand",providers.gradleProperty("suitHitsStand").isPresent.toString())
             // -PbotHandStand: only the layer armour at the hands, the agent against the player (BotHandStand)
             if(providers.gradleProperty("botHandStand").isPresent) systemProperty("ntmgunfeel.botHandStand","true")
             // -PbotFeelStand: only how the body moves, frame by frame (BotFeelStand): <name>-feel.tsv, <name>-feel-ticks.tsv
