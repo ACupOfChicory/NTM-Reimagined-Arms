@@ -530,16 +530,9 @@ public final class AiBots {
 
     /** where the foe fell, if under a roof in a building: a place to go through (AiBotsBase.foughtPlace); else null */
     static TargetMemory.@org.jspecify.annotations.Nullable Contact fought(ServerLevel level, LivingEntity victim, long tick) {
-        if (!foughtOn || !AiEntryBase.entryOn() && !AiClearing.on()) return null;
-        TargetMemory.Contact c = AiBotsBase.foughtPlace(TacticalMap.of(level), victim.getId(), victim.getX(), victim.getY(), victim.getZ(), tick);
-        if (c != null) foughtPlaces++;
-        return c;
+        if (!AiBotsBase.foughtWanted(AiClearing.on())) return null;
+        return AiBotsBase.fought(TacticalMap.of(level), victim.getId(), victim.getX(), victim.getY(), victim.getZ(), tick);
     }
-
-    /** foes fallen in a building that those who knew of them went through after (the stands) */
-    public static int foughtPlaces;
-    /** off only for the stands' "before": a foe fallen in a building is forgotten, its building not gone through */
-    static boolean foughtOn = true;
 
     /** one that fights: an AI mob, a player, a stand's target (not a cow) (core's AiBotsBase.fighter) */
     static boolean fighter(LivingEntity e) {

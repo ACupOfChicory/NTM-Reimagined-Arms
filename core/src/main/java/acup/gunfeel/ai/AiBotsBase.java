@@ -742,6 +742,23 @@ final class AiBotsBase {
     /** off only for the stands' "before" */
     public static boolean mateDown = true;
     /** a fall seen this far off at most, blocks (in sight), or heard this near (round a corner, through a door) */
+    /** foes fallen in a building that those who knew of them went through after (the stands) */
+    public static int foughtPlaces;
+    /** off only for the stands' "before": a foe fallen in a building is forgotten, its building not gone through */
+    public static boolean foughtOn = true;
+
+    /** a fallen foe's building is gone through: on, with the entry or the clearing (clearingOn: the version's AiClearing.on()) on */
+    public static boolean foughtWanted(boolean clearingOn) {
+        return foughtOn && (AiEntryBase.entryOn() || clearingOn);
+    }
+
+    /** foughtPlace, counted for the stands when there is one */
+    public static TargetMemory.@Nullable Contact fought(CellSource map, int id, double x, double y, double z, long tick) {
+        TargetMemory.Contact c = foughtPlace(map, id, x, y, z, tick);
+        if (c != null) foughtPlaces++;
+        return c;
+    }
+
     /**
      * Where a foe fell (feet at x y z), if under a roof in a building (AiRooms, not a trench in the open): a place for
      * those who knew of it to go through, as a contact searched for; else null. map: the level's (TacticalMap).
