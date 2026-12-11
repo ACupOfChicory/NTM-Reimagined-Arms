@@ -21,7 +21,7 @@ public record HitReportPayload(List<Entry> entries) implements CustomPacketPaylo
     static final int MAX_ENTRIES = 64, MAX_CLAIMS = 16;
 
     /** the part hit: the body, the head, a limb */
-    public static final byte BODY = 0, HEAD = 1, LIMB = 2;
+    public static final byte BODY = ClientHitRules.BODY, HEAD = ClientHitRules.HEAD, LIMB = ClientHitRules.LIMB;
 
     /** a hit: the mob, the bullet's age at it (ticks from its start), the point, the part */
     public record Claim(int entity, float age, Vec3 point, byte zone) {
