@@ -82,9 +82,11 @@ class RenderPort26RibbonsTest {
         List<String> places = new ArrayList<>();
         for (var instruction : submit.instructions) if (instruction instanceof org.objectweb.asm.tree.MethodInsnNode call) {
             if (call.owner.equals("acup/gunfeel/RenderPort26") && call.name.equals("submitAt")) places.add("ribbons");
-            if (call.owner.equals(tracers.name) && Set.of("makePending", "holes").contains(call.name)) places.add(call.name);
+            // the holes waiting are made by core's queue (HoleQueue.make, K7)
+            if (call.owner.equals("acup/gunfeel/HoleQueue") && call.name.equals("make")) places.add("holeQueue");
+            if (call.owner.equals(tracers.name) && call.name.equals("holes")) places.add(call.name);
         }
-        assertEquals(List.of("ribbons", "makePending", "holes"), places);
+        assertEquals(List.of("ribbons", "holeQueue", "holes"), places);
         List<String> lifecycle = new ArrayList<>();
         for (var instruction : submit.instructions) if (instruction instanceof org.objectweb.asm.tree.MethodInsnNode call) {
             if (call.owner.equals("acup/gunfeel/TracerRibbons") && Set.of("beginFrame", "begin").contains(call.name))
