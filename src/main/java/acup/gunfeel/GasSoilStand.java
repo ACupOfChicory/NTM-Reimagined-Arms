@@ -369,7 +369,7 @@ final class GasSoilStand {
                 float[] t = totals();
                 base = t[0] / Math.max(1e-6F, t[1]);
                 line(String.format(Locale.ROOT, "stir: at age %.0f the shot cloud has %.1f, the other %.1f (ratio %.3f)", t[2], t[0], t[1], base));
-                SmokeClient.matched = SmokeClient.apart = SmokeClient.grids = 0;
+                SmokeClient.COPIES.resetCounts();
                 sStep++;
                 sTick = 0;
             }
@@ -415,7 +415,7 @@ final class GasSoilStand {
                 if (sTick < 120) return;
                 float[] s = totals(), c = clientTotals();
                 line(String.format(Locale.ROOT, "stir: server %.2f at age %.0f, client %.2f at age %.0f; hash checks matched %d, apart %d, grids sent %d",
-                        s[0], s[2], c[0], c[1], SmokeClient.matched, SmokeClient.apart, SmokeClient.grids));
+                        s[0], s[2], c[0], c[1], SmokeClient.COPIES.matched, SmokeClient.COPIES.apart, SmokeClient.COPIES.grids));
                 float rel = Math.abs(s[0] - c[0]) / Math.max(1e-3F, s[0]);
                 ClientSmoke.check(rel < 0.1F, "почва: клиент и сервер сошлись после разгона " + rel);
                 sStep++;
@@ -474,7 +474,7 @@ final class GasSoilStand {
                 if (m[5] < 80) return;
                 holeLine("before", m);
                 hBefore = m[0] / Math.max(1e-6F, m[1]);
-                SmokeClient.matched = SmokeClient.apart = SmokeClient.grids = 0;
+                SmokeClient.COPIES.resetCounts();
                 hStep++;
                 hTick = 0;
             }
@@ -542,8 +542,8 @@ final class GasSoilStand {
                 if (sampled < AFTER.length) return;
                 MS[1] = ms();
                 line(String.format(Locale.ROOT, "hole: server tick %.2f ms before the burst, %.2f while it closed, %.2f after; hash checks matched %d, apart %d, grids sent %d",
-                        msBefore, MS[0], MS[1], SmokeClient.matched, SmokeClient.apart, SmokeClient.grids));
-                ClientSmoke.check(SmokeClient.apart == 0 && SmokeClient.matched > 0, "дым: проверки хэша сошлись " + SmokeClient.matched + "/" + SmokeClient.apart);
+                        msBefore, MS[0], MS[1], SmokeClient.COPIES.matched, SmokeClient.COPIES.apart, SmokeClient.COPIES.grids));
+                ClientSmoke.check(SmokeClient.COPIES.apart == 0 && SmokeClient.COPIES.matched > 0, "дым: проверки хэша сошлись " + SmokeClient.COPIES.matched + "/" + SmokeClient.COPIES.apart);
                 hStep++;
             }
             default -> step++;
@@ -642,7 +642,7 @@ final class GasSoilStand {
                 line(String.format(Locale.ROOT, "feed: first cloud %d at 2 s: densest %.3f, cells at half fill %.0f; the second grenade -> cloud %d, clouds %d",
                         feedId, f[2], f[3], id, feedClouds));
                 ClientSmoke.check(id == feedId && feedClouds == 1, "дым: вторая шашка в облаке подпитала его, не новое " + id + "/" + feedClouds);
-                SmokeClient.matched = SmokeClient.apart = SmokeClient.grids = 0;
+                SmokeClient.COPIES.resetCounts();
                 feedStep++;
             }
             case 1 -> {
@@ -653,11 +653,11 @@ final class GasSoilStand {
                 SmokeClouds.Cloud k = all == null ? null : all.cloud(feedId);
                 float fill = acup.gunfeel.smoke.SmokeKind.SMOKE.fill();
                 line(String.format(Locale.ROOT, "feed: at 14 s fed %.0f times, densest %.3f (fill %.2f), cells at half fill %.0f (%.0f at 2 s), client feeds %d; hash checks matched %d, apart %d, grids sent %d",
-                        f[1], f[2], fill, f[3], feedCells, k == null ? -1 : k.grid.feeds(), SmokeClient.matched, SmokeClient.apart, SmokeClient.grids));
+                        f[1], f[2], fill, f[3], feedCells, k == null ? -1 : k.grid.feeds(), SmokeClient.COPIES.matched, SmokeClient.COPIES.apart, SmokeClient.COPIES.grids));
                 ClientSmoke.check(f[1] == 1 && k != null && k.grid.feeds() == 1, "дым: подпитка одна, у клиента тоже");
                 ClientSmoke.check(f[2] < fill * 1.15F, "дым: подпитанное облако не гуще обычного " + f[2]);
                 ClientSmoke.check(f[3] > feedCells * 2.2F, "дым: подпитанное облако шире " + f[3] + " / " + feedCells);
-                ClientSmoke.check(SmokeClient.apart == 0 && SmokeClient.matched > 0, "дым: подпитка — проверки хэша сошлись " + SmokeClient.matched + "/" + SmokeClient.apart);
+                ClientSmoke.check(SmokeClient.COPIES.apart == 0 && SmokeClient.COPIES.matched > 0, "дым: подпитка — проверки хэша сошлись " + SmokeClient.COPIES.matched + "/" + SmokeClient.COPIES.apart);
                 feedStep++;
             }
             default -> step++;

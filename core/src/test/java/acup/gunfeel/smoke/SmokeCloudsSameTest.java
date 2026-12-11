@@ -447,66 +447,63 @@ class SmokeCloudsSameTest {
 
         // ---- the server
 
-        /**
-         * Lets a cloud out at a point (the cell it is in, or the nearest open one), its bomblets fanned along the
-         * direction the grenade flew. What the GL-54 smoke grenade calls on impact. Returns the cloud's id (the one it fed,
-         * or for a haze where hazes lie as thick as they stack the densest of them: {@link #thickHaze}), or -1 when nothing
-         * came out (smoke off on this server, or the point is shut in).
-         *
-         * @param scale share of the kind's volume (1 = one grenade)
-         */
+        /** 26.2's spawn now: core's burst ({@link SmokeCloudSet#burst}). */
         public static int spawn(ServerLevel level, Vec3 pos, Vec3 direction, SmokeKind kind, float scale) {
             if (!enabled()) return -1;
             Now all = of(level);
             BlockPos origin = BlockPos.containing(pos);
-            float len = across(direction.x, direction.z);
-            float dx = heading(direction.x, len), dz = heading(direction.z, len);
-            // the bomblets ring round a shot straight down or up
-            if (ringed(len, direction.length())) dx = dz = 0F;
-            // where hazes lie as thick as they stack: nothing more (the burst's haze is there)
-            Cloud thick = all.burstHaze(origin, kind);
-            if (thick != null) return thick.id;
-            // in a cloud of its kind: it feeds that one
-            Cloud host = all.host(origin, kind);
-            if (host != null) {
-                Feed f = new Feed(ahead(host), origin.getX(), origin.getY(), origin.getZ(), dx, dz, scale);
-                // a host whose queue is full takes it nowhere: the grenade makes a cloud of its own after all
-                if (host.stir(f)) {
-                    SmokeNet.fed(level, host, f);
-                    return host.id;
-                }
-            }
-            int id = all.nextId();
-            long seed = level.getRandom().nextLong();
-            float[] wind = wind(level);
-            Cloud c = all.create(id, origin, kind, seed, dx, dz, scale, wind[0], wind[1], level.getGameTime());
-            // shut in: nothing comes out, and no older cloud is pushed out for it
-            if (shutIn(c)) return -1;
-            // a cloud past the limit pushes the oldest out; the players who had it are told it is gone
-            all.insert(c, gone -> SmokeNet.ended(level, gone));
-            SmokeNet.spawned(level, c);
-            return id;
+            return all.burst(origin.getX(), origin.getY(), origin.getZ(), direction.x, direction.y, direction.z, kind, scale, all.told(level, origin));
         }
 
-        /**
-         * Feeds a cloud by its id with {@code scale} of its kind's volume let out at a point, whatever its kind (a gas
-         * stream builds its cloud out: {@code acup.gunfeel.gas.ChemClouds}). False (nothing done) when the cloud is gone,
-         * the point is beyond {@link #FEED_REACH} across of its burst cell or out of its grid's height, the cloud is about to
-         * end or has its feeds.
-         */
+        /** 26.2's feed now: core's feedAt ({@link SmokeCloudSet#feedAt}). */
         public static boolean feed(ServerLevel level, int id, Vec3 pos, Vec3 direction, float scale) {
             Now all = get(level);
             if (all == null || !enabled() || !(scale > 0F)) return false;
-            Cloud host = all.feedHost(id);
-            if (host == null) return false;
-            BlockPos at = BlockPos.containing(pos);
-            if (!feedReaches(host, at.getX(), at.getY(), at.getZ())) return false;
-            float len = across(direction.x, direction.z);
-            float dx = heading(direction.x, len), dz = heading(direction.z, len);
-            Feed f = new Feed(ahead(host), at.getX(), at.getY(), at.getZ(), dx, dz, feedScale(scale));
-            if (!host.stir(f)) return false;
-            SmokeNet.fed(level, host, f);
-            return true;
+            return all.feedAt(id, pos.x, pos.y, pos.z, direction.x, direction.z, scale, all.told(level, null));
+        }
+
+        // one for every call, its clouds, level and block set for the call: a burst or a feed makes nothing of its own (the
+        // server's thread only, one call at a time)
+        private static final Told TOLD = new Told();
+
+        private Told told(ServerLevel level, BlockPos origin) {
+            Told t = TOLD;
+            t.all = this;
+            t.level = level;
+            t.origin = origin;
+            return t;
+        }
+
+        private static final class Told implements Burst<Cloud, Feed> {
+            Now all;
+            ServerLevel level;
+            BlockPos origin;
+            @Override
+            public Feed feed(int age, int x, int y, int z, float dirX, float dirZ, float scale) {
+                return new Feed(age, x, y, z, dirX, dirZ, scale);
+            }
+
+            @Override
+            public void fed(Cloud host, Feed f) {
+                SmokeNet.fed(level, host, f);
+            }
+
+            @Override
+            public Cloud create(int id, SmokeKind kind, float dirX, float dirZ, float scale) {
+                long seed = level.getRandom().nextLong();
+                float[] wind = wind(level);
+                return all.create(id, origin, kind, seed, dirX, dirZ, scale, wind[0], wind[1], level.getGameTime());
+            }
+
+            @Override
+            public void ended(Cloud gone) {
+                SmokeNet.ended(level, gone);
+            }
+
+            @Override
+            public void spawned(Cloud c) {
+                SmokeNet.spawned(level, c);
+            }
         }
 
         /** The wind over the level now, {x, z} in blocks a tick ({@link SmokeWind}): none without a sky or under a ceiling. */

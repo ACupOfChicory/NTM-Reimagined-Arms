@@ -67,52 +67,46 @@ public final class WaterSurface {
         return acup.gunfeel.WaterRingGeometry.height(c, u, v);
     }
 
-    // FluidRenderer's corner heights of a cell, {NW, SW, SE, NE}, 0..1 above the cell's floor
-    private static void corners(BlockGetter level, BlockPos pos, FluidState fs, double[] out) {
-        Fluid type = fs.getType();
-        float self = height(level, type, pos);
-        if (self >= 1F) {
-            out[0] = out[1] = out[2] = out[3] = 1;
-            return;
+    // FluidRenderer's corner heights of a cell, {NW, SW, SE, NE}, 0..1 above the cell's floor (core's
+    // WaterSurfaceBase.corners over the cells' heights here, the liquid the cell's)
+    private static void corners(BlockGetter level, int x, int y, int z, FluidState fs, double[] out) {
+        LevelHeights h = HEIGHTS;
+        BlockGetter was = h.level;
+        Fluid wasType = h.type;
+        h.level = level;
+        h.type = fs.getType();
+        try {
+            WaterSurfaceBase.corners(h, x, y, z, out);
+        } finally {
+            h.level = was;
+            h.type = wasType;
         }
-        BlockPos.MutableBlockPos side = SIDE_POS;
-        float n = height(level, type, side.setWithOffset(pos, 0, 0, -1)), s = height(level, type, side.setWithOffset(pos, 0, 0, 1)),
-                e = height(level, type, side.setWithOffset(pos, 1, 0, 0)), w = height(level, type, side.setWithOffset(pos, -1, 0, 0));
-        out[3] = average(level, type, self, n, e, pos, 1, -1);
-        out[0] = average(level, type, self, n, w, pos, -1, -1);
-        out[2] = average(level, type, self, s, e, pos, 1, 1);
-        out[1] = average(level, type, self, s, w, pos, -1, 1);
     }
 
-    // the corner's weighted mean: the diagonal cell (pos + dx, dz) if a side is water, then self, a, b; the sums in the
-    // same order as FluidRenderer, two floats instead of an array
-    private static float average(BlockGetter level, Fluid type, float self, float a, float b, BlockPos pos, int dx, int dz) {
-        if (a >= 1F || b >= 1F) return 1F;
-        float sum = 0F, weight = 0F;
-        if (a > 0F || b > 0F) {
-            float c = height(level, type, SIDE_POS.setWithOffset(pos, dx, 0, dz));
-            if (c >= 1F) return 1F;
-            if (c >= 0.8F) { sum += c * 10F; weight += 10F; } else if (c >= 0F) { sum += c; weight++; }
+    // 26.2's cell heights for the corners: the same liquid above, its own height, solid or not (FluidRenderer's)
+    static final class LevelHeights implements WaterSurfaceBase.Heights {
+        @Nullable BlockGetter level;
+        @Nullable Fluid type;
+
+        @Override
+        public float height(int x, int y, int z) {
+            BlockPos pos = SIDE_POS.set(x, y, z);
+            BlockState state = level.getBlockState(pos);
+            FluidState fs = state.getFluidState();
+            if (type.isSame(fs.getType()))
+                return type.isSame(level.getFluidState(ABOVE_POS.setWithOffset(pos, Direction.UP)).getType()) ? 1F : fs.getOwnHeight();
+            return !state.isSolid() ? 0F : -1F;
         }
-        if (self >= 0.8F) { sum += self * 10F; weight += 10F; } else if (self >= 0F) { sum += self; weight++; }
-        if (a >= 0.8F) { sum += a * 10F; weight += 10F; } else if (a >= 0F) { sum += a; weight++; }
-        if (b >= 0.8F) { sum += b * 10F; weight += 10F; } else if (b >= 0F) { sum += b; weight++; }
-        return sum / weight;
     }
 
-    private static float height(BlockGetter level, Fluid type, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        FluidState fs = state.getFluidState();
-        if (type.isSame(fs.getType()))
-            return type.isSame(level.getFluidState(ABOVE_POS.setWithOffset(pos, Direction.UP)).getType()) ? 1F : fs.getOwnHeight();
-        return !state.isSolid() ? 0F : -1F;
-    }
+    // one for every call, its level and liquid set for the call (the client's main thread, one call at a time)
+    static final LevelHeights HEIGHTS = new LevelHeights();
 
     // Scratch cells, one per role, so a read nested in another never moves the outer one's cell: the cell core reads
-    // (CELLS.fluid), the column's cell handed to corners, corners' and average's side and diagonal cells, height's cell
-    // above, the flow's cell. Like QUEUE and COLUMNS, shared statics: the surface is asked on the client's main thread only,
+    // (CELLS.fluid), the cell the corners' heights read (each side and diagonal in turn), its cell above, the flow's
+    // cell. Like QUEUE and COLUMNS, shared statics: the surface is asked on the client's main thread only,
     // one call at a time (WaterEvents and the blast packet's enqueueWork keep it there).
-    private static final BlockPos.MutableBlockPos TOP_POS = new BlockPos.MutableBlockPos(), SIDE_POS = new BlockPos.MutableBlockPos(),
+    private static final BlockPos.MutableBlockPos SIDE_POS = new BlockPos.MutableBlockPos(),
             ABOVE_POS = new BlockPos.MutableBlockPos(), AT_POS = new BlockPos.MutableBlockPos(), CELL_POS = new BlockPos.MutableBlockPos();
 
     // a ring's reach in cells around its own: as far as it grows and drifts, at most MAX_SPAN
@@ -186,7 +180,7 @@ public final class WaterSurface {
 
         // 26.2: FluidRenderer's corner heights (corners, average, height above)
         @Override public void corners(int x, int y, int z, FluidState s, double[] out) {
-            WaterSurface.corners(level, TOP_POS.set(x, y, z), s, out);
+            WaterSurface.corners(level, x, y, z, s, out);
         }
     }
 }

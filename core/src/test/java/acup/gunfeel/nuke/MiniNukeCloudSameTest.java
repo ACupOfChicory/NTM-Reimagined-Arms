@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.ServerSettings;
 
-// P10d: 26.2's MiniNukeCloud before (Old) and after (Now, over core's MiniNukeCloudBase marks and palettes) word for
+// P10d: 26.2's MiniNukeCloud before (Old) and after (Now, over core's MiniNukeCloudBase marks, palettes and its muke's
+// cloud and waste sizes, mukeCloud and mukeWaste) word for
 // word, but for on, takes, spawn and passing (the same text both sides), on stand-ins of the game's level, NTM's cloud,
 // its palettes and the waste's pass. Hints, muke packets and wastes at times and distances right at HINT_RANGE,
 // MERGE_RANGE and MERGE_TICKS (below, at, above), over several levels; after each call the result, the log (the time
@@ -319,12 +320,8 @@ class MiniNukeCloudSameTest {
         // where the cloud would not be seen (cloudSeen), NTM's packet goes out as it is
         public static boolean fromMuke(ServerLevel level, double x, double y, double z, boolean tiny, boolean balefire) {
             if (!cloudSeen(level, x, z)) return false;
-            long time = level.getGameTime();
-            if (tiny) {
-                if (!joinsVolley(level, x, y, z, time)) cloud(level, x, y, z, TINY_VOLLEY_SIZE, balefire);
-            } else {
-                cloud(level, x, y, z, sizeAt(level, x, y, z, time), balefire);
-            }
+            float size = mukeCloud(level, x, y, z, tiny, level.getGameTime());
+            if (!Float.isNaN(size)) cloud(level, x, y, z, size, balefire);
             return true;
         }
 
@@ -367,10 +364,8 @@ class MiniNukeCloudSameTest {
         // rays, no harm and no sound. Server key miniNukeWaste (true)
         public static void waste(ServerLevel level, double x, double y, double z, boolean tiny) {
             if (!ReaimTimes.flag("miniNukeWaste", true)) return;
-            long time = level.getGameTime();
-            if (tiny && wasteJoins(level, x, y, z, time)) return;
-            float size = tiny ? TINY_VOLLEY_SIZE : sizeAt(level, x, y, z, time);
-            lay(level, x, y, z, size);
+            float size = mukeWaste(level, x, y, z, tiny, level.getGameTime());
+            if (!Float.isNaN(size)) lay(level, x, y, z, size);
         }
 
         // a puff of the ring's (the stand): its short life

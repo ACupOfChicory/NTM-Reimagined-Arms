@@ -25,7 +25,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class SmokeNet {
     /** Ticks between the hash checks of one cloud. */
-    public static final int CHECK_EVERY = 40;
+    public static final int CHECK_EVERY = SmokeCloudSet.CHECK_EVERY;
     /** Ticks a player waits between two requests for a grid. */
     private static final int RESYNC_GAP = 20;
     // game time of each player's last request; dropped when the player leaves, so it never outgrows the players online
@@ -69,7 +69,7 @@ public final class SmokeNet {
      * ages, not after every step. Spread over the ticks by id, so the clouds do not all send at once.
      */
     public static boolean checkDue(int id, int age) {
-        return (age + id * 7) % CHECK_EVERY == 0;
+        return SmokeCloudSet.checkDue(id, age);
     }
 
     // after the step: the hash of the clouds whose turn it is; once an age (a frozen tick would send it every tick)

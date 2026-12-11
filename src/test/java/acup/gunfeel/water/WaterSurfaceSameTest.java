@@ -127,15 +127,15 @@ class WaterSurfaceSameTest {
     }
 
     // A corner's mean on heights the game's water never gives (exactly 0.8, either side of it, -1 for a solid side): the
-    // new average against the old one, every self, a, b of the grid, over boxes so the diagonal cell varies too.
+    // new average (core's, WaterSurfaceBase.average) against the old one, every self, a, b of the grid, over boxes so the diagonal cell varies too.
     @Test void sameCornerMeanOnEdgeHeights() throws ReflectiveOperationException {
         var fluid = net.minecraft.world.level.material.Fluid.class;
-        var now = WaterSurface.class.getDeclaredMethod("average", BlockGetter.class, fluid, float.class, float.class, float.class,
-                BlockPos.class, int.class, int.class);
         var old = WaterSurfaceOld.class.getDeclaredMethod("average", BlockGetter.class, fluid, float.class, float.class, float.class,
                 BlockPos.class);
-        now.setAccessible(true);
         old.setAccessible(true);
+        // the new average: core's over 26.2's cell heights
+        WaterSurface.LevelHeights heights = new WaterSurface.LevelHeights();
+        heights.type = net.minecraft.world.level.material.Fluids.WATER;
         float[] h = {-1F, 0F, 0.1F, 1F / 9, Math.nextDown(0.8F), 0.8F, Math.nextUp(0.8F), 8F / 9, Math.nextDown(1F), 1F};
         int checked = 0;
         for (long seed = 0; seed < 60; seed++) {
@@ -145,7 +145,8 @@ class WaterSurfaceSameTest {
                 int dx = d % 2 == 0 ? -1 : 1, dz = d < 2 ? -1 : 1;
                 for (float self : h) for (float a : h) for (float b : h) {
                     float x = (float) old.invoke(null, box, net.minecraft.world.level.material.Fluids.WATER, self, a, b, pos.offset(dx, 0, dz));
-                    float y = (float) now.invoke(null, box, net.minecraft.world.level.material.Fluids.WATER, self, a, b, pos, dx, dz);
+                    heights.level = box;
+                    float y = WaterSurfaceBase.average(heights, self, a, b, pos.getX(), pos.getY(), pos.getZ(), dx, dz);
                     assertEquals(Float.floatToRawIntBits(x), Float.floatToRawIntBits(y), "seed " + seed + " " + self + " " + a + " " + b);
                     checked++;
                 }
