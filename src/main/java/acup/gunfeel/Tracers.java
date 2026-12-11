@@ -75,132 +75,54 @@ public final class Tracers {
     private Tracers() {
     }
 
-    static final class Shot implements TracerFlight.Flown<ClientLevel> {
-        final int id; // the server's entity id of the bullet (TestLog)
+    // the flight state and what a later piece carries on: core's (TracerShotState); here its points, round and colours
+    static final class Shot extends TracerShotState<BlockPos> implements TracerFlight.Flown<ClientLevel> {
         final BulletConfig config;
-        final int owner;
         final Vec3 start;
         final Vec3 v;
-        final float g;
-        final double speed;
         final int dark, light;
         final boolean drawn; // false: NTM draws the round (a 240 mm shell), the path only leaves its holes
-        final double born;
-        final double rootBorn;
-        final long lifeTicks;
         Vec3 muzzleOffset = Vec3.ZERO;
-        double checked; // ticks of path already tested against the world
         Vec3 eye; // the shooter's eyes when the bullet starts near them: its first test starts there
-        double end = Double.NaN; // ticks at which it hit something
-        double confirmedEnd=Double.NaN;
         Vec3 stopPoint;
         private final Vector3d position = new Vector3d(), tailPosition = new Vector3d();
-        boolean whizzed; // already whizzed past the player
-        boolean suppressed; // already counted as passing the player (Suppression)
-        boolean struck; // its stop already counted near the player (Suppression)
-        boolean reports; // this player's own: its hits on the drawn models go to the server (HitReports)
-        volatile boolean gone; // no longer flown (its in-flight sound stops)
-        float damage; // what is left of its damage (bullet rules "pierce")
-        final Materials.Penetration penetration = new Materials.Penetration();
-        final java.util.Set<BlockPos> pierced = new java.util.HashSet<>(); // blocks it went through
-        int ricochets; // times it bounced off so far (NTM's standard ricochet)
-        // water (acup.gunfeel.water): the speed fraction this piece flies at (v already has it), skips so far, the tick
-        // of the path tested against liquid last, and where water cuts this piece (NaN: nowhere): it stops there, or a
-        // new piece goes on from there (`next`, slower or turned)
-        double waterF = 1;
-        int waterSkips;
-        // how far an expanding bullet has opened (WaterPath.Result.opened)
-        double waterOpened;
-        int waterTick = -1;
-        double waterCut = Double.NaN;
-        acup.gunfeel.water.LiquidPath.Result waterPath;
-        // an impact fuze went off on the water's surface (waterFuze): the shot ends at waterCut
-        boolean waterFuzed;
+        // where water cuts this piece a new piece goes on from there (slower or turned)
         Shot waterNext;
         // its water events for the effects, each with the tick it happens at, handed over as the head passes it
         java.util.ArrayList<Object[]> waterFx;
 
         Shot(ShotPayload p, BulletConfig config, int[] colors, double born) {
-            this.id = p.id();
+            super(p.id(), p.owner(), p.gravity(), TracerFlight.speed(p.vx(), p.vy(), p.vz()), p.life(), p.damage(), born);
             this.config = config;
-            this.owner = p.owner();
             this.start = new Vec3(p.x(), p.y(), p.z());
             this.v = new Vec3(p.vx(), p.vy(), p.vz());
-            this.g = p.gravity();
-            this.speed = TracerFlight.speed(v.x, v.y, v.z);
             this.drawn = colors != UNDRAWN;
             this.dark = colors[0];
             this.light = colors[1];
-            this.lifeTicks = p.life();
-            this.damage = p.damage();
-            this.born = born;
-            this.rootBorn=this.born;
         }
 
         // the same bullet bounced off a block: from there on with the mirrored velocity, `born` = the moment it bounced
         Shot(Shot from, Vec3 start, Vec3 v, double born, long lifeTicks) {
-            this.id = from.id;
+            super(from, TracerFlight.speed(v.x, v.y, v.z), born, lifeTicks);
             this.config = from.config;
-            this.owner = from.owner;
             this.start = start;
             this.v = v;
-            this.g = from.g;
-            this.speed = TracerFlight.speed(v.x, v.y, v.z);
             this.drawn = from.drawn;
             this.dark = from.dark;
             this.light = from.light;
-            this.lifeTicks = lifeTicks;
-            this.damage = from.damage;
-            this.penetration.restore(from.penetration.spent());
-            this.born = born;
-            this.rootBorn=from.rootBorn;
-            this.pierced.addAll(from.pierced);
-            this.ricochets = from.ricochets + 1;
-            this.whizzed = from.whizzed;
-            this.suppressed = from.suppressed;
-            this.reports = from.reports;
-            this.checked = TracerFlight.BOUNCED_CHECKED; // not at the very face it left
-            this.waterF = from.waterF;
-            this.waterSkips = from.waterSkips;
-            this.waterOpened = from.waterOpened;
-            stopFrom(from);
+            if (stopped(from)) stopPoint = from.stopPoint;
         }
 
         // the same bullet after water slowed or turned it: from `start` with `v` (its new speed in it), f, skips
         Shot(Shot from, Vec3 start, Vec3 v, double born, long lifeTicks, double f, int skips, float damage) {
-            this.id = from.id;
+            super(from, TracerFlight.speed(v.x, v.y, v.z), born, lifeTicks, f, skips, damage);
             this.config = from.config;
-            this.owner = from.owner;
             this.start = start;
             this.v = v;
-            this.g = from.g;
-            this.speed = TracerFlight.speed(v.x, v.y, v.z);
             this.drawn = from.drawn;
             this.dark = from.dark;
             this.light = from.light;
-            this.lifeTicks = lifeTicks;
-            this.damage = damage;
-            this.penetration.restore(from.penetration.spent());
-            this.born = born;
-            this.rootBorn = from.rootBorn;
-            this.pierced.addAll(from.pierced);
-            this.ricochets = from.ricochets;
-            this.whizzed = from.whizzed;
-            this.suppressed = from.suppressed;
-            this.reports = from.reports;
-            this.waterF = f;
-            this.waterSkips = skips;
-            this.waterOpened = from.waterPath != null ? from.waterPath.opened : from.waterOpened;
-            stopFrom(from);
-        }
-
-        // the server's stop came before the client began this piece: it fell on the piece before, past that one's
-        // end, and this one ends there in turn (TracerStops.left)
-        private void stopFrom(Shot from) {
-            if (Double.isNaN(from.confirmedEnd)) return;
-            confirmedEnd = TracerStops.left(from.confirmedEnd, born - from.born);
-            stopPoint = from.stopPoint;
-            end = TracerFlight.endFrom(checked, confirmedEnd, end);
+            if (stopped(from)) stopPoint = from.stopPoint;
         }
 
         @Override
@@ -257,70 +179,30 @@ public final class Tracers {
         return turn | Decals.variant(Rng.shot(makingShot).nextDouble()) << VARIANT_SHIFT;
     }
 
-    // A hole on a part a renderer moves (a door's leaf, a press head): kept in the part's own space and put where the
-    // part is each frame, cut where NTM cuts the part (a leaf sliding into its frame). model = as Hole.mesh, but
-    // positions in the part's space; mesh, pos, light = where it is now (mesh null: cut away whole)
-    private static final class Follow {
+    // A hole on a part a renderer moves (a door's leaf, a press head): core's (PartFollow); here the block entity's
+    // block, the part's pose as RenderedMesh keeps it and the light
+    private static final class Follow extends PartFollow<ClientLevel, RenderedMesh.PartKey, RenderedMesh.PartPose> {
         final BlockPos be;
-        final RenderedMesh.PartKey key;
-        final float[] model;
-        final Vector3f center;
-        Vec3 pos;
-        float[] mesh;
-        int light;
-        private org.joml.Matrix4f placed;
-        private float[][] cut;
-        // the block entity's poses stay the same map while none of its parts moves: the part is looked up again
-        // only when it changes, not every frame (the key hashes a list of model objects)
-        private Map<RenderedMesh.PartKey, RenderedMesh.PartPose> lastPoses;
-        private RenderedMesh.PartPose lastFound;
-
-        RenderedMesh.PartPose pose(Map<RenderedMesh.PartKey, RenderedMesh.PartPose> poses) {
-            if (poses != lastPoses || HoleBenchMetrics.legacy()) {
-                lastFound = poses.get(key);
-                lastPoses = poses;
-            }
-            return lastFound;
-        }
 
         Follow(RenderedMesh.Anchor a, Vector3d world, float[] mesh, int light) {
+            super(a.be(), a.be().getX(), a.be().getY(), a.be().getZ(), a.key(), a.pose(), world.x, world.y, world.z, mesh, light);
             be = a.be();
-            key = a.key();
-            Vector3f c = new Vector3f((float) (world.x - be.getX()), (float) (world.y - be.getY()), (float) (world.z - be.getZ()));
-            center = new Vector3f();
-            model = PartHoleMesh.toPart(a.pose(), c, mesh, center);
-            placed = new org.joml.Matrix4f(a.pose());
-            pos = new Vec3(world.x, world.y, world.z);
-            this.mesh = mesh;
-            this.light = light;
         }
 
-        // true when the part moved (or was cut otherwise) since the last frame
-        private RenderedMesh.PartPose lastPose;
-        boolean place(ClientLevel level, RenderedMesh.PartPose now) {
-            if(!HoleBenchMetrics.legacy() && lastPose==now) {
-                if(HoleBenchMetrics.CHECK_MOTION) {
-                    HoleBenchMetrics.poseChecks++;
-                    if(!now.pose().equals(placed) || !java.util.Arrays.deepEquals(now.planes(),cut))
-                        HoleBenchMetrics.failure="Позу следа нельзя было пропустить: изменилась матрица или срез";
-                }
-                return false;
-            }
-            lastPose=now;
-            boolean samePose = now.pose().equals(placed), sameCut = java.util.Arrays.deepEquals(now.planes(), cut);
-            if (samePose && sameCut) return false;
-            if(HoleBenchMetrics.CHECK_MOTION) HoleBenchMetrics.poseUpdates++;
-            Perf.moved(be, !samePose, !sameCut, PartHoleMesh.poseDiff(now.pose(), placed), PartHoleMesh.cutDiff(now.planes(), cut));
-            placed = new org.joml.Matrix4f(now.pose());
-            cut = now.planes() == null ? null : PartHoleMesh.copy(now.planes());
-            Vector3f c = new Vector3f(), n = new Vector3f();
-            mesh = PartHoleMesh.place(placed, cut, center, model, c, n);
-            Vec3 at = new Vec3(be.getX() + c.x, be.getY() + c.y, be.getZ() + c.z);
-            if (at.distanceToSqr(pos) > 1e-4) light = LightCoordsUtil.getLightCoords(level, BlockPos.containing(at.x + n.x * 0.05, at.y + n.y * 0.05, at.z + n.z * 0.05));
-            pos = at;
-            return true;
+        @Override
+        protected org.joml.Matrix4fc matrix(RenderedMesh.PartPose pose) {
+            return pose.pose();
         }
 
+        @Override
+        protected float[][] planes(RenderedMesh.PartPose pose) {
+            return pose.planes();
+        }
+
+        @Override
+        protected int light(ClientLevel level, double x, double y, double z) {
+            return LightCoordsUtil.getLightCoords(level, BlockPos.containing(x, y, z));
+        }
     }
 
     // the holes' upkeep each frame (gone by age, by the limits, with their block or what drew them; on moving parts
@@ -351,7 +233,7 @@ public final class Tracers {
             if (pp == null) return 0;
             // moved: its batch is built again (a door standing still costs nothing)
             if (f.place(level, pp)) {
-                d.moved(f.pos.x, f.pos.y, f.pos.z, f.mesh, f.light);
+                d.moved(f.x(), f.y(), f.z(), f.mesh(), f.light());
                 HoleDecals.Batch b = d.batch;
                 if (b != null) b.dirty = true;
             }
@@ -479,12 +361,10 @@ public final class Tracers {
         Matrix4f view = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewStack());
         view.transformPosition(p);
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
-        float hud = hudFov(camera);
-        if (hud > 1F && hud < 179F && camera.getFov() > 1F && camera.getFov() < 179F) {
-            float k = (float) (Math.tan(Math.toRadians(camera.getFov() * 0.5)) / Math.tan(Math.toRadians(hud * 0.5)));
-            p.x *= k;
-            p.y *= k;
-        }
+        // (1 outside the fields' range: x * 1F is x, bit for bit)
+        float k = TracerGeometry.fovScale(camera.getFov(), hudFov(camera));
+        p.x *= k;
+        p.y *= k;
         return p;
     }
 
@@ -517,8 +397,15 @@ public final class Tracers {
     // true when a shot of this round comes here from the server and starts a tracer of ours (handle): fast enough for
     // the server to tell (MixinBulletServer), and drawn as a plain tracer or followed for its holes
     public static boolean traced(BulletConfig config) {
-        return config.velocity >= 5F && (colors(config) != NONE || ExplosiveAmmo.shell(config));
+        return CHOICE.traced(config);
     }
+
+    // which shots tracers take: core's (TracerChoice); the round's colours as NTM's renderer draws them, its shell
+    private static final TracerChoice<BulletConfig> CHOICE = new TracerChoice<>(new TracerChoice.Staff<>() {
+        public float velocity(BulletConfig config) { return config.velocity; }
+        public boolean colored(BulletConfig config) { return colors(config) != NONE; }
+        public boolean shell(BulletConfig config) { return ExplosiveAmmo.shell(config); }
+    });
 
     // the muzzle of the gun in this player's hands, in the world, while it is drawn in first person (in the last half
     // second), or null
@@ -532,7 +419,7 @@ public final class Tracers {
 
     // true when this bullet type's tracer is drawn here instead of by NTM
     public static boolean replaces(BulletConfig config) {
-        return serverAnnounces && Config.tracers && config != null && config.velocity >= 5F && colors(config) != NONE;
+        return CHOICE.replaces(serverAnnounces, Config.tracers, config);
     }
 
     @SuppressWarnings("unchecked")
@@ -573,18 +460,21 @@ public final class Tracers {
         MobSmoke.tracer(p.id());
         Rng.announce(p.id());
         serverAnnounces = true;
-        if (!Config.tracers && !Config.bulletHoles && !Config.bulletFx) {
+        if (!TracerChoice.anyOn(Config.tracers, Config.bulletHoles, Config.bulletFx)) {
             HitReports.untracked(p);
             return;
         }
         if (p.config() < 0 || p.config() >= BulletConfig.configs.size()) return;
         BulletConfig config = BulletConfig.configs.get(p.config());
-        if (config.velocity < 5F) return;
-        int[] c = colors(config);
-        if (c == NONE && ExplosiveAmmo.shell(config)) c = UNDRAWN;
-        if (c == NONE) {
-            HitReports.untracked(p);
-            return;
+        int[] c;
+        switch (CHOICE.kind(config)) {
+            case SLOW -> { return; }
+            case NONE -> {
+                HitReports.untracked(p);
+                return;
+            }
+            case UNDRAWN -> c = UNDRAWN;
+            default -> c = colors(config); // DRAWN: kept from kind's ask (a map lookup)
         }
         ClientSmoke.packet();
         Shot s = new Shot(p, config, c, flightTime());
@@ -890,21 +780,12 @@ public final class Tracers {
         return String.format(java.util.Locale.ROOT, "%.1f", ns / 1e6);
     }
 
-    static void dbg(String fmt, Object... args) {
-        if (debugHoles) GunFeel.LOGGER.info("[holedebug] " + fmt, args);
-    }
-
-    // a triangle's corners, for the hole debug log
-    private static String corners(RenderedMesh.Tri t) {
-        return v(t.corner(0)) + " " + v(t.corner(1)) + " " + v(t.corner(2));
-    }
-
     private static String v(Vec3 p) {
         return String.format(java.util.Locale.ROOT, "(%.4f %.4f %.4f)", p.x, p.y, p.z);
     }
 
-    private static String v(Vector3d p) {
-        return String.format(java.util.Locale.ROOT, "(%.4f %.4f %.4f)", p.x, p.y, p.z);
+    static void dbg(String fmt, Object... args) {
+        if (debugHoles) GunFeel.LOGGER.info("[holedebug] " + fmt, args);
     }
 
     // a hole waiting to be made (HoleQueue)
@@ -1115,7 +996,7 @@ public final class Tracers {
         HoleDecal d = new HoleDecal(h.pos().x, h.pos().y, h.pos().z, f.getAxis().ordinal(), f.getAxisDirection().getStep(), h.turn(), h.born(),
                 h.light(), h.kind(), h.size(), h.rect(), m == null ? 0 : m.u0(), m == null ? 0 : m.v0(), m == null ? 0 : m.w(), m == null ? 0 : m.h(),
                 m == null ? null : m.solid(), h.plane(), h.late(), h.cull(), h.mesh(), h.front(), h.drawn(), h.machine(), follow != null, h);
-        if (follow != null) d.moved(follow.pos.x, follow.pos.y, follow.pos.z, follow.mesh, follow.light);
+        if (follow != null) d.moved(follow.x(), follow.y(), follow.z(), follow.mesh(), follow.light());
         return d;
     }
 

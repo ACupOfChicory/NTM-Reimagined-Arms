@@ -179,8 +179,7 @@ public final class GunAtWall {
 
     /** The hands are drawn with their own field of view: a point at x, y shows where x·k, y·k would in the world's. */
     static float fovScale(float world, float hud) {
-        if (!(hud > 1F && hud < 179F && world > 1F && world < 179F)) return 1F;
-        return (float) (Math.tan(Math.toRadians(world * 0.5)) / Math.tan(Math.toRadians(hud * 0.5)));
+        return TracerGeometry.fovScale(world, hud);
     }
 
     /**

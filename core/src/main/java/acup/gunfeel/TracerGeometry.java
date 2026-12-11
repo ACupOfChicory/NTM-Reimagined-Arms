@@ -29,6 +29,15 @@ public final class TracerGeometry {
         return Double.isNaN(lastFrame) ? 0.05 : Math.clamp(tickNow - lastFrame, 0.01, 0.25);
     }
 
+    /**
+     * What a point drawn with the hands' field of view {@code hud} is scaled by on x and y to show at the same place in
+     * the world's view of field {@code world} (the inverse of gl54.ReflexMath.handSlope); 1 when either is outside 1..179.
+     */
+    public static float fovScale(float world, float hud) {
+        if (!(hud > 1F && hud < 179F && world > 1F && world < 179F)) return 1F;
+        return (float) (Math.tan(Math.toRadians(world * 0.5)) / Math.tan(Math.toRadians(hud * 0.5)));
+    }
+
     public static float pixel(int fov, int height) {
         return (float) (2.0 * Math.tan(Math.toRadians(fov) * 0.5) / Math.max(1, height));
     }
