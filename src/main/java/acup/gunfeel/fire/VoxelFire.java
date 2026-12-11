@@ -1896,7 +1896,7 @@ public final class VoxelFire {
                 lumps(mc.level, dt, partial);
             }
             FireStream.frame(mc.level, dt, partial, drawing(), streamDone);
-            FireLight.pick(cam);
+            FireLight.pick(cam.x, cam.y, cam.z, acup.gunfeel.ParticleStandHooks.ON);
             cellsLast = FUEL.count;
             lightsLast = FireLight.count();
             FireCubeSim.Batch b = SIM.frame(dt, clock, cam.x, cam.y, cam.z, look.x, look.y, look.z, drawing() && !skip);

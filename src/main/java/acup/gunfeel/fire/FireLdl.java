@@ -62,9 +62,9 @@ final class FireLdl {
      */
     static final int MIN_TICKS = 20;
     /** Blocks its fire's middle moves before a light moves. */
-    static final double MOVE = 2.0;
+    static final double MOVE = FireLight.LDL_MOVE;
     /** Levels its fire's level (a fraction) goes off it before a light takes the new one. */
-    static final double BAND = 0.75;
+    static final double BAND = FireLight.LDL_BAND;
     /**
      * Its level alone (not moved) changes at most once in this many ticks, and only when more than {@link #BAND_SLOW}
      * levels off: a fire burning down (the stand 12-03: after ten streams, 12 changes a second, each rebuilding about
