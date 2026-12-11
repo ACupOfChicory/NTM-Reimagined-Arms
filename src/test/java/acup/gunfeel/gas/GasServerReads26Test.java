@@ -30,7 +30,7 @@ class GasServerReads26Test {
         ClassNode n = node(reads);
         Map<String, List<String>> e = new TreeMap<>();
         e.put("near", List.of("net/minecraft/world/phys/AABB.<init>(DDDDDD)V", "net/minecraft/world/level/Level.getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;", "java/util/List.iterator()Ljava/util/Iterator;", "java/util/Iterator.hasNext()Z", "java/util/Iterator.next()Ljava/lang/Object;", "acup/gunfeel/EntityBody.of(Lnet/minecraft/world/entity/Entity;)Lacup/gunfeel/host/Body;", "java/util/List.add(Ljava/lang/Object;)Z"));
-        e.put("spared", List.of("acup/gunfeel/compat/Feature.NTM_GAS:Lacup/gunfeel/compat/Feature;", "acup/gunfeel/compat/Feature.on()Z", "acup/gunfeel/gas/ChemClouds.spares(Lnet/minecraft/server/level/ServerLevel;Lacup/gunfeel/smoke/SmokeClouds$Cloud;)I"));
+        e.put("spared", List.of("acup/gunfeel/gas/ChemClouds.spares(Lnet/minecraft/server/level/ServerLevel;Lacup/gunfeel/smoke/SmokeClouds$Cloud;)I"));
         e.put("floorKey", List.of("acup/gunfeel/gas/GasServer.living(Lacup/gunfeel/host/Body;)Lnet/minecraft/world/entity/LivingEntity;", "net/minecraft/world/entity/LivingEntity.blockPosition()Lnet/minecraft/core/BlockPos;", "net/minecraft/core/BlockPos.asLong()J"));
         e.put("wetOrRain", List.of("acup/gunfeel/gas/GasServer.living(Lacup/gunfeel/host/Body;)Lnet/minecraft/world/entity/LivingEntity;", "net/minecraft/world/entity/LivingEntity.isInWaterOrRain()Z"));
         e.put("state", List.of("acup/gunfeel/gas/GasServer.living(Lacup/gunfeel/host/Body;)Lnet/minecraft/world/entity/LivingEntity;", "acup/gunfeel/gas/GasServer.state(Lnet/minecraft/world/entity/LivingEntity;)Lacup/gunfeel/gas/GasState;"));

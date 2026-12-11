@@ -17,7 +17,6 @@ import acup.gunfeel.host.Body;
 import acup.gunfeel.host.ChemShots;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
-import acup.gunfeel.compat.Feature;
 import acup.gunfeel.mixin.MistAccess;
 import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeKind;
@@ -115,7 +114,8 @@ public final class ChemClouds extends ChemCloudsBase {
         private static final Map<ServerLevel, EntityMist[]> MISTS = new WeakHashMap<>();
 
         @Override public boolean on() {
-            return Feature.NTM_GAS.on() && SmokeClouds.enabled();
+            // NTM's gas switch is core's (ChemCloudsBase)
+            return SmokeClouds.enabled();
         }
 
         @Override public boolean feed(Object level, int id, double x, double y, double z, double dx, double dy, double dz, float scale) {

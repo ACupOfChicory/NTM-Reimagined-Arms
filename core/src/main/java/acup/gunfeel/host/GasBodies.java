@@ -26,7 +26,7 @@ public interface GasBodies {
 
     /**
      * The one a cloud leaves alone now (its own thrower, for a while), by its {@link Body#id}, or -1 (26.2:
-     * ChemClouds.spares when NTM's gas is on; it comes to core with ChemClouds, G2).
+     * ChemClouds.spares; NTM's gas switch is checked in core, ChemCloudsBase.spares).
      */
     int spared(Object level, SmokeCloud cloud);
 

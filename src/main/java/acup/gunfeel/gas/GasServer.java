@@ -145,9 +145,9 @@ public final class GasServer extends GasServerBase {
                 out.add(EntityBody.of(e));
         }
 
-        // the spare is core's (ChemCloudsBase), through the 26.2 facade; NTM's gas switch checked here, as before
+        // the spare and NTM's gas switch are core's (ChemCloudsBase.spares), through the 26.2 facade
         @Override public int spared(Object level, SmokeCloud cloud) {
-            return acup.gunfeel.compat.Feature.NTM_GAS.on() ? ChemClouds.spares((ServerLevel) level, (SmokeClouds.Cloud) cloud) : -1;
+            return ChemClouds.spares((ServerLevel) level, (SmokeClouds.Cloud) cloud);
         }
 
         @Override public long floorKey(Body b) { return living(b).blockPosition().asLong(); }
