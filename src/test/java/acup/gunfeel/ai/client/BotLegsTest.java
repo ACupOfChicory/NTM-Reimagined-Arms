@@ -129,7 +129,7 @@ class BotLegsTest {
                 assertEquals(4.2F, p.head().y, 1e-4F);
                 assertEquals(0F, p.head().z, 1e-4F);
                 assertEquals(3.2F, p.body().y, 1e-4F);
-                assertEquals(2F + acup.gunfeel.ai.AiPoseGeometry.CROUCH_ARM_DROP_PX, p.rightArm().y, 1e-4F);
+                assertEquals(2F + acup.gunfeel.ai.AiPoseGeometryBase.CROUCH_ARM_DROP_PX, p.rightArm().y, 1e-4F);
                 // the hips: where the trunk ends, within a pixel and a half (the clip's pelvis tips and sways)
                 org.joml.Vector3f hips = BotDeathTest.at(BotDeathTest.frame(p.body()), 0F, 12F, 0F);
                 float off = (float) Math.hypot((p.rightLeg().y + p.leftLeg().y) / 2F - hips.y, (p.rightLeg().z + p.leftLeg().z) / 2F - hips.z);

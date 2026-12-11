@@ -1,7 +1,7 @@
 package acup.gunfeel.ai.client.old;
 
 import acup.gunfeel.ai.AiPose;
-import acup.gunfeel.ai.AiPoseGeometry;
+import acup.gunfeel.ai.AiPoseGeometryBase;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.util.Mth;
@@ -291,7 +291,7 @@ public final class BotPoser {
             float arx = -PI / 2F + headX, ary = -0.1F + headY, alx = arx, aly = 0.5F + headY;
             // blind: the gun held up over the head, the face down behind the cover
             // (AiPoseGeometry.blindMuzzle puts the shot where these put the hand)
-            float brx = AiPoseGeometry.BLIND_ARM_X, bry = -AiPoseGeometry.BLIND_ARM_Y, blx = brx, bly = AiPoseGeometry.BLIND_ARM_Y;
+            float brx = AiPoseGeometryBase.BLIND_ARM_X, bry = -AiPoseGeometryBase.BLIND_ARM_Y, blx = brx, bly = AiPoseGeometryBase.BLIND_ARM_Y;
             p.rightArm.xRot = hold * rx + aim * arx + blind * brx;
             p.rightArm.yRot = hold * ry + aim * ary + blind * bry;
             p.rightArm.zRot = hold * rz;
@@ -471,8 +471,8 @@ public final class BotPoser {
             p.leftArm.xRot += CROUCH_ARMS * lean * c * plain;
             p.head.y += 4.2F * c;
             p.body.y += CROUCH_BODY * c;
-            p.rightArm.y += AiPoseGeometry.CROUCH_ARM_DROP_PX * c;
-            p.leftArm.y += AiPoseGeometry.CROUCH_ARM_DROP_PX * c;
+            p.rightArm.y += AiPoseGeometryBase.CROUCH_ARM_DROP_PX * c;
+            p.leftArm.y += AiPoseGeometryBase.CROUCH_ARM_DROP_PX * c;
         } else lowMoves(p, f, upright, a);
 
         // 4. the action, and the one it cut short fading out under it. A throw recorded from a person: the rifle goes
@@ -514,8 +514,8 @@ public final class BotPoser {
         // goes with the fall
         float lean = f.lean() * upright * (1F - dead);
         if (lean != 0F) {
-            float roll = AiPoseGeometry.modelRollRad(lean), shift = AiPoseGeometry.modelShiftPx(lean);
-            float hipY = AiPoseGeometry.modelHipY(AiPose.STAND); // the same crouching: 26.2 moves the legs back only
+            float roll = AiPoseGeometryBase.modelRollRad(lean), shift = AiPoseGeometryBase.modelShiftPx(lean);
+            float hipY = AiPoseGeometryBase.modelHipY(AiPose.STAND); // the same crouching: 26.2 moves the legs back only
             float cos = Mth.cos(roll), sin = Mth.sin(roll);
             for (ModelPart part : new ModelPart[] { p.head, p.body, p.rightArm, p.leftArm }) {
                 float x = part.x, dy = part.y - hipY;

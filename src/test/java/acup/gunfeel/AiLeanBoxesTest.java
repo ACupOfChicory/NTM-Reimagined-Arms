@@ -52,13 +52,13 @@ class AiLeanBoxesTest {
                 var boxes = AiLean.boxes(AiPose.STAND, true, frac, yaw);
                 var head = ModelHeads.resolve("hbm:entity_fbi", boxes, yaw);
                 // the head's middle, leaned out: in the zone; where it stands upright (two thirds of a block off): not
-                var leaned = acup.gunfeel.ai.AiPoseGeometry.leanPoint(0, 1.751, 0, AiPose.STAND, frac, yaw);
-                var upright = acup.gunfeel.ai.AiPoseGeometry.leanPoint(0, 1.751, 0, AiPose.STAND, 0F, yaw);
+                var leaned = acup.gunfeel.ai.AiLeanBase.leanPoint(0, 1.751, 0, AiPose.STAND, frac, yaw, net.minecraft.world.phys.Vec3::new);
+                var upright = acup.gunfeel.ai.AiLeanBase.leanPoint(0, 1.751, 0, AiPose.STAND, 0F, yaw, net.minecraft.world.phys.Vec3::new);
                 String at = "lean " + frac + " yaw " + yaw;
                 assertTrue(HeadZoneTests.contains(head.zones(), leaned), at);
                 assertTrue(!HeadZoneTests.contains(head.zones(), upright), at);
                 // the body's middle is in no head zone, and the body leans: its box moved off upright
-                var chest = acup.gunfeel.ai.AiPoseGeometry.leanPoint(0, 1.13, 0, AiPose.STAND, frac, yaw);
+                var chest = acup.gunfeel.ai.AiLeanBase.leanPoint(0, 1.13, 0, AiPose.STAND, frac, yaw, net.minecraft.world.phys.Vec3::new);
                 assertTrue(!HeadZoneTests.contains(head.zones(), chest), at);
             }
     }
