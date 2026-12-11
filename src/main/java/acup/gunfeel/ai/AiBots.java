@@ -241,7 +241,6 @@ public final class AiBots {
         @Override public VoxelRay.Source voxels(AiBotsBase.PerLevelBase<AiBot> l) { return ((PerLevel) l).voxels; }
         @Override public @Nullable SmokeClouds smoke(Object level) { return SmokeClouds.get((ServerLevel) level); }
         @Override public AiLeanBase.Staff lean() { return AiLean.STAFF; }
-        @Override public void noticed(int n) { AiEntry.primedNoticed += n; }
 
         @Override
         public void think(AiBot bot, long tick) {
@@ -531,7 +530,7 @@ public final class AiBots {
 
     /** where the foe fell, if under a roof in a building: a place to go through (AiBotsBase.foughtPlace); else null */
     static TargetMemory.@org.jspecify.annotations.Nullable Contact fought(ServerLevel level, LivingEntity victim, long tick) {
-        if (!foughtOn || !AiEntry.on() && !AiClearing.on()) return null;
+        if (!foughtOn || !AiEntryBase.entryOn() && !AiClearing.on()) return null;
         TargetMemory.Contact c = AiBotsBase.foughtPlace(TacticalMap.of(level), victim.getId(), victim.getX(), victim.getY(), victim.getZ(), tick);
         if (c != null) foughtPlaces++;
         return c;

@@ -307,7 +307,7 @@ public final class AiHatchBase {
         /** 26.2: AiGrenades.on */
         boolean grenadesOn();
 
-        /** 26.2: AiEntry.frag */
+        /** 26.2: AiEntryBase.frag */
         boolean entryFrag();
 
         /** 26.2: AiSmokeBase.on, then AiSmoke.ready(), then SmokeClouds.enabled(); goes with the smoke (N19) */

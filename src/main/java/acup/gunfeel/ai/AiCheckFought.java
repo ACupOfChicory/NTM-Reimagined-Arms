@@ -34,7 +34,7 @@ final class AiCheckFought {
     private final AiCheck check;
     private final ServerLevel level;
     private final int y;
-    private final boolean entryOn = AiEntry.on, fragOn = AiEntry.frag;
+    private final boolean entryOn = AiEntryBase.on, fragOn = AiEntryBase.frag;
     private boolean started;
     private int round = -1, ticks;
     private final List<Mob> squad = new ArrayList<>(), held = new ArrayList<>();
@@ -178,8 +178,8 @@ final class AiCheckFought {
         java.util.Arrays.fill(inHouse, false);
         java.util.Arrays.fill(cameIn, "-");
         AiCheck.clearShots(level);
-        AiEntry.on = true;
-        AiEntry.frag = true;
+        AiEntryBase.on = true;
+        AiEntryBase.frag = true;
         AiBots.foughtOn = arm() != 1;
         AiSquads.on = true;
         AiSquads.forget(level);
@@ -244,8 +244,8 @@ final class AiCheckFought {
     static final String[] NAMES = {"on, in the house", "off, in the house", "on, in the open", "on, a big house", "on, a villager in the house"};
 
     private boolean finish() {
-        AiEntry.on = entryOn;
-        AiEntry.frag = fragOn;
+        AiEntryBase.on = entryOn;
+        AiEntryBase.frag = fragOn;
         AiBots.foughtOn = true;
         AiEntry.forget(level);
         AiClearing.forget(level);

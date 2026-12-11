@@ -176,7 +176,7 @@ final class AiCheckClearing {
         for (boolean[] b : been) java.util.Arrays.fill(b, false);
         AiClearing.on = r % ARMS >= 1;
         AiClearingBase.stack = r % ARMS == 2;
-        AiEntry.on = true;
+        AiEntryBase.on = true;
         AiSquads.on = true;
         AiSquads.offTeams.clear();
         AiSquads.forget(level);

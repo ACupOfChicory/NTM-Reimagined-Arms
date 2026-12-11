@@ -555,8 +555,6 @@ final class AiBotsBase {
         @Nullable SmokeCloudSet<?> smoke(Object level);
         /** 26.2: AiLean.STAFF */
         AiLeanBase.Staff lean();
-        /** 26.2: AiEntry.primedNoticed += n */
-        void noticed(int n);
         /** 26.2: its brain's tick, if it has one */
         void think(B bot, long tick);
         /** 26.2: Wiring.world(level) */
@@ -578,7 +576,7 @@ final class AiBotsBase {
         TacticalMapBase map = staff.map(level);
         if ((tick + bot.body.id()) % 40 == 0) staff.want(level, map, bot);
         targets(l, level, tick);
-        staff.noticed(bot.sense(staff.voxels(l), staff.smoke(level), staff.lean(), l.targets, l.targetCount, tick));
+        AiEntryBase.primedNoticed += bot.sense(staff.voxels(l), staff.smoke(level), staff.lean(), l.targets, l.targetCount, tick);
         AiProneBase prone = bot.prone();
         Body shooter = prone.watchShots(tick);
         if (shooter != null) bot.dash().nearMiss(tick);

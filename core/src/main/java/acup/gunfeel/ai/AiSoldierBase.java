@@ -1702,7 +1702,7 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> implements AiBrainBa
     /** 26.2: AiHatch.onLadder(this, bot, level, tick). */
     abstract boolean hatchOnLadder(B bot, Object level, long tick);
 
-    /** 26.2: AiEntry.on(). */
+    /** 26.2: AiEntryBase.entryOn(). */
     abstract boolean entryOn();
 
     /** 26.2: AiEntry.entering(this, bot, level, tick). */

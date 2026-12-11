@@ -21,7 +21,7 @@ public final class AiClearing {
         @Override public CellSource map(Object level) { return TacticalMap.of((ServerLevel) level); }
         @Override public VoxelRay.Source voxels(Object level) { return AiBots.voxels((ServerLevel) level); }
         @Override public AiGrenadesBase.Vectors<Vec3> vectors() { return AiGrenades.VECTORS; }
-        @Override public boolean entryOn() { return AiEntry.on(); }
+        @Override public boolean entryOn() { return AiEntryBase.entryOn(); }
         @Override public boolean inSearch(AiBot b) { return b.brain instanceof AiSoldier o && o.mode() == AiSoldier.Mode.SEARCH; }
         @Override public AiRooms.@Nullable Plan place(CellSource map, long cell) { return AiTrenches.place(map, cell); }
 

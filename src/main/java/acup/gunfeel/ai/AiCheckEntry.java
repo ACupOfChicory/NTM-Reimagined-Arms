@@ -205,7 +205,7 @@ final class AiCheckEntry {
     private void startShed() {
         shed = true;
         ticks = 0;
-        AiEntry.on = AiEntry.frag = true;
+        AiEntryBase.on = AiEntryBase.frag = true;
         AiSquads.forget(level);
         AiEntry.forget(level);
         AiClearing.forget(level);
@@ -321,8 +321,8 @@ final class AiCheckEntry {
         java.util.Arrays.fill(gotIn, false);
         java.util.Arrays.fill(atDoor, false);
         java.util.Arrays.fill(fellAtDoor, false);
-        AiEntry.on = r % 3 != 0;
-        AiEntry.frag = r % 3 == 2;
+        AiEntryBase.on = r % 3 != 0;
+        AiEntryBase.frag = r % 3 == 2;
         AiSquads.on = true;
         AiSquads.offTeams.clear();
         AiSquads.forget(level);
@@ -353,7 +353,7 @@ final class AiCheckEntry {
     }
 
     private boolean finish() {
-        AiEntry.on = AiEntry.frag = true;
+        AiEntryBase.on = AiEntryBase.frag = true;
         String[] names = {"aiEntry off (before)", "aiEntry on, no grenade", "aiEntry on, a grenade in first"}, ways = {"an open doorway", "a shut door"};
         double[][] sum = new double[3][14];
         int[] n = new int[3], cleared = new int[3];

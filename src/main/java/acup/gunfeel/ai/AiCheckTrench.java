@@ -401,7 +401,7 @@ final class AiCheckTrench {
             }
         } : null;
         heldAt.clear();
-        AiEntry.on = AiEntry.frag = true;
+        AiEntryBase.on = AiEntryBase.frag = true;
         AiSquads.on = true;
         AiSquads.offTeams.clear();
         AiSquads.forget(level);
