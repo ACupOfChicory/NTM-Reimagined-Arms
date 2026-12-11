@@ -97,12 +97,6 @@ public final class AiGunner extends AiGunnerBase {
         return mob.getMainHandItem().getItem() instanceof ItemGunBaseNT g ? g : null;
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    void tick(ServerLevel level) {
-        tickLevel = level;
-        tick(level.getGameTime());
-    }
-
     @Override
     boolean swims() {
         return AiWater.swims(mob);

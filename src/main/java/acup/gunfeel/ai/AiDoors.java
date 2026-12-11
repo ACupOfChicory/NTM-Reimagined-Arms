@@ -32,11 +32,6 @@ public final class AiDoors {
         return AiDoorsBase.byHand(AiBlockKindsBase.BLOCKS.doorState(BlockStates.number(state)));
     }
 
-    /** a shut door in the next steps of its path, near enough: opened */
-    static void ahead(ServerLevel level, Mob mob) {
-        AiDoorsBase.ahead(level, EntityBody.of(mob));
-    }
-
     /** the shut door or gate a hand opens here: opened by the mob; whether there was one */
     static boolean open(ServerLevel level, Mob mob, BlockPos at) {
         return AiDoorsBase.open(level, EntityBody.of(mob), at.getX(), at.getY(), at.getZ());

@@ -13,11 +13,6 @@ public final class AiMover extends AiMoverBase {
         super(EntityBody.of(mob));
     }
 
-    /** AiMoverBase.tick on this level's tactical map */
-    void tick(ServerLevel level, TacticalMap map, long tick) {
-        tick(map, tick);
-    }
-
     /** the path it walks was searched on an older map than the one kept now */
     public boolean stale(TacticalMap map) {
         return super.stale(map);
