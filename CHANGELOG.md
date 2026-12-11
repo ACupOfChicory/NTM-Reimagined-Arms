@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the client now asks the server again for a smoke cloud whose copy drifted.
+
 ## X2705
 
 - The hands now follow the gun's moving parts through more reloads and

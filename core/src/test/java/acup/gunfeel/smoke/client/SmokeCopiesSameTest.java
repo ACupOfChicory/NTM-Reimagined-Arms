@@ -19,7 +19,8 @@ import acup.gunfeel.smoke.SmokeKind;
 // 26.2's SmokeClient as it was (main d700e9a: its copies' tracks, checks, catch-up and nearest, word for word but its
 // @Hook lines and the packets' unpacking; the game's level, the packet to the server and SmokeNet's check ages as
 // stand-ins) against core's SmokeCopies now, on two alike sets of clouds and a server's set that sends the checks: the
-// counters, the asks for a grid (which cloud, at what time) and the clouds drawn, after every call.
+// counters, the asks for a grid (which cloud, at what time) and the clouds drawn, after every call. The asks are matched
+// against the old code with its one fix (Old.ASK_FIXED): it never asked, as now - Long.MIN_VALUE wrapped round.
 class SmokeCopiesSameTest {
     static final SmokeGrid.Mask FIELD = (x, y, z) -> y < SmokeGrid.OY;
 
@@ -81,6 +82,8 @@ class SmokeCopiesSameTest {
         private static Level level;
         // counters for the stand: checks that matched, went apart, grids applied
         public static int matched, apart, grids;
+        // the fix, and the only change to the old code: no ask yet is not "asked a moment ago" (bugs.md, the smoke's resync)
+        static boolean ASK_FIXED = true;
 
         private static final class Track {
             final long[] hashes = new long[RING];
@@ -165,7 +168,7 @@ class SmokeCopiesSameTest {
             apart++;
             if (touchesUnloaded(c)) return;
             long now = level.getGameTime();
-            if (now - t.lastAsk < 100 && now >= t.lastAsk) return;
+            if ((!ASK_FIXED || t.lastAsk != Long.MIN_VALUE) && now - t.lastAsk < 100 && now >= t.lastAsk) return;
             t.lastAsk = now;
             level.sent.add("resync " + c.id + " at " + now);
         }
@@ -250,10 +253,67 @@ class SmokeCopiesSameTest {
 
     @Test
     void copiesAsBefore() {
-        for (long seed = 1; seed <= 3; seed++) run(seed);
+        for (long seed = 1; seed <= 3; seed++) assertTrue(run(seed, true) > 0, "seed " + seed + ": a drifted copy asks");
     }
 
-    private static void run(long seed) {
+    @Test
+    void theOldCodeNeverAsked() {
+        // the bug the fix is for: as it was, not one ask in the same runs (only the asks differ from the code now)
+        Old.ASK_FIXED = false;
+        try {
+            for (long seed = 1; seed <= 3; seed++) assertEquals(0, run(seed, false));
+        } finally {
+            Old.ASK_FIXED = true;
+        }
+    }
+
+    @Test
+    void aDriftedCopyAsksAtOnceThenNoMoreThanOnceInAHundredTicks() {
+        Set nows = new Set();
+        SmokeCopies<Cloud> copies = new SmokeCopies<>();
+        List<Long> asks = new ArrayList<>();
+        long[] now = {1000};
+        SmokeCopies.Game game = new SmokeCopies.Game() {
+            @Override
+            public boolean loaded(int x0, int z0, int x1, int z1) {
+                return true;
+            }
+
+            @Override
+            public void resync(int id) {
+                assertEquals(1, id);
+                asks.add(now[0]);
+            }
+        };
+        Cloud c = nows.add(1, SmokeKind.SMOKE, 7L, 0, 60, 0, now[0], 0.2F, -0.1F, copies.gone());
+        copies.spawned(1);
+        List<Long> aparts = new ArrayList<>();
+        for (int step = 0; step < 2000 && nows.cloud(1) != null; step++) {
+            now[0]++;
+            copies.tick(nows, now[0], game);
+            if (nows.cloud(1) == null) break;
+            int age = c.grid.age();
+            if (!SmokeCloudSet.checkDue(1, age)) continue;
+            // the server's hash differs every time: this copy has drifted for good
+            int before = copies.apart;
+            copies.checked(1, c, age, c.grid.hash() ^ 1, now[0], game);
+            if (copies.apart > before) aparts.add(now[0]);
+        }
+        assertTrue(aparts.size() >= 4, "checks that went apart: " + aparts);
+        assertEquals(aparts.get(0), asks.get(0), "the first ask goes with the first check apart");
+        for (int i = 1; i < asks.size(); i++) {
+            long gap = asks.get(i) - asks.get(i - 1);
+            assertTrue(gap >= SmokeCopies.ASK_EVERY, "asks " + asks);
+            // and none is held back longer than one check past the threshold
+            assertTrue(gap <= SmokeCopies.ASK_EVERY + SmokeCloudSet.CHECK_EVERY, "asks " + asks);
+        }
+        for (long t : aparts) assertTrue(asks.contains(t) || asks.stream().anyMatch(a -> a < t && t - a < SmokeCopies.ASK_EVERY),
+                "a check apart at " + t + " neither asked nor was within " + SmokeCopies.ASK_EVERY + " ticks of an ask: " + asks);
+        assertTrue(asks.size() >= 2, "asks " + asks);
+    }
+
+    /** The asks of the code now, after the same run as the old code's (with the fix, or as it was). */
+    private static int run(long seed, boolean fixed) {
         SplittableRandom r = new SplittableRandom(seed);
         Set server = new Set(), olds = new Set(), nows = new Set();
         Level lo = new Level(), ln = new Level();
@@ -337,7 +397,8 @@ class SmokeCopiesSameTest {
             copies.tick(nows, time, game);
             String where = "seed " + seed + " step " + step;
             assertEquals(state(olds), state(nows), where);
-            assertEquals(lo.sent, ln.sent, where);
+            if (fixed) assertEquals(lo.sent, ln.sent, where);
+            else assertEquals(List.of(), lo.sent, where);
             assertEquals(Old.matched, copies.matched, where);
             assertEquals(Old.apart, copies.apart, where);
             assertEquals(Old.grids, copies.grids, where);
@@ -352,9 +413,7 @@ class SmokeCopiesSameTest {
         }
         System.out.println("SmokeCopiesSameTest seed " + seed + ": checks " + calls + ", matched " + copies.matched + ", apart " + copies.apart
                 + ", grids " + copies.grids + ", asks " + ln.sent.size());
-        // No copy ever asks, as before: lastAsk starts at Long.MIN_VALUE and now - lastAsk wraps round below 100, so the
-        // first ask is held back and lastAsk never moves (bugs.md, the smoke's resync; kept as it was by the port)
         assertTrue(copies.matched > 0 && copies.apart > 0 && copies.grids > 0, "the run tries every way");
-        assertEquals(List.of(), ln.sent);
+        return fixed ? ln.sent.size() : lo.sent.size();
     }
 }

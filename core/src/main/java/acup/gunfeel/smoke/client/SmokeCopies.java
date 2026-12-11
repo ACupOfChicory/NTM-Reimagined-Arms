@@ -50,12 +50,17 @@ public final class SmokeCopies<C extends SmokeCloud> {
         if (t != null) remember(t, c.id, g);
     };
 
+    /** The fewest ticks between two asks for one cloud's grid. */
+    static final int ASK_EVERY = 100;
+    // no ask yet (time - Long.MIN_VALUE wraps round, so it is never counted from)
+    private static final long NEVER = Long.MIN_VALUE;
+
     private static final class Track {
         final long[] hashes = new long[RING];
         final int[] ages = new int[RING];
         int checkAge = -1;
         long checkHash;
-        long lastAsk = Long.MIN_VALUE;
+        long lastAsk = NEVER;
 
         Track() {
             java.util.Arrays.fill(ages, -1);
@@ -145,7 +150,8 @@ public final class SmokeCopies<C extends SmokeCloud> {
         // would not help (the next check differs again), so no grid is asked for until the chunk is here; then the
         // next check differs once more and asks.
         if (touchesUnloaded(c, game)) return;
-        if (time - t.lastAsk < 100 && time >= t.lastAsk) return;
+        // at most one ask in ASK_EVERY ticks (a time gone back, a new world, asks again); the first ask goes at once
+        if (t.lastAsk != NEVER && time - t.lastAsk < ASK_EVERY && time >= t.lastAsk) return;
         t.lastAsk = time;
         game.resync(c.id);
     }
