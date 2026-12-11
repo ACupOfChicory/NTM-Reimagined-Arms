@@ -40,22 +40,14 @@ public final class AiBots {
     private AiBots() {
     }
 
-    /** the level's own besides its bots and their cover (AiBotsBase): the level, its targets, its voxels */
+    /** the level's own besides its bots and their cover (AiBotsBase): the level, its voxels */
     static final class PerLevel extends AiBotsBase.PerLevelBase<AiBot> {
         final ServerLevel level;
-        /** core's targets (AiBotsBase.targets) as the game's entities, written when core looks them up; goes with AiBot */
-        final List<LivingEntity> targetList = new ArrayList<>();
         final LiveVoxels voxels;
 
         PerLevel(ServerLevel level) {
             this.level = level;
             this.voxels = new LiveVoxels(level);
-        }
-
-        @Override
-        void looked() {
-            targetList.clear();
-            for (int i = 0; i < targetCount; i++) targetList.add((LivingEntity) EntityBody.entity(targets[i]));
         }
     }
 
@@ -102,7 +94,8 @@ public final class AiBots {
     public static void think(AiBot bot, long tick) {
         PerLevel l = of((ServerLevel) bot.mob.level());
         if (l == null) return;
-        bot.tick(l.voxels, SmokeClouds.get(l.level), targets(l, tick), tick);
+        AiBotsBase.targets(l, l.level, tick);
+        bot.tick(l.voxels, SmokeClouds.get(l.level), l.targets, l.targetCount, tick);
     }
 
     /** the mob holds this cover cell now (Long.MIN_VALUE: none); the one it held before is free */
@@ -129,14 +122,6 @@ public final class AiBots {
         return make(level).voxels;
     }
 
-    /**
-     * whoever an AI mob of a level may fight, looked up again once a second: players, the AI mobs in a team (AiTeams
-     * says whom each fights) and the stands' tagged targets
-     */
-    static List<LivingEntity> targets(PerLevel l, long tick) {
-        AiBotsBase.targets(l, l.level, tick);
-        return l.targetList;
-    }
 
     /** for the stands: every AI mob thinks, players near or not */
     static boolean awake;
@@ -146,9 +131,17 @@ public final class AiBots {
         awake = on;
     }
 
-    /** the stands: the level's targets as an AI mob's tick has them now (looked up again if due) */
+    /**
+     * the stands: whoever an AI mob of the level may fight as its tick has them now (AiBotsBase.targets, looked up
+     * again if due, once a second): players, the AI mobs in a team (AiTeams says whom each fights) and the stands'
+     * tagged targets
+     */
     static List<LivingEntity> targets(ServerLevel level) {
-        return targets(make(level), level.getGameTime());
+        PerLevel l = make(level);
+        AiBotsBase.targets(l, level, level.getGameTime());
+        List<LivingEntity> out = new ArrayList<>(l.targetCount);
+        for (int i = 0; i < l.targetCount; i++) out.add((LivingEntity) EntityBody.entity(l.targets[i]));
+        return out;
     }
 
     /** the stands: look the targets up now, not within the second */
@@ -241,7 +234,8 @@ public final class AiBots {
             map.want(bot.mob.getBlockX(), bot.mob.getBlockY(), bot.mob.getBlockZ(), WANT_RADIUS, 8);
             if (AiTerrain.ON) AiTerrain.of(level).want(bot.mob.getBlockX(), bot.mob.getBlockZ());
         }
-        bot.tick(l.voxels, SmokeClouds.get(level), targets(l, tick), tick);
+        AiBotsBase.targets(l, level, tick);
+        bot.tick(l.voxels, SmokeClouds.get(level), l.targets, l.targetCount, tick);
         // a shot that flies close past it is one at it: as a hit, from where it was fired
         Entity shooter = bot.prone.watchShots(level, tick);
         if (shooter != null) bot.dash.nearMiss(tick);
@@ -539,21 +533,11 @@ public final class AiBots {
     public static final String MATE_DOWN_KEY = AiBotsBase.MATE_DOWN_KEY, DOWN_KEY = AiBotsBase.DOWN_KEY;
     static final double MATE_SEEN = AiBotsBase.MATE_SEEN, MATE_HEARD = AiBotsBase.MATE_HEARD, FOUGHT_NEAR = AiBotsBase.FOUGHT_NEAR;
 
-    /** where the foe fell, if under a roof in a building (AiRooms, not a trench in the open): a place to go through; else null */
+    /** where the foe fell, if under a roof in a building: a place to go through (AiBotsBase.foughtPlace); else null */
     static TargetMemory.@org.jspecify.annotations.Nullable Contact fought(ServerLevel level, LivingEntity victim, long tick) {
         if (!foughtOn || !AiEntry.on() && !AiClearing.on()) return null;
-        // (the cell as AiEntry and AiClearing read it)
-        long cell = net.minecraft.core.BlockPos.asLong(net.minecraft.util.Mth.floor(victim.getX()), net.minecraft.util.Mth.floor(victim.getY() + 0.2), net.minecraft.util.Mth.floor(victim.getZ()));
-        AiRooms.Plan plan = AiRooms.of(TacticalMap.of(level), cell);
-        if (plan == null || plan.room(cell) < 0) return null;
-        TargetMemory.Contact c = new TargetMemory.Contact(victim.getId());
-        c.place = true;
-        c.state = TargetMemory.State.SEARCH;
-        c.x = c.lostX = victim.getX();
-        c.y = c.lostY = victim.getY();
-        c.z = c.lostZ = victim.getZ();
-        c.seenTick = c.lostTick = tick;
-        foughtPlaces++;
+        TargetMemory.Contact c = AiBotsBase.foughtPlace(TacticalMap.of(level), victim.getId(), victim.getX(), victim.getY(), victim.getZ(), tick);
+        if (c != null) foughtPlaces++;
         return c;
     }
 

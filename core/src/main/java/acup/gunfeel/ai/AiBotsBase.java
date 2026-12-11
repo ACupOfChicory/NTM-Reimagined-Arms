@@ -43,10 +43,6 @@ final class AiBotsBase {
         int targetCount;
         /** when they were looked up; MIN_VALUE: look them up at the next asking */
         long targetsTick = Long.MIN_VALUE;
-
-        /** the targets were looked up just now (the version keeps its own list of them) */
-        void looked() {
-        }
     }
 
     /** the targets are looked up again after this many ticks */
@@ -92,7 +88,6 @@ final class AiBotsBase {
         }
         java.util.Arrays.fill(TAGGED, 0, n, null);
         for (AiBotBase b : l.bots.values()) if (b.body.alive() && b.body.team() != null && !hasTarget(l, b.body)) addTarget(l, b.body);
-        l.looked();
     }
 
     private static void addTarget(PerLevelBase<?> l, Body b) {
@@ -677,6 +672,25 @@ final class AiBotsBase {
     /** off only for the stands' "before" */
     public static boolean mateDown = true;
     /** a fall seen this far off at most, blocks (in sight), or heard this near (round a corner, through a door) */
+    /**
+     * Where a foe fell (feet at x y z), if under a roof in a building (AiRooms, not a trench in the open): a place for
+     * those who knew of it to go through, as a contact searched for; else null. map: the level's (TacticalMap).
+     */
+    static TargetMemory.@Nullable Contact foughtPlace(CellSource map, int id, double x, double y, double z, long tick) {
+        // (the cell as AiEntry and AiClearing read it)
+        long cell = acup.gunfeel.PosLong.block(acup.gunfeel.GameMath.floor(x), acup.gunfeel.GameMath.floor(y + 0.2), acup.gunfeel.GameMath.floor(z));
+        AiRooms.Plan plan = AiRooms.of(map, cell);
+        if (plan == null || plan.room(cell) < 0) return null;
+        TargetMemory.Contact c = new TargetMemory.Contact(id);
+        c.place = true;
+        c.state = TargetMemory.State.SEARCH;
+        c.x = c.lostX = x;
+        c.y = c.lostY = y;
+        c.z = c.lostZ = z;
+        c.seenTick = c.lostTick = tick;
+        return c;
+    }
+
     static final double MATE_SEEN = 16, MATE_HEARD = 8;
     /** the stands: those told of a foe so */
     public static int matesDownHeard;

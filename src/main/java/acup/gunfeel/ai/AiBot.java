@@ -43,51 +43,22 @@ public final class AiBot extends AiBotBase {
         this.scanFrom = mob.getId();
     }
 
-    /** a look around now and then, the memory's clock always */
-    public void tick(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, List<LivingEntity> targets, long tick) {
-        if ((tick + mob.getId()) % profile.period() == 0) perceive(voxels, smoke, targets, tick);
+    /** a look around now and then at the first n of targets (AiBotsBase.targets), the memory's clock always */
+    public void tick(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, acup.gunfeel.host.Body[] targets, int n, long tick) {
+        if ((tick + mob.getId()) % profile.period() == 0) AiEntry.primedNoticed += perceive(voxels, smoke, AiLean.STAFF, targets, n, tick);
         memory.update(tick);
     }
 
-    /**
-     * Foes it knows nothing of yet that one look takes in, in turn from look to look (those it knows of, at most
-     * {@link TargetMemory#MAX_CONTACTS}, it looks at every time): a person does not watch fifty at once, and fifty foes
-     * a look, three rays each, cost a hundred AI mobs 4 ms a tick (KT5). Fewer foes than this, nothing changes.
-     */
-    static final int SCAN = 12;
-    /** where in the list of targets the next look's foes it knows nothing of start (each mob its own place) */
-    private int scanFrom;
-
+    /** the stands: a look around at these (AiBotBase.perceive) */
     public void perceive(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, List<LivingEntity> targets, long tick) {
-        memory.look();
-        int n = targets.size(), start = n == 0 ? 0 : Math.floorMod(scanFrom, n), scanned = 0;
-        double range = eyes().viewRange();
-        AiEntryBase.Primed primed = n == 0 ? null : AiEntry.primed(this, tick);
-        for (int k = 0; k < n; k++) {
-            LivingEntity t = targets.get((start + k) % n);
-            if (t == mob || !t.isAlive() || !AiTeams.enemy(mob, t)) continue;
-            if (memory.contact(t.getId()) == null) {
-                // one out of its sight's reach is no look (and takes no place among the twelve)
-                if (scanned == SCAN || t.distanceToSqr(mob) > range * range) continue;
-                // the next look's new ones start after the last one this look took
-                if (++scanned == SCAN) scanFrom = start + k + 1;
-            }
-            boolean focus = t.getId() == memory.focusId;
-            boolean looked = primed != null && primed.in(acup.gunfeel.EntityBody.of(t));
-            int notice = Senses.look(voxels, smoke, mob, t, eyes(), focus, looked);
-            TargetMemory.Contact was = looked ? memory.contact(t.getId()) : null;
-            // (one it knew of is noticed again in half the time: one looked for, its least kept even so)
-            if (looked && notice >= 0 && was != null && was.state != TargetMemory.State.GLIMPSED) notice = Math.max(notice, 2 * Senses.PRIMED_MIN);
-            // of one it does not aim at it saw one part, not which ones: all of it, as far as aiming goes (the chest,
-            // with the wide band), till it deals with them and sees them whole
-            if (notice >= 0) {
-                boolean before = was != null && was.state == TargetMemory.State.VISIBLE;
-                TargetMemory.Contact c = memory.seen(t.getId(), t.getX(), t.getY(), t.getZ(), tick, notice);
-                c.parts = focus ? SensesBase.parts : Senses.WHOLE;
-                if (looked && !before && c.state == TargetMemory.State.VISIBLE) AiEntry.primedNoticed++;
-            }
-        }
-        memory.endLook(tick);
+        acup.gunfeel.host.Body[] t = new acup.gunfeel.host.Body[targets.size()];
+        for (int i = 0; i < t.length; i++) t[i] = acup.gunfeel.EntityBody.of(targets.get(i));
+        AiEntry.primedNoticed += perceive(voxels, smoke, AiLean.STAFF, t, t.length, tick);
+    }
+
+    @Override
+    protected AiEntryBase.@Nullable Primed primed(long tick) {
+        return AiEntry.primed(this, tick);
     }
 
     @Override
