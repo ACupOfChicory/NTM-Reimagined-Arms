@@ -69,6 +69,10 @@ public final class ArmorInstances {
 
     /** NTM's models' pieces' meshes (null: that piece has none, NTM's way) */
     private static final Map<Object, Mesh[]> MESHES = new IdentityHashMap<>();
+    /** the halves of a bent limb's piece (SuitBend's cuts, kept by group and plane) */
+    private static final Map<com.hbm.render.loader.GroupObject, Mesh> HALVES = new IdentityHashMap<>();
+    /** the measuring of a piece or a half (its group), one for all frames */
+    private static final Map<com.hbm.render.loader.GroupObject, SubmitNodeCollector.CustomGeometryRenderer> MEASURES = new IdentityHashMap<>();
     private static final List<Mesh> ALL = new ArrayList<>();
     private static final Mesh NONE = new Mesh(-1, null, 0);
 
@@ -122,6 +126,42 @@ public final class ArmorInstances {
 
     private static boolean takeChecked(PoseStack stack, RenderType type, com.hbm.render.loader.HFRWavefrontObject model, int group, int light,
             int color, SubmitNodeCollector.CustomGeometryRenderer renderer) {
+        if (!usable(type, renderer)) return false;
+        Mesh mesh = mesh(model, group);
+        if (mesh == null) return false;
+        put(stack.last(), mesh, type, light, color);
+        return true;
+    }
+
+    /**
+     * Takes a bent limb's piece cut at the joint (SuitBend): {@code upper} in the limb's pose as it is now, {@code
+     * lower} in it turned by {@code turn}; both or neither (false: drawn NTM's way, on the CPU). Two rigid halves,
+     * nothing between them (the owner's, 12-11).
+     */
+    public static boolean takeHalves(PoseStack stack, RenderType type, com.hbm.render.loader.@org.jspecify.annotations.Nullable GroupObject upper,
+            com.hbm.render.loader.@org.jspecify.annotations.Nullable GroupObject lower, boolean smoothing, org.joml.Matrix4fc turn, int light, int color,
+            SubmitNodeCollector.CustomGeometryRenderer renderer) {
+        if (!on || failed || !Config.armorInstances) return false;
+        try {
+            if (!usable(type, renderer)) return false;
+            Mesh up = upper == null ? null : half(upper, smoothing), down = lower == null ? null : half(lower, smoothing);
+            if (up == null && upper != null || down == null && lower != null) return false;
+            if (up != null) put(stack.last(), up, type, light, color);
+            if (down != null) {
+                stack.pushPose();
+                stack.mulPose(turn);
+                put(stack.last(), down, type, light, color);
+                stack.popPose();
+            }
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            off(e.toString());
+            return false;
+        }
+    }
+
+    // the render type and the drawing ours to take (NTM's own, its one-sided cutout, no shader pack, not a picture)
+    private static boolean usable(RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer) {
         if (type.pipeline() != com.hbm.client.render.WorldRenderPipeline.ONE_SIDED_CUTOUT_PIPELINE || type.outputTarget() != OutputTarget.MAIN_TARGET
                 || !ntm(renderer) || acup.gunfeel.smoke.client.SmokeRender.irisPack())
             return false;
@@ -136,10 +176,12 @@ public final class ArmorInstances {
                 return false;
             }
         }
-        Mesh mesh = mesh(model, group);
-        if (mesh == null) return false;
+        return true;
+    }
+
+    // one piece of this frame: its pose and normal now, its light, colour, mesh and render type
+    private static void put(PoseStack.Pose pose, Mesh mesh, RenderType type, int light, int color) {
         if (count == lights.length) grow();
-        var pose = stack.last();
         Matrix4f m = pose.pose();
         Matrix3f n = pose.normal();
         int k = count * 25;
@@ -149,7 +191,6 @@ public final class ArmorInstances {
         colors[count] = color;
         meshes[count] = mesh;
         types[count++] = type;
-        return true;
     }
 
     // NTM's own drawing of the piece (its lambda in ArmorWorldRenderer), not one another mod's wrap put in its place
@@ -163,9 +204,18 @@ public final class ArmorInstances {
 
     /** where the hits on the model are wanted: the piece measured where NTM's drawing would have measured it, not drawn */
     public static SubmitNodeCollector.CustomGeometryRenderer measure(com.hbm.render.loader.HFRWavefrontObject model, int group) {
-        var g = model.groups[group];
-        // NTM's renderPart: GroupObject.emit with the UV unscaled
-        return (pose, buffer) -> NtmMeshHits.group(g, pose, buffer, 1F, 1F, 0F, 0F);
+        return measure(model.groups[group]);
+    }
+
+    /** the same for a group of NTM's mesh or a half of one (SuitBend's cut, named as its group) */
+    public static SubmitNodeCollector.CustomGeometryRenderer measure(com.hbm.render.loader.GroupObject g) {
+        var m = MEASURES.get(g);
+        if (m == null) {
+            // NTM's renderPart: GroupObject.emit with the UV unscaled
+            m = (pose, buffer) -> NtmMeshHits.group(g, pose, buffer, 1F, 1F, 0F, 0F);
+            MEASURES.put(g, m);
+        }
+        return m;
     }
 
     private static void grow() {
@@ -187,22 +237,36 @@ public final class ArmorInstances {
         if (group < 0 || group >= pieces.length) return null;
         Mesh mesh = pieces[group];
         if (mesh == null) {
-            mesh = NONE;
-            try (ByteBufferBuilder bytes = new ByteBufferBuilder(65536)) {
-                var builder = new BufferBuilder(bytes, PrimitiveTopology.QUADS, DefaultVertexFormat.ENTITY);
-                model.renderPart(new PoseStack().last(), builder, 0, -1, group);
-                try (MeshData data = builder.build()) {
-                    if (data != null && data.drawState().primitiveTopology() == PrimitiveTopology.QUADS) {
-                        String name = model.groups[group].name;
-                        var vb = RenderSystem.getDevice().createBuffer(() -> "NTM suit piece " + name, GpuBuffer.USAGE_VERTEX, data.vertexBuffer());
-                        mesh = new Mesh(ALL.size(), vb, data.drawState().indexCount());
-                        ALL.add(mesh);
-                    }
-                }
-            }
+            mesh = build(model.groups[group].name, b -> model.renderPart(new PoseStack().last(), b, 0, -1, group));
             pieces[group] = mesh;
         }
         return mesh == NONE ? null : mesh;
+    }
+
+    // a half as NTM's renderPart would emit a whole group: GroupObject.emit, unmoved, white, unlit, the model's shading
+    private static Mesh half(com.hbm.render.loader.GroupObject half, boolean smoothing) {
+        Mesh mesh = HALVES.get(half);
+        if (mesh == null) {
+            mesh = build(half.name + " (half)", b -> half.emit(new PoseStack().last(), b, 0, -1, smoothing));
+            HALVES.put(half, mesh);
+        }
+        return mesh == NONE ? null : mesh;
+    }
+
+    private static Mesh build(String name, java.util.function.Consumer<BufferBuilder> emit) {
+        try (ByteBufferBuilder bytes = new ByteBufferBuilder(65536)) {
+            var builder = new BufferBuilder(bytes, PrimitiveTopology.QUADS, DefaultVertexFormat.ENTITY);
+            emit.accept(builder);
+            try (MeshData data = builder.build()) {
+                if (data != null && data.drawState().primitiveTopology() == PrimitiveTopology.QUADS) {
+                    var vb = RenderSystem.getDevice().createBuffer(() -> "NTM suit piece " + name, GpuBuffer.USAGE_VERTEX, data.vertexBuffer());
+                    Mesh mesh = new Mesh(ALL.size(), vb, data.drawState().indexCount());
+                    ALL.add(mesh);
+                    return mesh;
+                }
+            }
+        }
+        return NONE;
     }
 
     /** the frame's suits, after the opaque features (after NTM's casings) */
@@ -342,6 +406,8 @@ public final class ArmorInstances {
         for (Mesh m : ALL) m.vb.close();
         ALL.clear();
         MESHES.clear();
+        HALVES.clear();
+        MEASURES.clear();
         if (params != null) params.close();
         params = null;
         staging = null;

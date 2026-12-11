@@ -88,6 +88,11 @@
   on, is broken.
 - The ashes and skeleton a mob leaves when it burns to death lie for 10 s
   instead of a minute.
+- An NTM suit (T-51, HEV and the rest) on an AI soldier's bent knee or elbow is
+  drawn as two pieces, the part above the joint and the part below it, with
+  nothing joining them; the band that stretched across the joint is gone.
+  Both pieces are drawn by the GPU. With a hundred soldiers in T-51 this
+  takes several milliseconds off each frame.
 
 ## X2159
 

@@ -21,9 +21,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import acup.gunfeel.ai.client.BotModel;
 import acup.gunfeel.ai.client.SuitBend;
 
-// A bent suit limb drawn by SuitBend on objects kept between frames (T51, 12-11) against the old one (test's
-// ai.client.old.SuitBend, 3de06a8: its matrices, stacks and band's rings new each frame): the same joint to the bit, and
-// the same vertices into the buffer, each number to the bit, in the same order, through NTM's own block and without it.
+// A bent suit limb drawn by SuitBend (T51, 12-11: on objects kept between frames; two rigid halves, the band across the
+// cut gone, the owner's) against the old one (test's ai.client.old.SuitBend, 3de06a8: its matrices, stacks and band's
+// rings new each frame): the same joint to the bit, and the halves' vertices into the buffer the old's with its band off,
+// each number to the bit, in the same order, through NTM's own block and without it; the old's band was there to drop.
 class SuitBendSameTest {
     /** what a buffer got, each float as its bits: the calls in order */
     static class Tape implements VertexConsumer {
@@ -216,14 +217,22 @@ class SuitBendSameTest {
                 at.last().set(pose.last());
                 // the old draws on the old cut, the new on its own: their halves are other objects, so NTM's block
                 // path is compared by the part's contents, not its array
-                acup.gunfeel.ai.client.old.SuitBend.draw(oldCut, at.last(), a, light, color, smoothing, was.turn(), was.pivot());
-                SuitBend.draw(cut, at.last(), b, light, color, smoothing, turn, pivot);
+                Tape withBand = block ? new BlockTape() : new Tape();
+                acup.gunfeel.ai.client.old.SuitBend.draw(oldCut, at.last(), withBand, light, color, smoothing, was.turn(), was.pivot());
+                acup.gunfeel.ai.client.old.SuitBend.band = false;
+                try {
+                    acup.gunfeel.ai.client.old.SuitBend.draw(oldCut, at.last(), a, light, color, smoothing, was.turn(), was.pivot());
+                } finally {
+                    acup.gunfeel.ai.client.old.SuitBend.band = true;
+                }
+                SuitBend.draw(cut, at.last(), b, light, color, smoothing, turn);
                 if (block) {
                     strip(a.out);
                     strip(b.out);
+                    assertEquals(0, ((BlockTape) b).blocks, "no band " + n);
                 }
                 assertEquals(a.out, b.out, (block ? "block " : "") + "vertices " + n + " " + l.suit() + " " + g.name);
-                if (block && ((BlockTape) a).blocks > 0) bands++;
+                if (block && ((BlockTape) withBand).blocks > 0) bands++;
             }
             drawn++;
         }
@@ -256,8 +265,13 @@ class SuitBendSameTest {
         assertTrue(SuitBend.bent(parent, limb, pose.last().pose(), d.turn, d.pivot));
         d.of(SuitBend.cut(g, true, d.pivot.y), g, "leftLeg", 0xF000F0, -1, true);
         Tape a = new Tape(), b = new Tape();
-        acup.gunfeel.ai.client.old.SuitBend.draw(acup.gunfeel.ai.client.old.SuitBend.cut(g, true, was.plane()), pose.last(), a, 0xF000F0, -1, true,
-                was.turn(), was.pivot());
+        acup.gunfeel.ai.client.old.SuitBend.band = false;
+        try {
+            acup.gunfeel.ai.client.old.SuitBend.draw(acup.gunfeel.ai.client.old.SuitBend.cut(g, true, was.plane()), pose.last(), a, 0xF000F0, -1, true,
+                    was.turn(), was.pivot());
+        } finally {
+            acup.gunfeel.ai.client.old.SuitBend.band = true;
+        }
         d.render(pose.last(), b);
         assertEquals(a.out, b.out);
         // drawn, it is the next one taken; drawn again (it should not be) it draws nothing

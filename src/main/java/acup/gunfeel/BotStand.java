@@ -1413,15 +1413,14 @@ final class BotStand {
                 SUIT_WORST[1] = Math.max(SUIT_WORST[1], bent.holes());
                 SUIT_WORST[2] = Math.max(SUIT_WORST[2], rigid.poke());
                 SUIT_WORST[3] = Math.max(SUIT_WORST[3], rigid.holes());
-                // a limb the suit covers straight (no ray out through it standing) stays covered bent, the skin standing
-                // out of it at most a pixel; a suit not round the limb (Bismuth's crystals, Diesel's leg a strip
-                // behind it) is written down. The rigid mesh is no measure: its lower half points elsewhere, and a ray
-                // meets it there.
+                // the bent limb's two halves with nothing between them (the owner's, 12-11): the gap at the joint and the
+                // skin out of it are written down, not checked; drawn it must be. A suit not round the limb (Bismuth's
+                // crystals, Diesel's leg a strip behind it) is marked so.
                 if (suitCase == 0) STAND_HOLES.put(e.getKey(), bent.holes());
                 boolean covered = STAND_HOLES.getOrDefault(e.getKey(), 1) == 0;
-                String line = String.format(Locale.ROOT, "костюм %s в позе %s, %s (сгиб %.0f°): со сгибом %s, жёсткий %s", l.name(), c.name(), e.getKey(),
+                String line = String.format(Locale.ROOT, "костюм %s в позе %s, %s (сгиб %.0f°): со сгибом %s, жёсткий %s (сведения)", l.name(), c.name(), e.getKey(),
                         bent.bend(), bent, rigid);
-                ClientSmoke.check(!skin.isEmpty() && (!covered || bent.holes() == 0 && bent.poke() <= 1.0), covered ? line : line + " (не вокруг конечности, сведения)");
+                ClientSmoke.check(!skin.isEmpty(), covered ? line : line + " (не вокруг конечности)");
             }
         }
         if (++suitCase == CASES.length) {
