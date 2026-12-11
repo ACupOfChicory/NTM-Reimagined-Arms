@@ -26,10 +26,10 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
     private final acup.gunfeel.PierceSteps gunfeel$steps = new acup.gunfeel.PierceSteps();
     // its hits as its shooter's client saw them (ClientHits)
     @Unique
-    private final acup.gunfeel.ClientHits.State gunfeel$hits = new acup.gunfeel.ClientHits.State();
+    private final acup.gunfeel.ClientHitsBase.State gunfeel$hits = new acup.gunfeel.ClientHitsBase.State();
 
     @Override
-    public acup.gunfeel.ClientHits.State gunfeel$hits() {
+    public acup.gunfeel.ClientHitsBase.State gunfeel$hits() {
         return gunfeel$hits;
     }
 
@@ -75,7 +75,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
     // the blast stand (BlastStand): the block a player's bullet stopped in
     @Inject(method = "onImpact", at = @At("HEAD"))
     private void gunfeel$standBlock(net.minecraft.world.phys.HitResult mop, CallbackInfo ci) {
-        if (acup.gunfeel.ClientHits.standLog && mop instanceof net.minecraft.world.phys.BlockHitResult hit
+        if (acup.gunfeel.ClientHitsBase.standLog && mop instanceof net.minecraft.world.phys.BlockHitResult hit
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK)
             acup.gunfeel.ClientHits.standBlock((EntityBulletBaseMK4) (Object) this, hit.getBlockPos());
     }

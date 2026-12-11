@@ -140,10 +140,10 @@ public final class DamageCapCheck {
                 var s = ClientHits.state(b);
                 s.client = true;
                 s.shooter = player;
-                s.start = b.position();
+                s.start = Vecs.of(b.position());
                 s.reach = 64;
                 s.tested = 1000;
-                s.claims.add(new HitReportPayload.Claim(husk.getId(), 0F, new Vec3(husk.getX(), husk.getEyeY(), husk.getZ() - 0.2), HitReportPayload.HEAD));
+                s.claims.add(new HitReport.Claim(husk.getId(), 0F, new Vec3d(husk.getX(), husk.getEyeY(), husk.getZ() - 0.2), HitReportPayload.HEAD));
             }
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, LivingDamageEvent.Post.class, e -> {
@@ -505,7 +505,7 @@ public final class DamageCapCheck {
             begin(n, false, 0F);
             victim = husk;
             husk.setHealth(husk.getMaxHealth());
-            taken[0] = ClientHits.taken;
+            taken[0] = ClientHitsBase.taken;
             ItemStack stack = loaded(ModItems.GUN_SPAS12.get(), XFactory12ga.g12_slug);
             player.setItemSlot(EquipmentSlot.MAINHAND, stack);
             aim(player, husk, true);
@@ -514,7 +514,7 @@ public final class DamageCapCheck {
         });
         wait(30);
         STEPS.add(() -> {
-            long t = ClientHits.taken - taken[0];
+            long t = ClientHitsBase.taken - taken[0];
             String why = "\tпуль " + bullets + ", ударов " + hits + ", клиентских " + t + ", снято " + f(lost) + " из " + f(husk.getMaxHealth()) + ", " + last;
             LINES.add("#\t" + n + why);
             check(t >= 1, n + ": удар решил клиент (" + t + ")");

@@ -380,7 +380,7 @@ final class BlastStand {
             lines.add("строка\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tпо позам сервера\tпуль у блоков\tблоки совпали\tдоля блоков");
             lines.addAll(bullets);
             lines.add(String.format(Locale.ROOT, "# заявки: взято %d, отклонено %d, поздно %d; тиков ожидания %d, по позам сервера %d",
-                    ClientHits.taken, ClientHits.refused, ClientHits.late, ClientHits.held, ClientHits.timedOut));
+                    ClientHitsBase.taken, ClientHitsBase.refused, ClientHitsBase.late, ClientHitsBase.held, ClientHitsBase.timedOut));
             lines.add("строка\tдвижение\tскорость позы\tброня\tчасть\tвыстрелов\tпопаданий\tдоля");
             int after = 0, all = 0;
             for (Moves mv : Moves.values()) for (int md = 0; md < 2; md++) {
@@ -534,13 +534,13 @@ final class BlastStand {
     private static final java.util.Set<Integer> FIRED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static void standLog(boolean on) {
-        ClientHits.STAND_LOG.clear();
+        ClientHitsBase.STAND_LOG.clear();
         ClientHits.STAND_BLOCKS.clear();
         FIRED.clear();
-        ClientHits.standLog = on;
+        ClientHitsBase.standLog = on;
         mc().execute(() -> {
-            HitReports.STAND_LOG.clear();
-            HitReports.standLog = on;
+            HitReportsBase.STAND_LOG.clear();
+            HitReportsBase.standLog = on;
             Tracers.standHoles = on ? new java.util.HashMap<>() : null;
         });
     }
@@ -577,10 +577,10 @@ final class BlastStand {
     /** on the client thread: the client's hits against the server's, and each bullet's blocks on both sides */
     private static String compare(Moves mv) {
         java.util.Set<List<Integer>> client = new java.util.HashSet<>(), server = new java.util.HashSet<>();
-        for (int[] h : HitReports.STAND_LOG) client.add(List.of(h[0], h[1], h[2]));
+        for (int[] h : HitReportsBase.STAND_LOG) client.add(List.of(h[0], h[1], h[2]));
         int byServer = 0;
-        synchronized (ClientHits.STAND_LOG) {
-            for (int[] h : ClientHits.STAND_LOG) {
+        synchronized (ClientHitsBase.STAND_LOG) {
+            for (int[] h : ClientHitsBase.STAND_LOG) {
                 if (h[2] < 0) byServer++;
                 server.add(List.of(h[0], h[1], h[2]));
             }
@@ -611,18 +611,18 @@ final class BlastStand {
                     ClientHits.STAND_BLOCKS.get(c.get(0)));
         }
         for (var v : server) if (!client.contains(v) && odd++ < 10) GunFeel.LOGGER.info("[client-hits] server only {}", v);
-        GunFeel.LOGGER.info("[client-hits] {} timeouts so far {} held {}", mv.name, ClientHits.timedOut, ClientHits.held);
-        GunFeel.LOGGER.info("[client-hits] {} refused {} holes keys {} fired sample {}", mv.name, ClientHits.WHY, holes.keySet().stream().limit(5).toList(),
+        GunFeel.LOGGER.info("[client-hits] {} timeouts so far {} held {}", mv.name, ClientHitsBase.timedOut, ClientHitsBase.held);
+        GunFeel.LOGGER.info("[client-hits] {} refused {} holes keys {} fired sample {}", mv.name, ClientHitsBase.WHY, holes.keySet().stream().limit(5).toList(),
                 FIRED.stream().limit(5).toList());
-        ClientHits.WHY.clear();
+        ClientHitsBase.WHY.clear();
         String row = String.format(Locale.ROOT, "пули\t%s\t%d\t%d\t%d\t%d\t%.4f\t%d\t%d\t%d\t%.4f", mv.name, FIRED.size(), client.size(), server.size(),
                 same.size(), most == 0 ? 0 : same.size() / (double) most, byServer, blocks, blocksSame, blocks == 0 ? 0 : blocksSame / (double) blocks);
         // the blocks: a bullet grazing the floor may bounce on the client (its tracer's ricochet) where the server's stops
         ClientSmoke.check(most > 0 && same.size() >= 0.99 * most && (blocks == 0 || blocksSame >= 0.9 * blocks), "пули " + mv.name + ": " + row);
         // the next phase's counts start from nothing
-        HitReports.STAND_LOG.clear();
+        HitReportsBase.STAND_LOG.clear();
         if (Tracers.standHoles != null) Tracers.standHoles.clear();
-        ClientHits.STAND_LOG.clear();
+        ClientHitsBase.STAND_LOG.clear();
         ClientHits.STAND_BLOCKS.clear();
         FIRED.clear();
         return row;
