@@ -130,7 +130,7 @@ public abstract class MixinThrowableHit {
             if (gunfeel$pierced == null) gunfeel$pierced = new acup.gunfeel.PaidBlocks();
             hit = acup.gunfeel.BulletServer.clip(bullet, level, context.getFrom(), to, gunfeel$pierced);
             // the blast stand: the blocks a player's bullet went through
-            if (acup.gunfeel.ClientHits.standLog) {
+            if (acup.gunfeel.ClientHitsBase.standLog) {
                 Vec3 from = context.getFrom();
                 gunfeel$pierced.forEach(pos -> acup.gunfeel.ClientHits.standPierced(bullet, net.minecraft.core.BlockPos.of(pos), from));
             }
