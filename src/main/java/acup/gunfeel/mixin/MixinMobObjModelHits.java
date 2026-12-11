@@ -25,7 +25,7 @@ public abstract class MixinMobObjModelHits {
     @Shadow @Final private Matrix4f[] lastPoses;
     @Shadow @Final private boolean[] visible;
     @Shadow @Final private Vector3f interpolatedPosition;
-    @Unique private List<MobObjPose.Part> gunfeel$layout;
+    @Unique private List<acup.gunfeel.MobObjBoxes.Part> gunfeel$layout;
     @Unique private boolean gunfeel$failed;
 
     @Inject(method = "writeFrame", at = @At("RETURN"))
@@ -39,7 +39,7 @@ public abstract class MixinMobObjModelHits {
                 gunfeel$layout = MobObjPose.layout(this);
                 ModelHitLog.event("client", "obj_layout", living, () -> "parts=" + gunfeel$layout.size());
             }
-            var boxes = MobObjPose.boxes(gunfeel$layout, lastPoses, visible, interpolatedPosition);
+            var boxes = acup.gunfeel.MobObjBoxes.boxes(gunfeel$layout, lastPoses, visible, interpolatedPosition);
             if (boxes.isEmpty()) return;
             NtmMeshHits.offer(living, acup.gunfeel.ModelHits.takenYaw(living, Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot), partial), boxes,interpolatedPosition);
             ModelHitLog.event("client", "obj_pose", living, () -> "cubes=" + boxes.size());
