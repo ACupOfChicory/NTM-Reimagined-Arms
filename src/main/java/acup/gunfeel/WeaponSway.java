@@ -23,7 +23,7 @@ public final class WeaponSway {
         if(TestLog.frames()) TestLog.c(-1,"sway","view",new org.joml.Vector3f(player.getViewXRot(partial),player.getViewYRot(partial),0F),
                 "arm",new org.joml.Vector3f(armPitch,armYaw,0F),"aiming",aiming,"pitch",turn.pitch(),"yaw",turn.yaw(),"roll",turn.roll(),"x",turn.x());
         apply(pose,turn);
-        ClientSmoke.weaponSway(turn,aiming);
+        Wiring.checks().weaponSway(turn,aiming);
     }
     static void apply(PoseStack pose,WeaponSwayMath.Turn turn) {
         pose.translate(turn.x(),0,0);

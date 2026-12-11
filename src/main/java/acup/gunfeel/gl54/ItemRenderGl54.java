@@ -66,7 +66,7 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
         ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
         pose.scale(0.5F, 0.5F, 0.5F);
         HbmAnimations.applyRelevantTransformation(pose, "Gun");
-        if (acup.gunfeel.Gl54Probe.ON) acup.gunfeel.Gl54Probe.run(pose, mesh, names);
+        acup.gunfeel.Wiring.checks().gl54Drawn(pose, mesh, names);
         for (int i = 0; i < names.length; i++) {
             pose.pushPose();
             HbmAnimations.applyRelevantTransformation(pose, names[i]);

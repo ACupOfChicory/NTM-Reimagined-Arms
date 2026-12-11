@@ -28,14 +28,14 @@ public final class ModelHitDebug {
         var owner=context.owner();
         var parent=ModelPartEntities.parent(owner);
         if(!context.queued()[0] || !ModelHitClient.enabled() || !ModelHits.hasPose(parent==null?owner:parent)) {
-            if(MobSmoke.enabled()) retainedBoxColors.merge(style.stroke(),1,Integer::sum);
+            if(Wiring.checks().mobs()) retainedBoxColors.merge(style.stroke(),1,Integer::sum);
             return false;
         }
         boolean matches=legacyBox(box,owner,context.partial());
         if(!matches) for(var part:ModelPartEntities.parts(owner))
             if(part!=null && legacyBox(box,part,context.partial())) { matches=true; break; }
         if(!matches) return false;
-        if(MobSmoke.enabled()) suppressedBoxes++;
+        if(Wiring.checks().mobs()) suppressedBoxes++;
         return true;
     }
     private static boolean legacyBox(AABB drawn,Entity entity,float partial) {
@@ -87,9 +87,9 @@ public final class ModelHitDebug {
         for(int i=0;i<customs.length;i++) {
             var target=TARGETS.get(i);
             var boxes=ModelHits.worldBoxes(target.entity());
-            if(HeadLabels.ENABLED) boxes=HeadLabels.boxes(target.entity(),boxes);
+            if(Wiring.checks().headLabels()) boxes=Wiring.checks().headLabelBoxes(target.entity(),boxes);
             customs[i]=!boxes.isEmpty();
-            MobSmoke.debug(target.entity(),customs[i]);
+            Wiring.checks().mobHitboxDrawn(target.entity(),customs[i]);
             if(!customs[i]) {
                 var b=target.fallback();
                 boxes=List.of(new ModelBox("fallback",b.minX,b.minY,b.minZ,b.getXsize(),0,0,0,b.getYsize(),0,0,0,b.getZsize()));
@@ -137,7 +137,7 @@ public final class ModelHitDebug {
                 // маска уже берёт все части моба из первой формы: у групп только линии
                 for(int g=groups[i];g<groups[i+1];g++) shapes.add(new ModelDebugRender.Shape(id,customs[i],List.of(),List.of(),outlines.get(g)));
             }
-            if(HeadLabels.ENABLED) HeadLabels.overlay(shapes,id,target.entity());
+            if(Wiring.checks().headLabels()) Wiring.checks().headLabelOverlay(shapes,id,target.entity());
             else HeadDebug.add(shapes,id,target.entity());
         }
         TARGETS.clear();
@@ -145,6 +145,6 @@ public final class ModelHitDebug {
         long draw=MobBenchMetrics.start();
         ModelDebugRender.draw(shapes);
         MobBenchMetrics.add(MobBenchMetrics.DRAW,draw);
-        ModelDebugRender.probe(); MobSmoke.contourShot();
+        ModelDebugRender.probe(); Wiring.checks().mobContourShot();
     }
 }

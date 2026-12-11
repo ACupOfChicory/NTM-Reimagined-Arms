@@ -35,7 +35,7 @@ public final class Hud {
     }
 
     public static void render(GuiGraphicsExtractor g, LocalPlayer player, ItemStack stack, ItemGunBaseNT gun) {
-        ClientSmoke.hudDrawn();
+        Wiring.checks().hudDrawn();
         Font font = Minecraft.getInstance().font;
         int right = HudPainter.edge(g.guiWidth());
         int bottom = HudPainter.edge(g.guiHeight());
@@ -145,7 +145,7 @@ public final class Hud {
             pose = null;
         }
 
-        @Override public int skip() { return HudShots.skip; }
+        @Override public int skip() { return Wiring.checks().hudSkip(); }
         @Override public int width(String text) { return font.width(text); }
         @Override public boolean empty(Object item) { return ((ItemStack) item).isEmpty(); }
         @Override public void text(String text, int x, int y, int color, boolean shadow) { g.text(font, text, x, y, color, shadow); }

@@ -382,7 +382,7 @@ public final class ModelHits {
         }
         @Override protected void accepted(Entity target,float yaw,List<ModelBox> filtered) {
             var living=(LivingEntity)target;
-            MobSmoke.accepted(living, yaw, filtered.stream().filter(b -> ModelWool.visible(living,b)).toList());
+            if(Wiring.checks().mobs()) Wiring.checks().mobAccepted(living, yaw, filtered.stream().filter(b -> ModelWool.visible(living,b)).toList());
         }
         @Override protected void logAccepted(ServerPlayer observer,Entity target,List<ModelBox> boxes,long tick,double x,double y,double z) {
             ModelHitLog.event("server", "accepted", target, () -> "observer=" + observer.getId() + " cubes=" + boxes.size()

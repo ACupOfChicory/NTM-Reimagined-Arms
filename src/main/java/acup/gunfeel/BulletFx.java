@@ -157,7 +157,7 @@ public final class BulletFx {
             BlockState state = block.getState();
             if (!state.isAir() && state.shouldSpawnTerrainParticles()) {
                 Minecraft.getInstance().particleEngine.add(new HitCrumb(level, at, vx, vy, vz, state, hit));
-                ClientSmoke.particleAdded();
+                Wiring.checks().particleAdded();
             }
         } else {
             level.addParticle(option, at.x, at.y, at.z, vx, vy, vz);

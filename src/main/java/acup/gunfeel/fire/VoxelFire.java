@@ -1245,11 +1245,11 @@ public final class VoxelFire {
                 if (inView(l.x, l.y, l.z, 0.5))
                     sized(SIM.spawn(l.x, l.y, l.z, 0F, 0F, 0F, 1F, l.y - 1, l.ramp, 0F, 0F, l.day, lumpGlow(l.seed, LUMP_HELD)), FireLod.size(FireLod.LUMP, l.x, l.y, l.z));
                 int emitted = lumpFlames(l, dt, density(), true);
-                if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(l.sliding ? FireDripProbe.WALL : FireDripProbe.FLIGHT, emitted);
+                if (acup.gunfeel.ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().fire().drip(l.sliding ? FireStand.WALL : FireStand.FLIGHT, emitted);
                 continue;
             }
             if (!inView(l.x, l.y, l.z, 1.0)) {
-                if (acup.gunfeel.ParticleStandHooks.ON) FireDripProbe.sample(l.face == 1 ? FireDripProbe.GROUND : FireDripProbe.WALL, 0);
+                if (acup.gunfeel.ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().fire().drip(l.face == 1 ? FireStand.GROUND : FireStand.WALL, 0);
                 continue;
             }
             boolean up = l.face == 1;
@@ -1265,7 +1265,7 @@ public final class VoxelFire {
                     FireLod.size(FireLod.LUMP, l.x, ly, l.z));
             int emitted = lumpFlames(l, dt, density(), true);
             if (acup.gunfeel.ParticleStandHooks.ON) {
-                FireDripProbe.sample(up ? FireDripProbe.GROUND : FireDripProbe.WALL, emitted);
+                acup.gunfeel.Wiring.checks().fire().drip(up ? FireStand.GROUND : FireStand.WALL, emitted);
                 if (up && l.standWallDrop) standWallDropFloorCubes += emitted;
             }
         }

@@ -63,7 +63,7 @@ final class FireStreamClient {
                     e.lastPacket = SIM.time;
                 }
             }
-            if (ParticleStandHooks.ON) FireStreamProbe.bullet(b.getId());
+            if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().fire().streamBullet(b.getId());
         }
         p.sweep = VoxelFire.sweep;
         return true;
@@ -239,7 +239,7 @@ final class FireStreamClient {
                 // what flies off it (the owner's F10, 12-03: sparks, embers, smoke, drips)
                 FireAmbient.around(VoxelFire.SIM, VoxelFire.RNG, smoke, level.getMinY(), d, ramp);
                 if (hot > 0F) halo(p.x(), p.y(), p.z(), ramp, hot, VoxelFire.STREAM_RNG);
-                if (ParticleStandHooks.ON) FireStreamProbe.drop(d);
+                if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().fire().streamDrop(d);
                 // the stream's light: its drops' middle (streamLights); the stand's before (a light at every third
                 // slice's first drop)
                 if (standOldLight) {
@@ -288,7 +288,7 @@ final class FireStreamClient {
 
             public void ended(FireStreamDrops.Drop d, FireStreamDrops.Hit hit) {
                 if (hit != null) VoxelFire.impact(d.position.x(), d.position.y(), d.position.z());
-                if (ParticleStandHooks.ON) FireStreamProbe.ended(d);
+                if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().fire().streamEnded(d);
             }
         };
     }
@@ -309,7 +309,13 @@ final class FireStreamClient {
         Vec3 p = at.add(r.range(-jitter, jitter), r.range(-jitter, jitter), r.range(-jitter, jitter));
         if (PassableClip.clip(level, at, p).getType() == HitResult.Type.BLOCK) p = at;
         FireMuzzleLook.tongue(VoxelFire.SIM, r, VoxelFire.clock, Vecs.of(p), floor, fuel, ramp, Vecs.of(v), day, calm, out, owner,
-                ParticleStandHooks.ON ? FireStreamProbe::tongue : null);
+                ParticleStandHooks.ON ? FireStreamClient::standTongue : null);
+    }
+
+    // the stand's look at a tongue born by the nozzle (FireMuzzleLook.Probe): to the stand through the client's checks
+    private static void standTongue(double x, double y, double z, float vx, float vy, float vz, float life, double floor, int ramp,
+            float seed, float timeScale) {
+        acup.gunfeel.Wiring.checks().fire().streamTongue(x, y, z, vx, vy, vz, life, floor, ramp, seed, timeScale);
     }
 
     // the demo's puff: tongues off a point, drifting a fifth of the way they were going, aside and up calm (0..1) of the
@@ -327,7 +333,7 @@ final class FireStreamClient {
             float lod = FireLod.thin(FireLod.STREAM, p.x, p.y, p.z, r);
             if (lod == 0F) continue;
             VoxelFire.sized(VoxelFire.SIM.spawnTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, day, 1F), lod);
-            if (ParticleStandHooks.ON) FireStreamProbe.tongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
+            if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().fire().streamTongue(p.x, p.y, p.z, vx, vy, vz, life, floor, ramp, seed, 1F);
         }
     }
 
@@ -384,8 +390,9 @@ final class FireStreamClient {
             streamLevel = level;
         }
         if (ParticleStandHooks.ON) {
-            FireStreamProbe.begin(dt, VoxelFire.clock);
-            if (FireStreamProbe.capture != null) FireStreamProbe.capture.obstacles(CpuCubes.walls((a, b) -> PassableClip.clip(level, a, b)));
+            FireStand stand = acup.gunfeel.Wiring.checks().fire();
+            stand.streamBegin(dt, VoxelFire.clock);
+            if (stand.streamTaken()) stand.streamWalls(CpuCubes.walls((a, b) -> PassableClip.clip(level, a, b)));
         }
         PACKETS.values().removeIf(p -> p.bullet.isRemoved() || p.bullet.level() != level);
         var mc = Minecraft.getInstance();
@@ -417,14 +424,15 @@ final class FireStreamClient {
         FireStream.shotsLast = (int) (SIM.drawn - drawn);
         FireStream.spotsLast = 0;
         // (the stand's probe only while it is taken: the bullets against every slice cost a twentieth of the frame)
-        if (ParticleStandHooks.ON && FireStreamProbe.capture != null) {
-            FireStreamProbe.rates(SIM.emitted - emitted, SIM.tongues - tongues);
+        FireStand stand = ParticleStandHooks.ON ? acup.gunfeel.Wiring.checks().fire() : FireStand.NONE;
+        if (stand.streamTaken()) {
+            stand.streamRates(SIM.emitted - emitted, SIM.tongues - tongues);
             // the bullets against the stream's line: the stream goes where they fly
             for (Packet p : PACKETS.values()) {
                 double[] o = SIM.against(p.owner, Vecs.of(p.bullet.getPosition(partial)));
-                if (o != null) FireStreamProbe.follow(o[0], o[1], o[2]);
+                if (o != null) stand.streamFollow(o[0], o[1], o[2]);
             }
-            FireStreamProbe.end();
+            stand.streamEnd();
         }
     }
 

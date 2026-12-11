@@ -134,11 +134,11 @@ public final class ModelDebugRender {
     private static int probeDone;
     static boolean probesFinished() { return probeDone==12; }
     static void probe() {
-        if(probed || terrain==null || !MobSmoke.enabled() || MobSmoke.review()) return;
+        if(probed || terrain==null || !Wiring.checks().mobs() || Wiring.checks().mobReview()) return;
         probed=true;
         net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(),image -> {
             try(image) { image.writeToFile(java.nio.file.Path.of("../notes/accurate-hitboxes/debug-scene.png")); }
-            catch(java.io.IOException ex) { MobSmoke.debugProbe(false,"не удалось сохранить кадр: "+ex); }
+            catch(java.io.IOException ex) { Wiring.checks().mobOutline(false,"не удалось сохранить кадр: "+ex); }
         });
         var cam=Minecraft.getInstance().gameRenderer.mainCamera().position();
         var body=new ModelBox("probe",cam.x-1,cam.y+1,cam.z+10,2,0,0,0,2,0,0,0,1);
@@ -182,8 +182,8 @@ public final class ModelDebugRender {
                         int orange=0;
                         for(int pixel:image.getPixels()) if((pixel&0xFFFFFF)==0xFFCC55) orange++;
                         try { image.writeToFile(java.nio.file.Path.of("../notes/accurate-hitboxes/debug-gpu-"+formatTest+".png")); }
-                        catch(java.io.IOException ex) { MobSmoke.debugProbe(false,"не удалось сохранить маску: "+ex); }
-                        MobSmoke.debugProbe(mode==0 || mode==5?orange>0:orange==0,
+                        catch(java.io.IOException ex) { Wiring.checks().mobOutline(false,"не удалось сохранить маску: "+ex); }
+                        Wiring.checks().mobOutline(mode==0 || mode==5?orange>0:orange==0,
                                 (mode==0?"внешняя оболочка не скрывает передние линии":mode==1?"чужой моб скрывает линии":mode==2?"перекрытие не зависит от порядка мобов":mode==3?"стена скрывает линии":mode==4?"своё тело скрывает задние линии":"владелец маски сохраняется за границей пакета из 128 частей")+", stencil="+stencil+", видимых пикселей="+orange);
                         probeDone++;
                     } finally { target.destroyBuffers(); }

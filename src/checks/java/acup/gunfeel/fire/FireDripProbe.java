@@ -4,7 +4,7 @@ import acup.gunfeel.ParticleStandHooks;
 
 /** New flame cubes per lump per frame; the fuel's body is not counted as fire. */
 public final class FireDripProbe {
-    public static final int FLIGHT = 0, WALL = 1, GROUND = 2;
+    public static final int FLIGHT = FireStand.FLIGHT, WALL = FireStand.WALL, GROUND = FireStand.GROUND;
     private static final long[] counts = new long[3], cubes = new long[3];
     private static final int[] min = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};
 

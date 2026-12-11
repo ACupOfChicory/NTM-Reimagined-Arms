@@ -231,7 +231,7 @@ public final class Arms {
             boolean sleeveShown = player.isModelPartShown(right ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
             int placed = ArmPoses.hand(i, rests[i]);
             if (placed == ArmPoses.HIDDEN) {
-                ClientSmoke.armBranch(right, "hidden");
+                Wiring.checks().armBranch(right, "hidden");
                 if (TestLog.frames()) TestLog.c(-1, "arm_hidden", "right", right, "anim", HbmAnimations.getGunAnimation(0), "t", ArmTimeline.animMillis());
                 if (debugArms) GunFeel.LOGGER.info("[armdebug] {} {} t={} hidden", right ? "R" : "L", HbmAnimations.getGunAnimation(0), fmt(ArmTimeline.animMillis()));
                 continue;
@@ -278,7 +278,7 @@ public final class Arms {
         m = ArmPoses.out;
         crop = ArmPoses.outCrop;
         final int shown = crop;
-        ClientSmoke.armBranch(right, branchName());
+        Wiring.checks().armBranch(right, branchName());
         if (TestLog.frames()) {
             HbmAnimations.Animation playing = HbmAnimations.getRelevantAnim(0);
             Matrix4f inCamera = ArmScreenMath.inCamera(F.CAMERA, m);

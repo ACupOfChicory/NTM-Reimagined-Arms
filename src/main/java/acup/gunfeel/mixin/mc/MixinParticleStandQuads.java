@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import acup.gunfeel.ParticleStand;
 import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.client.renderer.feature.QuadParticleFeatureRenderer;
 
@@ -24,20 +23,20 @@ public abstract class MixinParticleStandQuads {
 
     @Inject(method = "prepareGroup", at = @At("RETURN"), require = 0)
     private void gunfeel$standPrepared(CallbackInfo ci) {
-        if (ParticleStandHooks.ON) ParticleStand.prepared(System.nanoTime() - gunfeel$standPrepareAt);
+        if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().particles().prepared(System.nanoTime() - gunfeel$standPrepareAt);
     }
 
     @Inject(method = "executeGroup", at = @At("HEAD"), require = 0)
     private void gunfeel$standExecute(CallbackInfo ci) {
         if (!ParticleStandHooks.ON) return;
         gunfeel$standExecuteAt = System.nanoTime();
-        ParticleStand.gpuBegin(ParticleStand.GPU_QUADS);
+        acup.gunfeel.Wiring.checks().particles().gpuBegin(ParticleStandHooks.Probe.GPU_QUADS);
     }
 
     @Inject(method = "executeGroup", at = @At("RETURN"), require = 0)
     private void gunfeel$standExecuted(CallbackInfo ci) {
         if (!ParticleStandHooks.ON) return;
-        ParticleStand.gpuEnd(ParticleStand.GPU_QUADS);
-        ParticleStand.executed(System.nanoTime() - gunfeel$standExecuteAt);
+        acup.gunfeel.Wiring.checks().particles().gpuEnd(ParticleStandHooks.Probe.GPU_QUADS);
+        acup.gunfeel.Wiring.checks().particles().executed(System.nanoTime() - gunfeel$standExecuteAt);
     }
 }
