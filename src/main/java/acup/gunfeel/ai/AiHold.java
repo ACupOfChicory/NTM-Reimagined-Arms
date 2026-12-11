@@ -46,10 +46,8 @@ public final class AiHold {
         if (x == null) return;
         AiBot y = AiBots.get(b);
         if (y == null) return;
-        long tick = a.level().getGameTime();
-        boolean hx = holds(x, tick), hy = holds(y, tick);
-        if (hx == hy || !AiSquads.team(x).equals(AiSquads.team(y))) return;
-        shielded = hx ? a : b;
+        AiBot s = AiHoldBase.shielded(x, y, a.level().getGameTime());
+        if (s != null) shielded = s == x ? a : b;
     }
 
     public static void end(Entity a) {

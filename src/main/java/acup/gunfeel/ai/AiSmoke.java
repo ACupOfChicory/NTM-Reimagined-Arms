@@ -30,19 +30,12 @@ public final class AiSmoke {
     static final String STOCK_KEY = "armsaiSmokes";
     /** the mark on a smoke grenade's item; the way it was thrown, x and z (the cloud's fan) */
     static final String MARK = "armsaiSmoke", DX = "armsaiSmokeDx", DZ = "armsaiSmokeDz";
-    /** off only for the stands' "before" */
-    static boolean on = true;
     /** AiSmokeBase's: the burst's share of the way and its bounds, the throw's force, the threat's least distance, the gap */
     static final double SHARE = AiSmokeBase.SHARE, MIN = AiSmokeBase.MIN, MAX = AiSmokeBase.MAX;
     static final double FORCE = AiSmokeBase.FORCE;
     static final double NEAR = AiSmokeBase.NEAR;
     static final int GAP = AiSmokeBase.GAP;
     private static final acup.gunfeel.host.NtmGrenades GUNS = acup.gunfeel.CoreServices.load(acup.gunfeel.host.NtmGrenades.class, acup.gunfeel.host.NtmGrenades.NONE);
-    /** the stands: smoke grenades thrown, and of them those that let smoke out (a cloud, or more to one there) */
-    static int thrown, clouds;
-    /** the stands: falls back with no smoke, by why (WHY) */
-    static final int[] skipped = new int[6];
-    static final String[] WHY = {"off or none left", "not ready", "smoke off", "threat near or its squad's a while ago", "no throw planned this tick", "no throw there"};
     /**
      * Put on NTM's grenade by MixinAiSmoke. A smoke grenade is thrown only with it there and NTM's {@code explode()} as
      * the mixin knows it: else it would go off as the powder grenade it is.
@@ -107,7 +100,7 @@ public final class AiSmoke {
     /** thrown this hard (across a river: AiCrossing) */
     static void toss(ServerLevel level, Mob m, AiGrenades.Throw t, double force) {
         AiGrenades.launch(level, m, t, item(t.yaw()), force / EnumGrenadeShell.FRAG.getYeetForce());
-        thrown++;
+        AiSmokeBase.thrown++;
     }
 
     /** as hard as it must be thrown to burst this far off: FORCE to MAX blocks, harder farther (a throw's reach grows with the square of its speed), a frag's at most */
@@ -126,7 +119,7 @@ public final class AiSmoke {
             CustomData d = g.getGrenadeItem().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
             net.minecraft.nbt.CompoundTag t = d.copyTag();
             Vec3 dir = new Vec3(t.getFloatOr(DX, 0F), 0, t.getFloatOr(DZ, 0F));
-            if (SmokeClouds.spawn(level, g.position(), dir, SmokeKind.SMOKE, 1F) >= 0) clouds++;
+            if (SmokeClouds.spawn(level, g.position(), dir, SmokeKind.SMOKE, 1F) >= 0) AiSmokeBase.clouds++;
         }
         return true;
     }

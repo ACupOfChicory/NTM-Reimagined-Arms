@@ -48,7 +48,7 @@ public final class AiHatchPhasesBase {
         Object smoke(Object level, B bot, float yaw, float pitch, V burst, double share, double force);
         /** 26.2: thrown.setPos(hatch.x, Math.max(hatch.y, thrown.getY()), hatch.z), then setOldPosAndRot. */
         void place(Object thrown, V hatch);
-        /** 26.2: AiSmoke.thrown++. */
+        /** 26.2: AiSmokeBase.thrown++. */
         void smokeThrown();
         /** 26.2: AiAdapter.keepSmokes(bot). */
         void keepSmokes(B bot);
