@@ -17,6 +17,12 @@ public abstract class TracerStepsContract {
     public static Vec3 scratch;
     public static final double[] VEC = new double[3];
     public static final Set<String> PANELS = Set.of("hbm:steel_corner", "hbm:steel_wall");
+    /** the game's TracerShots as the flight staff sees it (K7): the pieces begun this frame, BOUNCED here */
+    public static final class Shots {
+        public java.lang.Iterable<Shot> bounced() { return BOUNCED; }
+        public void bounce(Shot s) { BOUNCED.add(s); }
+    }
+    public static final Shots SHOTS = new Shots();
     public static final List<Shot> BOUNCED = new ArrayList<>() {
         @Override public boolean add(Shot s) { log("BOUNCED.add", shotValue(s)); return super.add(s); }
     };
@@ -417,8 +423,8 @@ public abstract class TracerStepsContract {
         public void addHole(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 unit) { TracerStepsContract.addHole(level, hit, config, unit); }
         public void scratch(Vec3 direction) { scratch = direction; }
         public void waterHole(float value) { waterHole = value; }
-        public java.lang.Iterable<Shot> bounced() { return BOUNCED; }
-        public void bounce(Shot s) { BOUNCED.add(s); }
+        public java.lang.Iterable<Shot> bounced() { return SHOTS.bounced(); }
+        public void bounce(Shot s) { SHOTS.bounce(s); }
         public Shot newBounce(Shot s, Vec3 stop, Vec3 v, double born, long left) { return new Shot(s, stop, v, born, left); }
         public Shot newWater(Shot s, Vec3 from, Vec3 v, double born, long left, double f, int skips, float damage) { return new Shot(s, from, v, born, left, f, skips, damage); }
         public BulletFx.Pass pass(int owner, Vec3 a, Vec3 b) { return BulletFx.pass(owner, a, b); }
