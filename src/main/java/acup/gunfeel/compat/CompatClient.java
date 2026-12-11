@@ -51,7 +51,7 @@ public final class CompatClient {
             super(yes -> {
                 if (!yes) hide(Compat.hbmVersion());
                 Minecraft.getInstance().gui.setScreen(next);
-            }, Component.translatable("ntmgunfeel.compat.title", Compat.hbmVersion(), Compat.lastSupported(Compat.tested()))
+            }, Component.translatable("ntmgunfeel.compat.title", Compat.hbmVersion(), CompatRange.lastSupported(Compat.tested()))
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), message(),
                     Component.translatable("ntmgunfeel.compat.continue"), Component.translatable("ntmgunfeel.compat.hide"));
         }

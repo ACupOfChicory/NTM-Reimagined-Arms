@@ -95,7 +95,7 @@ public final class ClientHits {
         s.shooter = p;
         s.start = b.position();
         // the farthest it can be: its speed a tick for its life, and a margin
-        s.reach = b.getDeltaMovement().length() * motionOf(b) * Math.max(1.0, (double) b.config.expires) * 2 + 16;
+        s.reach = ClientHitRules.reach(b.getDeltaMovement().length(), motionOf(b), b.config.expires);
     }
 
     // ---------------------------------------------------------------- the report comes in
@@ -130,7 +130,7 @@ public final class ClientHits {
 
     /** a hit's checks against mistakes */
     static boolean check(EntityBulletBaseMK4 b, State s, HitReportPayload.Claim c) {
-        if (!Float.isFinite(c.age()) || c.age() < 0 || c.age() > b.config.expires + 1) return why("age");
+        if (ClientHitRules.badAge(c.age(), b.config.expires)) return why("age");
         Vec3 p = c.point();
         if (!Double.isFinite(p.x) || !Double.isFinite(p.y) || !Double.isFinite(p.z)) return why("point");
         if (s.used.contains(c.entity())) return why("used");
@@ -173,7 +173,7 @@ public final class ClientHits {
             return false;
         }
         // this tick's path: from the bullet's age to one tick on
-        if (s.tested >= b.ticksInAir + 1 - 1e-3 || !near(b)) {
+        if (ClientHitRules.testedThrough(s.tested, b.ticksInAir) || !near(b)) {
             s.waited = 0;
             s.decides = true;
             return false;
@@ -195,7 +195,7 @@ public final class ClientHits {
 
     /** ticks a bullet waits for its report: the ping and five, at most a second */
     static int patience(ServerPlayer p) {
-        return Math.clamp((int) Math.ceil(p.connection.latency() / 50.0) + 5, 5, 20);
+        return ClientHitRules.patience(p.connection.latency());
     }
 
     /** a mob near this tick's path (NTM's area and a lag's margin) */
@@ -225,7 +225,7 @@ public final class ClientHits {
         if (s.claims.isEmpty()) return list;
         List<Entity> out = null;
         for (var c : s.claims) {
-            if (c.age() > b.ticksInAir + 1e-3 || s.used.contains(c.entity())) continue;
+            if (ClientHitRules.later(c.age(), b.ticksInAir) || s.used.contains(c.entity())) continue;
             Entity e = entity(b, c.entity());
             if (e == null || !e.isAlive() || list.contains(e) || (out != null && out.contains(e))) continue;
             if (out == null) out = new ArrayList<>(list);
@@ -242,7 +242,7 @@ public final class ClientHits {
 
     private static HitReportPayload.Claim claim(State s, Entity target, int ticks) {
         if (s.used.contains(target.getId())) return null;
-        for (var c : s.claims) if (c.entity() == target.getId() && c.age() <= ticks + 1e-3) return c;
+        for (var c : s.claims) if (c.entity() == target.getId() && ClientHitRules.due(c.age(), ticks)) return c;
         return null;
     }
 
@@ -283,10 +283,6 @@ public final class ClientHits {
         if (!(b instanceof Holder) || !ModelHits.enabled()) return null;
         var c = state(b).current;
         if (c == null || c.entity() != target.getId()) return null;
-        return switch (c.zone()) {
-            case HitReportPayload.HEAD -> new ModelHeads.Hit(true, true, "client", "клиент стрелка", 1F);
-            case HitReportPayload.LIMB -> new ModelHeads.Hit(true, false, "limbs", "клиент стрелка", 1F);
-            default -> new ModelHeads.Hit(true, false, "client", "клиент стрелка", 1F);
-        };
+        return ClientHitRules.part(c.zone());
     }
 }

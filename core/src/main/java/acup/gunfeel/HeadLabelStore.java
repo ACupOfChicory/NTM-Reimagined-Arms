@@ -18,14 +18,14 @@ final class HeadLabelStore {
         this.root=root; Files.createDirectories(root);
         Path index=root.resolve("index.json");
         if(Files.exists(index)) {
-            var object=com.google.gson.JsonParser.parseString(Files.readString(index)).getAsJsonObject();
+            var object=new com.google.gson.JsonParser().parse(Files.readString(index)).getAsJsonObject();
             for(var entry:object.entrySet()) entries.put(entry.getKey(),JSON.fromJson(entry.getValue(),Decision.class));
         }
     }
     Decision get(String id) { return entries.get(id); }
     boolean done(String id) { var d=get(id); return d!=null && Set.of("done","none").contains(d.status()); }
     com.google.gson.JsonObject model(String sample) throws IOException {
-        return com.google.gson.JsonParser.parseString(Files.readString(root.resolve("samples").resolve(sample).resolve("model.json"))).getAsJsonObject();
+        return new com.google.gson.JsonParser().parse(Files.readString(root.resolve("samples").resolve(sample).resolve("model.json"))).getAsJsonObject();
     }
     String snapshot(String id,Object model) throws IOException {
         String sample=id.replace(':','_')+"-"+UUID.randomUUID();

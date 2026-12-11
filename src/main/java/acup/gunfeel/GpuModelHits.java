@@ -139,7 +139,7 @@ public final class GpuModelHits {
         var out=new ArrayList<ModelBox>();
         for(var layer:geometry(model,avatar)) {
             String name=path+layer.suffix();
-            if(name.length()>ModelBox.MAX_PART_NAME-5) name=name.substring(name.length()-ModelBox.MAX_PART_NAME+5);
+            name=LayerParts.fit(name);
             layer.geometry().append(out,name,matrix,x,y,z);
         }
         return out;
@@ -171,7 +171,7 @@ public final class GpuModelHits {
                     || blend==dev.engine_room.flywheel.api.material.Transparency.LIGHTNING) continue;
             // an armor's trim is drawn over the armor on its opaque pixels, with the armor's own model: taken against
             // the trims' atlas it came out as whole cubes, the helmet's 1.5-pixel hat with them
-            if(configured.material().texture().getPath().contains("armor_trims")) continue;
+            if(LayerParts.trims(configured.material().texture().getPath())) continue;
             var mesh=configured.mesh(); int count=mesh.vertexCount(),indices=mesh.indexCount();
             long vertices=MemoryUtil.nmemAlloc(count*FullVertexView.STRIDE),index=MemoryUtil.nmemAlloc(indices*4L);
             try {
@@ -194,10 +194,7 @@ public final class GpuModelHits {
                 var geometry=!avatar && translucent && unmasked.solid()?unmasked:ModelSurfaceGeometry.bake(data,ModelTextureMask.mask(texture));
                 // F3+B outlines Flywheel's pieces with the mob's cubes (ModelMesh.flywheel)
                 for(var piece:geometry.meshes()) piece.flywheel=true;
-                String suffix=texture.getPath().contains("/sheep_wool")?ModelWool.SUFFIX:"";
-                var b=geometry.bounds();
-                if(texture.getPath().equals("textures/entity/slime/slime.png") && Math.abs(b[3]-b[0]-.5F)<1e-6
-                        && Math.abs(b[4]-b[1]-.5F)<1e-6 && Math.abs(b[5]-b[2]-.5F)<1e-6) suffix=ModelBodyGeometry.SHELL_SUFFIX;
+                String suffix=LayerParts.suffix(texture.getPath(),geometry.bounds());
                 out.add(new Layer(geometry,suffix));
             } finally { MemoryUtil.nmemFree(vertices); MemoryUtil.nmemFree(index); }
         }

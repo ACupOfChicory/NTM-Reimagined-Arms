@@ -7,17 +7,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.maven.artifact.versioning.ArtifactVersion;
-import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
-import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
-import org.apache.maven.artifact.versioning.Restriction;
-import org.apache.maven.artifact.versioning.VersionRange;
-
 // How the installed NTM fits the mod. The tested NTM versions are ntmTested in neoforge.mods.toml (a recommendation:
 // NeoForge loads any NTM). In that range everything runs as built (the build checks every mixin against that NTM).
 // Outside it HbmMixinPlugin checks each mixin into NTM and what the mod's code calls in NTM before anything is
 // applied, and turns off the systems (Feature) that do not fit; the player sees it on CompatClient.Warning, the server
-// in its log, anyone in /gunfeel status.
+// in its log, anyone in /gunfeel status. What is turned off and the state are here (core); the version ranges, read
+// with the loader's Maven, are 26.2's CompatRange.
 public final class Compat {
     public static final String MOD_ID = "ntmgunfeel", HBM_ID = "hbm", HBM_CONFIG = "ntmgunfeel-hbm.mixins.json";
 
@@ -28,36 +23,6 @@ public final class Compat {
     private static final Map<Feature, String> OFF = Collections.synchronizedMap(new EnumMap<>(Feature.class));
 
     private Compat() {
-    }
-
-    // ---------------------------------------------------------------- versions (NeoForge compares them the same way)
-
-    // a range that does not parse counts as no range: nothing is turned off for a typo. The build after '+' is left
-    // out (NTM's jar is 1.0.3+1b8c6c2d, which Maven would not count as 1.0.3 in [1.0.3])
-    public static boolean inRange(String version, String range) {
-        if (range == null || range.isBlank()) return true;
-        int plus = version.indexOf('+');
-        if (plus > 0) version = version.substring(0, plus);
-        try {
-            return VersionRange.createFromVersionSpec(range.trim()).containsVersion(new DefaultArtifactVersion(version));
-        } catch (InvalidVersionSpecificationException e) {
-            return true;
-        }
-    }
-
-    // the newest version the range names: its top bound, or its bottom one when it has none
-    public static String lastSupported(String range) {
-        try {
-            VersionRange r = VersionRange.createFromVersionSpec(range.trim());
-            if (r.getRecommendedVersion() != null) return r.getRecommendedVersion().toString();
-            List<Restriction> rs = r.getRestrictions();
-            if (rs.isEmpty()) return range;
-            Restriction last = rs.get(rs.size() - 1);
-            ArtifactVersion v = last.getUpperBound() != null ? last.getUpperBound() : last.getLowerBound();
-            return v == null ? range : v.toString();
-        } catch (InvalidVersionSpecificationException | RuntimeException e) {
-            return range;
-        }
     }
 
     // ---------------------------------------------------------------- what to turn off

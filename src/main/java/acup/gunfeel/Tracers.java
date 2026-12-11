@@ -4,7 +4,6 @@ import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -324,73 +323,119 @@ public final class Tracers {
 
     }
 
-    // holes on moving parts put where their part is this frame; gone with the part (the block entity gone, the part
-    // no longer drawn)
-    // (holes on moving parts are rare: while there are none, the pass over every hole is skipped)
-    private static boolean following;
-
-    private static void follow(ClientLevel level, long now) {
-        if (!following) return;
-        boolean[] any = {false};
-        HOLES.removeIf(d -> {
+    // the holes' upkeep each frame (gone by age, by the limits, with their block or what drew them; on moving parts
+    // put where their part is): core's (HoleUpkeep)
+    private static final HoleUpkeep<ClientLevel> UPKEEP = new HoleUpkeep<>(new HoleUpkeep.Staff<>() {
+        public ClientLevel level() { return Minecraft.getInstance().level; }
+        public boolean blockChanged(ClientLevel lvl, Object host) {
+            Hole h = (Hole) host;
+            BlockState st = lvl.getBlockState(h.block());
+            if (st == h.state()) return false;
+            if (st.getBlock() != h.state().getBlock()) return true;
+            // on a moving part: it goes with the part, not with the block's shape (a door's open state)
+            if (h.follow() != null) return false;
+            return net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(st.getShape(lvl, h.block()), h.state().getShape(lvl, h.block()),
+                    net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME);
+        }
+        public boolean undrawn(ClientLevel lvl, Object host) {
+            Hole h = (Hole) host;
+            return h.drawn() && h.follow() == null && !stillDrawn(lvl, h);
+        }
+        public int follow(ClientLevel level, HoleDecal d, long now) {
             Hole h = (Hole) d.host;
             Follow f = h.follow();
-            if (f == null) return false;
+            if (f == null) return -1;
             var poses = RenderedMesh.poses(level, f.be, now);
-            if (poses == null) return true;
+            if (poses == null) return 0;
             RenderedMesh.PartPose pp = f.pose(poses);
-            if (pp == null) return true;
+            if (pp == null) return 0;
             // moved: its batch is built again (a door standing still costs nothing)
             if (f.place(level, pp)) {
                 d.moved(f.pos.x, f.pos.y, f.pos.z, f.mesh, f.light);
                 HoleDecals.Batch b = d.batch;
                 if (b != null) b.dirty = true;
             }
-            any[0] = true;
-            return false;
-        });
-        following = any[0];
-    }
+            return 1;
+        }
+    });
 
     // plane = where on the face's axis the block's pixels are (NaN = the hit point's)
     private record Mask(int u0, int v0, int w, int h, boolean[] solid, double plane) {
     }
 
-    private static final List<Shot> SHOTS = new ArrayList<>();
-    private static final java.util.LinkedHashMap<Integer,Shot> RECENT_SHOTS=new java.util.LinkedHashMap<>();
+    // the shots in flight, the server's stops and each frame's pass over them: core's (TracerShots); the holes waiting
+    // to be made: core's (HoleQueue)
+    private static final HoleQueue<ClientLevel, Pending, FragHit> QUEUE = new HoleQueue<>(new QueueStaff());
+    private static final TracerShots<ClientLevel, Shot, Vec3, Pending> SHOTS = new TracerShots<>(new ShotsStaff(), QUEUE);
+
     public static void stop(BulletStopPayload packet) {
-        if(!Double.isFinite(packet.age()) || packet.age()<0 || !Double.isFinite(packet.point().lengthSqr()))return;
-        // the piece the stop falls on: the last one begun by its age (TracerStops.piece); the later ones do not fly
-        List<Shot> pieces = new ArrayList<>();
-        for (var s : SHOTS) if (s.id == packet.shot()) pieces.add(s);
-        double[] starts = new double[pieces.size()];
-        for (int i = 0; i < starts.length; i++) starts[i] = pieces.get(i).born - pieces.get(i).rootBorn;
-        int found = TracerStops.piece(starts, packet.age());
-        var recent = found >= 0 ? pieces.get(found) : RECENT_SHOTS.get(packet.shot());
-        if(recent!=null){
-            Vec3 sp = packet.point();
-            PENDING.removeIf(p->p.shot()==packet.shot() && past(p.hit().getLocation(), sp, recent.v));
-            HOLES.removeIf(d->{Hole h=(Hole)d.host;return h.shot()==packet.shot() && past(h.hit()==null?h.pos():h.hit(), sp, recent.v);});
-        }
-        // none begun by then (the first already gone from SHOTS): all of those left are past the stop
-        if (recent != null) for (var shot : pieces) if (found < 0 || shot.born > recent.born) {
-            shot.confirmedEnd = 0;
-            shot.end = 0;
-            shot.struck = true; // never flown: no stop of its own
-        }
-        for(var shot:SHOTS)if(shot.id==packet.shot() && (recent==null || shot.born==recent.born)) {
-            shot.confirmedEnd=TracerFlight.confirmedEnd(packet.age(), shot.born, shot.rootBorn);
-            shot.end=TracerFlight.endAtStop(shot.checked, shot.confirmedEnd);
-            shot.stopPoint=packet.point();
-            strike(shot);
-        }
-    }
-    // p past the server's stop point along v (TracerFlight.past)
-    private static boolean past(Vec3 p, Vec3 stop, Vec3 v) {
-        return TracerFlight.past(p.x, p.y, p.z, stop.x, stop.y, stop.z, v.x, v.y, v.z);
+        SHOTS.stop(packet.shot(), packet.age(), packet.point());
     }
 
-    private static final List<Shot> BOUNCED = new ArrayList<>(); // bullets that bounced off this frame, flown from the next
+    // the frame's ribbons, camera and pixel while SHOTS.frame asks for ribbons (the render thread's)
+    private static TracerRibbons.Batch frameStreaks;
+    private static Vec3 frameCam;
+    private static float framePixel;
+
+    private static final class ShotsStaff implements TracerShots.Staff<ClientLevel, Shot, Vec3, Pending> {
+        public int id(Shot s) { return s.id; }
+        public double born(Shot s) { return s.born; }
+        public double rootBorn(Shot s) { return s.rootBorn; }
+        public double checked(Shot s) { return s.checked; }
+        public double end(Shot s) { return s.end; }
+        public long lifeTicks(Shot s) { return s.lifeTicks; }
+        public double speed(Shot s) { return s.speed; }
+        public boolean drawn(Shot s) { return s.drawn; }
+        public Vec3 v(Shot s) { return s.v; }
+        public java.util.ArrayList<Object[]> waterEvents(Shot s) { return s.waterFx; }
+        public void end(Shot s, double value) { s.end = value; }
+        public void confirmedEnd(Shot s, double value) { s.confirmedEnd = value; }
+        public void stopPoint(Shot s, Vec3 point) { s.stopPoint = point; }
+        public void struck(Shot s, boolean value) { s.struck = value; }
+        public void gone(Shot s) { s.gone = true; }
+        public double x(Vec3 p) { return p.x; }
+        public double y(Vec3 p) { return p.y; }
+        public double z(Vec3 p) { return p.z; }
+        public int shot(Pending p) { return p.shot(); }
+        public Vec3 at(Pending p) { return p.hit().getLocation(); }
+        public int holeShot(Object host) { return ((Hole) host).shot(); }
+        public Vec3 holeAt(Object host) { Hole h = (Hole) host; return h.hit() == null ? h.pos() : h.hit(); }
+        public void fly(Shot s, ClientLevel level, double t) {
+            long pf = Perf.start();
+            Tracers.fly(s, level, t);
+            Perf.add(Perf.FLY, pf);
+        }
+        public void waterEvent(ClientLevel level, Shot s, Object event) {
+            acup.gunfeel.water.WaterFx.tracerEvent(level, (acup.gunfeel.water.LiquidEvents.Hit) event, s.config);
+        }
+        public void segment(double t, boolean expired) { ClientSmoke.segment(t, expired); }
+        public void lifeEnded(Shot s) {
+            if (TestLog.client) TestLog.c(s.id, "end", "by", "life", "at", s.at(s.lifeTicks));
+            if (s.reports) HitReports.tested(s.id, Double.POSITIVE_INFINITY);
+        }
+        public void flying(ClientLevel level, Shot s, double head) {
+            Vec3 at = s.at(head);
+            double wf = s.waterPath != null ? s.waterPath.fAt(Vecs.of(at)) : s.waterF;
+            Vec3 vel = new Vec3(s.v.x, TracerFlight.vy(s.v.y, s.g, head), s.v.z);
+            double k = s.waterF > 0 ? wf / s.waterF : 1;
+            acup.gunfeel.water.SunkBullets.flying(level, s.config, at, vel, wf, vel.length() * k);
+        }
+        public boolean tracers() { return Config.tracers; }
+        public void ribbon(Shot s, double head, double tail) { s.ribbon(frameStreaks, head, tail, frameCam, framePixel); }
+        public void strike(Shot s) { Tracers.strike(s); }
+    }
+
+    private static final class QueueStaff implements HoleQueue.Staff<ClientLevel, Pending, FragHit> {
+        public long nanos() { return GunClock.nanos(); }
+        public boolean holes() { return Config.bulletHoles; }
+        public ClientLevel level(Pending p) { return p.level(); }
+        public ClientLevel fragmentLevel(FragHit f) { return f.level(); }
+        public boolean fx(FragHit f) { return f.fx(); }
+        public void make(Pending p) { Tracers.make(p); }
+        public void makeFragment(FragHit f) { Tracers.makeFragment(f); }
+        public void fragmentFx(FragHit f) { BulletFx.blockHit(f.level(), f.hit(), f.dir(), false); }
+    }
+
     // every hole (core's list, drawn there: HoleDecals), each with its Hole as host
     private static final ArrayDeque<HoleDecal> HOLES = HoleDecals.HOLES;
     private static boolean serverAnnounces;
@@ -581,29 +626,24 @@ public final class Tracers {
         // this player's own: what it hits on the models drawn here goes to the server (ClientHits)
         s.reports = HitReports.follow(p);
         SHOTS.add(s);
-        RECENT_SHOTS.put(s.id,s);
-        if(RECENT_SHOTS.size()>512)RECENT_SHOTS.remove(RECENT_SHOTS.keySet().iterator().next());
-        if (SHOTS.size() > 512) SHOTS.remove(0).gone = true;
         BulletFx.fly(() -> s.at(Math.min(age(s), Double.isNaN(s.end) ? s.lifeTicks : s.end)),
                 () -> !s.gone && Double.isNaN(s.end) && age(s) < s.lifeTicks);
     }
 
     // /gunfeel clearholes: every hole, scratch and scorch mark in this world, and the ones still to be made; how many
     public static int clearHoles() {
-        int n = HOLES.size() + PENDING.size();
+        int n = HOLES.size() + QUEUE.pending();
         HOLES.clear();
-        PENDING.clear();
+        QUEUE.clear();
         HoleDecals.clear();
         return n;
     }
 
     public static void clear() {
-        for (Shot s : SHOTS) s.gone = true;
         SHOTS.clear();
-        RECENT_SHOTS.clear();
         HitReports.clear();
         HOLES.clear();
-        PENDING.clear();
+        QUEUE.clear();
         HoleDecals.clear();
         RenderedMesh.clear();
         FLIGHT_CLOCK.reset();
@@ -627,67 +667,21 @@ public final class Tracers {
         Minecraft m = Minecraft.getInstance();
         float pixel = TracerGeometry.pixel(m.options.fov().get(), m.getWindow().getHeight());
         TracerRibbons.Batch streaks = ribbons().begin();
-        BOUNCED.clear();
-        Iterator<Shot> it = SHOTS.iterator();
-        while (it.hasNext()) {
-            Shot s = it.next();
-            double t = Math.max(0, tickNow - s.born);
-            long pf = Perf.start();
-            fly(s, level, Math.min(t, s.lifeTicks));
-            Perf.add(Perf.FLY, pf);
-            if (s.waterFx != null) waterFx(s, level, t);
-            var segment = TracerGeometry.segment(t, s.end, s.lifeTicks, Config.tracerLength, s.speed, frameTicks);
-            double head = segment.head(), tail = segment.tail();
-            boolean expired = segment.expired();
-            ClientSmoke.segment(t, expired);
-            if (expired) {
-                if (TestLog.client && Double.isNaN(s.end)) TestLog.c(s.id, "end", "by", "life", "at", s.at(s.lifeTicks));
-                if (s.reports && Double.isNaN(s.end)) HitReports.tested(s.id, Double.POSITIVE_INFINITY);
-                s.gone = true;
-                it.remove();
-                continue;
-            }
-            // in water: the round itself, seen (water effects)
-            if (Double.isNaN(s.end) || head < s.end - 1e-6) {
-                Vec3 at = s.at(head);
-                double wf = s.waterPath != null ? s.waterPath.fAt(Vecs.of(at)) : s.waterF;
-                Vec3 vel = new Vec3(s.v.x, TracerFlight.vy(s.v.y, s.g, head), s.v.z);
-                double k = s.waterF > 0 ? wf / s.waterF : 1;
-                acup.gunfeel.water.SunkBullets.flying(level, s.config, at, vel, wf, vel.length() * k);
-            }
-            if (streaks == null || !Config.tracers || !s.drawn || !segment.visible()) continue;
-            s.ribbon(streaks, head, tail, cam, pixel);
+        frameStreaks = streaks;
+        frameCam = cam;
+        framePixel = pixel;
+        try {
+            SHOTS.frame(level, tickNow, frameTicks, Config.tracerLength, streaks != null);
+        } finally {
+            frameStreaks = null;
+            frameCam = null;
         }
-        SHOTS.addAll(BOUNCED);
-        for(var bounced:BOUNCED)RECENT_SHOTS.put(bounced.id,bounced);
-        BOUNCED.clear();
         if (streaks != null) RenderPort26.submitAt(event, cam, now, acup.gunfeel.host.render.Intent.QUEUE, streaks);
-        makePending();
+        QUEUE.make(Minecraft.getInstance().level);
         long pd = Perf.start();
         holes(event, cam, now);
         Perf.add(Perf.HOLE_DRAW, pd);
         Perf.frame(SHOTS.size(), HOLES.size());
-    }
-
-    // the shot's water events up to t (and not past where it hit something), to the effects
-    private static void waterFx(Shot s, ClientLevel level, double t) {
-        double upTo = Double.isNaN(s.end) ? t : Math.min(t, s.end);
-        var it = s.waterFx.iterator();
-        while (it.hasNext()) {
-            Object[] q = it.next();
-            if ((double) q[0] > upTo + 1e-9) continue;
-            it.remove();
-            acup.gunfeel.water.WaterFx.tracerEvent(level, (acup.gunfeel.water.LiquidEvents.Hit) q[1], s.config);
-        }
-    }
-
-    // the point of the tested path at t ticks. The first tick runs straight from the shooter's eyes to where the
-    // bullet is after it, as the server tests it (a bend at the muzzle would cut corners the server's bullet passes)
-    private static Vec3 tested(Shot s, double t) {
-        Vec3 e = s.eye;
-        TracerFlight.tested(s.start.x, s.start.y, s.start.z, s.v.x, s.v.y, s.v.z, s.g, e != null,
-                e == null ? 0 : e.x, e == null ? 0 : e.y, e == null ? 0 : e.z, t, VEC);
-        return new Vec3(VEC[0], VEC[1], VEC[2]);
     }
 
     // scratch for TracerFlight's points, read at once into a Vec3 (the render thread's)
@@ -700,26 +694,82 @@ public final class Tracers {
     }
 
     private static void flyStep(Shot s, ClientLevel level, double t) {
-        // a trace: the path is tested a whole tick at a time, as the server moves the bullet, and up to the whole tick
-        // past the server's stop, so where it meets a block hangs neither on the frames nor on when the stop came
-        t = TracerFlight.stepTo(t, s.confirmedEnd, Trace.ON);
-        if (!Double.isNaN(s.end) || t <= s.checked) return;
-        // water: not past where it cuts this piece
-        water(s, level);
-        if (!Double.isNaN(s.waterCut)) t = Math.min(t, s.waterCut);
-        if (t <= s.checked) {
-            // water cut it where the last step ended (a stop or a skip right at a tick's start)
-            waterEnd(s, s.checked);
-            return;
+        STEPS.flyStep(s, level, t);
+    }
+
+    private static void strike(Shot s) {
+        STEPS.strike(s);
+    }
+
+    // a hole's size behind water, × (0.5 + 0.5·f) where it is (the hole code reads it while fly makes one)
+    private static float waterHole = 1F;
+
+    // NTM's steel panels: the only blocks the two rules below hold for (any other pair keeps its holes between them:
+    // a grate against a scaffold, glass against glass)
+    private static final java.util.Set<String> PANELS = java.util.Set.of("hbm:steel_corner", "hbm:steel_wall");
+
+    private static final TracerSteps<ClientLevel, Shot, BlockHitResult, Vec3, BulletConfig, BlockPos, Direction, BlockState, HitReports.Met, BulletFx.Pass> STEPS = new TracerSteps<>(new FlightStaff());
+
+    private static final class FlightStaff implements TracerSteps.Staff<ClientLevel, Shot, BlockHitResult, Vec3, BulletConfig, BlockPos, Direction, BlockState, HitReports.Met, BulletFx.Pass> {
+        public int id(Shot s) { return s.id; }
+        public BulletConfig config(Shot s) { return s.config; }
+        public int owner(Shot s) { return s.owner; }
+        public Vec3 v(Shot s) { return s.v; }
+        public float g(Shot s) { return s.g; }
+        public double speed(Shot s) { return s.speed; }
+        public double born(Shot s) { return s.born; }
+        public double rootBorn(Shot s) { return s.rootBorn; }
+        public long lifeTicks(Shot s) { return s.lifeTicks; }
+        public double checked(Shot s) { return s.checked; }
+        public double end(Shot s) { return s.end; }
+        public double confirmedEnd(Shot s) { return s.confirmedEnd; }
+        public boolean reports(Shot s) { return s.reports; }
+        public float damage(Shot s) { return s.damage; }
+        public int ricochets(Shot s) { return s.ricochets; }
+        public double waterF(Shot s) { return s.waterF; }
+        public int waterSkips(Shot s) { return s.waterSkips; }
+        public int waterTick(Shot s) { return s.waterTick; }
+        public double waterCut(Shot s) { return s.waterCut; }
+        public acup.gunfeel.water.LiquidPath.Result waterPath(Shot s) { return s.waterPath; }
+        public boolean waterFuzed(Shot s) { return s.waterFuzed; }
+        public boolean struck(Shot s) { return s.struck; }
+        public boolean whizzed(Shot s) { return s.whizzed; }
+        public boolean suppressed(Shot s) { return s.suppressed; }
+        public void checked(Shot s, double value) { s.checked = value; }
+        public void end(Shot s, double value) { s.end = value; }
+        public void damage(Shot s, float value) { s.damage = value; }
+        public void waterF(Shot s, double value) { s.waterF = value; }
+        public void waterOpened(Shot s, double value) { s.waterOpened = value; }
+        public void waterTick(Shot s, int value) { s.waterTick = value; }
+        public void waterCut(Shot s, double value) { s.waterCut = value; }
+        public void waterPath(Shot s, acup.gunfeel.water.LiquidPath.Result value) { s.waterPath = value; }
+        public void waterFuzed(Shot s, boolean value) { s.waterFuzed = value; }
+        public void struck(Shot s, boolean value) { s.struck = value; }
+        public void whizzed(Shot s, boolean value) { s.whizzed = value; }
+        public void suppressed(Shot s, boolean value) { s.suppressed = value; }
+        public boolean trace() { return Trace.ON; }
+        public Vec3 point(double x, double y, double z) { return new Vec3(x, y, z); }
+        public Vec3 zero() { return Vec3.ZERO; }
+        public double x(Vec3 p) { return p.x; }
+        public double y(Vec3 p) { return p.y; }
+        public double z(Vec3 p) { return p.z; }
+        // the point of the tested path at t ticks. The first tick runs straight from the shooter's eyes to where the
+        // bullet is after it, as the server tests it (a bend at the muzzle would cut corners the server's bullet passes)
+        public Vec3 tested(Shot s, double t) {
+            Vec3 e = s.eye;
+            TracerFlight.tested(s.start.x, s.start.y, s.start.z, s.v.x, s.v.y, s.v.z, s.g, e != null,
+                    e == null ? 0 : e.x, e == null ? 0 : e.y, e == null ? 0 : e.z, t, VEC);
+            return new Vec3(VEC[0], VEC[1], VEC[2]);
         }
-        TestLog.shot(s.id);
-        // the real path, without the muzzle offset, decides what is hit
-        Vec3 ra = tested(s, s.checked), rb = tested(s, t);
-        List<BlockHitResult> through = new ArrayList<>();
-        Vec3 dir = rb.subtract(ra);
-        double len = dir.length();
-        double hitEntity = Double.NaN;
-        if (len > 1e-6 && s.id<0 && !s.config.doesPenetrate) {
+        public Vec3 at(Shot s, double t) { return s.at(t); }
+        public boolean penetrates(BulletConfig config) { return config.doesPenetrate; }
+        public boolean explosive(BulletConfig config) { return config.onImpact != null; }
+        public int delay(BulletConfig config) { return config.selfDamageDelay; }
+        public int maxRicochets(BulletConfig config) { return config.maxRicochetCount; }
+        public boolean heavy(BulletConfig config) { return ExplosiveAmmo.heavy(config); }
+        public boolean holes(BulletConfig config) { return Tracers.holes(config); }
+        public double entityHit(Shot s, ClientLevel level, Vec3 ra, Vec3 rb) {
+            double hitEntity = Double.NaN;
             AABB area = new AABB(ra, rb).inflate(1.0);
             java.util.function.Predicate<Entity> filter = e -> e.isPickable() && e.isAlive() && e.getId() != s.owner && !(e instanceof net.minecraft.world.entity.projectile.Projectile);
             for (Entity e : ModelHits.candidates(level, null, level.getEntities((Entity) null, area, filter), area, filter)) {
@@ -729,292 +779,100 @@ public final class Tracers {
                     if (Double.isNaN(hitEntity) || d < hitEntity) hitEntity = d;
                 }
             }
+            return hitEntity;
         }
-        // this player's own bullet: the models drawn here decide what it hits, and the server takes it (ClientHits)
-        List<HitReports.Met> met = len > 1e-6 && s.reports ? HitReports.meet(level, s.owner,
-                s.born - s.rootBorn + s.checked >= s.config.selfDamageDelay, s.checked <= 0 && s.born == s.rootBorn, ra, rb) : List.of();
-        if (!met.isEmpty() && !s.config.doesPenetrate) hitEntity = met.getFirst().distance();
-        // blocks it pierces (PassableClip.pierced, as the server has it): a hole where it goes in and where it comes out.
-        // A mob's laser shot goes through glass, no hole on it (BeamLasers)
-        Vec3 at = ra;
-        BlockHitResult block = BeamLasers.clip(level, s.config, at, rb, through::add);
-        for (int i = 0; i < 16 && len > 1e-6 && block.getType() != HitResult.Type.MISS; i++) {
-            if (!Double.isNaN(hitEntity) && hitEntity < block.getLocation().distanceTo(ra)) break;
-            Vec3 unit = dir.scale(1.0 / len);
-            BlockPos pos = block.getBlockPos().immutable();
-            if (s.config.onImpact != null) { // explosive: goes off on the first block
-                logStop(s, level, block, "explosive", Float.NaN);
-                break;
-            }
-            boolean once = PassableClip.paidOnce(block), known = once && s.pierced.contains(pos);
-            BlockHitResult out = PassableClip.exit(level, block, unit);
-            if (out == null) {
-                logStop(s, level, block, "no_exit", Float.NaN);
-                break;
-            }
-            // behind water f² of the damage, as the server has it (WaterTick.k)
-            float wk = waterK(s, block.getLocation());
-            float left = known ? s.damage : wk == 1F ? PassableClip.pierced(level, block, out, s.damage, s.config, s.penetration)
-                    : wk <= 0F ? -1F : PassableClip.pierced(level, block, out, s.damage * wk, s.config, s.penetration) / wk;
-            waterHole = waterHole(s, block.getLocation());
-            if (left < 0F) {
-                logStop(s, level, block, "held", (float) block.getLocation().distanceTo(out.getLocation()));
-                break;
-            }
-            if (TestLog.client && !known) TestLog.c(s.id, "block", "block", level.getBlockState(pos), "pos", pos, "at", block.getLocation(),
+        public java.util.List<HitReports.Met> meet(ClientLevel level, int owner, boolean self, boolean first, Vec3 a, Vec3 b) { return HitReports.meet(level, owner, self, first, a, b); }
+        public double distance(HitReports.Met met) { return met.distance(); }
+        public void report(int id, HitReports.Met met, double time) { HitReports.hit(id, met, time); }
+        public void testedReport(int id, double time) { HitReports.tested(id, time); }
+        public BlockHitResult clip(ClientLevel level, BulletConfig config, Vec3 a, Vec3 b, java.util.function.Consumer<BlockHitResult> through) { return BeamLasers.clip(level, config, a, b, through); }
+        public boolean miss(BlockHitResult hit) { return hit.getType() == HitResult.Type.MISS; }
+        public Vec3 location(BlockHitResult hit) { return hit.getLocation(); }
+        public BlockPos block(BlockHitResult hit) { return hit.getBlockPos(); }
+        public BlockPos immutable(BlockPos pos) { return pos.immutable(); }
+        public Direction direction(BlockHitResult hit) { return hit.getDirection(); }
+        public int axis(Direction face) { return face.getAxis().ordinal(); }
+        public int nx(Direction face) { return face.getStepX(); }
+        public int ny(Direction face) { return face.getStepY(); }
+        public int nz(Direction face) { return face.getStepZ(); }
+        public BlockHitResult miss(Vec3 at, Direction face, BlockPos pos) { return BlockHitResult.miss(at, face, pos); }
+        public BlockPos containing(Vec3 p) { return BlockPos.containing(p); }
+        public boolean paidOnce(BlockHitResult hit) { return PassableClip.paidOnce(hit); }
+        public boolean known(Shot s, BlockPos pos) { return s.pierced.contains(pos); }
+        public void pierced(Shot s, BlockPos pos) { s.pierced.add(pos); }
+        public BlockHitResult exit(ClientLevel level, BlockHitResult hit, Vec3 unit) { return PassableClip.exit(level, hit, unit); }
+        public float pierce(ClientLevel level, BlockHitResult hit, BlockHitResult out, float damage, Shot s) { return PassableClip.pierced(level, hit, out, damage, s.config, s.penetration); }
+        public void standBlock(Shot s, BlockPos pos) { Tracers.standBlock(s, pos); }
+        public void hit(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 unit, boolean explosive) { Tracers.hit(level, hit, config, unit, explosive); }
+        public void addHole(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 unit) { Tracers.addHole(level, hit, config, unit); }
+        public void scratch(Vec3 direction) { scratch = direction; }
+        public void waterHole(float value) { waterHole = value; }
+        public java.lang.Iterable<Shot> bounced() { return SHOTS.bounced(); }
+        public void bounce(Shot s) { SHOTS.bounce(s); }
+        public Shot newBounce(Shot s, Vec3 stop, Vec3 v, double born, long left) { return new Shot(s, stop, v, born, left); }
+        public Shot newWater(Shot s, Vec3 from, Vec3 v, double born, long left, double f, int skips, float damage) { return new Shot(s, from, v, born, left, f, skips, damage); }
+        public BulletFx.Pass pass(int owner, Vec3 a, Vec3 b) { return BulletFx.pass(owner, a, b); }
+        public boolean whizz(ClientLevel level, BulletFx.Pass pass, double speed) { return BulletFx.whizz(level, pass, speed); }
+        public double passDistance(BulletFx.Pass pass) { return pass.d(); }
+        public boolean suppress(int owner, BulletConfig config, double d, double speed) { return Suppression.pass(owner, config, d, speed); }
+        public void impact(int owner, BulletConfig config, Vec3 at, double speed) { Suppression.impact(owner, config, at, speed); }
+        public void blockHit(ClientLevel level, BlockHitResult hit, Vec3 dir, boolean explosive) { BulletFx.blockHit(level, hit, dir, explosive); }
+        public boolean inside(BlockHitResult hit) { return hit.isInside(); }
+        public BlockState state(ClientLevel level, BlockPos pos) { return level.getBlockState(pos); }
+        public boolean panel(BlockState state) { return PANELS.contains(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()); }
+        public boolean covers(BlockState state, ClientLevel level, BlockPos pos, Vec3 p) {
+            net.minecraft.world.phys.shapes.VoxelShape shape = state.getCollisionShape(level, pos);
+            if (shape.isEmpty()) return false;
+            Vec3 local = p.subtract(pos.getX(), pos.getY(), pos.getZ());
+            for (AABB b : shape.toAabbs()) if (b.contains(local)) return true;
+            return false;
+        }
+        public void debugAgainst(BlockHitResult hit, BlockPos n) {
+            Tracers.dbg("  no hole at {}: its face lies against {}", hit.getLocation(), n);
+        }
+        public boolean standardRicochet(BulletConfig config) { return config.onRicochet == BulletConfig.LAMBDA_STANDARD_RICOCHET; }
+        public boolean air(BlockState state) { return state.isAir(); }
+        public boolean hat(BlockState state) { return state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT; }
+        public boolean glowstone(BlockState state) { return state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE); }
+        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
+        public float angle(BulletConfig config) { return config.ricochetAngle; }
+        public acup.gunfeel.water.LiquidPath.Settings settings() { return acup.gunfeel.water.WaterPath.Settings.current(); }
+        public acup.gunfeel.water.WaterClass waterClass(BulletConfig config) { return acup.gunfeel.water.WaterClasses.of(config); }
+        public boolean fuze(BulletConfig config) { return acup.gunfeel.water.WaterClasses.fuze(config).any(); }
+        public acup.gunfeel.water.LiquidPath.Result waterTrace(ClientLevel level, Vec3 a, Vec3 b, Shot s, acup.gunfeel.water.WaterClass cls, acup.gunfeel.water.LiquidPath.Settings settings) {
+            return acup.gunfeel.water.WaterPath.trace(level, a, b, s.waterF, cls,
+                    acup.gunfeel.water.WaterClasses.expansion(s.config), s.waterOpened, s.waterSkips,
+                    acup.gunfeel.water.WaterTick.seed(s.id, s.waterSkips), settings, null);
+        }
+        public java.util.ArrayList<Object[]> waterEvents(Shot s) { return s.waterFx; }
+        public void waterEvents(Shot s, java.util.ArrayList<Object[]> events) { s.waterFx = events; }
+        public void waterFx(ClientLevel level, acup.gunfeel.water.LiquidPath.Result path) { acup.gunfeel.water.WaterFx.tracerTick(level, path); }
+        public boolean logging() { return TestLog.client; }
+        public void shot(int id) { TestLog.shot(id); }
+        public void logPierce(Shot s, ClientLevel level, BlockHitResult block, BlockHitResult out, BlockPos pos, float left) {
+            TestLog.c(s.id, "block", "block", level.getBlockState(pos), "pos", pos, "at", block.getLocation(),
                     "material", WorldLog.material(level, block), "result", "pierce", "damage", s.damage, "left", left,
                     "path", block.getLocation().distanceTo(out.getLocation()));
-            standBlock(s, pos);
-            if (!known) {
-                if (once) s.pierced.add(pos);
-                s.damage = left;
-                // from one steel panel straight into the next (two stacked steel corners): no hole, sound or particles
-                // on the face between them, where nothing shows; it went into this one from inside the last
-                if (!once || !fromInside(level, block, unit)) hit(level, block, s.config, unit, false);
-                // a window: one hole, seen from both sides, and no second one a pixel behind it
-                if (once && !against(level, out)) hit(level, out, s.config, unit.scale(-1.0), false);
-            }
-            // it comes out beyond this step's end: inside the block till the next one
-            if (out.getLocation().distanceTo(ra) >= len) {
-                block = BlockHitResult.miss(rb, block.getDirection(), BlockPos.containing(rb));
-                break;
-            }
-            at = out.getLocation().add(unit.scale(1e-3));
-            block = BeamLasers.clip(level, s.config, at, rb, through::add);
         }
-        double reach = block.getType() == HitResult.Type.MISS ? rb.distanceTo(ra) : block.getLocation().distanceTo(ra);
-        if (block.getType() != HitResult.Type.MISS) waterHole = waterHole(s, block.getLocation());
-        if (!Double.isNaN(hitEntity) && hitEntity >= reach) hitEntity = Double.NaN;
-        // the hits before what stops it (the first one, unless it goes through mobs)
-        for (var m : met) {
-            if (m.distance() >= reach) break;
-            HitReports.hit(s.id, m, TracerFlight.hitTime(s.born, s.rootBorn, s.checked, t, m.distance(), len));
-            if (TestLog.client) TestLog.c(s.id, "client_hit", "target", m.entity().getId(), "zone", m.zone(), "at", m.point());
-            if (!s.config.doesPenetrate) break;
+        public void logClientHit(Shot s, HitReports.Met m) {
+            TestLog.c(s.id, "client_hit", "target", m.entity().getId(), "zone", m.zone(), "at", m.point());
         }
-        Vec3 stop = rb;
-        if (!Double.isNaN(hitEntity)) {
-            s.end = TracerFlight.endByEntity(s.checked, t, hitEntity, len);
-            TracerFlight.along(ra.x, ra.y, ra.z, dir.x, dir.y, dir.z, hitEntity / len, VEC);
-            stop = new Vec3(VEC[0], VEC[1], VEC[2]);
-            if (TestLog.client) TestLog.c(s.id, "end", "by", "entity", "at", stop);
-        } else if (block.getType() != HitResult.Type.MISS) {
-            s.end = TracerFlight.endByBlock(s.checked, t, reach, len);
-            stop = block.getLocation();
-            standBlock(s, block.getBlockPos());
-            // through shallow water into the bottom: its crumbs (WaterTick.blocks has it for the bullet)
-            if (s.waterPath != null) {
-                var bottom = s.waterPath.bottom(Vecs.of(stop), block.getDirection().get3DDataValue());
-                if (bottom != null) {
-                    if (s.waterFx == null) s.waterFx = new java.util.ArrayList<>();
-                    s.waterFx.add(new Object[] {s.end, bottom});
-                }
-            }
-            if (TestLog.client) TestLog.c(s.id, "end", "by", "block", "block", level.getBlockState(block.getBlockPos()), "pos", block.getBlockPos(), "at", stop);
-            Vec3 vel = new Vec3(s.v.x, TracerFlight.vy(s.v.y, s.g, s.end), s.v.z);
-            if (len > 1e-6 && ricochet(s, level, block, vel)) {
-                // NTM's standard ricochet: a scratch, no hit effects (the server plays the ricochet's sound; on steel
-                // ours, BulletFx.ricochetSound); the bullet flies on mirrored on the face's axis unless that was its last
-                if (TestLog.client) TestLog.c(s.id, "ricochet", "block", level.getBlockState(block.getBlockPos()), "pos", block.getBlockPos(),
+        public void logEntityEnd(Shot s, Vec3 stop) { TestLog.c(s.id, "end", "by", "entity", "at", stop); }
+        public void logBlockEnd(Shot s, ClientLevel level, BlockHitResult block, Vec3 stop) { TestLog.c(s.id, "end", "by", "block", "block", level.getBlockState(block.getBlockPos()), "pos", block.getBlockPos(), "at", stop); }
+        public void logRicochet(Shot s, ClientLevel level, BlockHitResult block) {
+            TestLog.c(s.id, "ricochet", "block", level.getBlockState(block.getBlockPos()), "pos", block.getBlockPos(),
                         "material", WorldLog.material(level, block.getBlockPos()), "result", "bounced", "bounce", s.ricochets + 1);
-                if (holes(s.config)) {
-                    scratch = vel.normalize();
-                    try {
-                        addHole(level, block, s.config, vel.normalize());
-                    } finally {
-                        scratch = null;
-                    }
-                }
-                if (s.ricochets < s.config.maxRicochetCount) {
-                    int ax = block.getDirection().getAxis().ordinal();
-                    long left = TracerFlight.left(s.lifeTicks, s.end);
-                    if (left > 0) {
-                        // in water this tick: it bounces on at the f, damage and opening it has where it bounced, as the
-                        // server's bullet (WaterTick.end), not at the tick's start
-                        var wp = s.waterPath;
-                        double q = wp != null && s.waterF > 0 ? TracerFlight.ratio(wp.fAt(Vecs.of(stop)), s.waterF) : 1;
-                        TracerFlight.bounce(ax, vel.x, vel.y, vel.z, q, VEC);
-                        Shot bounced = new Shot(s, stop, new Vec3(VEC[0], VEC[1], VEC[2]), s.born + s.end, left);
-                        if (wp != null) {
-                            bounced.waterF = s.waterF * q;
-                            bounced.damage = s.damage * TracerFlight.k(q);
-                            bounced.waterOpened = wp.openedAt(wp.t(Vecs.of(stop)));
-                        }
-                        BOUNCED.add(bounced);
-                    }
-                }
-            } else if (len > 1e-6 && !ExplosiveAmmo.heavy(s.config)) {
-                hit(level, block, s.config, dir.scale(1.0 / len), s.config.onImpact != null);
-            }
         }
-        if (!s.whizzed || !s.suppressed) {
-            BulletFx.Pass pass = BulletFx.pass(s.owner, ra, stop);
-            if (pass != null) {
-                if (!s.whizzed) s.whizzed = BulletFx.whizz(level, pass, s.speed);
-                if (!s.suppressed) s.suppressed = Suppression.pass(s.owner, s.config, pass.d(), s.speed);
-            }
+        public void logThrough(Shot s, ClientLevel level, BlockHitResult h) { TestLog.c(s.id, "through", "block", level.getBlockState(h.getBlockPos()), "pos", h.getBlockPos(), "at", h.getLocation()); }
+        public void logWaterEnd(Shot s) { TestLog.c(s.id, "end", "by", "water", "at", s.at(s.end)); }
+        public void logStop(Shot s, ClientLevel level, BlockHitResult hit, String why, float path) {
+            BlockPos pos = hit.getBlockPos();
+            TestLog.c(s.id, "block", "block", level.getBlockState(pos), "pos", pos, "at", hit.getLocation(), "material", WorldLog.material(level, hit),
+                    "result", "stop", "why", why, "damage", s.damage, "path", Float.isNaN(path) ? null : path);
         }
-        // blocks it flew through on the way (leaves): their crumbs, no hole
-        if (len > 1e-6) {
-            double far = stop.distanceToSqr(ra);
-            for (BlockHitResult h : through) if (h.getLocation().distanceToSqr(ra) < far) {
-                if (TestLog.client) TestLog.c(s.id, "through", "block", level.getBlockState(h.getBlockPos()), "pos", h.getBlockPos(), "at", h.getLocation());
-                BulletFx.blockHit(level, h, dir.scale(1.0 / len), s.config.onImpact != null);
-            }
-        }
-        s.checked = t;
-        waterHole = 1F;
-        waterEnd(s, t);
-        if(!Double.isNaN(s.confirmedEnd) && t>=s.confirmedEnd)s.end=s.confirmedEnd;
-        // how far its path is tested: done when it stopped and goes on as no other piece
-        if (s.reports) HitReports.tested(s.id, Double.isNaN(s.end) ? s.born - s.rootBorn + t
-                : goesOn(s) ? s.born - s.rootBorn + s.end : Double.POSITIVE_INFINITY);
-        strike(s);
-        TestLog.shot(-1);
-    }
-
-    // the piece stopped and goes on as no other (a bounce, water's turn): where it stopped counts near the player once
-    private static void strike(Shot s) {
-        if (s.struck || Double.isNaN(s.end) || goesOn(s)) return;
-        s.struck = true;
-        Suppression.impact(s.owner, s.config, s.at(s.end), s.speed);
-    }
-
-    // a piece of the same bullet begun after this one (a bounce, water's turn)
-    private static boolean goesOn(Shot s) {
-        for (Shot b : BOUNCED) if (b.id == s.id && b != s && b.born >= s.born) return true;
-        return false;
-    }
-
-    // water cut this piece by t: it stops, or goes on as a new piece, slower or turned
-    private static void waterEnd(Shot s, double t) {
-        if (!Double.isNaN(s.end) || Double.isNaN(s.waterCut) || t < s.waterCut - 1e-9) return;
-        s.end = s.waterCut;
-        Shot next = waterNext(s);
-        if (next != null) BOUNCED.add(next);
-        else if (TestLog.client) TestLog.c(s.id, "end", "by", "water", "at", s.at(s.end));
-    }
-
-    // a hole's size behind water, × (0.5 + 0.5·f) where it is (the hole code reads it while fly makes one)
-    private static float waterHole = 1F;
-
-    private static float waterHole(Shot s, Vec3 at) {
-        double f = s.waterPath != null ? s.waterPath.fAt(Vecs.of(at)) : s.waterF;
-        return (float) acup.gunfeel.water.WaterPath.holeScale(f);
-    }
-
-    // what is left of the piece's damage at a point of this tick's path (WaterTick.k)
-    private static float waterK(Shot s, Vec3 at) {
-        if (s.waterPath == null || s.waterF <= 0) return 1F;
-        return TracerFlight.k(TracerFlight.ratio(s.waterPath.fAt(Vecs.of(at)), s.waterF));
-    }
-
-    // the water on the piece's next tick of path, worked out as the server's bullet does it (WaterTick): a whole tick
-    // at a time, the speed changing at the tick's end, the path cut at a stop or a skip
-    private static void water(Shot s, ClientLevel level) {
-        int k = TracerFlight.tick(s.checked);
-        if (k == s.waterTick || !Double.isNaN(s.waterCut)) return;
-        s.waterTick = k;
-        s.waterPath = null;
-        var settings = acup.gunfeel.water.WaterPath.Settings.current();
-        if (!settings.on() || k >= s.lifeTicks) return;
-        var cls = acup.gunfeel.water.WaterClasses.of(s.config);
-        boolean fuze = acup.gunfeel.water.WaterClasses.fuze(s.config).any();
-        if (fuze) settings = settings.fuzed();
-        Vec3 a = tested(s, k), b = tested(s, k + 1);
-        var r = acup.gunfeel.water.WaterPath.trace(level, a, b, s.waterF, cls, acup.gunfeel.water.WaterClasses.expansion(s.config),
-                s.waterOpened, s.waterSkips, acup.gunfeel.water.WaterTick.seed(s.id, s.waterSkips), settings, null);
-        if (r.events.isEmpty() && r.water <= 0) return;
-        s.waterPath = r;
-        // as the server has it (WaterTick.fuze): an impact fuze from the air goes off where it meets the surface
-        if (fuze && acup.gunfeel.water.WaterSettings.fuze()) for (var e : r.events) {
-            if (e.type() != acup.gunfeel.water.WaterEvents.Type.ENTER) continue;
-            s.waterCut = k + r.t(e.at());
-            s.waterFuzed = true;
-            return;
-        }
-        if (!r.events.isEmpty()) {
-            if (s.waterFx == null) s.waterFx = new java.util.ArrayList<>();
-            for (var e : r.events) s.waterFx.add(new Object[] {k + r.t(e.at()), e});
-        }
-        acup.gunfeel.water.WaterFx.tracerTick(level, r);
-        if (r.cut()) s.waterCut = k + r.t(r.end());
-        else if (r.f < s.waterF - 1e-12 && k + 1 < s.lifeTicks) s.waterCut = k + 1;
-    }
-
-    // the piece that goes on after water cut this one (null: water stopped it). As on the server: after a skip it
-    // waits at the surface till the tick's end, then flies off turned
-    private static Shot waterNext(Shot s) {
-        var r = s.waterPath;
-        if (r == null || r.stop != null || s.waterF <= 0 || s.waterFuzed) return null;
-        int k = s.waterTick;
-        double at = k + 1;
-        long left = TracerFlight.left(s.lifeTicks, at);
-        if (left <= 0) return null;
-        double f = r.skip != null ? r.skip.f() : r.f, ratio = TracerFlight.ratio(f, s.waterF);
-        Vec3 from = r.skip != null ? Vecs.mc(r.skip.at()) : tested(s, at);
-        var d = r.skip != null ? r.skip.dir() : null;
-        TracerFlight.afterWater(s.v.x, s.v.y, s.v.z, s.g, at, d != null, d == null ? 0 : d.x(), d == null ? 0 : d.y(), d == null ? 0 : d.z(), ratio, VEC);
-        Vec3 v = new Vec3(VEC[0], VEC[1], VEC[2]);
-        return new Shot(s, from, v, s.born + at, left, f, s.waterSkips + (r.skip != null ? 1 : 0), s.damage * TracerFlight.k(ratio));
-    }
-
-    // NTM's steel panels: the only blocks the two rules below hold for (any other pair keeps its holes between them:
-    // a grate against a scaffold, glass against glass)
-    private static final java.util.Set<String> PANELS = java.util.Set.of("hbm:steel_corner", "hbm:steel_wall");
-
-    private static boolean panel(BlockState state) {
-        return PANELS.contains(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
-    }
-
-    // the bullet went into this steel panel straight from inside the last one: no hole where it went in
-    private static boolean fromInside(ClientLevel level, BlockHitResult hit, Vec3 unit) {
-        if (!hit.isInside() || !panel(level.getBlockState(hit.getBlockPos()))) return false;
-        BlockPos was = BlockPos.containing(hit.getLocation().subtract(unit.scale(2e-3)));
-        return panel(level.getBlockState(was));
-    }
-
-    // the steel panel's face lies against another panel's solid part (the bullet goes on straight into it): a hole
-    // there could not be seen, it would only spill onto the faces around
-    private static boolean against(ClientLevel level, BlockHitResult hit) {
-        if (!panel(level.getBlockState(hit.getBlockPos()))) return false;
-        Direction f = hit.getDirection();
-        Vec3 p = hit.getLocation().add(f.getStepX() * 1e-3, f.getStepY() * 1e-3, f.getStepZ() * 1e-3);
-        BlockPos n = BlockPos.containing(p);
-        if (n.equals(hit.getBlockPos())) return false;
-        BlockState st = level.getBlockState(n);
-        if (!panel(st)) return false;
-        net.minecraft.world.phys.shapes.VoxelShape shape = st.getCollisionShape(level, n);
-        if (shape.isEmpty()) return false;
-        Vec3 local = p.subtract(n.getX(), n.getY(), n.getZ());
-        for (AABB b : shape.toAabbs()) if (b.contains(local)) {
-            dbg("  no hole at {}: its face lies against {}", hit.getLocation(), n);
-            return true;
-        }
-        return false;
-    }
-
-    // the test log: the bullet stops at this block on the client (the hit itself: "end" below in fly)
-    private static void logStop(Shot s, ClientLevel level, BlockHitResult hit, String why, float path) {
-        if (!TestLog.client) return;
-        BlockPos pos = hit.getBlockPos();
-        TestLog.c(s.id, "block", "block", level.getBlockState(pos), "pos", pos, "at", hit.getLocation(), "material", WorldLog.material(level, hit),
-                "result", "stop", "why", why, "damage", s.damage, "path", Float.isNaN(path) ? null : path);
-    }
-
-    // NTM's standard ricochet (BulletConfig.LAMBDA_STANDARD_RICOCHET) as the server has it: a bullet without an impact
-    // effect meeting a face at no more than its ricochetAngle bounces off; glass (hat instrument) and glowstone break
-    private static boolean ricochet(Shot s, ClientLevel level, BlockHitResult hit, Vec3 vel) {
-        BulletConfig c = s.config;
-        if (c.onImpact != null || c.onRicochet != BulletConfig.LAMBDA_STANDARD_RICOCHET) return false;
-        BlockState state = level.getBlockState(hit.getBlockPos());
-        if (state.isAir()) return false;
-        // the decision is core's (Ricochet); what NTM's ricochet breaks and the rules asked first, in the order they were
-        boolean breaks = state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT
-                || state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE);
-        boolean rule = !breaks && BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state));
-        Direction f = hit.getDirection();
-        return Ricochet.bounces(breaks, rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, c.ricochetAngle);
+        public Vec3d of(Vec3 point) { return Vecs.of(point); }
+        public Vec3 mc(Vec3d point) { return Vecs.mc(point); }
+        public int face(BlockHitResult hit) { return hit.getDirection().get3DDataValue(); }
     }
 
     // set while a ricochet's scratch is made (the bullet's direction): the hole paths lay a scratch along it instead
@@ -1049,14 +907,12 @@ public final class Tracers {
         return String.format(java.util.Locale.ROOT, "(%.4f %.4f %.4f)", p.x, p.y, p.z);
     }
 
-    // holes waiting to be made: a burst's holes (a shotgun, explosive rounds into a scaffold) are made over the next
-    // frames, as many as fit in HOLE_BUDGET_NS a frame (at least one), instead of all in the frame they were hit
+    // a hole waiting to be made (HoleQueue)
     // fx: the hit's sound and particles wait for the hole (a machine: where its model is met, not its hitbox); 0 none,
     // 1 a hit, 2 an explosive round's
     private record Pending(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 dir, Vec3 scratch, int shot, int fx) {
     }
 
-    private static final ArrayDeque<Pending> PENDING = new ArrayDeque<>();
     private static int makingShot=-1;
     public static void impact(ImpactHolePayload packet) {
         var level=Minecraft.getInstance().level;
@@ -1068,12 +924,12 @@ public final class Tracers {
         // hole and its particles and sound as a tracer's hit has them
         if(!ExplosiveAmmo.heavy(config)) { hit(level,hit,config,packet.direction().normalize(),false);return; }
         if(!holes(config))return;
-        PENDING.addLast(new Pending(level,hit,config,packet.direction(),null,packet.shot(),0));
+        QUEUE.add(new Pending(level,hit,config,packet.direction(),null,packet.shot(),0));
     }
-    static int pendingHoles() { return PENDING.size(); }
+    static int pendingHoles() { return QUEUE.pending(); }
     // the hole frames' stand (HoleFrameStand): a hole as a bullet's, its marks from the shot's number, no particles or sound
     static void standHole(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 dir, int shot) {
-        PENDING.addLast(new Pending(level, hit, config, dir, null, shot, 0));
+        QUEUE.add(new Pending(level, hit, config, dir, null, shot, 0));
     }
     static int holeCount() { return HOLES.size(); }
     // dev (NpcShotSmoke): the holes on this block
@@ -1134,7 +990,6 @@ public final class Tracers {
         }
         return out;
     }
-    private static final long HOLE_BUDGET_NS = 3_000_000L;
 
     // whether a hit of this round leaves a hole (the rubber slug and the nuclear .50 none: NewAmmo.noHole)
     private static boolean holes(BulletConfig config) {
@@ -1142,7 +997,7 @@ public final class Tracers {
     }
 
     private static void addHole(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 dir) {
-        PENDING.addLast(new Pending(level, hit, config, dir, scratch, TestLog.shot(), 0));
+        QUEUE.add(new Pending(level, hit, config, dir, scratch, TestLog.shot(), 0));
     }
 
     // a hit's hole and its sound and particles. On a machine (a multiblock's cell, a block a renderer draws) its hitbox
@@ -1153,7 +1008,7 @@ public final class Tracers {
         boolean machine = Cells.ruleState(level, hit.getBlockPos(), state) != state
                 || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL;
         if (holes(config) && machine) {
-            PENDING.addLast(new Pending(level, hit, config, dir, scratch, TestLog.shot(), explosive ? 2 : 1));
+            QUEUE.add(new Pending(level, hit, config, dir, scratch, TestLog.shot(), explosive ? 2 : 1));
             return;
         }
         if (holes(config)) addHole(level, hit, config, dir);
@@ -1163,12 +1018,11 @@ public final class Tracers {
     }
 
     // A fragment grenade's holes (FragFx): small ones, made by the same code as a bullet's. All the holes of one burst
-    // are born together, so they count as one hit against holeMax; they wait their turn in the queue under the same time
-    // budget as the others. `fx`: the hit's particles and sound as well.
+    // are born together, so they count as one hit against holeMax; they wait their turn in a queue of their own under
+    // the same time budget as the others (HoleQueue). `fx`: the hit's particles and sound as well.
     private record FragHit(ClientLevel level, BlockHitResult hit, Vec3 dir, BulletConfig config, long born, float scale, boolean fx) {
     }
 
-    private static final ArrayDeque<FragHit> FRAG = new ArrayDeque<>();
     // the size scale and the birth time of the fragment hole being made (1 and 0: a bullet's)
     private static float fragScale = 1F;
     private static long fragBorn;
@@ -1182,76 +1036,57 @@ public final class Tracers {
     }
 
     public static void fragmentHit(ClientLevel level, BlockHitResult hit, Vec3 dir, BulletConfig config, long born, float scale, boolean fx) {
-        // a flood of bursts (a stand, a crowd) does not pile up holes the budget cannot make for minutes
-        if (FRAG.size() >= FRAG_QUEUE_MAX) return;
-        if (Config.bulletHoles || fx) FRAG.addLast(new FragHit(level, hit, dir, config, born, scale, fx));
+        // a flood of bursts (a stand, a crowd) does not pile up holes the budget cannot make for minutes (HoleQueue)
+        if (QUEUE.takes(fx)) QUEUE.addFragment(new FragHit(level, hit, dir, config, born, scale, fx));
     }
 
-    static final int FRAG_QUEUE_MAX = 240;
+    static int pendingFragmentHits() { return QUEUE.fragments(); }
 
-    static int pendingFragmentHits() { return FRAG.size(); }
-
-    static void clearFragmentQueue() { FRAG.clear(); }
+    static void clearFragmentQueue() { QUEUE.clearFragments(); }
 
     // dev (FragStand): holes made so far, kept ones or not (at the limit, a new hit's holes push the oldest's out)
     static int holesMadeTotal() { return holesMade; }
 
-    private static void makeFragments(long from, ClientLevel now) {
-        int made = 0;
-        while (!FRAG.isEmpty() && (made == 0 || GunClock.nanos() - from < HOLE_BUDGET_NS)) {
-            FragHit f = FRAG.pollFirst();
-            if (f.level() != now) continue;
-            if (Config.bulletHoles) {
-                fragScale = f.scale();
-                fragBorn = f.born();
-                makingShot = -1;
-                try {
-                    makeHole(f.level(), f.hit(), f.config(), f.dir());
-                } finally {
-                    fragScale = 1F;
-                    fragBorn = 0;
-                }
-            }
-            if (f.fx()) BulletFx.blockHit(f.level(), f.hit(), f.dir(), false);
-            made++;
+    // a fragment's hole, with the fragment's size scale and birth time (QueueStaff.makeFragment)
+    private static void makeFragment(FragHit f) {
+        fragScale = f.scale();
+        fragBorn = f.born();
+        makingShot = -1;
+        try {
+            makeHole(f.level(), f.hit(), f.config(), f.dir());
+        } finally {
+            fragScale = 1F;
+            fragBorn = 0;
         }
     }
 
-    private static void makePending() {
-        long from = GunClock.nanos();
-        int made = 0;
-        ClientLevel now = Minecraft.getInstance().level;
-        makeFragments(from, now);
-        while (!PENDING.isEmpty() && (made == 0 || GunClock.nanos() - from < HOLE_BUDGET_NS)) {
-            Pending p = PENDING.pollFirst();
-            if (p.level() != now || !Config.bulletHoles) continue;
-            long ph = Perf.start();
-            scratch = p.scratch();
-            int before = holesMade;
-            metWindow = false;
-            try {
-                makingShot=p.shot();
-                makeHole(p.level(), p.hit(), p.config(), p.dir());
-            } finally {
-                makingShot=-1;
-                scratch = null;
-            }
-            if (TestLog.client) logHole(p, holesMade != before);
-            if(holesMade!=before)ExplosiveSmoke.hole(p.config(),((Hole) HOLES.peekLast().host).size());
-            if (p.fx() != 0) {
-                Hole h = holesMade != before ? (Hole) HOLES.peekLast().host : null;
-                if (h != null) {
-                    Vec3 at = h.hit() != null ? h.hit() : h.pos();
-                    // where the bullet went into the drawn model, flying off the hitbox's face (off the model's they
-                    // would stick inside the machine's box)
-                    BlockHitResult fxAt = metWindow ? new ModelSurface.GlassHit(at, p.hit().getDirection(), p.hit().getBlockPos())
-                            : new BlockHitResult(at, p.hit().getDirection(), p.hit().getBlockPos(), false);
-                    BulletFx.blockHit(p.level(), fxAt, p.dir(), p.fx() == 2);
-                }
-            }
-            Perf.add(Perf.HOLE_MAKE, ph);
-            made++;
+    // a bullet's hole, its test log and the hit's effects where the hole was made (QueueStaff.make)
+    private static void make(Pending p) {
+        long ph = Perf.start();
+        scratch = p.scratch();
+        int before = holesMade;
+        metWindow = false;
+        try {
+            makingShot=p.shot();
+            makeHole(p.level(), p.hit(), p.config(), p.dir());
+        } finally {
+            makingShot=-1;
+            scratch = null;
         }
+        if (TestLog.client) logHole(p, holesMade != before);
+        if(holesMade!=before)ExplosiveSmoke.hole(p.config(),((Hole) HOLES.peekLast().host).size());
+        if (p.fx() != 0) {
+            Hole h = holesMade != before ? (Hole) HOLES.peekLast().host : null;
+            if (h != null) {
+                Vec3 at = h.hit() != null ? h.hit() : h.pos();
+                // where the bullet went into the drawn model, flying off the hitbox's face (off the model's they
+                // would stick inside the machine's box)
+                BlockHitResult fxAt = metWindow ? new ModelSurface.GlassHit(at, p.hit().getDirection(), p.hit().getBlockPos())
+                        : new BlockHitResult(at, p.hit().getDirection(), p.hit().getBlockPos(), false);
+                BulletFx.blockHit(p.level(), fxAt, p.dir(), p.fx() == 2);
+            }
+        }
+        Perf.add(Perf.HOLE_MAKE, ph);
     }
 
     // holes made so far (the test log tells a made hole from one given up)
@@ -1269,7 +1104,7 @@ public final class Tracers {
     private static void addMade(Hole h) {
         holesMade++;
         HOLES.addLast(decal(h));
-        if (h.follow() != null) following = true;
+        if (h.follow() != null) UPKEEP.following();
     }
 
     // the hole as core draws it (HoleDecals), this record its host
@@ -1449,8 +1284,6 @@ public final class Tracers {
         return out;
     }
 
-    private static long drawnChecked;
-
     private static boolean stillDrawn(ClientLevel level, Hole h) {
         float[] m = h.mesh();
         Vector3d n = new Vector3d(m[0], m[1], m[2]);
@@ -1465,14 +1298,9 @@ public final class Tracers {
     }
 
     // at most holeMax hits' holes on blocks and holeMaxMachines hits' on what a renderer draws (NTM machines and
-    // doors), each limit on its own (HoleLimits, HoleLimitsTest)
-    private static int trimmedMax = -1, trimmedMachines = -1;
-
+    // doors), each limit on its own (HoleUpkeep, HoleLimits, HoleLimitsTest)
     private static void trimHoles() {
-        trimmedMax = Config.holeMax;
-        trimmedMachines = Config.holeMaxMachines;
-        HoleLimits.trim(HOLES, d -> d.machine, d -> d.born, false, Config.holeMax);
-        HoleLimits.trim(HOLES, d -> d.machine, d -> d.born, true, Config.holeMaxMachines);
+        UPKEEP.trim();
     }
 
     // glass: by the block's material, as its piercing, hit sounds and decals (a copper grate is metal: its holes
@@ -1567,44 +1395,9 @@ public final class Tracers {
         return ribbons;
     }
 
-    private static long blocksChecked;
-
     private static void holes(SubmitCustomGeometryEvent event, Vec3 cam, long now) {
         decals();
-        if (!HoleDecals.any()) return;
-        long life = HoleDecals.life();
-        HoleDecals.expire(now, life);
-        // the limits changed (/gunfeel quality, the config file): applied now, not when the next hole is made
-        if (Config.holeMax != trimmedMax || Config.holeMaxMachines != trimmedMachines) trimHoles();
-        // the block it was made on was broken, replaced or changed its shape (a door opened): gone with it. Not on
-        // a change that leaves the block where it was (a door powered, a block waterlogged)
-        // (four times a second, not every frame: a look at every hole's block)
-        var lvl = Minecraft.getInstance().level;
-        long pc = Perf.start();
-        boolean checkBlocks = lvl != null && now - blocksChecked > 250_000_000L;
-        if (checkBlocks) blocksChecked = now;
-        if (checkBlocks) HOLES.removeIf(d -> {
-            Hole h = (Hole) d.host;
-            BlockState st = lvl.getBlockState(h.block());
-            if (st == h.state()) return false;
-            if (st.getBlock() != h.state().getBlock()) return true;
-            // on a moving part: it goes with the part, not with the block's shape (a door's open state)
-            if (h.follow() != null) return false;
-            return net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(st.getShape(lvl, h.block()), h.state().getShape(lvl, h.block()),
-                    net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME);
-        });
-        // holes on what a renderer draws (a door's leaf): gone when it is no longer drawn there (the door opened)
-        if (lvl != null && now - drawnChecked > 300_000_000L) {
-            drawnChecked = now;
-            HOLES.removeIf(d -> {
-                Hole h = (Hole) d.host;
-                return h.drawn() && h.follow() == null && !stillDrawn(lvl, h);
-            });
-        }
-        Perf.add(Perf.CHECKS, pc);
-        long pf = Perf.start();
-        if (lvl != null) follow(lvl, now);
-        Perf.add(Perf.FOLLOW, pf);
+        if (!UPKEEP.frame(now)) return;
         // which holes are in which batch, and the ones sent this frame (HoleDecals, at the place for QUEUE: here; and
         // under the transparency chain for OVER_GLASS: here as well, after them)
         RenderPort26.submit(event, cam, now);

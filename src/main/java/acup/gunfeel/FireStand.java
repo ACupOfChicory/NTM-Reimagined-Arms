@@ -318,7 +318,7 @@ final class FireStand {
                     casingSum += n;
                     casingSamples++;
                     casingPeak = Math.max(casingPeak, n);
-                    drawnSum += CasingCull.drawn;
+                    drawnSum += CasingCull.drawn();
                 }
                 lastHurt = mc.player.hurtTime;
             }

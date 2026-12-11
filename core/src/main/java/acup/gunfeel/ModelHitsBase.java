@@ -487,6 +487,11 @@ abstract class ModelHitsBase<L,E,P extends E> {
         return out;
     }
 
+    /** Vec3.equals on the two points: each coordinate by Double.compare (NaN is itself, 0.0 is not -0.0). */
+    static boolean same(Vec3d a, Vec3d b) {
+        return Double.compare(a.x(),b.x())==0 && Double.compare(a.y(),b.y())==0 && Double.compare(a.z(),b.z())==0;
+    }
+
     final Vec3d clip(E target, Vec3d from, Vec3d to) {
         E dragonPart=dragonPart(target)?target:null;
         var parent=parent(target);
@@ -495,7 +500,7 @@ abstract class ModelHitsBase<L,E,P extends E> {
         PoseAt p = root==null ? null : pose(root,poses);
         boolean fresh = usable(root, p);
         if (!fresh || !living(root)) {
-            if (!from.equals(to)) logFallback(target,p,from,to);
+            if (!same(from,to)) logFallback(target,p,from,to);
             return FALLBACK;
         }
         Vec3d segmentFrom=from,segmentTo=to;
@@ -512,7 +517,7 @@ abstract class ModelHitsBase<L,E,P extends E> {
         double angle = angle(root,p);
         Vec3d rootOrigin=origin(root);
         var context=SHOOTER.get();var view=view(root);
-        double duration=context==null || context.travel<=0 || from.equals(to)?0:Math.min(1,from.distanceTo(to)/context.travel);
+        double duration=context==null || context.travel<=0 || same(from,to)?0:Math.min(1,from.distanceTo(to)/context.travel);
         Vec3d motion=view==null?Vec3d.ZERO:view.velocity().scale(duration);
         double length=from.distanceTo(to);
         double first=length<=1e-12?0:from.distanceTo(segmentFrom)/length,last=length<=1e-12?0:from.distanceTo(segmentTo)/length;
@@ -529,7 +534,7 @@ abstract class ModelHitsBase<L,E,P extends E> {
             double t = box.clip(a.x(), a.y(), a.z(), b.x(), b.y(), b.z());
             if (t >= 0 && t < nearest) { nearest = t; part = box.part(); }
         }
-        if (!from.equals(to)) logClip(target,p,nearest,part,rootOrigin,root,from,to);
+        if (!same(from,to)) logClip(target,p,nearest,part,rootOrigin,root,from,to);
         worldLog(target,from,to,part,nearest,p);
         if(!Double.isFinite(nearest))return null;
         Vec3d point=segmentFrom.lerp(segmentTo,nearest);
