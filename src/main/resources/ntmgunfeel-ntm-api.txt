@@ -1254,7 +1254,6 @@ MINI_NUKE_CLOUD method com/hbm/registration/RegistryHandle get ()Ljava/lang/Obje
 MOB_AI class com/hbm/client/render/ArmorWorldRenderer$Bone
 MOB_AI class com/hbm/entity/grenade/EntityGrenadeUniversal
 MOB_AI class com/hbm/entity/projectile/EntityThrowableNT
-MOB_AI class com/hbm/interfaces/injected/IBufferBuilderExtension
 MOB_AI class com/hbm/items/armor/ModArmorItem
 MOB_AI class com/hbm/items/weapon/sedna/BulletConfig
 MOB_AI class com/hbm/items/weapon/sedna/ItemGunBaseNT
@@ -1286,9 +1285,6 @@ MOB_AI field com/hbm/render/loader/HFRWavefrontObject groups [Lcom/hbm/render/lo
 MOB_AI method com/hbm/client/render/ArmorWorldRenderer$Bone name ()Ljava/lang/String;
 MOB_AI method com/hbm/entity/projectile/EntityThrowableNT setThrowableHeading (DDDFF)V
 MOB_AI method com/hbm/handler/HazmatRegistry getResistance (Lnet/minecraft/world/entity/LivingEntity;)F
-MOB_AI method com/hbm/interfaces/injected/IBufferBuilderExtension hbm$beginBlock (I)Z
-MOB_AI method com/hbm/interfaces/injected/IBufferBuilderExtension hbm$blockVertex (FFFIFFIIFFF)V
-MOB_AI method com/hbm/interfaces/injected/IBufferBuilderExtension hbm$endBlock ()V
 MOB_AI method com/hbm/items/armor/ModArmorItem getCharge (Lnet/minecraft/world/item/ItemStack;)J
 MOB_AI method com/hbm/items/armor/ModArmorItem isPowered ()Z
 MOB_AI method com/hbm/items/armor/ModArmorItem maxPower (Lnet/minecraft/world/item/ItemStack;)J
