@@ -6,9 +6,10 @@ import java.util.Map;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+
+import acup.gunfeel.ai.SuitBendBase;
 
 import com.hbm.render.loader.GroupObject;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,9 +27,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
  * <p>Built once per group and plane.
  */
 public final class SuitBend {
-    private static final int STRIDE = GroupObject.STRIDE, QUAD = GroupObject.QUAD;
+    private static final int STRIDE = SuitBendBase.STRIDE, QUAD = SuitBendBase.QUAD;
     /** a vertex this close to the plane is on it, px */
-    static final float ON = 1e-4F;
+    static final float ON = SuitBendBase.ON;
     /** off: the mesh rigid on the upper part, as NTM draws it (the stand's "before") */
     public static volatile boolean on = !Boolean.getBoolean("ntmgunfeel.suitBendOff");
 
@@ -80,111 +81,14 @@ public final class SuitBend {
         return null;
     }
 
-    /** the faces ({@code quads}: four corners of {@link GroupObject#STRIDE} floats each, a triangle with its last corner twice) cut at y = plane */
+    /** the faces ({@code quads}: four corners of {@link GroupObject#STRIDE} floats each) cut at y = plane (SuitBendBase), each half a group named as the whole */
     static Cut cut(String name, float[] quads, int faces, float plane) {
-        FloatList up = new FloatList(), down = new FloatList(), upN = new FloatList(), downN = new FloatList(), seam = new FloatList();
-        float[][] poly = new float[4][];
-        for (int f = 0; f < faces; f++) {
-            int base = f * QUAD;
-            int n = degenerate(quads, base) ? 3 : 4;
-            float[] normal = faceNormal(quads, base);
-            int above = 0, below = 0;
-            for (int c = 0; c < n; c++) {
-                poly[c] = java.util.Arrays.copyOfRange(quads, base + c * STRIDE, base + (c + 1) * STRIDE);
-                float d = poly[c][1] - plane;
-                if (d < -ON) above++;
-                else if (d > ON) below++;
-            }
-            if (above == 0 && below == 0) {
-                // in the plane: the end of the half its face looks out of (down the limb: the upper half's end)
-                List<float[]> all = List.of(java.util.Arrays.copyOf(poly, n));
-                if (normal[1] > 0) add(up, upN, all, normal);
-                else add(down, downN, all, normal);
-                continue;
-            }
-            List<float[]> top = new ArrayList<>(5), bottom = new ArrayList<>(5);
-            for (int c = 0; c < n; c++) {
-                float[] a = poly[c], b = poly[(c + 1) % n];
-                float da = side(a[1] - plane), db = side(b[1] - plane);
-                if (da <= 0) top.add(da == 0 ? onPlane(a, plane) : a);
-                if (da >= 0) bottom.add(da == 0 ? onPlane(a, plane) : a);
-                if (da * db < 0) {
-                    float[] x = cross(a, b, plane);
-                    top.add(x);
-                    bottom.add(x);
-                }
-            }
-            if (above > 0) {
-                add(up, upN, top, normal);
-                for (int c = 0; c < top.size(); c++) {
-                    float[] a = top.get(c), b = top.get((c + 1) % top.size());
-                    if (Math.abs(a[1] - plane) <= ON && Math.abs(b[1] - plane) <= ON && !same(a, b)) {
-                        seam.add(a);
-                        seam.add(b);
-                    }
-                }
-            }
-            if (below > 0) add(down, downN, bottom, normal);
-        }
-        return new Cut(group(name, up, upN), group(name, down, downN), seam.toArray());
+        var h = SuitBendBase.cut(quads, faces, plane);
+        return new Cut(group(name, h.upper(), h.upperNormals()), group(name, h.lower(), h.lowerNormals()), h.seam());
     }
 
-    private static float side(float d) {
-        return d < -ON ? -1 : d > ON ? 1 : 0;
-    }
-
-    private static float[] onPlane(float[] v, float plane) {
-        float[] out = v.clone();
-        out[1] = plane;
-        return out;
-    }
-
-    /** the point of a -> b on the plane, its texture and normal in between */
-    private static float[] cross(float[] a, float[] b, float plane) {
-        float t = (plane - a[1]) / (b[1] - a[1]);
-        float[] out = new float[STRIDE];
-        for (int i = 0; i < STRIDE; i++) out[i] = a[i] + (b[i] - a[i]) * t;
-        out[1] = plane;
-        float len = (float) Math.sqrt(out[5] * out[5] + out[6] * out[6] + out[7] * out[7]);
-        if (len > 1e-6F) for (int i = 5; i < 8; i++) out[i] /= len;
-        return out;
-    }
-
-    private static boolean same(float[] a, float[] b) {
-        return Math.abs(a[0] - b[0]) <= ON && Math.abs(a[2] - b[2]) <= ON;
-    }
-
-    private static boolean degenerate(float[] q, int face) {
-        for (int i = 0; i < 5; i++) if (q[face + 16 + i] != q[face + 24 + i]) return false;
-        return true;
-    }
-
-    private static float[] faceNormal(float[] q, int base) {
-        float[] out = new float[3];
-        float ax = q[base + STRIDE] - q[base], ay = q[base + STRIDE + 1] - q[base + 1], az = q[base + STRIDE + 2] - q[base + 2];
-        float bx = q[base + 2 * STRIDE] - q[base], by = q[base + 2 * STRIDE + 1] - q[base + 1], bz = q[base + 2 * STRIDE + 2] - q[base + 2];
-        float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-        if (len < 1e-6F) len = 1F;
-        out[0] = nx / len;
-        out[1] = ny / len;
-        out[2] = nz / len;
-        return out;
-    }
-
-    /** a polygon of 3 to 5 corners as quads: 0123 and 0344 for five, a triangle with its last corner twice */
-    private static void add(FloatList quads, FloatList normals, List<float[]> poly, float[] normal) {
-        int n = poly.size();
-        if (n < 3) return;
-        int[][] split = n == 3 ? new int[][] { { 0, 1, 2, 2 } } : n == 4 ? new int[][] { { 0, 1, 2, 3 } } : new int[][] { { 0, 1, 2, 3 }, { 0, 3, 4, 4 } };
-        for (int[] q : split) {
-            for (int c : q) quads.add(poly.get(c));
-            normals.add(normal);
-        }
-    }
-
-    private static @Nullable GroupObject group(String name, FloatList quads, FloatList normals) {
-        return quads.size() == 0 ? null : new GroupObject(name, quads.toArray(), normals.toArray());
+    private static @Nullable GroupObject group(String name, float[] quads, float[] normals) {
+        return quads.length == 0 ? null : new GroupObject(name, quads, normals);
     }
 
     // ---------------------------------------------------------------- the joint
@@ -205,9 +109,6 @@ public final class SuitBend {
 
     // bent's and draw's steps, each frame's the same objects: the render thread's alone (NTM's suits are drawn there)
     private static final PoseStack OWN = new PoseStack(), CHILD = new PoseStack();
-    private static final Matrix4f LIMB = new Matrix4f(), FIT = new Matrix4f(), UNFIT = new Matrix4f(), STRAIGHT = new Matrix4f();
-    private static final Vector3f ALONG = new Vector3f();
-    private static final Quaternionf ROTATION = new Quaternionf();
     private static final PoseStack.Pose LOWER = new PoseStack.Pose();
 
     /** {@link #bent(Matrix4fc, net.minecraft.client.model.geom.ModelPart, Matrix4fc)} into {@code turn} and {@code pivot} (its y the plane): false for none */
@@ -216,22 +117,11 @@ public final class SuitBend {
         if (lower == null) return false;
         OWN.setIdentity();
         limb.translateAndRotate(OWN);
-        Matrix4f limbPose = LIMB.set(parent).mul(OWN.last().pose());
-        // the mesh's frame in the limb's: NTM's fit, a move and a scale
-        Matrix4f fit = limbPose.invert(FIT).mul(mesh);
-        Matrix4f unfit = fit.invert(UNFIT);
-        Vector3f along = unfit.transformDirection(ALONG.set(0F, 1F, 0F)).normalize();
-        if (!(along.y > 0.999F)) return false;
         CHILD.setIdentity();
         lower.translateAndRotate(CHILD);
-        // the lower part's move from where it hangs straight (its initial pose) to where it is now
         var rest = lower.getInitialPose();
-        Matrix4f straight = STRAIGHT.translation(rest.x() / 16F, rest.y() / 16F, rest.z() / 16F)
-                .rotate(ROTATION.rotationZYX(rest.zRot(), rest.yRot(), rest.xRot())).scale(rest.xScale(), rest.yScale(), rest.zScale());
-        turn.set(unfit).mul(CHILD.last().pose()).mul(straight.invert()).mul(fit);
-        // the cut where the joint is straight: a clip that moves the part does not move the cut (nor make a new one)
-        unfit.transformPosition(pivot.set(rest.x() / 16F, rest.y() / 16F, rest.z() / 16F));
-        return true;
+        return SuitBendBase.joint(parent, OWN.last().pose(), mesh, CHILD.last().pose(), rest.x(), rest.y(), rest.z(), rest.xRot(), rest.yRot(), rest.zRot(),
+                rest.xScale(), rest.yScale(), rest.zScale(), turn, pivot);
     }
 
     // ---------------------------------------------------------------- drawing
@@ -360,25 +250,5 @@ public final class SuitBend {
 
     private static double[] tri(double[] a, double[] b, double[] c) {
         return new double[] { a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2] };
-    }
-
-    /** a growing list of floats */
-    private static final class FloatList {
-        private float[] data = new float[256];
-        private int size;
-
-        void add(float[] v) {
-            if (size + v.length > data.length) data = java.util.Arrays.copyOf(data, Math.max(data.length * 2, size + v.length));
-            System.arraycopy(v, 0, data, size, v.length);
-            size += v.length;
-        }
-
-        int size() {
-            return size;
-        }
-
-        float[] toArray() {
-            return java.util.Arrays.copyOf(data, size);
-        }
     }
 }

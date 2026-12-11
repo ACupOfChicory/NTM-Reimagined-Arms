@@ -156,6 +156,13 @@ class SuitBendSameTest {
     }
 
     @Test
+    void theCoresFaceIsNtms() {
+        // SuitBendBase reads NTM's GroupObject quads by its own constants
+        assertEquals(com.hbm.render.loader.GroupObject.STRIDE, acup.gunfeel.ai.SuitBendBase.STRIDE);
+        assertEquals(com.hbm.render.loader.GroupObject.QUAD, acup.gunfeel.ai.SuitBendBase.QUAD);
+    }
+
+    @Test
     void bentLimbsDrawTheSame() throws Exception {
         var limbs = SuitBendTest.limbs();
         var bot = BotModel.split(BotModelTest.vanilla(), ModelPoseCaptureTest.PARTS);
