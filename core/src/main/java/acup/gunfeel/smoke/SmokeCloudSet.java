@@ -42,6 +42,16 @@ public class SmokeCloudSet<C extends SmokeCloud> {
     public static final int STIR_AHEAD = 3;
     /** Stirs a cloud keeps waiting at most. */
     public static final int PENDING_MAX = 256;
+    /** Ticks between the server's hash checks of one cloud. */
+    public static final int CHECK_EVERY = 40;
+
+    /**
+     * Whether the server checks a cloud's hash at this age, the same on both sides: a client only needs its hash at those
+     * ages, not after every step. Spread over the ticks by id, so the clouds do not all send at once.
+     */
+    public static boolean checkDue(int id, int age) {
+        return (age + id * 7) % CHECK_EVERY == 0;
+    }
 
     /** Whether a feed from the network is one a server makes. */
     public static boolean sane(SmokeCloud.FeedEvent f) {
@@ -214,6 +224,85 @@ public class SmokeCloudSet<C extends SmokeCloud> {
 
     int nextId() {
         return nextId++;
+    }
+
+    /**
+     * What a burst and a feed ask of the version: its feed event, the network that tells the players and, for a burst
+     * that makes a cloud of its own, the new cloud (the level's seed and wind read then).
+     */
+    public interface Burst<C extends SmokeCloud, F extends SmokeCloud.FeedEvent> {
+        /** The version's feed of a cloud at an age of it ({@link SmokeCloud.FeedEvent}). */
+        F feed(int age, int x, int y, int z, float dirX, float dirZ, float scale);
+
+        /** The players who have {@code host} are told it took {@code f}. */
+        void fed(C host, F f);
+
+        /** A new cloud with this id at the burst's block, its cells read from the world now, not kept yet. */
+        C create(int id, SmokeKind kind, float dirX, float dirZ, float scale);
+
+        /** The players who had {@code gone} are told it is gone (pushed out past {@link #LIMIT}). */
+        void ended(C gone);
+
+        /** The players are told of the new cloud {@code c}. */
+        void spawned(C c);
+    }
+
+    /**
+     * The server: a cloud let out at world block x, y, z, its bomblets fanned along the direction dirX, dirY, dirZ the
+     * grenade flew. Where hazes lie as thick as they stack: the densest of them, nothing more; in a cloud of its kind
+     * that takes the feed: that one fed; else a cloud of its own, unless it is shut in. Returns the cloud's id, or -1
+     * when nothing came out (shut in).
+     *
+     * @param scale share of the kind's volume (1 = one grenade)
+     */
+    public <F extends SmokeCloud.FeedEvent> int burst(int x, int y, int z, double dirX, double dirY, double dirZ, SmokeKind kind, float scale,
+            Burst<C, F> told) {
+        float len = across(dirX, dirZ);
+        float dx = heading(dirX, len), dz = heading(dirZ, len);
+        // the bomblets ring round a shot straight down or up
+        if (ringed(len, Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ))) dx = dz = 0F;
+        // where hazes lie as thick as they stack: nothing more (the burst's haze is there)
+        C thick = burstHaze(x, y, z, kind);
+        if (thick != null) return thick.id;
+        // in a cloud of its kind: it feeds that one
+        C host = host(x, y, z, kind);
+        if (host != null) {
+            F f = told.feed(ahead(host), x, y, z, dx, dz, scale);
+            // a host whose queue is full takes it nowhere: the grenade makes a cloud of its own after all
+            if (host.stir(f)) {
+                told.fed(host, f);
+                return host.id;
+            }
+        }
+        int id = nextId();
+        C c = told.create(id, kind, dx, dz, scale);
+        // shut in: nothing comes out, and no older cloud is pushed out for it
+        if (shutIn(c)) return -1;
+        // a cloud past the limit pushes the oldest out; the players who had it are told it is gone
+        insert(c, told::ended);
+        told.spawned(c);
+        return id;
+    }
+
+    /**
+     * The server: feeds cloud {@code id} with {@code scale} of its kind's volume let out at the world point px, py, pz
+     * (the block it is in), flying along dirX, dirZ, whatever its kind. False (nothing done) when the cloud is gone, the
+     * point is beyond {@link #FEED_REACH} across of its burst cell or out of its grid's height, the cloud is about to end
+     * or has its feeds.
+     */
+    public <F extends SmokeCloud.FeedEvent> boolean feedAt(int id, double px, double py, double pz, double dirX, double dirZ, float scale,
+            Burst<C, F> told) {
+        C host = feedHost(id);
+        if (host == null) return false;
+        // the block the point is in (the game's BlockPos.containing)
+        int x = acup.gunfeel.GameMath.floor(px), y = acup.gunfeel.GameMath.floor(py), z = acup.gunfeel.GameMath.floor(pz);
+        if (!feedReaches(host, x, y, z)) return false;
+        float len = across(dirX, dirZ);
+        float dx = heading(dirX, len), dz = heading(dirZ, len);
+        F f = told.feed(ahead(host), x, y, z, dx, dz, feedScale(scale));
+        if (!host.stir(f)) return false;
+        told.fed(host, f);
+        return true;
     }
 
     /**

@@ -12,7 +12,10 @@ import acup.gunfeel.gas.NtmGas;
  * {@link GasGround#clouds}. A level is the version's object; a living one its {@link Body}.
  */
 public interface ChemShots {
-    /** NTM's gas on and this mod's smoke on (26.2: Feature.NTM_GAS.on() && SmokeClouds.enabled()). */
+    /**
+     * This mod's smoke on (26.2: SmokeClouds.enabled()). NTM's gas switch ({@code Feature.NTM_GAS}) ChemCloudsBase checks
+     * itself, before this.
+     */
     boolean on();
 
     /** More gas into cloud {@code id}, false when it takes no more there (26.2: SmokeClouds.feed). */

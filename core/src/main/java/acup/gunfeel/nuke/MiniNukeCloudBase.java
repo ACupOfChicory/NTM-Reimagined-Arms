@@ -141,6 +141,20 @@ public class MiniNukeCloudBase {
         return false;
     }
 
+    // NTM's muke at x, y, z now: the size of the cloud it stands for (the blast's that sent it, a tiny volley's for a
+    // tiny one), or NaN for a tiny blast of a volley whose cloud is already there (nothing to spawn)
+    static float mukeCloud(Object level, double x, double y, double z, boolean tiny, long time) {
+        if (tiny) return joinsVolley(level, x, y, z, time) ? Float.NaN : TINY_VOLLEY_SIZE;
+        return sizeAt(level, x, y, z, time);
+    }
+
+    // NTM's muke at x, y, z now: the size of the blast whose ground is laid waste, or NaN for a tiny blast of a volley
+    // whose ground is laid waste already (nothing to lay)
+    static float mukeWaste(Object level, double x, double y, double z, boolean tiny, long time) {
+        if (tiny && wasteJoins(level, x, y, z, time)) return Float.NaN;
+        return tiny ? TINY_VOLLEY_SIZE : sizeAt(level, x, y, z, time);
+    }
+
     // the hint as it is, to be put back after a pass of NTM's that would leave its own (MiniNukeCloud.lay)
     static Mark hint() {
         return hint;

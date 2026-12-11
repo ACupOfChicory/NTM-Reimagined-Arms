@@ -20,6 +20,16 @@ final class ModelKick {
     private ModelKick() {
     }
 
+    // a shot's kick: the settings' modelKick, adsRecoil while aiming, prone's share (0 or less: no kick)
+    static float strength(float modelKick, float adsRecoil, boolean aiming, float prone) {
+        return modelKick * (aiming ? adsRecoil : 1F) * prone;
+    }
+
+    // how loose the kick's yaw and roll are: half while aiming
+    static float loose(boolean aiming) {
+        return aiming ? 0.5F : 1F;
+    }
+
     static boolean idle() {
         return SHOTS.isEmpty();
     }

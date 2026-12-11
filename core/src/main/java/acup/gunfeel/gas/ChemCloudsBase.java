@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.GameMath;
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.ChemShots;
 import acup.gunfeel.host.GasBodies;
@@ -84,13 +85,14 @@ public class ChemCloudsBase {
     }
 
     static boolean creeper(Object level, double x, double y, double z, ChemShots port, GasGround ground) {
-        if (!port.on()) return false;
+        // NTM's gas, then this mod's smoke: the order the version read them in
+        if (!(Feature.NTM_GAS.on() && port.on())) return false;
         return ground.spawn(level, x, y + 0.5, z, 0, -1, 0, GasKind.PHOSGENE.smoke(), CREEPER_SCALE) >= 0;
     }
 
     /** NTM's gas and smoke on (the thrower's blobs count only then). */
     public static boolean on() {
-        return Ports.SHOTS.on();
+        return Feature.NTM_GAS.on() && Ports.SHOTS.on();
     }
 
     /**
@@ -158,9 +160,9 @@ public class ChemCloudsBase {
             SPARES.computeIfAbsent(level, l -> new ChemSpare()).let(s.cloud, key.thrower(), world.gameTime(), SmokeCloudSet.STIR_AHEAD + kind.release());
     }
 
-    /** The one a cloud spares now (its own thrower, for a while: {@link ChemSpare}), by its id, or -1. */
+    /** The one a cloud spares now (its own thrower, for a while: {@link ChemSpare}), by its id, or -1; none with NTM's gas off. */
     public static int spares(Object level, SmokeCloud c) {
-        return spares(level, Worlds.of(level), c);
+        return Feature.NTM_GAS.on() ? spares(level, Worlds.of(level), c) : -1;
     }
 
     static int spares(Object level, WorldView world, SmokeCloud c) {

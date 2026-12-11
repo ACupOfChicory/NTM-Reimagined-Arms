@@ -280,14 +280,14 @@ final class ChemStand {
 
     private static void done() {
         Config.smokeQuality = savedQuality;
-        ROWS.add("# checks: matched " + SmokeClient.matched + ", apart " + SmokeClient.apart + ", grids " + SmokeClient.grids);
+        ROWS.add("# checks: matched " + SmokeClient.COPIES.matched + ", apart " + SmokeClient.COPIES.apart + ", grids " + SmokeClient.COPIES.grids);
         try {
             Files.write(Path.of(DIR, "chem.tsv"), ROWS);
             Files.write(Path.of(DIR, "frames.tsv"), FRAMES);
         } catch (Exception e) {
             ClientSmoke.check(false, "химия: запись " + e);
         }
-        ClientSmoke.check(SmokeClient.apart == 0, "химия: хеши клиента разошлись с сервером " + SmokeClient.apart + " раз");
+        ClientSmoke.check(SmokeClient.COPIES.apart == 0, "химия: хеши клиента разошлись с сервером " + SmokeClient.COPIES.apart + " раз");
         ClientSmoke.finish();
     }
 }

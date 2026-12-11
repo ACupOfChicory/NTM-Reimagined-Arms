@@ -29,9 +29,9 @@ public final class ModelRecoil {
 
     @Hook(HookPoint.RECOIL_SHOT)
     public static void shot(boolean aiming) {
-        float s = Config.modelKick * (aiming ? Config.adsRecoil : 1F) * Prone.recoil(net.minecraft.client.Minecraft.getInstance().player);
+        float s = ModelKick.strength(Config.modelKick, Config.adsRecoil, aiming, Prone.recoil(net.minecraft.client.Minecraft.getInstance().player));
         if (s <= 0F) return;
-        float loose = aiming ? 0.5F : 1F;
+        float loose = ModelKick.loose(aiming);
         float speed = Config.modelSpeed;
         java.util.Random random = Rng.model();
         ModelKick.Shot n = ModelKick.add(GunClock.nanos(), s, speed, loose, random,

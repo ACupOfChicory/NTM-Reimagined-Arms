@@ -136,4 +136,46 @@ public final class WaterSurfaceBase {
         }
         return n;
     }
+
+    /**
+     * A liquid's cell height for the game's corner heights (FluidRenderer): 1 with the same liquid above, its own height
+     * (0..1 above its floor) with none, 0 for a cell not of that liquid and not solid, -1 for a solid one. The version
+     * reads the cell and the one above it, the liquid being the one of the cell whose corners are asked.
+     */
+    public interface Heights {
+        float height(int x, int y, int z);
+    }
+
+    /**
+     * The game's corner heights of the liquid's cell x, y, z (FluidRenderer), {NW, SW, SE, NE}, 0..1 above the cell's
+     * floor: the cell and its four sides read in that order, then each corner's diagonal cell when a side is liquid.
+     */
+    public static void corners(Heights h, int x, int y, int z, double[] out) {
+        float self = h.height(x, y, z);
+        if (self >= 1F) {
+            out[0] = out[1] = out[2] = out[3] = 1;
+            return;
+        }
+        float n = h.height(x, y, z - 1), s = h.height(x, y, z + 1), e = h.height(x + 1, y, z), w = h.height(x - 1, y, z);
+        out[3] = average(h, self, n, e, x, y, z, 1, -1);
+        out[0] = average(h, self, n, w, x, y, z, -1, -1);
+        out[2] = average(h, self, s, e, x, y, z, 1, 1);
+        out[1] = average(h, self, s, w, x, y, z, -1, 1);
+    }
+
+    // the corner's weighted mean: the diagonal cell (x + dx, z + dz) if a side is liquid, then self, a, b; the sums in
+    // the same order as FluidRenderer, two floats instead of an array
+    static float average(Heights h, float self, float a, float b, int x, int y, int z, int dx, int dz) {
+        if (a >= 1F || b >= 1F) return 1F;
+        float sum = 0F, weight = 0F;
+        if (a > 0F || b > 0F) {
+            float c = h.height(x + dx, y, z + dz);
+            if (c >= 1F) return 1F;
+            if (c >= 0.8F) { sum += c * 10F; weight += 10F; } else if (c >= 0F) { sum += c; weight++; }
+        }
+        if (self >= 0.8F) { sum += self * 10F; weight += 10F; } else if (self >= 0F) { sum += self; weight++; }
+        if (a >= 0.8F) { sum += a * 10F; weight += 10F; } else if (a >= 0F) { sum += a; weight++; }
+        if (b >= 0.8F) { sum += b * 10F; weight += 10F; } else if (b >= 0F) { sum += b; weight++; }
+        return sum / weight;
+    }
 }

@@ -707,14 +707,14 @@ final class SmokeCloudStand {
         clear();
         ROWS.add("# client: " + SmokeStats.last);
         ROWS.add("# server: " + SmokeClouds.serverCost());
-        ROWS.add("# checks: matched " + SmokeClient.matched + ", apart " + SmokeClient.apart + ", grids " + SmokeClient.grids);
+        ROWS.add("# checks: matched " + SmokeClient.COPIES.matched + ", apart " + SmokeClient.COPIES.apart + ", grids " + SmokeClient.COPIES.grids);
         ROWS.add(String.format(Locale.ROOT, "# wind: %.4f, %.4f blocks a tick; the most a box moved: %d cells", wind[0], wind[1], drifted));
         try {
             Files.write(Path.of(DIR, "frames.tsv"), ROWS);
         } catch (Exception e) {
             ClientSmoke.check(false, "дым: запись " + e);
         }
-        ClientSmoke.check(SmokeClient.matched > 0, "дым: хеши клиента сошлись с сервером " + SmokeClient.matched + " раз, разошлись " + SmokeClient.apart);
+        ClientSmoke.check(SmokeClient.COPIES.matched > 0, "дым: хеши клиента сошлись с сервером " + SmokeClient.COPIES.matched + " раз, разошлись " + SmokeClient.COPIES.apart);
         ClientSmoke.finish();
     }
 }

@@ -45,12 +45,8 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     // where the cloud would not be seen (cloudSeen), NTM's packet goes out as it is
     public static boolean fromMuke(ServerLevel level, double x, double y, double z, boolean tiny, boolean balefire) {
         if (!cloudSeen(level, x, z)) return false;
-        long time = level.getGameTime();
-        if (tiny) {
-            if (!joinsVolley(level, x, y, z, time)) cloud(level, x, y, z, TINY_VOLLEY_SIZE, balefire);
-        } else {
-            cloud(level, x, y, z, sizeAt(level, x, y, z, time), balefire);
-        }
+        float size = mukeCloud(level, x, y, z, tiny, level.getGameTime());
+        if (!Float.isNaN(size)) cloud(level, x, y, z, size, balefire);
         return true;
     }
 
@@ -119,10 +115,8 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     // rays, no harm and no sound. Server key miniNukeWaste (true)
     public static void waste(ServerLevel level, double x, double y, double z, boolean tiny) {
         if (!ReaimTimes.flag("miniNukeWaste", true)) return;
-        long time = level.getGameTime();
-        if (tiny && wasteJoins(level, x, y, z, time)) return;
-        float size = tiny ? TINY_VOLLEY_SIZE : sizeAt(level, x, y, z, time);
-        lay(level, x, y, z, size);
+        float size = mukeWaste(level, x, y, z, tiny, level.getGameTime());
+        if (!Float.isNaN(size)) lay(level, x, y, z, size);
     }
 
     // a puff of the ring's (the stand): its short life

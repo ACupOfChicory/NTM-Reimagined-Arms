@@ -69,6 +69,14 @@ public class OverheatBase {
     /** the hiss of a hot gun in hand, ticks between */
     static final int HISS_EVERY = 20;
 
+    /** at the top heat, NTM's smoke after a shot (Lego.handleStandardSmoke) this much longer (M2 2 s, AM-180 3 s), ms */
+    static final int SMOKE_EXTRA = 8000;
+
+    /** how much longer NTM's smoke after a shot hangs on from a barrel this hot, ms: from SMOKE_FROM up to SMOKE_EXTRA */
+    public static int smokeExtraMillis(float h) {
+        return Math.round(SMOKE_EXTRA * ramp(h, SMOKE_FROM, 1F));
+    }
+
     /** 0 below from, 1 at to and over, a line between */
     public static float ramp(float h, float from, float to) {
         return GameMath.clamp((h - from) / (to - from), 0F, 1F);

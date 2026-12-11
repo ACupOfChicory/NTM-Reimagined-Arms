@@ -31,40 +31,36 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * {@code open} of its own: its multiblock doors (sliding, fire, seal, airlock, vault, blast door, silo hatch...) keep
  * one on the core and on every cell, frame included, and a shut one is a thin panel, not a full block.
  */
-public final class SmokeMask implements SmokeGrid.Mask {
+public final class SmokeMask extends SmokeMaskBase {
     /** A cloud reads a twentieth of its cells again each step: all of them once a second. */
     public static final int PARTS = SmokeCloudSet.PARTS;
     public static final TagKey<Block> BLOCKS_SMOKE = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("ntmgunfeel", "blocks_smoke"));
 
     private final Level level;
-    private final int baseX, baseY, baseZ;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    private SmokeMask(Level level, int baseX, int baseY, int baseZ) {
+    private SmokeMask(Level level, SmokeClouds.Cloud cloud) {
+        super(cloud);
         this.level = level;
-        this.baseX = baseX;
-        this.baseY = baseY;
-        this.baseZ = baseZ;
     }
 
     /** The cloud's cells by the box it was born with (a box that moved downwind asks with its shift added). */
     public static SmokeMask of(Level level, SmokeClouds.Cloud cloud) {
-        return new SmokeMask(level, cloud.origin.getX() - SmokeGrid.OX, cloud.origin.getY() - cloud.grid.oy(), cloud.origin.getZ() - SmokeGrid.OZ);
+        return new SmokeMask(level, cloud);
     }
 
     @Override
-    public boolean closed(int x, int y, int z) {
-        pos.set(baseX + x, baseY + y, baseZ + z);
+    protected boolean closedAt(int x, int y, int z) {
+        pos.set(x, y, z);
         return closed(level, pos);
     }
 
     /**
-     * A roof over the column above the box: the highest block that stops movement or holds a liquid (the heightmap the
-     * client has too: leaves count, a canopy keeps the wind off) is above the box's top.
+     * The heightmap the client has too: leaves count, a canopy keeps the wind off (core's roofed: above the box's top).
      */
     @Override
-    public boolean roofed(int x, int z) {
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, baseX + x, baseZ + z) > baseY + SmokeGrid.SY;
+    protected int motionTop(int x, int z) {
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
     }
 
     public static boolean closed(Level level, BlockPos pos) {

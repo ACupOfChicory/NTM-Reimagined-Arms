@@ -12,6 +12,15 @@ public class SmokeFogBase {
     /** the light where the camera is, 0 to 1 (the version reads it when there is smoke there) */
     public float light = 1F;
 
+    /**
+     * How lit smoke in a cell is, 0..1, from the brighter of its block and sky light ({@code raw}, 0..15, the sky
+     * darkened at night): the vanilla curve of light level to brightness, with no dimension ambient light.
+     */
+    public static float brightness(int raw) {
+        float b = Math.clamp(raw / 15F, 0F, 1F);
+        return b / (4F - 3F * b);
+    }
+
     /** The smoke density at the camera, eased over a few frames (0 = clear, 0.7 = dense smoke). */
     public final float atCamera() {
         return shown;
