@@ -27,17 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * inventory. Rounds are counted against {@link AiAmmo}. Server thread, from the mob's goal.
  */
 public final class AiGunner extends AiGunnerBase {
-    /** a shot meets its target this much later than its flight, on average (a bullet moves a tick at a time) */
-    static final double LEAVES = 0.5;
-
-
     private final Mob mob;
     /** where it aims, the object (AiGunnerBase keeps its numbers, set with it) */
     private @Nullable Vec3 aim;
-    static final double MUZZLE_CLEAR = AiGunnerBase.MUZZLE_CLEAR;
-    static final double MUZZLE_DROP = AiGunnerBase.MUZZLE_DROP;
-    // the tick's shots (AiShots: once a tick, whatever the projectiles): the tick of the last
-    private long shotTick = Long.MIN_VALUE;
 
     AiGunner(Mob mob, AiAmmo ammo) {
         super(acup.gunfeel.EntityBody.of(mob), ammo);
@@ -51,18 +43,9 @@ public final class AiGunner extends AiGunnerBase {
 
     /** a place to look at (not a target it follows), or null to stop aiming */
     public void aim(@Nullable Vec3 at) {
-        if (tracking) {
-            tracking = false;
-            sight.retarget();
-        }
-        setAim(at);
-        halfHeight = AiAim.HALF_HEIGHT;
-    }
-
-    private void setAim(@Nullable Vec3 at) {
         aim = at;
-        if (at == null) aimAt(false, 0, 0, 0);
-        else aimAt(true, at.x, at.y, at.z);
+        if (at == null) look(false, 0, 0, 0);
+        else look(true, at.x, at.y, at.z);
     }
 
     /**
@@ -79,14 +62,8 @@ public final class AiGunner extends AiGunnerBase {
      * the hand turns to at its next correction, a little off as ever.
      */
     public void track(int id, Vec3 chest, double up, double halfHeight, long tick) {
-        AiSkill skill = AiSkill.current();
-        if (!tracking || id != tracked) sight.retarget();
-        tracking = true;
-        tracked = id;
-        sight.see(id, chest.x, chest.y, chest.z, tick, skill, mob.getX(), mob.getZ());
-        double flight = LEAVES + chest.distanceTo(AiLean.eye(mob)) / bulletSpeed();
-        setAim((sight.lead(tick, skill, flight) ? new Vec3(sight.spotX, sight.spotY, sight.spotZ) : chest).add(0, up, 0));
-        this.halfHeight = halfHeight;
+        track(id, chest.x, chest.y, chest.z, up, halfHeight, tick);
+        aim = new Vec3(aimX, aimY, aimZ);
     }
 
     public void fire(boolean on) {
@@ -189,18 +166,10 @@ public final class AiGunner extends AiGunnerBase {
         while (snaps.size() > 30) snaps.removeFirst();
     }
 
-    /** the tick NTM last let a shot of its go (AiShots; Long.MIN_VALUE: none yet) */
-    long shotTick() {
-        return shotTick;
-    }
-
     /** NTM let a shot of its go (AiShots), counted once a tick */
     void shot(long tick) {
         if (AiBots.friendTrace && mob.level() instanceof ServerLevel level) snap(level, tick);
-        if (tick == shotTick) return;
-        shotTick = tick;
-        if (AiSoldier.counting && suppresses()) AiSoldier.suppressShots++;
-        fresh++;
+        if (shotOnce(tick) && AiSoldier.counting && suppresses()) AiSoldier.suppressShots++;
     }
 
     @Override
