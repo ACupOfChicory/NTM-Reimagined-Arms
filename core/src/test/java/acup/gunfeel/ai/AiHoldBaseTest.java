@@ -50,4 +50,29 @@ class AiHoldBaseTest {
         // out of a hold: by its speed at once
         assertTrue(AiHoldBase.moving(run, 1000));
     }
+
+    /** a bot of this team (null: none) */
+    static AiBotBase of(String team) {
+        Body b = (Body) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Body.class}, (p, m, a) -> {
+            if (!m.getName().equals("team")) throw new AssertionError(m.getName());
+            return team;
+        });
+        return AiBotBaseTest.bot(b);
+    }
+
+    @Test
+    void ofTwoOfASideOnlyTheOneHoldingIsShielded() {
+        AiBotBase x = of("red"), y = of("red"), z = of("blue");
+        assertEquals(null, AiHoldBase.shielded(x, y, 100), "neither holds");
+        AiHoldBase.held(x, 100);
+        assertEquals(x, AiHoldBase.shielded(x, y, 100));
+        assertEquals(x, AiHoldBase.shielded(y, x, 100));
+        assertEquals(null, AiHoldBase.shielded(x, z, 100), "another side");
+        AiHoldBase.held(y, 100);
+        assertEquals(null, AiHoldBase.shielded(x, y, 100), "both hold");
+        // no team is one side, "" as the game's none
+        AiBotBase w = of(null), v = of("");
+        AiHoldBase.held(w, 100);
+        assertEquals(w, AiHoldBase.shielded(v, w, 100));
+    }
 }

@@ -24,11 +24,19 @@ public final class AiSmokeBase {
     /** none again by it or its squad for this many ticks (35 seconds: a cloud now and then, the frags the more) */
     public static final int GAP = 700;
 
+    /** off only for the stands' "before" */
+    public static boolean on = true;
+    /** the stands: smoke grenades thrown, and of them those that let smoke out (a cloud, or more to one there) */
+    public static int thrown, clouds;
+    /** the stands: falls back with no smoke, by why (WHY) */
+    public static final int[] skipped = new int[6];
+    public static final String[] WHY = {"off or none left", "not ready", "smoke off", "threat near or its squad's a while ago", "no throw planned this tick", "no throw there"};
+
     private AiSmokeBase() {
     }
 
     interface Staff<B extends AiBotBase, S, V> {
-        /** 26.2: AiSmoke.on. */
+        /** 26.2: AiSmokeBase.on. */
         boolean on();
         /** 26.2: AiSmoke.ready(). */
         boolean ready();

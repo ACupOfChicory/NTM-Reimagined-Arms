@@ -57,7 +57,7 @@ public final class AiSoldier extends AiSoldierBase<AiBot, Vec3> implements AiBra
     }
 
     private static final AiSmokeBase.Staff<AiBot, AiSoldier, Vec3> SMOKE_STAFF = new AiSmokeBase.Staff<>() {
-        @Override public boolean on() { return AiSmoke.on; }
+        @Override public boolean on() { return AiSmokeBase.on; }
         @Override public boolean ready() { return AiSmoke.ready(); }
         @Override public boolean enabled() { return acup.gunfeel.smoke.SmokeClouds.enabled(); }
         @Override public boolean swims(AiBot bot) { return AiWater.swims(bot.mob); }
@@ -106,7 +106,7 @@ public final class AiSoldier extends AiSoldierBase<AiBot, Vec3> implements AiBra
     }
 
     private static boolean noSmoke(int why) {
-        AiSmoke.skipped[why]++;
+        AiSmokeBase.skipped[why]++;
         return false;
     }
 

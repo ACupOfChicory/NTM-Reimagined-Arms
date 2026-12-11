@@ -14,7 +14,7 @@ import acup.gunfeel.host.WorldView;
 import acup.gunfeel.host.Worlds;
 
 /** A soldier's decisions; the version supplies only operations still tied to its game. */
-public abstract class AiSoldierBase<B extends AiBotBase, V> {
+public abstract class AiSoldierBase<B extends AiBotBase, V> implements AiBrainBase<B> {
 
     public enum Mode {
         IDLE, ALERT, TO_COVER, COVER, PEEK, HOLD, SEARCH

@@ -22,6 +22,16 @@ public final class AiHoldBase {
         bot.holdAt = tick;
     }
 
+    /**
+     * A push between x and y this tick: the one of them that holds its place against one of its side (it is not pushed,
+     * the other goes round), or null: both or neither hold, or they are of two sides.
+     */
+    public static <B extends AiBotBase> @org.jspecify.annotations.Nullable B shielded(B x, B y, long tick) {
+        boolean hx = holds(x, tick), hy = holds(y, tick);
+        if (hx == hy || !AiSquadsBase.teamOf(x).equals(AiSquadsBase.teamOf(y))) return null;
+        return hx ? x : y;
+    }
+
     public static boolean holds(AiBotBase bot, long tick) {
         return bot.holdAt >= tick - FRESH;
     }

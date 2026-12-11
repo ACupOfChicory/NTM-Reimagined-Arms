@@ -210,9 +210,6 @@ public final class AiBots {
         tickNanos += System.nanoTime() - t0;
     }
 
-    /** the stands: AI mobs' ticks, and of those the ones pinned down */
-    public static long botTicks, pinnedTicks;
-
     /** the server stand: time in AI mobs' ticks (their guns' NTM work too), and in their looks; server thread */
     public static long tickNanos;
 
@@ -228,35 +225,34 @@ public final class AiBots {
         if (!bot.active || !acup.gunfeel.compat.Feature.MOB_AI.on() || !(bot.mob.level() instanceof ServerLevel level)) return;
         PerLevel l = of(level);
         if (l == null) return;
-        long tick = level.getGameTime();
-        TacticalMap map = TacticalMap.of(level);
-        if ((tick + bot.mob.getId()) % 40 == 0) {
-            map.want(bot.mob.getBlockX(), bot.mob.getBlockY(), bot.mob.getBlockZ(), WANT_RADIUS, 8);
-            if (AiTerrain.ON) AiTerrain.of(level).want(bot.mob.getBlockX(), bot.mob.getBlockZ());
-        }
-        AiBotsBase.targets(l, level, tick);
-        bot.tick(l.voxels, SmokeClouds.get(level), l.targets, l.targetCount, tick);
-        // a shot that flies close past it is one at it: as a hit, from where it was fired
-        Entity shooter = bot.prone.watchShots(level, tick);
-        if (shooter != null) bot.dash.nearMiss(tick);
-        boolean pinned = bot.prone.pinned(tick);
-        botTicks++;
-        if (pinned) pinnedTicks++;
-        bot.confidence.tick(pinned, bot.prone.suppressed(), tick);
-        if (shooter != null) hear(bot, shooter.getX(), shooter.getY(), shooter.getZ(), shooter.distanceTo(bot.mob), tick, true, true, 0.15, 2);
-        if (bot.brain != null) bot.brain.tick(bot, tick);
-        bot.prone.tick(level, bot.mover, tick, bot.brain != null && bot.stoop.down, bot.dash);
-        bot.mover.hold(bot.gunner.steady());
-        // under fire none begins a swim; in its squad's crossing of a river, none but those sent over (AiCrossing)
-        bot.mover.dry(AiCrossing.dry(bot, AiWater.underFire(bot, tick)));
-        bot.mover.tick(level, map, tick);
-        AiDoors.ahead(level, bot.mob);
-        int reserve = bot.gunner.ammo.reserve();
-        // a slide's or a roll's step is under a run's, and it still goes on its way, not facing them
-        bot.gunner.runs = bot.mover.runs() || bot.dash.on(tick);
-        bot.gunner.tick(level);
-        if (bot.gunner.ammo.reserve() != reserve) AiAdapter.keep(bot);
+        AiBotsBase.tickBot(TICKS, l, bot, level, level.getGameTime());
     }
+
+    /** the game's part of an AI mob's tick (AiBotsBase.tickBot) */
+    private static final AiBotsBase.Ticks<AiBot> TICKS = new AiBotsBase.Ticks<>() {
+        @Override public TacticalMapBase map(Object level) { return TacticalMap.of((ServerLevel) level); }
+
+        @Override
+        public void want(Object level, TacticalMapBase map, AiBot bot) {
+            map.want(bot.mob.getBlockX(), bot.mob.getBlockY(), bot.mob.getBlockZ(), WANT_RADIUS, 8);
+            if (AiTerrain.ON) AiTerrain.of((ServerLevel) level).want(bot.mob.getBlockX(), bot.mob.getBlockZ());
+        }
+
+        @Override public VoxelRay.Source voxels(AiBotsBase.PerLevelBase<AiBot> l) { return ((PerLevel) l).voxels; }
+        @Override public @Nullable SmokeClouds smoke(Object level) { return SmokeClouds.get((ServerLevel) level); }
+        @Override public AiLeanBase.Staff lean() { return AiLean.STAFF; }
+        @Override public void noticed(int n) { AiEntry.primedNoticed += n; }
+
+        @Override
+        public void think(AiBot bot, long tick) {
+            if (bot.brain != null) bot.brain.tick(bot, tick);
+        }
+
+        @Override public acup.gunfeel.host.WorldView world(Object level) { return acup.gunfeel.Wiring.world((ServerLevel) level); }
+        @Override public boolean steady(AiBot bot) { return bot.gunner.steady(); }
+        @Override public boolean dry(AiBot bot, boolean underFire) { return AiCrossing.dry(bot, underFire); }
+        @Override public void keepAmmo(AiBot bot) { AiAdapter.keep(bot); }
+    };
 
     public static void forget(ServerLevel level) {
         PerLevel l = of(level);

@@ -55,7 +55,7 @@ final class AiHatch {
         public boolean entryFrag() { return AiEntry.frag; }
 
         @Override
-        public boolean smokeReady() { return AiSmoke.on && AiSmoke.ready() && SmokeClouds.enabled(); }
+        public boolean smokeReady() { return AiSmokeBase.on && AiSmoke.ready() && SmokeClouds.enabled(); }
 
         @Override public void moveFiring(AiSoldier s, AiBot bot, long cell, double speed, Vec3 look, long tick, String what, double near) {
             s.moveFiring(bot, cell, speed, look, tick, what, AiThoughts.Why.HATCH, near);
@@ -86,7 +86,7 @@ final class AiHatch {
             thrown.setPos(hatch.x, Math.max(hatch.y, thrown.getY()), hatch.z);
             thrown.setOldPosAndRot();
         }
-        @Override public void smokeThrown() { AiSmoke.thrown++; }
+        @Override public void smokeThrown() { AiSmokeBase.thrown++; }
         @Override public void keepSmokes(AiBot bot) { AiAdapter.keepSmokes(bot); }
         @Override public void wantMissing(TacticalMapBase map, PathSearch.Result result) { AiMover.wantMissing((TacticalMap) map, result); }
         @Override public Vec3 vector(double x, double y, double z) { return new Vec3(x, y, z); }

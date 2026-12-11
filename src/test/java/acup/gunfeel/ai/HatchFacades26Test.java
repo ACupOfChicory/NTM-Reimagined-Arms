@@ -94,7 +94,7 @@ class HatchFacades26Test {
             if (i instanceof FieldInsnNode f) got.add(f.owner + "." + f.name);
             if (i instanceof MethodInsnNode m) got.add(m.owner + "." + m.name + m.desc);
         }
-        assertEquals(List.of("acup/gunfeel/ai/AiSmoke.on", "acup/gunfeel/ai/AiSmoke.ready()Z", "acup/gunfeel/smoke/SmokeClouds.enabled()Z"), got);
+        assertEquals(List.of("acup/gunfeel/ai/AiSmokeBase.on", "acup/gunfeel/ai/AiSmoke.ready()Z", "acup/gunfeel/smoke/SmokeClouds.enabled()Z"), got);
     }
 
     @Test

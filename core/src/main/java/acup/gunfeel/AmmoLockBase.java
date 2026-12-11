@@ -51,6 +51,45 @@ public final class AmmoLockBase {
         void reload(Object gun, Object player, Object stack, boolean down);
     }
 
+    /** the lock key's reads and writes over select's (AmmoLock.toggle's game calls) */
+    public interface Toggle extends Selection {
+        /** a gun with a magazine whose lock is on (AmmoLock.locked) */
+        boolean locked(Object stack);
+        /** the magazines of the gun's config, receiver by receiver, those there (none without receivers) */
+        List<?> magazines(Object stack, int config);
+        /** a belt's type asked with the player's inventory, so it keeps what it feeds now */
+        void beltType(Object mag, Object stack, Object player);
+        /** the magazine's icon for the HUD (may be null or empty) */
+        Object icon(Object mag, Object stack, Object player);
+        /** the gun's lock on or off */
+        void lock(Object stack, boolean on);
+        /** the player told the lock is on (with the icon's name, "?" for none) or off */
+        void tell(Object player, boolean on, Object icon);
+    }
+
+    /**
+     * The server: the held gun's lock on or off. Locked, it keeps its type (a belt the one it feeds now); either way the
+     * menu's choice goes, unlocked back to NTM's own.
+     */
+    public static void toggle(Object player, Toggle p) {
+        Object stack = p.mainHand(player);
+        Object gun = p.gun(stack);
+        if (gun == null || p.primary(stack) == null) return;
+        boolean on = !p.locked(stack);
+        Object icon = null;
+        if (on) {
+            for (int c = 0; c < p.configCount(gun); c++) {
+                for (Object mag : p.magazines(stack, c)) {
+                    if (p.belt(mag)) p.beltType(mag, stack, player);
+                    if (icon == null) icon = p.icon(mag, stack, player);
+                }
+            }
+        }
+        p.lock(stack, on);
+        p.next(stack, 0);
+        p.tell(player, on, icon);
+    }
+
     // the server: the radial menu chose `id` for the held gun: unload the magazine, reload with it (a locked gun stays
     // locked, now on that type)
     public static void select(Object player, int id, Selection p) {

@@ -80,29 +80,7 @@ public final class AmmoLock {
 
     // the server: the held gun's lock on or off
     public static void toggle(ServerPlayer player) {
-        ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun) || primary(stack) == null) return;
-        boolean on = !locked(stack);
-        ItemStack icon = null;
-        if (on) {
-            for (int c = 0; c < gun.getConfigCount(); c++) {
-                GunConfig config = gun.getConfig(stack, c);
-                Receiver[] receivers = config.getReceivers(stack);
-                if (receivers == null) continue;
-                for (Receiver r : receivers) {
-                    IMagazine<?> mag = r.getMagazine(stack);
-                    if (mag == null) continue;
-                    // a belt keeps what it feeds now
-                    if (mag instanceof MagazineBelt belt) belt.getType(stack, player.getInventory());
-                    if (icon == null) icon = mag.getIconForHUD(stack, player);
-                }
-            }
-        }
-        ItemGunBaseNT.setValueInt(stack, KEY, on ? 1 : 0);
-        ItemGunBaseNT.setValueInt(stack, NEXT, 0); // locked: keeps its type; unlocked: back to NTM's choice
-        player.sendOverlayMessage(on
-                ? Component.translatable("message.ntmgunfeel.ammo_locked", icon == null || icon.isEmpty() ? Component.literal("?") : icon.getHoverName())
-                : Component.translatable("message.ntmgunfeel.ammo_unlocked"));
+        AmmoLockBase.toggle(player, SELECTION);
     }
 
     // the server: the radial menu chose `id` for the held gun: unload the magazine, reload with it (a locked gun stays
@@ -113,7 +91,7 @@ public final class AmmoLock {
 
     private static final Selection SELECTION = new Selection();
 
-    private static final class Selection implements AmmoLockBase.Selection {
+    private static final class Selection implements AmmoLockBase.Toggle {
         @Override public Object mainHand(Object player) { return ((ServerPlayer) player).getMainHandItem(); }
         @Override public Object gun(Object stack) { return ((ItemStack) stack).getItem() instanceof ItemGunBaseNT gun ? gun : null; }
         @Override public int roundCount() { return BulletConfig.configs.size(); }
@@ -135,6 +113,33 @@ public final class AmmoLock {
         @Override public void unload(Object player, Object current, int rounds, boolean fromBag) { AmmoLock.unload((ServerPlayer) player, (BulletConfig) current, rounds, fromBag); }
         @Override public void amount(Object single, Object stack, int rounds) { ((MagazineSingleTypeBase) single).setAmount((ItemStack) stack, rounds); }
         @Override public void type(Object single, Object stack, Object target) { ((MagazineSingleTypeBase) single).setType((ItemStack) stack, (BulletConfig) target); }
+        @Override public boolean locked(Object stack) { return AmmoLock.locked((ItemStack) stack); }
+
+        @Override
+        public List<?> magazines(Object stack, int config) {
+            ItemStack s = (ItemStack) stack;
+            Receiver[] receivers = ((ItemGunBaseNT) s.getItem()).getConfig(s, config).getReceivers(s);
+            if (receivers == null) return List.of();
+            List<IMagazine<?>> out = new java.util.ArrayList<>(receivers.length);
+            for (Receiver r : receivers) {
+                IMagazine<?> mag = r.getMagazine(s);
+                if (mag != null) out.add(mag);
+            }
+            return out;
+        }
+
+        @Override public void beltType(Object mag, Object stack, Object player) { ((MagazineBelt) mag).getType((ItemStack) stack, ((ServerPlayer) player).getInventory()); }
+        @Override public Object icon(Object mag, Object stack, Object player) { return ((IMagazine<?>) mag).getIconForHUD((ItemStack) stack, (ServerPlayer) player); }
+        @Override public void lock(Object stack, boolean on) { ItemGunBaseNT.setValueInt((ItemStack) stack, KEY, on ? 1 : 0); }
+
+        @Override
+        public void tell(Object player, boolean on, Object icon) {
+            ItemStack i = (ItemStack) icon;
+            ((ServerPlayer) player).sendOverlayMessage(on
+                    ? Component.translatable("message.ntmgunfeel.ammo_locked", i == null || i.isEmpty() ? Component.literal("?") : i.getHoverName())
+                    : Component.translatable("message.ntmgunfeel.ammo_unlocked"));
+        }
+
         @Override public void reload(Object gun, Object player, Object stack, boolean down) { ((ItemGunBaseNT) gun).handleKeybind((ServerPlayer) player, (ItemStack) stack, EnumKeybind.RELOAD, down); }
     }
 

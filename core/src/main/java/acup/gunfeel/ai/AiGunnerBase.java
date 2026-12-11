@@ -139,6 +139,57 @@ public abstract class AiGunnerBase {
         aimZ = z;
     }
 
+    /** a place to look at (not a target it follows; has false: none, it stops aiming) */
+    void look(boolean has, double x, double y, double z) {
+        if (tracking) {
+            tracking = false;
+            sight.retarget();
+        }
+        aimAt(has, x, y, z);
+        halfHeight = AiAim.HALF_HEIGHT;
+    }
+
+    /** a shot meets its target this much later than its flight, on average (a bullet moves a tick at a time) */
+    static final double LEAVES = 0.5;
+    /** the leaned eye track measures the flight from, made once */
+    private final double[] trackEye = new double[3];
+
+    /**
+     * A target in sight, its chest seen this tick: it aims where it expects the bullet to meet it, from what it saw its
+     * skill's lag ago (AiAim), up blocks above the chest (minus: below) at a part of the body halfHeight blocks up and
+     * down. The eye follows the chest still; a new part is a new spot, which the hand turns to at its next correction.
+     */
+    void track(int id, double cx, double cy, double cz, double up, double halfHeight, long tick) {
+        AiSkill skill = AiSkill.current();
+        if (!tracking || id != tracked) sight.retarget();
+        tracking = true;
+        tracked = id;
+        sight.see(id, cx, cy, cz, tick, skill, body.x(), body.z());
+        leanEye(trackEye);
+        double dx = trackEye[0] - cx, dy = trackEye[1] - cy, dz = trackEye[2] - cz;
+        double flight = LEAVES + Math.sqrt(dx * dx + dy * dy + dz * dz) / bulletSpeed();
+        // the game's Vec3.add(0, up, 0): each axis plus its part
+        if (sight.lead(tick, skill, flight)) aimAt(true, sight.spotX + 0.0, sight.spotY + up, sight.spotZ + 0.0);
+        else aimAt(true, cx + 0.0, cy + up, cz + 0.0);
+        this.halfHeight = halfHeight;
+    }
+
+    // the tick of the last shot NTM let go (Long.MIN_VALUE: none yet)
+    private long shotTick = Long.MIN_VALUE;
+
+    /** the tick NTM last let a shot of its go (AiShots; Long.MIN_VALUE: none yet) */
+    long shotTick() {
+        return shotTick;
+    }
+
+    /** NTM let a shot of its go (AiShots), counted once a tick: whether it is the tick's first */
+    boolean shotOnce(long tick) {
+        if (tick == shotTick) return false;
+        shotTick = tick;
+        fresh++;
+        return true;
+    }
+
     /**
      * A lob (AiGrenadier): turned exactly along the barrel to this point, with no hand's error and no kick, till the
      * tick until; has false lets go of it.

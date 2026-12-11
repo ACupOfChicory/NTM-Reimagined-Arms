@@ -106,6 +106,17 @@ public abstract class AiBotBase {
     }
 
     /**
+     * A tick of its senses: a look around now and then (each profile's period, on its own tick of it by its id) at the
+     * first n of targets, the memory's clock always. How many of those it expected it noticed anew (perceive), 0 without
+     * a look.
+     */
+    public int sense(VoxelRay.Source voxels, @Nullable SmokeCloudSet<?> smoke, AiLeanBase.Staff lean, Body[] targets, int n, long tick) {
+        int noticed = (tick + body.id()) % profile.period() == 0 ? perceive(voxels, smoke, lean, targets, n, tick) : 0;
+        memory.update(tick);
+        return noticed;
+    }
+
+    /**
      * A look around at the first n of targets (whoever its side may fight, AiBotsBase.targets): the foes it knows of
      * and up to {@link #SCAN} it does not, each through its eyes (SensesBase.look, lean: the leaning mobs' poses);
      * how many of those looked for (primed) it saw anew.
@@ -175,23 +186,44 @@ public abstract class AiBotBase {
     /** what it is to its squad: the role given by word, else the one its gun makes it (the version's AiRoles.of) */
     public abstract AiRole role();
 
+    /** what it does with what it knows (the version's AiBot.brain); null: it only senses, or none by default */
+    public @Nullable AiBrainBase<?> brain() {
+        return null;
+    }
+
     /** it fights as a soldier (its brain the version's AiSoldier) */
-    public abstract boolean soldier();
+    public boolean soldier() {
+        return brain() instanceof AiSoldierBase;
+    }
 
     /** a soldier on its way to cover or after a target (TO_COVER, SEARCH); its mode asked once */
-    public abstract boolean onTheMove();
+    public boolean onTheMove() {
+        if (!(brain() instanceof AiSoldierBase<?, ?> s)) return false;
+        AiSoldierBase.Mode m = s.mode();
+        return m == AiSoldierBase.Mode.TO_COVER || m == AiSoldierBase.Mode.SEARCH;
+    }
 
     /** a soldier in its cover, out at its peek or holding (COVER, PEEK, HOLD), with a spot; its mode asked once */
-    public abstract boolean inCover();
+    public boolean inCover() {
+        if (!(brain() instanceof AiSoldierBase<?, ?> s)) return false;
+        AiSoldierBase.Mode m = s.mode();
+        return (m == AiSoldierBase.Mode.COVER || m == AiSoldierBase.Mode.PEEK || m == AiSoldierBase.Mode.HOLD) && s.spot() != null;
+    }
 
     /** a soldier searching for a lost target itself (SEARCH), not one short of the way up a shaft (wayUpStuck) */
-    public abstract boolean searching();
+    public boolean searching() {
+        return brain() instanceof AiSoldierBase<?, ?> o && o.mode() == AiSoldierBase.Mode.SEARCH && !o.wayUpStuck();
+    }
 
-    /** a soldier going through the building this target fell in (AiSoldier.fights) */
-    public abstract boolean fightsFallen(int target);
+    /** a soldier going through the building this target fell in (AiSoldierBase.fights) */
+    public boolean fightsFallen(int target) {
+        return AiSoldierBase.fights(this, target, brain());
+    }
 
-    /** a soldier falling back now (AiSoldier.fallingBack) */
-    public abstract boolean fallingBack();
+    /** a soldier falling back now (AiSoldierBase.fallingBack) */
+    public boolean fallingBack() {
+        return brain() instanceof AiSoldierBase<?, ?> o && o.fallingBack();
+    }
 
     /** a marksman that fights from perches (AiMarksman.is) */
     public abstract boolean marksman();

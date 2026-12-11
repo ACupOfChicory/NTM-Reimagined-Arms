@@ -15,6 +15,7 @@ import acup.gunfeel.host.BodyControl;
 import acup.gunfeel.host.EntityView;
 import acup.gunfeel.host.Worlds;
 import acup.gunfeel.host.ShotLines;
+import acup.gunfeel.smoke.SmokeCloudSet;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -537,6 +538,76 @@ final class AiBotsBase {
         } finally {
             java.util.Arrays.fill(near, 0, n, null);
         }
+    }
+
+    /** the stands: AI mobs' ticks, and of those the ones pinned down */
+    public static long botTicks, pinnedTicks;
+
+    /** the game's part of an AI mob's tick (tickBot) */
+    public interface Ticks<B extends AiBotBase> {
+        /** 26.2: TacticalMap.of(level) */
+        TacticalMapBase map(Object level);
+        /** 26.2: the map's want round the mob (WANT_RADIUS, 8 up and down), the terrain's too while it is on */
+        void want(Object level, TacticalMapBase map, B bot);
+        /** 26.2: the level's LiveVoxels, kept with its PerLevel */
+        VoxelRay.Source voxels(PerLevelBase<B> l);
+        /** 26.2: SmokeClouds.get(level) */
+        @Nullable SmokeCloudSet<?> smoke(Object level);
+        /** 26.2: AiLean.STAFF */
+        AiLeanBase.Staff lean();
+        /** 26.2: AiEntry.primedNoticed += n */
+        void noticed(int n);
+        /** 26.2: its brain's tick, if it has one */
+        void think(B bot, long tick);
+        /** 26.2: Wiring.world(level) */
+        acup.gunfeel.host.WorldView world(Object level);
+        /** 26.2: bot.gunner.steady() */
+        boolean steady(B bot);
+        /** 26.2: AiCrossing.dry(bot, underFire) */
+        boolean dry(B bot, boolean underFire);
+        /** 26.2: AiAdapter.keep(bot): its ammo kept on the mob */
+        void keepAmmo(B bot);
+    }
+
+    /**
+     * An AI mob's tick (26.2's AiBots.tickBot0, after its checks): the map wanted round it now and then; senses and
+     * memory; a shot that flies close past it is one at it, heard as a hit from where it was fired; its brain, its legs
+     * and its gun.
+     */
+    public static <B extends AiBotBase> void tickBot(Ticks<B> staff, PerLevelBase<B> l, B bot, Object level, long tick) {
+        TacticalMapBase map = staff.map(level);
+        if ((tick + bot.body.id()) % 40 == 0) staff.want(level, map, bot);
+        targets(l, level, tick);
+        staff.noticed(bot.sense(staff.voxels(l), staff.smoke(level), staff.lean(), l.targets, l.targetCount, tick));
+        AiProneBase prone = bot.prone();
+        Body shooter = prone.watchShots(tick);
+        if (shooter != null) bot.dash().nearMiss(tick);
+        boolean pinned = prone.pinned(tick);
+        botTicks++;
+        if (pinned) pinnedTicks++;
+        bot.confidence.tick(pinned, prone.suppressed(), tick);
+        if (shooter != null) hear(bot, shooter.x(), shooter.y(), shooter.z(), distance(shooter, bot.body), tick, true, true, 0.15, 2);
+        staff.think(bot, tick);
+        AiMoverBase mover = bot.mover();
+        prone.tick(staff.world(level), mover, tick, bot.brain() != null && bot.stoop().down, bot.dash());
+        mover.hold(staff.steady(bot));
+        // under fire none begins a swim; in its squad's crossing of a river, none but those sent over (AiCrossing)
+        mover.dry(staff.dry(bot, AiWaterBase.underFire(bot, tick)));
+        mover.tick(map, tick);
+        AiDoorsBase.ahead(level, bot.body);
+        AiGunnerBase gunner = bot.gunner();
+        int reserve = gunner.ammo.reserve();
+        // a slide's or a roll's step is under a run's, and it still goes on its way, not facing them
+        gunner.runs = mover.runs() || bot.dash().on(tick);
+        gunner.tickLevel = level;
+        gunner.tick(tick);
+        if (gunner.ammo.reserve() != reserve) staff.keepAmmo(bot);
+    }
+
+    /** the game's Entity.distanceTo: a's place less b's, each made a float, squared and summed in that order, the float's root */
+    static float distance(Body a, Body b) {
+        float x = (float) (a.x() - b.x()), y = (float) (a.y() - b.y()), z = (float) (a.z() - b.z());
+        return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
     /** error: the ear's error as a part of the distance (at least min blocks), across */

@@ -48,9 +48,9 @@ final class AiCheckRetreat {
             int set = setting(round);
             AiSoldier.waves = set > 0;
             AiSoldier.coverFire = set > 1;
-            AiSmoke.on = set > 2;
-            smokesAt = AiSmoke.thrown;
-            cloudsAt = AiSmoke.clouds;
+            AiSmokeBase.on = set > 2;
+            smokesAt = AiSmokeBase.thrown;
+            cloudsAt = AiSmokeBase.clouds;
             boolean redShaken = round % 2 == 0;
             now = new AiCheckTeams(check, level, y, true, redShaken ? AiCheckTeams.BLUE : AiCheckTeams.RED, redShaken ? AiCheckTeams.RED : AiCheckTeams.BLUE);
         }
@@ -60,8 +60,8 @@ final class AiCheckRetreat {
         way[set] += now.backTicks;
         covered[set] += now.backCovered;
         seen[set] += now.backSeen;
-        smokes[set] += AiSmoke.thrown - smokesAt;
-        clouds[set] += AiSmoke.clouds - cloudsAt;
+        smokes[set] += AiSmokeBase.thrown - smokesAt;
+        clouds[set] += AiSmokeBase.clouds - cloudsAt;
         hits[set] += now.backHits;
         downs[set] += now.backDowns;
         if (now.shakenAt >= 0) {
@@ -76,7 +76,7 @@ final class AiCheckRetreat {
         }
         now = null;
         if (round + 1 < SETTINGS * ROUNDS) return false;
-        AiSoldier.waves = AiSoldier.coverFire = AiSmoke.on = true;
+        AiSoldier.waves = AiSoldier.coverFire = AiSmokeBase.on = true;
         for (int s = 0; s < SETTINGS; s++)
             check.out(String.format(Locale.ROOT, "     retreat, %s: shaken in %d of %d rounds; falls back %d; ticks on the way %d, covered %.0f%%, seen by a foe %.0f%%;"
                     + " hit on the way %d (%.1f a hundred ticks), down on the way %d; fighters lost after the shake %d of %d; ground gained %.1f blocks a round;"
@@ -85,7 +85,7 @@ final class AiCheckRetreat {
                     way[s] == 0 ? 0 : 100.0 * hits[s] / way[s], downs[s], then[s] - left[s], then[s], gainedRounds[s] == 0 ? 0 : gained[s] / gainedRounds[s],
                     smokes[s], clouds[s]));
         StringBuilder why = new StringBuilder("     retreat: falls back with no smoke, by why:");
-        for (int k = 0; k < AiSmoke.WHY.length; k++) why.append(k == 0 ? " " : ", ").append(AiSmoke.WHY[k]).append(' ').append(AiSmoke.skipped[k]);
+        for (int k = 0; k < AiSmokeBase.WHY.length; k++) why.append(k == 0 ? " " : ", ").append(AiSmokeBase.WHY[k]).append(' ').append(AiSmokeBase.skipped[k]);
         check.out(why.toString());
         boolean all = true;
         for (int s = 0; s < SETTINGS; s++) all &= backs[s] > 0;
