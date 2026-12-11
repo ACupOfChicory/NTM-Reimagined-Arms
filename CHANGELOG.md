@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## X2775
 
 - Fixed: the client now asks the server again for a smoke cloud whose copy drifted.
 - The gun editor (key O) and the `/gunfeel set`, `/gunfeel unset` and
