@@ -208,7 +208,7 @@ final class CasingFrameStand {
                 });
                 ROWS.add(String.format(Locale.ROOT, "%s\t%s\t%d\t%s\t%b", SCENES[scene], POSES[pose].name, laid,
                         System.getProperty("ntmgunfeel.smokeFabulous", "false"), mc.gameRenderer.gameRenderState().useShaderTransparency()));
-                ClientSmoke.check(laid == 0 || CasingCull.drawn > 0 || POSES[pose] != FRONT, "гильзы: " + SCENES[scene] + " — тел нарисовано " + CasingCull.drawn + " из " + CasingCull.alive);
+                ClientSmoke.check(laid == 0 || CasingCull.drawn() > 0 || POSES[pose] != FRONT, "гильзы: " + SCENES[scene] + " — тел нарисовано " + CasingCull.drawn() + " из " + CasingCull.alive());
                 pose++;
                 wait = 2;
                 if (pose < POSES.length) {
@@ -240,7 +240,7 @@ final class CasingFrameStand {
                 double avg = (now - measureFrom) / 1e6 / MEASURE;
                 double p95 = TIMES.get((int) (TIMES.size() * 0.95)) / 1e6;
                 ROWS.add(String.format(Locale.ROOT, "# %d frames: %.3f ms a frame, p95 %.3f ms, %d bytes allocated a frame (render thread), %d casings drawn",
-                        MEASURE, avg, p95, (bytes - allocFrom) / MEASURE, CasingCull.drawn));
+                        MEASURE, avg, p95, (bytes - allocFrom) / MEASURE, CasingCull.drawn()));
                 done();
             }
             default -> {

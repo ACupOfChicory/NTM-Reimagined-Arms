@@ -323,33 +323,41 @@ public final class Tracers {
 
     }
 
-    // holes on moving parts put where their part is this frame; gone with the part (the block entity gone, the part
-    // no longer drawn)
-    // (holes on moving parts are rare: while there are none, the pass over every hole is skipped)
-    private static boolean following;
-
-    private static void follow(ClientLevel level, long now) {
-        if (!following) return;
-        boolean[] any = {false};
-        HOLES.removeIf(d -> {
+    // the holes' upkeep each frame (gone by age, by the limits, with their block or what drew them; on moving parts
+    // put where their part is): core's (HoleUpkeep)
+    private static final HoleUpkeep<ClientLevel> UPKEEP = new HoleUpkeep<>(new HoleUpkeep.Staff<>() {
+        public ClientLevel level() { return Minecraft.getInstance().level; }
+        public boolean blockChanged(ClientLevel lvl, Object host) {
+            Hole h = (Hole) host;
+            BlockState st = lvl.getBlockState(h.block());
+            if (st == h.state()) return false;
+            if (st.getBlock() != h.state().getBlock()) return true;
+            // on a moving part: it goes with the part, not with the block's shape (a door's open state)
+            if (h.follow() != null) return false;
+            return net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(st.getShape(lvl, h.block()), h.state().getShape(lvl, h.block()),
+                    net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME);
+        }
+        public boolean undrawn(ClientLevel lvl, Object host) {
+            Hole h = (Hole) host;
+            return h.drawn() && h.follow() == null && !stillDrawn(lvl, h);
+        }
+        public int follow(ClientLevel level, HoleDecal d, long now) {
             Hole h = (Hole) d.host;
             Follow f = h.follow();
-            if (f == null) return false;
+            if (f == null) return -1;
             var poses = RenderedMesh.poses(level, f.be, now);
-            if (poses == null) return true;
+            if (poses == null) return 0;
             RenderedMesh.PartPose pp = f.pose(poses);
-            if (pp == null) return true;
+            if (pp == null) return 0;
             // moved: its batch is built again (a door standing still costs nothing)
             if (f.place(level, pp)) {
                 d.moved(f.pos.x, f.pos.y, f.pos.z, f.mesh, f.light);
                 HoleDecals.Batch b = d.batch;
                 if (b != null) b.dirty = true;
             }
-            any[0] = true;
-            return false;
-        });
-        following = any[0];
-    }
+            return 1;
+        }
+    });
 
     // plane = where on the face's axis the block's pixels are (NaN = the hit point's)
     private record Mask(int u0, int v0, int w, int h, boolean[] solid, double plane) {
@@ -1096,7 +1104,7 @@ public final class Tracers {
     private static void addMade(Hole h) {
         holesMade++;
         HOLES.addLast(decal(h));
-        if (h.follow() != null) following = true;
+        if (h.follow() != null) UPKEEP.following();
     }
 
     // the hole as core draws it (HoleDecals), this record its host
@@ -1276,8 +1284,6 @@ public final class Tracers {
         return out;
     }
 
-    private static long drawnChecked;
-
     private static boolean stillDrawn(ClientLevel level, Hole h) {
         float[] m = h.mesh();
         Vector3d n = new Vector3d(m[0], m[1], m[2]);
@@ -1292,14 +1298,9 @@ public final class Tracers {
     }
 
     // at most holeMax hits' holes on blocks and holeMaxMachines hits' on what a renderer draws (NTM machines and
-    // doors), each limit on its own (HoleLimits, HoleLimitsTest)
-    private static int trimmedMax = -1, trimmedMachines = -1;
-
+    // doors), each limit on its own (HoleUpkeep, HoleLimits, HoleLimitsTest)
     private static void trimHoles() {
-        trimmedMax = Config.holeMax;
-        trimmedMachines = Config.holeMaxMachines;
-        HoleLimits.trim(HOLES, d -> d.machine, d -> d.born, false, Config.holeMax);
-        HoleLimits.trim(HOLES, d -> d.machine, d -> d.born, true, Config.holeMaxMachines);
+        UPKEEP.trim();
     }
 
     // glass: by the block's material, as its piercing, hit sounds and decals (a copper grate is metal: its holes
@@ -1394,44 +1395,9 @@ public final class Tracers {
         return ribbons;
     }
 
-    private static long blocksChecked;
-
     private static void holes(SubmitCustomGeometryEvent event, Vec3 cam, long now) {
         decals();
-        if (!HoleDecals.any()) return;
-        long life = HoleDecals.life();
-        HoleDecals.expire(now, life);
-        // the limits changed (/gunfeel quality, the config file): applied now, not when the next hole is made
-        if (Config.holeMax != trimmedMax || Config.holeMaxMachines != trimmedMachines) trimHoles();
-        // the block it was made on was broken, replaced or changed its shape (a door opened): gone with it. Not on
-        // a change that leaves the block where it was (a door powered, a block waterlogged)
-        // (four times a second, not every frame: a look at every hole's block)
-        var lvl = Minecraft.getInstance().level;
-        long pc = Perf.start();
-        boolean checkBlocks = lvl != null && now - blocksChecked > 250_000_000L;
-        if (checkBlocks) blocksChecked = now;
-        if (checkBlocks) HOLES.removeIf(d -> {
-            Hole h = (Hole) d.host;
-            BlockState st = lvl.getBlockState(h.block());
-            if (st == h.state()) return false;
-            if (st.getBlock() != h.state().getBlock()) return true;
-            // on a moving part: it goes with the part, not with the block's shape (a door's open state)
-            if (h.follow() != null) return false;
-            return net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(st.getShape(lvl, h.block()), h.state().getShape(lvl, h.block()),
-                    net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME);
-        });
-        // holes on what a renderer draws (a door's leaf): gone when it is no longer drawn there (the door opened)
-        if (lvl != null && now - drawnChecked > 300_000_000L) {
-            drawnChecked = now;
-            HOLES.removeIf(d -> {
-                Hole h = (Hole) d.host;
-                return h.drawn() && h.follow() == null && !stillDrawn(lvl, h);
-            });
-        }
-        Perf.add(Perf.CHECKS, pc);
-        long pf = Perf.start();
-        if (lvl != null) follow(lvl, now);
-        Perf.add(Perf.FOLLOW, pf);
+        if (!UPKEEP.frame(now)) return;
         // which holes are in which batch, and the ones sent this frame (HoleDecals, at the place for QUEUE: here; and
         // under the transparency chain for OVER_GLASS: here as well, after them)
         RenderPort26.submit(event, cam, now);
