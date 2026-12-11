@@ -1449,6 +1449,19 @@ final class BotStand {
     private static SuitHitsStand.Shot hitsShot;
     private static java.io.DataOutputStream hitsOut;
 
+    /** the same boxes but for their meshes' numbers (a mesh taken again is numbered anew) */
+    private static boolean sameBoxes(List<ModelBox> a, List<ModelBox> b) {
+        if (b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            ModelBox x = a.get(i), y = b.get(i);
+            if (!x.part().equals(y.part()) || x.x() != y.x() || x.y() != y.y() || x.z() != y.z() || x.ux() != y.ux() || x.uy() != y.uy() || x.uz() != y.uz()
+                    || x.vx() != y.vx() || x.vy() != y.vy() || x.vz() != y.vz() || x.wx() != y.wx() || x.wy() != y.wy() || x.wz() != y.wz()
+                    || (x.mesh() == 0) != (y.mesh() == 0))
+                return false;
+        }
+        return true;
+    }
+
     private static void startSuitHits() {
         step = 9;
         suitSet = suitCase = hitsYaw = 0;
@@ -1500,7 +1513,7 @@ final class BotStand {
         Case c = CASES[suitCase];
         float yaw = 90F * hitsYaw;
         var boxes = ModelHits.worldBoxes(seen);
-        boolean still = boxes.equals(hitsBoxes);
+        boolean still = sameBoxes(boxes, hitsBoxes);
         if (!still) hitsMoved++;
         // the bot's middle: where it stands, 0.9 up, the same in every pose
         Mob m = one;
