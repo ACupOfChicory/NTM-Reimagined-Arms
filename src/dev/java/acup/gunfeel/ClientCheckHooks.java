@@ -83,4 +83,12 @@ final class ClientCheckHooks implements ClientChecks {
         @Override public boolean refused(ParticleOptions options) { return ParticleStand.refused(options); }
         @Override public boolean added(Particle p) { return ParticleStand.added(p); }
     }
+
+    // ---- the editors
+    @Override public boolean armPreview() { return ArmAnimationPreview.active(); }
+    @Override public Object armPreviewAnimation() { return ArmAnimationPreview.animation(); }
+    @Override public Object armPreviewType() { return ArmAnimationPreview.type(); }
+    @Override public int armPreviewMillis() { return ArmAnimationPreview.millis(); }
+    @Override public double[] armPreviewTransform(String bus) { return ArmAnimationPreview.transform(bus); }
+    @Override public boolean editorReplaying() { return GunEditor.replaying; }
 }

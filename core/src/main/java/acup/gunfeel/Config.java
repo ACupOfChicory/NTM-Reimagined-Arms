@@ -368,8 +368,8 @@ public final class Config {
               behind NTM's explosion smoke; off = as NTM draws them). The laminate takes effect when the resources are
               loaded again (F3+T), the smoke at once
             Every value except enabled can be overridden per gun in config/ntm-gunfeel-guns.properties
-            (hbm\\:gun_maresleg.armRollLeft = -55) or with /gunfeel set <key> <value> for the held gun.
-            Hand positions per gun: <gun>.right / <gun>.left there, or the arm editor (key O)""";
+            (hbm\\:gun_maresleg.armRollLeft = -55).
+            Hand positions per gun: <gun>.right / <gun>.left there""";
 
     // quality presets: keys -> value; high is the built-in defaults
     static final java.util.Map<String, java.util.Map<String, String>> PRESETS = java.util.Map.of(

@@ -21,7 +21,7 @@ final class NtmAnimState implements GunAnimState {
 
     @Override
     public float millis() {
-        if (ArmAnimationPreview.active()) return ArmAnimationPreview.millis();
+        if (Wiring.checks().armPreview()) return Wiring.checks().armPreviewMillis();
         HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
         return anim == null ? 0F : com.hbm.util.GameTime.now() - anim.startMillis;
     }
@@ -39,7 +39,7 @@ final class NtmAnimState implements GunAnimState {
 
     @Override
     public boolean previewing() {
-        return ArmAnimationPreview.active();
+        return Wiring.checks().armPreview();
     }
 
     @Override

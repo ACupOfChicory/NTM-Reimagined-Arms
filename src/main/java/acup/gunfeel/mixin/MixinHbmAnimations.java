@@ -16,22 +16,22 @@ public abstract class MixinHbmAnimations {
     @Inject(method = "getRelevantAnim(I)Lcom/hbm/render/anim/HbmAnimations$Animation;", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$still(int index, CallbackInfoReturnable<HbmAnimations.Animation> cir) {
         if (acup.gunfeel.Arms.measuring) cir.setReturnValue(null);
-        else if (index == 0 && acup.gunfeel.ArmAnimationPreview.active()) cir.setReturnValue(acup.gunfeel.ArmAnimationPreview.animation());
+        else if (index == 0 && acup.gunfeel.Wiring.checks().armPreview()) cir.setReturnValue((HbmAnimations.Animation) acup.gunfeel.Wiring.checks().armPreviewAnimation());
     }
 
     @Inject(method = "getGunAnimation", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$previewCue(int index, CallbackInfoReturnable<com.hbm.render.anim.AnimationEnums.GunAnimation> cir) {
-        if (index == 0 && acup.gunfeel.ArmAnimationPreview.active()) cir.setReturnValue(acup.gunfeel.ArmAnimationPreview.type());
+        if (index == 0 && acup.gunfeel.Wiring.checks().armPreview()) cir.setReturnValue((com.hbm.render.anim.AnimationEnums.GunAnimation) acup.gunfeel.Wiring.checks().armPreviewType());
     }
 
     @Inject(method = "getGunAnimationTimer", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$previewTimer(int index, CallbackInfoReturnable<Integer> cir) {
-        if (index == 0 && acup.gunfeel.ArmAnimationPreview.active()) cir.setReturnValue(acup.gunfeel.ArmAnimationPreview.millis()/50);
+        if (index == 0 && acup.gunfeel.Wiring.checks().armPreview()) cir.setReturnValue(acup.gunfeel.Wiring.checks().armPreviewMillis()/50);
     }
 
     @Inject(method = "getRelevantTransformation(Ljava/lang/String;I)[D", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$previewBus(String bus, int index, CallbackInfoReturnable<double[]> cir) {
-        if (!acup.gunfeel.Arms.measuring && index == 0 && acup.gunfeel.ArmAnimationPreview.active()) cir.setReturnValue(acup.gunfeel.ArmAnimationPreview.transform(bus));
+        if (!acup.gunfeel.Arms.measuring && index == 0 && acup.gunfeel.Wiring.checks().armPreview()) cir.setReturnValue(acup.gunfeel.Wiring.checks().armPreviewTransform(bus));
     }
 
     // Tone down NTM's own "RECOIL" animation bus in first person; the spring kick replaces most of it.

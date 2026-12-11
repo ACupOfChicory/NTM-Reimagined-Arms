@@ -122,6 +122,8 @@ neoForge {
             systemProperty("ntmgunfeel.armScreenSelfTest",providers.gradleProperty("armScreenSelfTest").isPresent.toString())
             // -PfireTuneSelfTest (TEMPORARY, the owner's F10): the stream's tuning screen in a world (FireTuneCheck)
             systemProperty("ntmgunfeel.fireTuneSelfTest",providers.gradleProperty("fireTuneSelfTest").isPresent.toString())
+            // -PeditorsSelfTest: the editors in the dev client (EditorsCheck): the O key, /gunfeel set|unset, F9 and F10
+            systemProperty("ntmgunfeel.editorsSelfTest",providers.gradleProperty("editorsSelfTest").isPresent.toString())
             systemProperty("ntmgunfeel.weaponSwaySelfTest",providers.gradleProperty("weaponSwaySelfTest").isPresent.toString())
             // -PmachineGlass: windows of real NTM machines are glass (MachineGlassCheck) instead of the smoke check
             systemProperty("ntmgunfeel.machineGlassCheck",providers.gradleProperty("machineGlass").isPresent.toString())

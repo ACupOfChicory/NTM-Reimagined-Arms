@@ -2,6 +2,8 @@ package acup.gunfeel;
 
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import acup.gunfeel.fire.FireStand;
@@ -9,8 +11,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * What the game tells the client's checks and stands (src/dev: ClientSmoke, MobSmoke, the hole bench, the stands),
- * and the little they answer. The jar has no checks: its port is {@link #NONE}, which hears nothing and answers as if
+ * What the game tells the client's checks, stands and editors (src/dev: ClientSmoke, MobSmoke, the hole bench, the
+ * stands, the gun editor), and the little they answer. The jar has no checks: its port is {@link #NONE}, which hears nothing and answers as if
  * no check ran. The check runs' own @Mod gives its own to {@link Wiring} while the mod is made; the game takes the port
  * at each call ({@link Wiring#checks()}), never keeps it. None of these allocates: what a check needs built (a list)
  * the caller builds only when the check asks for it ({@link #mobs()}).
@@ -167,5 +169,38 @@ public interface ClientChecks {
     /** The fire's stand (ParticleStand's probes of the stream and drips). */
     default FireStand fire() {
         return FireStand.NONE;
+    }
+
+    // ---- the editors (GunEditor, ArmEditorScreen)
+    /** The arms editor plays an animation of the held gun (ArmAnimationPreview): NTM's animations answer with it. */
+    default boolean armPreview() {
+        return false;
+    }
+
+    // (NTM's types are Object here, cast where NTM's animations are answered: the port names none of NTM, so NTM's API
+    // it would name is not the mod's core's)
+    /** The preview's animation, NTM's HbmAnimations.Animation (asked only while {@link #armPreview()}). */
+    default @Nullable Object armPreviewAnimation() {
+        return null;
+    }
+
+    /** The preview's cue, NTM's AnimationEnums.GunAnimation. */
+    default @Nullable Object armPreviewType() {
+        return null;
+    }
+
+    /** Where the preview is, in milliseconds. */
+    default int armPreviewMillis() {
+        return 0;
+    }
+
+    /** A bus of the preview's animation where it is now. */
+    default double @Nullable [] armPreviewTransform(String bus) {
+        return null;
+    }
+
+    /** The gun editor feeds CameraRecoil a test shot: not a real kick to remember. */
+    default boolean editorReplaying() {
+        return false;
     }
 }

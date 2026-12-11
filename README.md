@@ -494,7 +494,6 @@ The keys are in Controls under "NTM Reimagined Arms".
 | Y (tap) | Lock the ammo type |
 | Y (hold) | Ammo wheel; left-click takes the type pointed at |
 | X | Lie down / get up |
-| O | Gun editor for the gun in hand: recoil, position and the arms editor (labels in Russian) |
 | F3+B | Hitbox outlines |
 
 ## Settings
@@ -504,10 +503,8 @@ Settings are in the `config` folder:
 - `ntm-gunfeel.properties`: the player's own settings (recoil, sway, arms,
   HUD, effects). The file's header describes the keys.
 - `ntm-gunfeel-guns.properties`: per-gun settings, as
-  `hbm\:gun_g3.walkSway = 0`; the same key in `ntm-gunfeel.properties`
-  applies to every gun. With a gun in hand, `/gunfeel set <key> <value>`
-  and `/gunfeel unset <key>` change its keys; `/gunfeel set <key>` with no
-  value shows the key's value, where it comes from and its defaults.
+  `hbm\:gun_g3.walkSway = 0` or `hbm\:gun_g3.kickPreset = shotgun`; the
+  same key in `ntm-gunfeel.properties` applies to every gun.
 - `ntm-gunfeel-server.properties`: the server's gameplay rules (bullets,
   spread, beams, water, lying down, the sprint delay, gas, suppression, AI
   soldiers, the balance: `arms` or `ntm`). They are sent to connected
@@ -629,13 +626,10 @@ Often used server keys (`ntm-gunfeel-server.properties`):
 ## Commands
 
 - `/gunfeel status`: versions and what is turned off.
-- `/gunfeel set|unset <key>`: the gun-in-hand settings; `set <key>` with no
-  value shows it.
 - `/gunfeel quality <preset>`: impact-effect quality.
 - `/gunfeel hitvolume <0..4>`: loudness of hit sounds.
 - `/gunfeel botrungait <vanilla|tempo|stride>`: AI soldiers' legs on the run.
 - `/gunfeel clearholes`: remove the bullet holes on your screen.
-- `/gunfeel settings`: the settings of the gun in hand.
 - `/gunsmoke` (operators): let out smoke clouds, clear them, show how many
   there are.
 - `/armsai` (operators): bring in, remove and inspect AI soldiers (`spawn`,

@@ -1737,22 +1737,9 @@ public final class VoxelFire {
             else if (!replacing()) KNOWN.clear();
         });
         bus.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, VoxelFire::joined);
-        // TEMPORARY, the owner's test jar (11-19): F9 switches the fire's look between NTM's and the new one, to compare
-        // in play; goes once he has chosen
-        // and F10 (11-21) opens the stream's sliders by fuel (FireTuneScreen)
-        FireTuneScreen.load();
-        bus.addListener(net.neoforged.neoforge.client.event.InputEvent.Key.class, e -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS && e.getKey() == org.lwjgl.glfw.GLFW.GLFW_KEY_F10 && mc.gui.screen() == null && mc.level != null) {
-                mc.gui.setScreen(new FireTuneScreen());
-                return;
-            }
-            if (e.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS || e.getKey() != org.lwjgl.glfw.GLFW.GLFW_KEY_F9 || mc.gui.screen() != null) return;
-            toggleLook();
-            String shown = !Feature.NTM_FIRE.on() ? "как в NTM (новый выключен в настройках)" : SmokeRender.irisPack() ? "как в NTM (с шейдерами Iris новый не рисуется)"
-                    : "ntm".equals(look) ? "как в NTM" : "новый, кубиками";
-            mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Огонь NTM: " + shown + " (F9 — переключить)"), false);
-        });
+        // the owner's stream settings by fuel, if he set any (F10's sliders, in the dev runs only: FireTuneScreen; F9's
+        // switch of the look is there too, FireKeys)
+        FireTuneFile.load();
         // before the translucent terrain (with it Flywheel's OIT composite), the translucent particles and the smoke: they
         // go over the fire
         bus.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> frameStart());

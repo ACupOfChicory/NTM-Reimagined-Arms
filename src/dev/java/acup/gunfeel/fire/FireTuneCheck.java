@@ -47,7 +47,7 @@ public final class FireTuneCheck {
     private static void plan(BiConsumer<Boolean, String> check, Runnable finish) {
         var mc = Minecraft.getInstance();
         TODO.add(() -> {
-            try { Files.deleteIfExists(FireTuneScreen.file()); } catch (Exception e) { check.accept(false, "файл настроек не удалён: " + e); }
+            try { Files.deleteIfExists(FireTuneFile.file()); } catch (Exception e) { check.accept(false, "файл настроек не удалён: " + e); }
             FireTuneScreen.reset();
             FireTuneScreen.tab = 0;
             FireTuneScreen.page = 0;
@@ -57,9 +57,9 @@ public final class FireTuneCheck {
         idle(10);
         TODO.add(() -> {
             check.accept(mc.gui.screen() == screen, "экран F10 открыт в мире: " + mc.gui.screen());
-            check.accept(sliders().size() == FireTuneScreen.ROWS.length, "слайдеров на вкладке " + sliders().size());
+            check.accept(sliders().size() == FireTuneFile.ROWS.length, "слайдеров на вкладке " + sliders().size());
             boolean first = true;
-            for (var s : sliders()) first &= s.row.values()[s.fuel] == FireTuneScreen.FIRST[List.of(FireTuneScreen.ROWS).indexOf(s.row)][s.fuel];
+            for (var s : sliders()) first &= s.row.values()[s.fuel] == FireTuneFile.FIRST[List.of(FireTuneFile.ROWS).indexOf(s.row)][s.fuel];
             check.accept(first, "по умолчанию значения X2223");
             layout(check);
             shot("f10-default");
@@ -67,20 +67,20 @@ public final class FireTuneCheck {
         idle(3);
         // each slider to its least, then its most: the value in play and in the file
         // each fuel's tab pressed (the first is open), its sliders to their least, then their most
-        for (int c = 0; c < FireTuneScreen.FUELS.length; c++) {
+        for (int c = 0; c < FireTuneFile.FUELS.length; c++) {
             int fuel = c;
             if (c > 0) TODO.add(() -> {
-                Button t = button(FireTuneScreen.NAMES[fuel]);
-                check.accept(t != null && t.active, "вкладка «" + FireTuneScreen.NAMES[fuel] + "» есть");
+                Button t = button(FireTuneFile.NAMES[fuel]);
+                check.accept(t != null && t.active, "вкладка «" + FireTuneFile.NAMES[fuel] + "» есть");
                 if (t != null) t.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
             });
             TODO.add(() -> {
-                boolean all = sliders().size() == FireTuneScreen.ROWS.length;
-                for (var s : sliders()) all &= s.fuel == FireTuneScreen.FUELS[fuel];
-                check.accept(all, "вкладка «" + FireTuneScreen.NAMES[fuel] + "»: её слайдеров " + sliders().size());
+                boolean all = sliders().size() == FireTuneFile.ROWS.length;
+                for (var s : sliders()) all &= s.fuel == FireTuneFile.FUELS[fuel];
+                check.accept(all, "вкладка «" + FireTuneFile.NAMES[fuel] + "»: её слайдеров " + sliders().size());
             });
             for (double share : new double[] {0.0, 1.0})
-                for (int i = 0; i < FireTuneScreen.ROWS.length; i++) {
+                for (int i = 0; i < FireTuneFile.ROWS.length; i++) {
                     int k = i;
                     TODO.add(() -> slide(check, k, share));
                 }
@@ -92,13 +92,13 @@ public final class FireTuneCheck {
             // read back: the values put elsewhere, then the file
             double[][] max = values();
             FireTuneScreen.reset();
-            FireTuneScreen.load();
-            check.accept(same(max, values()), "файл " + FireTuneScreen.file().getFileName() + " записан и прочитан обратно: " + fileText());
+            FireTuneFile.load();
+            check.accept(same(max, values()), "файл " + FireTuneFile.file().getFileName() + " записан и прочитан обратно: " + fileText());
         });
         // as the owner sets one (11-23: his file was never seen kept): the mouse pressed on «Ширина у дула», dragged and
         // let go, the file has it; another pressed and the screen left with Esc, the file has that too; opened again
         TODO.add(() -> {
-            Button t = button(FireTuneScreen.NAMES[0]);
+            Button t = button(FireTuneFile.NAMES[0]);
             if (t != null) t.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
             FireTuneScreen.reset();
             FireTuneScreen.save();
@@ -110,7 +110,7 @@ public final class FireTuneCheck {
             screen.mouseDragged(mouse(to, y), to - from, 0);
             screen.mouseReleased(mouse(to, y));
             double want = Math.round((s.row.min() + 0.6 * (s.row.max() - s.row.min())) / s.row.step()) * s.row.step(), got = s.row.values()[s.fuel];
-            boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(FireTuneScreen.NAMES[0] + ":") && l.contains(" " + s.row.key() + "=" + FireTuneScreen.number(want, s.row.fine())));
+            boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(FireTuneFile.NAMES[0] + ":") && l.contains(" " + s.row.key() + "=" + FireTuneScreen.number(want, s.row.fine())));
             check.accept(took && Math.abs(got - want) < 1e-9 && inFile, "мышью: «" + s.getMessage().getString() + "» нажат на 30 %, протянут до 60 % и отпущен: в игре " + got
                     + " (ждали " + FireTuneScreen.number(want, s.row.fine()) + "), в файле " + inFile);
         });
@@ -122,7 +122,7 @@ public final class FireTuneCheck {
             boolean before = fileText().contains(" " + s.row.key() + "=" + FireTuneScreen.number(want, s.row.fine()));
             // (not let go: a let-go keeps it too)
             screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
-            boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(FireTuneScreen.NAMES[0] + ":") && l.contains(" " + s.row.key() + "=" + FireTuneScreen.number(want, s.row.fine())));
+            boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(FireTuneFile.NAMES[0] + ":") && l.contains(" " + s.row.key() + "=" + FireTuneScreen.number(want, s.row.fine())));
             check.accept(!before && inFile && mc.gui.screen() == null && Math.abs(s.row.values()[s.fuel] - want) < 1e-9,
                     "Esc: «" + s.getMessage().getString() + "» нажат на 80 % (в файле до Esc " + before + "), Esc закрыл экран (" + mc.gui.screen() + ") и записал файл " + inFile);
             screen = new FireTuneScreen();
@@ -134,14 +134,14 @@ public final class FireTuneCheck {
             check.accept(s.getMessage().getString().equals(s.row.text(s.row.values()[s.fuel])), "открыт снова: «" + s.getMessage().getString() + "»");
         });
         // each look's switch at the nozzle (11-23 ~20:55): pressed off, the file has it; pressed on again
-        for (int i = 0; i < FireTuneScreen.TOGGLES.length; i++) {
+        for (int i = 0; i < FireTuneFile.TOGGLES.length; i++) {
             int k = i;
             for (int to : new int[] {0, 1}) TODO.add(() -> {
-                var t = FireTuneScreen.TOGGLES[k];
-                int fuel = FireTuneScreen.FUELS[FireTuneScreen.tab];
+                var t = FireTuneFile.TOGGLES[k];
+                int fuel = FireTuneFile.FUELS[FireTuneScreen.tab];
                 Button b = switches().get(k);
                 b.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
-                String name = FireTuneScreen.NAMES[FireTuneScreen.tab];
+                String name = FireTuneFile.NAMES[FireTuneScreen.tab];
                 boolean inFile = fileText().lines().anyMatch(l -> l.startsWith(name + ":") && l.contains(" " + t.key() + "=" + to));
                 check.accept(t.values()[fuel] == to && inFile && b.getMessage().getString().equals(FireTuneScreen.switchText(t, fuel)),
                         name + ": переключатель «" + t.name() + "» нажат: " + b.getMessage().getString() + ", в игре " + t.values()[fuel] + ", в файле " + inFile);
@@ -155,11 +155,11 @@ public final class FireTuneCheck {
         });
         idle(3);
         TODO.add(() -> {
-            check.accept(same(values(), FireTuneScreen.FIRST), "«Сбросить всё»: значения X2223");
+            check.accept(same(values(), FireTuneFile.FIRST), "«Сбросить всё»: значения X2223");
             double[][] now = values();
-            FireTuneScreen.load();
+            FireTuneFile.load();
             check.accept(same(now, values()), "«Сбросить всё»: файл с X2223: " + fileText());
-            check.accept(sliders().size() == FireTuneScreen.ROWS.length, "после сброса слайдеров " + sliders().size());
+            check.accept(sliders().size() == FireTuneFile.ROWS.length, "после сброса слайдеров " + sliders().size());
             shot("f10-reset");
             Button done = button("Готово");
             check.accept(done != null, "кнопка «Готово» есть");
@@ -168,7 +168,7 @@ public final class FireTuneCheck {
         idle(3);
         TODO.add(() -> {
             check.accept(mc.gui.screen() == null, "«Готово» закрыл экран: " + mc.gui.screen());
-            check.accept(Files.exists(FireTuneScreen.file()), "файл на месте после закрытия");
+            check.accept(Files.exists(FireTuneFile.file()), "файл на месте после закрытия");
             check.accept(open >= 100, "экран был открыт кадров: " + open);
             finish.run();
         });
@@ -206,16 +206,16 @@ public final class FireTuneCheck {
                 acup.gunfeel.ArmorInstances.on = Double.parseDouble(p[1]) >= 0.5;
                 continue;
             }
-            var toggle = java.util.Arrays.stream(FireTuneScreen.ALL_TOGGLES).filter(t -> t.key().equals(p[0])).findFirst();
+            var toggle = java.util.Arrays.stream(FireTuneFile.ALL_TOGGLES).filter(t -> t.key().equals(p[0])).findFirst();
             if (toggle.isPresent()) {
                 // a look at the nozzle on or off (1, 0)
-                for (int f : FireTuneScreen.FUELS) toggle.get().values()[f] = Double.parseDouble(p[1]) >= 0.5 ? 1 : 0;
+                for (int f : FireTuneFile.FUELS) toggle.get().values()[f] = Double.parseDouble(p[1]) >= 0.5 ? 1 : 0;
                 continue;
             }
-            var row = java.util.Arrays.stream(FireTuneScreen.ALL_ROWS).filter(r -> r.key().equals(p[0])).findFirst()
+            var row = java.util.Arrays.stream(FireTuneFile.ALL_ROWS).filter(r -> r.key().equals(p[0])).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("no F10 setting " + one));
             double v = p[1].equals("min") ? row.min() : p[1].equals("max") ? row.max() : Double.parseDouble(p[1]);
-            for (int f : FireTuneScreen.FUELS) row.values()[f] = v;
+            for (int f : FireTuneFile.FUELS) row.values()[f] = v;
         }
         GunFeel.LOGGER.info("[fire-tune] stand {}", spec);
     }
@@ -249,30 +249,30 @@ public final class FireTuneCheck {
         s.standSet(share);
         double want = share == 0 ? s.row.min() : s.row.max(), got = s.row.values()[s.fuel];
         String text = fileText();
-        String name = FireTuneScreen.NAMES[List.of(boxed()).indexOf(s.fuel)];
+        String name = FireTuneFile.NAMES[List.of(boxed()).indexOf(s.fuel)];
         boolean inFile = text.contains(name + ":") && text.lines().filter(l -> l.startsWith(name + ":")).anyMatch(l -> l.contains(" " + s.row.key() + "=" + FireTuneScreen.number(want, s.row.fine())));
         check.accept(Math.abs(got - want) < 1e-9 && inFile, name + " «" + s.getMessage().getString() + "» на " + (share == 0 ? "минимуме" : "максимуме") + ": в игре " + got + ", в файле " + inFile);
     }
 
     private static Integer[] boxed() {
-        Integer[] b = new Integer[FireTuneScreen.FUELS.length];
-        for (int i = 0; i < b.length; i++) b[i] = FireTuneScreen.FUELS[i];
+        Integer[] b = new Integer[FireTuneFile.FUELS.length];
+        for (int i = 0; i < b.length; i++) b[i] = FireTuneFile.FUELS[i];
         return b;
     }
 
     private static double[][] values() {
-        double[][] v = new double[FireTuneScreen.ROWS.length][];
-        for (int r = 0; r < v.length; r++) v[r] = FireTuneScreen.ROWS[r].values().clone();
+        double[][] v = new double[FireTuneFile.ROWS.length][];
+        for (int r = 0; r < v.length; r++) v[r] = FireTuneFile.ROWS[r].values().clone();
         return v;
     }
 
     private static boolean same(double[][] a, double[][] b) {
-        for (int r = 0; r < a.length; r++) for (int f : FireTuneScreen.FUELS) if (Math.abs(a[r][f] - b[r][f]) > 1e-6) return false;
+        for (int r = 0; r < a.length; r++) for (int f : FireTuneFile.FUELS) if (Math.abs(a[r][f] - b[r][f]) > 1e-6) return false;
         return true;
     }
 
     private static String fileText() {
-        try { return Files.readString(FireTuneScreen.file()); } catch (Exception e) { return "нет файла: " + e; }
+        try { return Files.readString(FireTuneFile.file()); } catch (Exception e) { return "нет файла: " + e; }
     }
 
     // on each likely screen: widgets within it, none over another, each slider's text within it at its least and most;

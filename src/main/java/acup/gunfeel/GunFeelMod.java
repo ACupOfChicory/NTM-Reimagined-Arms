@@ -78,7 +78,6 @@ public final class GunFeelMod {
             ArmorInstances.register(modBus);
             ModelDebugRender.register(modBus);
             if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
-            if (Feature.ARMS.on()) GunEditor.register(modBus);
             if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
             acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);
             acup.gunfeel.fire.VoxelFire.init(modBus);

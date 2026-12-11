@@ -70,15 +70,21 @@ class ResourcesTest {
     @Test
     void translationKeysUsedInCodeExist() throws IOException {
         Pattern key = Pattern.compile("\"((?:key|message|gui|item|block|commands?|tooltip)\\.(?:category\\.)?ntmgunfeel\\.[a-z0-9_.]+)\"");
-        Set<String> used = new TreeSet<>();
+        // the dev runs' own code (src/dev: the editors) may name keys of the dev runs' own lang files too
+        // (src/dev/resources/assets/ntmgunfeel_dev/lang), which the jar has not
+        Path dev = SRC.resolve("dev");
+        Set<String> used = new TreeSet<>(), usedInDev = new TreeSet<>();
         for (Path p : files(SRC, ".java")) {
             Matcher m = key.matcher(Files.readString(p));
-            while (m.find()) used.add(m.group(1));
+            while (m.find()) (p.startsWith(dev) ? usedInDev : used).add(m.group(1));
         }
         assertFalse(used.isEmpty(), "found no translation keys in src/, is the pattern still right?");
         Set<String> en = lang("en_us").keySet();
         used.removeAll(en);
         assertTrue(used.isEmpty(), "used in code but not in en_us.json: " + used);
+        usedInDev.removeAll(en);
+        usedInDev.removeAll(JsonParser.parseString(Files.readString(dev.resolve("resources/assets/ntmgunfeel_dev/lang/en_us.json"))).getAsJsonObject().keySet());
+        assertTrue(usedInDev.isEmpty(), "used in src/dev but in neither en_us.json: " + usedInDev);
     }
 
     @Test

@@ -48,6 +48,8 @@ public final class ClientSmoke {
     static final boolean ARM_SCREEN=Boolean.getBoolean("ntmgunfeel.armScreenSelfTest");
     // TEMPORARY with the owner's F10 (11-21): the stream's tuning screen in a world (FireTuneCheck)
     static final boolean FIRE_TUNE=Boolean.getBoolean("ntmgunfeel.fireTuneSelfTest");
+    // the editors, the dev runs' only (EditorsCheck)
+    static final boolean EDITORS=Boolean.getBoolean("ntmgunfeel.editorsSelfTest");
     // the branch each hand was last drawn with (Arms), for ArmScreenCheck
     static final String[] drawnBranch=new String[2];
     static void armBranch(boolean right,String branch) {
@@ -194,6 +196,9 @@ public final class ClientSmoke {
                 if (FIRE_TUNE) {
                     phase=42;since=System.nanoTime();return;
                 }
+                if (EDITORS) {
+                    phase=44;since=System.nanoTime();return;
+                }
                 mc.gui.setScreen(null);
                 reset();
                 remaining = 5;
@@ -251,6 +256,7 @@ public final class ClientSmoke {
             if (phase == 13) TraceScenario.frame();
             if (phase == 40) ArmScreenCheck.frame();
             if (phase == 42) acup.gunfeel.fire.FireTuneCheck.frame(ClientSmoke::check, ClientSmoke::finish);
+            if (phase == 44) EditorsCheck.frame();
             if (phase == 14) MachineGlassCheck.frame();
             if (phase == 16) ShapesFallbackCheck.frame();
             if (phase == 17) FenceSeamCheck.frame();

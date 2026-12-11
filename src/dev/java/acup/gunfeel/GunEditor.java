@@ -65,8 +65,8 @@ public final class GunEditor extends Screen {
 
     static void register(IEventBus modBus) {
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
-            // the ammo key registers the category when it is on
-            if (!acup.gunfeel.compat.Feature.AMMO_CHOICE.on()) e.registerCategory(AmmoLockKey.CATEGORY);
+            // the ammo key registers the category when it is on, else lying down's key (ProneClient)
+            if (!acup.gunfeel.compat.Feature.AMMO_CHOICE.on() && !acup.gunfeel.compat.Feature.PRONE.on()) e.registerCategory(AmmoLockKey.CATEGORY);
             e.register(KEY);
         });
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
