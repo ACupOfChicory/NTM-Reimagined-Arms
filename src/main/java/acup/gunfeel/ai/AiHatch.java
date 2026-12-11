@@ -52,7 +52,7 @@ final class AiHatch {
         public boolean grenadesOn() { return AiGrenades.on; }
 
         @Override
-        public boolean entryFrag() { return AiEntry.frag; }
+        public boolean entryFrag() { return AiEntryBase.frag; }
 
         @Override
         public boolean smokeReady() { return AiSmokeBase.on && AiSmoke.ready() && SmokeClouds.enabled(); }

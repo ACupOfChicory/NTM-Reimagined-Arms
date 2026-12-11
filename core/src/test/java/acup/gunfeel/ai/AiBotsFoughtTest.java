@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,5 +28,26 @@ class AiBotsFoughtTest {
         assertNull(AiBotsBase.foughtPlace(g, 7, 20.5, 0, 20.5, 300), "in the open");
         // its feet a little in the floor: the cell above them (y + 0.2)
         assertNotNull(AiBotsBase.foughtPlace(g, 7, 7.5, -0.1, 6.25, 300));
+    }
+
+    @Test
+    void wantedWithTheEntryOrTheClearingAndCountedWhenThere() {
+        try {
+            assertTrue(AiBotsBase.foughtWanted(false), "the entry on");
+            AiEntryBase.on = false;
+            assertFalse(AiBotsBase.foughtWanted(false));
+            assertTrue(AiBotsBase.foughtWanted(true), "the clearing on");
+            AiBotsBase.foughtOn = false;
+            assertFalse(AiBotsBase.foughtWanted(true));
+        } finally {
+            AiEntryBase.on = true;
+            AiBotsBase.foughtOn = true;
+        }
+        var g = AiEntryBaseTest.house().build();
+        int n = AiBotsBase.foughtPlaces;
+        assertNull(AiBotsBase.fought(g, 7, 20.5, 0, 20.5, 300));
+        assertEquals(n, AiBotsBase.foughtPlaces, "none in the open");
+        assertNotNull(AiBotsBase.fought(g, 7, 7.5, 0, 6.25, 300));
+        assertEquals(n + 1, AiBotsBase.foughtPlaces);
     }
 }

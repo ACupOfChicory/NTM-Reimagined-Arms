@@ -3,7 +3,6 @@ package acup.gunfeel.ai;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.EntityBody;
-import acup.gunfeel.ReaimTimes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -20,16 +19,6 @@ import net.minecraft.world.phys.Vec3;
  * steps into the turn.
  */
 public final class AiEntry {
-    /** the server setting: AI soldiers stack up beside a doorway and go in together */
-    public static final String KEY = "aiEntry";
-    /** off only for the stands' "before" */
-    static boolean on = true;
-    /** the server setting: a grenade goes into the room before they do */
-    public static final String FRAG_KEY = "aiEntryGrenade";
-    /** the server setting: its filling, he (NTM's high explosive) or powder (weaker: a smaller burst, its own may be nearer) */
-    public static final String FILLING_KEY = "aiEntryGrenadeFilling";
-    /** off only for the stands' "before" */
-    static boolean frag = true;
     /** a room a foe fell in takes a grenade only this small (cells), every cell of it this near where it goes (blocks), none of its side this near where the foe fell nor in it */
     static final int FOUGHT_CELLS = AiEntryBase.FOUGHT_CELLS;
     static final double FOUGHT_REACH = AiEntryBase.FOUGHT_REACH, FOUGHT_OWN = AiEntryBase.FOUGHT_OWN;
@@ -59,10 +48,6 @@ public final class AiEntry {
 
     private static final int STACK = AiEntryBase.STACK, SLICE = AiEntryBase.SLICE, FRAG = AiEntryBase.FRAG, WAIT = AiEntryBase.WAIT, HOLD = AiEntryBase.HOLD,
             GO = AiEntryBase.GO, OVER = AiEntryBase.OVER;
-    /** the server setting: the opening looked into from round it before they go in */
-    public static final String SLICE_KEY = "aiEntrySlice";
-    /** off only for the stands' "before" */
-    static boolean slice = true;
 
     /** what core's entry asks of 26.2 */
     static final AiEntryBase.Staff<Vec3> STAFF = new AiEntryBase.Staff<>() {
@@ -71,10 +56,10 @@ public final class AiEntry {
         @Override public acup.gunfeel.host.EntityView entities(Object level) { return acup.gunfeel.host.Worlds.entities(level); }
         @Override public AiGrenadesBase.Vectors<Vec3> vectors() { return AiGrenades.VECTORS; }
         @Override public Vec3 zero() { return Vec3.ZERO; }
-        @Override public boolean hidden() { return AiEntry.hidden(); }
-        @Override public boolean sliceOn() { return AiEntry.slice(); }
-        @Override public boolean fragOn() { return AiEntry.fragOn(); }
-        @Override public boolean powder() { return AiEntry.powder(); }
+        @Override public boolean hidden() { return AiEntryBase.hidden(); }
+        @Override public boolean sliceOn() { return AiEntryBase.sliceOn(); }
+        @Override public boolean fragOn() { return AiEntryBase.fragOn(AiGrenades.on); }
+        @Override public boolean powder() { return AiEntryBase.powder(); }
 
         @Override
         public AiGrenadesBase.@Nullable Throw<Vec3> planStick(Object level, double x, double eye, double z, Vec3 at, java.util.function.Predicate<Vec3> safe) {
@@ -123,10 +108,6 @@ public final class AiEntry {
     private AiEntry() {
     }
 
-    static boolean on() {
-        return on && ReaimTimes.flag(KEY, true);
-    }
-
     /**
      * The level-unload stand (LevelLeakStand): the level's entries filled as an entry under way leaves them (a room read,
      * a soldier of it, one to be spared, its places weighed and kept for the plan), without one; the unload must let it go
@@ -138,11 +119,6 @@ public final class AiEntry {
 
     public static void forget(ServerLevel level) {
         AiEntryBase.forget(level);
-    }
-
-    /** whether an entry throws a grenade at all (its settings) */
-    static boolean fragOn() {
-        return frag && AiGrenades.on && ReaimTimes.flag(FRAG_KEY, true);
     }
 
     /**
@@ -164,7 +140,7 @@ public final class AiEntry {
 
     /** whether an entry has (or would have) a way into the room the target was lost in: it goes in by its drill (AiHatch's way round hands over here) */
     static boolean wayIn(AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick) {
-        return on() && AiEntryBase.wayIn(STAFF, bot, level, c, tick);
+        return AiEntryBase.entryOn() && AiEntryBase.wayIn(STAFF, bot, level, c, tick);
     }
 
     /** where one going in looks (at its corner, or at the killer of one of it killed in there) and why */
@@ -216,43 +192,9 @@ public final class AiEntry {
         return AiEntryBase.going(bot, level);
     }
 
-    /**
-     * The stack out of sight of the room: a place beside the opening seen from a cell of it (a foe by the side wall
-     * across the room sees one flush with the wall beside an opening two wide, a slant through it) goes on along the
-     * wall away from it, STACK_OUT cells at most, to the first seen from none; none such, the least seen. Each place
-     * its own cell, none in the line from another's to the opening. Once, as the entry is made; glass hides nothing.
-     */
-    public static final String STACK_KEY = "aiEntryStackHidden";
-
-    static boolean hidden() {
-        return ReaimTimes.flag(STACK_KEY, true);
-    }
-
-    /**
-     * Going in, the first PRIMED ticks of it: one of it waits for a foe in there (one its grenade did not finish, one
-     * in a corner not seen from before the opening), and one in the room it sees is noticed as one looked for
-     * (Senses.look, primed): no slower in the corner of its eye, sooner, but not at once (a player there gets the time a
-     * man takes, Senses.PRIMED_MIN). The stands: a foe the blast left alive seen 10-12 ticks from the opening, not
-     * noticed in them, shot first; with no grenade (slice, X1589) 21 of 49 killed in the room had not noticed it.
-     */
-    static final int PRIMED = AiEntryBase.PRIMED;
-    public static final String PRIMED_KEY = "aiEntryPrimed";
-    static boolean primedOn = true;
-    /** the stands: foes in the room noticed going in after its grenade, looking for them (whether or not the sooner did it) */
-    public static int primedNoticed;
-
-    /** the room it goes into, now (PRIMED), its plan and room; else null */
+    /** the room it goes into, now (AiEntryBase.primedNow), its plan and room; else null */
     static AiEntryBase.@Nullable Primed primed(AiBot bot, long tick) {
-        if (!primedOn || !(bot.mob.level() instanceof ServerLevel level) || !on() || !ReaimTimes.flag(PRIMED_KEY, true)) return null;
-        return AiEntryBase.primed(level, bot, tick);
-    }
-
-    static boolean slice() {
-        return slice && ReaimTimes.flag(SLICE_KEY, true);
-    }
-
-    private static boolean powder() {
-        return ReaimTimes.text(FILLING_KEY, "he").trim().equalsIgnoreCase("powder");
+        return AiEntryBase.primedNow(bot.serverLevel(), bot, tick);
     }
 
     /** a grenade thrown into a room before an entry that does this mob no harm where it is (AiEntryBase.keeps) */

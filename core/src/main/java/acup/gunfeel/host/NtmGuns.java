@@ -16,7 +16,7 @@ public interface NtmGuns {
     int R_INNATE_SPREAD = 0, R_AMMO_SPREAD = 1, R_HIPFIRE_SPREAD = 2, R_BASE_DAMAGE = 3, R_DELAY_AFTER_FIRE = 4,
             R_RELOAD_BEGIN = 5, R_RELOAD_END = 6, R_COCK_ON_EMPTY_PRE = 7, R_COCK_ON_EMPTY_POST = 8, R_COUNT = 9;
 
-    /** the loaded bullet's numbers, their places in {@link #bullet}'s out; DUPLEX 1 is the mod's Duplex round */
+    /** the loaded bullet's numbers, their places in {@link #bullet}'s out; DUPLEX 1 is the mod's Duplex round, whether or not its feature is on (Feature.DUPLEX: the AI asks) */
     int B_VELOCITY = 0, B_SPREAD = 1, B_PROJECTILES_MAX = 2, B_DAMAGE_MULT = 3, B_DUPLEX = 4, B_COUNT = 5;
 
     /** {@link #settle} and {@link #fill} where there is no magazine that counts single rounds */

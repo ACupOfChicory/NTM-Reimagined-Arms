@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 import acup.gunfeel.GameMath;
 import acup.gunfeel.LevelMap;
 import acup.gunfeel.PosLong;
+import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.EntityView;
 import acup.gunfeel.host.Worlds;
@@ -22,6 +23,65 @@ import acup.gunfeel.host.Worlds;
  * (primed). Its parts and doings are still the version's (AiEntry), on these.
  */
 public final class AiEntryBase {
+    /** the server setting: AI soldiers stack up beside a doorway and go in together */
+    public static final String KEY = "aiEntry";
+    /** the server setting: a grenade goes into the room before they do */
+    public static final String FRAG_KEY = "aiEntryGrenade";
+    /** the server setting: its filling, he (NTM's high explosive) or powder (weaker: a smaller burst, its own may be nearer) */
+    public static final String FILLING_KEY = "aiEntryGrenadeFilling";
+    /** the server setting: the opening looked into from round it before they go in */
+    public static final String SLICE_KEY = "aiEntrySlice";
+    /**
+     * The server setting: the stack out of sight of the room: a place beside the opening seen from a cell of it (a foe
+     * by the side wall across the room sees one flush with the wall beside an opening two wide, a slant through it) goes
+     * on along the wall away from it, STACK_OUT cells at most, to the first seen from none; none such, the least seen.
+     * Each place its own cell, none in the line from another's to the opening. Once, as the entry is made; glass hides
+     * nothing.
+     */
+    public static final String STACK_KEY = "aiEntryStackHidden";
+    /**
+     * The server setting: going in, the first PRIMED ticks of it, one of it waits for a foe in there (one its grenade did
+     * not finish, one in a corner not seen from before the opening), and one in the room it sees is noticed as one looked
+     * for (Senses.look, primed): no slower in the corner of its eye, sooner, but not at once (a player there gets the time
+     * a man takes, Senses.PRIMED_MIN). The stands: a foe the blast left alive seen 10-12 ticks from the opening, not
+     * noticed in them, shot first; with no grenade (slice, X1589) 21 of 49 killed in the room had not noticed it.
+     */
+    public static final String PRIMED_KEY = "aiEntryPrimed";
+    /** off only for the stands' "before": the entry, its grenade, its slicing, its looking for a foe going in */
+    public static boolean on = true, frag = true, slice = true, primedOn = true;
+    /** the stands: foes in the room noticed going in after its grenade, looking for them (whether or not the sooner did it) */
+    public static int primedNoticed;
+
+    /** the entry on (its flag and its server setting) */
+    public static boolean entryOn() {
+        return on && ReaimTimes.flag(KEY, true);
+    }
+
+    /** whether an entry throws a grenade at all (its settings, with the AI's grenades on) */
+    public static boolean fragOn(boolean grenades) {
+        return frag && grenades && ReaimTimes.flag(FRAG_KEY, true);
+    }
+
+    /** the opening looked into from round it (its settings) */
+    public static boolean sliceOn() {
+        return slice && ReaimTimes.flag(SLICE_KEY, true);
+    }
+
+    /** the grenade's filling is powder (the setting; he by default) */
+    public static boolean powder() {
+        return ReaimTimes.text(FILLING_KEY, "he").trim().equalsIgnoreCase("powder");
+    }
+
+    /** the stack out of sight of the room (the setting) */
+    public static boolean hidden() {
+        return ReaimTimes.flag(STACK_KEY, true);
+    }
+
+    /** the room it goes into now (primed), its settings on and it on a server's level; else null */
+    public static @Nullable Primed primedNow(@Nullable Object level, AiBotBase bot, long tick) {
+        if (!primedOn || level == null || !entryOn() || !ReaimTimes.flag(PRIMED_KEY, true)) return null;
+        return primed(level, bot, tick);
+    }
     /** what an entry asks of the version: its map and voxels of a level, its entities, its vectors V and their zero */
     interface Staff<V> {
         /** 26.2: TacticalMap.of */
@@ -35,11 +95,11 @@ public final class AiEntryBase {
         V zero();
         /** 26.2: AiEntry.hidden (its settings); goes with the rest of AiEntry */
         boolean hidden();
-        /** 26.2: AiEntry.slice() (its settings: the flag and the server setting AiEntry.SLICE_KEY) */
+        /** 26.2: AiEntryBase.sliceOn() */
         boolean sliceOn();
-        /** 26.2: AiEntry.frag && AiGrenades.on && the setting AiEntry.FRAG_KEY (on unless set); goes with the rest of AiEntry */
+        /** 26.2: AiEntryBase.fragOn(AiGrenades.on) */
         boolean fragOn();
-        /** 26.2: AiEntry.powder (the setting AiEntry.FILLING_KEY); goes with the rest of AiEntry */
+        /** 26.2: AiEntryBase.powder() */
         boolean powder();
         /** 26.2: AiGrenades.planStickBase (timed there); goes with AiGrenades */
         AiGrenadesBase.@Nullable Throw<V> planStick(Object level, double x, double eye, double z, V at, java.util.function.Predicate<V> safe);

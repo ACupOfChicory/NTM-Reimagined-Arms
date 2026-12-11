@@ -34,7 +34,7 @@ final class AiCheckFought {
     private final AiCheck check;
     private final ServerLevel level;
     private final int y;
-    private final boolean entryOn = AiEntry.on, fragOn = AiEntry.frag;
+    private final boolean entryOn = AiEntryBase.on, fragOn = AiEntryBase.frag;
     private boolean started;
     private int round = -1, ticks;
     private final List<Mob> squad = new ArrayList<>(), held = new ArrayList<>();
@@ -178,9 +178,9 @@ final class AiCheckFought {
         java.util.Arrays.fill(inHouse, false);
         java.util.Arrays.fill(cameIn, "-");
         AiCheck.clearShots(level);
-        AiEntry.on = true;
-        AiEntry.frag = true;
-        AiBots.foughtOn = arm() != 1;
+        AiEntryBase.on = true;
+        AiEntryBase.frag = true;
+        AiBotsBase.foughtOn = arm() != 1;
         AiSquads.on = true;
         AiSquads.forget(level);
         AiEntry.forget(level);
@@ -191,7 +191,7 @@ final class AiCheckFought {
         fragsFought0 = AiEntryBase.fragsFought;
         if (r == 0) yields0 = AiSoldier.sweepYields;
         noFrag0 = AiEntryBase.noFragFought;
-        places0 = AiBots.foughtPlaces;
+        places0 = AiBotsBase.foughtPlaces;
         held.clear();
         squad.clear();
         // the known one: in line with the way in, three in; out in the open by the house (arm 2)
@@ -223,7 +223,7 @@ final class AiCheckFought {
         int left = (int) squad.stream().filter(Mob::isAlive).count(), in = 0;
         for (boolean b : inHouse) if (b) in++;
         int[] res = {arm(), left, in, held.get(1).isAlive() ? 0 : 1, AiEntryBase.entries - entries0, AiEntryBase.frags - frags0, AiEntryBase.noFragFought - noFrag0,
-                AiBots.foughtPlaces - places0, held.get(0).isAlive() ? 0 : 1, squadPlace ? 1 : 0, foughtTicks > 0 ? 1 : 0, villager != null && villager.isAlive() ? 1 : 0, AiEntryBase.fragsFought - fragsFought0,
+                AiBotsBase.foughtPlaces - places0, held.get(0).isAlive() ? 0 : 1, squadPlace ? 1 : 0, foughtTicks > 0 ? 1 : 0, villager != null && villager.isAlive() ? 1 : 0, AiEntryBase.fragsFought - fragsFought0,
                 // (going through it, the known one down a while before the round's end, none in the house by then: held up)
                 foughtTicks > 0 && knownDown >= 0 && ticks > knownDown + LATE && (firstIn < 0 || firstIn > knownDown + LATE) ? 1 : 0};
         results.add(res);
@@ -244,9 +244,9 @@ final class AiCheckFought {
     static final String[] NAMES = {"on, in the house", "off, in the house", "on, in the open", "on, a big house", "on, a villager in the house"};
 
     private boolean finish() {
-        AiEntry.on = entryOn;
-        AiEntry.frag = fragOn;
-        AiBots.foughtOn = true;
+        AiEntryBase.on = entryOn;
+        AiEntryBase.frag = fragOn;
+        AiBotsBase.foughtOn = true;
         AiEntry.forget(level);
         AiClearing.forget(level);
         // by arm: rounds, the known one down, rounds with one in the house, the hidden one down, rounds with a grenade in,

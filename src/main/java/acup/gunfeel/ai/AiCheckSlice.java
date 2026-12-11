@@ -37,7 +37,7 @@ final class AiCheckSlice {
     private final AiCheck check;
     private final ServerLevel level;
     private final int y;
-    private final boolean entryOn = AiEntry.on, fragOn = AiEntry.frag, sliceOn = AiEntry.slice;
+    private final boolean entryOn = AiEntryBase.on, fragOn = AiEntryBase.frag, sliceOn = AiEntryBase.slice;
     private boolean started;
     private final int stackMoved0 = AiEntryBase.stackMoved, stackSeen0 = AiEntryBase.stackSeen;
     private final int goes0 = AiEntryBase.goes;
@@ -222,9 +222,9 @@ final class AiCheckSlice {
         java.util.Arrays.fill(knownSees, -1);
         java.util.Arrays.fill(frontAt, -1);
         AiCheck.clearShots(level);
-        AiEntry.on = true;
-        AiEntry.frag = true;
-        AiEntry.slice = sliceOn && slicing();
+        AiEntryBase.on = true;
+        AiEntryBase.frag = true;
+        AiEntryBase.slice = sliceOn && slicing();
         AiSquads.on = true;
         AiSquads.forget(level);
         AiEntry.forget(level);
@@ -276,9 +276,9 @@ final class AiCheckSlice {
         check.out(String.format(Locale.ROOT, "     slice: fallen before any went in: before the way in %d, beside it %d, on the way there %d", where[0], where[1], where[2]));
         check.out(String.format(Locale.ROOT, "     slice: places beside the way in moved out of sight of the room %d, left in it %d", AiEntryBase.stackMoved - stackMoved0, AiEntryBase.stackSeen - stackSeen0));
         check.out(String.format(Locale.ROOT, "     slice: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntryBase.goes - goes0, AiEntryBase.goes == goes0 ? 0.0 : (AiEntryBase.goTicks - goTicks0) / (double) (AiEntryBase.goes - goes0)));
-        AiEntry.on = entryOn;
-        AiEntry.frag = fragOn;
-        AiEntry.slice = sliceOn;
+        AiEntryBase.on = entryOn;
+        AiEntryBase.frag = fragOn;
+        AiEntryBase.slice = sliceOn;
         AiEntry.forget(level);
         AiClearing.forget(level);
         // by arm: rounds, left, fallen by the way in, rounds with one in, the corner one down or known of as the first came

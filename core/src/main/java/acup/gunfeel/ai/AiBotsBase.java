@@ -555,8 +555,6 @@ final class AiBotsBase {
         @Nullable SmokeCloudSet<?> smoke(Object level);
         /** 26.2: AiLean.STAFF */
         AiLeanBase.Staff lean();
-        /** 26.2: AiEntry.primedNoticed += n */
-        void noticed(int n);
         /** 26.2: its brain's tick, if it has one */
         void think(B bot, long tick);
         /** 26.2: Wiring.world(level) */
@@ -570,15 +568,16 @@ final class AiBotsBase {
     }
 
     /**
-     * An AI mob's tick (26.2's AiBots.tickBot0, after its checks): the map wanted round it now and then; senses and
+     * An AI mob's tick, with the mob AI's feature on (26.2's AiBots.tickBot0, after its checks): the map wanted round it now and then; senses and
      * memory; a shot that flies close past it is one at it, heard as a hit from where it was fired; its brain, its legs
      * and its gun.
      */
     public static <B extends AiBotBase> void tickBot(Ticks<B> staff, PerLevelBase<B> l, B bot, Object level, long tick) {
+        if (!acup.gunfeel.compat.Feature.MOB_AI.on()) return;
         TacticalMapBase map = staff.map(level);
         if ((tick + bot.body.id()) % 40 == 0) staff.want(level, map, bot);
         targets(l, level, tick);
-        staff.noticed(bot.sense(staff.voxels(l), staff.smoke(level), staff.lean(), l.targets, l.targetCount, tick));
+        AiEntryBase.primedNoticed += bot.sense(staff.voxels(l), staff.smoke(level), staff.lean(), l.targets, l.targetCount, tick);
         AiProneBase prone = bot.prone();
         Body shooter = prone.watchShots(tick);
         if (shooter != null) bot.dash().nearMiss(tick);
@@ -743,6 +742,23 @@ final class AiBotsBase {
     /** off only for the stands' "before" */
     public static boolean mateDown = true;
     /** a fall seen this far off at most, blocks (in sight), or heard this near (round a corner, through a door) */
+    /** foes fallen in a building that those who knew of them went through after (the stands) */
+    public static int foughtPlaces;
+    /** off only for the stands' "before": a foe fallen in a building is forgotten, its building not gone through */
+    public static boolean foughtOn = true;
+
+    /** a fallen foe's building is gone through: on, with the entry or the clearing (clearingOn: the version's AiClearing.on()) on */
+    public static boolean foughtWanted(boolean clearingOn) {
+        return foughtOn && (AiEntryBase.entryOn() || clearingOn);
+    }
+
+    /** foughtPlace, counted for the stands when there is one */
+    public static TargetMemory.@Nullable Contact fought(CellSource map, int id, double x, double y, double z, long tick) {
+        TargetMemory.Contact c = foughtPlace(map, id, x, y, z, tick);
+        if (c != null) foughtPlaces++;
+        return c;
+    }
+
     /**
      * Where a foe fell (feet at x y z), if under a roof in a building (AiRooms, not a trench in the open): a place for
      * those who knew of it to go through, as a contact searched for; else null. map: the level's (TacticalMap).

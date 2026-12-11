@@ -719,6 +719,34 @@ class AiEntryBaseTest {
     }
 
     @Test
+    void theSettingsFlagsAndTheRoomGoneIntoOnlyOnAServersLevel() {
+        try {
+            assertTrue(AiEntryBase.entryOn());
+            assertTrue(AiEntryBase.fragOn(true));
+            assertFalse(AiEntryBase.fragOn(false), "the AI's grenades off");
+            assertTrue(AiEntryBase.sliceOn());
+            assertTrue(AiEntryBase.hidden());
+            assertFalse(AiEntryBase.powder(), "he by default");
+            AiEntryBase.slice = false;
+            assertFalse(AiEntryBase.sliceOn());
+            AiEntryBase.frag = false;
+            assertFalse(AiEntryBase.fragOn(true));
+            assertNull(AiEntryBase.primedNow(null, me, 100), "no server's level");
+            AiEntryBase.primedOn = false;
+            assertNull(AiEntryBase.primedNow(LEVEL, me, 100));
+            AiEntryBase.primedOn = true;
+            AiEntryBase.on = false;
+            assertFalse(AiEntryBase.entryOn());
+            assertNull(AiEntryBase.primedNow(LEVEL, me, 100), "the entry off");
+            AiEntryBase.on = true;
+            // on, and no entry under way: none (core's primed)
+            assertNull(AiEntryBase.primedNow(LEVEL, me, 100));
+        } finally {
+            AiEntryBase.on = AiEntryBase.frag = AiEntryBase.slice = AiEntryBase.primedOn = true;
+        }
+    }
+
+    @Test
     void anEntryLastsEntryMaxTicksAndIsSharedOnlyThatLong() {
         TargetMemory.Contact a = lost(5, 7, 6, false);
         AiEntryBase.Op<Bot, Vec3d> op = AiEntryBase.find(staff, me, LEVEL, a, 100);

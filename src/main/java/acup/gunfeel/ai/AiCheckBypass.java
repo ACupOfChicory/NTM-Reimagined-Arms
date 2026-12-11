@@ -45,7 +45,7 @@ final class AiCheckBypass {
     private final int stackMoved0 = AiEntryBase.stackMoved, stackSeen0 = AiEntryBase.stackSeen;
     private final int goes0 = AiEntryBase.goes;
     private final long goTicks0 = AiEntryBase.goTicks;
-    private final int primed0 = AiEntry.primedNoticed;
+    private final int primed0 = AiEntryBase.primedNoticed;
     private int round = -1, ticks;
     private final List<Mob> squad = new ArrayList<>(), held = new ArrayList<>();
     private final boolean[] inShaft = new boolean[SQUAD], inRoom = new boolean[SQUAD], fell = new boolean[SQUAD], atDoor = new boolean[SQUAD];
@@ -344,7 +344,7 @@ final class AiCheckBypass {
 
     private boolean finish() {
         check.out(String.format(Locale.ROOT, "     bypass: places beside the way in moved out of sight of the room %d, left in it %d", AiEntryBase.stackMoved - stackMoved0, AiEntryBase.stackSeen - stackSeen0));
-        check.out("     bypass: going in after its grenade, foes in there noticed while looking for them " + (AiEntry.primedNoticed - primed0));
+        check.out("     bypass: going in after its grenade, foes in there noticed while looking for them " + (AiEntryBase.primedNoticed - primed0));
         check.out(String.format(Locale.ROOT, "     bypass: entries all gone in %d, ticks from in to all in their places %.1f a time", AiEntryBase.goes - goes0, AiEntryBase.goes == goes0 ? 0.0 : (AiEntryBase.goTicks - goTicks0) / (double) (AiEntryBase.goes - goes0)));
         AiHatch.on = hatchOn;
         AiHatchBase.bypassOn = true;

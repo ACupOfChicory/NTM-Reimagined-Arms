@@ -31,7 +31,7 @@ public final class AiClearingBase {
         /** 26.2: AiBots.voxels */
         VoxelRay.Source voxels(Object level);
         AiGrenadesBase.Vectors<V> vectors();
-        /** 26.2: AiEntry.on() */
+        /** 26.2: AiEntryBase.entryOn() */
         boolean entryOn();
         /** whether it is in SEARCH, just that (26.2: a soldier whose mode is SEARCH; not searching(), which leaves out one stuck on its way up) */
         boolean inSearch(B bot);

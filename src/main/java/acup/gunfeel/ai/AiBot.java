@@ -45,14 +45,14 @@ public final class AiBot extends AiBotBase {
 
     /** a look around now and then at the first n of targets (AiBotsBase.targets), the memory's clock always */
     public void tick(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, acup.gunfeel.host.Body[] targets, int n, long tick) {
-        AiEntry.primedNoticed += sense(voxels, smoke, AiLean.STAFF, targets, n, tick);
+        AiEntryBase.primedNoticed += sense(voxels, smoke, AiLean.STAFF, targets, n, tick);
     }
 
     /** the stands: a look around at these (AiBotBase.perceive) */
     public void perceive(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, List<LivingEntity> targets, long tick) {
         acup.gunfeel.host.Body[] t = new acup.gunfeel.host.Body[targets.size()];
         for (int i = 0; i < t.length; i++) t[i] = acup.gunfeel.EntityBody.of(targets.get(i));
-        AiEntry.primedNoticed += perceive(voxels, smoke, AiLean.STAFF, t, t.length, tick);
+        AiEntryBase.primedNoticed += perceive(voxels, smoke, AiLean.STAFF, t, t.length, tick);
     }
 
     @Override

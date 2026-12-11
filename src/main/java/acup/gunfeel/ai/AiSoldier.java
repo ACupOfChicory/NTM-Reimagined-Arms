@@ -148,7 +148,7 @@ public final class AiSoldier extends AiSoldierBase<AiBot, Vec3> implements AiBra
     @Override
     boolean hatchOnLadder(AiBot bot, Object level, long tick) { return AiHatch.onLadder(this, bot, ((ServerLevel) level), tick); }
     @Override
-    boolean entryOn() { return AiEntry.on(); }
+    boolean entryOn() { return AiEntryBase.entryOn(); }
     @Override
     Look<Vec3> entryEntering(AiBot bot, Object level, long tick) { return AiEntry.entering(this, bot, (ServerLevel) level, tick); }
     @Override

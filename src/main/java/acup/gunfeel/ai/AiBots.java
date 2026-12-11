@@ -222,7 +222,7 @@ public final class AiBots {
     }
 
     private static void tickBot0(AiBot bot) {
-        if (!bot.active || !acup.gunfeel.compat.Feature.MOB_AI.on() || !(bot.mob.level() instanceof ServerLevel level)) return;
+        if (!bot.active || !(bot.mob.level() instanceof ServerLevel level)) return;
         PerLevel l = of(level);
         if (l == null) return;
         AiBotsBase.tickBot(TICKS, l, bot, level, level.getGameTime());
@@ -241,7 +241,6 @@ public final class AiBots {
         @Override public VoxelRay.Source voxels(AiBotsBase.PerLevelBase<AiBot> l) { return ((PerLevel) l).voxels; }
         @Override public @Nullable SmokeClouds smoke(Object level) { return SmokeClouds.get((ServerLevel) level); }
         @Override public AiLeanBase.Staff lean() { return AiLean.STAFF; }
-        @Override public void noticed(int n) { AiEntry.primedNoticed += n; }
 
         @Override
         public void think(AiBot bot, long tick) {
@@ -531,16 +530,9 @@ public final class AiBots {
 
     /** where the foe fell, if under a roof in a building: a place to go through (AiBotsBase.foughtPlace); else null */
     static TargetMemory.@org.jspecify.annotations.Nullable Contact fought(ServerLevel level, LivingEntity victim, long tick) {
-        if (!foughtOn || !AiEntry.on() && !AiClearing.on()) return null;
-        TargetMemory.Contact c = AiBotsBase.foughtPlace(TacticalMap.of(level), victim.getId(), victim.getX(), victim.getY(), victim.getZ(), tick);
-        if (c != null) foughtPlaces++;
-        return c;
+        if (!AiBotsBase.foughtWanted(AiClearing.on())) return null;
+        return AiBotsBase.fought(TacticalMap.of(level), victim.getId(), victim.getX(), victim.getY(), victim.getZ(), tick);
     }
-
-    /** foes fallen in a building that those who knew of them went through after (the stands) */
-    public static int foughtPlaces;
-    /** off only for the stands' "before": a foe fallen in a building is forgotten, its building not gone through */
-    static boolean foughtOn = true;
 
     /** one that fights: an AI mob, a player, a stand's target (not a cow) (core's AiBotsBase.fighter) */
     static boolean fighter(LivingEntity e) {
