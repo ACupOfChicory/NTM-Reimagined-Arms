@@ -45,8 +45,7 @@ public final class AiBot extends AiBotBase {
 
     /** a look around now and then at the first n of targets (AiBotsBase.targets), the memory's clock always */
     public void tick(VoxelRay.Source voxels, @Nullable SmokeClouds smoke, acup.gunfeel.host.Body[] targets, int n, long tick) {
-        if ((tick + mob.getId()) % profile.period() == 0) AiEntry.primedNoticed += perceive(voxels, smoke, AiLean.STAFF, targets, n, tick);
-        memory.update(tick);
+        AiEntry.primedNoticed += sense(voxels, smoke, AiLean.STAFF, targets, n, tick);
     }
 
     /** the stands: a look around at these (AiBotBase.perceive) */
@@ -67,37 +66,8 @@ public final class AiBot extends AiBotBase {
     }
 
     @Override
-    public boolean soldier() {
-        return brain instanceof AiSoldier;
-    }
-
-    @Override
-    public boolean onTheMove() {
-        if (!(brain instanceof AiSoldier s)) return false;
-        AiSoldier.Mode m = s.mode();
-        return m == AiSoldier.Mode.TO_COVER || m == AiSoldier.Mode.SEARCH;
-    }
-
-    @Override
-    public boolean inCover() {
-        if (!(brain instanceof AiSoldier s)) return false;
-        AiSoldier.Mode m = s.mode();
-        return (m == AiSoldier.Mode.COVER || m == AiSoldier.Mode.PEEK || m == AiSoldier.Mode.HOLD) && s.spot() != null;
-    }
-
-    @Override
-    public boolean searching() {
-        return brain instanceof AiSoldier o && o.mode() == AiSoldier.Mode.SEARCH && !o.wayUpStuck();
-    }
-
-    @Override
-    public boolean fightsFallen(int target) {
-        return AiSoldier.fights(this, target);
-    }
-
-    @Override
-    public boolean fallingBack() {
-        return brain instanceof AiSoldier o && o.fallingBack();
+    public @Nullable AiBrain brain() {
+        return brain;
     }
 
     @Override
