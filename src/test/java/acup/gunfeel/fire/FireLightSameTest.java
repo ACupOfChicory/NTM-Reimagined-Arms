@@ -35,7 +35,7 @@ class FireLightSameTest {
                     FireLightOld.candidate(c[0], c[1], c[2], s, (int) c[4]);
                 }
                 Vec3 cam = new Vec3(Math.sin(f * 0.03) * 20, 70, Math.cos(f * 0.03) * 20);
-                FireLight.pick(cam);
+                FireLight.pick(cam.x, cam.y, cam.z, false);
                 FireLightOld.pick(cam);
                 String at = "seed " + seed + " frame " + f + " (" + n + " fires)";
                 assertEquals(FireLightOld.grid(), FireLight.grid(), at + ": grid");

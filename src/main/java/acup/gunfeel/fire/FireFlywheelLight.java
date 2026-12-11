@@ -23,8 +23,8 @@ final class FireFlywheelLight {
     private FireFlywheelLight() {
     }
 
-    interface Each {
-        void light(double x, double y, double z, int level) throws Throwable;
+    /** One light given to Flywheel (core's FireHeldLights.Each: FireBlockLight hands its lights through it). */
+    interface Each extends FireHeldLights.Each {
     }
 
     /** Once, on the client tick: our lights as a source of Flywheel's (looked for once). */

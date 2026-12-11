@@ -12,7 +12,11 @@ import net.minecraft.world.phys.Vec3;
  * cells than that, those lit last frame count twice (the owner 11-20: with many small fires on the screen the light
  * flickered: the strongest eight picked anew each frame, the set going round them).
  */
-final class FireLight {
+/** FireLight as it was in 26.2 before it went to core (fd26003), word for word but its name and the stand's flag:
+ * ParticleStandHooks.ON a field the test sets (FireLightCoreSameTest's reference). */
+final class OldFireLight {
+    static boolean stand;
+
     static final int MAX = 8;
     /** The finest grid's cell (blocks): the places in one cell are one light. */
     static final double MERGE = 4.0;
@@ -33,7 +37,7 @@ final class FireLight {
     private static final long[] LIT = new long[MAX];
     private static int litCount;
 
-    private FireLight() {
+    private OldFireLight() {
     }
 
     /** A burning place this frame: {@code strength} as blocks of full fuel (a burning mob 1.5). */
@@ -85,12 +89,12 @@ final class FireLight {
         }
         if (g != grid) {
             litCount = 0;
-            if (acup.gunfeel.ParticleStandHooks.ON) standGridChanges++;
+            if (stand) standGridChanges++;
         }
         boolean sameGrid = g == grid;
         grid = g;
         count = c.choose(cam, LIT, litCount, room, CHOSEN);
-        if (acup.gunfeel.ParticleStandHooks.ON) standFlicker(c, count, sameGrid);
+        if (stand) standFlicker(c, count, sameGrid);
         litCount = count;
         int stillCount = count;
         for (int k = 0; k < count; k++) {
@@ -102,7 +106,7 @@ final class FireLight {
             LIGHTS[o + 2] = c.sum[i * 4 + 2] / s;
             LIGHTS[o + 3] = levelOf(s);
         }
-        if (acup.gunfeel.ParticleStandHooks.ON) standMoved(stillCount);
+        if (stand) standMoved(stillCount);
         for (int k = 0; k < mv; k++, count++) {
             int i = MOVED[k] * C, o = count * STRIDE;
             LIGHTS[o] = cand[i];

@@ -20,7 +20,7 @@ class FireLightTest {
     private static double[] frame(int fires, int cols, Random r, boolean stream, int f) {
         for (int k = 0; k < fires; k++) FireLight.candidate(-13.5 + 3 * (k % cols), 64.6, 14.5 + 3 * (k / cols), 0.5 + 0.3 * r.nextDouble(), 0);
         if (stream) FireLight.candidate(-15 + (f * 2.5) % 30, 65.5, 20 + 4 * Math.sin(f * 0.3), 1.5, 0, true);
-        FireLight.pick(CAM);
+        FireLight.pick(CAM.x, CAM.y, CAM.z, false);
         double[] l = FireLight.lights();
         if (stream) {
             assertEquals(1.5, l[l.length - 4 + 0] - (-15 + (f * 2.5) % 30) + 1.5, 1e-9, "the stream's light last, where it is");
@@ -84,7 +84,7 @@ class FireLightTest {
     void fewFiresFarApartALightEach() {
         FireLight.clear();
         for (int k = 0; k < 4; k++) FireLight.candidate(10.0 * k, 64.6, 20, 1.0, 0);
-        FireLight.pick(CAM);
+        FireLight.pick(CAM.x, CAM.y, CAM.z, false);
         double[] l = FireLight.lights();
         assertEquals(4, l.length / FireLight.STRIDE);
         assertEquals(0, FireLight.grid());
