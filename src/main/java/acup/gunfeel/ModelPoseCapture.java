@@ -58,9 +58,6 @@ public final class ModelPoseCapture {
     }
 
     static String label(String path) {
-        if(path.length()<=48) return path;
-        String leaf=path.substring(path.lastIndexOf('/')+1);
-        if(leaf.length()>20) leaf=leaf.substring(leaf.length()-20);
-        return path.substring(0,16)+"~"+Integer.toHexString(path.hashCode())+"/"+leaf;
+        return LayerParts.label(path);
     }
 }

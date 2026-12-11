@@ -5,7 +5,6 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +43,7 @@ public final class GunHitClient {
     private static float tilt(net.minecraft.client.renderer.state.level.CameraEntityRenderState s) {
         if (!s.isLiving || s.hurtTime < 0F || s.preventFlinch || s.hurtDuration <= 0) return 0F;
         float h = s.hurtTime / s.hurtDuration;
-        return (float) (Mth.sin(h * h * h * h * Mth.PI) * 14.0 * Minecraft.getInstance().options.damageTiltStrength().get());
+        return HurtTilt.tilt(h, Minecraft.getInstance().options.damageTiltStrength().get());
     }
 
     public static void clear() {

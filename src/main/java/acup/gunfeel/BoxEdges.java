@@ -62,15 +62,10 @@ public final class BoxEdges extends VoxelShape {
             off("the game's box has " + e.length / 6 + " edges");
             return false;
         }
-        int[] o = new int[72];
-        for (int i = 0; i < 72; i++) {
-            double lo = i % 3 == 0 ? box.x0 : i % 3 == 1 ? box.y0 : box.z0, hi = i % 3 == 0 ? box.x1 : i % 3 == 1 ? box.y1 : box.z1;
-            if (Double.compare(e[i], lo) == 0) o[i] = 0;
-            else if (Double.compare(e[i], hi) == 0) o[i] = 1;
-            else {
-                off("an edge of the game's box is not on its corners");
-                return false;
-            }
+        int[] o = BoxEdgeOrder.learn(e, box.x0, box.x1, box.y0, box.y1, box.z0, box.z1);
+        if (o == null) {
+            off("an edge of the game's box is not on its corners");
+            return false;
         }
         order = o;
         return true;

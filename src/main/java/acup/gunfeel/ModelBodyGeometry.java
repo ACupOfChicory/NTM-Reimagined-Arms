@@ -24,7 +24,7 @@ public final class ModelBodyGeometry {
     private static final Identifier WOOL=Identifier.withDefaultNamespace("textures/entity/sheep/sheep_wool.png");
     private static final Identifier BABY_WOOL=Identifier.withDefaultNamespace("textures/entity/sheep/sheep_wool_baby.png");
     private static final Identifier SLIME=Identifier.withDefaultNamespace("textures/entity/slime/slime.png");
-    public static final String SHELL_SUFFIX="/shell";
+    public static final String SHELL_SUFFIX=LayerParts.SHELL;
     private record Layer(Map<ModelPart,List<ModelPart.Cube>> byPart,java.util.Set<ModelPart.Cube> cubes) {}
     private static final Map<ModelPart,Layer> CACHE=new IdentityHashMap<>();
     private static final Map<Boolean,Map<String,List<ModelPart.Cube>>> WOOL_GEOMETRY=new java.util.concurrent.ConcurrentHashMap<>();

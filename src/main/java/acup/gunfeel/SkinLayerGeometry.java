@@ -48,20 +48,9 @@ public final class SkinLayerGeometry {
     }
     static void clear() { CACHE.clear(); }
     private static final class Vertices implements VertexConsumer {
-        private float[] xyz=new float[3072];private int used;
-        public VertexConsumer addVertex(float x,float y,float z) {
-            if(used>=1200000) throw new IllegalArgumentException("Слишком много вершин слоя скина");
-            if(used+3>xyz.length) xyz=Arrays.copyOf(xyz,xyz.length*2);
-            xyz[used++]=x;xyz[used++]=y;xyz[used++]=z;return this;
-        }
-        float[] triangles() {
-            if(used%12!=0) throw new IllegalArgumentException("Слой скина выдал неполные квады");
-            float[] data=new float[used/12*30];int at=0;
-            for(int q=0;q<used;q+=12) for(int v:new int[]{0,1,2,0,2,3}) {
-                for(int a=0;a<3;a++) data[at++]=xyz[q+v*3+a];at+=2;
-            }
-            return data;
-        }
+        private final SkinQuads quads=new SkinQuads();
+        public VertexConsumer addVertex(float x,float y,float z) { quads.add(x,y,z);return this; }
+        float[] triangles() { return quads.triangles(); }
         public VertexConsumer setColor(int r,int g,int b,int a) { return this; }
         public VertexConsumer setColor(int argb) { return this; }
         public VertexConsumer setUv(float u,float v) { return this; }

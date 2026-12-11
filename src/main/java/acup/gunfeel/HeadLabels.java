@@ -31,12 +31,8 @@ final class HeadLabels {
         catch(Exception e) { suspended=true; GunFeel.LOGGER.error("Не удалось открыть разметку головы",e); }
     }
     static void next(int direction,boolean unlabeled) {
-        int size=MobSmoke.cases().size();
-        for(int step=1;step<=size;step++) {
-            int index=Math.floorMod(MobSmoke.index()+direction*step,size);
-            if(!unlabeled || !store.done(MobSmoke.cases().get(index))) { MobSmoke.select(index); return; }
-        }
-        suspended=true;
+        int index=HeadLabelOrder.next(MobSmoke.index(),MobSmoke.cases().size(),direction,unlabeled,i->store.done(MobSmoke.cases().get(i)));
+        if(index>=0) MobSmoke.select(index); else suspended=true;
     }
     static void overlay(List<ModelDebugRender.Shape> shapes,int id,Entity entity) {
         if(Minecraft.getInstance().gui.screen() instanceof HeadLabelScreen screen && screen.entity==entity) screen.overlay(shapes,id);

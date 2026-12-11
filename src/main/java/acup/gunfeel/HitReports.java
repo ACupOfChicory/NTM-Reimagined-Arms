@@ -80,10 +80,7 @@ public final class HitReports {
 
     /** the part at {@code p} as the server's HeadDamage would take it from this model */
     static byte zone(Entity e, Vec3 p) {
-        var head = ModelHits.head(e, p);
-        if (!head.applied()) return HitReportPayload.BODY;
-        if ((!head.head() || head.source().equals("height")) && ModelHits.limb(e, p)) return HitReportPayload.LIMB;
-        return head.head() ? HitReportPayload.HEAD : HitReportPayload.BODY;
+        return ClientHitRules.zone(ModelHits.head(e, p), () -> ModelHits.limb(e, p));
     }
 
     static void hit(int bullet, Met m, double age) {
