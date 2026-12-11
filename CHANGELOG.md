@@ -9,7 +9,17 @@
   `config/ntm-gunfeel-guns.properties`, as
   `hbm\:gun_g3.kickPreset = shotgun`, or for every gun in
   `config/ntm-gunfeel.properties`. What the editor wrote there, and the presets
-  it saved in `config/ntm-gunfeel-recoil.properties`, stay in effect.
+  it saved in `config/ntm-gunfeel-recoil.properties`, stay in effect. The
+  fire's tuning keys left with them: F9 (NTM's old fire and the new one in
+  turn) and F10 (the fire's settings); what F10 saved in
+  `config/ntmgunfeel-fire-tune.txt` stays in effect.
+- An NTM suit (T-51, HEV and the rest) on an AI soldier's bent knee or elbow is
+  drawn as two pieces, the part above the joint and the part below it, with
+  nothing joining them; the band that stretched across the joint is gone.
+  Both pieces are drawn by the GPU. With a hundred soldiers in T-51 this
+  takes several milliseconds off each frame.
+- The mod's own checks, test stands and benchmarks are no longer in the
+  release jar, which is about 14 % smaller.
 
 ## X2705
 
@@ -99,11 +109,6 @@
   on, is broken.
 - The ashes and skeleton a mob leaves when it burns to death lie for 10 s
   instead of a minute.
-- An NTM suit (T-51, HEV and the rest) on an AI soldier's bent knee or elbow is
-  drawn as two pieces, the part above the joint and the part below it, with
-  nothing joining them; the band that stretched across the joint is gone.
-  Both pieces are drawn by the GPU. With a hundred soldiers in T-51 this
-  takes several milliseconds off each frame.
 
 ## X2159
 
