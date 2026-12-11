@@ -1,7 +1,7 @@
 package acup.gunfeel.fire;
 
 /**
- * What the fire tells the particle stand (src/checks: FireStreamProbe, FireDripProbe), through the client's port of
+ * What the fire tells the particle stand (src/dev: FireStreamProbe, FireDripProbe), through the client's port of
  * checks ({@link acup.gunfeel.ClientChecks#fire()}): the game calls it only under ParticleStandHooks.ON, and the jar's
  * port hears nothing.
  */

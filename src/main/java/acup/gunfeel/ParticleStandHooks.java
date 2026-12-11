@@ -10,7 +10,7 @@ import net.minecraft.core.particles.ParticleOptions;
  * ParticleStand's switch, apart from the stand: the particle engine's mixins read it every tick and every frame of every
  * game, and reading the stand's own field made the whole stand class (its scenes and all) in a player's game, where a
  * slip in it crashed the game (X1738). Its statics are made only when the switch is on. The stand itself is in
- * src/checks, never in the jar: what the mixins tell it goes through the client's port of checks
+ * src/dev, never in the jar: what the mixins tell it goes through the client's port of checks
  * ({@link ClientChecks#particles()}).
  */
 public final class ParticleStandHooks {

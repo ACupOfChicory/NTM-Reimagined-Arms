@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * What the game tells the client's checks and stands (src/checks: ClientSmoke, MobSmoke, the hole bench, the stands),
+ * What the game tells the client's checks and stands (src/dev: ClientSmoke, MobSmoke, the hole bench, the stands),
  * and the little they answer. The jar has no checks: its port is {@link #NONE}, which hears nothing and answers as if
  * no check ran. The check runs' own @Mod gives its own to {@link Wiring} while the mod is made; the game takes the port
  * at each call ({@link Wiring#checks()}), never keeps it. None of these allocates: what a check needs built (a list)
