@@ -207,7 +207,7 @@ public final class NtmMeshHits {
         for (Frame frame : PENDING.keySet()) if (ModelHitClient.eligible(frame.entity()) && !frame.incomplete()[0] && !frame.boxes().isEmpty())
             {
                 boolean published=ModelHitClient.publishAt(frame.entity(), frame.yaw(), List.copyOf(frame.boxes()), "rendered_layers",new Vec3(frame.state().x,frame.state().y,frame.state().z));
-                if(published && MobSmoke.enabled()) ModelHitClient.applied(frame.entity());
+                if(published && Wiring.checks().mobs()) ModelHitClient.applied(frame.entity());
             }
         PENDING.clear(); MODELS.clear();
         for (var entry : PREPARED.entrySet()) if (PREPARED.remove(entry.getKey(), entry.getValue())) {

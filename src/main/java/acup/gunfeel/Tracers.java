@@ -290,7 +290,7 @@ public final class Tracers {
         public void waterEvent(ClientLevel level, Shot s, Object event) {
             acup.gunfeel.water.WaterFx.tracerEvent(level, (acup.gunfeel.water.LiquidEvents.Hit) event, s.config);
         }
-        public void segment(double t, boolean expired) { ClientSmoke.segment(t, expired); }
+        public void segment(double t, boolean expired) { Wiring.checks().tracerSegment(t, expired); }
         public void lifeEnded(Shot s) {
             if (TestLog.client) TestLog.c(s.id, "end", "by", "life", "at", s.at(s.lifeTicks));
             if (s.reports) HitReports.tested(s.id, Double.POSITIVE_INFINITY);
@@ -327,7 +327,7 @@ public final class Tracers {
     private static double flightTime() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return FLIGHT_CLOCK.current();
-        return ClientSmoke.flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
+        return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
                 mc.getDeltaTracker().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isFrozen())));
     }
 
@@ -457,7 +457,7 @@ public final class Tracers {
     }
 
     public static void handle(ShotPayload p, IPayloadContext context) {
-        MobSmoke.tracer(p.id());
+        Wiring.checks().mobTracer(p.id());
         Rng.announce(p.id());
         serverAnnounces = true;
         if (!TracerChoice.anyOn(Config.tracers, Config.bulletHoles, Config.bulletFx)) {
@@ -476,7 +476,7 @@ public final class Tracers {
             case UNDRAWN -> c = UNDRAWN;
             default -> c = colors(config); // DRAWN: kept from kind's ask (a map lookup)
         }
-        ClientSmoke.packet();
+        Wiring.checks().shotPacket();
         Shot s = new Shot(p, config, c, flightTime());
         Minecraft mc = Minecraft.getInstance();
         // the player's own shot leaves the muzzle drawn in their hands
@@ -543,7 +543,7 @@ public final class Tracers {
 
     public static void submit(SubmitCustomGeometryEvent event) {
         if (ribbons != null) ribbons.beginFrame(RenderPort26.frameNumber());
-        if(HoleBenchMetrics.ENABLED) HoleBenchmark.applyMode();
+        if(HoleBenchMetrics.ENABLED) Wiring.checks().holeBenchMode();
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
@@ -955,7 +955,7 @@ public final class Tracers {
             scratch = null;
         }
         if (TestLog.client) logHole(p, holesMade != before);
-        if(holesMade!=before)ExplosiveSmoke.hole(p.config(),((Hole) HOLES.peekLast().host).size());
+        if(holesMade!=before)Wiring.checks().explosiveHole(p.config(),((Hole) HOLES.peekLast().host).size());
         if (p.fx() != 0) {
             Hole h = holesMade != before ? (Hole) HOLES.peekLast().host : null;
             if (h != null) {
@@ -1266,7 +1266,7 @@ public final class Tracers {
             public float width() { return Config.tracerWidth; }
             public long start() { return Perf.start(); }
             public void drawn(int count, long started) {
-                ClientSmoke.tracerDrawn(count);
+                Wiring.checks().tracersDrawn(count);
                 Perf.add(Perf.TRACERS, started);
             }
             public void overflow() {
@@ -1310,17 +1310,17 @@ public final class Tracers {
 
             @Override
             public void batchDrawn() {
-                ClientSmoke.holeDrawn();
+                Wiring.checks().holesDrawn();
             }
 
             @Override
             public boolean wantProbe() {
-                return HoleBenchmark.wantPixelProbe();
+                return Wiring.checks().holePixelProbe();
             }
 
             @Override
             public void probe(Runnable reference, Runnable cached) {
-                HoleVisualProbe.capture(reference, cached);
+                Wiring.checks().holeProbe(reference, cached);
             }
         });
     }

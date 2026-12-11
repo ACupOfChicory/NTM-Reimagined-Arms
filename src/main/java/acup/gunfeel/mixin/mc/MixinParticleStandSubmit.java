@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import acup.gunfeel.ParticleStand;
 import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -25,6 +24,6 @@ public abstract class MixinParticleStandSubmit {
         }
         long at = System.nanoTime();
         op.call(state, collector, camera);
-        ParticleStand.submitted(state, System.nanoTime() - at);
+        acup.gunfeel.Wiring.checks().particles().submitted(state, System.nanoTime() - at);
     }
 }

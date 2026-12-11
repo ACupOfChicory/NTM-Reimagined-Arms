@@ -669,7 +669,7 @@ public final class ParticleStand {
     // ---------------------------------------------------------------- the GPU's time (OpenGL only), read back frames later
 
     /** Parts timed on the GPU: the quad particles' draw (executeGroup), Flywheel's (render, renderOit). */
-    public static final int GPU_QUADS = 0, GPU_FLYWHEEL = 1, GPU_FIRE = 2, GPU_LIGHT = 3, GPU_FRAME = 4;
+    public static final int GPU_QUADS = ParticleStandHooks.Probe.GPU_QUADS, GPU_FLYWHEEL = ParticleStandHooks.Probe.GPU_FLYWHEEL, GPU_FIRE = 2, GPU_LIGHT = 3, GPU_FRAME = 4;
     private static boolean gpu;
     private static final java.util.ArrayDeque<Integer> POOL = new java.util.ArrayDeque<>();
     private static final int[] OPEN = {-1, -1, -1, -1, -1};

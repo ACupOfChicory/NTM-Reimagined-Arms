@@ -66,6 +66,14 @@ val tools: SourceSet = sourceSets.create("tools") {
     java.include("*.java")
 }
 
+// src/checks: the checks, stands, benches and the mob review (runCheck*, runReviewMobs, the client's stands), never in the
+// jar: the dev runs have them as part of the mod (same module, so the same packages), through their own @Mod
+// (CheckMod) and the client's port of checks (ClientChecks, Wiring); the jar has neither, so its port is the empty one
+val checks: SourceSet = sourceSets.create("checks") {
+    java.setSrcDirs(listOf(root.resolve("src/checks/java")))
+    resources.setSrcDirs(listOf(root.resolve("src/checks/resources")))
+}
+
 dependencies {
     compileOnly(ntm)
     // XZ for Java (0BSD, third-party/xz.txt): the machines' bullet shapes in the jar (ShapePack), its jar inside the mod's
@@ -97,6 +105,7 @@ neoForge {
     mods {
         register(property("mod.id") as String) {
             sourceSet(sourceSets.main.get())
+            sourceSet(checks)
         }
     }
 
@@ -659,13 +668,15 @@ val ldlStub: SourceSet = sourceSets.create("ldlStub") {
 sourceSets.main {
     compileClasspath += ldlStub.output
 }
+checks.compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+checks.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
 
 // the tests see what the mod compiles against, the Minecraft client included; and core's contract tests
-// (core/src/testFixtures: what every version's ports must do), which 26.2's tests extend with its own ports
+// (core/src/testFixtures: what every version's ports must do), which 26.2's tests extend with its own ports; the checks (src/checks) are on its classpath too, for their own tests
 sourceSets.test {
     java.srcDir(root.resolve("core/src/testFixtures/java"))
-    compileClasspath += sourceSets.main.get().compileClasspath
-    runtimeClasspath += sourceSets.main.get().compileClasspath
+    compileClasspath += sourceSets.main.get().compileClasspath + checks.output
+    runtimeClasspath += sourceSets.main.get().compileClasspath + checks.output
 }
 
 tasks.withType<JavaCompile>().configureEach {

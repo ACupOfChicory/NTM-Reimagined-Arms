@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import acup.gunfeel.ParticleStand;
 import acup.gunfeel.ParticleStandHooks;
 import net.minecraft.client.Camera;
 import net.minecraft.client.particle.Particle;
@@ -43,13 +42,13 @@ public abstract class MixinParticleStandEngine {
 
     @Inject(method = "tick", at = @At("RETURN"))
     private void gunfeel$standTicked(CallbackInfo ci) {
-        if (ParticleStandHooks.ON) ParticleStand.ticked(System.nanoTime() - gunfeel$standTickAt, particles);
+        if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().particles().ticked(System.nanoTime() - gunfeel$standTickAt, particles);
     }
 
     @Inject(method = "extract", at = @At("HEAD"), cancellable = true)
     private void gunfeel$standExtract(CallbackInfo ci) {
         if (!ParticleStandHooks.ON) return;
-        if (ParticleStand.hide) {
+        if (acup.gunfeel.Wiring.checks().particles().hidden()) {
             ci.cancel();
             return;
         }
@@ -58,7 +57,7 @@ public abstract class MixinParticleStandEngine {
 
     @Inject(method = "extract", at = @At("RETURN"))
     private void gunfeel$standExtracted(CallbackInfo ci) {
-        if (ParticleStandHooks.ON) ParticleStand.extracted(System.nanoTime() - gunfeel$standExtractAt);
+        if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().particles().extracted(System.nanoTime() - gunfeel$standExtractAt);
     }
 
     @WrapOperation(method = "extract", at = @At(value = "INVOKE",
@@ -68,18 +67,18 @@ public abstract class MixinParticleStandEngine {
         if (!ParticleStandHooks.ON) return op.call(group, frustum, camera, partialTick);
         long at = System.nanoTime();
         ParticleGroupRenderState state = op.call(group, frustum, camera, partialTick);
-        ParticleStand.groupExtracted(group, state, System.nanoTime() - at);
+        acup.gunfeel.Wiring.checks().particles().groupExtracted(group, state, System.nanoTime() - at);
         return state;
     }
 
     @Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
     private void gunfeel$standRefuse(ParticleOptions options, double x, double y, double z, double xa, double ya, double za,
             CallbackInfoReturnable<Particle> cir) {
-        if (ParticleStandHooks.ON && ParticleStand.refused(options)) cir.setReturnValue(null);
+        if (ParticleStandHooks.ON && acup.gunfeel.Wiring.checks().particles().refused(options)) cir.setReturnValue(null);
     }
 
     @Inject(method = "add", at = @At("HEAD"), cancellable = true)
     private void gunfeel$standAdd(Particle p, CallbackInfo ci) {
-        if (ParticleStandHooks.ON && ParticleStand.added(p)) ci.cancel();
+        if (ParticleStandHooks.ON && acup.gunfeel.Wiring.checks().particles().added(p)) ci.cancel();
     }
 }

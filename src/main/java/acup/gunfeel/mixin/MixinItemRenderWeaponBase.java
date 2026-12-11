@@ -91,14 +91,14 @@ public abstract class MixinItemRenderWeaponBase {
     @org.spongepowered.asm.mixin.injection.ModifyArg(method = "setupTransformsAndSubmit", at = @At(value = "INVOKE",
             target = "Lcom/mojang/math/Axis;rotationDegrees(F)Lorg/joml/Quaternionf;", ordinal = 0), index = 0)
     private float gunfeel$replacePitchLag(float original) {
-        if(Config.enabled)acup.gunfeel.ClientSmoke.weaponLag(0);
+        if(Config.enabled)acup.gunfeel.Wiring.checks().weaponLag(0);
         return Config.enabled ? 0F : original;
     }
 
     @org.spongepowered.asm.mixin.injection.ModifyArg(method = "setupTransformsAndSubmit", at = @At(value = "INVOKE",
             target = "Lcom/mojang/math/Axis;rotationDegrees(F)Lorg/joml/Quaternionf;", ordinal = 1), index = 0)
     private float gunfeel$replaceYawLag(float original) {
-        if(Config.enabled)acup.gunfeel.ClientSmoke.weaponLag(0);
+        if(Config.enabled)acup.gunfeel.Wiring.checks().weaponLag(0);
         return Config.enabled ? 0F : original;
     }
 

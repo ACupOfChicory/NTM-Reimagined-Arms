@@ -37,7 +37,7 @@ public final class GunHitClient {
             if (e.getLastDamageSource() != marked) marked = null;
             else if (Config.enabled && !GunHit.tilt()) s.preventFlinch = true;
         }
-        if (GunHitStand.ENABLED) lastTilt = tilt(s);
+        if (Wiring.checks().gunHitStand()) lastTilt = tilt(s);
     }
 
     private static float tilt(net.minecraft.client.renderer.state.level.CameraEntityRenderState s) {

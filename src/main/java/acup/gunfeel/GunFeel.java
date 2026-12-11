@@ -35,7 +35,6 @@ public final class GunFeel {
     static void init() {
         acup.gunfeel.compat.PunchyCompat.install();
         acup.gunfeel.compat.PunchyMovesCompat.install();
-        ClientSmoke.init();
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> {
             ModelHitClient.frame();
             ModelHitClient.diagnostics();

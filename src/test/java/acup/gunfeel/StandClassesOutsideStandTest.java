@@ -46,7 +46,7 @@ class StandClassesOutsideStandTest {
     @Test
     void theStandClassesTheMixinsReadAreMadeWithoutTheirStand() throws IOException {
         Set<String> classes = standClasses();
-        assertTrue(classes.contains("acup.gunfeel.ParticleStand") && classes.contains("acup.gunfeel.ParticleStandHooks"), classes::toString);
+        assertTrue(classes.contains("acup.gunfeel.ParticleStandHooks"), classes::toString);
         assertFalse(ParticleStandHooks.ON, "the test runs without the particle stand");
         List<String> failed = new ArrayList<>();
         ClassLoader loader = getClass().getClassLoader();
@@ -60,6 +60,24 @@ class StandClassesOutsideStandTest {
         }
         assertEquals(List.of(), failed);
         assertFalse(ParticleStand.ENABLED);
+    }
+
+    @Test
+    void theMixinsNameNoClassOfTheChecks() throws IOException {
+        // the checks (src/checks) are not in the jar: a mixin naming one in its code would fail in a player's game
+        List<String> named = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(MIXINS)) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String code = Files.readString(f).replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("//[^\n]*", "");
+                Matcher m = REF.matcher(code);
+                while (m.find()) {
+                    String name = m.group(1);
+                    if (Files.exists(Path.of("src/checks/java/acup/gunfeel/" + name.replace('.', '/') + ".java"))) named.add(f.getFileName() + ": " + name);
+                }
+            }
+        }
+        assertTrue(Files.isDirectory(Path.of("src/checks/java/acup/gunfeel")));
+        assertEquals(List.of(), named);
     }
 
     @Test

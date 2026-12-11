@@ -108,9 +108,9 @@ public final class GpuModelHits {
                         matrix=new Matrix4f().set(MemoryUtil.memFloatBuffer(pointer+POSE_OFFSET,16));
                         if(!MobBenchMetrics.LEGACY) shadow.gunfeel$seed(matrix);
                     }
-                    if(MobSmoke.enabled()) {
+                    if(Wiring.checks().mobs()) {
                         var actual=new Matrix4f().set(MemoryUtil.memFloatBuffer(handle.slabPtr()+POSE_OFFSET,16));
-                        MobSmoke.gpuPose(p.entity(),actual.equals(matrix));
+                        Wiring.checks().mobGpuPose(p.entity(),actual.equals(matrix));
                     }
                     double ox=p.x()-p.position().x,oy=p.y()-p.position().y,oz=p.z()-p.position().z;
                     String path=walk.paths().get(index);
@@ -118,7 +118,7 @@ public final class GpuModelHits {
                     var cached=MobBenchMetrics.LEGACY?null:PARTS.get(instance);
                     if(cached!=null && cached.model()==model && cached.revision()==revision && cached.generation()==generation
                             && cached.name().equals(path) && cached.x()==ox && cached.y()==oy && cached.z()==oz) {
-                        if(MobSmoke.enabled()) MobSmoke.gpuGeometry(p.entity(),cached.boxes().equals(boxes(model,path,matrix,ox,oy,oz,p.entity() instanceof net.minecraft.world.entity.Avatar)));
+                        if(Wiring.checks().mobs()) Wiring.checks().mobGpuGeometry(p.entity(),cached.boxes().equals(boxes(model,path,matrix,ox,oy,oz,p.entity() instanceof net.minecraft.world.entity.Avatar)));
                         out.addAll(cached.boxes()); continue;
                     }
                     var partBoxes=boxes(model,path,matrix,ox,oy,oz,p.entity() instanceof net.minecraft.world.entity.Avatar);
@@ -128,7 +128,7 @@ public final class GpuModelHits {
                 if(!out.isEmpty()) {
                     AVAILABLE.add(p.visual().getClass());
                     ModelHitClient.publishAt(p.entity(),p.yaw(),List.copyOf(out),"gpu_rendered_geometry",p.position());
-                    if(MobSmoke.enabled()) ModelHitClient.applied(p.entity());
+                    if(Wiring.checks().mobs()) ModelHitClient.applied(p.entity());
                 }
             } catch(RuntimeException|ReflectiveOperationException ex) {
                 ModelHitLog.event("client","gpu_geometry_failed",p.entity(),ex::toString);

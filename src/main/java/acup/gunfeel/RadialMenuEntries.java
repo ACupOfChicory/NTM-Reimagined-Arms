@@ -14,7 +14,7 @@ final class RadialMenuEntries implements RadialEntries {
 
     @Override
     public boolean hideCount() {
-        return HudShots.skip == 3;
+        return Wiring.checks().hudSkip() == 3;
     }
 
     @Override

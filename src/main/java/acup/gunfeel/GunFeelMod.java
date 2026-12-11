@@ -175,17 +175,6 @@ public final class GunFeelMod {
         // the machines' bullet shapes in the jar: their index read meanwhile
         ShapePack.preload();
         BlockDump.registerIfAsked();
-        SettingsCheck.registerIfAsked();
-        BulletCheck.registerIfAsked();
-        SpreadCheck.registerIfAsked();
-        DamageCapCheck.registerIfAsked();
-        BalanceCheck.registerIfAsked();
-        MechanismCheck.registerIfAsked();
-        WaterCheck.registerIfAsked();
-        ExplosiveCheck.registerIfAsked();
-        DoorSmokeCheck.registerIfAsked();
-        acup.gunfeel.ai.AiCheck.registerIfAsked();
-        acup.gunfeel.ai.bench.AiBench.registerIfAsked();
         TraceHooks.register(dist);
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> {
             // not optional: the mod is needed on both sides, so NeoForge turns away a client without it from a server

@@ -42,7 +42,7 @@ public final class ModelHitClient {
     // Вызывается с рабочих потоков. Снимок и его массивы неизменяемы; в очереди остаётся только последний.
     public static void offer(LivingEntity entity, ModelPoseLayout layout, VanillatePose.Data pose, double x, double y, double z, float yaw, net.minecraft.world.phys.Vec3 origin) {
         if (!enabled || READY.size() >= 512 && !READY.containsKey(entity.getUUID())) return;
-        long serial=BASE.offered(entity.getUUID(),MobSmoke.enabled());
+        long serial=BASE.offered(entity.getUUID(),Wiring.checks().mobs());
         READY.put(entity.getUUID(), new Ready(entity, layout, pose, x, y, z, yaw,origin,serial));
         ModelHitLog.count("client", "flywheel_pose");
     }
@@ -70,7 +70,7 @@ public final class ModelHitClient {
                 Matrix4f root = new Matrix4f().translation((float) ready.x(), (float) ready.y(), (float) ready.z()).mul(pose.root());
                 List<ModelBox> boxes = ready.layout().boxes(root, pose.transforms(), pose.draw(), pose.texture());
                 boolean published=publishAt(entity, ready.yaw(), boxes, "flywheel_snapshot",ready.origin());
-                if(published && MobSmoke.enabled()) BASE.published(entity.getUUID(),ready.frame());
+                if(published && Wiring.checks().mobs()) BASE.published(entity.getUUID(),ready.frame());
             } catch(RuntimeException ex) {
                 ModelHitLog.event("client","gpu_capture_failed",entity,() -> ex.toString());
             }
@@ -111,7 +111,7 @@ public final class ModelHitClient {
                 : net.minecraft.util.Mth.rotLerp(state.partialTick, entity.yBodyRotO, entity.yBodyRot), state.partialTick);
         MobBenchMetrics.add(MobBenchMetrics.GEOMETRY,geometry);
         if (result.complete()) {
-            if(MobSmoke.enabled()) BASE.appliedNow(entity.getUUID());
+            if(Wiring.checks().mobs()) BASE.appliedNow(entity.getUUID());
             publishAt(entity, yaw, result.boxes(), "vanilla_prepared",new net.minecraft.world.phys.Vec3(state.x,state.y,state.z));
         }
         BASE.captureCost(System.nanoTime() - started);
@@ -144,10 +144,10 @@ public final class ModelHitClient {
     private static final ModelHitClientBase.Port<LivingEntity> PORT = new ModelHitClientBase.Port<>() {
         @Override public UUID uuid(LivingEntity e) { return e.getUUID(); }
         @Override public boolean eligible(LivingEntity e) { return ModelHitClient.eligible(e); }
-        @Override public boolean smoke() { return MobSmoke.enabled(); }
+        @Override public boolean smoke() { return Wiring.checks().mobs(); }
         @Override public void put(LivingEntity e, float yaw, List<ModelBox> rendered) { ModelHits.put(level, e, yaw, rendered); }
         @Override public void captured(LivingEntity e, List<ModelBox> rendered, String source) {
-            MobSmoke.captured(e, e.yBodyRot, rendered, source);
+            Wiring.checks().mobCaptured(e, e.yBodyRot, rendered, source);
             ModelHitLog.count("client", "local_pose");
         }
         @Override public void rejected(LivingEntity entity, String source, int cubes, List<ModelBox> filtered) {
