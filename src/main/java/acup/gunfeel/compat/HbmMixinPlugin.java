@@ -48,7 +48,7 @@ public final class HbmMixinPlugin implements IMixinConfigPlugin {
                     Compat.setModVersion(m.getVersion().toString());
                 }
             }
-            boolean fits = hbm == null || Compat.inRange(hbm, range);
+            boolean fits = hbm == null || CompatRange.inRange(hbm, range);
             Compat.setVersions(hbm, range, fits);
             Mixins.registerErrorHandlerClass(HbmMixinErrors.class.getName());
             if (fits) return;

@@ -53,15 +53,15 @@ class CompatTest {
 
     @Test
     void versionRanges() {
-        assertTrue(Compat.inRange("1.0.3+1b8c6c2d", "[1.0.3]"));
-        assertTrue(Compat.inRange("1.0.3+1b8c6c2d", "[1.0.3,)"));
-        assertFalse(Compat.inRange("1.0.2+abc", "[1.0.3,)"));
-        assertFalse(Compat.inRange("1.0.4", "[1.0.3]"));
-        assertTrue(Compat.inRange("1.0.4", ""));
-        assertTrue(Compat.inRange("1.0.4", "[oops"));
-        assertEquals("1.0.3", Compat.lastSupported("[1.0.3]"));
-        assertEquals("1.0.5", Compat.lastSupported("[1.0.3,1.0.5]"));
-        assertEquals("1.0.3", Compat.lastSupported("[1.0.3,)"));
+        assertTrue(CompatRange.inRange("1.0.3+1b8c6c2d", "[1.0.3]"));
+        assertTrue(CompatRange.inRange("1.0.3+1b8c6c2d", "[1.0.3,)"));
+        assertFalse(CompatRange.inRange("1.0.2+abc", "[1.0.3,)"));
+        assertFalse(CompatRange.inRange("1.0.4", "[1.0.3]"));
+        assertTrue(CompatRange.inRange("1.0.4", ""));
+        assertTrue(CompatRange.inRange("1.0.4", "[oops"));
+        assertEquals("1.0.3", CompatRange.lastSupported("[1.0.3]"));
+        assertEquals("1.0.5", CompatRange.lastSupported("[1.0.3,1.0.5]"));
+        assertEquals("1.0.3", CompatRange.lastSupported("[1.0.3,)"));
     }
 
     @Test
@@ -69,7 +69,7 @@ class CompatTest {
         Matcher m = Pattern.compile("ntmTested\\s*=\\s*\"([^\"]+)\"").matcher(Files.readString(RES.resolve("META-INF/neoforge.mods.toml")));
         assertTrue(m.find(), "no ntmTested in neoforge.mods.toml");
         String version = ntmVersion();
-        assertTrue(Compat.inRange(version, m.group(1)), "NTM " + version + " is not in ntmTested " + m.group(1));
+        assertTrue(CompatRange.inRange(version, m.group(1)), "NTM " + version + " is not in ntmTested " + m.group(1));
     }
 
     static String ntmVersion() throws IOException {
