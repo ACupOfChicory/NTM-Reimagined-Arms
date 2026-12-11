@@ -7,7 +7,7 @@ import java.util.WeakHashMap;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.ai.AiPose;
-import acup.gunfeel.ai.AiPoseGeometry;
+import acup.gunfeel.ai.AiLeanBase;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -1786,7 +1786,7 @@ public final class BotAnimator {
         }
 
         // lying, the poser fades the lean out with the swim amount: no snap when a mob lies down leaning
-        float lean = AiPoseGeometry.leanFrac(pose, gameTime, partial);
+        float lean = AiLeanBase.leanFrac(pose.prevLean(), pose.lean(), pose.leanTick(), gameTime, partial);
 
         byte kind = dead ? AiPose.NONE : pose.action();
         int len = kind == AiPose.NONE ? 0

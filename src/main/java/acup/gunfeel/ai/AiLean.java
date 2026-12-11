@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  * An AI mob leaning round a corner, on the server: where its eyes are (what it sees, where its shots leave from: the
  * NTM bullet, MixinAiLeanShot), where the parts of its body are for those who look at it, and its body's boxes for
  * the shots at it while no client has drawn it (ModelHits: a head out past the corner is out of its upright hitbox).
- * The geometry is the pose layer's (AiPoseGeometry), so a shot leaves where the gun is drawn. Server thread.
+ * The geometry is the pose layer's (AiLeanBase, AiPoseGeometryBase), so a shot leaves where the gun is drawn. Server thread.
  */
 public final class AiLean extends AiLeanBase {
     private static final Vec3Maker<Vec3> VECTOR = Vec3::new;

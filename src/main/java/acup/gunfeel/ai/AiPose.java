@@ -15,7 +15,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * What an AI mob's body does, as the server decides it and every client that sees the mob draws it: its stance, its
  * lean round a corner, what its arms and hands do. The server sets it (the mob's brain), the client only reads it
  * (the pose layer in the model's setupAnim). Synced to those who see the mob each time it changes, not every tick;
- * times are the level's game ticks, so each side works out a transition itself (AiPoseGeometry.leanFrac). The fields
+ * times are the level's game ticks, so each side works out a transition itself (AiLeanBase.leanFrac). The fields
  * and their values are the agreement with the pose layer (notes: pose-contract), not to be changed one-sided.
  *
  * @param stance      {@link #STAND}, {@link #CROUCH}, {@link #PRONE}
@@ -119,12 +119,12 @@ public record AiPose(byte stance, byte lean, byte prevLean, int leanTick, byte a
     }
 
     /**
-     * A new lean to go to from this tick on: from where it has got to now (AiPoseGeometry.leanFrac), not from the old
+     * A new lean to go to from this tick on: from where it has got to now (AiLeanBase.leanFrac), not from the old
      * target, so a change halfway does not jump; the same lean stays as it was.
      */
     AiPose withLean(byte l, long now) {
         if (l == lean) return this;
-        byte at = (byte) Math.round(AiPoseGeometry.leanFrac(this, now, 0F) * 100F);
+        byte at = (byte) Math.round(AiLeanBase.leanFrac(prevLean(), lean(), leanTick(), now, 0F) * 100F);
         return new AiPose(stance, l, at, (int) now, arms, action, actionTick, actionTicks, alert);
     }
 

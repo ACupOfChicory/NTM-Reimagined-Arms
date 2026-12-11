@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 // a block ahead of an eye just past a corner is in the wall (stand: 11 shots of 14 leaning, standing at a peek's edge
 // too): with a block between its eye and that start, the bullet starts at the eye. Fired blind over its cover (no look
 // along the gun: AiGunner.blind), it starts where the gun is drawn, in the raised hand over its head
-// (AiPoseGeometry.blindMuzzle), and its heading is NTM's again with three times the gun's spread.
+// (AiPoseGeometryBase.blindMuzzle), and its heading is NTM's again with three times the gun's spread.
 @Mixin(value = EntityBulletBaseMK4.class, remap = false)
 public abstract class MixinAiLeanShot {
     /** a blind shot's spread, times the gun's; the gun's taken as this at least (NTM's units: radians, near enough) */
@@ -40,8 +40,8 @@ public abstract class MixinAiLeanShot {
                     Math.cos(yaw) * Math.cos(pitch), 1F, BLIND * Math.max(gunSpread, BLIND_LEAST));
         }
         Vec3 eye = AiLean.eye(shooter);
-        Vec3 at = bot.gunner.blind ? shooter.position().add(acup.gunfeel.ai.AiPoseGeometry.blindMuzzle(acup.gunfeel.ai.AiPose.of(shooter).stance(),
-                AiLean.frac(shooter), shooter.yBodyRot, bot.mob.isLeftHanded())) : bullet.position().add(AiLean.eyeShift(shooter));
+        Vec3 at = bot.gunner.blind ? shooter.position().add(acup.gunfeel.ai.AiPoseGeometryBase.blindMuzzle(acup.gunfeel.ai.AiPose.of(shooter).stance(),
+                AiLean.frac(shooter), shooter.yBodyRot, bot.mob.isLeftHanded(), Vec3::new)) : bullet.position().add(AiLean.eyeShift(shooter));
         if (bullet.level().clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bullet)).getType() != HitResult.Type.MISS)
             at = eye;
         if (at.equals(bullet.position())) return;

@@ -194,7 +194,7 @@ public final class AiSoldier extends AiSoldierBase<AiBot, Vec3> implements AiBra
     @Override
     Vec3 leanEye(Body m) { return AiLean.eye(EntityBody.entity(m)); }
     @Override
-    Vec3 eyeOffset(byte stance, float side, float yaw, float height) { return AiPoseGeometry.eyeOffset(stance, side, yaw, height); }
+    Vec3 eyeOffset(byte stance, float side, float yaw, float height) { return AiLeanBase.eyeOffset(stance, side, yaw, height, Vec3::new); }
     @Override
     long leanBoxes(Object level, Body m, boolean aiming, long put, long tick) { return AiLean.boxes(((ServerLevel) level), (Mob) EntityBody.entity(m), aiming, put, tick); }
     @Override
@@ -261,7 +261,7 @@ public final class AiSoldier extends AiSoldierBase<AiBot, Vec3> implements AiBra
     @Override
     long grenadeRefuge(Object level, Body m, Vec3 b, double clear, boolean own, it.unimi.dsi.fastutil.longs.LongOpenHashSet tried) { return AiGrenades.refuge((ServerLevel) level, (Mob) EntityBody.entity(m), b, clear, own, tried); }
     @Override
-    Vec3 blindMuzzle(byte stance, float lean, float yaw, boolean left) { return AiPoseGeometry.blindMuzzle(stance, lean, yaw, left); }
+    Vec3 blindMuzzle(byte stance, float lean, float yaw, boolean left) { return AiPoseGeometryBase.blindMuzzle(stance, lean, yaw, left, Vec3::new); }
     @Override
     float crouchEyeHeight() { return AiPose.CROUCH_SIZE.eyeHeight(); }
     @Override

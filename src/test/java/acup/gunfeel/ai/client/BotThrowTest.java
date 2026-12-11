@@ -19,7 +19,7 @@ import acup.gunfeel.ai.AiPose;
 class BotThrowTest {
     /** the throw's first tick and how long it is (AiSoldier.THROW_TICKS) */
     static final int AT = 110, TICKS = 12;
-    /** the grip in the hand's frame (AiPoseGeometry.GRIP_*: 10 px down the arm, 2 in front, 1 outside) */
+    /** the grip in the hand's frame (AiPoseGeometryBase.GRIP_*: 10 px down the arm, 2 in front, 1 outside) */
     static final Vector3f GRIP = new Vector3f(-1F, 10F, -2F);
 
     /** one frame: the time, the carry, the rifle's frame and the two hands' (px, the model's), the right shoulder's height */
@@ -174,7 +174,7 @@ class BotThrowTest {
         for (int i = 0; i < up.size(); i++)
             if (up.get(i).w() >= 1F) {
                 n++;
-                assertEquals(acup.gunfeel.ai.AiPoseGeometry.CROUCH_ARM_DROP_PX, low.get(i).shoulderY() - up.get(i).shoulderY(), 0.05F,
+                assertEquals(acup.gunfeel.ai.AiPoseGeometryBase.CROUCH_ARM_DROP_PX, low.get(i).shoulderY() - up.get(i).shoulderY(), 0.05F,
                         "the shoulder's drop at " + up.get(i).now());
             }
         assertTrue(n > 0);

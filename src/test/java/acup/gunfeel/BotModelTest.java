@@ -15,6 +15,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import acup.gunfeel.ai.client.BotAnimation;
 import acup.gunfeel.ai.client.BotModel;
 import acup.gunfeel.ai.client.LayerSeams;
+import acup.gunfeel.ai.client.LayerSeamsBase;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -437,7 +438,7 @@ class BotModelTest {
         for (boolean legs : new boolean[] { false, true }) {
             for (var t : (legs ? inner : outer).entrySet()) {
                 var image = t.getValue();
-                LayerSeams.Alpha alpha = (x, y) -> x >= 0 && y >= 0 && x < 64 && y < 32 && (image.getRGB(x, y) >>> 24) != 0;
+                LayerSeamsBase.Alpha alpha = (x, y) -> x >= 0 && y >= 0 && x < 64 && y < 32 && (image.getRGB(x, y) >>> 24) != 0;
                 var slots = legs ? new ModelPart[] { set.legs() } : new ModelPart[] { set.chest(), set.feet() };
                 int loose = 0, corner = 0;
                 for (ModelPart root : slots) for (float deg : new float[] { -120, -90, -45, 45, 90, 120 }) {

@@ -14,13 +14,13 @@ import java.util.function.Function;
 import org.joml.Quaternionf;
 
 import acup.gunfeel.ai.AiPose;
-import acup.gunfeel.ai.AiPoseGeometry;
 import acup.gunfeel.ai.client.BotAnimation;
 import acup.gunfeel.ai.client.BotAnimator;
 import acup.gunfeel.ai.client.BotClips;
 import acup.gunfeel.ai.client.BotMoves;
 import acup.gunfeel.ai.client.BotPoser;
 import acup.gunfeel.ai.client.LayerSeams;
+import acup.gunfeel.ai.client.LayerSeamsBase;
 import acup.gunfeel.ai.client.SuitBend;
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * <ol>
  * <li>the hitbox takes the pose: an NTM FBI agent posed standing, leaning either way, crouching, crouching and
  * leaning, firing blind and lying with its gun, at three turns; the server's model boxes (what a bullet is tested
- * against) are read back. A leaned head must sit where AiPoseGeometry puts the eye (the server's own formula, the
+ * against) are read back. A leaned head must sit where AiLeanBase puts the eye (the server's own formula, the
  * one NTM's shot leaves from), a crouch must lower the head as vanilla's does, a blind hold must put the hands over
  * it, lying must keep it low;</li>
  * <li>no jumps on the game's own frames: one agent through a script of changes, its parts' largest turn from one
@@ -369,7 +369,7 @@ final class BotStand {
         double[] base = BASE.get(key);
         if (c.lean() != 0 && base != null) {
             // where the server's formula puts the upright head's centre with this lean
-            Vec3 want = AiPoseGeometry.leanPoint(base[0], base[1], base[2], c.stance(), c.lean() / 100F, yaw);
+            Vec3 want = acup.gunfeel.ai.AiLeanBase.leanPoint(base[0], base[1], base[2], c.stance(), c.lean() / 100F, yaw, Vec3::new);
             double r = -want.x * Math.cos(Math.toRadians(yaw)) - want.z * Math.sin(Math.toRadians(yaw));
             double f = -want.x * Math.sin(Math.toRadians(yaw)) + want.z * Math.cos(Math.toRadians(yaw));
             err = Math.sqrt(sq(n[0] - r) + sq(n[1] - want.y) + sq(n[2] - f)) * 100;
@@ -644,7 +644,7 @@ final class BotStand {
 
     /** the bots' armour models (the FBI agent's renderer's layer), as last posed */
     private static net.minecraft.client.renderer.entity.ArmorModelSet<?> botArmour;
-    private static final Map<Identifier, LayerSeams.Alpha> ALPHAS = new HashMap<>();
+    private static final Map<Identifier, LayerSeamsBase.Alpha> ALPHAS = new HashMap<>();
 
     private static net.minecraft.client.renderer.entity.ArmorModelSet<?> botArmour(net.minecraft.world.entity.Entity agent) throws ReflectiveOperationException {
         if (botArmour != null) return botArmour;
@@ -659,7 +659,7 @@ final class BotStand {
     }
 
     /** a layer texture's opacity, read once */
-    private static LayerSeams.Alpha alpha(Identifier texture) {
+    private static LayerSeamsBase.Alpha alpha(Identifier texture) {
         return ALPHAS.computeIfAbsent(texture, t -> {
             try (var in = mc().getResourceManager().open(t); var image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
                 int w = image.getWidth(), h = image.getHeight();
@@ -676,7 +676,7 @@ final class BotStand {
      * The layer's loose and corner texels on the agent's bent limbs as its armour models are posed now (LayerSeams):
      * the chest piece and the boots with the set's outer texture, the leggings with its inner one
      */
-    private static LayerSeams.Count layerSeams(net.minecraft.world.entity.Entity agent, Identifier asset) throws ReflectiveOperationException {
+    private static LayerSeamsBase.Count layerSeams(net.minecraft.world.entity.Entity agent, Identifier asset) throws ReflectiveOperationException {
         var set = botArmour(agent);
         String ns = asset.getNamespace(), path = asset.getPath();
         var outer = alpha(Identifier.fromNamespaceAndPath(ns, "textures/entity/equipment/humanoid/" + path + ".png"));
@@ -689,7 +689,7 @@ final class BotStand {
             loose += c.loose();
             corner += c.corner();
         }
-        return new LayerSeams.Count(loose, corner);
+        return new LayerSeamsBase.Count(loose, corner);
     }
 
     private static void startArmourPoses() {

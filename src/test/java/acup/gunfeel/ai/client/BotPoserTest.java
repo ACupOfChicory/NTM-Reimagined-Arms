@@ -12,7 +12,8 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.ai.AiPose;
-import acup.gunfeel.ai.AiPoseGeometry;
+import acup.gunfeel.ai.AiLeanBase;
+import acup.gunfeel.ai.AiPoseGeometryBase;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +53,7 @@ class BotPoserTest {
         return new Matrix4f().translate(p.x, p.y, p.z).rotateZYX(p.zRot, p.yRot, p.xRot).transformPosition(new Vector3f(local));
     }
 
-    /** a model point (pixels) as LivingEntityRenderer puts it in the world (as AiPoseGeometryTest) */
+    /** a model point (pixels) as LivingEntityRenderer puts it in the world (as AiPoseGeometryMathTest) */
     static Vector3f render(Vector3f modelPx, float yBodyRot) {
         return new Matrix4f().rotateY((float) Math.toRadians(180F - yBodyRot)).scale(-1F, -1F, 1F).translate(0F, -1.501F, 0F)
                 .transformPosition(new Vector3f(modelPx).div(16F));
@@ -93,7 +94,7 @@ class BotPoserTest {
                 BotPoser.apply(lean, still(frac), 0F, 0F, 0F);
                 Vector3f m = inModel(lean.head(), eye), u = inModel(up.head(), eye);
                 Vector3f world = render(m, yaw), upright = render(u, 0F);
-                Vec3 s = AiPoseGeometry.leanPoint(-upright.x, upright.y, upright.z, AiPose.STAND, frac, yaw);
+                Vec3 s = AiLeanBase.leanPoint(-upright.x, upright.y, upright.z, AiPose.STAND, frac, yaw, Vec3::new);
                 String at = "frac " + frac + " yaw " + yaw;
                 assertEquals(s.x, world.x, 1e-4, at);
                 assertEquals(s.y, world.y, 1e-4, at);
@@ -121,14 +122,14 @@ class BotPoserTest {
                                 .rotateX((float) Math.toRadians(-90)).rotateY((float) Math.PI)
                                 .transformPosition(new Vector3f(left ? -1F : 1F, 2F, -10F));
                         Vector3f world = render(inModel(arm, grip), yaw);
-                        Vec3 s = AiPoseGeometry.blindMuzzle(stance, frac, yaw, left);
+                        Vec3 s = AiPoseGeometryBase.blindMuzzle(stance, frac, yaw, left, Vec3::new);
                         String at = "stance " + stance + " frac " + frac + " yaw " + yaw + " left " + left;
                         assertEquals(s.x, world.x, 1e-4, at);
                         assertEquals(s.y, world.y, 1e-4, at);
                         assertEquals(s.z, world.z, 1e-4, at);
                     }
         // crouched behind cover: the gun over a wall a crouching mob's height (1.5), well above its eye (1.27)
-        double up = AiPoseGeometry.blindMuzzle(AiPose.CROUCH, 0F, 0F, false).y;
+        double up = AiPoseGeometryBase.blindMuzzle(AiPose.CROUCH, 0F, 0F, false, Vec3::new).y;
         System.out.println("blind muzzle crouching " + up);
         assertTrue(up > 1.75 && up < 1.85, "crouching " + up);
     }
