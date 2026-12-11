@@ -451,6 +451,92 @@ public final class AiEntryBase {
         AiEntryBase.<B, V>opsMade(level).put(key(bot, c), none);
     }
 
+    /**
+     * A soldier (s, the version's AiSoldier) that goes after a lost target, this tick: where it looks while the entry
+     * has it (the way in), or null: it searches as before (no room there, it is in already, the entry is over). A fault
+     * puts the entry aside ({@link #failed}).
+     */
+    static <B extends AiBotBase, V> @Nullable V search(Staff<V> staff, Object s, B bot, Object level, TargetMemory.Contact c, long tick) {
+        try {
+            Op<B, V> op = find(staff, bot, level, c, tick);
+            AiRooms.Plan plan = op.plan;
+            if (plan == null || op.way == null) return null;
+            advance(staff, op, level, tick);
+            return step(staff, op, plan, s, bot, level, tick);
+        } catch (RuntimeException e) {
+            failed(staff, bot, level, c, tick, e);
+            return null;
+        }
+    }
+
+    /**
+     * Whether the target was lost in a room an entry is, or would be, made into, the entry not over, with a grenade to
+     * throw in first (its settings: staff.fragOn): its squad's flanker does not go round to where it sees the place (in
+     * a room that is through the way in, ahead of the entry and in the grenade's reach).
+     */
+    static <B extends AiBotBase, V> boolean roomed(Staff<V> staff, B bot, Object level, TargetMemory.Contact c, long tick) {
+        if (!staff.fragOn()) return false;
+        try {
+            Op<B, V> op = find(staff, bot, level, c, tick);
+            if (op.way == null || op.phase >= GO) return false;
+            // no grenade to throw in: one in the room ahead of them spoils nothing
+            if (bot.grenades > 0) return true;
+            for (B m : op.members) if (m.grenades > 0) return true;
+            return false;
+        } catch (RuntimeException e) {
+            failed(staff, bot, level, c, tick, e);
+            return false;
+        }
+    }
+
+    /** whether an entry has (or would have) a way into the room the target was lost in, the entry not over */
+    static <B extends AiBotBase, V> boolean wayIn(Staff<V> staff, B bot, Object level, TargetMemory.Contact c, long tick) {
+        try {
+            Op<B, V> op = find(staff, bot, level, c, tick);
+            return op.way != null && op.phase != OVER;
+        } catch (RuntimeException e) {
+            failed(staff, bot, level, c, tick, e);
+            return false;
+        }
+    }
+
+    /** the stands: this one's part in an entry (its phase, its number, the thrower, its place to wait at), "-" if none */
+    static String describe(Object level, AiBotBase bot) {
+        Map<Long, Op<AiBotBase, Object>> ops = ops(level);
+        if (ops == null) return "-";
+        for (Op<AiBotBase, Object> op : ops.values()) {
+            int i = op.members.indexOf(bot);
+            if (i < 0 && op.thrower != bot) continue;
+            long p = i >= 0 && i < op.places.size() ? op.places.get(i)[1] : Long.MIN_VALUE;
+            return String.format(java.util.Locale.ROOT, "entry[phase %d at %d, #%d of %d%s, grenade %d, wait at %s, front %d %d]", op.phase, op.phaseAt, i, op.members.size(),
+                    op.thrower == bot ? ", thrower" : "", op.fragId, p == Long.MIN_VALUE ? "-" : PosLong.blockX(p) + " " + PosLong.blockZ(p),
+                    PosLong.blockX(op.front), PosLong.blockZ(op.front));
+        }
+        return "-";
+    }
+
+    /**
+     * The level-unload stand (LevelLeakStand): the level's entries filled as an entry under way leaves them (a room read,
+     * a soldier of it, one to be spared, its places weighed and kept for the plan), without one; the unload must let it go
+     * with the level. bot: one of the level's AI mobs.
+     */
+    static <B extends AiBotBase, V> void leakProbe(Staff<V> staff, Object level, B bot, long tick) {
+        long cell = PosLong.block(bot.body.blockX(), bot.body.blockY(), bot.body.blockZ());
+        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap rooms = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        rooms.defaultReturnValue(AiRooms.OUTSIDE);
+        rooms.put(cell, 0);
+        AiRooms.Plan plan = new AiRooms.Plan(new int[] {1}, new long[] {cell}, new AiRooms.Way[0], false, rooms, new byte[1], new long[0], new long[0], new AiRooms.Window[0]);
+        Op<B, V> op = new Op<>(staff.zero());
+        op.plan = plan;
+        op.room = 0;
+        op.made = op.phaseAt = tick;
+        op.members.add(bot);
+        op.spared.add(bot.body);
+        op.places.add(new long[] {cell, cell});
+        AiEntryBase.<B, V>opsMade(level).put(Long.MIN_VALUE, op);
+        hide(staff, op, level, plan, new AiRooms.Way(new long[] {cell}, Dirs.N, 0, AiRooms.OUTSIDE, 1, false, new long[] {cell}, new long[] {cell}), 0);
+    }
+
     /** the side's entry after this target (made, made anew, or shared with another of the same way in) */
     static <B extends AiBotBase, V> Op<B, V> find(Staff<V> staff, B bot, Object level, TargetMemory.Contact c, long tick) {
         Map<Long, Op<B, V>> ops = opsMade(level);

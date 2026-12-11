@@ -1,18 +1,11 @@
 package acup.gunfeel.ai;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import org.jspecify.annotations.Nullable;
-
 
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.ReaimTimes;
-import acup.gunfeel.ai.AiEntryBase.Op;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -48,8 +41,6 @@ public final class AiEntry {
         return AiEntryBase.spared(EntityBody.of(e));
     }
 
-
-
     /** a grenade is thrown this many cells into the room, straight in through the opening */
     static final int DEEP = AiEntryBase.DEEP;
     /**
@@ -72,7 +63,6 @@ public final class AiEntry {
     public static final String SLICE_KEY = "aiEntrySlice";
     /** off only for the stands' "before" */
     static boolean slice = true;
-
 
     /** what core's entry asks of 26.2 */
     static final AiEntryBase.Staff<Vec3> STAFF = new AiEntryBase.Staff<>() {
@@ -133,11 +123,6 @@ public final class AiEntry {
     private AiEntry() {
     }
 
-    /** the entry's next part, when its time has come (AiEntryBase.advance) */
-    static void advance(Op<AiBot, Vec3> op, ServerLevel level, long tick) {
-        AiEntryBase.advance(STAFF, op, level, tick);
-    }
-
     static boolean on() {
         return on && ReaimTimes.flag(KEY, true);
     }
@@ -148,21 +133,7 @@ public final class AiEntry {
      * with the level.
      */
     public static void leakProbe(ServerLevel level) {
-        AiBot bot = AiBots.bots(level).iterator().next();
-        long cell = bot.mob.blockPosition().asLong();
-        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap rooms = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
-        rooms.defaultReturnValue(AiRooms.OUTSIDE);
-        rooms.put(cell, 0);
-        AiRooms.Plan plan = new AiRooms.Plan(new int[] {1}, new long[] {cell}, new AiRooms.Way[0], false, rooms, new byte[1], new long[0], new long[0], new AiRooms.Window[0]);
-        AiEntryBase.Op<AiBot, Vec3> op = new AiEntryBase.Op<>(Vec3.ZERO);
-        op.plan = plan;
-        op.room = 0;
-        op.made = op.phaseAt = level.getGameTime();
-        op.members.add(bot);
-        op.spared.add(EntityBody.of(bot.mob));
-        op.places.add(new long[] {cell, cell});
-        AiEntryBase.<AiBot, Vec3>opsMade(level).put(Long.MIN_VALUE, op);
-        AiEntryBase.hide(STAFF, op, level, plan, new AiRooms.Way(new long[] {cell}, Dirs.N, 0, AiRooms.OUTSIDE, 1, false, new long[] {cell}, new long[] {cell}), 0);
+        AiEntryBase.leakProbe(STAFF, level, AiBots.bots(level).iterator().next(), level.getGameTime());
     }
 
     public static void forget(ServerLevel level) {
@@ -179,23 +150,8 @@ public final class AiEntry {
      * (the way in), or null: it searches as before (no room there, it is in already, the entry is over).
      */
     static @Nullable Vec3 step(AiSoldier s, AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick) {
-        try {
-            Op<AiBot, Vec3> op = find(bot, level, c, tick);
-            AiRooms.Plan plan = op.plan;
-            if (plan == null || op.way == null) return null;
-            advance(op, level, tick);
-            return AiEntryBase.step(STAFF, op, plan, s, bot, level, tick);
-        } catch (RuntimeException e) {
-            failed(bot, level, c, tick, e);
-            return null;
-        }
+        return AiEntryBase.search(STAFF, s, bot, level, c, tick);
     }
-
-    /** a fault in an entry: put aside (AiEntryBase.failed) */
-    private static void failed(AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick, RuntimeException e) {
-        AiEntryBase.failed(STAFF, bot, level, c, tick, e);
-    }
-
 
     /**
      * Whether the target was lost in a room an entry is, or would be, made into, the entry not over, with a grenade to
@@ -203,35 +159,12 @@ public final class AiEntry {
      * way in, ahead of the entry and in the grenade's reach).
      */
     static boolean roomed(AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick) {
-        if (!frag || !AiGrenades.on || !ReaimTimes.flag(FRAG_KEY, true)) return false;
-        try {
-            Op<AiBot, Vec3> op = find(bot, level, c, tick);
-            if (op.way == null || op.phase >= GO) return false;
-            // no grenade to throw in: one in the room ahead of them spoils nothing
-            if (bot.grenades > 0) return true;
-            for (AiBot m : op.members) if (m.grenades > 0) return true;
-            return false;
-        } catch (RuntimeException e) {
-            failed(bot, level, c, tick, e);
-            return false;
-        }
+        return AiEntryBase.roomed(STAFF, bot, level, c, tick);
     }
 
     /** whether an entry has (or would have) a way into the room the target was lost in: it goes in by its drill (AiHatch's way round hands over here) */
     static boolean wayIn(AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick) {
-        if (!on()) return false;
-        try {
-            Op<AiBot, Vec3> op = find(bot, level, c, tick);
-            return op.way != null && op.phase != OVER;
-        } catch (RuntimeException e) {
-            failed(bot, level, c, tick, e);
-            return false;
-        }
-    }
-
-    /** the side's entry after this target (AiEntryBase.find) */
-    private static Op<AiBot, Vec3> find(AiBot bot, ServerLevel level, TargetMemory.Contact c, long tick) {
-        return AiEntryBase.find(STAFF, bot, level, c, tick);
+        return on() && AiEntryBase.wayIn(STAFF, bot, level, c, tick);
     }
 
     /** where one going in looks (at its corner, or at the killer of one of it killed in there) and why */
@@ -283,11 +216,6 @@ public final class AiEntry {
         return AiEntryBase.going(bot, level);
     }
 
-
-
-
-
-
     /**
      * The stack out of sight of the room: a place beside the opening seen from a cell of it (a foe by the side wall
      * across the room sees one flush with the wall beside an opening two wide, a slant through it) goes on along the
@@ -319,20 +247,13 @@ public final class AiEntry {
         return AiEntryBase.primed(level, bot, tick);
     }
 
-
     static boolean slice() {
         return slice && ReaimTimes.flag(SLICE_KEY, true);
     }
 
-
-
-
     private static boolean powder() {
         return ReaimTimes.text(FILLING_KEY, "he").trim().equalsIgnoreCase("powder");
     }
-
-
-
 
     /** a grenade thrown into a room before an entry that does this mob no harm where it is (AiEntryBase.keeps) */
     static boolean keeps(ServerLevel level, AiBot bot, int grenade, Vec3 burst, VoxelRay.Source src) {
@@ -341,16 +262,6 @@ public final class AiEntry {
 
     /** the stands: this one's part in an entry (its phase, its number, the thrower, its place to wait at), "-" if none */
     static String describe(ServerLevel level, AiBot bot) {
-        Map<Long, Op<AiBot, Vec3>> ops = AiEntryBase.ops(level);
-        if (ops == null) return "-";
-        for (Op<AiBot, Vec3> op : ops.values()) {
-            int i = op.members.indexOf(bot);
-            if (i < 0 && op.thrower != bot) continue;
-            long p = i >= 0 && i < op.places.size() ? op.places.get(i)[1] : Long.MIN_VALUE;
-            return String.format(java.util.Locale.ROOT, "entry[phase %d at %d, #%d of %d%s, grenade %d, wait at %s, front %d %d]", op.phase, op.phaseAt, i, op.members.size(),
-                    op.thrower == bot ? ", thrower" : "", op.fragId, p == Long.MIN_VALUE ? "-" : BlockPos.getX(p) + " " + BlockPos.getZ(p),
-                    BlockPos.getX(op.front), BlockPos.getZ(op.front));
-        }
-        return "-";
+        return AiEntryBase.describe(level, bot);
     }
 }
