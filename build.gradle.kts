@@ -341,8 +341,11 @@ neoForge {
             systemProperty("ntmgunfeel.botStand","true")
             systemProperty("ntmgunfeel.botStandFile",root.resolve("notes/ai/bot-stand/$label.tsv").path)
             // -PsuitBendStand: only the suits bent at the knee and the elbow (SuitBend) in every pose and 100 in a
-            // suit; =cost: the 100 alone; -PsuitBendNoBand: the halves without the band
+            // suit; =cost: the 100 alone
             providers.gradleProperty("suitBendStand").orNull?.let { systemProperty("ntmgunfeel.suitBendStand",it.ifEmpty { "all" }) }
+            // -PsuitHitsStand: the suits' hits on the bent limbs, each suit in each pose at four turns (SuitHitsStand),
+            // the rays into notes/ai/bot-stand/<name>-hits.bin.gz
+            systemProperty("ntmgunfeel.suitHitsStand",providers.gradleProperty("suitHitsStand").isPresent.toString())
             // -PbotHandStand: only the layer armour at the hands, the agent against the player (BotHandStand)
             if(providers.gradleProperty("botHandStand").isPresent) systemProperty("ntmgunfeel.botHandStand","true")
             // -PbotFeelStand: only how the body moves, frame by frame (BotFeelStand): <name>-feel.tsv, <name>-feel-ticks.tsv
@@ -353,7 +356,6 @@ neoForge {
             // -PbotLowMoves=off: no moves from people down into the crouch and up out of it, the mod's own crouch
             // (BotAnimator.lowMoves), to set the two side by side
             providers.gradleProperty("botLowMoves").orNull?.let { systemProperty("ntmgunfeel.botLowMoves", it) }
-            systemProperty("ntmgunfeel.suitBendNoBand",providers.gradleProperty("suitBendNoBand").isPresent.toString())
             // -PsuitCostSuit=<name>: the cost's suit (BotStandHits.LOADOUTS' name, e.g. T51) instead of Steamsuit
             providers.gradleProperty("suitCostSuit").orNull?.let { systemProperty("ntmgunfeel.suitCostSuit", it) }
             // -PbotStandJfr: a flight recording of the run beside its table
