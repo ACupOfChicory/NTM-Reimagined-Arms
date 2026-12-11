@@ -664,6 +664,60 @@ class AiEntryBaseTest {
         assertEquals(List.of(), fates);
     }
 
+    /** the test's staff, with its grenade setting and its map's fault as given */
+    @SuppressWarnings("unchecked")
+    private AiEntryBase.Staff<Vec3d> staff(boolean frag, boolean mapFails) {
+        return (AiEntryBase.Staff<Vec3d>) Proxy.newProxyInstance(AiEntryBase.Staff.class.getClassLoader(), new Class<?>[] {AiEntryBase.Staff.class},
+                (p, m, a) -> switch (m.getName()) {
+                    case "fragOn" -> frag;
+                    case "map" -> {
+                        if (mapFails) throw new IllegalStateException("a map that fails");
+                        yield staff.map(a[0]);
+                    }
+                    default -> {
+                        try {
+                            yield m.invoke(staff, a);
+                        } catch (java.lang.reflect.InvocationTargetException e) {
+                            throw e.getCause();
+                        }
+                    }
+                });
+    }
+
+    @Test
+    void theVersionsAsksAWayInARoomWithAGrenadeAndAFault() {
+        TargetMemory.Contact a = lost(5, 7, 6, false);
+        assertEquals("-", AiEntryBase.describe(LEVEL, me));
+        assertTrue(AiEntryBase.wayIn(staff, me, LEVEL, a, 100));
+        AiEntryBase.Op<Bot, Vec3d> op = AiEntryBase.find(staff, me, LEVEL, a, 100);
+        assertFalse(AiEntryBase.roomed(staff(false, false), me, LEVEL, a, 100), "no grenades by the settings");
+        me.grenades = 0;
+        assertFalse(AiEntryBase.roomed(staff(true, false), me, LEVEL, a, 100), "none to throw");
+        Bot other = bot(41, 7.5, 13.5, "red");
+        other.grenades = 1;
+        op.members.add(other);
+        assertTrue(AiEntryBase.roomed(staff(true, false), me, LEVEL, a, 100), "another of it has one");
+        op.members.remove(other);
+        me.grenades = 1;
+        assertTrue(AiEntryBase.roomed(staff(true, false), me, LEVEL, a, 100));
+        op.members.add(me);
+        assertTrue(AiEntryBase.describe(LEVEL, me).startsWith("entry[phase " + op.phase + " at " + op.phaseAt + ", #0 of 1, grenade -1"), AiEntryBase.describe(LEVEL, me));
+        op.phase = AiEntryBase.GO;
+        assertFalse(AiEntryBase.roomed(staff(true, false), me, LEVEL, a, 100), "gone in already");
+        assertTrue(AiEntryBase.wayIn(staff, me, LEVEL, a, 100));
+        op.phase = AiEntryBase.OVER;
+        assertFalse(AiEntryBase.wayIn(staff, me, LEVEL, a, 100), "over");
+        // a fault: the entry put aside, the soldier searches as before
+        TargetMemory.Contact b = lost(9, 7, 7, false);
+        AiEntryBase.forget(LEVEL);
+        assertNull(AiEntryBase.search(staff(true, true), new Object(), me, LEVEL, b, 200));
+        AiEntryBase.Op<Bot, Vec3d> none = AiEntryBase.<Bot, Vec3d>ops(LEVEL).get(AiEntryBase.key(me, b));
+        assertNotNull(none);
+        assertNull(none.plan);
+        assertEquals(200 + AiEntryBase.AGAIN, none.nextPlan);
+        assertFalse(AiEntryBase.wayIn(staff, me, LEVEL, b, 201), "put aside: no way in for a while");
+    }
+
     @Test
     void anEntryLastsEntryMaxTicksAndIsSharedOnlyThatLong() {
         TargetMemory.Contact a = lost(5, 7, 6, false);
