@@ -767,11 +767,14 @@ tasks.matching { it.name in checkRuns }.configureEach {
             "level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n" +
             "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=1\n" +
             "server-port=$port\n" +
+            // no tick watchdog (max-tick-time 0 or less: none is made): a check runs whole in one tick (BulletCheck.run,
+            // about a minute), and on a loaded machine the watchdog's minute cut it off (delta-201, delta-203)
+            "max-tick-time=-1\n" +
             // these checks run on with nobody on the server: it must not pause
             (if (name == "runCheckDoors" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance") "pause-when-empty-seconds=0\n" else ""))
         // the dump and the settings check make no world: only the port is set, the rest of the file left as the server wrote it
-        else properties.writeText((if (properties.exists()) properties.readLines().filter { !it.startsWith("server-port=") } else emptyList())
-            .joinToString("") { it + "\n" } + "server-port=$port\n")
+        else properties.writeText((if (properties.exists()) properties.readLines().filter { !it.startsWith("server-port=") && !it.startsWith("max-tick-time=") } else emptyList())
+            .joinToString("") { it + "\n" } + "server-port=$port\nmax-tick-time=-1\n")
     }
 }
 
