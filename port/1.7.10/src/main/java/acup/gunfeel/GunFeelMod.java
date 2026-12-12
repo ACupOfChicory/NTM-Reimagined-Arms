@@ -66,6 +66,7 @@ public final class GunFeelMod {
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
+            GunFeelClient.init();
             Prone.registerClient();
         }
     }
