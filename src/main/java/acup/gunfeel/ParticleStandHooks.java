@@ -3,7 +3,9 @@ package acup.gunfeel;
 import java.util.Map;
 
 import net.minecraft.client.particle.Particle;
+//? if >=26 {
 import net.minecraft.client.particle.ParticleGroup;
+//?}
 import net.minecraft.core.particles.ParticleOptions;
 
 /**
@@ -35,8 +37,14 @@ public final class ParticleStandHooks {
             return false;
         }
 
+        //? if >=26 {
         default void ticked(long ns, Map<?, ? extends ParticleGroup<?>> groups) {
         }
+        //?} else {
+        /*// 1.21.1 has no ParticleGroup: the engine keeps its particles by render type, a queue each
+        default void ticked(long ns, Map<?, ?> groups) {
+        }
+        *///?}
 
         default void groupTicked(Object group, long ns) {
         }
