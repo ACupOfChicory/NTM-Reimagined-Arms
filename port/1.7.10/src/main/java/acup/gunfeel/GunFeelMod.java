@@ -35,6 +35,7 @@ public final class GunFeelMod {
                 BuildInfo.DISPLAY, HostVersions.get().mod(), HostVersions.get().ntm(), System.getProperty("java.version"), DebugLog.FILE);
         if (!(CoreServices.root() instanceof Wiring))
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
+        LevelEvents.register();
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
@@ -43,11 +44,36 @@ public final class GunFeelMod {
         return BuildInfo.VERSION.equals(mods.get(MODID));
     }
 
-    // dev runs (runServer): a file "autostop" in the run folder stops the dedicated server once it is up
+    // dev runs (runServer): the file "checks" in the run folder names the checks to run once the server is up (classes of
+    // acup.gunfeel.dev, a line each, not in the jar); a file "autostop" stops the dedicated server after them
     @Mod.EventHandler
     public void serverStarted(FMLServerStartedEvent event) {
-        if (!dev() || !MinecraftServer.getServer().isDedicatedServer() || !new File("autostop").exists()) return;
+        if (!dev()) return;
+        MinecraftServer server = MinecraftServer.getServer();
+        File checks = new File("checks");
+        if (checks.exists()) runChecks(checks, server);
+        if (!server.isDedicatedServer() || !new File("autostop").exists()) return;
         GunFeel.LOGGER.info("autostop file found: stopping the server");
-        MinecraftServer.getServer().initiateShutdown();
+        server.initiateShutdown();
+    }
+
+    private static void runChecks(File list, MinecraftServer server) {
+        var log = LogManager.getLogger("NTM Reimagined Arms");
+        try {
+            for (String line : java.nio.file.Files.readAllLines(list.toPath())) {
+                String name = line.trim();
+                if (name.isEmpty() || name.startsWith("#")) continue;
+                try {
+                    Class.forName("acup.gunfeel.dev." + name).getMethod("run", MinecraftServer.class).invoke(null, server);
+                    log.info("CHECK {} PASSED", name);
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    log.error("CHECK " + name + " FAILED", e.getCause());
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    log.error("CHECK " + name + " FAILED: not run", e);
+                }
+            }
+        } catch (java.io.IOException e) {
+            log.error("CHECKS FAILED: the list could not be read", e);
+        }
     }
 }
