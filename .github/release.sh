@@ -12,9 +12,9 @@
 #
 # A release is a new heading "## X<build>" at the top of CHANGELOG.md (main) or "## X<B>.<P>" (a port; the headings
 # main's merges bring along have no dot and are skipped there). Main builds two targets from one tree (Stonecutter: 26.2
-# and the 1.21.1-de node), each released under its own tag from the same heading; the node only from X$SINCE on. It is released from the commit that brought the
-# heading in, and the version Gradle counts there must be the heading, or the run fails. A tag that is already there
-# means it was released: nothing to do.
+# and the 1.21.1-de node), each released under its own tag from the same heading; the node only from its SINCE on.
+# A heading is released from the commit that brought it in, and the version Gradle counts there must be the heading,
+# or the run fails. A tag that is already there means it was released: nothing to do.
 set -euo pipefail
 # a failure inside $(...) stops the script too (bash clears -e there otherwise)
 shopt -s inherit_errexit
@@ -43,10 +43,11 @@ conf() {
             TESTS=(build/test-results/test build/test-results/test25); RETEST=(test test25) ;;
         1.21.1-de)
             # the Stonecutter node of main (versions/1.21.1-de), not the old port/1.21.1-de branch; its headings are
-            # main's, released for 1.21.1 from X2930 on (the ones before were built without the node)
+            # main's. SINCE: 1.21.1 not released until the owner's word; set to the first heading then (the headings
+            # up to X2929 were built without the node)
             DIR=.; ARGS=(:1.21.1-de:build); LIBS=versions/1.21.1-de/build/libs; SUFFIX=-mc1.21.1-de; HEAD_RE='X[0-9]+'
             BRANCH=main; TITLE="1.21.1 NeoForge, NTM: Decentralized Edition"
-            MC="Minecraft 1.21.1 (NeoForge) with NTM: Decentralized Edition"; PORT=1; SINCE=2930
+            MC="Minecraft 1.21.1 (NeoForge) with NTM: Decentralized Edition"; PORT=1; SINCE=999999
             TESTS=(versions/1.21.1-de/build/test-results/test); RETEST=() ;;
         *) die "unknown target '$1'" ;;
     esac
@@ -194,7 +195,7 @@ release() {
     local h; h=$(heading "$t")
     [[ -n "$h" ]] || { summary "No release heading ($HEAD_RE) in CHANGELOG.md: nothing to release."; return 0; }
     local num=${h#X}; num=${num%%.*}
-    (( num >= SINCE )) || { summary "$h is before X$SINCE, the first heading released for $t: nothing to release."; return 0; }
+    (( num >= SINCE )) || { summary "$t is released from X$SINCE on (release.sh, SINCE), $h is not: nothing to release."; return 0; }
     local tag=$h$SUFFIX
     # a ci/ branch: what would be released, or a test release under ci-test- that is deleted after
     local mode=release
