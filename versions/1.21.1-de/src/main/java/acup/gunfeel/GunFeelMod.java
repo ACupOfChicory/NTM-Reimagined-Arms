@@ -50,7 +50,7 @@ public final class GunFeelMod {
         // the 12 gauge electroshock shell
         if (Feature.SHOCK.on()) {
             acup.gunfeel.shock.ShockAmmo.register(modBus);
-            //~ if (dist.isClient()) acup.gunfeel.shock.client.ShockClient.init(modBus);
+            if (dist.isClient()) acup.gunfeel.shock.client.ShockClient.init(modBus);
         }
         // the mod's other rounds for NTM's guns: the 12 gauge rubber slug, the Duplex 5.56 and 7.62, the nuclear .50
         if (Feature.RUBBER_SLUG.on()) {
@@ -216,7 +216,7 @@ public final class GunFeelMod {
                     //~ if (Feature.SUPPRESSION.on()) ctx.enqueueWork(() -> Suppression.blast(p));
                 });
                 toClient(r, done, acup.gunfeel.shock.ShockPayloads.Shock.TYPE, acup.gunfeel.shock.ShockPayloads.Shock.CODEC, (p, ctx) -> {
-                    //~ if (Feature.SHOCK.on()) ctx.enqueueWork(() -> acup.gunfeel.shock.client.ShockClient.shock(p));
+                    if (Feature.SHOCK.on()) ctx.enqueueWork(() -> acup.gunfeel.shock.client.ShockClient.shock(p));
                 });
                 //~ toClient(r, done, acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC,
                         //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.hitmarker.client.HitMarkerClient.receive(p)));

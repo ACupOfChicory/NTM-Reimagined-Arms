@@ -47,12 +47,14 @@
     "MixinGasAim",
     "MixinMiniNukeFx",
     "MixinMiniNukeTorex",
+    "mc.GuiLayerManagerAccess",
     "mc.MixinEntityFireLook",
     "mc.MixinFireEntityLight",
     "mc.MixinFireLightCoords",
     "mc.MixinFireSodiumLight",
     "mc.MixinGasSprint",
     "mc.MixinLavaTrail",
+    "mc.MixinShockHud",
     "mc.MixinSodiumRebuilds"
   ],
   "injectors": {
