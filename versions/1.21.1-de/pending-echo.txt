@@ -5,13 +5,9 @@
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 GripCommand.java	98	as is
 ProneClient.java	68	as is
-mixin/MixinHbmAnimations.java	51	as is
-mixin/MixinItemRenderWeaponBase.java	242	rewrite
 mixin/MixinLegoClient.java	26	rewrite
 mixin/MixinMuzzleFlash.java	43	rewrite
 mixin/mc/ClientInputAccess.java	17	rewrite
-mixin/mc/MixinHandBob.java	33	rewrite
-mixin/mc/MixinItemInHandRenderer.java	38	as is
 mixin/mc/MixinPunchyMovesEngine.java	72	rewrite
 mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
 tacz/CrawlKey.java	87	as is

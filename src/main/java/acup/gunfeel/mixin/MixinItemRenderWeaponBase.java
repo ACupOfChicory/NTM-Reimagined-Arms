@@ -23,8 +23,18 @@ import net.minecraft.world.item.ItemStack;
 
 @Mixin(value = ItemRenderWeaponBase.class, remap = false)
 public abstract class MixinItemRenderWeaponBase {
+    // 1.21.1: DE's collector is its own backport of 26.2's (the names in the descriptors are not renamed)
+    //? if >=26 {
     private static final String RENDER = "Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;renderFirstPerson"
             + "(Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V";
+    private static final String PART = "submitPart(Lnet/minecraft/client/renderer/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;"
+            + "Lnet/minecraft/client/renderer/rendertype/RenderType;Lcom/hbm/render/loader/HFRWavefrontObject;III)V";
+    //?} else {
+    /*private static final String RENDER = "Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;renderFirstPerson"
+            + "(Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/hbm/backport/client/core/SubmitNodeCollector;I)V";
+    private static final String PART = "submitPart(Lcom/hbm/backport/client/core/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;"
+            + "Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/render/loader/HFRWavefrontObject;III)V";
+    *///?}
 
     @org.spongepowered.asm.mixin.Shadow
     protected abstract void setupTransformsAndSubmit(ItemStack stack, LocalPlayer player, PoseStack pose, SubmitNodeCollector collector, int light);
@@ -38,7 +48,14 @@ public abstract class MixinItemRenderWeaponBase {
     private static void gunfeel$hudFovPartial(float fov, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> ci) {
         if (acup.gunfeel.ScopeStandHooks.oldHudFov) return;
         var mc = net.minecraft.client.Minecraft.getInstance();
+        //? if >=26 {
         ItemRenderWeaponBase.interp = mc.gameRenderer.mainCamera().getCameraEntityPartialTicks(mc.getDeltaTracker());
+        //?} else {
+        /*// 1.21.1: as DE's submitFirstPerson sets it
+        var e = mc.gameRenderer.getMainCamera().getEntity();
+        ItemRenderWeaponBase.interp = mc.level != null && e != null && mc.level.tickRateManager().isEntityFrozen(e) ? 1F
+                : mc.getTimer().getGameTimeDeltaPartialTick(true);
+        *///?}
     }
 
     // the stand (ScopeSmokeStand): the model's FOV as worked out last
@@ -57,7 +74,12 @@ public abstract class MixinItemRenderWeaponBase {
         if (!Arms.measuring && Config.enabled && Config.arms && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)
                 && com.hbm.render.anim.HbmAnimations.getRelevantAnim(0) != null && Arms.needsMeasure(stack.getItem())) {
             PoseStack copy = new PoseStack();
+            //? if >=26 {
             copy.last().set(pose.last());
+            //?} else {
+            /*copy.last().pose().set(pose.last().pose());
+            copy.last().normal().set(pose.last().normal());
+            *///?}
             Arms.measuring = true;
             try {
                 setupTransformsAndSubmit(stack, player, copy, Arms.NOWHERE, light);
@@ -80,12 +102,22 @@ public abstract class MixinItemRenderWeaponBase {
     }
 
     // NTM's own walking bob (a sway by the vanilla bob) is left out for a gun with walkSway on: WalkSprint does it.
+    //? if >=26 {
     @org.spongepowered.asm.mixin.injection.Redirect(method = "setupTransformsAndSubmit", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/entity/ClientAvatarState;getInterpolatedBob(F)F"))
     private float gunfeel$bob(net.minecraft.client.entity.ClientAvatarState state, float partial) {
         if (acup.gunfeel.WalkSprint.bobOff()) return 0F;
         return state.getInterpolatedBob(partial);
     }
+    //?} else {
+    /*// 1.21.1: DE lerps the player's oBob and bob itself, the third Mth.lerp there (after xBob's and yBob's)
+    @org.spongepowered.asm.mixin.injection.Redirect(method = "setupTransformsAndSubmit", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/util/Mth;lerp(FFF)F", ordinal = 2))
+    private float gunfeel$bob(float partial, float from, float to) {
+        if (acup.gunfeel.WalkSprint.bobOff()) return 0F;
+        return net.minecraft.util.Mth.lerp(partial, from, to);
+    }
+    *///?}
 
     // Два штатных поворота отставания NTM заменены целиком, а не сложены с новым движением.
     @org.spongepowered.asm.mixin.injection.ModifyArg(method = "setupTransformsAndSubmit", at = @At(value = "INVOKE",
@@ -117,8 +149,7 @@ public abstract class MixinItemRenderWeaponBase {
         Arms.end(stack, collector, light, Config.enabled && !Arms.measuring && !GunFeel.currentAkimbo && !(collector instanceof OtherHandCollector));
     }
 
-    @Inject(method = "submitPart(Lnet/minecraft/client/renderer/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lcom/hbm/render/loader/HFRWavefrontObject;III)V",
-            at = @At("HEAD"))
+    @Inject(method = PART, at = @At("HEAD"))
     private static void gunfeel$part(SubmitNodeCollector collector, PoseStack pose, RenderType type, HFRWavefrontObject model, int part, int light, int color, CallbackInfo ci) {
         if (GunFeel.current != null) Arms.part(pose, model, part);
     }
@@ -141,7 +172,10 @@ public abstract class MixinItemRenderWeaponBase {
     @Inject(method = "renderSmokeNodes", at = @At("HEAD"))
     private static void gunfeel$smoke(SubmitNodeCollector collector, PoseStack pose, java.util.List<ItemGunBaseNT.SmokeNode> nodes, double scale, int light, CallbackInfo ci) {
         // the muzzle of the gun in the player's hands: the player's own tracers start there
+        // 1.21.1: until Tracers is there (bravo), the tracers' muzzle is not taken here
+        //? if >=26 {
         if (GunFeel.current != null && !Arms.measuring) acup.gunfeel.Tracers.muzzle(pose);
+        //?}
         if (!Config.enabled) return;
         try {
             for (ItemGunBaseNT.SmokeNode node : nodes) if (node.alpha < 0.0) node.alpha = 0.0;

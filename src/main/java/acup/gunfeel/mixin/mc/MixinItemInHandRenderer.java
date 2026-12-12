@@ -23,7 +23,13 @@ public abstract class MixinItemInHandRenderer {
     // instantSwitch: vanilla keeps drawing the old item until the next tick has lowered it; NTM's guns ignore the
     // height, so a gun stayed fully up on a slot that no longer has it. To or from a gun the new item is taken at
     // once: a gun as it is (its draw animation lifts it), anything else from below as vanilla raises it.
-    @Inject(method = "submitHandsWithItems", at = @At("HEAD"))
+    //? if >=26 {
+    private static final String HANDS = "submitHandsWithItems";
+    //?} else {
+    /*private static final String HANDS = "renderHandsWithItems";
+    *///?}
+
+    @Inject(method = HANDS, at = @At("HEAD"))
     private void gunfeel$instant(CallbackInfo ci) {
         if (!Config.instantSwitch || minecraft.player == null || !acup.gunfeel.compat.Feature.INSTANT_SWITCH.on()) return;
         // the slot may have changed after the frame began (a scroll): start the new gun's draw before it is drawn
