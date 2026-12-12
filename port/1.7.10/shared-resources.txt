@@ -39,3 +39,4 @@ assets/ntmgunfeel/models/weapons/**
 # golf: heat, nuclear, shock
 
 # golf: GL-54
+ntmgunfeel-elevator.properties
