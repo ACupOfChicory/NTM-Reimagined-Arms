@@ -49,12 +49,19 @@ import java.util.zip.ZipFile;
  * A name put together at run time (a variable, a concatenation) cannot be checked: listed as such, not an error.
  * Besides: a constant "/ntmgunfeel-x.txt" or "/assets/ntmgunfeel/..." (a path of the jar a loader takes through a
  * variable) is in the jar; the mod's shaders' "#moj_import <ntmgunfeel:x>" have shaders/include/x.
+ * The jar's sounds.json: each sound file it names is in the jar.
  * The allow file: "<namespace>:<path>\treason" lines for a name a class has that this jar never reads (# comments).
  * A miss is an error (exit code 1).
  */
 public final class ResourceCheck {
     private static final String RL = "net/minecraft/resources/ResourceLocation";
     private static final String ID = "net/minecraft/resources/Identifier";
+    private static final String RL1710 = "net/minecraft/util/ResourceLocation";
+    // a whole id kept as a constant: "ns:path.ext" a file, "ns:core/x" a shader, "ns:a.b" a sound event (an id with a
+    // dot and no slash: the mod's registry names have none, 12-12)
+    private static final Pattern ID_FILE = Pattern.compile("([a-z0-9_.-]+):([a-z0-9_./-]+\\.(png|json|fsh|vsh|glsl|ogg|obj|mcmeta))");
+    private static final Pattern ID_SHADER = Pattern.compile("([a-z0-9_.-]+):(core/[a-z0-9_]+)");
+    private static final Pattern ID_SOUND = Pattern.compile("([a-z0-9_-]+):([a-z0-9_-]+(\\.[a-z0-9_-]+)+)");
     private static final Pattern SHADER_FILE = Pattern.compile("(core|include)/[A-Za-z0-9_./-]+\\.(vsh|fsh|glsl)");
     private static final Pattern JAR_FILE = Pattern.compile("/(ntmgunfeel-[A-Za-z0-9_.-]+|assets/ntmgunfeel/[A-Za-z0-9_./-]+)\\.[a-z]+");
     private static final Pattern IMPORT = Pattern.compile("#moj_import\\s*<ntmgunfeel:([^>]+)>");
@@ -62,6 +69,7 @@ public final class ResourceCheck {
 
     private final Set<String> own = new HashSet<>();
     private final Set<String> others = new HashSet<>();
+    private final Set<String> namespaces = new HashSet<>();
     private final Map<String, Set<String>> soundKeys = new HashMap<>();
     private final Map<String, String> helpers = new HashMap<>();
     private final Map<String, String> allowed = new HashMap<>();
@@ -87,16 +95,21 @@ public final class ResourceCheck {
                     for (var en = z.entries(); en.hasMoreElements(); ) {
                         ZipEntry e = en.nextElement();
                         String n = e.getName();
-                        if (n.startsWith("assets/") || n.startsWith("data/")) c.others.add(n);
+                        if (n.startsWith("assets/") || n.startsWith("data/")) {
+                            c.others.add(n);
+                            String[] parts = n.split("/");
+                            if (parts.length > 2) c.namespaces.add(parts[1]);
+                        }
                         if (n.matches("assets/[^/]+/sounds\\.json")) c.soundKeys(n, z.getInputStream(e));
                     }
                 }
             }
         }
-        for (String n : c.own) if (n.matches("assets/[^/]+/sounds\\.json")) {
+        for (String n : new TreeSet<>(c.own)) if (n.matches("assets/[^/]+/sounds\\.json")) {
             try (InputStream in = Files.newInputStream(c.classes.resolve(n))) {
                 c.soundKeys(n, in);
             }
+            c.soundFiles(n, Files.readString(c.classes.resolve(n)));
         }
         if (args.length > 2) {
             for (String line : Files.readAllLines(Path.of(args[2]))) {
@@ -155,6 +168,30 @@ public final class ResourceCheck {
         }
     }
 
+    // the jar's sounds.json: every sound file it names is in the jar (sounds/<path>.ogg); "type": "event" ones are names
+    private void soundFiles(String entry, String text) {
+        String ns = entry.split("/")[1];
+        Matcher list = Pattern.compile("\"sounds\"\\s*:\\s*\\[([^\\]]*)]").matcher(text);
+        while (list.find()) {
+            Matcher one = Pattern.compile("\\{[^}]*}|\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(list.group(1));
+            while (one.find()) {
+                String name;
+                if (one.group().startsWith("{")) {
+                    if (one.group().matches("(?s).*\"type\"\\s*:\\s*\"event\".*")) continue;
+                    Matcher nm = Pattern.compile("\"name\"\\s*:\\s*\"([^\"]+)\"").matcher(one.group());
+                    if (!nm.find()) continue;
+                    name = nm.group(1);
+                } else {
+                    name = one.group(1);
+                }
+                int colon = name.indexOf(':');
+                String file = "assets/" + (colon < 0 ? ns : name.substring(0, colon)) + "/sounds/" + name.substring(colon + 1) + ".ogg";
+                files++;
+                if (!own.contains(file) && !others.contains(file)) errors.add(entry + ": names " + name + ", no " + file);
+            }
+        }
+    }
+
     // a static (String) -> ResourceLocation that builds fromNamespaceAndPath(<constant>, <its argument>)
     private void helper(ClassNode owner, MethodNode m) {
         if ((m.access & Opcodes.ACC_STATIC) == 0) return;
@@ -181,6 +218,8 @@ public final class ResourceCheck {
                     errors.add(where + ": the jar has no assets/ntmgunfeel/shaders/" + s);
                 continue;
             }
+            // a whole id kept as a constant (core's MaterialSpec texture and program, a sound's name to a 1.7.10 play)
+            if (i instanceof LdcInsnNode l && l.cst instanceof String s && constantId(s, where)) continue;
             // a path of the jar kept as a constant and read through a variable ("/ntmgunfeel-bullets.txt" to a loader)
             if (i instanceof LdcInsnNode l && l.cst instanceof String s && JAR_FILE.matcher(s).matches()) {
                 files++;
@@ -189,13 +228,15 @@ public final class ResourceCheck {
             }
             if (!(i instanceof MethodInsnNode call)) continue;
             AbstractInsnNode a1 = real(call.getPrevious());
-            if (isRl(call.owner) && call.name.equals("fromNamespaceAndPath")) {
+            if (isRl(call.owner) && (call.name.equals("fromNamespaceAndPath")
+                    || call.name.equals("<init>") && call.desc.equals("(Ljava/lang/String;Ljava/lang/String;)V"))) {
                 AbstractInsnNode a2 = a1 == null ? null : real(a1.getPrevious());
                 String ns = constant(a2), path = constant(a1);
                 if (ns != null && path != null) name(ns, path, call, where);
                 else if (helpers.containsKey(owner.name + "." + m.name)) continue; // the helper itself
                 else dynamic.add(where + ": " + (ns == null ? "?" : ns) + ":" + (path == null ? described(a1) : path));
-            } else if (isRl(call.owner) && (call.name.equals("parse") || call.name.equals("tryParse"))
+            } else if (isRl(call.owner) && (call.name.equals("parse") || call.name.equals("tryParse")
+                    || call.name.equals("<init>") && call.desc.equals("(Ljava/lang/String;)V"))
                     && call.desc.startsWith("(Ljava/lang/String;)")) {
                 String id = constant(a1);
                 if (id == null) {
@@ -231,21 +272,66 @@ public final class ResourceCheck {
         }
     }
 
+    // an id constant of one of the three shapes, checked as such; false for any other string
+    private boolean constantId(String s, String where) {
+        Matcher f = ID_FILE.matcher(s), sh = ID_SHADER.matcher(s), so = ID_SOUND.matcher(s);
+        if (f.matches()) {
+            file(f.group(1), f.group(2), where);
+        } else if (sh.matches()) {
+            shader(sh.group(1), sh.group(2), where);
+        } else if (so.matches()) {
+            sound(so.group(1), so.group(2), where);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    private void file(String ns, String path, String where) {
+        boolean mod = ns.equals("ntmgunfeel");
+        if (path.startsWith("textures/atlas/")) { // an atlas the game stitches, not a file
+            names++;
+            return;
+        }
+        if (path.endsWith(".glsl") && !path.contains("/")) path = "shaders/include/" + path; // a shader's import
+        if (!mod && !namespaces.contains(ns)) {
+            dynamic.add(where + ": " + ns + ":" + path + " (no jar of " + ns + " on the class path)");
+            return;
+        }
+        files++;
+        if (!has(mod, "assets/" + ns + "/" + path) && !has(mod, "data/" + ns + "/" + path) && !allow(ns + ":" + path))
+            errors.add(where + ": no assets/" + ns + "/" + path + (mod ? " in the jar" : " in the jar nor its class path"));
+    }
+
+    private void shader(String ns, String path, String where) {
+        shaders++;
+        boolean mod = ns.equals("ntmgunfeel");
+        String base = "assets/" + ns + "/shaders/" + path;
+        if (!has(mod, base + ".json") && !(has(mod, base + ".vsh") && has(mod, base + ".fsh")) && !allow(ns + ":" + path))
+            errors.add(where + ": the shader " + ns + ":" + path + " has neither " + base + ".json nor its .vsh and .fsh");
+    }
+
+    private void sound(String ns, String path, String where) {
+        boolean mod = ns.equals("ntmgunfeel");
+        if (!mod && !soundKeys.containsKey(ns)) {
+            dynamic.add(where + ": the sound " + ns + ":" + path + " (no sounds.json of " + ns + " on the class path)");
+            return;
+        }
+        sounds++;
+        if (!soundKeys.getOrDefault(ns, Set.of()).contains(path) && !allow(ns + ":" + path))
+            errors.add(where + ": the sound event " + ns + ":" + path + " is not in assets/" + ns + "/sounds.json");
+    }
+
     // a name by constants: a file, a shader, a sound event or a registry's name
     private void name(String ns, String path, MethodInsnNode made, String where) {
         boolean mod = ns.equals("ntmgunfeel");
         String id = ns + ":" + path;
         if (FILE.matcher(path).matches()) {
-            files++;
-            if (!has(mod, "assets/" + ns + "/" + path) && !has(mod, "data/" + ns + "/" + path) && !allow(id))
-                errors.add(where + ": no assets/" + ns + "/" + path + (mod ? " in the jar" : " in the jar nor its class path"));
+            file(ns, path, where);
             return;
         }
         if (path.startsWith("core/") || path.startsWith("program/")) {
-            shaders++;
-            String base = "assets/" + ns + "/shaders/" + path;
-            if (!has(mod, base + ".json") && !(has(mod, base + ".vsh") && has(mod, base + ".fsh")) && !allow(id))
-                errors.add(where + ": the shader " + id + " has neither " + base + ".json nor its .vsh and .fsh");
+            shader(ns, path, where);
             return;
         }
         AbstractInsnNode next = made.getNext();
@@ -262,10 +348,8 @@ public final class ResourceCheck {
             }
         }
         if (next instanceof MethodInsnNode n && n.owner.equals("net/minecraft/sounds/SoundEvent") && n.name.startsWith("create")
-                || soundRegistry(made)) {
-            sounds++;
-            if (!soundKeys.getOrDefault(ns, Set.of()).contains(path) && !allow(id))
-                errors.add(where + ": the sound event " + id + " is not in assets/" + ns + "/sounds.json");
+                || soundRegistry(made) || ID_SOUND.matcher(id).matches()) {
+            sound(ns, path, where);
             return;
         }
         names++;
@@ -294,7 +378,7 @@ public final class ResourceCheck {
     }
 
     private static boolean isRl(String owner) {
-        return owner.equals(RL) || owner.equals(ID);
+        return owner.equals(RL) || owner.equals(ID) || owner.equals(RL1710);
     }
 
     private static String constant(AbstractInsnNode i) {

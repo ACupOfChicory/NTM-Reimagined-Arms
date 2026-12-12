@@ -189,6 +189,38 @@ val test25 = tasks.register<Test>("test25") {
     port(25)
 }
 tasks.check { dependsOn(test25) }
+
+// ---- the resources the classes name against the players' jar (the root's tools/ResourceCheck.java, as 1.21.1's) ----
+// A ResourceLocation, a shader, a sound event or a path of the jar a class names by constants is in the jar (NTM's and
+// Minecraft's in theirs); sounds.json's files are. A name put together at run time is listed, not checked; one the jar
+// does not carry on purpose is in resource-check-allow.txt with why. A miss makes check, so build, red.
+val resourceCheckAsm = configurations.create("resourceCheckAsm") {
+    isCanBeConsumed = false
+}
+dependencies { "resourceCheckAsm"("org.ow2.asm:asm-tree:9.10.1") }
+val unpackJar = tasks.register<Sync>("unpackJar") {
+    from(zipTree(tasks.named<org.gradle.jvm.tasks.Jar>("reobfJar").flatMap { it.archiveFile }))
+    into(layout.buildDirectory.dir("resourcecheck"))
+}
+val resourceCheck = tasks.register<Exec>("resourceCheck") {
+    group = "verification"
+    description = "Checks that every resource the mod's classes name by constants is in the jar (or NTM's, Minecraft's)."
+    dependsOn(unpackJar)
+    val java = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+    val asm: FileCollection = resourceCheckAsm
+    val tool = repo.resolve("tools/ResourceCheck.java")
+    val allow = projectDir.resolve("resource-check-allow.txt")
+    val classes = unpackJar.map { it.destinationDir.path }
+    val others = listOf(repo.resolve("libs/mods/HBM-NTM-.1.0.27_X5894.jar"),
+            gradle.gradleUserHomeDir.resolve("caches/retro_futura_gradle/mc-vanilla/1.7.10/client.jar"))
+    inputs.files(asm, tool, allow)
+    inputs.dir(classes)
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("-cp", asm.asPath, tool.path, classes.get(), others.filter { it.isFile }.joinToString(":"), allow.path)
+    })
+    doFirst { executable = java.get().executablePath.asFile.path }
+}
+tasks.check { dependsOn(resourceCheck) }
 // jvmdg lists the downgraded test classes before they are there: after a clean or a class added, Gradle would find the
 // test tasks "NO-SOURCE" and go on green with no test run. Their folders by name stand in for that list, and a run
 // that leaves no result fails.

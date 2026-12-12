@@ -1,0 +1,5 @@
+# What the classes name that the 1.7.10 jar does not carry on purpose (build.gradle.kts, resourceCheck: the root's
+# tools/ResourceCheck.java). A line: <namespace>:<path>, or jar:<path in the jar>, a tab, why. A line no class names any
+# more is an error, so this list cannot go stale.
+ntmgunfeel:core/bullet_hole	fixed-function material, render/GlGpu: 1.7.10 draws the DECAL, COLOR and PARTICLE layouts without a program
+jar:ntmgunfeel-machine-shapes.pack	made with 26.2's NTM (ShapePack.Index.trusted wants this game's): 1.7.10 has none, ShapePack reads none when it is missing
