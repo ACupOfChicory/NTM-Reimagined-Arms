@@ -241,13 +241,10 @@ final class FireStream {
     }
 
     static Vec3 muzzleOf(net.minecraft.world.entity.LivingEntity shooter, float partial, net.minecraft.client.Minecraft mc) {
-        // 1.21.1: until GunAtWall is ported there, the muzzle is the estimate below in first person too
-        //? if >=26 {
         if (shooter == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {
             Vec3 drawn = acup.gunfeel.GunAtWall.drawnMuzzleWorld();
             if (drawn != null) return drawn;
         }
-        //?}
         Vec3 look = shooter.getViewVector(partial);
         Vec3 right = new Vec3(-look.z, 0, look.x);
         right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
