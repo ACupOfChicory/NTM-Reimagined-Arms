@@ -44,6 +44,8 @@ public final class EntityBody implements Body {
 
     private final Entity e;
     private volatile byte stance = Stance.STAND;
+    // a player made to lie, and one lying by that until there is room to stand (Stances)
+    boolean forced, getsUp;
     // its size and eyes standing, noted when it leaves that stance
     private float standWidth, standHeight, standEye;
     // a player's step over the last server tick (PlayerSteps)
@@ -86,6 +88,11 @@ public final class EntityBody implements Body {
             standHeight = e.height;
         }
         stance = s;
+    }
+
+    /** the stance it was given, without the game's own crouching and sleeping */
+    byte kept() {
+        return stance;
     }
 
     /** The mod's tag on it, kept with it in the save (26.2: /tag). */

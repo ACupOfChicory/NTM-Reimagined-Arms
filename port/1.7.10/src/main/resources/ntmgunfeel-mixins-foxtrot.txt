@@ -1,2 +1,12 @@
 # foxtrot (base, config, network, commands): its mixins, a line each: early|late common|client <class in mixins.early or mixins.late> (MixinLists)
 early common MixinEntityBody
+early common EntitySize
+early common LivingEntityAccess
+early client MixinProneStep
+early client MixinProneCamera
+late common MixinProneFireClick
+late common MixinProneFireDecider
+late common MixinProneFireKeys
+late common MixinSprintFireClick
+late common MixinSprintFireDecider
+late common MixinSprintFireGun
