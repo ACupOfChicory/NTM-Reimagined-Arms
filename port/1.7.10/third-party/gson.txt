@@ -1,0 +1,10 @@
+Gson
+https://github.com/google/gson
+Версия: 2.14.0 (com.google.code.gson:gson:2.14.0)
+Copyright (C) 2008 Google Inc.
+
+В Minecraft 1.7.10 своя Gson 2.2.4, общему коду мода её мало. Нужные моду классы лежат в jar
+под acup/gunfeel/shadow/com/google/gson/. Изменения: сборка перенесла их в этот пакет;
+исходный код не менялся.
+
+Лицензия: Apache License 2.0, текст — в Apache-2.0.txt рядом.

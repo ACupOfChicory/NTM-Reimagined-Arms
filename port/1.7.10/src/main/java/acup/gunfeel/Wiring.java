@@ -1,0 +1,65 @@
+package acup.gunfeel;
+
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+import org.jspecify.annotations.Nullable;
+
+import acup.gunfeel.compat.PortVersions;
+import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.host.NtmFeature;
+import acup.gunfeel.host.Ports;
+import cpw.mods.fml.relauncher.FMLLaunchHandler;
+
+/**
+ * 1.7.10's wiring: the one place that says which of this port's classes core's ports are (26.2's Wiring, the same
+ * rules: notes/ports-base/RULES.md). A port with no line here is core's fallback; which ones are still missing is in
+ * {@code pending-ports-<part>.txt} (port/1.7.10), and WiringTest holds both against core.
+ */
+public final class Wiring implements Ports {
+    private final Map<Class<?>, Object> ports = new HashMap<>();
+
+    public Wiring() {
+        this(client());
+    }
+
+    // a client's class is named only past `client`, in a class of its own: the server has none of them
+    Wiring(boolean client) {
+        // ---- base (foxtrot): folders, versions
+        put(GameDirs.class, new PortPaths());
+        put(HostVersions.class, new PortVersions());
+        // ---- server side (golf): ballistics, damage, armour, AI, water, gas
+
+        // ---- the client's (hotel): arms, HUD, render
+
+    }
+
+    /** The side Forge runs; without Forge (the tests) the server's. */
+    static boolean client() {
+        try {
+            var side = FMLLaunchHandler.side();
+            return side != null && side.isClient();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    // one implementation each: a second for the same port is a mistake of this file
+    private <T> void put(Class<T> type, T implementation) {
+        if (ports.put(type, implementation) != null) throw new IllegalStateException("two implementations of " + type.getName());
+    }
+
+    @Override
+    public <T> @Nullable T port(Class<T> type) {
+        Object p = ports.get(type);
+        return p == null ? null : type.cast(p);
+    }
+
+    /** NTM 1.7.10 (X5894): its own models drawn at once, no Flywheel; the rest goes in as its system is ported. */
+    @Override
+    public Set<NtmFeature> ntm() {
+        return EnumSet.of(NtmFeature.MK4_BULLETS, NtmFeature.ANIM_BUS);
+    }
+}

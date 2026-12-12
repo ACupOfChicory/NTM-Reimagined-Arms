@@ -34,8 +34,10 @@ conf() {
             # core/ (the code every version shares) has its own tests, built without Minecraft
             TESTS=(versions/26.2/build/test-results/test core/build/test-results/test); RETEST=() ;;
         1.7.10)
-            DIR=port/1.7.10; ARGS=(build); LIBS=port/1.7.10/build/libs; SUFFIX=-mc1.7.10-forge; HEAD_RE='X[0-9]+\.[0-9]+'
-            BRANCH=port/1.7.10-forge; TITLE="1.7.10 Forge"; MC="Minecraft 1.7.10 (Forge)"; PORT=1; SINCE=0
+            # main's own build under port/1.7.10 (not the old port/1.7.10-forge branch); its headings are main's.
+            # SINCE: not released until the owner's word. Not in main's targets yet either (target() below)
+            DIR=port/1.7.10; ARGS=(build); LIBS=port/1.7.10/build/libs; SUFFIX=-mc1.7.10-forge; HEAD_RE='X[0-9]+'
+            BRANCH=main; TITLE="1.7.10 Forge"; MC="Minecraft 1.7.10 (Forge)"; PORT=1; SINCE=999999
             TESTS=(build/test-results/test build/test-results/test25); RETEST=(test test25) ;;
         1.12.2)
             DIR=port/1.12.2; ARGS=(build); LIBS=port/1.12.2/build/libs; SUFFIX=-mc1.12.2-ce; HEAD_RE='X[0-9]+\.[0-9]+'

@@ -1,0 +1,1 @@
+# hotel (client): its mixins, a line each: early|late common|client <class in mixins.early or mixins.late> (MixinLists)

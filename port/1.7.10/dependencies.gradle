@@ -1,0 +1,28 @@
+// What the port needs beyond Minecraft, Forge and UniMixins (the template's). The versions of core's libraries are
+// core/build.gradle.kts's: 26.2 has them with Minecraft (XZ in its own jar), 1.7.10 has none or too old ones (gson
+// 2.2.4), so they are shaded in and relocated (acup.gunfeel.shadow.*), only the classes the mod calls.
+dependencies {
+    // NTM 1.7.10 (release jar, deobfuscated by RFG for the dev runs): the tree's libs/mods/, not in git
+    // (.github/deps.tsv); the mod jar never contains it
+    devOnlyNonPublishable(rfg.deobf(project.files("../../libs/mods/HBM-NTM-.1.0.27_X5894.jar")))
+    // not transitive: JOML's Gradle metadata pulls in the Kotlin standard library for its Kotlin extensions
+    shadowImplementation("org.joml:joml:1.10.8") { transitive = false }
+    shadowImplementation("org.slf4j:slf4j-api:2.0.17") { transitive = false }
+    shadowImplementation("com.google.code.gson:gson:2.14.0") { transitive = false }
+    shadowImplementation("it.unimi.dsi:fastutil:8.5.18") { transitive = false }
+    shadowImplementation("org.tukaani:xz:1.10") { transitive = false }
+    // annotations only, not in the jar
+    compileOnly("org.jspecify:jspecify:1.0.0")
+    testCompileOnly("org.jspecify:jspecify:1.0.0")
+
+    // the tests run on the classes before shading: the libraries by their own names
+    testImplementation("org.joml:joml:1.10.8") { transitive = false }
+    testImplementation("org.slf4j:slf4j-api:2.0.17") { transitive = false }
+    testImplementation("com.google.code.gson:gson:2.14.0") { transitive = false }
+    testImplementation("it.unimi.dsi:fastutil:8.5.18") { transitive = false }
+    testImplementation("org.tukaani:xz:1.10") { transitive = false }
+
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
