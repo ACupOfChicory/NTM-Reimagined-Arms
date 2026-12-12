@@ -20,7 +20,6 @@ import com.hbm.render.model.ModelArmorBase;
 import acup.gunfeel.ai.SuitBendBase;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderBiped;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -175,15 +174,13 @@ public final class SuitBend {
         return out;
     }
 
-    /** core's quads drawn as they are, in the frame at hand */
+    /** core's quads drawn as they are, in the frame at hand (a display list each, ArmorInstances) */
     private static void quads(float[] q) {
-        if (q.length == 0) return;
-        Tessellator t = Tessellator.instance;
-        t.startDrawingQuads();
-        for (int k = 0; k < q.length; k += SuitBendBase.STRIDE) {
-            t.setNormal(q[k + 5], q[k + 6], q[k + 7]);
-            t.addVertexWithUV(q[k], q[k + 1], q[k + 2], q[k + 3], q[k + 4]);
-        }
-        t.draw();
+        acup.gunfeel.ArmorInstances.draw(q, SuitBendBase.STRIDE);
+    }
+
+    /** the cuts dropped (a resource reload: NTM's meshes are loaded anew) */
+    public static void forget() {
+        CUTS.clear();
     }
 }
