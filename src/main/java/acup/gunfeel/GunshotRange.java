@@ -18,7 +18,11 @@ public final class GunshotRange extends GunshotRangeBase {
 
     /** the range of this fire sound, blocks, cached (a shot asks every time) */
     public static float of(SoundEvent sound) {
+        //? if >=26 {
         return BY_SOUND.computeIfAbsent(sound, s -> of(s.location().getPath()));
+        //?} else {
+        /*return BY_SOUND.computeIfAbsent(sound, s -> of(s.getLocation().getPath()));
+        *///?}
     }
 
     /**

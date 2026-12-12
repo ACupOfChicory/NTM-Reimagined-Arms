@@ -37,7 +37,11 @@ public final class HbmMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
         // the mod's lines to their own file from the first of them (DebugLog)
+        //? if >=26 {
         acup.gunfeel.DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.isProduction());
+        //?} else {
+        /*acup.gunfeel.DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.production);
+        *///?}
         try {
             String hbm = null, range = "";
             for (ModInfo m : LoadingModList.get().getMods()) {

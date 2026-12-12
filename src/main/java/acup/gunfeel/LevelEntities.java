@@ -67,7 +67,11 @@ public final class LevelEntities implements EntityView {
         // the game's own walk of all its entities: a body made for the tagged only
         int n = 0;
         for (Entity e : ((net.minecraft.server.level.ServerLevel) level).getAllEntities())
+            //? if >=26 {
             if (e instanceof LivingEntity && e.entityTags().contains(tag)) {
+            //?} else {
+            /*if (e instanceof LivingEntity && e.getTags().contains(tag)) {
+            *///?}
                 if (n < out.length) out[n] = EntityBody.of(e);
                 n++;
             }

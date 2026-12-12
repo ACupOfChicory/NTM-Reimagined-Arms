@@ -15,7 +15,11 @@ final class TraceClient {
         Trace.client(() -> {
             var level = Minecraft.getInstance().level;
             return level == null ? -1L : level.getGameTime();
+        //? if >=26 {
         }, () -> Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        //?} else {
+        /*}, () -> Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        *///?}
         GunClock.use(TraceClient::nanos);
         // a scenario writes only what it plays, from the start (TraceScenario)
         if (Trace.ON && !System.getProperty("ntmgunfeel.scenario", "").isBlank()) Trace.scenario = true;
@@ -26,7 +30,11 @@ final class TraceClient {
     private static synchronized long nanos() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return last == Long.MIN_VALUE ? 0L : last;
+        //? if >=26 {
         double ticks = mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        //?} else {
+        /*double ticks = mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false);
+        *///?}
         long now = Math.round(ticks * 50_000_000.0);
         if (now > last) last = now;
         return last;

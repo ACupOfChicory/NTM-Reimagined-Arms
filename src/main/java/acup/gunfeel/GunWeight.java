@@ -81,7 +81,12 @@ public final class GunWeight extends GunWeightBase {
         float r = (float) speed.getValue() / walking;
         float m = e.getFovModifier();
         float m0 = m * (float) ((r / g + 1.0) / (r + 1.0) * (1.0 - acup.gunfeel.shock.ShockServer.FOV * k));
+        //? if >=26 {
         e.setNewFovModifier(e.getNewFovModifier() + e.getFovScale() * (m0 - m));
+        //?} else {
+        /*// 1.21.1 scales the modifier by the FOV effects option after the event (GameRenderer.tickFov)
+        e.setNewFovModifier(e.getNewFovModifier() + (m0 - m));
+        *///?}
     }
 
     /** Client: the tooltip's line, the class and what it costs in speed (the client key {@code gunWeightTooltip}). */

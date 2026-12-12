@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
 import acup.gunfeel.compat.Compat;
-//~ import acup.gunfeel.compat.CompatClient;
+import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import net.neoforged.api.distmarker.Dist;
@@ -69,16 +69,16 @@ public final class GunFeelMod {
             acup.gunfeel.fire.FireLumps.register();
         }
         if (Feature.OVERHEAT.on() && dist.isClient()) acup.gunfeel.heat.client.OverheatClient.init();
-        //~ GunWeight.register();
+        GunWeight.register();
         acup.gunfeel.ai.AiPose.register(modBus);
         BalanceRecipes.register(modBus);
         GunMechanismRecipes.register(modBus);
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class,
                     e -> e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ModelHitClient.clear()));
-            //~ CompatClient.init();
-            //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, GunWeight::tooltip);
-            //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class, GunWeight::fov);
+            CompatClient.init();
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, GunWeight::tooltip);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class, GunWeight::fov);
             ServerSettingsClient.init();
             // the balance's gun lines on this side's receivers too, by the server's setting while connected to one
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class,
@@ -186,7 +186,7 @@ public final class GunFeelMod {
         // the machines' bullet shapes in the jar: their index read meanwhile
         ShapePack.preload();
         BlockDump.registerIfAsked();
-        //~ TraceHooks.register(dist);
+        TraceHooks.register(dist);
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> {
             // not optional: the mod is needed on both sides, so NeoForge turns away a client without it from a server
             // with it and the other way round. The channel's version is the mod's build (515+mc26.2, from git), so a
@@ -202,7 +202,7 @@ public final class GunFeelMod {
                     //~ else HitReports.untracked(p);
                 });
                 //~ toClient(r, done, BulletStopPayload.TYPE,BulletStopPayload.CODEC,(p,ctx)->ctx.enqueueWork(()->Tracers.stop(p)));
-                //~ toClient(r, done, HelloPayload.TYPE, HelloPayload.CODEC, (p, ctx) -> CompatClient.hello(p));
+                toClient(r, done, HelloPayload.TYPE, HelloPayload.CODEC, (p, ctx) -> CompatClient.hello(p));
                 toClient(r, done, ImpactHolePayload.TYPE,ImpactHolePayload.CODEC,(p,ctx)->{
                     //~ if(Feature.TRACERS.on())ctx.enqueueWork(()->Tracers.impact(p));
                 });

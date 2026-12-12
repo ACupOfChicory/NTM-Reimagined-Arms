@@ -28,7 +28,11 @@ public final class GunFeel {
             ModelHitClient.frame();
             ModelHitClient.diagnostics();
             ArmorInstances.frame();
+            // charlie's: a gun drawn at once (InstantSwitch), as the shared init has it
+            if (acup.gunfeel.compat.Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(net.minecraft.client.Minecraft.getInstance().player);
         });
+        // charlie's: the turn the player sees sent with a gun key and while a fire key is held (ClickAim)
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> ClickAim.frame());
         // bravo's: NTM's suits by the GPU, taken in the level's entity pass and drawn after it
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, ArmorInstances::stage);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {

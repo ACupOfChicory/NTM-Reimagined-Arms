@@ -23,6 +23,8 @@ public interface LocalPlayerAccess {
     @Accessor("lastOnGround")
     boolean gunfeel$lastOnGround();
 
+    //? if >=26 {
     @Accessor("lastHorizontalCollision")
     boolean gunfeel$lastHorizontalCollision();
+    //?}
 }
