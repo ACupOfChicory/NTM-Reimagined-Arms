@@ -3,7 +3,6 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-AmmoLockKey.java	95	Identifier
 ArmorInstances.java	418	26.2 only: 1.21.1 draws through versions/1.21.1-de ArmorInstances
 BeamServer.java	226	as is
 BeamTurrets.java	133	as is
