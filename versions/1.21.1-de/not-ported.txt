@@ -1,0 +1,4 @@
+# Shared files 1.21.1 does not need (not "not yet": that is pending-<part>.txt). The node never builds them.
+# One a line: <path under src/main/java/acup/gunfeel/><TAB><part: alpha|bravo|charlie|delta|echo><TAB><why, one line>
+# A part takes the file's line out of its pending list and writes it here, in the same commit. PendingListsTest: the
+# file is there, the part is one of the five, a reason is given, and the file is in no pending list.
