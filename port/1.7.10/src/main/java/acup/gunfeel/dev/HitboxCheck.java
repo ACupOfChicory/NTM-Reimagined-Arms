@@ -42,6 +42,7 @@ public final class HitboxCheck {
         c.kept();
         c.sent();
         c.report();
+        c.mesh();
         for (String w : c.wrong) LOG.error("wrong: {}", w);
         if (!c.wrong.isEmpty()) throw new AssertionError(c.wrong.size() + " wrong");
     }
@@ -109,6 +110,21 @@ public final class HitboxCheck {
         is("every bullet reported", acup.gunfeel.HitReport.MAX_ENTRIES, bullets);
         is("more than one packet", true, packets.size() > 1);
         is("a packet fits, " + largest + " bytes", true, largest <= 32_767 - 256);
+    }
+
+    // a mesh from a client: the largest fits a packet; one whose id is not its hash is refused, a true one kept
+    private void mesh() {
+        java.util.Random r = new java.util.Random(1710);
+        float[] most = new float[acup.gunfeel.ModelMesh.MAX_TRIANGLES * 9];
+        for (int i = 0; i < most.length; i++) most[i] = r.nextFloat();
+        long id = new acup.gunfeel.ModelMesh(most).id();
+        int size = acup.gunfeel.ModelMeshPayload.size(new acup.gunfeel.ModelMeshPayload(id, most));
+        is("the largest mesh fits a packet, " + size + " bytes", true, size <= 32_767 - 256);
+        float[] one = {0, 0, 0, 1, 0, 0, 0, 1, 0.5F};
+        long oneId = new acup.gunfeel.ModelMesh(one).id();
+        java.util.UUID player = java.util.UUID.randomUUID();
+        is("a mesh under another id refused", false, new acup.gunfeel.ModelMeshPayload(oneId + 1, one).receive(player));
+        is("a true mesh kept", true, new acup.gunfeel.ModelMeshPayload(oneId, one).receive(player) && acup.gunfeel.ModelMesh.get(oneId) != null);
     }
 
     private void sent() {

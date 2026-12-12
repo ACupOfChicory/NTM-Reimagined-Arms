@@ -8,9 +8,23 @@ SpawnLerp.java, mixin/mc/MixinSpawnLerp.java, mixin/mc/VanillateEntityAccess.jav
 GpuInstancerModel.java, GpuPoseAccess.java, VanillatePose.java, mixin/MixinGpuEntityGeometry.java, mixin/mc/MixinGpuInstancerModel.java, mixin/mc/MixinGpuPoseShadow.java	base	the poses of mobs that Flywheel and Vanillate draw on the GPU: neither is on 1.7.10, every mob is drawn by its own model
 mixin/mc/MixinFlywheelFrame.java	base	a measure of Flywheel's frame (Perf): there is no Flywheel on 1.7.10
 mixin/mc/MixinSodiumRebuilds.java	base	a stand's count of the sections 26.2's Sodium builds again, nothing in the game: 1.7.10 has no such Sodium (Angelica's renderer has classes of its own)
-SleepingCasing.java, mixin/CasingInstanceAccess.java	base	NTM 1.7.10 has no particle group for its casings (com.hbm.particle.CasingParticleGroup): each is a particle that draws itself
 ModRegistrar.java	base	the mod's namespace in NTM's registrar (NeoForgeRegistrar): 1.7.10's items are registered with Forge's GameRegistry, no one subscribes
 McApi.java	base	the names that differ between 26.2 and 1.21.1 in one source: this port's code calls 1.7.10's own
+mixin/MixinSpectatorHud.java, MixinSpectatorKeys.java, MixinSpectatorGun.java, SpectatorGuns.java	spectator	1.7.10 has no spectator mode
+mixin/mc/MixinAlexPostEffects.java, MixinAlexRenderSetup.java	compat	for the Citadel port Alex's mods use on 26.2
+compat/PunchyCompat.java, compat/PunchyMovesCompat.java, mixin/mc/MixinPunchyMovesEngine.java	compat	Punchy is not on 1.7.10
+mixin/mc/MixinDeltaTimer.java, mixin/mc/MixinTracePartialTick.java	trace	the trace's fixed step and frozen mobs of 26.2's stands; the trace itself (TraceHooks) is there
+mixin/MixinClientRegistry.java	hud	NTM 1.7.10 has no such class: a gun's HUD and crosshair are drawn in ItemGunBaseNT.renderHUD
+mixin/mc/MixinHandBob.java	walkSway	NTM 1.7.10 bobs its gun itself: that bob is left out in MixinItemRenderWeaponBase; the game's bob of the hands is there only when a mod draws the gun in the vanilla hand
+GunFeel.java (onRenderHand)	hideOffhand	1.7.10 has no off hand
+compat/HbmMixinPlugin.java, HbmMixinErrors.java, MixinProbe.java, ApiProbe.java	compat	the check of every mixin against an NTM other than the tested one: such an NTM is warned of on the title screen, nothing is turned off for it
+ArmLayers.java	arms	on 1.7.10 only the chestplate sits on an arm and is drawn; other mods' layers do not exist there
+mixin/MixinHbmVisual.java	casings	the casings NTM draws with Flywheel: there is no Flywheel on 1.7.10, NTM draws every casing itself
+mixin/CasingInstanceAccess.java	casings	NTM 1.7.10 has no record of a casing apart from its particle: CasingBody, mixed into the particle (MixinCasingDraw), tells its config
+water/WaterParticle.java	water	a bubble that pops has no frames and no sound of its own in 1.7.10: the bubble swells and goes, in silence
+water/WaterLevelView.java	water	1.7.10 has no sound of a fast splash (entity.player.splash.high_speed): the player's splash, lower
+water/WaterEvents.java	water	NTM 1.7.10's bullets do not move by themselves on the client: no events of a client's bullet (fire, tick), only the tracers' (WaterFx.tracerEvent, tracerTick); listeners get core's LiquidEvents.Hit, there is no event in the game's types
+water/WaterParticle.java	stands	the stand's log of one particle's frames (watchKind, WATCH)
 
 # golf: beams
 BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
@@ -40,3 +54,10 @@ BalanceGuns.java, GunWeight.java	balance	guns only this NTM has (gun_henry_count
 BalanceKit.java	balance.vanilla0	the armour bar still shows the combat sets' points: on 1.7.10 they are a final field of the piece, not an attribute; a hit of the formula does not count them
 BalanceKit.java	balance.vanilla0	there is no armour toughness on 1.7.10, so none is taken off or given back
 mixin/MixinArmorAbilities.java	armour	the tooltip's levels of the effects are not cut: 1.7.10's NTM names the effects without their levels
+
+# delta: hitboxes
+mixin/MixinGlyphidModelHits.java	hitbox	26.2 NTM's Flywheel visual of a glyphid (GlyphidVisual); 1.7.10's RenderGlyphid draws ResourceManager.glyphid's OBJ parts, whose poses the client's capture takes as any NTM mesh (K3)
+mixin/MixinMobObjModelHits.java	hitbox	26.2 NTM's Flywheel visual of an OBJ mob (MobObjVisual); 1.7.10 has no Flywheel, its OBJ mobs' poses are the client's capture of NTM's meshes (K3)
+mixin/mc/MixinEntityModelBox.java	hitbox	26.2 getBoundingBox() is a method; 1.7.10's boundingBox is a field read by NTM's bullet, wrapped where it reads it (MixinProjectileModelQuery)
+mixin/mc/MixinParticleStandFlywheel.java	hitbox	times Flywheel's frame for the particle stand; 1.7.10 has no Flywheel
+mixin/mc/MixinSkinLayerVisualizer.java	hitbox	Flywheel's visualizer registry for 3D Skin Layers; 1.7.10 has neither

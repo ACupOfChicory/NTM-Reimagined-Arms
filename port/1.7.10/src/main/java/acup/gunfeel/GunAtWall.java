@@ -170,7 +170,7 @@ public final class GunAtWall {
     // the eye, as the game's camera has it in first person (EntityRenderer.orientCamera)
     private static Vector3d eye(EntityPlayerSP p) {
         float t = ItemRenderWeaponBase.interp;
-        return new Vector3d(p.prevPosX + (p.posX - p.prevPosX) * t, p.prevPosY + (p.posY - p.prevPosY) * t - (p.yOffset - 1.62F),
+        return new Vector3d(p.prevPosX + (p.posX - p.prevPosX) * t, p.prevPosY + (p.posY - p.prevPosY) * t - (p.yOffset + ProneCamera.down(t) - 1.62F),
                 p.prevPosZ + (p.posZ - p.prevPosZ) * t);
     }
 

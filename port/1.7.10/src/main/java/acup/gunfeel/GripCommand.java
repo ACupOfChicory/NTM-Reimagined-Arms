@@ -8,9 +8,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 
+import acup.gunfeel.compat.CompatClient;
+import acup.gunfeel.compat.Feature;
+import net.minecraft.client.Minecraft;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
+import net.minecraft.network.play.client.C01PacketChatMessage;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.client.ClientCommandHandler;
@@ -18,6 +22,8 @@ import net.minecraftforge.client.ClientCommandHandler;
 /**
  * /gunfeel: the player's own settings, in this game's config file. A client's command, as on 26.2
  * (RegisterClientCommandsEvent): a server's would change the server's copy of them. Named only past a client check.
+ * 1.7.10 has one command a name, and the client's hides the server's: a subcommand that is not here goes on to the
+ * server, as in 26.2.
  */
 public final class GripCommand extends CommandBase {
     /** a subcommand: what it does with the words after its name, and the words it offers */
@@ -32,6 +38,8 @@ public final class GripCommand extends CommandBase {
     private final Map<String, Sub> subs = new LinkedHashMap<>();
 
     public GripCommand() {
+        subs.put("status", (to, args) -> CompatClient.status(to));
+        if (!Feature.ARMS.on()) return;
         subs.put("hitvolume", GripCommand::hitVolume);
         subs.put("botrungait", new Sub() {
             @Override public void run(ICommandSender to, String[] args) { runGait(to, args); }
@@ -40,6 +48,17 @@ public final class GripCommand extends CommandBase {
         subs.put("quality", new Sub() {
             @Override public void run(ICommandSender to, String[] args) { quality(to, args); }
             @Override public Iterable<String> offers() { return new TreeSet<>(Config.PRESETS.keySet()); }
+        });
+        subs.put("armdebug", (to, args) -> {
+            Arms.debugArms = !Arms.debugArms;
+            say(to, Arms.debugArms ? "Отладка рук включена: каждый кадр пишется в лог ([armdebug])" : "Отладка рук выключена");
+        });
+        subs.put("testlog", (to, args) -> TestLogClient.toggle(to));
+        subs.put("clearholes", (to, args) -> say(to, "Дырки убраны: " + Tracers.clearHoles()));
+        subs.put("holedebug", (to, args) -> {
+            Tracers.debugHoles = !Tracers.debugHoles;
+            PassableClip.debug = Tracers.debugHoles;
+            say(to, Tracers.debugHoles ? "Отладка дырок включена: каждое попадание пишется в лог ([holedebug])" : "Отладка дырок выключена");
         });
     }
 
@@ -66,8 +85,18 @@ public final class GripCommand extends CommandBase {
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
         Sub sub = args.length == 0 ? null : subs.get(args[0]);
+        if (sub == null && args.length > 0) {
+            toServer(args);
+            return;
+        }
         if (sub == null || args.length > 2) throw new WrongUsageException(getCommandUsage(sender));
         sub.run(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+    }
+
+    // apart: the command's check runs it on a dedicated server too, which has no Minecraft
+    private static void toServer(String[] args) {
+        var player = Minecraft.getMinecraft().thePlayer;
+        if (player != null) player.sendQueue.addToSendQueue(new C01PacketChatMessage("/gunfeel " + String.join(" ", args)));
     }
 
     @Override
