@@ -92,6 +92,8 @@ public final class Wiring implements Ports {
         put(MainHand.class, new GameMainHand());
         // the HUD and the ammo menu (K6): NTM's reads, on either side
         put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
+        // the model hitboxes (K3)
+        put(ModelContours.Failures.class, ex -> ModelHitLog.event("client", "contour_failed", null, ex::toString));
         if (client) {
             put(RenderPort.class, RenderPortClient.port());
             put(GunAnimState.class, new NtmAnimState());
@@ -101,6 +103,8 @@ public final class Wiring implements Ports {
         // ---- AI and the bots (charlie)
         // a mob's navigation, legs and look, its stance and turn (the mod's legs for an AI mob: ai.AiMoveControl)
         put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
+        // a block state's voxel for the AI's map (ai.BlockClasses)
+        put(acup.gunfeel.ai.AiBlockKindsBase.Staff.class, new acup.gunfeel.ai.AiBlockKinds.Voxels());
 
         // ---- hitboxes, armour models (delta)
 

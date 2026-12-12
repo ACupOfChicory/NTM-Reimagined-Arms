@@ -61,6 +61,22 @@ mixin/MixinMobObjModelHits.java	hitbox	26.2 NTM's Flywheel visual of an OBJ mob 
 mixin/mc/MixinEntityModelBox.java	hitbox	26.2 getBoundingBox() is a method; 1.7.10's boundingBox is a field read by NTM's bullet, wrapped where it reads it (MixinProjectileModelQuery)
 mixin/mc/MixinParticleStandFlywheel.java	hitbox	times Flywheel's frame for the particle stand; 1.7.10 has no Flywheel
 mixin/mc/MixinSkinLayerVisualizer.java	hitbox	Flywheel's visualizer registry for 3D Skin Layers; 1.7.10 has neither
+
+# hotel: the model hitboxes on the client (K3)
+MobObjPose.java, ModelPoseLayout.java, mixin/MixinMobModelHits*, mixin/GlyphidGeometryAccess*	model hitboxes	a mob's pose out of Flywheel's and Vanillate's instances: 1.7.10 draws every mob itself, its pose is taken there (ModelPoseCapture)
+ModelHitState.java, mixin/mc/MixinModelHitState*	model hitboxes	1.7.10 has no render states: the renderer is given the mob
+mixin/mc/ModelPartAccess*	model hitboxes	a ModelRenderer's cubes and children are public; a cube's faces: ModelBoxAccess
+mixin/MixinWholeModelGuns*	arms	NTM 1.7.10's loaders have the same four methods for every gun: MixinWavefrontParts
+mixin/mc/MixinDragonModelHit*	model hitboxes	RenderDragon is a RendererLivingEntity: MixinLivingModelHits
+SkinLayerGeometry.java	model hitboxes	the mod 3D Skin Layers is not there for 1.7.10
+ModelBodyGeometry.java	model hitboxes	its cases are mobs 1.7.10 has not (the breeze's wind); the slime's shell is ModelPoseCapture's
+ParticleStand*	stands	the stands are 1.7.10's own (src/dev)
+NtmMeshHits.java	model hitboxes	a block a mob wears or carries (the enderman's, a mooshroom's mushrooms) is not in its hitbox
+GpuModelHits.java	mesh	it reads the shapes Flywheel (CrankShaft) draws on the card; 1.7.10 has neither, every mob and machine goes through GL's matrix and DrawCapture or the hitboxes see it there
+mixin/MixinGpuEntityGeometry, mixin/mc/MixinGpuPoseShadow, MixinGpuInstancerModel, MixinVanillateModelHit	mesh	Flywheel only (GpuModelHits)
+mixin/MixinHbmVisual	mesh	it makes NTM's renderers draw the parts they leave to Flywheel while RenderedMesh reads them; 1.7.10's renderers draw all of it themselves
+RenderedMesh.java	mesh	a machine taken a piece at a time (MeshShapes) has its renderer run in one piece on the game's thread: 1.7.10's renderers read the world and draw at once
+MeshShapes.java	mesh	fill, shell, Sample and Shown, and the stand's checks of the shape cache: only 26.2's stands and tests call them; the code is core's (ShapeFill, ShapeSampler)
 gas/GasPoison.java	gas	the poisoned biome: a cell the mustard turned is not painted, its plants do not wither, and its random tick and bone meal (mixin/mc/MixinPoisonTick, the BonemealEvent) are left as they are; 1.7.10 has no biome of ours to paint with. The ground's sums run as on 26.2
 gas/GasServer.java	gas	the darkness of a strong dose: 1.7.10 has no such effect, only the nausea is given. The phosgene's smell is told in the chat (no line over the hotbar)
 gas/GasGrenades.java	gas	the burst of a GL-54 grenade's bullet by its hit is the GL-54's to call (G7), with core's GasGrenadesBase.burst
@@ -70,3 +86,17 @@ mixin/MixinRadonTomb.java	gas	waits for EuphImmunity (balance, F2)
 smoke/client/SmokeRender.java	smoke	the fold of the transparency chain's layers (smoke_fold.fsh, smoke_alpha.fsh) and the composites into its targets (smoke_composite.fsh with CHAIN_MAIN, CHAIN_GLASS): 1.7.10 has no Fabulous graphics
 smoke/client/SmokeSlices.java	smoke	smoke behind glass and water is drawn over them: they write no depth on 1.7.10 (the volume draws them again into a copy of the depth, the slices do not)
 mixin/MixinMiniNukeTorex.java	nuke	NTM 1.7.10's torex is another simulation (always of scale 1.5, drawn scaled): the small cloud runs by a copy of 26.2's (nuke/client/MiniTorex), and starts anew for a player who comes to it late (no birth time is sent)
+mixin/FireLingerAccess.java	fire	no accessor: 1.7.10 reads the width and height of NTM's lingering fire off its data watcher (11 and 12), FireOver.width and height
+
+# delta: the bots on the client
+mixin/mc/MixinBotExtract.java	ai	1.7.10 has no render states: the frame is worked out as the bot's draw starts and held through it (ai/client/BotRender, MixinBotRender)
+mixin/mc/MixinBotRenderData.java	ai	no render states: the frame is held through the draw (BotRender)
+ai/client/BotRenderData.java	ai	no render states: the frame is held through the draw (BotRender)
+ai/client/BotAnimation.java	ai	its ends are ai/client/BotRender (the frame, yaws, walk, pose, hand) on the mob as it is drawn
+fire/FireGpuLight.java, mixin/mc/MixinFireGpuLightShaders.java	fire	the fires' light mixed into the terrain's shaders: 1.7.10 draws its chunks without any, and Angelica's are its own; the fires light the world through the blocks' light (FireBlockLight: core's held lights, the sections round one built again when it changes)
+fire/FireLdl.java, fire/FireLdlBehavior.java	fire	the light through LambDynamicLights: there is no such mod; "-Dntmgunfeel.fireLight" knows auto, own and none
+fire/FireFlywheelLight.java, mixin/mc/MixinFireSodiumLight.java	fire	the light in Flywheel's and Sodium's own caches: neither mod is there; Angelica's cache takes it in MixinFireLightSlice
+mixin/mc/MixinFireLightCoords.java, mixin/mc/MixinFireEntityLight.java	fire	one mixin here, MixinFireLight: 1.7.10 asks blocks', mobs' and particles' light of one method
+fire/FireStand.java	fire	the dev runs' pictures and timings of the fire, and the same methods of VoxelFire, FireStream and FireDraw
+fire/FireTuneScreen, fire/FireKeys	fire	the dev runs' sliders; their file config/ntmgunfeel-fire-tune.txt is read as on 26.2
+fire/CpuCubes.java	fire	the cubes' own thread only with Angelica, which keeps a block's bounds for each thread; without it the game has one copy of them, and the cubes move on the game's thread

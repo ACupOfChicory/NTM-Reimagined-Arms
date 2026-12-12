@@ -24,6 +24,12 @@ public interface TessellatorAccess {
     @Accessor("drawMode")
     int gunfeel$mode();
 
+    @Accessor("hasTexture")
+    boolean gunfeel$hasTexture();
+
+    @Accessor("hasColor")
+    boolean gunfeel$hasColor();
+
     @Accessor("isDrawing")
     boolean gunfeel$drawing();
 

@@ -1,3 +1,12 @@
 # delta (hitboxes, armour models): its mixins, a line each: early|late common|client <class in mixins.early or mixins.late> (MixinLists)
 late common MixinProjectileModelQuery
 early common MixinGunHitServer
+early client MixinProneSwim
+early client MixinAiProneRender
+early client MixinBotPose
+early client MixinProneSneak
+early client MixinBotYaw
+early client MixinBotRender
+early client MixinBotModel
+late client MixinBotSuitFit
+late client MixinSuitBend

@@ -51,6 +51,31 @@ early client TextureMapAccess
 late client MixinLegoClient
 late client MixinMuzzleFlash
 late client MixinRenderBulletMK4
+# the model hitboxes on the client, F3+B's view of them, a gun's hit without the view's tilt (K3)
+early client DownloadedTextureAccess
+early client MixinEntitiesPass
+early client MixinForgeMeshHits
+early client MixinGunHitTilt
+early client MixinHurtStatus
+early client MixinLivingModelHits
+early client MixinModelHitboxDebug
+early client MixinModelPart
+early client MixinTextureManager
+early client ModelBoxAccess
+late client MixinNtmMeshHits
+# block and model shapes (mesh): what a block entity's renderer draws, kept instead of drawn
+early client AbstractTextureAccess
+early client DynamicTextureAccess
+early client MixinForgeModelCapture
+early client MixinItemRendererCapture
+early client MixinModelRendererCapture
+early client MixinRenderItemCapture
+early client MixinRenderManagerCapture
+early client MixinTessellatorCapture
+early client TextureManagerAccess
+late client MixinAnimatedModelCapture
+late client MixinColladaLists
+late client MixinNtmModelCapture
 # smoke, gas, the mini nuke's cloud (K5)
 early client MixinGasSprint
 early client MixinSmokeFog
@@ -58,3 +83,17 @@ early client MixinSmokeGlass
 late client MixinGasAim
 late client MixinMiniNukeFx
 late client MixinMiniNukeTorex
+# fire (K4)
+early client MixinEntityFireLook
+early common MixinFireBlockChange
+early client MixinFireLight
+early client MixinFireLightSlice
+early client MixinLavaTrail
+early client MixinLivingLerp
+early client MixinOtherPlayerLerp
+late client MixinBulletLerp
+late client MixinFireAshes
+late client MixinFireBullet
+late client MixinFireCompose
+late client MixinFireFlame
+late client MixinFireLinger

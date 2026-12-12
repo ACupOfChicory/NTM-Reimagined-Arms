@@ -48,13 +48,13 @@ class BlockQuadsTest {
     void aSpritesFirstFrame() {
         BufferedImage strip = new BufferedImage(16, 64, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) strip.setRGB(x, y, x == 3 && y == 5 ? 0 : 0xFF112233);
-        BlockSprites.Pixels p = BlockSprites.frame(strip);
+        BlockSprites.Pixels p = BlockSprites.of(SpritePixels.frame(strip));
         assertEquals(16, p.height());
         assertTrue(p.seeThrough());
         assertTrue(p.transparent(3, 5));
         assertFalse(p.transparent(5, 3));
-        assertEquals(3, BlockSprites.pixel(0.25F + 3.5F / 64F, 0.25F, 0.5F, 16));
-        assertEquals(15, BlockSprites.pixel(0.5F, 0.25F, 0.5F, 16));
-        assertEquals(-1, BlockSprites.pixel(0.5F, 0.25F, 0.25F, 16));
+        assertEquals(3, SpritePixels.pixel(0.25F + 3.5F / 64F, 0.25F, 0.5F, 16));
+        assertEquals(15, SpritePixels.pixel(0.5F, 0.25F, 0.5F, 16));
+        assertEquals(-1, SpritePixels.pixel(0.5F, 0.25F, 0.25F, 16));
     }
 }

@@ -65,6 +65,7 @@ public final class AmmoCheck {
     private final World level;
     private final int x, z;
     private final List<String> wrong = new ArrayList<>();
+    private final List<Entity> mobs = new ArrayList<>();
 
     private AmmoCheck(World level) {
         this.level = level;
@@ -74,15 +75,20 @@ public final class AmmoCheck {
 
     public static void run(MinecraftServer server) throws Exception {
         AmmoCheck c = new AmmoCheck(server.worldServerForDimension(0));
-        c.magazines();
-        c.press();
-        c.bag();
-        c.lock();
-        c.duplex();
-        c.rubber();
-        c.shock();
-        c.nuclear();
-        c.fritz();
+        try {
+            c.magazines();
+            c.press();
+            c.bag();
+            c.lock();
+            c.duplex();
+            c.rubber();
+            c.shock();
+            c.nuclear();
+            c.fritz();
+        } finally {
+            // the world is saved: a check that broke off leaves no mob of its own in the other checks' way
+            for (Entity m : c.mobs) m.setDead();
+        }
         if (!c.wrong.isEmpty()) throw new AssertionError(String.join("\n", c.wrong));
     }
 
@@ -407,6 +413,7 @@ public final class AmmoCheck {
         m.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(1000);
         m.setHealth(1000F);
         level.spawnEntityInWorld(m);
+        mobs.add(m);
         return m;
     }
 

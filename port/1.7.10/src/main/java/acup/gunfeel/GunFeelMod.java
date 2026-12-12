@@ -13,6 +13,8 @@ import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.CompatRange;
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.fire.FireLumpsPayload;
+import acup.gunfeel.fire.StickyFuelPayload;
 import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.hitmarker.DamageFrom;
 import acup.gunfeel.hitmarker.HitMarkerPayload;
@@ -75,15 +77,23 @@ public final class GunFeelMod {
 
         // golf: GL-54
 
+        // ---- AI and the bots (charlie)
+        acup.gunfeel.ai.AiEvents.register();
+
         // ---- base (foxtrot)
         Prone.register();
         // ---- the client's (hotel)
         DamageFrom.register();
+        // the jar's shapes of NTM's machines, read on a thread of its own (K2b)
+        ShapePack.preload();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         // ---- fire, smoke, gas (alpha)
         acup.gunfeel.smoke.SmokeNet.register();
         acup.gunfeel.gas.GasSetup.register();
+        acup.gunfeel.fire.StickyFuel.register();
+        acup.gunfeel.fire.FireLumps.register();
+        acup.gunfeel.fire.FireSupport.register();
         payloads();
         Net.init();
         CompatRange.init();
@@ -92,6 +102,11 @@ public final class GunFeelMod {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            // ---- the bots on the client (delta)
+            if (acup.gunfeel.compat.Feature.MOB_AI.on()) {
+                ArmorInstances.init();
+                acup.gunfeel.ai.client.AiDebugClient.init();
+            }
             // the prone key, the NTM warning, /gunfeel (hotel, the hands)
             if (Feature.PRONE.on()) ProneClient.registerClient();
             CompatClient.init();
@@ -145,13 +160,17 @@ public final class GunFeelMod {
 
         // ---- AI and the bots (charlie)
         Net.register(acup.gunfeel.ai.AiPose.KIND);
-        // (its sending to a player who starts to see a bot: an event, here till the part has a place of its own to start)
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
+        // the debug views' and the call-outs' packets (delta: the client's side; charlie sends them)
+        Net.register(acup.gunfeel.ai.AiBotsPayload.KIND);
+        Net.register(acup.gunfeel.ai.AiCellsPayload.KIND);
+        Net.register(acup.gunfeel.ai.AiRoomsPayload.KIND);
+        Net.register(acup.gunfeel.ai.AiVoicePacket.KIND);
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
 
         // ---- fire, smoke, gas (alpha)
+        Net.register(StickyFuelPayload.KIND, FireLumpsPayload.KIND);
         Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
         Net.register(acup.gunfeel.gas.GasPayloads.kinds());
     }
