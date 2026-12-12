@@ -59,7 +59,11 @@ public final class Spread {
         if (log) {
             Long last = LOGGED.put(e, e.level().getGameTime());
             if (last == null || last != e.level().getGameTime())
+                //? if >=26 {
                 acup.gunfeel.WorldLog.at(e.level(), -1, "spread", "who", e.getPlainTextName(), "gun", gun, "aim", aim, "crawl", l[5] != 0F,
+                //?} else {
+                /*acup.gunfeel.WorldLog.at(e.level(), -1, "spread", "who", e.getName().getString(), "gun", gun, "aim", aim, "crawl", l[5] != 0F,
+                *///?}
                         "sneak", l[6] != 0F, "sprint", e.isSprinting(), "air", inAir(e), "pace", l[1], "armor", l[2], "base", l[0], "mult", l[3],
                         "bloom", l[4], "total", total);
         }

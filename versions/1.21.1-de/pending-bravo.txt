@@ -5,31 +5,20 @@
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 AmmoLock.java	277	as is
 AmmoLockKey.java	95	Identifier
-AmmoLockPayload.java	18	Identifier
-AmmoSelectPayload.java	18	Identifier
 ArmorInstances.java	418	rewrite
-BeamLasers.java	116	as is
 BeamServer.java	226	as is
 BeamTurrets.java	133	as is
 BulletFx.java	382	Identifier
 BulletServer.java	444	rewrite
-BulletStopPayload.java	16	Identifier
 CasingCull.java	74	rewrite
 CasingInstances.java	207	rewrite
 GuiShapes.java	70	rewrite
-ImpactHolePayload.java	25	Identifier
 LegacyBullets.java	57	as is
-PierceSteps.java	79	as is
-RemoteShapes.java	9	as is
 RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
 RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
-SleepingCasing.java	6	as is
-Spread.java	89	as is
 Tracers.java	1342	rewrite
-ammo/AmmoBagOurs.java	19	Identifier
 ammo/Duplex.java	111	as is
 ammo/NewAmmo.java	114	Identifier
-ammo/RubberPayload.java	18	Identifier
 ammo/RubberServer.java	140	Identifier
 ammo/RubberSlug.java	75	as is
 ammo/client/RubberClient.java	61	rewrite
