@@ -3,62 +3,19 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-ai/AiAdapter.java	101	as is
-ai/AiBot.java	137	as is
-ai/AiBots.java	547	as is
-ai/AiBrain.java	6	as is
-ai/AiBunker.java	194	as is
-ai/AiClearing.java	59	as is
 ai/AiCommand.java	281	rewrite
-ai/AiCommander.java	183	as is
-ai/AiCrossing.java	150	as is
-ai/AiDebug.java	397	as is
-ai/AiEntry.java	209	as is
 ai/AiEvents.java	62	as is
-ai/AiGoal.java	45	as is
-ai/AiGrenades.java	414	as is
-ai/AiGrenadier.java	78	as is
-ai/AiGunner.java	454	as is
-ai/AiHatch.java	186	as is
-ai/AiHold.java	61	as is
-ai/AiHqMap.java	47	as is
-ai/AiIntel.java	38	as is
 ai/AiKitCommand.java	237	Identifier
-ai/AiMarksman.java	44	as is
-ai/AiMedic.java	52	as is
-ai/AiReports.java	41	as is
-ai/AiRoles.java	83	as is
 ai/AiShots.java	23	as is
-ai/AiSmoke.java	126	as is
-ai/AiSoldier.java	307	as is
 ai/AiSpawn.java	79	rewrite
-ai/AiSquads.java	144	as is
-ai/AiSupply.java	57	as is
-ai/AiThoughts.java	149	as is
-ai/AiUnderFire.java	101	as is
-ai/AiVoice.java	54	Identifier
-ai/AiWater.java	32	as is
-ai/StaffMove.java	112	as is
-ai/imitation/AiChoice.java	49	as is
 ai/imitation/FightLook.java	231	as is
 ai/imitation/FightRecorder.java	376	as is
 ai/imitation/Imitation.java	154	as is
 ai/imitation/ImitationCommand.java	64	as is
-gl54/Gl54Ammo.java	47	as is
 gl54/Gl54Client.java	77	rewrite
-gl54/Gl54Grenade.java	195	as is
-gl54/Gl54Gun.java	74	as is
-gl54/Gl54Items.java	87	Identifier
 gl54/Gl54LaserWorld.java	75	rewrite
-gl54/Gl54Range.java	135	as is
-gl54/GrenadeItem.java	21	as is
-gl54/GrenadeMagazine.java	191	as is
-gl54/GrenadeType.java	100	as is
 gl54/ItemRenderGl54.java	116	rewrite
-gl54/MagItem.java	119	rewrite
-gl54/MagMenu.java	164	rewrite
 gl54/MagScreen.java	34	rewrite
-gl54/MagStacks.java	80	as is
 gl54/MagTint.java	39	rewrite
 gl54/PressScreenExtras.java	132	rewrite
 gl54/PressSync.java	54	as is

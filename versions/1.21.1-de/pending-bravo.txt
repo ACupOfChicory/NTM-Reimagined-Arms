@@ -3,13 +3,11 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-AmmoLock.java	277	as is
 AmmoLockKey.java	95	Identifier
 ArmorInstances.java	418	rewrite
 BeamServer.java	226	as is
 BeamTurrets.java	133	as is
 BulletFx.java	382	Identifier
-BulletServer.java	444	rewrite
 CasingCull.java	74	rewrite
 CasingInstances.java	207	rewrite
 GuiShapes.java	70	rewrite
@@ -17,10 +15,6 @@ LegacyBullets.java	57	as is
 RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
 RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
 Tracers.java	1342	rewrite
-ammo/Duplex.java	111	as is
-ammo/NewAmmo.java	114	Identifier
-ammo/RubberServer.java	140	Identifier
-ammo/RubberSlug.java	75	as is
 ammo/client/RubberClient.java	61	rewrite
 mixin/CasingInstanceAccess.java	29	as is
 mixin/MixinAmmoBagOurs.java	24	as is

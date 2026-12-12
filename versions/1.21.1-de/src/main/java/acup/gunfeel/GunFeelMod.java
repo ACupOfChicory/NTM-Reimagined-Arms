@@ -41,7 +41,7 @@ public final class GunFeelMod {
         }
         // the GL-54 grenade launcher, the mod's first item of its own
         if (Feature.GL54.on()) {
-            //~ acup.gunfeel.gl54.Gl54Items.register(modBus);
+            acup.gunfeel.gl54.Gl54Items.register(modBus);
             //~ if (dist.isClient()) acup.gunfeel.gl54.Gl54Client.init(modBus);
         }
         acup.gunfeel.gas.GasSetup.init(modBus, dist);
@@ -49,16 +49,16 @@ public final class GunFeelMod {
         //~ if (dist.isClient()) acup.gunfeel.hitmarker.client.HitMarkerClient.init(modBus);
         // the 12 gauge electroshock shell
         if (Feature.SHOCK.on()) {
-            //~ acup.gunfeel.shock.ShockAmmo.register(modBus);
+            acup.gunfeel.shock.ShockAmmo.register(modBus);
             //~ if (dist.isClient()) acup.gunfeel.shock.client.ShockClient.init(modBus);
         }
         // the mod's other rounds for NTM's guns: the 12 gauge rubber slug, the Duplex 5.56 and 7.62, the nuclear .50
         if (Feature.RUBBER_SLUG.on()) {
-            //~ acup.gunfeel.ammo.RubberSlug.register(modBus);
+            acup.gunfeel.ammo.RubberSlug.register(modBus);
             //~ if (dist.isClient()) acup.gunfeel.ammo.client.RubberClient.init();
         }
-        //~ if (Feature.DUPLEX.on()) acup.gunfeel.ammo.Duplex.register(modBus);
-        //~ if (Feature.NUCLEAR_BMG50.on()) acup.gunfeel.ammo.NuclearBmg.register(modBus);
+        if (Feature.DUPLEX.on()) acup.gunfeel.ammo.Duplex.register(modBus);
+        if (Feature.NUCLEAR_BMG50.on()) acup.gunfeel.ammo.NuclearBmg.register(modBus);
         // Mister Topaz's and the Fritz turret's flame falls as the hand flamer's
         if (Feature.FLAMER_ARC.on()) acup.gunfeel.ammo.FlamerGravity.register(modBus);
         // a flamethrower's napalm and balefire stick to what they hit and keep it burning (StickyFuel)
@@ -83,7 +83,7 @@ public final class GunFeelMod {
             // the balance's gun lines on this side's receivers too, by the server's setting while connected to one
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class,
                     e -> {
-                        //~ if (Feature.BALANCE.on()) BalanceGuns.sync();
+                        if (Feature.BALANCE.on()) BalanceGuns.sync();
                     });
             GunFeel.init();
             HoleRender.register(modBus);
@@ -110,13 +110,13 @@ public final class GunFeelMod {
         // a vanilla blast (TNT, a creeper, a bed) near players: their suppression scale (NTM's: MixinSuppressionBlast)
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class,
                 e -> {
-                    //~ if (Feature.SUPPRESSION.on()) SuppressionServer.blast(e.getExplosion());
+                    if (Feature.SUPPRESSION.on()) SuppressionServer.blast(e.getLevel(), e.getExplosion());
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class,
                 e -> {
-                    //~ if (Feature.BULLETS.on()) BulletServer.tick();
+                    if (Feature.BULLETS.on()) BulletServer.tick();
                     //~ ServerSettingsPayload.tick(e.getServer());
-                    //~ if (Feature.BALANCE.on()) BalanceGuns.sync();
+                    if (Feature.BALANCE.on()) BalanceGuns.sync();
                     //~ acup.gunfeel.ai.imitation.Imitation.tick(e.getServer());
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class,
@@ -126,18 +126,18 @@ public final class GunFeelMod {
                         acup.gunfeel.smoke.SmokeClouds.serverTick(level);
                         acup.gunfeel.ai.TacticalMap.tickLevel(level);
                         acup.gunfeel.ai.AiTerrain.tickLevel(level);
-                        //~ acup.gunfeel.ai.AiBots.tick(level);
-                        //~ acup.gunfeel.ai.AiDebug.tick(level);
+                        acup.gunfeel.ai.AiBots.tick(level);
+                        acup.gunfeel.ai.AiDebug.tick(level);
                         //~ acup.gunfeel.ai.imitation.FightRecorder.tick(level);
                     }
                 });
         //~ acup.gunfeel.ai.AiEvents.register();
-        //~ acup.gunfeel.ai.AiUnderFire.init();
-        //~ HeadDamage.register();
-        //~ acup.gunfeel.hitmarker.HitMarkers.register();
-        //~ DamageCap.register();
-        //~ BalanceLog.register();
-        //~ BalanceKit.register();
+        acup.gunfeel.ai.AiUnderFire.init();
+        HeadDamage.register();
+        acup.gunfeel.hitmarker.HitMarkers.register();
+        DamageCap.register();
+        BalanceLog.register();
+        BalanceKit.register();
         //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
                 //~ e -> acup.gunfeel.ai.imitation.Imitation.started(e.getServer()));
         //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
@@ -162,18 +162,18 @@ public final class GunFeelMod {
                     if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
                         acup.gunfeel.ai.TacticalMap.forget(level);
                         acup.gunfeel.ai.AiTerrain.forget(level);
-                        //~ acup.gunfeel.ai.AiBots.forget(level);
-                        //~ acup.gunfeel.ai.AiSquads.forget(level);
-                        //~ acup.gunfeel.ai.AiGrenades.forget(level);
-                        //~ acup.gunfeel.ai.AiEntry.forget(level);
-                        //~ acup.gunfeel.ai.AiClearing.forget(level);
-                        //~ acup.gunfeel.ai.AiSupply.forget(level);
+                        acup.gunfeel.ai.AiBots.forget(level);
+                        acup.gunfeel.ai.AiSquads.forget(level);
+                        acup.gunfeel.ai.AiGrenades.forget(level);
+                        acup.gunfeel.ai.AiEntry.forget(level);
+                        acup.gunfeel.ai.AiClearing.forget(level);
+                        acup.gunfeel.ai.AiSupply.forget(level);
                     }
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent.class,
                 e -> {
                     acup.gunfeel.smoke.SmokeNet.forget(e.getEntity().getUUID());
-                    //~ acup.gunfeel.ai.AiDebug.forget(e.getEntity().getUUID());
+                    acup.gunfeel.ai.AiDebug.forget(e.getEntity().getUUID());
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,
                 e -> {
@@ -203,9 +203,9 @@ public final class GunFeelMod {
                 });
                 //~ toClient(r, done, BulletStopPayload.TYPE,BulletStopPayload.CODEC,(p,ctx)->ctx.enqueueWork(()->Tracers.stop(p)));
                 //~ toClient(r, done, HelloPayload.TYPE, HelloPayload.CODEC, (p, ctx) -> CompatClient.hello(p));
-                //~ toClient(r, done, ImpactHolePayload.TYPE,ImpactHolePayload.CODEC,(p,ctx)->{
+                toClient(r, done, ImpactHolePayload.TYPE,ImpactHolePayload.CODEC,(p,ctx)->{
                     //~ if(Feature.TRACERS.on())ctx.enqueueWork(()->Tracers.impact(p));
-                //~ });
+                });
                 //~ toClient(r, done, ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> ServerSettingsClient.receive(p));
                 toClient(r, done, ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> {
                     //~ if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverStood);
@@ -225,9 +225,9 @@ public final class GunFeelMod {
                         //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.stuck(p)));
                 //~ toClient(r, done, acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC,
                         //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.lumps(p)));
-                //~ toClient(r, done, acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> {
+                toClient(r, done, acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> {
                     //~ if (Feature.RUBBER_SLUG.on()) ctx.enqueueWork(() -> acup.gunfeel.ammo.client.RubberClient.confuse(p));
-                //~ });
+                });
                 toClient(r, done, acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> {
                             //~ if (Feature.GL54.on()) acup.gunfeel.gl54.PressSync.receive(p);
@@ -267,16 +267,16 @@ public final class GunFeelMod {
             r.playToServer(acup.gunfeel.smoke.SmokePayloads.Resync.TYPE, acup.gunfeel.smoke.SmokePayloads.Resync.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> acup.gunfeel.smoke.SmokeNet.resync(sp, p));
             });
-            //~ r.playToServer(AmmoSelectPayload.TYPE, AmmoSelectPayload.CODEC, (p, ctx) -> {
-                //~ if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)) AmmoLock.select(sp, p.config());
-            //~ });
+            r.playToServer(AmmoSelectPayload.TYPE, AmmoSelectPayload.CODEC, (p, ctx) -> {
+                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)) AmmoLock.select(sp, p.config());
+            });
             r.playToServer(acup.gunfeel.gl54.Gl54SelectPayload.TYPE, acup.gunfeel.gl54.Gl54SelectPayload.CODEC, (p, ctx) -> {
-                //~ if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp))
-                    //~ ctx.enqueueWork(() -> acup.gunfeel.gl54.GrenadeMagazine.select(sp, p.contents()));
+                if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp))
+                    ctx.enqueueWork(() -> acup.gunfeel.gl54.GrenadeMagazine.select(sp, p.contents()));
             });
             r.playToServer(acup.gunfeel.gl54.Gl54OffsetPayload.TYPE, acup.gunfeel.gl54.Gl54OffsetPayload.CODEC, (p, ctx) -> {
-                //~ if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp))
-                    //~ ctx.enqueueWork(() -> acup.gunfeel.gl54.Gl54Range.shift(sp, p.delta()));
+                if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp))
+                    ctx.enqueueWork(() -> acup.gunfeel.gl54.Gl54Range.shift(sp, p.delta()));
             });
             r.playToServer(HitReportPayload.TYPE, HitReportPayload.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> ClientHits.receive(sp, p));
@@ -293,9 +293,9 @@ public final class GunFeelMod {
             r.playToServer(ProneCrawlPayload.TYPE, ProneCrawlPayload.CODEC, (p, ctx) -> {
                 if (Feature.PRONE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> Prone.receive(sp, p.crawl()));
             });
-            //~ r.playToServer(AmmoLockPayload.TYPE, AmmoLockPayload.CODEC, (p, ctx) -> {
-                //~ if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)) AmmoLock.toggle(sp);
-            //~ });
+            r.playToServer(AmmoLockPayload.TYPE, AmmoLockPayload.CODEC, (p, ctx) -> {
+                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)) AmmoLock.toggle(sp);
+            });
         });
     }
 }
