@@ -1,0 +1,72 @@
+# 1.21.1-de: the shared src/main files of bravo's part (bullets and the render base: RenderPort, tracers, holes, meshes, casings, beams, T51) the node does not build yet.
+# A line: a path under src/main/java/acup/gunfeel/ and, after the tab, its lines on 59c95fe and what its imports
+# said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
+# path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
+# Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
+AmmoLock.java	277	as is
+AmmoLockKey.java	95	Identifier
+AmmoLockPayload.java	18	Identifier
+AmmoSelectPayload.java	18	Identifier
+ArmorInstances.java	418	rewrite
+BeamLasers.java	116	as is
+BeamServer.java	226	as is
+BeamTurrets.java	133	as is
+BlockFactsOf.java	70	as is
+BulletFx.java	382	Identifier
+BulletRules.java	105	as is
+BulletServer.java	444	rewrite
+BulletStopPayload.java	16	Identifier
+CasingCull.java	74	rewrite
+CasingInstances.java	207	rewrite
+Cells.java	36	as is
+ElevatorMesh.java	58	as is
+GuiShapes.java	70	rewrite
+HoleRender.java	109	rewrite
+ImpactHolePayload.java	25	Identifier
+LegacyBullets.java	57	as is
+MeshShapes.java	520	rewrite
+ModelMeshCapture.java	31	as is
+ModelMeshPayload.java	78	Identifier
+PassableClip.java	429	Identifier
+PierceSteps.java	79	as is
+RemoteShapes.java	9	as is
+RenderPort26.java	827	rewrite
+RenderPortClient.java	17	as is
+RenderedMesh.java	926	rewrite
+SleepingCasing.java	6	as is
+Spread.java	89	as is
+Structures.java	183	Identifier
+Tracers.java	1342	rewrite
+WoodBoxes.java	53	as is
+ammo/AmmoBagOurs.java	19	Identifier
+ammo/Duplex.java	111	as is
+ammo/NewAmmo.java	114	Identifier
+ammo/RubberPayload.java	18	Identifier
+ammo/RubberServer.java	140	Identifier
+ammo/RubberSlug.java	75	as is
+ammo/client/RubberClient.java	61	rewrite
+mixin/CasingInstanceAccess.java	29	as is
+mixin/MixinAmmoBagOurs.java	24	as is
+mixin/MixinAmmoLock.java	47	as is
+mixin/MixinAmmoLockBelt.java	37	as is
+mixin/MixinBalanceFinalBeamSub.java	22	as is
+mixin/MixinBalanceGunBeam.java	24	as is
+mixin/MixinBeamBlocks.java	75	as is
+mixin/MixinBeamMaxwell.java	27	as is
+mixin/MixinBeamModelQuery.java	27	as is
+mixin/MixinBeamTauon.java	28	as is
+mixin/MixinBeamTesla.java	43	as is
+mixin/MixinBeamTurretSight.java	26	as is
+mixin/MixinBotSuitFit.java	102	rewrite
+mixin/MixinBulletServer.java	233	as is
+mixin/MixinCasingDraw.java	54	rewrite
+mixin/MixinCasingSleep.java	109	as is
+mixin/MixinDuplexShot.java	43	as is
+mixin/MixinFritzArc.java	33	as is
+mixin/MixinLegacyBullet.java	151	as is
+mixin/MixinNtmMeshHits.java	19	as is
+mixin/MixinRenderBulletMK4.java	23	rewrite
+mixin/MixinRicochetSound.java	27	as is
+mixin/MixinThrowableHit.java	156	as is
+mixin/TurretMaxwellAccess.java	16	as is
+mixin/mc/MixinProjectileModelQuery.java	57	as is

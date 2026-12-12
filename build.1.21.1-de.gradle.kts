@@ -1,0 +1,159 @@
+import java.nio.file.FileSystems
+import java.nio.file.Paths
+
+// NTM Reimagined Arms for Minecraft 1.21.1 and NTM: Decentralized Edition, on NeoForge 21.1: the Stonecutter node
+// 1.21.1-de (settings.gradle.kts), its own build script so that 26.2's (build.gradle.kts) stays as it is.
+// - The shared src/main comes from Stonecutter (build/generated/stonecutter/main, the //? comments for 1.21.1 applied),
+//   less the files the pending-<part>.txt here still list (not ported yet: off on 1.21.1, simply not built).
+// - A file of 1.21.1's own goes under versions/1.21.1-de/src/main/ at the same path as the shared one it replaces
+//   (Stonecutter leaves the shared one out); a file only 1.21.1 has goes there too.
+// - core/src/main/java is built as on 26.2, at release 21 (CoreBoundaryTest: no //? in it).
+// The plan and who owns which pending file: notes/ports/1.21.1-de-plan-2026-12-12.md.
+plugins {
+    id("net.neoforged.moddev")
+}
+
+val root: File = rootProject.projectDir
+// ---- the version: counted from git as 26.2's is (build.gradle.kts), never set by hand ----
+val BUILD_OFFSET = 82
+val mcVersion = project.name // 1.21.1-de
+fun git(vararg args: String): String? = runCatching {
+    val out = providers.exec {
+        commandLine("git", *args)
+        workingDir = root
+        isIgnoreExitValue = true
+    }
+    if (out.result.get().exitValue == 0) out.standardOutput.asText.get().trim() else null
+}.getOrNull()
+val n = git("rev-list", "--count", "HEAD")?.toIntOrNull()?.plus(BUILD_OFFSET)
+// for the loader <N>+mc1.21.1-de; for players X<N>; the jar reimagined-arms-X<N>-mc1.21.1-de.jar
+version = if (n == null) "0+mc$mcVersion" else "$n+mc$mcVersion"
+val displayVersion = if (n == null) "X0-dev" else "X$n"
+base.archivesName = "reimagined-arms"
+tasks.jar {
+    archiveVersion = if (n == null) "X0-dev-mc$mcVersion" else "X$n-mc$mcVersion"
+    from(root.resolve("third-party")) { into("META-INF/licenses") }
+}
+
+tasks.processResources {
+    // the folders of what pending-resources.txt leaves out stay out too
+    includeEmptyDirs = false
+    val props = mapOf("mod_version" to version.toString(), "mod_display_version" to displayVersion)
+    inputs.properties(props)
+    filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
+}
+
+// Java 21: what 1.21.1 runs on; the compiler of 21 also stops any newer JDK API in the shared code
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 21
+    options.encoding = "UTF-8"
+    options.isDebug = true
+    options.debugOptions.debugLevel = "source,lines"
+    options.compilerArgs.addAll(listOf("-proc:none", "-nowarn"))
+}
+
+// ---- what of the shared src/main this node does not build yet ----
+// (in a run { } so that the filters hold plain values, not the script: the configuration cache keeps them)
+run {
+    val ownJava: File = projectDir.resolve("src/main/java")
+    val ownResources: File = projectDir.resolve("src/main/resources")
+    val coreJava: File = root.resolve("core/src/main/java")
+    // pending-<part>.txt: one path under src/main/java/acup/gunfeel/ a line (a tab and notes may follow), # comments
+    val pendingJava: Set<String> = projectDir.listFiles { f -> f.name.startsWith("pending-") && f.name.endsWith(".txt") && f.name != "pending-resources.txt" }!!
+        .flatMap { it.readLines() }
+        .map { it.substringBefore('\t').trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+        .map { "acup/gunfeel/$it" }
+        .toSet()
+    // pending-resources.txt: globs under src/main/resources/ (data/**)
+    val pendingResources: List<String> = projectDir.resolve("pending-resources.txt").readLines()
+        .map { it.substringBefore('\t').trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+    sourceSets.main {
+        java {
+            srcDir(coreJava)
+            exclude { !it.isDirectory && !it.file.startsWith(ownJava) && !it.file.startsWith(coreJava) && it.relativePath.pathString in pendingJava }
+        }
+        resources {
+            exclude { e ->
+                !e.isDirectory && !e.file.startsWith(ownResources) && pendingResources.any {
+                    FileSystems.getDefault().getPathMatcher("glob:$it").matches(Paths.get(e.relativePath.pathString))
+                }
+            }
+        }
+    }
+}
+// the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
+// once (:core:test)
+sourceSets.test {
+    java.setSrcDirs(listOf(projectDir.resolve("src/test/java")))
+    resources.setSrcDirs(emptyList<File>())
+}
+tasks.test {
+    useJUnitPlatform()
+    systemProperty("ntmgunfeel.root", root.path)
+    inputs.files(fileTree(projectDir) { include("pending-*.txt") })
+}
+
+repositories {
+    mavenCentral()
+}
+
+// NTM: Decentralized Edition: its jar in libs/mods/ (stonecutter.properties.toml), and what it carries inside
+// (META-INF/jarjar: Flywheel, Ponder...) on the compile classpath for the classes of DE that name them
+val ntmJar: File = root.resolve(property("deps.ntm") as String)
+val ntm = files(ntmJar)
+// without DE's jar (GitHub's build of main, a tree whose libs/ lacks it) the node is skipped, 26.2 builds as before
+if (!ntmJar.isFile) {
+    logger.warn("1.21.1-de: no ${property("deps.ntm")}, the node is skipped")
+    tasks.configureEach { enabled = false }
+}
+val deInside = tasks.register<Sync>("deInside") {
+    from(zipTree(ntm.singleFile)) {
+        include("META-INF/jarjar/*.jar")
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
+    into(layout.buildDirectory.dir("de-inside"))
+}
+
+dependencies {
+    compileOnly(ntm)
+    compileOnly(fileTree(layout.buildDirectory.dir("de-inside")).builtBy(deInside))
+    // DE loads as a mod in the runs, its Flywheel from inside it; the mod jar never contains it
+    runtimeOnly(ntm)
+    // XZ for Java (0BSD, third-party/xz.txt): the machines' bullet shapes in the jar (ShapePack), its jar inside the mod's
+    jarJar(implementation("org.tukaani:xz:1.10")!!)
+    // JSpecify's @Nullable (core): 26.2 brings it with Minecraft, 1.21.1 does not
+    compileOnly("org.jspecify:jspecify:1.0.0")
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+neoForge {
+    enable {
+        version = property("deps.neoforge") as String
+        // no decompiling and recompiling Minecraft: the mod only compiles against it
+        setDisableRecompilation(true)
+    }
+    mods {
+        register(property("mod.id") as String) {
+            sourceSet(sourceSets.main.get())
+        }
+    }
+    runs {
+        register("client") {
+            client()
+            gameDirectory = root.resolve("run-1.21.1-de")
+            jvmArgument("-Xmx4G")
+        }
+        register("server") {
+            server()
+            gameDirectory = root.resolve("run-1.21.1-de-server")
+            programArgument("--nogui")
+            jvmArgument("-Xmx2G")
+        }
+    }
+}

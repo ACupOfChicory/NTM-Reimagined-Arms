@@ -8,6 +8,8 @@ logs/
 .gradle/
 .kotlin/
 run/
+run-1.21.1-de/
+run-1.21.1-de-server/
 !gradle/wrapper/gradle-wrapper.jar
 run-dump/
 run-check/
