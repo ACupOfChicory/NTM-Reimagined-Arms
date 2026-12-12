@@ -191,7 +191,10 @@ public final class FlamerHits {
         int id = FlamerScheme.shooterOn(living);
         Entity shooter = id < 0 ? null : level.getEntity(id);
         var source = new net.minecraft.world.damagesource.DamageSource(type, null, shooter);
+        // past the cooldown of the hurt before, which stays as it was: its time and its damage
+        var last = (acup.gunfeel.mixin.mc.LivingEntityAccess) living;
         int cooldown = living.invulnerableTime;
+        float lastHurt = last.gunfeel$lastHurt();
         living.invulnerableTime = 0;
         try {
             FlamerScheme.burnNow(living, () -> {
@@ -203,6 +206,7 @@ public final class FlamerHits {
             });
         } finally {
             living.invulnerableTime = cooldown;
+            last.gunfeel$lastHurt(lastHurt);
         }
     }
 }

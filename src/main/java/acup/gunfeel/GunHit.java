@@ -29,8 +29,11 @@ public final class GunHit {
         return source instanceof DamageSourceSedna;
     }
 
-    // the server: no knockback and no resent motion for this hit on this one
+    // the server: no knockback and no resent motion for this hit on this one. A flamer pair's burning on anything is
+    // such a hit too (FlamerHits.burn): dealt twice a second as NTM's fire, whose type throws back, with no direction of
+    // its own, it would toss the burning one about at random
     public static boolean still(LivingEntity target, DamageSource source) {
+        if (FlamerScheme.burningNow(target)) return true;
         return target instanceof ServerPlayer && gun(source) && !knockback();
     }
 

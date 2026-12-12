@@ -5,7 +5,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 import net.minecraft.world.entity.LivingEntity;
 
-// whether a creature jumps (Prone); where its head is turning to (the AI mobs' animator, BotAnimator)
+// whether a creature jumps (Prone); where its head is turning to (the AI mobs' animator, BotAnimator); the hurt its
+// cooldown is of (FlamerHits)
 @Mixin(LivingEntity.class)
 public interface LivingEntityAccess {
     // the jump key held (a player) or a jump asked for (a mob); lying down is not allowed then (Prone, as TaCZ)
@@ -18,4 +19,11 @@ public interface LivingEntityAccess {
 
     @Accessor("lerpHeadSteps")
     int gunfeel$lerpHeadSteps();
+
+    // the damage of the hurt the cooldown (invulnerableTime) is of: in it only what is above this goes in
+    @Accessor("lastHurt")
+    float gunfeel$lastHurt();
+
+    @Accessor("lastHurt")
+    void gunfeel$lastHurt(float damage);
 }
