@@ -20,7 +20,6 @@ DamageCap.java	256	as is
 GripCommand.java	98	as is
 GunAtWall.java	349	Identifier
 GunDump.java	83	as is
-GunFeel.java	151	as is
 GunWeight.java	105	Identifier
 GunshotRange.java	39	as is
 Hud.java	178	rewrite

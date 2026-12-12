@@ -45,7 +45,9 @@ tasks.processResources {
 
 // 26.2's names that 1.21.1 has under others, turned in one place for all the shared src (the plan, §1), not by //? in
 // each file: net.minecraft.resources.Identifier (IdentifierArgument too) is ResourceLocation; a sound's getIdentifier()
-// is getLocation(); a ResourceKey's identifier() is location(); ClientPacketDistributor is PacketDistributor. A part needing another one asks echo (this file is hers).
+// is getLocation(); a ResourceKey's identifier() is location(); ClientPacketDistributor is PacketDistributor;
+// the classes renamed or moved, and DE's backport of 26.2's (com.hbm.backport.*): versions/1.21.1-de/renames.txt. Only
+// the shared src is turned, never back: the active version stays 26.2 (no stonecutterSwitch to 1.21.1). A part needing another one asks echo (this file is hers).
 stonecutter {
     replacements {
         regex(true) { replace("(?<![A-Za-z0-9_])Identifier", "ResourceLocation", "(?<![A-Za-z0-9_])ResourceLocation", "Identifier") }
@@ -53,6 +55,18 @@ stonecutter {
         regex(true) { replace("\\.identifier\\(\\)", ".location()", "\\.location\\(\\)", ".identifier()") }
         // the client's packets to the server: PacketDistributor.sendToServer on 1.21.1, the same call
         regex(true) { replace("(?<![A-Za-z0-9_.])(?:net\\.neoforged\\.neoforge\\.client\\.network\\.)?ClientPacketDistributor(?![A-Za-z0-9_])", "net.neoforged.neoforge.network.PacketDistributor", "net\\.neoforged\\.neoforge\\.network\\.PacketDistributor", "ClientPacketDistributor") }
+         // the classes of renames.txt: full names first, then the simple names that differ (a word, not a part of one)
+        val renames = file("renames.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+            .map { it.split(" -> ").let { (from, to) -> from to to } }
+        for ((from, to) in renames) regex(true) {
+            replace("(?<![A-Za-z0-9_.])" + Regex.escape(from) + "(?![A-Za-z0-9_])", to,
+                "(?<![A-Za-z0-9_.])" + Regex.escape(to) + "(?![A-Za-z0-9_])", from)
+        }
+        for ((from, to) in renames) {
+            val a = from.substringAfterLast('.')
+            val b = to.substringAfterLast('.')
+            if (a != b) regex(true) { replace("(?<![A-Za-z0-9_.])$a(?![A-Za-z0-9_])", b, "(?<![A-Za-z0-9_.])$b(?![A-Za-z0-9_])", a) }
+        }
     }
 }
 
