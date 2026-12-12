@@ -8,14 +8,12 @@ ArmorInstances.java	418	rewrite
 BeamServer.java	226	as is
 BeamTurrets.java	133	as is
 BulletFx.java	382	Identifier
-CasingCull.java	74	rewrite
-CasingInstances.java	207	rewrite
+CasingInstances.java	207	26.2 only: 1.21.1 draws through versions/1.21.1-de CasingInstances
 LegacyBullets.java	57	as is
 RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
 RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
 Tracers.java	1342	rewrite
 ammo/client/RubberClient.java	61	rewrite
-mixin/CasingInstanceAccess.java	29	as is
 mixin/MixinAmmoBagOurs.java	24	as is
 mixin/MixinAmmoLock.java	47	as is
 mixin/MixinAmmoLockBelt.java	37	as is
@@ -29,7 +27,6 @@ mixin/MixinBeamTesla.java	43	as is
 mixin/MixinBeamTurretSight.java	26	as is
 mixin/MixinBotSuitFit.java	102	rewrite
 mixin/MixinBulletServer.java	233	as is
-mixin/MixinCasingDraw.java	54	rewrite
 mixin/MixinCasingSleep.java	109	as is
 mixin/MixinDuplexShot.java	43	as is
 mixin/MixinFritzArc.java	33	as is

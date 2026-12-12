@@ -45,10 +45,24 @@ public abstract class MixinCasingDraw {
     }
 
     // the body (the casing's model); the second such call is its smoke
+    //? if >=26 {
     @WrapOperation(method = "submit", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"))
+    //?} else {
+    /*@WrapOperation(method = "submit", at = @At(value = "INVOKE", ordinal = 0,
+            target = "Lcom/hbm/backport/client/core/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V"))
+    *///?}
     private void gunfeel$body(SubmitNodeCollector collector, PoseStack stack, RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer,
             Operation<Void> original) {
         if (CasingCull.body(stack) && !CasingInstances.take(stack, type, gunfeel$current)) original.call(collector, stack, type, renderer);
     }
+
+    //? if <26 {
+    /*// 1.21.1: DE draws its particle groups as it submits them (in the translucent particles), so the bodies taken go
+    // to the GPU here, at the end of NTM's loop, where NTM's would have been drawn; the view is the one NTM's draw takes
+    @Inject(method = "submit", at = @At("TAIL"))
+    private void gunfeel$draw(SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+        CasingInstances.draw(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+    }
+    *///?}
 }

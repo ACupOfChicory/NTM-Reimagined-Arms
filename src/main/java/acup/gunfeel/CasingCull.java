@@ -43,7 +43,11 @@ public final class CasingCull {
 
     /** the frame's limit, before NTM's casings go to the renderer */
     public static void begin(List<?> instances, CameraRenderState camera) {
+        //? if >=26 {
         frustum = camera.cullFrustum;
+        //?} else {
+        /*frustum = net.minecraft.client.Minecraft.getInstance().levelRenderer.getFrustum();
+        *///?}
         cam = camera.pos;
         if (!LIMITS.begin(instances, Config.casingMax)) cam = null;
     }

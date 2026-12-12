@@ -4,7 +4,10 @@
   "package": "acup.gunfeel.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
+  "client": [
+    "CasingInstanceAccess",
+    "MixinCasingDraw"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
