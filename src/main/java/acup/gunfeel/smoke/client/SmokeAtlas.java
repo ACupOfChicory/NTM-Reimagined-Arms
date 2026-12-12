@@ -2,10 +2,16 @@ package acup.gunfeel.smoke.client;
 
 import java.util.List;
 
+//? if >=26 {
 import com.mojang.blaze3d.textures.GpuTextureView;
+//?}
 
 import acup.gunfeel.Config;
+//? if >=26 {
 import acup.gunfeel.RenderPort26;
+//?} else {
+/*import acup.gunfeel.RenderPort1211;
+*///?}
 import acup.gunfeel.smoke.SmokeClouds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -37,6 +43,7 @@ public final class SmokeAtlas {
     private static void wire() {
         if (wired) return;
         wired = true;
+        //? if >=26 {
         SmokeAtlasSlots.init(RenderPort26.INSTANCE, new SmokeAtlasSlots.Host() {
             @Override public float brightness(int x, int y, int z) {
                 return SmokeLight.brightness(Minecraft.getInstance().level, LIT.set(x, y, z));
@@ -44,11 +51,27 @@ public final class SmokeAtlas {
             @Override public void beginWrites() { RenderPort26.INSTANCE.beginTexels(); }
             @Override public void endWrites() { RenderPort26.INSTANCE.endTexels(); }
         });
+        //?} else {
+        /*SmokeAtlasSlots.init(RenderPort1211.INSTANCE, new SmokeAtlasSlots.Host() {
+            @Override public float brightness(int x, int y, int z) {
+                return SmokeLight.brightness(Minecraft.getInstance().level, LIT.set(x, y, z));
+            }
+            @Override public void beginWrites() { RenderPort1211.INSTANCE.beginTexels(); }
+            @Override public void endWrites() { RenderPort1211.INSTANCE.endTexels(); }
+        });
+        *///?}
     }
 
+    // 1.21.1: the atlas's GL texture (0: none)
+    //? if >=26 {
     public static GpuTextureView view() {
         return RenderPort26.INSTANCE.textureView(SmokeAtlasSlots.texture());
     }
+    //?} else {
+    /*public static int view() {
+        return RenderPort1211.INSTANCE.textureView(SmokeAtlasSlots.texture());
+    }
+    *///?}
 
     /** The clouds in the atlas now, nearest first. */
     public static List<SmokeAtlasSlots.Slot> drawn() {
@@ -69,7 +92,11 @@ public final class SmokeAtlas {
         }
         long t0 = System.nanoTime();
         SmokeAtlasSlots.ensure();
+        //? if >=26 {
         Vec3 cam = mc.gameRenderer.mainCamera().position();
+        //?} else {
+        /*Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        *///?}
         long time = mc.level.getGameTime();
         SmokeAtlasSlots.update(SmokeClient.nearest(all, cam, time, Config.smokeDistance, Math.min(SLOTS, Config.smokeMaxClouds)));
         SmokeStats.add(SmokeStats.ATLAS, System.nanoTime() - t0);

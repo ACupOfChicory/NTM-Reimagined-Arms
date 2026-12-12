@@ -91,7 +91,7 @@ public final class GunFeelMod {
             //~ ArmorInstances.register(modBus);
             //~ if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
             //~ if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
-            //~ acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);
+            acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);
             //~ acup.gunfeel.fire.VoxelFire.init(modBus);
             //~ acup.gunfeel.ai.client.AiDebugClient.init();
             if (Feature.MOB_AI.on()) acup.gunfeel.ai.client.AiVoiceClient.init();
@@ -232,7 +232,7 @@ public final class GunFeelMod {
                         (p, ctx) -> ctx.enqueueWork(() -> {
                             //~ if (Feature.GL54.on()) acup.gunfeel.gl54.PressSync.receive(p);
                         }));
-                //~ acup.gunfeel.smoke.client.SmokeClientSetup.payloads(r);
+                acup.gunfeel.smoke.client.SmokeClientSetup.payloads(r);
                 acup.gunfeel.gas.GasSetup.payloads(r, true);
                 //~ acup.gunfeel.gl54.frag.FragNet.payloads(r, true);
                 //~ toClient(r, done, acup.gunfeel.ai.AiCellsPayload.TYPE, acup.gunfeel.ai.AiCellsPayload.CODEC,

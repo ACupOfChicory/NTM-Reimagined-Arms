@@ -13,7 +13,11 @@ import acup.gunfeel.smoke.SmokeGrid;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
+//? if >=26 {
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+//?} else {
+/*import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+*///?}
 
 /**
  * Client: the smoke drawn as slices (research, technique B), where the raymarch is not: with an Iris shader pack in use
@@ -51,7 +55,12 @@ public final class SmokeSlices {
     }
 
     @Hook(HookPoint.SMOKE_DRAW)
+    // 1.21.1: at AFTER_TRANSLUCENT_BLOCKS (SmokeClientSetup), drawn there and then
+    //? if >=26 {
     public static void submit(SubmitCustomGeometryEvent e) {
+    //?} else {
+    /*public static void submit(RenderLevelStageEvent e) {
+    *///?}
         drawnLast = 0;
         if (!SmokeRender.slicesWanted()) {
             if (!BUILT.isEmpty()) BUILT.clear();
@@ -63,7 +72,11 @@ public final class SmokeSlices {
             return;
         }
         long t0 = System.nanoTime();
+        //? if >=26 {
         Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
+        //?} else {
+        /*Vec3 cam = e.getCamera().getPosition();
+        *///?}
         var mc = Minecraft.getInstance();
         long time = mc.level == null ? 0 : mc.level.getGameTime();
         List<SmokeClouds.Cloud> near = SmokeClient.nearest(all, cam, time, Config.smokeDistance, Config.smokeMaxClouds);
@@ -88,6 +101,8 @@ public final class SmokeSlices {
         }
         BUILT.keySet().retainAll(keep);
         if (!draw.isEmpty()) {
+            // 1.21.1: the game's buffer drawn at once: the stage's pose is the identity, the positions from the camera
+            //? if >=26 {
             e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
                 for (Built b : draw) {
                     float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
@@ -97,6 +112,19 @@ public final class SmokeSlices {
                         vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
                 }
             });
+            //?} else {
+            /*var buffers = mc.renderBuffers().bufferSource();
+            var vc = buffers.getBuffer(RenderTypes.debugQuads());
+            var p = e.getPoseStack().last();
+            for (Built b : draw) {
+                float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
+                float[] q = b.corners;
+                int[] col = b.colours;
+                for (int i = 0, n = b.count * 4; i < n; i++)
+                    vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
+            }
+            buffers.endBatch(RenderTypes.debugQuads());
+            *///?}
         }
         drawnLast = draw.size();
         SmokeStats.add(SmokeStats.SLICES, System.nanoTime() - t0);
