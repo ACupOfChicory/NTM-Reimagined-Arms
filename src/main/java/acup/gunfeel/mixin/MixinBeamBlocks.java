@@ -39,12 +39,22 @@ public abstract class MixinBeamBlocks implements BeamServer.Holder {
         gunfeel$path = null;
     }
 
+    //? if >=26 {
     @WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"))
     private BlockHitResult gunfeel$blocks(Level level, ClipContext context, Operation<BlockHitResult> original) {
         if (level.isClientSide() || !BeamServer.on()) return original.call(level, context);
         return BeamServer.clip((EntityBulletBeamBase) (Object) this, level, context.getFrom(), context.getTo());
     }
+    //?} else {
+    /*// 1.21.1: DE's performHitscan meets the blocks by HitscanUtil.hitscanBullet (its own ClipContext and level.clip)
+    @WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/util/HitscanUtil;hitscanBullet(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/BlockHitResult;"))
+    private BlockHitResult gunfeel$blocks(Level level, Vec3 from, Vec3 to, net.minecraft.world.entity.Entity self, Operation<BlockHitResult> original) {
+        if (level.isClientSide() || !BeamServer.on()) return original.call(level, from, to, self);
+        return BeamServer.clip((EntityBulletBeamBase) (Object) this, level, from, to);
+    }
+    *///?}
 
     // the beam a coin sends on gets x1.25 of what this one has at the coin, not of its whole damage (NTM sets it where
     // the coin is: the one setPos in performHitscan)

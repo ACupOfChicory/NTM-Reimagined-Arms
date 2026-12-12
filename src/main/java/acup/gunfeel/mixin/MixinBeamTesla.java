@@ -31,6 +31,7 @@ public abstract class MixinBeamTesla {
         return BeamTurrets.arcBlocked(level, new Vec3(x, y, z), new Vec3(ex, ey, ez), BeamTurrets.arc(e, found.size()));
     }
 
+    //? if >=26 {
     @WrapOperation(method = "zap", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private static boolean gunfeel$arc(LivingEntity e, ServerLevel level, DamageSource source, float damage, Operation<Boolean> original,
@@ -40,4 +41,17 @@ public abstract class MixinBeamTesla {
         float left = BeamTurrets.arcHit(level, from, new Vec3(x, y, z), e, damage);
         return left > 0F && original.call(e, level, source, left);
     }
+    //?} else {
+    /*// 1.21.1: DE's zap hurts by hurt(DamageSource, float); the level is zap's own argument
+    @WrapOperation(method = "zap", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private static boolean gunfeel$arc(LivingEntity e, DamageSource source, float damage, Operation<Boolean> original,
+            @Local(argsOnly = true) ServerLevel level,
+            @Local(argsOnly = true, ordinal = 0) double x, @Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z,
+            @Local(argsOnly = true) @Nullable Entity from) {
+        if (!BeamServer.on()) return original.call(e, source, damage);
+        float left = BeamTurrets.arcHit(level, from, new Vec3(x, y, z), e, damage);
+        return left > 0F && original.call(e, source, left);
+    }
+    *///?}
 }
