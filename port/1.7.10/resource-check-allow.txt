@@ -3,4 +3,4 @@
 # more is an error, so this list cannot go stale.
 ntmgunfeel:core/bullet_hole	fixed-function material, render/GlGpu: 1.7.10 draws the DECAL, COLOR and PARTICLE layouts without a program
 jar:ntmgunfeel-machine-shapes.pack	made with 26.2's NTM (ShapePack.Index.trusted wants this game's): 1.7.10 has none, ShapePack reads none when it is missing
-minecraft:projection.glsl	not a file on 1.7.10: render/ShaderSource puts a uniform mat4 ProjMat in its place
+minecraft:shaders/include/projection.glsl	not a file on 1.7.10: render/ShaderSource puts a uniform mat4 ProjMat in its place
