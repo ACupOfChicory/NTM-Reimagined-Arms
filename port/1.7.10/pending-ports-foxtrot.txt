@@ -4,11 +4,7 @@ acup.gunfeel.host.RoundTable
 acup.gunfeel.host.NtmGuns
 # damage, armour, balance
 acup.gunfeel.host.ArmorSuits
-acup.gunfeel.host.CapNow
-acup.gunfeel.host.FinalShots
 acup.gunfeel.host.GunBalance
-acup.gunfeel.host.HurtNow
-acup.gunfeel.host.Hurts
 # AI and the bots
 acup.gunfeel.ai.AiBlockKindsBase$Staff
 acup.gunfeel.host.BodyControl

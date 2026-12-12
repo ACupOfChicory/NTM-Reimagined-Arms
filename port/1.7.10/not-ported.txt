@@ -2,3 +2,4 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+mixin/MixinVanillaBack.java	balance.vanilla0	1.7.10 has no armour attribute and no toughness: the points a hit does not meet are left out where the game sums them, no toughness is taken off; the acid's corrosion takes its share of what any armour stopped, Forge's special armour too (FinalDamage)

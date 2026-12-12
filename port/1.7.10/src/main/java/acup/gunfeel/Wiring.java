@@ -9,9 +9,13 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.compat.PortVersions;
 import acup.gunfeel.host.BlockTable;
+import acup.gunfeel.host.CapNow;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
+import acup.gunfeel.host.FinalShots;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.host.HurtNow;
+import acup.gunfeel.host.Hurts;
 import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.Ports;
@@ -43,6 +47,11 @@ public final class Wiring implements Ports {
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
+        // damage: the hurt, the cap, the final scheme
+        put(Hurts.class, new HurtsPort());
+        put(HurtNow.class, new HurtNowPort());
+        put(CapNow.class, new DamageCap.Reads());
+        put(FinalShots.class, new BalanceFinal.Reads());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render
