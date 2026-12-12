@@ -15,8 +15,14 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 // NTM's wide ribbon is not drawn for bullets whose thin tracer Tracers draws.
 @Mixin(value = RenderBulletMK4.class, remap = false)
 public abstract class MixinRenderBulletMK4 {
-    @Inject(method = "submit(Lcom/hbm/client/render/RenderBulletMK4$State;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
-            at = @At("HEAD"), cancellable = true)
+    //? if >=26 {
+    private static final String SUBMIT = "submit(Lcom/hbm/client/render/RenderBulletMK4$State;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V";
+    //?} else {
+    /*// DE's: its backported collector and camera state
+    private static final String SUBMIT = "submit(Lcom/hbm/client/render/RenderBulletMK4$State;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/hbm/backport/client/core/SubmitNodeCollector;Lcom/hbm/backport/client/core/CameraRenderState;)V";
+    *///?}
+
+    @Inject(method = SUBMIT, at = @At("HEAD"), cancellable = true)
     private void gunfeel$hide(RenderBulletMK4.State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
         if (Tracers.replaces(state.config)) ci.cancel();
     }

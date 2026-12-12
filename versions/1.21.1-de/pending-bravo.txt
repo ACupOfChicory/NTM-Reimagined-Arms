@@ -14,6 +14,4 @@ mixin/MixinBeamMaxwell.java	27	as is
 mixin/MixinBeamTauon.java	28	as is
 mixin/MixinBeamTesla.java	43	as is
 mixin/MixinBeamTurretSight.java	26	as is
-mixin/MixinRenderBulletMK4.java	23	rewrite
-mixin/MixinThrowableHit.java	156	as is
 mixin/mc/ClientInputAccess.java	17	26.2 only: 1.21.1 RubberClient sets Input's public fields (echo gave this line to bravo)
