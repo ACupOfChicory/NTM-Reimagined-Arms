@@ -125,6 +125,38 @@ class FireDripTest {
         }
     }
 
+    @Test
+    void aLumpAndItsDripsKeepThePairAndTheShooterTheyCameFrom() {
+        int watch = FireBlockWatch.server;
+        try {
+            Probe world = new Probe(1);
+            FireLumps.State state = new FireLumps.State();
+            FireLumps.Lump wall = FireLumps.lie(world, state, null, 1, 0.5, 1.8, -0.03, new BlockPos(0, 1, 0), Direction.NORTH);
+            wall.pair = "flamer.flame_balefire";
+            wall.shooter = 7;
+            while (wall.drips == 0) FireLumps.lying(world, state, wall);
+            FireLumps.Lump drop = state.lumps.values().stream().filter(l -> l != wall).findFirst().orElseThrow();
+            assertEquals(wall.pair, drop.pair);
+            assertEquals(7, drop.shooter);
+            for (int t = 0; t < 100; t++) tick(world, state);
+            assertTrue(world.burns > 0);
+            assertEquals("flamer.flame_balefire 7", world.lit, "what stands in it burns by the lump's own pair");
+            // another gun's drop landing on it: the lump is that one's now
+            FireLumps.Lump other = new FireLumps.Lump();
+            other.id = -1;
+            other.kind = 1;
+            other.falling = true;
+            other.pair = "flamer_topaz.flame_topaz_balefire";
+            other.shooter = 9;
+            state.lumps.put(other.id, other);
+            assertEquals(drop, FireLumps.lie(world, state, other, 1, drop.x, drop.y, drop.z, new BlockPos(0, -1, 0), Direction.UP));
+            assertEquals(other.pair, drop.pair);
+            assertEquals(9, drop.shooter);
+        } finally {
+            FireBlockWatch.server = watch;
+        }
+    }
+
     private static int events(FireLumps.State state, int id) {
         return (int) state.events.stream().filter(e -> e.id() == id).count();
     }
@@ -301,6 +333,7 @@ class FireDripTest {
         long tick;
         int burns, strength;
         AABB lastBurn;
+        String lit;
 
         Probe(int bottom) { this.bottom = bottom; }
         public long time() { return tick; }
@@ -316,6 +349,10 @@ class FireDripTest {
         public boolean wet(Vec3 at, boolean rain) { return false; }
         public List<LivingEntity> mobs(AABB box, int owner) { return List.of(); }
         public EntityFireLingering fire(FireLumps.Lump lump) { return null; }
+        public void burn(AABB box, int fire, int balefire, String pair, int shooter) {
+            lit = pair + " " + shooter;
+            burn(box, fire, balefire);
+        }
         public void burn(AABB box, int fire, int balefire) {
             // A target standing on the floor below the wall.
             if (box.minY > 0.1) return;

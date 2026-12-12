@@ -112,9 +112,6 @@ public final class FlamerHits {
         return FireTube.touch(acup.gunfeel.Vecs.of(w.from), acup.gunfeel.Vecs.of(w.to), r[0], r[1], box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
-    // a shooter's last flamer pair (by its id), for the lumps of its stream that light a body it did not hit
-    private static final Map<Entity, String> LAST_PAIR = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
     /** The server: a stream's bullet hit a living thing (before NTM's onImpact): where on the stream, its burning left. */
     public static void impact(EntityBulletBaseMK4 b, LivingEntity living) {
         if (!(living.level() instanceof ServerLevel level)) return;
@@ -125,7 +122,6 @@ public final class FlamerHits {
         String pair = BalanceFinal.flamerPairOf(b);
         if (pair == null) return;
         int shooter = b.getOwner() == null ? -1 : b.getOwner().getId();
-        if (b.getOwner() != null) LAST_PAIR.put(b.getOwner(), pair);
         double[] burn = BalanceFinal.flamerBurn(living, b);
         if (burn != null) FlamerScheme.hit(living, pair, shooter, burn[0], (int) burn[1], level.getGameTime());
     }
@@ -150,10 +146,8 @@ public final class FlamerHits {
         if (o != null) lit(living, o.pair(), o.shooter());
     }
 
-    /** A lump of a shooter's stream (its id) lights {@code living} (FireLumps, StickyFuel): its last flamer pair's. */
-    public static void lump(LivingEntity living, int shooter) {
-        Entity owner = shooter < 0 ? null : living.level().getEntity(shooter);
-        String pair = owner == null ? null : LAST_PAIR.get(owner);
+    /** A lump of the pair {@code pair} (null: of none), {@code shooter}'s (its id), lights {@code living} (FireLumps, StickyFuel). */
+    public static void lump(LivingEntity living, String pair, int shooter) {
         if (pair != null) lit(living, pair, shooter);
     }
 
