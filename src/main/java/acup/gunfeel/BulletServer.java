@@ -288,7 +288,11 @@ public final class BulletServer {
         @Override public @Nullable Object sound(String name) {
             Identifier id = Identifier.tryParse(name);
             if (id == null) return null;
+            //? if >=26 {
             return BuiltInRegistries.SOUND_EVENT.get(id).<Holder<SoundEvent>>map(h -> h)
+            //?} else {
+            /*return BuiltInRegistries.SOUND_EVENT.getHolder(id).<Holder<SoundEvent>>map(h -> h)
+            *///?}
                     .orElseGet(() -> Holder.direct(SoundEvent.createVariableRangeEvent(id)));
         }
         /** Play nearby (26.2: Level.playSound, PLAYERS). */
@@ -346,7 +350,11 @@ public final class BulletServer {
                 BreakBlockEvent event = player.mayBuild() ? new BreakBlockEvent(level, (BlockPos) pos, BlockStates.state(state), player) : null;
                 if (event != null) NeoForge.EVENT_BUS.post(event);
                 if (event == null || event.isCanceled()) return PROTECTED;
+            //? if >=26 {
             } else if (!level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+            //?} else {
+            /*} else if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            *///?}
                 return NO_MOB_GRIEFING;
             }
             return ALLOW;
