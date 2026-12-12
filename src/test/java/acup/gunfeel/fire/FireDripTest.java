@@ -152,6 +152,15 @@ class FireDripTest {
             assertEquals(drop, FireLumps.lie(world, state, other, 1, drop.x, drop.y, drop.z, new BlockPos(0, -1, 0), Direction.UP));
             assertEquals(other.pair, drop.pair);
             assertEquals(9, drop.shooter);
+            // fuel of no pair (a turret's) on it: still the pair's
+            FireLumps.Lump none = new FireLumps.Lump();
+            none.id = -2;
+            none.kind = 1;
+            none.falling = true;
+            state.lumps.put(none.id, none);
+            assertEquals(drop, FireLumps.lie(world, state, none, 1, drop.x, drop.y, drop.z, new BlockPos(0, -1, 0), Direction.UP));
+            assertEquals(other.pair, drop.pair);
+            assertEquals(9, drop.shooter);
         } finally {
             FireBlockWatch.server = watch;
         }
