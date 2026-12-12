@@ -53,7 +53,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+//? if >=26 {
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+//?}
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 // Client: TaCZ-like bullets. The server announces every NTM bullet (ShotPayload); here it gets a thin tracer in the
@@ -201,7 +203,11 @@ public final class Tracers {
 
         @Override
         protected int light(ClientLevel level, double x, double y, double z) {
+            //? if >=26 {
             return LightCoordsUtil.getLightCoords(level, BlockPos.containing(x, y, z));
+            //?} else {
+            /*return LightCoordsUtil.getLightColor(level, BlockPos.containing(x, y, z));
+            *///?}
         }
     }
 
@@ -327,8 +333,13 @@ public final class Tracers {
     private static double flightTime() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return FLIGHT_CLOCK.current();
+        //? if >=26 {
         return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
                 mc.getDeltaTracker().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isFrozen())));
+        //?} else {
+        /*return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
+                mc.getTimer().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isFrozen())));
+        *///?}
     }
 
     private static double age(Shot shot) { return Math.max(0, flightTime() - shot.born); }
@@ -360,9 +371,15 @@ public final class Tracers {
         Vector3f p = pose.last().pose().transformPosition(0F, 0F, 0F, new Vector3f());
         Matrix4f view = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewStack());
         view.transformPosition(p);
+        //? if >=26 {
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         // (1 outside the fields' range: x * 1F is x, bit for bit)
         float k = TracerGeometry.fovScale(camera.getFov(), hudFov(camera));
+        //?} else {
+        /*Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        // (1 outside the fields' range: x * 1F is x, bit for bit)
+        float k = TracerGeometry.fovScale(worldFov(), hudFov(camera));
+        *///?}
         p.x *= k;
         p.y *= k;
         return p;
@@ -371,7 +388,24 @@ public final class Tracers {
     private static java.lang.reflect.Field hudFovField;
     private static boolean hudFovMissing;
 
+    //? if <26 {
+    /*// 1.21.1: the camera keeps no field of view; GameRenderer.getFov gives the world's (with the setting) and the
+    // hands' (without it: 70 and the same modifiers), at the hands' partial tick, as GunAtWall takes them
+    static float worldFov() {
+        return fov(true);
+    }
+
+    private static float fov(boolean world) {
+        Minecraft mc = Minecraft.getInstance();
+        var gr = (acup.gunfeel.mixin.mc.GameRendererAccess) mc.gameRenderer;
+        return (float) gr.gunfeel$fov(mc.gameRenderer.getMainCamera(), com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase.interp, world);
+    }
+    *///?}
+
     public static float hudFov(Camera camera) {
+        //? if <26 {
+        /*if (camera != null) return fov(false);
+        *///?}
         if (hudFovMissing) return 70F;
         try {
             if (hudFovField == null) {
@@ -412,9 +446,15 @@ public final class Tracers {
     public static @org.jspecify.annotations.Nullable Vec3 drawnMuzzle() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || GunClock.nanos() - muzzleTime >= 500_000_000L || !mc.options.getCameraType().isFirstPerson()) return null;
+        //? if >=26 {
         Camera camera = mc.gameRenderer.mainCamera();
         Vector3f w = camera.rotation().transform(new Vector3f(MUZZLE));
         return camera.position().add(w.x, w.y, w.z);
+        //?} else {
+        /*Camera camera = mc.gameRenderer.getMainCamera();
+        Vector3f w = camera.rotation().transform(new Vector3f(MUZZLE));
+        return camera.getPosition().add(w.x, w.y, w.z);
+        *///?}
     }
 
     // true when this bullet type's tracer is drawn here instead of by NTM
@@ -485,11 +525,19 @@ public final class Tracers {
             s.muzzleOffset = muzzle.subtract(s.start);
             if (TracerFlight.farMuzzle(s.muzzleOffset.x, s.muzzleOffset.y, s.muzzleOffset.z)) s.muzzleOffset = Vec3.ZERO;
             if (GunFeel.LOGGER.isDebugEnabled()) {
+                //? if >=26 {
                 Camera camera = mc.gameRenderer.mainCamera();
                 // both points in view space (x right, y up, -z forward), for debug.log
                 Vector3f st = new Vector3f((float) (s.start.x - camera.position().x), (float) (s.start.y - camera.position().y), (float) (s.start.z - camera.position().z));
                 camera.rotation().conjugate(new org.joml.Quaternionf()).transform(st);
                 GunFeel.LOGGER.debug("tracer muzzle view {} start view {} fov {} hud {} offset {}", MUZZLE, st, camera.getFov(), hudFov(camera), s.muzzleOffset);
+                //?} else {
+                /*Camera camera = mc.gameRenderer.getMainCamera();
+                // both points in view space (x right, y up, -z forward), for debug.log
+                Vector3f st = new Vector3f((float) (s.start.x - camera.getPosition().x), (float) (s.start.y - camera.getPosition().y), (float) (s.start.z - camera.getPosition().z));
+                camera.rotation().conjugate(new org.joml.Quaternionf()).transform(st);
+                GunFeel.LOGGER.debug("tracer muzzle view {} start view {} fov {} hud {} offset {}", MUZZLE, st, worldFov(), hudFov(camera), s.muzzleOffset);
+                *///?}
             }
         }
         acup.gunfeel.water.WaterFx.traced(p.id());
@@ -541,13 +589,21 @@ public final class Tracers {
         serverAnnounces = false;
     }
 
+    //? if >=26 {
     public static void submit(SubmitCustomGeometryEvent event) {
         if (ribbons != null) ribbons.beginFrame(RenderPort26.frameNumber());
+    //?} else {
+    /*// 1.21.1: at AFTER_BLOCK_ENTITIES (RenderPort1211's SUBMIT), the camera given
+    public static void submit(Vec3 cam) {
+        if (ribbons != null) ribbons.beginFrame(RenderPort1211.frameNumber());
+    *///?}
         if(HoleBenchMetrics.ENABLED) Wiring.checks().holeBenchMode();
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
+        //? if >=26 {
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
+        //?}
         long now = GunClock.nanos();
         // a frame's worth of flight, so a fast bullet's tracer does not break into dashes
         double tickNow = flightTime();
@@ -566,10 +622,18 @@ public final class Tracers {
             frameStreaks = null;
             frameCam = null;
         }
+        //? if >=26 {
         if (streaks != null) RenderPort26.submitAt(event, cam, now, acup.gunfeel.host.render.Intent.QUEUE, streaks);
+        //?} else {
+        /*if (streaks != null) RenderPort1211.submitAt(cam, now, acup.gunfeel.host.render.Intent.QUEUE, streaks);
+        *///?}
         QUEUE.make(Minecraft.getInstance().level);
         long pd = Perf.start();
+        //? if >=26 {
         holes(event, cam, now);
+        //?} else {
+        /*holes(cam, now);
+        *///?}
         Perf.add(Perf.HOLE_DRAW, pd);
         Perf.frame(SHOTS.size(), HOLES.size());
     }
@@ -1092,7 +1156,11 @@ public final class Tracers {
         public Object scratch() { return scratch; }
         public int scratchKind(BlockState st) { return Decals.scratch(BulletRules.decal(st).scratch()); }
         public int variant(int turn) { return withVariant(turn); }
+        //? if >=26 {
         public int light(ClientLevel l, BlockPos p) { return LightCoordsUtil.getLightCoords(l, p); }
+        //?} else {
+        /*public int light(ClientLevel l, BlockPos p) { return LightCoordsUtil.getLightColor(l, p); }
+        *///?}
         public boolean glassLike(BlockState st) { return Tracers.glassLike(st); }
         public boolean translucent(BlockState st) { return Tracers.translucent(st); }
         public BlockPos immutable(BlockPos p) { return p.immutable(); }
@@ -1152,12 +1220,20 @@ public final class Tracers {
     // (Block.shouldRenderFace, as the chunk mesh and RenderedMesh.models) is not drawn.
     private static Map<BakedQuad, Boolean> drawnQuads(ClientLevel level, BlockPos at, BlockState st) {
         Map<BakedQuad, Boolean> out = new java.util.LinkedHashMap<>();
+        //? if >=26 {
         var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(st);
+        //?} else {
+        /*var model = com.hbm.backport.client.blockmodel.BlockStateModelSet.current().get(st);
+        *///?}
         List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts = new ArrayList<>();
         model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
         for (var part : parts) {
             for (Direction d : Direction.values()) {
+                //? if >=26 {
                 boolean shown = net.minecraft.world.level.block.Block.shouldRenderFace(st, level.getBlockState(at.relative(d)), d);
+                //?} else {
+                /*boolean shown = net.minecraft.world.level.block.Block.shouldRenderFace(st, level, at, d, at.relative(d));
+                *///?}
                 for (BakedQuad q : part.getQuads(d)) out.merge(q, shown, Boolean::logicalOr);
             }
             for (BakedQuad q : part.getQuads(null)) out.put(q, true);
@@ -1212,7 +1288,11 @@ public final class Tracers {
     private static boolean translucent(BlockState state) {
         if (state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return false;
         // kept per state until the models are loaded anew
+        //? if >=26 {
         Object models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+        //?} else {
+        /*Object models = com.hbm.backport.client.blockmodel.BlockStateModelSet.current();
+        *///?}
         if (models != translucentOf) {
             TRANSLUCENT.clear();
             translucentOf = models;
@@ -1221,7 +1301,11 @@ public final class Tracers {
     }
 
     private static boolean translucentModel(BlockState state) {
+        //? if >=26 {
         var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+        //?} else {
+        /*var model = com.hbm.backport.client.blockmodel.BlockStateModelSet.current().get(state);
+        *///?}
         List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts = new ArrayList<>();
         model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
         for (var part : parts) {
@@ -1245,12 +1329,20 @@ public final class Tracers {
             List<BakedQuad> out = new ArrayList<>();
             BlockState st = level.getBlockState(at);
             if (st.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return out;
+            //? if >=26 {
             var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(st);
+            //?} else {
+            /*var model = com.hbm.backport.client.blockmodel.BlockStateModelSet.current().get(st);
+            *///?}
             List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts = new ArrayList<>();
             model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
             for (var part : parts) {
                 for (Direction d : Direction.values()) {
+                    //? if >=26 {
                     if (!net.minecraft.world.level.block.Block.shouldRenderFace(st, level.getBlockState(at.relative(d)), d)) continue;
+                    //?} else {
+                    /*if (!net.minecraft.world.level.block.Block.shouldRenderFace(st, level, at, d, at.relative(d))) continue;
+                    *///?}
                     for (BakedQuad q : part.getQuads(d)) if (q.direction().getAxis() == axis) out.add(q);
                 }
                 for (BakedQuad q : part.getQuads(null)) if (q.direction().getAxis() == axis) out.add(q);
@@ -1262,7 +1354,11 @@ public final class Tracers {
     private static TracerRibbons ribbons;
 
     private static TracerRibbons ribbons() {
+        //? if >=26 {
         if (ribbons == null) ribbons = new TracerRibbons(RenderPort26.INSTANCE, new TracerRibbons.Host() {
+        //?} else {
+        /*if (ribbons == null) ribbons = new TracerRibbons(RenderPort1211.INSTANCE, new TracerRibbons.Host() {
+        *///?}
             public float width() { return Config.tracerWidth; }
             public long start() { return Perf.start(); }
             public void drawn(int count, long started) {
@@ -1276,12 +1372,20 @@ public final class Tracers {
         return ribbons;
     }
 
+    //? if >=26 {
     private static void holes(SubmitCustomGeometryEvent event, Vec3 cam, long now) {
+    //?} else {
+    /*private static void holes(Vec3 cam, long now) {
+    *///?}
         decals();
         if (!UPKEEP.frame(now)) return;
         // which holes are in which batch, and the ones sent this frame (HoleDecals, at the place for QUEUE: here; and
         // under the transparency chain for OVER_GLASS: here as well, after them)
+        //? if >=26 {
         RenderPort26.submit(event, cam, now);
+        //?} else {
+        /*RenderPort1211.submit(cam, now);
+        *///?}
     }
 
     // a late hole on a block of the translucent terrain: drawn under the glass as well (HolePasses)
@@ -1291,9 +1395,16 @@ public final class Tracers {
 
     // holes on glass without the transparency chain: drawn after the clouds and rain (RenderLevelStageEvent.AfterWeather),
     // which show through the glass behind them (HoleDecals, at the place for OVER_GLASS)
+    //? if >=26 {
     public static void afterWeather(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterWeather event) {
         decals();
         RenderPort26.afterWeather(event);
+    //?} else {
+    /*// 1.21.1: the stage AFTER_WEATHER of the one event
+    public static void afterWeather(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        decals();
+        RenderPort1211.afterWeather(event);
+    *///?}
     }
 
     // the drawing of the holes: core's (HoleDecals), through the render port, once before the first frame drawn
@@ -1335,8 +1446,15 @@ public final class Tracers {
     }
 
     // the batches, drawn after the solid features (HoleDecals, at the place for AFTER_OPAQUE)
+    //? if >=26 {
     public static void afterOpaqueFeatures(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures event) {
         decals();
         RenderPort26.afterOpaque(event);
+    //?} else {
+    /*// 1.21.1: the stage AFTER_BLOCK_ENTITIES of the one event, after submit
+    public static void afterOpaqueFeatures(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        decals();
+        RenderPort1211.afterOpaque(event);
+    *///?}
     }
 }

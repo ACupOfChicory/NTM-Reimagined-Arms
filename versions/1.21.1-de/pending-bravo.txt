@@ -9,7 +9,6 @@ BeamTurrets.java	133	as is
 CasingInstances.java	207	26.2 only: 1.21.1 draws through versions/1.21.1-de CasingInstances
 RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
 RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
-Tracers.java	1342	rewrite
 mixin/MixinBeamBlocks.java	75	as is
 mixin/MixinBeamMaxwell.java	27	as is
 mixin/MixinBeamTauon.java	28	as is
