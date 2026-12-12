@@ -4,14 +4,7 @@
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 ArmorInstances.java	418	26.2 only: 1.21.1 draws through versions/1.21.1-de ArmorInstances
-BeamServer.java	226	as is
-BeamTurrets.java	133	as is
 CasingInstances.java	207	26.2 only: 1.21.1 draws through versions/1.21.1-de CasingInstances
 RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
 RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
-mixin/MixinBeamBlocks.java	75	as is
-mixin/MixinBeamMaxwell.java	27	as is
-mixin/MixinBeamTauon.java	28	as is
-mixin/MixinBeamTesla.java	43	as is
-mixin/MixinBeamTurretSight.java	26	as is
 mixin/mc/ClientInputAccess.java	17	26.2 only: 1.21.1 RubberClient sets Input's public fields (echo gave this line to bravo)
