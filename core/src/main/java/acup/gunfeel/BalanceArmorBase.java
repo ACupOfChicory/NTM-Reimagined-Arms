@@ -233,7 +233,11 @@ public class BalanceArmorBase {
         String cat = categoryAnyOf(h, hurt);
         // bullets and beams only: an NTM shot's damage type. Melee (a sword, the Crucible, a mob's blow), vanilla's
         // arrows, spikes and the rest are NTM's numbers, as before the balance
-        return cat == null || CAT_EXPLOSION.equals(cat) || shotTypeOf(h, hurt) || irBeamOf(h, hurt) ? cat : null;
+        cat = cat == null || CAT_EXPLOSION.equals(cat) || shotTypeOf(h, hurt) || irBeamOf(h, hurt) ? cat : null;
+        // a hand flamethrower's stream and the burning it put on (FlamerRule's pairs): the scheme's, as fire (no
+        // pair fired yet, nothing burning: nothing read)
+        if (cat == null && BalanceFinalBase.flamerHurt(hurt, BalanceFinalBase.ShotsPort.READS)) return CAT_FIRE;
+        return cat;
     }
 
     /** an infrared beam: a gun's beam of NTM's fire class, the formula's and the cap's as a beam */
@@ -469,6 +473,8 @@ public class BalanceArmorBase {
         if (!on() || !(amount > 0F)) return ntm;
         String cat = categoryOf(hurts, source);
         if (cat == null) return ntm;
+        // a flamer pair's burning (FlamerScheme): its amount is the scheme's already, the set's armour in it
+        if (FlamerScheme.burningNow() && FlamerScheme.burningNow(cap.entity(target))) return amount;
         // the final scheme (balance.final): its pairs' bullets and beams, an explosive bullet's blast on the creature it
         // struck; a shot of no pair of the table is NTM's
         float scheme = BalanceFinalBase.damage(target, source, shots, schemeOn, now);

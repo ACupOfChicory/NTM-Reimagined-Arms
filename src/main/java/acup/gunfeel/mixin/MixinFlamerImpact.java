@@ -1,0 +1,24 @@
+package acup.gunfeel.mixin;
+
+import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import acup.gunfeel.fire.FlamerHits;
+
+// a flamer's stream bullet hits a living thing (the server, before NTM's ignition and hurt): where on the stream it
+// was, the pair's burning left on it (FlamerHits)
+@Mixin(value = EntityBulletBaseMK4.class, remap = false)
+public abstract class MixinFlamerImpact {
+    @Inject(method = "onImpact", at = @At("HEAD"))
+    private void gunfeel$streamHit(HitResult hit, CallbackInfo ci) {
+        EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
+        if (self.level().isClientSide() || !(hit instanceof EntityHitResult e) || !(e.getEntity() instanceof LivingEntity living)) return;
+        if (FlamerHits.stream(self)) FlamerHits.impact(self, living);
+    }
+}

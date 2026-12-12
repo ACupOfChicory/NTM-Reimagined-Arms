@@ -133,6 +133,20 @@ public final class BalanceFinal extends BalanceFinalBase {
         return BalanceFinalBase.takes(EntityBody.of(target), source, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
 
+    /** a flamer pair's bullet hit {@code target}: what it leaves burning, {HP a tick, life ticks}, or null (FlamerScheme) */
+    public static double[] flamerBurn(LivingEntity target, Entity bullet) {
+        return BalanceFinalBase.flamerBurn(EntityBody.of(target), bullet, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
+    }
+
+    /** the same for a puddle's or a lump's of the pair {@code id} */
+    public static double[] flamerBurnOf(LivingEntity target, String id) {
+        return BalanceFinalBase.flamerBurnOf(EntityBody.of(target), id, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
+    }
+
+    public static String flamerPairOf(Entity bullet) {
+        return BalanceFinalBase.pairOf(bullet);
+    }
+
     public static float[] mobOwnArmor(LivingEntity target, DamageSource source) {
         return BalanceFinalBase.mobOwnArmor(EntityBody.of(target), source, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
@@ -193,6 +207,7 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public double attributeBase(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getBaseValue(); }
         @Override public double modifierAmount(Object modifier) { return ((net.minecraft.world.entity.ai.attributes.AttributeModifier) modifier).amount(); }
         @Override public void logBlastHit(acup.gunfeel.host.Body b, Object source, Object projectile, String id, double tier, boolean head) { BalanceLog.hit(living(b), (DamageSource) source, (Entity) projectile, id, tier, head); }
+        @Override public double radResistance(acup.gunfeel.host.Body b) { return com.hbm.handler.HazmatRegistry.getResistance(living(b)); }
     static String gunName0(net.minecraft.world.item.Item item) {
         String g = BalanceGuns.gunName(item);
         if (g != null) return g;

@@ -126,6 +126,9 @@ public class BalanceFinalBase {
         List<String> bad = new ArrayList<>();
         var pairs = BalanceFinalRule.pairs(lines(), bad, true);
         for (String b : bad) LOGGER.warn("The balance's final pairs: a line not read: {}", b);
+        // the hand flamethrowers' stream (the plain one and Topaz) with each fuel: FlamerRule's (Daybreaker's blast: next)
+        for (String gun : new String[] {"flamer", "flamer_topaz"})
+            for (int f = 0; f < FlamerRule.AMMO.length; f++) pairs.putIfAbsent(gun + "." + FlamerRule.AMMO[f], FlamerRule.pair(gun, f));
         List<BalanceFinalRule.Pair> formula = new ArrayList<>(pairs.values());
         Map<String, BalanceFinalRule.Armor> sets = new HashMap<>();
         DEFAULT_SETS.forEach((name, a) -> {
@@ -459,6 +462,12 @@ public class BalanceFinalBase {
         var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
         if (armor == null) return null;
         BalanceFinalRule.Armor fau = s.sets().get("fau");
+        if (FlamerRule.flamer(pr.gun())) {
+            // a flamer's: its stream's, burning's and radiation's q, by the set's radiation protection too
+            double rad = Math.max(0, reads.radResistance(target));
+            String key = id + " rad " + Math.round(rad * 1000);
+            return new Hit(pr, armor, s.cache().computeIfAbsent(new CacheKey(key, armor), k -> FlamerRule.click(pr, armor, fau, rad, s.params())));
+        }
         double click = s.cache().computeIfAbsent(new CacheKey(id, armor), k -> BalanceFinalRule.clickDamage(pr, armor, fau, s.refs(), s.params()));
         return new Hit(pr, armor, click);
     }
@@ -471,10 +480,22 @@ public class BalanceFinalBase {
         if (againThisTick(target, source, reads)) return 0F;
         if (reads.logOn()) reads.logHit(target, source, h.pair().id(), h.pair().tier(), now.onHead(target));
         float scale = target.maxHealth() / (float) BalanceFinalRule.HP;
-        return h.projectile() * scale * range(target, source, h, reads) * share(source, reads);
+        return h.projectile() * scale * range(target, source, h, reads) * share(source, reads) * stream(h, source, reads);
+    }
+
+    /**
+     * a flamer's stream's share of its q: the fuel's stream share, more at the stream's centre, less at its edge
+     * (FlamerScheme.share); 1 for any other pair
+     */
+    static float stream(Hit h, Object source, FinalShots reads) {
+        if (!FlamerRule.flamer(h.pair().gun())) return 1F;
+        int fuel = FlamerRule.fuelOf(h.pair().ammo());
+        return (float) (FlamerRule.SHARES[fuel][0] * FlamerScheme.share(reads.direct(source)));
     }
 
     static float range(Body target, Object source, Hit h, FinalShots reads) {
+        // a flamer's stream: its reach is the stream's own
+        if (FlamerRule.flamer(h.pair().gun())) return 1F;
         var r = state().range();
         String role = BalanceFinalRule.roleOf(h.pair(), state().params());
         boolean own = r.lineOf().containsKey(h.pair().gun());
@@ -496,7 +517,7 @@ public class BalanceFinalBase {
         if (againThisTick(target, source, reads)) return 0F;
         boolean head = now.onHead(target);
         if (reads.logOn()) reads.logHit(target, source, h.pair().id(), h.pair().tier(), head);
-        float d = h.projectile() * range(target, source, h, reads) * share(source, reads);
+        float d = h.projectile() * range(target, source, h, reads) * share(source, reads) * stream(h, source, reads);
         return head ? Math.min(d * now.headMultiplier(), reads.headCap() * (float) BalanceFinalRule.HP) : d;
     }
 
@@ -592,6 +613,7 @@ public class BalanceFinalBase {
 
     /** a hit the scheme takes, a blast's or a GL-54 fragment's among them (BalanceArmor.covers) */
     static boolean takes(Body target, Object source, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
+        if (FlamerScheme.burningNow() && FlamerScheme.burningNow(reads.raw(target))) return true;
         return hit(target, source, reads, enabled, now) != null || blastNow(target, reads) && expl(source, reads) || !Float.isNaN(frag(target, source, false, reads, enabled, now));
     }
 
@@ -702,6 +724,47 @@ public class BalanceFinalBase {
         if (log && reads.logOn()) reads.logBlastHit(target, source, projectile, id, tier, false);
         // the click is a burst whose cone all hits (the ring's fragments are the side spray, each the same)
         return (float) (click / Math.max(1, spec.cone()));
+    }
+
+    // ---------------------------------------------------------------- the flamers' burning
+
+    /**
+     * a flamer's pair's projectile ({@code projectile}'s pair one of FlamerRule's), the scheme on: what its hit on
+     * {@code target} leaves burning, HP a tick of the body's health (its burning's and radiation's shares of q over
+     * the fuel's life) and the life, ticks; null when not the scheme's
+     */
+    static double[] flamerBurn(Body target, Object projectile, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
+        return flamerBurnOf(target, pairOf(projectile), reads, enabled, now);
+    }
+
+    /** the same for the pair {@code id} (a puddle's or a lump's of it) */
+    static double[] flamerBurnOf(Body target, String id, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
+        if (id == null || reads.client(target) || !enabled.getAsBoolean()) return null;
+        State s = state();
+        var pr = s.pairs().get(id);
+        if (pr == null || !FlamerRule.flamer(pr.gun())) return null;
+        var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
+        if (armor == null) return null;
+        BalanceFinalRule.Armor fau = s.sets().get("fau");
+        double rad = Math.max(0, reads.radResistance(target));
+        double q = s.cache().computeIfAbsent(new CacheKey(id + " rad " + Math.round(rad * 1000), armor), k -> FlamerRule.click(pr, armor, fau, rad, s.params()));
+        int fuel = FlamerRule.fuelOf(pr.ammo()), life = FlamerRule.LIFE[fuel];
+        double[] sh = FlamerRule.SHARES[fuel];
+        double hp = q / pr.projectiles() * (sh[1] + sh[2] * Math.pow(10, -rad)) * target.maxHealth() / BalanceFinalRule.HP;
+        return new double[] {hp / life, life};
+    }
+
+    /** a flamer pair's shot (the hurt's direct one is), or a pair's burning under way: NTM's fire class is the scheme's */
+    static boolean flamerHurt(Object source, FinalShots reads) {
+        if (FlamerScheme.burningNow()) return true;
+        if (PAIR.isEmpty()) return false;
+        try {
+            String id = pairOf(reads.direct(source));
+            var pr = id == null ? null : state().pairs().get(id);
+            return pr != null && FlamerRule.flamer(pr.gun());
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
 }
