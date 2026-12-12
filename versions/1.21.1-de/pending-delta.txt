@@ -9,7 +9,6 @@ HitReports.java	87	rewrite
 ModelDebugLines.java	207	rewrite
 ModelDebugMask.java	114	rewrite
 ModelDebugRender.java	218	rewrite
-PartPoseMemo.java	33	as is
 Silhouette.java	75	Identifier
 hitmarker/HitMarkers.java	38	as is
 hitmarker/client/HitMarkerClient.java	163	rewrite

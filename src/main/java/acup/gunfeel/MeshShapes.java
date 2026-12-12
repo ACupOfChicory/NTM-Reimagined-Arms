@@ -65,7 +65,11 @@ public final class MeshShapes extends CaptureSteps {
         Map<Object, Integer> modelIndex = new java.util.IdentityHashMap<>();
         List<BlockState> firsts = new ArrayList<>(), states = new ArrayList<>();
         List<Integer> modelOf = new ArrayList<>();
+        //? if >=26 {
         var models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+        //?} else {
+        /*var models = com.hbm.backport.client.blockmodel.BlockStateModelSet.current();
+        *///?}
         for (Block block : listed()) {
             for (BlockState state : block.getStateDefinition().getPossibleStates()) {
                 modelOf.add(modelIndex.computeIfAbsent(models.get(state), m -> {
@@ -446,7 +450,11 @@ public final class MeshShapes extends CaptureSteps {
     // all of the model's faces, culled or not
     public static List<BakedQuad> quads(BlockState state) {
         List<BakedQuad> out = new ArrayList<>();
+        //? if >=26 {
         var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+        //?} else {
+        /*var model = com.hbm.backport.client.blockmodel.BlockStateModelSet.current().get(state);
+        *///?}
         List<BlockStateModelPart> parts = new ArrayList<>();
         model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
         for (var part : parts) {
@@ -468,6 +476,13 @@ public final class MeshShapes extends CaptureSteps {
     static void fill(long[] bits,double[] p,boolean behind,PixelShown shown){ShapeFill.fill(bits,p,behind,shown);}
     static boolean shell(BlockState state,List<BakedQuad> quads){return ShapeFill.shell(boxes(state),coreQuads(quads));}
 
+    //? if <26 {
+    /*// 1.21.1's pixels are ABGR, 26.2's ARGB: red and blue change places
+    private static int argb(int abgr) {
+        return abgr & 0xFF00FF00 | (abgr & 0xFF) << 16 | abgr >>> 16 & 0xFF;
+    }
+    *///?}
+
     // the sprite's pixel colour at atlas coordinates (u, v), ARGB (0 = not readable)
     public static int color(TextureAtlasSprite sprite, float u, float v) {
         var contents = sprite.contents();
@@ -478,7 +493,11 @@ public final class MeshShapes extends CaptureSteps {
         int px = Math.clamp((int) ((u - sprite.getU0()) / du * contents.width()), 0, contents.width() - 1);
         int py = Math.clamp((int) ((v - sprite.getV0()) / dv * contents.height()), 0, contents.height() - 1);
         try {
+            //? if >=26 {
             return image(contents).getPixel(px, py);
+            //?} else {
+            /*return argb(image(contents).getPixelRGBA(px, py));
+            *///?}
         } catch (Throwable e) {
             if (!colourFailNoted) {
                 colourFailNoted = true;

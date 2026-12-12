@@ -19,11 +19,10 @@ CasingInstances.java	207	rewrite
 GuiShapes.java	70	rewrite
 ImpactHolePayload.java	25	Identifier
 LegacyBullets.java	57	as is
-MeshShapes.java	520	rewrite
 PierceSteps.java	79	as is
 RemoteShapes.java	9	as is
 RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
-RenderedMesh.java	926	rewrite
+RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
 SleepingCasing.java	6	as is
 Spread.java	89	as is
 Tracers.java	1342	rewrite
