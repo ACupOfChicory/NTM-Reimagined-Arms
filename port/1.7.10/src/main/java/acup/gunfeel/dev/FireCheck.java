@@ -50,6 +50,7 @@ public final class FireCheck {
             c.lumps();
             c.over();
             c.support();
+            c.gas();
             c.ntm();
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
@@ -165,6 +166,28 @@ public final class FireCheck {
         is("the fire in the air kept", false, floating.isDead);
         is("FireSupport knows it", true, FireSupport.known(level) >= 1);
         level.setBlockToAir(x, Y + 9, z0 + 3);
+    }
+
+    // the flamer's gas bullet rises (MixinFlamerGas); diesel's falls
+    private void gas() {
+        is("no NTM gravity on gas", 0.0, bullet(XFactoryFlamer.flame_gas, 0, 0, 0).getGravityVelocity());
+        double rise = flown(XFactoryFlamer.flame_gas), fall = flown(XFactoryFlamer.flame_diesel);
+        LOG.info("gas {} diesel {} over 8 ticks", rise, fall);
+        is("the gas rose", true, rise > 0);
+        is("the gas above diesel", true, rise > fall);
+    }
+
+    private double flown(BulletConfig config) {
+        int x = x0 + 35;
+        EntityBulletBaseMK4 b = bullet(config, x + 0.5, Y + 20, z0 + 0.5);
+        b.motionX = 0.5;
+        b.motionY = 0;
+        level.spawnEntityInWorld(b);
+        double y0 = b.posY;
+        for (int k = 0; k < 8 && !b.isDead; k++) level.updateEntityWithOptionalForce(b, true);
+        double dy = b.posY - y0;
+        b.setDead();
+        return dy;
     }
 
     private static int invokeOver(double[] d2, float[] w, int n, boolean shell, float width) {

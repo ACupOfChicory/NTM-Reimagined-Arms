@@ -81,7 +81,6 @@ gas/GasPoison.java	gas	the poisoned biome: a cell the mustard turned is not pain
 gas/GasServer.java	gas	the darkness of a strong dose: 1.7.10 has no such effect, only the nausea is given. The phosgene's smell is told in the chat (no line over the hotbar)
 gas/GasGrenades.java	gas	the burst of a GL-54 grenade's bullet by its hit is the GL-54's to call (G7), with core's GasGrenadesBase.burst
 gas/WpSmoke.java	gas	the white phosphorus shells' flash is sent within 250 blocks, as on 26.2, but a 1.7.10 client draws it only within 16
-mixin/MixinFlamerGas.java	gas	waits for FireBulletFlight (the fire's flight, K4)
 mixin/MixinRadonTomb.java	gas	waits for EuphImmunity (balance, F2)
 smoke/client/SmokeRender.java	smoke	the fold of the transparency chain's layers (smoke_fold.fsh, smoke_alpha.fsh) and the composites into its targets (smoke_composite.fsh with CHAIN_MAIN, CHAIN_GLASS): 1.7.10 has no Fabulous graphics
 smoke/client/SmokeSlices.java	smoke	smoke behind glass and water is drawn over them: they write no depth on 1.7.10 (the volume draws them again into a copy of the depth, the slices do not)
