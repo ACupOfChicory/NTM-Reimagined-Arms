@@ -55,7 +55,7 @@ public final class GunFeelMod {
         // the mod's other rounds for NTM's guns: the 12 gauge rubber slug, the Duplex 5.56 and 7.62, the nuclear .50
         if (Feature.RUBBER_SLUG.on()) {
             acup.gunfeel.ammo.RubberSlug.register(modBus);
-            //~ if (dist.isClient()) acup.gunfeel.ammo.client.RubberClient.init();
+            if (dist.isClient()) acup.gunfeel.ammo.client.RubberClient.init();
         }
         if (Feature.DUPLEX.on()) acup.gunfeel.ammo.Duplex.register(modBus);
         if (Feature.NUCLEAR_BMG50.on()) acup.gunfeel.ammo.NuclearBmg.register(modBus);
@@ -226,7 +226,7 @@ public final class GunFeelMod {
                 toClient(r, done, acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.lumps(p)));
                 toClient(r, done, acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> {
-                    //~ if (Feature.RUBBER_SLUG.on()) ctx.enqueueWork(() -> acup.gunfeel.ammo.client.RubberClient.confuse(p));
+                    if (Feature.RUBBER_SLUG.on()) ctx.enqueueWork(() -> acup.gunfeel.ammo.client.RubberClient.confuse(p));
                 });
                 toClient(r, done, acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> {

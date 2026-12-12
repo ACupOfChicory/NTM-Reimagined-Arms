@@ -6,6 +6,5 @@
 GripCommand.java	98	as is
 mixin/MixinLegoClient.java	26	rewrite
 mixin/MixinMuzzleFlash.java	43	rewrite
-mixin/mc/ClientInputAccess.java	17	rewrite
 mixin/mc/MixinPunchyMovesEngine.java	72	rewrite
 mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
