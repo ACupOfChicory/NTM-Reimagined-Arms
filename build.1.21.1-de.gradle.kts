@@ -179,6 +179,16 @@ val itemModels = tasks.register("itemModels") {
 }
 sourceSets.main { resources.srcDir(itemModels) }
 
+// src/ldlstub: LambDynamicLights' API as far as the fire's light uses it (FireLdlBehavior), compiled against only: never
+// in the jar nor in the dev runs' mod (in the game LDL's own; FireLdl looks for LDL first). As 26.2's (alpha 12-12)
+val ldlStub: SourceSet = sourceSets.create("ldlStub") {
+    java.setSrcDirs(listOf(root.resolve("src/ldlstub/java")))
+    compileClasspath = configurations["compileClasspath"]
+}
+sourceSets.main {
+    compileClasspath += ldlStub.output
+}
+
 // The mixins against the classes they change (tools/MixinCheck.java, 26.2's, with MixinProbe of this jar): the node's
 // configs have defaultRequire 1 and no plugin, so a miss crashes the game at launch. A mixin built but listed by no
 // config yet (its part has not switched it on) is a warning only (-Dmixincheck.unlisted=warn).
@@ -282,4 +292,10 @@ neoForge {
             jvmArgument("-Xmx2G")
         }
     }
+}
+
+// FML 4 (1.21.1) puts no plain library of the classpath into the game's layer: the dev runs need XZ said (the jar has
+// it inside, jarJar); ModDevGradle makes this configuration with neoForge { } above
+dependencies {
+    "additionalRuntimeClasspath"("org.tukaani:xz:1.10")
 }
