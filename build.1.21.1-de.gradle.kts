@@ -1,5 +1,6 @@
 import java.nio.file.FileSystems
 import java.nio.file.Paths
+import java.util.zip.ZipFile
 
 // NTM Reimagined Arms for Minecraft 1.21.1 and NTM: Decentralized Edition, on NeoForge 21.1: the Stonecutter node
 // 1.21.1-de (settings.gradle.kts), its own build script so that 26.2's (build.gradle.kts) stays as it is.
@@ -193,11 +194,26 @@ sourceSets.main { resources.srcDir(itemModels) }
 val data1211 = tasks.register("data1211") {
     val src = root.resolve("src/main/resources/data")
     val out = layout.buildDirectory.dir("generated/data-1211")
+    // DE's crafting takes an item with a changed component only where the recipe's input_state names it: the five guns
+    // made of a gun (gun_uzi_akimbo...) would not take one that was fired or loaded. NTM's 26.2 has no such field, so
+    // our recipes in DE's place (hbm/recipe, ntmgunfeel/recipe/ntm) get DE's own
+    val de = root.resolve(project.property("deps.ntm") as String)
     inputs.dir(src)
+    inputs.files(de)
     outputs.dir(out)
     doLast {
         val dir = out.get().asFile
         dir.deleteRecursively()
+        val deJar = ZipFile(de)
+        fun inputState(rel: String, recipe: Any?): Any? {
+            val name = Regex("(?:hbm/recipe|ntmgunfeel/recipe/ntm)/([^/]+\\.json)").matchEntire(rel)?.groupValues?.get(1) ?: return recipe
+            val entry = deJar.getEntry("data/hbm/recipe/$name") ?: return recipe
+            val theirs = deJar.getInputStream(entry).use { groovy.json.JsonSlurper().parse(it) } as Map<*, *>
+            val state = theirs["input_state"] as Map<*, *>? ?: return recipe
+            recipe as Map<*, *>
+            for (k in state.keys) check((recipe["key"] as Map<*, *>)[k] == (theirs["key"] as Map<*, *>)[k]) { "$rel: $k is not what DE's recipe has there, its input_state does not fit" }
+            return recipe + ("input_state" to state)
+        }
         fun ingredients(where: String, o: Any?): Any? = when (o) {
             is Map<*, *> -> {
                 val m = linkedMapOf<String, Any?>()
@@ -254,9 +270,10 @@ val data1211 = tasks.register("data1211") {
                 continue
             }
             val json = groovy.json.JsonSlurper().parse(f)
-            val turned = if (Regex("[^/]+/worldgen/biome/.+").matches(rel)) biome(rel, json as Map<*, *>) else ingredients(rel, json)
+            val turned = if (Regex("[^/]+/worldgen/biome/.+").matches(rel)) biome(rel, json as Map<*, *>) else inputState(rel, ingredients(rel, json))
             target.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(turned)) + "\n")
         }
+        deJar.close()
     }
 }
 sourceSets.main { resources.srcDir(data1211) }
@@ -331,6 +348,11 @@ sourceSets.test {
 tasks.test {
     useJUnitPlatform()
     systemProperty("ntmgunfeel.root", root.path)
+    // the data as the jar has it, against DE's own (GunStateRecipesTest)
+    systemProperty("ntmgunfeel.resources", sourceSets.main.get().output.resourcesDir!!.path)
+    systemProperty("ntmgunfeel.de", root.resolve(project.property("deps.ntm") as String).path)
+    inputs.file(root.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
+    inputs.file(projectDir.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
     inputs.files(fileTree(projectDir) { include("pending-*.txt", "not-ported.txt") })
 }
 
@@ -367,6 +389,8 @@ dependencies {
     compileOnly("org.jspecify:jspecify:1.0.0")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    // the tests read the built classes (ClientClasses)
+    testImplementation("org.ow2.asm:asm:9.10.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -376,6 +400,8 @@ neoForge {
         // no decompiling and recompiling Minecraft: the mod only compiles against it
         setDisableRecompilation(true)
     }
+    // the node's tests may name Minecraft's and NeoForge's classes
+    addModdingDependenciesTo(sourceSets.test.get())
     mods {
         register(property("mod.id") as String) {
             sourceSet(sourceSets.main.get())

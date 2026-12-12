@@ -26,7 +26,8 @@ config = "ntmgunfeel-de-delta.mixins.json"
 file = "META-INF/accesstransformer.cfg"
 
 # DE versions this build is tested with (Maven range, as NeoForge's versionRange). A recommendation, not a lock:
-# any DE loads, outside the range the player is warned and what does not fit is turned off (acup.gunfeel.compat).
+# any DE loads, outside the range the player is warned (acup.gunfeel.compat.NodeVersions). Nothing is turned off here as
+# on 26.2: a mixin that does not fit another DE stops the game at launch.
 [modproperties.ntmgunfeel]
 ntmTested = "[1.0.0-beta.16]"
 

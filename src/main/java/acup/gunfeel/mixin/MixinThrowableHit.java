@@ -146,7 +146,8 @@ public abstract class MixinThrowableHit {
             target = "Lcom/hbm/entity/projectile/EntityThrowableNT;doHitscan(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/HitResult;"))
     private net.minecraft.world.phys.HitResult gunfeel$blocks(EntityThrowableNT self, Vec3 from, Vec3 to) {
         if (!((Object) this instanceof EntityBulletBaseMK4 bullet)) return self.doHitscan(from, to);
-        return gunfeel$blocksOf(bullet, self.level(), gunfeel$start(from), to);
+        // null for no block met, as DE's: it takes anything else for an impact
+        return acup.gunfeel.BlockMet.orNull(gunfeel$blocksOf(bullet, self.level(), gunfeel$start(from), to));
     }
     *///?}
 

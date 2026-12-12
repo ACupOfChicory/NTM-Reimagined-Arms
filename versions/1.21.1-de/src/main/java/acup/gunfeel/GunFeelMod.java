@@ -32,6 +32,7 @@ public final class GunFeelMod {
 
     public GunFeelMod(IEventBus modBus, Dist dist, ModContainer container) {
         Compat.setModVersion(container.getModInfo().getVersion().toString());
+        acup.gunfeel.compat.NodeVersions.read(container);
         DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.production);
         // the one line of the mod's in the game's log at start (a logger of its own, past DebugLog's)
         org.slf4j.LoggerFactory.getLogger("NTM Reimagined Arms").info("NTM Reimagined Arms {}: its own log in {}", Compat.modVersion(), DebugLog.FILE);
