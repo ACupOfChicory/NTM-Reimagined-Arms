@@ -114,11 +114,11 @@ class ModelCaptureTest {
     }
 
     @Test
-    void halfAReportFitsAPacket() throws Exception {
+    void aReportsPartFitsAPacket() throws Exception {
         List<HitReport.Claim> claims = new ArrayList<>();
         for (int i = 0; i < HitReport.MAX_CLAIMS; i++) claims.add(new HitReport.Claim(Integer.MAX_VALUE - i, i, new Vec3d(i, 2, 3), (byte) 1));
         List<HitReport.Entry> entries = new ArrayList<>();
-        for (int i = 0; i < HitReport.MAX_ENTRIES / 2; i++) entries.add(new HitReport.Entry(Integer.MAX_VALUE - i, Float.POSITIVE_INFINITY, claims));
+        for (int i = 0; i < HitReportPayload.PER_PACKET; i++) entries.add(new HitReport.Entry(Integer.MAX_VALUE - i, Float.POSITIVE_INFINITY, claims));
         PacketBuffer b = written(HitReportPayload.KIND, new HitReportPayload(entries));
         assertTrue(b.readableBytes() < 32767, b.readableBytes() + " bytes");
         var got = HitReportPayload.KIND.read(b).entries();

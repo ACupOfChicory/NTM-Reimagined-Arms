@@ -118,9 +118,11 @@ ARMS method com/hbm/render/loader/GroupObject bounds ()[F
 ARMS method com/hbm/render/loader/GroupObject quads (Z)[F
 ARMS method com/hbm/render/loader/HFRWavefrontObject smoothing ()Z
 ARMS method com/hbm/util/GameTime now ()J
+BALANCE class com/hbm/entity/effect/EntityFireLingering
 BALANCE class com/hbm/entity/grenade/EntityGrenadeUniversal
 BALANCE class com/hbm/entity/projectile/EntityBulletBaseMK4
 BALANCE class com/hbm/entity/projectile/EntityBulletBeamBase
+BALANCE class com/hbm/extprop/HbmLivingProps
 BALANCE class com/hbm/interfaces/NtmDamageContext
 BALANCE class com/hbm/items/armor/ArmorFullSetBonus
 BALANCE class com/hbm/items/armor/ArmorFullSetBonus$EffectBonus
@@ -149,6 +151,7 @@ BALANCE field com/hbm/items/weapon/sedna/BulletConfig projectilesMin I
 BALANCE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 BALANCE field com/hbm/lib/ModDamageTypes ELECTRIC Lnet/minecraft/resources/ResourceKey;
 BALANCE field com/hbm/lib/ModDamageTypes FIRE Lnet/minecraft/resources/ResourceKey;
+BALANCE method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
 BALANCE method com/hbm/handler/ArmorModHandler modItem (Lnet/minecraft/world/item/ItemStack;I)Lnet/minecraft/world/item/Item;
 BALANCE method com/hbm/interfaces/NtmDamageContext hbm$pierceDR ()F
 BALANCE method com/hbm/interfaces/NtmDamageContext hbm$pierceDT ()F
@@ -309,6 +312,7 @@ CORE class com/hbm/explosion/vanillant/standard/BlockProcessorNoDamage
 CORE class com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth
 CORE class com/hbm/explosion/vanillant/standard/ExplosionEffectTiny
 CORE class com/hbm/explosion/vanillant/standard/PlayerProcessorStandard
+CORE class com/hbm/extprop/HbmLivingProps
 CORE class com/hbm/hazard/HazardClass
 CORE class com/hbm/items/armor/ModArmorItem
 CORE class com/hbm/items/weapon/grenade/ItemGrenadeFilling$EnumGrenadeFilling
@@ -335,6 +339,8 @@ CORE field com/hbm/explosion/vanillant/ExplosionVNT posY D
 CORE field com/hbm/explosion/vanillant/ExplosionVNT posZ D
 CORE field com/hbm/explosion/vanillant/ExplosionVNT size F
 CORE field com/hbm/explosion/vanillant/ExplosionVNT world Lnet/minecraft/world/level/Level;
+CORE field com/hbm/extprop/HbmLivingProps balefire I
+CORE field com/hbm/extprop/HbmLivingProps fire I
 CORE field com/hbm/extprop/HbmPlayerProps shield F
 CORE field com/hbm/hazard/HazardClass GAS_BLISTERING Lcom/hbm/hazard/HazardClass;
 CORE field com/hbm/hazard/HazardClass GAS_LUNG Lcom/hbm/hazard/HazardClass;
@@ -380,6 +386,7 @@ CORE field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_gas Lco
 CORE field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_topaz_napalm Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/lib/ModDamageTypes CLOUD Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModDamageTypes DIGAMMA Lnet/minecraft/resources/ResourceKey;
+CORE field com/hbm/lib/ModDamageTypes FIRE Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModDamageTypes NUCLEAR_BLAST Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModDamageTypes RADIATION Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase interp F
@@ -458,6 +465,7 @@ CORE method com/hbm/handler/ArmorUtil checkForHazmat (Lnet/minecraft/world/entit
 CORE method com/hbm/handler/ArmorUtil damageGasMaskFilter (Lnet/minecraft/world/entity/LivingEntity;I)V
 CORE method com/hbm/handler/ArmorUtil getGasMaskFilter (Lnet/minecraft/world/item/ItemInstance;)Lnet/minecraft/world/item/ItemStack;
 CORE method com/hbm/handler/EquipmentProtections isMask (Lnet/minecraft/world/item/ItemInstance;)Z
+CORE method com/hbm/handler/HazmatRegistry getResistance (Lnet/minecraft/world/entity/LivingEntity;)F
 CORE method com/hbm/items/armor/ModArmorItem isPowered ()Z
 CORE method com/hbm/items/weapon/ItemGenericGrenade getBounceMod ()D
 CORE method com/hbm/items/weapon/ItemGenericGrenade getMaxTimer ()I

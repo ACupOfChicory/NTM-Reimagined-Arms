@@ -60,6 +60,8 @@ public final class SmokePlan {
     // a ray to 1%
 
     public static final int OLD_RECT = 1, OLD_DEPTH = 2, OLD_FRONT = 4, OLD_THROUGH = 8, OLD = 15;
+    /** not one of OLD's: the march reads the atlas at every step, the bricks all marked (2026-12-12) */
+    public static final int NO_BRICKS = 16;
     /** A ray stops when this much light is let through (1% before 2026-11-18). */
     public static final float THROUGH_MIN = 0.03F;
 
@@ -83,6 +85,7 @@ public final class SmokePlan {
         f.lowInside = lowInside;
         f.front = !((standOld & OLD_FRONT) != 0 || projView == null);
         f.through = (standOld & OLD_THROUGH) != 0 ? 0.01F : THROUGH_MIN;
+        f.allBricks = (standOld & NO_BRICKS) != 0;
         f.camX = camX;
         f.camY = camY;
         f.camZ = camZ;

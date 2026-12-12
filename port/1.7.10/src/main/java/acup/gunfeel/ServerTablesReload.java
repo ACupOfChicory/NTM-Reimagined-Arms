@@ -5,5 +5,6 @@ final class ServerTablesReload implements ReaimTimes.Reload {
     @Override
     public void reloadNow() {
         BalanceGunsBase.reloadNow();
+        BulletRuleText.reloadNow();
     }
 }

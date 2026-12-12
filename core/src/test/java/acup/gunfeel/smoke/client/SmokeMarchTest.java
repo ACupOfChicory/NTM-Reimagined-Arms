@@ -115,7 +115,7 @@ class SmokeMarchTest {
         f.maxSteps = 144; f.stepLength = .5F; f.lowInside = true; f.front = true; f.through = .02F;
         var s = slot(4);
         assertEquals(1, SmokeMarch.write(p,params,f,List.of(s)));
-        assertEquals(1728,p.mapped.length);
+        assertEquals(1984,p.mapped.length);
         ByteBuffer b = ByteBuffer.wrap(p.mapped).order(ByteOrder.nativeOrder());
         assertEquals(3,b.getFloat(48)); assertEquals(4,b.getFloat(52)); assertEquals(5,b.getFloat(56));
         assertEquals(2,b.getFloat(64)); assertEquals(7,b.getFloat(72)); assertEquals(144,b.getFloat(76));
@@ -130,14 +130,15 @@ class SmokeMarchTest {
             assertEquals(cells[i+3],b.getFloat(224+i*4));
         }
         assertEquals(1,b.getFloat(252));
-        for (int i=256;i<1216;i++) assertEquals(0,p.mapped[i],"empty cloud byte "+i);
+        // the slot's bricks: none marked yet
+        for (int i=256;i<1472;i++) assertEquals(0,p.mapped[i],"empty cloud byte "+i);
         double[] box = SmokeMarch.worldBox(s.cloud());
         for (int i=0;i<3;i++) {
-            assertEquals((float)box[i],b.getFloat(1216+i*4));
-            assertEquals((float)box[i+3],b.getFloat(1232+i*4));
+            assertEquals((float)box[i],b.getFloat(1472+i*4));
+            assertEquals((float)box[i+3],b.getFloat(1488+i*4));
         }
-        assertEquals(0,b.getFloat(1228)); assertEquals(1,b.getFloat(1244));
-        for (int i=1248;i<1728;i++) assertEquals(0,p.mapped[i],"empty group byte "+i);
+        assertEquals(0,b.getFloat(1484)); assertEquals(1,b.getFloat(1500));
+        for (int i=1504;i<1984;i++) assertEquals(0,p.mapped[i],"empty group byte "+i);
         SmokeMarch.write(p,params,f,List.of());
         for (int i=192;i<1728;i++) assertEquals(0,p.mapped[i],"stale byte "+i);
     }

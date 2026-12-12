@@ -18,9 +18,6 @@ import net.minecraft.world.World;
  * on.
  */
 public final class HitReports {
-    // a report of every bullet with every hit is over the bytes a client's packet may have: half of them a packet
-    private static final int PACKET = HitReport.MAX_ENTRIES / 2;
-
     private HitReports() {
     }
 
@@ -88,8 +85,7 @@ public final class HitReports {
     static void tick() {
         List<HitReport.Entry> out = HitReportsBase.tick();
         if (out == null || Minecraft.getMinecraft().getNetHandler() == null) return;
-        for (int i = 0; i < out.size(); i += PACKET)
-            HitReportPayload.KIND.toServer(new HitReportPayload(out.subList(i, Math.min(out.size(), i + PACKET))));
+        for (HitReportPayload report : HitReportPayload.of(out)) HitReportPayload.KIND.toServer(report);
     }
 
     public static void clear() {

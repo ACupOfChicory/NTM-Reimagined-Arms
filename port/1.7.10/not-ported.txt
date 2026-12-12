@@ -2,6 +2,30 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+
+# golf: beams
+BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
+
+# golf: blasts, spread, old bullets, hit marker
+
+# golf: bullet shapes
+
+# golf: ammunition, recipes
+
+# golf: water
+
+# golf: fire
+
+# golf: gas, smoke
+
+# golf: heat, nuclear, shock
+
+# golf: GL-54
+mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
+mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
+mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
+
+# hotel: the model hitboxes on the client (K3)
 MobObjPose.java, ModelPoseLayout.java, mixin/MixinMobModelHits*, mixin/GlyphidGeometryAccess*	model hitboxes	a mob's pose out of Flywheel's and Vanillate's instances: 1.7.10 draws every mob itself, its pose is taken there (ModelPoseCapture)
 ModelHitState.java, mixin/mc/MixinModelHitState*	model hitboxes	1.7.10 has no render states: the renderer is given the mob
 mixin/mc/ModelPartAccess*	model hitboxes	a ModelRenderer's cubes and children are public; a cube's faces: ModelBoxAccess

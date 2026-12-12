@@ -5,6 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "MixinStickyFuelHit",
+    "MixinFlamerBurn",
+    "MixinFlamerImpact",
+    "MixinFlamerPuddle",
+    "MixinFlamerPuddleSpawn",
     "mc.MixinEntityBody",
     "mc.MixinEntityModelBox",
     "mc.MixinGunHitServer",

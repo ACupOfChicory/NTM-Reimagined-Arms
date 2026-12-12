@@ -2,7 +2,7 @@
 # Builds one branch of NTM Reimagined Arms and releases it when its CHANGELOG has a new heading
 # (.github/workflows/build.yml runs `release.sh ci`). The same file is on every branch; the branch picks the target.
 #
-#   release.sh target <branch>                 the targets a branch builds (main: 26.2 and 1.21.1-de; 1.7.10, 1.12.2)
+#   release.sh target <branch>                 the targets a branch builds (main: 26.2, 1.21.1-de, 1.7.10; 1.12.2)
 #   release.sh deps <target> <tree>            fetches the jars of .github/deps.tsv into the tree, checked by sha256
 #   release.sh build <target> <tree>          builds the tree with Gradle, then prints the mod's jar
 #   release.sh heading <target>                the newest release heading of CHANGELOG.md for the target, or nothing
@@ -11,8 +11,9 @@
 #   release.sh ci                              all of it, in the workflow
 #
 # A release is a new heading "## X<build>" at the top of CHANGELOG.md (main) or "## X<B>.<P>" (a port; the headings
-# main's merges bring along have no dot and are skipped there). Main builds two targets from one tree (Stonecutter: 26.2
-# and the 1.21.1-de node), each released under its own tag from the same heading; the node only from its SINCE on.
+# main's merges bring along have no dot and are skipped there). Main builds three targets from one tree (Stonecutter:
+# 26.2 and the 1.21.1-de node; the 1.7.10 port's own build in port/1.7.10), each released under its own tag from the
+# same heading; a port only from its SINCE on. 1.7.10 is built last: 26.2 is released before a port's build can fail.
 # A heading is released from the commit that brought it in, and the version Gradle counts there must be the heading,
 # or the run fails. A tag that is already there means it was released: nothing to do.
 set -euo pipefail
@@ -35,7 +36,7 @@ conf() {
             TESTS=(versions/26.2/build/test-results/test core/build/test-results/test); RETEST=() ;;
         1.7.10)
             # main's own build under port/1.7.10 (not the old port/1.7.10-forge branch); its headings are main's.
-            # SINCE: not released until the owner's word. Not in main's targets yet either (target() below)
+            # SINCE: not released until the owner's word; set to the first heading then
             DIR=port/1.7.10; ARGS=(build); LIBS=port/1.7.10/build/libs; SUFFIX=-mc1.7.10-forge; HEAD_RE='X[0-9]+'
             BRANCH=main; TITLE="1.7.10 Forge"; MC="Minecraft 1.7.10 (Forge)"; PORT=1; SINCE=999999
             TESTS=(build/test-results/test build/test-results/test25); RETEST=(test test25) ;;
@@ -58,7 +59,7 @@ conf() {
 # a branch and the ci/ branch that tries the workflow out for it
 target() {
     case "$1" in
-        main|ci/releases) echo 26.2 1.21.1-de ;;
+        main|ci/releases) echo 26.2 1.21.1-de 1.7.10 ;;
         port/1.7.10-forge|ci/releases-1.7.10) echo 1.7.10 ;;
         port/1.12.2-ce|ci/releases-1.12.2) echo 1.12.2 ;;
         ci/releases-1.21.1-de) echo 1.21.1-de ;;

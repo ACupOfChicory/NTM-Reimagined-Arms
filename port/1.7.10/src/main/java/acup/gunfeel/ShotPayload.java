@@ -28,5 +28,7 @@ public record ShotPayload(int config, int owner, double x, double y, double z, f
             b.readFloat(), b.readFloat(), b.readFloat(), b.readVarIntFromBuffer(), b.readFloat(), b.readDouble(), b.readDouble(), b.readDouble(),
             b.readVarIntFromBuffer() - 1), p -> {
                 // the tracers' (hotel, K3)
+                // till they are here: the server decides this player's hits, its bullets do not wait for a report
+                HitReports.untracked(p);
             });
 }
