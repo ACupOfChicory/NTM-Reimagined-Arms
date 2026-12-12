@@ -284,6 +284,8 @@ neoForge {
             client()
             gameDirectory = root.resolve("run-1.21.1-de")
             jvmArgument("-Xmx4G")
+            // -PquickPlay=host:port: straight into that server (the first look at the node in a world, through vkwin)
+            providers.gradleProperty("quickPlay").orNull?.let { programArgument("--quickPlayMultiplayer"); programArgument(it) }
         }
         register("server") {
             server()
