@@ -4,9 +4,16 @@ import java.nio.FloatBuffer;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
 
 import acup.gunfeel.GunClock;
+import acup.gunfeel.Tracers;
+import acup.gunfeel.compat.Feature;
+import acup.gunfeel.fire.VoxelFire;
 import acup.gunfeel.host.render.Drawer;
 import acup.gunfeel.mixins.early.ActiveRenderInfoAccess;
 import net.minecraft.client.Minecraft;
@@ -22,6 +29,7 @@ import net.minecraft.entity.EntityLivingBase;
 public final class RenderFrame1710 {
     private static final Matrix4f VIEW = new Matrix4f(), PROJECTION = new Matrix4f(), INVERSE = new Matrix4f();
     private static final Vector3f EYE = new Vector3f();
+    private static final FloatBuffer POINT = BufferUtils.createFloatBuffer(16);
     private static double camX, camY, camZ;
     private static float partial;
 
@@ -71,6 +79,11 @@ public final class RenderFrame1710 {
         PORT.beginFrame(ShaderPacks.inUse());
     }
 
+    /** how far the frame is between two ticks */
+    public static float partial() {
+        return partial;
+    }
+
     // the camera of the matrices the game kept as it set them (ActiveRenderInfo, each frame, each eye of an anaglyph)
     private static boolean camera() {
         EntityLivingBase viewer = Minecraft.getMinecraft().renderViewEntity;
@@ -88,7 +101,11 @@ public final class RenderFrame1710 {
     /** the solid world and the mobs are drawn, the cracks of blocks, particles, rain and water are not */
     public static void opaque() {
         if (!camera()) return;
+        // the bullets (K3): flown a frame on, their streaks and holes queued before the port draws
+        if (Feature.TRACERS.on() && !ShaderPacks.shadowPass()) Tracers.submit(camX, camY, camZ);
         PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
+        // fire (K4): its cubes with programs and buffers of their own; before the smoke, which hides them by their depth
+        VoxelFire.frame(camX, camY, camZ, partial, VIEW, PROJECTION);
         run(opaquePass);
     }
 
@@ -97,6 +114,17 @@ public final class RenderFrame1710 {
         if (!camera()) return;
         PORT.last(camX, camY, camZ, VIEW);
         run(lastPass);
+    }
+
+    /** where the matrix's own origin is in the world, while the game draws something in it; null: no telling */
+    public static @Nullable Vector3d point() {
+        if (ShaderPacks.shadowPass() || !camera()) return null;
+        POINT.clear();
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, POINT);
+        // the view is the kept matrix without its offset, the camera where that matrix has its 0
+        Vector3f p = new Matrix4f().set(0, POINT).transformPosition(new Vector3f());
+        new Matrix4f(VIEW).invert().transformPosition(p);
+        return new Vector3d(camX + p.x, camY + p.y, camZ + p.z);
     }
 
     /** from a renderer of the game's in the world: queued for {@code intent}; nothing in a pack's shadow map */

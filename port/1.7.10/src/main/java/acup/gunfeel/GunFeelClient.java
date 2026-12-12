@@ -5,10 +5,14 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 
 import acup.gunfeel.compat.Feature;
+import acup.gunfeel.fire.VoxelFire;
+import acup.gunfeel.water.WaterEvents;
+import acup.gunfeel.water.WaterFx;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -18,6 +22,9 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.event.TextureStitchEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 
 /** Client-side state and events (26.2: GunFeel.init); loaded only on the client ({@link GunFeelMod}). */
 public final class GunFeelClient {
@@ -35,7 +42,18 @@ public final class GunFeelClient {
 
     static void init() {
         Config.poll();
-        FMLCommonHandler.instance().bus().register(new GunFeelClient());
+        GunFeelClient events = new GunFeelClient();
+        FMLCommonHandler.instance().bus().register(events);
+        MinecraftForge.EVENT_BUS.register(events);
+        // the water's effects (K3)
+        WaterFx.init();
+        WaterEvents.listenBlasts(WaterFx::blastAt);
+        // the bullets (K3)
+        Suppression.init();
+        // the model hitboxes, F3+B, the player's own hits (K3)
+        ModelHitClientEvents.register();
+        // fire (K4)
+        VoxelFire.init();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -47,6 +65,10 @@ public final class GunFeelClient {
         selectHeld(player);
         if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
         if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
+        // the machines' shapes (K2b), a step a frame
+        if (Feature.MACHINE_MESH.on()) MeshShapes.frame();
+        // fire (K4)
+        VoxelFire.frameStart(e.renderTickTime);
     }
 
     @SubscribeEvent
@@ -56,12 +78,53 @@ public final class GunFeelClient {
         if (now != world) {
             world = now;
             GunAtWall.reset();
+            // the bullets (K3); before the water, which they tell of
+            Tracers.clear();
+            // the spent casings (K3)
+            CasingInstances.leave();
+            if (now != null && Feature.CASINGS.on()) CasingInstances.wire();
+            // the shapes blocks are drawn with (K2b)
+            RenderedMesh.clear();
+            if (now != null && Feature.MACHINE_MESH.on()) MeshShapes.generate();
         }
         WalkSprint.tick();
+        Suppression.tick();
+        if (Feature.MACHINE_MESH.on()) MeshShapes.tick();
+        // the water's effects (K3); another world is its own to see
+        if (Feature.TRACERS.on()) WaterFx.clientTick();
+        // fire (K4)
+        VoxelFire.tick();
+    }
+
+    /** a round that comes into sight under water (26.2: EntityJoinLevelEvent) */
+    @SubscribeEvent
+    public void joined(EntityJoinWorldEvent e) {
+        if (e.world.isRemote && Feature.TRACERS.on()) WaterFx.joined(e.world, e.entity);
+    }
+
+    /** what was read off the textures goes when they are loaded anew: an atlas, the blocks' or the items' */
+    @SubscribeEvent
+    public void stitched(TextureStitchEvent.Post e) {
+        RenderedMesh.texturesChanged();
+        if (e.map.getTextureType() != 0) return;
+        BlockSprites.clear();
+        BulletFx.texturesLoaded();
     }
 
     public static boolean isGun(@Nullable ItemStack stack) {
         return stack != null && stack.getItem() instanceof ItemGunBaseNT;
+    }
+
+    /**
+     * The use key is one of NTM's gun keys and a gun is held: the press is the gun's, not the block's it looks at
+     * (MixinGunUseKey).
+     */
+    public static boolean useKeyIsTheGuns() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!Feature.HOLD_AIM.on() || mc.thePlayer == null || !isGun(mc.thePlayer.getHeldItem())) return false;
+        int use = mc.gameSettings.keyBindUseItem.getKeyCode();
+        return use == HbmKeybinds.gunPrimaryKey.getKeyCode() || use == HbmKeybinds.gunSecondaryKey.getKeyCode()
+                || use == HbmKeybinds.gunTertiaryKey.getKeyCode() || use == HbmKeybinds.reloadKey.getKeyCode();
     }
 
     /** the settings of the gun in hand, the common ones with none */

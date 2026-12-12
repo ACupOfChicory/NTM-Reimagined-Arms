@@ -1,11 +1,4 @@
 # core's ports this port does not give yet (WiringTest): a full class name a line; gone from here once Wiring gives it
-# bullets
-acup.gunfeel.host.BulletBlocks
-acup.gunfeel.host.NtmBullets
-acup.gunfeel.host.PierceShots
-acup.gunfeel.host.ShotEffects
-acup.gunfeel.host.WorldEdit
-acup.gunfeel.host.ExplosiveShots
 # ammunition
 acup.gunfeel.host.AmmoCatalog
 acup.gunfeel.host.AmmoShelf
@@ -17,5 +10,3 @@ acup.gunfeel.host.WaterShots
 acup.gunfeel.host.FragWorld
 acup.gunfeel.host.Gl54World
 acup.gunfeel.host.MagShelf
-# the server's bullet shapes on a client (PassableClip)
-acup.gunfeel.ServerSettings$Follow

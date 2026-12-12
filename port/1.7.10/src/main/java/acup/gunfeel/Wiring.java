@@ -9,13 +9,20 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.compat.PortVersions;
 import acup.gunfeel.host.BlockTable;
+import acup.gunfeel.host.BulletBlocks;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
+import acup.gunfeel.host.ExplosiveShots;
 import acup.gunfeel.host.GamePause;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
+import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.NtmFeature;
+import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.PierceShots;
 import acup.gunfeel.host.Ports;
+import acup.gunfeel.host.ShotEffects;
+import acup.gunfeel.host.WorldEdit;
 import acup.gunfeel.host.Worlds;
 import acup.gunfeel.host.render.RenderPort;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
@@ -45,10 +52,37 @@ public final class Wiring implements Ports {
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
+        put(NtmGuns.class, new NtmGunsPort());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
+        var blocks = new BulletServer.Reads();
+        put(WorldEdit.class, blocks);
+        put(BulletBlocks.class, blocks);
+        put(ShotEffects.class, blocks);
+        put(NtmBullets.class, new NtmShots());
+        put(PierceShots.class, new PierceSteps.Reads());
+        put(ServerSettings.Follow.class, new RemoteShapes());
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+        put(ExplosiveShots.class, new ExplosiveDamage.Reads());
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
 
         // ---- the client's (hotel): arms, HUD, render
         put(MainHand.class, new GameMainHand());
+        // the HUD and the ammo menu (K6): NTM's reads, on either side
+        put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
+        // the model hitboxes (K3)
+        put(ModelContours.Failures.class, ex -> ModelHitLog.event("client", "contour_failed", null, ex::toString));
         if (client) {
             put(RenderPort.class, RenderPortClient.port());
             put(GunAnimState.class, new NtmAnimState());
@@ -56,10 +90,13 @@ public final class Wiring implements Ports {
             put(Config.Reread.class, new PistolHoldReread());
         }
         // ---- AI and the bots (charlie)
+        // a mob's navigation, legs and look, its stance and turn (the mod's legs for an AI mob: ai.AiMoveControl)
+        put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
 
         // ---- hitboxes, armour models (delta)
 
         // ---- fire, smoke, gas (alpha)
+
         put(acup.gunfeel.host.GasGround.class, new acup.gunfeel.gas.GasPoison.Reads());
         put(acup.gunfeel.host.GasBodies.class, new acup.gunfeel.gas.GasServer.Reads());
         put(acup.gunfeel.host.ChemShots.class, new acup.gunfeel.gas.ChemClouds.Reads());

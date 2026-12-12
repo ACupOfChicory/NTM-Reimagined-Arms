@@ -16,6 +16,7 @@ import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 
 import acup.gunfeel.fire.FireLumps;
 import acup.gunfeel.fire.FireOver;
+import acup.gunfeel.fire.FireSupport;
 import acup.gunfeel.fire.StickyFuel;
 import acup.gunfeel.smoke.SmokeClouds;
 import net.minecraft.entity.passive.EntityPig;
@@ -48,6 +49,7 @@ public final class FireCheck {
             c.stuck();
             c.lumps();
             c.over();
+            c.support();
             c.ntm();
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
@@ -142,6 +144,27 @@ public final class FireCheck {
         found.add(fire);
         is("a stream's fire kept as one (NTM lays none)", false, FireOver.blocking(found, false, Vec3.createVectorHelper(x + 0.5, Y + 1, z0 + 0.5), 100, EntityFireLingering.TYPE_DIESEL, 2F).isEmpty());
         is("its time made longer", true, fire.maxAge >= 100);
+    }
+
+    // a block taken from under a lump and a lingering fire: both go; a fire in the air stays
+    private void support() {
+        int x = x0 + 30;
+        level.setBlock(x, Y, z0, Blocks.stone);
+        FireLumps.lieForCheck(level, StickyFuel.NAPALM, x + 0.5, Y + 1, z0 + 0.5, x, Y, z0, 1);
+        EntityFireLingering fire = new EntityFireLingering(level).setArea(1F, 1F).setDuration(200).setType(EntityFireLingering.TYPE_DIESEL);
+        fire.setPosition(x + 0.5, Y + 1, z0 + 0.5);
+        level.spawnEntityInWorld(fire);
+        EntityFireLingering floating = new EntityFireLingering(level).setArea(1F, 1F).setDuration(200).setType(EntityFireLingering.TYPE_DIESEL);
+        floating.setPosition(x + 0.5, Y + 10, z0 + 0.5);
+        level.spawnEntityInWorld(floating);
+        level.setBlock(x, Y + 9, z0 + 3, Blocks.stone);
+        int lying = FireLumps.counts(level)[0];
+        level.setBlockToAir(x, Y, z0);
+        is("the lump gone with its block", lying - 1, FireLumps.counts(level)[0]);
+        is("the fire out with its block", true, fire.isDead);
+        is("the fire in the air kept", false, floating.isDead);
+        is("FireSupport knows it", true, FireSupport.known(level) >= 1);
+        level.setBlockToAir(x, Y + 9, z0 + 3);
     }
 
     private static int invokeOver(double[] d2, float[] w, int n, boolean shell, float width) {

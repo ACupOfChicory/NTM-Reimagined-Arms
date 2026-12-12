@@ -20,11 +20,14 @@ import acup.gunfeel.smoke.SmokeGrid;
 public final class SmokeMarch {
     /**
      * SmokeInfo's bytes: the matrix, four vec4 and the inverse of the projection times the view, then per cloud
-     * ({@link SmokeAtlasSlots#SLOTS} of them) four vec4: origin, box min, box max, colour; then per group (as many at
-     * most) two: its box's min and max. Clouds[] in smoke_info.glsl must be SLOTS * 4 long, Groups[] SLOTS * 2
-     * (SmokeShaderLinkTest checks)
+     * ({@link SmokeAtlasSlots#SLOTS} of them) {@link #CLOUD_VEC4} vec4: origin, box min, box max, colour, its atlas's
+     * marked bricks (SmokeAtlasTexels.bricks); then per group (as many at most) two: its box's min and max. Clouds[] in
+     * smoke_info.glsl must be SLOTS * CLOUD_VEC4 long, Groups[] SLOTS * 2 (SmokeShaderLinkTest checks)
      */
-    public static final int INFO_SIZE = 64 + 16 * 4 + 64 + SmokeAtlasSlots.SLOTS * 4 * 16 + SmokeAtlasSlots.SLOTS * 2 * 16;
+    public static final int CLOUD_VEC4 = 5;
+    public static final int INFO_SIZE = 64 + 16 * 4 + 64 + SmokeAtlasSlots.SLOTS * CLOUD_VEC4 * 16 + SmokeAtlasSlots.SLOTS * 2 * 16;
+    /** every brick marked (the stands' no-bricks: the march reads the atlas at every step, as before the bricks) */
+    private static final int ALL_BRICKS = (1 << SmokeAtlasTexels.BITS) - 1;
     /** The noise is laid from a world point on a lattice this many blocks apart (the shader's PERIOD is 0.9 of it). */
     public static final int ANCHOR = 1000;
     /** Boxes this near each other are one group: the far to near order of two boxes side by side can be wrong. */
@@ -48,6 +51,8 @@ public final class SmokeMarch {
         public boolean front;
         /** the light let through at which a ray stops */
         public float through;
+        /** the stands only: every brick of the atlas marked, the march reading it at every step */
+        public boolean allBricks;
         public double camX, camY, camZ;
         /** the level's projection times the view, or null (nausea, a portal: the identity in its place) */
         public Matrix4fc projView;
@@ -204,7 +209,7 @@ public final class SmokeMarch {
         b.mat4(f.projView != null ? INVERSE.set(f.projView).invert() : INVERSE.identity());
         for (int i = 0; i < SmokeAtlasSlots.SLOTS; i++) {
             if (i >= f.orders) {
-                for (int k = 0; k < 4; k++) b.vec4(0F, 0F, 0F, 0F);
+                for (int k = 0; k < CLOUD_VEC4; k++) b.vec4(0F, 0F, 0F, 0F);
                 continue;
             }
             SmokeAtlasSlots.Slot s = f.order[i];
@@ -215,6 +220,10 @@ public final class SmokeMarch {
             b.vec4(cells[3], cells[4], cells[5], 0F);
             int rgb = c.kind().rgb();
             b.vec4((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F, 1F);
+            // whole numbers below 2^24, so a float holds them as they are
+            int[] bricks = s.bricks();
+            if (f.allBricks) b.vec4(ALL_BRICKS, ALL_BRICKS, ALL_BRICKS, ALL_BRICKS);
+            else b.vec4(bricks[0], bricks[1], bricks[2], bricks[3]);
         }
         for (int i = 0, first = 0; i < SmokeAtlasSlots.SLOTS; i++) {
             if (i >= groups.count) {

@@ -86,9 +86,6 @@ public final class FireLumps {
 
     private static final Map<WorldServer, State> STATES = new IdentityHashMap<>();
     private static int nextId = 1;
-    /** Lumps lying on all the server's levels: 0 while none, and a block's change then costs nothing. */
-    public static int lyingAll;
-
     private FireLumps() {
     }
 
@@ -169,6 +166,7 @@ public final class FireLumps {
 
     /** The server's side: the lumps' tick, chunks first seen, levels gone. */
     public static void register() {
+        FireBlockWatch.onServer = (level, x, y, z, was) -> changing(level, x, y, z);
         Events e = new Events();
         MinecraftForge.EVENT_BUS.register(e);
         FMLCommonHandler.instance().bus().register(e);
@@ -189,7 +187,7 @@ public final class FireLumps {
         public void unload(WorldEvent.Unload e) {
             if (e.world instanceof WorldServer l) {
                 State st = STATES.remove(l);
-                if (st != null) lyingAll -= st.lying;
+                if (st != null) FireBlockWatch.server -= st.lying;
             }
         }
     }
@@ -311,7 +309,7 @@ public final class FireLumps {
         l.life = StickyFuel.LIFE[kind];
         st.byChunk.computeIfAbsent(l.chunk, k -> new IntArrayList()).add(l.id);
         st.lying++;
-        lyingAll++;
+        FireBlockWatch.server++;
         // the lingering fire it lies in: looked for next tick (NTM lays its own after this hit's onImpact)
         l.age = LOOK - 1 - (l.id % LOOK);
         l.fire = null;
@@ -328,7 +326,7 @@ public final class FireLumps {
                 if (ids.isEmpty()) st.byChunk.remove(l.chunk);
             }
             st.lying--;
-            lyingAll--;
+            FireBlockWatch.server--;
         }
         st.events.add(FireLumpsPayload.Event.gone(l.id));
         st.eventChunks.add(l.falling ? chunkOf(l.x, l.z) : l.chunk);

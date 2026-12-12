@@ -4,9 +4,18 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.ammo.RubberPayload;
+import acup.gunfeel.compat.CompatClient;
+import acup.gunfeel.compat.CompatRange;
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.fire.FireLumpsPayload;
+import acup.gunfeel.fire.StickyFuelPayload;
 import acup.gunfeel.gas.client.GasClient;
+import acup.gunfeel.hitmarker.DamageFrom;
+import acup.gunfeel.hitmarker.HitMarkerPayload;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.shock.ShockPayloads;
 import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -40,7 +49,30 @@ public final class GunFeelMod {
         if (!(CoreServices.root() instanceof Wiring))
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
+        // ---- server side (golf)
+        BulletEvents.register();
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+        SuppressionServer.register();
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
+
+        // ---- base (foxtrot)
         Prone.register();
+        // ---- the client's (hotel)
+        DamageFrom.register();
+        // the jar's shapes of NTM's machines, read on a thread of its own (K2b)
+        ShapePack.preload();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         // ---- fire, smoke, gas (alpha)
@@ -48,12 +80,20 @@ public final class GunFeelMod {
         acup.gunfeel.gas.GasSetup.register();
         acup.gunfeel.fire.StickyFuel.register();
         acup.gunfeel.fire.FireLumps.register();
+        acup.gunfeel.fire.FireSupport.register();
         payloads();
         Net.init();
+        CompatRange.init();
+        TraceHooks.register(event.getSide().isClient());
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            // the prone key, the NTM warning, /gunfeel (hotel, the hands)
+            if (Feature.PRONE.on()) ProneClient.registerClient();
+            CompatClient.init();
+            GripCommand.register();
+            HudClient.init();
             // smoke, gas
             SmokeClientSetup.init();
             GasClient.init();
@@ -65,18 +105,42 @@ public final class GunFeelMod {
         // ---- base (foxtrot)
         Net.register(HelloPayload.KIND, ServerSettingsPayload.KIND, TestLogPayload.KIND, Stances.KIND, Prone.ASK, Prone.STOOD);
         // ---- server side (golf)
+        Net.register(ShotPayload.KIND, BulletStopPayload.KIND);
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+        Net.register(ImpactHolePayload.KIND, SuppressionBlastPayload.KIND);
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
 
         // ---- the client's (hotel)
+        // the water's effects (K3)
+        Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
+        // the HUD, the ammo menu, the shock (K6)
+        Net.register(AmmoLockPayload.KIND, AmmoSelectPayload.KIND, HitMarkerPayload.KIND, DamageFrom.KIND, RubberPayload.KIND,
+                ShockPayloads.Shock.KIND);
 
         // ---- AI and the bots (charlie)
+        Net.register(acup.gunfeel.ai.AiPose.KIND);
+        // (its sending to a player who starts to see a bot: an event, here till the part has a place of its own to start)
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
 
         // ---- hitboxes, armour models (delta)
-        Net.register(ModelPosePayload.KIND);
+        Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
 
         // ---- fire, smoke, gas (alpha)
+        Net.register(StickyFuelPayload.KIND, FireLumpsPayload.KIND);
         Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
         Net.register(acup.gunfeel.gas.GasPayloads.kinds());
-        Net.register(acup.gunfeel.fire.FireLumpsPayload.KIND, acup.gunfeel.fire.StickyFuelPayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

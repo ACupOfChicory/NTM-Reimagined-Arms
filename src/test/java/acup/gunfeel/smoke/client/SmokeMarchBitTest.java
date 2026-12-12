@@ -110,8 +110,7 @@ class SmokeMarchBitTest {
             int groups = SmokeMarch.write(port, params, frame, slots);
             assertEquals(oldGroups, groups, "groups, frame " + seed);
             if (groups > 1) multiGroups++;
-            byte[] want = new byte[SmokeRender.UBO_SIZE];
-            out.position(0).get(want);
+            byte[] want = relaid(out);
             assertArrayEquals(want, port.mapped, "SmokeInfo's bytes, frame " + seed);
             if (seed < 12 || seed % 127 == 0) acup.gunfeel.MapWriterProbe.verify(frame, slots, seed);
         }
@@ -357,4 +356,17 @@ class SmokeMarchBitTest {
             }
         }    }
 
+
+    /**
+     * The old SmokeInfo's bytes in today's layout: each cloud's four vec4 then its bricks' (2026-12-12; the slots here
+     * have sent no texels, so none is marked: zeros).
+     */
+    private static byte[] relaid(ByteBuffer old) {
+        int head = 64 + 16 * 4 + 64, clouds = SmokeAtlasSlots.SLOTS, groups = SmokeAtlasSlots.SLOTS * 2 * 16;
+        byte[] want = new byte[SmokeRender.UBO_SIZE];
+        old.position(0).get(want, 0, head);
+        for (int c = 0; c < clouds; c++) old.position(head + c * 64).get(want, head + c * 80, 64);
+        old.position(head + clouds * 64).get(want, head + clouds * 80, groups);
+        return want;
+    }
 }

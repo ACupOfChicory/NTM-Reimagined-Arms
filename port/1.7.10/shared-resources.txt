@@ -15,9 +15,33 @@ ntmgunfeel-machine-glass.txt
 ntmgunfeel-bullet-shapes.properties
 assets/ntmgunfeel/animations/**
 assets/ntmgunfeel/sounds/**
+# the sound events by name, as 26.2's: 1.7.10 reads name and sounds, puts one with no category under master and passes over
+# subtitle and attenuation_distance (their category and distance: GunSounds, MixinSoundManager)
+assets/ntmgunfeel/sounds.json
 assets/ntmgunfeel/textures/**
 assets/ntmgunfeel/water/**
 assets/ntmgunfeel/models/weapons/**
+# the HUD (K6)
+assets/ntmgunfeel/shaders/core/shock_glitch.fsh
+
+# golf: beams
+
+# golf: blasts, spread, old bullets, hit marker
+
+# golf: bullet shapes
+
+# golf: ammunition, recipes
+
+# golf: water
+
+# golf: fire
+
+# golf: gas, smoke
+
+# golf: heat, nuclear, shock
+
+# golf: GL-54
+ntmgunfeel-elevator.properties
 # the smoke (K5)
 assets/ntmgunfeel/shaders/core/smoke_march.vsh
 assets/ntmgunfeel/shaders/core/smoke_march.fsh

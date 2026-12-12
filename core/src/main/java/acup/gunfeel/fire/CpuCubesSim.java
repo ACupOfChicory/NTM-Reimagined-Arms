@@ -131,6 +131,27 @@ final class CpuCubesSim {
         await();
     }
 
+    /**
+     * {@code part} run on the cubes' thread while {@code here} runs on this one (the frame's writing in two: the cubes'
+     * thread idle then, its motion waited for); both done on return, the part's failure this thread's.
+     */
+    void alongside(Runnable part, Runnable here) {
+        await();
+        var f = WORKER.submit(part);
+        try {
+            here.run();
+        } finally {
+            try {
+                f.get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted waiting for the fire's cubes", e);
+            } catch (java.util.concurrent.ExecutionException e) {
+                throw new IllegalStateException("the fire's cubes' writing failed", e.getCause());
+            }
+        }
+    }
+
     // the motion begun on the worker done (its arrays this thread's again); its failure this thread's
     private void await() {
         var f = pending;

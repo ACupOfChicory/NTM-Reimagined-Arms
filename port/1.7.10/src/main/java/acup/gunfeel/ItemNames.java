@@ -7,7 +7,7 @@ import net.minecraft.item.Item;
  * 1.7.10's ItemTable: an item's registry id by its number (ItemNumbers) as 26.2 writes it: NTM's "hbm:item.gun_g3" is
  * "hbm:gun_g3". Worked out once a number.
  */
-final class ItemNames implements ItemTable {
+public final class ItemNames implements ItemTable {
     /** by number; grown under the lock, read without it (an array once filled in is never changed) */
     private volatile String[] names = {"minecraft:air"};
 
@@ -33,7 +33,7 @@ final class ItemNames implements ItemTable {
     }
 
     /** the item's id in the mod's form, the key of its settings */
-    static String of(Item item) {
+    public static String of(Item item) {
         return Held.TABLE.name(ItemNumbers.number(item));
     }
 
