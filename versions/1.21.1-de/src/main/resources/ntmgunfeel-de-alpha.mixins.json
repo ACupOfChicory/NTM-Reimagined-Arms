@@ -28,6 +28,7 @@
     "MixinSprintFireClick",
     "MixinSprintFireDecider",
     "MixinSprintFireGun",
+    "MixinSuppressionBlast",
     "MixinWaterMuffle",
     "MixinWpArtillery",
     "MixinWpGrenade",
@@ -55,7 +56,8 @@
     "mc.MixinGasSprint",
     "mc.MixinLavaTrail",
     "mc.MixinShockHud",
-    "mc.MixinSodiumRebuilds"
+    "mc.MixinSodiumRebuilds",
+    "mc.MixinSuppressionMuffle"
   ],
   "injectors": {
     "defaultRequire": 1

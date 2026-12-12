@@ -95,7 +95,7 @@ public final class GunFeelMod {
             acup.gunfeel.fire.VoxelFire.init(modBus);
             acup.gunfeel.ai.client.AiDebugClient.init();
             if (Feature.MOB_AI.on()) acup.gunfeel.ai.client.AiVoiceClient.init();
-            //~ if (Feature.SUPPRESSION.on()) Suppression.init(modBus);
+            if (Feature.SUPPRESSION.on()) Suppression.init(modBus);
             // the colours of the small nuclear blasts' clouds (MiniNukeCloud)
             if (Feature.MINI_NUKE_CLOUD.on()) acup.gunfeel.nuke.MiniNukeCloud.registerPalettes();
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
@@ -213,7 +213,7 @@ public final class GunFeelMod {
                 //~ toClient(r, done, acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC,
                         //~ (p, ctx) -> ctx.enqueueWork(() -> p.handle(ctx.player().level())));
                 toClient(r, done, SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC, (p, ctx) -> {
-                    //~ if (Feature.SUPPRESSION.on()) ctx.enqueueWork(() -> Suppression.blast(p));
+                    if (Feature.SUPPRESSION.on()) ctx.enqueueWork(() -> Suppression.blast(p));
                 });
                 toClient(r, done, acup.gunfeel.shock.ShockPayloads.Shock.TYPE, acup.gunfeel.shock.ShockPayloads.Shock.CODEC, (p, ctx) -> {
                     if (Feature.SHOCK.on()) ctx.enqueueWork(() -> acup.gunfeel.shock.client.ShockClient.shock(p));

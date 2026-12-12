@@ -4,7 +4,6 @@
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 BeamWater.java	69	as is
-Suppression.java	204	rewrite
 mixin/MixinBlastGrenadeFilling.java	17	as is
 mixin/MixinBlastPartsStandard.java	72	as is
 mixin/MixinEuphEffects.java	27	as is
@@ -14,7 +13,6 @@ mixin/MixinExplosiveBullet.java	25	as is
 mixin/MixinExplosiveProcessor.java	50	as is
 mixin/MixinNuclearCanFire.java	27	as is
 mixin/MixinRadonTomb.java	25	rewrite
-mixin/MixinSuppressionBlast.java	28	as is
 mixin/MixinWaterBlast.java	20	as is
 mixin/MixinWaterBlastProcessor.java	89	as is
 mixin/MixinWaterBullet.java	87	as is
@@ -25,7 +23,6 @@ mixin/MixinWaterImpact.java	20	as is
 mixin/mc/MixinAlexPostEffects.java	19	rewrite
 mixin/mc/MixinAlexRenderSetup.java	23	rewrite
 mixin/mc/MixinFireGpuLightShaders.java	25	rewrite
-mixin/mc/MixinSuppressionMuffle.java	33	as is
 water/WaterBlast.java	146	as is
 water/WaterBlastPayload.java	50	Identifier
 water/WaterClasses.java	85	as is
