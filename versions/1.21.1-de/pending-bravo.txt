@@ -21,7 +21,6 @@ CasingInstances.java	207	rewrite
 Cells.java	36	as is
 ElevatorMesh.java	58	as is
 GuiShapes.java	70	rewrite
-HoleRender.java	109	rewrite
 ImpactHolePayload.java	25	Identifier
 LegacyBullets.java	57	as is
 MeshShapes.java	520	rewrite
@@ -30,8 +29,7 @@ ModelMeshPayload.java	78	Identifier
 PassableClip.java	429	Identifier
 PierceSteps.java	79	as is
 RemoteShapes.java	9	as is
-RenderPort26.java	827	rewrite
-RenderPortClient.java	17	as is
+RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
 RenderedMesh.java	926	rewrite
 SleepingCasing.java	6	as is
 Spread.java	89	as is

@@ -35,7 +35,6 @@ PistolHoldReread.java	9	as is
 ProneClient.java	68	as is
 RadialMenu.java	248	rewrite
 RadialMenuEntries.java	55	as is
-RenderFrames.java	20	as is
 RoundNames.java	50	as is
 ServerSettingsClient.java	36	as is
 ServerSettingsPayload.java	76	Identifier
