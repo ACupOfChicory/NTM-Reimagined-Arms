@@ -39,3 +39,4 @@ late common MixinBalanceShield
 late common MixinBalanceShieldFlask
 late common MixinBalanceShieldTick
 late common MixinBalanceSyringe
+early common MixinSmokeSight

@@ -15,6 +15,7 @@ import com.hbm.items.ModItems;
 import com.hbm.items.armor.ArmorEuphemium;
 import com.hbm.items.armor.ArmorFSBPowered;
 import com.hbm.items.weapon.sedna.BulletConfig;
+import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory762mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 import com.hbm.lib.ModDamageSource;
@@ -44,8 +45,10 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldServer;
@@ -83,7 +86,10 @@ public final class DamageCheck {
         c.compatibility();
         c.cap();
         if (CoreServices.load(ArmorSuits.class, ArmorSuits.MISSING) == ArmorSuits.MISSING) LOG.warn("NOT CHECKED: the pools, no ArmorSuits yet");
-        else c.pools();
+        else {
+            c.pools();
+            c.scheme();
+        }
         if (!c.wrong.isEmpty()) throw new AssertionError(String.join("\n", c.wrong));
     }
 
@@ -116,6 +122,11 @@ public final class DamageCheck {
 
         @Override public boolean isEntityInvulnerable() { return false; }
         @Override public boolean canAttackPlayer(EntityPlayer other) { return true; }
+        // told to the client, and this one has no connection
+        @Override protected void onNewPotionEffect(PotionEffect e) { }
+        @Override protected void onChangedPotionEffect(PotionEffect e, boolean again) { }
+        @Override protected void onFinishedPotionEffect(PotionEffect e) { }
+        @Override public void addChatMessage(IChatComponent line) { }
     }
 
     private Target player(Item... feetToHead) {
@@ -331,31 +342,97 @@ public final class DamageCheck {
 
     private void pools() {
         pool("euphemium", EuphImmunityBase.Kit.EUPHEMIUM, ModItems.euphemium_boots, ModItems.euphemium_legs, ModItems.euphemium_plate, ModItems.euphemium_helmet);
-        pool("DNS", EuphImmunityBase.Kit.DNS, ModItems.dnt_boots, ModItems.dnt_legs, ModItems.dnt_plate, ModItems.dnt_helmet);
+        pool("DNS", EuphImmunityBase.Kit.DNS, ModItems.dns_boots, ModItems.dns_legs, ModItems.dns_plate, ModItems.dns_helmet);
         pool("FAU", EuphImmunityBase.Kit.FAU, ModItems.fau_boots, ModItems.fau_legs, ModItems.fau_plate, ModItems.fau_helmet);
     }
 
-    // a bullet far over the set's threshold takes the cap's click, 12, from the pool
+    // Every hit is a player's G3: a zombie's bullet is of no pair of the final scheme, which leaves it to NTM's numbers
+    // (DNS of NTM's is immune). A click takes from the pool what it would take from the body.
     private void pool(String name, EuphImmunityBase.Kit kit, Item... set) {
         Target p = player(set);
-        is(name + ": the kit", kit == EuphImmunityBase.Kit.EUPHEMIUM ? null : kit, EuphImmunity.kitOf(p));
+        boolean euphemium = kit == EuphImmunityBase.Kit.EUPHEMIUM;
+        is(name + ": the kit", euphemium ? null : kit, EuphImmunity.kitOf(p));
         wearTick(p);
-        if (kit == EuphImmunityBase.Kit.EUPHEMIUM) is(name + ": its resistance", true, p.isPotionActive(Potion.resistance));
+        if (euphemium) is(name + ": its resistance", true, p.isPotionActive(Potion.resistance));
         p.capabilities.disableDamage = true;
-        near(name + ": a creative player's", 0, shot(p, XFactory762mm.r762_sp, 5000F, 1.0));
+        near(name + ": a creative player's", 0, g3(p, 1.0));
         p.capabilities.disableDamage = false;
-        int hits = (int) Math.ceil(EuphImmunityBase.pool(kit).size() / 12F);
-        for (int i = 0; i < hits; i++) {
+        float size = EuphImmunityBase.pool(kit).size(), left = size;
+        // the game's own hurt asks the attack event twice: the pool pays once, at most the cap's click
+        near(name + ": a hit by the game's own hurt", 0, game(p));
+        left = left(kit, p);
+        is(name + ": it took from the pool once", true, left < size && left >= size - 12);
+        double click = click(kit.set);
+        int hits = (int) Math.ceil(left / click);
+        LOG.info("{}: {} left, {} a click, {} more hits", name, left, click, hits);
+        double lost = 0;
+        for (int i = 1; i <= hits; i++) {
             tick(1);
-            near(name + ": hit " + (i + 1) + " of the pool", 0, i % 2 == 0 || kit == EuphImmunityBase.Kit.EUPHEMIUM ? shot(p, XFactory762mm.r762_sp, 5000F, 1.0) : game(p));
+            lost += g3(p, 1.0);
+            if (i == hits - 1) near(name + ": left before the last hit", left - i * click, left(kit, p));
         }
+        near(name + ": the health lost while the pool held", 0, lost);
         tick(1);
+        is(name + ": the window is open", true, Float.isNaN(left(kit, p)));
         wearTick(p);
-        if (kit == EuphImmunityBase.Kit.EUPHEMIUM) {
+        if (euphemium) {
             is(name + ": no resistance in the window", false, p.isPotionActive(Potion.resistance));
             is(name + ": the set's other effects stay", true, p.isPotionActive(Potion.fireResistance));
         }
-        near(name + ": a hit in the window, capped", 12, shot(p, XFactory762mm.r762_sp, 5000F, 1.0));
+        near(name + ": a hit in the window", click, g3(p, 1.0));
+    }
+
+    // ---- the final scheme: a G3's click takes 20 / N, N the pair's hit clicks on the set (BalanceFinalRule)
+
+    private void scheme() {
+        schemed("none", player());
+        schemed("security", player(ModItems.security_boots, ModItems.security_legs, ModItems.security_plate, ModItems.security_helmet));
+    }
+
+    private void schemed(String set, Target p) {
+        double click = click(set);
+        near("the scheme on " + set + ": the body", click, g3(p, 1.0));
+        tick(20);
+        p.setHealth(20F);
+        near("the scheme on " + set + ": the head", Math.min(16, click * 1.75), g3(p, 1.7));
+        tick(20);
+        p.setHealth(20F);
+        float sour = g3(corroded(p), 1.0);
+        LOG.info("the scheme on {} in the acid: {}", set, sour);
+        if (set.equals("none") ? Math.abs(sour - click) > 1E-3 : sour < click - 1E-3) wrong.add("the scheme on " + set + " in the acid: " + sour + " of " + click);
+    }
+
+    /** what a click of the G3 with the SP takes of 20 on {@code set} */
+    private static double click(String set) {
+        try {
+            java.lang.reflect.Method m = Class.forName("acup.gunfeel.BalanceFinalBase").getDeclaredMethod("hitClicks", String.class, String.class);
+            m.setAccessible(true);
+            double clicks = (Double) m.invoke(null, "g3.r556_sp", set);
+            LOG.info("{}: {} clicks", set, clicks);
+            return 20 / clicks;
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** one shot of a player's G3, by the constructor NTM's guns fire with */
+    private float g3(Target p, double height) {
+        Target shooter = player();
+        shooter.inventory.mainInventory[shooter.inventory.currentItem] = new ItemStack(ModItems.gun_g3);
+        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(shooter, XFactory556mm.r556_sp, 5F, 0F, 0, 0, 0);
+        level.spawnEntityInWorld(b);
+        return lost(p, () -> b.config.onEntityHit.accept(b, at(p, height)));
+    }
+
+    /** the pool left (NaN: not the pool's phase) */
+    private static float left(EuphImmunityBase.Kit kit, Target p) {
+        try {
+            java.lang.reflect.Method m = EuphImmunity.class.getDeclaredMethod("poolOf", EuphImmunityBase.Kit.class, EntityLivingBase.class);
+            m.setAccessible(true);
+            return (Float) m.invoke(null, kit, p);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     /** a bullet through the game's own hurt, which asks the attack event twice */

@@ -56,6 +56,7 @@ BalanceGuns.java, GunWeight.java	balance	guns only this NTM has (gun_henry_count
 BalanceKit.java	balance.vanilla0	the armour bar still shows the combat sets' points: on 1.7.10 they are a final field of the piece, not an attribute; a hit of the formula does not count them
 BalanceKit.java	balance.vanilla0	there is no armour toughness on 1.7.10, so none is taken off or given back
 mixin/MixinArmorAbilities.java	armour	the tooltip's levels of the effects are not cut: 1.7.10's NTM names the effects without their levels
+ScopeStandHooks.java	stands	what 26.2's stand of the scope's smoke reads; that stand is not ported
 
 # delta: hitboxes
 mixin/MixinGlyphidModelHits.java	hitbox	26.2 NTM's Flywheel visual of a glyphid (GlyphidVisual); 1.7.10's RenderGlyphid draws ResourceManager.glyphid's OBJ parts, whose poses the client's capture takes as any NTM mesh (K3)

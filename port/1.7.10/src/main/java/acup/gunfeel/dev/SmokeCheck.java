@@ -2,14 +2,22 @@ package acup.gunfeel.dev;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import acup.gunfeel.CoreServices;
+import acup.gunfeel.EntityBody;
+import acup.gunfeel.ReaimTimes;
+import acup.gunfeel.host.BodyControl;
 import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeKind;
 import acup.gunfeel.smoke.SmokeMask;
+import acup.gunfeel.smoke.SmokeSightBase;
+import cpw.mods.fml.relauncher.ReflectionHelper;
 import net.minecraft.block.Block;
+import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.WorldServer;
@@ -37,6 +45,7 @@ public final class SmokeCheck {
         try {
             c.mask();
             c.cloud();
+            c.sight();
             c.command(server);
         } finally {
             c.clearBlocks();
@@ -102,6 +111,52 @@ public final class SmokeCheck {
         }
         is("cleared", 1, n);
         is("none left", true, all.isEmpty());
+    }
+
+    // a mob loses its target behind thick smoke: the game's own look (NTM's and the game's mobs) and the AI's ray
+    private void sight() {
+        EntityZombie looker = zombie(x0 - 9.5), target = zombie(x0 + 10.5);
+        is("a zombie sees another through clear air", true, looker.canEntityBeSeen(target));
+        is("so does the AI", true, aiSees(looker, target));
+        double ex = looker.posX, ey = looker.posY + looker.getEyeHeight(), ez = looker.posZ;
+        long now = level.getTotalWorldTime() + 40;
+        float depth = 0F;
+        for (int i = 0; i < 12 && depth <= 4F; i++) {
+            SmokeClouds.spawn(level, x0 + 0.5, ey, ez, 1, 0, 0, SmokeKind.SMOKE, 1F);
+            SmokeClouds all = SmokeClouds.get(level);
+            for (int k = 1; k <= 5; k++) all.tick(++now, 1);
+            depth = all.opticalDepth(ex, ey, ez, target.posX, ey, target.posZ);
+        }
+        is("thick enough to hide behind", true, depth > 4F);
+        is("a zombie sees another through it: smokeBlocksMobSight is off by default", true, looker.canEntityBeSeen(target));
+        hideBehindSmoke(true);
+        try {
+            is("a zombie sees another through it with the setting on", false, looker.canEntityBeSeen(target));
+            is("does the AI", false, aiSees(looker, target));
+        } finally {
+            hideBehindSmoke(false);
+        }
+        SmokeClouds all = SmokeClouds.get(level);
+        for (SmokeClouds.Cloud gone : new ArrayList<>(all.clouds())) all.remove(gone.id);
+    }
+
+    /** smokeBlocksMobSight as if the server's file had it; the numbers already read are read again */
+    private static void hideBehindSmoke(boolean on) {
+        Map<String, String> file = ReflectionHelper.getPrivateValue(ReaimTimes.class, null, "VALUES");
+        if (on) file.put(SmokeSightBase.KEY, "true");
+        else file.remove(SmokeSightBase.KEY);
+        Map<String, Float> read = ReflectionHelper.getPrivateValue(ReaimTimes.class, null, "NUMBERS");
+        read.clear();
+    }
+
+    private EntityZombie zombie(double x) {
+        EntityZombie m = new EntityZombie(level);
+        m.setLocationAndAngles(x, Y, z0 + 0.5, 0F, 0F);
+        return m;
+    }
+
+    private static boolean aiSees(EntityZombie from, EntityZombie to) {
+        return CoreServices.load(BodyControl.class, BodyControl.MISSING).sees(EntityBody.of(from), EntityBody.of(to));
     }
 
     // the operator's command, as the server's console types it

@@ -6,3 +6,4 @@ jar:ntmgunfeel-machine-shapes.pack	made with 26.2's NTM (ShapePack.Index.trusted
 minecraft:shaders/include/projection.glsl	not a file on 1.7.10: render/ShaderSource puts a uniform mat4 ProjMat in its place
 minecraft:core/entity	26.2's program of the rounds under water (water/SunkBullets), a DECAL material: 1.7.10 draws it by the fixed pipeline, the name only tells materials apart
 minecraft:core/position_color	26.2's program of those rounds' streaks, a COLOR material: the same
+hbm:item.gun_	the start of an NTM gun's item name (BalanceGuns.Reads.gun, hbm:item.gun_<name>): an item, not a sound event
