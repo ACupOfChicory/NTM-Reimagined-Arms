@@ -1,7 +1,5 @@
 # core's ports this port does not give yet (WiringTest): a full class name a line; gone from here once Wiring gives it
 # (the client's RenderPort is not asked for through CoreServices.load: the test does not see it)
-acup.gunfeel.ModelContours$Failures
-acup.gunfeel.host.NtmGunHud
 # given on the client only: the test asks a dedicated server's root, which runs on core's fallback
 acup.gunfeel.GunAnimState
 acup.gunfeel.host.GamePause

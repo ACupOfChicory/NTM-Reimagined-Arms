@@ -11,6 +11,7 @@ import com.hbm.items.weapon.sedna.BulletConfig;
 import acup.gunfeel.Config;
 import acup.gunfeel.GunAtWall;
 import acup.gunfeel.GunFeel;
+import acup.gunfeel.Tracers;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
 import acup.gunfeel.compat.Feature;
@@ -325,8 +326,7 @@ public final class WaterFx {
         if (b.isDead || b.worldObj != level || !wetAt(level, at.x(), at.y(), at.z())) return true;
         BulletConfig config = b.getBulletConfig();
         if (config == null) return false;
-        // a round with a fuze never starts a tracer unless it is a fast shell, whose announcement tells (SPLASH.traced)
-        if (SPLASH.isTraced(b.getEntityId()) || !WaterClasses.fuze(config).any()) return true;
+        if (Tracers.traced(config) || !WaterClasses.fuze(config).any()) return true;
         // a gun's round only: not the NPCs' bolts and rockets, a cluster's bomblets, a pile's debris, a flame
         if (config.ammo == null || WaterClasses.fuzeField(config) != null) return true;
         Vec3d dir = new Vec3d(b.motionX, b.motionY, b.motionZ);

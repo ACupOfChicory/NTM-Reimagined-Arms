@@ -10,6 +10,7 @@ import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 
 import acup.gunfeel.compat.Feature;
+import acup.gunfeel.fire.VoxelFire;
 import acup.gunfeel.water.WaterEvents;
 import acup.gunfeel.water.WaterFx;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -21,6 +22,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 
@@ -46,6 +48,12 @@ public final class GunFeelClient {
         // the water's effects (K3)
         WaterFx.init();
         WaterEvents.listenBlasts(WaterFx::blastAt);
+        // the bullets (K3)
+        Suppression.init();
+        // the model hitboxes, F3+B, the player's own hits (K3)
+        ModelHitClientEvents.register();
+        // fire (K4)
+        VoxelFire.init();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -57,6 +65,10 @@ public final class GunFeelClient {
         selectHeld(player);
         if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
         if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
+        // the machines' shapes (K2b), a step a frame
+        if (Feature.MACHINE_MESH.on()) MeshShapes.frame();
+        // fire (K4)
+        VoxelFire.frameStart(e.renderTickTime);
     }
 
     @SubscribeEvent
@@ -66,19 +78,37 @@ public final class GunFeelClient {
         if (now != world) {
             world = now;
             GunAtWall.reset();
+            // the bullets (K3); before the water, which they tell of
+            Tracers.clear();
             // the spent casings (K3)
             CasingInstances.leave();
             if (now != null && Feature.CASINGS.on()) CasingInstances.wire();
+            // the shapes blocks are drawn with (K2b)
+            RenderedMesh.clear();
+            if (now != null && Feature.MACHINE_MESH.on()) MeshShapes.generate();
         }
         WalkSprint.tick();
+        Suppression.tick();
+        if (Feature.MACHINE_MESH.on()) MeshShapes.tick();
         // the water's effects (K3); another world is its own to see
         if (Feature.TRACERS.on()) WaterFx.clientTick();
+        // fire (K4)
+        VoxelFire.tick();
     }
 
     /** a round that comes into sight under water (26.2: EntityJoinLevelEvent) */
     @SubscribeEvent
     public void joined(EntityJoinWorldEvent e) {
         if (e.world.isRemote && Feature.TRACERS.on()) WaterFx.joined(e.world, e.entity);
+    }
+
+    /** what was read off the textures goes when they are loaded anew: an atlas, the blocks' or the items' */
+    @SubscribeEvent
+    public void stitched(TextureStitchEvent.Post e) {
+        RenderedMesh.texturesChanged();
+        if (e.map.getTextureType() != 0) return;
+        BlockSprites.clear();
+        BulletFx.texturesLoaded();
     }
 
     public static boolean isGun(@Nullable ItemStack stack) {
