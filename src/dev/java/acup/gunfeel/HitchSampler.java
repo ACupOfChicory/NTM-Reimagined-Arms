@@ -24,6 +24,7 @@ final class HitchSampler {
     private static final List<String> ROWS = new ArrayList<>(List.of("run\tt_s\tframe_ms\tsamples\ttop"));
     private static final Map<String, Integer> COLLAPSED = new HashMap<>();
     private static Path dir;
+    private static String lastLabel;
 
     private HitchSampler() {
     }
@@ -38,6 +39,11 @@ final class HitchSampler {
             SAMPLES.clear();
             frameStart = now;
         }
+        // the tables written when a run ends (writing them every long frame made frames long)
+        if (!label.equals(lastLabel)) {
+            if (lastLabel != null) write();
+            lastLabel = label;
+        }
         if (started == 0 || now - started < LONG_NS) return;
         Map<String, Integer> tops = new HashMap<>();
         for (StackTraceElement[] st : taken) {
@@ -50,7 +56,6 @@ final class HitchSampler {
         tops.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(3)
                 .forEach(e -> top.append(top.isEmpty() ? "" : " | ").append(e.getValue()).append("× ").append(e.getKey()));
         ROWS.add(String.format(Locale.ROOT, "%s\t%.2f\t%.1f\t%d\t%s", label, t, (now - started) / 1e6, taken.size(), top));
-        write();
     }
 
     // the stack's innermost frames that are not the JDK's waiting or locking, eight of them, leaf first
