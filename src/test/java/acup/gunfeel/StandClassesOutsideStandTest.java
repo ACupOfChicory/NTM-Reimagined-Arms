@@ -81,6 +81,38 @@ class StandClassesOutsideStandTest {
     }
 
     @Test
+    void noClassOfTheReleaseIsTheDevRunsAlone() throws IOException {
+        // a check's or a stand's class left in src/main is in every player's jar (12-12: SuitHitsStand came with the T51
+        // after the checks left the jar): a class of src/main that no other code of the release names, but src/dev does,
+        // is the dev runs' own and goes to src/dev. (Code only: comments and strings are taken out; a mixin, an @Mod or
+        // a class the game makes by its name is named by none of src/dev either, so it is not counted.)
+        java.util.Map<Path, String> main = code(Path.of("src/main/java")), dev = code(Path.of("src/dev/java"));
+        assertFalse(main.isEmpty() || dev.isEmpty(), "run from the repository root");
+        List<String> alone = new ArrayList<>();
+        for (Path f : main.keySet()) {
+            String name = f.getFileName().toString().replace(".java", "");
+            Pattern word = Pattern.compile("\\b" + Pattern.quote(name) + "\\b");
+            boolean inRelease = main.entrySet().stream().anyMatch(e -> !e.getKey().equals(f) && word.matcher(e.getValue()).find());
+            if (inRelease) continue;
+            List<String> by = dev.entrySet().stream().filter(e -> word.matcher(e.getValue()).find())
+                    .map(e -> e.getKey().getFileName().toString()).sorted().toList();
+            if (!by.isEmpty()) alone.add(name + " (named in src/dev by " + String.join(", ", by) + ")");
+        }
+        assertEquals(List.of(), alone, "classes of src/main only the dev runs name: move them to src/dev");
+    }
+
+    /** every source file's code under dir, its comments and string literals taken out */
+    private static java.util.Map<Path, String> code(Path dir) throws IOException {
+        java.util.Map<Path, String> out = new java.util.TreeMap<>();
+        try (Stream<Path> files = Files.walk(dir)) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList())
+                out.put(f, Files.readString(f).replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("//[^\n]*", "")
+                        .replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\""));
+        }
+        return out;
+    }
+
+    @Test
     void theParticleEngineMixinsReadTheSwitchNotTheStand() throws IOException {
         // the stand's own field would make the stand class in every game
         try (Stream<Path> files = Files.walk(MIXINS)) {
