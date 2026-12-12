@@ -286,6 +286,8 @@ neoForge {
             jvmArgument("-Xmx4G")
             // -PquickPlay=host:port: straight into that server (the first look at the node in a world, through vkwin)
             providers.gradleProperty("quickPlay").orNull?.let { programArgument("--quickPlayMultiplayer"); programArgument(it) }
+            // -PquickWorld=<save>: straight into that world of run-1.21.1-de/saves (one process: lighter than a server and a client)
+            providers.gradleProperty("quickWorld").orNull?.let { programArgument("--quickPlaySingleplayer"); programArgument(it) }
         }
         register("server") {
             server()
