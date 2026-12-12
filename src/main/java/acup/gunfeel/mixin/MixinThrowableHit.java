@@ -107,6 +107,7 @@ public abstract class MixinThrowableHit {
         return box.clip(start, to);
     }
 
+    //? if >=26 {
     @ModifyArg(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/ClipContext;<init>(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/ClipContext$Block;Lnet/minecraft/world/level/ClipContext$Fluid;Lnet/minecraft/world/entity/Entity;)V"),
             index = 0)
@@ -118,21 +119,35 @@ public abstract class MixinThrowableHit {
     @Redirect(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"))
     private BlockHitResult gunfeel$blocks(Level level, ClipContext context) {
-        if (!((Object) this instanceof EntityBulletBaseMK4)) return level.clip(context);
-        EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) (Object) this;
+        if (!((Object) this instanceof EntityBulletBaseMK4 bullet)) return level.clip(context);
+        return gunfeel$blocksOf(bullet, level, context.getFrom(), context.getTo());
+    }
+    //?} else {
+    /*// 1.21.1: DE's tick asks doHitscan(from, to), which a bullet's (EntityBulletBaseMK4) answers by
+    // HitscanUtil.hitscanBullet: a level.clip of its own ClipContext. The bullet's start and its blocks are taken
+    // here instead, as 26.2's ClipContext and clip in tick are; any other throwable keeps NTM's
+    @Redirect(method = "tick", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/entity/projectile/EntityThrowableNT;doHitscan(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/HitResult;"))
+    private net.minecraft.world.phys.HitResult gunfeel$blocks(EntityThrowableNT self, Vec3 from, Vec3 to) {
+        if (!((Object) this instanceof EntityBulletBaseMK4 bullet)) return self.doHitscan(from, to);
+        return gunfeel$blocksOf(bullet, self.level(), gunfeel$start(from), to);
+    }
+    *///?}
+
+    @Unique
+    private BlockHitResult gunfeel$blocksOf(EntityBulletBaseMK4 bullet, Level level, Vec3 start, Vec3 end) {
         // water first: blocks past where it stops or skips the bullet are not met (WaterTick)
-        Vec3 to = acup.gunfeel.water.WaterTick.path(bullet, level, context.getFrom(), context.getTo());
+        Vec3 to = acup.gunfeel.water.WaterTick.path(bullet, level, start, end);
         BlockHitResult hit;
         // a mob's laser shot goes through glass (BeamLasers)
-        if (level.isClientSide()) hit = acup.gunfeel.BeamLasers.clip(level, bullet.config, context.getFrom(), to);
+        if (level.isClientSide()) hit = acup.gunfeel.BeamLasers.clip(level, bullet.config, start, to);
         else {
             // blocks it pierced (bullet rules "pierce"), kept between ticks: one it stopped inside of is not paid twice
             if (gunfeel$pierced == null) gunfeel$pierced = new acup.gunfeel.PaidBlocks();
-            hit = acup.gunfeel.BulletServer.clip(bullet, level, context.getFrom(), to, gunfeel$pierced);
+            hit = acup.gunfeel.BulletServer.clip(bullet, level, start, to, gunfeel$pierced);
             // the blast stand: the blocks a player's bullet went through
             if (acup.gunfeel.ClientHitsBase.standLog) {
-                Vec3 from = context.getFrom();
-                gunfeel$pierced.forEach(pos -> acup.gunfeel.ClientHits.standPierced(bullet, net.minecraft.core.BlockPos.of(pos), from));
+                gunfeel$pierced.forEach(pos -> acup.gunfeel.ClientHits.standPierced(bullet, net.minecraft.core.BlockPos.of(pos), start));
             }
         }
         return acup.gunfeel.water.WaterTick.blocks(bullet, hit);
