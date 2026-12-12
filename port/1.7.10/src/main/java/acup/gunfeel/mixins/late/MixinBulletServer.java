@@ -24,6 +24,7 @@ import acup.gunfeel.Ricochet;
 import acup.gunfeel.ShotPayload;
 import acup.gunfeel.TestLog;
 import acup.gunfeel.fire.StickyFuel;
+import acup.gunfeel.gas.GasStir;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
@@ -172,6 +173,9 @@ public abstract class MixinBulletServer implements PierceSteps.Holder, ClientHit
         EntityBulletBaseMK4 self = gunfeel$self();
         if (!self.worldObj.isRemote) gunfeel$steps.finish(self);
         ClientHits.tickEnd(self);
+        // the path it flew this tick stirs the gas it went through
+        if (self.worldObj instanceof WorldServer server && gunfeel$tickStart != null)
+            GasStir.bullet(server, gunfeel$tickStart, Vec3.createVectorHelper(self.posX, self.posY, self.posZ));
     }
 
     // a player's bullet near mobs waits where it is for its client's report (ClientHits)

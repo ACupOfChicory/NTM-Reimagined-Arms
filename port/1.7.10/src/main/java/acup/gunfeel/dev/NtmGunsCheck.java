@@ -23,6 +23,7 @@ import acup.gunfeel.EntityBody;
 import acup.gunfeel.GripCommand;
 import acup.gunfeel.GunDump;
 import acup.gunfeel.RoundNumbers;
+import acup.gunfeel.ammo.Duplex;
 import acup.gunfeel.heat.OverheatBase;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.NtmGuns;
@@ -160,10 +161,11 @@ public final class NtmGunsCheck {
         traits("G3", b, 30, 1, 2, 1, 10, 0, 1);
         int[] rounds = new int[8];
         int n = guns.rounds(b, MAIN, rounds);
-        expect("G3: rounds", List.of(XFactory556mm.r556_sp, XFactory556mm.r556_fmj, XFactory556mm.r556_jhp, XFactory556mm.r556_ap),
+        // (the mod's own last: Duplex)
+        expect("G3: rounds", List.of(XFactory556mm.r556_sp, XFactory556mm.r556_fmj, XFactory556mm.r556_jhp, XFactory556mm.r556_ap, Duplex.r556()),
                 Arrays.stream(rounds, 0, n).mapToObj(RoundNumbers::round).toList());
         int[] two = {0, 0};
-        expect("G3: rounds counted past the array", 4, guns.rounds(b, MAIN, two));
+        expect("G3: rounds counted past the array", 5, guns.rounds(b, MAIN, two));
         expect("G3: the AP loaded", NtmGuns.LOAD_SINGLE, guns.loadRound(b, MAIN, RoundNumbers.number(XFactory556mm.r556_ap)));
         float[] shot = new float[NtmGuns.B_COUNT];
         expect("G3: a bullet", true, guns.bullet(b, MAIN, shot));

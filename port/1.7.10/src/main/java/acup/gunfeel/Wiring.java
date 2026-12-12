@@ -7,9 +7,15 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.ammo.Duplex;
+import acup.gunfeel.ammo.NewAmmo;
+import acup.gunfeel.ammo.RubberServer;
 import acup.gunfeel.compat.PortVersions;
+import acup.gunfeel.host.AmmoCatalog;
+import acup.gunfeel.host.AmmoShelf;
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.BulletBlocks;
+import acup.gunfeel.host.DuplexShots;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
 import acup.gunfeel.host.ExplosiveShots;
@@ -21,6 +27,7 @@ import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.NtmGuns;
 import acup.gunfeel.host.PierceShots;
 import acup.gunfeel.host.Ports;
+import acup.gunfeel.host.RubberActors;
 import acup.gunfeel.host.ShotEffects;
 import acup.gunfeel.host.WorldEdit;
 import acup.gunfeel.host.Worlds;
@@ -70,6 +77,10 @@ public final class Wiring implements Ports {
         // golf: bullet shapes
 
         // golf: ammunition, recipes
+        put(AmmoCatalog.class, new NewAmmo.Reads());
+        put(AmmoShelf.class, new AmmoLock.Shelf());
+        put(DuplexShots.class, new Duplex.Reads());
+        put(RubberActors.class, new RubberServer.Reads());
 
         // golf: water
 

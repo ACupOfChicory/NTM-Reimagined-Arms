@@ -4,7 +4,11 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.ammo.Duplex;
+import acup.gunfeel.ammo.FlamerGravity;
+import acup.gunfeel.ammo.NuclearBmg;
 import acup.gunfeel.ammo.RubberPayload;
+import acup.gunfeel.ammo.RubberSlug;
 import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.CompatRange;
 import acup.gunfeel.compat.Feature;
@@ -15,9 +19,11 @@ import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.hitmarker.DamageFrom;
 import acup.gunfeel.hitmarker.HitMarkerPayload;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.shock.ShockAmmo;
 import acup.gunfeel.shock.ShockPayloads;
 import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
@@ -60,6 +66,10 @@ public final class GunFeelMod {
         // golf: bullet shapes
 
         // golf: ammunition, recipes
+        if (Feature.SHOCK.on()) ShockAmmo.register();
+        if (Feature.RUBBER_SLUG.on()) RubberSlug.register();
+        if (Feature.DUPLEX.on()) Duplex.register();
+        if (Feature.NUCLEAR_BMG50.on()) NuclearBmg.register();
 
         // golf: water
 
@@ -106,6 +116,17 @@ public final class GunFeelMod {
             SmokeClientSetup.init();
             GasClient.init();
         }
+    }
+
+    // once every mod's items are there: the mod's rounds' configs, on both sides in the same order (their ids agree)
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        // ---- server side (golf)
+        if (Feature.SHOCK.on()) ShockAmmo.setup();
+        if (Feature.RUBBER_SLUG.on()) RubberSlug.setup();
+        if (Feature.DUPLEX.on()) Duplex.setup();
+        if (Feature.NUCLEAR_BMG50.on()) NuclearBmg.setup();
+        if (Feature.FLAMER_ARC.on()) FlamerGravity.setup();
     }
 
     // every payload on both sides, whatever features are on (Net): a line or more for each part

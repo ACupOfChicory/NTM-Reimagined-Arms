@@ -59,6 +59,9 @@ val sharedResources = tasks.register<Sync>("sharedResources") {
     from(repo.resolve("src/main/resources")) {
         include(projectDir.resolve("shared-resources.txt").readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() })
     }
+    // an item's texture is in textures/items here, in textures/item there
+    eachFile { path = path.replace("assets/ntmgunfeel/textures/item/", "assets/ntmgunfeel/textures/items/") }
+    includeEmptyDirs = false
     into(layout.buildDirectory.dir("generated/shared-resources"))
 }
 // ---- the texts: the root's lang/en_us.json and its sisters as 1.7.10's en_US.lang (an item's name with .name after it) ----
