@@ -10,6 +10,8 @@
   around it, and napalm burns in a thin shell of small cubes. Balefire and the
   far fire's detail are as they were. A `config/ntmgunfeel-fire-tune.txt` kept
   before still overrides these values.
+- Smoke and gas clouds draw a little faster: the volume's march passes the
+  empty parts of a cloud without reading its texture. The picture is the same.
 
 ## X2775
 

@@ -24,6 +24,49 @@ public final class SmokeAtlasTexels {
     private SmokeAtlasTexels() {
     }
 
+    /**
+     * The atlas in bricks of BRICK cells a side (x and z five of them, y three), for the march to pass by empty ones
+     * without reading the atlas: a brick is marked when a cell within one cell of it (what a sample in it is filtered
+     * from) has smoke, a tick ago or now, in the texels sent. The bits {@code bx + 5 * (bz + 5 * by)}, BITS of them in
+     * each of the four ints; the shader (smoke_march.fsh) reads them as a vec4 of whole numbers.
+     */
+    public static final int BRICK = 5, BRICKS_X = 5, BRICKS_Y = 3, BRICKS_Z = 5, BITS = 24;
+
+    /** Which cells of a slot have smoke in the texels sent: tile rows {@code lo} to {@code hi} of {@code sent}, as {@link #fill} wrote them. */
+    public static void sent(ByteBuffer sent, int lo, int hi, boolean[] smoke) {
+        for (int ty = Math.max(1, lo); ty <= Math.min(SmokeGrid.SZ, hi); ty++) {
+            int z = ty - 1;
+            for (int y = 0; y < SmokeGrid.SY; y++) for (int x = 0; x < SmokeGrid.SX; x++) {
+                int at = (ty * WIDTH + y * TILE_W + x + 1) * 4;
+                smoke[SmokeGrid.index(x, y, z)] = sent.get(at) != 0 || sent.get(at + 1) != 0;
+            }
+        }
+    }
+
+    /** The marked bricks (see {@link #BRICK}) of a slot whose cells with smoke are {@code smoke}, into {@code out} (4 long). */
+    public static int[] bricks(boolean[] smoke, int[] out) {
+        java.util.Arrays.fill(out, 0);
+        for (int y = 0; y < SmokeGrid.SY; y++) for (int z = 0; z < SmokeGrid.SZ; z++) for (int x = 0; x < SmokeGrid.SX; x++) {
+            if (!smoke[SmokeGrid.index(x, y, z)]) continue;
+            // the bricks b with b * BRICK - 1 <= cell <= b * BRICK + BRICK
+            for (int by = near(y, BRICKS_Y), byEnd = far(y, BRICKS_Y); by <= byEnd; by++)
+                for (int bz = near(z, BRICKS_Z), bzEnd = far(z, BRICKS_Z); bz <= bzEnd; bz++)
+                    for (int bx = near(x, BRICKS_X), bxEnd = far(x, BRICKS_X); bx <= bxEnd; bx++) {
+                        int bit = bx + BRICKS_X * (bz + BRICKS_Z * by);
+                        out[bit / BITS] |= 1 << (bit % BITS);
+                    }
+        }
+        return out;
+    }
+
+    private static int near(int cell, int bricks) {
+        return Math.min(bricks - 1, Math.max(0, Math.floorDiv(cell - 1, BRICK)));
+    }
+
+    private static int far(int cell, int bricks) {
+        return Math.min(bricks - 1, Math.max(0, Math.floorDiv(cell + 1, BRICK)));
+    }
+
     /** A cell's bytes dx, dz cells back (the box went dx, dz on); the cells that came in get {@code empty}. */
     public static void move(byte[] a, int dx, int dz, byte empty) {
         byte[] was = a.clone();
