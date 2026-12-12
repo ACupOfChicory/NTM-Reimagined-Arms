@@ -4,7 +4,6 @@
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 ClientHits.java	242	as is
-DragonModelParts.java	17	rewrite
 EntityBodyControl.java	179	as is
 GpuModelHits.java	203	as is
 GunHitClient.java	52	rewrite
@@ -25,10 +24,8 @@ ModelPoseLayout.java	27	Identifier
 ModelRecoil.java	60	as is
 ModelSurface.java	53	as is
 ModelTextureMask.java	120	Identifier
-ModelWool.java	15	rewrite
 NtmMeshHits.java	231	rewrite
 PartPoseMemo.java	33	as is
-ParticleStandHooks.java	81	rewrite
 Silhouette.java	75	Identifier
 SkinLayerGeometry.java	62	as is
 SubmittedModelGeometry.java	150	rewrite
