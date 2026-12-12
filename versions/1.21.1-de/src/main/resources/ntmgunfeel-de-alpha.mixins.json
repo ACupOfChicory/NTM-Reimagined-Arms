@@ -39,11 +39,21 @@
   ],
   "client": [
     "MixinBlastParticleCap",
+    "MixinFireAshes",
+    "MixinFireBullet",
+    "MixinFireCompose",
+    "MixinFireFlame",
+    "MixinFireLinger",
     "MixinGasAim",
     "MixinMiniNukeFx",
     "MixinMiniNukeTorex",
+    "mc.MixinEntityFireLook",
+    "mc.MixinFireEntityLight",
+    "mc.MixinFireLightCoords",
+    "mc.MixinFireSodiumLight",
     "mc.MixinGasSprint",
-    "mc.MixinLavaTrail"
+    "mc.MixinLavaTrail",
+    "mc.MixinSodiumRebuilds"
   ],
   "injectors": {
     "defaultRequire": 1

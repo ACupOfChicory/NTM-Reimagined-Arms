@@ -8,13 +8,6 @@ EuphImmunity.java	225	as is
 ExplosiveDamage.java	74	as is
 Suppression.java	204	rewrite
 SuppressionServer.java	43	as is
-fire/FireBlockLight.java	79	as is
-fire/FireFlywheelLight.java	81	as is
-fire/FireLdl.java	228	as is
-fire/FireLdlBehavior.java	60	as is
-fire/FireStream.java	525	as is
-fire/FireStreamClient.java	493	as is
-fire/VoxelFire.java	1911	as is
 gas/GasGrenades.java	42	as is
 mixin/MixinBlastGrenadeFilling.java	17	as is
 mixin/MixinBlastPartsStandard.java	72	as is
@@ -23,11 +16,6 @@ mixin/MixinEuphImmunity.java	26	as is
 mixin/MixinExplosionContext.java	36	as is
 mixin/MixinExplosiveBullet.java	25	as is
 mixin/MixinExplosiveProcessor.java	50	as is
-mixin/MixinFireAshes.java	28	as is
-mixin/MixinFireBullet.java	32	as is
-mixin/MixinFireCompose.java	26	as is
-mixin/MixinFireFlame.java	66	rewrite
-mixin/MixinFireLinger.java	24	as is
 mixin/MixinNuclearCanFire.java	27	as is
 mixin/MixinRadonTomb.java	25	rewrite
 mixin/MixinSuppressionBlast.java	28	as is
@@ -40,15 +28,10 @@ mixin/MixinWaterFireRocket.java	22	as is
 mixin/MixinWaterImpact.java	20	as is
 mixin/mc/MixinAlexPostEffects.java	19	rewrite
 mixin/mc/MixinAlexRenderSetup.java	23	rewrite
-mixin/mc/MixinEntityFireLook.java	22	rewrite
-mixin/mc/MixinFireEntityLight.java	21	as is
 mixin/mc/MixinFireGpuLightShaders.java	25	rewrite
-mixin/mc/MixinFireLightCoords.java	28	rewrite
-mixin/mc/MixinFireSodiumLight.java	27	as is
 mixin/mc/MixinShockGuiComposite.java	32	rewrite
 mixin/mc/MixinShockGuiTarget.java	20	rewrite
 mixin/mc/MixinShockHud.java	21	rewrite
-mixin/mc/MixinSodiumRebuilds.java	23	as is
 mixin/mc/MixinSuppressionMuffle.java	33	as is
 shock/ShockAmmo.java	111	Identifier
 shock/client/ShockCanvas.java	66	rewrite
