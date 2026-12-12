@@ -7,3 +7,5 @@ ntmgunfeel.mixins.json
 ntmgunfeel-hbm.mixins.json
 # 26.2's ports (acup.gunfeel.Wiring), until 1.21.1's Wiring is there
 META-INF/services/**
+# 26.2's shaders (#version 330, its uniforms): 1.21.1's own are under versions/1.21.1-de/src/main/resources (bravo, alpha)
+assets/ntmgunfeel/shaders/**
