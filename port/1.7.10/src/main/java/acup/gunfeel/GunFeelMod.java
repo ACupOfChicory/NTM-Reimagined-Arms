@@ -9,6 +9,8 @@ import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.CompatRange;
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.fire.FireLumpsPayload;
+import acup.gunfeel.fire.StickyFuelPayload;
 import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.hitmarker.DamageFrom;
 import acup.gunfeel.hitmarker.HitMarkerPayload;
@@ -133,6 +135,7 @@ public final class GunFeelMod {
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
 
         // ---- fire, smoke, gas (alpha)
+        Net.register(StickyFuelPayload.KIND, FireLumpsPayload.KIND);
         Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
         Net.register(acup.gunfeel.gas.GasPayloads.kinds());
     }

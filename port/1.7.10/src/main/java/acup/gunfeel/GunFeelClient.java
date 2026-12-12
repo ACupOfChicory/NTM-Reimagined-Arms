@@ -10,6 +10,7 @@ import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 
 import acup.gunfeel.compat.Feature;
+import acup.gunfeel.fire.VoxelFire;
 import acup.gunfeel.water.WaterEvents;
 import acup.gunfeel.water.WaterFx;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -51,6 +52,8 @@ public final class GunFeelClient {
         Suppression.init();
         // the model hitboxes, F3+B, the player's own hits (K3)
         ModelHitClientEvents.register();
+        // fire (K4)
+        VoxelFire.init();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -64,6 +67,8 @@ public final class GunFeelClient {
         if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
         // the machines' shapes (K2b), a step a frame
         if (Feature.MACHINE_MESH.on()) MeshShapes.frame();
+        // fire (K4)
+        VoxelFire.frameStart(e.renderTickTime);
     }
 
     @SubscribeEvent
@@ -87,6 +92,8 @@ public final class GunFeelClient {
         if (Feature.MACHINE_MESH.on()) MeshShapes.tick();
         // the water's effects (K3); another world is its own to see
         if (Feature.TRACERS.on()) WaterFx.clientTick();
+        // fire (K4)
+        VoxelFire.tick();
     }
 
     /** a round that comes into sight under water (26.2: EntityJoinLevelEvent) */
