@@ -16,6 +16,7 @@ import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.Ports;
 import acup.gunfeel.host.Worlds;
+import acup.gunfeel.host.render.RenderPort;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
 /**
@@ -44,7 +45,7 @@ public final class Wiring implements Ports {
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render
-
+        if (client) put(RenderPort.class, RenderPortClient.port());
     }
 
     /** The side Forge runs; without Forge (the tests) the server's. */

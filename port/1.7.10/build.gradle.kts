@@ -66,6 +66,8 @@ sourceSets.main {
     java.srcDir(buildInfo)
     resources.srcDir(sharedResources)
 }
+// -Pstand: the client's stands with it (src/dev, mods of their own in the same jar); never in a jar for players
+if (providers.gradleProperty("stand").isPresent) sourceSets.main { java.srcDir("src/dev/java") }
 tasks.processResources {
     val d = displayVersion
     inputs.property("display", d)
