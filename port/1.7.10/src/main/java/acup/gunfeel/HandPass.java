@@ -41,7 +41,7 @@ public final class HandPass {
         GL11.glScissor(0, 0, 0, 0);
         try {
             draw.run();
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             GunFeel.LOGGER.warn("Could not read the rest pose of {}", stack, e);
         } finally {
             while (GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH) > depth) GL11.glPopMatrix();

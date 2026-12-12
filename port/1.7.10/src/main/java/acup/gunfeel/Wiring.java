@@ -18,6 +18,7 @@ import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.NtmFeature;
+import acup.gunfeel.host.NtmGuns;
 import acup.gunfeel.host.PierceShots;
 import acup.gunfeel.host.Ports;
 import acup.gunfeel.host.ShotEffects;
@@ -51,6 +52,7 @@ public final class Wiring implements Ports {
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
+        put(NtmGuns.class, new NtmGunsPort());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
         var blocks = new BulletServer.Reads();
         put(WorldEdit.class, blocks);
@@ -77,6 +79,8 @@ public final class Wiring implements Ports {
 
         // ---- the client's (hotel): arms, HUD, render
         put(MainHand.class, new GameMainHand());
+        // the HUD and the ammo menu (K6): NTM's reads, on either side
+        put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
         if (client) {
             put(RenderPort.class, RenderPortClient.port());
             put(GunAnimState.class, new NtmAnimState());
@@ -88,7 +92,6 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
 
         // ---- hitboxes, armour models (delta)
-
     }
 
     // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept

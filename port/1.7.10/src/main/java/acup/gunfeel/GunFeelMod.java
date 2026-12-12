@@ -4,8 +4,15 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.ammo.RubberPayload;
+import acup.gunfeel.compat.CompatClient;
+import acup.gunfeel.compat.CompatRange;
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.hitmarker.DamageFrom;
+import acup.gunfeel.hitmarker.HitMarkerPayload;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.shock.ShockPayloads;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
@@ -57,14 +64,23 @@ public final class GunFeelMod {
 
         // ---- base (foxtrot)
         Prone.register();
+        // ---- the client's (hotel)
+        DamageFrom.register();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         payloads();
         Net.init();
+        CompatRange.init();
+        TraceHooks.register(event.getSide().isClient());
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            // the prone key, the NTM warning, /gunfeel (hotel, the hands)
+            if (Feature.PRONE.on()) ProneClient.registerClient();
+            CompatClient.init();
+            GripCommand.register();
+            HudClient.init();
         }
     }
 
@@ -91,6 +107,11 @@ public final class GunFeelMod {
         // golf: GL-54
 
         // ---- the client's (hotel)
+        // the water's effects (K3)
+        Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
+        // the HUD, the ammo menu, the shock (K6)
+        Net.register(AmmoLockPayload.KIND, AmmoSelectPayload.KIND, HitMarkerPayload.KIND, DamageFrom.KIND, RubberPayload.KIND,
+                ShockPayloads.Shock.KIND);
 
         // ---- AI and the bots (charlie)
         Net.register(acup.gunfeel.ai.AiPose.KIND);

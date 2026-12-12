@@ -1,5 +1,6 @@
 package acup.gunfeel;
 
+import acup.gunfeel.compat.Feature;
 import net.minecraft.util.Vec3;
 
 /**
@@ -23,7 +24,7 @@ public record ImpactHolePayload(int config, BlockAt block, int face, Vec3 point,
     }, b -> new ImpactHolePayload(b.readVarIntFromBuffer(), new BlockAt(b.readInt(), b.readInt(), b.readInt()), b.readByte(),
             Vec3.createVectorHelper(b.readDouble(), b.readDouble(), b.readDouble()), Vec3.createVectorHelper(b.readFloat(), b.readFloat(), b.readFloat()),
             b.readVarIntFromBuffer()), p -> {
-                // the holes' (hotel, K3)
+                if (Feature.TRACERS.on()) Tracers.impact(p);
             });
 
     /** to the players around; a projectile that does not move points into the face */
