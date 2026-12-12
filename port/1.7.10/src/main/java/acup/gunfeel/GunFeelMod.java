@@ -90,7 +90,10 @@ public final class GunFeelMod {
             GunFeelClient.init();
             Prone.registerClient();
             // ---- the bots on the client (delta)
-            if (acup.gunfeel.compat.Feature.MOB_AI.on()) ArmorInstances.init();
+            if (acup.gunfeel.compat.Feature.MOB_AI.on()) {
+                ArmorInstances.init();
+                acup.gunfeel.ai.client.AiDebugClient.init();
+            }
             // the prone key, the NTM warning, /gunfeel (hotel, the hands)
             if (Feature.PRONE.on()) ProneClient.registerClient();
             CompatClient.init();
@@ -133,6 +136,11 @@ public final class GunFeelMod {
 
         // ---- AI and the bots (charlie)
         Net.register(acup.gunfeel.ai.AiPose.KIND);
+        // the debug views' and the call-outs' packets (delta: the client's side; charlie sends them)
+        Net.register(acup.gunfeel.ai.AiBotsPayload.KIND);
+        Net.register(acup.gunfeel.ai.AiCellsPayload.KIND);
+        Net.register(acup.gunfeel.ai.AiRoomsPayload.KIND);
+        Net.register(acup.gunfeel.ai.AiVoicePacket.KIND);
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
