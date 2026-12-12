@@ -1,0 +1,5 @@
+# core's ports this port does not give yet (WiringTest): a full class name a line; gone from here once Wiring gives it
+# gas
+acup.gunfeel.host.ChemShots
+acup.gunfeel.host.GasBodies
+acup.gunfeel.host.GasGround

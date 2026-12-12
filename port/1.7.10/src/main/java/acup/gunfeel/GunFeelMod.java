@@ -60,6 +60,8 @@ public final class GunFeelMod {
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND);
+
+        // ---- fire, smoke, gas (alpha)
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

@@ -11,11 +11,8 @@ acup.gunfeel.host.AmmoCatalog
 acup.gunfeel.host.AmmoShelf
 acup.gunfeel.host.DuplexShots
 acup.gunfeel.host.RubberActors
-# water, gas
+# water
 acup.gunfeel.host.WaterShots
-acup.gunfeel.host.ChemShots
-acup.gunfeel.host.GasBodies
-acup.gunfeel.host.GasGround
 # GL-54
 acup.gunfeel.host.FragWorld
 acup.gunfeel.host.Gl54World

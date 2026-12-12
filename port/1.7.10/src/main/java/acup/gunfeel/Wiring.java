@@ -51,6 +51,8 @@ public final class Wiring implements Ports {
 
         // ---- hitboxes, armour models (delta)
 
+        // ---- fire, smoke, gas (alpha)
+
     }
 
     /** The side Forge runs; without Forge (the tests) the server's. */
