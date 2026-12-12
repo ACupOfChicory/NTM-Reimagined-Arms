@@ -8,9 +8,7 @@ ClientHits.java	242	as is
 DragonModelParts.java	17	rewrite
 EntityBody.java	195	as is
 EntityBodyControl.java	179	as is
-GpuInstancerModel.java	6	as is
 GpuModelHits.java	203	as is
-GpuPoseAccess.java	9	as is
 GunHit.java	41	as is
 GunHitClient.java	52	rewrite
 GunHitPayload.java	18	Identifier
@@ -18,7 +16,6 @@ HeadDamage.java	100	as is
 HeadDebug.java	32	as is
 HitReportPayload.java	69	Identifier
 HitReports.java	87	rewrite
-LimbPolicy.java	12	as is
 MobObjPose.java	38	as is
 ModelAABB.java	48	as is
 ModelBodyGeometry.java	111	rewrite
@@ -27,13 +24,10 @@ ModelDebugLineVertices.java	57	as is
 ModelDebugLines.java	207	rewrite
 ModelDebugMask.java	114	rewrite
 ModelDebugRender.java	218	rewrite
-ModelHeadKeys.java	9	as is
 ModelHitClient.java	189	rewrite
 ModelHitDebug.java	150	rewrite
-ModelHitLog.java	41	as is
 ModelHitState.java	13	Identifier
 ModelHits.java	417	as is
-ModelPartEntities.java	47	as is
 ModelPoseCapture.java	63	as is
 ModelPoseLayout.java	27	Identifier
 ModelPosePayload.java	60	Identifier
@@ -49,12 +43,10 @@ Silhouette.java	75	Identifier
 SkinLayerGeometry.java	62	as is
 SpawnLerp.java	29	as is
 SubmittedModelGeometry.java	150	rewrite
-SuitHitsStand.java	153	as is
 VanillatePose.java	50	Identifier
 hitmarker/HitMarkerPayload.java	21	Identifier
 hitmarker/HitMarkers.java	38	as is
 hitmarker/client/HitMarkerClient.java	163	rewrite
-mixin/GlyphidGeometryAccess.java	14	as is
 mixin/MixinArmorEsp.java	69	rewrite
 mixin/MixinBalanceGunHit.java	28	as is
 mixin/MixinGlyphidModelHits.java	48	as is
@@ -71,8 +63,6 @@ mixin/mc/MixinEntityMeshHits.java	27	rewrite
 mixin/mc/MixinEntityModelBox.java	30	as is
 mixin/mc/MixinEntityModelHitState.java	19	rewrite
 mixin/mc/MixinEquipmentLayerModel.java	26	rewrite
-mixin/mc/MixinFlywheelFrame.java	39	as is
-mixin/mc/MixinGpuInstancerModel.java	21	as is
 mixin/mc/MixinGpuPoseShadow.java	38	as is
 mixin/mc/MixinGunHitServer.java	35	as is
 mixin/mc/MixinGunHitTilt.java	19	rewrite
@@ -91,5 +81,3 @@ mixin/mc/MixinPreparedModelHit.java	17	rewrite
 mixin/mc/MixinSkinLayerVisualizer.java	19	rewrite
 mixin/mc/MixinSpawnLerp.java	22	as is
 mixin/mc/MixinVanillateModelHit.java	79	rewrite
-mixin/mc/ModelPartAccess.java	16	as is
-mixin/mc/VanillateEntityAccess.java	12	as is
