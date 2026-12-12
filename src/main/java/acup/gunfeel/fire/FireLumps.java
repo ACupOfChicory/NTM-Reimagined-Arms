@@ -75,6 +75,9 @@ public final class FireLumps {
         boolean hadFire;
         // the one whose stream shed it (a drop falls past them)
         int owner = -1;
+        // whose fuel it is: the flamer's pair and the shooter (an id), for the burning it puts on (FlamerHits.lump)
+        String pair;
+        int shooter = -1;
     }
 
     static final class State {
@@ -109,8 +112,8 @@ public final class FireLumps {
         List<LivingEntity> mobs(AABB box, int owner);
         EntityFireLingering fire(Lump l);
         void burn(AABB box, int fire, int balefire);
-        /** the same by a lump of {@code owner}'s stream (its id): a flamer pair's burning (FlamerHits.lump) */
-        default void burn(AABB box, int fire, int balefire, int owner) {
+        /** the same by a lump of the pair {@code pair}, {@code shooter}'s (its id): the pair's burning (FlamerHits.lump) */
+        default void burn(AABB box, int fire, int balefire, String pair, int shooter) {
             burn(box, fire, balefire);
         }
     }
@@ -130,14 +133,14 @@ public final class FireLumps {
             }
             public EntityFireLingering fire(Lump l) { return fireOver(level, l); }
             public void burn(AABB box, int fire, int balefire) {
-                burn(box, fire, balefire, -1);
+                burn(box, fire, balefire, null, -1);
             }
-            public void burn(AABB box, int fire, int balefire, int owner) {
+            public void burn(AABB box, int fire, int balefire, String pair, int shooter) {
                 for (LivingEntity e : mobs(box, -1)) {
                     HbmLivingProps props = HbmLivingProps.getData(e);
                     props.fire = Math.max(props.fire, fire);
                     props.balefire = Math.max(props.balefire, balefire);
-                    FlamerHits.lump(e, owner);
+                    FlamerHits.lump(e, pair, shooter);
                     if (ParticleStandHooks.ON) standBurnt++;
                 }
             }
@@ -174,8 +177,11 @@ public final class FireLumps {
         var r = level.getRandom();
         for (int k = 0; k < n; k++) {
             double ox = face == Direction.UP ? (r.nextDouble() - 0.5) * 0.16 : 0, oz = face == Direction.UP ? (r.nextDouble() - 0.5) * 0.16 : 0;
-            lie(level, state(level), null, kind, at.x + ox + face.getStepX() * 0.03, at.y, at.z + oz + face.getStepZ() * 0.03,
+            Lump l = lie(level, state(level), null, kind, at.x + ox + face.getStepX() * 0.03, at.y, at.z + oz + face.getStepZ() * 0.03,
                     hit.getBlockPos(), face);
+            if (l == null) continue;
+            l.pair = acup.gunfeel.BalanceFinal.flamerPairOf(bullet);
+            l.shooter = bullet.getOwner() != null ? bullet.getOwner().getId() : -1;
         }
     }
 
@@ -199,6 +205,8 @@ public final class FireLumps {
         l.vz = v.z * 0.6;
         l.falling = true;
         l.owner = bullet.getOwner() != null ? bullet.getOwner().getId() : -1;
+        l.pair = acup.gunfeel.BalanceFinal.flamerPairOf(bullet);
+        l.shooter = l.owner;
         st.lumps.put(l.id, l);
         if (ParticleStandHooks.ON) standShed++;
         event(st, l, FireLumpsPayload.BORN);
@@ -226,11 +234,12 @@ public final class FireLumps {
     }
 
     // a lump lies down there (falling one landed, or new where a bullet hit): one of its kind lying close is new again
-    private static void lie(ServerLevel level, State st, Lump l, int kind, double x, double y, double z, BlockPos on, Direction face) {
-        lie(world(level), st, l, kind, x, y, z, on, face);
+    private static Lump lie(ServerLevel level, State st, Lump l, int kind, double x, double y, double z, BlockPos on, Direction face) {
+        return lie(world(level), st, l, kind, x, y, z, on, face);
     }
 
-    static void lie(World world, State st, Lump l, int kind, double x, double y, double z, BlockPos on, Direction face) {
+    /** The lump lying there after it (the one near made new again, {@code l} landed or a new one), or null: no room. */
+    static Lump lie(World world, State st, Lump l, int kind, double x, double y, double z, BlockPos on, Direction face) {
         IntArrayList near = st.byChunk.get(chunkKey(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4));
         if (near != null) for (int i = 0; i < near.size(); i++) {
             Lump o = st.lumps.get(near.getInt(i));
@@ -239,8 +248,12 @@ public final class FireLumps {
             if (dx * dx + dy * dy + dz * dz < SAME * SAME) {
                 o.life = Math.max(o.life, StickyFuel.LIFE[kind]);
                 o.age = 0;
-                if (l != null) gone(st, l);
-                return;
+                if (l != null) {
+                    o.pair = l.pair;
+                    o.shooter = l.shooter;
+                    gone(st, l);
+                }
+                return o;
             }
         }
         boolean fresh = l == null;
@@ -248,7 +261,7 @@ public final class FireLumps {
             Lump oldest = null;
             for (Lump o : st.lumps.values()) if (!o.falling && (oldest == null || o.age > oldest.age)) oldest = o;
             if (oldest != null) gone(st, oldest);
-            else return;
+            else return null;
         }
         if (fresh) {
             l = new Lump();
@@ -278,6 +291,7 @@ public final class FireLumps {
         l.fire = null;
         l.hadFire = false;
         event(st, l, fresh ? FireLumpsPayload.BORN : FireLumpsPayload.LANDED);
+        return l;
     }
 
     private static void gone(State st, Lump l) {
@@ -370,7 +384,7 @@ public final class FireLumps {
         if (mob != null) {
             if (StickyFuel.takes(mob, l.kind)) {
                 StickyFuel.stick(mob, at, l.kind);
-                FlamerHits.lump(mob, l.owner);
+                FlamerHits.lump(mob, l.pair, l.shooter);
                 if (ParticleStandHooks.ON) standStuck++;
             }
             gone(st, l);
@@ -426,7 +440,7 @@ public final class FireLumps {
         if (l.face >= 2 && !l.drop && ++l.wallAge >= dripAt(l.id, l.drips)) drip(st, l);
         if ((l.age + l.id) % BURN != 0) return;
         AABB box = new AABB(l.x - 0.35, l.y - 0.2, l.z - 0.35, l.x + 0.35, l.y + 0.6, l.z + 0.35);
-        world.burn(box, l.kind == StickyFuel.NAPALM ? NTM_FIRE : 0, l.kind == StickyFuel.BALEFIRE ? NTM_BALEFIRE : 0, l.owner);
+        world.burn(box, l.kind == StickyFuel.NAPALM ? NTM_FIRE : 0, l.kind == StickyFuel.BALEFIRE ? NTM_BALEFIRE : 0, l.pair, l.shooter);
     }
 
     // A stable hash gives each impact its own delay and lifetime allowance, without the level's random stream.
@@ -448,6 +462,8 @@ public final class FireLumps {
         d.falling = d.sliding = d.drop = true;
         d.life = StickyFuel.LIFE[d.kind];
         d.owner = wall.owner;
+        d.pair = wall.pair;
+        d.shooter = wall.shooter;
         st.lumps.put(d.id, d);
         wall.drips++;
         if (ParticleStandHooks.ON) standShed++;

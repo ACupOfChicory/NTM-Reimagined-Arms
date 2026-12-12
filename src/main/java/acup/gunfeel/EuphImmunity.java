@@ -15,8 +15,9 @@ import net.minecraft.world.entity.player.Player;
  * <li>{@code balance.immune.pool} (150; X865: 2000): bullets, beams and blasts (PHYS, EN, EXPL) on the full set are still called
  * off, but each takes from the pool what it would have done to a DNS-class set (formula C at S 186, tier 7.5; one hit
  * at most damageCapClick of the wearer's health). The pool comes back over {@code balance.immune.recover} once no
- * hit took from it for {@code balance.immune.refillPause} (5 s). Other damage (fire, falling, gas, radiation, nuclear blasts) is called off as NTM does and
- * takes nothing;
+ * hit took from it for {@code balance.immune.refillPause} (5 s). A flamer pair's stream and the burning it puts on take what
+ * the final scheme gives them on the set. Other damage (any other fire, falling, gas, radiation, nuclear blasts) is
+ * called off as NTM does and takes nothing;
  * <li>{@code balance.immune.window} (15 s): the emptied pool opens a window: every hit goes through, to the set's
  * rating (balanceS.euphemium, 280) and the damage cap, and the set's Regeneration and Resistance (NTM: 128) are gone
  * for it, or the window would give nothing;

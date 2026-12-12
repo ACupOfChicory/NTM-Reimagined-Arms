@@ -267,6 +267,24 @@ class AbsorbsTest {
     }
 
     @Test
+    void aFlamerPairsBurningTakesItsWholeDamageFromEachPool() {
+        // the burning's amount has the set's armour in it already: 5 HP of 40 are 2.5 of the pool's 20-HP scale
+        try {
+            for (Kit kit : Kit.values()) {
+                clearAll();
+                Reads r = new Reads(new Input(kit, true, false, false, false, true, "FIRE", false, 0, -1, -1));
+                prepare(r);
+                float full = poolAt(stateOf(kit, r.body, r.tick), r.tick, pool(kit));
+                assertTrue(FlamerScheme.burnNow(new Object(),
+                        () -> absorbsOf(kit, r.body, r.source, 5F, r, r, r.worlds, r.control, r.balance)), kit + ": the hurt itself is called off");
+                assertEquals(full - 2.5F, poolAt(stateOf(kit, r.body, r.tick), r.tick, pool(kit)), 1e-4F, kit.name());
+            }
+        } finally {
+            clearAll();
+        }
+    }
+
+    @Test
     void earlyAndAcceptedRecognizeTheGameSourceOnlyInItsTick() throws Exception {
         try {
             clearAll();

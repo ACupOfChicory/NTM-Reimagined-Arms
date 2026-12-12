@@ -64,10 +64,14 @@ public class EuphImmunityBase {
         boolean gas = now.gas() && balanceOn.getAsBoolean();
         // DNS and FAU: shots and blasts only; euphemium calls off every hit, its pool drained by melee as before
         String cat = kit == Kit.EUPHEMIUM ? BalanceArmorBase.categoryAnyOf(hurts, hurt) : BalanceArmorBase.categoryOf(hurts, hurt);
+        // a flamer pair's stream and its burning take euphemium's pool too (the scheme's table); any other fire nothing
+        if (kit == Kit.EUPHEMIUM && cat == null && BalanceFinalBase.flamerHurt(hurt, BalanceFinalBase.ShotsPort.READS)) cat = BalanceArmorBase.CAT_FIRE;
         if (kit != Kit.EUPHEMIUM && cat == null && !gas) return false;
+        // the pair's burning (FlamerHits.burn): its damage has the set's armour in it already, HP for HP as the gas's
+        boolean burning = BalanceArmorBase.CAT_FIRE.equals(cat) && FlamerScheme.burningNow();
         State s = stateOf(kit, b, tick);
         Pool p = pool(kit);
-        float drain = gas ? amount * (float) BalanceFinalRule.HP / b.maxHealth() : (cat == null ? 0F : drainOf(now, hurts, kit, b, hurt, amount, cat, now.schemeDrain(b, hurt)));
+        float drain = gas || burning ? amount * (float) BalanceFinalRule.HP / b.maxHealth() : (cat == null ? 0F : drainOf(now, hurts, kit, b, hurt, amount, cat, now.schemeDrain(b, hurt)));
         // only a shot, an IR beam, a blast or the gas holds the window: for euphemium cat takes melee and the rest too
         boolean keeps = gas || (kit == Kit.EUPHEMIUM ? BalanceArmorBase.categoryOf(hurts, hurt) != null : cat != null);
         Phase before;
