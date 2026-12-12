@@ -11,10 +11,12 @@ import acup.gunfeel.compat.PortVersions;
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
+import acup.gunfeel.host.GunBalance;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.Ports;
+import acup.gunfeel.host.RoundTable;
 import acup.gunfeel.host.Worlds;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
@@ -43,6 +45,9 @@ public final class Wiring implements Ports {
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
+        // the guns' balance, NTM's rounds
+        put(GunBalance.class, new BalanceGuns.Reads());
+        put(RoundTable.class, new RoundNames());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render

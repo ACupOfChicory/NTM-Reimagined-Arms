@@ -7,6 +7,7 @@ import org.apache.logging.log4j.LogManager;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
 import cpw.mods.fml.common.network.NetworkCheckHandler;
@@ -38,12 +39,24 @@ public final class GunFeelMod {
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
         Prone.register();
+        BalanceGuns.register();
+        BalanceLog.register();
+        GunWeight.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             Prone.registerClient();
+            GunWeightClient.register();
         }
+    }
+
+    // NTM's guns, recipes and ore names are there (its pre-init), its hbmServer.json is not read yet (its post-init)
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        BalanceGuns.Bases.note();
+        BalanceRecipes.init();
+        GunMechanismRecipes.init();
     }
 
     // every payload on both sides, whatever features are on (Net): a line or more for each part

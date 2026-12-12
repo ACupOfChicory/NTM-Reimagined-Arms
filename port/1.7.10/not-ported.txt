@@ -2,3 +2,7 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+GunWeight.java	balance	a gun in the off hand slows nobody: 1.7.10 has one hand
+GunWeight.java	balance	the shock's part of the view (its slowing taken out, the view narrowed by its strength) comes with the shock, which is not on this port yet
+GunMechanisms.java	balance	the five mechanisms have no pictures of their own: NTM 1.7.10 draws one grey part in the material's colour
+BalanceGuns.java, GunWeight.java	balance	guns only this NTM has (gun_henry_counter, gun_minigun_hell, gun_missile_launcher_laser) and the shredders' g12_anthrax have no line in the tables: NTM's damage, no kind and no weight
