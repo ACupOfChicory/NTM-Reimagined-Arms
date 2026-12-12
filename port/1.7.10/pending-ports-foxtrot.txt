@@ -4,12 +4,7 @@ acup.gunfeel.Config$Reread
 acup.gunfeel.ReaimTimes$Reload
 acup.gunfeel.ServerSettings$Follow
 acup.gunfeel.TestLog$Printer
-acup.gunfeel.host.BlockTable
-acup.gunfeel.host.ItemTable
-acup.gunfeel.host.EntityTypeTable
-acup.gunfeel.host.EntityViews
 acup.gunfeel.host.RoundTable
-acup.gunfeel.host.Worlds$Port
 acup.gunfeel.host.NtmGuns
 # damage, armour, balance
 acup.gunfeel.host.ArmorSuits

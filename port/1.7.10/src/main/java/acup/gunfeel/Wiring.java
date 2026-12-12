@@ -8,9 +8,14 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.compat.PortVersions;
+import acup.gunfeel.host.BlockTable;
+import acup.gunfeel.host.EntityTypeTable;
+import acup.gunfeel.host.EntityViews;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.Ports;
+import acup.gunfeel.host.Worlds;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
 /**
@@ -30,6 +35,12 @@ public final class Wiring implements Ports {
         // ---- base (foxtrot): folders, versions
         put(GameDirs.class, new PortPaths());
         put(HostVersions.class, new PortVersions());
+        // the world: blocks, items, entities, a level's view (Worlds)
+        put(BlockTable.class, new BlockStates());
+        put(ItemTable.class, new ItemNames());
+        put(EntityTypeTable.class, new EntityTypeNames());
+        put(Worlds.Port.class, new WorldsPort());
+        put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render

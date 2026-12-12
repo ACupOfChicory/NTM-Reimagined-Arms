@@ -128,6 +128,9 @@ tasks.named<org.gradle.jvm.tasks.Jar>("reobfJar") {
         }
         ZipFile(sources.singleFile).use { src ->
             FileSystems.newFileSystem(path, null as ClassLoader?).use { fs ->
+                // the dev runs' checks (GunFeelMod.runChecks): runServer runs the jar before this one, the players' has none
+                val dev = fs.getPath("acup/gunfeel/dev")
+                if (Files.exists(dev)) Files.walk(dev).use { all -> all.sorted(Comparator.reverseOrder()).toList() }.forEach(Files::delete)
                 for (c in classes) {
                     val e = src.getEntry(c) ?: throw GradleException("no source for the shaded JvmDowngrader class $c")
                     val to = fs.getPath("META-INF/licenses/jvmdowngrader-src/$c")
