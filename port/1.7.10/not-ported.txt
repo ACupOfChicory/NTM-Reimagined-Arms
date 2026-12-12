@@ -2,3 +2,9 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+mixin/MixinHbmVisual.java	casings	the casings NTM draws with Flywheel: there is no Flywheel on 1.7.10, NTM draws every casing itself
+mixin/CasingInstanceAccess.java	casings	NTM 1.7.10 has no record of a casing apart from its particle: CasingBody, mixed into the particle (MixinCasingDraw), tells its config
+water/WaterParticle.java	water	a bubble that pops has no frames and no sound of its own in 1.7.10: the bubble swells and goes, in silence
+water/WaterLevelView.java	water	1.7.10 has no sound of a fast splash (entity.player.splash.high_speed): the player's splash, lower
+water/WaterEvents.java	water	NTM 1.7.10's bullets do not move by themselves on the client: no events of a client's bullet (fire, tick), only the tracers' (WaterFx.tracerEvent, tracerTick); listeners get core's LiquidEvents.Hit, there is no event in the game's types
+water/WaterParticle.java	stands	the stand's log of one particle's frames (watchKind, WATCH)

@@ -15,3 +15,7 @@ late client MixinHbmAnimations
 late client MixinItemRenderWeaponBase
 late client MixinModEventHandlerClient
 late client MixinWavefrontParts
+# the spent casings (K3)
+early client EffectRendererAccess
+late client MixinCasingDraw
+late client MixinCasingSleep

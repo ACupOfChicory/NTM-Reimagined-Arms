@@ -54,6 +54,8 @@ public final class GunFeelMod {
         // ---- server side (golf)
 
         // ---- the client's (hotel)
+        // the water's effects (K3)
+        Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
 
     }
 

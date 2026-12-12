@@ -36,6 +36,11 @@ public final class RenderFrame1710 {
         PORT.beginFrame(ShaderPacks.inUse());
     }
 
+    /** how far the frame is between two ticks */
+    public static float partial() {
+        return partial;
+    }
+
     // the camera of the matrices the game kept as it set them (ActiveRenderInfo, each frame, each eye of an anaglyph)
     private static boolean camera() {
         EntityLivingBase viewer = Minecraft.getMinecraft().renderViewEntity;
