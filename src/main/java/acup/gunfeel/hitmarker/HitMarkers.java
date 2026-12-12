@@ -28,7 +28,11 @@ public final class HitMarkers {
 
     private static void hurt(LivingDamageEvent.Post e) {
         LivingEntity target = e.getEntity();
+        //? if >=26 {
         if (target.level().isClientSide() || !(e.getInflictedDamage() > 0F)) return;
+        //?} else {
+        /*if (target.level().isClientSide() || !(e.getNewDamage() > 0F)) return;
+        *///?}
         if (!(e.getSource().getEntity() instanceof ServerPlayer shooter) || shooter == target) return;
         var direct = e.getSource().getDirectEntity();
         if (!HeadDamage.inAttack(target) && !(direct instanceof EntityBulletBaseMK4) && !(direct instanceof EntityBulletBeamBase)) return;

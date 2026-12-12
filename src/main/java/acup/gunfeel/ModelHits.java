@@ -60,10 +60,18 @@ public final class ModelHits {
     }
     private static boolean armor(LivingEntity living,net.minecraft.world.entity.EquipmentSlot slot) {
         var stack=living.getItemBySlot(slot);
+        //? if >=26 {
         if(stack.isEmpty() || stack.has(net.minecraft.core.component.DataComponents.GLIDER)
                 || stack.getItem() instanceof net.minecraft.world.item.BlockItem) return false;
         var equippable=stack.get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
         return equippable!=null && equippable.slot()==slot;
+        //?} else {
+        /*// 1.21.1: no glider or equippable components: the elytra, and the Equipable items
+        if(stack.isEmpty() || stack.is(net.minecraft.world.item.Items.ELYTRA)
+                || stack.getItem() instanceof net.minecraft.world.item.BlockItem) return false;
+        var equippable=net.minecraft.world.item.Equipable.get(stack);
+        return equippable!=null && equippable.getEquipmentSlot()==slot;
+        *///?}
     }
     private static WornGear.Head wornHead(LivingEntity living) {
         var stack=living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
@@ -185,7 +193,12 @@ public final class ModelHits {
                 living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).getItem(),
                 living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).getItem(),
                 living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY).getItem(),
+                //? if >=26 {
                 living.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.SADDLE).getItem());
+                //?} else {
+                /*// 1.21.1: no saddle slot, a saddle is the animal's flag
+                living instanceof net.minecraft.world.entity.Saddleable s && s.isSaddled() ? net.minecraft.world.item.Items.SADDLE : net.minecraft.world.item.Items.AIR);
+                *///?}
     }
 
     // F3+B получает ровно ту же позу и те же проверки актуальности, что пересечение луча.

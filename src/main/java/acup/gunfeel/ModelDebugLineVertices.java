@@ -16,12 +16,21 @@ final class ModelDebugLineVertices {
     private final int position,color,normal,width;
     private ModelDebugLineVertices(VertexFormat format) {
         size=format.getVertexSize();
+        //? if >=26 {
         position=format.getElement("Position").offset(); color=format.getElement("Color").offset();
         normal=format.getElement("Normal").offset(); width=format.getElement("LineWidth").offset();
+        //?} else {
+        /*throw new UnsupportedOperationException("1.21.1's lines have no width element");
+        *///?}
     }
     // null where the lines are drawn in another format (BufferBuilder writes them then)
     static @Nullable ModelDebugLineVertices of(VertexFormat format) {
+        //? if >=26 {
         return format.equals(DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)?new ModelDebugLineVertices(format):null;
+        //?} else {
+        /*// 1.21.1's lines are POSITION_COLOR_NORMAL, no line width: BufferBuilder writes them
+        return null;
+        *///?}
     }
     // the vertices the strips make: four a segment, each end twice running (BufferBuilder writes a vertex of LINES
     // twice, the line drawn as a quad from them), a segment of no length left out (as ModelDebugLines left it out)
