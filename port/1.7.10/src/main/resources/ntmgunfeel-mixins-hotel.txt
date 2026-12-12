@@ -39,3 +39,15 @@ late client MixinGunKeysRadial
 late client MixinGunKick
 late client MixinOverheatSmoke
 late common MixinDuplexShot
+# the bullets (K3)
+early client DiggingFXAccess
+early client EntityFXAccess
+early client ForgeHooksClientAccess
+early client MinecraftTimerAccess
+early client MixinMachineCrumbs
+early client MixinSuppressionMuffle
+early client SoundEventAccess
+early client TextureMapAccess
+late client MixinLegoClient
+late client MixinMuzzleFlash
+late client MixinRenderBulletMK4

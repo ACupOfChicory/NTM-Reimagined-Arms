@@ -48,3 +48,7 @@ RadialMenu.java: the blur under the "glass" look	hud	1.7.10's GUI has no blur of
 mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
 mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
 mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
+HoleRender.java	bullets	26.2's render types for holes: here the render port draws them by core's materials (render/RenderPort1710)
+mixin/mc/MixinTracePartialTick.java	bullets	holds the partial tick for a dev stand's pictures: a stand of 1.7.10 takes the bullets' time from ClientChecks.flightTime
+mixin/mc/MixinParticleEngine.java	bullets	its timings of the game's particles (Perf "Not ours") are left out; its machine crumbs are MixinMachineCrumbs
+Suppression.java	bullets	no spectators in 1.7.10: nobody is left out for being one

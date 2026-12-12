@@ -3,9 +3,15 @@ package acup.gunfeel.render;
 import java.nio.FloatBuffer;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
 
 import acup.gunfeel.GunClock;
+import acup.gunfeel.Tracers;
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.host.render.Drawer;
 import acup.gunfeel.mixins.early.ActiveRenderInfoAccess;
 import net.minecraft.client.Minecraft;
@@ -21,6 +27,7 @@ import net.minecraft.entity.EntityLivingBase;
 public final class RenderFrame1710 {
     private static final Matrix4f VIEW = new Matrix4f(), PROJECTION = new Matrix4f(), INVERSE = new Matrix4f();
     private static final Vector3f EYE = new Vector3f();
+    private static final FloatBuffer POINT = BufferUtils.createFloatBuffer(16);
     private static double camX, camY, camZ;
     private static float partial;
 
@@ -57,12 +64,26 @@ public final class RenderFrame1710 {
 
     /** the solid world and the mobs are drawn, the cracks of blocks, particles, rain and water are not */
     public static void opaque() {
-        if (camera()) PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
+        if (!camera()) return;
+        // the bullets (K3): flown a frame on, their streaks and holes queued before the port draws
+        if (Feature.TRACERS.on() && !ShaderPacks.shadowPass()) Tracers.submit(camX, camY, camZ);
+        PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
     }
 
     /** water, glass and clouds are drawn; a shader pack has not ended its frame yet */
     public static void last() {
         if (camera()) PORT.last(camX, camY, camZ, VIEW);
+    }
+
+    /** where the matrix's own origin is in the world, while the game draws something in it; null: no telling */
+    public static @Nullable Vector3d point() {
+        if (ShaderPacks.shadowPass() || !camera()) return null;
+        POINT.clear();
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, POINT);
+        // the view is the kept matrix without its offset, the camera where that matrix has its 0
+        Vector3f p = new Matrix4f().set(0, POINT).transformPosition(new Vector3f());
+        new Matrix4f(VIEW).invert().transformPosition(p);
+        return new Vector3d(camX + p.x, camY + p.y, camZ + p.z);
     }
 
     /** from a renderer of the game's in the world: queued for {@code intent}; nothing in a pack's shadow map */

@@ -21,6 +21,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 
@@ -46,6 +47,8 @@ public final class GunFeelClient {
         // the water's effects (K3)
         WaterFx.init();
         WaterEvents.listenBlasts(WaterFx::blastAt);
+        // the bullets (K3)
+        Suppression.init();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -66,11 +69,14 @@ public final class GunFeelClient {
         if (now != world) {
             world = now;
             GunAtWall.reset();
+            // the bullets (K3); before the water, which they tell of
+            Tracers.clear();
             // the spent casings (K3)
             CasingInstances.leave();
             if (now != null && Feature.CASINGS.on()) CasingInstances.wire();
         }
         WalkSprint.tick();
+        Suppression.tick();
         // the water's effects (K3); another world is its own to see
         if (Feature.TRACERS.on()) WaterFx.clientTick();
     }
@@ -79,6 +85,15 @@ public final class GunFeelClient {
     @SubscribeEvent
     public void joined(EntityJoinWorldEvent e) {
         if (e.world.isRemote && Feature.TRACERS.on()) WaterFx.joined(e.world, e.entity);
+    }
+
+    /** what the bullets' holes and crumbs keep of the block atlas goes when it is loaded anew */
+    @SubscribeEvent
+    public void stitched(TextureStitchEvent.Post e) {
+        if (e.map.getTextureType() != 0) return;
+        BlockSprites.clear();
+        RenderedMesh.clear();
+        BulletFx.texturesLoaded();
     }
 
     public static boolean isGun(@Nullable ItemStack stack) {

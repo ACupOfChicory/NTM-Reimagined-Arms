@@ -113,6 +113,8 @@ public final class GunFeelMod {
         // golf: GL-54
 
         // ---- the client's (hotel)
+        // the bullets (K3): their senders are the server side's
+        Net.register(ImpactHolePayload.KIND, SuppressionBlastPayload.KIND);
         // the water's effects (K3)
         Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
         // the HUD, the ammo menu, the shock (K6)
