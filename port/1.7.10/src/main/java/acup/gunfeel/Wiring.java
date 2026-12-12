@@ -86,6 +86,8 @@ public final class Wiring implements Ports {
             put(Config.Reread.class, new PistolHoldReread());
         }
         // ---- AI and the bots (charlie)
+        // a mob's navigation, legs and look, its stance and turn (the mod's legs for an AI mob: ai.AiMoveControl)
+        put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
 
         // ---- hitboxes, armour models (delta)
 

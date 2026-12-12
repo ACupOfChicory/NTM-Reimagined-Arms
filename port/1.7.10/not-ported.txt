@@ -20,3 +20,6 @@ mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to tru
 # golf: heat, nuclear, shock
 
 # golf: GL-54
+mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
+mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
+mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
