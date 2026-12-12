@@ -78,7 +78,7 @@ public final class RenderStand {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
-        if (event.getSide().isServer()) return;
+        if (event.getSide().isServer() || acup.gunfeel.PartsStand.ON) return;
         FMLCommonHandler.instance().bus().register(this);
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -436,13 +436,13 @@ public final class RenderStand {
         line(GL11.glGetError() == 0, SCENES[scene] + ": no GL error from the game's Tessellator after it");
     }
 
-    private static String differ(String[] a, String[] b) {
+    public static String differ(String[] a, String[] b) {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < a.length; i++) if (!a[i].equals(b[i])) s.append(", ").append(a[i]).append(" -> ").append(b[i]);
         return s.toString();
     }
 
-    private static String[] state() {
+    public static String[] state() {
         List<String> s = new ArrayList<>();
         int[] caps = {GL11.GL_BLEND, GL11.GL_ALPHA_TEST, GL11.GL_DEPTH_TEST, GL11.GL_CULL_FACE, GL11.GL_FOG, GL11.GL_LIGHTING,
                 GL11.GL_COLOR_MATERIAL, GL11.GL_POLYGON_OFFSET_FILL, GL11.GL_TEXTURE_2D, GL11.GL_VERTEX_ARRAY, GL11.GL_COLOR_ARRAY,
