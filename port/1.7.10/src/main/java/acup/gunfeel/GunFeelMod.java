@@ -5,7 +5,11 @@ import java.io.File;
 import org.apache.logging.log4j.LogManager;
 
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.gas.GasPayloads;
+import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.smoke.SmokePayloads;
+import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
@@ -44,6 +48,9 @@ public final class GunFeelMod {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            // smoke, gas
+            SmokeClientSetup.init();
+            GasClient.init();
         }
     }
 
@@ -54,7 +61,9 @@ public final class GunFeelMod {
         // ---- server side (golf)
 
         // ---- the client's (hotel)
-
+        // smoke, gas
+        Net.register(SmokePayloads.kinds());
+        Net.register(GasPayloads.kinds());
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

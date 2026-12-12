@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
@@ -18,7 +19,11 @@ import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.Ports;
 import acup.gunfeel.host.Worlds;
 import acup.gunfeel.host.render.RenderPort;
+import acup.gunfeel.smoke.SmokeClouds;
+import acup.gunfeel.smoke.SmokeGrid;
+import acup.gunfeel.smoke.SmokeMask;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
+import net.minecraft.world.World;
 
 /**
  * 1.7.10's wiring: the one place that says which of this port's classes core's ports are (26.2's Wiring, the same
@@ -55,6 +60,12 @@ public final class Wiring implements Ports {
             put(GamePause.class, new ClientPause());
             put(Config.Reread.class, new PistolHoldReread());
         }
+    }
+
+    // ---- smoke
+    /** The walls of a level's clouds: what closes a cell to smoke (SmokeMask). */
+    public static Function<SmokeClouds.Cloud, SmokeGrid.Mask> smokeWalls(World level) {
+        return c -> SmokeMask.of(level, c);
     }
 
     // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept

@@ -15,3 +15,10 @@ late client MixinHbmAnimations
 late client MixinItemRenderWeaponBase
 late client MixinModEventHandlerClient
 late client MixinWavefrontParts
+# smoke, gas, the mini nuke's cloud (K5)
+early client MixinGasSprint
+early client MixinSmokeFog
+early client MixinSmokeGlass
+late client MixinGasAim
+late client MixinMiniNukeFx
+late client MixinMiniNukeTorex

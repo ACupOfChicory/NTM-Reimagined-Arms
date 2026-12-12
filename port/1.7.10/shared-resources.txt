@@ -18,3 +18,9 @@ assets/ntmgunfeel/sounds/**
 assets/ntmgunfeel/textures/**
 assets/ntmgunfeel/water/**
 assets/ntmgunfeel/models/weapons/**
+# the smoke (K5)
+assets/ntmgunfeel/shaders/core/smoke_march.vsh
+assets/ntmgunfeel/shaders/core/smoke_march.fsh
+assets/ntmgunfeel/shaders/core/smoke_composite.fsh
+assets/ntmgunfeel/shaders/include/smoke_info.glsl
+assets/ntmgunfeel/shaders/include/smoke_ray.glsl
