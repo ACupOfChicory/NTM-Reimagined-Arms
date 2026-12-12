@@ -1,7 +1,12 @@
 // What the port needs beyond Minecraft, Forge and UniMixins (the template's). The versions of core's libraries are
 // core/build.gradle.kts's: 26.2 has them with Minecraft (XZ in its own jar), 1.7.10 has none or too old ones (gson
 // 2.2.4), so they are shaded in and relocated (acup.gunfeel.shadow.*), only the classes the mod calls.
+// names the compiler wants to see NTM's tile entities' supertypes by (OpenComputers', optional in the game): empty, never
+// in the jar or in a run
+sourceSets { stubs }
+
 dependencies {
+    compileOnly(sourceSets.stubs.output)
     // NTM 1.7.10 (release jar, deobfuscated by RFG for the dev runs): the tree's libs/mods/, not in git
     // (.github/deps.tsv); the mod jar never contains it
     devOnlyNonPublishable(rfg.deobf(project.files("../../libs/mods/HBM-NTM-.1.0.27_X5894.jar")))
