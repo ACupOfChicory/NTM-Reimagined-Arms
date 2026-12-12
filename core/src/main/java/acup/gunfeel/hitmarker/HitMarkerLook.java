@@ -60,24 +60,43 @@ public final class HitMarkerLook {
         return true;
     }
 
-    /** the indicator {@code t} ticks after the damage, the damage from {@code dir} degrees; false once it is gone */
-    public static boolean indicator(double dir, double t, Pixel out) {
-        double a0 = strength(INDICATOR_HOLD, INDICATOR_FADE, t);
-        if (a0 <= 0) return false;
-        int R = (int) INDICATOR_OUT + 1;
+    /** the indicator's pixels lie in the square of this half-side round the middle: x and y from -R to R - 1 */
+    static final int INDICATOR_R = (int) INDICATOR_OUT + 1;
+    // the ring's pixels in the order the square was scanned (rows down, each left to right) and the direction of each,
+    // worked out once by the arithmetic that once ran on every pixel of every frame: its numbers bit for bit
+    private static final int[] RING_X, RING_Y;
+    private static final double[] RING_ANG;
+
+    static {
+        int R = INDICATOR_R, n = 0;
+        int[] xs = new int[4 * R * R], ys = new int[4 * R * R];
+        double[] as = new double[4 * R * R];
         for (int y = -R; y < R; y++) {
             for (int x = -R; x < R; x++) {
                 double px = x + 0.5, py = y + 0.5, r = Math.sqrt(px * px + py * py);
                 if (r < INDICATOR_IN || r >= INDICATOR_OUT) continue;
+                xs[n] = x;
+                ys[n] = y;
                 // StrictMath: fdlibm's atan2, the one the page's JavaScript has
-                double ang = StrictMath.atan2(px, -py) * 180 / Math.PI;
-                double diff = Math.abs((((ang - dir) % 360) + 540) % 360 - 180);
-                if (diff > INDICATOR_HALF) continue;
-                double f = 1, s = INDICATOR_HALF * INDICATOR_TAPER;
-                if (diff > s) f = 1 - (1 - INDICATOR_END) * (diff - s) / (INDICATOR_HALF - s);
-                int A = (int) Math.floor(a0 * INDICATOR_ALPHA * f * 255);
-                if (A > 0) out.put(x, y, A << 24 | INDICATOR_RGB);
+                as[n++] = StrictMath.atan2(px, -py) * 180 / Math.PI;
             }
+        }
+        RING_X = java.util.Arrays.copyOf(xs, n);
+        RING_Y = java.util.Arrays.copyOf(ys, n);
+        RING_ANG = java.util.Arrays.copyOf(as, n);
+    }
+
+    /** the indicator {@code t} ticks after the damage, the damage from {@code dir} degrees; false once it is gone */
+    public static boolean indicator(double dir, double t, Pixel out) {
+        double a0 = strength(INDICATOR_HOLD, INDICATOR_FADE, t);
+        if (a0 <= 0) return false;
+        for (int i = 0; i < RING_ANG.length; i++) {
+            double diff = Math.abs((((RING_ANG[i] - dir) % 360) + 540) % 360 - 180);
+            if (diff > INDICATOR_HALF) continue;
+            double f = 1, s = INDICATOR_HALF * INDICATOR_TAPER;
+            if (diff > s) f = 1 - (1 - INDICATOR_END) * (diff - s) / (INDICATOR_HALF - s);
+            int A = (int) Math.floor(a0 * INDICATOR_ALPHA * f * 255);
+            if (A > 0) out.put(RING_X[i], RING_Y[i], A << 24 | INDICATOR_RGB);
         }
         return true;
     }
