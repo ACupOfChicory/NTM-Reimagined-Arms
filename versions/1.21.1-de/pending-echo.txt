@@ -6,14 +6,8 @@
 ArmLayers.java	475	rewrite
 ArmorSuitsPort.java	20	as is
 Arms.java	339	rewrite
-BalanceFinal.java	222	as is
-BalanceFinalOn.java	11	as is
-BalanceGuns.java	184	Identifier
-BalanceKit.java	195	Identifier
-BalanceLog.java	87	as is
 BlockDump.java	94	as is
 ClickAim.java	58	as is
-DamageCap.java	256	as is
 GripCommand.java	98	as is
 GunAtWall.java	349	Identifier
 GunDump.java	83	as is
@@ -40,7 +34,6 @@ TestLogPayload.java	36	rewrite
 TraceClient.java	34	as is
 TraceHooks.java	21	as is
 WalkSprint.java	301	as is
-ammo/NuclearBmg.java	114	as is
 compat/CompatClient.java	146	rewrite
 compat/HbmMixinErrors.java	33	as is
 compat/HbmMixinPlugin.java	150	as is

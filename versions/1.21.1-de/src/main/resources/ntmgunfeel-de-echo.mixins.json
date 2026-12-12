@@ -9,13 +9,16 @@
     "MixinWp40mm",
     "mc.EntityAccess",
     "mc.LivingEntityAccess",
-    "mc.MixinEntityKnownSpeed"
+    "mc.MixinEntityKnownSpeed",
+    "ReceiverAccess"
   ],
   "client": [
     "MixinSpectatorHud",
     "mc.GuiGraphicsAccess",
     "mc.MixinSoundNoWait",
-    "mc.MixinSprintStop"
+    "mc.MixinSprintStop",
+    "mc.ChannelAccessAccess",
+    "mc.ChannelHandleAccess"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -189,11 +189,11 @@ public final class BotModel {
             org.joml.Matrix4f matrix = pose.pose();
             org.joml.Vector3f scratch = new org.joml.Vector3f();
             for (ModelPart.Polygon polygon : polygons) {
-                org.joml.Vector3f normal = pose.transformNormal(polygon.normal(), scratch);
+                org.joml.Vector3f normal = pose.transformNormal(normal(polygon), scratch);
                 float nx = normal.x(), ny = normal.y(), nz = normal.z();
-                for (ModelPart.Vertex vertex : polygon.vertices()) {
-                    org.joml.Vector3f at = matrix.transformPosition(vertex.worldX(), vertex.worldY(), vertex.worldZ(), scratch);
-                    out.addVertex(at.x(), at.y(), at.z(), color, vertex.u(), vertex.v(), overlay, light, nx, ny, nz);
+                for (ModelPart.Vertex vertex : vertices(polygon)) {
+                    org.joml.Vector3f at = matrix.transformPosition(x(vertex) / 16F, y(vertex) / 16F, z(vertex) / 16F, scratch);
+                    out.addVertex(at.x(), at.y(), at.z(), color, u(vertex), v(vertex), overlay, light, nx, ny, nz);
                 }
             }
         }
@@ -212,9 +212,9 @@ public final class BotModel {
     static void lastRowOnly(ModelPart.Cube cube, int texV, int rows) {
         float top = (texV + 4) / (float) TEX_H, last = (texV + 4 + rows - 1) / (float) TEX_H;
         for (ModelPart.Polygon polygon : cube.polygons) {
-            ModelPart.Vertex[] vs = polygon.vertices();
+            ModelPart.Vertex[] vs = vertices(polygon);
             for (int i = 0; i < vs.length; i++)
-                if (Math.abs(vs[i].v() - top) < 1e-5F) vs[i] = vs[i].remap(vs[i].u(), last);
+                if (Math.abs(v(vs[i]) - top) < 1e-5F) vs[i] = vs[i].remap(u(vs[i]), last);
         }
     }
 
@@ -224,20 +224,20 @@ public final class BotModel {
      */
     static void endFrom(ModelPart.Cube cube, int rows, float endY) {
         for (ModelPart.Polygon polygon : cube.polygons) {
-            ModelPart.Vertex[] vs = polygon.vertices();
+            ModelPart.Vertex[] vs = vertices(polygon);
             boolean end = true;
-            for (ModelPart.Vertex vertex : vs) end &= Math.abs(vertex.y() - endY) < 1e-4F;
+            for (ModelPart.Vertex vertex : vs) end &= Math.abs(y(vertex) - endY) < 1e-4F;
             if (!end) continue;
-            for (int i = 0; i < vs.length; i++) vs[i] = vs[i].remap(vs[i].u(), vs[i].v() - rows / (float) TEX_H);
+            for (int i = 0; i < vs.length; i++) vs[i] = vs[i].remap(u(vs[i]), v(vs[i]) - rows / (float) TEX_H);
         }
     }
 
     /** how far a cube's vertices stand out of its box on x: its grow */
     static float grown(ModelPart.Cube cube) {
         float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
-        for (ModelPart.Polygon polygon : cube.polygons) for (ModelPart.Vertex vertex : polygon.vertices()) {
-            lo = Math.min(lo, vertex.x());
-            hi = Math.max(hi, vertex.x());
+        for (ModelPart.Polygon polygon : cube.polygons) for (ModelPart.Vertex vertex : vertices(polygon)) {
+            lo = Math.min(lo, x(vertex));
+            hi = Math.max(hi, x(vertex));
         }
         return (hi - lo - (cube.maxX - cube.minX)) / 2F;
     }
@@ -246,9 +246,69 @@ public final class BotModel {
     static void moveY(ModelPart.Cube cube, float from, float to) {
         if (from == to) return;
         for (ModelPart.Polygon polygon : cube.polygons) {
-            ModelPart.Vertex[] vs = polygon.vertices();
+            ModelPart.Vertex[] vs = vertices(polygon);
             for (int i = 0; i < vs.length; i++)
-                if (Math.abs(vs[i].y() - from) < 1e-4F) vs[i] = new ModelPart.Vertex(vs[i].x(), to, vs[i].z(), vs[i].u(), vs[i].v());
+                if (Math.abs(y(vs[i]) - from) < 1e-4F) vs[i] = new ModelPart.Vertex(x(vs[i]), to, z(vs[i]), u(vs[i]), v(vs[i]));
         }
     }
+
+    // a polygon's and a vertex's parts: 26.2's records; 1.21.1's classes with fields, the vertex's place a vector (both
+    // in pixels: 26.2's worldX() is x / 16)
+    //? if >=26 {
+    private static ModelPart.Vertex[] vertices(ModelPart.Polygon p) {
+        return p.vertices();
+    }
+
+    private static org.joml.Vector3fc normal(ModelPart.Polygon p) {
+        return p.normal();
+    }
+
+    private static float x(ModelPart.Vertex v) {
+        return v.x();
+    }
+
+    private static float y(ModelPart.Vertex v) {
+        return v.y();
+    }
+
+    private static float z(ModelPart.Vertex v) {
+        return v.z();
+    }
+
+    private static float u(ModelPart.Vertex v) {
+        return v.u();
+    }
+
+    private static float v(ModelPart.Vertex v) {
+        return v.v();
+    }
+    //?} else {
+    /*private static ModelPart.Vertex[] vertices(ModelPart.Polygon p) {
+        return p.vertices;
+    }
+
+    private static org.joml.Vector3f normal(ModelPart.Polygon p) {
+        return p.normal;
+    }
+
+    private static float x(ModelPart.Vertex v) {
+        return v.pos.x();
+    }
+
+    private static float y(ModelPart.Vertex v) {
+        return v.pos.y();
+    }
+
+    private static float z(ModelPart.Vertex v) {
+        return v.pos.z();
+    }
+
+    private static float u(ModelPart.Vertex v) {
+        return v.u;
+    }
+
+    private static float v(ModelPart.Vertex v) {
+        return v.v;
+    }
+    *///?}
 }

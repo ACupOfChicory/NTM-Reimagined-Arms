@@ -4,11 +4,7 @@
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 BeamWater.java	69	as is
-EuphImmunity.java	225	as is
-ExplosiveDamage.java	74	as is
 Suppression.java	204	rewrite
-SuppressionServer.java	43	as is
-gas/GasGrenades.java	42	as is
 mixin/MixinBlastGrenadeFilling.java	17	as is
 mixin/MixinBlastPartsStandard.java	72	as is
 mixin/MixinEuphEffects.java	27	as is
@@ -33,7 +29,6 @@ mixin/mc/MixinShockGuiComposite.java	32	rewrite
 mixin/mc/MixinShockGuiTarget.java	20	rewrite
 mixin/mc/MixinShockHud.java	21	rewrite
 mixin/mc/MixinSuppressionMuffle.java	33	as is
-shock/ShockAmmo.java	111	Identifier
 shock/client/ShockCanvas.java	66	rewrite
 shock/client/ShockClient.java	163	Identifier
 shock/client/ShockHud.java	206	rewrite

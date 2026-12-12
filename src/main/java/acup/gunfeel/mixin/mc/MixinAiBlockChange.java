@@ -20,9 +20,16 @@ import net.minecraft.world.level.chunk.LevelChunk;
 public abstract class MixinAiBlockChange {
     @Shadow @Final private Level level;
 
+    //? if >=26 {
     @Inject(method = "setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;",
             at = @At("HEAD"))
     private void gunfeel$aiBlockChange(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<BlockState> ci) {
+    //?} else {
+    /*// 1.21.1's chunk takes whether the block is moved (a piston's), not the update flags
+    @Inject(method = "setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;",
+            at = @At("HEAD"))
+    private void gunfeel$aiBlockChange(BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> ci) {
+    *///?}
         long t0 = TacticalMap.costOn ? System.nanoTime() : 0L;
         if (TacticalMap.active && level instanceof ServerLevel server) TacticalMap.blockChanging(server, pos, state);
         if (acup.gunfeel.ai.AiTerrain.active && level instanceof ServerLevel server) acup.gunfeel.ai.AiTerrain.blockChanging(server, pos);

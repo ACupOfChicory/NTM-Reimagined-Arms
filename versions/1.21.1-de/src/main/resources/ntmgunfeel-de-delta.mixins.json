@@ -7,7 +7,9 @@
     "MixinStickyFuelHit",
     "mc.MixinEntityBody",
     "mc.MixinEntityModelBox",
-    "mc.MixinGunHitServer"
+    "mc.MixinGunHitServer",
+    "MixinBalanceGunHit",
+    "MixinHeadDamage"
   ],
   "client": [
     "GlyphidGeometryAccess",

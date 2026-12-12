@@ -61,7 +61,11 @@ public final class BalanceKit extends BalanceKitBase {
 
     /** Med-X's effect: Resistance I for 60 s */
     public static MobEffectInstance medx() {
+        //? if >=26 {
         return new MobEffectInstance(MobEffects.RESISTANCE, 1200, 0);
+        //?} else {
+        /*return new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 1200, 0);
+        *///?}
     }
 
     public static boolean superStimpakOn() {

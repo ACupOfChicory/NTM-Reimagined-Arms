@@ -54,9 +54,9 @@ public final class Wiring implements Ports {
         put(HostVersions.class, new CompatVersions());
         // ---- arms and recoil
         put(MainHand.class, new GameMainHand());
-        //~ put(acup.gunfeel.host.BotVoice.class, new acup.gunfeel.ai.AiVoice.Play());
-        //~ put(acup.gunfeel.host.ShotLines.class, new acup.gunfeel.ai.AiBots.Lines());
-        //~ put(acup.gunfeel.ai.AiBlockKindsBase.Staff.class, new acup.gunfeel.ai.AiBlockKinds.Voxels());
+        put(acup.gunfeel.host.BotVoice.class, new acup.gunfeel.ai.AiVoice.Play());
+        put(acup.gunfeel.host.ShotLines.class, new acup.gunfeel.ai.AiBots.Lines());
+        put(acup.gunfeel.ai.AiBlockKindsBase.Staff.class, new acup.gunfeel.ai.AiBlockKinds.Voxels());
         //~ put(acup.gunfeel.host.EntityViews.class, (acup.gunfeel.host.EntityViews) LevelEntities::ofServer);
         put(GunAnimState.class, new NtmAnimState());
         // ---- ballistics and balance (the world comes per level: world below)
@@ -72,31 +72,31 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.GamePause.class, new ClientPause());
         //~ put(acup.gunfeel.host.NtmGuns.class, new NtmGunsPort());
         //~ put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
-        //~ put(acup.gunfeel.host.NtmGrenades.class, new acup.gunfeel.ai.AiGunner.Grenades());
-        //~ put(acup.gunfeel.host.AmmoShelf.class, new AmmoLock.Shelf());
-        //~ put(acup.gunfeel.host.MagShelf.class, new acup.gunfeel.gl54.GrenadeMagazine.Shelf());
+        put(acup.gunfeel.host.NtmGrenades.class, new acup.gunfeel.ai.AiGunner.Grenades());
+        put(acup.gunfeel.host.AmmoShelf.class, new AmmoLock.Shelf());
+        put(acup.gunfeel.host.MagShelf.class, new acup.gunfeel.gl54.GrenadeMagazine.Shelf());
         //~ put(acup.gunfeel.host.FragWorld.class, new acup.gunfeel.gl54.frag.FragBurst.World());
-        //~ put(acup.gunfeel.host.Gl54World.class, new acup.gunfeel.gl54.Gl54Grenade.World());
+        put(acup.gunfeel.host.Gl54World.class, new acup.gunfeel.gl54.Gl54Grenade.World());
         put(acup.gunfeel.host.ItemTable.class, new ItemNames());
         put(acup.gunfeel.host.EntityTypeTable.class, new EntityTypeNames());
         //~ put(acup.gunfeel.host.Hurts.class, new HurtsPort());
-        //~ put(acup.gunfeel.host.CapNow.class, new DamageCap.Reads());
-        //~ put(acup.gunfeel.host.NtmBullets.class, new DamageCap.Reads());
+        put(acup.gunfeel.host.CapNow.class, new DamageCap.Reads());
+        put(acup.gunfeel.host.NtmBullets.class, new DamageCap.Reads());
         //~ put(acup.gunfeel.host.ArmorSuits.class, new ArmorSuitsPort());
         //~ put(acup.gunfeel.host.HurtNow.class, new HurtNowPort());
-        //~ put(acup.gunfeel.host.FinalShots.class, new BalanceFinal.Reads());
+        put(acup.gunfeel.host.FinalShots.class, new BalanceFinal.Reads());
         put(acup.gunfeel.host.Worlds.Port.class, new WorldsPort());
         //~ put(acup.gunfeel.host.RoundTable.class, new RoundNames());
         put(acup.gunfeel.host.PierceShots.class, new PierceSteps.Reads());
-        //~ put(acup.gunfeel.host.AmmoCatalog.class, new acup.gunfeel.ammo.NewAmmo.Reads());
-        //~ put(acup.gunfeel.host.GunBalance.class, new BalanceGuns.Reads());
-        //~ var bulletBlocks = new BulletServer.Reads();
-        //~ put(acup.gunfeel.host.WorldEdit.class, bulletBlocks);
-        //~ put(acup.gunfeel.host.BulletBlocks.class, bulletBlocks);
-        //~ put(acup.gunfeel.host.ShotEffects.class, bulletBlocks);
-        //~ put(acup.gunfeel.host.DuplexShots.class, new acup.gunfeel.ammo.Duplex.Reads());
-        //~ put(acup.gunfeel.host.ExplosiveShots.class, new acup.gunfeel.ExplosiveDamage.Reads());
-        //~ put(acup.gunfeel.host.RubberActors.class, new acup.gunfeel.ammo.RubberServer.Reads());
+        put(acup.gunfeel.host.AmmoCatalog.class, new acup.gunfeel.ammo.NewAmmo.Reads());
+        put(acup.gunfeel.host.GunBalance.class, new BalanceGuns.Reads());
+        var bulletBlocks = new BulletServer.Reads();
+        put(acup.gunfeel.host.WorldEdit.class, bulletBlocks);
+        put(acup.gunfeel.host.BulletBlocks.class, bulletBlocks);
+        put(acup.gunfeel.host.ShotEffects.class, bulletBlocks);
+        put(acup.gunfeel.host.DuplexShots.class, new acup.gunfeel.ammo.Duplex.Reads());
+        put(acup.gunfeel.host.ExplosiveShots.class, new acup.gunfeel.ExplosiveDamage.Reads());
+        put(acup.gunfeel.host.RubberActors.class, new acup.gunfeel.ammo.RubberServer.Reads());
         // ---- the client's only (render: the bullet holes)
         if (client) put(acup.gunfeel.host.render.RenderPort.class, RenderPortClient.port());
     }

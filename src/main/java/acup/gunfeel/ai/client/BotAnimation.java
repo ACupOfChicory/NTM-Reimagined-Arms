@@ -125,8 +125,22 @@ public final class BotAnimation {
      */
     public static void swimBack(HumanoidModel<?> model, HumanoidRenderState state, float swim) {
         state.swimAmount = swim;
+        //? if >=26 {
         model.head.xRot = net.minecraft.util.Mth.rotLerpRad(swim, model.head.xRot, -net.minecraft.util.Mth.PI / 4F);
+        //?} else {
+        /*model.head.xRot = rotLerpRad(swim, model.head.xRot, -net.minecraft.util.Mth.PI / 4F);
+        *///?}
     }
+
+    //? if <26 {
+    /*// 26.2's Mth.rotLerpRad (1.21.1 has none): from to to by the shorter way round, the angle in radians
+    private static float rotLerpRad(float t, float from, float to) {
+        float d = to - from;
+        while (d < -net.minecraft.util.Mth.PI) d += net.minecraft.util.Mth.TWO_PI;
+        while (d >= net.minecraft.util.Mth.PI) d -= net.minecraft.util.Mth.TWO_PI;
+        return from + t * d;
+    }
+    *///?}
 
     /** After HumanoidModel.setupAnim. */
     public static void pose(HumanoidModel<?> model, HumanoidRenderState state) {
