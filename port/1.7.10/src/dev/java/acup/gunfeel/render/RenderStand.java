@@ -389,7 +389,10 @@ public final class RenderStand {
         GL11.glReadPixels(0, 0, w, h, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, a);
         int was = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, t);
-        GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, b);
+        // (Angelica's GL has no such call with a FloatBuffer)
+        ByteBuffer raw = BufferUtils.createByteBuffer(w * h * 4);
+        GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, raw);
+        b.put(raw.asFloatBuffer()).flip();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, was);
         int differ = 0;
         float min = 1, max = 0;
