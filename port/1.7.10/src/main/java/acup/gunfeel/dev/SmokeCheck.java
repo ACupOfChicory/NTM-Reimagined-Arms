@@ -37,6 +37,7 @@ public final class SmokeCheck {
         try {
             c.mask();
             c.cloud();
+            c.command(server);
         } finally {
             c.clearBlocks();
         }
@@ -101,6 +102,17 @@ public final class SmokeCheck {
         }
         is("cleared", 1, n);
         is("none left", true, all.isEmpty());
+    }
+
+    // the operator's command, as the server's console types it
+    private void command(MinecraftServer server) {
+        var commands = server.getCommandManager();
+        is("/gunsmoke at", 1, commands.executeCommand(server, "gunsmoke at " + x0 + " " + Y + " " + z0 + " 2 12"));
+        SmokeClouds all = SmokeClouds.get(level);
+        is("two clouds from the command", 2, all == null ? 0 : all.clouds().size());
+        is("/gunsmoke info", 1, commands.executeCommand(server, "gunsmoke info"));
+        is("/gunsmoke clear", 1, commands.executeCommand(server, "gunsmoke clear"));
+        is("none left after clear", true, all == null || all.isEmpty());
     }
 
     private void clearBlocks() {

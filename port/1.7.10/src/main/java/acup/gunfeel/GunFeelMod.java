@@ -84,6 +84,7 @@ public final class GunFeelMod {
         // ---- AI and the bots (charlie)
 
         // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeCommand.register(event);
     }
 
     // dev runs (runServer): the file "checks" in the run folder names the checks to run once the server is up (classes of
