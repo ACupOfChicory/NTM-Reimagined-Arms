@@ -11,7 +11,7 @@ import java.util.Map;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import acup.gunfeel.GunFeel;
+import acup.gunfeel.ModLog;
 
 /**
  * The clips AI mobs play, from assets/ntmgunfeel/animations/bot.animation.json (tools/quaternius/bot_clips.py):
@@ -77,22 +77,23 @@ public final class BotClips {
     private static void load(String path, Map<String, BotClip> out) {
         try (InputStream in = BotClips.class.getResourceAsStream(path)) {
             if (in == null) {
-                GunFeel.LOGGER.warn("AI mob clips missing: {}", path);
+                ModLog.LOGGER.warn("AI mob clips missing: {}", path);
                 return;
             }
             try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                JsonObject anims = JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("animations");
-                for (String name : anims.keySet()) {
+                JsonObject anims = new JsonParser().parse(r).getAsJsonObject().getAsJsonObject("animations");
+                for (var entry : anims.entrySet()) {
+                    String name = entry.getKey();
                     // one clip unreadable leaves the others
                     try {
                         out.put(name, BotClip.parse(anims.getAsJsonObject(name)));
                     } catch (RuntimeException e) {
-                        GunFeel.LOGGER.warn("AI mob clip {} unreadable: {}", name, e.toString());
+                        ModLog.LOGGER.warn("AI mob clip {} unreadable: {}", name, e.toString());
                     }
                 }
             }
         } catch (IOException | RuntimeException e) {
-            GunFeel.LOGGER.warn("AI mob clips {} unreadable: {}", path, e.toString());
+            ModLog.LOGGER.warn("AI mob clips {} unreadable: {}", path, e.toString());
         }
     }
 }

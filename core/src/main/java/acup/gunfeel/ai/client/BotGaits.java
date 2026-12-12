@@ -16,7 +16,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import acup.gunfeel.GunFeel;
+import acup.gunfeel.ModLog;
 
 /**
  * Each AI mob's own gait ahead: loops recorded from people, the legs only
@@ -82,14 +82,14 @@ public final class BotGaits {
     private static BotGaitOverride[] load() {
         try (InputStream in = BotGaits.class.getResourceAsStream(PATH)) {
             if (in == null) {
-                GunFeel.LOGGER.warn("AI mob gaits missing: {}", PATH);
+                ModLog.LOGGER.warn("AI mob gaits missing: {}", PATH);
                 return new BotGaitOverride[0];
             }
             try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                return variants(JsonParser.parseReader(r).getAsJsonObject());
+                return variants(new JsonParser().parse(r).getAsJsonObject());
             }
         } catch (IOException | RuntimeException e) {
-            GunFeel.LOGGER.warn("AI mob gaits {} unreadable: {}", PATH, e.toString());
+            ModLog.LOGGER.warn("AI mob gaits {} unreadable: {}", PATH, e.toString());
             return new BotGaitOverride[0];
         }
     }
@@ -101,7 +101,8 @@ public final class BotGaits {
     static BotGaitOverride[] variants(JsonObject file) {
         Map<String, Pace> paces = new HashMap<>();
         JsonObject gaits = file.getAsJsonObject("gaits");
-        for (String name : gaits.keySet()) {
+        for (var entry : gaits.entrySet()) {
+            String name = entry.getKey();
             // one unreadable or not there leaves the others
             try {
                 JsonObject g = gaits.getAsJsonObject(name);
@@ -109,7 +110,7 @@ public final class BotGaits {
                 if (speed > 0F && drop >= 0F && Float.isFinite(speed) && Float.isFinite(drop) && BotClips.get(name) != null)
                     paces.put(name, new Pace(speed, drop));
             } catch (RuntimeException e) {
-                GunFeel.LOGGER.warn("AI mob gait {} unreadable: {}", name, e.toString());
+                ModLog.LOGGER.warn("AI mob gait {} unreadable: {}", name, e.toString());
             }
         }
         JsonObject slots = file.getAsJsonObject("slots");
