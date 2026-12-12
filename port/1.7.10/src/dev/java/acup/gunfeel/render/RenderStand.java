@@ -18,7 +18,11 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
+import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+
+import acup.gunfeel.Arms;
 import acup.gunfeel.GunFeel;
+import acup.gunfeel.GunFeelClient;
 import acup.gunfeel.host.render.Blend;
 import acup.gunfeel.host.render.Intent;
 import acup.gunfeel.host.render.Layouts;
@@ -38,6 +42,8 @@ import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.World;
@@ -57,7 +63,9 @@ import net.minecraftforge.common.MinecraftForge;
 public final class RenderStand {
     private static final String WORLD = "renderstand";
     private static final int LIT = 15 << 20;
-    private static final String[] SCENES = {"front", "side", "third", "night"};
+    // the render port's scenes, then a gun in hand at the hip and aimed (the arms)
+    private static final String[] SCENES = {"front", "side", "third", "night", "g3", "light_revolver", "maresleg"};
+    private static final int GUNS = 4;
 
     private final Minecraft mc = Minecraft.getMinecraft();
     private final List<String> lines = new ArrayList<>();
@@ -95,11 +103,20 @@ public final class RenderStand {
         }
         w.setWorldTime("night".equals(SCENES[Math.min(scene, SCENES.length - 1)]) ? 18000 : 6000);
         w.getWorldInfo().setRaining(false);
+        if (scene >= GUNS && scene < SCENES.length) gun((EntityPlayerMP) mc.getIntegratedServer().getConfigurationManager().playerEntityList.get(0));
         EntityPlayerMP p = (EntityPlayerMP) mc.getIntegratedServer().getConfigurationManager().playerEntityList.get(0);
         if (wait == 1) {
             boolean side = scene == 1;
             p.playerNetServerHandler.setPlayerLocation(side ? -3.5 : 0.5, 4, side ? 2.5 : 0.5, side ? -45F : 0F, side ? 10F : 0F);
         }
+    }
+
+    private void gun(EntityPlayerMP p) {
+        // (the server's ticks and the client's counter do not meet at each number)
+        Item gun = (Item) Item.itemRegistry.getObject("hbm:item.gun_" + SCENES[scene]);
+        ItemStack held = p.inventory.getStackInSlot(0);
+        if (wait >= 2 && wait < 60 && (held == null || held.getItem() != gun)) p.inventory.setInventorySlotContents(0, held = new ItemStack(gun));
+        if (wait > 81 && held != null && !ItemGunBaseNT.getIsAiming(held)) ItemGunBaseNT.setIsAiming(held, true);
     }
 
     private static void build(World w) {
@@ -133,6 +150,10 @@ public final class RenderStand {
         } else if (state == 1 && mc.theWorld != null && mc.thePlayer != null) {
             if (mc.currentScreen != null) mc.displayGuiScreen(null);
             wait++;
+            if (scene >= GUNS) {
+                guns();
+                return;
+            }
             // the first scene waits for the chunks
             int from = scene == 0 ? 160 : 60;
             mc.gameSettings.thirdPersonView = scene == 2 ? 1 : 0;
@@ -146,6 +167,31 @@ public final class RenderStand {
                 wait = 0;
                 if (++scene == SCENES.length) finish();
             }
+        }
+    }
+
+    private void guns() {
+        mc.gameSettings.thirdPersonView = 0;
+        mc.gameSettings.hideGUI = false;
+        mc.thePlayer.inventory.currentItem = 0;
+        if (wait == 80) {
+            ItemStack held = mc.thePlayer.getHeldItem();
+            line(GunFeelClient.isGun(held), SCENES[scene] + ": the gun is in hand");
+            line(GunFeelClient.isGun(held) && Arms.geometry(held.getItem()) != null, SCENES[scene] + ": its shape is read");
+            shot("hip");
+        }
+        if (wait == 79 || wait == 130) Arms.debugArms = true;
+        if (wait == 81) Arms.debugArms = false;
+        if (wait == 131) {
+            Arms.debugArms = false;
+            line(ItemGunBaseNT.aimingProgress == 1F, SCENES[scene] + ": the gun is aimed (" + ItemGunBaseNT.aimingProgress + ")");
+            int e = GL11.glGetError();
+            line(e == 0, SCENES[scene] + ": no GL error (" + e + ")");
+            shot("aim");
+        }
+        if (wait == 135) {
+            wait = 0;
+            if (++scene == SCENES.length) finish();
         }
     }
 
@@ -343,7 +389,10 @@ public final class RenderStand {
         GL11.glReadPixels(0, 0, w, h, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, a);
         int was = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, t);
-        GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, b);
+        // (Angelica's GL has no such call with a FloatBuffer)
+        ByteBuffer raw = BufferUtils.createByteBuffer(w * h * 4);
+        GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, raw);
+        b.put(raw.asFloatBuffer()).flip();
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, was);
         int differ = 0;
         float min = 1, max = 0;
