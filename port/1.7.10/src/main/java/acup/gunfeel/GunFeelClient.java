@@ -18,6 +18,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.event.TextureStitchEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 /** Client-side state and events (26.2: GunFeel.init); loaded only on the client ({@link GunFeelMod}). */
 public final class GunFeelClient {
@@ -36,6 +38,17 @@ public final class GunFeelClient {
     static void init() {
         Config.poll();
         FMLCommonHandler.instance().bus().register(new GunFeelClient());
+        MinecraftForge.EVENT_BUS.register(new Textures());
+    }
+
+    /** block and model shapes (mesh): what was read off the textures goes when they are loaded anew */
+    public static final class Textures {
+        @SubscribeEvent
+        public void stitched(TextureStitchEvent.Post e) {
+            RenderedMesh.texturesChanged();
+            ModelTextureMask.clear();
+            SubmittedModelGeometry.clear();
+        }
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -47,6 +60,7 @@ public final class GunFeelClient {
         selectHeld(player);
         if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
         if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
+        if (Feature.MACHINE_MESH.on()) MeshShapes.frame();
     }
 
     @SubscribeEvent
@@ -56,8 +70,12 @@ public final class GunFeelClient {
         if (now != world) {
             world = now;
             GunAtWall.reset();
+            RenderedMesh.clear();
+            NtmMeshHits.clear();
+            if (now != null && Feature.MACHINE_MESH.on()) MeshShapes.generate();
         }
         WalkSprint.tick();
+        if (Feature.MACHINE_MESH.on()) MeshShapes.tick();
     }
 
     public static boolean isGun(@Nullable ItemStack stack) {

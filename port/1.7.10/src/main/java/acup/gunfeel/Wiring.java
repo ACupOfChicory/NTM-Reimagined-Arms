@@ -61,6 +61,8 @@ public final class Wiring implements Ports {
 
         // ---- the client's (hotel): arms, HUD, render
         put(MainHand.class, new GameMainHand());
+        // block and model shapes (mesh)
+        put(ModelContours.Failures.class, ex -> ModelHitLog.event("client", "contour_failed", null, ex::toString));
         if (client) {
             put(RenderPort.class, RenderPortClient.port());
             put(GunAnimState.class, new NtmAnimState());

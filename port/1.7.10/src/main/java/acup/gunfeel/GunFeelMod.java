@@ -39,6 +39,8 @@ public final class GunFeelMod {
         LevelEvents.register();
         Prone.register();
         BulletEvents.register();
+        // the jar's shapes of NTM's machines, read on a thread of its own (mesh)
+        ShapePack.preload();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
@@ -56,6 +58,7 @@ public final class GunFeelMod {
         Net.register(ShotPayload.KIND, BulletStopPayload.KIND);
 
         // ---- the client's (hotel)
+        Net.register(ModelMeshPayload.KIND); // block and model shapes (mesh)
 
     }
 
