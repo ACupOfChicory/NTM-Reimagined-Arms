@@ -149,7 +149,6 @@ smoke/client/SmokeFog.java	81	rewrite
 smoke/client/SmokeLight.java	15	as is
 smoke/client/SmokeRender.java	950	rewrite
 smoke/client/SmokeSlices.java	119	rewrite
-water/LevelFluids.java	41	as is
 water/NtmFields.java	54	as is
 water/SunkBullets.java	275	rewrite
 water/WaterBlast.java	146	as is

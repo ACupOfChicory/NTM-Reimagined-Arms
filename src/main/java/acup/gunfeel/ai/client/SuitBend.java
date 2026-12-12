@@ -109,7 +109,12 @@ public final class SuitBend {
 
     // bent's and draw's steps, each frame's the same objects: the render thread's alone (NTM's suits are drawn there)
     private static final PoseStack OWN = new PoseStack(), CHILD = new PoseStack();
+    //? if >=26 {
     private static final PoseStack.Pose LOWER = new PoseStack.Pose();
+    //?} else {
+    /*// (1.21.1's Pose has no public constructor nor mulPose: the lower half's pose is a stack's)
+    private static final PoseStack LOWER = new PoseStack();
+    *///?}
 
     /** {@link #bent(Matrix4fc, net.minecraft.client.model.geom.ModelPart, Matrix4fc)} into {@code turn} and {@code pivot} (its y the plane): false for none */
     public static boolean bent(Matrix4fc parent, net.minecraft.client.model.geom.ModelPart limb, Matrix4fc mesh, Matrix4f turn, Vector3f pivot) {
@@ -191,7 +196,11 @@ public final class SuitBend {
             try {
                 draw(c, pose, buffer, light, color, smoothing, turn);
                 if (capture != null) record(bone, g, smoothing, c, pose, new Bent(pivot.y, turn, pivot),
+                        //? if >=26 {
                         net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position());
+                        //?} else {
+                        /*net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+                        *///?}
             } finally {
                 free();
             }
@@ -206,9 +215,17 @@ public final class SuitBend {
     public static void draw(Cut cut, PoseStack.Pose pose, VertexConsumer buffer, int light, int color, boolean smoothing, Matrix4fc bend) {
         if (cut.upper() != null) cut.upper().emit(pose, buffer, light, color, smoothing);
         if (cut.lower() == null) return;
+        //? if >=26 {
         PoseStack.Pose lower = LOWER;
         lower.set(pose);
         lower.mulPose(bend);
+        //?} else {
+        /*LOWER.setIdentity();
+        LOWER.last().pose().set(pose.pose());
+        LOWER.last().normal().set(pose.normal());
+        LOWER.mulPose(new Matrix4f(bend));
+        PoseStack.Pose lower = LOWER.last();
+        *///?}
         cut.lower().emit(lower, buffer, light, color, smoothing);
     }
 

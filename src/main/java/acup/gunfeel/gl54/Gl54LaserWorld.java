@@ -1,7 +1,11 @@
 package acup.gunfeel.gl54;
 
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+//? if >=26 {
 import acup.gunfeel.RenderPort26;
+//?} else {
+/*import acup.gunfeel.RenderPort1211;
+*///?}
 import acup.gunfeel.Vecs;
 import acup.gunfeel.host.render.Intent;
 
@@ -11,7 +15,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+//? if >=26 {
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+//?} else {
+/*import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+*///?}
 
 // The GL-54's laser as other eyes see it (design.md): a thin red beam in the world from the gun of every player who holds the
 // GL-54 aimed, the local one too when the camera is behind them (the hand's beam is Gl54Laser). NTM draws a gun in the world
@@ -28,17 +36,33 @@ public final class Gl54LaserWorld {
     private Gl54LaserWorld() {
     }
 
+    //? if >=26 {
     public static void submit(SubmitCustomGeometryEvent event) {
+    //?} else {
+    /*public static void submit(RenderLevelStageEvent event) {
+    *///?}
         if (!Gl54Laser.ON || Gl54Items.GUN == null) return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
         var players = level.players();
         if (players.isEmpty()) return;
+        //? if >=26 {
         Camera camera = mc.gameRenderer.mainCamera();
+        //?} else {
+        /*Camera camera = mc.gameRenderer.getMainCamera();
+        *///?}
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+        //? if >=26 {
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        //?} else {
+        /*float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        *///?}
+        //? if >=26 {
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
+        //?} else {
+        /*Vec3 cam = event.getCamera().getPosition();
+        *///?}
         Object gun = Gl54Items.GUN.get();
         for (AbstractClientPlayer p : players) {
             if (p == mc.player && firstPerson) continue;
@@ -64,12 +88,20 @@ public final class Gl54LaserWorld {
                 net.minecraft.util.Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot), right, down, forward);
     }
 
+    //? if >=26 {
     private static void beam(SubmitCustomGeometryEvent event, AbstractClientPlayer p, float partial, Vec3 cam) {
+    //?} else {
+    /*private static void beam(RenderLevelStageEvent event, AbstractClientPlayer p, float partial, Vec3 cam) {
+    *///?}
         var batch = Gl54Laser.Drawing.RENDERER.begin();
         if (batch == null) return;
         line(batch.line, p, partial);
         lastStart = Vecs.mc(batch.line.start);
         batch.world(cam.x, cam.y, cam.z);
+        //? if >=26 {
         RenderPort26.submitAt(event, cam, 0, Intent.QUEUE, batch);
+        //?} else {
+        /*RenderPort1211.submitAt(cam, 0, Intent.QUEUE, batch);
+        *///?}
     }
 }

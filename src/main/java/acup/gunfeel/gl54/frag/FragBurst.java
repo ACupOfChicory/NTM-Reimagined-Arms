@@ -25,11 +25,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
-//? if >=26 {
 import net.minecraft.world.level.gamerules.GameRules;
-//?} else {
-/*import net.minecraft.world.level.GameRules;
-*///?}
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;

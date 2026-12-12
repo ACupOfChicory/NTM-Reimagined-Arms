@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,7 +48,7 @@ public final class AiSpawn {
 
     public static List<Mob> spawn(ServerLevel level, Vec3 at, Kind kind, int count, @Nullable Item gun) {
         List<Mob> out = new ArrayList<>();
-        var type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", kind.id));
+        var type = McApi.value(BuiltInRegistries.ENTITY_TYPE, Identifier.fromNamespaceAndPath("hbm", kind.id));
         RandomSource rng = level.getRandom();
         for (int i = 0; i < count; i++) {
             //? if >=26 {
@@ -65,7 +66,7 @@ public final class AiSpawn {
             /*if (kind == Kind.FBI) mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.COMMAND, null);
             *///?}
             Item hand = gun;
-            if (hand == null && kind == Kind.DUMMY) hand = BuiltInRegistries.ITEM.getValue(DEFAULT_GUN);
+            if (hand == null && kind == Kind.DUMMY) hand = McApi.value(BuiltInRegistries.ITEM, DEFAULT_GUN);
             if (hand != null) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(hand));
             if (kind == Kind.DUMMY) {
                 var speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);

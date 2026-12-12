@@ -1,6 +1,10 @@
 package acup.gunfeel.gl54;
 
+//? if >=26 {
 import org.joml.Matrix3x2fStack;
+//?} else {
+/*import com.hbm.backport.client.gui.GuiPoseStack;
+*///?}
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.ShapeMesh;
@@ -47,10 +51,17 @@ final class Gl54ScreenCanvas implements ScreenCanvas {
 
     @Override
     public void count(Object stack, float x, float y, float scale, String text) {
+        //? if >=26 {
         Matrix3x2fStack pose = g.pose();
         pose.pushMatrix();
         pose.translate(x, y);
         pose.scale(scale, scale);
+        //?} else {
+        /*GuiPoseStack pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(scale, scale, 1F);
+        *///?}
         g.itemDecorations(font, (ItemStack) stack, 0, 0, text);
         pose.popMatrix();
     }
@@ -68,10 +79,17 @@ final class Gl54ScreenCanvas implements ScreenCanvas {
 
     @Override
     public void text(String s, float x, float y, int argb, float scale, int left) {
+        //? if >=26 {
         Matrix3x2fStack pose = g.pose();
         pose.pushMatrix();
         pose.translate(x, y);
         pose.scale(scale, scale);
+        //?} else {
+        /*GuiPoseStack pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(scale, scale, 1F);
+        *///?}
         g.text(font, s, left, 0, argb, true);
         pose.popMatrix();
     }
@@ -88,10 +106,17 @@ final class Gl54ScreenCanvas implements ScreenCanvas {
 
     @Override
     public void begin(float cx, float cy, float scale, boolean blur) {
+        //? if >=26 {
         Matrix3x2fStack pose = g.pose();
         pose.pushMatrix();
         pose.translate(cx, cy);
         pose.scale(scale, scale);
+        //?} else {
+        /*GuiPoseStack pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(cx, cy);
+        pose.scale(scale, scale, 1F);
+        *///?}
     }
 
     @Override

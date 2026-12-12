@@ -69,3 +69,9 @@ net.minecraft.client.model.animal.golem.IronGolemModel -> net.minecraft.client.m
 net.minecraft.client.model.animal.goat.GoatModel -> net.minecraft.client.model.GoatModel
 net.minecraft.world.entity.npc.villager.VillagerData -> net.minecraft.world.entity.npc.VillagerData
 net.minecraft.world.entity.npc.villager.VillagerDataHolder -> net.minecraft.world.entity.npc.VillagerDataHolder
+# charlie: the container's click kind (MagMenu)
+net.minecraft.world.inventory.ContainerInput -> net.minecraft.world.inventory.ClickType
+# charlie: the item tints (MagTint, GrenadeTint): DE's has 26.2's shape; Gl54Tints calls them from an ItemColor
+net.minecraft.client.color.item.ItemTintSource -> com.hbm.backport.client.itemmodel.ItemTintSource
+# charlie: the game's utilities (ReflexDraw; Hud too)
+net.minecraft.util.Util -> net.minecraft.Util
