@@ -24,7 +24,11 @@ public final class WoodBoxes {
             kind = WoodBoxesBase.BARRIER;
             key = WoodBoxesBase.barrierKey(BlockWoodBarrier.panel(state, Direction.WEST), BlockWoodBarrier.panel(state, Direction.EAST),
                     BlockWoodBarrier.panel(state, Direction.NORTH), BlockWoodBarrier.panel(state, Direction.SOUTH),
+                    //? if >=26 {
                     level.getBlockState(pos.above()).isSolidRender());
+                    //?} else {
+                    /*level.getBlockState(pos.above()).isSolidRender(level, pos.above()));
+                    *///?}
         } else if (state.getBlock() instanceof BlockWoodStructure w) {
             switch (w.kind) {
                 case ROOF -> {

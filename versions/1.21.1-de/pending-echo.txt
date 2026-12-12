@@ -12,7 +12,6 @@ BalanceGuns.java	184	Identifier
 BalanceKit.java	195	Identifier
 BalanceLog.java	87	as is
 BlockDump.java	94	as is
-BlockStates.java	125	as is
 CameraRecoil.java	74	as is
 ClickAim.java	58	as is
 DamageCap.java	256	as is
@@ -27,7 +26,6 @@ HurtsPort.java	70	as is
 InstantSwitch.java	77	as is
 LevelEntities.java	76	as is
 LevelUnload.java	27	as is
-LevelWorld.java	176	as is
 NtmGunHudPort.java	40	as is
 NtmGunsPort.java	25	as is
 PistolHold.java	149	as is
@@ -45,7 +43,6 @@ TestLogPayload.java	36	rewrite
 TraceClient.java	34	as is
 TraceHooks.java	21	as is
 WalkSprint.java	301	as is
-WorldLog.java	38	as is
 WorldsPort.java	12	as is
 ammo/NuclearBmg.java	114	as is
 ammo/NuclearFx.java	21	as is

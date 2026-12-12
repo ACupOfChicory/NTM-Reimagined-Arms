@@ -22,7 +22,6 @@ ModelHits.java	417	as is
 ModelPoseCapture.java	63	as is
 ModelPoseLayout.java	27	Identifier
 ModelRecoil.java	60	as is
-ModelSurface.java	53	as is
 ModelTextureMask.java	120	Identifier
 NtmMeshHits.java	231	rewrite
 PartPoseMemo.java	33	as is

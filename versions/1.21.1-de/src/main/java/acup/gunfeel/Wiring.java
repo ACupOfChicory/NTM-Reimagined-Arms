@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.Ports;
+import acup.gunfeel.host.WorldView;
 
 /**
  * 1.21.1's wiring (the shared one is 26.2's, src/main/java/acup/gunfeel/Wiring.java): the same calls, the ports of the
@@ -25,6 +26,12 @@ public final class Wiring implements Ports {
     Wiring(boolean client) {
         // ---- core's nodes
         // ---- the systems' blocks come here as they are ported (26.2's Wiring, the same order)
+    }
+
+    // ballistics and balance
+    /** A level for core: its blocks by the game's one table ({@link BlockStates}), its tick, side, ray, shapes and room. */
+    public static WorldView world(net.minecraft.world.level.Level level) {
+        return new LevelWorld(level);
     }
 
     // ---- checks and stands: as on 26.2 (the jar has none)

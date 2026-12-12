@@ -59,7 +59,11 @@ public final class PassableClip extends ClipContext {
                 public Vec3 makePoint(double x, double y, double z) { return new Vec3(x,y,z); }
                 public BlockHitResult hit(Vec3 at, int f, BlockPos p) { return new BlockHitResult(at, FACES[f], p, false); }
                 public BlockHitResult miss(Vec3 to, double dx, double dy, double dz) {
+                    //? if >=26 {
                     return BlockHitResult.miss(to, Direction.getApproximateNearest(dx,dy,dz), BlockPos.containing(to));
+                    //?} else {
+                    /*return BlockHitResult.miss(to, Direction.getNearest(dx,dy,dz), BlockPos.containing(to));
+                    *///?}
                 }
                 public BlockHitResult walk(BlockGetter level, Vec3 from, Vec3 to, Set<BlockPos> skip) {
                     return PassableClip.walk((Level) level, new PassableClip(from, to, skip));
@@ -79,7 +83,11 @@ public final class PassableClip extends ClipContext {
                 public long[][] mask(BlockState state) { return maskOf(state); }
                 public boolean fullCube(BlockState state) { return state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO); }
                 public boolean shown(BlockState state, BlockState neighbour, int face) {
+                    //? if >=26 {
                     return net.minecraft.world.level.block.Block.shouldRenderFace(state, neighbour, FACES[face]);
+                    //?} else {
+                    /*return shownBefore26(state, neighbour, FACES[face]);
+                    *///?}
                 }
                 public Object[] faces() { return Direction.values(); }
                 public int ordinal(Object face) { return ((Direction) face).ordinal(); }
@@ -243,9 +251,26 @@ public final class PassableClip extends ClipContext {
         return CLIP.blockHit(level, c, pos);
     }
 
+    //? if <26 {
+    /*// 26.2's Block.shouldRenderFace(state, neighbour, face): 1.21.1's asks the level for the neighbour, the shapes here
+    // need neither (a state's occlusion shapes are its own, cached by the state when it occludes)
+    private static boolean shownBefore26(BlockState state, BlockState neighbour, Direction face) {
+        if (state.skipRendering(neighbour, face)) return false;
+        if (!neighbour.canOcclude()) return true;
+        VoxelShape own = state.getFaceOcclusionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO, face);
+        if (own.isEmpty()) return true;
+        VoxelShape other = neighbour.getFaceOcclusionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO, face.getOpposite());
+        return Shapes.joinIsNotEmpty(own, other, net.minecraft.world.phys.shapes.BooleanOp.ONLY_FIRST);
+    }
+    *///?}
+
     private static BlockHitResult miss(PassableClip c) {
         Vec3 d = c.getFrom().subtract(c.getTo());
+        //? if >=26 {
         return BlockHitResult.miss(c.getTo(), Direction.getApproximateNearest(d.x, d.y, d.z), BlockPos.containing(c.getTo()));
+        //?} else {
+        /*return BlockHitResult.miss(c.getTo(), Direction.getNearest(d.x, d.y, d.z), BlockPos.containing(c.getTo()));
+        *///?}
     }
 
     private static BlockHitResult clip0(Level level, Vec3 from, Vec3 to) {
