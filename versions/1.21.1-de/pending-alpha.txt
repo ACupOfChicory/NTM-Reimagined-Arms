@@ -3,7 +3,6 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-BeamWater.java	69	as is
 mixin/MixinBlastGrenadeFilling.java	17	as is
 mixin/MixinBlastPartsStandard.java	72	as is
 mixin/MixinEuphEffects.java	27	as is
@@ -13,23 +12,6 @@ mixin/MixinExplosiveBullet.java	25	as is
 mixin/MixinExplosiveProcessor.java	50	as is
 mixin/MixinNuclearCanFire.java	27	as is
 mixin/MixinRadonTomb.java	25	rewrite
-mixin/MixinWaterBlast.java	20	as is
-mixin/MixinWaterBlastProcessor.java	89	as is
-mixin/MixinWaterBullet.java	87	as is
-mixin/MixinWaterFire.java	22	as is
-mixin/MixinWaterFireFlamer.java	24	as is
-mixin/MixinWaterFireRocket.java	22	as is
-mixin/MixinWaterImpact.java	20	as is
 mixin/mc/MixinAlexPostEffects.java	19	rewrite
 mixin/mc/MixinAlexRenderSetup.java	23	rewrite
 mixin/mc/MixinFireGpuLightShaders.java	25	rewrite
-water/WaterBlast.java	146	as is
-water/WaterBlastPayload.java	50	Identifier
-water/WaterClasses.java	85	as is
-water/WaterEvents.java	113	as is
-water/WaterFx.java	401	rewrite
-water/WaterImpact.java	106	as is
-water/WaterLevelView.java	157	as is
-water/WaterParticle.java	182	rewrite
-water/SunkBullets.java	275	rewrite
-water/WaterRings.java	103	rewrite
