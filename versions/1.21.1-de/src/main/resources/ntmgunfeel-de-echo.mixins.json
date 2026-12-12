@@ -25,7 +25,11 @@
     "mc.GameRendererAccess",
     "MixinHbmVisual",
     "mc.LivingEntityRendererAccess",
-    "mc.PlayerRendererAccess"
+    "mc.PlayerRendererAccess",
+    "MixinItemRenderWeaponBase",
+    "MixinHbmAnimations",
+    "mc.MixinHandBob",
+    "mc.MixinItemInHandRenderer"
   ],
   "injectors": {
     "defaultRequire": 1

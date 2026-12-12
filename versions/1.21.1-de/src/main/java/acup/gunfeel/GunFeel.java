@@ -20,6 +20,7 @@ public final class GunFeel {
     // Renderer drawing the first-person gun right now (null outside of it).
     public static ItemRenderWeaponBase current;
     public static boolean currentAkimbo;
+    private static final java.util.Map<net.minecraft.world.item.Item, Long> SEEN_SHOT = new java.util.IdentityHashMap<>();
 
     static void init() {
         // delta's: the model hitboxes' frame (ModelHitClient) and F3+B (ModelHitDebug), as the shared init has them;
@@ -28,6 +29,11 @@ public final class GunFeel {
             ModelHitClient.frame();
             ModelHitClient.diagnostics();
             ArmorInstances.frame();
+            // echo's: the config read again when its file changed, the held gun's settings (the arms, WalkSprint)
+            Config.poll();
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            var held = player == null ? null : player.getMainHandItem().getItem();
+            Config.select(held instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
             // charlie's: a gun drawn at once (InstantSwitch), as the shared init has it
             if (acup.gunfeel.compat.Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(net.minecraft.client.Minecraft.getInstance().player);
         });
@@ -60,15 +66,44 @@ public final class GunFeel {
                 acup.gunfeel.water.SunkBullets.submit(level, cam);
             });
         }
+        // echo's: the off hand under a gun held in both hands, the wall's state on joining, as the shared init has them
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderHandEvent.class, GunFeel::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {
+            if (acup.gunfeel.compat.Feature.ARMS.on()) GunAtWall.reset();
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            ArmLayers.leave();
             ModelHitClient.clear();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clear();
             CasingInstances.leave();
             ArmorInstances.leave();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
+            WalkSprint.tick();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clientTick();
             HitReports.tick();
         });
+    }
+
+    // The gun is held with both hands, so the off-hand item is not drawn (it stays in the slot).
+    private static void onRenderHand(net.neoforged.neoforge.client.event.RenderHandEvent event) {
+        if (!Config.enabled || !Config.hideOffhand || event.getHand() != net.minecraft.world.InteractionHand.OFF_HAND
+                || !acup.gunfeel.compat.Feature.ARMS.on()) return;
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return;
+        if (ItemRenderWeaponBase.get(player.getMainHandItem()) == null) return;
+        if (ItemRenderWeaponBase.get(event.getItemStack()) != null) return; // dual wielding guns
+        event.setCanceled(true);
+    }
+
+    // NTM stamps gun.lastShot[i] when the shot animation arrives; a newer stamp is a new shot.
+    public static void checkShot(net.minecraft.world.item.ItemStack stack) {
+        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return;
+        long newest = 0;
+        for (long t : gun.lastShot) newest = Math.max(newest, t);
+        Long seen = SEEN_SHOT.put(gun, newest);
+        if (seen == null || newest <= seen) return;
+        ModelRecoil.shot(com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(stack));
+        WalkSprint.onShot();
     }
 }
