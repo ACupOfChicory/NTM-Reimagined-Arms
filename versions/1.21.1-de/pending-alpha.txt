@@ -6,18 +6,12 @@
 BeamWater.java	69	as is
 BlastParts.java	221	as is
 EuphImmunity.java	225	as is
-ExplosiveAmmo.java	26	as is
 ExplosiveDamage.java	74	as is
 ProneFire.java	103	as is
-SprintFire.java	136	as is
 Suppression.java	204	rewrite
-SuppressionBlastPayload.java	29	Identifier
 SuppressionServer.java	43	as is
-ammo/FlamerGravity.java	72	as is
 fire/CpuCubes.java	213	rewrite
 fire/FireBlockLight.java	79	as is
-fire/FireBlockWatch.java	69	as is
-fire/FireBulletFlight.java	39	as is
 fire/FireCubeSim.java	66	rewrite
 fire/FireDraw.java	145	rewrite
 fire/FireFlywheelLight.java	81	as is
@@ -25,26 +19,18 @@ fire/FireGpuLight.java	197	rewrite
 fire/FireLdl.java	228	as is
 fire/FireLdlBehavior.java	60	as is
 fire/FireLumps.java	519	as is
-fire/FireLumpsPayload.java	82	Identifier
 fire/FireOver.java	78	as is
-fire/FireStand.java	61	as is
 fire/FireStream.java	525	as is
 fire/FireStreamClient.java	493	as is
-fire/FireStreamContact.java	24	as is
 fire/FireSupport.java	121	as is
-fire/FireTuneFile.java	139	as is
 fire/StickyFuel.java	293	as is
-fire/StickyFuelPayload.java	44	Identifier
 fire/VoxelFire.java	1911	as is
 gas/ChemClouds.java	171	Identifier
 gas/GasAttach.java	23	as is
 gas/GasGrenades.java	42	as is
-gas/GasPayloads.java	54	Identifier
 gas/GasPoison.java	171	Identifier
 gas/GasServer.java	229	Identifier
 gas/GasSetup.java	68	as is
-gas/GasStateCodec.java	33	as is
-gas/GasStir.java	25	as is
 gas/WpSmoke.java	95	as is
 gas/client/GasClient.java	121	Identifier
 gas/client/GasHud.java	47	rewrite
@@ -53,10 +39,7 @@ heat/Overheat.java	51	as is
 heat/OverheatServer.java	195	as is
 heat/OverheatSmoke.java	18	as is
 heat/client/OverheatClient.java	54	as is
-mixin/FireLingerAccess.java	23	as is
-mixin/MistAccess.java	18	as is
 mixin/MixinBlastGrenadeFilling.java	17	as is
-mixin/MixinBlastParticleCap.java	23	as is
 mixin/MixinBlastPartsStandard.java	72	as is
 mixin/MixinChemthrowerCloud.java	32	as is
 mixin/MixinDaybreakerFire.java	22	as is
@@ -71,7 +54,6 @@ mixin/MixinFireCompose.java	26	as is
 mixin/MixinFireFlame.java	66	rewrite
 mixin/MixinFireLinger.java	24	as is
 mixin/MixinFireOver.java	31	as is
-mixin/MixinFlamerGas.java	25	as is
 mixin/MixinGasAim.java	22	as is
 mixin/MixinGasCorrosion.java	26	as is
 mixin/MixinMiniNukeCreeper.java	23	as is
@@ -82,7 +64,6 @@ mixin/MixinMiniNukeSend.java	29	as is
 mixin/MixinMiniNukeSize.java	21	as is
 mixin/MixinMiniNukeTorex.java	92	as is
 mixin/MixinNuclearCanFire.java	27	as is
-mixin/MixinNukeRays.java	29	as is
 mixin/MixinOverheat.java	54	as is
 mixin/MixinOverheatDecider.java	25	as is
 mixin/MixinOverheatTick.java	25	as is
@@ -92,9 +73,6 @@ mixin/MixinProneFireDecider.java	31	as is
 mixin/MixinProneFireKeys.java	25	as is
 mixin/MixinRadonTomb.java	25	rewrite
 mixin/MixinShockSpread.java	25	as is
-mixin/MixinSprintFireClick.java	23	as is
-mixin/MixinSprintFireDecider.java	29	as is
-mixin/MixinSprintFireGun.java	45	as is
 mixin/MixinSuppressionBlast.java	28	as is
 mixin/MixinWaterBlast.java	20	as is
 mixin/MixinWaterBlastProcessor.java	89	as is
@@ -103,12 +81,10 @@ mixin/MixinWaterFire.java	22	as is
 mixin/MixinWaterFireFlamer.java	24	as is
 mixin/MixinWaterFireRocket.java	22	as is
 mixin/MixinWaterImpact.java	20	as is
-mixin/MixinWaterMuffle.java	45	as is
 mixin/MixinWpArtillery.java	22	as is
 mixin/MixinWpGrenade.java	26	as is
 mixin/MixinWpHimars.java	22	as is
 mixin/MixinWpRocket.java	22	as is
-mixin/MukePayloadAccess.java	25	as is
 mixin/mc/MixinAlexPostEffects.java	19	rewrite
 mixin/mc/MixinAlexRenderSetup.java	23	rewrite
 mixin/mc/MixinEntityFireLook.java	22	rewrite
@@ -122,39 +98,29 @@ mixin/mc/MixinPoisonTick.java	22	as is
 mixin/mc/MixinShockGuiComposite.java	32	rewrite
 mixin/mc/MixinShockGuiTarget.java	20	rewrite
 mixin/mc/MixinShockHud.java	21	rewrite
-mixin/mc/MixinSmokeSight.java	20	as is
 mixin/mc/MixinSodiumRebuilds.java	23	as is
 mixin/mc/MixinSuppressionMuffle.java	33	as is
 nuke/MiniNukeCloud.java	145	as is
 nuke/MiniWasteMutator.java	111	Identifier
-nuke/WastePass.java	29	as is
-nuke/WasteRays.java	90	as is
 shock/ShockAmmo.java	111	Identifier
-shock/ShockPayloads.java	24	Identifier
 shock/ShockServer.java	170	Identifier
 shock/client/ShockCanvas.java	66	rewrite
 shock/client/ShockClient.java	163	Identifier
 shock/client/ShockHud.java	206	rewrite
 smoke/SmokeClouds.java	260	as is
 smoke/SmokeCommand.java	110	as is
-smoke/SmokeHole.java	16	as is
 smoke/SmokeMask.java	95	Identifier
 smoke/SmokeNet.java	149	as is
 smoke/SmokePayloads.java	162	Identifier
-smoke/SmokeSight.java	21	as is
 smoke/client/SmokeAtlas.java	83	rewrite
 smoke/client/SmokeClient.java	155	rewrite
 smoke/client/SmokeClientSetup.java	83	Identifier
 smoke/client/SmokeFog.java	81	rewrite
-smoke/client/SmokeLight.java	15	as is
 smoke/client/SmokeRender.java	950	rewrite
 smoke/client/SmokeSlices.java	119	rewrite
-water/LevelFluids.java	41	as is
-water/NtmFields.java	54	as is
 water/SunkBullets.java	275	rewrite
 water/WaterBlast.java	146	as is
 water/WaterBlastPayload.java	50	Identifier
-water/WaterBullet.java	48	as is
 water/WaterClasses.java	85	as is
 water/WaterEvents.java	113	as is
 water/WaterFx.java	401	rewrite
@@ -162,5 +128,3 @@ water/WaterImpact.java	106	as is
 water/WaterLevelView.java	157	as is
 water/WaterParticle.java	182	rewrite
 water/WaterRings.java	103	rewrite
-water/WaterSurface.java	186	as is
-water/WaterTick.java	81	as is
