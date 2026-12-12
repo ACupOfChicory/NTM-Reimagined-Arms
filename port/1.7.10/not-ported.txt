@@ -2,3 +2,7 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+HoleRender.java	bullets	26.2's render types for holes: here the render port draws them by core's materials (render/RenderPort1710)
+mixin/mc/MixinTracePartialTick.java	bullets	holds the partial tick for a dev stand's pictures: a stand of 1.7.10 takes the bullets' time from ClientChecks.flightTime
+mixin/mc/MixinParticleEngine.java	bullets	its timings of the game's particles (Perf "Not ours") are left out; its machine crumbs are MixinMachineCrumbs
+Suppression.java	bullets	no spectators in 1.7.10: nobody is left out for being one

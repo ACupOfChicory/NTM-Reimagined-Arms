@@ -18,6 +18,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.event.TextureStitchEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 /** Client-side state and events (26.2: GunFeel.init); loaded only on the client ({@link GunFeelMod}). */
 public final class GunFeelClient {
@@ -36,6 +38,9 @@ public final class GunFeelClient {
     static void init() {
         Config.poll();
         FMLCommonHandler.instance().bus().register(new GunFeelClient());
+        // the bullets (K3)
+        MinecraftForge.EVENT_BUS.register(new BulletTextures());
+        Suppression.init();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -56,8 +61,21 @@ public final class GunFeelClient {
         if (now != world) {
             world = now;
             GunAtWall.reset();
+            Tracers.clear();
         }
         WalkSprint.tick();
+        Suppression.tick();
+    }
+
+    /** what the bullets' holes and crumbs keep of the block atlas goes when it is loaded anew */
+    public static final class BulletTextures {
+        @SubscribeEvent
+        public void stitched(TextureStitchEvent.Post e) {
+            if (e.map.getTextureType() != 0) return;
+            BlockSprites.clear();
+            RenderedMesh.clear();
+            BulletFx.texturesLoaded();
+        }
     }
 
     public static boolean isGun(@Nullable ItemStack stack) {

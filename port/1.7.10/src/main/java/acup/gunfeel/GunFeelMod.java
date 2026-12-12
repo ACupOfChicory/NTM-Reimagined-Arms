@@ -56,7 +56,8 @@ public final class GunFeelMod {
         Net.register(ShotPayload.KIND, BulletStopPayload.KIND);
 
         // ---- the client's (hotel)
-
+        // the bullets (K3): their senders are the server side's
+        Net.register(ImpactHolePayload.KIND, SuppressionBlastPayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
