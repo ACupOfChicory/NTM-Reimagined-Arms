@@ -5,6 +5,13 @@ late common MixinBulletServer
 late common MixinRicochetSound
 
 # beams
+late common MixinBeamBlocks
+late common MixinBeamModelQuery
+late common MixinBeamTurretSight
+late common TurretMaxwellAccess
+late common MixinBeamMaxwell
+late common MixinBeamTauon
+late common MixinBeamTesla
 
 # blasts, spread, old bullets, hit marker
 

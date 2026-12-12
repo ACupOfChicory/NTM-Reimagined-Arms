@@ -29,6 +29,7 @@ mixin/MixinThermalEdges.java	hud	26.2's edges of every block shape under NTM's t
 RadialMenu.java: the blur under the "glass" look	hud	1.7.10's GUI has no blur of what is behind it; the look is drawn without it
 
 # golf: beams
+BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
 
 # golf: blasts, spread, old bullets, hit marker
 
@@ -52,3 +53,10 @@ HoleRender.java	bullets	26.2's render types for holes: here the render port draw
 mixin/mc/MixinTracePartialTick.java	bullets	holds the partial tick for a dev stand's pictures: a stand of 1.7.10 takes the bullets' time from ClientChecks.flightTime
 mixin/mc/MixinParticleEngine.java	bullets	its timings of the game's particles (Perf "Not ours") are left out; its machine crumbs are MixinMachineCrumbs
 Suppression.java	bullets	no spectators in 1.7.10: nobody is left out for being one
+
+# delta: hitboxes
+mixin/MixinGlyphidModelHits.java	hitbox	26.2 NTM's Flywheel visual of a glyphid (GlyphidVisual); 1.7.10's RenderGlyphid draws ResourceManager.glyphid's OBJ parts, whose poses the client's capture takes as any NTM mesh (K3)
+mixin/MixinMobObjModelHits.java	hitbox	26.2 NTM's Flywheel visual of an OBJ mob (MobObjVisual); 1.7.10 has no Flywheel, its OBJ mobs' poses are the client's capture of NTM's meshes (K3)
+mixin/mc/MixinEntityModelBox.java	hitbox	26.2 getBoundingBox() is a method; 1.7.10's boundingBox is a field read by NTM's bullet, wrapped where it reads it (MixinProjectileModelQuery)
+mixin/mc/MixinParticleStandFlywheel.java	hitbox	times Flywheel's frame for the particle stand; 1.7.10 has no Flywheel
+mixin/mc/MixinSkinLayerVisualizer.java	hitbox	Flywheel's visualizer registry for 3D Skin Layers; 1.7.10 has neither
