@@ -20,7 +20,11 @@ public final class TestLogClient {
         if (on) {
             var sp = mc.getSingleplayerServer();
             HelloPayload hello = CompatClient.serverHello();
+            //? if >=26 {
             TestLog.c(-1, "start", "player", mc.player == null ? "-" : mc.player.getPlainTextName(),
+            //?} else {
+            /*TestLog.c(-1, "start", "player", mc.player == null ? "-" : mc.player.getName().getString(),
+            *///?}
                     "game", sp == null ? "server" : sp.isPublished() ? "lan_host" : "single", "remoteSettings", ServerSettings.remote() != null,
                     "mod", Compat.modVersion(), "ntm", Compat.hbmVersion(), "ntmTested", Compat.tested(), "inRange", Compat.inRange(),
                     "off", Compat.offList(), "serverMod", hello == null ? null : hello.mod(), "serverNtm", hello == null ? null : hello.hbm(),

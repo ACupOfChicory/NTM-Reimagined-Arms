@@ -38,7 +38,11 @@ public final class InstantSwitch {
             lastItem = null;
             return;
         }
+        //? if >=26 {
         int slot = player.getInventory().getSelectedSlot();
+        //?} else {
+        /*int slot = player.getInventory().selected;
+        *///?}
         ItemStack stack = player.getMainHandItem();
         Item item = stack.getItem();
         if (slot == lastSlot && item == lastItem) return;

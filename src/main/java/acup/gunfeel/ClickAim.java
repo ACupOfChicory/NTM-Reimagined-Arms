@@ -45,7 +45,11 @@ public final class ClickAim {
         float yRot = player.getYRot(), xRot = player.getXRot();
         if (!changed(yRot, xRot, sent.gunfeel$yRotLast(), sent.gunfeel$xRotLast())) return;
         // ground and collision as the server last heard them: only the turn changes
+        //? if >=26 {
         player.connection.send(new ServerboundMovePlayerPacket.Rot(yRot, xRot, sent.gunfeel$lastOnGround(), sent.gunfeel$lastHorizontalCollision()));
+        //?} else {
+        /*player.connection.send(new ServerboundMovePlayerPacket.Rot(yRot, xRot, sent.gunfeel$lastOnGround()));
+        *///?}
         // vanilla's own record of what it sent, so its next tick does not send the same turn again
         sent.gunfeel$setYRotLast(yRot);
         sent.gunfeel$setXRotLast(xRot);

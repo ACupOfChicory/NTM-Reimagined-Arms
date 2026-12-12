@@ -15,7 +15,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+//? if >=26 {
 import net.minecraft.client.input.KeyEvent;
+//?}
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -50,7 +52,11 @@ public final class CompatClient {
         Warning(Screen next) {
             super(yes -> {
                 if (!yes) hide(Compat.hbmVersion());
+                //? if >=26 {
                 Minecraft.getInstance().gui.setScreen(next);
+                //?} else {
+                /*Minecraft.getInstance().setScreen(next);
+                *///?}
             }, Component.translatable("ntmgunfeel.compat.title", Compat.hbmVersion(), CompatRange.lastSupported(Compat.tested()))
                     .withStyle(ChatFormatting.RED, ChatFormatting.BOLD), message(),
                     Component.translatable("ntmgunfeel.compat.continue"), Component.translatable("ntmgunfeel.compat.hide"));
@@ -58,6 +64,7 @@ public final class CompatClient {
 
         // Esc is "continue", not "do not show again"
         @Override
+        //? if >=26 {
         public boolean keyPressed(KeyEvent event) {
             if (event.isEscape()) {
                 callback.accept(true);
@@ -65,6 +72,15 @@ public final class CompatClient {
             }
             return super.keyPressed(event);
         }
+        //?} else {
+        /*public boolean keyPressed(int key, int scan, int modifiers) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                callback.accept(true);
+                return true;
+            }
+            return super.keyPressed(key, scan, modifiers);
+        }
+        *///?}
     }
 
     static Component message() {
