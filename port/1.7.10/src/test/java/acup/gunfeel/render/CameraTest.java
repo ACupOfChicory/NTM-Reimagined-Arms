@@ -37,7 +37,7 @@ class CameraTest {
         }
         for (Path f : files) {
             String text = ShaderSource.of(p -> Files.readString(root.resolve(p)), root.relativize(f).toString(), "FRONT");
-            assertEquals("#version 330", text.split("\n")[0], f.toString());
+            assertEquals("#version 330 core", text.split("\n")[0], f.toString());
             assertEquals("#define FRONT", text.split("\n")[1], f.toString());
             assertEquals(0, text.split("moj_import", -1).length - 1, f.toString());
             assertEquals(1, text.split("#version", -1).length - 1, f.toString());

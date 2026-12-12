@@ -4,8 +4,9 @@ import java.io.IOException;
 
 /**
  * A shader's text as the driver gets it: 26.2's imports put in ({@code #moj_import <ntmgunfeel:file.glsl>}, from
- * shaders/include), a define after #version. The shaders are {@code #version 330}: such a program reads nothing of the
- * fixed pipeline, so it is the same one in bare Forge and under Angelica (which rewrites older ones).
+ * shaders/include), a define after #version. The shaders are 26.2's {@code #version 330}, given to the driver as
+ * {@code 330 core}: such a program reads nothing of the fixed pipeline, so it is the same one in bare Forge and under
+ * Angelica, which leaves alone only what says "core" and rewrites the rest (its CompatShaderTransformer).
  */
 final class ShaderSource {
     interface Files {
@@ -28,8 +29,10 @@ final class ShaderSource {
                 else throw new IOException("shader " + path + ": an import that is not here: " + what);
                 continue;
             }
-            out.append(line).append('\n');
-            if (!version && t.startsWith("#version")) {
+            if (version || !t.startsWith("#version")) out.append(line).append('\n');
+            else {
+                if (!t.equals("#version 330")) throw new IOException("shader " + path + " is not #version 330: " + t);
+                out.append("#version 330 core\n");
                 version = true;
                 if (define != null) out.append("#define ").append(define).append('\n');
             }
