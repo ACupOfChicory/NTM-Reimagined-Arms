@@ -19,6 +19,7 @@
     "MixinMobObjModelHits",
     "MixinThermalEdges",
     "mc.MixinBufferTypes",
+    "mc.MixinDragonModelHit",
     "mc.MixinEntityMeshHits",
     "mc.MixinEntityRenderDepth",
     "mc.MixinFoilBufferTypes",
@@ -30,6 +31,7 @@
     "mc.MixinModelHitboxDebug",
     "mc.MixinModelPartDraws",
     "mc.MixinOutlineBufferTypes",
+    "mc.MixinParticleStandFlywheel",
     "mc.MixinSpawnLerp",
     "mc.ModelPartAccess",
     "mc.VanillateEntityAccess"

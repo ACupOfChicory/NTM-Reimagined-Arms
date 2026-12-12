@@ -4,7 +4,6 @@
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 HeadDamage.java	100	as is
-HitReports.java	87	rewrite
 ModelDebugLines.java	207	rewrite
 ModelDebugMask.java	114	rewrite
 PartPoseMemo.java	33	as is
@@ -15,14 +14,12 @@ mixin/MixinBalanceGunHit.java	28	as is
 mixin/MixinHeadDamage.java	29	as is
 mixin/MixinStickyFuelHit.java	35	as is
 mixin/MixinWholeModelGuns.java	33	rewrite
-mixin/mc/MixinDragonModelHit.java	26	rewrite
 mixin/mc/MixinEntityModelHitState.java	19	rewrite
 mixin/mc/MixinEquipmentLayerModel.java	26	rewrite
 mixin/mc/MixinLegacyHitboxGizmos.java	20	rewrite
 mixin/mc/MixinModelHitState.java	21	rewrite
 mixin/mc/MixinParticleEngine.java	70	as is
 mixin/mc/MixinParticleStandEngine.java	84	rewrite
-mixin/mc/MixinParticleStandFlywheel.java	59	as is
 mixin/mc/MixinParticleStandGroup.java	27	rewrite
 mixin/mc/MixinParticleStandQuads.java	42	rewrite
 mixin/mc/MixinParticleStandSubmit.java	29	rewrite
