@@ -12,11 +12,19 @@ import acup.gunfeel.PassableClip;
 import acup.gunfeel.Tracers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+//? if >=26 {
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//?} else {
+/*import net.minecraft.client.renderer.RenderType;
+*///?}
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+//? if >=26 {
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+//?} else {
+/*import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+*///?}
 
 // The client's side of a fragment burst: from the packet's point, direction and seed it makes the same rays as the server
 // (FragPattern), clips each against its own blocks for where it stops, and draws a bright streak flying out along each. No
@@ -112,9 +120,18 @@ public final class FragFx {
         };
     }
 
+    //? if >=26 {
     public static void submit(SubmitCustomGeometryEvent event) {
+    //?} else {
+    /*// at AFTER_BLOCK_ENTITIES (26.2's SubmitCustomGeometryEvent), drawn there and then
+    public static void submit(RenderLevelStageEvent event) {
+    *///?}
         List<float[]> streaks = new ArrayList<>();
+        //? if >=26 {
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
+        //?} else {
+        /*Vec3 cam = event.getCamera().getPosition();
+        *///?}
         Minecraft mc = Minecraft.getInstance();
         float pixel = (float) (2.0 * Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5) / Math.max(1, mc.getWindow().getHeight()));
         long now = System.nanoTime();
@@ -142,9 +159,17 @@ public final class FragFx {
         }
         drawn = streaks.size();
         if (streaks.isEmpty()) return;
+        //? if >=26 {
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
             for (float[] k : streaks) streak(p.pose(), vc, k);
         });
+        //?} else {
+        /*var buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());
+        Matrix4f m = event.getPoseStack().last().pose();
+        for (float[] k : streaks) streak(m, vc, k);
+        buffers.endBatch(RenderType.debugQuads());
+        *///?}
     }
 
     // one streak as a flat strip facing the camera (both windings), never thinner than about a pixel

@@ -71,6 +71,12 @@ public final class Wiring implements Ports {
         return c -> acup.gunfeel.smoke.SmokeMask.of(level, c);
     }
 
+    // water
+    /** The liquids of a level (or of any blocks) for the water's path ({@link acup.gunfeel.water.LiquidPath#trace}). */
+    public static acup.gunfeel.water.LiquidPath.Fluids liquids(net.minecraft.world.level.BlockGetter level) {
+        return acup.gunfeel.water.LevelFluids.of(level);
+    }
+
     /** NTM: Decentralized Edition: what of NTM's the systems ask for (the compat part sets this from DE's classes). */
     @Override
     public Set<NtmFeature> ntm() {

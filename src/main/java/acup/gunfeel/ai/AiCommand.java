@@ -155,7 +155,7 @@ public final class AiCommand {
 
     /** the gun every mob of the kind comes with: the one named, a dummy's own; empty when each has its own (FBI agents) */
     private static net.minecraft.world.item.ItemStack hand(AiSpawn.Kind kind, @Nullable Item gun) {
-        if (gun == null && kind == AiSpawn.Kind.DUMMY) gun = BuiltInRegistries.ITEM.getValue(AiSpawn.DEFAULT_GUN);
+        if (gun == null && kind == AiSpawn.Kind.DUMMY) gun = McApi.value(BuiltInRegistries.ITEM, AiSpawn.DEFAULT_GUN);
         return gun == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(gun);
     }
 

@@ -31,7 +31,6 @@ ai/AiLean.java	82	as is
 ai/AiMarksman.java	44	as is
 ai/AiMedic.java	52	as is
 ai/AiMover.java	24	as is
-ai/AiProne.java	33	as is
 ai/AiReports.java	41	as is
 ai/AiRoles.java	83	as is
 ai/AiShots.java	23	as is
@@ -41,7 +40,6 @@ ai/AiSpawn.java	79	rewrite
 ai/AiSquads.java	144	as is
 ai/AiStoop.java	29	as is
 ai/AiSupply.java	57	as is
-ai/AiTeams.java	37	as is
 ai/AiThoughts.java	149	as is
 ai/AiUnderFire.java	101	as is
 ai/AiVoice.java	54	Identifier
@@ -74,10 +72,8 @@ gl54/Gl54Items.java	87	Identifier
 gl54/Gl54Laser.java	72	rewrite
 gl54/Gl54LaserWorld.java	75	rewrite
 gl54/Gl54Range.java	135	as is
-gl54/Gl54ScreenCanvas.java	116	rewrite
 gl54/GrenadeItem.java	21	as is
 gl54/GrenadeMagazine.java	191	as is
-gl54/GrenadeTint.java	29	rewrite
 gl54/GrenadeType.java	100	as is
 gl54/ItemRenderGl54.java	116	rewrite
 gl54/MagItem.java	119	rewrite
@@ -102,7 +98,6 @@ mixin/MixinBotModel.java	61	rewrite
 mixin/mc/MixinAiBlockChange.java	36	as is
 mixin/mc/MixinAiHoldPush.java	29	as is
 mixin/mc/MixinAiProneRender.java	30	rewrite
-mixin/mc/MixinAiProneSize.java	26	as is
 mixin/mc/MixinAiTurnSync.java	75	as is
 mixin/mc/MixinBotExtract.java	21	rewrite
 mixin/mc/MixinBotPose.java	53	rewrite

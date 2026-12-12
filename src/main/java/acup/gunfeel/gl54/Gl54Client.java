@@ -7,7 +7,11 @@ import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
+//? if >=26 {
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+//?} else {
+/*import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+*///?}
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 // The GL-54's client side: its renderer and HUD parts are put in after every resource reload, as NTM does it for its own
@@ -19,11 +23,21 @@ public final class Gl54Client {
     }
 
     public static void init(IEventBus modBus) {
+        //? if >=26 {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, e -> Gl54Laser.beginFrame());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, Gl54LaserWorld::submit);
+        //?} else {
+        /*// 26.2's SubmitCustomGeometryEvent: the stage RenderPort1211 draws its queue in, after it (LOWEST)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent e) -> {
+            if (e.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
+            Gl54Laser.beginFrame();
+            Gl54LaserWorld.submit(e);
+        });
+        *///?}
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, Gl54Client::tooltip);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent.class, Gl54Client::wheel);
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.class, e -> e.register(Gl54Items.MAG_MENU.get(), MagScreen::new));
+        //? if >=26 {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> e.registerPipeline(ReflexDraw.PIPELINE));
         modBus.addListener(RegisterColorHandlersEvent.ItemTintSources.class, e -> {
             e.register(Identifier.fromNamespaceAndPath("ntmgunfeel", "mag_tint"), MagTint.MAP_CODEC);
@@ -33,6 +47,13 @@ public final class Gl54Client {
             e.addListener(ID, (ResourceManagerReloadListener) manager -> setup());
             e.addDependency(ClientRegistry.GUN_CLIENT_SETUP_ID, ID);
         });
+        //?} else {
+        /*// the items' tints by the table the build makes of items/*.json (Gl54Tints, 1.21.1's own)
+        modBus.addListener(RegisterColorHandlersEvent.Item.class, Gl54Tints::register);
+        // after NTM's gun setup (ClientRegistry.setupGunClient): it is DE's listener, registered first (this mod depends on DE)
+        modBus.addListener(RegisterClientReloadListenersEvent.class,
+                e -> e.registerReloadListener((ResourceManagerReloadListener) manager -> setup()));
+        *///?}
     }
 
     // the gun's tooltip tells how to measure, with the key as the player has it: with the right button for the aim (the mod's
@@ -56,14 +77,22 @@ public final class Gl54Client {
     // change goes to the server. Outside the sight, or with a screen open, it is the game's.
     static void wheel(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent e) {
         var mc = net.minecraft.client.Minecraft.getInstance();
+        //? if >=26 {
         if (Gl54Items.GUN == null || mc.player == null || mc.gui.screen() != null) return;
+        //?} else {
+        /*if (Gl54Items.GUN == null || mc.player == null || mc.screen != null) return;
+        *///?}
         var stack = mc.player.getMainHandItem();
         if (stack.getItem() != Gl54Items.GUN.get() || !com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(stack)) return;
         double dy = e.getScrollDeltaY();
         if (dy == 0.0) return;
         e.setCanceled(true);
         try {
+            //? if >=26 {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new Gl54OffsetPayload(dy > 0 ? 1 : -1));
+            //?} else {
+            /*net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Gl54OffsetPayload(dy > 0 ? 1 : -1));
+            *///?}
         } catch (RuntimeException ex) {
             // not connected to a server
         }

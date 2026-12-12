@@ -9,22 +9,38 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+//? if >=26 {
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
+//?} else {
+/*// 1.21.1: no pipeline (ReflexType)
+*///?}
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
+//? if >=26 {
 import acup.gunfeel.Tracers;
+//?} else {
+/*// (the hand's field of view is 1.21.1's fixed one)
+*///?}
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+//? if >=26 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?} else {
+/*// (no pipelines on 1.21.1)
+*///?}
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//? if >=26 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+//?} else {
+/*import net.minecraft.client.renderer.RenderType;
+*///?}
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -74,6 +90,7 @@ public final class ReflexDraw {
     // Light that keeps its own brightness: the vertex colour only (fog aside), no lightmap, no shading, no overlay, blended
     // as premultiplied colour (an opaque core covers what is behind, a glow with alpha 0 only adds). Depth is tested, so the
     // gun's body in front of the pane hides it, and not written.
+    //? if >=26 {
     public static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("ntmgunfeel", "pipeline/reflex_light"))
             .withVertexShader("core/rendertype_lightning")
@@ -84,6 +101,9 @@ public final class ReflexDraw {
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
             .build();
+    //?} else {
+    /*// 1.21.1: the same light as a render type of its own (ReflexType.light)
+    *///?}
     private static RenderType type;
 
     // dev (Gl54ReflexStand): the points of the last frame, name -> {view x, y, z, screen px x, y, fov}
@@ -114,12 +134,23 @@ public final class ReflexDraw {
         Gl54Reflex r = Gl54Reflex.get();
         if (!r.present()) return;
         Minecraft mc = Minecraft.getInstance();
+        //? if >=26 {
         Camera camera = mc.gameRenderer.mainCamera();
         float world = camera.getFov(), hud = Tracers.hudFov(camera);
+        //?} else {
+        /*Camera camera = mc.gameRenderer.getMainCamera();
+        // the world's field of view as set (without the sprint's or the potions' change: only the probe uses it); the hand is
+        // drawn at 1.21.1's fixed 70
+        float world = mc.options.fov().get(), hud = 70F;
+        *///?}
         float width = mc.getWindow().getWidth(), height = mc.getWindow().getHeight();
         // the hand is drawn in a pose that undoes the camera's turn (NTM puts the inverse of the model-view matrix in it); the
         // model-view matrix then gives the view space, which is where the sight's geometry is the same at every turn of the view
+        //? if >=26 {
         Matrix4f m = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrixCopy()).mul(pose.last().pose());
+        //?} else {
+        /*Matrix4f m = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
+        *///?}
         double uL = r.uLength(), vL = r.vLength();
         double[][] window = new double[r.uv().length][];
         for (int i = 0; i < window.length; i++) window[i] = new double[] {r.uv()[i][0] * uL, r.uv()[i][1] * vL};
@@ -152,7 +183,11 @@ public final class ReflexDraw {
         if (hints) {
             float range = Gl54Range.get(stack);
             net.minecraft.world.phys.Vec3 target = Gl54Range.target(stack);
+            //? if >=26 {
             net.minecraft.world.phys.Vec3 eye = camera.position();
+            //?} else {
+            /*net.minecraft.world.phys.Vec3 eye = camera.getPosition();
+            *///?}
             Vector3f lookF = camera.rotation().transform(new Vector3f(0F, 0F, -1F));
             Gl54Aim.Aim aim = target == null ? null : Gl54Aim.solve(eye, new net.minecraft.world.phys.Vec3(lookF.x, lookF.y, lookF.z), target);
             // the digits, right aligned in the lower right corner: the distance now, as the grenade will fly it, and the shift
@@ -223,10 +258,17 @@ public final class ReflexDraw {
         });
     }
 
+    //? if >=26 {
     public static RenderType type() {
         if (type == null) type = acup.gunfeel.HoleRender.create("ntmgunfeel_reflex_light", RenderSetup.builder(PIPELINE).createRenderSetup());
         return type;
     }
+    //?} else {
+    /*public static RenderType type() {
+        if (type == null) type = ReflexType.light();
+        return type;
+    }
+    *///?}
 
     // The cells of light in the box (a0, b0)-(a1, b1) of the pane, on a grid of half a pixel whose points are coloured for a mark
     // whose line is `distance` away; (ma, mb) is the dot's middle for the hot spot (NaN: none). Points outside the pane are dark,

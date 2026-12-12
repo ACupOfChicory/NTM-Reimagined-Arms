@@ -27,7 +27,11 @@ public final class Gl54Laser {
 
     /** Release older submissions before collecting a view, using the shared rendered-frame number. */
     public static void beginFrame() {
+        //? if >=26 {
         if (drawingUsed) Drawing.RENDERER.beginFrame(acup.gunfeel.RenderPort26.frameNumber());
+        //?} else {
+        /*if (drawingUsed) Drawing.RENDERER.beginFrame(acup.gunfeel.RenderPort1211.frameNumber());
+        *///?}
     }
 
     // The version keeps the aim, lens and model pose; core writes into the same deferred queue.
@@ -40,18 +44,31 @@ public final class Gl54Laser {
         var batch = Drawing.RENDERER.begin();
         if (batch == null) return;
         batch.item(scale, e);
+        //? if >=26 {
         acup.gunfeel.RenderPort26.submitAt(collector, pose, batch);
+        //?} else {
+        /*acup.gunfeel.RenderPort1211.submitAt(collector, pose, batch);
+        *///?}
     }
 
     static final class Drawing {
+        //? if >=26 {
         static final Gl54LaserRenderer RENDERER = new Gl54LaserRenderer(acup.gunfeel.RenderPort26.INSTANCE,
+        //?} else {
+        /*static final Gl54LaserRenderer RENDERER = new Gl54LaserRenderer(acup.gunfeel.RenderPort1211.INSTANCE,
+        *///?}
                 () -> acup.gunfeel.GunFeel.LOGGER.warn("All 256 GL-54 laser submission slots of this frame are busy; skipping laser submission"));
         static {
+            //? if >=26 {
             RENDERER.beginFrame(acup.gunfeel.RenderPort26.frameNumber());
+            //?} else {
+            /*RENDERER.beginFrame(acup.gunfeel.RenderPort1211.frameNumber());
+            *///?}
             drawingUsed = true;
         }
     }
 
+    //? if >=26 {
     /** 26.2's NTM bindings stay under GL54's compatibility gate. */
     public static final class Native {
         private Native() {}
@@ -65,6 +82,9 @@ public final class Gl54Laser {
             com.hbm.render.util.Vertices.emit(vc, pose, x, y, z, argb, u, v, light, nx, ny, nz);
         }
     }
+    //?} else {
+    /*// 1.21.1: RenderPort1211 draws the item's beam through its own render type (no bulk path)
+    *///?}
 
     public static int color(double strength) {
         return Gl54LaserGeometry.color(strength);
