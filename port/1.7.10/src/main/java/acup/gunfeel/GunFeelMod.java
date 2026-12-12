@@ -46,6 +46,8 @@ public final class GunFeelMod {
         // ---- fire, smoke, gas (alpha)
         acup.gunfeel.smoke.SmokeNet.register();
         acup.gunfeel.gas.GasSetup.register();
+        acup.gunfeel.fire.StickyFuel.register();
+        acup.gunfeel.fire.FireLumps.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
@@ -74,6 +76,7 @@ public final class GunFeelMod {
         // ---- fire, smoke, gas (alpha)
         Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
         Net.register(acup.gunfeel.gas.GasPayloads.kinds());
+        Net.register(acup.gunfeel.fire.FireLumpsPayload.KIND, acup.gunfeel.fire.StickyFuelPayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
