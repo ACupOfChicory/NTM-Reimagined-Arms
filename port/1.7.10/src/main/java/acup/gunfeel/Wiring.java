@@ -9,13 +9,18 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.compat.PortVersions;
 import acup.gunfeel.host.BlockTable;
+import acup.gunfeel.host.BulletBlocks;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
 import acup.gunfeel.host.GamePause;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
+import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.NtmFeature;
+import acup.gunfeel.host.PierceShots;
 import acup.gunfeel.host.Ports;
+import acup.gunfeel.host.ShotEffects;
+import acup.gunfeel.host.WorldEdit;
 import acup.gunfeel.host.Worlds;
 import acup.gunfeel.host.render.RenderPort;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
@@ -46,6 +51,13 @@ public final class Wiring implements Ports {
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
+        var blocks = new BulletServer.Reads();
+        put(WorldEdit.class, blocks);
+        put(BulletBlocks.class, blocks);
+        put(ShotEffects.class, blocks);
+        put(NtmBullets.class, new NtmShots());
+        put(PierceShots.class, new PierceSteps.Reads());
+        put(ServerSettings.Follow.class, new RemoteShapes());
 
         // ---- the client's (hotel): arms, HUD, render
         put(MainHand.class, new GameMainHand());
