@@ -37,18 +37,20 @@ public final class GunFeelMod {
         if (!(CoreServices.root() instanceof Wiring))
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
+        Prone.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
+            Prone.registerClient();
         }
     }
 
     // every payload on both sides, whatever features are on (Net): a line or more for each part
     private static void payloads() {
         // ---- base (foxtrot)
-        Net.register(HelloPayload.KIND, ServerSettingsPayload.KIND, TestLogPayload.KIND);
+        Net.register(HelloPayload.KIND, ServerSettingsPayload.KIND, TestLogPayload.KIND, Stances.KIND, Prone.ASK, Prone.STOOD);
         // ---- server side (golf)
 
         // ---- the client's (hotel)
