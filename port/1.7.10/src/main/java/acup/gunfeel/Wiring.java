@@ -83,6 +83,8 @@ public final class Wiring implements Ports {
         put(MainHand.class, new GameMainHand());
         // the HUD and the ammo menu (K6): NTM's reads, on either side
         put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
+        // the model hitboxes (K3)
+        put(ModelContours.Failures.class, ex -> ModelHitLog.event("client", "contour_failed", null, ex::toString));
         if (client) {
             put(RenderPort.class, RenderPortClient.port());
             put(GunAnimState.class, new NtmAnimState());

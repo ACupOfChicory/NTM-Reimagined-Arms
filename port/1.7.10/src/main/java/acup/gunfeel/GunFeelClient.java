@@ -49,6 +49,8 @@ public final class GunFeelClient {
         WaterEvents.listenBlasts(WaterFx::blastAt);
         // the bullets (K3)
         Suppression.init();
+        // the model hitboxes, F3+B, the player's own hits (K3)
+        ModelHitClientEvents.register();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */

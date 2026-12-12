@@ -60,3 +60,14 @@ mixin/MixinMobObjModelHits.java	hitbox	26.2 NTM's Flywheel visual of an OBJ mob 
 mixin/mc/MixinEntityModelBox.java	hitbox	26.2 getBoundingBox() is a method; 1.7.10's boundingBox is a field read by NTM's bullet, wrapped where it reads it (MixinProjectileModelQuery)
 mixin/mc/MixinParticleStandFlywheel.java	hitbox	times Flywheel's frame for the particle stand; 1.7.10 has no Flywheel
 mixin/mc/MixinSkinLayerVisualizer.java	hitbox	Flywheel's visualizer registry for 3D Skin Layers; 1.7.10 has neither
+
+# hotel: the model hitboxes on the client (K3)
+MobObjPose.java, ModelPoseLayout.java, mixin/MixinMobModelHits*, mixin/GlyphidGeometryAccess*	model hitboxes	a mob's pose out of Flywheel's and Vanillate's instances: 1.7.10 draws every mob itself, its pose is taken there (ModelPoseCapture)
+ModelHitState.java, mixin/mc/MixinModelHitState*	model hitboxes	1.7.10 has no render states: the renderer is given the mob
+mixin/mc/ModelPartAccess*	model hitboxes	a ModelRenderer's cubes and children are public; a cube's faces: ModelBoxAccess
+mixin/MixinWholeModelGuns*	arms	NTM 1.7.10's loaders have the same four methods for every gun: MixinWavefrontParts
+mixin/mc/MixinDragonModelHit*	model hitboxes	RenderDragon is a RendererLivingEntity: MixinLivingModelHits
+SkinLayerGeometry.java	model hitboxes	the mod 3D Skin Layers is not there for 1.7.10
+ModelBodyGeometry.java	model hitboxes	its cases are mobs 1.7.10 has not (the breeze's wind); the slime's shell is ModelPoseCapture's
+ParticleStand*	stands	the stands are 1.7.10's own (src/dev)
+NtmMeshHits.java	model hitboxes	a block a mob wears or carries (the enderman's, a mooshroom's mushrooms) is not in its hitbox
