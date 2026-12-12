@@ -66,7 +66,11 @@ public final class EntityBody implements Body {
     @Override public int age() { return e.tickCount; }
     @Override public boolean living() { return e instanceof LivingEntity; }
     @Override public boolean player() { return e instanceof Player; }
+    //? if >=26 {
     @Override public @Nullable String profileName() { return e instanceof Player p ? p.getGameProfile().name() : null; }
+    //?} else {
+    /*@Override public @Nullable String profileName() { return e instanceof Player p ? p.getGameProfile().getName() : null; }
+    *///?}
     @Override public double x() { return e.getX(); }
     @Override public double y() { return e.getY(); }
     @Override public double z() { return e.getZ(); }
@@ -82,7 +86,12 @@ public final class EntityBody implements Body {
     @Override public void view(float partial, double[] out) { put(e.getViewVector(partial), out); }
     @Override public void motion(double[] out) { put(e.getDeltaMovement(), out); }
     @Override public void lastSpeed(double[] out) { put(((EntityAccess) e).gunfeel$lastKnownSpeed(), out); }
+    //? if >=26 {
     @Override public void knownSpeed(double[] out) { put(e.getKnownSpeed(), out); }
+    //?} else {
+    /*// 1.21.1: no lastKnownSpeed of its own (EntityAccess keeps it); a player's, or a ridden one's, as 26.2's getKnownSpeed
+    @Override public void knownSpeed(double[] out) { put(e instanceof Player || e.isAlive() && e.getControllingPassenger() instanceof Player ? e.getKnownMovement() : ((EntityAccess) e).gunfeel$lastKnownSpeed(), out); }
+    *///?}
 
     @Override
     public void box(double[] out) {
@@ -174,7 +183,11 @@ public final class EntityBody implements Body {
     public int effectAmplifier(int which) {
         var effect = ((LivingEntity) e).getEffect(switch (which) {
             case EFFECT_REGENERATION -> net.minecraft.world.effect.MobEffects.REGENERATION;
+            //? if >=26 {
             case EFFECT_RESISTANCE -> net.minecraft.world.effect.MobEffects.RESISTANCE;
+            //?} else {
+            /*case EFFECT_RESISTANCE -> net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE;
+            *///?}
             default -> throw new IllegalArgumentException("no effect " + which);
         });
         return effect == null ? -1 : effect.getAmplifier();
@@ -187,9 +200,21 @@ public final class EntityBody implements Body {
         return t == null ? null : t.getName();
     }
 
+    //? if >=26 {
     @Override public boolean tagged(String tag) { return e.entityTags().contains(tag); }
+    //?} else {
+    /*@Override public boolean tagged(String tag) { return e.getTags().contains(tag); }
+    *///?}
+    //? if >=26 {
     @Override public boolean villager() { return e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager; }
+    //?} else {
+    /*@Override public boolean villager() { return e instanceof net.minecraft.world.entity.npc.AbstractVillager; }
+    *///?}
+    //? if >=26 {
     @Override public boolean ownerReferenced() { return e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerReference() != null; }
+    //?} else {
+    /*@Override public boolean ownerReferenced() { return e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null; }
+    *///?}
     @Override public boolean customNamed() { return e.hasCustomName(); }
     @Override public Object level() { return e.level(); }
 }
