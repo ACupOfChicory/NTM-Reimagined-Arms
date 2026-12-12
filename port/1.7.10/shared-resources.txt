@@ -1,0 +1,20 @@
+# The root's src/main/resources files 1.7.10 takes as they are (globs, # comments). A file needed in another shape goes
+# into src/main/resources here under a name of its own.
+ntmgunfeel-ai-recoil.tsv
+ntmgunfeel-balance-final-pairs.tsv
+ntmgunfeel-balance-guns.tsv
+ntmgunfeel-bullets.txt
+ntmgunfeel-materials.txt
+ntmgunfeel-gun-weight.txt
+ntmgunfeel-guns.properties
+ntmgunfeel-recoil.properties
+ntmgunfeel-server.properties
+ntmgunfeel-heads.json
+ntmgunfeel-limbs.json
+ntmgunfeel-machine-glass.txt
+ntmgunfeel-bullet-shapes.properties
+assets/ntmgunfeel/animations/**
+assets/ntmgunfeel/sounds/**
+assets/ntmgunfeel/textures/**
+assets/ntmgunfeel/water/**
+assets/ntmgunfeel/models/weapons/**

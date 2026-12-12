@@ -1,0 +1,53 @@
+package acup.gunfeel;
+
+import java.io.File;
+
+import org.apache.logging.log4j.LogManager;
+
+import acup.gunfeel.host.HostVersions;
+import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartedEvent;
+import cpw.mods.fml.common.network.NetworkCheckHandler;
+import cpw.mods.fml.relauncher.Side;
+import net.minecraft.launchwrapper.Launch;
+import net.minecraft.server.MinecraftServer;
+
+/**
+ * The mod for Minecraft 1.7.10 Forge with NTM 1.7.10. Its mixins: {@link EarlyMixins}, {@link LateMixins}; what core
+ * gets of the game: {@link Wiring}.
+ */
+@Mod(modid = GunFeelMod.MODID, name = "NTM Reimagined Arms " + BuildInfo.DISPLAY, version = BuildInfo.VERSION,
+        acceptedMinecraftVersions = "[1.7.10]", dependencies = "required-after:hbm")
+public final class GunFeelMod {
+    public static final String MODID = "ntmgunfeel";
+
+    /** A dev run (runServer, runClient), not the players' game. */
+    static boolean dev() {
+        return Boolean.TRUE.equals(Launch.blackboard.get("fml.deobfuscatedEnvironment"));
+    }
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        DebugLog.setup(dev());
+        // the one line of the mod's in the game's log at start (a logger of its own, past DebugLog's)
+        LogManager.getLogger("NTM Reimagined Arms").info("NTM Reimagined Arms {} ({}) with NTM {} on Java {}: its own log in {}",
+                BuildInfo.DISPLAY, HostVersions.get().mod(), HostVersions.get().ntm(), System.getProperty("java.version"), DebugLog.FILE);
+        if (!(CoreServices.root() instanceof Wiring))
+            throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
+    }
+
+    // needed on both sides, the very same build (26.2: the channel's version is the build)
+    @NetworkCheckHandler
+    public boolean remote(java.util.Map<String, String> mods, Side side) {
+        return BuildInfo.VERSION.equals(mods.get(MODID));
+    }
+
+    // dev runs (runServer): a file "autostop" in the run folder stops the dedicated server once it is up
+    @Mod.EventHandler
+    public void serverStarted(FMLServerStartedEvent event) {
+        if (!dev() || !MinecraftServer.getServer().isDedicatedServer() || !new File("autostop").exists()) return;
+        GunFeel.LOGGER.info("autostop file found: stopping the server");
+        MinecraftServer.getServer().initiateShutdown();
+    }
+}
