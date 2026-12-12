@@ -79,7 +79,7 @@ final class HitMarkerStateOld {
             HURTS.removeIf(h -> {
                 double dir = HitMarkerLook.bearing(yaw, h.from.x - x, h.from.z - z);
                 lastDir = (float) dir;
-                return !HitMarkerLook.indicator(dir, now - h.at, (ix, iy, c) -> px.merge((long) ix << 32 | (iy & 0xFFFFFFFFL), c,
+                return !HitMarkerIndicatorOld.indicator(dir, now - h.at, (ix, iy, c) -> px.merge((long) ix << 32 | (iy & 0xFFFFFFFFL), c,
                         (a, b) -> Integer.compareUnsigned(a, b) >= 0 ? a : b));
             });
             px.forEach((k, c) -> {

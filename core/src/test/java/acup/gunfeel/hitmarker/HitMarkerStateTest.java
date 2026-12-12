@@ -12,8 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 class HitMarkerStateTest {
+    /**
+     * What a draw paints, pixel by pixel: each pixel's paints in the order they came (colour, then the direction drawn
+     * then). Fills of one pixel or of a row's run paint the same picture: the old filled pixel by pixel in its map's
+     * order, the new fills a row's run of one colour at once, row by row (an arc's pixels never overlap one another).
+     */
     static final class Drawing implements HitMarkerState.Fill, HitMarkerState.View {
-        final List<Integer> pixels = new ArrayList<>();
+        final java.util.TreeMap<Long, List<Integer>> pixels = new java.util.TreeMap<>();
+        int fills;
         final Supplier<Float> direction;
         double yaw, x, z;
         Drawing(Supplier<Float> direction) { this.direction = direction; }
@@ -22,8 +28,14 @@ class HitMarkerStateTest {
         @Override public double x(float pt) { return x; }
         @Override public double z(float pt) { return z; }
         @Override public void fill(int x0, int y0, int x1, int y1, int color) {
-            pixels.add(x0); pixels.add(y0); pixels.add(x1); pixels.add(y1); pixels.add(color);
-            pixels.add(Float.floatToIntBits(direction.get()));
+            fills++;
+            for (int y = y0; y < y1; y++) {
+                for (int x = x0; x < x1; x++) {
+                    List<Integer> p = pixels.computeIfAbsent((long) x << 32 | (y & 0xFFFFFFFFL), k -> new ArrayList<>());
+                    p.add(color);
+                    p.add(Float.floatToIntBits(direction.get()));
+                }
+            }
         }
     }
 

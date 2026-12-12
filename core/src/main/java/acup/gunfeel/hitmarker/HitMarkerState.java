@@ -1,9 +1,7 @@
 package acup.gunfeel.hitmarker;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 // The client's ticks, marks and damage arcs. Sound decisions are BODY or HEAD followed by KILL, once per tick.
 public final class HitMarkerState {
@@ -93,22 +91,39 @@ public final class HitMarkerState {
         return !HURTS.isEmpty();
     }
 
+    // the arcs' pixels, each at the strongest of them (0: none), in the indicator's square row by row; empty between frames
+    private static final int R = HitMarkerLook.INDICATOR_R, SIDE = 2 * R;
+    private final int[] arcs = new int[SIDE * SIDE];
+    private final HitMarkerLook.Pixel toArcs = (ix, iy, c) -> {
+        int k = (iy + R) * SIDE + ix + R;
+        if (Integer.compareUnsigned(c, arcs[k]) > 0) arcs[k] = c;
+    };
+
     public void indicators(double now, int cx, int cy, View view, Fill g) {
         // several arcs: each pixel once, at the strongest of them
-        Map<Long, Integer> px = new HashMap<>();
         float pt = view.partialTick();
         double yaw = view.yaw(pt), x = view.x(pt), z = view.z(pt);
         HURTS.removeIf(h -> {
             double dir = HitMarkerLook.bearing(yaw, h.x - x, h.z - z);
             lastDir = (float) dir;
             g.direction(lastDir);
-            return !HitMarkerLook.indicator(dir, now - h.at, (ix, iy, c) -> px.merge((long) ix << 32 | (iy & 0xFFFFFFFFL), c,
-                    (a, b) -> Integer.compareUnsigned(a, b) >= 0 ? a : b));
+            return !HitMarkerLook.indicator(dir, now - h.at, toArcs);
         });
-        px.forEach((k, c) -> {
-            int ix = (int) (k >> 32), iy = (int) (long) k;
-            g.fill(cx + ix, cy + iy, cx + ix + 1, cy + iy + 1, c);
-        });
+        // a row's run of pixels of one colour filled at once: the same pixels, fewer fills
+        for (int iy = 0, k = 0; iy < SIDE; iy++, k += SIDE) {
+            for (int ix = 0; ix < SIDE;) {
+                int c = arcs[k + ix];
+                if (c == 0) {
+                    ix++;
+                    continue;
+                }
+                int e = ix + 1;
+                while (e < SIDE && arcs[k + e] == c) e++;
+                g.fill(cx + ix - R, cy + iy - R, cx + e - R, cy + iy - R + 1, c);
+                java.util.Arrays.fill(arcs, k + ix, k + e, 0);
+                ix = e;
+            }
+        }
     }
 
     public void marker(double now, int cx, int cy, Fill g) {
