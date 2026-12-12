@@ -8,6 +8,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.compat.PortVersions;
+import acup.gunfeel.host.ArmorSuits;
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.BulletBlocks;
 import acup.gunfeel.host.EntityTypeTable;
@@ -57,6 +58,8 @@ public final class Wiring implements Ports {
         // the guns' balance, NTM's rounds
         put(GunBalance.class, new BalanceGuns.Reads());
         put(RoundTable.class, new RoundNames());
+        // armour
+        put(ArmorSuits.class, new ArmorSuitsPort());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
         var blocks = new BulletServer.Reads();
         put(WorldEdit.class, blocks);

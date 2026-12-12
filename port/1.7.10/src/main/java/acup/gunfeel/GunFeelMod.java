@@ -67,6 +67,7 @@ public final class GunFeelMod {
         BalanceGuns.register();
         BalanceLog.register();
         GunWeight.register();
+        BalanceKit.register();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         payloads();
