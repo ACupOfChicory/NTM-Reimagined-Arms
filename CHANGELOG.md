@@ -16,6 +16,8 @@
   is seen, blocks stop it, and its centre burns harder than its edge, so good aim
   pays: a head hit counts ×1.75 for the hand flamethrowers. Burning set by a
   flamer follows the same scheme; the HEV suit protects a lot, but not fully.
+  Full euphemium, DNS and FAU no longer shrug off a flamer: its stream and its
+  burning drain their pool like any other gun's hits.
   Daybreaker's blast on the body it struck counts as its flamer pair's hit;
   anything else in the blast takes NTM's explosion through its armour, as with any
   explosive round. The flame's look settings (F10, the fire-tune file) no longer
