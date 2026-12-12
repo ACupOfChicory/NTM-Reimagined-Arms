@@ -22,6 +22,7 @@
     "mc.MixinFoilBufferTypes",
     "mc.MixinGpuInstancerModel",
     "mc.MixinGpuPoseShadow",
+    "mc.MixinGunHitTilt",
     "mc.MixinItemDraws",
     "mc.MixinLivingModelHits",
     "mc.MixinModelHitboxDebug",
