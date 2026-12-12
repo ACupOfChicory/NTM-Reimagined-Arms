@@ -11,3 +11,5 @@ mixin/mc/MixinPreparedModelHit.java	delta	ModelFeatureRenderer.prepareModel is 2
 mixin/mc/MixinEquipmentLayerModel.java	delta	EquipmentLayerRenderer is 26.2's; on 1.21.1 MixinLivingModelHits names the armor's parts by HumanoidArmorLayer
 mixin/mc/MixinSkinLayerVisualizer.java	delta	keeps Vanillin's visual off players with 3D Skin Layers; there is no Vanillin on 1.21.1
 mixin/mc/MixinVanillateModelHit.java	delta	Vanillin's (CrankShaft's) entity visuals; there is no Vanillin on 1.21.1
+mixin/mc/MixinShockGuiComposite.java	alpha	26.2 draws the GUI from a render state by a GuiRenderer; 1.21.1 draws it as it goes, the shock's ShockHud lays its texture over the frame itself
+mixin/mc/MixinShockGuiTarget.java	alpha	the shock's second GuiRenderer is 26.2's; on 1.21.1 ShockHud binds its own texture for the HUD's layers

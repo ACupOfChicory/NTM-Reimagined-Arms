@@ -29,14 +29,8 @@ mixin/MixinWaterImpact.java	20	as is
 mixin/mc/MixinAlexPostEffects.java	19	rewrite
 mixin/mc/MixinAlexRenderSetup.java	23	rewrite
 mixin/mc/MixinFireGpuLightShaders.java	25	rewrite
-mixin/mc/MixinShockGuiComposite.java	32	rewrite
-mixin/mc/MixinShockGuiTarget.java	20	rewrite
-mixin/mc/MixinShockHud.java	21	rewrite
 mixin/mc/MixinSuppressionMuffle.java	33	as is
 shock/ShockAmmo.java	111	Identifier
-shock/client/ShockCanvas.java	66	rewrite
-shock/client/ShockClient.java	163	Identifier
-shock/client/ShockHud.java	206	rewrite
 water/WaterBlast.java	146	as is
 water/WaterBlastPayload.java	50	Identifier
 water/WaterClasses.java	85	as is
