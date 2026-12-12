@@ -35,6 +35,8 @@ public final class BotModel {
 
     /** the forearms and shins made here, by their limb */
     private static final java.util.Map<ModelRenderer, ModelRenderer> LOWER = Collections.synchronizedMap(new WeakHashMap<>());
+    /** each forearm's and shin's rest pivot on its limb (px): where it hangs straight */
+    private static final java.util.Map<ModelRenderer, float[]> REST = Collections.synchronizedMap(new WeakHashMap<>());
     /** the models already cut */
     private static final Set<ModelBiped> SPLIT = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
@@ -43,6 +45,11 @@ public final class BotModel {
     /** the forearm or the shin of a split limb, or null for any other part */
     public static @Nullable ModelRenderer lower(ModelRenderer limb) {
         return LOWER.get(limb);
+    }
+
+    /** a forearm's or shin's rest pivot on its limb (px), or null for a part not made here */
+    public static float @Nullable [] rest(ModelRenderer lower) {
+        return REST.get(lower);
     }
 
     /** The biped's arms and legs of two boxes ({@code grow}: the model's own, 0 for the body, 1 and .5 for armour). */
@@ -80,6 +87,7 @@ public final class BotModel {
         lower.setRotationPoint(arm ? (left ? ELBOW_X : -ELBOW_X) : 0F, arm ? ELBOW_Y : KNEE_Y, 0F);
         limb.addChild(lower);
         LOWER.put(limb, lower);
+        REST.put(lower, new float[] {lower.rotationPointX, lower.rotationPointY, lower.rotationPointZ});
     }
 
     /**

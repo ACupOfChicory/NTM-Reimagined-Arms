@@ -8,3 +8,5 @@ early client MixinProneSneak
 early client MixinBotYaw
 early client MixinBotRender
 early client MixinBotModel
+late client MixinBotSuitFit
+late client MixinSuitBend
