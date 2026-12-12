@@ -92,6 +92,8 @@ public final class GunFeelMod {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            // ---- the bots on the client (delta)
+            if (acup.gunfeel.compat.Feature.MOB_AI.on()) ArmorInstances.init();
             // the prone key, the NTM warning, /gunfeel (hotel, the hands)
             if (Feature.PRONE.on()) ProneClient.registerClient();
             CompatClient.init();
