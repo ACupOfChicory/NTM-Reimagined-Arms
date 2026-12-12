@@ -16,7 +16,12 @@ import dev.engine_room.flywheel.api.visual.EffectVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+// 1.21.1: NTM's flame is DE's own SingleQuadParticle
+//? if >=26 {
 import net.minecraft.client.particle.SingleQuadParticle;
+//?} else {
+/*import com.hbm.backport.client.particle.SingleQuadParticle;
+*///?}
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 

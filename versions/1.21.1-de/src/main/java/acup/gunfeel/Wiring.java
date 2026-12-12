@@ -64,6 +64,13 @@ public final class Wiring implements Ports {
         return p == null ? null : type.cast(p);
     }
 
+    // ---- the per-level calls, as on 26.2
+    // smoke
+    /** A cloud's walls: the blocks around it as the smoke's grid sees them (SmokeMask). */
+    public static java.util.function.Function<acup.gunfeel.smoke.SmokeClouds.Cloud, acup.gunfeel.smoke.SmokeGrid.Mask> smokeWalls(net.minecraft.world.level.Level level) {
+        return c -> acup.gunfeel.smoke.SmokeMask.of(level, c);
+    }
+
     /** NTM: Decentralized Edition: what of NTM's the systems ask for (the compat part sets this from DE's classes). */
     @Override
     public Set<NtmFeature> ntm() {

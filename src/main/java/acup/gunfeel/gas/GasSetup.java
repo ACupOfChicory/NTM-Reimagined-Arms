@@ -61,8 +61,14 @@ public final class GasSetup {
     public static void payloads(PayloadRegistrar r, boolean client) {
         if (client) acup.gunfeel.gas.client.GasClient.payloads(r);
         else {
+            // 1.21.1: a client-bound packet is registered with a handler on both sides (a server never runs it)
+            //? if >=26 {
             r.playToClient(GasPayloads.State.TYPE, GasPayloads.State.CODEC);
             r.playToClient(GasPayloads.Cough.TYPE, GasPayloads.Cough.CODEC);
+            //?} else {
+            /*r.playToClient(GasPayloads.State.TYPE, GasPayloads.State.CODEC, (p, ctx) -> { });
+            r.playToClient(GasPayloads.Cough.TYPE, GasPayloads.Cough.CODEC, (p, ctx) -> { });
+            *///?}
         }
     }
 }

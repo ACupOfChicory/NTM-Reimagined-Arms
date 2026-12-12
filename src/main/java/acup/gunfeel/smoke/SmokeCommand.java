@@ -31,7 +31,7 @@ public final class SmokeCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        var root = Commands.literal("gunsmoke").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        var root = Commands.literal("gunsmoke").requires(acup.gunfeel.McApi.gameMasters())
                 .executes(c -> look(c, SmokeKind.SMOKE));
         root.then(Commands.literal("clear").executes(SmokeCommand::clear));
         root.then(Commands.literal("info").executes(SmokeCommand::info));

@@ -75,7 +75,11 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     // NTM's cloud is an entity: past the players' simulation distance its chunk does not tick, the cloud is never sent
     // and nothing would be seen (NTM's bombs alike), where NTM's muke packet reaches 250 blocks. There the muke stays.
     static boolean cloudSeen(ServerLevel level, double x, double z) {
+        //? if >=26 {
         return level.isPositionEntityTicking(BlockPos.containing(x, level.getMinY() + 1, z));
+        //?} else {
+        /*return level.isPositionEntityTicking(BlockPos.containing(x, acup.gunfeel.McApi.minY(level) + 1, z));
+        *///?}
     }
 
     private static void cloud(ServerLevel level, double x, double y, double z, float size, boolean balefire) {

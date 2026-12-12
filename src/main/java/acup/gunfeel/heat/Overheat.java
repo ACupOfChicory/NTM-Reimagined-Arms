@@ -17,7 +17,7 @@ public final class Overheat extends OverheatBase {
     public static Gun gun(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof ItemGunBaseNT)) return null;
         for (Gun g : Gun.values()) {
-            if (ITEMS[g.ordinal()] == null) ITEMS[g.ordinal()] = BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(g.id));
+            if (ITEMS[g.ordinal()] == null) ITEMS[g.ordinal()] = acup.gunfeel.McApi.value(BuiltInRegistries.ITEM, net.minecraft.resources.Identifier.parse(g.id));
             if (ITEMS[g.ordinal()] == stack.getItem()) return g;
         }
         return null;

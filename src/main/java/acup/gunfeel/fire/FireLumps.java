@@ -204,7 +204,7 @@ public final class FireLumps {
         // a lump just past its support's face or edge may lie in the next chunk
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
         for (int x = cx - 1; x <= cx + 1; x++) for (int z = cz - 1; z <= cz + 1; z++) {
-            IntArrayList ids = st.byChunk.get(ChunkPos.pack(x, z));
+            IntArrayList ids = st.byChunk.get(chunkKey(x, z));
             if (ids == null) continue;
             for (int i = ids.size() - 1; i >= 0; i--) {
                 Lump l = st.lumps.get(ids.getInt(i));
@@ -223,7 +223,7 @@ public final class FireLumps {
     }
 
     static void lie(World world, State st, Lump l, int kind, double x, double y, double z, BlockPos on, Direction face) {
-        IntArrayList near = st.byChunk.get(ChunkPos.pack(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4));
+        IntArrayList near = st.byChunk.get(chunkKey(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4));
         if (near != null) for (int i = 0; i < near.size(); i++) {
             Lump o = st.lumps.get(near.getInt(i));
             if (o == null || o.kind != kind || o.face != face.ordinal()) continue;
@@ -259,7 +259,7 @@ public final class FireLumps {
         l.face = (byte) face.ordinal();
         l.on = on.asLong();
         l.in = BlockPos.containing(x, y + 0.01, z).asLong();
-        l.chunk = ChunkPos.pack(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4);
+        l.chunk = chunkKey(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4);
         l.life = StickyFuel.LIFE[kind];
         l.age = 0;
         st.byChunk.computeIfAbsent(l.chunk, k -> new IntArrayList()).add(l.id);
@@ -284,12 +284,12 @@ public final class FireLumps {
             FireBlockWatch.server--;
         }
         st.events.add(FireLumpsPayload.Event.gone(l.id));
-        st.eventChunks.add(l.falling ? ChunkPos.pack(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4) : l.chunk);
+        st.eventChunks.add(l.falling ? chunkKey(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4) : l.chunk);
     }
 
     private static void event(State st, Lump l, byte type) {
         st.events.add(eventOf(l, type));
-        st.eventChunks.add(ChunkPos.pack(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4));
+        st.eventChunks.add(chunkKey(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4));
     }
 
     private static FireLumpsPayload.Event eventOf(Lump l, byte type) {
@@ -301,14 +301,14 @@ public final class FireLumps {
     private static void watched(ServerPlayer player, ChunkPos pos, ServerLevel level) {
         State st = STATES.get(level);
         if (st == null) return;
-        IntArrayList ids = st.byChunk.get(pos.pack());
+        IntArrayList ids = st.byChunk.get(chunkKey(acup.gunfeel.McApi.chunkX(pos), acup.gunfeel.McApi.chunkZ(pos)));
         List<FireLumpsPayload.Event> owed = st.owed.computeIfAbsent(player, k -> new ArrayList<>());
         if (ids != null) for (int i = 0; i < ids.size(); i++) {
             Lump l = st.lumps.get(ids.getInt(i));
             if (l != null) owed.add(eventOf(l, FireLumpsPayload.BORN));
         }
         for (Lump l : st.lumps.values()) if (l.falling
-                && ChunkPos.pack(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4) == pos.pack())
+                && chunkKey(net.minecraft.util.Mth.floor(l.x) >> 4, net.minecraft.util.Mth.floor(l.z) >> 4) == chunkKey(acup.gunfeel.McApi.chunkX(pos), acup.gunfeel.McApi.chunkZ(pos)))
             owed.add(eventOf(l, FireLumpsPayload.BORN));
     }
 
@@ -515,5 +515,14 @@ public final class FireLumps {
         }
         standNanos = 0;
         standShed = standLanded = standStuck = standBurnt = 0;
+    }
+
+    // a chunk's key in the maps (26.2's ChunkPos.pack, 1.21.1's asLong: the same long)
+    private static long chunkKey(int x, int z) {
+        //? if >=26 {
+        return ChunkPos.pack(x, z);
+        //?} else {
+        /*return ChunkPos.asLong(x, z);
+        *///?}
     }
 }

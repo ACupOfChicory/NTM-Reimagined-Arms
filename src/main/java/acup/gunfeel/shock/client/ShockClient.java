@@ -44,7 +44,12 @@ public final class ShockClient {
         // the discharges and the light vignette at the screen's edges, over the camera's own overlays
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class,
                 e -> e.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CAMERA_OVERLAYS,
+                        // 1.21.1: a layer draws on GuiGraphics; DE's GuiGraphicsExtractor wraps it
+                        //? if >=26 {
                         Identifier.fromNamespaceAndPath("ntmgunfeel", "shock_arcs"), ShockHud::arcs));
+                        //?} else {
+                        /*Identifier.fromNamespaceAndPath("ntmgunfeel", "shock_arcs"), (g, delta) -> ShockHud.arcs(com.hbm.backport.client.gui.GuiGraphicsExtractor.of(g), delta)));
+                        *///?}
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             if (!Minecraft.getInstance().isPaused()) tick++;
@@ -108,7 +113,11 @@ public final class ShockClient {
     }
 
     private static float partial() {
+        //? if >=26 {
         return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        //?} else {
+        /*return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        *///?}
     }
 
     private static boolean on() {

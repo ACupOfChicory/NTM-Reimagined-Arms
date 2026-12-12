@@ -69,7 +69,11 @@ public final class FireSupport {
         var map = BY_CHUNK.computeIfAbsent(level, k -> new Long2ObjectOpenHashMap<>());
         for (int cx = (int) Math.floor(b.minX) >> 4; cx <= (int) Math.floor(b.maxX) >> 4; cx++)
             for (int cz = (int) Math.floor(b.minZ) >> 4; cz <= (int) Math.floor(b.maxZ) >> 4; cz++) {
+                //? if >=26 {
                 var l = map.computeIfAbsent(ChunkPos.pack(cx, cz), k -> new ArrayList<>(2));
+                //?} else {
+                /*var l = map.computeIfAbsent(ChunkPos.asLong(cx, cz), k -> new ArrayList<>(2));
+                *///?}
                 if (!l.contains(f)) l.add(f);
             }
         FireBlockWatch.server++;
@@ -92,7 +96,11 @@ public final class FireSupport {
     private static void changing(ServerLevel level, BlockPos pos, BlockState now) {
         var map = BY_CHUNK.get(level);
         if (map == null) return;
+        //? if >=26 {
         var l = map.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+        //?} else {
+        /*var l = map.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+        *///?}
         if (l == null) return;
         ArrayList<EntityFireLingering> out = null;
         for (int i = 0; i < l.size(); i++) {

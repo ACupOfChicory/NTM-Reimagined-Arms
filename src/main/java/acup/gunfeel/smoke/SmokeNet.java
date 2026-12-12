@@ -36,16 +36,30 @@ public final class SmokeNet {
 
     /** The client-bound packets on a dedicated server (the client registers them with its handlers). */
     public static void payloads(net.neoforged.neoforge.network.registration.PayloadRegistrar r) {
+        // 1.21.1: a client-bound packet is registered with a handler on both sides (a server never runs it)
+        //? if >=26 {
         r.playToClient(SmokePayloads.Spawn.TYPE, SmokePayloads.Spawn.CODEC);
         r.playToClient(SmokePayloads.End.TYPE, SmokePayloads.End.CODEC);
         r.playToClient(SmokePayloads.Check.TYPE, SmokePayloads.Check.CODEC);
         r.playToClient(SmokePayloads.Grid.TYPE, SmokePayloads.Grid.CODEC);
         r.playToClient(SmokePayloads.Stirred.TYPE, SmokePayloads.Stirred.CODEC);
         r.playToClient(SmokePayloads.Fed.TYPE, SmokePayloads.Fed.CODEC);
+        //?} else {
+        /*r.playToClient(SmokePayloads.Spawn.TYPE, SmokePayloads.Spawn.CODEC, (p, ctx) -> { });
+        r.playToClient(SmokePayloads.End.TYPE, SmokePayloads.End.CODEC, (p, ctx) -> { });
+        r.playToClient(SmokePayloads.Check.TYPE, SmokePayloads.Check.CODEC, (p, ctx) -> { });
+        r.playToClient(SmokePayloads.Grid.TYPE, SmokePayloads.Grid.CODEC, (p, ctx) -> { });
+        r.playToClient(SmokePayloads.Stirred.TYPE, SmokePayloads.Stirred.CODEC, (p, ctx) -> { });
+        r.playToClient(SmokePayloads.Fed.TYPE, SmokePayloads.Fed.CODEC, (p, ctx) -> { });
+        *///?}
     }
 
     static ChunkPos chunk(SmokeClouds.Cloud c) {
+        //? if >=26 {
         return ChunkPos.containing(c.origin);
+        //?} else {
+        /*return new ChunkPos(c.origin);
+        *///?}
     }
 
     static void spawned(ServerLevel level, SmokeClouds.Cloud c) {
@@ -120,7 +134,7 @@ public final class SmokeNet {
             return;
         }
         ChunkPos at = chunk(c);
-        if (!player.getChunkTrackingView().contains(at.x(), at.z(), false)) return;
+        if (!player.getChunkTrackingView().contains(acup.gunfeel.McApi.chunkX(at), acup.gunfeel.McApi.chunkZ(at), false)) return;
         try {
             PacketDistributor.sendToPlayer(player, new SmokePayloads.Grid(c.id, encode(c.grid)));
         } catch (IOException ex) {

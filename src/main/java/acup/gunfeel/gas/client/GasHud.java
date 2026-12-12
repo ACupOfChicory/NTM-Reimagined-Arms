@@ -33,7 +33,11 @@ public final class GasHud {
 
     public static void layer(GuiGraphicsExtractor g, DeltaTracker delta) {
         var marks = marks(GasClient.dose(GasState.CHLORINE), GasClient.dose(GasState.MUSTARD), GasClient.k());
+        //? if >=26 {
         if (marks.isEmpty() || Minecraft.getInstance().gui.hud.isHidden()) return;
+        //?} else {
+        /*if (marks.isEmpty() || Minecraft.getInstance().options.hideGui) return;
+        *///?}
         Font font = Minecraft.getInstance().font;
         int x = 8, y = g.guiHeight() - 30;
         for (Mark m : marks) {
