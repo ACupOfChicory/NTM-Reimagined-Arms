@@ -11,6 +11,7 @@ import acup.gunfeel.compat.PortVersions;
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
+import acup.gunfeel.host.GamePause;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmFeature;
@@ -47,7 +48,25 @@ public final class Wiring implements Ports {
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render
-        if (client) put(RenderPort.class, RenderPortClient.port());
+        put(MainHand.class, new GameMainHand());
+        if (client) {
+            put(RenderPort.class, RenderPortClient.port());
+            put(GunAnimState.class, new NtmAnimState());
+            put(GamePause.class, new ClientPause());
+            put(Config.Reread.class, new PistolHoldReread());
+        }
+    }
+
+    // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept
+    private static volatile ClientChecks checks = ClientChecks.NONE;
+
+    /** The client's checks now: {@link ClientChecks#NONE} in the jar and on a dedicated server. */
+    public static ClientChecks checks() {
+        return checks;
+    }
+
+    static void checks(ClientChecks given) {
+        checks = java.util.Objects.requireNonNull(given);
     }
 
     /** The side Forge runs; without Forge (the tests) the server's. */

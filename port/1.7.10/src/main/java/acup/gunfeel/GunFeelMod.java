@@ -39,7 +39,10 @@ public final class GunFeelMod {
         LevelEvents.register();
         payloads();
         Net.init();
-        if (event.getSide().isClient()) ServerSettingsClient.init();
+        if (event.getSide().isClient()) {
+            ServerSettingsClient.init();
+            GunFeelClient.init();
+        }
     }
 
     // every payload on both sides, whatever features are on (Net): a line or more for each part
