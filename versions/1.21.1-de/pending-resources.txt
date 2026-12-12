@@ -1,7 +1,6 @@
 # 1.21.1-de: the shared src/main/resources the node leaves out yet, as globs (echo's part). Its own copies at the same
 # path under versions/1.21.1-de/src/main/resources are always taken.
-# the recipes, tags and worldgen name items and blocks of the parts not ported yet
-data/**
+# data/ is not here: build.1.21.1-de.gradle.kts turns 26.2's for 1.21.1 (data1211)
 # 26.2's mixins: each part lists its ported ones in its own ntmgunfeel-de-<part>.mixins.json
 ntmgunfeel.mixins.json
 ntmgunfeel-hbm.mixins.json
