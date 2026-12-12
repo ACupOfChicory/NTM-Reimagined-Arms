@@ -59,6 +59,18 @@ public final class Prone {
         return e != null && EntityBody.of(e).lying();
     }
 
+    // ---- recoil (drawn by the client: the power armour's share is the server's, the lying one's the player's)
+
+    /** The multiplier of the player's recoil: what power armour leaves of it, times proneRecoil while lying. */
+    public static float recoil(EntityPlayer player) {
+        return PowerArmor.recoil(player) * ProneRules.factor(Feature.PRONE.on() && lying(player), Config.proneRecoil);
+    }
+
+    /** The same for the camera's kick: at least half on a server that sets a minimum (cameraScaleMin). */
+    public static float cameraRecoil(EntityPlayer player) {
+        return ProneRules.cameraRecoil(recoil(player));
+    }
+
     // ---- server
 
     private static LivingEntityCrawl crawlOf(EntityPlayer player) {

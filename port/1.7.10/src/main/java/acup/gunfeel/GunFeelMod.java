@@ -38,6 +38,7 @@ public final class GunFeelMod {
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
         Prone.register();
+        BalanceKit.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {

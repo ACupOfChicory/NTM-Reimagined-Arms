@@ -8,6 +8,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.compat.PortVersions;
+import acup.gunfeel.host.ArmorSuits;
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
@@ -43,6 +44,8 @@ public final class Wiring implements Ports {
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
+        // armour
+        put(ArmorSuits.class, new ArmorSuitsPort());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render

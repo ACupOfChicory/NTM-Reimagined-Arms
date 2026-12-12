@@ -10,3 +10,16 @@ late common MixinProneFireKeys
 late common MixinSprintFireClick
 late common MixinSprintFireDecider
 late common MixinSprintFireGun
+early common MixinArmorPoints
+early common MixinPlayerArmor
+late common MixinArmorAbilities
+late common MixinArmorDashes
+late client MixinArmorDashTip
+late common MixinBalanceArmor
+late common MixinBalanceDns
+late common MixinBalanceElectric
+late common MixinBalancePoints
+late common MixinBalanceShield
+late common MixinBalanceShieldFlask
+late common MixinBalanceShieldTick
+late common MixinBalanceSyringe

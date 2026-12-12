@@ -2,3 +2,6 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+BalanceKit.java	balance.vanilla0	the armour bar still shows the combat sets' points: on 1.7.10 they are a final field of the piece, not an attribute; a hit of the formula does not count them
+BalanceKit.java	balance.vanilla0	there is no armour toughness on 1.7.10, so none is taken off or given back
+mixin/MixinArmorAbilities.java	armour	the tooltip's levels of the effects are not cut: 1.7.10's NTM names the effects without their levels
