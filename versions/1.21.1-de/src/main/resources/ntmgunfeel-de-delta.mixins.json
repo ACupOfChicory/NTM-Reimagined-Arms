@@ -19,6 +19,7 @@
     "MixinMobObjModelHits",
     "MixinThermalEdges",
     "mc.MixinBufferTypes",
+    "mc.MixinDragonModelHit",
     "mc.MixinEntityMeshHits",
     "mc.MixinEntityRenderDepth",
     "mc.MixinFoilBufferTypes",
