@@ -844,6 +844,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         long now = System.currentTimeMillis();
         if (now - irisChecked < 1000) return irisPack;
         irisChecked = now;
+        boolean was = irisPack;
         try {
             Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
             Object it = api.getMethod("getInstance").invoke(null);
@@ -851,6 +852,9 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             irisPack = false;
         }
+        // once a change: the smoke's slices, NTM's fire, the casings' and armour's own draws follow it (a stand reads it)
+        if (irisPack != was) GunFeel.LOGGER.info("Iris shader pack {}: our own GPU draws {}", irisPack ? "in use" : "off",
+                irisPack ? "give way to NTM's and the slices" : "back");
         return irisPack;
     }
 
