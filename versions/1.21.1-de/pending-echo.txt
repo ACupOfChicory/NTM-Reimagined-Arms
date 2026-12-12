@@ -6,7 +6,6 @@
 ArmLayers.java	475	rewrite
 ArmorSuitsPort.java	20	as is
 Arms.java	339	rewrite
-BalanceArmor.java	93	as is
 BalanceFinal.java	222	as is
 BalanceFinalOn.java	11	as is
 BalanceGuns.java	184	Identifier
@@ -33,8 +32,6 @@ NtmGunHudPort.java	40	as is
 NtmGunsPort.java	25	as is
 PistolHold.java	149	as is
 PistolHoldReread.java	9	as is
-PowerArmor.java	55	as is
-Prone.java	127	as is
 ProneClient.java	68	as is
 RadialMenu.java	248	rewrite
 RadialMenuEntries.java	55	as is
@@ -99,5 +96,4 @@ mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
 mixin/mc/MixinVanillaBack.java	35	as is
 tacz/CrawlKey.java	87	as is
 tacz/CrawlPitch.java	29	as is
-tacz/LivingEntityCrawl.java	82	as is
 tacz/LocalPlayerCrawl.java	105	as is

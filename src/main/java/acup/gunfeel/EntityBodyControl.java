@@ -19,7 +19,11 @@ final class EntityBodyControl implements BodyControl {
     public void removeEffect(Body b, int which) {
         ((LivingEntity) EntityBody.entity(b)).removeEffect(switch (which) {
             case Body.EFFECT_REGENERATION -> net.minecraft.world.effect.MobEffects.REGENERATION;
+            //? if >=26 {
             case Body.EFFECT_RESISTANCE -> net.minecraft.world.effect.MobEffects.RESISTANCE;
+            //?} else {
+            /*case Body.EFFECT_RESISTANCE -> net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE;
+            *///?}
             default -> throw new IllegalArgumentException("no effect " + which);
         });
     }
@@ -164,7 +168,11 @@ final class EntityBodyControl implements BodyControl {
 
     @Override
     public void snap(Body b, double x, double y, double z, float yRot, float xRot) {
+        //? if >=26 {
         EntityBody.entity(b).snapTo(x, y, z, yRot, xRot);
+        //?} else {
+        /*EntityBody.entity(b).moveTo(x, y, z, yRot, xRot);
+        *///?}
     }
 
     @Override
