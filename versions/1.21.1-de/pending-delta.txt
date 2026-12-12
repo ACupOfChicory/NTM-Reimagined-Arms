@@ -4,7 +4,6 @@
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 HeadDamage.java	100	as is
-PartPoseMemo.java	33	as is
 Silhouette.java	75	Identifier
 hitmarker/HitMarkers.java	38	as is
 hitmarker/client/HitMarkerClient.java	163	rewrite
