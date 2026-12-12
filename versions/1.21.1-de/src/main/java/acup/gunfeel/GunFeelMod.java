@@ -92,7 +92,7 @@ public final class GunFeelMod {
             //~ if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
             //~ if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
             acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);
-            //~ acup.gunfeel.fire.VoxelFire.init(modBus);
+            acup.gunfeel.fire.VoxelFire.init(modBus);
             //~ acup.gunfeel.ai.client.AiDebugClient.init();
             if (Feature.MOB_AI.on()) acup.gunfeel.ai.client.AiVoiceClient.init();
             //~ if (Feature.SUPPRESSION.on()) Suppression.init(modBus);
@@ -221,10 +221,10 @@ public final class GunFeelMod {
                 //~ toClient(r, done, acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC,
                         //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.hitmarker.client.HitMarkerClient.receive(p)));
                 toClient(r, done, GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(GunHitClient::receive));
-                //~ toClient(r, done, acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC,
-                        //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.stuck(p)));
-                //~ toClient(r, done, acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC,
-                        //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.lumps(p)));
+                toClient(r, done, acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.stuck(p)));
+                toClient(r, done, acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.lumps(p)));
                 //~ toClient(r, done, acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> {
                     //~ if (Feature.RUBBER_SLUG.on()) ctx.enqueueWork(() -> acup.gunfeel.ammo.client.RubberClient.confuse(p));
                 //~ });
