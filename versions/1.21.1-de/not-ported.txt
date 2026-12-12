@@ -13,3 +13,5 @@ mixin/mc/MixinSkinLayerVisualizer.java	delta	keeps Vanillin's visual off players
 mixin/mc/MixinVanillateModelHit.java	delta	Vanillin's (CrankShaft's) entity visuals; there is no Vanillin on 1.21.1
 mixin/mc/MixinShockGuiComposite.java	alpha	26.2 draws the GUI from a render state by a GuiRenderer; 1.21.1 draws it as it goes, the shock's ShockHud lays its texture over the frame itself
 mixin/mc/MixinShockGuiTarget.java	alpha	the shock's second GuiRenderer is 26.2's; on 1.21.1 ShockHud binds its own texture for the HUD's layers
+mixin/mc/MixinAlexPostEffects.java	alpha	binds the default uniforms Citadel's 26.2 port forgets in a RenderPass; 1.21.1's Citadel draws by its own GL calls
+mixin/mc/MixinAlexRenderSetup.java	alpha	the overlay Alex's Caves' 26.2 port leaves out of RenderSetup; 1.21.1 has no RenderSetup, its RenderTypes are Alex's own

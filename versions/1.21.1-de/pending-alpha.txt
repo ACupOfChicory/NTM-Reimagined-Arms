@@ -3,15 +3,4 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-mixin/MixinBlastGrenadeFilling.java	17	as is
-mixin/MixinBlastPartsStandard.java	72	as is
-mixin/MixinEuphEffects.java	27	as is
-mixin/MixinEuphImmunity.java	26	as is
-mixin/MixinExplosionContext.java	36	as is
-mixin/MixinExplosiveBullet.java	25	as is
-mixin/MixinExplosiveProcessor.java	50	as is
-mixin/MixinNuclearCanFire.java	27	as is
-mixin/MixinRadonTomb.java	25	rewrite
-mixin/mc/MixinAlexPostEffects.java	19	rewrite
-mixin/mc/MixinAlexRenderSetup.java	23	rewrite
 mixin/mc/MixinFireGpuLightShaders.java	25	rewrite
