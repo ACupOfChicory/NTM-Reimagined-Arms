@@ -1,0 +1,365 @@
+# Angelica 2.2.15: the gl* methods of com.gtnewhorizons.angelica.glsm.GLStateManager, a name and its descriptors (AngelicaGlTest)
+glAccum (IF)V
+glActiveTexture (I)V
+glActiveTextureARB (I)V
+glAlphaFunc (IF)V
+glAttachShader (II)V
+glBegin (I)V
+glBeginQuery (II)V
+glBindAttribLocation (IILjava/lang/CharSequence;)V
+glBindBuffer (II)V
+glBindBufferBase (III)V
+glBindBufferRange (IIIJJ)V
+glBindFragDataLocation (IILjava/lang/CharSequence;)V
+glBindFramebuffer (II)V
+glBindImageTexture (IIIZIII)V
+glBindRenderbuffer (II)V
+glBindSampler (II)V
+glBindSamplers (IILjava/nio/IntBuffer;)V (ILjava/nio/IntBuffer;)V (I[I)V
+glBindTexture (II)V
+glBindVertexArray (I)V
+glBindVertexArrayAPPLE (I)V
+glBindVertexBuffer (IIJI)V
+glBlendColor (FFFF)V
+glBlendEquation (I)V
+glBlendEquationSeparate (II)V
+glBlendFunc (II)V
+glBlendFuncSeparate (IIII)V
+glBlendFuncSeparatei (IIIII)V
+glBlitFramebuffer (IIIIIIIIII)V
+glBufferData (IJI)V (ILjava/nio/ByteBuffer;I)V (ILjava/nio/DoubleBuffer;I)V (ILjava/nio/FloatBuffer;I)V (ILjava/nio/IntBuffer;I)V (ILjava/nio/LongBuffer;I)V (ILjava/nio/ShortBuffer;I)V (I[DI)V (I[FI)V (I[II)V (I[JI)V (I[SI)V
+glBufferStorage (IJI)V (ILjava/nio/ByteBuffer;I)V (ILjava/nio/DoubleBuffer;I)V (ILjava/nio/FloatBuffer;I)V (ILjava/nio/IntBuffer;I)V (ILjava/nio/ShortBuffer;I)V (I[DI)V (I[FI)V (I[II)V (I[SI)V
+glBufferSubData (IJLjava/nio/ByteBuffer;)V (IJLjava/nio/DoubleBuffer;)V (IJLjava/nio/FloatBuffer;)V (IJLjava/nio/IntBuffer;)V (IJLjava/nio/LongBuffer;)V (IJLjava/nio/ShortBuffer;)V (IJ[D)V (IJ[F)V (IJ[I)V (IJ[J)V (IJ[S)V
+glCallList (I)V
+glCallLists (Ljava/nio/ByteBuffer;)V (Ljava/nio/IntBuffer;)V (Ljava/nio/ShortBuffer;)V
+glCheckFramebufferStatus (I)I
+glClear (I)V
+glClearBufferData (IIIILjava/nio/ByteBuffer;)V
+glClearBufferSubData (IIJJIILjava/nio/ByteBuffer;)V
+glClearColor (FFFF)V
+glClearDepth (D)V
+glClearStencil (I)V
+glClearTexImage (IIIILjava/nio/ByteBuffer;)V
+glClientActiveTexture (I)V
+glClientWaitSync (JIJ)I
+glClipPlane (ILjava/nio/DoubleBuffer;)V
+glColor3b (BBB)V
+glColor3d (DDD)V
+glColor3f (FFF)V
+glColor3ub (BBB)V
+glColor4b (BBBB)V
+glColor4d (DDDD)V
+glColor4f (FFFF)V
+glColor4ub (BBBB)V
+glColorMask (ZZZZ)V
+glColorMaterial (II)V
+glColorPointer (IIIJ)V (IIILjava/nio/ByteBuffer;)V (IILjava/nio/DoubleBuffer;)V (IILjava/nio/FloatBuffer;)V (IZILjava/nio/ByteBuffer;)V
+glCompileShader (I)V
+glCopyBufferSubData (IIJJJ)V
+glCopyImageSubData (IIIIIIIIIIIIIII)V
+glCopyTexImage1D (IIIIIII)V
+glCopyTexImage2D (IIIIIIII)V
+glCopyTexSubImage1D (IIIIII)V
+glCopyTexSubImage2D (IIIIIIII)V
+glCopyTexSubImage3D (IIIIIIIII)V
+glCreateBuffers ()I (Ljava/nio/IntBuffer;)V ([I)V
+glCreateProgram ()I
+glCreateShader (I)I
+glCullFace (I)V
+glDebugMessageCallback (Lorg/lwjgl/opengl/KHRDebugCallback;)V
+glDebugMessageControl (IIILjava/nio/IntBuffer;Z)V
+glDebugMessageInsert (IIIILjava/lang/CharSequence;)V
+glDeleteBuffers (I)V (Ljava/nio/IntBuffer;)V ([I)V
+glDeleteFramebuffers (I)V
+glDeleteLists (II)V
+glDeleteObjectARB (I)V
+glDeleteProgram (I)V
+glDeleteQueries (I)V
+glDeleteRenderbuffers (I)V
+glDeleteSamplers (I)V (Ljava/nio/IntBuffer;)V ([I)V
+glDeleteShader (I)V
+glDeleteSync (J)V
+glDeleteTextures (I)V (Ljava/nio/IntBuffer;)V
+glDeleteVertexArrays (I)V
+glDepthFunc (I)V
+glDepthMask (Z)V
+glDepthRange (DD)V
+glDetachShader (II)V
+glDisable (I)V
+glDisableClientState (I)V
+glDisableVertexAttribArray (I)V
+glDisablei (II)V
+glDispatchCompute (III)V
+glDrawArrays (III)V
+glDrawArraysInstanced (IIII)V
+glDrawBuffer (I)V
+glDrawBuffers (I)V (Ljava/nio/IntBuffer;)V
+glDrawElements (IIIJ)V (IIILjava/nio/ByteBuffer;)V (ILjava/nio/ByteBuffer;)V (ILjava/nio/IntBuffer;)V (ILjava/nio/ShortBuffer;)V
+glDrawElementsBaseVertex (IIIJI)V
+glDrawElementsInstanced (IIIJI)V
+glDrawRangeElements (IIIIIJ)V
+glDrawRangeElementsBaseVertex (IIIIIJI)V
+glEdgeFlag (Z)V
+glEnable (I)V
+glEnableClientState (I)V
+glEnableVertexAttribArray (I)V
+glEnablei (II)V
+glEnd ()V
+glEndList ()V
+glEndQuery (I)V
+glFeedbackBuffer (ILjava/nio/FloatBuffer;)V
+glFenceSync (II)J
+glFinish ()V
+glFlush ()V
+glFlushMappedBufferRange (IJJ)V
+glFog (ILjava/nio/FloatBuffer;)V
+glFogf (IF)V
+glFogi (II)V
+glFramebufferRenderbuffer (IIII)V
+glFramebufferTexture (IIII)V
+glFramebufferTexture2D (IIIII)V
+glFrontFace (I)V
+glFrustum (DDDDDD)V
+glGenBuffers ()I (Ljava/nio/IntBuffer;)V ([I)V
+glGenFramebuffers ()I
+glGenLists (I)I
+glGenQueries ()I (Ljava/nio/IntBuffer;)V
+glGenRenderbuffers ()I
+glGenSamplers ()I (Ljava/nio/IntBuffer;)V ([I)V
+glGenTextures ()I (Ljava/nio/IntBuffer;)V
+glGenVertexArrays ()I
+glGenerateMipmap (I)V
+glGetActiveAttrib (IIILjava/nio/IntBuffer;)Ljava/lang/String; (IILjava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/ByteBuffer;)V
+glGetActiveUniform (IILjava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/ByteBuffer;)V
+glGetAttachedShaders (ILjava/nio/IntBuffer;Ljava/nio/IntBuffer;)V
+glGetAttribLocation (ILjava/lang/CharSequence;)I (ILjava/nio/ByteBuffer;)I
+glGetBoolean (I)Z (ILjava/nio/ByteBuffer;)V
+glGetBooleani (IILjava/nio/ByteBuffer;)V
+glGetBooleani_v (IILjava/nio/ByteBuffer;)V
+glGetBufferParameter (II)I (IILjava/nio/IntBuffer;)V
+glGetBufferParameteri (II)I
+glGetBufferParameteriv (IILjava/nio/IntBuffer;)V (II[I)V
+glGetBufferSubData (IJLjava/nio/ByteBuffer;)V (IJLjava/nio/DoubleBuffer;)V (IJLjava/nio/FloatBuffer;)V (IJLjava/nio/IntBuffer;)V (IJLjava/nio/LongBuffer;)V (IJLjava/nio/ShortBuffer;)V (IJ[D)V (IJ[F)V (IJ[I)V (IJ[J)V (IJ[S)V
+glGetClipPlane (ILjava/nio/DoubleBuffer;)V
+glGetDebugMessageLog (ILjava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;Ljava/nio/ByteBuffer;)I
+glGetDouble (I)D (ILjava/nio/DoubleBuffer;)V (I[D)V
+glGetError ()I
+glGetFloat (I)F (ILjava/nio/FloatBuffer;)V (I[F)V
+glGetFramebufferAttachmentParameteri (III)I
+glGetHandleARB (I)I
+glGetInfoLogARB (II)Ljava/lang/String; (ILjava/nio/IntBuffer;Ljava/nio/ByteBuffer;)V
+glGetInteger (I)I (II)I (ILjava/nio/IntBuffer;)V (I[I)V
+glGetIntegeri (II)I (IILjava/nio/IntBuffer;)V
+glGetIntegeri_v (IILjava/nio/IntBuffer;)V
+glGetLight (IILjava/nio/FloatBuffer;)V
+glGetMaterial (IILjava/nio/FloatBuffer;)V
+glGetObjectLabel (III)Ljava/lang/String;
+glGetObjectParameterARB (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glGetObjectParameteriARB (II)I
+glGetProgramInfoLog (I)Ljava/lang/String; (II)Ljava/lang/String;
+glGetProgrami (II)I
+glGetQueryObjecti (II)I
+glGetQueryObjectui (IILjava/nio/IntBuffer;)V
+glGetQueryObjectui64 (II)J
+glGetShaderInfoLog (I)Ljava/lang/String; (II)Ljava/lang/String;
+glGetShaderSource (II)Ljava/lang/String; (ILjava/nio/IntBuffer;Ljava/nio/ByteBuffer;)V
+glGetShaderi (II)I
+glGetString (I)Ljava/lang/String;
+glGetStringi (II)Ljava/lang/String;
+glGetSynci (JILjava/nio/IntBuffer;)I
+glGetTexEnv (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glGetTexEnvf (II)F
+glGetTexEnvi (II)I
+glGetTexGen (IILjava/nio/DoubleBuffer;)V (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glGetTexGend (II)D
+glGetTexGenf (II)F
+glGetTexGeni (II)I
+glGetTexImage (IIIIJ)V (IIIILjava/nio/ByteBuffer;)V (IIIILjava/nio/IntBuffer;)V
+glGetTexLevelParameteri (III)I
+glGetTexParameterf (II)F
+glGetTexParameteri (II)I
+glGetUniform (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glGetUniformBlockIndex (ILjava/lang/CharSequence;)I
+glGetUniformLocation (ILjava/lang/CharSequence;)I (ILjava/nio/ByteBuffer;)I
+glHint (II)V
+glInitNames ()V
+glInterleavedArrays (IIJ)V (IILjava/nio/ByteBuffer;)V (IILjava/nio/DoubleBuffer;)V (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V (IILjava/nio/ShortBuffer;)V
+glIsBuffer (I)Z
+glIsEnabled (I)Z
+glIsFramebuffer (I)Z
+glIsList (I)Z
+glIsProgram (I)Z
+glIsQuery (I)Z
+glIsRenderbuffer (I)Z
+glIsSampler (I)Z
+glIsShader (I)Z
+glIsTexture (I)Z
+glIsVertexArray (I)Z
+glLight (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glLightModel (ILjava/nio/FloatBuffer;)V (ILjava/nio/IntBuffer;)V
+glLightModelf (IF)V
+glLightModeli (II)V
+glLightf (IIF)V
+glLighti (III)V
+glLineStipple (IS)V
+glLineWidth (F)V
+glLinkProgram (I)V
+glListBase (I)V
+glLoadIdentity ()V
+glLoadMatrix (Ljava/nio/DoubleBuffer;)V (Ljava/nio/FloatBuffer;)V
+glLoadName (I)V
+glLogicOp (I)V
+glMapBuffer (II)Ljava/nio/ByteBuffer; (IIJLjava/nio/ByteBuffer;)Ljava/nio/ByteBuffer; (IILjava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;
+glMapBufferRange (IJJI)Ljava/nio/ByteBuffer; (IJJILjava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;
+glMapBufferRangeAddress (IJJI)J
+glMaterial (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glMaterialf (IIF)V
+glMateriali (III)V
+glMatrixMode (I)V
+glMemoryBarrier (I)V
+glMultMatrix (Ljava/nio/DoubleBuffer;)V (Ljava/nio/FloatBuffer;)V
+glMultiDrawArrays (ILjava/nio/IntBuffer;Ljava/nio/IntBuffer;)V
+glMultiDrawArraysIndirectCount (IJJII)V
+glMultiDrawElementsBaseVertex (IJIJIJ)V
+glMultiDrawElementsIndirect (IIJII)V
+glMultiDrawElementsIndirectCount (IIJJII)V
+glMultiTexCoord2d (IDD)V
+glMultiTexCoord2f (IFF)V
+glMultiTexCoord2s (ISS)V
+glNamedBufferData (IJI)V (ILjava/nio/ByteBuffer;I)V (ILjava/nio/DoubleBuffer;I)V (ILjava/nio/FloatBuffer;I)V (ILjava/nio/IntBuffer;I)V (ILjava/nio/LongBuffer;I)V (ILjava/nio/ShortBuffer;I)V (I[DI)V (I[FI)V (I[II)V (I[JI)V (I[SI)V
+glNamedBufferSubData (IJLjava/nio/ByteBuffer;)V (IJLjava/nio/DoubleBuffer;)V (IJLjava/nio/FloatBuffer;)V (IJLjava/nio/IntBuffer;)V (IJLjava/nio/LongBuffer;)V (IJLjava/nio/ShortBuffer;)V (IJ[D)V (IJ[F)V (IJ[I)V (IJ[J)V (IJ[S)V
+glNewList (II)V
+glNormal3b (BBB)V
+glNormal3d (DDD)V
+glNormal3f (FFF)V
+glNormal3i (III)V
+glNormalPointer (IIJ)V (IILjava/nio/ByteBuffer;)V (IILjava/nio/DoubleBuffer;)V (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V (IILjava/nio/ShortBuffer;)V (ILjava/nio/ByteBuffer;)V (ILjava/nio/DoubleBuffer;)V (ILjava/nio/FloatBuffer;)V (ILjava/nio/IntBuffer;)V
+glObjectLabel (IILjava/lang/CharSequence;)V
+glOrtho (DDDDDD)V
+glPassThrough (F)V
+glPixelStoref (IF)V
+glPixelStorei (II)V
+glPixelTransferf (IF)V
+glPixelTransferi (II)V
+glPointParameterf (IF)V
+glPointParameteri (II)V
+glPointSize (F)V
+glPolygonMode (II)V
+glPolygonOffset (FF)V
+glPolygonOffsetClamp (FFF)V
+glPolygonStipple (Ljava/nio/ByteBuffer;)V
+glPopAttrib ()V
+glPopClientAttrib ()V
+glPopDebugGroup ()V
+glPopMatrix ()V
+glPopName ()V
+glPrimitiveRestartIndex (I)V
+glPushAttrib (I)V
+glPushClientAttrib (I)V
+glPushDebugGroup (IILjava/lang/CharSequence;)V
+glPushMatrix ()V
+glPushName (I)V
+glQueryCounter (II)V
+glRasterPos2d (DD)V
+glRasterPos2f (FF)V
+glRasterPos2i (II)V
+glRasterPos3d (DDD)V
+glRasterPos3f (FFF)V
+glRasterPos3i (III)V
+glRasterPos4d (DDDD)V
+glRasterPos4f (FFFF)V
+glRasterPos4i (IIII)V
+glReadBuffer (I)V
+glReadPixels (IIIIIILjava/nio/ByteBuffer;)V (IIIIIILjava/nio/FloatBuffer;)V (IIIIIILjava/nio/IntBuffer;)V
+glRenderMode (I)I
+glRenderbufferStorage (IIII)V
+glRenderbufferStorageMultisample (IIIII)V
+glRotated (DDDD)V
+glRotatef (FFFF)V
+glSampleCoverage (FZ)V
+glSamplerParameterf (IIF)V
+glSamplerParameteri (III)V
+glScaled (DDD)V
+glScalef (FFF)V
+glScissor (IIII)V
+glSecondaryColor3b (BBB)V
+glSecondaryColor3d (DDD)V
+glSecondaryColor3f (FFF)V
+glSecondaryColor3ub (BBB)V
+glSelectBuffer (Ljava/nio/IntBuffer;)V
+glShadeModel (I)V
+glShaderSource (ILjava/lang/CharSequence;)V (ILjava/nio/ByteBuffer;)V (I[Ljava/lang/CharSequence;)V
+glSpecializeShader (ILjava/lang/CharSequence;Ljava/nio/IntBuffer;Ljava/nio/IntBuffer;)V
+glStencilFunc (III)V
+glStencilFuncSeparate (IIII)V
+glStencilMask (I)V
+glStencilMaskSeparate (II)V
+glStencilOp (III)V
+glStencilOpSeparate (IIII)V
+glTexCoord1d (D)V
+glTexCoord1f (F)V
+glTexCoord2d (DD)V
+glTexCoord2f (FF)V
+glTexCoord3d (DDD)V
+glTexCoord3f (FFF)V
+glTexCoord4d (DDDD)V
+glTexCoord4f (FFFF)V
+glTexCoordPointer (IIIJ)V (IIILjava/nio/ByteBuffer;)V (IIILjava/nio/DoubleBuffer;)V (IIILjava/nio/FloatBuffer;)V (IIILjava/nio/IntBuffer;)V (IIILjava/nio/ShortBuffer;)V (IILjava/nio/DoubleBuffer;)V (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V (IILjava/nio/ShortBuffer;)V
+glTexEnv (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glTexEnvf (IIF)V
+glTexEnvi (III)V
+glTexGen (IILjava/nio/DoubleBuffer;)V (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glTexGend (IID)V
+glTexGenf (IIF)V
+glTexGeni (III)V
+glTexImage1D (IIIIIIILjava/nio/ByteBuffer;)V
+glTexImage2D (IIIIIIIIJ)V (IIIIIIIILjava/nio/ByteBuffer;)V (IIIIIIIILjava/nio/DoubleBuffer;)V (IIIIIIIILjava/nio/FloatBuffer;)V (IIIIIIIILjava/nio/IntBuffer;)V
+glTexImage3D (IIIIIIIIILjava/nio/ByteBuffer;)V (IIIIIIIIILjava/nio/IntBuffer;)V
+glTexParameter (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V
+glTexParameterf (IIF)V
+glTexParameteri (III)V
+glTexStorage2D (IIIII)V
+glTexSubImage1D (IIIIIILjava/nio/ByteBuffer;)V
+glTexSubImage2D (IIIIIIIIJ)V (IIIIIIIILjava/nio/ByteBuffer;)V (IIIIIIIILjava/nio/IntBuffer;)V
+glTexSubImage3D (IIIIIIIIIILjava/nio/ByteBuffer;)V
+glTranslated (DDD)V
+glTranslatef (FFF)V
+glUniform1 (ILjava/nio/FloatBuffer;)V (ILjava/nio/IntBuffer;)V
+glUniform1f (IF)V
+glUniform1i (II)V
+glUniform2 (ILjava/nio/FloatBuffer;)V (ILjava/nio/IntBuffer;)V
+glUniform2f (IFF)V
+glUniform2i (III)V
+glUniform3 (ILjava/nio/FloatBuffer;)V (ILjava/nio/IntBuffer;)V (I[F)V
+glUniform3f (IFFF)V
+glUniform3i (IIII)V
+glUniform4 (ILjava/nio/FloatBuffer;)V (ILjava/nio/IntBuffer;)V (I[F)V
+glUniform4f (IFFFF)V
+glUniform4i (IIIII)V
+glUniformBlockBinding (III)V
+glUniformMatrix2 (IZLjava/nio/FloatBuffer;)V
+glUniformMatrix3 (IZLjava/nio/FloatBuffer;)V
+glUniformMatrix4 (IZLjava/nio/FloatBuffer;)V
+glUnmapBuffer (I)Z
+glUseProgram (I)V
+glValidateProgram (I)V
+glVertex2d (DD)V
+glVertex2f (FF)V
+glVertex2i (II)V
+glVertex3d (DDD)V
+glVertex3f (FFF)V
+glVertex3i (III)V
+glVertexAttrib2f (IFF)V
+glVertexAttrib2s (ISS)V
+glVertexAttrib3f (IFFF)V
+glVertexAttrib4f (IFFFF)V
+glVertexAttribBinding (II)V
+glVertexAttribDivisor (II)V
+glVertexAttribDivisorARB (II)V
+glVertexAttribFormat (IIIZI)V
+glVertexAttribIFormat (IIII)V
+glVertexAttribIPointer (IIIIJ)V (IIIILjava/nio/ByteBuffer;)V (IIIILjava/nio/IntBuffer;)V (IIIILjava/nio/ShortBuffer;)V
+glVertexAttribPointer (IIIZIJ)V (IIIZILjava/nio/ByteBuffer;)V (IIIZILjava/nio/DoubleBuffer;)V (IIIZILjava/nio/FloatBuffer;)V (IIIZILjava/nio/IntBuffer;)V (IIIZILjava/nio/ShortBuffer;)V (IIZILjava/nio/FloatBuffer;)V
+glVertexPointer (IIIJ)V (IIILjava/nio/ByteBuffer;)V (IILjava/nio/DoubleBuffer;)V (IILjava/nio/FloatBuffer;)V (IILjava/nio/IntBuffer;)V (IILjava/nio/ShortBuffer;)V
+glViewport (IIII)V
+glWaitSync (JIJ)V

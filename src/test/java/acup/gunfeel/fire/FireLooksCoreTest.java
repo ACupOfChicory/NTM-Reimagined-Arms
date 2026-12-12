@@ -68,7 +68,8 @@ class FireLooksCoreTest {
     private static Map<String, double[]> arrays(Class<?> c) throws Exception {
         Map<String, double[]> m = new HashMap<>();
         for (Field f : c.getDeclaredFields())
-            if (Modifier.isStatic(f.getModifiers()) && f.getType() == double[].class) {
+            // CODE_*: the code's own numbers kept for the stream's damage (FireStreamWidth.…OfCode), not a setting
+            if (Modifier.isStatic(f.getModifiers()) && f.getType() == double[].class && !f.getName().startsWith("CODE_")) {
                 f.setAccessible(true);
                 m.put(f.getName(), (double[]) f.get(null));
             }

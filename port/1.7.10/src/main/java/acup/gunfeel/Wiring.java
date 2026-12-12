@@ -9,17 +9,25 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.compat.PortVersions;
 import acup.gunfeel.host.BlockTable;
+import acup.gunfeel.host.BulletBlocks;
 import acup.gunfeel.host.CapNow;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
 import acup.gunfeel.host.FinalShots;
+import acup.gunfeel.host.GamePause;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.HurtNow;
 import acup.gunfeel.host.Hurts;
 import acup.gunfeel.host.ItemTable;
+import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.NtmFeature;
+import acup.gunfeel.host.NtmGuns;
+import acup.gunfeel.host.PierceShots;
 import acup.gunfeel.host.Ports;
+import acup.gunfeel.host.ShotEffects;
+import acup.gunfeel.host.WorldEdit;
 import acup.gunfeel.host.Worlds;
+import acup.gunfeel.host.render.RenderPort;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
 /**
@@ -52,10 +60,62 @@ public final class Wiring implements Ports {
         put(HurtNow.class, new HurtNowPort());
         put(CapNow.class, new DamageCap.Reads());
         put(FinalShots.class, new BalanceFinal.Reads());
+        put(NtmGuns.class, new NtmGunsPort());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
+        var blocks = new BulletServer.Reads();
+        put(WorldEdit.class, blocks);
+        put(BulletBlocks.class, blocks);
+        put(ShotEffects.class, blocks);
+        put(NtmBullets.class, new NtmShots());
+        put(PierceShots.class, new PierceSteps.Reads());
+        put(ServerSettings.Follow.class, new RemoteShapes());
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: fire
+
+        // golf: gas, smoke
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
 
         // ---- the client's (hotel): arms, HUD, render
+        put(MainHand.class, new GameMainHand());
+        if (client) {
+            put(RenderPort.class, RenderPortClient.port());
+            put(GunAnimState.class, new NtmAnimState());
+            put(GamePause.class, new ClientPause());
+            put(Config.Reread.class, new PistolHoldReread());
+        }
+        // ---- AI and the bots (charlie)
+        // a mob's navigation, legs and look, its stance and turn (the mod's legs for an AI mob: ai.AiMoveControl)
+        put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
 
+        // ---- hitboxes, armour models (delta)
+
+        // ---- fire, smoke, gas (alpha)
+
+    }
+
+    // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept
+    private static volatile ClientChecks checks = ClientChecks.NONE;
+
+    /** The client's checks now: {@link ClientChecks#NONE} in the jar and on a dedicated server. */
+    public static ClientChecks checks() {
+        return checks;
+    }
+
+    static void checks(ClientChecks given) {
+        checks = java.util.Objects.requireNonNull(given);
     }
 
     /** The side Forge runs; without Forge (the tests) the server's. */

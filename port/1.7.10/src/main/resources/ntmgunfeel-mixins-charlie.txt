@@ -1,0 +1,4 @@
+# charlie (AI and the bots): its mixins, a line each: early|late common|client <class in mixins.early or mixins.late> (MixinLists)
+early common MixinAiMob
+early common MixinAiLivingBody
+early common MixinAiTurnSync

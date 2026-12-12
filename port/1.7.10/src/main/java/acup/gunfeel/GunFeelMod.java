@@ -4,11 +4,13 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.network.NetworkCheckHandler;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.launchwrapper.Launch;
@@ -37,13 +39,40 @@ public final class GunFeelMod {
         if (!(CoreServices.root() instanceof Wiring))
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
+        // ---- server side (golf)
+        BulletEvents.register();
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: fire
+
+        // golf: gas, smoke
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
+
+        // ---- base (foxtrot)
         Prone.register();
         DamageEvents.register();
+        TraceHooks.register();
+        // ---- hitboxes (delta)
+        ModelHitEvents.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
+            GunFeelClient.init();
             Prone.registerClient();
+            if (Feature.ARMS.on()) GripCommand.register();
         }
     }
 
@@ -52,15 +81,55 @@ public final class GunFeelMod {
         // ---- base (foxtrot)
         Net.register(HelloPayload.KIND, ServerSettingsPayload.KIND, TestLogPayload.KIND, Stances.KIND, Prone.ASK, Prone.STOOD);
         // ---- server side (golf)
+        Net.register(ShotPayload.KIND, BulletStopPayload.KIND);
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: fire
+
+        // golf: gas, smoke
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
 
         // ---- the client's (hotel)
 
+        // ---- AI and the bots (charlie)
+        Net.register(acup.gunfeel.ai.AiPose.KIND);
+        // (its sending to a player who starts to see a bot: an event, here till the part has a place of its own to start)
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
+
+        // ---- hitboxes, armour models (delta)
+        Net.register(ModelPosePayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
+
+        // ---- fire, smoke, gas (alpha)
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
     @NetworkCheckHandler
     public boolean remote(java.util.Map<String, String> mods, Side side) {
         return BuildInfo.VERSION.equals(mods.get(MODID));
+    }
+
+    // the server's commands (/gunfeel is a client's: GripCommand), for each server anew
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        // ---- base (foxtrot)
+
+        // ---- server side (golf)
+
+        // ---- AI and the bots (charlie)
+
+        // ---- fire, smoke, gas (alpha)
     }
 
     // dev runs (runServer): the file "checks" in the run folder names the checks to run once the server is up (classes of

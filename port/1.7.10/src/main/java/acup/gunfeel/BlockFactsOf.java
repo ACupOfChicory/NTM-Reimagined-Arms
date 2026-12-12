@@ -9,6 +9,7 @@ import java.util.TreeSet;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
@@ -104,7 +105,27 @@ public final class BlockFactsOf {
         return "?";
     }
 
-    // 26.2's tags that Materials and the bullet rules look at
+    // the ground's tags, which the AI tells a cave from a house by (AiBlockKinds); ores: the Ore Dictionary's too (oreTag)
+    private static void natural(TreeSet<String> tags, Block block) {
+        if (block == Blocks.stone) tags.add("minecraft:base_stone_overworld");
+        if (block == Blocks.netherrack) {
+            tags.add("minecraft:base_stone_nether");
+            tags.add("c:netherracks");
+        }
+        if (block == Blocks.dirt || block == Blocks.grass || block == Blocks.mycelium) tags.add("minecraft:dirt");
+        if (block == Blocks.sand) tags.add("minecraft:sand");
+        if (block == Blocks.snow || block == Blocks.snow_layer) tags.add("minecraft:snow");
+        if (block == Blocks.ice || block == Blocks.packed_ice) tags.add("minecraft:ice");
+        if (block == Blocks.hardened_clay || block == Blocks.stained_hardened_clay) tags.add("minecraft:terracotta");
+        if (block == Blocks.gravel) tags.add("c:gravels");
+        if (block == Blocks.sandstone) tags.add("c:sandstone/blocks");
+        if (block == Blocks.end_stone) tags.add("c:end_stones");
+        if (block == Blocks.obsidian) tags.add("c:obsidians");
+        // (a lit redstone ore is a block of its own, not in the dictionary)
+        if (block instanceof net.minecraft.block.BlockOre || block instanceof net.minecraft.block.BlockRedstoneOre) tags.add("c:ores");
+    }
+
+    // 26.2's tags that Materials, the bullet rules and the AI's kinds of block look at
     static TreeSet<String> tags(Block block, int meta) {
         TreeSet<String> tags = new TreeSet<String>();
         Material m = block.getMaterial();
@@ -127,6 +148,10 @@ public final class BlockFactsOf {
             if (block instanceof net.minecraft.block.BlockPane) tags.add("c:glass_panes");
             else if (block instanceof net.minecraft.block.BlockGlass || block instanceof net.minecraft.block.BlockStainedGlass) tags.add("c:glass_blocks");
         }
+        natural(tags, block);
+        if (block instanceof net.minecraft.block.BlockBed) tags.add("minecraft:beds");
+        if (block instanceof net.minecraft.block.BlockTrapDoor) tags.add("minecraft:trapdoors");
+        if (block instanceof net.minecraft.block.BlockWorkbench) tags.add("c:workbenches");
         try {
             if ("shovel".equals(block.getHarvestTool(meta))) tags.add("minecraft:mineable/shovel");
         } catch (RuntimeException e) {
@@ -158,6 +183,7 @@ public final class BlockFactsOf {
         if (ore.equals("treeLeaves")) return "minecraft:leaves";
         if (ore.startsWith("blockGlass")) return "c:glass_blocks";
         if (ore.startsWith("paneGlass")) return "c:glass_panes";
+        if (ore.startsWith("ore") && ore.length() > 3 && Character.isUpperCase(ore.charAt(3))) return "c:ores";
         if (ore.startsWith("block") && ore.length() > 5 && Character.isUpperCase(ore.charAt(5)))
             return "c:storage_blocks/" + snake(ore.substring(5));
         return null;

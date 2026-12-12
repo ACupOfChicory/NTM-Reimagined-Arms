@@ -59,6 +59,7 @@ public final class BaseCheck {
     public static void run(MinecraftServer server) {
         BaseCheck c = new BaseCheck(server.worldServerForDimension(0));
         c.blocks();
+        c.doors();
         c.rays();
         c.shapes();
         c.columns();
@@ -106,6 +107,20 @@ public final class BaseCheck {
         is("water", BlockTable.WATER_FLUID, table.fluidKind(BlockStates.number(Blocks.water, 0)));
         is("lava", BlockTable.OTHER_FLUID, table.fluidKind(BlockStates.number(Blocks.lava, 0)));
         is("open gate", BlockTable.GATE | BlockTable.BY_HAND | BlockTable.OPEN, table.doorState(BlockStates.number(Blocks.fence_gate, 4)));
+        Block ntmDoor = Block.getBlockFromName("hbm:tile.door_metal"), ntmHatch = Block.getBlockFromName("hbm:tile.trapdoor_steel");
+        is("NTM's door", BlockTable.DOOR | BlockTable.BY_HAND, table.doorState(BlockStates.number(ntmDoor, 0)));
+        is("NTM's open door", BlockTable.DOOR | BlockTable.BY_HAND | BlockTable.OPEN, table.doorState(BlockStates.number(ntmDoor, 4)));
+        is("iron door", BlockTable.DOOR, table.doorState(BlockStates.number(Blocks.iron_door, 0)));
+        is("NTM's trapdoor", BlockTable.HATCH | BlockTable.BY_HAND, table.doorState(BlockStates.number(ntmHatch, 0)));
+        tagged(table, Blocks.stone, "minecraft:base_stone_overworld", true);
+        tagged(table, Blocks.stonebrick, "minecraft:base_stone_overworld", false);
+        tagged(table, Blocks.grass, "minecraft:dirt", true);
+        tagged(table, Blocks.sand, "minecraft:sand", true);
+        tagged(table, Blocks.iron_ore, "c:ores", true);
+        tagged(table, Blocks.lit_redstone_ore, "c:ores", true);
+        tagged(table, Block.getBlockFromName("hbm:tile.ore_uranium"), "c:ores", true);
+        tagged(table, Blocks.iron_block, "c:ores", false);
+        tagged(table, Blocks.bed, "minecraft:beds", true);
         is("wool key", "minecraft:wool[meta=14]", table.key(BlockStates.number(Blocks.wool, 14)));
         is("slab volume", 0.5, table.facts(BlockStates.number(Blocks.stone_slab, 0)).collisionVolume());
         is("pane partial", false, table.fullCollision(BlockStates.number(Blocks.glass_pane, 0)));
@@ -115,6 +130,25 @@ public final class BaseCheck {
     }
 
     // rays over full cubes: the same block, face and place as the game's own ray
+    private void tagged(BlockTable table, Block b, String tag, boolean want) {
+        is(tag + " of " + Block.blockRegistry.getNameForObject(b), want, table.facts(BlockStates.number(b, 0)).tags().contains(tag));
+    }
+
+    // NTM's door opened as a bot opens it: both halves say so to the game, the lower one to core
+    private void doors() {
+        int x = x0 + 4, z = z0 + 4;
+        Block door = Block.getBlockFromName("hbm:tile.door_metal");
+        BlockTable table = CoreServices.load(BlockTable.class, null);
+        for (int half = 0; half < 2; half++) {
+            level.setBlock(x, Y - 1, z, Blocks.stone, 0, 2);
+            level.setBlock(x, Y, z, door, 0, 2);
+            level.setBlock(x, Y + 1, z, door, 8, 2);
+            CoreServices.load(acup.gunfeel.host.WorldEdit.class, null).openDoor(level, null, x, Y + half, z, view.state(x, Y + half, z), BlockTable.DOOR);
+            is("NTM's door opened by half " + half, BlockTable.DOOR | BlockTable.BY_HAND | BlockTable.OPEN, table.doorState(view.state(x, Y, z)));
+            for (int y = 1; y >= -1; y--) level.setBlock(x, Y + y, z, Blocks.air, 0, 2);
+        }
+    }
+
     private void rays() {
         Random r = new Random(5);
         List<int[]> put = new ArrayList<>();

@@ -1,1 +1,30 @@
 # golf (server side): its mixins, a line each: early|late common|client <class in mixins.early or mixins.late> (MixinLists)
+early common EntityRandomAccess
+late common MixinThrowableHit
+late common MixinBulletServer
+late common MixinRicochetSound
+
+# beams
+late common MixinBeamBlocks
+late common MixinBeamModelQuery
+late common MixinBeamTurretSight
+late common TurretMaxwellAccess
+late common MixinBeamMaxwell
+late common MixinBeamTauon
+late common MixinBeamTesla
+
+# blasts, spread, old bullets, hit marker
+
+# bullet shapes
+
+# ammunition, recipes
+
+# water
+
+# fire
+
+# gas, smoke
+
+# heat, nuclear, shock
+
+# GL-54

@@ -3,3 +3,34 @@
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
 mixin/MixinVanillaBack.java	balance.vanilla0	1.7.10 has no armour attribute and no toughness: the points a hit does not meet are left out where the game sums them, no toughness is taken off; the acid's corrosion takes its share of what any armour stopped, Forge's special armour too (FinalDamage)
+SpectatorGuns.java, mixin/MixinSpectatorGun.java	move	1.7.10 has no spectator mode (its game types are survival, creative and adventure): spectatorNoGuns has nobody to stop
+mixin/MixinItemGunBaseNT.java	base	the shot in the future: NTM 1.7.10 stamps a gun's last shot with the real time, not with the world's, so a new world leaves none behind; the recoil half of this mixin is the camera's recoil (NTM applies it in ModEventHandlerClient here, not in the gun)
+SpawnLerp.java, mixin/mc/MixinSpawnLerp.java, mixin/mc/VanillateEntityAccess.java	base	RenderManager.renderEntityStatic sets a just-added entity's previous position itself, and there is no Flywheel (CrankShaft's Vanillate) to draw past it
+GpuInstancerModel.java, GpuPoseAccess.java, VanillatePose.java, mixin/MixinGpuEntityGeometry.java, mixin/mc/MixinGpuInstancerModel.java, mixin/mc/MixinGpuPoseShadow.java	base	the poses of mobs that Flywheel and Vanillate draw on the GPU: neither is on 1.7.10, every mob is drawn by its own model
+mixin/mc/MixinFlywheelFrame.java	base	a measure of Flywheel's frame (Perf): there is no Flywheel on 1.7.10
+mixin/mc/MixinSodiumRebuilds.java	base	a stand's count of the sections 26.2's Sodium builds again, nothing in the game: 1.7.10 has no such Sodium (Angelica's renderer has classes of its own)
+SleepingCasing.java, mixin/CasingInstanceAccess.java	base	NTM 1.7.10 has no particle group for its casings (com.hbm.particle.CasingParticleGroup): each is a particle that draws itself
+ModRegistrar.java	base	the mod's namespace in NTM's registrar (NeoForgeRegistrar): 1.7.10's items are registered with Forge's GameRegistry, no one subscribes
+McApi.java	base	the names that differ between 26.2 and 1.21.1 in one source: this port's code calls 1.7.10's own
+
+# golf: beams
+BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
+
+# golf: blasts, spread, old bullets, hit marker
+
+# golf: bullet shapes
+
+# golf: ammunition, recipes
+
+# golf: water
+
+# golf: fire
+
+# golf: gas, smoke
+
+# golf: heat, nuclear, shock
+
+# golf: GL-54
+mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
+mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
+mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
