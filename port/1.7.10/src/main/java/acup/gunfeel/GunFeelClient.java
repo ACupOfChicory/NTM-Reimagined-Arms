@@ -36,6 +36,8 @@ public final class GunFeelClient {
     static void init() {
         Config.poll();
         FMLCommonHandler.instance().bus().register(new GunFeelClient());
+        // the model hitboxes, F3+B, the player's own hits (K3)
+        ModelHitClientEvents.register();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */

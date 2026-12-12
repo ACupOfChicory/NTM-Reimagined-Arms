@@ -15,3 +15,15 @@ late client MixinHbmAnimations
 late client MixinItemRenderWeaponBase
 late client MixinModEventHandlerClient
 late client MixinWavefrontParts
+# the model hitboxes on the client, F3+B's view of them, a gun's hit without the view's tilt (K3)
+early client DownloadedTextureAccess
+early client MixinEntitiesPass
+early client MixinForgeMeshHits
+early client MixinGunHitTilt
+early client MixinHurtStatus
+early client MixinLivingModelHits
+early client MixinModelHitboxDebug
+early client MixinModelPart
+early client MixinTextureManager
+early client ModelBoxAccess
+late client MixinNtmMeshHits

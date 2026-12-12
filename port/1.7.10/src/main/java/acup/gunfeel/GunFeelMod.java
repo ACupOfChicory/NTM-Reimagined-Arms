@@ -38,6 +38,8 @@ public final class GunFeelMod {
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
         Prone.register();
+        // ---- hitboxes (delta)
+        ModelHitEvents.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
@@ -54,7 +56,11 @@ public final class GunFeelMod {
         // ---- server side (golf)
 
         // ---- the client's (hotel)
+        // the model hitboxes' shapes, what the player's own bullets met (K3)
+        Net.register(ModelMeshPayload.KIND, HitReportPayload.KIND);
 
+        // ---- hitboxes, armour models (delta)
+        Net.register(ModelPosePayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

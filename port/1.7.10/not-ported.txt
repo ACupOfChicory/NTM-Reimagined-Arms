@@ -2,3 +2,12 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+MobObjPose.java, ModelPoseLayout.java, mixin/MixinMobModelHits*, mixin/GlyphidGeometryAccess*	model hitboxes	a mob's pose out of Flywheel's and Vanillate's instances: 1.7.10 draws every mob itself, its pose is taken there (ModelPoseCapture)
+ModelHitState.java, mixin/mc/MixinModelHitState*	model hitboxes	1.7.10 has no render states: the renderer is given the mob
+mixin/mc/ModelPartAccess*	model hitboxes	a ModelRenderer's cubes and children are public; a cube's faces: ModelBoxAccess
+mixin/MixinWholeModelGuns*	arms	NTM 1.7.10's loaders have the same four methods for every gun: MixinWavefrontParts
+mixin/mc/MixinDragonModelHit*	model hitboxes	RenderDragon is a RendererLivingEntity: MixinLivingModelHits
+SkinLayerGeometry.java	model hitboxes	the mod 3D Skin Layers is not there for 1.7.10
+ModelBodyGeometry.java	model hitboxes	its cases are mobs 1.7.10 has not (the breeze's wind); the slime's shell is ModelPoseCapture's
+ParticleStand*	stands	the stands are 1.7.10's own (src/dev)
+NtmMeshHits.java	model hitboxes	a block a mob wears or carries (the enderman's, a mooshroom's mushrooms) is not in its hitbox
