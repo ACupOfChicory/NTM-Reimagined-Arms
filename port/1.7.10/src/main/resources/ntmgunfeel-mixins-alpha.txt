@@ -3,3 +3,12 @@ late common MistAccess
 late common MixinChemthrowerCloud
 late common MixinGasCorrosion
 late common MixinPhosgeneCreeper
+late common MixinStickyFuelHit
+late common MixinFlamerImpact
+late common MixinDaybreakerFire
+late common MixinFireOver
+late common MixinWp40mm
+late common MixinWpRocket
+late common MixinWpGrenade
+late common MixinWpHimars
+late common MixinWpArtillery

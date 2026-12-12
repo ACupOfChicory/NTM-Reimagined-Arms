@@ -85,7 +85,7 @@ late client MixinMiniNukeFx
 late client MixinMiniNukeTorex
 # fire (K4)
 early client MixinEntityFireLook
-early client MixinFireBlockChange
+early common MixinFireBlockChange
 early client MixinFireLight
 early client MixinFireLightSlice
 early client MixinLavaTrail

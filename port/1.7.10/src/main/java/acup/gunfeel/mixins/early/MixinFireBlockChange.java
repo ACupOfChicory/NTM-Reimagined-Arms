@@ -15,8 +15,8 @@ import net.minecraft.block.Block;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
-// every block of the client's level set one by one (the server's packets, the player's own): FireBlockWatch. A whole
-// chunk come at once is not, as on 26.2
+// every block of a level set one by one (the server's own changes; on the client the server's packets, the player's
+// own): FireBlockWatch. A whole chunk come at once is not, as on 26.2
 @Mixin(Chunk.class)
 public abstract class MixinFireBlockChange {
     @Shadow

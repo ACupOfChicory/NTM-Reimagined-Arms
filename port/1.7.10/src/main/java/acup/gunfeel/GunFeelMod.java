@@ -81,6 +81,9 @@ public final class GunFeelMod {
         // ---- fire, smoke, gas (alpha)
         acup.gunfeel.smoke.SmokeNet.register();
         acup.gunfeel.gas.GasSetup.register();
+        acup.gunfeel.fire.StickyFuel.register();
+        acup.gunfeel.fire.FireLumps.register();
+        acup.gunfeel.fire.FireSupport.register();
         payloads();
         Net.init();
         CompatRange.init();
