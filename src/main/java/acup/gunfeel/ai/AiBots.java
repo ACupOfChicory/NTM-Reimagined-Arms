@@ -277,7 +277,11 @@ public final class AiBots {
         // core's AiBotsBase.sound: who made it and who hears it; here what the game says of the sound
         if (!AiBotsBase.anyBots(level)) return;
         switch (source) {
+            //? if >=26 {
             case MUSIC, RECORDS, AMBIENT, WEATHER, UI, VOICE -> {
+            //?} else {
+            /*case MUSIC, RECORDS, AMBIENT, WEATHER, VOICE -> {
+            *///?}
                 return;
             }
             default -> {
@@ -286,7 +290,11 @@ public final class AiBots {
         // a quiet sound (a step plays at 0.15) does not carry as far as the game lets players hear it
         double range = sound.value().getRange(volume) * (volume < 1 ? Math.sqrt(volume) : 1);
         AiBotsBase.sound(level, x, y, z, volume, range, source == SoundSource.NEUTRAL || source == SoundSource.HOSTILE,
+                //? if >=26 {
                 soundTrace != null ? sound.value().location().toString() : null);
+                //?} else {
+                /*soundTrace != null ? sound.value().getLocation().toString() : null);
+                *///?}
     }
 
     /** the bench: time spent finding whether a creature nobody fights made a sound, ns (core's) */

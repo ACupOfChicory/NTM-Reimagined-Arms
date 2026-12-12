@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.host.EntityView;
@@ -11,7 +12,7 @@ public final class AiSupply extends AiSupplyBase {
     }
 
     private static final Staff<AiBot, AiSoldier> STAFF = new Staff<>() {
-        @Override public int @Nullable [] readStock(AiBot b) { return b.mob.getPersistentData().getIntArray(STOCK_KEY).orElse(null); }
+        @Override public int @Nullable [] readStock(AiBot b) { return McApi.intArrayOr(b.mob.getPersistentData(), STOCK_KEY, null); }
         @Override public void writeStock(AiBot b, int[] stock) { b.mob.getPersistentData().putIntArray(STOCK_KEY, stock); }
         @Override public @Nullable AiBot target(AiBot b) { return b.supplyTo; }
         @Override public void target(AiBot b, @Nullable AiBot to) { b.supplyTo = to; }

@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 
 import acup.gunfeel.GameRandoms;
@@ -22,7 +23,7 @@ public final class AiRoles {
             if (word == null) b.mob.getPersistentData().remove(AiRole.ROLE_KEY);
             else b.mob.getPersistentData().putString(AiRole.ROLE_KEY, word);
         }
-        @Override public String stored(AiBot b) { return b.mob.getPersistentData().getString(AiRole.ROLE_KEY).orElse(null); }
+        @Override public String stored(AiBot b) { return McApi.stringOr(b.mob.getPersistentData(), AiRole.ROLE_KEY, null); }
         @Override public boolean supplyOn() { return AiSupply.on(); }
         @Override public float supplyShare() { return AiSupply.share(); }
         @Override public boolean medicOn() { return AiMedic.on(); }

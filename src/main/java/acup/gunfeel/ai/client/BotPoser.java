@@ -167,7 +167,11 @@ public final class BotPoser extends BotPoserCore {
 
     private static BotBones bone(ModelPart part) {
         PartPose d = part.getInitialPose();
+        //? if >=26 {
         return new BotBones(d.x(), d.y(), d.z(), d.xRot(), d.yRot(), d.zRot(), d.xScale(), d.yScale(), d.zScale());
+        //?} else {
+        /*return new BotBones(d.x, d.y, d.z, d.xRot, d.yRot, d.zRot, 1F, 1F, 1F);
+        *///?}
     }
 
     static void read(Parts p) {

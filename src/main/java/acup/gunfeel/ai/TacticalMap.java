@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -28,7 +29,7 @@ public final class TacticalMap extends TacticalMapBase {
     private final ConcurrentLinkedQueue<BlockPos> offThread = new ConcurrentLinkedQueue<>();
 
     private TacticalMap(ServerLevel level) {
-        super(level.getMinSectionY(), level.getMaxSectionY());
+        super(McApi.minSectionY(level), McApi.maxSectionY(level));
         this.level = level;
     }
 

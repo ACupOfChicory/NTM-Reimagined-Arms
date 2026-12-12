@@ -20,7 +20,11 @@ public final class BotAnimator extends BotAnimatorBase {
     public static Frame frame(LivingEntity e, AiPose pose, long gameTime, float partial, boolean crouching) {
         Seen s = SEEN.get();
         s.tickCount = e.tickCount;
+        //? if >=26 {
         s.yRot = e.getInterpolation().yRot();
+        //?} else {
+        /*s.yRot = e.lerpTargetYRot();
+        *///?}
         s.headSent = headSent(e);
         s.yBodyRotO = e.yBodyRotO;
         s.yBodyRot = e.yBodyRot;

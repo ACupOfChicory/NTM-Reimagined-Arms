@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -12,7 +13,7 @@ public final class LiveVoxels extends LiveVoxelsBase implements LiveVoxelsBase.S
     private final ServerLevel level;
 
     public LiveVoxels(ServerLevel level) {
-        super(level.getMinY(), level.getMaxY());
+        super(McApi.minY(level), McApi.maxY(level));
         this.level = level;
     }
 

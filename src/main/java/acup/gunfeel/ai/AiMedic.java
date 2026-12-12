@@ -17,7 +17,11 @@ public final class AiMedic extends AiMedicBase {
     }
 
     private static final Staff<AiBot, AiSoldier> STAFF = new Staff<>() {
+        //? if >=26 {
         @Override public @Nullable Integer keptKits(AiBot b) { return b.mob.getPersistentData().getInt(KITS_TAG).orElse(null); }
+        //?} else {
+        /*@Override public @Nullable Integer keptKits(AiBot b) { return b.mob.getPersistentData().contains(KITS_TAG, net.minecraft.nbt.Tag.TAG_ANY_NUMERIC) ? b.mob.getPersistentData().getInt(KITS_TAG) : null; }
+        *///?}
         @Override public void keepKits(AiBot b, int kits) { b.mob.getPersistentData().putInt(KITS_TAG, kits); }
         @Override public void heal(Body patient, float amount) { ((LivingEntity) EntityBody.entity(patient)).heal(amount); }
         @Override public boolean free(AiBot b, long tick) { return AiSupply.free(b, tick); }

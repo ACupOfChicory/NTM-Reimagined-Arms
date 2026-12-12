@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -51,7 +52,7 @@ public final class AiCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        var root = Commands.literal("armsai").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        var root = Commands.literal("armsai").requires(McApi.gameMasters());
         root.then(Commands.literal("debug").executes(c -> debug(c, 16))
                 .then(Commands.argument("radius", IntegerArgumentType.integer(4, 48))
                         .executes(c -> debug(c, IntegerArgumentType.getInteger(c, "radius"))))
@@ -128,7 +129,11 @@ public final class AiCommand {
     private static int dump(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         int radius = AiDebug.roomsRadius(p);
+        //? if >=26 {
         java.util.List<String> lines = AiDebug.dump(TacticalMap.of(p.level()), p.blockPosition(), radius < 0 ? 24 : radius);
+        //?} else {
+        /*java.util.List<String> lines = AiDebug.dump(TacticalMap.of(p.serverLevel()), p.blockPosition(), radius < 0 ? 24 : radius);
+        *///?}
         for (String line : lines) acup.gunfeel.DebugLog.LOGGER.info("armsai rooms: " + line);
         c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.dumpFirst(lines)), false);
         c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.dumpMore(lines.size())), false);
