@@ -367,6 +367,8 @@ dependencies {
     compileOnly("org.jspecify:jspecify:1.0.0")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    // the tests read the built classes (ClientClasses)
+    testImplementation("org.ow2.asm:asm:9.10.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -376,6 +378,8 @@ neoForge {
         // no decompiling and recompiling Minecraft: the mod only compiles against it
         setDisableRecompilation(true)
     }
+    // the node's tests may name Minecraft's and NeoForge's classes
+    addModdingDependenciesTo(sourceSets.test.get())
     mods {
         register(property("mod.id") as String) {
             sourceSet(sourceSets.main.get())
