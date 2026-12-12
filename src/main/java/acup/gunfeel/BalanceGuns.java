@@ -115,9 +115,15 @@ public final class BalanceGuns extends BalanceGunsBase {
             LOGGER.warn("The balance's gun table: no numbers for {} with config {}", gun, ((BulletConfig) ammo).id, error);
         }
         @Override public Object gun(String name) {
-            return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "gun_" + name));
+            return McApi.value(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath("hbm", "gun_" + name));
         }
-        @Override public boolean bound(Object item) { return ((Item) item).builtInRegistryHolder().areComponentsBound(); }
+        @Override public boolean bound(Object item) {
+            //? if >=26 {
+            return ((Item) item).builtInRegistryHolder().areComponentsBound();
+            //?} else {
+            /*return ((Item) item).builtInRegistryHolder().isBound(); // 1.21.1: an item's components are its own from the start
+            *///?}
+        }
         @Override public int configCount(Object gun) { return ((ItemGunBaseNT) gun).getConfigCount(); }
         @Override public Object[] receivers(Object gun, Object stack, int index) {
             return ((ItemGunBaseNT) gun).getConfig((ItemStack) stack, index).getReceivers((ItemStack) stack);
