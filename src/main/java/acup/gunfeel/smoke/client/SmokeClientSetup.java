@@ -25,7 +25,11 @@ public final class SmokeClientSetup {
     public static void init(IEventBus modBus) {
         SmokeRender.register(modBus);
         modBus.addListener(RegisterGuiLayersEvent.class,
+                //? if >=26 {
                 e -> e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Identifier.fromNamespaceAndPath("ntmgunfeel", "smoke"), SmokeFog::layer));
+                //?} else {
+                /*e -> e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Identifier.fromNamespaceAndPath("ntmgunfeel", "smoke"), (g, delta) -> SmokeFog.layer(com.hbm.backport.client.gui.GuiGraphicsExtractor.of(g), delta)));
+                *///?}
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             SmokeClient.tick();
             SmokeAtlas.update();
@@ -40,14 +44,29 @@ public final class SmokeClientSetup {
             long now = System.nanoTime();
             float seconds = lastFrame == 0L ? 0.016F : Math.min(0.25F, (now - lastFrame) / 1e9F);
             lastFrame = now;
+            //? if >=26 {
             SmokeFog.frame(Minecraft.getInstance().gameRenderer.mainCamera(), seconds);
+            //?} else {
+            /*SmokeFog.frame(Minecraft.getInstance().gameRenderer.getMainCamera(), seconds);
+            *///?}
         });
         NeoForge.EVENT_BUS.addListener(ViewportEvent.RenderFog.class, SmokeFog::fog);
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFogColor.class, SmokeFog::color);
+        // 1.21.1: one RenderLevelStageEvent, its stages; the slices after the translucent terrain
+        //? if >=26 {
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterOpaqueFeatures.class, SmokeRender::afterOpaque);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterWeather.class, SmokeRender::afterWeather);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterLevel.class, e -> SmokeRender.frame());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, SmokeSlices::submit);
+        //?} else {
+        /*NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
+            var stage = e.getStage();
+            if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) SmokeRender.afterOpaque(e);
+            else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) SmokeSlices.submit(e);
+            else if (stage == RenderLevelStageEvent.Stage.AFTER_WEATHER) SmokeRender.afterWeather(e);
+            else if (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) SmokeRender.frame();
+        });
+        *///?}
     }
 
     // The atlas, the depth copy, the target and the rest take video memory (tens of megabytes on a 4K screen) whether or not

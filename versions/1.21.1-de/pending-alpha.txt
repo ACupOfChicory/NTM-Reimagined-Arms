@@ -54,11 +54,6 @@ shock/ShockAmmo.java	111	Identifier
 shock/client/ShockCanvas.java	66	rewrite
 shock/client/ShockClient.java	163	Identifier
 shock/client/ShockHud.java	206	rewrite
-smoke/client/SmokeAtlas.java	83	rewrite
-smoke/client/SmokeClientSetup.java	83	Identifier
-smoke/client/SmokeFog.java	81	rewrite
-smoke/client/SmokeRender.java	950	rewrite
-smoke/client/SmokeSlices.java	119	rewrite
 water/WaterBlast.java	146	as is
 water/WaterBlastPayload.java	50	Identifier
 water/WaterClasses.java	85	as is

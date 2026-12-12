@@ -8,7 +8,9 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if >=26 {
 import net.minecraft.client.renderer.fog.FogData;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -38,7 +40,11 @@ public final class SmokeFog {
         float d = 0F;
         var level = Minecraft.getInstance().level;
         if (all != null && !all.isEmpty() && level != null) {
+            //? if >=26 {
             Vec3 p = camera.position();
+            //?} else {
+            /*Vec3 p = camera.getPosition();
+            *///?}
             d = F.at(all, level.getGameTime(), p.x, p.y, p.z);
             if (d > 0F) F.light = SmokeLight.brightness(level, BlockPos.containing(p));
         }
@@ -49,6 +55,8 @@ public final class SmokeFog {
     public static void fog(ViewportEvent.RenderFog e) {
         float k = F.amount();
         if (k <= 0F) return;
+        // 1.21.1: one fog a time (the terrain, the sky), its planes taken only from a cancelled event
+        //? if >=26 {
         FogData f = e.getFogData();
         f.environmentalStart = SmokeFogBase.close(f.environmentalStart, 0F, k);
         f.environmentalEnd = SmokeFogBase.close(f.environmentalEnd, 1.5F, k);
@@ -56,6 +64,11 @@ public final class SmokeFog {
         f.renderDistanceEnd = SmokeFogBase.close(f.renderDistanceEnd, 1.5F, k);
         f.skyEnd = SmokeFogBase.close(f.skyEnd, 1.5F, k);
         f.cloudEnd = SmokeFogBase.close(f.cloudEnd, 1.5F, k);
+        //?} else {
+        /*e.setNearPlaneDistance(SmokeFogBase.close(e.getNearPlaneDistance(), 0F, k));
+        e.setFarPlaneDistance(SmokeFogBase.close(e.getFarPlaneDistance(), 1.5F, k));
+        e.setCanceled(true);
+        *///?}
     }
 
     @Hook(HookPoint.SMOKE_FOG)
