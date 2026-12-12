@@ -107,6 +107,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     // the place being drawn, the intent whose drawers run there, and its frame
     private int place, drawing;
     private MultiBufferSource localBuffers;
+    private com.hbm.backport.client.core.SubmitNodeCollector localCollector;
     private PoseStack localPose;
     private Matrix4f view, pulled;
     private float pulledBy;
@@ -162,7 +163,9 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     record Instanced(Supplier<ShaderInstance> shader, Supplier<RenderType> type, String uniform, int block) {
     }
 
-    private final Writer queueWriter = new Writer(), passWriter = new Writer();
+    private final Writer queueWriter = new Writer(), passWriter = new Writer(), collectedWriter = new Writer();
+    // a part as DE's collector draws it, made when the part is: a collector may draw it later than it was queued
+    private final List<com.hbm.backport.client.core.SubmitNodeCollector.CustomGeometryRenderer> partRenderers = new ArrayList<>();
     private final FillWriter fillWriter = new FillWriter();
     private static final PoseStack.Pose IDENTITY = new PoseStack().last();
 
@@ -171,6 +174,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         instanced.add(null);
         buffers.add(null);
         parts.add(null);
+        partRenderers.add(null);
     }
 
     // ---- the places
@@ -210,6 +214,17 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         p.drawing = Intent.QUEUE;
         try { drawer.draw(p); }
         finally { p.localBuffers = null; p.localPose = null; p.place = 0; p.drawing = 0; }
+    }
+
+    /** DE's collector (its backport of 26.2's SubmitNodeCollector, the first person's) and pose: 26.2's submitAt with them */
+    public static void submitAt(com.hbm.backport.client.core.SubmitNodeCollector collector, PoseStack pose, Drawer drawer) {
+        RenderPort1211 p = INSTANCE;
+        p.at(LOCAL, Vec3.ZERO, 0, null);
+        p.localCollector = collector;
+        p.localPose = pose;
+        p.drawing = Intent.QUEUE;
+        try { drawer.draw(p); }
+        finally { p.localCollector = null; p.localPose = null; p.place = 0; p.drawing = 0; }
     }
 
     /** AFTER_BLOCK_ENTITIES (26.2: AfterOpaqueFeatures), before what was queued is drawn */
@@ -349,6 +364,8 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         return switch (spec.name()) {
             case "debug_quads" -> RenderType.debugQuads();
             case "ntmgunfeel_water_ring" -> HoleRender.waterRing(spec);
+            // GL-54's laser in the hand: 26.2's RenderTypes.entityTranslucent of NTM's white
+            case "ntmgunfeel_gl54_laser_item" -> RenderType.entityTranslucent(com.hbm.client.render.RenderTextures.WHITE);
             default -> HoleRender.of(spec);
         };
     }
@@ -407,6 +424,12 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     @Override
     public int part(Part part) {
         parts.add(part);
+        partRenderers.add((pose, vc) -> {
+            collectedWriter.pose = pose;
+            collectedWriter.vc = vc;
+            try { part.write(collectedWriter); }
+            finally { collectedWriter.vc = null; collectedWriter.pose = null; }
+        });
         return parts.size() - 1;
     }
 
@@ -617,6 +640,10 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     @Override
     public void queue(int material, int part, int room) {
         RenderType type = materials.get(material);
+        if (place == LOCAL && localCollector != null) {
+            localCollector.submitCustomGeometry(localPose, type, partRenderers.get(part));
+            return;
+        }
         if (place == LOCAL) {
             queueWriter.pose = localPose.last();
             queueWriter.vc = localBuffers.getBuffer(type);
