@@ -1,5 +1,6 @@
 package acup.gunfeel.mixins.early;
 
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
@@ -9,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import acup.gunfeel.ai.AiMob;
+import acup.gunfeel.ai.AiPose;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.ai.EntityJumpHelper;
 import net.minecraft.entity.ai.EntityMoveHelper;
@@ -29,6 +31,8 @@ public abstract class MixinAiMob implements AiMob {
     private PathNavigate navigator;
     @Unique
     private boolean gunfeel$ai;
+    @Unique
+    private @Nullable AiPose gunfeel$pose;
 
     @Override
     public void gunfeel$setAi(boolean on) {
@@ -53,6 +57,16 @@ public abstract class MixinAiMob implements AiMob {
     @Override
     public void gunfeel$setNavigator(PathNavigate n) {
         navigator = n;
+    }
+
+    @Override
+    public @Nullable AiPose gunfeel$pose() {
+        return gunfeel$pose;
+    }
+
+    @Override
+    public void gunfeel$setPose(AiPose p) {
+        gunfeel$pose = p;
     }
 
     @Inject(method = "isAIEnabled", at = @At("HEAD"), cancellable = true)
