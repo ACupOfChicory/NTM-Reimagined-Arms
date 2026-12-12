@@ -5,7 +5,6 @@
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 ClientHits.java	242	as is
 DragonModelParts.java	17	rewrite
-EntityBody.java	195	as is
 EntityBodyControl.java	179	as is
 GpuModelHits.java	203	as is
 GunHitClient.java	52	rewrite
