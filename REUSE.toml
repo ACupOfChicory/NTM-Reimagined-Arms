@@ -11,7 +11,7 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 
 # Notices about other people's work: our text, whatever license the text quotes.
 [[annotations]]
-path = "third-party/**"
+path = ["third-party/**", "port/*/third-party/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 ACupOfChicory"
 SPDX-License-Identifier = "GPL-3.0-or-later"
@@ -22,6 +22,7 @@ path = [
     "third-party/ntm-LGPL-3.0.txt",
     "third-party/superb-warfare-GPL-3.0.txt",
     "third-party/tacz-GPL-3.0.txt",
+    "port/1.7.10/third-party/jvmdowngrader-LGPL-2.1.txt",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "Free Software Foundation, Inc. <https://fsf.org/>"
@@ -34,6 +35,10 @@ path = [
     "gradle/wrapper/gradle-wrapper.properties",
     "gradlew",
     "gradlew.bat",
+    "port/*/gradle/wrapper/gradle-wrapper.jar",
+    "port/*/gradle/wrapper/gradle-wrapper.properties",
+    "port/*/gradlew",
+    "port/*/gradlew.bat",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2015 the original authors"

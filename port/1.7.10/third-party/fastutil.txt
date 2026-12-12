@@ -1,0 +1,10 @@
+fastutil
+https://fastutil.di.unimi.it
+Версия: 8.5.18 (it.unimi.dsi:fastutil:8.5.18)
+Copyright (C) 2002-2025 Sebastiano Vigna
+
+Общий код мода хранит числа в коллекциях fastutil, в Minecraft 1.7.10 их нет. Нужные моду классы
+лежат в jar под acup/gunfeel/shadow/it/unimi/dsi/fastutil/. Изменения: сборка перенесла их в этот
+пакет; исходный код не менялся.
+
+Лицензия: Apache License 2.0, текст — в Apache-2.0.txt рядом.
