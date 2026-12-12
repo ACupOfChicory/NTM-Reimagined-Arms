@@ -37,6 +37,7 @@ public final class GunFeelMod {
         if (!(CoreServices.root() instanceof Wiring))
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
+        BulletEvents.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) ServerSettingsClient.init();
@@ -47,6 +48,7 @@ public final class GunFeelMod {
         // ---- base (foxtrot)
         Net.register(HelloPayload.KIND, ServerSettingsPayload.KIND, TestLogPayload.KIND);
         // ---- server side (golf)
+        Net.register(ShotPayload.KIND, BulletStopPayload.KIND);
 
         // ---- the client's (hotel)
 

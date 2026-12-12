@@ -11,6 +11,9 @@ import com.hbm.entity.projectile.EntityThrowableNT;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import acup.gunfeel.BlockHit;
+import acup.gunfeel.BulletServer;
+import acup.gunfeel.PaidBlocks;
 import acup.gunfeel.Rng;
 import acup.gunfeel.Trace;
 import acup.gunfeel.mixins.early.EntityRandomAccess;
@@ -21,7 +24,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 /**
- * Server: point-blank hits (26.2: MixinThrowableHit). NTM's bullet starts a little in front of the shooter's eyes: what
+ * Server: an NTM bullet's path through blocks is ours (BulletServer.clip), and point-blank hits (26.2: MixinThrowableHit). NTM's bullet starts a little in front of the shooter's eyes: what
  * stands between the eyes and the muzzle is not met, and a bullet goes through a wall its shooter leans on. On the
  * bullet's first tick its path starts at the shooter's eyes (blocks and mobs in between count). A path starting inside a
  * mob's hitbox hits it there: the game's calculateIntercept gives the far side it comes out of (26.2's AABB.clip
@@ -38,11 +41,17 @@ public abstract class MixinThrowableHit {
         if (Trace.ON && !self.worldObj.isRemote) ((EntityRandomAccess) self).gunfeel$rand().setSeed(Rng.spread());
     }
 
+    /** the blocks this bullet already paid for */
+    @Unique private final PaidBlocks gunfeel$paid = new PaidBlocks();
+
     @WrapOperation(method = "onUpdate", remap = true, at = @At(value = "INVOKE", remap = true,
             target = "Lnet/minecraft/world/World;func_147447_a(Lnet/minecraft/util/Vec3;Lnet/minecraft/util/Vec3;ZZZ)Lnet/minecraft/util/MovingObjectPosition;"))
     private MovingObjectPosition gunfeel$blocks(World world, Vec3 from, Vec3 to, boolean liquids, boolean noBox, boolean last,
             Operation<MovingObjectPosition> original) {
-        return original.call(world, (Object) this instanceof EntityBulletBaseMK4 ? gunfeel$start(from) : from, to, liquids, noBox, last);
+        if (world.isRemote || !((Object) this instanceof EntityBulletBaseMK4 bullet)) return original.call(world, from, to, liquids, noBox, last);
+        // through the blocks that do not stop a bullet, piercing what it can (BulletServer); NTM takes a miss as null
+        BlockHit hit = BulletServer.clip(bullet, world, gunfeel$start(from), to, gunfeel$paid);
+        return hit.miss() ? null : hit;
     }
 
     @WrapOperation(method = "onUpdate", remap = true, at = @At(value = "INVOKE", remap = true,
@@ -66,7 +75,7 @@ public abstract class MixinThrowableHit {
         if (shooter == null) return from;
         // only a bullet fired from the shooter's gun; one spawned elsewhere (Shredder's plasma drops at the beam's
         // end) starts where it is
-        Vec3 eye = Vec3.createVectorHelper(shooter.posX, shooter.posY + shooter.getEyeHeight(), shooter.posZ);
+        Vec3 eye = BulletServer.eyes(shooter);
         return eye.squareDistanceTo(from) < 9.0 ? eye : from;
     }
 }
