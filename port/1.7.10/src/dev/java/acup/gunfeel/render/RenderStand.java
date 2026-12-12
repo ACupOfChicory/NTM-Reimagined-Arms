@@ -112,9 +112,11 @@ public final class RenderStand {
     }
 
     private void gun(EntityPlayerMP p) {
-        if (wait == 2) p.inventory.setInventorySlotContents(0, new ItemStack((Item) Item.itemRegistry.getObject("hbm:item.gun_" + SCENES[scene])));
+        // (the server's ticks and the client's counter do not meet at each number)
+        Item gun = (Item) Item.itemRegistry.getObject("hbm:item.gun_" + SCENES[scene]);
         ItemStack held = p.inventory.getStackInSlot(0);
-        if (wait == 81 && held != null) ItemGunBaseNT.setIsAiming(held, true);
+        if (wait >= 2 && wait < 60 && (held == null || held.getItem() != gun)) p.inventory.setInventorySlotContents(0, held = new ItemStack(gun));
+        if (wait > 81 && held != null && !ItemGunBaseNT.getIsAiming(held)) ItemGunBaseNT.setIsAiming(held, true);
     }
 
     private static void build(World w) {
