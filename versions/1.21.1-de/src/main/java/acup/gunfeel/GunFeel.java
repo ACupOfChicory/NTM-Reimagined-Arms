@@ -70,6 +70,12 @@ public final class GunFeel {
                 acup.gunfeel.water.SunkBullets.submit(level, cam);
             });
         }
+        // charlie's: the GL-54's fragments' streaks after the tracers, at AFTER_BLOCK_ENTITIES (26.2's
+        // SubmitCustomGeometryEvent), as the shared init has them
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && acup.gunfeel.compat.Feature.GL54.on())
+                acup.gunfeel.gl54.frag.FragFx.submit(e);
+        });
         // echo's: the off hand under a gun held in both hands, the wall's state on joining, as the shared init has them
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderHandEvent.class, GunFeel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {
@@ -86,6 +92,7 @@ public final class GunFeel {
                 acup.gunfeel.Tracers.clear();
                 acup.gunfeel.water.WaterFx.clear();
             }
+            acup.gunfeel.gl54.frag.FragFx.clear();
             CasingInstances.leave();
             ArmorInstances.leave();
         });
