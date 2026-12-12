@@ -13,7 +13,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import acup.gunfeel.BlockHit;
 import acup.gunfeel.BulletServer;
+import acup.gunfeel.ClientHits;
+import acup.gunfeel.ClientHitsBase;
+import acup.gunfeel.ModelAABB;
 import acup.gunfeel.PaidBlocks;
+import acup.gunfeel.PosLong;
 import acup.gunfeel.Rng;
 import acup.gunfeel.Trace;
 import acup.gunfeel.mixins.early.EntityRandomAccess;
@@ -50,7 +54,11 @@ public abstract class MixinThrowableHit {
             Operation<MovingObjectPosition> original) {
         if (world.isRemote || !((Object) this instanceof EntityBulletBaseMK4 bullet)) return original.call(world, from, to, liquids, noBox, last);
         // through the blocks that do not stop a bullet, piercing what it can (BulletServer); NTM takes a miss as null
-        BlockHit hit = BulletServer.clip(bullet, world, gunfeel$start(from), to, gunfeel$paid);
+        Vec3 start = gunfeel$start(from);
+        BlockHit hit = BulletServer.clip(bullet, world, start, to, gunfeel$paid);
+        // the stand: the blocks a player's bullet went through
+        if (ClientHitsBase.standLog)
+            gunfeel$paid.forEach(p -> ClientHits.standPierced(bullet, PosLong.blockX(p), PosLong.blockY(p), PosLong.blockZ(p), start));
         return hit.miss() ? null : hit;
     }
 
@@ -58,6 +66,8 @@ public abstract class MixinThrowableHit {
             target = "Lnet/minecraft/util/AxisAlignedBB;calculateIntercept(Lnet/minecraft/util/Vec3;Lnet/minecraft/util/Vec3;)Lnet/minecraft/util/MovingObjectPosition;"))
     private MovingObjectPosition gunfeel$clip(AxisAlignedBB box, Vec3 from, Vec3 to, Operation<MovingObjectPosition> original) {
         if (!((Object) this instanceof EntityBulletBaseMK4)) return original.call(box, from, to);
+        // a player's bullet: the point its client reported, whatever the path (ClientHits)
+        if (box instanceof ModelAABB model && model.client()) return original.call(box, from, to);
         Vec3 start = gunfeel$start(from);
         // 26.2's AABB.contains: the least sides in, the greatest out (isVecInside leaves out both)
         if (start.xCoord >= box.minX && start.xCoord < box.maxX && start.yCoord >= box.minY && start.yCoord < box.maxY

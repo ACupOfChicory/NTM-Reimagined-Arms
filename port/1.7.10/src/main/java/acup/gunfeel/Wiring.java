@@ -12,6 +12,7 @@ import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.BulletBlocks;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
+import acup.gunfeel.host.ExplosiveShots;
 import acup.gunfeel.host.GamePause;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
@@ -62,16 +63,13 @@ public final class Wiring implements Ports {
         // golf: beams
 
         // golf: blasts, spread, old bullets, hit marker
+        put(ExplosiveShots.class, new ExplosiveDamage.Reads());
 
         // golf: bullet shapes
 
         // golf: ammunition, recipes
 
         // golf: water
-
-        // golf: fire
-
-        // golf: gas, smoke
 
         // golf: heat, nuclear, shock
 

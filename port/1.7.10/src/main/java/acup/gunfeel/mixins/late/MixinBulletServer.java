@@ -16,6 +16,8 @@ import acup.gunfeel.BlockStates;
 import acup.gunfeel.BulletRules;
 import acup.gunfeel.BulletServer;
 import acup.gunfeel.BulletStopPayload;
+import acup.gunfeel.ClientHits;
+import acup.gunfeel.ClientHitsBase;
 import acup.gunfeel.PierceSteps;
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.Ricochet;
@@ -36,7 +38,19 @@ import net.minecraft.world.WorldServer;
  * themselves; what a bullet does to the block or the creature it hits by the bullet rules.
  */
 @Mixin(value = EntityBulletBaseMK4.class, remap = false)
-public abstract class MixinBulletServer implements PierceSteps.Holder {
+public abstract class MixinBulletServer implements PierceSteps.Holder, ClientHits.Holder {
+    @Unique private final ClientHitsBase.State gunfeel$hits = new ClientHitsBase.State();
+
+    @Override
+    public ClientHitsBase.State gunfeel$hits() {
+        return gunfeel$hits;
+    }
+
+    @Override
+    public double gunfeel$motionMult() {
+        return motionMult();
+    }
+
     @Unique private final PierceSteps gunfeel$steps = new PierceSteps();
 
     @Override
@@ -61,6 +75,13 @@ public abstract class MixinBulletServer implements PierceSteps.Holder {
     @Unique
     private EntityBulletBaseMK4 gunfeel$self() {
         return (EntityBulletBaseMK4) (Object) this;
+    }
+
+    // the stand: the block a player's bullet met
+    @Inject(method = "onImpact", at = @At("HEAD"))
+    private void gunfeel$standBlock(MovingObjectPosition mop, CallbackInfo ci) {
+        BlockHit hit = ClientHitsBase.standLog ? BlockHit.of(mop) : null;
+        if (hit != null && !hit.miss()) ClientHits.standBlock(gunfeel$self(), hit.pos.x(), hit.pos.y(), hit.pos.z());
     }
 
     // a bullet that blows up where it hits (explosive buckshot) breaks the glass it hits, as a plain bullet does (NTM
@@ -122,6 +143,8 @@ public abstract class MixinBulletServer implements PierceSteps.Holder {
         gunfeel$targetAlive = mop.entityHit.isEntityAlive();
         // the damage the bullet has where the creature is, not after the blocks behind it
         if (mop.hitVec != null) gunfeel$steps.enter(self, mop.hitVec);
+        // the client's hit this is: its part (HeadDamage); the mob is hit once by this bullet
+        ClientHits.impact(self, mop.entityHit);
         gunfeel$damageBefore = self.damage;
         gunfeel$healthBefore = mop.entityHit instanceof EntityLivingBase l ? l.getHealth() : Float.NaN;
     }
@@ -140,6 +163,7 @@ public abstract class MixinBulletServer implements PierceSteps.Holder {
                     new BulletStopPayload(self.getEntityId(), Math.max(0, self.ticksInAir - 1) + fraction, at.xCoord, at.yCoord, at.zCoord));
         }
         BulletServer.entityHit(self, mop.entityHit, at, gunfeel$targetAlive, gunfeel$damageBefore, gunfeel$healthBefore);
+        ClientHits.impactEnd(self);
     }
 
     // the blocks still owed after the creatures this tick were hit (PierceSteps)
@@ -147,11 +171,22 @@ public abstract class MixinBulletServer implements PierceSteps.Holder {
     private void gunfeel$pierceOwed(CallbackInfo ci) {
         EntityBulletBaseMK4 self = gunfeel$self();
         if (!self.worldObj.isRemote) gunfeel$steps.finish(self);
+        ClientHits.tickEnd(self);
     }
 
-    @Inject(method = "onUpdate", at = @At("HEAD"), remap = true)
-    private void gunfeel$announce(CallbackInfo ci) {
+    // a player's bullet near mobs waits where it is for its client's report (ClientHits)
+    @Inject(method = "onUpdate", at = @At("HEAD"), cancellable = true, remap = true)
+    private void gunfeel$announceOrWait(CallbackInfo ci) {
         EntityBulletBaseMK4 self = gunfeel$self();
+        gunfeel$announce(self);
+        if (!self.worldObj.isRemote && ClientHits.hold(self)) {
+            self.ticksExisted--;
+            ci.cancel();
+        }
+    }
+
+    @Unique
+    private void gunfeel$announce(EntityBulletBaseMK4 self) {
         if (!(self.worldObj instanceof WorldServer server)) return;
         gunfeel$tickStart = Vec3.createVectorHelper(self.posX, self.posY, self.posZ);
         // the test log's lines during this bullet's tick (its hits, breaking, ricochets) are this bullet's
@@ -171,6 +206,7 @@ public abstract class MixinBulletServer implements PierceSteps.Holder {
         ShotPayload.KIND.near(server, self.posX, self.posY, self.posZ, 256, new ShotPayload(config.id, owner, self.posX, self.posY, self.posZ,
                 (float) v.xCoord, (float) v.yCoord, (float) v.zCoord, (float) (config.gravity * mult), config.expires, self.damage,
                 eye == null ? Double.NaN : eye.xCoord, eye == null ? Double.NaN : eye.yCoord, eye == null ? Double.NaN : eye.zCoord, self.getEntityId()));
+        ClientHits.announced(self);
         if (TestLog.server) TestLog.s(self.getEntityId(), "fire", "ammo", config.id, "owner", owner, "gun", BulletServer.gunName(thrower),
                 "at", gunfeel$tickStart, "v", v, "damage", self.damage, "speedMult", ReaimTimes.number("bulletSpeed", 1.6F),
                 "wear", BulletServer.wearText(thrower));

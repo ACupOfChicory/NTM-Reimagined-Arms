@@ -14,16 +14,20 @@ late common MixinBeamTauon
 late common MixinBeamTesla
 
 # blasts, spread, old bullets, hit marker
+late common MixinExplosionContext
+late common MixinExplosiveBullet
+late common MixinExplosiveProcessor
+late common MixinLegacyBullet
+late common MixinSuppressionBlast
+late common MixinGunshotRange
+late common MixinLegoSpread
+late client MixinBlastParticleCap
 
 # bullet shapes
 
 # ammunition, recipes
 
 # water
-
-# fire
-
-# gas, smoke
 
 # heat, nuclear, shock
 

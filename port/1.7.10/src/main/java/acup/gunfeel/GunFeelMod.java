@@ -43,16 +43,13 @@ public final class GunFeelMod {
         // golf: beams
 
         // golf: blasts, spread, old bullets, hit marker
+        SuppressionServer.register();
 
         // golf: bullet shapes
 
         // golf: ammunition, recipes
 
         // golf: water
-
-        // golf: fire
-
-        // golf: gas, smoke
 
         // golf: heat, nuclear, shock
 
@@ -81,16 +78,13 @@ public final class GunFeelMod {
         // golf: beams
 
         // golf: blasts, spread, old bullets, hit marker
+        Net.register(ImpactHolePayload.KIND, SuppressionBlastPayload.KIND);
 
         // golf: bullet shapes
 
         // golf: ammunition, recipes
 
         // golf: water
-
-        // golf: fire
-
-        // golf: gas, smoke
 
         // golf: heat, nuclear, shock
 

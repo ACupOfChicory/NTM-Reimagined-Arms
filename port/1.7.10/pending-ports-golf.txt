@@ -1,6 +1,4 @@
 # core's ports this port does not give yet (WiringTest): a full class name a line; gone from here once Wiring gives it
-# bullets
-acup.gunfeel.host.ExplosiveShots
 # ammunition
 acup.gunfeel.host.AmmoCatalog
 acup.gunfeel.host.AmmoShelf
