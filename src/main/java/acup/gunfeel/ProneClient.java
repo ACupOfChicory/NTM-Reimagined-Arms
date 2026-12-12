@@ -46,7 +46,11 @@ public final class ProneClient {
 
     static void registerClient(IEventBus modBus) {
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
+            // 1.21.1: a key category is a plain string there, not registered
+            //? if >=26 {
             if (!Feature.AMMO_CHOICE.on()) e.registerCategory(AmmoLockKey.CATEGORY);
+            //?} else {
+            //?}
             e.register(CrawlKey.CRAWL_KEY);
         });
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> clientTick());
