@@ -807,8 +807,8 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     private static long irisChecked = Long.MIN_VALUE / 2;
     private static boolean irisPack;
 
-    // as SmokeRender.irisPack on 26.2: Iris's API by name, once a second
-    static boolean irisPack() {
+    // as SmokeRender.irisPack on 26.2: Iris's API by name, once a second (VoxelFire asks it here on 1.21.1)
+    public static boolean irisPack() {
         long now = System.currentTimeMillis();
         if (now - irisChecked < 1000) return irisPack;
         irisChecked = now;
