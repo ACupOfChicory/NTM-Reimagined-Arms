@@ -10,7 +10,6 @@ Suppression.java	204	rewrite
 SuppressionServer.java	43	as is
 fire/FireBlockLight.java	79	as is
 fire/FireFlywheelLight.java	81	as is
-fire/FireGpuLight.java	197	rewrite
 fire/FireLdl.java	228	as is
 fire/FireLdlBehavior.java	60	as is
 fire/FireStream.java	525	as is

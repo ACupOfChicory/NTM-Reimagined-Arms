@@ -5,7 +5,11 @@ import org.joml.Vector3f;
 
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.compat.Feature;
+//? if >=26 {
 import acup.gunfeel.smoke.client.SmokeRender;
+//?} else {
+/*import acup.gunfeel.RenderPort1211;
+*///?}
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -60,7 +64,12 @@ public final class VoxelFire {
 
     /** NTM's look taken away: ours drawn, or none (the stand's X); never with a shader pack. */
     public static boolean replacing() {
+        // 1.21.1: the render port's look at Iris (the smoke's is the same)
+        //? if >=26 {
         return Feature.NTM_FIRE.on() && !"ntm".equals(look) && !SmokeRender.irisPack();
+        //?} else {
+        /*return Feature.NTM_FIRE.on() && !"ntm".equals(look) && !RenderPort1211.irisPack();
+        *///?}
     }
 
     static boolean drawing() {
@@ -288,11 +297,17 @@ public final class VoxelFire {
         double bestD = Double.MAX_VALUE, m = 0.4;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(x - 4, y - 4, z - 4, x + 4, y + 4, z + 4))) {
             AABB b = e.getBoundingBox();
+            // 1.21.1: no interpolation object: the target the entity lerps to
+            //? if >=26 {
             var lerp = e.getInterpolation();
             if (lerp != null && lerp.hasActiveInterpolation()) {
                 Vec3 to = lerp.position();
                 b = b.minmax(b.move(to.x - e.getX(), to.y - e.getY(), to.z - e.getZ()));
             }
+            //?} else {
+            /*// where it is going to (its place itself when it is not)
+            b = b.minmax(b.move(e.lerpTargetX() - e.getX(), e.lerpTargetY() - e.getY(), e.lerpTargetZ() - e.getZ()));
+            *///?}
             // and a tick on (the flame is sent in the server's tick of it, its new place after that tick)
             b = b.expandTowards(e.getDeltaMovement());
             // and on the way it went here the last tick, so many ticks: the server's copy is ahead of where this one
@@ -379,7 +394,11 @@ public final class VoxelFire {
     /** The server told the lumps on a body now (StickyFuelPayload); none: it has none left. */
     public static void stuck(StickyFuelPayload p) {
         // with a shader pack no lumps are drawn and lumps() never drops the bodies gone: none kept
+        //? if >=26 {
         if (SmokeRender.irisPack()) return;
+        //?} else {
+        /*if (RenderPort1211.irisPack()) return;
+        *///?}
         int w = StickyFuelPayload.BYTES, n = p.lumps().length / w;
         if (n == 0) {
             STUCK.remove(p.entity());
@@ -1720,11 +1739,16 @@ public final class VoxelFire {
     public static Runnable cubesBegin = () -> {}, cubesEnd = () -> {};
 
     public static void init(IEventBus modBus) {
+        // 1.21.1: no pipelines: FireDraw's shaders
+        //? if >=26 {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> {
             e.registerPipeline(FireDraw.GLOW);
             e.registerPipeline(FireDraw.DARK);
             e.registerPipeline(FireDraw.DEPTH);
         });
+        //?} else {
+        /*FireDraw.register(modBus);
+        *///?}
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             FireLdl.tick(ldlLight());
@@ -1744,10 +1768,22 @@ public final class VoxelFire {
         // go over the fire
         bus.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> frameStart());
         // the fires' light on the GPU from this frame's eye, before the world's blocks are drawn
+        // 1.21.1: one stage event, its stage asked
+        //? if >=26 {
         bus.addListener(RenderLevelStageEvent.AfterSky.class, e -> {
             FireGpuLight.frame(e.getLevelRenderState().cameraRenderState.pos, gpuLight() && !failed);
         });
         bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterTranslucentFeatures.class, VoxelFire::afterFeatures);
+        //?} else {
+        /*bus.addListener(RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) FireGpuLight.frame(e.getCamera().getPosition(), gpuLight() && !failed);
+        });
+        // after the entities and block entities, before the translucent terrain (26.2: AfterTranslucentFeatures), ahead
+        // of what the render port drew there last (LOWEST)
+        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) afterFeatures(e);
+        });
+        *///?}
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
         FireBlockWatch.onClient = at -> {
             // (no frame drawn for long: those since forgotten)
@@ -1824,8 +1860,13 @@ public final class VoxelFire {
             SIM.sync();
             Runnable ground = groundBegun ? () -> ground(dt, GROUND_RNG) : null;
             // the stream after the cubes' step there: its cubes drawn where they are born, as when it ran here
+            //? if >=26 {
             Runnable stream = drawing() && SIM instanceof CpuCubes && dt > 0F
                     ? FireStreamClient.begin(mc.level, dt, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) : null;
+            //?} else {
+            /*Runnable stream = drawing() && SIM instanceof CpuCubes && dt > 0F
+                    ? FireStreamClient.begin(mc.level, dt, mc.getTimer().getGameTimeDeltaPartialTick(false)) : null;
+            *///?}
             streamBegun = stream != null;
             if (SIM instanceof CpuCubes c) c.begin(dt, clock + dt, mc.level, ground, stream);
             else SIM.begin(dt, clock + dt, mc.level, ground);
@@ -1834,7 +1875,11 @@ public final class VoxelFire {
         }
     }
 
+    //? if >=26 {
     private static void afterFeatures(RenderLevelStageEvent.AfterTranslucentFeatures e) {
+    //?} else {
+    /*private static void afterFeatures(RenderLevelStageEvent e) {
+    *///?}
         // the cubes' thread done before anything of the fire's is touched (it reads FUEL and the view, and spawns)
         try {
             SIM.sync();
@@ -1861,10 +1906,20 @@ public final class VoxelFire {
         }
         if (mc.isPaused()) dt = 0F;
         clock += dt;
+        //? if >=26 {
         Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
         daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
+        //?} else {
+        /*Vec3 cam = e.getCamera().getPosition();
+        daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
+        *///?}
+        //? if >=26 {
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Matrix4f view = new Matrix4f(e.getModelViewMatrix());
+        //?} else {
+        /*float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        Matrix4f view = new Matrix4f(e.getModelViewMatrix());
+        *///?}
         Vector3f look = INVERSE.set(view).invert().transformDirection(LOOK.set(0F, 0F, -1F)).normalize();
         view(mc, cam, look);
         try {
