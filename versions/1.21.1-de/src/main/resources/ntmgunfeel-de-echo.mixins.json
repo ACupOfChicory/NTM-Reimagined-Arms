@@ -10,7 +10,10 @@
     "mc.EntityAccess",
     "mc.LivingEntityAccess",
     "mc.MixinEntityKnownSpeed",
-    "ReceiverAccess"
+    "ReceiverAccess",
+    "MixinLegoSpread",
+    "MixinNuclearWear",
+    "mc.MixinVanillaBack"
   ],
   "client": [
     "MixinSpectatorHud",
@@ -19,7 +22,8 @@
     "mc.MixinSprintStop",
     "mc.ChannelAccessAccess",
     "mc.ChannelHandleAccess",
-    "mc.GameRendererAccess"
+    "mc.GameRendererAccess",
+    "MixinHbmVisual"
   ],
   "injectors": {
     "defaultRequire": 1

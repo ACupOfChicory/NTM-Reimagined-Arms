@@ -49,7 +49,7 @@ public final class Wiring implements Ports {
         put(TestLog.Printer.class, new TestLogPrint());
         put(ModelContours.Failures.class, ex -> ModelHitLog.event("client","contour_failed",null,ex::toString));
         //~ put(Config.Reread.class, new PistolHoldReread());
-        //~ put(ReaimTimes.Reload.class, new ServerTablesReload());
+        put(ReaimTimes.Reload.class, new ServerTablesReload());
         put(ServerSettings.Follow.class, new RemoteShapes());
         put(HostVersions.class, new CompatVersions());
         // ---- arms and recoil
@@ -70,8 +70,8 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.ChemShots.class, new acup.gunfeel.gas.ChemClouds.Reads());
         // ---- other: hitboxes, GL-54, HUD, tacz, NTM's guns, items
         put(acup.gunfeel.host.GamePause.class, new ClientPause());
-        //~ put(acup.gunfeel.host.NtmGuns.class, new NtmGunsPort());
-        //~ put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
+        put(acup.gunfeel.host.NtmGuns.class, new NtmGunsPort());
+        put(acup.gunfeel.host.NtmGunHud.class, new NtmGunHudPort());
         put(acup.gunfeel.host.NtmGrenades.class, new acup.gunfeel.ai.AiGunner.Grenades());
         put(acup.gunfeel.host.AmmoShelf.class, new AmmoLock.Shelf());
         put(acup.gunfeel.host.MagShelf.class, new acup.gunfeel.gl54.GrenadeMagazine.Shelf());
@@ -79,14 +79,14 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.Gl54World.class, new acup.gunfeel.gl54.Gl54Grenade.World());
         put(acup.gunfeel.host.ItemTable.class, new ItemNames());
         put(acup.gunfeel.host.EntityTypeTable.class, new EntityTypeNames());
-        //~ put(acup.gunfeel.host.Hurts.class, new HurtsPort());
+        put(acup.gunfeel.host.Hurts.class, new HurtsPort());
         put(acup.gunfeel.host.CapNow.class, new DamageCap.Reads());
         put(acup.gunfeel.host.NtmBullets.class, new DamageCap.Reads());
-        //~ put(acup.gunfeel.host.ArmorSuits.class, new ArmorSuitsPort());
-        //~ put(acup.gunfeel.host.HurtNow.class, new HurtNowPort());
+        put(acup.gunfeel.host.ArmorSuits.class, new ArmorSuitsPort());
+        put(acup.gunfeel.host.HurtNow.class, new HurtNowPort());
         put(acup.gunfeel.host.FinalShots.class, new BalanceFinal.Reads());
         put(acup.gunfeel.host.Worlds.Port.class, new WorldsPort());
-        //~ put(acup.gunfeel.host.RoundTable.class, new RoundNames());
+        put(acup.gunfeel.host.RoundTable.class, new RoundNames());
         put(acup.gunfeel.host.PierceShots.class, new PierceSteps.Reads());
         put(acup.gunfeel.host.AmmoCatalog.class, new acup.gunfeel.ammo.NewAmmo.Reads());
         put(acup.gunfeel.host.GunBalance.class, new BalanceGuns.Reads());
