@@ -13,7 +13,13 @@
     "ReceiverAccess",
     "MixinLegoSpread",
     "MixinNuclearWear",
-    "mc.MixinVanillaBack"
+    "mc.MixinVanillaBack",
+    "MixinHoldAim",
+    "MixinGunConfigAnims",
+    "MixinG3Inspect",
+    "MixinSpectatorGun",
+    "MixinArmorAbilities",
+    "MixinMechanismAutogen"
   ],
   "client": [
     "MixinSpectatorHud",
@@ -29,7 +35,13 @@
     "MixinItemRenderWeaponBase",
     "MixinHbmAnimations",
     "mc.MixinHandBob",
-    "mc.MixinItemInHandRenderer"
+    "mc.MixinItemInHandRenderer",
+    "MixinAimButton",
+    "MixinSpectatorKeys",
+    "mc.KeyMappingAccess",
+    "mc.MixinDeltaTimer",
+    "mc.MixinTracePartialTick",
+    "mc.MixinFlywheelFrame"
   ],
   "injectors": {
     "defaultRequire": 1
