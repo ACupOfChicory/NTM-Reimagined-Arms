@@ -11,6 +11,7 @@ public final class TestLogPrint implements TestLog.Printer {
     public String print(Object v, boolean exact) {
         if (v instanceof Vec3 p)
             return exact ? Trace.vec(p.xCoord, p.yCoord, p.zCoord) : String.format(Locale.ROOT, "%.3f,%.3f,%.3f", p.xCoord, p.yCoord, p.zCoord);
+        if (v instanceof BlockAt p) return p.x() + "," + p.y() + "," + p.z();
         if (v instanceof BlockStates.State s) return exact ? BlockStates.key(s) : name(s.block());
         if (v instanceof Block b) return name(b);
         return null;

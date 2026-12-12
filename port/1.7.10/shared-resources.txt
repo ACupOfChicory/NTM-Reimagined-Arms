@@ -18,3 +18,21 @@ assets/ntmgunfeel/sounds/**
 assets/ntmgunfeel/textures/**
 assets/ntmgunfeel/water/**
 assets/ntmgunfeel/models/weapons/**
+
+# golf: beams
+
+# golf: blasts, spread, old bullets, hit marker
+
+# golf: bullet shapes
+
+# golf: ammunition, recipes
+
+# golf: water
+
+# golf: fire
+
+# golf: gas, smoke
+
+# golf: heat, nuclear, shock
+
+# golf: GL-54
