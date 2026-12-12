@@ -2,7 +2,7 @@
 # Builds one branch of NTM Reimagined Arms and releases it when its CHANGELOG has a new heading
 # (.github/workflows/build.yml runs `release.sh ci`). The same file is on every branch; the branch picks the target.
 #
-#   release.sh target <branch>                 the target a branch builds (26.2, 1.7.10, 1.12.2, 1.21.1-de) or nothing
+#   release.sh target <branch>                 the targets a branch builds (main: 26.2 and 1.21.1-de; 1.7.10, 1.12.2)
 #   release.sh deps <target> <tree>            fetches the jars of .github/deps.tsv into the tree, checked by sha256
 #   release.sh build <target> <tree>          builds the tree with Gradle, then prints the mod's jar
 #   release.sh heading <target>                the newest release heading of CHANGELOG.md for the target, or nothing
@@ -11,7 +11,8 @@
 #   release.sh ci                              all of it, in the workflow
 #
 # A release is a new heading "## X<build>" at the top of CHANGELOG.md (main) or "## X<B>.<P>" (a port; the headings
-# main's merges bring along have no dot and are skipped there). It is released from the commit that brought the
+# main's merges bring along have no dot and are skipped there). Main builds two targets from one tree (Stonecutter: 26.2
+# and the 1.21.1-de node), each released under its own tag from the same heading; the node only from X$SINCE on. It is released from the commit that brought the
 # heading in, and the version Gradle counts there must be the heading, or the run fails. A tag that is already there
 # means it was released: nothing to do.
 set -euo pipefail
@@ -27,23 +28,26 @@ die() { echo "::error::$*" >&2; exit 1; }
 conf() {
     case "$1" in
         26.2)
-            DIR=.; ARGS=(build -PnoAssets); LIBS=versions/26.2/build/libs; SUFFIX=-mc26.2; HEAD_RE='X[0-9]+'
-            BRANCH=main; TITLE="26.2 NeoForge"; MC="Minecraft 26.2 (NeoForge)"; PORT=
+            # :26.2 and :core by name: a bare build would build the 1.21.1-de node too once DE's jar is there
+            DIR=.; ARGS=(:core:build :26.2:build -PnoAssets); LIBS=versions/26.2/build/libs; SUFFIX=-mc26.2; HEAD_RE='X[0-9]+'
+            BRANCH=main; TITLE="26.2 NeoForge"; MC="Minecraft 26.2 (NeoForge)"; PORT=; SINCE=0
             # core/ (the code every version shares) has its own tests, built without Minecraft
             TESTS=(versions/26.2/build/test-results/test core/build/test-results/test); RETEST=() ;;
         1.7.10)
             DIR=port/1.7.10; ARGS=(build); LIBS=port/1.7.10/build/libs; SUFFIX=-mc1.7.10-forge; HEAD_RE='X[0-9]+\.[0-9]+'
-            BRANCH=port/1.7.10-forge; TITLE="1.7.10 Forge"; MC="Minecraft 1.7.10 (Forge)"; PORT=1
+            BRANCH=port/1.7.10-forge; TITLE="1.7.10 Forge"; MC="Minecraft 1.7.10 (Forge)"; PORT=1; SINCE=0
             TESTS=(build/test-results/test build/test-results/test25); RETEST=(test test25) ;;
         1.12.2)
             DIR=port/1.12.2; ARGS=(build); LIBS=port/1.12.2/build/libs; SUFFIX=-mc1.12.2-ce; HEAD_RE='X[0-9]+\.[0-9]+'
-            BRANCH=port/1.12.2-ce; TITLE="1.12.2 Forge and Cleanroom"; MC="Minecraft 1.12.2 (Forge and Cleanroom)"; PORT=1
+            BRANCH=port/1.12.2-ce; TITLE="1.12.2 Forge and Cleanroom"; MC="Minecraft 1.12.2 (Forge and Cleanroom)"; PORT=1; SINCE=0
             TESTS=(build/test-results/test build/test-results/test25); RETEST=(test test25) ;;
         1.21.1-de)
-            DIR=port/1.21.1-de; ARGS=(build); LIBS=port/1.21.1-de/build/libs; SUFFIX=-mc1.21.1-de; HEAD_RE='X[0-9]+\.[0-9]+'
-            BRANCH=port/1.21.1-de; TITLE="1.21.1 NeoForge, NTM: Decentralized Edition"
-            MC="Minecraft 1.21.1 (NeoForge) with NTM: Decentralized Edition"; PORT=1
-            TESTS=(build/test-results/test); RETEST=() ;;
+            # the Stonecutter node of main (versions/1.21.1-de), not the old port/1.21.1-de branch; its headings are
+            # main's, released for 1.21.1 from X2930 on (the ones before were built without the node)
+            DIR=.; ARGS=(:1.21.1-de:build); LIBS=versions/1.21.1-de/build/libs; SUFFIX=-mc1.21.1-de; HEAD_RE='X[0-9]+'
+            BRANCH=main; TITLE="1.21.1 NeoForge, NTM: Decentralized Edition"
+            MC="Minecraft 1.21.1 (NeoForge) with NTM: Decentralized Edition"; PORT=1; SINCE=2930
+            TESTS=(versions/1.21.1-de/build/test-results/test); RETEST=() ;;
         *) die "unknown target '$1'" ;;
     esac
 }
@@ -51,10 +55,10 @@ conf() {
 # a branch and the ci/ branch that tries the workflow out for it
 target() {
     case "$1" in
-        main|ci/releases) echo 26.2 ;;
+        main|ci/releases) echo 26.2 1.21.1-de ;;
         port/1.7.10-forge|ci/releases-1.7.10) echo 1.7.10 ;;
         port/1.12.2-ce|ci/releases-1.12.2) echo 1.12.2 ;;
-        port/1.21.1-de|ci/releases-1.21.1-de) echo 1.21.1-de ;;
+        ci/releases-1.21.1-de) echo 1.21.1-de ;;
         *) ;;
     esac
 }
@@ -170,9 +174,15 @@ notes() {
 summary() { echo "$*"; [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && echo "$*" >> "$GITHUB_STEP_SUMMARY"; return 0; }
 
 ci() {
-    local branch=${GITHUB_REF_NAME:?} root=${GITHUB_WORKSPACE:-$PWD} out=${RUNNER_TEMP:-/tmp}/ntm-arms t
-    t=$(target "$branch")
-    [[ -n "$t" ]] || { summary "Branch $branch has no build."; return 0; }
+    local branch=${GITHUB_REF_NAME:?} ts t
+    ts=$(target "$branch")
+    [[ -n "$ts" ]] || { summary "Branch $branch has no build."; return 0; }
+    for t in $ts; do release "$branch" "$t"; done
+}
+
+# one target of the branch: build it, and release its heading if that is new
+release() {
+    local branch=$1 t=$2 root=${GITHUB_WORKSPACE:-$PWD} out=${RUNNER_TEMP:-/tmp}/ntm-arms
     conf "$t"
     mkdir -p "$out/jar"
 
@@ -183,6 +193,8 @@ ci() {
 
     local h; h=$(heading "$t")
     [[ -n "$h" ]] || { summary "No release heading ($HEAD_RE) in CHANGELOG.md: nothing to release."; return 0; }
+    local num=${h#X}; num=${num%%.*}
+    (( num >= SINCE )) || { summary "$h is before X$SINCE, the first heading released for $t: nothing to release."; return 0; }
     local tag=$h$SUFFIX
     # a ci/ branch: what would be released, or a test release under ci-test- that is deleted after
     local mode=release
@@ -198,7 +210,7 @@ ci() {
     local rel=$jar
     if [[ "$c" != "$(git rev-parse HEAD)" ]]; then
         # the heading came in an earlier commit: that commit is the release
-        local tree="$out/release-tree"
+        local tree="$out/release-tree-$t"
         git worktree add --detach "$tree" "$c" >&2
         deps "$t" "$tree"
         rel=$(build "$t" "$tree")

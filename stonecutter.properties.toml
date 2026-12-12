@@ -10,5 +10,5 @@ deps.ntm = "libs/mods/hbm-neoforge-1.0.3.jar"
 
 ["1.21.1-de"]
 deps.neoforge = "21.1.249"
-# NTM: Decentralized Edition, built from its sources (1.0.0-beta.16, afebcb67): libs/mods/ by hand as NTM's
+# NTM: Decentralized Edition 1.0.0-beta.16, CurseForge's jar (project 1719854, file 10043078; .github/deps.tsv): libs/mods/ by hand as NTM's
 deps.ntm = "libs/mods/ntm-decentralized-neoforge-1.21.1-1.0.0-beta.16.jar"
