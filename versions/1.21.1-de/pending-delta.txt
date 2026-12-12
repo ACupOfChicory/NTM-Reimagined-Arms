@@ -3,37 +3,25 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-ClientHits.java	242	as is
-EntityBodyControl.java	179	as is
-GpuModelHits.java	203	as is
 GunHitClient.java	52	rewrite
 HeadDamage.java	100	as is
 HitReports.java	87	rewrite
-MobObjPose.java	38	as is
-ModelAABB.java	48	as is
 ModelDebugLines.java	207	rewrite
 ModelDebugMask.java	114	rewrite
 ModelDebugRender.java	218	rewrite
-ModelRecoil.java	60	as is
 PartPoseMemo.java	33	as is
 Silhouette.java	75	Identifier
 hitmarker/HitMarkers.java	38	as is
 hitmarker/client/HitMarkerClient.java	163	rewrite
 mixin/MixinArmorEsp.java	69	rewrite
 mixin/MixinBalanceGunHit.java	28	as is
-mixin/MixinGlyphidModelHits.java	48	as is
-mixin/MixinGpuEntityGeometry.java	27	as is
 mixin/MixinHeadDamage.java	29	as is
 mixin/MixinMobModelHits.java	51	rewrite
-mixin/MixinMobObjModelHits.java	51	as is
 mixin/MixinStickyFuelHit.java	35	as is
 mixin/MixinWholeModelGuns.java	33	rewrite
 mixin/mc/MixinDragonModelHit.java	26	rewrite
-mixin/mc/MixinEntityBody.java	27	as is
-mixin/mc/MixinEntityModelBox.java	30	as is
 mixin/mc/MixinEntityModelHitState.java	19	rewrite
 mixin/mc/MixinEquipmentLayerModel.java	26	rewrite
-mixin/mc/MixinGpuPoseShadow.java	38	as is
 mixin/mc/MixinGunHitTilt.java	19	rewrite
 mixin/mc/MixinLegacyHitboxGizmos.java	20	rewrite
 mixin/mc/MixinModelHitState.java	21	rewrite
