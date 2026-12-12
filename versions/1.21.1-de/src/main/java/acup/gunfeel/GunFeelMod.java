@@ -198,13 +198,13 @@ public final class GunFeelMod {
             java.util.Set<net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<?>> done = new java.util.HashSet<>();
             if (dist.isClient()) {
                 toClient(r, done, ShotPayload.TYPE, ShotPayload.CODEC, (p, ctx) -> {
-                    //~ if (Feature.TRACERS.on()) Tracers.handle(p, ctx);
-                    //~ else HitReports.untracked(p);
+                    if (Feature.TRACERS.on()) Tracers.handle(p, ctx);
+                    else HitReports.untracked(p);
                 });
-                //~ toClient(r, done, BulletStopPayload.TYPE,BulletStopPayload.CODEC,(p,ctx)->ctx.enqueueWork(()->Tracers.stop(p)));
+                toClient(r, done, BulletStopPayload.TYPE,BulletStopPayload.CODEC,(p,ctx)->ctx.enqueueWork(()->Tracers.stop(p)));
                 toClient(r, done, HelloPayload.TYPE, HelloPayload.CODEC, (p, ctx) -> CompatClient.hello(p));
                 toClient(r, done, ImpactHolePayload.TYPE,ImpactHolePayload.CODEC,(p,ctx)->{
-                    //~ if(Feature.TRACERS.on())ctx.enqueueWork(()->Tracers.impact(p));
+                    if(Feature.TRACERS.on())ctx.enqueueWork(()->Tracers.impact(p));
                 });
                 toClient(r, done, ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> ServerSettingsClient.receive(p));
                 toClient(r, done, ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> {

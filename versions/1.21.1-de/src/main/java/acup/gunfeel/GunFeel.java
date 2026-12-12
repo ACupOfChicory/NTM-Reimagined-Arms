@@ -62,6 +62,10 @@ public final class GunFeel {
                 var level = net.minecraft.client.Minecraft.getInstance().level;
                 if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || level == null) return;
                 var cam = e.getCamera().getPosition();
+                // bravo's: the tracers and holes queued first (they hand over the rounds flying in water), then the
+                // batches' own pass (26.2's AfterOpaqueFeatures, after the submit there too)
+                acup.gunfeel.Tracers.submit(cam);
+                acup.gunfeel.Tracers.afterOpaqueFeatures(e);
                 acup.gunfeel.water.WaterRings.submit(level, cam);
                 acup.gunfeel.water.SunkBullets.submit(level, cam);
             });
@@ -71,10 +75,17 @@ public final class GunFeel {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {
             if (acup.gunfeel.compat.Feature.ARMS.on()) GunAtWall.reset();
         });
+        // bravo's: holes on glass without the transparency chain, after the clouds and rain
+        if (acup.gunfeel.compat.Feature.TRACERS.on()) NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) acup.gunfeel.Tracers.afterWeather(e);
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             ArmLayers.leave();
             ModelHitClient.clear();
-            if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clear();
+            if (acup.gunfeel.compat.Feature.TRACERS.on()) {
+                acup.gunfeel.Tracers.clear();
+                acup.gunfeel.water.WaterFx.clear();
+            }
             CasingInstances.leave();
             ArmorInstances.leave();
         });

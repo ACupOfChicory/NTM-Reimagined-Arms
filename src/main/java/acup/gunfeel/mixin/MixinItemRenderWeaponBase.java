@@ -172,10 +172,7 @@ public abstract class MixinItemRenderWeaponBase {
     @Inject(method = "renderSmokeNodes", at = @At("HEAD"))
     private static void gunfeel$smoke(SubmitNodeCollector collector, PoseStack pose, java.util.List<ItemGunBaseNT.SmokeNode> nodes, double scale, int light, CallbackInfo ci) {
         // the muzzle of the gun in the player's hands: the player's own tracers start there
-        // 1.21.1: until Tracers is there (bravo), the tracers' muzzle is not taken here
-        //? if >=26 {
         if (GunFeel.current != null && !Arms.measuring) acup.gunfeel.Tracers.muzzle(pose);
-        //?}
         if (!Config.enabled) return;
         try {
             for (ItemGunBaseNT.SmokeNode node : nodes) if (node.alpha < 0.0) node.alpha = 0.0;
