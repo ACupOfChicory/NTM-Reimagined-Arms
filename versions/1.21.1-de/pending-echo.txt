@@ -13,7 +13,6 @@ GunAtWall.java	349	Identifier
 GunDump.java	83	as is
 GunWeight.java	105	Identifier
 GunshotRange.java	39	as is
-Hud.java	178	rewrite
 HurtNowPort.java	45	as is
 HurtsPort.java	70	as is
 InstantSwitch.java	77	as is
@@ -23,22 +22,15 @@ NtmGunsPort.java	25	as is
 PistolHold.java	149	as is
 PistolHoldReread.java	9	as is
 ProneClient.java	68	as is
-RadialMenu.java	248	rewrite
-RadialMenuEntries.java	55	as is
 RoundNames.java	50	as is
-ServerSettingsClient.java	36	as is
-ServerSettingsPayload.java	76	Identifier
 ServerTablesReload.java	10	as is
 TestLogClient.java	39	rewrite
-TestLogPayload.java	36	rewrite
 TraceClient.java	34	as is
 TraceHooks.java	21	as is
 WalkSprint.java	301	as is
 compat/CompatClient.java	146	rewrite
 compat/HbmMixinErrors.java	33	as is
 compat/HbmMixinPlugin.java	150	as is
-crosshair/CrosshairSpread.java	33	as is
-crosshair/DynamicCrosshair.java	124	rewrite
 mixin/MixinBalanceDns.java	24	as is
 mixin/MixinBalanceFinalSub.java	24	as is
 mixin/MixinBalanceGunShot.java	23	as is
@@ -50,13 +42,10 @@ mixin/MixinBalanceShieldFlask.java	24	as is
 mixin/MixinBalanceShieldTick.java	24	as is
 mixin/MixinBalanceSyringe.java	52	as is
 mixin/MixinClickAim.java	21	as is
-mixin/MixinClientRegistry.java	37	rewrite
-mixin/MixinGunKeysRadial.java	24	as is
 mixin/MixinGunshotRange.java	32	as is
 mixin/MixinHbmAnimationPayload.java	32	as is
 mixin/MixinHbmAnimations.java	51	as is
 mixin/MixinHbmVisual.java	23	as is
-mixin/MixinItemGunBaseNT.java	44	as is
 mixin/MixinItemRenderWeaponBase.java	242	rewrite
 mixin/MixinLegoClient.java	26	rewrite
 mixin/MixinLegoSpread.java	27	as is
@@ -66,7 +55,6 @@ mixin/mc/ClientInputAccess.java	17	rewrite
 mixin/mc/GameRendererAccess.java	22	rewrite
 mixin/mc/MixinHandBob.java	33	rewrite
 mixin/mc/MixinItemInHandRenderer.java	38	as is
-mixin/mc/MixinMouseTurn.java	36	as is
 mixin/mc/MixinPunchyMovesEngine.java	72	rewrite
 mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
 mixin/mc/MixinVanillaBack.java	35	as is

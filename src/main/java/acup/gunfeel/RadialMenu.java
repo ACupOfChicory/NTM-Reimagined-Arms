@@ -5,7 +5,10 @@ import java.util.List;
 
 import acup.gunfeel.host.render.GuiCanvas;
 
+//? if >=26 {
 import org.joml.Matrix3x2fStack;
+//?} else {
+//?}
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 
@@ -188,6 +191,8 @@ public final class RadialMenu {
         @Override
         public void begin(float cx, float cy, float scale, boolean blur) {
             meshes = 0;
+            // 1.21.1: no strata there: the menus' blur and the depth forgotten by hand (GuiStrata)
+            //? if >=26 {
             g.nextStratum();
             if (blur) {
                 try {
@@ -196,7 +201,15 @@ public final class RadialMenu {
                     // blurred once this frame already
                 }
             }
+            //?} else {
+            /*if (blur) acup.gunfeel.port.GuiStrata.blur(g);
+            else acup.gunfeel.port.GuiStrata.next(g);
+            *///?}
+            //? if >=26 {
             Matrix3x2fStack pose = g.pose();
+            //?} else {
+            /*com.hbm.backport.client.gui.GuiPoseStack pose = g.pose();
+            *///?}
             pose.pushMatrix();
             pose.translate(cx, cy);
             pose.scale(scale, scale);
@@ -212,7 +225,11 @@ public final class RadialMenu {
             // The choice's stack, consumed immediately without another ammoStack().
             ItemStack s = ENTRIES.items.get(choice).ammoStack();
             if (s == null || s.isEmpty()) return;
+            //? if >=26 {
             Matrix3x2fStack pose = g.pose();
+            //?} else {
+            /*com.hbm.backport.client.gui.GuiPoseStack pose = g.pose();
+            *///?}
             pose.pushMatrix();
             pose.translate(x, y);
             pose.scale(scale, scale);
@@ -222,7 +239,11 @@ public final class RadialMenu {
 
         @Override
         public void text(String s, float x, float y, int argb, float scale, int left) {
+            //? if >=26 {
             Matrix3x2fStack pose = g.pose();
+            //?} else {
+            /*com.hbm.backport.client.gui.GuiPoseStack pose = g.pose();
+            *///?}
             pose.pushMatrix();
             pose.translate(x, y);
             pose.scale(scale, scale);

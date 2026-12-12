@@ -79,7 +79,7 @@ public final class GunFeelMod {
             //~ CompatClient.init();
             //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, GunWeight::tooltip);
             //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class, GunWeight::fov);
-            //~ ServerSettingsClient.init();
+            ServerSettingsClient.init();
             // the balance's gun lines on this side's receivers too, by the server's setting while connected to one
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class,
                     e -> {
@@ -115,7 +115,7 @@ public final class GunFeelMod {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class,
                 e -> {
                     if (Feature.BULLETS.on()) BulletServer.tick();
-                    //~ ServerSettingsPayload.tick(e.getServer());
+                    ServerSettingsPayload.tick(e.getServer());
                     if (Feature.BALANCE.on()) BalanceGuns.sync();
                     acup.gunfeel.ai.imitation.Imitation.tick(e.getServer());
                 });
@@ -179,7 +179,7 @@ public final class GunFeelMod {
                 e -> {
                     if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
                         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, HelloPayload.ours());
-                        //~ ServerSettingsPayload.join(sp);
+                        ServerSettingsPayload.join(sp);
                     }
                 });
         if (Feature.PRONE.on()) Prone.registerServer();
@@ -206,7 +206,7 @@ public final class GunFeelMod {
                 toClient(r, done, ImpactHolePayload.TYPE,ImpactHolePayload.CODEC,(p,ctx)->{
                     //~ if(Feature.TRACERS.on())ctx.enqueueWork(()->Tracers.impact(p));
                 });
-                //~ toClient(r, done, ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> ServerSettingsClient.receive(p));
+                toClient(r, done, ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> ServerSettingsClient.receive(p));
                 toClient(r, done, ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> {
                     //~ if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverStood);
                 });
@@ -246,7 +246,7 @@ public final class GunFeelMod {
             if (done.add(BulletStopPayload.TYPE)) r.playToClient(BulletStopPayload.TYPE, BulletStopPayload.CODEC, (p, ctx) -> { });
             if (done.add(ImpactHolePayload.TYPE)) r.playToClient(ImpactHolePayload.TYPE, ImpactHolePayload.CODEC, (p, ctx) -> { });
             if (done.add(HelloPayload.TYPE)) r.playToClient(HelloPayload.TYPE, HelloPayload.CODEC, (p, ctx) -> { });
-            //~ if (done.add(ServerSettingsPayload.TYPE)) r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> { });
+            if (done.add(ServerSettingsPayload.TYPE)) r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> { });
             if (done.add(ProneStandPayload.TYPE)) r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> { });
             //~ if (!dist.isClient()) acup.gunfeel.gl54.frag.FragNet.payloads(r, false);
             if (done.add(acup.gunfeel.gl54.PressLayoutsPayload.TYPE)) r.playToClient(acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC, (p, ctx) -> { });
@@ -287,9 +287,9 @@ public final class GunFeelMod {
             r.playToServer(ModelMeshPayload.TYPE, ModelMeshPayload.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) p.receive(sp.getUUID());
             });
-            //~ r.playToServer(TestLogPayload.TYPE, TestLogPayload.CODEC, (p, ctx) -> {
-                //~ if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) TestLogPayload.handle(sp, p);
-            //~ });
+            r.playToServer(TestLogPayload.TYPE, TestLogPayload.CODEC, (p, ctx) -> {
+                if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) TestLogPayload.handle(sp, p);
+            });
             r.playToServer(ProneCrawlPayload.TYPE, ProneCrawlPayload.CODEC, (p, ctx) -> {
                 if (Feature.PRONE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> Prone.receive(sp, p.crawl()));
             });

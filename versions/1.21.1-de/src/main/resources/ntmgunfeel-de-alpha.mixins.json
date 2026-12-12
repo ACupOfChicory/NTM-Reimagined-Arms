@@ -55,15 +55,6 @@
     "mc.MixinSmokeSight"
   ],
   "client": [
-    "MixinBlastParticleCap",
-    "MixinFireAshes",
-    "MixinFireBullet",
-    "MixinFireCompose",
-    "MixinFireFlame",
-    "MixinFireLinger",
-    "MixinGasAim",
-    "MixinMiniNukeFx",
-    "MixinMiniNukeTorex",
     "mc.GuiLayerManagerAccess",
     "mc.MixinEntityFireLook",
     "mc.MixinFireEntityLight",
@@ -71,9 +62,22 @@
     "mc.MixinFireSodiumLight",
     "mc.MixinGasSprint",
     "mc.MixinLavaTrail",
+    "mc.MixinMouseTurn",
     "mc.MixinShockHud",
     "mc.MixinSodiumRebuilds",
-    "mc.MixinSuppressionMuffle"
+    "mc.MixinSuppressionMuffle",
+    "MixinBlastParticleCap",
+    "MixinClientRegistry",
+    "MixinFireAshes",
+    "MixinFireBullet",
+    "MixinFireCompose",
+    "MixinFireFlame",
+    "MixinFireLinger",
+    "MixinGasAim",
+    "MixinGunKeysRadial",
+    "MixinItemGunBaseNT",
+    "MixinMiniNukeFx",
+    "MixinMiniNukeTorex"
   ],
   "injectors": {
     "defaultRequire": 1

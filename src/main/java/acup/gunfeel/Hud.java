@@ -1,6 +1,9 @@
 package acup.gunfeel;
 
+//? if >=26 {
 import org.joml.Matrix3x2fStack;
+//?} else {
+//?}
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
@@ -134,7 +137,12 @@ public final class Hud {
         Font font;
         LocalPlayer player;
         ItemStack stack;
+        // 1.21.1: DE's GUI pose
+        //? if >=26 {
         Matrix3x2fStack pose;
+        //?} else {
+        /*com.hbm.backport.client.gui.GuiPoseStack pose;
+        *///?}
 
         // not to keep the player and its world after the frame
         void release() {
@@ -159,11 +167,21 @@ public final class Hud {
         }
         @Override public void pop() { pose.popMatrix(); }
         @Override public float heat() { return acup.gunfeel.heat.Overheat.heat(stack, player.level().getGameTime()); }
+        // 1.21.1: no silhouette until Silhouette is there (it waits on Arms' geometry): the HUD without it
+        //? if >=26 {
         @Override public Object silhouette() { return Silhouette.get(stack.getItem()); }
+        //?} else {
+        /*@Override public Object silhouette() { return null; }
+        *///?}
         @Override public void blit(Object silhouette, int x, int y, float u, float v, int w, int h, int tw, int th, int sw, int sh) {
             g.blit(RenderPipelines.GUI_TEXTURED, (Identifier) silhouette, x, y, u, v, w, h, tw, th, sw, sh);
         }
+        // 1.21.1: no strata there: the depth drawn so far forgotten (GuiStrata)
+        //? if >=26 {
         @Override public void nextStratum() { g.nextStratum(); }
+        //?} else {
+        /*@Override public void nextStratum() { acup.gunfeel.port.GuiStrata.next(g); }
+        *///?}
         @Override public long lowClock() { return Hud.lowClock(); }
         @Override public String translate(String key) { return net.minecraft.client.resources.language.I18n.get(key); }
     }
