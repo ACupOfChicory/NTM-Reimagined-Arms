@@ -4,7 +4,7 @@ name: Build and release
 
 on:
   push:
-    branches: [main, port/1.7.10-forge, port/1.12.2-ce, port/1.21.1-de, 'ci/**']
+    branches: [main, port/1.7.10-forge, port/1.12.2-ce, 'ci/**']
   workflow_dispatch:
     inputs:
       test_release:
