@@ -60,6 +60,8 @@ public final class GunFeelMod {
 
         // ---- base (foxtrot)
         Prone.register();
+        // ---- hitboxes (delta)
+        ModelHitEvents.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
@@ -98,7 +100,7 @@ public final class GunFeelMod {
         // ---- AI and the bots (charlie)
 
         // ---- hitboxes, armour models (delta)
-
+        Net.register(ModelPosePayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
