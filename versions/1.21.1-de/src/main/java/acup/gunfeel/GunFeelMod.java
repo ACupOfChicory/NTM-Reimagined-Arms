@@ -93,7 +93,7 @@ public final class GunFeelMod {
             //~ if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
             //~ acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);
             //~ acup.gunfeel.fire.VoxelFire.init(modBus);
-            //~ acup.gunfeel.ai.client.AiDebugClient.init();
+            acup.gunfeel.ai.client.AiDebugClient.init();
             if (Feature.MOB_AI.on()) acup.gunfeel.ai.client.AiVoiceClient.init();
             //~ if (Feature.SUPPRESSION.on()) Suppression.init(modBus);
             // the colours of the small nuclear blasts' clouds (MiniNukeCloud)
@@ -124,7 +124,7 @@ public final class GunFeelMod {
                     ModelHits.tick(e.getLevel());
                     if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
                         acup.gunfeel.smoke.SmokeClouds.serverTick(level);
-                        //~ acup.gunfeel.ai.TacticalMap.tickLevel(level);
+                        acup.gunfeel.ai.TacticalMap.tickLevel(level);
                         acup.gunfeel.ai.AiTerrain.tickLevel(level);
                         //~ acup.gunfeel.ai.AiBots.tick(level);
                         //~ acup.gunfeel.ai.AiDebug.tick(level);
@@ -149,7 +149,7 @@ public final class GunFeelMod {
                 //~ e -> acup.gunfeel.ai.AiEvents.chunk(e.getLevel(), e.getChunk(), false));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class,
                 e -> {
-                    //~ acup.gunfeel.ai.TacticalMap.forgetAll();
+                    acup.gunfeel.ai.TacticalMap.forgetAll();
                     acup.gunfeel.ai.AiTerrain.forgetAll();
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkWatchEvent.Sent.class,
@@ -160,7 +160,7 @@ public final class GunFeelMod {
                 e -> {
                     if (e.getLevel() instanceof net.minecraft.world.level.Level level) acup.gunfeel.smoke.SmokeClouds.forget(level);
                     if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
-                        //~ acup.gunfeel.ai.TacticalMap.forget(level);
+                        acup.gunfeel.ai.TacticalMap.forget(level);
                         acup.gunfeel.ai.AiTerrain.forget(level);
                         //~ acup.gunfeel.ai.AiBots.forget(level);
                         //~ acup.gunfeel.ai.AiSquads.forget(level);
@@ -235,12 +235,12 @@ public final class GunFeelMod {
                 //~ acup.gunfeel.smoke.client.SmokeClientSetup.payloads(r);
                 acup.gunfeel.gas.GasSetup.payloads(r, true);
                 //~ acup.gunfeel.gl54.frag.FragNet.payloads(r, true);
-                //~ toClient(r, done, acup.gunfeel.ai.AiCellsPayload.TYPE, acup.gunfeel.ai.AiCellsPayload.CODEC,
-                        //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiDebugClient.receive(p)));
+                toClient(r, done, acup.gunfeel.ai.AiCellsPayload.TYPE, acup.gunfeel.ai.AiCellsPayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiDebugClient.receive(p)));
                 toClient(r, done, acup.gunfeel.ai.AiBotsPayload.TYPE, acup.gunfeel.ai.AiBotsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiBotsClient.receive(p)));
-                //~ toClient(r, done, acup.gunfeel.ai.AiRoomsPayload.TYPE, acup.gunfeel.ai.AiRoomsPayload.CODEC,
-                        //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiRoomsClient.receive(p)));
+                toClient(r, done, acup.gunfeel.ai.AiRoomsPayload.TYPE, acup.gunfeel.ai.AiRoomsPayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiRoomsClient.receive(p)));
             }
             if (done.add(ShotPayload.TYPE)) r.playToClient(ShotPayload.TYPE, ShotPayload.CODEC, (p, ctx) -> { });
             //~ if (done.add(BulletStopPayload.TYPE)) r.playToClient(BulletStopPayload.TYPE, BulletStopPayload.CODEC, (p, ctx) -> { });
