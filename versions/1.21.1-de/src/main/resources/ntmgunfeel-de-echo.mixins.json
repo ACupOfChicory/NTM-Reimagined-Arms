@@ -3,8 +3,20 @@
   "minVersion": "0.8",
   "package": "acup.gunfeel.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["mc.MixinEntityKnownSpeed", "mc.EntityAccess", "mc.LivingEntityAccess"],
-  "client": [],
+  "mixins": [
+    "MixinBalanceArmor",
+    "MixinBalanceElectric",
+    "MixinWp40mm",
+    "mc.EntityAccess",
+    "mc.LivingEntityAccess",
+    "mc.MixinEntityKnownSpeed"
+  ],
+  "client": [
+    "MixinSpectatorHud",
+    "mc.GuiGraphicsAccess",
+    "mc.MixinSoundNoWait",
+    "mc.MixinSprintStop"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

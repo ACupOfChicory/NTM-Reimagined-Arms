@@ -178,6 +178,37 @@ val itemModels = tasks.register("itemModels") {
 }
 sourceSets.main { resources.srcDir(itemModels) }
 
+// The mixins against the classes they change (tools/MixinCheck.java, 26.2's, with MixinProbe of this jar): the node's
+// configs have defaultRequire 1 and no plugin, so a miss crashes the game at launch. A mixin built but listed by no
+// config yet (its part has not switched it on) is a warning only (-Dmixincheck.unlisted=warn).
+val tools: SourceSet = sourceSets.create("tools") {
+    java.setSrcDirs(listOf(root.resolve("tools")))
+    java.include("MixinCheck.java")
+}
+dependencies {
+    "toolsImplementation"(sourceSets.main.get().output)
+    "toolsImplementation"("org.ow2.asm:asm-tree:9.10.1")
+    "toolsImplementation"("org.ow2.asm:asm-util:9.10.1")
+}
+val unpackedJar = tasks.register<Sync>("unpackJar") {
+    from(zipTree(tasks.jar.flatMap { it.archiveFile }))
+    into(layout.buildDirectory.dir("mixincheck"))
+}
+val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
+    group = "verification"
+    description = "Checks every mixin against the Minecraft, NeoForge and NTM classes it changes."
+    dependsOn(unpackedJar)
+    classpath = tools.runtimeClasspath
+    mainClass = "MixinCheck"
+    systemProperty("mixincheck.unlisted", "warn")
+    val game = sourceSets.main.get().compileClasspath
+    val classes = unpackedJar.map { it.destinationDir.path }
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(classes.get(), game.files.filter { it.name.endsWith(".jar") }.joinToString(":"))
+    })
+}
+tasks.check { dependsOn(mixinCheck) }
+
 // the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
 // once (:core:test)
 sourceSets.test {
