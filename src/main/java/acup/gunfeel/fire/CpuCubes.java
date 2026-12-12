@@ -157,7 +157,7 @@ final class CpuCubes implements FireCubeSim {
             ByteBuffer all = mapped.data().order(ByteOrder.nativeOrder());
             ByteBuffer glow = all.duplicate().order(ByteOrder.nativeOrder()).position(0).limit(darkAt);
             ByteBuffer dark = all.duplicate().order(ByteOrder.nativeOrder()).position(darkAt).limit(all.capacity());
-            n = write(cubes, glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
+            n = split(cubes, glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
         }
         //?} else {
         /*if (ring == null) ring = new CubeBuffer((cubes.capacity + maxDark) * STRIDE);
@@ -168,7 +168,7 @@ final class CpuCubes implements FireCubeSim {
         try {
             ByteBuffer glow = all.duplicate().order(ByteOrder.nativeOrder()).position(0).limit(darkAt);
             ByteBuffer dark = all.duplicate().order(ByteOrder.nativeOrder()).position(darkAt).limit(all.capacity());
-            n = write(cubes, glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
+            n = split(cubes, glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
         } finally {
             buffer = ring.unmap();
         }
@@ -222,6 +222,34 @@ final class CpuCubes implements FireCubeSim {
      * {@link FireCubes#write} into two buffers (native order, from their positions, which stay): as many cubes as they
      * have room for. Returns its counts.
      */
+    /** From this many cubes the frame's are written in two at once ({@link #split}). */
+    static final int SPLIT_FROM = 4096;
+    // the cubes' thread's half of the frame, written here first (its counts) and then copied on after this thread's
+    private ByteBuffer half;
+    private long halfN;
+
+    /**
+     * {@link #write}, the same bytes, from {@link #SPLIT_FROM} cubes in two at once: the first half of the cubes here,
+     * straight into the buffers, the rest and the snapshots on the cubes' thread into a buffer of its own, then copied
+     * on after the first half's, each kind cut to the room the first half left (as written in one).
+     */
+    long split(FireCubes cubes, ByteBuffer glow, ByteBuffer dark, double cx, double cy, double cz, float fx, float fy, float fz, float near) {
+        if (cubes.count < SPLIT_FROM) return write(cubes, glow, dark, cx, cy, cz, fx, fy, fz, near);
+        int glowRoom = glow.remaining() / STRIDE, darkRoom = dark.remaining() / STRIDE, k = cubes.count / 2;
+        int bytes = (glowRoom + darkRoom) * STRIDE;
+        if (half == null || half.capacity() < bytes) half = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
+        long halfAt = MemoryUtil.memAddress(half, 0), halfDark = halfAt + (long) glowRoom * STRIDE;
+        long glowAt = MemoryUtil.memAddress(glow), darkAt = MemoryUtil.memAddress(dark);
+        long[] mine = new long[1];
+        sim.alongside(() -> halfN = cubes.write(MEMORY, k, cubes.count, true, halfAt, glowRoom, halfDark, darkRoom, cx, cy, cz, fx, fy, fz, near),
+                () -> mine[0] = cubes.write(MEMORY, 0, k, false, glowAt, glowRoom, darkAt, darkRoom, cx, cy, cz, fx, fy, fz, near));
+        int g = (int) mine[0], d = (int) (mine[0] >>> 32);
+        int g2 = Math.min((int) halfN, glowRoom - g), d2 = Math.min((int) (halfN >>> 32), darkRoom - d);
+        MemoryUtil.memCopy(halfAt, glowAt + (long) g * STRIDE, (long) g2 * STRIDE);
+        MemoryUtil.memCopy(halfDark, darkAt + (long) d * STRIDE, (long) d2 * STRIDE);
+        return (long) (d + d2) << 32 | g + g2;
+    }
+
     // the frame's ints straight into the buffers' memory (the one Memory in the game: inlined)
     private static final FireCubes.Memory MEMORY = MemoryUtil::memPutInt;
 
