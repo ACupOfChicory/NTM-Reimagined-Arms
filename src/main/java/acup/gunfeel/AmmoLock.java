@@ -135,9 +135,15 @@ public final class AmmoLock {
         @Override
         public void tell(Object player, boolean on, Object icon) {
             ItemStack i = (ItemStack) icon;
+            //? if >=26 {
             ((ServerPlayer) player).sendOverlayMessage(on
                     ? Component.translatable("message.ntmgunfeel.ammo_locked", i == null || i.isEmpty() ? Component.literal("?") : i.getHoverName())
                     : Component.translatable("message.ntmgunfeel.ammo_unlocked"));
+            //?} else {
+            /*((ServerPlayer) player).displayClientMessage(on
+                    ? Component.translatable("message.ntmgunfeel.ammo_locked", i == null || i.isEmpty() ? Component.literal("?") : i.getHoverName())
+                    : Component.translatable("message.ntmgunfeel.ammo_unlocked"), true);
+            *///?}
         }
 
         @Override public void reload(Object gun, Object player, Object stack, boolean down) { ((ItemGunBaseNT) gun).handleKeybind((ServerPlayer) player, (ItemStack) stack, EnumKeybind.RELOAD, down); }

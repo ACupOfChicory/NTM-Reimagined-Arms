@@ -111,7 +111,11 @@ public final class RubberServer extends RubberServerBase {
             Vec3 v = bullet.getDeltaMovement();
             if (v.horizontalDistanceSqr() < 1e-8) return;
             double d = shooter == null ? 0 : shooter.distanceTo(target);
+            //? if >=26 {
             target.knockback(RubberRule.knock(d), -v.x, -v.z, target.damageSources().generic(), 0F);
+            //?} else {
+            /*target.knockback(RubberRule.knock(d), -v.x, -v.z);
+            *///?}
         }
 
         // a place away from the one it fears, and off it goes, a little faster than it walks
@@ -135,6 +139,10 @@ public final class RubberServer extends RubberServerBase {
     }
 
     private static void log(ServerLevel level, LivingEntity target, String what) {
+        //? if >=26 {
         if (WorldLog.on(level)) WorldLog.at(level, "rubber", "what", what, "id", target.getId(), "who", target.getPlainTextName());
+        //?} else {
+        /*if (WorldLog.on(level)) WorldLog.at(level, "rubber", "what", what, "id", target.getId(), "who", target.getName().getString());
+        *///?}
     }
 }

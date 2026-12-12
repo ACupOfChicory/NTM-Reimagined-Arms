@@ -243,8 +243,8 @@ public final class GunFeelMod {
                         //~ (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiRoomsClient.receive(p)));
             }
             if (done.add(ShotPayload.TYPE)) r.playToClient(ShotPayload.TYPE, ShotPayload.CODEC, (p, ctx) -> { });
-            //~ if (done.add(BulletStopPayload.TYPE)) r.playToClient(BulletStopPayload.TYPE, BulletStopPayload.CODEC, (p, ctx) -> { });
-            //~ if (done.add(ImpactHolePayload.TYPE)) r.playToClient(ImpactHolePayload.TYPE, ImpactHolePayload.CODEC, (p, ctx) -> { });
+            if (done.add(BulletStopPayload.TYPE)) r.playToClient(BulletStopPayload.TYPE, BulletStopPayload.CODEC, (p, ctx) -> { });
+            if (done.add(ImpactHolePayload.TYPE)) r.playToClient(ImpactHolePayload.TYPE, ImpactHolePayload.CODEC, (p, ctx) -> { });
             if (done.add(HelloPayload.TYPE)) r.playToClient(HelloPayload.TYPE, HelloPayload.CODEC, (p, ctx) -> { });
             //~ if (done.add(ServerSettingsPayload.TYPE)) r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> { });
             if (done.add(ProneStandPayload.TYPE)) r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> { });
@@ -257,7 +257,7 @@ public final class GunFeelMod {
             if (done.add(GunHitPayload.TYPE)) r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.fire.StickyFuelPayload.TYPE)) r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.fire.FireLumpsPayload.TYPE)) r.playToClient(acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC, (p, ctx) -> { });
-            //~ if (done.add(acup.gunfeel.ammo.RubberPayload.TYPE)) r.playToClient(acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> { });
+            if (done.add(acup.gunfeel.ammo.RubberPayload.TYPE)) r.playToClient(acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> { });
             // with the client's SmokeClientSetup.payloads above: a dedicated server's channels the client lacks turn it away
             if (!dist.isClient()) acup.gunfeel.smoke.SmokeNet.payloads(r);
             if (!dist.isClient()) acup.gunfeel.gas.GasSetup.payloads(r, false);
