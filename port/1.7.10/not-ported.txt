@@ -19,3 +19,24 @@ mixin/mc/MixinHandBob.java	walkSway	NTM 1.7.10 bobs its gun itself: that bob is 
 GunFeel.java (onRenderHand)	hideOffhand	1.7.10 has no off hand
 compat/HbmMixinPlugin.java, HbmMixinErrors.java, MixinProbe.java, ApiProbe.java	compat	the check of every mixin against an NTM other than the tested one: such an NTM is warned of on the title screen, nothing is turned off for it
 ArmLayers.java	arms	on 1.7.10 only the chestplate sits on an arm and is drawn; other mods' layers do not exist there
+
+# golf: beams
+
+# golf: blasts, spread, old bullets, hit marker
+
+# golf: bullet shapes
+
+# golf: ammunition, recipes
+
+# golf: water
+
+# golf: fire
+
+# golf: gas, smoke
+
+# golf: heat, nuclear, shock
+
+# golf: GL-54
+mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
+mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
+mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
