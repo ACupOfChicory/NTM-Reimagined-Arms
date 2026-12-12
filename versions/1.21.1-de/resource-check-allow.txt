@@ -1,0 +1,4 @@
+# What the node's classes name that its jar does not carry on purpose (build.1.21.1-de.gradle.kts, resourceCheck: the
+# root's tools/ResourceCheck.java). A line: <namespace>:<path>, or jar:<path in the jar>, a tab, why. A line no class
+# names any more is an error, so this list cannot go stale.
+minecraft:shaders/include/projection.glsl	not a file on 1.21.1: smoke/client/SmokeRender puts a uniform mat4 ProjMat in its place

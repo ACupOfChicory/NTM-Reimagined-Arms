@@ -93,6 +93,9 @@ public final class GunFeelMod {
         // ---- the client's (hotel)
 
         // ---- AI and the bots (charlie)
+        Net.register(acup.gunfeel.ai.AiPose.KIND);
+        // (its sending to a player who starts to see a bot: an event, here till the part has a place of its own to start)
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);

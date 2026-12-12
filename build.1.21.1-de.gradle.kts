@@ -314,8 +314,10 @@ val resourceCheck = tasks.register<JavaExec>("resourceCheck") {
     mainClass = "ResourceCheck"
     val game = sourceSets.main.get().compileClasspath
     val classes = unpackedJar.map { it.destinationDir.path }
+    val allow = projectDir.resolve("resource-check-allow.txt")
+    inputs.file(allow)
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf(classes.get(), game.files.filter { it.name.endsWith(".jar") }.joinToString(":"))
+        listOf(classes.get(), game.files.filter { it.name.endsWith(".jar") }.joinToString(":"), allow.path)
     })
 }
 tasks.check { dependsOn(resourceCheck) }
