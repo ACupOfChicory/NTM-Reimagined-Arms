@@ -32,6 +32,16 @@ final class ItemNames implements ItemTable {
         return n;
     }
 
+    /** the item's id in the mod's form, the key of its settings */
+    static String of(Item item) {
+        return Held.TABLE.name(ItemNumbers.number(item));
+    }
+
+    // core's one table, not a second with numbers worked out again
+    private static final class Held {
+        static final ItemTable TABLE = CoreServices.load(ItemTable.class, ItemTable.MISSING);
+    }
+
     /** the registry's name with a namespace and without the "item."/"tile." some mods (NTM) register with */
     static String canonical(String raw) {
         int c = raw.indexOf(':');

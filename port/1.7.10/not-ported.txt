@@ -2,3 +2,21 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+
+# golf: beams
+
+# golf: blasts, spread, old bullets, hit marker
+
+# golf: bullet shapes
+
+# golf: ammunition, recipes
+
+# golf: water
+
+# golf: fire
+
+# golf: gas, smoke
+
+# golf: heat, nuclear, shock
+
+# golf: GL-54

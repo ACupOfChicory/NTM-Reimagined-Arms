@@ -109,6 +109,10 @@ public final class FireLumps {
         List<LivingEntity> mobs(AABB box, int owner);
         EntityFireLingering fire(Lump l);
         void burn(AABB box, int fire, int balefire);
+        /** the same by a lump of {@code owner}'s stream (its id): a flamer pair's burning (FlamerHits.lump) */
+        default void burn(AABB box, int fire, int balefire, int owner) {
+            burn(box, fire, balefire);
+        }
     }
 
     private static World world(ServerLevel level) {
@@ -126,10 +130,14 @@ public final class FireLumps {
             }
             public EntityFireLingering fire(Lump l) { return fireOver(level, l); }
             public void burn(AABB box, int fire, int balefire) {
+                burn(box, fire, balefire, -1);
+            }
+            public void burn(AABB box, int fire, int balefire, int owner) {
                 for (LivingEntity e : mobs(box, -1)) {
                     HbmLivingProps props = HbmLivingProps.getData(e);
                     props.fire = Math.max(props.fire, fire);
                     props.balefire = Math.max(props.balefire, balefire);
+                    FlamerHits.lump(e, owner);
                     if (ParticleStandHooks.ON) standBurnt++;
                 }
             }
@@ -362,6 +370,7 @@ public final class FireLumps {
         if (mob != null) {
             if (StickyFuel.takes(mob, l.kind)) {
                 StickyFuel.stick(mob, at, l.kind);
+                FlamerHits.lump(mob, l.owner);
                 if (ParticleStandHooks.ON) standStuck++;
             }
             gone(st, l);
@@ -417,7 +426,7 @@ public final class FireLumps {
         if (l.face >= 2 && !l.drop && ++l.wallAge >= dripAt(l.id, l.drips)) drip(st, l);
         if ((l.age + l.id) % BURN != 0) return;
         AABB box = new AABB(l.x - 0.35, l.y - 0.2, l.z - 0.35, l.x + 0.35, l.y + 0.6, l.z + 0.35);
-        world.burn(box, l.kind == StickyFuel.NAPALM ? NTM_FIRE : 0, l.kind == StickyFuel.BALEFIRE ? NTM_BALEFIRE : 0);
+        world.burn(box, l.kind == StickyFuel.NAPALM ? NTM_FIRE : 0, l.kind == StickyFuel.BALEFIRE ? NTM_BALEFIRE : 0, l.owner);
     }
 
     // A stable hash gives each impact its own delay and lifetime allowance, without the level's random stream.

@@ -88,6 +88,16 @@ public interface FinalShots {
     /** Blast hit event (26.2: BalanceLog.hit with projectile). */
     void logBlastHit(Body b, Object source, Object projectile, String id, double tier, boolean head);
 
+    /** The body's radiation protection, NTM's (its hazmat's sum, 10^−it let through): a flamer's radiation share by it. */
+    default double radResistance(Body b) {
+        return 0;
+    }
+
+    /** The bullet whose blast is under way struck {@code b} on its head (the model's head, by the impact's point). */
+    default boolean struckHead(Body b) {
+        return false;
+    }
+
     FinalShots MISSING = new FinalShots() {
         /** Client side (26.2: LivingEntity.level().isClientSide). */
         @Override public boolean client(Body b) { throw new UnsupportedOperationException("no FinalShots here"); }

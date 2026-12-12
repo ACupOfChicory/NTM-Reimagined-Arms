@@ -277,7 +277,7 @@ sourceSets.main {
 // 12-12). A mixin of a file still in a pending list is not built, so not checked.
 val tools: SourceSet = sourceSets.create("tools") {
     java.setSrcDirs(listOf(root.resolve("tools")))
-    java.include("MixinCheck.java")
+    java.include("MixinCheck.java", "ResourceCheck.java")
 }
 dependencies {
     "toolsImplementation"(sourceSets.main.get().output)
@@ -301,6 +301,24 @@ val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
     })
 }
 tasks.check { dependsOn(mixinCheck) }
+
+// What the code reads from the resources against the jar (tools/ResourceCheck.java): the node's pending-resources left
+// out of the jar the smoke's and the shock's shaders its own SmokeRender and ShockHud read, and only a player's log said
+// so (12-12). The ids, shaders, sound events and jar paths the classes name by constants; another namespace's (NTM's,
+// Minecraft's) against their jars. A name put together at run time is listed, not checked.
+val resourceCheck = tasks.register<JavaExec>("resourceCheck") {
+    group = "verification"
+    description = "Checks that every resource the mod's classes name by constants is in the jar (or NTM's, Minecraft's)."
+    dependsOn(unpackedJar)
+    classpath = tools.runtimeClasspath
+    mainClass = "ResourceCheck"
+    val game = sourceSets.main.get().compileClasspath
+    val classes = unpackedJar.map { it.destinationDir.path }
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(classes.get(), game.files.filter { it.name.endsWith(".jar") }.joinToString(":"))
+    })
+}
+tasks.check { dependsOn(resourceCheck) }
 
 // the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
 // once (:core:test)

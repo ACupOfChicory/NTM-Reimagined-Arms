@@ -57,7 +57,29 @@ public final class Wiring implements Ports {
         put(PierceShots.class, new PierceSteps.Reads());
         put(ServerSettings.Follow.class, new RemoteShapes());
 
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: fire
+
+        // golf: gas, smoke
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
+
         // ---- the client's (hotel): arms, HUD, render
+
+        // ---- AI and the bots (charlie)
+
+        // ---- hitboxes, armour models (delta)
 
     }
 

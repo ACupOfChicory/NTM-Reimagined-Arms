@@ -3,3 +3,21 @@ early common EntityRandomAccess
 late common MixinThrowableHit
 late common MixinBulletServer
 late common MixinRicochetSound
+
+# beams
+
+# blasts, spread, old bullets, hit marker
+
+# bullet shapes
+
+# ammunition, recipes
+
+# water
+
+# fire
+
+# gas, smoke
+
+# heat, nuclear, shock
+
+# GL-54

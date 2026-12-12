@@ -36,6 +36,13 @@ public abstract class MixinThrowableHit {
         var self = (net.minecraft.world.entity.Entity) (Object) this;
         if (acup.gunfeel.Trace.ON && !self.level().isClientSide()) self.getRandom().setSeed(acup.gunfeel.Rng.spread());
     }
+    // a hand flamethrower's stream (the plain one's, Topaz's): its bullets fly on the aim, no spread, the stream drawn on
+    // it (FlamerHits)
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setThrowableHeading", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private float gunfeel$streamSpread(float inaccuracy) {
+        return acup.gunfeel.fire.FlamerHits.stream(this) ? 0F : inaccuracy;
+    }
+
     // the bullet has left its shooter's box (NTM's, 0.3 wider) since it was fired. A bullet water stopped before that
     // (a shot down while standing in water) is still there when NTM's guard (selfDamageDelay) is over; while it
     // sinks in its shooter, the shooter is no target: NTM's own test never hits a box from inside, and the
@@ -83,6 +90,12 @@ public abstract class MixinThrowableHit {
     @Redirect(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"))
     private java.util.List<net.minecraft.world.entity.Entity> gunfeel$modelCandidates(Level level, net.minecraft.world.entity.Entity except, AABB area) {
+        // a flamethrower's stream: the mobs as far off its way as it is wide
+        if (acup.gunfeel.fire.FlamerHits.stream(this)) {
+            var self = (EntityThrowableNT) (Object) this;
+            Vec3 at = self.position();
+            area = area.inflate(acup.gunfeel.fire.FlamerHits.reach((EntityBulletBaseMK4) (Object) this, at, at.add(self.getDeltaMovement().scale(motionMult()))));
+        }
         var list = level.getEntities(except, area);
         // a player's bullet: the mobs its client hit too, wherever they are here (ClientHits)
         if (acup.gunfeel.ClientHits.decides(this)) list = acup.gunfeel.ClientHits.candidates((EntityBulletBaseMK4) (Object) this, list);
@@ -103,6 +116,9 @@ public abstract class MixinThrowableHit {
         // not past where water stopped or turned the bullet
         to = acup.gunfeel.water.WaterTick.mobsTo((EntityBulletBaseMK4) (Object) this, to);
         Vec3 start = gunfeel$start(from);
+        // a flamethrower's stream: where it touches the mob's own box (NTM's is 0.3 wider), not through a block
+        if (acup.gunfeel.fire.FlamerHits.stream(this))
+            return acup.gunfeel.fire.FlamerHits.clip((EntityBulletBaseMK4) (Object) this, box instanceof acup.gunfeel.ModelAABB model ? model.entity().getBoundingBox() : box.deflate(0.3), start, to);
         if (box.contains(start)) return Optional.of(start);
         return box.clip(start, to);
     }

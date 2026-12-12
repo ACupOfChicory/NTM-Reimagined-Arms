@@ -79,6 +79,8 @@ final class FireStreamDrops {
     static final double[] TUNE_OPEN_FROM = {0, 2.5, CONE_FROM, CONE_FROM};
     /** The stream: how wide it opens, of X2223's opening (0: not at all). */
     static final double[] TUNE_OPEN = {1.25, 1, 1, 1};
+    /** The code's own three (as declared, before F10 or the tune file): the stream's damage width is by these. */
+    static final double[] CODE_WIDTH = TUNE_WIDTH.clone(), CODE_OPEN_FROM = TUNE_OPEN_FROM.clone(), CODE_OPEN = TUNE_OPEN.clone();
 
     /**
      * What a drop met: where, and the block's face it met (Minecraft's Direction's 3D value: {@link #DOWN}, {@link #UP},
