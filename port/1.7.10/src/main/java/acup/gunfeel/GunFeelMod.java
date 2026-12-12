@@ -4,6 +4,7 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
@@ -38,6 +39,7 @@ public final class GunFeelMod {
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
         Prone.register();
+        TraceHooks.register();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         payloads();
@@ -45,6 +47,7 @@ public final class GunFeelMod {
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             Prone.registerClient();
+            if (Feature.ARMS.on()) GripCommand.register();
         }
     }
 
