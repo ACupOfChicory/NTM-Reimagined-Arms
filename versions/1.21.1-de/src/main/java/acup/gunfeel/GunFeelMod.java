@@ -90,7 +90,7 @@ public final class GunFeelMod {
             CasingInstances.register(modBus);
             ArmorInstances.register(modBus);
             if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
-            //~ if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
+            if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
             acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);
             acup.gunfeel.fire.VoxelFire.init(modBus);
             acup.gunfeel.ai.client.AiDebugClient.init();
@@ -208,7 +208,7 @@ public final class GunFeelMod {
                 });
                 toClient(r, done, ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> ServerSettingsClient.receive(p));
                 toClient(r, done, ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> {
-                    //~ if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverStood);
+                    if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverStood);
                 });
                 toClient(r, done, acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> p.handle(ctx.player().level())));
