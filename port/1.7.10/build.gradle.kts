@@ -61,10 +61,32 @@ val sharedResources = tasks.register<Sync>("sharedResources") {
     }
     into(layout.buildDirectory.dir("generated/shared-resources"))
 }
+// ---- the texts: the root's lang/en_us.json and its sisters as 1.7.10's en_US.lang (an item's name with .name after it) ----
+val languages = tasks.register("languages") {
+    val from = fileTree(repo.resolve("src/main/resources/assets/ntmgunfeel/lang")) { include("*.json") }
+    val out = layout.buildDirectory.dir("generated/lang")
+    inputs.files(from)
+    outputs.dir(out)
+    doLast {
+        val dir = out.get().dir("assets/ntmgunfeel/lang").asFile
+        dir.mkdirs()
+        for (f in from) {
+            val (language, country) = f.nameWithoutExtension.split('_')
+            val lines = (groovy.json.JsonSlurper().parse(f, "UTF-8") as Map<*, *>).flatMap { (k, v) ->
+                val key = k as String
+                val text = v as String
+                if ('\n' in text) throw GradleException("${f.name}: $key has a line break, a .lang file holds none")
+                if (key.startsWith("item.")) listOf("$key=$text", "$key.name=$text") else listOf("$key=$text")
+            }
+            dir.resolve("${language}_${country.uppercase()}.lang").writeText(lines.joinToString("\n", postfix = "\n"))
+        }
+    }
+}
 sourceSets.main {
     java.srcDir(repo.resolve("core/src/main/java"))
     java.srcDir(buildInfo)
     resources.srcDir(sharedResources)
+    resources.srcDir(languages)
 }
 // -Pstand: the client's stands with it (src/dev, mods of their own in the same jar); never in a jar for players
 if (providers.gradleProperty("stand").isPresent) sourceSets.main { java.srcDir("src/dev/java") }

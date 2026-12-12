@@ -4,6 +4,7 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -36,6 +37,19 @@ public final class GunFeelMod {
         if (!(CoreServices.root() instanceof Wiring))
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
+        payloads();
+        Net.init();
+        if (event.getSide().isClient()) ServerSettingsClient.init();
+    }
+
+    // every payload on both sides, whatever features are on (Net): a line or more for each part
+    private static void payloads() {
+        // ---- base (foxtrot)
+        Net.register(HelloPayload.KIND, ServerSettingsPayload.KIND, TestLogPayload.KIND);
+        // ---- server side (golf)
+
+        // ---- the client's (hotel)
+
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
