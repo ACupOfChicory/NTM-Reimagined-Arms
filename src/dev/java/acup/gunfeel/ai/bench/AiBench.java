@@ -301,6 +301,7 @@ public final class AiBench {
         for (int i = 0; i < mobTicks.length; i++) mobTicks[i] = mobs.get(i).tickCount;
         probeTicks = arena.probe.tickCount;
         looks = withTarget = withPath = bullets = 0;
+        acup.gunfeel.ai.FbiPathBase.clearCounts();
         gcMillis = gcMillis();
         int b = phases.get(phase).booms().length;
         boomBefore = new int[b];
@@ -401,6 +402,14 @@ public final class AiBench {
                 mobs.isEmpty() ? "-" : f((double) withTarget / looked, 2), mobs.isEmpty() ? "-" : f((double) withPath / looked, 2),
                 f((double) search / n, 2), f((double) ask / n, 1), f(bullets / seconds, 1), Long.toString(gcMillis() - gcMillis), load(),
                 notes.isEmpty() ? "-" : String.join("; ", notes)));
+        if (acup.gunfeel.ai.FbiPath.COUNT && acup.gunfeel.ai.FbiPathBase.ticks > 0) {
+            int t = acup.gunfeel.ai.FbiPathBase.ticks;
+            // the FBI agents' own path (MixinFbiPath; -PbenchAiFbiPath=ntm: NTM's search every tick)
+            line("# " + p.name() + " FBI путь (" + acup.gunfeel.ai.FbiPath.STAND + (acup.gunfeel.ai.FbiPath.on() ? ", подстановка до " + acup.gunfeel.ai.FbiPath.MAX_AGE + " тиков" : ", NTM") + "): тиков с целью " + t
+                    + ", навигация закончена в начале тика " + acup.gunfeel.ai.FbiPathBase.doneAtStart + " (" + f((double) acup.gunfeel.ai.FbiPathBase.doneAtStart / t, 4) + ")"
+                    + ", навигация шла по пути FBI " + acup.gunfeel.ai.FbiPathBase.followed
+                    + ", поисков FBI " + acup.gunfeel.ai.FbiPathBase.searched + ", подстановок " + acup.gunfeel.ai.FbiPathBase.reused);
+        }
         int[] booms = p.booms();
         StringBuilder b = new StringBuilder();
         for (int j = 0; j < booms.length; j++) {
