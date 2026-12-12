@@ -24,3 +24,10 @@ BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.l
 mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
 mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
 mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
+
+# delta: hitboxes
+mixin/MixinGlyphidModelHits.java	hitbox	26.2 NTM's Flywheel visual of a glyphid (GlyphidVisual); 1.7.10's RenderGlyphid draws ResourceManager.glyphid's OBJ parts, whose poses the client's capture takes as any NTM mesh (K3)
+mixin/MixinMobObjModelHits.java	hitbox	26.2 NTM's Flywheel visual of an OBJ mob (MobObjVisual); 1.7.10 has no Flywheel, its OBJ mobs' poses are the client's capture of NTM's meshes (K3)
+mixin/mc/MixinEntityModelBox.java	hitbox	26.2 getBoundingBox() is a method; 1.7.10's boundingBox is a field read by NTM's bullet, wrapped where it reads it (MixinProjectileModelQuery)
+mixin/mc/MixinParticleStandFlywheel.java	hitbox	times Flywheel's frame for the particle stand; 1.7.10 has no Flywheel
+mixin/mc/MixinSkinLayerVisualizer.java	hitbox	Flywheel's visualizer registry for 3D Skin Layers; 1.7.10 has neither

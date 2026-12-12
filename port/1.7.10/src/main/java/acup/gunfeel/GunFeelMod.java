@@ -104,7 +104,7 @@ public final class GunFeelMod {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
 
         // ---- hitboxes, armour models (delta)
-        Net.register(ModelPosePayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
+        Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
