@@ -1911,7 +1911,7 @@ public final class VoxelFire {
         daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
         //?} else {
         /*Vec3 cam = e.getCamera().getPosition();
-        daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
+        daylight = 1F - Math.max(0F, Math.min(1F, acup.gunfeel.ClientSky.darken(mc.level) / 11F));
         *///?}
         //? if >=26 {
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);

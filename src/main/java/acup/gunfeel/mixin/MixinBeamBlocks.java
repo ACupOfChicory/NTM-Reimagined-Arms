@@ -52,7 +52,8 @@ public abstract class MixinBeamBlocks implements BeamServer.Holder {
             target = "Lcom/hbm/util/HitscanUtil;hitscanBullet(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/BlockHitResult;"))
     private BlockHitResult gunfeel$blocks(Level level, Vec3 from, Vec3 to, net.minecraft.world.entity.Entity self, Operation<BlockHitResult> original) {
         if (level.isClientSide() || !BeamServer.on()) return original.call(level, from, to, self);
-        return BeamServer.clip((EntityBulletBeamBase) (Object) this, level, from, to);
+        // null for no block met, as DE's: it takes anything else for an impact
+        return acup.gunfeel.BlockMet.orNull(BeamServer.clip((EntityBulletBeamBase) (Object) this, level, from, to));
     }
     *///?}
 

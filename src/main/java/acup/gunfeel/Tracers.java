@@ -391,7 +391,7 @@ public final class Tracers {
     //? if <26 {
     /*// 1.21.1: the camera keeps no field of view; GameRenderer.getFov gives the world's (with the setting) and the
     // hands' (without it: 70 and the same modifiers), at the hands' partial tick, as GunAtWall takes them
-    static float worldFov() {
+    public static float worldFov() {
         return fov(true);
     }
 

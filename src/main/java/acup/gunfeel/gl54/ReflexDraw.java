@@ -22,11 +22,7 @@ import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-//? if >=26 {
 import acup.gunfeel.Tracers;
-//?} else {
-/*// (the hand's field of view is 1.21.1's fixed one)
-*///?}
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 //? if >=26 {
@@ -139,9 +135,8 @@ public final class ReflexDraw {
         float world = camera.getFov(), hud = Tracers.hudFov(camera);
         //?} else {
         /*Camera camera = mc.gameRenderer.getMainCamera();
-        // the world's field of view as set (without the sprint's or the potions' change: only the probe uses it); the hand is
-        // drawn at 1.21.1's fixed 70
-        float world = mc.options.fov().get(), hud = 70F;
+        // both as drawn now, the aim's zoom and the sprint's in them: the aim ring's place on the glass is by the two
+        float world = Tracers.worldFov(), hud = Tracers.hudFov(camera);
         *///?}
         float width = mc.getWindow().getWidth(), height = mc.getWindow().getHeight();
         // the hand is drawn in a pose that undoes the camera's turn (NTM puts the inverse of the model-view matrix in it); the

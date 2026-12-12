@@ -10,6 +10,11 @@ public final class SmokeLight {
     }
 
     public static float brightness(Level level, BlockPos pos) {
+        //? if >=26 {
         return SmokeFogBase.brightness(level.getMaxLocalRawBrightness(pos));
+        //?} else {
+        /*// 1.21.1's client keeps the sky at noon's (ClientSky)
+        return SmokeFogBase.brightness(level.getMaxLocalRawBrightness(pos, acup.gunfeel.ClientSky.darken(level)));
+        *///?}
     }
 }

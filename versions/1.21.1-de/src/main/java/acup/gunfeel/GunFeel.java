@@ -36,6 +36,11 @@ public final class GunFeel {
             Config.select(held instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
             // charlie's: a gun drawn at once (InstantSwitch), as the shared init has it
             if (acup.gunfeel.compat.Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(net.minecraft.client.Minecraft.getInstance().player);
+            // the camera's recoil: MixinItemGunBaseNT gives it NTM's kick and stops NTM's own
+            if (Config.enabled && acup.gunfeel.compat.Feature.RECOIL.on()) CameraRecoil.frame();
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles.class, e -> {
+            if (Config.enabled && acup.gunfeel.compat.Feature.RECOIL.on() && CameraBurst.roll != 0F) e.setRoll(e.getRoll() + CameraBurst.roll);
         });
         // charlie's: the turn the player sees sent with a gun key and while a fire key is held (ClickAim)
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> ClickAim.frame());
@@ -100,11 +105,21 @@ public final class GunFeel {
             acup.gunfeel.gl54.frag.FragFx.clear();
             CasingInstances.leave();
             ArmorInstances.leave();
+            acup.gunfeel.compat.CompatClient.leave();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             WalkSprint.tick();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clientTick();
             HitReports.tick();
+        });
+        // DE too keeps the attack and pick keys off the world while a gun is held on them, but not the use key: aiming
+        // on the right button also opened doors, pressed buttons, placed the off-hand block
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, e -> {
+            if (acup.gunfeel.compat.Feature.HOLD_AIM.on() && e.isUseItem() && com.hbm.client.Keybinds.isGunHeld()
+                    && com.hbm.client.Keybinds.isGunKey(net.minecraft.client.Minecraft.getInstance().options.keyUse)) {
+                e.setCanceled(true);
+                e.setSwingHand(false);
+            }
         });
     }
 
