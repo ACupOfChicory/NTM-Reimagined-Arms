@@ -40,3 +40,9 @@ assets/ntmgunfeel/models/weapons/**
 
 # golf: GL-54
 ntmgunfeel-elevator.properties
+# the smoke (K5)
+assets/ntmgunfeel/shaders/core/smoke_march.vsh
+assets/ntmgunfeel/shaders/core/smoke_march.fsh
+assets/ntmgunfeel/shaders/core/smoke_composite.fsh
+assets/ntmgunfeel/shaders/include/smoke_info.glsl
+assets/ntmgunfeel/shaders/include/smoke_ray.glsl

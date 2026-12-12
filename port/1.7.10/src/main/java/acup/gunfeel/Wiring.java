@@ -93,6 +93,15 @@ public final class Wiring implements Ports {
 
         // ---- fire, smoke, gas (alpha)
 
+        put(acup.gunfeel.host.GasGround.class, new acup.gunfeel.gas.GasPoison.Reads());
+        put(acup.gunfeel.host.GasBodies.class, new acup.gunfeel.gas.GasServer.Reads());
+        put(acup.gunfeel.host.ChemShots.class, new acup.gunfeel.gas.ChemClouds.Reads());
+    }
+
+    // ---- fire, smoke, gas (alpha)
+    /** Which cells of a cloud are closed to smoke, read from its level ({@link acup.gunfeel.smoke.SmokeMask}). */
+    public static java.util.function.Function<acup.gunfeel.smoke.SmokeClouds.Cloud, acup.gunfeel.smoke.SmokeGrid.Mask> smokeWalls(net.minecraft.world.World level) {
+        return c -> acup.gunfeel.smoke.SmokeMask.of(level, c);
     }
 
     // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept

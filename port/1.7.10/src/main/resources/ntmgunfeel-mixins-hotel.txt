@@ -27,3 +27,10 @@ late common MixinHoldAim
 early client EffectRendererAccess
 late client MixinCasingDraw
 late client MixinCasingSleep
+# smoke, gas, the mini nuke's cloud (K5)
+early client MixinGasSprint
+early client MixinSmokeFog
+early client MixinSmokeGlass
+late client MixinGasAim
+late client MixinMiniNukeFx
+late client MixinMiniNukeTorex
