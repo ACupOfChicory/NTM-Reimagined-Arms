@@ -25,4 +25,19 @@ public final class FireBulletFlight {
     static boolean gunReady(GunState state) {
         return state == GunState.IDLE || state == GunState.COOLDOWN;
     }
+
+    /**
+     * The gas bullet's rise (both sides, MixinFlamerGas): its way of this tick changed before NTM tests what it meets, as
+     * the client's stream draws it (26.2's gasTick).
+     */
+    public static void gasTick(com.hbm.entity.projectile.EntityBulletBaseMK4 bullet) {
+        if (!risingGas(bullet.config)) return;
+        double mult = bullet.config.velocity + bullet.accel;
+        if (mult <= 0) return;
+        // the level counts the tick before it ticks the bullet: its first move is at ticksExisted 1, its step 0
+        int tick = bullet.ticksExisted - 1;
+        if (tick < 0) return;
+        double speed = mult * 20, previous = tick == 0 ? 0 : FireFlight.gasStep(tick - 1, speed);
+        bullet.motionY += (FireFlight.gasStep(tick, speed) - previous) / mult;
+    }
 }

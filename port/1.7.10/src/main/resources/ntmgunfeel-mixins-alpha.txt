@@ -12,3 +12,4 @@ late common MixinWpRocket
 late common MixinWpGrenade
 late common MixinWpHimars
 late common MixinWpArtillery
+late common MixinFlamerGas
