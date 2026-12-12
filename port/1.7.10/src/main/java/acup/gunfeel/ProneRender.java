@@ -93,6 +93,13 @@ public final class ProneRender {
         m.bipedRightLeg.rotateAngleX = lerp(swim, m.bipedRightLeg.rotateAngleX, 0.3F * MathHelper.cos(limbSwing * 0.33333334F));
     }
 
+    /** a bot lying with a gun: of the crawl only the head tipped forward, its arms and legs the poser's */
+    public static void headOnly(ModelBiped m, Entity e) {
+        if (e == null || e != now) return;
+        m.bipedHead.rotateAngleX = rotlerp(swimNow, m.bipedHead.rotateAngleX, (float) (-Math.PI / 4));
+        m.bipedHeadwear.rotateAngleX = m.bipedHead.rotateAngleX;
+    }
+
     // 26.2 turns the left arm the short way round (rotlerpRad), the right one straight (lerp)
     private static void arm(net.minecraft.client.model.ModelRenderer a, float k, boolean shortWay, float x, float y, float z) {
         if (shortWay) {
