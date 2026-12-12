@@ -87,7 +87,8 @@ run {
     val ownResources: File = projectDir.resolve("src/main/resources")
     val coreJava: File = root.resolve("core/src/main/java")
     // pending-<part>.txt: one path under src/main/java/acup/gunfeel/ a line (a tab and notes may follow), # comments
-    val pendingJava: Set<String> = projectDir.listFiles { f -> f.name.startsWith("pending-") && f.name.endsWith(".txt") && f.name != "pending-resources.txt" }!!
+    // and not-ported.txt: the shared files 1.21.1 does not need, never built here
+    val pendingJava: Set<String> = projectDir.listFiles { f -> f.name == "not-ported.txt" || f.name.startsWith("pending-") && f.name.endsWith(".txt") && f.name != "pending-resources.txt" }!!
         .flatMap { it.readLines() }
         .map { it.substringBefore('\t').trim() }
         .filter { it.isNotEmpty() && !it.startsWith("#") }
@@ -218,7 +219,7 @@ sourceSets.test {
 tasks.test {
     useJUnitPlatform()
     systemProperty("ntmgunfeel.root", root.path)
-    inputs.files(fileTree(projectDir) { include("pending-*.txt") })
+    inputs.files(fileTree(projectDir) { include("pending-*.txt", "not-ported.txt") })
 }
 
 repositories {
