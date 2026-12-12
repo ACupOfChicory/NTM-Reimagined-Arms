@@ -70,3 +70,5 @@ net.minecraft.world.inventory.ContainerInput -> net.minecraft.world.inventory.Cl
 net.minecraft.client.color.item.ItemTintSource -> com.hbm.backport.client.itemmodel.ItemTintSource
 # charlie: the game's utilities (ReflexDraw; Hud too)
 net.minecraft.util.Util -> net.minecraft.Util
+# charlie: NTM's humanoid mobs are DE's VanillaMobRenderer on its backported state (BotAnimation, MixinBotSuitFit's ArmorWorldRenderer)
+net.minecraft.client.renderer.entity.state.HumanoidRenderState -> com.hbm.backport.client.core.HumanoidRenderState
