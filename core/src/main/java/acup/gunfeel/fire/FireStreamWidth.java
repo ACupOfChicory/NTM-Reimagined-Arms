@@ -50,6 +50,21 @@ public final class FireStreamWidth {
         return new double[] {spread + 2.0 * (cone + width), spread + 2.0 * (cone * round(fuel) + width)};
     }
 
+    /**
+     * The edge of the flame shell about the stream's line {@code d} blocks out (FireMuzzleLook.shell: out from near the
+     * jet at the nozzle to its whole width a block out, wider on by its growth; its bulges going round it, ragged), and
+     * the half of its biggest cube; 0 for a fuel with no shell (the gas).
+     */
+    public static double shellEdge(int fuel, double d) {
+        if (FireMuzzleLook.SHELL[fuel] < 0.5) return 0;
+        double r = FireMuzzleLook.SHELL_R[fuel], wide = r + FireMuzzleLook.SHELL_GROW[fuel] * Math.max(0, d - 1);
+        double r0 = wide - r * 0.7 * (1 - Math.min(1, Math.max(0, d)));
+        double chaos = FireMuzzleLook.RAGGED[fuel] >= 0.5 ? FireMuzzleLook.CHAOS[fuel] : 0;
+        // a lump of up to three cubes a side (ragged), each SHELL_SIZE sixteenths
+        int lump = chaos > 0 ? 3 : 1;
+        return r0 * (1 + 0.7 * chaos) + lump * FireMuzzleLook.SHELL_SIZE[fuel] * FireCubes.SIZE / 2;
+    }
+
     /** The fuels' numbers: diesel, gas, napalm, balefire. */
     public static final int DIESEL = FireStreamDrops.DIESEL, GAS = FireStreamDrops.GAS, NAPALM = FireStreamDrops.NAPALM, BALEFIRE = FireStreamDrops.BALEFIRE;
 }

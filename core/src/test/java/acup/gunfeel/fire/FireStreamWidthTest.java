@@ -38,6 +38,17 @@ class FireStreamWidthTest {
     }
 
     @Test
+    void theShellsEdge() {
+        // the owner's: diesel 0.17 not growing, cubes 0.57; the gas none; napalm 0.1 growing 0.02, cubes 0.4; balefire 0.4
+        assertEquals(0.17 * 0.3 * 1.35 + 3 * 0.57 / 32, FireStreamWidth.shellEdge(FireStreamWidth.DIESEL, 0), 1e-6);
+        assertEquals(0.17 * 1.35 + 3 * 0.57 / 32, FireStreamWidth.shellEdge(FireStreamWidth.DIESEL, 1), 1e-6);
+        assertEquals(0.17 * 1.35 + 3 * 0.57 / 32, FireStreamWidth.shellEdge(FireStreamWidth.DIESEL, 10), 1e-6);
+        assertEquals(0, FireStreamWidth.shellEdge(FireStreamWidth.GAS, 3), 0);
+        assertEquals((0.1 + 0.02 * 2) * 1.35 + 3 * 0.4 / 32, FireStreamWidth.shellEdge(FireStreamWidth.NAPALM, 3), 1e-6);
+        assertEquals((0.4 + 0.05 * 2) * 1.35 + 3.0 / 32, FireStreamWidth.shellEdge(FireStreamWidth.BALEFIRE, 3), 1e-6);
+    }
+
+    @Test
     void topazWidensTheCone() {
         double[] plain = FireStreamWidth.halfAxes(FireStreamWidth.DIESEL, false, 10), topaz = FireStreamWidth.halfAxes(FireStreamWidth.DIESEL, true, 10);
         assertEquals(0.1, topaz[0] - plain[0], 1e-6);
