@@ -74,6 +74,8 @@ public final class GunFeelClient {
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
+        // the classes and textures of explosions (K4)
+        ExplosionWarmup.tick();
         Object now = Minecraft.getMinecraft().theWorld;
         if (now != world) {
             world = now;
