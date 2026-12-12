@@ -387,8 +387,7 @@ final class FireStreamDrops {
     // does: the gas's width is mostly its spread, and it alone did not answer the sliders; by default X2223's; earlier
     // than X2223's it starts at the nozzle as X2223's did, not already opened there)
     private static float spread(Slice s, double age) {
-        double out = Math.max(0.0, age * s.flight.speed() - Math.max(0.0, TUNE_OPEN_FROM[s.fuel] - CONE_FROM));
-        return SPREAD[s.fuel] * (float) (out * TUNE_OPEN[s.fuel]);
+        return FireStreamWidth.spread(s.fuel, age * s.flight.speed());
     }
 
     // the first stream's age of fuel this far out (it flew 20 b/s): its cone and burning out go by the way flown, so a
@@ -400,8 +399,7 @@ final class FireStreamDrops {
     private static float cone(Slice s, double age) {
         // (from the owner's F10: opening from TUNE_OPEN_FROM blocks out TUNE_OPEN times as fast as X2223's; by default
         // 3 blocks and 1, as X2223)
-        double out = Math.max(0.0, shapeAge(s, age) - TUNE_OPEN_FROM[s.fuel] / FireFlight.SHAPE_SPEED);
-        return WIDER[s.fuel] * CONE[s.fuel] * 0.86F * (float) (coneOf(s.fuel, out) * TUNE_OPEN[s.fuel]) + (s.topaz ? 0.05F : 0F);
+        return FireStreamWidth.cone(s.fuel, s.topaz, age * s.flight.speed());
     }
 
     // the stream's own width from the nozzle on (the owner's F10, by default 0: X2223's), half of it: round about its
@@ -409,13 +407,9 @@ final class FireStreamDrops {
     // разницы» but for the gas: the others' halved up and down, a flat sheet in their tongues, and the tongues, most
     // of what is seen there, born at the nozzle at NEAR of it, 0.2 blocks off the line at 1.5)
     private static float width(Slice s) {
-        return (float) (TUNE_WIDTH[s.fuel] / 2);
+        return FireStreamWidth.width(s.fuel);
     }
 
-    /** The cone's growth past its start (in the first stream's seconds): straight for the thick fuels, faster for the rest. */
-    private static double coneOf(int fuel, double out) {
-        return STICK[fuel] ? out : Math.pow(out, 1.5);
-    }
 
 
     // drop j of a slice, age seconds after it was let out, off its line base going v: its fuel's spread and cone across
