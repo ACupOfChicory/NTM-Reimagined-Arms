@@ -19,7 +19,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//? if >=26 {
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+//?} else {
+/*import com.hbm.backport.client.core.LevelRenderState;
+*///?}
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 

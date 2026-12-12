@@ -11,10 +11,8 @@ PartPoseMemo.java	33	as is
 Silhouette.java	75	Identifier
 hitmarker/HitMarkers.java	38	as is
 hitmarker/client/HitMarkerClient.java	163	rewrite
-mixin/MixinArmorEsp.java	69	rewrite
 mixin/MixinBalanceGunHit.java	28	as is
 mixin/MixinHeadDamage.java	29	as is
-mixin/MixinMobModelHits.java	51	rewrite
 mixin/MixinStickyFuelHit.java	35	as is
 mixin/MixinWholeModelGuns.java	33	rewrite
 mixin/mc/MixinDragonModelHit.java	26	rewrite

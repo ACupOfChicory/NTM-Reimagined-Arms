@@ -10,10 +10,12 @@
   ],
   "client": [
     "GlyphidGeometryAccess",
+    "MixinArmorEsp",
     "MixinBackportGeometryHits",
     "MixinBackportModelHits",
     "MixinGlyphidModelHits",
     "MixinGpuEntityGeometry",
+    "MixinMobModelHits",
     "MixinMobObjModelHits",
     "MixinThermalEdges",
     "mc.MixinBufferTypes",
