@@ -210,8 +210,8 @@ public final class GunFeelMod {
                 toClient(r, done, ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> {
                     //~ if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverStood);
                 });
-                //~ toClient(r, done, acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC,
-                        //~ (p, ctx) -> ctx.enqueueWork(() -> p.handle(ctx.player().level())));
+                toClient(r, done, acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> p.handle(ctx.player().level())));
                 toClient(r, done, SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC, (p, ctx) -> {
                     if (Feature.SUPPRESSION.on()) ctx.enqueueWork(() -> Suppression.blast(p));
                 });
@@ -250,7 +250,7 @@ public final class GunFeelMod {
             if (done.add(ProneStandPayload.TYPE)) r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> { });
             //~ if (!dist.isClient()) acup.gunfeel.gl54.frag.FragNet.payloads(r, false);
             if (done.add(acup.gunfeel.gl54.PressLayoutsPayload.TYPE)) r.playToClient(acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC, (p, ctx) -> { });
-            //~ if (done.add(acup.gunfeel.water.WaterBlastPayload.TYPE)) r.playToClient(acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC, (p, ctx) -> { });
+            if (done.add(acup.gunfeel.water.WaterBlastPayload.TYPE)) r.playToClient(acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC, (p, ctx) -> { });
             if (done.add(SuppressionBlastPayload.TYPE)) r.playToClient(SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.shock.ShockPayloads.Shock.TYPE)) r.playToClient(acup.gunfeel.shock.ShockPayloads.Shock.TYPE, acup.gunfeel.shock.ShockPayloads.Shock.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE)) r.playToClient(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC, (p, ctx) -> { });

@@ -32,4 +32,3 @@ mixin/MixinAmmoPress.java	130	rewrite
 mixin/MixinAmmoPressScreen.java	85	rewrite
 mixin/mc/MixinAiHoldPush.java	29	as is
 mixin/mc/MixinAiTurnSync.java	75	as is
-water/WaterPath.java	58	as is

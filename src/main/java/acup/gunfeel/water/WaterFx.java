@@ -293,11 +293,20 @@ public final class WaterFx {
         boolean own = mc.player != null && b.getOwner() == mc.player;
         later(0.05, () -> {
             BulletConfig config = b.getBulletConfig();
+            // 1.21.1: until Tracers is ported there no round is traced, and the muzzle is where the round came into sight
+            //? if >=26 {
             if (config == null || acup.gunfeel.Tracers.traced(config) || !WaterClasses.fuze(config).any()) return;
+            //?} else {
+            /*if (config == null || !WaterClasses.fuze(config).any()) return;
+            *///?}
             // a gun's round only: not the NPCs' bolts and rockets, a cluster's bomblets, a pile's debris, a flame
             if (config.ammoItem == null || WaterClasses.fuzeField(config) != null) return;
             // the player's own shot: at the muzzle drawn in their hands, as a tracer's
+            //? if >=26 {
             Vec3 muzzle = own ? acup.gunfeel.Tracers.drawnMuzzle() : null;
+            //?} else {
+            /*Vec3 muzzle = null;
+            *///?}
             fired(level, muzzle != null && muzzle.distanceToSqr(at) < 9 ? muzzle : at, dir, config);
         });
     }
