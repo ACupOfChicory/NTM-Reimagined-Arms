@@ -76,6 +76,11 @@ public final class GunFeel {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && acup.gunfeel.compat.Feature.GL54.on())
                 acup.gunfeel.gl54.frag.FragFx.submit(e);
         });
+        // echo's and charlie's: the client commands (/grip, the compat one), as the shared init has them
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent.class, e -> {
+            if (acup.gunfeel.compat.Feature.ARMS.on()) GripCommand.register(e.getDispatcher());
+            acup.gunfeel.compat.CompatClient.register(e.getDispatcher());
+        });
         // echo's: the off hand under a gun held in both hands, the wall's state on joining, as the shared init has them
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderHandEvent.class, GunFeel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {

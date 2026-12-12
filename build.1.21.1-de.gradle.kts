@@ -191,7 +191,8 @@ sourceSets.main {
 
 // The mixins against the classes they change (tools/MixinCheck.java, 26.2's, with MixinProbe of this jar): the node's
 // configs have defaultRequire 1 and no plugin, so a miss crashes the game at launch. A mixin built but listed by no
-// config yet (its part has not switched it on) is a warning only (-Dmixincheck.unlisted=warn).
+// config is an error, as on 26.2: never applied, and an accessor of it ends the game at the first cast (KeyMappingAccess,
+// 12-12). A mixin of a file still in a pending list is not built, so not checked.
 val tools: SourceSet = sourceSets.create("tools") {
     java.setSrcDirs(listOf(root.resolve("tools")))
     java.include("MixinCheck.java")
@@ -211,7 +212,6 @@ val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
     dependsOn(unpackedJar)
     classpath = tools.runtimeClasspath
     mainClass = "MixinCheck"
-    systemProperty("mixincheck.unlisted", "warn")
     val game = sourceSets.main.get().compileClasspath
     val classes = unpackedJar.map { it.destinationDir.path }
     argumentProviders.add(CommandLineArgumentProvider {

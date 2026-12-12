@@ -15,7 +15,14 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 // tracer reports its colours here instead of drawing.
 @Mixin(value = LegoClient.class, remap = false)
 public abstract class MixinLegoClient {
-    @Inject(method = "renderBulletStandard(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IIDDDZI)V",
+    // 1.21.1: DE's collector is its own backport of 26.2's (the names in the descriptors are not renamed)
+    //? if >=26 {
+    private static final String STANDARD = "renderBulletStandard(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IIDDDZI)V";
+    //?} else {
+    /*private static final String STANDARD = "renderBulletStandard(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/hbm/backport/client/core/SubmitNodeCollector;IIDDDZI)V";
+    *///?}
+
+    @Inject(method = STANDARD,
             at = @At("HEAD"), cancellable = true)
     private static void gunfeel$probe(PoseStack pose, SubmitNodeCollector collector, int dark, int light, double length, double widthF,
             double widthB, boolean fullbright, int packedLight, CallbackInfo ci) {
