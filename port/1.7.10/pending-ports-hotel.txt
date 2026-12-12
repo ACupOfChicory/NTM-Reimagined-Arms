@@ -5,3 +5,5 @@ acup.gunfeel.MainHand
 acup.gunfeel.ModelContours$Failures
 acup.gunfeel.host.GamePause
 acup.gunfeel.host.NtmGunHud
+# the pistol's hip defaults (PistolHold)
+acup.gunfeel.Config$Reread

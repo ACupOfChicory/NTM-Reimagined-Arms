@@ -20,3 +20,5 @@ acup.gunfeel.host.GasGround
 acup.gunfeel.host.FragWorld
 acup.gunfeel.host.Gl54World
 acup.gunfeel.host.MagShelf
+# the server's bullet shapes on a client (PassableClip)
+acup.gunfeel.ServerSettings$Follow

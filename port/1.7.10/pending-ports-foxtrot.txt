@@ -1,9 +1,5 @@
 # core's ports this port does not give yet (WiringTest): a full class name a line; gone from here once Wiring gives it
 # the base
-acup.gunfeel.Config$Reread
-acup.gunfeel.ReaimTimes$Reload
-acup.gunfeel.ServerSettings$Follow
-acup.gunfeel.TestLog$Printer
 acup.gunfeel.host.RoundTable
 acup.gunfeel.host.NtmGuns
 # damage, armour, balance
