@@ -46,7 +46,11 @@ final class ModelSurface extends ModelSurfaceBase {
         Vec3 d = to.subtract(from);
         Hit hit = ModelSurfaceBase.hit(shape, ox, oy, oz, d.x, d.y, d.z, leaving, withinCell, hidden);
         if (hit == null) return null;
+        //? if >=26 {
         Direction face = Direction.getApproximateNearest(hit.nx(), hit.ny(), hit.nz());
+        //?} else {
+        /*Direction face = Direction.getNearest(hit.nx(), hit.ny(), hit.nz());
+        *///?}
         double best = hit.best();
         return hit.metGlass() ? new GlassHit(from.add(d.scale(best)), face, pos) : new BlockHitResult(from.add(d.scale(best)), face, pos, false);
     }
