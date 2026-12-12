@@ -29,10 +29,8 @@ import acup.gunfeel.EuphImmunity;
 import acup.gunfeel.EuphImmunityBase;
 import acup.gunfeel.FinalDamage;
 import acup.gunfeel.host.ArmorSuits;
-import acup.gunfeel.host.BodyControl;
 import acup.gunfeel.host.HurtNow;
 import acup.gunfeel.host.Hurts;
-import acup.gunfeel.host.NtmBullets;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -83,11 +81,8 @@ public final class DamageCheck {
         c.acid();
         c.nested();
         c.compatibility();
-        if (CoreServices.load(NtmBullets.class, NtmBullets.MISSING) == NtmBullets.MISSING) LOG.warn("NOT CHECKED: the damage cap, no NtmBullets yet");
-        else c.cap();
-        if (CoreServices.load(ArmorSuits.class, ArmorSuits.MISSING) == ArmorSuits.MISSING
-                || CoreServices.load(BodyControl.class, BodyControl.MISSING) == BodyControl.MISSING)
-            LOG.warn("NOT CHECKED: the pools, no ArmorSuits or BodyControl yet");
+        c.cap();
+        if (CoreServices.load(ArmorSuits.class, ArmorSuits.MISSING) == ArmorSuits.MISSING) LOG.warn("NOT CHECKED: the pools, no ArmorSuits yet");
         else c.pools();
         if (!c.wrong.isEmpty()) throw new AssertionError(String.join("\n", c.wrong));
     }

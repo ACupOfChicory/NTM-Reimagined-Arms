@@ -16,7 +16,6 @@ import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.FinalShots;
-import acup.gunfeel.host.GunBalance;
 import acup.gunfeel.host.HurtNow;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -40,18 +39,6 @@ import net.minecraft.util.DamageSource;
 public final class BalanceFinal extends BalanceFinalBase {
     private BalanceFinal() {
     }
-
-    /** the fight log's calls (26.2: BalanceLog); set by the guns' part, none until then */
-    public interface Log {
-        boolean on();
-
-        void shot(Entity projectile, EntityLivingBase shooter, Item gun);
-
-        /** {@code projectile} null: the source's own */
-        void hit(EntityLivingBase target, DamageSource source, @Nullable Entity projectile, String pair, double tier, boolean head);
-    }
-
-    public static volatile @Nullable Log log;
 
     /** the stand: the scheme's shots by shooter, counted while it is set */
     static volatile @Nullable Map<Entity, Integer> standShots;
@@ -140,17 +127,12 @@ public final class BalanceFinal extends BalanceFinalBase {
 
     /** The version's live reads; the pair state is core's. */
     static final class Reads implements FinalShots {
-        /** the gun table is there (GunBalance, the guns' part): without it no shot has a pair */
-        private static final class Guns {
-            static final boolean WIRED = CoreServices.load(GunBalance.class, GunBalance.MISSING) != GunBalance.MISSING;
-        }
-
         private static EntityLivingBase living(Body b) { return (EntityLivingBase) EntityBody.entity(b); }
         private static DamageSource source(Object s) { return (DamageSource) s; }
 
         @Override public Object raw(Body b) { return EntityBody.entity(b); }
         @Override public boolean client(Body b) { return living(b).worldObj.isRemote; }
-        @Override public boolean gunsOn() { return Guns.WIRED && BalanceGunsBase.on(); }
+        @Override public boolean gunsOn() { return BalanceGunsBase.on(); }
         @Override public Object gunOf(Body b) { return BalanceGunsBase.gunOf(living(b)); }
 
         @Override
@@ -195,17 +177,11 @@ public final class BalanceFinal extends BalanceFinalBase {
             return Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
 
-        @Override
-        public boolean logOn() {
-            Log l = log;
-            return l != null && l.on();
-        }
-
-        // asked only after logOn said yes
-        @Override public void logShot(Object projectile, Body shooter, Object gun) { log.shot((Entity) projectile, living(shooter), (Item) gun); }
-        @Override public void logHit(Body b, Object s, String id, double tier, boolean head) { log.hit(living(b), source(s), null, id, tier, head); }
+        @Override public boolean logOn() { return BalanceLog.on(); }
+        @Override public void logShot(Object projectile, Body shooter, Object gun) { BalanceLog.shot((Entity) projectile, living(shooter), (Item) gun); }
+        @Override public void logHit(Body b, Object s, String id, double tier, boolean head) { BalanceLog.hit(living(b), source(s), null, id, tier, head); }
         @Override public void logBlastHit(Body b, Object s, Object projectile, String id, double tier, boolean head) {
-            log.hit(living(b), source(s), (Entity) projectile, id, tier, head);
+            BalanceLog.hit(living(b), source(s), (Entity) projectile, id, tier, head);
         }
 
         @Override

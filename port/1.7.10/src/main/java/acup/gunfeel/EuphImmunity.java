@@ -5,7 +5,6 @@ import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.host.ArmorSuits;
-import acup.gunfeel.host.BodyControl;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -35,14 +34,13 @@ public final class EuphImmunity extends EuphImmunityBase {
     /** the AI's own soldiers (26.2: AiBots.get(e) != null); set by the AI's part, none until then */
     public static volatile Predicate<Entity> soldiers = e -> false;
 
-    /** the suits worn (the armour's part) and the effects taken off (the AI's port) are known: without them NTM's numbers */
+    /** the suits worn are known (ArmorSuits, the armour's part): without it NTM's numbers stay */
     private static final class Wired {
-        static final boolean ALL = CoreServices.load(ArmorSuits.class, ArmorSuits.MISSING) != ArmorSuits.MISSING
-                && CoreServices.load(BodyControl.class, BodyControl.MISSING) != BodyControl.MISSING;
+        static final boolean SUITS = CoreServices.load(ArmorSuits.class, ArmorSuits.MISSING) != ArmorSuits.MISSING;
     }
 
     private static boolean balance() {
-        return Wired.ALL && DamageMode.balance();
+        return Wired.SUITS && DamageMode.balance();
     }
 
     public static boolean on() {

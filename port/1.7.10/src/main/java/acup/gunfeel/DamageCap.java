@@ -6,7 +6,6 @@ import com.hbm.extprop.HbmPlayerProps;
 
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.CapNow;
-import acup.gunfeel.host.NtmBullets;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -35,15 +34,6 @@ public final class DamageCap extends DamageCapBase {
     private DamageCap() {
     }
 
-    /** NTM's bullets are known (NtmBullets, the ballistics' port): without them no shooter is found and nothing capped */
-    private static final class Wired {
-        static final boolean BULLETS = CoreServices.load(NtmBullets.class, NtmBullets.MISSING) != NtmBullets.MISSING;
-    }
-
-    static boolean ready() {
-        return Wired.BULLETS && DamageMode.ours();
-    }
-
     static DamageCapRule.Limits limits() {
         return limitsOf();
     }
@@ -67,7 +57,7 @@ public final class DamageCap extends DamageCapBase {
     }
 
     private static float take(EntityLivingBase target, DamageSource source, float raw, float damage, @Nullable Before shield) {
-        if (!ready()) return damage;
+        if (!DamageMode.ours()) return damage;
         Applied hit = damageOf(EntityBody.of(target), target.worldObj, shield, new Hit(source, raw, damage), HitReads.INSTANCE);
         if (hit == null) return damage;
         finishOf(hit);

@@ -48,12 +48,12 @@ public final class DamageEvents {
                 return;
             }
         }
-        if (DamageCap.ready()) DamageCapBase.incomingOf(EntityBody.of(target));
+        if (DamageMode.ours()) DamageCapBase.incomingOf(EntityBody.of(target));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void joined(EntityJoinWorldEvent e) {
-        if (!e.world.isRemote && !(e.entity instanceof EntityLivingBase) && DamageCap.ready()) DamageCapBase.joinedOf(e.world, e.entity);
+        if (!e.world.isRemote && !(e.entity instanceof EntityLivingBase) && DamageMode.ours()) DamageCapBase.joinedOf(e.world, e.entity);
     }
 
     @SubscribeEvent

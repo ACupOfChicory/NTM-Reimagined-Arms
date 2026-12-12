@@ -22,7 +22,6 @@ public abstract class MixinHeadDamage {
             target = "Lcom/hbm/util/EntityDamageUtil;attackEntityFromNT(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/util/DamageSource;FZZDFF)Z"), require = 1)
     private static boolean gunfeel$bulletPart(EntityLivingBase target, DamageSource source, float damage, boolean iFrames, boolean cancel, double knockback,
             float threshold, float piercing, Operation<Boolean> original, EntityBulletBaseMK4 bullet, MovingObjectPosition impact) {
-        if (!HeadDamage.on()) return original.call(target, source, damage, iFrames, cancel, knockback, threshold, piercing);
         float base = HeadDamage.base(bullet, target, impact, damage);
         return HeadDamage.attack(target, base, HeadDamage.multiplier(bullet, target),
                 d -> original.call(target, source, d, iFrames, cancel, knockback, threshold, piercing));
@@ -32,7 +31,6 @@ public abstract class MixinHeadDamage {
             target = "Lcom/hbm/util/EntityDamageUtil;attackEntityFromNT(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/util/DamageSource;FZZDFF)Z"), require = 2)
     private static boolean gunfeel$beamPart(EntityLivingBase target, DamageSource source, float damage, boolean iFrames, boolean cancel, double knockback,
             float threshold, float piercing, Operation<Boolean> original, EntityBulletBeamBase beam, MovingObjectPosition impact) {
-        if (!HeadDamage.on()) return original.call(target, source, damage, iFrames, cancel, knockback, threshold, piercing);
         return HeadDamage.attack(target, damage, HeadDamage.beamMultiplier(target, impact),
                 d -> original.call(target, source, d, iFrames, cancel, knockback, threshold, piercing));
     }

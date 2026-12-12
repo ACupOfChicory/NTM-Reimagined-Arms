@@ -6,8 +6,6 @@ import org.jspecify.annotations.Nullable;
 
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 
-import acup.gunfeel.compat.Feature;
-import acup.gunfeel.host.Body;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.MovingObjectPosition;
@@ -23,23 +21,12 @@ import net.minecraft.util.Vec3;
  * the points ({@link #afterArmor}): a bullet goes through the armour, then hurts the body. NTM's beams have no headshot.
  * The multiplier is armed for the one hurt the bullet's NTM call makes ({@link #attack}).
  *
- * <p>Which part is hit is the model hitboxes' ({@link #parts}). Without them, as for a target with no pose on 26.2, a hit
- * above NTM's line (the eyes' height twice as far from the top) is the head's and no limb is told.
+ * <p>Which part is hit is the model hitboxes' (ModelHits; a player's bullet: what its client saw, ClientHits). With them
+ * off, or with NTM's compatibility mode on (DamageMode), nothing is ours and NTM's multiplier stays.
  */
 public final class HeadDamage {
-    /** the model hitboxes' answers; set by their part, none until then */
-    public interface Parts {
-        /** the part at a point of the target (26.2: ModelHits.head) */
-        ModelHeads.Hit head(Entity target, Vec3 point);
-
-        /** a limb there (26.2: ModelHits.limb) */
-        boolean limb(Entity target, Vec3 point);
-
-        /** the part the shooting player's client saw the bullet hit, or null (26.2: ClientHits.part) */
-        ModelHeads.@Nullable Hit seen(EntityBulletBaseMK4 bullet, EntityLivingBase target);
-    }
-
-    public static volatile @Nullable Parts parts;
+    /** not ours: NTM's number */
+    private static final ModelHeads.Hit NTMS = new ModelHeads.Hit(false, false, "disabled", "NTM's compatibility mode", 0F);
 
     private record Last(WeakReference<EntityBulletBaseMK4> bullet, WeakReference<Entity> target, ModelHeads.Hit hit) {}
     private static final ThreadLocal<Last> LAST = new ThreadLocal<>();
@@ -52,11 +39,6 @@ public final class HeadDamage {
     private static final ThreadLocal<EntityLivingBase> ATTACK = new ThreadLocal<>();
 
     private HeadDamage() {
-    }
-
-    /** ours; else NTM's own multiplier stays (26.2: the mixin not applied with the feature off) */
-    public static boolean on() {
-        return Feature.MODEL_HITBOXES.on() && ReaimTimes.flag("modelHitboxes", true) && DamageMode.ours();
     }
 
     /** the armed multiplier taken by the hurt of its target (FinalDamage.of) */
@@ -121,9 +103,8 @@ public final class HeadDamage {
      * {@code original}: NTM's, its own headshot multiplier in it
      */
     public static float base(EntityBulletBaseMK4 bullet, EntityLivingBase target, MovingObjectPosition impact, float original) {
-        Parts p = parts;
         // a player's bullet: the part its client saw it hit
-        ModelHeads.Hit hit = p == null ? null : p.seen(bullet, target);
+        ModelHeads.Hit hit = DamageMode.ours() ? ClientHits.part(bullet, target) : null;
         if (hit == null) hit = hit(target, impact);
         LAST.set(new Last(new WeakReference<>(bullet), new WeakReference<>(target), hit));
         return hit.applied() ? bullet.damage : original;
@@ -149,27 +130,15 @@ public final class HeadDamage {
     }
 
     private static ModelHeads.Hit hit(EntityLivingBase target, MovingObjectPosition impact) {
-        // NTM's own test for a place; its beams and bullets give one
-        if (impact.hitVec == null) return new ModelHeads.Hit(false, false, "disabled", "no place of the hit", 0F);
-        ModelHeads.Hit hit = part(target, impact.hitVec);
-        Parts p = parts;
-        if (p != null && hit.applied() && (!hit.head() || hit.source().equals("height")) && p.limb(target, impact.hitVec))
+        if (!DamageMode.ours()) return NTMS;
+        ModelHeads.Hit hit = ModelHits.head(target, impact.hitVec);
+        if (hit.applied() && (!hit.head() || hit.source().equals("height")) && ModelHits.limb(target, impact.hitVec))
             return new ModelHeads.Hit(true, false, "limbs", "a known limb over the guess by height", 1F);
         return hit;
     }
 
-    private static ModelHeads.Hit part(Entity target, Vec3 point) {
-        Parts p = parts;
-        if (p != null) return p.head(target, point);
-        // core's ModelHitsBase.heightHead on the Body: NTM's line, from the feet
-        Body b = EntityBody.of(target);
-        float height = b.bbHeight();
-        boolean head = target.isEntityAlive() && point.yCoord > b.y() + height - (height - b.eyeHeight()) * 2;
-        return new ModelHeads.Hit(true, head, "height", "NTM's height line", 0F);
-    }
-
     public static ModelHeads.Hit last(EntityBulletBaseMK4 bullet, Entity target, Vec3 point) {
         Last last = last(bullet, target);
-        return last != null ? last.hit() : part(target, point);
+        return last != null ? last.hit() : ModelHits.head(target, point);
     }
 }

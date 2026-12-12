@@ -19,3 +19,10 @@ late common MixinEuphImmunity
 late common MixinEuphEffects
 late common MixinBalanceFinalSub
 late common MixinBalanceFinalBeamSub
+late common BalanceReceiver
+late common MixinBalanceGunShot
+late common MixinBalanceGunBeam
+late common MixinBalanceGunHit
+late client MixinBalanceGunTooltip
+late common MixinBalanceInsert
+late common MixinMechanismAutogen
