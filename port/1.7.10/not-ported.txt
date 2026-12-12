@@ -2,3 +2,6 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+SoundNoWait.java, mixin/mc/MixinSoundNoWait.java	hud	26.2's game waits for the sound thread to make a channel before each sound; 1.7.10's sound library (paulscode) only puts the order into its own thread's queue, so there is no wait to take away. The setting soundNoWait does nothing here
+mixin/MixinThermalEdges.java	hud	26.2's edges of every block shape under NTM's thermal sight cost frames; 1.7.10's NTM draws its few lines itself (RenderOverhead.renderThermalSight), there are no block shapes to walk
+RadialMenu.java: the blur under the "glass" look	hud	1.7.10's GUI has no blur of what is behind it; the look is drawn without it

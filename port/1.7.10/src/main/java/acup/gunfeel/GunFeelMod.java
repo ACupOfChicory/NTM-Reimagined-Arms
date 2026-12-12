@@ -4,8 +4,12 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.ammo.RubberPayload;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.hitmarker.DamageFrom;
+import acup.gunfeel.hitmarker.HitMarkerPayload;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.shock.ShockPayloads;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
@@ -38,12 +42,14 @@ public final class GunFeelMod {
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
         Prone.register();
+        DamageFrom.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            HudClient.init();
         }
     }
 
@@ -54,7 +60,9 @@ public final class GunFeelMod {
         // ---- server side (golf)
 
         // ---- the client's (hotel)
-
+        // the HUD, the ammo menu, the shock (K6)
+        Net.register(AmmoLockPayload.KIND, AmmoSelectPayload.KIND, HitMarkerPayload.KIND, DamageFrom.KIND, RubberPayload.KIND,
+                ShockPayloads.Shock.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

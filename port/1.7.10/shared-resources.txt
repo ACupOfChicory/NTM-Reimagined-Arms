@@ -18,3 +18,5 @@ assets/ntmgunfeel/sounds/**
 assets/ntmgunfeel/textures/**
 assets/ntmgunfeel/water/**
 assets/ntmgunfeel/models/weapons/**
+# the HUD (K6)
+assets/ntmgunfeel/shaders/core/shock_glitch.fsh
