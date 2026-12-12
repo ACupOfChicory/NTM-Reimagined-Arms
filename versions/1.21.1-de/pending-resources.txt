@@ -5,5 +5,10 @@
 ntmgunfeel.mixins.json
 ntmgunfeel-hbm.mixins.json
 # 26.2's ports (acup.gunfeel.Wiring), until 1.21.1's Wiring is there
-# 26.2's shaders (#version 330, its uniforms): 1.21.1's own are under versions/1.21.1-de/src/main/resources (bravo, alpha)
-assets/ntmgunfeel/shaders/**
+# 26.2's shaders the node does not read. 1.21.1's own (bullet_hole, casing_instances, fire_cubes*) are under
+# versions/1.21.1-de/src/main/resources (bravo, alpha) and taken over these; the smoke's (core/smoke_march.*,
+# smoke_composite.fsh, include/smoke_*.glsl) and the shock's (core/shock_glitch.fsh) the node's SmokeRender and ShockHud
+# read from the resources as they are, so they are not here (they were, under shaders/**: the jar had none of them)
+assets/ntmgunfeel/shaders/core/{bullet_hole,casing_instances,fire_cubes,fire_cubes_depth}.*
+assets/ntmgunfeel/shaders/core/model_hit_*
+assets/ntmgunfeel/shaders/core/{smoke_alpha,smoke_fold}.fsh

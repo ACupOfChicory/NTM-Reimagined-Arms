@@ -15,6 +15,7 @@ import acup.gunfeel.host.GamePause;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmFeature;
+import acup.gunfeel.host.NtmGuns;
 import acup.gunfeel.host.Ports;
 import acup.gunfeel.host.Worlds;
 import acup.gunfeel.host.render.RenderPort;
@@ -45,6 +46,7 @@ public final class Wiring implements Ports {
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
+        put(NtmGuns.class, new NtmGunsPort());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render
@@ -55,6 +57,10 @@ public final class Wiring implements Ports {
             put(GamePause.class, new ClientPause());
             put(Config.Reread.class, new PistolHoldReread());
         }
+
+        // ---- AI and the bots (charlie)
+
+        // ---- hitboxes, armour models (delta)
     }
 
     // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept

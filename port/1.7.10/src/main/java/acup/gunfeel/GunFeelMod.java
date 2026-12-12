@@ -4,6 +4,7 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
@@ -38,12 +39,16 @@ public final class GunFeelMod {
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
         Prone.register();
+        TraceHooks.register();
+        // ---- hitboxes (delta)
+        ModelHitEvents.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            if (Feature.ARMS.on()) GripCommand.register();
         }
     }
 
@@ -55,6 +60,10 @@ public final class GunFeelMod {
 
         // ---- the client's (hotel)
 
+        // ---- AI and the bots (charlie)
+
+        // ---- hitboxes, armour models (delta)
+        Net.register(ModelPosePayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
