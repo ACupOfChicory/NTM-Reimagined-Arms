@@ -17,3 +17,4 @@ mixin/mc/MixinAlexPostEffects.java	alpha	binds the default uniforms Citadel's 26
 mixin/mc/MixinAlexRenderSetup.java	alpha	the overlay Alex's Caves' 26.2 port leaves out of RenderSetup; 1.21.1 has no RenderSetup, its RenderTypes are Alex's own
 mixin/mc/MixinSubmitNodeCollection.java	echo	vanilla SubmitNodeCollection is 26.2's; on 1.21.1 late holes go through RenderPort1211's queues, NtmMeshHits.wrap through MixinBackportGeometryHits, poses as the mob is drawn
 mixin/mc/MixinPunchyMovesEngine.java	echo	no Punchy Moves for 1.21.1 in libs; bring it back if one appears
+ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures of NTM 26.2's effects; DE has its own, check the paths

@@ -2306,8 +2306,12 @@ public final class ParticleStand {
         gpuEnd(GPU_FRAME);
     }
 
+    // -PparticleHitch: the long frames' stacks (HitchSampler), hitch.tsv
+    private static final boolean HITCH = Boolean.getBoolean("ntmgunfeel.particleHitch");
+
     static void frame() {
         long now = System.nanoTime();
+        if (HITCH) HitchSampler.frame(DIR, now, run < RUNS.size() ? RUNS.get(run).label() + "-p" + phase : "end", (now - startedAt) / 1e9 - PRE);
         long dt = now - last;
         last = now;
         long cpuNow = MX.getCurrentThreadCpuTime();
