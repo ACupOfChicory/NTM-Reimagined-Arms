@@ -63,7 +63,6 @@ mixin/MixinLegoSpread.java	27	as is
 mixin/MixinMuzzleFlash.java	43	rewrite
 mixin/MixinNuclearWear.java	39	as is
 mixin/mc/ClientInputAccess.java	17	rewrite
-mixin/mc/GameRendererAccess.java	22	rewrite
 mixin/mc/MixinHandBob.java	33	rewrite
 mixin/mc/MixinItemInHandRenderer.java	38	as is
 mixin/mc/MixinMouseTurn.java	36	as is

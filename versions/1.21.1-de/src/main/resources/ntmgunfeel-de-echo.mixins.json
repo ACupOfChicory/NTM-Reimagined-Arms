@@ -18,7 +18,8 @@
     "mc.MixinSoundNoWait",
     "mc.MixinSprintStop",
     "mc.ChannelAccessAccess",
-    "mc.ChannelHandleAccess"
+    "mc.ChannelHandleAccess",
+    "mc.GameRendererAccess"
   ],
   "injectors": {
     "defaultRequire": 1
