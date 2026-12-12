@@ -53,6 +53,9 @@ public abstract class MixinBotRender1211 {
             humanoid.swimAmount = swim;
         }
         BotAnimation.pose(humanoid, state);
+        // 1.21.1's hat is a part of its own that setupAnim set to the head's pose (26.2's sits on the head): again,
+        // to the head as posed
+        humanoid.hat.copyFrom(humanoid.head);
     }
 
     @ModifyExpressionValue(method = "setupRotations", at = @At(value = "FIELD",
