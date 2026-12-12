@@ -6,7 +6,7 @@
   "mixins": ["mc.MixinAiBlockChange", "mc.MixinAiProneSize", "mc.MobGoalsAccess", "mc.TrapDoorAccess", "mc.MixinAiNavigation",
     "mc.MixinPathCount", "mc.MixinPathSearchCount", "mc.MixinAiHoldPush", "mc.MixinAiTurnSync", "MixinAiDummy", "MixinAiFbi",
     "MixinAiLeanShot", "MixinAiRadiation", "MixinAiSmoke", "MixinAmmoPress",
-    "MixinGunshotRange"],
+    "MixinGunshotRange", "MixinFbiPath"],
   "client": ["mc.MixinAiProneRender", "mc.MixinBotRenderData", "mc.MixinBotExtract", "mc.MixinBotPose", "MixinBotModel",
     "MixinBotState1211", "MixinBotRender1211", "MixinBotHand1211", "MixinBotArmour1211", "MixinDeGunItems", "MixinDeGunDraw", "MixinAmmoPressScreen",
     "mc.LocalPlayerAccess", "MixinClickAim", "MixinHbmAnimationPayload"],
