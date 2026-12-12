@@ -2,3 +2,10 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+fire/FireGpuLight.java, mixin/mc/MixinFireGpuLightShaders.java	fire	the fires' light mixed into the terrain's shaders: 1.7.10 draws its chunks without any, and Angelica's are its own; the fires light the world through the blocks' light (FireBlockLight: core's held lights, the sections round one built again when it changes)
+fire/FireLdl.java, fire/FireLdlBehavior.java	fire	the light through LambDynamicLights: there is no such mod; "-Dntmgunfeel.fireLight" knows auto, own and none
+fire/FireFlywheelLight.java, mixin/mc/MixinFireSodiumLight.java	fire	the light in Flywheel's and Sodium's own caches: neither mod is there; Angelica's cache takes it in MixinFireLightSlice
+mixin/mc/MixinFireLightCoords.java, mixin/mc/MixinFireEntityLight.java	fire	one mixin here, MixinFireLight: 1.7.10 asks blocks', mobs' and particles' light of one method
+fire/FireStand.java	fire	the dev runs' pictures and timings of the fire, and the same methods of VoxelFire, FireStream and FireDraw
+fire/FireTuneScreen, fire/FireKeys	fire	the dev runs' sliders; their file config/ntmgunfeel-fire-tune.txt is read as on 26.2
+fire/CpuCubes.java	fire	the cubes' own thread only with Angelica, which keeps a block's bounds for each thread; without it the game has one copy of them, and the cubes move on the game's thread

@@ -9,6 +9,7 @@ import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 
 import acup.gunfeel.compat.Feature;
+import acup.gunfeel.fire.VoxelFire;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -36,6 +37,8 @@ public final class GunFeelClient {
     static void init() {
         Config.poll();
         FMLCommonHandler.instance().bus().register(new GunFeelClient());
+        // fire (K4)
+        VoxelFire.init();
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -47,6 +50,8 @@ public final class GunFeelClient {
         selectHeld(player);
         if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
         if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
+        // fire (K4)
+        VoxelFire.frameStart(e.renderTickTime);
     }
 
     @SubscribeEvent
@@ -58,6 +63,8 @@ public final class GunFeelClient {
             GunAtWall.reset();
         }
         WalkSprint.tick();
+        // fire (K4)
+        VoxelFire.tick();
     }
 
     public static boolean isGun(@Nullable ItemStack stack) {

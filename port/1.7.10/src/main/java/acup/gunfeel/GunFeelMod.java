@@ -5,6 +5,8 @@ import java.io.File;
 import org.apache.logging.log4j.LogManager;
 
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.fire.FireLumpsPayload;
+import acup.gunfeel.fire.StickyFuelPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -54,7 +56,8 @@ public final class GunFeelMod {
         // ---- server side (golf)
 
         // ---- the client's (hotel)
-
+        // fire (K4): the server's side sends them
+        Net.register(StickyFuelPayload.KIND, FireLumpsPayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

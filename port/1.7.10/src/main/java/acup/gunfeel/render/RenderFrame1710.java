@@ -6,6 +6,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import acup.gunfeel.GunClock;
+import acup.gunfeel.fire.VoxelFire;
 import acup.gunfeel.host.render.Drawer;
 import acup.gunfeel.mixins.early.ActiveRenderInfoAccess;
 import net.minecraft.client.Minecraft;
@@ -52,7 +53,10 @@ public final class RenderFrame1710 {
 
     /** the solid world and the mobs are drawn, the cracks of blocks, particles, rain and water are not */
     public static void opaque() {
-        if (camera()) PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
+        if (!camera()) return;
+        PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
+        // fire (K4): its cubes with programs and buffers of their own
+        VoxelFire.frame(camX, camY, camZ, partial, VIEW, PROJECTION);
     }
 
     /** water, glass and clouds are drawn; a shader pack has not ended its frame yet */

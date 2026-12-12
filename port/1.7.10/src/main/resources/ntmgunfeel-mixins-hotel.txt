@@ -15,3 +15,17 @@ late client MixinHbmAnimations
 late client MixinItemRenderWeaponBase
 late client MixinModEventHandlerClient
 late client MixinWavefrontParts
+# fire (K4)
+early client MixinEntityFireLook
+early client MixinFireBlockChange
+early client MixinFireLight
+early client MixinFireLightSlice
+early client MixinLavaTrail
+early client MixinLivingLerp
+early client MixinOtherPlayerLerp
+late client MixinBulletLerp
+late client MixinFireAshes
+late client MixinFireBullet
+late client MixinFireCompose
+late client MixinFireFlame
+late client MixinFireLinger
