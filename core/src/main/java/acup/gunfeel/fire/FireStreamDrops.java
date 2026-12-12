@@ -73,11 +73,12 @@ final class FireStreamDrops {
     // the stream itself (the owner on X2227, 11-23: «все эти слайдеры ничего не изменяют»: the cone's start was scaled to
     // keep its width 6 blocks out, and the tongues' are rare), each on its own, nothing held to another:
     /** The stream: its width at the nozzle and on all its way (twice the drops' spread across it), blocks. */
-    static final double[] TUNE_WIDTH = {0, 0, 0, 0};
+    // by fuel: diesel, gas, napalm, balefire; diesel's, gas's and napalm's as the owner tuned them on F10 (12-04, «запеки мои числа огня в код»)
+    static final double[] TUNE_WIDTH = {0, 0.05, 0.02, 0};
     /** The stream: begins opening this far out, blocks. */
-    static final double[] TUNE_OPEN_FROM = {CONE_FROM, CONE_FROM, CONE_FROM, CONE_FROM};
+    static final double[] TUNE_OPEN_FROM = {0, 2.5, CONE_FROM, CONE_FROM};
     /** The stream: how wide it opens, of X2223's opening (0: not at all). */
-    static final double[] TUNE_OPEN = {1, 1, 1, 1};
+    static final double[] TUNE_OPEN = {1.25, 1, 1, 1};
 
     /**
      * What a drop met: where, and the block's face it met (Minecraft's Direction's 3D value: {@link #DOWN}, {@link #UP},

@@ -62,6 +62,7 @@ class FireTuneShapeTest {
         java.util.List<Runnable> checks = new java.util.ArrayList<>();
         for (int fuel : FireTuneFile.FUELS) {
             FireTuneScreen.reset();
+            double width = FireStreamDrops.TUNE_WIDTH[fuel];
             double[] first = widths(fuel);
             double[] w0 = with("width", "min", fuel), w1 = with("width", "max", fuel);
             double[] f0 = with("open_from", "min", fuel), f1 = with("open_from", "max", fuel);
@@ -74,8 +75,10 @@ class FireTuneShapeTest {
             checks.add(() -> assertTrue(w1[0] > w0[0] + 0.3, name + " width at 1 bl " + text(w0) + " → " + text(w1)));
             checks.add(() -> assertTrue(f0[1] > 1.5 * f1[1], name + " open_from at 5 bl " + text(f0) + " → " + text(f1)));
             checks.add(() -> assertTrue(o1[2] > 2 * o0[2], name + " open at 10 bl " + text(o0) + " → " + text(o1)));
-            // by default X2223's: no width at the nozzle
-            checks.add(() -> assertEquals(first[0], w0[0], 1e-9, name + " width 0 is X2223's"));
+            // with no width X2223's at the nozzle; by default so for diesel and balefire, the gas and napalm a little wider
+            // there (the owner's 12-04: 0.05 and 0.02)
+            if (width == 0) checks.add(() -> assertEquals(first[0], w0[0], 1e-9, name + " width 0 is X2223's"));
+            else checks.add(() -> assertTrue(first[0] > w0[0], name + " width " + width + " at 1 bl " + text(first) + ", with none " + text(w0)));
         }
         System.out.println("[fire-tune] drops' width off their line" + all);
         checks.forEach(Runnable::run);

@@ -1,0 +1,11 @@
+Дизель: width=0.000 open_from=0.000 open=1.250 shell_r=0.170 shell_len=40.00 shell_grow=0.000 shell_fade=1.000 shell_cubes=12 shell_size=0.570 chaos=0.500 tear=0.900 flicker=0.500 core=0.060 edge=0.680 sparks_n=1.000 embers_n=1.000 smoke_n=1.500 drips_n=0.600 shell=1 colour=1 ragged=1 sparks=1 embers=1 smoke=1 drips=1
+Газ: width=0.050 open_from=2.500 open=1.000 shell_r=0.710 shell_len=40.00 shell_grow=0.050 shell_fade=0.400 shell_cubes=12 shell_size=1.000 chaos=0.500 tear=0.900 flicker=0.500 core=0.060 edge=0.680 sparks_n=0.600 embers_n=0.500 smoke_n=0.300 drips_n=0.000 shell=0 colour=1 ragged=1 sparks=1 embers=1 smoke=1 drips=1
+Напалм: width=0.020 open_from=3.000 open=1.000 shell_r=0.100 shell_len=40.00 shell_grow=0.020 shell_fade=0.400 shell_cubes=10 shell_size=0.400 chaos=0.500 tear=1.000 flicker=0.500 core=0.060 edge=0.680 sparks_n=1.000 embers_n=1.200 smoke_n=1.200 drips_n=1.500 shell=1 colour=1 ragged=1 sparks=1 embers=1 smoke=1 drips=1
+Balefire: width=0.000 open_from=3.000 open=1.000 shell_r=0.400 shell_len=40.00 shell_grow=0.050 shell_fade=0.400 shell_cubes=12 shell_size=1.000 chaos=0.500 tear=0.900 flicker=0.500 core=0.060 edge=0.680 sparks_n=1.000 embers_n=1.000 smoke_n=0.600 drips_n=0.800 shell=1 colour=1 ragged=1 sparks=1 embers=1 smoke=1 drips=1
+LOD Мобы: on=1 start=16 step=16 band=8.00 max=3.00
+LOD Земля: on=1 start=16 step=16 band=8.00 max=3.00
+LOD Струя: on=1 start=20 step=20 band=8.00 max=3.00
+LOD Комки: on=1 start=16 step=16 band=8.00 max=3.00
+LOD Оболочка: on=1 start=24 step=24 band=8.00 max=2.00
+LOD Частицы: on=1 start=16 step=16 band=8.00 max=3.00
+LOD Искры: on=1 start=24 step=24 band=8.00 max=1.50

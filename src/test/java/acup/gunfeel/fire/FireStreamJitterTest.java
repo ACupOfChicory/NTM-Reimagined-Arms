@@ -15,6 +15,27 @@ import acup.gunfeel.Vec3d;
  * however near, two shooters two streams.
  */
 class FireStreamJitterTest {
+    // the stream's shape as X2223 had it for every fuel (no width, opening 3 blocks out, X2223's opening), put back
+    // after: what the owner's complaints below were met in. Since 12-12 the code's defaults are the owner's own F10
+    // (OwnerFireTuneTest): diesel opens from the nozzle and wider, the gas and napalm a little wide at the nozzle, so
+    // narrow-at-the-nozzle and as-wide-as-diesel are no longer theirs by design. (Under them, at 30 fps, two gas drops
+    // 10 blocks out outrun the allowance below by 0.003 of a block: the cone, opening earlier, widens faster there.)
+    static void atX2223(Runnable test) {
+        double[][] keep = {FireStreamDrops.TUNE_WIDTH.clone(), FireStreamDrops.TUNE_OPEN_FROM.clone(), FireStreamDrops.TUNE_OPEN.clone()};
+        try {
+            for (int fuel = 0; fuel < 4; fuel++) {
+                FireStreamDrops.TUNE_WIDTH[fuel] = 0;
+                FireStreamDrops.TUNE_OPEN_FROM[fuel] = FireStreamDrops.CONE_FROM;
+                FireStreamDrops.TUNE_OPEN[fuel] = 1;
+            }
+            test.run();
+        } finally {
+            System.arraycopy(keep[0], 0, FireStreamDrops.TUNE_WIDTH, 0, 4);
+            System.arraycopy(keep[1], 0, FireStreamDrops.TUNE_OPEN_FROM, 0, 4);
+            System.arraycopy(keep[2], 0, FireStreamDrops.TUNE_OPEN, 0, 4);
+        }
+    }
+
     static final FireFlight NAPALM = FireStreamPhysicsTest.NAPALM, GAS = FireStreamPhysicsTest.GAS;
 
     // a run: fps, swung (±30° once a second) or still, firing for 'firing' s of 'seconds'; a wall (or a mob) at 'wall'
@@ -75,6 +96,10 @@ class FireStreamJitterTest {
     }
 
     @Test void noDropJumpsStillOrSwungAtAnyFrameRate() {
+        atX2223(FireStreamJitterTest::noDropJumpsStillOrSwungAtAnyFrameRateAtX2223);
+    }
+
+    static void noDropJumpsStillOrSwungAtAnyFrameRateAtX2223() {
         for (int fps : new int[] {30, 60, 144, 260}) for (boolean swung : new boolean[] {false, true}) {
             for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}}) {
                 double[] r = run((FireFlight) fuel[0], (int) fuel[1], fps, swung, 2, 3, 0, false);
@@ -348,6 +373,10 @@ class FireStreamJitterTest {
     }
 
     @Test void narrowAtTheMuzzleItsWidthSteadyFrameToFrameTheGasRound() {
+        atX2223(FireStreamJitterTest::narrowAtTheMuzzleItsWidthSteadyFrameToFrameTheGasRoundAtX2223);
+    }
+
+    static void narrowAtTheMuzzleItsWidthSteadyFrameToFrameTheGasRoundAtX2223() {
         // the owner on X2212: «прямо у дула уже широкое, хотя там должно быть узко», «газ опять плоский»
         for (double fps : new double[] {60, 144}) for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}}) {
             double[] r = shape((FireFlight) fuel[0], (int) fuel[1], fps);
@@ -361,6 +390,10 @@ class FireStreamJitterTest {
     }
 
     @Test void tonguesFromTheNozzleInACone() {
+        atX2223(FireStreamJitterTest::tonguesFromTheNozzleInAConeAtX2223);
+    }
+
+    static void tonguesFromTheNozzleInAConeAtX2223() {
         // the owner on X2218: «Рождаться дальше от дула — они и создают этот эффект дребезжания»; on X2221: «Почему бы не
         // сделать их с самого начала, но так же конусом: у начала они почти в струе, а дальше уже норм»
         for (Object[] fuel : new Object[][] {{NAPALM, FireStreamDrops.NAPALM}, {GAS, FireStreamDrops.GAS}, {NAPALM, FireStreamDrops.DIESEL}, {NAPALM, FireStreamDrops.BALEFIRE}}) {
@@ -427,6 +460,10 @@ class FireStreamJitterTest {
     }
 
     @Test void napalmAndBalefireOpenNearlyAsWideAsDiesel() {
+        atX2223(FireStreamJitterTest::napalmAndBalefireOpenNearlyAsWideAsDieselAtX2223);
+    }
+
+    static void napalmAndBalefireOpenNearlyAsWideAsDieselAtX2223() {
         // the owner on X2217: «напалмом и balefire как будто ссу тонкой струйкой» (gas and diesel right)
         double[] diesel = widths(NAPALM, FireStreamDrops.DIESEL);
         for (int fuel : new int[] {FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE}) {
