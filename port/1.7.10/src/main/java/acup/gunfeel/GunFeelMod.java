@@ -4,18 +4,27 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.ammo.Duplex;
+import acup.gunfeel.ammo.FlamerGravity;
+import acup.gunfeel.ammo.NuclearBmg;
 import acup.gunfeel.ammo.RubberPayload;
+import acup.gunfeel.ammo.RubberSlug;
 import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.CompatRange;
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.hitmarker.DamageFrom;
 import acup.gunfeel.hitmarker.HitMarkerPayload;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.shock.ShockAmmo;
 import acup.gunfeel.shock.ShockPayloads;
+import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.network.NetworkCheckHandler;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.launchwrapper.Launch;
@@ -55,6 +64,10 @@ public final class GunFeelMod {
         // golf: bullet shapes
 
         // golf: ammunition, recipes
+        if (Feature.SHOCK.on()) ShockAmmo.register();
+        if (Feature.RUBBER_SLUG.on()) RubberSlug.register();
+        if (Feature.DUPLEX.on()) Duplex.register();
+        if (Feature.NUCLEAR_BMG50.on()) NuclearBmg.register();
 
         // golf: water
 
@@ -68,6 +81,9 @@ public final class GunFeelMod {
         DamageFrom.register();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
+        // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeNet.register();
+        acup.gunfeel.gas.GasSetup.register();
         payloads();
         Net.init();
         CompatRange.init();
@@ -81,7 +97,21 @@ public final class GunFeelMod {
             CompatClient.init();
             GripCommand.register();
             HudClient.init();
+            // smoke, gas
+            SmokeClientSetup.init();
+            GasClient.init();
         }
+    }
+
+    // once every mod's items are there: the mod's rounds' configs, on both sides in the same order (their ids agree)
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        // ---- server side (golf)
+        if (Feature.SHOCK.on()) ShockAmmo.setup();
+        if (Feature.RUBBER_SLUG.on()) RubberSlug.setup();
+        if (Feature.DUPLEX.on()) Duplex.setup();
+        if (Feature.NUCLEAR_BMG50.on()) NuclearBmg.setup();
+        if (Feature.FLAMER_ARC.on()) FlamerGravity.setup();
     }
 
     // every payload on both sides, whatever features are on (Net): a line or more for each part
@@ -120,12 +150,29 @@ public final class GunFeelMod {
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
+
+        // ---- fire, smoke, gas (alpha)
+        Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
+        Net.register(acup.gunfeel.gas.GasPayloads.kinds());
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
     @NetworkCheckHandler
     public boolean remote(java.util.Map<String, String> mods, Side side) {
         return BuildInfo.VERSION.equals(mods.get(MODID));
+    }
+
+    // the server's commands (/gunfeel is a client's: GripCommand), for each server anew
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        // ---- base (foxtrot)
+
+        // ---- server side (golf)
+
+        // ---- AI and the bots (charlie)
+
+        // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeCommand.register(event);
     }
 
     // dev runs (runServer): the file "checks" in the run folder names the checks to run once the server is up (classes of

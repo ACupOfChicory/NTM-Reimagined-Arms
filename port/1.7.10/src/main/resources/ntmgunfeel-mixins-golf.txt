@@ -26,6 +26,17 @@ late client MixinBlastParticleCap
 # bullet shapes
 
 # ammunition, recipes
+early common PigZombieAngerAccess
+late common MixinAmmoLock
+late common MixinAmmoLockBelt
+late common MixinAmmoBagOurs
+late common MixinDuplexShot
+late common MixinShockSpread
+late common MixinRubberFloor
+late common MixinNuclearWear
+late common MixinNuclearCanFire
+late common MixinFritzArc
+late common MixinPressRecipes
 
 # water
 

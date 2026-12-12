@@ -2,6 +2,9 @@ package acup.gunfeel;
 
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.hbm.blocks.generic.BlockModDoor;
+import com.hbm.blocks.generic.BlockNTMTrapdoor;
+
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.StateNumbers;
 import net.minecraft.block.Block;
@@ -109,14 +112,18 @@ public final class BlockStates implements BlockTable {
         return StateWorld.climbable(state(state));
     }
 
-    /** 1.7.10 keeps a door's OPEN in its lower half only: the upper half's state never says {@link #OPEN}. */
+    /**
+     * 1.7.10 keeps a door's OPEN in its lower half only: the upper half's state never says {@link #OPEN}. NTM's doors
+     * (BlockModDoor, no BlockDoor but of its metadata) and its trapdoor open by hand, iron or not.
+     */
     @Override
     public int doorState(int state) {
         State s = state(state);
         boolean wood = s.block.getMaterial() == Material.wood, open = (s.meta & 4) != 0;
         if (s.block instanceof BlockDoor) return DOOR | (wood ? BY_HAND : 0) | (open && (s.meta & 8) == 0 ? OPEN : 0);
+        if (s.block instanceof BlockModDoor) return DOOR | BY_HAND | (open && (s.meta & 8) == 0 ? OPEN : 0);
         if (s.block instanceof BlockFenceGate) return GATE | BY_HAND | (open ? OPEN : 0);
-        if (s.block instanceof BlockTrapDoor) return HATCH | (wood ? BY_HAND : 0) | (open ? OPEN : 0);
+        if (s.block instanceof BlockTrapDoor) return HATCH | (wood || s.block instanceof BlockNTMTrapdoor ? BY_HAND : 0) | (open ? OPEN : 0);
         return 0;
     }
 }

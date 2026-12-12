@@ -51,3 +51,10 @@ early client TextureMapAccess
 late client MixinLegoClient
 late client MixinMuzzleFlash
 late client MixinRenderBulletMK4
+# smoke, gas, the mini nuke's cloud (K5)
+early client MixinGasSprint
+early client MixinSmokeFog
+early client MixinSmokeGlass
+late client MixinGasAim
+late client MixinMiniNukeFx
+late client MixinMiniNukeTorex

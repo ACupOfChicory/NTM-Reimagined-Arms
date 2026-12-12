@@ -11,7 +11,7 @@ import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import acup.gunfeel.Duplex;
+import acup.gunfeel.ammo.Duplex;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;

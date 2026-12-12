@@ -9,6 +9,7 @@ import com.hbm.entity.projectile.EntityThrowableNT;
 import com.hbm.explosion.vanillant.ExplosionVNT;
 
 import acup.gunfeel.SuppressionServer;
+import acup.gunfeel.nuke.WastePass;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldServer;
@@ -22,8 +23,8 @@ public abstract class MixinSuppressionBlast {
     @Inject(method = "explode", at = @At("HEAD"))
     private void gunfeel$suppression(CallbackInfo ci) {
         ExplosionVNT e = (ExplosionVNT) (Object) this;
-        // the pass of the waste's own blast is left out with the nuclear part (26.2: WastePass.is)
-        if (!(e.world instanceof WorldServer level)) return;
+        // (the pass that lays a nuke's waste is no blast of its own)
+        if (!(e.world instanceof WorldServer level) || WastePass.is(e)) return;
         EntityLivingBase by = e.compat == null ? null : e.compat.getExplosivePlacedBy();
         if (by == null && e.exploder instanceof EntityThrowableNT t) by = t.getThrower();
         SuppressionServer.blast(level, Vec3.createVectorHelper(e.posX, e.posY, e.posZ), e.size, by);

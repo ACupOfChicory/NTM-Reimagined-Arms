@@ -53,7 +53,7 @@ public final class GunDump {
                 Receiver[] recs = cfg.getReceivers(stack);
                 for (int r = 0; r < recs.length; r++) {
                     Receiver rec = recs[r];
-                    for (BulletConfig b : NtmGunsPort.accepted(rec.getMagazine(stack))) {
+                    for (BulletConfig b : AmmoLock.accepted(rec.getMagazine(stack))) {
                         List<String> f = new ArrayList<>();
                         f.add(id);
                         f.add(Integer.toString(c));

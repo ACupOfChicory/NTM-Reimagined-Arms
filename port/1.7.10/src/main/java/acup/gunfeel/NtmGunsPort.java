@@ -18,6 +18,7 @@ import com.hbm.items.weapon.sedna.mags.MagazineBelt;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleReload;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
+import acup.gunfeel.ammo.Duplex;
 import acup.gunfeel.heat.OverheatBase;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.NtmGuns;
@@ -30,14 +31,10 @@ import net.minecraft.util.Vec3;
  * 0 and receiver 0. 1.7.10 has no off hand, so that one is empty, and an empty hand is null, which NTM's getters do not
  * take: each read looks for the gun first.
  * <p>
- * What the mod itself adds to these guns on 26.2 is not in the port yet, and reads as plain NTM: no Duplex rounds
- * (DUPLEX is 0), no GL-54 magazines, barrels always cold ({@link #heat}). {@link #loadRound} locks a belt as 26.2 does,
- * but NTM's belt goes on feeding a mob its first round until the ammo lock reads that value.
+ * What the mod itself adds to these guns on 26.2 is not all in the port yet, and reads as plain NTM: no GL-54 magazines,
+ * barrels always cold ({@link #heat}).
  */
 final class NtmGunsPort implements NtmGuns {
-    /** the ammo lock's value on a gun (26.2: AmmoLock.KEY) */
-    private static final String LOCK = "gunfeel_ammolock";
-
     // core's numbers by NTM's states' names, in NTM's own order, -1 for one core has none for; made the first time a
     // state is asked for, not when Wiring makes the port
     private static final class States {
@@ -125,21 +122,6 @@ final class NtmGunsPort implements NtmGuns {
         }
     }
 
-    /** the gun's first magazine (26.2: AmmoLock.primary), not caught */
-    static @Nullable IMagazine<?> primary(@Nullable ItemStack stack) {
-        ItemGunBaseNT gun = gun(stack);
-        if (gun == null || gun.getConfigCount() == 0) return null;
-        Receiver[] receivers = gun.getConfig(stack, 0).getReceivers(stack);
-        return receivers == null || receivers.length == 0 ? null : receivers[0].getMagazine(stack);
-    }
-
-    /** the rounds a magazine takes, in NTM's order (26.2: AmmoLock.accepted) */
-    static List<BulletConfig> accepted(@Nullable IMagazine<?> mag) {
-        if (mag instanceof MagazineSingleTypeBase s) return s.acceptedBullets;
-        if (mag instanceof MagazineBelt b) return b.acceptedBullets;
-        return Collections.emptyList();
-    }
-
     @Override
     public boolean isGun(Body holder, int hand) {
         return gun(stack(holder, hand)) != null;
@@ -175,7 +157,7 @@ final class NtmGunsPort implements NtmGuns {
         out[B_SPREAD] = b.spread;
         out[B_PROJECTILES_MAX] = b.projectilesMax;
         out[B_DAMAGE_MULT] = b.damageMult;
-        out[B_DUPLEX] = 0F;
+        out[B_DUPLEX] = Duplex.is(b) ? 1F : 0F;
         return true;
     }
 
@@ -237,12 +219,12 @@ final class NtmGunsPort implements NtmGuns {
     public int rounds(Body holder, int hand, int[] out) {
         IMagazine<?> mag;
         try {
-            mag = primary(stack(holder, hand));
+            mag = AmmoLock.primary(stack(holder, hand));
         } catch (RuntimeException e) {
             return -1;
         }
         if (mag == null) return -1;
-        List<BulletConfig> accepted = accepted(mag);
+        List<BulletConfig> accepted = AmmoLock.accepted(mag);
         int n = accepted.size();
         for (int i = 0; i < n && i < out.length; i++) out[i] = RoundNumbers.number(accepted.get(i));
         return n;
@@ -286,13 +268,13 @@ final class NtmGunsPort implements NtmGuns {
     public int loadRound(Body holder, int hand, int round) {
         ItemStack stack = held(holder, hand);
         BulletConfig type = RoundNumbers.round(round);
-        IMagazine<?> mag = primary(stack);
+        IMagazine<?> mag = AmmoLock.primary(stack);
         int id = BulletConfig.configs.indexOf(type);
         if (id < 0) return LOAD_UNLISTED;
         if (mag instanceof MagazineBelt) {
             // a belt feeds its first type from nothing; locked, the type it has alone
             MagazineBelt.setMagType(stack, id);
-            ItemGunBaseNT.setValueInt(stack, LOCK, 1);
+            ItemGunBaseNT.setValueInt(stack, AmmoLock.KEY, 1);
             return LOAD_BELT;
         }
         if (mag instanceof MagazineSingleTypeBase single) {
