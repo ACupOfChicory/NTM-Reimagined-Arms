@@ -168,11 +168,12 @@ tasks.check { dependsOn(test25) }
 // test tasks "NO-SOURCE" and go on green with no test run. Their folders by name stand in for that list, and a run
 // that leaves no result fails.
 val downgradedTests = layout.buildDirectory.dir("tmp/downgradeTestClasses")
+val downgradedMain = layout.buildDirectory.dir("tmp/downgradeMainClasses")
 afterEvaluate {
     for (t in listOf(tasks.test, test25)) t.configure {
-        dependsOn("downgradeTestClasses")
+        dependsOn("downgradeTestClasses", "downgradeMainClasses")
         testClassesDirs = files(downgradedTests.map { it.dir("test") })
-        classpath = files(downgradedTests.map { it.dir("test") }) + classpath
+        classpath = files(downgradedTests.map { it.dir("test") }, downgradedMain.map { it.dir("main") }) + classpath
     }
 }
 for (name in listOf("test", "test25")) {
