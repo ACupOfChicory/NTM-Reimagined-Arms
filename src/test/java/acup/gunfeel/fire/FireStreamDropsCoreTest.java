@@ -202,6 +202,9 @@ class FireStreamDropsCoreTest {
         double[][] keep = {FireStreamDrops.TUNE_TONGUE_FULL.clone(), FireStreamDrops.TUNE_TONGUE_NEAR.clone(), FireStreamDrops.TUNE_TONGUE_DRIFT.clone(),
                 FireStreamDrops.TUNE_WIDTH.clone(), FireStreamDrops.TUNE_OPEN_FROM.clone(), FireStreamDrops.TUNE_OPEN.clone()};
         try {
+            // both from the code's own tuning (the owner's for diesel, gas and napalm since 12-12; the old copy keeps X2223's)
+            for (int fuel = 0; fuel < 4; fuel++)
+                tune(fuel, keep[0][fuel], keep[1][fuel], keep[2][fuel], keep[3][fuel], keep[4][fuel], keep[5][fuel]);
             run(FireStreamDrops.DIESEL, FireStreamDrops.GAS, 5);
             run(FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE, 6);
             run(FireStreamDrops.GAS, FireStreamDrops.NAPALM, 7);

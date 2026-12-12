@@ -4,6 +4,12 @@
 
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
+- The flamethrower's diesel, gas and napalm streams now look the way the mod's
+  author tuned them: diesel opens from the nozzle in a thin flame that fades
+  along its length, the gas stream is a little wider and has no flame shell
+  around it, and napalm burns in a thin shell of small cubes. Balefire and the
+  far fire's detail are as they were. A `config/ntmgunfeel-fire-tune.txt` kept
+  before still overrides these values.
 
 ## X2775
 

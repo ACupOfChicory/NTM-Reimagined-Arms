@@ -27,20 +27,22 @@ import acup.gunfeel.Vec3d;
  */
 final class FireMuzzleLook {
     /** On (1) or off (0), and how strong, by fuel. */
-    static final double[] SHELL = {1, 1, 1, 1}, SHELL_R = {0.4, 0.4, 0.4, 0.4}, COLOUR = {1, 1, 1, 1}, FLICKER = {0.5, 0.5, 0.5, 0.5},
+    // by fuel: diesel, gas, napalm, balefire; diesel's, gas's and napalm's as the owner tuned them on F10 (12-04, «запеки мои числа огня в код»)
+    // (the gas has no shell)
+    static final double[] SHELL = {1, 0, 1, 1}, SHELL_R = {0.17, 0.71, 0.1, 0.4}, COLOUR = {1, 1, 1, 1}, FLICKER = {0.5, 0.5, 0.5, 0.5},
             RAGGED = {1, 1, 1, 1}, CHAOS = {0.5, 0.5, 0.5, 0.5};
     /**
      * The shell's cubes' size, its ragged tongues' and the pieces torn off it, times a sixteenth (12-04, the owner at
      * shell_r 0.01: «нужно ещё меньше, всё равно толсто»).
      */
-    static final double[] SHELL_SIZE = {1, 1, 1, 1};
+    static final double[] SHELL_SIZE = {0.57, 1, 0.4, 1};
     /** The shell's length (blocks; {@link #LEN_ALL}: the whole stream) and the share of it (and of a drop's life) it fades over. */
-    static final double[] SHELL_LEN = {40, 40, 40, 40}, SHELL_FADE = {0.4, 0.4, 0.4, 0.4};
+    static final double[] SHELL_LEN = {40, 40, 40, 40}, SHELL_FADE = {1, 0.4, 0.4, 0.4};
     static final double LEN_ALL = 40;
     /** The shell's growth past its first block (blocks wider a block out) and its cubes about each drop. */
-    static final double[] SHELL_GROW = {0.05, 0.05, 0.05, 0.05}, SHELL_CUBES = {12, 12, 12, 12};
+    static final double[] SHELL_GROW = {0, 0.05, 0.02, 0.05}, SHELL_CUBES = {12, 12, 10, 12};
     /** Pieces torn off the shell a second a cube (ragged). */
-    static final double[] TEAR = {0.9, 0.9, 0.9, 0.9};
+    static final double[] TEAR = {0.9, 0.9, 1, 0.9};
     /** The colour held (0 white, 0.3 orange, 0.7 dark red): the core's and the shell's edge's (colour on), by fuel. */
     static final double[] CORE = {0.06, 0.06, 0.06, 0.06}, EDGE = {0.68, 0.68, 0.68, 0.68};
     /** The drops' and tongues' looks whole this far out (blocks), fading to nothing at TO. */
