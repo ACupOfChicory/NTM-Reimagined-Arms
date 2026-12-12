@@ -54,6 +54,10 @@ public final class GunFeelMod {
 
         // ---- the client's (hotel)
 
+        // ---- AI and the bots (charlie)
+
+        // ---- hitboxes, armour models (delta)
+
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
