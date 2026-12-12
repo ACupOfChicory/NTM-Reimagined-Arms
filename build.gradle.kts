@@ -218,6 +218,7 @@ neoForge {
             systemProperty("ntmgunfeel.particleStand",providers.gradleProperty("particleStand").orElse("").get())
             systemProperty("ntmgunfeel.particleScenes",providers.gradleProperty("particleScenes").orElse("").get())
             systemProperty("ntmgunfeel.particleRounds",providers.gradleProperty("particleRounds").orElse("3").get())
+            systemProperty("ntmgunfeel.particleHitch",providers.gradleProperty("particleHitch").isPresent.toString())
             // -PstandBase=x,y,z,yaw,pitch: the fire-base-* scenes round that place of the stand's world (-PstandWorld)
             systemProperty("ntmgunfeel.standBase",providers.gradleProperty("standBase").orElse("").get())
             // -PfireLooks=ntm,new+auto,new+own the fire scenes' variants (ParticleStand, VoxelFire: look[+light]);
