@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "acup.gunfeel.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": ["mc.MixinEntityKnownSpeed", "mc.EntityAccess", "mc.LivingEntityAccess"],
   "client": [],
   "injectors": {
     "defaultRequire": 1

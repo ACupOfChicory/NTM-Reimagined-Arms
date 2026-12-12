@@ -43,6 +43,19 @@ tasks.processResources {
     filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
 }
 
+// 26.2's names that 1.21.1 has under others, turned in one place for all the shared src (the plan, §1), not by //? in
+// each file: net.minecraft.resources.Identifier (IdentifierArgument too) is ResourceLocation; a sound's getIdentifier()
+// is getLocation(); a ResourceKey's identifier() is location(); ClientPacketDistributor is PacketDistributor. A part needing another one asks echo (this file is hers).
+stonecutter {
+    replacements {
+        regex(true) { replace("(?<![A-Za-z0-9_])Identifier", "ResourceLocation", "(?<![A-Za-z0-9_])ResourceLocation", "Identifier") }
+        regex(true) { replace("getIdentifier\\(\\)", "getLocation()", "getLocation\\(\\)", "getIdentifier()") }
+        regex(true) { replace("\\.identifier\\(\\)", ".location()", "\\.location\\(\\)", ".identifier()") }
+        // the client's packets to the server: PacketDistributor.sendToServer on 1.21.1, the same call
+        regex(true) { replace("(?<![A-Za-z0-9_.])(?:net\\.neoforged\\.neoforge\\.client\\.network\\.)?ClientPacketDistributor(?![A-Za-z0-9_])", "net.neoforged.neoforge.network.PacketDistributor", "net\\.neoforged\\.neoforge\\.network\\.PacketDistributor", "ClientPacketDistributor") }
+    }
+}
+
 // Java 21: what 1.21.1 runs on; the compiler of 21 also stops any newer JDK API in the shared code
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType<JavaCompile>().configureEach {
@@ -50,7 +63,7 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.isDebug = true
     options.debugOptions.debugLevel = "source,lines"
-    options.compilerArgs.addAll(listOf("-proc:none", "-nowarn"))
+    options.compilerArgs.addAll(listOf("-proc:none", "-nowarn", "-Xmaxerrs", "10000"))
 }
 
 // ---- what of the shared src/main this node does not build yet ----
