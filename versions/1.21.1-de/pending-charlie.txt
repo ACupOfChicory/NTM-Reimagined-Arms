@@ -97,7 +97,6 @@ mixin/MixinAmmoPressScreen.java	85	rewrite
 mixin/MixinBotModel.java	61	rewrite
 mixin/mc/MixinAiBlockChange.java	36	as is
 mixin/mc/MixinAiHoldPush.java	29	as is
-mixin/mc/MixinAiProneRender.java	30	rewrite
 mixin/mc/MixinAiTurnSync.java	75	as is
 mixin/mc/MixinBotExtract.java	21	rewrite
 mixin/mc/MixinBotPose.java	53	rewrite
