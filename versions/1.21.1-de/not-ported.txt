@@ -2,3 +2,12 @@
 # One a line: <path under src/main/java/acup/gunfeel/><TAB><part: alpha|bravo|charlie|delta|echo><TAB><why, one line>
 # A part takes the file's line out of its pending list and writes it here, in the same commit. PendingListsTest: the
 # file is there, the part is one of the five, a reason is given, and the file is in no pending list.
+ModelDebugLines.java	delta	26.2's GPU lines through the ownership mask; 1.21.1's ModelDebugRender draws F3+B's lines itself with 1.21.1's line shader
+ModelDebugMask.java	delta	26.2's GPU ownership mask for F3+B's lines; 1.21.1 has no pipelines, its lines are depth-tested against the level
+mixin/mc/MixinLegacyHitboxGizmos.java	delta	Gizmos.cuboid is 26.2's; 1.21.1 draws F3+B in EntityRenderDispatcher.renderHitbox (MixinModelHitboxDebug)
+mixin/mc/MixinModelHitState.java	delta	26.2's EntityRenderState; 1.21.1 takes the pose as the mob is drawn (NtmMeshHits)
+mixin/mc/MixinEntityModelHitState.java	delta	EntityRenderer.extractRenderState is 26.2's; 1.21.1 takes the pose as the mob is drawn (NtmMeshHits)
+mixin/mc/MixinPreparedModelHit.java	delta	ModelFeatureRenderer.prepareModel is 26.2's; 1.21.1 takes the pose as the mob is drawn (NtmMeshHits)
+mixin/mc/MixinEquipmentLayerModel.java	delta	EquipmentLayerRenderer is 26.2's; on 1.21.1 MixinLivingModelHits names the armor's parts by HumanoidArmorLayer
+mixin/mc/MixinSkinLayerVisualizer.java	delta	keeps Vanillin's visual off players with 3D Skin Layers; there is no Vanillin on 1.21.1
+mixin/mc/MixinVanillateModelHit.java	delta	Vanillin's (CrankShaft's) entity visuals; there is no Vanillin on 1.21.1
