@@ -7,9 +7,6 @@ GripCommand.java	98	as is
 ProneClient.java	68	as is
 mixin/MixinLegoClient.java	26	rewrite
 mixin/MixinMuzzleFlash.java	43	rewrite
-mixin/mc/ClientInputAccess.java	17	rewrite
-mixin/mc/MixinPunchyMovesEngine.java	72	rewrite
-mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
 tacz/CrawlKey.java	87	as is
 tacz/CrawlPitch.java	29	as is
 tacz/LocalPlayerCrawl.java	105	as is

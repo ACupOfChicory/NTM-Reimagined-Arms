@@ -18,3 +18,4 @@ mixin/MixinBeamTesla.java	43	as is
 mixin/MixinBeamTurretSight.java	26	as is
 mixin/MixinRenderBulletMK4.java	23	rewrite
 mixin/MixinThrowableHit.java	156	as is
+mixin/mc/ClientInputAccess.java	17	rewrite
