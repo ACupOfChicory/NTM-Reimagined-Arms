@@ -730,6 +730,38 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         pendingN[pending++] = n;
     }
 
+    /**
+     * An instanced draw of the version's own (ArmorInstances), outside the places: the render type's state set and the
+     * program applied by the caller ({@link #ownProgram}), n instances of a kept mesh with the params' slots from offset.
+     * Call {@link #ownDone} after the last.
+     */
+    void ownInstanced(int mesh, int paramsHandle, int offset, int block, int n) {
+        Kept k = buffers.get(mesh);
+        VertexFormat.IndexType it = k.bind(k.indexCount);
+        GL30.glBindBufferRange(GL_UNIFORM_BUFFER, PARAMS_BINDING, paramIds[paramsHandle - PARAMS], offset, block);
+        GL31.glDrawElementsInstanced(k.mode.asGLMode, k.indexCount, it.asGLType, 0L, n);
+    }
+
+    /** the program applied for {@link #ownInstanced}: its default uniforms, its params' block at the port's binding */
+    void ownProgram(ShaderInstance shader, String uniform, int mesh, Matrix4f modelView) {
+        shader.setDefaultUniforms(buffers.get(mesh).mode, modelView, RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+        shader.apply();
+        int block = GL31.glGetUniformBlockIndex(shader.getId(), uniform);
+        if (block != GL31.GL_INVALID_INDEX) GL31.glUniformBlockBinding(shader.getId(), block, PARAMS_BINDING);
+    }
+
+    /** after the last {@link #ownInstanced}: the params' binding and the vertex array let go */
+    void ownDone() {
+        GL30.glBindBufferBase(GL_UNIFORM_BUFFER, PARAMS_BINDING, 0);
+        VertexBuffer.unbind();
+    }
+
+    /** a kept mesh's index count (0: none) */
+    int indexCount(int mesh) {
+        Kept k = buffers.get(mesh);
+        return k == null ? 0 : k.indexCount;
+    }
+
     static void oneTopology(VertexFormat.Mode first, VertexFormat.Mode next, int mesh) {
         if (first != next) throw new IllegalArgumentException("mesh " + mesh + " is " + next + ", the place's first " + first + ": one flush, one topology");
     }

@@ -88,7 +88,7 @@ public final class GunFeelMod {
             GunFeel.init();
             HoleRender.register(modBus);
             CasingInstances.register(modBus);
-            //~ ArmorInstances.register(modBus);
+            ArmorInstances.register(modBus);
             //~ if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
             //~ if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
             acup.gunfeel.smoke.client.SmokeClientSetup.init(modBus);

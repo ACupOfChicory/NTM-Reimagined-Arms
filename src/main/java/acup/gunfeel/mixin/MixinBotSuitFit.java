@@ -33,10 +33,22 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 // the GPU (ArmorInstances) and measured for the hits as pieces of their own (NtmMeshHits.group).
 @Mixin(value = ArmorWorldRenderer.class, remap = false)
 public abstract class MixinBotSuitFit {
+    //? if >=26 {
     private static final String LIMB = "limb(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;"
             + "ILcom/hbm/render/loader/HFRWavefrontObject;Lnet/minecraft/client/model/geom/ModelPart;"
             + "Lcom/hbm/client/render/ArmorWorldRenderer$Bone;Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;"
             + "Lnet/minecraft/resources/Identifier;IFII)V";
+    private static final String ENTER = "Lcom/hbm/client/render/ArmorWorldRenderer;enterFrame(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart;Lcom/hbm/client/render/ArmorWorldRenderer$Bone;Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V";
+    private static final String SUBMIT = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V";
+    //?} else {
+    /*// DE's: its backported collector and humanoid state, ResourceLocation
+    private static final String LIMB = "limb(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/hbm/backport/client/core/SubmitNodeCollector;"
+            + "ILcom/hbm/render/loader/HFRWavefrontObject;Lnet/minecraft/client/model/geom/ModelPart;"
+            + "Lcom/hbm/client/render/ArmorWorldRenderer$Bone;Lcom/hbm/backport/client/core/HumanoidRenderState;"
+            + "Lnet/minecraft/resources/ResourceLocation;IFII)V";
+    private static final String ENTER = "Lcom/hbm/client/render/ArmorWorldRenderer;enterFrame(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart;Lcom/hbm/client/render/ArmorWorldRenderer$Bone;Lcom/hbm/backport/client/core/HumanoidRenderState;)V";
+    private static final String SUBMIT = "Lcom/hbm/backport/client/core/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V";
+    *///?}
 
     /** the pose a split limb's mesh is entered from (its parent's), on the render thread; set only while gunfeel$split */
     @Unique
@@ -55,7 +67,7 @@ public abstract class MixinBotSuitFit {
     }
 
     @WrapOperation(method = LIMB, require = 1, at = @At(value = "INVOKE",
-            target = "Lcom/hbm/client/render/ArmorWorldRenderer;enterFrame(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart;Lcom/hbm/client/render/ArmorWorldRenderer$Bone;Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"))
+            target = ENTER))
     private static void gunfeel$enter(PoseStack pose, ModelPart limb, ArmorWorldRenderer.Bone bone, HumanoidRenderState state, Operation<Void> original) {
         gunfeel$split = BotModel.lower(limb) != null && state.entityType != net.minecraft.world.entity.EntityTypes.ARMOR_STAND;
         if (gunfeel$split) gunfeel$parent.set(pose.last().pose());
@@ -63,7 +75,7 @@ public abstract class MixinBotSuitFit {
     }
 
     @WrapOperation(method = LIMB, require = 1, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"))
+            target = SUBMIT))
     private static void gunfeel$bend(SubmitNodeCollector collector, PoseStack pose, RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer,
             Operation<Void> original, @Local(argsOnly = true) HFRWavefrontObject mesh, @Local(argsOnly = true) ModelPart limb,
             @Local(argsOnly = true) ArmorWorldRenderer.Bone bone, @Local(argsOnly = true, ordinal = 1) int group,

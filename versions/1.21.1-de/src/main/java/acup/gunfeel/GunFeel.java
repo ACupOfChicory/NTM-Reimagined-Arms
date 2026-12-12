@@ -27,7 +27,10 @@ public final class GunFeel {
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> {
             ModelHitClient.frame();
             ModelHitClient.diagnostics();
+            ArmorInstances.frame();
         });
+        // bravo's: NTM's suits by the GPU, taken in the level's entity pass and drawn after it
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, ArmorInstances::stage);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) ModelHitDebug.beginLevel();
             else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
@@ -57,6 +60,7 @@ public final class GunFeel {
             ModelHitClient.clear();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clear();
             CasingInstances.leave();
+            ArmorInstances.leave();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clientTick();
