@@ -31,16 +31,6 @@ WalkSprint.java	301	as is
 compat/CompatClient.java	146	rewrite
 compat/HbmMixinErrors.java	33	as is
 compat/HbmMixinPlugin.java	150	as is
-mixin/MixinBalanceDns.java	24	as is
-mixin/MixinBalanceFinalSub.java	24	as is
-mixin/MixinBalanceGunShot.java	23	as is
-mixin/MixinBalanceGunTooltip.java	22	as is
-mixin/MixinBalanceImmunity.java	34	as is
-mixin/MixinBalanceInsert.java	20	as is
-mixin/MixinBalanceShield.java	32	as is
-mixin/MixinBalanceShieldFlask.java	24	as is
-mixin/MixinBalanceShieldTick.java	24	as is
-mixin/MixinBalanceSyringe.java	52	as is
 mixin/MixinClickAim.java	21	as is
 mixin/MixinGunshotRange.java	32	as is
 mixin/MixinHbmAnimationPayload.java	32	as is
