@@ -1,5 +1,7 @@
 package acup.gunfeel;
 
+import acup.gunfeel.compat.Feature;
+
 /**
  * Server -> client: an NTM bullet has just been fired (26.2: ShotPayload). The client draws its own tracer and bullet
  * hole from it, so a bullet is seen even when the server removes it within its first tick. {@code e*}: where the server
@@ -27,6 +29,7 @@ public record ShotPayload(int config, int owner, double x, double y, double z, f
     }, b -> new ShotPayload(b.readVarIntFromBuffer(), b.readVarIntFromBuffer() - 1, b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(),
             b.readFloat(), b.readFloat(), b.readFloat(), b.readVarIntFromBuffer(), b.readFloat(), b.readDouble(), b.readDouble(), b.readDouble(),
             b.readVarIntFromBuffer() - 1), p -> {
-                // the tracers' (hotel, K3)
+                if (Feature.TRACERS.on()) Tracers.handle(p);
+                else HitReports.untracked(p);
             });
 }

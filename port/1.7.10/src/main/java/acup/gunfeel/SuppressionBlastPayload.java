@@ -7,7 +7,5 @@ public record SuppressionBlastPayload(double x, double y, double z, float size) 
         b.writeDouble(p.y);
         b.writeDouble(p.z);
         b.writeFloat(p.size);
-    }, b -> new SuppressionBlastPayload(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat()), p -> {
-        // the suppression's scale (hotel)
-    });
+    }, b -> new SuppressionBlastPayload(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat()), p -> Suppression.blast(p));
 }

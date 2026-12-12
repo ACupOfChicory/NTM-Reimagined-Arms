@@ -4,12 +4,16 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.ammo.RubberPayload;
 import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.CompatRange;
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.gas.client.GasClient;
+import acup.gunfeel.hitmarker.DamageFrom;
+import acup.gunfeel.hitmarker.HitMarkerPayload;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.shock.ShockPayloads;
 import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -63,6 +67,10 @@ public final class GunFeelMod {
 
         // ---- base (foxtrot)
         Prone.register();
+        // ---- the client's (hotel)
+        DamageFrom.register();
+        // the jar's shapes of NTM's machines, read on a thread of its own (K2b)
+        ShapePack.preload();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         // ---- fire, smoke, gas (alpha)
@@ -80,6 +88,7 @@ public final class GunFeelMod {
             if (Feature.PRONE.on()) ProneClient.registerClient();
             CompatClient.init();
             GripCommand.register();
+            HudClient.init();
             // smoke, gas
             SmokeClientSetup.init();
             GasClient.init();
@@ -111,6 +120,9 @@ public final class GunFeelMod {
         // ---- the client's (hotel)
         // the water's effects (K3)
         Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
+        // the HUD, the ammo menu, the shock (K6)
+        Net.register(AmmoLockPayload.KIND, AmmoSelectPayload.KIND, HitMarkerPayload.KIND, DamageFrom.KIND, RubberPayload.KIND,
+                ShockPayloads.Shock.KIND);
 
         // ---- AI and the bots (charlie)
         Net.register(acup.gunfeel.ai.AiPose.KIND);

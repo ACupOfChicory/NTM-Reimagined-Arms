@@ -24,6 +24,9 @@ water/WaterParticle.java	water	a bubble that pops has no frames and no sound of 
 water/WaterLevelView.java	water	1.7.10 has no sound of a fast splash (entity.player.splash.high_speed): the player's splash, lower
 water/WaterEvents.java	water	NTM 1.7.10's bullets do not move by themselves on the client: no events of a client's bullet (fire, tick), only the tracers' (WaterFx.tracerEvent, tracerTick); listeners get core's LiquidEvents.Hit, there is no event in the game's types
 water/WaterParticle.java	stands	the stand's log of one particle's frames (watchKind, WATCH)
+SoundNoWait.java, mixin/mc/MixinSoundNoWait.java	hud	26.2's game waits for the sound thread to make a channel before each sound; 1.7.10's sound library (paulscode) only puts the order into its own thread's queue, so there is no wait to take away. The setting soundNoWait does nothing here
+mixin/MixinThermalEdges.java	hud	26.2's edges of every block shape under NTM's thermal sight cost frames; 1.7.10's NTM draws its few lines itself (RenderOverhead.renderThermalSight), there are no block shapes to walk
+RadialMenu.java: the blur under the "glass" look	hud	1.7.10's GUI has no blur of what is behind it; the look is drawn without it
 
 # golf: beams
 BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
@@ -47,6 +50,10 @@ BoxEdges.java	blasts	the quick outline of a creature's box for NTM's thermal sig
 mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
 mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
 mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
+HoleRender.java	bullets	26.2's render types for holes: here the render port draws them by core's materials (render/RenderPort1710)
+mixin/mc/MixinTracePartialTick.java	bullets	holds the partial tick for a dev stand's pictures: a stand of 1.7.10 takes the bullets' time from ClientChecks.flightTime
+mixin/mc/MixinParticleEngine.java	bullets	its timings of the game's particles (Perf "Not ours") are left out; its machine crumbs are MixinMachineCrumbs
+Suppression.java	bullets	no spectators in 1.7.10: nobody is left out for being one
 
 # delta: hitboxes
 mixin/MixinGlyphidModelHits.java	hitbox	26.2 NTM's Flywheel visual of a glyphid (GlyphidVisual); 1.7.10's RenderGlyphid draws ResourceManager.glyphid's OBJ parts, whose poses the client's capture takes as any NTM mesh (K3)
@@ -54,6 +61,22 @@ mixin/MixinMobObjModelHits.java	hitbox	26.2 NTM's Flywheel visual of an OBJ mob 
 mixin/mc/MixinEntityModelBox.java	hitbox	26.2 getBoundingBox() is a method; 1.7.10's boundingBox is a field read by NTM's bullet, wrapped where it reads it (MixinProjectileModelQuery)
 mixin/mc/MixinParticleStandFlywheel.java	hitbox	times Flywheel's frame for the particle stand; 1.7.10 has no Flywheel
 mixin/mc/MixinSkinLayerVisualizer.java	hitbox	Flywheel's visualizer registry for 3D Skin Layers; 1.7.10 has neither
+
+# hotel: the model hitboxes on the client (K3)
+MobObjPose.java, ModelPoseLayout.java, mixin/MixinMobModelHits*, mixin/GlyphidGeometryAccess*	model hitboxes	a mob's pose out of Flywheel's and Vanillate's instances: 1.7.10 draws every mob itself, its pose is taken there (ModelPoseCapture)
+ModelHitState.java, mixin/mc/MixinModelHitState*	model hitboxes	1.7.10 has no render states: the renderer is given the mob
+mixin/mc/ModelPartAccess*	model hitboxes	a ModelRenderer's cubes and children are public; a cube's faces: ModelBoxAccess
+mixin/MixinWholeModelGuns*	arms	NTM 1.7.10's loaders have the same four methods for every gun: MixinWavefrontParts
+mixin/mc/MixinDragonModelHit*	model hitboxes	RenderDragon is a RendererLivingEntity: MixinLivingModelHits
+SkinLayerGeometry.java	model hitboxes	the mod 3D Skin Layers is not there for 1.7.10
+ModelBodyGeometry.java	model hitboxes	its cases are mobs 1.7.10 has not (the breeze's wind); the slime's shell is ModelPoseCapture's
+ParticleStand*	stands	the stands are 1.7.10's own (src/dev)
+NtmMeshHits.java	model hitboxes	a block a mob wears or carries (the enderman's, a mooshroom's mushrooms) is not in its hitbox
+GpuModelHits.java	mesh	it reads the shapes Flywheel (CrankShaft) draws on the card; 1.7.10 has neither, every mob and machine goes through GL's matrix and DrawCapture or the hitboxes see it there
+mixin/MixinGpuEntityGeometry, mixin/mc/MixinGpuPoseShadow, MixinGpuInstancerModel, MixinVanillateModelHit	mesh	Flywheel only (GpuModelHits)
+mixin/MixinHbmVisual	mesh	it makes NTM's renderers draw the parts they leave to Flywheel while RenderedMesh reads them; 1.7.10's renderers draw all of it themselves
+RenderedMesh.java	mesh	a machine taken a piece at a time (MeshShapes) has its renderer run in one piece on the game's thread: 1.7.10's renderers read the world and draw at once
+MeshShapes.java	mesh	fill, shell, Sample and Shown, and the stand's checks of the shape cache: only 26.2's stands and tests call them; the code is core's (ShapeFill, ShapeSampler)
 gas/GasPoison.java	gas	the poisoned biome: a cell the mustard turned is not painted, its plants do not wither, and its random tick and bone meal (mixin/mc/MixinPoisonTick, the BonemealEvent) are left as they are; 1.7.10 has no biome of ours to paint with. The ground's sums run as on 26.2
 gas/GasServer.java	gas	the darkness of a strong dose: 1.7.10 has no such effect, only the nausea is given. The phosgene's smell is told in the chat (no line over the hotbar)
 gas/GasGrenades.java	gas	the burst of a GL-54 grenade's bullet by its hit is the GL-54's to call (G7), with core's GasGrenadesBase.burst

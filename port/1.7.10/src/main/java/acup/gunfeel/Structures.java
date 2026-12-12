@@ -113,7 +113,7 @@ public final class Structures {
         return core == null ? null : new BlockAt(core[0], core[1], core[2]);
     }
 
-    private static Core coreAt(World level, BlockAt core) {
+    static Core coreAt(World level, BlockAt core) {
         Placed at = Placed.of(level, core.x(), core.y(), core.z());
         boolean open = at.block() instanceof BlockDoorGeneric && level.getTileEntity(core.x(), core.y(), core.z()) instanceof TileEntityDoorGeneric d
                 && d.state == TileEntityDoorGeneric.STATE_OPEN;
@@ -139,6 +139,33 @@ public final class Structures {
     /** the key of the block at (dx, dy, dz) from the core, as it stands */
     static String key(World level, BlockAt core, int dx, int dy, int dz) {
         return CELLS.key(coreAt(level, core), dx, dy, dz);
+    }
+
+    // ---- what MeshShapes takes the cells by (mesh)
+
+    /** the same by a core already looked at: nothing of the world is read (any thread) */
+    static String key(Core core, int dx, int dy, int dz) {
+        return CELLS.key(core, dx, dy, dz);
+    }
+
+    /** a core whose cells are taken from what is drawn: its meta is one of the core's own */
+    static boolean taken(Block block, int meta) {
+        return block instanceof BlockDummyable && meta >= BlockDummyable.offset + 2;
+    }
+
+    /** not a door on its way */
+    static boolean atRest(World level, BlockAt pos, Core core) {
+        return CELLS.atRest(level, pos, core);
+    }
+
+    /** the elevator's column is one block over and over */
+    static int layer(Core core, int dy) {
+        return CELLS.layer(core, dy);
+    }
+
+    /** its cells come from its renderer too (the elevator's do not: its platform moves, ElevatorMesh has it) */
+    static boolean rendered(Core core) {
+        return !(core.block() instanceof BlockCargoElevator);
     }
 
     /** the cells (as in the world) of the multiblock's block here, or null (none known, a door on its way) */
