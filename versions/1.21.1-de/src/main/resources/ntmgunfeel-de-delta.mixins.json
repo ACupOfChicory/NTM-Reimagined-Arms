@@ -3,10 +3,13 @@
   "minVersion": "0.8",
   "package": "acup.gunfeel.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "mc.MixinGunHitServer"
+  ],
   "client": [
     "MixinBackportGeometryHits",
     "MixinBackportModelHits",
+    "MixinThermalEdges",
     "mc.MixinBufferTypes",
     "mc.MixinEntityMeshHits",
     "mc.MixinEntityRenderDepth",
