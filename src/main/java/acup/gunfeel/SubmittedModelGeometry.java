@@ -75,7 +75,9 @@ class SubmittedModelGeometry implements VertexConsumer {
     @Override public VertexConsumer setUv1(int u,int v) { delegate.setUv1(u,v); return this; }
     @Override public VertexConsumer setUv2(int u,int v) { delegate.setUv2(u,v); return this; }
     @Override public VertexConsumer setNormal(float x,float y,float z) { delegate.setNormal(x,y,z); return this; }
+    //? if >=26 {
     @Override public VertexConsumer setLineWidth(float width) { delegate.setLineWidth(width); return this; }
+    //?}
 
     /** in front of NTM's buffer: NTM's bulk writes go on to it, and what they write is read off as the slow way reads it */
     static final class Fast extends SubmittedModelGeometry implements IBufferBuilderExtension {

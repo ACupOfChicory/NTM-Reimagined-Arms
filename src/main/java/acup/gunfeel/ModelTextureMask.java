@@ -23,6 +23,10 @@ public final class ModelTextureMask {
         synchronized(RENDER_TEXTURES) {
             if(RENDER_TEXTURES.containsKey(type)) return RENDER_TEXTURES.get(type);
             Identifier result=null;
+            //? if <26 {
+            /*// 1.21.1: DE reads a type's texture, its own types' and vanilla's
+            if(true) { result=com.hbm.backport.client.rendertype.RenderTypeInfo.texture(type); RENDER_TEXTURES.put(type,result); return result; }
+            *///?}
             try {
                 var stateField=type.getClass().getDeclaredField("state"); stateField.setAccessible(true);
                 Object state=stateField.get(type);
@@ -43,7 +47,11 @@ public final class ModelTextureMask {
 
     public static boolean visible(ModelPart.Cube cube, MaskAlpha mask) {
         if (mask == null) return true;
+        //? if >=26 {
         for (var face : cube.polygons) {
+        //?} else {
+        /*for (var face : acup.gunfeel.port.CubeFaces.of(cube)) {
+        *///?}
             float u0 = Float.POSITIVE_INFINITY, v0 = u0, u1 = Float.NEGATIVE_INFINITY, v1 = u1;
             for (var vertex : face.vertices()) {
                 u0 = Math.min(u0, vertex.u()); v0 = Math.min(v0, vertex.v());
@@ -86,12 +94,21 @@ public final class ModelTextureMask {
         try {
             var resource=Minecraft.getInstance().getResourceManager().getResource(id);
             if(resource.isPresent()) try(var stream=resource.get().open();var image=NativeImage.read(stream)) {
+                //? if >=26 {
                 mask=MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getPixels());
+                //?} else {
+                /*// 1.21.1's pixels are ABGR: the alpha, all the mask reads, is the top byte as in 26.2's ARGB
+                mask=MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getPixelsRGBA());
+                *///?}
             } else if(Minecraft.getInstance().getTextureManager().getTexture(id) instanceof net.minecraft.client.renderer.texture.DynamicTexture dynamic) {
                 // Сетевые скины не лежат в ресурс-паке. Изображение принадлежит
                 // TextureManager: копируем альфу и не закрываем NativeImage.
                 var image=dynamic.getPixels();
+                //? if >=26 {
                 if(image!=null && !image.isClosed()) mask=MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getPixels());
+                //?} else {
+                /*if(image!=null && acup.gunfeel.port.Images.open(image)) mask=MaskAlpha.alpha(image.getWidth(),image.getHeight(),image.getPixelsRGBA());
+                *///?}
             }
         } catch (Exception ex) {
             org.slf4j.LoggerFactory.getLogger("ntm-gunfeel").debug("Model texture mask {}: {}", id, ex.toString());

@@ -8,26 +8,15 @@ EntityBodyControl.java	179	as is
 GpuModelHits.java	203	as is
 GunHitClient.java	52	rewrite
 HeadDamage.java	100	as is
-HeadDebug.java	32	as is
 HitReports.java	87	rewrite
 MobObjPose.java	38	as is
 ModelAABB.java	48	as is
-ModelBodyGeometry.java	111	rewrite
 ModelDebugLines.java	207	rewrite
 ModelDebugMask.java	114	rewrite
 ModelDebugRender.java	218	rewrite
-ModelHitClient.java	189	rewrite
-ModelHitDebug.java	150	rewrite
-ModelHits.java	417	as is
-ModelPoseCapture.java	63	as is
-ModelPoseLayout.java	27	Identifier
 ModelRecoil.java	60	as is
-ModelTextureMask.java	120	Identifier
-NtmMeshHits.java	231	rewrite
 PartPoseMemo.java	33	as is
 Silhouette.java	75	Identifier
-SkinLayerGeometry.java	62	as is
-SubmittedModelGeometry.java	150	rewrite
 hitmarker/HitMarkers.java	38	as is
 hitmarker/client/HitMarkerClient.java	163	rewrite
 mixin/MixinArmorEsp.java	69	rewrite
@@ -41,14 +30,12 @@ mixin/MixinStickyFuelHit.java	35	as is
 mixin/MixinWholeModelGuns.java	33	rewrite
 mixin/mc/MixinDragonModelHit.java	26	rewrite
 mixin/mc/MixinEntityBody.java	27	as is
-mixin/mc/MixinEntityMeshHits.java	27	rewrite
 mixin/mc/MixinEntityModelBox.java	30	as is
 mixin/mc/MixinEntityModelHitState.java	19	rewrite
 mixin/mc/MixinEquipmentLayerModel.java	26	rewrite
 mixin/mc/MixinGpuPoseShadow.java	38	as is
 mixin/mc/MixinGunHitTilt.java	19	rewrite
 mixin/mc/MixinLegacyHitboxGizmos.java	20	rewrite
-mixin/mc/MixinLivingModelHits.java	30	rewrite
 mixin/mc/MixinModelHitState.java	21	rewrite
 mixin/mc/MixinModelHitboxDebug.java	63	rewrite
 mixin/mc/MixinParticleEngine.java	70	as is
