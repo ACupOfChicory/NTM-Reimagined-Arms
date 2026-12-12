@@ -9,6 +9,7 @@ import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.network.NetworkCheckHandler;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.launchwrapper.Launch;
@@ -68,6 +69,18 @@ public final class GunFeelMod {
     @NetworkCheckHandler
     public boolean remote(java.util.Map<String, String> mods, Side side) {
         return BuildInfo.VERSION.equals(mods.get(MODID));
+    }
+
+    // the server's commands (/gunfeel is a client's: GripCommand), for each server anew
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        // ---- base (foxtrot)
+
+        // ---- server side (golf)
+
+        // ---- AI and the bots (charlie)
+
+        // ---- fire, smoke, gas (alpha)
     }
 
     // dev runs (runServer): the file "checks" in the run folder names the checks to run once the server is up (classes of
