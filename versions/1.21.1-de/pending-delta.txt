@@ -8,7 +8,6 @@ HeadDamage.java	100	as is
 HitReports.java	87	rewrite
 ModelDebugLines.java	207	rewrite
 ModelDebugMask.java	114	rewrite
-ModelDebugRender.java	218	rewrite
 PartPoseMemo.java	33	as is
 Silhouette.java	75	Identifier
 hitmarker/HitMarkers.java	38	as is
@@ -25,7 +24,6 @@ mixin/mc/MixinEquipmentLayerModel.java	26	rewrite
 mixin/mc/MixinGunHitTilt.java	19	rewrite
 mixin/mc/MixinLegacyHitboxGizmos.java	20	rewrite
 mixin/mc/MixinModelHitState.java	21	rewrite
-mixin/mc/MixinModelHitboxDebug.java	63	rewrite
 mixin/mc/MixinParticleEngine.java	70	as is
 mixin/mc/MixinParticleStandEngine.java	84	rewrite
 mixin/mc/MixinParticleStandFlywheel.java	59	as is

@@ -9,10 +9,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
-// 1.21.1-de's copy of the shared ClientChecks less three hooks whose types are not on the node yet:
-// headLabelOverlay (delta's ModelDebugRender), particles() (delta's ParticleStandHooks), fire() (alpha's FireStand).
-// The part that ports one of those puts its hook back here as the shared file has it; with all three back, this copy
-// goes and the shared file is built (echo).
+// 1.21.1-de's copy of the shared ClientChecks less a hook whose type is not on the node yet: fire() (alpha's
+// FireStand). The part that ports it puts its hook back here as the shared file has it; with it back, this copy goes
+// and the shared file is built (echo). headLabelOverlay and particles() are back (delta).
 /**
  * What the game tells the client's checks, stands and editors (src/dev: ClientSmoke, MobSmoke, the hole bench, the
  * stands, the gun editor), and the little they answer. The jar has no checks: its port is {@link #NONE}, which hears nothing and answers as if
@@ -125,6 +124,10 @@ public interface ClientChecks {
         return current;
     }
 
+    /** The labelling's marks over the shapes F3+B draws. */
+    default void headLabelOverlay(List<ModelDebugRender.Shape> shapes, int id, Entity entity) {
+    }
+
     // ---- the hole bench and the stands
     /** The hole bench's mode for this frame (Tracers.submit). */
     default void holeBenchMode() {
@@ -158,6 +161,11 @@ public interface ClientChecks {
 
     /** The GL-54 drawn in first person: the stand's look at its parts (Gl54Probe); {@code mesh} NTM's HFRWavefrontObject. */
     default void gl54Drawn(PoseStack pose, Object mesh, String[] names) {
+    }
+
+    /** The particle stand (ParticleStand): what the particle engine's mixins time and count. */
+    default ParticleStandHooks.Probe particles() {
+        return ParticleStandHooks.Probe.NONE;
     }
 
     // ---- the editors (GunEditor, ArmEditorScreen)

@@ -24,6 +24,7 @@
     "mc.MixinGpuPoseShadow",
     "mc.MixinItemDraws",
     "mc.MixinLivingModelHits",
+    "mc.MixinModelHitboxDebug",
     "mc.MixinModelPartDraws",
     "mc.MixinOutlineBufferTypes",
     "mc.MixinSpawnLerp",
