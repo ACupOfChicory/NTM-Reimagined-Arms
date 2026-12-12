@@ -55,13 +55,8 @@ net.minecraft.client.model.player.PlayerModel -> net.minecraft.client.model.Play
 net.neoforged.neoforge.event.level.block.BreakBlockEvent -> net.neoforged.neoforge.event.level.BlockEvent.BreakEvent
 net.minecraft.client.model.geom.builders.UVPair -> com.hbm.backport.client.blockmodel.Uv
 net.minecraft.client.renderer.blockentity.BlockEntityRenderer -> com.hbm.backport.client.core.BlockEntityRenderer
-com.mojang.blaze3d.buffers.GpuBuffer -> acup.gunfeel.port.HoleBuffer
-net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent -> acup.gunfeel.port.StageEvent
-net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterWeather -> acup.gunfeel.port.StageEvent
-net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures -> acup.gunfeel.port.StageEvent
 net.minecraft.util.LightCoordsUtil -> net.minecraft.client.renderer.LevelRenderer
 net.minecraft.client.renderer.chunk.ChunkSectionLayer -> com.hbm.backport.client.rendertype.ChunkSectionLayer
-net.minecraft.client.renderer.SubmitNodeStorage -> acup.gunfeel.port.StageEvent.Collector
 net.minecraft.client.model.animal.chicken.AdultChickenModel -> net.minecraft.client.model.ChickenModel
 net.minecraft.client.model.ambient.BatModel -> net.minecraft.client.model.BatModel
 net.minecraft.client.model.npc.VillagerModel -> net.minecraft.client.model.VillagerModel

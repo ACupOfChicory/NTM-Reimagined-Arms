@@ -111,6 +111,73 @@ run {
         }
     }
 }
+// 26.2's item models (assets/ntmgunfeel/items/*.json, which 1.21.1 does not read) as 1.21.1's: for each item a
+// models/item/<item>.json when its own name holds no model (a parent: the model items/ names; a composite: its models'
+// layers one after another, NeoForge's item_layers, as item/generated takes five), and the tints of all in one table,
+// assets/ntmgunfeel/item_tints_1211.json: an item's tint sources by tint index (= layer), for the node's ItemColor
+// (charlie). An items/ file of another shape (hbm:gun) is left to its part. The node does not join DE as an addon
+// (coordinator3 12-12: our sounds and tooltips stay 26.2's).
+val itemModels = tasks.register("itemModels") {
+    val assets = root.resolve("src/main/resources/assets/ntmgunfeel")
+    val out = layout.buildDirectory.dir("generated/item-models")
+    inputs.dir(assets.resolve("items"))
+    inputs.dir(assets.resolve("models/item"))
+    outputs.dir(out)
+    doLast {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        val models = dir.resolve("assets/ntmgunfeel/models/item").apply { mkdirs() }
+        fun json(f: File): Map<*, *> = groovy.json.JsonSlurper().parse(f) as Map<*, *>
+        fun modelFile(id: String): File {
+            require(id.startsWith("ntmgunfeel:item/")) { "item model outside ntmgunfeel:item/: $id" }
+            return assets.resolve("models/item/${id.removePrefix("ntmgunfeel:item/")}.json")
+        }
+        val tints = sortedMapOf<String, List<Any?>>()
+        for (f in assets.resolve("items").listFiles()!!.filter { it.name.endsWith(".json") }.sortedBy { it.name }) {
+            val item = f.name.removeSuffix(".json")
+            val model = json(f)["model"] as Map<*, *>
+            val own = assets.resolve("models/item/$item.json")
+            when (model["type"]) {
+                "minecraft:model" -> {
+                    val id = model["model"] as String
+                    val t = (model["tints"] as List<*>?).orEmpty()
+                    if (t.isNotEmpty()) tints[item] = t
+                    if (modelFile(id) == own) continue
+                    check(!own.exists()) { "$item: models/item/$item.json is there and items/ names $id" }
+                    models.resolve("$item.json").writeText(groovy.json.JsonOutput.prettyPrint(
+                        groovy.json.JsonOutput.toJson(mapOf("parent" to id))) + "\n")
+                }
+                "minecraft:composite" -> {
+                    check(!own.exists()) { "$item: models/item/$item.json is there and items/ is a composite" }
+                    val layers = linkedMapOf<String, Any?>()
+                    val t = mutableListOf<Any?>()
+                    for (part in model["models"] as List<*>) {
+                        part as Map<*, *>
+                        check(part["type"] == "minecraft:model") { "$item: a composite of ${part["type"]}" }
+                        val m = json(modelFile(part["model"] as String))
+                        check(m["parent"] == "minecraft:item/generated") { "$item: ${part["model"]} is not item/generated" }
+                        val tex = m["textures"] as Map<*, *>
+                        val n = tex.keys.count { (it as String).startsWith("layer") }
+                        val pt = (part["tints"] as List<*>?).orEmpty()
+                        check(pt.size <= n) { "$item: ${part["model"]} has $n layers and ${pt.size} tints" }
+                        for (i in 0 until n) {
+                            layers["layer${layers.size}"] = tex["layer$i"] ?: error("$item: ${part["model"]} has no layer$i")
+                            t += pt.getOrNull(i)
+                        }
+                    }
+                    if (t.any { it != null }) tints[item] = t
+                    models.resolve("$item.json").writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(
+                        mapOf("parent" to "minecraft:item/generated", "loader" to "neoforge:item_layers", "textures" to layers))) + "\n")
+                }
+                else -> {} // hbm:gun and the like: its part
+            }
+        }
+        dir.resolve("assets/ntmgunfeel/item_tints_1211.json")
+            .writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(tints)) + "\n")
+    }
+}
+sourceSets.main { resources.srcDir(itemModels) }
+
 // the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
 // once (:core:test)
 sourceSets.test {
