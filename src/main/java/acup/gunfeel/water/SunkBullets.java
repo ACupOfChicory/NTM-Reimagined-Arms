@@ -8,12 +8,20 @@ import org.jspecify.annotations.Nullable;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.Config;
+//? if >=26 {
 import acup.gunfeel.RenderPort26;
+//?} else {
+/*import acup.gunfeel.RenderPort1211;
+*///?}
 import acup.gunfeel.Vecs;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
 import net.minecraft.client.Minecraft;
+//? if >=26 {
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//?} else {
+/*import net.minecraft.client.renderer.RenderType;
+*///?}
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -23,7 +31,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+//? if >=26 {
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+//?}
 
 // Bullets under water you can see (notes/water/bubble-demo.tpl.html): a low-poly model of the round (AmmoModels, as
 // big next to NTM's casing of the round as the real bullet next to its case, × waterBodyScale) while it flies in water, a hollow or soft point opening into a mushroom as it goes, a light streak
@@ -186,16 +196,29 @@ public final class SunkBullets {
     private static final double[] EMPTY = new double[0];
 
     @Hook(HookPoint.WATER_DRAW)
+    // 1.21.1: no event: drawn where it is called (its caller's stage, the level's model view the camera's turn)
+    //? if >=26 {
     public static void submit(SubmitCustomGeometryEvent event, Level level, Vec3 cam) {
+    //?} else {
+    /*public static void submit(Level level, Vec3 cam) {
+    *///?}
         if (broken) return;
         try {
+            //? if >=26 {
             draw(event, level, cam);
+            //?} else {
+            /*draw(level, cam);
+            *///?}
         } catch (RuntimeException e) {
             broke(e);
         }
     }
 
+    //? if >=26 {
     private static void draw(SubmitCustomGeometryEvent event, Level level, Vec3 cam) {
+    //?} else {
+    /*private static void draw(Level level, Vec3 cam) {
+    *///?}
         long now = System.nanoTime();
         double dt = lastNanos == 0 ? 0 : Math.clamp((now - lastNanos) / 1e9, 0, 0.05);
         lastNanos = now;
@@ -207,7 +230,13 @@ public final class SunkBullets {
         float u = (white.getU0() + white.getU1()) / 2, v = (white.getV0() + white.getV1()) / 2;
         acup.gunfeel.Vec3d at = Vecs.of(cam);
         // the light at a model: the block's it is in
+        //? if >=26 {
         SunkRounds.Light light = (x, y, z) -> LightCoordsUtil.getLightCoords(level, new BlockPos(x, y, z));
+        //?} else {
+        /*SunkRounds.Light light = (x, y, z) -> LightCoordsUtil.getLightColor(level, new BlockPos(x, y, z));
+        *///?}
+        // 1.21.1: written and drawn now, under submit's guard
+        //? if >=26 {
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.entitySolid(TextureAtlas.LOCATION_PARTICLES), (p, vc) -> {
             // drawn later, with the frame: its own guard
             if (broken) return;
@@ -218,6 +247,13 @@ public final class SunkBullets {
             }
         });
         if (!frame.flying().isEmpty()) streaks(event, frame.flying(), at);
+        //?} else {
+        /*RenderType solid = RenderType.entitySolid(TextureAtlas.LOCATION_PARTICLES);
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        CORE.models(RenderPort1211.writer(IDENTITY, buffers.getBuffer(solid)), frame, at, u, v, light);
+        buffers.endBatch(solid);
+        if (!frame.flying().isEmpty()) streaks(frame.flying(), at);
+        *///?}
     }
 
     // NTM's own sinking rounds with an impact fuze, stopped by the water: their model where the entity is, lying along
@@ -225,7 +261,11 @@ public final class SunkBullets {
     private static List<SunkRounds.Fuzed> fuzed(Level level, Vec3 cam) {
         if (!WaterFx.on() || !(level instanceof net.minecraft.client.multiplayer.ClientLevel cl)) return List.of();
         List<SunkRounds.Fuzed> out = null;
+        //? if >=26 {
         float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        //?} else {
+        /*float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        *///?}
         for (Entity en : cl.entitiesForRendering()) {
             if (!(en instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b) || !WaterClasses.fuze(b.config).any()) continue;
             if (en.distanceToSqr(cam) > 48 * 48 || !sinking(en)) continue;
@@ -262,6 +302,7 @@ public final class SunkBullets {
     }
 
     // the light streak behind a bullet in water, bright while it is fast, gone below a fifth of its speed
+    //? if >=26 {
     private static void streaks(SubmitCustomGeometryEvent event, List<SunkRounds.Flying> flying, acup.gunfeel.Vec3d cam) {
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
             if (broken) return;
@@ -272,4 +313,15 @@ public final class SunkBullets {
             }
         });
     }
+    //?} else {
+    /*private static void streaks(List<SunkRounds.Flying> flying, acup.gunfeel.Vec3d cam) {
+        RenderType quads = RenderType.debugQuads();
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        SunkRounds.streaks(RenderPort1211.writer(IDENTITY, buffers.getBuffer(quads)), flying, cam);
+        buffers.endBatch(quads);
+    }
+
+    // positions are from the camera, the level's model view turns them
+    private static final com.mojang.blaze3d.vertex.PoseStack.Pose IDENTITY = new com.mojang.blaze3d.vertex.PoseStack().last();
+    *///?}
 }
