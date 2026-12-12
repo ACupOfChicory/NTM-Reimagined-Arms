@@ -8,6 +8,7 @@ import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
@@ -63,6 +64,9 @@ public final class GunFeelMod {
         // ---- base (foxtrot)
         Prone.register();
         TraceHooks.register();
+        BalanceGuns.register();
+        BalanceLog.register();
+        GunWeight.register();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         payloads();
@@ -72,7 +76,16 @@ public final class GunFeelMod {
             GunFeelClient.init();
             Prone.registerClient();
             if (Feature.ARMS.on()) GripCommand.register();
+            GunWeightClient.register();
         }
+    }
+
+    // NTM's guns, recipes and ore names are there (its pre-init), its hbmServer.json is not read yet (its post-init)
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        BalanceGuns.Bases.note();
+        BalanceRecipes.init();
+        GunMechanismRecipes.init();
     }
 
     // every payload on both sides, whatever features are on (Net): a line or more for each part

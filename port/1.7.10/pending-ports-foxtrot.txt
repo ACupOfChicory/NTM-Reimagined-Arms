@@ -1,10 +1,8 @@
 # core's ports this port does not give yet (WiringTest): a full class name a line; gone from here once Wiring gives it
 # the base
-acup.gunfeel.host.RoundTable
 # damage, armour, balance
 acup.gunfeel.host.ArmorSuits
 acup.gunfeel.host.CapNow
 acup.gunfeel.host.FinalShots
-acup.gunfeel.host.GunBalance
 acup.gunfeel.host.HurtNow
 acup.gunfeel.host.Hurts

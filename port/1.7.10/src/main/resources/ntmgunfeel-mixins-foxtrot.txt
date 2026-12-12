@@ -10,3 +10,10 @@ late common MixinProneFireKeys
 late common MixinSprintFireClick
 late common MixinSprintFireDecider
 late common MixinSprintFireGun
+late common BalanceReceiver
+late common MixinBalanceGunShot
+late common MixinBalanceGunBeam
+late common MixinBalanceGunHit
+late client MixinBalanceGunTooltip
+late common MixinBalanceInsert
+late common MixinMechanismAutogen
