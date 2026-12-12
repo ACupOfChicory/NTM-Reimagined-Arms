@@ -11,3 +11,25 @@ mixin/mc/MixinSodiumRebuilds.java	base	a stand's count of the sections 26.2's So
 SleepingCasing.java, mixin/CasingInstanceAccess.java	base	NTM 1.7.10 has no particle group for its casings (com.hbm.particle.CasingParticleGroup): each is a particle that draws itself
 ModRegistrar.java	base	the mod's namespace in NTM's registrar (NeoForgeRegistrar): 1.7.10's items are registered with Forge's GameRegistry, no one subscribes
 McApi.java	base	the names that differ between 26.2 and 1.21.1 in one source: this port's code calls 1.7.10's own
+
+# golf: beams
+BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
+
+# golf: blasts, spread, old bullets, hit marker
+
+# golf: bullet shapes
+
+# golf: ammunition, recipes
+
+# golf: water
+
+# golf: fire
+
+# golf: gas, smoke
+
+# golf: heat, nuclear, shock
+
+# golf: GL-54
+mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
+mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
+mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported

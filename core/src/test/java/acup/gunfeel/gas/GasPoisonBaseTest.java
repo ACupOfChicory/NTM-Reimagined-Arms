@@ -326,13 +326,35 @@ class GasPoisonBaseTest {
         return ((com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean()).getCurrentThreadAllocatedBytes();
     }
 
+    static double allocatedPerTick(Runnable tick) {
+        long before = allocated();
+        for (int i = 0; i < 2000; i++) tick.run();
+        return (allocated() - before) / 2000.0;
+    }
+
+    /** the least bytes a tick, after a warm-up (one tick measured alone: GasStirBaseTest's no object at all) */
     static double perTick(Runnable tick) {
         for (int i = 0; i < 2000; i++) tick.run();
         double least = Double.MAX_VALUE;
-        for (int round = 0; round < 5; round++) {
-            long before = allocated();
-            for (int i = 0; i < 2000; i++) tick.run();
-            least = Math.min(least, (allocated() - before) / 2000.0);
+        for (int round = 0; round < 5; round++) least = Math.min(least, allocatedPerTick(tick));
+        return least;
+    }
+
+    /**
+     * the least bytes a tick of each, measured in turns in one loop after both are warm: the JIT compiles both under the
+     * same history (in the whole suite one measured first and then the other gave one object a tick more or less)
+     */
+    static double[] perTick(Runnable a, Runnable b) {
+        for (int i = 0; i < 2000; i++) {
+            a.run();
+            b.run();
+        }
+        double[] least = {Double.MAX_VALUE, Double.MAX_VALUE};
+        for (int round = 0; round < 10; round++) {
+            boolean aFirst = round % 2 == 0;
+            double first = allocatedPerTick(aFirst ? a : b), second = allocatedPerTick(aFirst ? b : a);
+            least[0] = Math.min(least[0], aFirst ? first : second);
+            least[1] = Math.min(least[1], aFirst ? second : first);
         }
         return least;
     }
@@ -347,7 +369,8 @@ class GasPoisonBaseTest {
         a.time = b.time = 0;
         Old old = new Old();
         Object la = new Object(), lb = new Object();
-        double was = perTick(() -> old.tick(la, a.next())), now = perTick(() -> GasPoisonBase.tick(lb, b.next().world, b));
+        double[] both = perTick(() -> old.tick(la, a.next()), () -> GasPoisonBase.tick(lb, b.next().world, b));
+        double was = both[0], now = both[1];
         assertTrue(old.LEVELS.get(la) == null || old.LEVELS.get(la).values().stream().noneMatch(d -> d.done), "nothing turned");
         assertTrue(now <= was + 1, "now " + now + " B a tick, was " + was);
     }

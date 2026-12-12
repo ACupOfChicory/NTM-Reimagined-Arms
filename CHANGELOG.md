@@ -20,6 +20,8 @@
   anything else in the blast takes NTM's explosion through its armour, as with any
   explosive round. The flame's look settings (F10, the fire-tune file) no longer
   move the damage.
+- Smoke and gas clouds draw a little faster: the volume's march passes the
+  empty parts of a cloud without reading its texture. The picture is the same.
 
 ## X2775
 

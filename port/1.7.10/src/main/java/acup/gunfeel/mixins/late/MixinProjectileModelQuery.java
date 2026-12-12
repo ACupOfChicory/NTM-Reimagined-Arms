@@ -9,10 +9,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.entity.projectile.EntityThrowableNT;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import acup.gunfeel.ClientHits;
 import acup.gunfeel.ModelAABB;
 import acup.gunfeel.ModelHits;
 import net.minecraft.entity.Entity;
@@ -51,7 +53,10 @@ public abstract class MixinProjectileModelQuery {
             target = "Lnet/minecraft/world/World;getEntitiesWithinAABBExcludingEntity(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/AxisAlignedBB;)Ljava/util/List;"))
     @SuppressWarnings("unchecked")
     private List<Entity> gunfeel$candidates(World world, Entity except, AxisAlignedBB area, Operation<List<Entity>> original) {
-        return ModelHits.candidates(world, except, original.call(world, except, area), area, e -> true);
+        List<Entity> list = original.call(world, except, area);
+        // a player's bullet: the mobs its client hit too, wherever they are here (ClientHits)
+        if (ClientHits.decides(this)) list = ClientHits.candidates((EntityBulletBaseMK4) (Object) this, list);
+        return ModelHits.candidates(world, except, list, area, e -> true);
     }
 
     // another entity's box (not the bullet's own): a ModelAABB
@@ -59,6 +64,6 @@ public abstract class MixinProjectileModelQuery {
             target = "Lnet/minecraft/entity/Entity;boundingBox:Lnet/minecraft/util/AxisAlignedBB;"))
     private AxisAlignedBB gunfeel$box(Entity entity, Operation<AxisAlignedBB> original) {
         AxisAlignedBB box = original.call(entity);
-        return entity == (Object) this || entity.worldObj.isRemote || box == null ? box : new ModelAABB(entity, box);
+        return entity == (Object) this || entity.worldObj.isRemote || box == null ? box : new ModelAABB(entity, box, ClientHits.decides(this) ? (EntityBulletBaseMK4) (Object) this : null);
     }
 }

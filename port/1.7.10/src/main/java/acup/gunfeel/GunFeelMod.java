@@ -38,6 +38,28 @@ public final class GunFeelMod {
         if (!(CoreServices.root() instanceof Wiring))
             throw new IllegalStateException("core has not this port's wiring but " + CoreServices.root());
         LevelEvents.register();
+        // ---- server side (golf)
+        BulletEvents.register();
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: fire
+
+        // golf: gas, smoke
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
+
+        // ---- base (foxtrot)
         Prone.register();
         TraceHooks.register();
         // ---- hitboxes (delta)
@@ -46,6 +68,7 @@ public final class GunFeelMod {
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
+            GunFeelClient.init();
             Prone.registerClient();
             if (Feature.ARMS.on()) GripCommand.register();
         }
@@ -56,13 +79,35 @@ public final class GunFeelMod {
         // ---- base (foxtrot)
         Net.register(HelloPayload.KIND, ServerSettingsPayload.KIND, TestLogPayload.KIND, Stances.KIND, Prone.ASK, Prone.STOOD);
         // ---- server side (golf)
+        Net.register(ShotPayload.KIND, BulletStopPayload.KIND);
+
+        // golf: beams
+
+        // golf: blasts, spread, old bullets, hit marker
+
+        // golf: bullet shapes
+
+        // golf: ammunition, recipes
+
+        // golf: water
+
+        // golf: fire
+
+        // golf: gas, smoke
+
+        // golf: heat, nuclear, shock
+
+        // golf: GL-54
 
         // ---- the client's (hotel)
 
         // ---- AI and the bots (charlie)
+        Net.register(acup.gunfeel.ai.AiPose.KIND);
+        // (its sending to a player who starts to see a bot: an event, here till the part has a place of its own to start)
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
 
         // ---- hitboxes, armour models (delta)
-        Net.register(ModelPosePayload.KIND);
+        Net.register(ModelPosePayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

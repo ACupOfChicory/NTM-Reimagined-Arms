@@ -1,1 +1,17 @@
 # hotel (client): its mixins, a line each: early|late common|client <class in mixins.early or mixins.late> (MixinLists)
+early client ActiveRenderInfoAccess
+early client MixinEntityRenderer
+early client MixinRenderGlobal
+# the arms, the recoil, the sway (K2)
+early client EntityRendererAccess
+early client ItemRendererAccess
+early client MixinClickAimMove
+early client MixinItemRendererGunSway
+early client MixinItemRendererGunSwing
+early client PlayerSPAccess
+late client MixinClickAim
+late client MixinHbmAnimationPacket
+late client MixinHbmAnimations
+late client MixinItemRenderWeaponBase
+late client MixinModEventHandlerClient
+late client MixinWavefrontParts

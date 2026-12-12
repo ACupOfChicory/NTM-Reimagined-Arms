@@ -44,6 +44,18 @@ vec2 smokeAt(vec3 g, float slot) {
     return vec2(d, light);
 }
 
+// whether a point of the grid (in cells) is in one of the cloud's bricks with smoke near (Clouds' fifth vec4): out of
+// them every texel smokeAt filters from has no smoke, a tick ago or now, so its density there is 0 and the atlas need
+// not be read. A brick is marked when a cell within one cell of it has smoke, so a point a little off its brick (the
+// division's rounding, the clamp at the edges) still has its texels in it.
+bool bricked(vec3 g, vec4 bricks) {
+    ivec3 b = clamp(ivec3(floor(g / 5.0)), ivec3(0), ivec3(4, 2, 4));
+    int bit = b.x + 5 * (b.z + 5 * b.y);
+    int word = bit / 24;
+    float w = word == 0 ? bricks.x : (word == 1 ? bricks.y : (word == 2 ? bricks.z : bricks.w));
+    return ((int(w) >> (bit - word * 24)) & 1) != 0;
+}
+
 // the noise's lattice repeats every PERIOD cells: 0.9 a block, so every 1000 blocks, the step of the Anchor's lattice,
 // and the noise does not jump when the camera takes the Anchor to its next point (one octave; a finer one would need
 // a whole-number scale for the same reason)
@@ -133,11 +145,13 @@ void main() {
         float noise = -1.0;
         for (int k = 0; k < 16; k++) {
             if (k >= count) break;
-            int at = (first + k) * 4;
+            int at = (first + k) * 5;
             vec4 origin = Clouds[at];
             vec4 lo = Clouds[at + 1];
             vec3 g = p - origin.xyz;
             if (any(lessThan(g, lo.xyz)) || any(greaterThan(g, Clouds[at + 2].xyz))) continue;
+            // no smoke near: the same as a density of 0 below, without the atlas read
+            if (!bricked(g, Clouds[at + 4])) continue;
             vec2 dl = smokeAt(g, origin.w);
             if (dl.x <= 0.004) continue;
             if (noise < 0.0) {

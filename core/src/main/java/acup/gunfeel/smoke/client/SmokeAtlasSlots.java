@@ -36,6 +36,9 @@ public final class SmokeAtlasSlots {
         final int index;
         final byte[] now = new byte[SmokeGrid.CELLS];
         final byte[] light = new byte[SmokeGrid.CELLS];
+        // the cells with smoke in the texels sent (a tick ago or now), and the bricks marked from them
+        final boolean[] smoke = new boolean[SmokeGrid.CELLS];
+        final int[] bricks = new int[4];
         int lastAge = -1, lightLayer;
         // the grid's shift the texels are for: a box that moved downwind moves them along
         int shiftX, shiftZ;
@@ -54,6 +57,11 @@ public final class SmokeAtlasSlots {
 
         public SmokeCloud cloud() {
             return cloud;
+        }
+
+        /** The bricks of the slot's texels with smoke near (SmokeAtlasTexels.BRICK), as sent. */
+        public int[] bricks() {
+            return bricks;
         }
     }
 
@@ -151,6 +159,8 @@ public final class SmokeAtlasSlots {
                 boolean whole = first || moved;
                 int lo = whole ? 0 : Math.min(s.rowLo, box[2]), hi = whole ? TILE_H - 1 : Math.max(s.rowHi, Math.min(TILE_H - 1, box[5] + 2));
                 SmokeAtlasTexels.fill(c.grid, s.now, s.light, first, lo, hi, upload);
+                SmokeAtlasTexels.sent(upload, lo, hi, s.smoke);
+                SmokeAtlasTexels.bricks(s.smoke, s.bricks);
                 s.lastAge = c.grid.age();
                 int bl = box[2], bh = Math.min(TILE_H - 1, box[5] + 2);
                 s.rowLo = Math.min(bl, s.boxLo);

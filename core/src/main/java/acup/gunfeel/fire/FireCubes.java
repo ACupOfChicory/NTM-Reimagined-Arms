@@ -579,12 +579,22 @@ final class FireCubes {
      * 32 bits, the dark in the high.
      */
     long write(Memory m, long glowAt, int glowRoom, long darkAt, int darkRoom, double cx, double cy, double cz, float fx, float fy, float fz, float near) {
+        return write(m, 0, count, true, glowAt, glowRoom, darkAt, darkRoom, cx, cy, cz, fx, fy, fz, near);
+    }
+
+    /**
+     * {@link #write} of the living cubes {@code from} to {@code until} only, and the snapshots with {@code snapsToo}: a
+     * part of the frame's, in its order. The whole is the parts one after another, each cut to the room the ones before
+     * it left (two threads writing a frame: each part's cubes and snapshots alone touched).
+     */
+    long write(Memory m, int from, int until, boolean snapsToo, long glowAt, int glowRoom, long darkAt, int darkRoom, double cx, double cy, double cz, float fx, float fy,
+            float fz, float near) {
         float ox = (float) (ax - cx), oy = (float) (ay - cy), oz = (float) (az - cz);
         int nGlow = 0, nDark = 0;
         // (straight to the mapped memory: the buffers' own puts cost a third of the frame's fire at 13 000 cubes, and
         // arrays copied in after it a sixth more, lod-perf 12-04)
         float near2 = near * near, last = LUT_N - 1;
-        for (int i = 0; i < count; i++) {
+        for (int i = from; i < until; i++) {
             float h = held[i];
             // a frame's snapshot drawn (or not, out of sight): gone at the next step
             if (h > 0F && age[i] == 0F) age[i] = Float.MIN_VALUE;
@@ -625,7 +635,7 @@ final class FireCubes {
             put(m, to, px, py, pz, size[i] & 255, rgba);
         }
         // the frame's snapshots: held at a colour, never fading but by the eye
-        for (int i = 0; i < snaps; i++) {
+        for (int i = 0, n = snapsToo ? snaps : 0; i < n; i++) {
             sseen[i] = 1;
             float px = sx[i] + ox, py = sy[i] + oy, pz = sz[i] + oz;
             float dot = px * fx + py * fy + pz * fz, d2 = px * px + py * py + pz * pz;
