@@ -4,6 +4,7 @@
   "package": "acup.gunfeel.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "MixinStickyFuelHit",
     "mc.MixinEntityBody",
     "mc.MixinEntityModelBox",
     "mc.MixinGunHitServer"

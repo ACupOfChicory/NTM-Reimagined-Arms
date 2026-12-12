@@ -12,7 +12,6 @@ hitmarker/HitMarkers.java	38	as is
 hitmarker/client/HitMarkerClient.java	163	rewrite
 mixin/MixinBalanceGunHit.java	28	as is
 mixin/MixinHeadDamage.java	29	as is
-mixin/MixinStickyFuelHit.java	35	as is
 mixin/MixinWholeModelGuns.java	33	rewrite
 mixin/mc/MixinEntityModelHitState.java	19	rewrite
 mixin/mc/MixinEquipmentLayerModel.java	26	rewrite
