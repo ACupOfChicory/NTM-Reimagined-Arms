@@ -639,6 +639,10 @@ neoForge {
             providers.gradleProperty("benchAiRounds").orNull?.let { systemProperty("ntmgunfeel.benchAiRounds", it) }
             // -PbenchAiTerrainOff: no terrain layers (AiTerrain), the stand's "before"
             if (providers.gradleProperty("benchAiTerrainOff").isPresent) systemProperty("ntmgunfeel.aiTerrainOff", "true")
+            // -PbenchAiFbiPath=count|ntm: the FBI agents' path counted (FbiPath.STAND), ntm: NTM's search every tick
+            providers.gradleProperty("benchAiFbiPath").orNull?.let { systemProperty("ntmgunfeel.standFbiPath", it) }
+            // -PbenchAiFbiPathAge=<ticks>: the most ticks an FBI agent's path is put back in (FbiPath.MAX_AGE)
+            providers.gradleProperty("benchAiFbiPathAge").orNull?.let { systemProperty("ntmgunfeel.standFbiPathAge", it) }
         }
         // -Ptrace=<file> (relative to the run's folder) or -Ptrace=true: the run writes a trace (Trace.java) to compare
         // with tools/trace_diff.py; -PtraceScenario=<name>, -PtraceHex, -Pseed=<n> go with it
