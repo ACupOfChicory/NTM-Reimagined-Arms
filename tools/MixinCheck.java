@@ -22,6 +22,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
@@ -54,6 +55,9 @@ import static acup.gunfeel.compat.MixinProbe.value;
  *   like, after its own arguments);
  * - @Shadow and @Accessor members exist in the target class with the same type.
  * A miss on an injector with require = 0 is a warning, everything else an error (exit code 1).
+ * Several configs may share a package (the 1.21.1 node: one config a part); a field a listed mixin adds to its target
+ * (not @Shadow) is the target's for the other mixins' @Accessor and @Shadow. -Dmixincheck.unlisted=warn (the node,
+ * while its parts port): a mixin no config lists is a warning and is not checked (it is never applied).
  */
 public class MixinCheck {
     static final String CI = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
@@ -61,6 +65,8 @@ public class MixinCheck {
 
     final Map<String, byte[]> classpath = new HashMap<>();
     final Map<String, ClassNode> parsed = new HashMap<>();
+    // target -> the fields the listed mixins add to it (not @Shadow), for the others' @Accessor and @Shadow
+    final Map<String, List<FieldNode>> added = new HashMap<>();
     final List<String> errors = new ArrayList<>(), warnings = new ArrayList<>();
     int checkedInjectors;
 
@@ -117,6 +123,7 @@ public class MixinCheck {
         if (bytes != null) {
             node = new ClassNode();
             new ClassReader(bytes).accept(node, ClassReader.SKIP_FRAMES);
+            node.fields.addAll(added.getOrDefault(internal, List.of()));
         }
         parsed.put(internal, node);
         return node;
@@ -159,21 +166,22 @@ public class MixinCheck {
             Matcher req = Pattern.compile("\"defaultRequire\"\\s*:\\s*(\\d+)").matcher(json);
             if (req.find()) require = Integer.parseInt(req.group(1));
             if (json.contains("\"plugin\"")) require = 1;
-            if (configOf.put(pkg, cfg) != null) errors.add(cfg + ": package " + pkg + " is also another config's");
-            Set<String> listed = new LinkedHashSet<>();
+            configOf.merge(pkg, cfg, (a, b) -> a + ", " + b);
+            Set<String> listed = listedOf.computeIfAbsent(pkg, k -> new LinkedHashSet<>()), own = new LinkedHashSet<>();
             for (String key : List.of("mixins", "client", "server")) {
                 for (String name : arrayValue(json, key)) {
-                    if (!listed.add(name)) errors.add(cfg + ": " + name + " listed twice");
+                    if (!own.add(name)) errors.add(cfg + ": " + name + " listed twice");
+                    listed.add(name);
                     String internal = pkg + "/" + name.replace('.', '/');
                     if (!allListed.add(internal)) errors.add(cfg + ": " + name + " is listed by another config too");
                     if (!mod.containsKey(internal)) errors.add(cfg + ": lists " + name + " but there is no such class");
                     requireOf.put(internal, require);
                 }
             }
-            listedOf.put(pkg, listed);
         }
 
-        Set<String> mixinClasses = new HashSet<>();
+        boolean unlistedWarn = "warn".equals(System.getProperty("mixincheck.unlisted"));
+        Set<String> mixinClasses = new HashSet<>(), unlisted = new HashSet<>();
         for (ClassNode n : mod.values()) {
             String pkg = null;
             for (String p : configOf.keySet()) {
@@ -187,15 +195,33 @@ public class MixinCheck {
             if (annotation(n.invisibleAnnotations, n.visibleAnnotations, MIXIN + "Mixin;") == null) {
                 errors.add(rel + ": in the mixin package but has no @Mixin (Mixin refuses to load such a class)");
             } else if (!listed) {
-                errors.add(rel + ": has @Mixin but is not listed in " + configOf.get(pkg) + " (never applied)");
+                String text = rel + ": has @Mixin but is not listed in " + configOf.get(pkg) + " (never applied)";
+                if (unlistedWarn) {
+                    warnings.add(text);
+                    mixinClasses.remove(n.name);
+                    unlisted.add(n.name);
+                } else {
+                    errors.add(text);
+                }
             }
         }
 
+        // the fields the listed mixins add to their targets
+        for (String name : mixinClasses) {
+            ClassNode m = mod.get(name);
+            for (FieldNode f : m.fields) {
+                if (annotation(f.invisibleAnnotations, f.visibleAnnotations, MIXIN + "Shadow;") != null) continue;
+                for (String t : MixinProbe.targets(m)) added.computeIfAbsent(t, k -> new ArrayList<>()).add(f);
+            }
+        }
+        parsed.keySet().removeAll(added.keySet());
+
         // mod code must not touch a mixin class, except accessor/invoker interfaces cast to
         for (ClassNode n : mod.values()) {
-            if (mixinClasses.contains(n.name.contains("$") ? n.name.substring(0, n.name.indexOf('$')) : n.name)) continue;
+            String outer = n.name.contains("$") ? n.name.substring(0, n.name.indexOf('$')) : n.name;
+            if (mixinClasses.contains(outer) || unlisted.contains(outer)) continue;
             for (String ref : references(n)) {
-                if (!mixinClasses.contains(ref)) continue;
+                if (!mixinClasses.contains(ref) && !unlisted.contains(ref)) continue;
                 ClassNode m = mod.get(ref);
                 if ((m.access & Opcodes.ACC_INTERFACE) == 0) {
                     errors.add(simple(n.name) + ": uses mixin class " + simple(ref) + " directly (IllegalClassLoadError at runtime)");
