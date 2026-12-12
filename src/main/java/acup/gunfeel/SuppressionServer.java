@@ -33,10 +33,20 @@ public final class SuppressionServer extends SuppressionSettings {
     }
 
     // a vanilla blast or anything else that implements the game's Explosion; not a wind charge's gust
+    // 1.21.1: Explosion has no level(): ExplosionEvent.Detonate's level
+    //? if >=26 {
     public static void blast(net.minecraft.world.level.Explosion e) {
         if (!(e.level() instanceof ServerLevel level)) return;
+    //?} else {
+    /*public static void blast(net.minecraft.world.level.Level at, net.minecraft.world.level.Explosion e) {
+        if (!(at instanceof ServerLevel level)) return;
+    *///?}
         Entity direct = e.getDirectSourceEntity();
+        //? if >=26 {
         if (direct instanceof net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge || e.radius() < 1F) return;
+        //?} else {
+        /*if (direct instanceof net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge || e.radius() < 1F) return;
+        *///?}
         // vanilla's radius is its power: it hurts out to twice that
         blast(level, e.center(), e.radius() * 2F, e.getIndirectSourceEntity());
     }
