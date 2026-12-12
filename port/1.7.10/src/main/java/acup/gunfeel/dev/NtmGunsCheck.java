@@ -215,8 +215,8 @@ public final class NtmGunsCheck {
             expect("the trigger down: bullets in the world", 1, flying.size());
             for (EntityBulletBaseMK4 e : flying) {
                 expect("the bullet is the mob's", true, e.getThrower() == m);
-                // a G3's 5 with the SP's 1
-                expect("the bullet's damage", 5, e.damage);
+                // a G3's 5 with the SP's 1, the balance's 1.47 for the pair
+                expect("the bullet's damage", 7.35, e.damage);
                 e.setDead();
             }
             ItemGunBaseNT.setState(gun, 0, ItemGunBaseNT.GunState.IDLE);

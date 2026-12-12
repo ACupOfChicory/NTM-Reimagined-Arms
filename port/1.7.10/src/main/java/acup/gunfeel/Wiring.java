@@ -16,11 +16,17 @@ import acup.gunfeel.host.AmmoShelf;
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.BulletBlocks;
 import acup.gunfeel.host.DuplexShots;
+import acup.gunfeel.host.ArmorSuits;
+import acup.gunfeel.host.CapNow;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
 import acup.gunfeel.host.ExplosiveShots;
+import acup.gunfeel.host.FinalShots;
 import acup.gunfeel.host.GamePause;
+import acup.gunfeel.host.GunBalance;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.host.HurtNow;
+import acup.gunfeel.host.Hurts;
 import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.NtmFeature;
@@ -28,6 +34,7 @@ import acup.gunfeel.host.NtmGuns;
 import acup.gunfeel.host.PierceShots;
 import acup.gunfeel.host.Ports;
 import acup.gunfeel.host.RubberActors;
+import acup.gunfeel.host.RoundTable;
 import acup.gunfeel.host.ShotEffects;
 import acup.gunfeel.host.WorldEdit;
 import acup.gunfeel.host.Worlds;
@@ -59,7 +66,17 @@ public final class Wiring implements Ports {
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
         put(TestLog.Printer.class, new TestLogPrint());
         put(ReaimTimes.Reload.class, new ServerTablesReload());
+        // damage: the hurt, the cap, the final scheme
+        put(Hurts.class, new HurtsPort());
+        put(HurtNow.class, new HurtNowPort());
+        put(CapNow.class, new DamageCap.Reads());
+        put(FinalShots.class, new BalanceFinal.Reads());
         put(NtmGuns.class, new NtmGunsPort());
+        // the guns' balance, NTM's rounds
+        put(GunBalance.class, new BalanceGuns.Reads());
+        put(RoundTable.class, new RoundNames());
+        // armour
+        put(ArmorSuits.class, new ArmorSuitsPort());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
         var blocks = new BulletServer.Reads();
         put(WorldEdit.class, blocks);

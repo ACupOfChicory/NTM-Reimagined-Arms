@@ -82,6 +82,13 @@ public final class GunFeelMod {
 
         // ---- base (foxtrot)
         Prone.register();
+        CompatRange.init();
+        TraceHooks.register(event.getSide().isClient());
+        DamageEvents.register();
+        BalanceGuns.register();
+        BalanceLog.register();
+        GunWeight.register();
+        BalanceKit.register();
         // ---- the client's (hotel)
         DamageFrom.register();
         // the jar's shapes of NTM's machines, read on a thread of its own (K2b)
@@ -96,12 +103,11 @@ public final class GunFeelMod {
         acup.gunfeel.fire.FireSupport.register();
         payloads();
         Net.init();
-        CompatRange.init();
-        TraceHooks.register(event.getSide().isClient());
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            GunWeightClient.register();
             // ---- the bots on the client (delta)
             if (acup.gunfeel.compat.Feature.MOB_AI.on()) {
                 ArmorInstances.init();
@@ -118,9 +124,14 @@ public final class GunFeelMod {
         }
     }
 
-    // once every mod's items are there: the mod's rounds' configs, on both sides in the same order (their ids agree)
+    // once every mod's items are there: NTM's guns, recipes and ore names are (its pre-init), its hbmServer.json is not read
+    // yet (its post-init); the mod's rounds' configs are made here on both sides in the same order (their ids agree)
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        // ---- base (foxtrot)
+        BalanceGuns.Bases.note();
+        BalanceRecipes.init();
+        GunMechanismRecipes.init();
         // ---- server side (golf)
         if (Feature.SHOCK.on()) ShockAmmo.setup();
         if (Feature.RUBBER_SLUG.on()) RubberSlug.setup();

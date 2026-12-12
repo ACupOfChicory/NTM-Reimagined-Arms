@@ -2,6 +2,8 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+mixin/MixinVanillaBack.java	balance.vanilla0	1.7.10 has no armour attribute and no toughness: the points a hit does not meet are left out where the game sums them, no toughness is taken off; the acid's corrosion takes its share of what any armour stopped, Forge's special armour too (FinalDamage)
+SpectatorGuns.java, mixin/MixinSpectatorGun.java	move	1.7.10 has no spectator mode (its game types are survival, creative and adventure): spectatorNoGuns has nobody to stop
 mixin/MixinItemGunBaseNT.java	base	the shot in the future: NTM 1.7.10 stamps a gun's last shot with the real time, not with the world's, so a new world leaves none behind; the recoil half of this mixin is the camera's recoil (NTM applies it in ModEventHandlerClient here, not in the gun)
 SpawnLerp.java, mixin/mc/MixinSpawnLerp.java, mixin/mc/VanillateEntityAccess.java	base	RenderManager.renderEntityStatic sets a just-added entity's previous position itself, and there is no Flywheel (CrankShaft's Vanillate) to draw past it
 GpuInstancerModel.java, GpuPoseAccess.java, VanillatePose.java, mixin/MixinGpuEntityGeometry.java, mixin/mc/MixinGpuInstancerModel.java, mixin/mc/MixinGpuPoseShadow.java	base	the poses of mobs that Flywheel and Vanillate draw on the GPU: neither is on 1.7.10, every mob is drawn by its own model
@@ -50,6 +52,14 @@ BoxEdges.java	blasts	the quick outline of a creature's box for NTM's thermal sig
 mixin/mc/MixinAiNavigation.java	charlie	1.7.10 searches no mob's path again when a block on it changes; an AI mob's navigation is the mod's own (ai/AiNavigator), which refuses paths but its own
 mixin/mc/MixinPathCount.java	charlie	the AI stand's count of paths searched again on a changed block: 1.7.10 does not search them again
 mixin/mc/MixinPathSearchCount.java	charlie	the AI stand's count of the game's path searches: bots never use the game's finder on 1.7.10 (core's PathSearch, ai/AiNavigator), and the stand is not ported
+GunWeight.java	balance	a gun in the off hand slows nobody: 1.7.10 has one hand
+GunWeight.java	balance	the shock's part of the view (its slowing taken out, the view narrowed by its strength) comes with the shock, which is not on this port yet
+GunMechanisms.java	balance	the five mechanisms have no pictures of their own: NTM 1.7.10 draws one grey part in the material's colour
+BalanceGuns.java, GunWeight.java	balance	guns only this NTM has (gun_henry_counter, gun_minigun_hell, gun_missile_launcher_laser) and the shredders' g12_anthrax have no line in the tables: NTM's damage, no kind and no weight
+BalanceKit.java	balance.vanilla0	the armour bar still shows the combat sets' points: on 1.7.10 they are a final field of the piece, not an attribute; a hit of the formula does not count them
+BalanceKit.java	balance.vanilla0	there is no armour toughness on 1.7.10, so none is taken off or given back
+mixin/MixinArmorAbilities.java	armour	the tooltip's levels of the effects are not cut: 1.7.10's NTM names the effects without their levels
+ScopeStandHooks.java	stands	what 26.2's stand of the scope's smoke reads; that stand is not ported
 HoleRender.java	bullets	26.2's render types for holes: here the render port draws them by core's materials (render/RenderPort1710)
 mixin/mc/MixinTracePartialTick.java	bullets	holds the partial tick for a dev stand's pictures: a stand of 1.7.10 takes the bullets' time from ClientChecks.flightTime
 mixin/mc/MixinParticleEngine.java	bullets	its timings of the game's particles (Perf "Not ours") are left out; its machine crumbs are MixinMachineCrumbs

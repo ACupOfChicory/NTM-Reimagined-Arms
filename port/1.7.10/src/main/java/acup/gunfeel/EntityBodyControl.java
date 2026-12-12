@@ -6,6 +6,7 @@ import acup.gunfeel.ai.AiMoveControl;
 import acup.gunfeel.ai.AiNavigator;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.BodyControl;
+import acup.gunfeel.smoke.SmokeSight;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
@@ -117,7 +118,8 @@ final class EntityBodyControl implements BodyControl {
 
     /**
      * 26.2's hasLineOfSight: eyes to eyes, the blocks' collision boxes in the way (grass and flowers not), fluids seen
-     * through, 128 blocks at most, another world never (1.7.10's canEntityBeSeen stops at grass)
+     * through, 128 blocks at most, another world never (1.7.10's canEntityBeSeen stops at grass); thick smoke hides
+     * (MixinSmokeSight)
      */
     @Override
     public boolean sees(Body from, Body to) {
@@ -130,7 +132,8 @@ final class EntityBodyControl implements BodyControl {
         to.eye(c);
         double dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2];
         if (dx * dx + dy * dy + dz * dz > 128.0D * 128.0D) return false;
-        return l.worldObj.func_147447_a(Vec3.createVectorHelper(a[0], a[1], a[2]), Vec3.createVectorHelper(c[0], c[1], c[2]), false, true, false) == null;
+        return l.worldObj.func_147447_a(Vec3.createVectorHelper(a[0], a[1], a[2]), Vec3.createVectorHelper(c[0], c[1], c[2]), false, true, false) == null
+                && !SmokeSight.hides(l, t, c[1]);
     }
 
     @Override
