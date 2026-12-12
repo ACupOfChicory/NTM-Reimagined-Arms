@@ -3,5 +3,10 @@ late common MixinProjectileModelQuery
 early common MixinGunHitServer
 early client MixinProneSwim
 early client MixinAiProneRender
-early client MixinProneModel
+early client MixinBotPose
 early client MixinProneSneak
+early client MixinBotYaw
+early client MixinBotRender
+early client MixinBotModel
+late client MixinBotSuitFit
+late client MixinSuitBend

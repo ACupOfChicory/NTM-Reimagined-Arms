@@ -67,6 +67,9 @@ public final class GunFeelMod {
 
         // golf: GL-54
 
+        // ---- AI and the bots (charlie)
+        acup.gunfeel.ai.AiEvents.register();
+
         // ---- base (foxtrot)
         Prone.register();
         // ---- the client's (hotel)
@@ -131,8 +134,6 @@ public final class GunFeelMod {
 
         // ---- AI and the bots (charlie)
         Net.register(acup.gunfeel.ai.AiPose.KIND);
-        // (its sending to a player who starts to see a bot: an event, here till the part has a place of its own to start)
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
