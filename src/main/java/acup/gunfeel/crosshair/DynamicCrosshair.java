@@ -111,7 +111,11 @@ public final class DynamicCrosshair {
         took = FRAME.take(took);
         if (config.getCrosshair(stack) == Crosshair.NONE) return true;
         // fading out with the sights where NTM hides its crosshair
+        //? if >=26 {
         float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        //?} else {
+        /*float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        *///?}
         float aim = config.getHideCrosshair(stack) ? ItemGunBaseNT.prevAimingProgress + (ItemGunBaseNT.aimingProgress - ItemGunBaseNT.prevAimingProgress) * pt : 0F;
         FRAME.drawn = drawn;
         if (!FRAME.lines(aim)) return true;

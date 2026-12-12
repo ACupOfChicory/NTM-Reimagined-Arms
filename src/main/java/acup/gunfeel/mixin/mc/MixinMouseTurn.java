@@ -28,9 +28,13 @@ public abstract class MixinMouseTurn {
         ci.cancel();
     }
 
+    // 1.21.1: no prone's pitch until CrawlPitch is there (it waits on ProneClient)
+    //? if >=26 {
     @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 1)
     private double gunfeel$pronePitch(double pitch) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         return player == null ? pitch : acup.gunfeel.tacz.CrawlPitch.getCrawlPitch(player, pitch);
     }
+    //?} else {
+    //?}
 }
