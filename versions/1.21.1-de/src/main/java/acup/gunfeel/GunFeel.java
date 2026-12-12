@@ -38,6 +38,8 @@ public final class GunFeel {
             if (acup.gunfeel.compat.Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(net.minecraft.client.Minecraft.getInstance().player);
             // the camera's recoil: MixinItemGunBaseNT gives it NTM's kick and stops NTM's own
             if (Config.enabled && acup.gunfeel.compat.Feature.RECOIL.on()) CameraRecoil.frame();
+            // the shapes bullets meet in DE's machines, scaffolds and poles, from what is drawn (the jar's pack is 26.2's)
+            if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.frame();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles.class, e -> {
             if (Config.enabled && acup.gunfeel.compat.Feature.RECOIL.on() && CameraBurst.roll != 0F) e.setRoll(e.getRoll() + CameraBurst.roll);
@@ -89,6 +91,7 @@ public final class GunFeel {
         // echo's: the off hand under a gun held in both hands, the wall's state on joining, as the shared init has them
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderHandEvent.class, GunFeel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {
+            if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.generate();
             if (acup.gunfeel.compat.Feature.ARMS.on()) GunAtWall.reset();
         });
         // bravo's: holes on glass without the transparency chain, after the clouds and rain
@@ -108,6 +111,7 @@ public final class GunFeel {
             acup.gunfeel.compat.CompatClient.leave();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
+            if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.tick();
             WalkSprint.tick();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clientTick();
             HitReports.tick();

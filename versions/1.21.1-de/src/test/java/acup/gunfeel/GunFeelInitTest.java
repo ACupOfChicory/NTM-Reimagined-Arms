@@ -28,9 +28,7 @@ class GunFeelInitTest {
             // no Punchy and no Punchy Moves for 1.21.1 to try them with (not-ported.txt)
             "PunchyCompat.install", "PunchyMovesCompat.install",
             // only a line in the log: how many sounds played
-            "SoundNoWait.leaving", "SoundNoWait.played", "PlaySoundEvent.class",
-            // never run on 1.21.1 yet: on after its first run in a world
-            "Feature.MACHINE_MESH", "MeshShapes.generate", "MeshShapes.tick", "MeshShapes.frame");
+            "SoundNoWait.leaving", "SoundNoWait.played", "PlaySoundEvent.class");
 
     @Test
     void theNodesInitHasWhatTheSharedOneHas() throws IOException {
