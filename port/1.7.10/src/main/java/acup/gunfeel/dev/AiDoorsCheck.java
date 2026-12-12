@@ -17,8 +17,8 @@ import net.minecraft.world.WorldServer;
 
 /**
  * A mob's hand on doors in a running server (ai.AiDoors, golf's WorldEdit.openDoor): a wooden door, a gate, a wooden
- * hatch and NTM's metal door and steel hatch opened, and read open as voxels after; an iron door left shut; an open
- * door not opened again.
+ * hatch and NTM's metal door and steel hatch opened, and read open as voxels after; an iron door left shut, a wall to
+ * the voxels; an open door not opened again.
  */
 public final class AiDoorsCheck {
     private static final Logger LOG = LogManager.getLogger("AiDoorsCheck");
@@ -75,8 +75,9 @@ public final class AiDoorsCheck {
 
     private void outcome(String what, int dx, boolean opens, boolean said, boolean open) {
         int v = new LiveVoxels(level).voxel(x0 + dx, y, z0 + 1);
-        boolean ok = said == opens && open == opens && Voxel.shutDoor(v) != opens;
-        String line = what + ": opened " + said + ", open " + open + ", voxel shut " + Voxel.shutDoor(v);
+        // opened: open air to the voxels; one no hand opens (an iron door): a wall, not a door (Voxel.DOOR is a hand's)
+        boolean ok = said == opens && open == opens && (opens ? Voxel.open(v) : !Voxel.pass(v));
+        String line = what + ": opened " + said + ", open " + open + ", voxel " + acup.gunfeel.ai.BlockClasses.describe(v);
         if (ok) LOG.info(line);
         else wrong.add(line);
     }

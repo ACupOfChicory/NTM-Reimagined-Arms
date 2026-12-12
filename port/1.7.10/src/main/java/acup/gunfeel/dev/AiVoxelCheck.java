@@ -81,10 +81,12 @@ public final class AiVoxelCheck {
         expect("ladder", (ladder & Voxel.CLIMB) != 0, ladder);
         int shutLow = at(v, 8, y0, 1), shutHigh = at(v, 8, y0 + 1, 1), openLow = at(v, 10, y0, 1), openHigh = at(v, 10, y0 + 1, 1),
                 floorHigh = at(v, 12, 96, 1);
+        // a door (3/16 thick) covers too little of a side to hide or stop a bullet (core's BlockClassesBase, as 26.2):
+        // its halves told apart by shut or open only, the upper read as its lower one
         expect("shut door", Voxel.shutDoor(shutLow), shutLow);
-        expect("shut door's upper half", (shutHigh & Voxel.DOOR) != 0 && Voxel.sight(shutHigh), shutHigh);
-        expect("open door", (openLow & Voxel.DOOR) != 0 && !Voxel.shutDoor(openLow), openLow);
-        expect("open door's upper half", (openHigh & Voxel.DOOR) != 0 && !Voxel.sight(openHigh), openHigh);
+        expect("shut door's upper half", shutHigh == shutLow, shutHigh);
+        expect("open door", (openLow & Voxel.DOOR) != 0 && Voxel.open(openLow), openLow);
+        expect("open door's upper half", openHigh == openLow, openHigh);
         expect("open door's upper half over a section's floor", floorHigh == openHigh, floorHigh);
         // a chunk not loaded: a wall
         int far = new LiveVoxels(level).voxel(x0 + 16 * 400, y0, z0);

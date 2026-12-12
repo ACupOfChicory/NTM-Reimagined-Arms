@@ -3,3 +3,4 @@ early common MixinAiMob
 early common MixinAiLivingBody
 early common MixinAiTurnSync
 early common MixinAiBlockChange
+late common MixinFbiPath
