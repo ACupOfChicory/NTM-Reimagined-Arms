@@ -6,7 +6,9 @@ import com.mojang.authlib.GameProfile;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 
@@ -118,6 +120,15 @@ public final class McApi {
     }
 
     // ---- the rest
+    /** A registry's entry by its id, or the registry's default (or null) when it has none (26.2's getValue). */
+    public static <T> T value(Registry<T> registry, Identifier id) {
+        //? if >=26 {
+        return registry.getValue(id);
+        //?} else {
+        /*return registry.get(id);
+        *///?}
+    }
+
     /** A command for game masters (permission level 2). */
     public static Predicate<CommandSourceStack> gameMasters() {
         //? if >=26 {

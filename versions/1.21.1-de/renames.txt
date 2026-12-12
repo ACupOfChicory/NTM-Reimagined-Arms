@@ -1,0 +1,71 @@
+# 26.2's classes under another name or package on 1.21.1 with NTM: Decentralized Edition, one per line "<26.2 class> -> <here>".
+# build.1.21.1-de.gradle.kts turns the full name everywhere in the shared src, then the simple name as a whole word when
+# it differs (EntityTypes -> EntityType). com.hbm.backport.*: DE's own 26.2 shapes over 1.21.1, what NTM's code hands us.
+# Only plain renames here; a member that differs is //? if in its file or a call of McApi. Owner: echo (a part asks her).
+# Taken from the old port's rewrite.txt (port/1.21.1-de), its "A -> B" lines.
+
+net.minecraft.world.level.gamerules.GameRules -> net.minecraft.world.level.GameRules
+net.minecraft.world.entity.animal.sheep.Sheep -> net.minecraft.world.entity.animal.Sheep
+net.minecraft.world.entity.monster.zombie.Husk -> net.minecraft.world.entity.monster.Husk
+net.minecraft.world.entity.animal.golem.SnowGolem -> net.minecraft.world.entity.animal.SnowGolem
+net.minecraft.world.entity.monster.illager.SpellcasterIllager -> net.minecraft.world.entity.monster.SpellcasterIllager
+net.minecraft.world.entity.boss.enderdragon.EnderDragonPart -> net.minecraft.world.entity.boss.EnderDragonPart
+net.minecraft.world.entity.projectile.arrow.Arrow -> net.minecraft.world.entity.projectile.Arrow
+net.minecraft.client.model.animal.sheep.SheepModel -> net.minecraft.client.model.SheepModel
+net.minecraft.client.model.animal.sheep.SheepFurModel -> net.minecraft.client.model.SheepFurModel
+net.minecraft.client.model.monster.breeze.BreezeModel -> net.minecraft.client.model.BreezeModel
+net.minecraft.client.model.monster.slime.SlimeModel -> net.minecraft.client.model.SlimeModel
+net.minecraft.client.renderer.rendertype.RenderType -> net.minecraft.client.renderer.RenderType
+net.minecraft.world.entity.animal.golem.IronGolem -> net.minecraft.world.entity.animal.IronGolem
+net.minecraft.server.level.ParticleStatus -> net.minecraft.client.ParticleStatus
+net.minecraft.client.renderer.SubmitNodeCollector -> com.hbm.backport.client.core.SubmitNodeCollector
+net.minecraft.client.renderer.OrderedSubmitNodeCollector -> com.hbm.backport.client.core.OrderedSubmitNodeCollector
+net.minecraft.client.renderer.SubmitNodeCollection -> com.hbm.backport.client.core.SubmitNodeCollection
+net.minecraft.client.gui.GuiGraphicsExtractor -> com.hbm.backport.client.gui.GuiGraphicsExtractor
+net.minecraft.client.renderer.entity.state.EntityRenderState -> com.hbm.backport.client.core.EntityRenderState
+net.minecraft.client.renderer.entity.state.LivingEntityRenderState -> com.hbm.backport.client.core.LivingEntityRenderState
+net.minecraft.client.renderer.state.level.CameraRenderState -> com.hbm.backport.client.core.CameraRenderState
+net.minecraft.client.renderer.feature.ModelFeatureRenderer -> com.hbm.backport.client.core.ModelFeatureRenderer
+net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState -> com.hbm.backport.client.core.BlockEntityRenderState
+net.minecraft.client.renderer.block.MovingBlockRenderState -> com.hbm.backport.client.core.MovingBlockRenderState
+net.minecraft.client.renderer.item.ItemStackRenderState -> com.hbm.backport.client.itemmodel.ItemStackRenderState
+net.minecraft.client.renderer.block.dispatch.BlockStateModelPart -> com.hbm.backport.client.blockmodel.BlockStateModelPart
+net.minecraft.client.resources.model.geometry.BakedQuad -> com.hbm.backport.client.blockmodel.BakedQuad
+net.minecraft.client.renderer.state.level.QuadParticleRenderState -> com.hbm.backport.client.particle.QuadParticleRenderState
+net.minecraft.client.renderer.state.gui.GuiRenderState -> com.hbm.backport.client.gui.state.GuiRenderState
+net.minecraft.client.renderer.state.gui.GuiElementRenderState -> com.hbm.backport.client.gui.state.GuiElementRenderState
+net.minecraft.client.gui.render.TextureSetup -> com.hbm.backport.client.gui.render.TextureSetup
+net.minecraft.client.input.KeyEvent -> com.hbm.backport.client.gui.input.KeyEvent
+net.minecraft.client.input.MouseButtonEvent -> com.hbm.backport.client.gui.input.MouseButtonEvent
+net.minecraft.client.renderer.RenderPipelines -> com.hbm.backport.client.rendertype.RenderPipelines
+net.minecraft.client.renderer.rendertype.RenderTypes -> com.hbm.backport.client.rendertype.RenderTypes
+net.minecraft.client.renderer.rendertype.RenderSetup -> com.hbm.backport.client.rendertype.RenderSetup
+net.minecraft.client.renderer.BindGroupLayouts -> com.hbm.backport.client.rendertype.BindGroupLayouts
+com.mojang.blaze3d.PrimitiveTopology -> com.hbm.backport.client.rendertype.PrimitiveTopology
+com.mojang.blaze3d.platform.CompareOp -> com.hbm.backport.client.rendertype.CompareOp
+com.mojang.blaze3d.pipeline.BlendFunction -> com.hbm.backport.client.rendertype.BlendFunction
+com.mojang.blaze3d.pipeline.ColorTargetState -> com.hbm.backport.client.rendertype.ColorTargetState
+com.mojang.blaze3d.pipeline.DepthStencilState -> com.hbm.backport.client.rendertype.DepthStencilState
+com.mojang.blaze3d.GpuFormat -> com.hbm.backport.client.rendertype.GpuFormat
+net.minecraft.util.ARGB -> com.hbm.backport.ARGB
+net.minecraft.world.entity.EntityTypes -> net.minecraft.world.entity.EntityType
+com.mojang.blaze3d.pipeline.RenderPipeline -> com.hbm.backport.client.rendertype.RenderPipeline
+net.minecraft.world.entity.Avatar -> net.minecraft.world.entity.player.Player
+net.minecraft.client.model.player.PlayerModel -> net.minecraft.client.model.PlayerModel
+net.neoforged.neoforge.event.level.block.BreakBlockEvent -> net.neoforged.neoforge.event.level.BlockEvent.BreakEvent
+net.minecraft.client.model.geom.builders.UVPair -> com.hbm.backport.client.blockmodel.Uv
+net.minecraft.client.renderer.blockentity.BlockEntityRenderer -> com.hbm.backport.client.core.BlockEntityRenderer
+com.mojang.blaze3d.buffers.GpuBuffer -> acup.gunfeel.port.HoleBuffer
+net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent -> acup.gunfeel.port.StageEvent
+net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterWeather -> acup.gunfeel.port.StageEvent
+net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures -> acup.gunfeel.port.StageEvent
+net.minecraft.util.LightCoordsUtil -> net.minecraft.client.renderer.LevelRenderer
+net.minecraft.client.renderer.chunk.ChunkSectionLayer -> com.hbm.backport.client.rendertype.ChunkSectionLayer
+net.minecraft.client.renderer.SubmitNodeStorage -> acup.gunfeel.port.StageEvent.Collector
+net.minecraft.client.model.animal.chicken.AdultChickenModel -> net.minecraft.client.model.ChickenModel
+net.minecraft.client.model.ambient.BatModel -> net.minecraft.client.model.BatModel
+net.minecraft.client.model.npc.VillagerModel -> net.minecraft.client.model.VillagerModel
+net.minecraft.client.model.animal.golem.IronGolemModel -> net.minecraft.client.model.IronGolemModel
+net.minecraft.client.model.animal.goat.GoatModel -> net.minecraft.client.model.GoatModel
+net.minecraft.world.entity.npc.villager.VillagerData -> net.minecraft.world.entity.npc.VillagerData
+net.minecraft.world.entity.npc.villager.VillagerDataHolder -> net.minecraft.world.entity.npc.VillagerDataHolder
