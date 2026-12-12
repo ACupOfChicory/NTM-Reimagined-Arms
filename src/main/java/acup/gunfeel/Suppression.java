@@ -41,7 +41,12 @@ public final class Suppression {
     public static void init(net.neoforged.bus.api.IEventBus modBus) {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class,
                 e -> e.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CAMERA_OVERLAYS,
+                        // 1.21.1: a layer draws on GuiGraphics; DE's GuiGraphicsExtractor wraps it
+                        //? if >=26 {
                         Identifier.fromNamespaceAndPath("ntmgunfeel", "suppression"), Suppression::layer));
+                        //?} else {
+                        /*Identifier.fromNamespaceAndPath("ntmgunfeel", "suppression"), (g, delta) -> layer(com.hbm.backport.client.gui.GuiGraphicsExtractor.of(g), delta)));
+                        *///?}
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> tick());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
@@ -136,7 +141,12 @@ public final class Suppression {
         float m = SuppressionScale.muffle(SCALE.share(), muffleStrength(), false);
         if (Math.abs(m - muffled) > 0.01F || m == 1F && muffled != 1F) {
             muffled = m;
+            // 1.21.1: a category but MASTER (its own volume, unchanged) works every playing sound's volume out again
+            //? if >=26 {
             mc.getSoundManager().refreshCategoryVolume(SoundSource.MASTER);
+            //?} else {
+            /*mc.getSoundManager().updateSourceVolume(SoundSource.AMBIENT, mc.options.getSoundSourceVolume(SoundSource.AMBIENT));
+            *///?}
         }
     }
 
@@ -155,8 +165,17 @@ public final class Suppression {
         float r = SCALE.share();
         if (r <= 0F) return 1F;
         SoundSource src = s.getSource();
+        // 1.21.1: no UI category there (the menus' clicks play as MASTER)
+        //? if >=26 {
         if (src == SoundSource.MUSIC || src == SoundSource.RECORDS || src == SoundSource.UI || src == SoundSource.MASTER) return 1F;
+        //?} else {
+        /*if (src == SoundSource.MUSIC || src == SoundSource.RECORDS || src == SoundSource.MASTER) return 1F;
+        *///?}
+        //? if >=26 {
         return SuppressionScale.muffle(r, muffleStrength(), fight(s.getIdentifier()));
+        //?} else {
+        /*return SuppressionScale.muffle(r, muffleStrength(), fight(s.getLocation()));
+        *///?}
     }
 
     // a sound of the fight: a gun's, a blast's, a bullet's (NTM's weapon sounds, the mod's own, vanilla's blast)
@@ -172,7 +191,11 @@ public final class Suppression {
 
     private static void layer(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
+        //? if >=26 {
         if (mc.player == null || mc.gui.hud.isHidden()) return;
+        //?} else {
+        /*if (mc.player == null || mc.options.hideGui) return;
+        *///?}
         draw(g, SCALE.share(), darkStrength());
     }
 
