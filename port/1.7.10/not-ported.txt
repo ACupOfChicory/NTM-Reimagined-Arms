@@ -71,3 +71,8 @@ SkinLayerGeometry.java	model hitboxes	the mod 3D Skin Layers is not there for 1.
 ModelBodyGeometry.java	model hitboxes	its cases are mobs 1.7.10 has not (the breeze's wind); the slime's shell is ModelPoseCapture's
 ParticleStand*	stands	the stands are 1.7.10's own (src/dev)
 NtmMeshHits.java	model hitboxes	a block a mob wears or carries (the enderman's, a mooshroom's mushrooms) is not in its hitbox
+GpuModelHits.java	mesh	it reads the shapes Flywheel (CrankShaft) draws on the card; 1.7.10 has neither, every mob and machine goes through GL's matrix and DrawCapture or the hitboxes see it there
+mixin/MixinGpuEntityGeometry, mixin/mc/MixinGpuPoseShadow, MixinGpuInstancerModel, MixinVanillateModelHit	mesh	Flywheel only (GpuModelHits)
+mixin/MixinHbmVisual	mesh	it makes NTM's renderers draw the parts they leave to Flywheel while RenderedMesh reads them; 1.7.10's renderers draw all of it themselves
+RenderedMesh.java	mesh	a machine taken a piece at a time (MeshShapes) has its renderer run in one piece on the game's thread: 1.7.10's renderers read the world and draw at once
+MeshShapes.java	mesh	fill, shell, Sample and Shown, and the stand's checks of the shape cache: only 26.2's stands and tests call them; the code is core's (ShapeFill, ShapeSampler)

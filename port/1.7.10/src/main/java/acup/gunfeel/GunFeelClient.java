@@ -62,6 +62,8 @@ public final class GunFeelClient {
         selectHeld(player);
         if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
         if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
+        // the machines' shapes (K2b), a step a frame
+        if (Feature.MACHINE_MESH.on()) MeshShapes.frame();
     }
 
     @SubscribeEvent
@@ -76,9 +78,13 @@ public final class GunFeelClient {
             // the spent casings (K3)
             CasingInstances.leave();
             if (now != null && Feature.CASINGS.on()) CasingInstances.wire();
+            // the shapes blocks are drawn with (K2b)
+            RenderedMesh.clear();
+            if (now != null && Feature.MACHINE_MESH.on()) MeshShapes.generate();
         }
         WalkSprint.tick();
         Suppression.tick();
+        if (Feature.MACHINE_MESH.on()) MeshShapes.tick();
         // the water's effects (K3); another world is its own to see
         if (Feature.TRACERS.on()) WaterFx.clientTick();
     }
@@ -89,12 +95,12 @@ public final class GunFeelClient {
         if (e.world.isRemote && Feature.TRACERS.on()) WaterFx.joined(e.world, e.entity);
     }
 
-    /** what the bullets' holes and crumbs keep of the block atlas goes when it is loaded anew */
+    /** what was read off the textures goes when they are loaded anew: an atlas, the blocks' or the items' */
     @SubscribeEvent
     public void stitched(TextureStitchEvent.Post e) {
+        RenderedMesh.texturesChanged();
         if (e.map.getTextureType() != 0) return;
         BlockSprites.clear();
-        RenderedMesh.clear();
         BulletFx.texturesLoaded();
     }
 

@@ -69,6 +69,8 @@ public final class GunFeelMod {
         Prone.register();
         // ---- the client's (hotel)
         DamageFrom.register();
+        // the jar's shapes of NTM's machines, read on a thread of its own (K2b)
+        ShapePack.preload();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
         payloads();

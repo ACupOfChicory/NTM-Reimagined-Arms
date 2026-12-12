@@ -63,3 +63,16 @@ early client MixinModelPart
 early client MixinTextureManager
 early client ModelBoxAccess
 late client MixinNtmMeshHits
+# block and model shapes (mesh): what a block entity's renderer draws, kept instead of drawn
+early client AbstractTextureAccess
+early client DynamicTextureAccess
+early client MixinForgeModelCapture
+early client MixinItemRendererCapture
+early client MixinModelRendererCapture
+early client MixinRenderItemCapture
+early client MixinRenderManagerCapture
+early client MixinTessellatorCapture
+early client TextureManagerAccess
+late client MixinAnimatedModelCapture
+late client MixinColladaLists
+late client MixinNtmModelCapture
