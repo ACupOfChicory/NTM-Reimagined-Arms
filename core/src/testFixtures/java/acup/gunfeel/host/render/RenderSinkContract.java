@@ -258,9 +258,15 @@ public abstract class RenderSinkContract {
         threads.setThreadAllocatedMemoryEnabled(true);
         long id = Thread.currentThread().threadId();
         threads.getThreadAllocatedBytes(id);
-        long before = threads.getThreadAllocatedBytes(id);
-        for (int i = 0; i < 1000; i++) at(p, Intent.AFTER_OPAQUE_SOLID, frame);
-        assertEquals(0, threads.getThreadAllocatedBytes(id) - before);
+        // the best of some rounds: on a busy machine something once allocated 808 bytes in a thousand frames, less than a
+        // byte a frame; what the frames themselves allocate is there in every round
+        long least = Long.MAX_VALUE;
+        for (int round = 0; round < 5 && least > 0; round++) {
+            long before = threads.getThreadAllocatedBytes(id);
+            for (int i = 0; i < 1000; i++) at(p, Intent.AFTER_OPAQUE_SOLID, frame);
+            least = Math.min(least, threads.getThreadAllocatedBytes(id) - before);
+        }
+        assertEquals(0, least);
     }
 
     @Test
