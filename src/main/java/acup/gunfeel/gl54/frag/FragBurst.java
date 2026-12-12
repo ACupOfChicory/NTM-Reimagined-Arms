@@ -25,7 +25,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
+//? if >=26 {
 import net.minecraft.world.level.gamerules.GameRules;
+//?} else {
+/*import net.minecraft.world.level.GameRules;
+*///?}
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -142,7 +146,11 @@ public final class FragBurst {
 
         @Override
         public boolean mobGriefing(Object level) {
+            //? if >=26 {
             return ((ServerLevel) level).getGameRules().get(GameRules.MOB_GRIEFING);
+            //?} else {
+            /*return ((ServerLevel) level).getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+            *///?}
         }
 
         @Override

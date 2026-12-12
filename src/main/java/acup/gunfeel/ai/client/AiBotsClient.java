@@ -5,8 +5,6 @@ import org.jspecify.annotations.Nullable;
 import acup.gunfeel.ai.AiBotsPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -38,12 +36,12 @@ public final class AiBotsClient {
                 // the game's lines over a mob count up from the lowest
                 String[] lines = b.text().split("\n");
                 for (int i = 0; i < lines.length; i++)
-                    Gizmos.billboardTextOverMob(e, lines.length - 1 - i, lines[i], COLOURS[Math.min(i, COLOURS.length - 1)], 0.6F);
-                if (!Double.isNaN(b.wx())) Gizmos.line(e.getEyePosition(), new Vec3(b.wx(), b.wy(), b.wz()), 0xC0F0D020, 2F);
+                    DebugDraw.textOverMob(e, lines.length - 1 - i, lines[i], COLOURS[Math.min(i, COLOURS.length - 1)], 0.6F);
+                if (!Double.isNaN(b.wx())) DebugDraw.line(e.getEyePosition(), new Vec3(b.wx(), b.wy(), b.wz()), 0xC0F0D020, 2F);
             }
             long[] path = b.path();
             for (int i = 1; i < path.length; i++)
-                Gizmos.line(centre(path[i - 1]), centre(path[i]), 0xC03070F0, 2F);
+                DebugDraw.line(centre(path[i - 1]), centre(path[i]), 0xC03070F0, 2F);
             if (b.spot() != Long.MIN_VALUE) box(b.spot(), 0x6020C040);
             if (b.peek() != Long.MIN_VALUE && b.peek() != b.spot()) box(b.peek(), 0x6020C0C0);
         }
@@ -55,6 +53,6 @@ public final class AiBotsClient {
 
     private static void box(long cell, int colour) {
         int x = BlockPos.getX(cell), y = BlockPos.getY(cell), z = BlockPos.getZ(cell);
-        Gizmos.cuboid(new AABB(x + 0.2, y, z + 0.2, x + 0.8, y + 0.15, z + 0.8), GizmoStyle.fill(colour));
+        DebugDraw.fill(new AABB(x + 0.2, y, z + 0.2, x + 0.8, y + 0.15, z + 0.8), colour);
     }
 }

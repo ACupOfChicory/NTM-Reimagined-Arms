@@ -10,7 +10,11 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
+//? if >=26 {
 import net.minecraft.world.level.block.DryVegetationBlock;
+//?} else {
+/*import net.minecraft.world.level.block.DeadBushBlock;
+*///?}
 import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -74,7 +78,11 @@ public final class BlockClasses {
         public boolean leaves(BlockState state) { return state.is(BlockTags.LEAVES); }
         public boolean grass(BlockState state) {
             Block b = state.getBlock();
+            //? if >=26 {
             return b instanceof TallGrassBlock || b instanceof DoublePlantBlock || b instanceof BushBlock || b instanceof DryVegetationBlock;
+            //?} else {
+            /*return b instanceof TallGrassBlock || b instanceof DoublePlantBlock || b instanceof BushBlock || b instanceof DeadBushBlock;
+            *///?}
         }
         public boolean byHand(BlockState state) { return AiDoors.byHand(state); }
     }

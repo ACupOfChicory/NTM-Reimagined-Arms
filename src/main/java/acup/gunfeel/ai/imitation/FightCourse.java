@@ -43,7 +43,11 @@ public final class FightCourse {
     }
 
     public static String build(ServerPlayer p) throws IOException {
+        //? if >=26 {
         ServerLevel level = p.level();
+        //?} else {
+        /*ServerLevel level = p.serverLevel();
+        *///?}
         if (!p.isCreative()) return "in creative only: it changes the ground";
         Place old = read(level);
         if (old != null) return "a course stands already in " + old.level + " at " + old.x + " " + old.y + " " + old.z + ": /armsai course clear first";
@@ -59,7 +63,11 @@ public final class FightCourse {
     }
 
     public static String clear(ServerPlayer p) throws IOException {
+        //? if >=26 {
         ServerLevel level = p.level();
+        //?} else {
+        /*ServerLevel level = p.serverLevel();
+        *///?}
         Place at = read(level);
         if (at == null) return "no course in this world";
         if (!p.isCreative()) return "in creative only: it changes the ground";

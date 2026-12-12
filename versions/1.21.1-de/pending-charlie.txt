@@ -28,14 +28,11 @@ ai/AiHatch.java	186	as is
 ai/AiHold.java	61	as is
 ai/AiHqMap.java	47	as is
 ai/AiIntel.java	38	as is
-ai/AiJumpControl.java	16	as is
 ai/AiKitCommand.java	237	Identifier
 ai/AiLean.java	82	as is
 ai/AiMarksman.java	44	as is
 ai/AiMedic.java	52	as is
-ai/AiMoveControl.java	133	as is
 ai/AiMover.java	24	as is
-ai/AiPose.java	140	as is
 ai/AiProne.java	33	as is
 ai/AiReports.java	41	as is
 ai/AiRoles.java	83	as is
@@ -77,18 +74,15 @@ ai/imitation/FightLook.java	231	as is
 ai/imitation/FightRecorder.java	376	as is
 ai/imitation/Imitation.java	154	as is
 ai/imitation/ImitationCommand.java	64	as is
-gl54/Gl54Aim.java	33	as is
 gl54/Gl54Ammo.java	47	as is
 gl54/Gl54Anim.java	63	Identifier
 gl54/Gl54Client.java	77	rewrite
-gl54/Gl54Fuse.java	30	as is
 gl54/Gl54Grenade.java	195	as is
 gl54/Gl54Gun.java	74	as is
 gl54/Gl54Items.java	87	Identifier
 gl54/Gl54Laser.java	72	rewrite
 gl54/Gl54LaserWorld.java	75	rewrite
 gl54/Gl54OffsetPayload.java	19	Identifier
-gl54/Gl54Orchestra.java	58	as is
 gl54/Gl54Range.java	135	as is
 gl54/Gl54ScreenCanvas.java	116	rewrite
 gl54/Gl54SelectPayload.java	22	Identifier
@@ -96,21 +90,16 @@ gl54/GrenadeItem.java	21	as is
 gl54/GrenadeMagazine.java	191	as is
 gl54/GrenadeTint.java	29	rewrite
 gl54/GrenadeType.java	100	as is
-gl54/GunMagCodecs.java	30	as is
 gl54/ItemRenderGl54.java	116	rewrite
-gl54/MagContents.java	36	as is
 gl54/MagItem.java	119	rewrite
 gl54/MagMenu.java	164	rewrite
 gl54/MagScreen.java	34	rewrite
 gl54/MagStacks.java	80	as is
 gl54/MagTint.java	39	rewrite
-gl54/PressLayouts.java	40	as is
 gl54/PressLayoutsPayload.java	26	Identifier
-gl54/PressLoading.java	56	as is
 gl54/PressScreenExtras.java	132	rewrite
 gl54/PressSync.java	54	as is
 gl54/ReflexDraw.java	313	rewrite
-gl54/frag/Frag.java	29	as is
 gl54/frag/FragBurst.java	200	rewrite
 gl54/frag/FragFx.java	173	rewrite
 gl54/frag/FragNet.java	14	as is
@@ -125,15 +114,10 @@ mixin/MixinAmmoPressScreen.java	85	rewrite
 mixin/MixinBotModel.java	61	rewrite
 mixin/mc/MixinAiBlockChange.java	36	as is
 mixin/mc/MixinAiHoldPush.java	29	as is
-mixin/mc/MixinAiNavigation.java	35	as is
 mixin/mc/MixinAiProneRender.java	30	rewrite
 mixin/mc/MixinAiProneSize.java	26	as is
 mixin/mc/MixinAiTurnSync.java	75	as is
 mixin/mc/MixinBotExtract.java	21	rewrite
 mixin/mc/MixinBotPose.java	53	rewrite
 mixin/mc/MixinBotRenderData.java	37	rewrite
-mixin/mc/MixinPathCount.java	25	as is
-mixin/mc/MixinPathSearchCount.java	25	as is
-mixin/mc/MobGoalsAccess.java	25	as is
-mixin/mc/TrapDoorAccess.java	14	as is
 water/WaterPath.java	58	as is

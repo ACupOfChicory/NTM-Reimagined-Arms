@@ -6,9 +6,6 @@ import acup.gunfeel.ai.AiBlockKinds;
 import acup.gunfeel.ai.AiRoomsPayload;
 import acup.gunfeel.ai.Dirs;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -48,23 +45,23 @@ public final class AiRoomsClient {
                     int c = door ? 0xFFFF3030 : sill ? 0xFF30D0FF : 0xFFFF8020;
                     Vec3 a = new Vec3(x + 0.05, y + 0.06, z + 0.05), b = new Vec3(x + 0.95, y + 0.06, z + 0.05), cc = new Vec3(x + 0.95, y + 0.06, z + 0.95),
                             d = new Vec3(x + 0.05, y + 0.06, z + 0.95);
-                    Gizmos.line(a, b, c, 3F);
-                    Gizmos.line(b, cc, c, 3F);
-                    Gizmos.line(cc, d, c, 3F);
-                    Gizmos.line(d, a, c, 3F);
+                    DebugDraw.line(a, b, c, 3F);
+                    DebugDraw.line(b, cc, c, 3F);
+                    DebugDraw.line(cc, d, c, 3F);
+                    DebugDraw.line(d, a, c, 3F);
                     // a way out from under the roof: a mark standing in it
-                    if ((value & 2) != 0) Gizmos.line(new Vec3(x + 0.5, y + 0.06, z + 0.5), new Vec3(x + 0.5, y + 1.0, z + 0.5), c, 3F);
+                    if ((value & 2) != 0) DebugDraw.line(new Vec3(x + 0.5, y + 0.06, z + 0.5), new Vec3(x + 0.5, y + 1.0, z + 0.5), c, 3F);
                 }
-                case AiRoomsPayload.BESIDE -> Gizmos.cuboid(new AABB(x + 0.25, y + 0.05, z + 0.25, x + 0.75, y + 0.2, z + 0.75), GizmoStyle.fill(value == 0 ? OUT : IN));
+                case AiRoomsPayload.BESIDE -> DebugDraw.fill(new AABB(x + 0.25, y + 0.05, z + 0.25, x + 0.75, y + 0.2, z + 0.75), value == 0 ? OUT : IN);
                 case AiRoomsPayload.STAIRS -> {
                     for (double t = 0.25; t < 1; t += 0.25) {
-                        if (value == 0) Gizmos.line(new Vec3(x + 0.15, y + 0.08, z + t), new Vec3(x + 0.85, y + 0.08, z + t), STAIR, 2F);
-                        else Gizmos.line(new Vec3(x + 0.3, y + t * 1.6, z + 0.5), new Vec3(x + 0.7, y + t * 1.6, z + 0.5), STAIR, 2F);
+                        if (value == 0) DebugDraw.line(new Vec3(x + 0.15, y + 0.08, z + t), new Vec3(x + 0.85, y + 0.08, z + t), STAIR, 2F);
+                        else DebugDraw.line(new Vec3(x + 0.3, y + t * 1.6, z + 0.5), new Vec3(x + 0.7, y + t * 1.6, z + 0.5), STAIR, 2F);
                     }
                 }
                 case AiRoomsPayload.WILD -> {
-                    Gizmos.line(new Vec3(x + 0.25, y + 0.04, z + 0.25), new Vec3(x + 0.75, y + 0.04, z + 0.75), WILD, 2F);
-                    Gizmos.line(new Vec3(x + 0.75, y + 0.04, z + 0.25), new Vec3(x + 0.25, y + 0.04, z + 0.75), WILD, 2F);
+                    DebugDraw.line(new Vec3(x + 0.25, y + 0.04, z + 0.25), new Vec3(x + 0.75, y + 0.04, z + 0.75), WILD, 2F);
+                    DebugDraw.line(new Vec3(x + 0.75, y + 0.04, z + 0.25), new Vec3(x + 0.25, y + 0.04, z + 0.75), WILD, 2F);
                 }
                 case AiRoomsPayload.WINDOW -> {
                     // a pane across the wall's block, facing the room
@@ -72,39 +69,39 @@ public final class AiRoomsClient {
                     boolean alongX = Dirs.DX[dir] == 0;
                     double t = 0.42;
                     AABB box = alongX ? new AABB(x + 0.05, y + 0.05, z + t, x + 0.95, y + 0.95, z + 1 - t) : new AABB(x + t, y + 0.05, z + 0.05, x + 1 - t, y + 0.95, z + 0.95);
-                    Gizmos.cuboid(box, GizmoStyle.fill((value & 8) != 0 ? GLAZED : WINDOW));
+                    DebugDraw.fill(box, (value & 8) != 0 ? GLAZED : WINDOW);
                 }
                 case AiRoomsPayload.WALL -> {
-                    if (value != AiBlockKinds.NEUTRAL && value < KINDS.length) Gizmos.cuboid(new AABB(x + 0.3, y + 0.3, z + 0.3, x + 0.7, y + 0.7, z + 0.7).inflate(0.21), GizmoStyle.stroke(KINDS[value] | 0xFF000000, 2F));
+                    if (value != AiBlockKinds.NEUTRAL && value < KINDS.length) DebugDraw.stroke(new AABB(x + 0.3, y + 0.3, z + 0.3, x + 0.7, y + 0.7, z + 0.7).inflate(0.21), KINDS[value] | 0xFF000000, 2F);
                 }
                 case AiRoomsPayload.TERRAIN -> {
                     // red where one sees nowhere, green where one sees far
                     float open = Math.min(1F, (value & 31) * 4 / 96F);
                     int fill = 0x50000000 | (int) (0xE0 * (1 - open)) << 16 | (int) (0xD0 * open) << 8 | 0x30;
-                    Gizmos.rect(new Vec3(x + 0.1, y + 0.12, z + 0.1), new Vec3(x + 3.9, y + 0.13, z + 3.9), Direction.UP, GizmoStyle.fill(fill));
+                    DebugDraw.floor(new Vec3(x + 0.1, y + 0.12, z + 0.1), new Vec3(x + 3.9, y + 0.13, z + 3.9), fill);
                     int what = value >> 5 & 3;
                     if (what != AiRoomsPayload.FLAT) {
                         int c = what == AiRoomsPayload.HIGH ? 0xFFFFFFFF : what == AiRoomsPayload.HOLLOW ? 0xFF202060 : 0xFF30A0FF;
                         Vec3 a = new Vec3(x + 0.3, y + 0.16, z + 0.3), b = new Vec3(x + 3.7, y + 0.16, z + 0.3), cc = new Vec3(x + 3.7, y + 0.16, z + 3.7),
                                 d = new Vec3(x + 0.3, y + 0.16, z + 3.7);
-                        Gizmos.line(a, b, c, 3F);
-                        Gizmos.line(b, cc, c, 3F);
-                        Gizmos.line(cc, d, c, 3F);
-                        Gizmos.line(d, a, c, 3F);
+                        DebugDraw.line(a, b, c, 3F);
+                        DebugDraw.line(b, cc, c, 3F);
+                        DebugDraw.line(cc, d, c, 3F);
+                        DebugDraw.line(d, a, c, 3F);
                     }
                     if ((value & 128) != 0) {
-                        Gizmos.line(new Vec3(x + 1.2, y + 0.16, z + 2), new Vec3(x + 2.8, y + 0.16, z + 2), 0xFF20A020, 3F);
-                        Gizmos.line(new Vec3(x + 2, y + 0.16, z + 1.2), new Vec3(x + 2, y + 0.16, z + 2.8), 0xFF20A020, 3F);
+                        DebugDraw.line(new Vec3(x + 1.2, y + 0.16, z + 2), new Vec3(x + 2.8, y + 0.16, z + 2), 0xFF20A020, 3F);
+                        DebugDraw.line(new Vec3(x + 2, y + 0.16, z + 1.2), new Vec3(x + 2, y + 0.16, z + 2.8), 0xFF20A020, 3F);
                     }
                 }
                 default -> {
                 }
             }
         }
-        for (AiRoomsPayload.Label l : p.labels()) Gizmos.billboardTextOverBlock(l.text(), l.at(), 0, l.colour(), 0.5F);
+        for (AiRoomsPayload.Label l : p.labels()) DebugDraw.textOverBlock(l.text(), l.at(), 0, l.colour(), 0.5F);
     }
 
     private static void floor(int x, int y, int z, double inset, int colour, double up) {
-        Gizmos.rect(new Vec3(x + inset, y + up, z + inset), new Vec3(x + 1 - inset, y + up + 0.01, z + 1 - inset), Direction.UP, GizmoStyle.fill(colour));
+        DebugDraw.floor(new Vec3(x + inset, y + up, z + inset), new Vec3(x + 1 - inset, y + up + 0.01, z + 1 - inset), colour);
     }
 }

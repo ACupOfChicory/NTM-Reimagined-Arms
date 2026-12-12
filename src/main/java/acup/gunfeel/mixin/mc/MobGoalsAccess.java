@@ -18,7 +18,11 @@ public interface MobGoalsAccess {
     GoalSelector gunfeel$targets();
 
     @Accessor("moveControl")
+    //? if >=26 {
     void gunfeel$setMoveControl(MoveControl<?> control);
+    //?} else {
+    /*void gunfeel$setMoveControl(MoveControl control);
+    *///?}
 
     @Accessor("jumpControl")
     void gunfeel$setJumpControl(JumpControl control);

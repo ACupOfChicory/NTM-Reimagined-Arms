@@ -128,7 +128,11 @@ public final class AiCommand {
     private static int dump(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         int radius = AiDebug.roomsRadius(p);
+        //? if >=26 {
         java.util.List<String> lines = AiDebug.dump(TacticalMap.of(p.level()), p.blockPosition(), radius < 0 ? 24 : radius);
+        //?} else {
+        /*java.util.List<String> lines = AiDebug.dump(TacticalMap.of(p.serverLevel()), p.blockPosition(), radius < 0 ? 24 : radius);
+        *///?}
         for (String line : lines) acup.gunfeel.DebugLog.LOGGER.info("armsai rooms: " + line);
         c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.dumpFirst(lines)), false);
         c.getSource().sendSuccess(() -> Component.literal(AiCommandBase.dumpMore(lines.size())), false);

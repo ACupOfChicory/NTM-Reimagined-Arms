@@ -44,6 +44,7 @@ public final class BotPoseCache extends BotPoseCacheBase {
                 }
                 PartPose d = part.getInitialPose();
                 s[k] = 1F;
+                //? if >=26 {
                 s[k + 1] = d.x();
                 s[k + 2] = d.y();
                 s[k + 3] = d.z();
@@ -53,6 +54,18 @@ public final class BotPoseCache extends BotPoseCacheBase {
                 s[k + 7] = d.xScale();
                 s[k + 8] = d.yScale();
                 s[k + 9] = d.zScale();
+                //?} else {
+                /*s[k + 1] = d.x;
+                s[k + 2] = d.y;
+                s[k + 3] = d.z;
+                s[k + 4] = d.xRot;
+                s[k + 5] = d.yRot;
+                s[k + 6] = d.zRot;
+                // 1.21.1's PartPose has no scale
+                s[k + 7] = 1F;
+                s[k + 8] = 1F;
+                s[k + 9] = 1F;
+                *///?}
             }
             return new Model(parts, s);
         }

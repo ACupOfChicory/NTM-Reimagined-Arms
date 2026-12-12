@@ -120,8 +120,13 @@ public final class SuitBend {
         CHILD.setIdentity();
         lower.translateAndRotate(CHILD);
         var rest = lower.getInitialPose();
+        //? if >=26 {
         return SuitBendBase.joint(parent, OWN.last().pose(), mesh, CHILD.last().pose(), rest.x(), rest.y(), rest.z(), rest.xRot(), rest.yRot(), rest.zRot(),
                 rest.xScale(), rest.yScale(), rest.zScale(), turn, pivot);
+        //?} else {
+        /*return SuitBendBase.joint(parent, OWN.last().pose(), mesh, CHILD.last().pose(), rest.x, rest.y, rest.z, rest.xRot, rest.yRot, rest.zRot,
+                1F, 1F, 1F, turn, pivot);
+        *///?}
     }
 
     // ---------------------------------------------------------------- drawing

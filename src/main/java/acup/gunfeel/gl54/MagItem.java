@@ -15,7 +15,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if >=26 {
 import net.minecraft.world.item.component.TooltipDisplay;
+//?} else {
+/*import net.minecraft.world.InteractionResultHolder;
+*///?}
 
 // The 20 mm magazine of the GL-54 (the ammunition itself: a magazine is a cartridge here). Its grenades are the data
 // component MagContents; an empty one (gl54_mag_empty, stacks to 16) has none and is filled in NTM's ammo press. Name, bar
@@ -43,27 +47,53 @@ public final class MagItem extends Item {
     // a right click: the window of the magazine in hand (it stays in its slot, MagSession); sneaking, one magazine's grenades go
     // to the inventory
     @Override
+    //? if >=26 {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
+    //?} else {
+    /*public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (level.isClientSide()) return InteractionResultHolder.success(held);
+        if (!(player instanceof ServerPlayer sp)) return InteractionResultHolder.pass(held);
+    *///?}
         if (player.isShiftKeyDown()) {
             // The game takes the stack back from the hand after use (ItemStack.use hands it over as the "transformed" stack), and
             // an emptied one wipes its slot: a grenade put there would be lost. So a lone magazine is never shrunk: it is
             // replaced in the hand by the empty one.
             Object empty = MagUnload.use(player.getInventory(), held);
+            //? if >=26 {
             if (empty != null) return InteractionResult.SUCCESS.heldItemTransformedTo((ItemStack) empty);
             return InteractionResult.SUCCESS;
+            //?} else {
+            /*if (empty != null) return InteractionResultHolder.success((ItemStack) empty);
+            return InteractionResultHolder.success(held);
+            *///?}
         }
         // 40 is the offhand's inventory slot
+        //? if >=26 {
         int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : 40;
+        //?} else {
+        /*int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : 40;
+        *///?}
         MagSession<ItemStack> session = MagSession.open(MagStacks.OPS, MagStacks.slots(player.getInventory()), slot);
         if (session == null) {
+            //? if >=26 {
             sp.sendOverlayMessage(Component.translatable("message.ntmgunfeel.gl54_mag_no_room"));
             return InteractionResult.SUCCESS;
+            //?} else {
+            /*sp.displayClientMessage(Component.translatable("message.ntmgunfeel.gl54_mag_no_room"), true);
+            return InteractionResultHolder.success(held);
+            *///?}
         }
+        //? if >=26 {
         sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new MagMenu(id, inv, session), Component.translatable("item.ntmgunfeel.gl54_mag.window")));
         return InteractionResult.SUCCESS;
+        //?} else {
+        /*sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new MagMenu(id, inv, session), Component.translatable("item.ntmgunfeel.gl54_mag.window")));
+        return InteractionResultHolder.success(held);
+        *///?}
     }
 
     // into the inventory (merging into an identical stack), what does not fit at the player's feet
@@ -93,7 +123,12 @@ public final class MagItem extends Item {
 
     @Override
     @SuppressWarnings("deprecation")
+    //? if >=26 {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
+    //?} else {
+    /*public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        Consumer<Component> out = lines::add;
+    *///?}
         if (empty) {
             out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.empty").withColor(0xAAAAAA));
             return;

@@ -90,7 +90,11 @@ public final class BotModel {
             float[] box = { Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE };
             PartPose joint = lower.getInitialPose();
             for (ModelPart.Cube c : cubes.cubes(l)) span(box, c, 0F, 0F, 0F);
+            //? if >=26 {
             for (ModelPart.Cube c : cubes.cubes(lower)) span(box, c, joint.x(), joint.y(), joint.z());
+            //?} else {
+            /*for (ModelPart.Cube c : cubes.cubes(lower)) span(box, c, joint.x, joint.y, joint.z);
+            *///?}
             ModelPart.Cube one = new ModelPart.Cube(0, 0, box[0], box[1], box[2], box[3] - box[0], box[4] - box[1], box[5] - box[2],
                     0F, 0F, 0F, false, TEX_W, TEX_H, ALL);
             ModelPart out = new ModelPart(List.of(one), Map.of());

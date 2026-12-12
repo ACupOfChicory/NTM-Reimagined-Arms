@@ -9,7 +9,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+//? if >=26 {
 import net.minecraft.world.entity.EntitySpawnReason;
+//?} else {
+/*import net.minecraft.world.entity.MobSpawnType;
+*///?}
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -46,12 +50,20 @@ public final class AiSpawn {
         var type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("hbm", kind.id));
         RandomSource rng = level.getRandom();
         for (int i = 0; i < count; i++) {
+            //? if >=26 {
             if (!(type.create(level, EntitySpawnReason.COMMAND) instanceof Mob mob)) break;
+            //?} else {
+            /*if (!(type.create(level) instanceof Mob mob)) break;
+            *///?}
             if (!place(level, mob, at, rng, count)) {
                 mob.discard();
                 continue;
             }
+            //? if >=26 {
             if (kind == Kind.FBI) mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.COMMAND, null);
+            //?} else {
+            /*if (kind == Kind.FBI) mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.COMMAND, null);
+            *///?}
             Item hand = gun;
             if (hand == null && kind == Kind.DUMMY) hand = BuiltInRegistries.ITEM.getValue(DEFAULT_GUN);
             if (hand != null) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(hand));

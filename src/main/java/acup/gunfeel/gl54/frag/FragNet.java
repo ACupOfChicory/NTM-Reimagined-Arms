@@ -9,6 +9,11 @@ public final class FragNet {
 
     public static void payloads(PayloadRegistrar r, boolean client) {
         if (client) r.playToClient(FragPayload.TYPE, FragPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> FragFx.handle(p)));
+        //? if >=26 {
         else r.playToClient(FragPayload.TYPE, FragPayload.CODEC);
+        //?} else {
+        /*else r.playToClient(FragPayload.TYPE, FragPayload.CODEC, (p, ctx) -> {
+        });
+        *///?}
     }
 }

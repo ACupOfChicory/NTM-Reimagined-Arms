@@ -13,7 +13,11 @@ import net.minecraft.world.entity.ai.control.MoveControl;
  * every tick could never walk away from it, and stood turning on the spot. Running (faster than a walk: a player
  * sprints only ahead) it faces its path, as the game has it; so does a mob with nothing to face this tick.
  */
+//? if >=26 {
 public final class AiMoveControl extends MoveControl<Mob> {
+//?} else {
+/*public final class AiMoveControl extends MoveControl {
+*///?}
     /** core's legs: what it faces, when it is stuck, its step, its input in water, what it does on a ladder */
     final AiLegs legs = new AiLegs();
 
