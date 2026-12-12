@@ -148,8 +148,17 @@ public final class GunAtWall {
         float c = blocksPerUnit(g.length(), scale, localLength);
         if (!(c > 0F)) return;
         Matrix4f view = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewStack());
+        //? if >=26 {
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         float k = fovScale(camera.getFov(), Tracers.hudFov(camera));
+        //?} else {
+        /*// 1.21.1: the camera keeps no field of view; GameRenderer.getFov gives the world's (with the setting) and the
+        // hands' (without it, 70 and the same modifiers)
+        Camera camera = camera();
+        var gr = (acup.gunfeel.mixin.mc.GameRendererAccess) Minecraft.getInstance().gameRenderer;
+        float pt = com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase.interp;
+        float k = fovScale((float) gr.gunfeel$fov(camera, pt, true), (float) gr.gunfeel$fov(camera, pt, false));
+        *///?}
         Vector3f b = toView(view, back, k).mul(c), f = toView(view, front, k).mul(c);
         DRAWN.set(toView(view, drawnFront, k).mul(c));
         drawnAt = DRAWN.isFinite() ? GunClock.nanos() : 0L;
@@ -200,8 +209,8 @@ public final class GunAtWall {
         lastInto = 0F;
         lastLimit = Float.POSITIVE_INFINITY;
         if (measured != item || player == null || player.isSpectator()) return 0F;
-        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
-        Vec3 eye = camera.position();
+        Camera camera = camera();
+        Vec3 eye = eye(camera);
         Vec3 back = world(camera, BACK_END), muzzle = world(camera, MUZZLE);
         // depths forward of the eyes (view space looks down -z)
         float db = -BACK_END.z(), df = -MUZZLE.z();
@@ -218,7 +227,24 @@ public final class GunAtWall {
 
     private static Vec3 world(Camera camera, Vector3f v) {
         Vector3f w = camera.rotation().transform(new Vector3f(v));
-        return camera.position().add(w.x, w.y, w.z);
+        return eye(camera).add(w.x, w.y, w.z);
+    }
+
+    // the game's camera and its eye: 1.21.1 names them getMainCamera and getPosition
+    private static Camera camera() {
+        //? if >=26 {
+        return Minecraft.getInstance().gameRenderer.mainCamera();
+        //?} else {
+        /*return Minecraft.getInstance().gameRenderer.getMainCamera();
+        *///?}
+    }
+
+    private static Vec3 eye(Camera camera) {
+        //? if >=26 {
+        return camera.position();
+        //?} else {
+        /*return camera.getPosition();
+        *///?}
     }
 
     /** The share of the way from a to b where the first block's collision is, or 1 for none; over two ledges at most. */
@@ -331,7 +357,7 @@ public final class GunAtWall {
     public static @org.jspecify.annotations.Nullable Vec3 drawnMuzzleWorld() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || drawnAt == 0L || GunClock.nanos() - drawnAt > 250_000_000L || !mc.options.getCameraType().isFirstPerson()) return null;
-        return world(mc.gameRenderer.mainCamera(), DRAWN);
+        return world(camera(), DRAWN);
     }
 
     static float blocksPerUnitNow() {
@@ -340,7 +366,7 @@ public final class GunAtWall {
 
     /** For the stand: a point of the world's view space in the world, by the camera now. */
     static Vec3 inWorld(Vector3f v) {
-        return world(Minecraft.getInstance().gameRenderer.mainCamera(), v);
+        return world(camera(), v);
     }
 
     static Vector3f backEnd(Item item) {

@@ -25,6 +25,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelPart;
+//? if >=26
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -202,7 +203,11 @@ public final class Arms {
 
     public static boolean slim() {
         var player = Minecraft.getInstance().player;
+        //? if >=26 {
         return player != null && player.getSkin().model() == PlayerModelType.SLIM;
+        //?} else {
+        /*return player != null && player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
+        *///?}
     }
 
     private static void draw(SubmitNodeCollector collector, int light) {
@@ -213,7 +218,11 @@ public final class Arms {
                 * ItemRenderWeaponBase.interp;
         float aimWeight = PistolHold.curve(aiming);
         float[][] grip = F.grips(F.item);
+        //? if >=26 {
         Identifier skin = player.getSkin().body().texturePath();
+        //?} else {
+        /*Identifier skin = player.getSkin().texture();
+        *///?}
         boolean slim = slim();
         boolean atRest = HbmAnimations.getRelevantAnim(0) == null && ModelRecoil.idle();
         GunGeometry geometry = F.geometry;

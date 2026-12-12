@@ -122,7 +122,11 @@ public final class WalkSprint {
         boolean ground = player.onGround();
         boolean moving = state == MoveState.WALK;
         boolean running = state == MoveState.RUN;
+        //? if >=26 {
         float dist = player.avatarState().getBackwardsInterpolatedWalkDistance(partial);
+        //?} else {
+        /*float dist = -(player.walkDist + (player.walkDist - player.walkDistO) * partial); // as 1.21.1's bobView
+        *///?}
         WALKER.ground(ground, dist);
         // every frame while walkSway is on: its timing counts from the last call (off, its filter's threads are not
         // even started). Its speed is the frame's height change over partialTicks, which is the tick's whole change

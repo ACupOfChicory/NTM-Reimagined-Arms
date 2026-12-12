@@ -167,12 +167,7 @@ public final class Hud {
         }
         @Override public void pop() { pose.popMatrix(); }
         @Override public float heat() { return acup.gunfeel.heat.Overheat.heat(stack, player.level().getGameTime()); }
-        // 1.21.1: no silhouette until Silhouette is there (it waits on Arms' geometry): the HUD without it
-        //? if >=26 {
         @Override public Object silhouette() { return Silhouette.get(stack.getItem()); }
-        //?} else {
-        /*@Override public Object silhouette() { return null; }
-        *///?}
         @Override public void blit(Object silhouette, int x, int y, float u, float v, int w, int h, int tw, int th, int sw, int sh) {
             g.blit(RenderPipelines.GUI_TEXTURED, (Identifier) silhouette, x, y, u, v, w, h, tw, th, sw, sh);
         }

@@ -31,7 +31,11 @@ public final class Silhouette {
         Identifier key = BuiltInRegistries.ITEM.getKey(item);
         id = Identifier.fromNamespaceAndPath("ntmgunfeel", "hud/" + key.getNamespace() + "/" + key.getPath() + (geo.variant > 0 ? "_" + geo.variant : ""));
         NativeImage image = render(geo);
+        //? if >=26 {
         Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));
+        //?} else {
+        /*Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(image));
+        *///?}
         TEXTURES.put(geo, id);
         return id;
     }
@@ -61,7 +65,11 @@ public final class Silhouette {
         NativeImage image = new NativeImage(W, H, true);
         for (int y = 0; y < H; y++) {
             for (int x = 0; x < W; x++) {
+                //? if >=26 {
                 image.setPixel(x, y, pixels[y * W + x]);
+                //?} else {
+                /*image.setPixelRGBA(x, y, net.minecraft.util.FastColor.ABGR32.fromArgb32(pixels[y * W + x])); // 1.21.1: ABGR
+                *///?}
             }
         }
         return image;

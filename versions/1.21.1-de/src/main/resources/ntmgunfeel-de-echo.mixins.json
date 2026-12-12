@@ -23,7 +23,9 @@
     "mc.ChannelAccessAccess",
     "mc.ChannelHandleAccess",
     "mc.GameRendererAccess",
-    "MixinHbmVisual"
+    "MixinHbmVisual",
+    "mc.LivingEntityRendererAccess",
+    "mc.PlayerRendererAccess"
   ],
   "injectors": {
     "defaultRequire": 1

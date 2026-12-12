@@ -3,13 +3,12 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-ArmLayers.java	475	rewrite
-Arms.java	339	rewrite
-GunAtWall.java	349	Identifier
-PistolHold.java	149	as is
-PistolHoldReread.java	9	as is
+GripCommand.java	98	as is
 ProneClient.java	68	as is
-WalkSprint.java	301	as is
+mixin/MixinHbmAnimations.java	51	as is
+mixin/MixinItemRenderWeaponBase.java	242	rewrite
+mixin/MixinLegoClient.java	26	rewrite
+mixin/MixinMuzzleFlash.java	43	rewrite
 mixin/mc/ClientInputAccess.java	17	rewrite
 mixin/mc/MixinHandBob.java	33	rewrite
 mixin/mc/MixinItemInHandRenderer.java	38	as is
@@ -18,8 +17,3 @@ mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
 tacz/CrawlKey.java	87	as is
 tacz/CrawlPitch.java	29	as is
 tacz/LocalPlayerCrawl.java	105	as is
-GripCommand.java	98	as is
-mixin/MixinHbmAnimations.java	51	as is
-mixin/MixinItemRenderWeaponBase.java	242	rewrite
-mixin/MixinLegoClient.java	26	rewrite
-mixin/MixinMuzzleFlash.java	43	rewrite
