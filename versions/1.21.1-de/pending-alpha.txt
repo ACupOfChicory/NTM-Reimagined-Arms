@@ -8,15 +8,12 @@ EuphImmunity.java	225	as is
 ExplosiveDamage.java	74	as is
 Suppression.java	204	rewrite
 SuppressionServer.java	43	as is
-fire/CpuCubes.java	213	rewrite
 fire/FireBlockLight.java	79	as is
-fire/FireCubeSim.java	66	rewrite
 fire/FireDraw.java	145	rewrite
 fire/FireFlywheelLight.java	81	as is
 fire/FireGpuLight.java	197	rewrite
 fire/FireLdl.java	228	as is
 fire/FireLdlBehavior.java	60	as is
-fire/FireLumps.java	519	as is
 fire/FireStream.java	525	as is
 fire/FireStreamClient.java	493	as is
 fire/VoxelFire.java	1911	as is

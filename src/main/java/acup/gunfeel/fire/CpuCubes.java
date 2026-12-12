@@ -5,10 +5,14 @@ import java.nio.ByteOrder;
 
 import org.lwjgl.system.MemoryUtil;
 
+//? if >=26 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
+//?}
 
 import acup.gunfeel.ParticleStandHooks;
+//? if >=26 {
 import net.minecraft.client.renderer.MappableRingBuffer;
+//?}
 
 /**
  * The cubes moved on the CPU (core's {@link CpuCubesSim}: {@link FireCubes}, the demo's step, on its own thread) and
@@ -21,7 +25,12 @@ final class CpuCubes implements FireCubeSim {
 
     private final CpuCubesSim sim;
     private final int maxDark;
+    // 1.21.1: one GL buffer of its own, mapped with its contents invalidated (CubeBuffer)
+    //? if >=26 {
     private MappableRingBuffer ring;
+    //?} else {
+    /*private CubeBuffer ring;
+    *///?}
     private boolean used;
 
     static {
@@ -137,6 +146,7 @@ final class CpuCubes implements FireCubeSim {
         if (!sim.frame(dt, t, cx, cy, cz, out, GROUND, HERE)) return Batch.NONE;
         FireCubes cubes = sim.now();
         int darkAt = cubes.capacity * STRIDE;
+        //? if >=26 {
         if (ring == null) ring = new MappableRingBuffer(() -> "NTM fire cubes", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, (cubes.capacity + maxDark) * STRIDE);
         // the last frame's buffer left to the GPU
         if (used) ring.rotate();
@@ -149,6 +159,20 @@ final class CpuCubes implements FireCubeSim {
             ByteBuffer dark = all.duplicate().order(ByteOrder.nativeOrder()).position(darkAt).limit(all.capacity());
             n = write(cubes, glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
         }
+        //?} else {
+        /*if (ring == null) ring = new CubeBuffer((cubes.capacity + maxDark) * STRIDE);
+        used = true;
+        int buffer;
+        long n;
+        ByteBuffer all = ring.map().order(ByteOrder.nativeOrder());
+        try {
+            ByteBuffer glow = all.duplicate().order(ByteOrder.nativeOrder()).position(0).limit(darkAt);
+            ByteBuffer dark = all.duplicate().order(ByteOrder.nativeOrder()).position(darkAt).limit(all.capacity());
+            n = write(cubes, glow, dark, cx, cy, cz, fx, fy, fz, NEAR);
+        } finally {
+            buffer = ring.unmap();
+        }
+        *///?}
         return new Batch(buffer, 0, (int) n, darkAt, (int) (n >>> 32));
     }
 
