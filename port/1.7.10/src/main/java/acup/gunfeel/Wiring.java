@@ -93,6 +93,8 @@ public final class Wiring implements Ports {
 
         // ---- hitboxes, armour models (delta)
 
+        // ---- fire, smoke, gas (alpha)
+
     }
 
     // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept
