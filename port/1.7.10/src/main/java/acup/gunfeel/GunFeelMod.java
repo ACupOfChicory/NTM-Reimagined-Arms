@@ -43,6 +43,7 @@ public final class GunFeelMod {
         ModelHitEvents.register();
         // ---- fire, smoke, gas (alpha)
         acup.gunfeel.smoke.SmokeNet.register();
+        acup.gunfeel.gas.GasSetup.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
@@ -66,6 +67,7 @@ public final class GunFeelMod {
 
         // ---- fire, smoke, gas (alpha)
         Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
+        Net.register(acup.gunfeel.gas.GasPayloads.kinds());
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

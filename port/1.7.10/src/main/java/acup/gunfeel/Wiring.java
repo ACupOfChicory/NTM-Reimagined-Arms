@@ -52,7 +52,9 @@ public final class Wiring implements Ports {
         // ---- hitboxes, armour models (delta)
 
         // ---- fire, smoke, gas (alpha)
-
+        put(acup.gunfeel.host.GasGround.class, new acup.gunfeel.gas.GasPoison.Reads());
+        put(acup.gunfeel.host.GasBodies.class, new acup.gunfeel.gas.GasServer.Reads());
+        put(acup.gunfeel.host.ChemShots.class, new acup.gunfeel.gas.ChemClouds.Reads());
     }
 
     // ---- fire, smoke, gas (alpha)

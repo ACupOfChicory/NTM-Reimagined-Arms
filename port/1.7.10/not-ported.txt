@@ -2,3 +2,9 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+gas/GasPoison.java	gas	the poisoned biome: a cell the mustard turned is not painted, its plants do not wither, and its random tick and bone meal (mixin/mc/MixinPoisonTick, the BonemealEvent) are left as they are; 1.7.10 has no biome of ours to paint with. The ground's sums run as on 26.2
+gas/GasServer.java	gas	the darkness of a strong dose: 1.7.10 has no such effect, only the nausea is given. The phosgene's smell is told in the chat (no line over the hotbar)
+gas/GasGrenades.java	gas	the burst of a GL-54 grenade's bullet by its hit is the GL-54's to call (G7), with core's GasGrenadesBase.burst
+gas/WpSmoke.java	gas	the white phosphorus shells' flash is sent within 250 blocks, as on 26.2, but a 1.7.10 client draws it only within 16
+mixin/MixinFlamerGas.java	gas	waits for FireBulletFlight (the fire's flight, K4)
+mixin/MixinRadonTomb.java	gas	waits for EuphImmunity (balance, F2)
