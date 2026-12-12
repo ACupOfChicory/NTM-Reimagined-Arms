@@ -10,7 +10,12 @@ import com.hbm.blocks.gas.BlockGasRadonTomb;
 import acup.gunfeel.EuphImmunity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+// 1.21.1: DE's own
+//? if >=26 {
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+//?} else {
+/*import com.hbm.backport.InsideBlockEffectApplier;
+*///?}
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 

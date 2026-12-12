@@ -18,7 +18,11 @@ import net.minecraft.world.effect.MobEffects;
 public abstract class MixinEuphEffects {
     @WrapOperation(method = "applyEffects", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z"), require = 1)
     private static boolean gunfeel$effect(ServerPlayer player, MobEffectInstance effect, Operation<Boolean> original) {
+        //? if >=26 {
         if ((effect.is(MobEffects.REGENERATION) || effect.is(MobEffects.RESISTANCE)) && effect.getAmplifier() >= 100 && EuphImmunity.vulnerable(player)) {
+        //?} else {
+        /*if ((effect.is(MobEffects.REGENERATION) || effect.is(MobEffects.DAMAGE_RESISTANCE)) && effect.getAmplifier() >= 100 && EuphImmunity.vulnerable(player)) {
+        *///?}
             EuphImmunity.dropEffects(player);
             return false;
         }

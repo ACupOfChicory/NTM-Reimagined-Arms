@@ -84,7 +84,11 @@ public final class WpSmoke {
         if (SmokeClouds.spawn(server, new Vec3(x, y, z), DOWN, SmokeKind.WP_SHELL, scale) < 0) return false;
         // the flash to whom NTM sent its mushroom (within 250 blocks), seen as far as NTM's
         for (ServerPlayer p : server.players())
+            //? if >=26 {
             if (p.distanceToSqr(x, y, z) <= FLASH * FLASH) server.sendParticles(p, ParticleTypes.EXPLOSION_EMITTER, true, true, x, y, z, 1, 0, 0, 0, 0);
+            //?} else {
+            /*if (p.distanceToSqr(x, y, z) <= FLASH * FLASH) server.sendParticles(p, ParticleTypes.EXPLOSION_EMITTER, true, x, y, z, 1, 0, 0, 0, 0);
+            *///?}
         return true;
     }
 

@@ -64,7 +64,11 @@ public final class SmokeMask extends SmokeMaskBase {
     }
 
     public static boolean closed(Level level, BlockPos pos) {
+        //? if >=26 {
         if (level.isOutsideBuildHeight(pos)) return pos.getY() < level.getMinY();
+        //?} else {
+        /*if (level.isOutsideBuildHeight(pos)) return pos.getY() < acup.gunfeel.McApi.minY(level);
+        *///?}
         if (!level.hasChunkAt(pos)) return true;
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;

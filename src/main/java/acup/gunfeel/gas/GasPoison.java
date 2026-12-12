@@ -105,7 +105,11 @@ public final class GasPoison extends GasPoisonBase {
             if (q[0] == x && q[1] == z && y >= q[2] && y <= q[3]) return biome;
             return chunk.getNoiseBiome(x, y, z);
         }, level.getChunkSource().randomState().sampler());
+        //? if >=26 {
         chunk.markUnsaved();
+        //?} else {
+        /*chunk.setUnsaved(true);
+        *///?}
         wither(level, (int) q[0], (int) q[1], QuartPos.toBlock((int) q[2]), QuartPos.toBlock((int) q[3]) + 3);
         level.getChunkSource().chunkMap.resendBiomesForChunks(List.of(chunk));
         return true;
@@ -127,8 +131,14 @@ public final class GasPoison extends GasPoisonBase {
     // lily pads), sugar cane, cacti, vines, kelp and the like and bamboo; not the dead bush, the leaves or the trees' wood
     public static boolean plant(BlockState s) {
         Block b = s.getBlock();
+        // 1.21.1: VegetationBlock is BushBlock, DryVegetationBlock the dead bush
+        //? if >=26 {
         if (b instanceof net.minecraft.world.level.block.DryVegetationBlock) return false;
         return b instanceof net.minecraft.world.level.block.VegetationBlock || b instanceof net.minecraft.world.level.block.SugarCaneBlock
+        //?} else {
+        /*if (b instanceof net.minecraft.world.level.block.DeadBushBlock) return false;
+        return b instanceof net.minecraft.world.level.block.BushBlock || b instanceof net.minecraft.world.level.block.SugarCaneBlock
+        *///?}
                 || b instanceof net.minecraft.world.level.block.CactusBlock || b instanceof net.minecraft.world.level.block.VineBlock
                 || b instanceof net.minecraft.world.level.block.GrowingPlantBlock || b instanceof net.minecraft.world.level.block.BambooStalkBlock;
     }
@@ -152,7 +162,11 @@ public final class GasPoison extends GasPoisonBase {
      */
     public static boolean randomTick(BlockState s, ServerLevel level, BlockPos pos) {
         boolean plant = plant(s);
+        //? if >=26 {
         if (!plant && !(s.getBlock() instanceof net.minecraft.world.level.block.SpreadingSnowyBlock)) return false;
+        //?} else {
+        /*if (!plant && !(s.getBlock() instanceof net.minecraft.world.level.block.SpreadingSnowyDirtBlock)) return false;
+        *///?}
         if (!enabled() || !poisoned(level, pos)) return false;
         if (plant && s.getFluidState().isEmpty()) die(level, pos);
         return true;
@@ -160,7 +174,11 @@ public final class GasPoison extends GasPoisonBase {
 
     /** What bone meal would make grow: a plant, grass, anything bonemealable. */
     public static boolean grows(BlockState s) {
+        //? if >=26 {
         return plant(s) || s.getBlock() instanceof net.minecraft.world.level.block.SpreadingSnowyBlock
+        //?} else {
+        /*return plant(s) || s.getBlock() instanceof net.minecraft.world.level.block.SpreadingSnowyDirtBlock
+        *///?}
                 || s.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock;
     }
 

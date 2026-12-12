@@ -82,7 +82,7 @@ public final class MiniWasteMutator extends MiniWasteMutatorBase implements IBlo
     // the block waste()'s answer names; null: left as it is (none, or a block this NTM has not)
     private static Block target(String to) {
         if (to == null) return null;
-        Block b = to.equals(AIR) ? Blocks.AIR : BuiltInRegistries.BLOCK.getValue(Identifier.parse(to));
+        Block b = to.equals(AIR) ? Blocks.AIR : acup.gunfeel.McApi.value(BuiltInRegistries.BLOCK, Identifier.parse(to));
         return b == Blocks.AIR && !to.equals(AIR) ? null : b;
     }
 

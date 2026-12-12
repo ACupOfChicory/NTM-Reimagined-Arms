@@ -28,7 +28,12 @@ public final class GasClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RegisterGuiLayersEvent.class,
+                // 1.21.1: a layer draws on GuiGraphics; DE's GuiGraphicsExtractor wraps it
+                //? if >=26 {
                 e -> e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Identifier.fromNamespaceAndPath("ntmgunfeel", "gas_hud"), GasHud::layer));
+                //?} else {
+                /*e -> e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Identifier.fromNamespaceAndPath("ntmgunfeel", "gas_hud"), (g, delta) -> GasHud.layer(com.hbm.backport.client.gui.GuiGraphicsExtractor.of(g), delta)));
+                *///?}
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             tick();
             WpSparks.tick();
