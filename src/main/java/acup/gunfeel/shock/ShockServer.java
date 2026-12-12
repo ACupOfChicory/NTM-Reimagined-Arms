@@ -157,12 +157,16 @@ public final class ShockServer extends ShockServerBase {
     }
 
     private static void log(ServerLevel level, LivingEntity target, String what, long left, long immune) {
+        //? if >=26 {
         if (WorldLog.on(level)) WorldLog.at(level, "shock", "what", what, "id", target.getId(), "who", target.getPlainTextName(), "left", left, "immune", immune);
+        //?} else {
+        /*if (WorldLog.on(level)) WorldLog.at(level, "shock", "what", what, "id", target.getId(), "who", target.getName().getString(), "left", left, "immune", immune);
+        *///?}
     }
 
     // the discharge where it hit: NTM's Tesla zap, heard by everyone near
     private static void zap(ServerLevel level, LivingEntity target) {
-        SoundEvent s = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.fromNamespaceAndPath("hbm", "weapon.tesla"));
+        SoundEvent s = acup.gunfeel.McApi.value(BuiltInRegistries.SOUND_EVENT, Identifier.fromNamespaceAndPath("hbm", "weapon.tesla"));
         if (s == null) return;
         level.playSound(null, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), s, SoundSource.PLAYERS, 1.2F,
                 1.3F + level.getRandom().nextFloat() * 0.3F);

@@ -114,8 +114,14 @@ public final class GasServer extends GasServerBase {
 
     /** The share of the mask's filter left; 1 for a helmet that has none to wear. */
     public static float filterLeft(ItemStack head) {
+        // 1.21.1: DE takes its ItemInstance, which its mixin puts on ItemStack
+        //? if >=26 {
         if (!EquipmentProtections.isMask(head)) return 1F;
         ItemStack filter = ArmorUtil.getGasMaskFilter(head);
+        //?} else {
+        /*if (!EquipmentProtections.isMask((com.hbm.backport.ItemInstance) (Object) head)) return 1F;
+        ItemStack filter = ArmorUtil.getGasMaskFilter((com.hbm.backport.ItemInstance) (Object) head);
+        *///?}
         if (filter.isEmpty()) return 1F;
         int max = filter.getMaxDamage();
         return max <= 0 ? 1F : (float) (max - filter.getDamageValue()) / max;
@@ -188,7 +194,11 @@ public final class GasServer extends GasServerBase {
         @Override
         public void refresh(Body b, int effect) {
             LivingEntity e = living(b);
+            //? if >=26 {
             Holder<MobEffect> which = effect == NAUSEA ? MobEffects.NAUSEA : MobEffects.DARKNESS;
+            //?} else {
+            /*Holder<MobEffect> which = effect == NAUSEA ? MobEffects.CONFUSION : MobEffects.DARKNESS;
+            *///?}
             MobEffectInstance now = e.getEffect(which);
             if (now == null || now.getDuration() < 60) e.addEffect(new MobEffectInstance(which, 100, 0, false, false, false));
         }
@@ -215,7 +225,11 @@ public final class GasServer extends GasServerBase {
             int cooldown = e.invulnerableTime;
             e.invulnerableTime = 0;
             try {
+                //? if >=26 {
                 e.hurtServer(l, new DamageSource(type), hp);
+                //?} else {
+                /*e.hurt(new DamageSource(type), hp);
+                *///?}
             } finally {
                 e.invulnerableTime = cooldown;
             }

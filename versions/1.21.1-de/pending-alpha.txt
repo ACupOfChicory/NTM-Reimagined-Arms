@@ -24,8 +24,6 @@ fire/FireStreamClient.java	493	as is
 fire/StickyFuel.java	293	as is
 fire/VoxelFire.java	1911	as is
 gas/GasGrenades.java	42	as is
-gas/GasServer.java	229	Identifier
-gas/GasSetup.java	68	as is
 mixin/MixinBlastGrenadeFilling.java	17	as is
 mixin/MixinBlastPartsStandard.java	72	as is
 mixin/MixinDaybreakerFire.java	22	as is
@@ -40,7 +38,6 @@ mixin/MixinFireCompose.java	26	as is
 mixin/MixinFireFlame.java	66	rewrite
 mixin/MixinFireLinger.java	24	as is
 mixin/MixinFireOver.java	31	as is
-mixin/MixinGasCorrosion.java	26	as is
 mixin/MixinNuclearCanFire.java	27	as is
 mixin/MixinRadonTomb.java	25	rewrite
 mixin/MixinShockSpread.java	25	as is
