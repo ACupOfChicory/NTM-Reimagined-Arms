@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import acup.gunfeel.mixin.mc.MobGoalsAccess;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -26,7 +27,11 @@ public final class AiAdapter {
 
     public static void joined(Entity e) {
         if (!acup.gunfeel.compat.Feature.MOB_AI.on()) return;
+        //? if >=26 {
         if (e instanceof Mob mob && e.level() instanceof ServerLevel && e.entityTags().contains(TAG)) adapt(mob);
+        //?} else {
+        /*if (e instanceof Mob mob && e.level() instanceof ServerLevel && e.getTags().contains(TAG)) adapt(mob);
+        *///?}
     }
 
     public static AiBot adapt(Mob mob) {
@@ -53,7 +58,7 @@ public final class AiAdapter {
         if (mob.getJumpControl().getClass() == net.minecraft.world.entity.ai.control.JumpControl.class) ((MobGoalsAccess) mob).gunfeel$setJumpControl(new AiJumpControl(mob));
         mob.setTarget(null);
         if (bot.brain == null) bot.brain = new AiSoldier();
-        int kept = mob.getPersistentData().getIntOr(AMMO_KEY, Integer.MIN_VALUE);
+        int kept = McApi.intOr(mob.getPersistentData(), AMMO_KEY, Integer.MIN_VALUE);
         if (kept != Integer.MIN_VALUE) {
             if (kept == AiAmmo.INFINITE) bot.gunner.ammo.setInfinite();
             else bot.gunner.ammo.set(kept);
@@ -61,10 +66,10 @@ public final class AiAdapter {
             bot.gunner.ammo.give(bot.gunner.capacity() * RESERVE_MAGS);
         }
         AiRoles.restore(bot);
-        int nades = mob.getPersistentData().getIntOr(AiGrenades.STOCK_KEY, Integer.MIN_VALUE);
+        int nades = McApi.intOr(mob.getPersistentData(), AiGrenades.STOCK_KEY, Integer.MIN_VALUE);
         bot.grenades = nades != Integer.MIN_VALUE ? nades : AiGrenades.stock();
         if (nades == Integer.MIN_VALUE) keepGrenades(bot);
-        int smokes = mob.getPersistentData().getIntOr(AiSmoke.STOCK_KEY, Integer.MIN_VALUE);
+        int smokes = McApi.intOr(mob.getPersistentData(), AiSmoke.STOCK_KEY, Integer.MIN_VALUE);
         bot.smokes = smokes != Integer.MIN_VALUE ? smokes : AiSmoke.stock();
         if (smokes == Integer.MIN_VALUE) keepSmokes(bot);
         return bot;

@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import com.hbm.entity.grenade.EntityGrenadeUniversal;
 import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
 import com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
@@ -118,7 +119,7 @@ public final class AiSmoke {
         if (g.level() instanceof ServerLevel level) {
             CustomData d = g.getGrenadeItem().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
             net.minecraft.nbt.CompoundTag t = d.copyTag();
-            Vec3 dir = new Vec3(t.getFloatOr(DX, 0F), 0, t.getFloatOr(DZ, 0F));
+            Vec3 dir = new Vec3(McApi.floatOr(t, DX, 0F), 0, McApi.floatOr(t, DZ, 0F));
             if (SmokeClouds.spawn(level, g.position(), dir, SmokeKind.SMOKE, 1F) >= 0) AiSmokeBase.clouds++;
         }
         return true;

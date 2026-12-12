@@ -7,10 +7,8 @@ ai/AiAdapter.java	101	as is
 ai/AiBlockKinds.java	41	as is
 ai/AiBot.java	137	as is
 ai/AiBots.java	547	as is
-ai/AiBotsPayload.java	64	Identifier
 ai/AiBrain.java	6	as is
 ai/AiBunker.java	194	as is
-ai/AiCellsPayload.java	49	Identifier
 ai/AiClearing.java	59	as is
 ai/AiCommand.java	281	rewrite
 ai/AiCommander.java	183	as is
@@ -36,7 +34,6 @@ ai/AiMover.java	24	as is
 ai/AiProne.java	33	as is
 ai/AiReports.java	41	as is
 ai/AiRoles.java	83	as is
-ai/AiRoomsPayload.java	81	Identifier
 ai/AiShots.java	23	as is
 ai/AiSmoke.java	126	as is
 ai/AiSoldier.java	307	as is
@@ -45,7 +42,6 @@ ai/AiSquads.java	144	as is
 ai/AiStoop.java	29	as is
 ai/AiSupply.java	57	as is
 ai/AiTeams.java	37	as is
-ai/AiTerrain.java	211	as is
 ai/AiThoughts.java	149	as is
 ai/AiUnderFire.java	101	as is
 ai/AiVoice.java	54	Identifier
@@ -56,12 +52,9 @@ ai/LiveVoxels.java	28	as is
 ai/Senses.java	60	as is
 ai/StaffMove.java	112	as is
 ai/TacticalMap.java	104	as is
-ai/client/AiBotsClient.java	60	rewrite
 ai/client/AiDebugClient.java	74	rewrite
 ai/client/AiRoomsClient.java	110	rewrite
-ai/client/AiVoiceClient.java	121	Identifier
 ai/client/BotAnimation.java	149	rewrite
-ai/client/BotAnimator.java	67	as is
 ai/client/BotModel.java	250	as is
 ai/client/BotPoseCache.java	98	as is
 ai/client/BotPoseModel.java	10	as is
@@ -69,23 +62,19 @@ ai/client/BotPoser.java	330	as is
 ai/client/BotRenderData.java	15	as is
 ai/client/SuitBend.java	254	as is
 ai/imitation/AiChoice.java	49	as is
-ai/imitation/FightCourse.java	186	as is
 ai/imitation/FightLook.java	231	as is
 ai/imitation/FightRecorder.java	376	as is
 ai/imitation/Imitation.java	154	as is
 ai/imitation/ImitationCommand.java	64	as is
 gl54/Gl54Ammo.java	47	as is
-gl54/Gl54Anim.java	63	Identifier
 gl54/Gl54Client.java	77	rewrite
 gl54/Gl54Grenade.java	195	as is
 gl54/Gl54Gun.java	74	as is
 gl54/Gl54Items.java	87	Identifier
 gl54/Gl54Laser.java	72	rewrite
 gl54/Gl54LaserWorld.java	75	rewrite
-gl54/Gl54OffsetPayload.java	19	Identifier
 gl54/Gl54Range.java	135	as is
 gl54/Gl54ScreenCanvas.java	116	rewrite
-gl54/Gl54SelectPayload.java	22	Identifier
 gl54/GrenadeItem.java	21	as is
 gl54/GrenadeMagazine.java	191	as is
 gl54/GrenadeTint.java	29	rewrite
@@ -96,14 +85,12 @@ gl54/MagMenu.java	164	rewrite
 gl54/MagScreen.java	34	rewrite
 gl54/MagStacks.java	80	as is
 gl54/MagTint.java	39	rewrite
-gl54/PressLayoutsPayload.java	26	Identifier
 gl54/PressScreenExtras.java	132	rewrite
 gl54/PressSync.java	54	as is
 gl54/ReflexDraw.java	313	rewrite
 gl54/frag/FragBurst.java	200	rewrite
 gl54/frag/FragFx.java	173	rewrite
 gl54/frag/FragNet.java	14	as is
-gl54/frag/FragPayload.java	38	Identifier
 mixin/MixinAiDummy.java	22	as is
 mixin/MixinAiFbi.java	36	as is
 mixin/MixinAiLeanShot.java	56	as is

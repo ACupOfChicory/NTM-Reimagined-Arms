@@ -1,5 +1,6 @@
 package acup.gunfeel.ai.imitation;
 
+import acup.gunfeel.McApi;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.Writer;
@@ -92,8 +93,8 @@ public final class FightRecorder {
         Path dir = dir(p.level().getServer());
         String full = full(dir);
         if (full != null) return full;
-        s = open(dir.resolve(LocalDateTime.now().format(STAMP) + "-" + safe(p.getGameProfile().name()) + ".jsonl.gz"), p.getId(),
-                p.getGameProfile().name(), "player");
+        s = open(dir.resolve(LocalDateTime.now().format(STAMP) + "-" + safe(McApi.profileName(p.getGameProfile())) + ".jsonl.gz"), p.getId(),
+                McApi.profileName(p.getGameProfile()), "player");
         PLAYERS.put(p.getId(), s);
         return s.file.toString();
     }

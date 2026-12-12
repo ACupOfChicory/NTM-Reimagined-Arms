@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.LevelAccessor;
@@ -48,7 +49,7 @@ public final class AiEvents {
 
     public static void chunk(LevelAccessor l, ChunkAccess chunk, boolean loaded) {
         if (!(l instanceof ServerLevel level) || !(chunk instanceof LevelChunk) || !TacticalMap.active && !AiTerrain.active) return;
-        int cx = chunk.getPos().x(), cz = chunk.getPos().z();
+        int cx = McApi.chunkX(chunk.getPos()), cz = McApi.chunkZ(chunk.getPos());
         Runnable r = () -> {
             AiTerrain.chunk(level, cx, cz, loaded);
             TacticalMap map = TacticalMap.peek(level);

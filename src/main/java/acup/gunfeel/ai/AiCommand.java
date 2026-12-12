@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -51,7 +52,7 @@ public final class AiCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        var root = Commands.literal("armsai").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        var root = Commands.literal("armsai").requires(McApi.gameMasters());
         root.then(Commands.literal("debug").executes(c -> debug(c, 16))
                 .then(Commands.argument("radius", IntegerArgumentType.integer(4, 48))
                         .executes(c -> debug(c, IntegerArgumentType.getInteger(c, "radius"))))

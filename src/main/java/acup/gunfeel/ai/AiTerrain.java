@@ -1,5 +1,6 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.McApi;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -114,7 +115,7 @@ public final class AiTerrain implements Skyline.Tiles {
         Heightmap all = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING);
         Heightmap bed = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        TerrainColumns.read(cx, cz, level.getMinY(), chunk, noLeaves, all, bed, at, ground, canopy, under, water, COLUMNS);
+        TerrainColumns.read(cx, cz, McApi.minY(level), chunk, noLeaves, all, bed, at, ground, canopy, under, water, COLUMNS);
         return true;
     }
 

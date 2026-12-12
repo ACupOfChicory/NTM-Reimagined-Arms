@@ -1,5 +1,6 @@
 package acup.gunfeel.ai.imitation;
 
+import acup.gunfeel.McApi;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -30,7 +31,7 @@ public final class ImitationCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        var root = Commands.literal("armsai").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        var root = Commands.literal("armsai").requires(McApi.gameMasters());
         root.then(Commands.literal("record")
                 .then(Commands.literal("on").executes(c -> say(c, x -> FightRecorder.start(player(x)), false)))
                 .then(Commands.literal("off").executes(c -> say(c, x -> FightRecorder.stop(player(x)), false)))
