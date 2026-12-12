@@ -65,8 +65,6 @@ ai/client/AiRoomsClient.java	110	rewrite
 ai/client/AiVoiceClient.java	121	Identifier
 ai/client/BotAnimation.java	149	rewrite
 ai/client/BotAnimator.java	67	as is
-ai/client/BotClips.java	98	as is
-ai/client/BotGaits.java	155	as is
 ai/client/BotModel.java	250	as is
 ai/client/BotPoseCache.java	98	as is
 ai/client/BotPoseModel.java	10	as is
