@@ -78,6 +78,13 @@ public final class FireLumps {
         // whose fuel it is: the flamer's pair and the shooter (an id), for the burning it puts on (FlamerHits.lump)
         String pair;
         int shooter = -1;
+
+        // fuel of another's on it: the last pair's; fuel of no pair (a turret's) leaves it the pair's it was
+        void fuelOf(String pair, int shooter) {
+            if (pair == null) return;
+            this.pair = pair;
+            this.shooter = shooter;
+        }
     }
 
     static final class State {
@@ -179,9 +186,7 @@ public final class FireLumps {
             double ox = face == Direction.UP ? (r.nextDouble() - 0.5) * 0.16 : 0, oz = face == Direction.UP ? (r.nextDouble() - 0.5) * 0.16 : 0;
             Lump l = lie(level, state(level), null, kind, at.x + ox + face.getStepX() * 0.03, at.y, at.z + oz + face.getStepZ() * 0.03,
                     hit.getBlockPos(), face);
-            if (l == null) continue;
-            l.pair = acup.gunfeel.BalanceFinal.flamerPairOf(bullet);
-            l.shooter = bullet.getOwner() != null ? bullet.getOwner().getId() : -1;
+            if (l != null) l.fuelOf(acup.gunfeel.BalanceFinal.flamerPairOf(bullet), bullet.getOwner() != null ? bullet.getOwner().getId() : -1);
         }
     }
 
@@ -205,8 +210,7 @@ public final class FireLumps {
         l.vz = v.z * 0.6;
         l.falling = true;
         l.owner = bullet.getOwner() != null ? bullet.getOwner().getId() : -1;
-        l.pair = acup.gunfeel.BalanceFinal.flamerPairOf(bullet);
-        l.shooter = l.owner;
+        l.fuelOf(acup.gunfeel.BalanceFinal.flamerPairOf(bullet), l.owner);
         st.lumps.put(l.id, l);
         if (ParticleStandHooks.ON) standShed++;
         event(st, l, FireLumpsPayload.BORN);
@@ -249,8 +253,7 @@ public final class FireLumps {
                 o.life = Math.max(o.life, StickyFuel.LIFE[kind]);
                 o.age = 0;
                 if (l != null) {
-                    o.pair = l.pair;
-                    o.shooter = l.shooter;
+                    o.fuelOf(l.pair, l.shooter);
                     gone(st, l);
                 }
                 return o;

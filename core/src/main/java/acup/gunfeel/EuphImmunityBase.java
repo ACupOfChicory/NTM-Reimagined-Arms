@@ -72,7 +72,8 @@ public class EuphImmunityBase {
         State s = stateOf(kit, b, tick);
         Pool p = pool(kit);
         float drain = gas || burning ? amount * (float) BalanceFinalRule.HP / b.maxHealth() : (cat == null ? 0F : drainOf(now, hurts, kit, b, hurt, amount, cat, now.schemeDrain(b, hurt)));
-        // only a shot, an IR beam, a blast or the gas holds the window: for euphemium cat takes melee and the rest too
+        // only a shot, an IR beam, a blast, a flamer pair's stream and burning or the gas holds the window and the refill's
+        // pause (one still burning does not get the pool back): for euphemium cat takes melee and the rest too
         boolean keeps = gas || (kit == Kit.EUPHEMIUM ? BalanceArmorBase.categoryOf(hurts, hurt) != null : cat != null);
         Phase before;
         boolean off;
