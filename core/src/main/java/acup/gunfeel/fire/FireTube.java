@@ -36,12 +36,12 @@ public final class FireTube {
 
     /**
      * The stream's half axes {sideways, up} {@code d} blocks out: its drops' edge and their cube's half, or the flame
-     * shell's edge round it where that is wider (at the nozzle: alpha's FireStreamWidth.shellEdge).
+     * shell's edge round it where that is wider (at the nozzle: alpha's FireStreamWidth.shellEdgeOfCode; the code's numbers, not F10's).
      */
     public static double[] radius(int fuel, boolean topaz, double d) {
         d = Math.max(0.0, d);
-        double[] r = FireStreamWidth.halfAxes(fuel, topaz, d);
-        double shell = FireStreamWidth.shellEdge(fuel, d);
+        double[] r = FireStreamWidth.halfAxesOfCode(fuel, topaz, d);
+        double shell = FireStreamWidth.shellEdgeOfCode(fuel, d);
         return new double[] {Math.max(r[0] + CUBE, shell), Math.max(r[1] + CUBE, shell)};
     }
 

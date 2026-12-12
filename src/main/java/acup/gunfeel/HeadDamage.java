@@ -81,8 +81,6 @@ public final class HeadDamage {
     public static float multiplier(EntityBulletBaseMK4 bullet,LivingEntity target) {
         var last=LAST.get();
         if(last==null || last.bullet().get()!=bullet || !last.target().equals(target.getUUID()) || !last.hit().applied()) return 1F;
-        // a hand flamethrower's stream: no part's multiplier (the owner 12-12: the head only the Daybreaker's, its blast's)
-        if(acup.gunfeel.fire.FlamerHits.stream(bullet)) return 1F;
         return ModelHeads.multiplier(last.hit().head(),last.hit().source().equals("limbs"));
     }
     public static float beamMultiplier(LivingEntity target,HitResult impact) {

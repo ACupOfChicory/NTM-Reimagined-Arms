@@ -1,5 +1,6 @@
 package acup.gunfeel.fire;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -83,5 +84,24 @@ class FireTubeTest {
                 n++;
             }
         assertEquals(1.0, sum / n, 1e-3);
+    }
+
+    @Test
+    void theLooksSettingsDoNotMoveTheDamage() {
+        double[] before = FireTube.radius(FireStreamWidth.NAPALM, false, 6);
+        double[] look = FireStreamWidth.halfAxes(FireStreamWidth.NAPALM, false, 6);
+        double open = FireStreamDrops.TUNE_OPEN[FireStreamWidth.NAPALM], width = FireStreamDrops.TUNE_WIDTH[FireStreamWidth.NAPALM];
+        double shell = FireMuzzleLook.SHELL_R[FireStreamWidth.NAPALM];
+        try {
+            FireStreamDrops.TUNE_OPEN[FireStreamWidth.NAPALM] = 3;
+            FireStreamDrops.TUNE_WIDTH[FireStreamWidth.NAPALM] = 1;
+            FireMuzzleLook.SHELL_R[FireStreamWidth.NAPALM] = 2;
+            assertTrue(FireStreamWidth.halfAxes(FireStreamWidth.NAPALM, false, 6)[0] > look[0] + 0.5);
+            assertArrayEquals(before, FireTube.radius(FireStreamWidth.NAPALM, false, 6), 0);
+        } finally {
+            FireStreamDrops.TUNE_OPEN[FireStreamWidth.NAPALM] = open;
+            FireStreamDrops.TUNE_WIDTH[FireStreamWidth.NAPALM] = width;
+            FireMuzzleLook.SHELL_R[FireStreamWidth.NAPALM] = shell;
+        }
     }
 }

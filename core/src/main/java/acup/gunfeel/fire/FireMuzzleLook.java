@@ -41,6 +41,12 @@ final class FireMuzzleLook {
     static final double LEN_ALL = 40;
     /** The shell's growth past its first block (blocks wider a block out) and its cubes about each drop. */
     static final double[] SHELL_GROW = {0, 0.05, 0.02, 0.05}, SHELL_CUBES = {12, 12, 10, 12};
+    /**
+     * The code's own shell (as declared, before F10 or the tune file changes the arrays above): the stream's damage
+     * edge (FireStreamWidth.shellEdgeOfCode) is by these, the look only by F10's
+     */
+    static final double[] CODE_SHELL = SHELL.clone(), CODE_SHELL_R = SHELL_R.clone(), CODE_RAGGED = RAGGED.clone(), CODE_CHAOS = CHAOS.clone(),
+            CODE_SHELL_SIZE = SHELL_SIZE.clone(), CODE_SHELL_GROW = SHELL_GROW.clone();
     /** Pieces torn off the shell a second a cube (ragged). */
     static final double[] TEAR = {0.9, 0.9, 1, 0.9};
     /** The colour held (0 white, 0.3 orange, 0.7 dark red): the core's and the shell's edge's (colour on), by fuel. */
