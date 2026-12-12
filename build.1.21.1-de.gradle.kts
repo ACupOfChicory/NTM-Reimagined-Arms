@@ -54,35 +54,46 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 // ---- what of the shared src/main this node does not build yet ----
-val ownJava: File = projectDir.resolve("src/main/java")
-val ownResources: File = projectDir.resolve("src/main/resources")
-val coreJava: File = root.resolve("core/src/main/java")
-// pending-<part>.txt: one path under src/main/java/acup/gunfeel/ a line (a tab and notes may follow), # comments
-val pendingJava: Set<String> = projectDir.listFiles { f -> f.name.startsWith("pending-") && f.name.endsWith(".txt") && f.name != "pending-resources.txt" }!!
-    .flatMap { it.readLines() }
-    .map { it.substringBefore('\t').trim() }
-    .filter { it.isNotEmpty() && !it.startsWith("#") }
-    .map { "acup/gunfeel/$it" }
-    .toSet()
-// pending-resources.txt: globs under src/main/resources/ (data/**)
-val pendingResources = projectDir.resolve("pending-resources.txt").readLines()
-    .map { it.substringBefore('\t').trim() }
-    .filter { it.isNotEmpty() && !it.startsWith("#") }
-    .map { FileSystems.getDefault().getPathMatcher("glob:$it") }
-
-sourceSets.main {
-    java {
-        srcDir(coreJava)
-        exclude { !it.isDirectory && !it.file.startsWith(ownJava) && !it.file.startsWith(coreJava) && it.relativePath.pathString in pendingJava }
-    }
-    resources {
-        exclude { e -> !e.isDirectory && !e.file.startsWith(ownResources) && pendingResources.any { it.matches(Paths.get(e.relativePath.pathString)) } }
+// (in a run { } so that the filters hold plain values, not the script: the configuration cache keeps them)
+run {
+    val ownJava: File = projectDir.resolve("src/main/java")
+    val ownResources: File = projectDir.resolve("src/main/resources")
+    val coreJava: File = root.resolve("core/src/main/java")
+    // pending-<part>.txt: one path under src/main/java/acup/gunfeel/ a line (a tab and notes may follow), # comments
+    val pendingJava: Set<String> = projectDir.listFiles { f -> f.name.startsWith("pending-") && f.name.endsWith(".txt") && f.name != "pending-resources.txt" }!!
+        .flatMap { it.readLines() }
+        .map { it.substringBefore('\t').trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+        .map { "acup/gunfeel/$it" }
+        .toSet()
+    // pending-resources.txt: globs under src/main/resources/ (data/**)
+    val pendingResources: List<String> = projectDir.resolve("pending-resources.txt").readLines()
+        .map { it.substringBefore('\t').trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+    sourceSets.main {
+        java {
+            srcDir(coreJava)
+            exclude { !it.isDirectory && !it.file.startsWith(ownJava) && !it.file.startsWith(coreJava) && it.relativePath.pathString in pendingJava }
+        }
+        resources {
+            exclude { e ->
+                !e.isDirectory && !e.file.startsWith(ownResources) && pendingResources.any {
+                    FileSystems.getDefault().getPathMatcher("glob:$it").matches(Paths.get(e.relativePath.pathString))
+                }
+            }
+        }
     }
 }
-// no tests of its own yet: 26.2's (src/test) need 26.2; core's run once (:core:test)
+// the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
+// once (:core:test)
 sourceSets.test {
-    java.setSrcDirs(emptyList<File>())
+    java.setSrcDirs(listOf(projectDir.resolve("src/test/java")))
     resources.setSrcDirs(emptyList<File>())
+}
+tasks.test {
+    useJUnitPlatform()
+    systemProperty("ntmgunfeel.root", root.path)
+    inputs.files(fileTree(projectDir) { include("pending-*.txt") })
 }
 
 repositories {
@@ -116,6 +127,9 @@ dependencies {
     jarJar(implementation("org.tukaani:xz:1.10")!!)
     // JSpecify's @Nullable (core): 26.2 brings it with Minecraft, 1.21.1 does not
     compileOnly("org.jspecify:jspecify:1.0.0")
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 neoForge {
