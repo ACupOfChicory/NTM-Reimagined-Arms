@@ -53,6 +53,10 @@ public final class ElevatorMesh {
         if (bestTri == null) return null;
         Vec3 at = from.add((to.x - from.x) * best, (to.y - from.y) * best, (to.z - from.z) * best);
         double[] n = bestTri.n();
+        //? if >=26 {
         return new BlockHitResult(at, Direction.getApproximateNearest(n[0], n[1], n[2]), pos, false);
+        //?} else {
+        /*return new BlockHitResult(at, Direction.getNearest(n[0], n[1], n[2]), pos, false);
+        *///?}
     }
 }

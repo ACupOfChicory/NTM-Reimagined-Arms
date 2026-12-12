@@ -171,6 +171,6 @@ final class LevelWorld implements WorldView {
 
     @Override
     public int minY() {
-        return level.getMinY();
+        return McApi.minY(level);
     }
 }

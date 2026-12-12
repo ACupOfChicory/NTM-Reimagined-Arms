@@ -84,6 +84,7 @@ public final class ModelHitClient {
         BASE.captureCost(System.nanoTime() - started);
     }
 
+    //? if >=26 {
     // Обычная отрисовка: модель уже прошла setupAnim. Забираем только основную модель, без брони и слоёв.
     public static void rendered(ModelFeatureRenderer.Submit<?> submit) {
         try { renderedChecked(submit); }
@@ -116,6 +117,7 @@ public final class ModelHitClient {
         }
         BASE.captureCost(System.nanoTime() - started);
     }
+    //?}
 
     public static boolean eligible(LivingEntity entity) {
         var mc = Minecraft.getInstance();
