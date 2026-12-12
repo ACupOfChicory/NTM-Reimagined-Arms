@@ -31,13 +31,15 @@
     "MixinWpHimars",
     "MixinWpRocket",
     "MukePayloadAccess",
-    "mc.MixinPoisonTick"
+    "mc.MixinPoisonTick",
+    "mc.MixinSmokeSight"
   ],
   "client": [
     "MixinBlastParticleCap",
     "MixinGasAim",
     "MixinMiniNukeFx",
     "MixinMiniNukeTorex",
+    "mc.MixinGasSprint",
     "mc.MixinLavaTrail"
   ],
   "injectors": {
