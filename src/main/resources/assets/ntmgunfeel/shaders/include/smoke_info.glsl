@@ -11,8 +11,9 @@ layout(std140) uniform SmokeInfo {
                     // w: the light let through at which a ray stops
     mat4 InvProjView; // the inverse of the level's projection times View (SmokeRender.projView)
     // per cloud, by group: origin of its grid from the camera (w: atlas slot), box min in cells (w: extinction),
-    // box max in cells, colour (w: unused)
-    vec4 Clouds[64];
+    // box max in cells, colour (w: unused), its atlas's bricks with smoke near (SmokeAtlasTexels.bricks: bits
+    // bx + 5 * (bz + 5 * by) of 5-cell bricks, 24 in each component, as whole numbers)
+    vec4 Clouds[80];
     // per group of clouds whose boxes meet, far to near: the box round them all from the camera, min (w: its first
     // cloud) and max (w: how many)
     vec4 Groups[32];
