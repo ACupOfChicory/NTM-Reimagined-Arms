@@ -82,6 +82,11 @@ public final class CasingInstances {
         });
     }
 
+    /** the program, null until it loads or when it did not (ArmorInstances draws with it too) */
+    static ShaderInstance shader() {
+        return shader;
+    }
+
     /** before NTM's casings go to the renderer this frame: core's frame of casings begins */
     public static void begin() {
         wire();
