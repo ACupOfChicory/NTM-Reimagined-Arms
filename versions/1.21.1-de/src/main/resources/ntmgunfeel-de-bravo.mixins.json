@@ -3,10 +3,26 @@
   "minVersion": "0.8",
   "package": "acup.gunfeel.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "MixinAmmoBagOurs",
+    "MixinAmmoLock",
+    "MixinAmmoLockBelt",
+    "MixinBalanceFinalBeamSub",
+    "MixinBalanceGunBeam",
+    "MixinBeamModelQuery",
+    "MixinBulletServer",
+    "MixinDuplexShot",
+    "MixinFritzArc",
+    "MixinLegacyBullet",
+    "MixinRicochetSound",
+    "TurretMaxwellAccess",
+    "mc.MixinProjectileModelQuery"
+  ],
   "client": [
     "CasingInstanceAccess",
-    "MixinCasingDraw"
+    "MixinCasingDraw",
+    "MixinCasingSleep",
+    "MixinNtmMeshHits"
   ],
   "injectors": {
     "defaultRequire": 1

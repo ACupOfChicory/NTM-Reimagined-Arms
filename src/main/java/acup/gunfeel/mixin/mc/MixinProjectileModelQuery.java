@@ -16,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 // A wing/arm can lie outside the vanilla box. Add cached model candidates without widening every world query.
 @Mixin(ProjectileUtil.class)
 public abstract class MixinProjectileModelQuery {
+    // 26.2's piercing query (1.21.1 has no getManyEntityHitResult)
+    //? if >=26 {
     @WrapMethod(method="getManyEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;FLnet/minecraft/world/level/ClipContext$Block;Z)Ljava/util/Collection;")
     private static java.util.Collection<net.minecraft.world.phys.EntityHitResult> gunfeel$manyViews(Level level,Entity entity,
             net.minecraft.world.phys.Vec3 from,net.minecraft.world.phys.Vec3 to,AABB area,Predicate<Entity> filter,float margin,
@@ -27,6 +29,7 @@ public abstract class MixinProjectileModelQuery {
         try{return original.call(level,entity,from,to,area,filter,margin,blocks,pierce);}
         finally{ModelHits.endShot(previous);}
     }
+    //?}
     @WrapMethod(method="getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)Lnet/minecraft/world/phys/EntityHitResult;")
     private static net.minecraft.world.phys.EntityHitResult gunfeel$pickView(Entity entity,
             net.minecraft.world.phys.Vec3 from,net.minecraft.world.phys.Vec3 to,AABB area,Predicate<Entity> filter,double distance,
@@ -49,7 +52,10 @@ public abstract class MixinProjectileModelQuery {
     @Redirect(method = {
             "getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)Lnet/minecraft/world/phys/EntityHitResult;",
             "getEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;F)Lnet/minecraft/world/phys/EntityHitResult;",
-            "getManyEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;FLnet/minecraft/world/level/ClipContext$Block;Z)Ljava/util/Collection;"}, require = 1,
+            //? if >=26 {
+            "getManyEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;FLnet/minecraft/world/level/ClipContext$Block;Z)Ljava/util/Collection;",
+            //?}
+            }, require = 1,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"))
     private static List<Entity> gunfeel$modelCandidates(Level level, Entity except, AABB area, Predicate<Entity> filter) {
         return ModelHits.candidates(level, except, level.getEntities(except, area, filter), area, filter);

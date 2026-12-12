@@ -90,7 +90,11 @@ public final class BulletFx {
         public double y(Object point) { return ((Vec3) point).y; }
         public double z(Object point) { return ((Vec3) point).z; }
         public int face(BlockHitResult hit) { return hit.getDirection().get3DDataValue(); }
+        //? if >=26 {
         public int nearest(double x, double y, double z) { return Direction.getApproximateNearest(x, y, z).get3DDataValue(); }
+        //?} else {
+        /*public int nearest(double x, double y, double z) { return Direction.getNearest(x, y, z).get3DDataValue(); }
+        *///?}
         public int nx(int face) { return Direction.from3DDataValue(face).getStepX(); }
         public int ny(int face) { return Direction.from3DDataValue(face).getStepY(); }
         public int nz(int face) { return Direction.from3DDataValue(face).getStepZ(); }
@@ -118,8 +122,10 @@ public final class BulletFx {
         }
         public Object particle(String name, Object state, BlockHitResult hit) {
             ParticleOptions o = BulletServer.particle(name, (BlockState) state);
+            //? if >=26 {
             if (o instanceof net.minecraft.core.particles.BlockParticleOption block)
                 o = new net.minecraft.core.particles.BlockParticleOption(block.getType(), block.getState(), hit.getBlockPos());
+            //?}
             return o;
         }
         public Object iron() { return net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(); }
@@ -138,8 +144,7 @@ public final class BulletFx {
             if (TestLog.client) TestLog.c(TestLog.shot(), "fx_particles", "block", state, "pos", hit.getBlockPos(),
                     "requested", emitted, "full", full, "at", p0, "hitAt", hitAt,
                     "texture", drawn != null ? RenderedMesh.texName(drawn.tri().tex())
-                            : net.minecraft.client.Minecraft.getInstance().getModelManager().getBlockStateModelSet()
-                                    .getParticleMaterial((BlockState) state, level, hit.getBlockPos()).sprite().contents().name());
+                            : particleSprite((BlockState) state, level, hit.getBlockPos()).contents().name());
         }
         public String family(String id, Object random) { return familyOf(id, (RandomSource) random); }
         public Object blockSound(Object state) { return ((BlockState) state).getSoundType().getHitSound(); }
@@ -167,7 +172,7 @@ public final class BulletFx {
     private static final class HitCrumb extends net.minecraft.client.particle.TerrainParticle {
         HitCrumb(ClientLevel level, Vec3 at, double vx, double vy, double vz, BlockState state, net.minecraft.core.BlockPos hit) {
             super(level, at.x, at.y, at.z, vx, vy, vz, state, hit);
-            setSprite(Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state, level, hit).sprite());
+            setSprite(particleSprite(state, level, hit));
         }
     }
 
@@ -181,7 +186,11 @@ public final class BulletFx {
         var probe = new net.minecraft.client.resources.sounds.SimpleSoundInstance(e, SoundSource.PLAYERS, 1F, 1F, RandomSource.create(seed), at.x, at.y, at.z);
         probe.resolve(sm);
         float fade = probe.getSound() == null ? 16F : Math.max(1, probe.getSound().getAttenuationDistance());
+        //? if >=26 {
         Vec3 ear = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        //?} else {
+        /*Vec3 ear = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        *///?}
         double[] p = PLACE;
         if (!BulletFxBase.placed(at.x, at.y, at.z, ear.x, ear.y, ear.z, range, fade, p)) return;
         // each copy at most 1, so each fades over `fade`
@@ -200,12 +209,23 @@ public final class BulletFx {
         return false;
     }
 
+    // a block's particle sprite (at its place when known; 1.21.1's DE knows only the state's)
+    private static net.minecraft.client.renderer.texture.TextureAtlasSprite particleSprite(BlockState state, @Nullable ClientLevel level,
+            net.minecraft.core.@Nullable BlockPos pos) {
+        //? if >=26 {
+        var models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+        return (level == null ? models.getParticleMaterial(state) : models.getParticleMaterial(state, level, pos)).sprite();
+        //?} else {
+        /*return com.hbm.backport.client.blockmodel.BlockStateModelSet.current().getParticleMaterial(state).sprite();
+        *///?}
+    }
+
     private static final java.util.Map<BlockState, Boolean> NO_TEXTURE = new java.util.IdentityHashMap<>();
 
     private static boolean noParticleTexture(BlockState state) {
         return NO_TEXTURE.computeIfAbsent(state, st -> {
             try {
-                var sprite = Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(st).sprite();
+                var sprite = particleSprite(st, null, null);
                 return sprite == null || sprite.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation());
             } catch (Exception e) {
                 return true;
