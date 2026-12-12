@@ -57,6 +57,8 @@ public final class BotModel {
     public static ModelPart split(ModelPart root, acup.gunfeel.ModelPoseCapture.Parts cubes) {
         Map<String, ModelPart> parts = new LinkedHashMap<>();
         parts.put("head", root.getChild("head"));
+        // 1.21.1's hat is the root's, beside the head (26.2's is the head's), and HumanoidModel takes it from the root
+        if (root.hasChild("hat")) parts.put("hat", root.getChild("hat"));
         parts.put("body", root.getChild("body"));
         parts.put("right_arm", limb(root.getChild("right_arm"), cubes, true, false));
         parts.put("left_arm", limb(root.getChild("left_arm"), cubes, true, true));

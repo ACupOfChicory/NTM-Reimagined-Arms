@@ -42,7 +42,7 @@ public final class GunFeelMod {
         // the GL-54 grenade launcher, the mod's first item of its own
         if (Feature.GL54.on()) {
             acup.gunfeel.gl54.Gl54Items.register(modBus);
-            //~ if (dist.isClient()) acup.gunfeel.gl54.Gl54Client.init(modBus);
+            if (dist.isClient()) acup.gunfeel.gl54.Gl54Client.init(modBus);
         }
         acup.gunfeel.gas.GasSetup.init(modBus, dist);
         // the hit marker and the damage indicator round the crosshair
@@ -104,8 +104,8 @@ public final class GunFeelMod {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.RegisterCommandsEvent.class,
                 e -> {
                     acup.gunfeel.smoke.SmokeCommand.register(e.getDispatcher());
-                    //~ acup.gunfeel.ai.AiCommand.register(e.getDispatcher());
-                    //~ acup.gunfeel.ai.imitation.ImitationCommand.register(e.getDispatcher());
+                    acup.gunfeel.ai.AiCommand.register(e.getDispatcher());
+                    acup.gunfeel.ai.imitation.ImitationCommand.register(e.getDispatcher());
                 });
         // a vanilla blast (TNT, a creeper, a bed) near players: their suppression scale (NTM's: MixinSuppressionBlast)
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class,
@@ -117,7 +117,7 @@ public final class GunFeelMod {
                     if (Feature.BULLETS.on()) BulletServer.tick();
                     //~ ServerSettingsPayload.tick(e.getServer());
                     if (Feature.BALANCE.on()) BalanceGuns.sync();
-                    //~ acup.gunfeel.ai.imitation.Imitation.tick(e.getServer());
+                    acup.gunfeel.ai.imitation.Imitation.tick(e.getServer());
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class,
                 e -> {
@@ -128,25 +128,25 @@ public final class GunFeelMod {
                         acup.gunfeel.ai.AiTerrain.tickLevel(level);
                         acup.gunfeel.ai.AiBots.tick(level);
                         acup.gunfeel.ai.AiDebug.tick(level);
-                        //~ acup.gunfeel.ai.imitation.FightRecorder.tick(level);
+                        acup.gunfeel.ai.imitation.FightRecorder.tick(level);
                     }
                 });
-        //~ acup.gunfeel.ai.AiEvents.register();
+        acup.gunfeel.ai.AiEvents.register();
         acup.gunfeel.ai.AiUnderFire.init();
         HeadDamage.register();
         acup.gunfeel.hitmarker.HitMarkers.register();
         DamageCap.register();
         BalanceLog.register();
         BalanceKit.register();
-        //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
-                //~ e -> acup.gunfeel.ai.imitation.Imitation.started(e.getServer()));
-        //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
-                //~ e -> acup.gunfeel.ai.imitation.Imitation.stopping());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
+                e -> acup.gunfeel.ai.imitation.Imitation.started(e.getServer()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
+                e -> acup.gunfeel.ai.imitation.Imitation.stopping());
         // the AI's tactical map: what it copied of a chunk goes with the chunk, comes back with it
-        //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class,
-                //~ e -> acup.gunfeel.ai.AiEvents.chunk(e.getLevel(), e.getChunk(), true));
-        //~ net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Unload.class,
-                //~ e -> acup.gunfeel.ai.AiEvents.chunk(e.getLevel(), e.getChunk(), false));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class,
+                e -> acup.gunfeel.ai.AiEvents.chunk(e.getLevel(), e.getChunk(), true));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Unload.class,
+                e -> acup.gunfeel.ai.AiEvents.chunk(e.getLevel(), e.getChunk(), false));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class,
                 e -> {
                     acup.gunfeel.ai.TacticalMap.forgetAll();
@@ -230,7 +230,7 @@ public final class GunFeelMod {
                 });
                 toClient(r, done, acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> {
-                            //~ if (Feature.GL54.on()) acup.gunfeel.gl54.PressSync.receive(p);
+                            if (Feature.GL54.on()) acup.gunfeel.gl54.PressSync.receive(p);
                         }));
                 acup.gunfeel.smoke.client.SmokeClientSetup.payloads(r);
                 acup.gunfeel.gas.GasSetup.payloads(r, true);
