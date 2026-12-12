@@ -4,26 +4,17 @@
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 ArmLayers.java	475	rewrite
-ArmorSuitsPort.java	20	as is
 Arms.java	339	rewrite
-BlockDump.java	94	as is
 ClickAim.java	58	as is
 GripCommand.java	98	as is
 GunAtWall.java	349	Identifier
-GunDump.java	83	as is
 GunWeight.java	105	Identifier
 GunshotRange.java	39	as is
-HurtNowPort.java	45	as is
-HurtsPort.java	70	as is
 InstantSwitch.java	77	as is
 LevelEntities.java	76	as is
-NtmGunHudPort.java	40	as is
-NtmGunsPort.java	25	as is
 PistolHold.java	149	as is
 PistolHoldReread.java	9	as is
 ProneClient.java	68	as is
-RoundNames.java	50	as is
-ServerTablesReload.java	10	as is
 TestLogClient.java	39	rewrite
 TraceClient.java	34	as is
 TraceHooks.java	21	as is
@@ -45,18 +36,14 @@ mixin/MixinClickAim.java	21	as is
 mixin/MixinGunshotRange.java	32	as is
 mixin/MixinHbmAnimationPayload.java	32	as is
 mixin/MixinHbmAnimations.java	51	as is
-mixin/MixinHbmVisual.java	23	as is
 mixin/MixinItemRenderWeaponBase.java	242	rewrite
 mixin/MixinLegoClient.java	26	rewrite
-mixin/MixinLegoSpread.java	27	as is
 mixin/MixinMuzzleFlash.java	43	rewrite
-mixin/MixinNuclearWear.java	39	as is
 mixin/mc/ClientInputAccess.java	17	rewrite
 mixin/mc/MixinHandBob.java	33	rewrite
 mixin/mc/MixinItemInHandRenderer.java	38	as is
 mixin/mc/MixinPunchyMovesEngine.java	72	rewrite
 mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
-mixin/mc/MixinVanillaBack.java	35	as is
 tacz/CrawlKey.java	87	as is
 tacz/CrawlPitch.java	29	as is
 tacz/LocalPlayerCrawl.java	105	as is
