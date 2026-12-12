@@ -106,6 +106,8 @@ public final class GunFeelMod {
         // golf: GL-54
 
         // ---- the client's (hotel)
+        // the water's effects (K3)
+        Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
 
         // ---- AI and the bots (charlie)
 

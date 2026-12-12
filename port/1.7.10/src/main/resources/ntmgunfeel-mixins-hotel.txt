@@ -23,3 +23,7 @@ early client TessellatorAccess
 late common MixinG3Inspect
 late common MixinGunConfigAnims
 late common MixinHoldAim
+# the spent casings (K3)
+early client EffectRendererAccess
+late client MixinCasingDraw
+late client MixinCasingSleep
