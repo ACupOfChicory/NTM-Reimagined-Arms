@@ -83,3 +83,17 @@ early client MixinSmokeGlass
 late client MixinGasAim
 late client MixinMiniNukeFx
 late client MixinMiniNukeTorex
+# fire (K4)
+early client MixinEntityFireLook
+early client MixinFireBlockChange
+early client MixinFireLight
+early client MixinFireLightSlice
+early client MixinLavaTrail
+early client MixinLivingLerp
+early client MixinOtherPlayerLerp
+late client MixinBulletLerp
+late client MixinFireAshes
+late client MixinFireBullet
+late client MixinFireCompose
+late client MixinFireFlame
+late client MixinFireLinger

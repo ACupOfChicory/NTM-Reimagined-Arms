@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL11;
 import acup.gunfeel.GunClock;
 import acup.gunfeel.Tracers;
 import acup.gunfeel.compat.Feature;
+import acup.gunfeel.fire.VoxelFire;
 import acup.gunfeel.host.render.Drawer;
 import acup.gunfeel.mixins.early.ActiveRenderInfoAccess;
 import net.minecraft.client.Minecraft;
@@ -103,6 +104,8 @@ public final class RenderFrame1710 {
         // the bullets (K3): flown a frame on, their streaks and holes queued before the port draws
         if (Feature.TRACERS.on() && !ShaderPacks.shadowPass()) Tracers.submit(camX, camY, camZ);
         PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
+        // fire (K4): its cubes with programs and buffers of their own; before the smoke, which hides them by their depth
+        VoxelFire.frame(camX, camY, camZ, partial, VIEW, PROJECTION);
         run(opaquePass);
     }
 
