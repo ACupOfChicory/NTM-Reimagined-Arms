@@ -47,6 +47,10 @@ public final class Wiring implements Ports {
 
         // ---- the client's (hotel): arms, HUD, render
 
+        // ---- AI and the bots (charlie)
+
+        // ---- hitboxes, armour models (delta)
+
     }
 
     /** The side Forge runs; without Forge (the tests) the server's. */

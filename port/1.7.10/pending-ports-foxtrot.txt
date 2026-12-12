@@ -9,9 +9,3 @@ acup.gunfeel.host.FinalShots
 acup.gunfeel.host.GunBalance
 acup.gunfeel.host.HurtNow
 acup.gunfeel.host.Hurts
-# AI and the bots
-acup.gunfeel.ai.AiBlockKindsBase$Staff
-acup.gunfeel.host.BodyControl
-acup.gunfeel.host.BotVoice
-acup.gunfeel.host.NtmGrenades
-acup.gunfeel.host.ShotLines
