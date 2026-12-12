@@ -12,7 +12,6 @@ BulletFx.java	382	Identifier
 BulletServer.java	444	rewrite
 CasingCull.java	74	rewrite
 CasingInstances.java	207	rewrite
-GuiShapes.java	70	rewrite
 LegacyBullets.java	57	as is
 RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderPort1211
 RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
