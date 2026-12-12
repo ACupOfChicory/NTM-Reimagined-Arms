@@ -40,6 +40,8 @@ public final class GunFeelMod {
         Prone.register();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
+        // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeNet.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
@@ -62,6 +64,7 @@ public final class GunFeelMod {
         Net.register(ModelPosePayload.KIND);
 
         // ---- fire, smoke, gas (alpha)
+        Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)

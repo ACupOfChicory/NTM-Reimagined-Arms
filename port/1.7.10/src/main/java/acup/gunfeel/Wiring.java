@@ -55,6 +55,12 @@ public final class Wiring implements Ports {
 
     }
 
+    // ---- fire, smoke, gas (alpha)
+    /** Which cells of a cloud are closed to smoke, read from its level ({@link acup.gunfeel.smoke.SmokeMask}). */
+    public static java.util.function.Function<acup.gunfeel.smoke.SmokeClouds.Cloud, acup.gunfeel.smoke.SmokeGrid.Mask> smokeWalls(net.minecraft.world.World level) {
+        return c -> acup.gunfeel.smoke.SmokeMask.of(level, c);
+    }
+
     /** The side Forge runs; without Forge (the tests) the server's. */
     static boolean client() {
         try {
