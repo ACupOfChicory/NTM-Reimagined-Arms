@@ -48,6 +48,8 @@ public final class Wiring implements Ports {
         // ---- the client's (hotel): arms, HUD, render
 
         // ---- AI and the bots (charlie)
+        // a mob's navigation, legs and look, its stance and turn (the mod's legs for an AI mob: ai.AiMoveControl)
+        put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
 
         // ---- hitboxes, armour models (delta)
 
