@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: fire cubes no longer land out of place on the frame right after a long
+  teleport.
+
 ## X2775
 
 - Fixed: the client now asks the server again for a smoke cloud whose copy drifted.

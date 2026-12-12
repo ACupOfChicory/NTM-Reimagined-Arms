@@ -153,10 +153,11 @@ final class CpuCubesSim {
      * cube and no snap).
      */
     boolean frame(float dt, float t, double cx, double cy, double cz, boolean out, Ground ground, Supplier<@Nullable Object> here) {
+        // the motion begun done first: the anchor moves every cube, which the cubes' thread may still be stepping
+        await();
         // the anchor kept within 512 blocks of the camera (floats exact to a hundredth of a pixel there)
         if (Math.abs(cx - cubes.ax) > 512 || Math.abs(cy - cubes.ay) > 512 || Math.abs(cz - cubes.az) > 512)
             cubes.anchor(Math.floor(cx), Math.floor(cy), Math.floor(cz));
-        await();
         if (!stepped) {
             ground.set(cubes, here.get());
             cubes.step(dt, t);

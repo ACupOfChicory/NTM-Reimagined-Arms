@@ -20,14 +20,16 @@ import net.minecraft.core.BlockPos;
  * their FireCubes alike (bit for bit), the same answers (spawned or not, fuel, killed, count) and the same cubes born
  * by ramp with the stand on (core's sim, the stand's flag given) — through spawns of every kind, sizes, kills, motion
  * begun on the cubes' thread with spawns before and after it, frames with none begun, the camera jumping (the anchor
- * moved, with no motion running: bugs.md) and clears. No level (no walls): the game's blocks are the version's, set by the same lines.
+ * moved, with or without a motion running) and clears. The old code moved the anchor before it waited for the motion
+ * (a race: a cube's shift could be lost, bugs.md); the new waits first, so in a jump's frame with a motion running the
+ * old is compared as waited for first (its sync, then its frame) — every other frame the old as it was. No level (no walls): the game's blocks are the version's, set by the same lines.
  */
 class CpuCubesSimSameTest {
     private static final int CAP = 600;
 
     @Test
     void theSameCubesFrameByFrame() throws Exception {
-        long spawned = 0, moved = 0;
+        long spawned = 0, moved = 0, raced = 0;
         boolean wasStand = OldCpuCubes.stand;
         OldCpuCubes.stand = true;
         try {
@@ -71,9 +73,7 @@ class CpuCubesSimSameTest {
                     cz += r.nextGaussian();
                     float dt = 0.01F + r.nextFloat() * 0.04F;
                     clock += dt;
-                    // a jump's frame begins no motion: the anchor moves before the frame waits for the cubes' thread (the
-                    // old code's too, bugs.md), so with a motion running the two would race, the old as the new
-                    int how = jump ? 0 : r.nextInt(4);
+                    int how = r.nextInt(4);
                     if (how > 0) {
                         // motion begun on the cubes' thread, spawns there before it and after (the stream's)
                         long bs = r.nextLong();
@@ -82,6 +82,11 @@ class CpuCubesSimSameTest {
                         neu.begin(dt, clock, null, before ? () -> spawnSome(neu, new Random(bs)) : null, after ? () -> spawnSome(neu, new Random(bs + 1)) : null);
                         stand.begin(dt, clock, null, before ? () -> spawnSome(stand, new Random(bs)) : null, after ? () -> spawnSome(stand, new Random(bs + 1)) : null,
                                 CpuCubes.GROUND);
+                        // a jump with a motion running: the old moved the anchor racing the cubes' thread; waited for first
+                        if (jump) {
+                            old.sync();
+                            if (old.count() > 0) raced++;
+                        }
                         assertEquals(FireCubeSim.Batch.NONE, old.frame(dt, clock, cx, cy, cz, 0, 0, 1, false));
                         assertEquals(FireCubeSim.Batch.NONE, neu.frame(dt, clock, cx, cy, cz, 0, 0, 1, false));
                     } else {
@@ -113,6 +118,7 @@ class CpuCubesSimSameTest {
             OldCpuCubes.stand = wasStand;
         }
         assertTrue(spawned > 2000 && moved > 50_000, "spawned " + spawned + ", cube-frames " + moved);
+        assertTrue(raced >= 3, "jumps with a motion running over cubes: " + raced);
     }
 
     private static long[] minus(long[] a, long[] b) {
