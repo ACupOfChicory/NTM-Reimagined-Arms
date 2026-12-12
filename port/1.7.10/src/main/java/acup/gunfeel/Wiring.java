@@ -41,6 +41,8 @@ public final class Wiring implements Ports {
         put(EntityTypeTable.class, new EntityTypeNames());
         put(Worlds.Port.class, new WorldsPort());
         put(EntityViews.class, (EntityViews) LevelEntities::ofServer);
+        put(TestLog.Printer.class, new TestLogPrint());
+        put(ReaimTimes.Reload.class, new ServerTablesReload());
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render
