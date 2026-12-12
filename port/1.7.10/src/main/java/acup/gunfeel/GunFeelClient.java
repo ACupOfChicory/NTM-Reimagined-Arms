@@ -5,10 +5,13 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 
 import acup.gunfeel.compat.Feature;
+import acup.gunfeel.water.WaterEvents;
+import acup.gunfeel.water.WaterFx;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -18,6 +21,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 
 /** Client-side state and events (26.2: GunFeel.init); loaded only on the client ({@link GunFeelMod}). */
 public final class GunFeelClient {
@@ -35,7 +40,12 @@ public final class GunFeelClient {
 
     static void init() {
         Config.poll();
-        FMLCommonHandler.instance().bus().register(new GunFeelClient());
+        GunFeelClient events = new GunFeelClient();
+        FMLCommonHandler.instance().bus().register(events);
+        MinecraftForge.EVENT_BUS.register(events);
+        // the water's effects (K3)
+        WaterFx.init();
+        WaterEvents.listenBlasts(WaterFx::blastAt);
     }
 
     /** once a frame before the world is drawn (26.2: RenderFrameEvent.Pre) */
@@ -56,12 +66,35 @@ public final class GunFeelClient {
         if (now != world) {
             world = now;
             GunAtWall.reset();
+            // the spent casings (K3)
+            CasingInstances.leave();
+            if (now != null && Feature.CASINGS.on()) CasingInstances.wire();
         }
         WalkSprint.tick();
+        // the water's effects (K3); another world is its own to see
+        if (Feature.TRACERS.on()) WaterFx.clientTick();
+    }
+
+    /** a round that comes into sight under water (26.2: EntityJoinLevelEvent) */
+    @SubscribeEvent
+    public void joined(EntityJoinWorldEvent e) {
+        if (e.world.isRemote && Feature.TRACERS.on()) WaterFx.joined(e.world, e.entity);
     }
 
     public static boolean isGun(@Nullable ItemStack stack) {
         return stack != null && stack.getItem() instanceof ItemGunBaseNT;
+    }
+
+    /**
+     * The use key is one of NTM's gun keys and a gun is held: the press is the gun's, not the block's it looks at
+     * (MixinGunUseKey).
+     */
+    public static boolean useKeyIsTheGuns() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!Feature.HOLD_AIM.on() || mc.thePlayer == null || !isGun(mc.thePlayer.getHeldItem())) return false;
+        int use = mc.gameSettings.keyBindUseItem.getKeyCode();
+        return use == HbmKeybinds.gunPrimaryKey.getKeyCode() || use == HbmKeybinds.gunSecondaryKey.getKeyCode()
+                || use == HbmKeybinds.gunTertiaryKey.getKeyCode() || use == HbmKeybinds.reloadKey.getKeyCode();
     }
 
     /** the settings of the gun in hand, the common ones with none */

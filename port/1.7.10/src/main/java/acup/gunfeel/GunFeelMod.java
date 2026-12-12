@@ -4,6 +4,9 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.compat.CompatClient;
+import acup.gunfeel.compat.CompatRange;
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
@@ -64,10 +67,16 @@ public final class GunFeelMod {
         ModelHitEvents.register();
         payloads();
         Net.init();
+        CompatRange.init();
+        TraceHooks.register(event.getSide().isClient());
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            // the prone key, the NTM warning, /gunfeel (hotel, the hands)
+            if (Feature.PRONE.on()) ProneClient.registerClient();
+            CompatClient.init();
+            GripCommand.register();
         }
     }
 
@@ -97,6 +106,8 @@ public final class GunFeelMod {
         // golf: GL-54
 
         // ---- the client's (hotel)
+        // the water's effects (K3)
+        Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
 
         // ---- AI and the bots (charlie)
         Net.register(acup.gunfeel.ai.AiPose.KIND);

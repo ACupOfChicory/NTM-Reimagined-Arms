@@ -2,6 +2,28 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+mixin/MixinItemGunBaseNT.java	base	the shot in the future: NTM 1.7.10 stamps a gun's last shot with the real time, not with the world's, so a new world leaves none behind; the recoil half of this mixin is the camera's recoil (NTM applies it in ModEventHandlerClient here, not in the gun)
+SpawnLerp.java, mixin/mc/MixinSpawnLerp.java, mixin/mc/VanillateEntityAccess.java	base	RenderManager.renderEntityStatic sets a just-added entity's previous position itself, and there is no Flywheel (CrankShaft's Vanillate) to draw past it
+GpuInstancerModel.java, GpuPoseAccess.java, VanillatePose.java, mixin/MixinGpuEntityGeometry.java, mixin/mc/MixinGpuInstancerModel.java, mixin/mc/MixinGpuPoseShadow.java	base	the poses of mobs that Flywheel and Vanillate draw on the GPU: neither is on 1.7.10, every mob is drawn by its own model
+mixin/mc/MixinFlywheelFrame.java	base	a measure of Flywheel's frame (Perf): there is no Flywheel on 1.7.10
+mixin/mc/MixinSodiumRebuilds.java	base	a stand's count of the sections 26.2's Sodium builds again, nothing in the game: 1.7.10 has no such Sodium (Angelica's renderer has classes of its own)
+ModRegistrar.java	base	the mod's namespace in NTM's registrar (NeoForgeRegistrar): 1.7.10's items are registered with Forge's GameRegistry, no one subscribes
+McApi.java	base	the names that differ between 26.2 and 1.21.1 in one source: this port's code calls 1.7.10's own
+mixin/MixinSpectatorHud.java, MixinSpectatorKeys.java, MixinSpectatorGun.java, SpectatorGuns.java	spectator	1.7.10 has no spectator mode
+mixin/mc/MixinAlexPostEffects.java, MixinAlexRenderSetup.java	compat	for the Citadel port Alex's mods use on 26.2
+compat/PunchyCompat.java, compat/PunchyMovesCompat.java, mixin/mc/MixinPunchyMovesEngine.java	compat	Punchy is not on 1.7.10
+mixin/mc/MixinDeltaTimer.java, mixin/mc/MixinTracePartialTick.java	trace	the trace's fixed step and frozen mobs of 26.2's stands; the trace itself (TraceHooks) is there
+mixin/MixinClientRegistry.java	hud	NTM 1.7.10 has no such class: a gun's HUD and crosshair are drawn in ItemGunBaseNT.renderHUD
+mixin/mc/MixinHandBob.java	walkSway	NTM 1.7.10 bobs its gun itself: that bob is left out in MixinItemRenderWeaponBase; the game's bob of the hands is there only when a mod draws the gun in the vanilla hand
+GunFeel.java (onRenderHand)	hideOffhand	1.7.10 has no off hand
+compat/HbmMixinPlugin.java, HbmMixinErrors.java, MixinProbe.java, ApiProbe.java	compat	the check of every mixin against an NTM other than the tested one: such an NTM is warned of on the title screen, nothing is turned off for it
+ArmLayers.java	arms	on 1.7.10 only the chestplate sits on an arm and is drawn; other mods' layers do not exist there
+mixin/MixinHbmVisual.java	casings	the casings NTM draws with Flywheel: there is no Flywheel on 1.7.10, NTM draws every casing itself
+mixin/CasingInstanceAccess.java	casings	NTM 1.7.10 has no record of a casing apart from its particle: CasingBody, mixed into the particle (MixinCasingDraw), tells its config
+water/WaterParticle.java	water	a bubble that pops has no frames and no sound of its own in 1.7.10: the bubble swells and goes, in silence
+water/WaterLevelView.java	water	1.7.10 has no sound of a fast splash (entity.player.splash.high_speed): the player's splash, lower
+water/WaterEvents.java	water	NTM 1.7.10's bullets do not move by themselves on the client: no events of a client's bullet (fire, tick), only the tracers' (WaterFx.tracerEvent, tracerTick); listeners get core's LiquidEvents.Hit, there is no event in the game's types
+water/WaterParticle.java	stands	the stand's log of one particle's frames (watchKind, WATCH)
 
 # golf: beams
 BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light

@@ -30,6 +30,8 @@ public final class ServerSettingsClient {
     private static void leave() {
         ServerSettings.useRemote(null);
         CompatClient.leave();
+        ArmLayers.leave();
+        ProneClient.leave();
         if (TestLog.client) TestLog.c(-1, "settings", "source", "own", "why", "left");
     }
 
