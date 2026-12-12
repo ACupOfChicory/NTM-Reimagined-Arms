@@ -2,11 +2,13 @@ package acup.gunfeel.ammo.client;
 
 import acup.gunfeel.ammo.RubberPayload;
 import acup.gunfeel.ammo.RubberRule;
+//? if >=26 {
 import acup.gunfeel.mixin.mc.ClientInputAccess;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
+//?}
+import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -48,6 +50,22 @@ public final class RubberClient {
 
     private static void input(MovementInputUpdateEvent e) {
         if (left <= 0) return;
+        //? if <26 {
+        /*// 1.21.1: the input's keys and impulses are its public fields (worked out from the keys before this event)
+        var in = e.getInput();
+        boolean[] s = RubberRule.swapped(in.up, in.down, in.left, in.right, in.jumping, in.shiftKeyDown);
+        boolean riding = e.getEntity().isPassenger();
+        in.up = s[0];
+        in.down = s[1];
+        in.left = s[2];
+        in.right = s[3];
+        if (!riding) {
+            in.jumping = s[4];
+            in.shiftKeyDown = s[5];
+        }
+        in.leftImpulse = -in.leftImpulse;
+        in.forwardImpulse = -in.forwardImpulse;
+        *///?} else {
         ClientInput in = e.getInput();
         Input k = in.keyPresses;
         boolean[] s = RubberRule.swapped(k.forward(), k.backward(), k.left(), k.right(), k.jump(), k.shift());
@@ -57,5 +75,6 @@ public final class RubberClient {
         ClientInputAccess a = (ClientInputAccess) in;
         Vec2 v = a.gunfeel$moveVector();
         a.gunfeel$setMoveVector(new Vec2(-v.x, -v.y));
+        //?}
     }
 }
