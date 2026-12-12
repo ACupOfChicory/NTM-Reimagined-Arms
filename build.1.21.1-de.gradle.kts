@@ -331,6 +331,8 @@ sourceSets.test {
 tasks.test {
     useJUnitPlatform()
     systemProperty("ntmgunfeel.root", root.path)
+    inputs.file(root.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
+    inputs.file(projectDir.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
     inputs.files(fileTree(projectDir) { include("pending-*.txt", "not-ported.txt") })
 }
 
