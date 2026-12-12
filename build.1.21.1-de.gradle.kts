@@ -94,7 +94,9 @@ run {
         .filter { it.isNotEmpty() && !it.startsWith("#") }
         .map { "acup/gunfeel/$it" }
         .toSet()
-    // pending-resources.txt: globs under src/main/resources/ (data/**)
+    // the shared data/ comes turned for 1.21.1 (data1211 below), never as Stonecutter copies it
+    val turnedData: File = layout.buildDirectory.dir("generated/data-1211").get().asFile
+    // pending-resources.txt: globs under src/main/resources/
     val pendingResources: List<String> = projectDir.resolve("pending-resources.txt").readLines()
         .map { it.substringBefore('\t').trim() }
         .filter { it.isNotEmpty() && !it.startsWith("#") }
@@ -105,9 +107,10 @@ run {
         }
         resources {
             exclude { e ->
-                !e.isDirectory && !e.file.startsWith(ownResources) && pendingResources.any {
-                    FileSystems.getDefault().getPathMatcher("glob:$it").matches(Paths.get(e.relativePath.pathString))
-                }
+                !e.isDirectory && !e.file.startsWith(ownResources) && !e.file.startsWith(turnedData) &&
+                    (e.relativePath.pathString.startsWith("data/") || pendingResources.any {
+                        FileSystems.getDefault().getPathMatcher("glob:$it").matches(Paths.get(e.relativePath.pathString))
+                    })
             }
         }
     }
@@ -178,6 +181,85 @@ val itemModels = tasks.register("itemModels") {
     }
 }
 sourceSets.main { resources.srcDir(itemModels) }
+
+// 26.2's data (src/main/resources/data: the recipes, tags, the poisoned biome) as 1.21.1 and DE read it, turned here
+// rather than kept twice. What differs: a custom ingredient's type is "type" on 1.21.1, "neoforge:ingredient_type" on
+// 26.2; 26.2's components ingredient may ask for a component missing ("!hbm:fluid_content": {}, the empty gas tank),
+// 1.21.1's cannot: it is no components at all and strict, as DE's own t51_plate has it; a biome's colours are numbers,
+// its sky in effects, not in 26.2's attributes, its fog and water fog said (vanilla's), carvers a map. Strings for
+// items and tags, results by "id", the conditions, the tags: the same on both. Anything else of 26.2's it does not know
+// (another attribute, a components ingredient both with and without components) fails the build, not the game.
+// -PrecipeCheck on runServer reads every recipe of it by 1.21.1's codec (RecipeReadCheck).
+val data1211 = tasks.register("data1211") {
+    val src = root.resolve("src/main/resources/data")
+    val out = layout.buildDirectory.dir("generated/data-1211")
+    inputs.dir(src)
+    outputs.dir(out)
+    doLast {
+        val dir = out.get().asFile
+        dir.deleteRecursively()
+        fun ingredients(where: String, o: Any?): Any? = when (o) {
+            is Map<*, *> -> {
+                val m = linkedMapOf<String, Any?>()
+                for ((k, v) in o) {
+                    k as String
+                    if (k == "neoforge:ingredient_type") check(o["type"] == null) { "$where: an ingredient with both types" }
+                    m[if (k == "neoforge:ingredient_type") "type" else k] = ingredients(where, v)
+                }
+                val components = m["components"]
+                if (m["type"] == "neoforge:components" && components is Map<*, *>) {
+                    val lacks = components.keys.count { (it as String).startsWith("!") }
+                    if (lacks > 0) {
+                        check(lacks == components.size) { "$where: a components ingredient with some components and without others: 1.21.1 cannot say it" }
+                        m["components"] = emptyMap<String, Any?>()
+                        m["strict"] = true
+                    }
+                }
+                m
+            }
+            is List<*> -> o.map { ingredients(where, it) }
+            else -> o
+        }
+        fun colour(where: String, v: Any?): Any? = when {
+            v is String && v.startsWith("#") -> v.removePrefix("#").toInt(16)
+            v is Number -> v
+            else -> error("$where: a colour $v")
+        }
+        fun biome(where: String, b: Map<*, *>): Map<String, Any?> {
+            val m = linkedMapOf<String, Any?>()
+            for ((k, v) in b) m[k as String] = v
+            val effects = linkedMapOf<String, Any?>()
+            for ((k, v) in m["effects"] as Map<*, *>) effects[k as String] = if ((k as String).endsWith("_color")) colour(where, v) else v
+            for ((k, v) in (m.remove("attributes") as Map<*, *>?) ?: emptyMap<Any?, Any?>()) when (k) {
+                "minecraft:visual/sky_color" -> effects["sky_color"] = colour(where, v)
+                else -> error("$where: the attribute $k, which 1.21.1's biome has no field for")
+            }
+            check("sky_color" in effects) { "$where: no sky colour" }
+            effects.putIfAbsent("fog_color", 12638463)
+            effects.putIfAbsent("water_fog_color", 329011)
+            m["effects"] = effects
+            val carvers = m["carvers"]
+            if (carvers is List<*>) {
+                check(carvers.isEmpty()) { "$where: carvers as a list" }
+                m["carvers"] = emptyMap<String, Any?>()
+            }
+            return m
+        }
+        for (f in src.walkTopDown().filter { it.isFile }.sortedBy { it.path }) {
+            val rel = f.relativeTo(src).invariantSeparatorsPath
+            val target = dir.resolve("data/$rel")
+            target.parentFile.mkdirs()
+            if (!f.name.endsWith(".json")) {
+                f.copyTo(target)
+                continue
+            }
+            val json = groovy.json.JsonSlurper().parse(f)
+            val turned = if (Regex("[^/]+/worldgen/biome/.+").matches(rel)) biome(rel, json as Map<*, *>) else ingredients(rel, json)
+            target.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(turned)) + "\n")
+        }
+    }
+}
+sourceSets.main { resources.srcDir(data1211) }
 
 // src/ldlstub: LambDynamicLights' API as far as the fire's light uses it (FireLdlBehavior), compiled against only: never
 // in the jar nor in the dev runs' mod (in the game LDL's own; FireLdl looks for LDL first). As 26.2's (alpha 12-12)
@@ -293,6 +375,9 @@ neoForge {
             server()
             gameDirectory = root.resolve("run-1.21.1-de-server")
             programArgument("--nogui")
+            // -PrecipeCheck: the server reads each recipe of the mod by 1.21.1's codec (those a condition leaves out
+            // too), logs "recipe check: <n> read, <m> failed" with each failure, and stops (RecipeReadCheck)
+            if (providers.gradleProperty("recipeCheck").isPresent) systemProperty("ntmgunfeel.recipeCheck", "true")
             jvmArgument("-Xmx2G")
         }
     }
