@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import com.hbm.handler.HbmKeybinds;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 
@@ -62,6 +63,18 @@ public final class GunFeelClient {
 
     public static boolean isGun(@Nullable ItemStack stack) {
         return stack != null && stack.getItem() instanceof ItemGunBaseNT;
+    }
+
+    /**
+     * The use key is one of NTM's gun keys and a gun is held: the press is the gun's, not the block's it looks at
+     * (MixinGunUseKey).
+     */
+    public static boolean useKeyIsTheGuns() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!Feature.HOLD_AIM.on() || mc.thePlayer == null || !isGun(mc.thePlayer.getHeldItem())) return false;
+        int use = mc.gameSettings.keyBindUseItem.getKeyCode();
+        return use == HbmKeybinds.gunPrimaryKey.getKeyCode() || use == HbmKeybinds.gunSecondaryKey.getKeyCode()
+                || use == HbmKeybinds.gunTertiaryKey.getKeyCode() || use == HbmKeybinds.reloadKey.getKeyCode();
     }
 
     /** the settings of the gun in hand, the common ones with none */

@@ -4,6 +4,9 @@ import java.io.File;
 
 import org.apache.logging.log4j.LogManager;
 
+import acup.gunfeel.compat.CompatClient;
+import acup.gunfeel.compat.CompatRange;
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
 import acup.gunfeel.host.HostVersions;
 import cpw.mods.fml.common.Mod;
@@ -40,10 +43,16 @@ public final class GunFeelMod {
         Prone.register();
         payloads();
         Net.init();
+        CompatRange.init();
+        TraceHooks.register(event.getSide().isClient());
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
             GunFeelClient.init();
             Prone.registerClient();
+            // the prone key, the NTM warning, /gunfeel (hotel, the hands)
+            if (Feature.PRONE.on()) ProneClient.registerClient();
+            CompatClient.init();
+            GripCommand.register();
         }
     }
 

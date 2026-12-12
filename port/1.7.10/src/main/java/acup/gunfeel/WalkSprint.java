@@ -224,7 +224,8 @@ public final class WalkSprint {
 
         @Override
         public boolean movingSlowly() {
-            return player.isSneaking();
+            // 26.2's isMovingSlowly: crawling too
+            return player.isSneaking() || Prone.lying(player);
         }
 
         @Override

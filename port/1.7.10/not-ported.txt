@@ -2,3 +2,12 @@
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
+mixin/MixinSpectatorHud.java, MixinSpectatorKeys.java, MixinSpectatorGun.java, SpectatorGuns.java	spectator	1.7.10 has no spectator mode
+mixin/mc/MixinAlexPostEffects.java, MixinAlexRenderSetup.java	compat	for the Citadel port Alex's mods use on 26.2
+compat/PunchyCompat.java, compat/PunchyMovesCompat.java, mixin/mc/MixinPunchyMovesEngine.java	compat	Punchy is not on 1.7.10
+mixin/mc/MixinDeltaTimer.java, mixin/mc/MixinTracePartialTick.java	trace	the trace's fixed step and frozen mobs of 26.2's stands; the trace itself (TraceHooks) is there
+mixin/MixinClientRegistry.java	hud	NTM 1.7.10 has no such class: a gun's HUD and crosshair are drawn in ItemGunBaseNT.renderHUD
+mixin/mc/MixinHandBob.java	walkSway	NTM 1.7.10 bobs its gun itself: that bob is left out in MixinItemRenderWeaponBase; the game's bob of the hands is there only when a mod draws the gun in the vanilla hand
+GunFeel.java (onRenderHand)	hideOffhand	1.7.10 has no off hand
+compat/HbmMixinPlugin.java, HbmMixinErrors.java, MixinProbe.java, ApiProbe.java	compat	the check of every mixin against an NTM other than the tested one: such an NTM is warned of on the title screen, nothing is turned off for it
+ArmLayers.java	arms	on 1.7.10 only the chestplate sits on an arm and is drawn; other mods' layers do not exist there

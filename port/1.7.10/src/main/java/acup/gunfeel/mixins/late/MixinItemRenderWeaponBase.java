@@ -21,6 +21,7 @@ import acup.gunfeel.GunFeelClient;
 import acup.gunfeel.HandPass;
 import acup.gunfeel.HipPlace;
 import acup.gunfeel.WalkSprint;
+import acup.gunfeel.Wiring;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.IItemRenderer;
 
@@ -73,7 +74,9 @@ public abstract class MixinItemRenderWeaponBase {
     @ModifyExpressionValue(method = "setupTransformsAndRender", at = @At(value = "INVOKE",
             target = "Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;getTurnMagnitude(Lnet/minecraft/item/ItemStack;)F"))
     private float gunfeel$noLag(float original) {
-        return Config.enabled ? 0F : original;
+        if (!Config.enabled) return original;
+        Wiring.checks().weaponLag(0F);
+        return 0F;
     }
 
     // NTM's own walking bob is left out for a gun with walkSway on (1.7.10's turn by the fall speed, cameraPitch, stays)
