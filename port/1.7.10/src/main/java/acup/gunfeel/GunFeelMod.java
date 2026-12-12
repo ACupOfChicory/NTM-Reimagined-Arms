@@ -5,7 +5,9 @@ import java.io.File;
 import org.apache.logging.log4j.LogManager;
 
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
@@ -48,7 +50,11 @@ public final class GunFeelMod {
         Net.init();
         if (event.getSide().isClient()) {
             ServerSettingsClient.init();
+            GunFeelClient.init();
             Prone.registerClient();
+            // smoke, gas
+            SmokeClientSetup.init();
+            GasClient.init();
         }
     }
 

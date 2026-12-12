@@ -11,11 +11,13 @@ import acup.gunfeel.compat.PortVersions;
 import acup.gunfeel.host.BlockTable;
 import acup.gunfeel.host.EntityTypeTable;
 import acup.gunfeel.host.EntityViews;
+import acup.gunfeel.host.GamePause;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.host.ItemTable;
 import acup.gunfeel.host.NtmFeature;
 import acup.gunfeel.host.Ports;
 import acup.gunfeel.host.Worlds;
+import acup.gunfeel.host.render.RenderPort;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
 /**
@@ -46,7 +48,13 @@ public final class Wiring implements Ports {
         // ---- server side (golf): ballistics, damage, armour, AI, water, gas
 
         // ---- the client's (hotel): arms, HUD, render
-
+        put(MainHand.class, new GameMainHand());
+        if (client) {
+            put(RenderPort.class, RenderPortClient.port());
+            put(GunAnimState.class, new NtmAnimState());
+            put(GamePause.class, new ClientPause());
+            put(Config.Reread.class, new PistolHoldReread());
+        }
         // ---- AI and the bots (charlie)
 
         // ---- hitboxes, armour models (delta)
@@ -61,6 +69,18 @@ public final class Wiring implements Ports {
     /** Which cells of a cloud are closed to smoke, read from its level ({@link acup.gunfeel.smoke.SmokeMask}). */
     public static java.util.function.Function<acup.gunfeel.smoke.SmokeClouds.Cloud, acup.gunfeel.smoke.SmokeGrid.Mask> smokeWalls(net.minecraft.world.World level) {
         return c -> acup.gunfeel.smoke.SmokeMask.of(level, c);
+    }
+
+    // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept
+    private static volatile ClientChecks checks = ClientChecks.NONE;
+
+    /** The client's checks now: {@link ClientChecks#NONE} in the jar and on a dedicated server. */
+    public static ClientChecks checks() {
+        return checks;
+    }
+
+    static void checks(ClientChecks given) {
+        checks = java.util.Objects.requireNonNull(given);
     }
 
     /** The side Forge runs; without Forge (the tests) the server's. */
