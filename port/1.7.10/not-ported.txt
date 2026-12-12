@@ -29,6 +29,7 @@ water/WaterParticle.java	stands	the stand's log of one particle's frames (watchK
 BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
 
 # golf: blasts, spread, old bullets, hit marker
+BoxEdges.java	blasts	the quick outline of a creature's box for NTM's thermal sight: 1.7.10 has no voxel shapes, NTM draws the box's lines itself
 
 # golf: bullet shapes
 
