@@ -41,7 +41,9 @@
     "mc.KeyMappingAccess",
     "mc.MixinDeltaTimer",
     "mc.MixinTracePartialTick",
-    "mc.MixinFlywheelFrame"
+    "mc.MixinFlywheelFrame",
+    "MixinMuzzleFlash",
+    "MixinLegoClient"
   ],
   "injectors": {
     "defaultRequire": 1

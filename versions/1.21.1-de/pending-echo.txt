@@ -3,6 +3,3 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-GripCommand.java	98	as is
-mixin/MixinLegoClient.java	26	rewrite
-mixin/MixinMuzzleFlash.java	43	rewrite
