@@ -41,6 +41,7 @@ public final class HitboxCheck {
         HitboxCheck c = new HitboxCheck(server.worldServerForDimension(0));
         c.kept();
         c.sent();
+        c.report();
         for (String w : c.wrong) LOG.error("wrong: {}", w);
         if (!c.wrong.isEmpty()) throw new AssertionError(c.wrong.size() + " wrong");
     }
@@ -88,6 +89,26 @@ public final class HitboxCheck {
         } finally {
             e.setDead();
         }
+    }
+
+    // the client's report of its hits: the most there may be goes as packets a client may send (32 767 bytes)
+    private void report() {
+        List<acup.gunfeel.HitReport.Entry> entries = new ArrayList<>();
+        for (int i = 0; i < acup.gunfeel.HitReport.MAX_ENTRIES; i++) {
+            List<acup.gunfeel.HitReport.Claim> claims = new ArrayList<>();
+            for (int j = 0; j < acup.gunfeel.HitReport.MAX_CLAIMS; j++)
+                claims.add(new acup.gunfeel.HitReport.Claim(Integer.MAX_VALUE, 1F, new acup.gunfeel.Vec3d(1e7, 255, -1e7), (byte) 1));
+            entries.add(new acup.gunfeel.HitReport.Entry(Integer.MAX_VALUE, Float.POSITIVE_INFINITY, claims));
+        }
+        List<acup.gunfeel.HitReportPayload> packets = acup.gunfeel.HitReportPayload.of(entries);
+        int bullets = 0, largest = 0;
+        for (acup.gunfeel.HitReportPayload p : packets) {
+            bullets += p.entries().size();
+            largest = Math.max(largest, acup.gunfeel.HitReportPayload.size(p));
+        }
+        is("every bullet reported", acup.gunfeel.HitReport.MAX_ENTRIES, bullets);
+        is("more than one packet", true, packets.size() > 1);
+        is("a packet fits, " + largest + " bytes", true, largest <= 32_767 - 256);
     }
 
     private void sent() {
