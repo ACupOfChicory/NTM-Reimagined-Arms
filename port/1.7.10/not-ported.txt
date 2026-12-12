@@ -24,6 +24,9 @@ water/WaterParticle.java	water	a bubble that pops has no frames and no sound of 
 water/WaterLevelView.java	water	1.7.10 has no sound of a fast splash (entity.player.splash.high_speed): the player's splash, lower
 water/WaterEvents.java	water	NTM 1.7.10's bullets do not move by themselves on the client: no events of a client's bullet (fire, tick), only the tracers' (WaterFx.tracerEvent, tracerTick); listeners get core's LiquidEvents.Hit, there is no event in the game's types
 water/WaterParticle.java	stands	the stand's log of one particle's frames (watchKind, WATCH)
+SoundNoWait.java, mixin/mc/MixinSoundNoWait.java	hud	26.2's game waits for the sound thread to make a channel before each sound; 1.7.10's sound library (paulscode) only puts the order into its own thread's queue, so there is no wait to take away. The setting soundNoWait does nothing here
+mixin/MixinThermalEdges.java	hud	26.2's edges of every block shape under NTM's thermal sight cost frames; 1.7.10's NTM draws its few lines itself (RenderOverhead.renderThermalSight), there are no block shapes to walk
+RadialMenu.java: the blur under the "glass" look	hud	1.7.10's GUI has no blur of what is behind it; the look is drawn without it
 
 # golf: beams
 

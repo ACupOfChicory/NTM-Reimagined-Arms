@@ -16,6 +16,15 @@ public interface ClientChecks {
     default void armBranch(boolean right, String branch) {
     }
 
+    /** The corner HUD is being drawn (Hud). */
+    default void hudDrawn() {
+    }
+
+    /** A part of the HUD the measuring leaves out (HudPainter, RadialMenuEntries); 0: none. */
+    default int hudSkip() {
+        return 0;
+    }
+
     /** The gun's sway this frame (WeaponSway). */
     default void weaponSway(WeaponSwayMath.Turn turn, float aiming) {
     }

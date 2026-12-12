@@ -20,6 +20,7 @@ early client MixinGunUseKey
 early client MixinModelBipedPose
 early client MixinSprintStop
 early client TessellatorAccess
+late client MixinAimButton
 late common MixinG3Inspect
 late common MixinGunConfigAnims
 late common MixinHoldAim
@@ -27,3 +28,14 @@ late common MixinHoldAim
 early client EffectRendererAccess
 late client MixinCasingDraw
 late client MixinCasingSleep
+# the HUD, the menu, the shock (K6)
+early client MixinGuiIngameForge
+early client MixinMouseTurn
+early client MixinRubberInput
+early client MixinShockShake
+early client MixinSoundManager
+late client MixinGunHud
+late client MixinGunKeysRadial
+late client MixinGunKick
+late client MixinOverheatSmoke
+late common MixinDuplexShot
