@@ -33,6 +33,8 @@ public class ExplosiveDamageBase {
     public static Context current(){return CURRENT.get();}
     /** the bullet whose impact is being dealt now (an explosive bullet's blast comes with no bullet of its own), or null */
     public static Object bulletNow(){var c=CURRENT.get();return c==null?null:c.bullet;}
+    /** the impact (its hit) whose blast is under way, or null */
+    public static Object impactNow(){var c=CURRENT.get();return c==null?null:c.impact;}
     /** the creature the bullet whose impact is being dealt now struck, or null (a block, none) */
     public static Object struckNow(){return struckNow(ShotsPort.SHOTS);}
     static Object struckNow(ExplosiveShots shots){var c=CURRENT.get();return c!=null?shots.struck(c.impact):null;}

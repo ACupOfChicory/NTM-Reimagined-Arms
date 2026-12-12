@@ -93,6 +93,11 @@ public interface FinalShots {
         return 0;
     }
 
+    /** The bullet whose blast is under way struck {@code b} on its head (the model's head, by the impact's point). */
+    default boolean struckHead(Body b) {
+        return false;
+    }
+
     FinalShots MISSING = new FinalShots() {
         /** Client side (26.2: LivingEntity.level().isClientSide). */
         @Override public boolean client(Body b) { throw new UnsupportedOperationException("no FinalShots here"); }

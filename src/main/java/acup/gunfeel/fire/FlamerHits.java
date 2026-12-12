@@ -51,6 +51,17 @@ public final class FlamerHits {
         return e instanceof EntityBulletBaseMK4 b && fuel(b.config) >= 0;
     }
 
+    /** The Daybreaker's bullet: its blast is the scheme's on what it struck, its burning and puddles the pair's. */
+    public static boolean daybreaker(Object e) {
+        return e instanceof EntityBulletBaseMK4 b && (b.config == XFactoryFlamer.flame_daybreaker_diesel || b.config == XFactoryFlamer.flame_daybreaker_gas
+                || b.config == XFactoryFlamer.flame_daybreaker_napalm || b.config == XFactoryFlamer.flame_daybreaker_balefire);
+    }
+
+    /** A flamer pair's bullet: a hand flamer's stream or the Daybreaker's. */
+    public static boolean pairs(Object e) {
+        return stream(e) || daybreaker(e);
+    }
+
     // a bullet's way: where its stream starts, this tick's way the touches were tested on
     private static final class Way {
         Vec3 start, from, to;
@@ -128,7 +139,7 @@ public final class FlamerHits {
 
     /** NTM's lingering fire a stream's bullet let out (XFactoryFlamer.spawnFire): its pair's. */
     public static void puddle(Entity fire, EntityBulletBaseMK4 b) {
-        if (!(fire instanceof EntityFireLingering) || !stream(b)) return;
+        if (!(fire instanceof EntityFireLingering) || !pairs(b)) return;
         String pair = BalanceFinal.flamerPairOf(b);
         if (pair != null) PUDDLES.put(fire, new Owner(pair, b.getOwner() == null ? -1 : b.getOwner().getId()));
     }

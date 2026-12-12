@@ -126,8 +126,8 @@ public class BalanceFinalBase {
         List<String> bad = new ArrayList<>();
         var pairs = BalanceFinalRule.pairs(lines(), bad, true);
         for (String b : bad) LOGGER.warn("The balance's final pairs: a line not read: {}", b);
-        // the hand flamethrowers' stream (the plain one and Topaz) with each fuel: FlamerRule's (Daybreaker's blast: next)
-        for (String gun : new String[] {"flamer", "flamer_topaz"})
+        // the flamethrowers with each fuel: FlamerRule's (the hand ones' stream, Daybreaker's blast on what it struck)
+        for (String gun : new String[] {"flamer", "flamer_topaz", "flamer_daybreaker"})
             for (int f = 0; f < FlamerRule.AMMO.length; f++) pairs.putIfAbsent(gun + "." + FlamerRule.AMMO[f], FlamerRule.pair(gun, f));
         List<BalanceFinalRule.Pair> formula = new ArrayList<>(pairs.values());
         Map<String, BalanceFinalRule.Armor> sets = new HashMap<>();
@@ -480,17 +480,22 @@ public class BalanceFinalBase {
         if (againThisTick(target, source, reads)) return 0F;
         if (reads.logOn()) reads.logHit(target, source, h.pair().id(), h.pair().tier(), now.onHead(target));
         float scale = target.maxHealth() / (float) BalanceFinalRule.HP;
-        return h.projectile() * scale * range(target, source, h, reads) * share(source, reads) * stream(h, source, reads);
+        return h.projectile() * scale * range(target, source, h, reads) * share(source, reads) * stream(target, h, source, reads);
     }
 
     /**
      * a flamer's stream's share of its q: the fuel's stream share, more at the stream's centre, less at its edge
      * (FlamerScheme.share); 1 for any other pair
      */
-    static float stream(Hit h, Object source, FinalShots reads) {
+    static float stream(Body target, Hit h, Object source, FinalShots reads) {
         if (!FlamerRule.flamer(h.pair().gun())) return 1F;
         int fuel = FlamerRule.fuelOf(h.pair().ammo());
-        return (float) (FlamerRule.SHARES[fuel][0] * FlamerScheme.share(reads.direct(source)));
+        double s = FlamerRule.SHARES[fuel][0] * FlamerScheme.share(reads.direct(source));
+        if (!FlamerRule.DAYBREAKER.equals(h.pair().gun())) return (float) s;
+        // Daybreaker: its blast on the body it struck, the head x1.75 there (the owner's variant C), a hit's most
+        // HEAD_MOST of 20 HP (the model's)
+        if (reads.struckHead(target)) s *= FlamerRule.HEAD;
+        return (float) Math.min(s, FlamerRule.HEAD_MOST / Math.max(1e-9, h.projectile()));
     }
 
     static float range(Body target, Object source, Hit h, FinalShots reads) {
@@ -517,7 +522,7 @@ public class BalanceFinalBase {
         if (againThisTick(target, source, reads)) return 0F;
         boolean head = now.onHead(target);
         if (reads.logOn()) reads.logHit(target, source, h.pair().id(), h.pair().tier(), head);
-        float d = h.projectile() * range(target, source, h, reads) * share(source, reads) * stream(h, source, reads);
+        float d = h.projectile() * range(target, source, h, reads) * share(source, reads) * stream(target, h, source, reads);
         return head ? Math.min(d * now.headMultiplier(), reads.headCap() * (float) BalanceFinalRule.HP) : d;
     }
 

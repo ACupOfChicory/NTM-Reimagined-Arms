@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import acup.gunfeel.fire.FlamerHits;
 
-// a flamer's stream bullet hits a living thing (the server, before NTM's ignition and hurt): where on the stream it
+// a flamer pair's bullet (a hand flamer's stream, the Daybreaker's) hits a living thing (the server, before NTM's ignition and hurt): where on the stream it
 // was, the pair's burning left on it (FlamerHits)
 @Mixin(value = EntityBulletBaseMK4.class, remap = false)
 public abstract class MixinFlamerImpact {
@@ -19,6 +19,6 @@ public abstract class MixinFlamerImpact {
     private void gunfeel$streamHit(HitResult hit, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
         if (self.level().isClientSide() || !(hit instanceof EntityHitResult e) || !(e.getEntity() instanceof LivingEntity living)) return;
-        if (FlamerHits.stream(self)) FlamerHits.impact(self, living);
+        if (FlamerHits.pairs(self)) FlamerHits.impact(self, living);
     }
 }

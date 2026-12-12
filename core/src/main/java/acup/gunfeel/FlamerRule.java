@@ -29,6 +29,8 @@ public final class FlamerRule {
     static final double[][] SHARES = {{0.80, 0.20, 0}, {0.95, 0.05, 0}, {0.55, 0.45, 0}, {0.40, 0.50, 0.10}};
     /** The head's multiplier (the stream's own damage) and one hit's most there, HP of 20 (the model's 16). */
     public static final double HEAD = 1.75, HEAD_MOST = 16;
+    /** The flamethrower whose shot is a blast (its hit: on what it struck), not a stream. */
+    public static final String DAYBREAKER = "flamer_daybreaker";
 
     /** A flamethrower: its step over the fuel's, its ticks a shot, its magazine and reload (the model's GUNS). */
     record Gun(String name, int step, int delay, int mag, int reload, int projectiles) {

@@ -208,6 +208,11 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public double modifierAmount(Object modifier) { return ((net.minecraft.world.entity.ai.attributes.AttributeModifier) modifier).amount(); }
         @Override public void logBlastHit(acup.gunfeel.host.Body b, Object source, Object projectile, String id, double tier, boolean head) { BalanceLog.hit(living(b), (DamageSource) source, (Entity) projectile, id, tier, head); }
         @Override public double radResistance(acup.gunfeel.host.Body b) { return com.hbm.handler.HazmatRegistry.getResistance(living(b)); }
+        @Override public boolean struckHead(acup.gunfeel.host.Body b) {
+            if (!(ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult hit) || !(ExplosiveDamageBase.bulletNow() instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 bullet)) return false;
+            var h = HeadDamage.last(bullet, living(b), hit.getLocation());
+            return h != null && h.applied() && h.head();
+        }
     static String gunName0(net.minecraft.world.item.Item item) {
         String g = BalanceGuns.gunName(item);
         if (g != null) return g;
