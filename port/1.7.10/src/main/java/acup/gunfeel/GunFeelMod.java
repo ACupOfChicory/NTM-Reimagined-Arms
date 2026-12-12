@@ -116,6 +116,10 @@ public final class GunFeelMod {
         Net.register(acup.gunfeel.ai.AiPose.KIND);
         // (its sending to a player who starts to see a bot: an event, here till the part has a place of its own to start)
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new acup.gunfeel.ai.AiPose.Events());
+        // the AI's map and terrain layers with the levels' ticks, chunks and unloads (TickEvent is FML's bus)
+        acup.gunfeel.ai.AiLevelEvents levels = new acup.gunfeel.ai.AiLevelEvents();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(levels);
+        cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(levels);
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);

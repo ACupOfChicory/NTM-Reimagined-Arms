@@ -1,6 +1,5 @@
 # core's ports this port does not give yet (WiringTest): a full class name a line; gone from here once Wiring gives it
 # AI and the bots
-acup.gunfeel.ai.AiBlockKindsBase$Staff
 acup.gunfeel.host.BotVoice
 acup.gunfeel.host.NtmGrenades
 acup.gunfeel.host.ShotLines
