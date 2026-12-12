@@ -4,6 +4,7 @@ BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 o
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
 
 # golf: beams
+BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
 
 # golf: blasts, spread, old bullets, hit marker
 
