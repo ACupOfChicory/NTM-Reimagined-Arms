@@ -27,7 +27,7 @@ import acup.gunfeel.DamageMode;
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.EuphImmunity;
 import acup.gunfeel.EuphImmunityBase;
-import acup.gunfeel.FinalDamage;
+import acup.gunfeel.gas.GasAttach;
 import acup.gunfeel.host.ArmorSuits;
 import acup.gunfeel.host.HurtNow;
 import acup.gunfeel.host.Hurts;
@@ -211,23 +211,20 @@ public final class DamageCheck {
     // ---- the acid: half the armour's share gone
 
     private void acid() {
-        FinalDamage.Gas before = FinalDamage.gas;
-        FinalDamage.gas = new FinalDamage.Gas() {
-            @Override public boolean now() { return false; }
-            @Override public float corrosion(EntityLivingBase target) { return 0.5F; }
-        };
-        try {
-            near("NTM's bullet on a zombie in the acid", 10 - 10 * (1 - ZOMBIE) * 0.5, shot(zombie(), XFactory762mm.r762_sp, 10F, 1.0));
-            EntityZombie m = zombie();
-            near("the game's hurt on a zombie in the acid", 10 - 10 * (1 - ZOMBIE) * 0.5, lost(m, () -> m.attackEntityFrom(DamageSource.cactus, 10F)));
-            // iron: 15 points, 60% off; half of it 30%
-            Target p = player(Items.iron_boots, Items.iron_leggings, Items.iron_chestplate, Items.iron_helmet);
-            near("the game's hurt on a player's iron in the acid", taken(p) * 0.7, lost(p, () -> p.attackEntityFrom(DamageSource.cactus, 10F)));
-        } finally {
-            FinalDamage.gas = before;
-        }
-        Target p = player(Items.iron_boots, Items.iron_leggings, Items.iron_chestplate, Items.iron_helmet);
-        near("the same with no acid", taken(p) * 0.4, lost(p, () -> p.attackEntityFrom(DamageSource.cactus, 10F)));
+        near("NTM's bullet on a zombie in the acid", 10 - 10 * (1 - ZOMBIE) * 0.5, shot(corroded(zombie()), XFactory762mm.r762_sp, 10F, 1.0));
+        EntityZombie m = corroded(zombie());
+        near("the game's hurt on a zombie in the acid", 10 - 10 * (1 - ZOMBIE) * 0.5, lost(m, () -> m.attackEntityFrom(DamageSource.cactus, 10F)));
+        // iron: 15 points, 60% off; half of it 30%
+        Target p = corroded(player(Items.iron_boots, Items.iron_leggings, Items.iron_chestplate, Items.iron_helmet));
+        near("the game's hurt on a player's iron in the acid", taken(p) * 0.7, lost(p, () -> p.attackEntityFrom(DamageSource.cactus, 10F)));
+        Target dry = player(Items.iron_boots, Items.iron_leggings, Items.iron_chestplate, Items.iron_helmet);
+        near("the same with no acid", taken(dry) * 0.4, lost(dry, () -> dry.attackEntityFrom(DamageSource.cactus, 10F)));
+    }
+
+    /** {@code e} with half its armour eaten by the acid gas */
+    private static <T extends EntityLivingBase> T corroded(T e) {
+        GasAttach.state(e).k = 0.5F;
+        return e;
     }
 
     /** what NTM's own resistance of the set leaves of 10 for the points */

@@ -3,6 +3,7 @@ package acup.gunfeel.render;
 import java.nio.FloatBuffer;
 
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import acup.gunfeel.GunClock;
@@ -29,6 +30,40 @@ public final class RenderFrame1710 {
 
     private RenderFrame1710() {
     }
+
+    // ---- the smoke: passes of its own over raw OpenGL, after the port's drawing at the same place
+    /** a pass at a place of the frame: the level's view (the camera at 0) and projection, the camera, the partial tick */
+    public interface Pass {
+        void draw(Matrix4fc view, Matrix4fc projection, double x, double y, double z, float partial);
+    }
+
+    private static final Pass NONE = (view, projection, x, y, z, part) -> {
+    };
+    private static Pass opaquePass = NONE, lastPass = NONE;
+
+    /** the version's own passes after {@link #opaque} and {@link #last}; not in a pack's shadow map */
+    public static void pass(Pass opaque, Pass last) {
+        opaquePass = opaque;
+        lastPass = last;
+    }
+
+    private static void run(Pass pass) {
+        if (!ShaderPacks.shadowPass()) pass.draw(VIEW, PROJECTION, camX, camY, camZ, partial);
+    }
+
+    /** the camera of the last frame */
+    public static double camX() {
+        return camX;
+    }
+
+    public static double camY() {
+        return camY;
+    }
+
+    public static double camZ() {
+        return camZ;
+    }
+    // ----
 
     /** the world is about to be drawn */
     public static void start(float partialTick) {
@@ -57,12 +92,16 @@ public final class RenderFrame1710 {
 
     /** the solid world and the mobs are drawn, the cracks of blocks, particles, rain and water are not */
     public static void opaque() {
-        if (camera()) PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
+        if (!camera()) return;
+        PORT.opaque(camX, camY, camZ, GunClock.nanos(), VIEW);
+        run(opaquePass);
     }
 
     /** water, glass and clouds are drawn; a shader pack has not ended its frame yet */
     public static void last() {
-        if (camera()) PORT.last(camX, camY, camZ, VIEW);
+        if (!camera()) return;
+        PORT.last(camX, camY, camZ, VIEW);
+        run(lastPass);
     }
 
     /** from a renderer of the game's in the world: queued for {@code intent}; nothing in a pack's shadow map */

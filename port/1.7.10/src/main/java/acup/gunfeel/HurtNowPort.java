@@ -4,6 +4,8 @@ import org.jspecify.annotations.Nullable;
 
 import com.hbm.util.DamageResistanceHandler;
 
+import acup.gunfeel.gas.GasServer;
+import acup.gunfeel.gas.GasServerBase;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.HurtNow;
 import acup.gunfeel.host.NtmGuns;
@@ -17,7 +19,7 @@ final class HurtNowPort implements HurtNow {
         static final NtmGuns GUNS = CoreServices.load(NtmGuns.class, NtmGuns.NONE);
     }
 
-    @Override public boolean gas() { return FinalDamage.gasNow(); }
+    @Override public boolean gas() { return GasServerBase.gasNow(); }
 
     @Override
     public int reach(Object hurt) {
@@ -31,7 +33,7 @@ final class HurtNowPort implements HurtNow {
     }
 
     @Override public boolean onHead(Body b) { return HeadDamage.onHead((EntityLivingBase) EntityBody.entity(b)); }
-    @Override public float corrosion(Body b) { return FinalDamage.corrosion((EntityLivingBase) EntityBody.entity(b)); }
+    @Override public float corrosion(Body b) { return GasServer.corrosion((EntityLivingBase) EntityBody.entity(b)); }
 
     @Override
     public float @Nullable [] floorExtra(Object hurt, boolean blast) {

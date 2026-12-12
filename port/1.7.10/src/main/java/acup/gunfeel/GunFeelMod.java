@@ -8,7 +8,9 @@ import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.CompatRange;
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.host.HostVersions;
+import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -48,16 +50,13 @@ public final class GunFeelMod {
         // golf: beams
 
         // golf: blasts, spread, old bullets, hit marker
+        SuppressionServer.register();
 
         // golf: bullet shapes
 
         // golf: ammunition, recipes
 
         // golf: water
-
-        // golf: fire
-
-        // golf: gas, smoke
 
         // golf: heat, nuclear, shock
 
@@ -74,6 +73,9 @@ public final class GunFeelMod {
         BalanceKit.register();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
+        // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeNet.register();
+        acup.gunfeel.gas.GasSetup.register();
         payloads();
         Net.init();
         if (event.getSide().isClient()) {
@@ -85,6 +87,9 @@ public final class GunFeelMod {
             if (Feature.PRONE.on()) ProneClient.registerClient();
             CompatClient.init();
             GripCommand.register();
+            // smoke, gas
+            SmokeClientSetup.init();
+            GasClient.init();
         }
     }
 
@@ -106,16 +111,13 @@ public final class GunFeelMod {
         // golf: beams
 
         // golf: blasts, spread, old bullets, hit marker
+        Net.register(ImpactHolePayload.KIND, SuppressionBlastPayload.KIND);
 
         // golf: bullet shapes
 
         // golf: ammunition, recipes
 
         // golf: water
-
-        // golf: fire
-
-        // golf: gas, smoke
 
         // golf: heat, nuclear, shock
 
@@ -134,6 +136,8 @@ public final class GunFeelMod {
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
 
         // ---- fire, smoke, gas (alpha)
+        Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
+        Net.register(acup.gunfeel.gas.GasPayloads.kinds());
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
@@ -152,6 +156,7 @@ public final class GunFeelMod {
         // ---- AI and the bots (charlie)
 
         // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeCommand.register(event);
     }
 
     // dev runs (runServer): the file "checks" in the run folder names the checks to run once the server is up (classes of

@@ -107,6 +107,11 @@ public final class SceneDepth {
         GunFeel.LOGGER.warn("The world's depth cannot be copied here ({}); what needs it is drawn without", why);
     }
 
+    /** the framebuffer of the copy, with no colour: to draw into the copy's depth (the smoke; 0 without a copy) */
+    public int framebuffer() {
+        return fbo;
+    }
+
     /** the texture let go; made again by the next copy */
     public void release() {
         if (fbo != 0) GL30.glDeleteFramebuffers(fbo);

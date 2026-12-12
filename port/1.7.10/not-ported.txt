@@ -31,6 +31,7 @@ water/WaterParticle.java	stands	the stand's log of one particle's frames (watchK
 BeamLasers.java	bullets	the beam of gun_missile_launcher_laser (XFactoryRocket.laser), which 26.2's NTM has not, meets glass as bullets do: its damage is subatomic and it goes off where it hits, it is not one of the beams of light
 
 # golf: blasts, spread, old bullets, hit marker
+BoxEdges.java	blasts	the quick outline of a creature's box for NTM's thermal sight: 1.7.10 has no voxel shapes, NTM draws the box's lines itself
 
 # golf: bullet shapes
 
@@ -62,3 +63,12 @@ mixin/MixinMobObjModelHits.java	hitbox	26.2 NTM's Flywheel visual of an OBJ mob 
 mixin/mc/MixinEntityModelBox.java	hitbox	26.2 getBoundingBox() is a method; 1.7.10's boundingBox is a field read by NTM's bullet, wrapped where it reads it (MixinProjectileModelQuery)
 mixin/mc/MixinParticleStandFlywheel.java	hitbox	times Flywheel's frame for the particle stand; 1.7.10 has no Flywheel
 mixin/mc/MixinSkinLayerVisualizer.java	hitbox	Flywheel's visualizer registry for 3D Skin Layers; 1.7.10 has neither
+gas/GasPoison.java	gas	the poisoned biome: a cell the mustard turned is not painted, its plants do not wither, and its random tick and bone meal (mixin/mc/MixinPoisonTick, the BonemealEvent) are left as they are; 1.7.10 has no biome of ours to paint with. The ground's sums run as on 26.2
+gas/GasServer.java	gas	the darkness of a strong dose: 1.7.10 has no such effect, only the nausea is given. The phosgene's smell is told in the chat (no line over the hotbar)
+gas/GasGrenades.java	gas	the burst of a GL-54 grenade's bullet by its hit is the GL-54's to call (G7), with core's GasGrenadesBase.burst
+gas/WpSmoke.java	gas	the white phosphorus shells' flash is sent within 250 blocks, as on 26.2, but a 1.7.10 client draws it only within 16
+mixin/MixinFlamerGas.java	gas	waits for FireBulletFlight (the fire's flight, K4)
+mixin/MixinRadonTomb.java	gas	waits for EuphImmunity (balance, F2)
+smoke/client/SmokeRender.java	smoke	the fold of the transparency chain's layers (smoke_fold.fsh, smoke_alpha.fsh) and the composites into its targets (smoke_composite.fsh with CHAIN_MAIN, CHAIN_GLASS): 1.7.10 has no Fabulous graphics
+smoke/client/SmokeSlices.java	smoke	smoke behind glass and water is drawn over them: they write no depth on 1.7.10 (the volume draws them again into a copy of the depth, the slices do not)
+mixin/MixinMiniNukeTorex.java	nuke	NTM 1.7.10's torex is another simulation (always of scale 1.5, drawn scaled): the small cloud runs by a copy of 26.2's (nuke/client/MiniTorex), and starts anew for a player who comes to it late (no birth time is sent)

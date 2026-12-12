@@ -16,7 +16,7 @@ public final class ShaderPacks {
     }
 
     /** asked once a second */
-    static boolean inUse() {
+    public static boolean inUse() {
         long now = System.nanoTime();
         if (looked && (api == null || now - next < 0)) return pack;
         next = now + EVERY;

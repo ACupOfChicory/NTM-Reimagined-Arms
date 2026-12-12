@@ -1,8 +1,7 @@
 package acup.gunfeel;
 
-import org.jspecify.annotations.Nullable;
-
 import acup.gunfeel.gas.GasModel;
+import acup.gunfeel.gas.GasServer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.DamageSource;
 
@@ -20,34 +19,13 @@ import net.minecraft.util.DamageSource;
  * armour too, which has no points to cut.
  */
 public final class FinalDamage {
-    /** what the gas tells the damage; set by the gas's part, none until then */
-    public interface Gas {
-        /** the hurt under way is the gas's (26.2: GasServer.gasNow) */
-        boolean now();
-
-        /** the acid's corrosion K of its armour (26.2: GasServer.corrosion) */
-        float corrosion(EntityLivingBase target);
-    }
-
-    public static volatile @Nullable Gas gas;
-
     private FinalDamage() {
-    }
-
-    static boolean gasNow() {
-        Gas g = gas;
-        return g != null && g.now();
-    }
-
-    static float corrosion(EntityLivingBase target) {
-        Gas g = gas;
-        return g == null ? 0F : g.corrosion(target);
     }
 
     /** what is left of {@code before} once armour that left {@code after} of it has been eaten by the acid */
     public static float armor(EntityLivingBase target, float before, float after) {
         if (!(before > after) || target.worldObj.isRemote) return after;
-        float k = corrosion(target);
+        float k = GasServer.corrosion(target);
         return k > 0F ? before - GasModel.corrode(before - after, k) : after;
     }
 
