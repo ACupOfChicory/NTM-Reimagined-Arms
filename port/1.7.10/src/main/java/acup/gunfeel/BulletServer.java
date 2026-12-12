@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import com.hbm.blocks.generic.BlockModDoor;
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
@@ -294,7 +295,8 @@ public final class BulletServer {
             World level = (World) world;
             Block b = BlockStates.block(state);
             if (kind == BlockTable.DOOR) {
-                ((BlockDoor) b).func_150014_a(level, x, y, z, true);
+                if (b instanceof BlockModDoor ntm) ntm.func_150014_a(level, x, y, z, true);
+                else ((BlockDoor) b).func_150014_a(level, x, y, z, true);
             } else if (kind == BlockTable.HATCH) {
                 ((BlockTrapDoor) b).func_150120_a(level, x, y, z, true);
             } else {

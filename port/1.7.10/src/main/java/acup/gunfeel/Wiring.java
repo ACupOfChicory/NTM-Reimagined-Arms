@@ -92,6 +92,9 @@ public final class Wiring implements Ports {
         put(acup.gunfeel.host.BodyControl.class, new EntityBodyControl());
 
         // ---- hitboxes, armour models (delta)
+
+        // ---- fire, smoke, gas (alpha)
+
     }
 
     // ---- checks and stands (src/dev: only the dev runs have them), taken at each call, never kept
