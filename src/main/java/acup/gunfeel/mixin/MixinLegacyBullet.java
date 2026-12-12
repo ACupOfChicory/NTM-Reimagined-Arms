@@ -89,6 +89,7 @@ public abstract class MixinLegacyBullet {
 
     // NTM hurts with its damage, or (the creature still shielded by its last hit) that plus the last hit; what of it
     // gets past the armour is multiplied by the zone of the place it met (HeadDamage.attack), whichever of the two lands
+    //? if >=26 {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private boolean gunfeel$hurt(Entity target, ServerLevel level, DamageSource source, float amount, Operation<Boolean> original) {
@@ -113,6 +114,32 @@ public abstract class MixinLegacyBullet {
     private boolean gunfeel$hurtAgain(LivingEntity target, ServerLevel level, DamageSource source, float amount, Operation<Boolean> original) {
         return HeadDamage.attack(target, amount, gunfeel$multiplier, d -> original.call(target, level, source, d));
     }
+    //?} else {
+    /*@WrapOperation(method = "tick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private boolean gunfeel$hurt(Entity target, DamageSource source, float amount, Operation<Boolean> original) {
+        float multiplier = 1F;
+        try {
+            if (gunfeel$point != null && LegacyBullets.on()) multiplier = LegacyBullets.multiplier(target, gunfeel$point);
+        } catch (RuntimeException e) {
+            // the zones failed: it hits as in NTM rather than take the server's tick down
+            multiplier = 1F;
+            if (!gunfeel$warned) {
+                gunfeel$warned = true;
+                DebugLog.LOGGER.warn("NTM's old bullet: its head and limb zones failed, it hits as in NTM", e);
+            }
+        }
+        gunfeel$multiplier = multiplier;
+        if (!(target instanceof LivingEntity living)) return original.call(target, source, amount);
+        return HeadDamage.attack(living, amount, multiplier, d -> original.call(target, source, d));
+    }
+
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private boolean gunfeel$hurtAgain(LivingEntity target, DamageSource source, float amount, Operation<Boolean> original) {
+        return HeadDamage.attack(target, amount, gunfeel$multiplier, d -> original.call(target, source, d));
+    }
+    *///?}
 
     // the bullet rules: a block it breaks and flies on through is not met; the path goes on behind it. NTM's old bullet
     // flies on through the creatures it hits, so a block behind one is met as well

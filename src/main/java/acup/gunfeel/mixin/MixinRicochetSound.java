@@ -17,6 +17,7 @@ import net.minecraft.world.phys.HitResult;
 // ricochet sound; off steel ours instead (BulletServer.ricochetSound). Not found in another NTM version: NTM's sound stays
 @Mixin(value = BulletConfig.class, remap = false)
 public abstract class MixinRicochetSound {
+    //? if >=26 {
     @Redirect(method = "lambda$static$0", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
     private static void gunfeel$sound(Level level, Entity player, double x, double y, double z, SoundEvent sound, SoundSource source, float volume,
@@ -24,4 +25,14 @@ public abstract class MixinRicochetSound {
         if (acup.gunfeel.BulletServer.ricochetSound(level, mop)) return;
         level.playSound(player, x, y, z, sound, source, volume, pitch);
     }
+    //?} else {
+    /*// 1.21.1-de: NTM's lambda plays it through playSound(Player, ...)
+    @Redirect(method = "lambda$static$0", require = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    private static void gunfeel$sound(Level level, net.minecraft.world.entity.player.Player player, double x, double y, double z, SoundEvent sound,
+            SoundSource source, float volume, float pitch, EntityBulletBaseMK4 bullet, HitResult mop) {
+        if (acup.gunfeel.BulletServer.ricochetSound(level, mop)) return;
+        level.playSound(player, x, y, z, sound, source, volume, pitch);
+    }
+    *///?}
 }
