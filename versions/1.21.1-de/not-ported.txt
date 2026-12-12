@@ -15,3 +15,5 @@ mixin/mc/MixinShockGuiComposite.java	alpha	26.2 draws the GUI from a render stat
 mixin/mc/MixinShockGuiTarget.java	alpha	the shock's second GuiRenderer is 26.2's; on 1.21.1 ShockHud binds its own texture for the HUD's layers
 mixin/mc/MixinAlexPostEffects.java	alpha	binds the default uniforms Citadel's 26.2 port forgets in a RenderPass; 1.21.1's Citadel draws by its own GL calls
 mixin/mc/MixinAlexRenderSetup.java	alpha	the overlay Alex's Caves' 26.2 port leaves out of RenderSetup; 1.21.1 has no RenderSetup, its RenderTypes are Alex's own
+mixin/mc/MixinSubmitNodeCollection.java	echo	vanilla SubmitNodeCollection is 26.2's; on 1.21.1 late holes go through RenderPort1211's queues, NtmMeshHits.wrap through MixinBackportGeometryHits, poses as the mob is drawn
+mixin/mc/MixinPunchyMovesEngine.java	echo	no Punchy Moves for 1.21.1 in libs; bring it back if one appears
