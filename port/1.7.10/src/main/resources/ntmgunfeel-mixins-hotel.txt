@@ -15,3 +15,11 @@ late client MixinHbmAnimations
 late client MixinItemRenderWeaponBase
 late client MixinModEventHandlerClient
 late client MixinWavefrontParts
+# the armour on the arms, aiming and the prone key, the guns' inspects (K2, the hands)
+early client MixinGunUseKey
+early client MixinModelBipedPose
+early client MixinSprintStop
+early client TessellatorAccess
+late common MixinG3Inspect
+late common MixinGunConfigAnims
+late common MixinHoldAim

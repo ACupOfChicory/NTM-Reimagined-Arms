@@ -95,6 +95,7 @@ public final class Arms {
 
     public static void begin(ItemStack stack) {
         pistolHoldFrame = false;
+        ArmLayers.newFrame();
         F.begin(stack.getItem());
     }
 
@@ -269,13 +270,15 @@ public final class Arms {
         GL11.glScalef(1F / 16F, 1F / 16F, 1F / 16F);
         if (square) {
             box(box.arm(), false);
-            box(box.sleeve(), false);
+            if (!Boolean.FALSE.equals(ArmLayers.sleeve(right))) box(box.sleeve(), false);
         } else {
             // a 64 x 32 skin has the right arm only, the left one is it mirrored, and no sleeves (ModelBiped)
             ArmBox.Box a = box.arm();
             ArmBox.Box r = ArmBox.cut(true, slim, crop).arm();
             box(new ArmBox.Box(a.x0(), a.y0(), a.z0(), a.w(), a.n(), a.depth(), r.u(), r.v(), r.capV(), 0F, 64F, 32F), !right);
         }
+        // what is worn on it, in the same frame; the skin is bound again after
+        ArmLayers.submit(m, right, crop);
     }
 
     // a ModelBox of the arm's hand end, in pixels: the sides' texture from its end, the caps' from their usual place
