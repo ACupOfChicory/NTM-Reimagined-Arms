@@ -1,0 +1,5 @@
+# alpha (fire, smoke, gas): its mixins, a line each: early|late common|client <class in mixins.early or mixins.late> (MixinLists)
+late common MistAccess
+late common MixinChemthrowerCloud
+late common MixinGasCorrosion
+late common MixinPhosgeneCreeper

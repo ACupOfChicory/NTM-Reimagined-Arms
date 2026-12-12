@@ -16,7 +16,7 @@ import java.util.List;
  * acup.gunfeel.mixins.early and .late. MixinListsTest holds the files against the classes there are.
  */
 final class MixinLists {
-    static final String[] PARTS = {"foxtrot", "golf", "hotel", "charlie", "delta"};
+    static final String[] PARTS = {"foxtrot", "golf", "hotel", "charlie", "delta", "alpha"};
 
     private MixinLists() {
     }

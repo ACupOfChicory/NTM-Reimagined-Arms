@@ -1,6 +1,6 @@
 package acup.gunfeel;
 
-/** Server -> client, to the players near a blast: where it went off and how big, for Suppression (26.2: SuppressionBlastPayload). */
+/** Server -> the players near a blast (SuppressionServer): where it went off and how far it hurts (26.2: SuppressionBlastPayload). */
 public record SuppressionBlastPayload(double x, double y, double z, float size) {
     public static final Net.Kind<SuppressionBlastPayload> KIND = Net.toClient("suppression_blast", (p, b) -> {
         b.writeDouble(p.x);

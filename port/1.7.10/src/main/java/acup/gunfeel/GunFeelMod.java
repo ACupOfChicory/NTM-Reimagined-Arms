@@ -9,13 +9,16 @@ import acup.gunfeel.compat.CompatClient;
 import acup.gunfeel.compat.CompatRange;
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.compat.HelloPayload;
+import acup.gunfeel.gas.client.GasClient;
 import acup.gunfeel.hitmarker.DamageFrom;
 import acup.gunfeel.hitmarker.HitMarkerPayload;
 import acup.gunfeel.host.HostVersions;
 import acup.gunfeel.shock.ShockPayloads;
+import acup.gunfeel.smoke.client.SmokeClientSetup;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.network.NetworkCheckHandler;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.launchwrapper.Launch;
@@ -50,16 +53,13 @@ public final class GunFeelMod {
         // golf: beams
 
         // golf: blasts, spread, old bullets, hit marker
+        SuppressionServer.register();
 
         // golf: bullet shapes
 
         // golf: ammunition, recipes
 
         // golf: water
-
-        // golf: fire
-
-        // golf: gas, smoke
 
         // golf: heat, nuclear, shock
 
@@ -73,6 +73,9 @@ public final class GunFeelMod {
         ShapePack.preload();
         // ---- hitboxes (delta)
         ModelHitEvents.register();
+        // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeNet.register();
+        acup.gunfeel.gas.GasSetup.register();
         payloads();
         Net.init();
         CompatRange.init();
@@ -86,6 +89,9 @@ public final class GunFeelMod {
             CompatClient.init();
             GripCommand.register();
             HudClient.init();
+            // smoke, gas
+            SmokeClientSetup.init();
+            GasClient.init();
         }
     }
 
@@ -99,6 +105,7 @@ public final class GunFeelMod {
         // golf: beams
 
         // golf: blasts, spread, old bullets, hit marker
+        Net.register(ImpactHolePayload.KIND, SuppressionBlastPayload.KIND);
 
         // golf: bullet shapes
 
@@ -106,17 +113,11 @@ public final class GunFeelMod {
 
         // golf: water
 
-        // golf: fire
-
-        // golf: gas, smoke
-
         // golf: heat, nuclear, shock
 
         // golf: GL-54
 
         // ---- the client's (hotel)
-        // the bullets (K3): their senders are the server side's
-        Net.register(ImpactHolePayload.KIND, SuppressionBlastPayload.KIND);
         // the water's effects (K3)
         Net.register(acup.gunfeel.water.WaterBlastPayload.KIND);
         // the HUD, the ammo menu, the shock (K6)
@@ -130,12 +131,29 @@ public final class GunFeelMod {
 
         // ---- hitboxes, armour models (delta)
         Net.register(ModelPosePayload.KIND, ModelMeshPayload.KIND, GunHitPayload.KIND, HitReportPayload.KIND);
+
+        // ---- fire, smoke, gas (alpha)
+        Net.register(acup.gunfeel.smoke.SmokePayloads.kinds());
+        Net.register(acup.gunfeel.gas.GasPayloads.kinds());
     }
 
     // needed on both sides, the very same build (26.2: the channel's version is the build)
     @NetworkCheckHandler
     public boolean remote(java.util.Map<String, String> mods, Side side) {
         return BuildInfo.VERSION.equals(mods.get(MODID));
+    }
+
+    // the server's commands (/gunfeel is a client's: GripCommand), for each server anew
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        // ---- base (foxtrot)
+
+        // ---- server side (golf)
+
+        // ---- AI and the bots (charlie)
+
+        // ---- fire, smoke, gas (alpha)
+        acup.gunfeel.smoke.SmokeCommand.register(event);
     }
 
     // dev runs (runServer): the file "checks" in the run folder names the checks to run once the server is up (classes of
