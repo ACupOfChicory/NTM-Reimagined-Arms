@@ -10,6 +10,15 @@ late common MixinProneFireKeys
 late common MixinSprintFireClick
 late common MixinSprintFireDecider
 late common MixinSprintFireGun
+early common MixinLivingFinalDamage
+early common MixinPlayerFinalDamage
+late common MixinNtmFinalDamage
+late common MixinNestedPierce
+late common MixinHeadDamage
+late common MixinEuphImmunity
+late common MixinEuphEffects
+late common MixinBalanceFinalSub
+late common MixinBalanceFinalBeamSub
 late common BalanceReceiver
 late common MixinBalanceGunShot
 late common MixinBalanceGunBeam

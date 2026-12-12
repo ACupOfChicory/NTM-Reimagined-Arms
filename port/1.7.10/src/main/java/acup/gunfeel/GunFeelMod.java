@@ -67,6 +67,7 @@ public final class GunFeelMod {
         Prone.register();
         CompatRange.init();
         TraceHooks.register(event.getSide().isClient());
+        DamageEvents.register();
         BalanceGuns.register();
         BalanceLog.register();
         GunWeight.register();
