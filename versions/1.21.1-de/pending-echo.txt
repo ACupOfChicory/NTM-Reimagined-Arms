@@ -1,0 +1,164 @@
+# 1.21.1-de: the shared src/main files of echo's part (the base: registration, network, config, compat, Wiring, arms, HUD, balance) the node does not build yet.
+# A line: a path under src/main/java/acup/gunfeel/ and, after the tab, its lines on 59c95fe and what its imports
+# said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
+# path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
+# Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
+AimButton.java	44	as is
+ArmLayers.java	475	rewrite
+ArmorAbilities.java	105	Identifier
+ArmorSuitsPort.java	20	as is
+Arms.java	339	rewrite
+BalanceArmor.java	93	as is
+BalanceFinal.java	222	as is
+BalanceFinalOn.java	11	as is
+BalanceGuns.java	184	Identifier
+BalanceKit.java	195	Identifier
+BalanceLog.java	87	as is
+BalanceOn.java	14	as is
+BalanceRecipes.java	52	as is
+BlockDump.java	94	as is
+BlockStates.java	125	as is
+BodyOwner.java	8	as is
+BoxEdges.java	108	as is
+CameraRecoil.java	74	as is
+ClickAim.java	58	as is
+ClientChecks.java	206	as is
+ClientPause.java	12	as is
+CollisionProbe.java	4	as is
+DamageCap.java	256	as is
+DebugLog.java	74	as is
+EntityTypeNames.java	57	Identifier
+EntityTypeNumbers.java	39	as is
+FmlGameDirs.java	18	as is
+GameMainHand.java	13	as is
+GameRandoms.java	42	as is
+GripCommand.java	98	as is
+GunAtWall.java	349	Identifier
+GunDump.java	83	as is
+GunFeel.java	151	as is
+GunFeelMod.java	286	as is
+GunGeometry.java	40	as is
+GunMechanismRecipes.java	94	as is
+GunMechanisms.java	43	Identifier
+GunScope.java	19	as is
+GunWeight.java	105	Identifier
+GunshotRange.java	39	as is
+Hud.java	178	rewrite
+HurtNowPort.java	45	as is
+HurtsPort.java	70	as is
+InstantSwitch.java	77	as is
+ItemNames.java	32	as is
+ItemNumbers.java	44	as is
+LevelEntities.java	76	as is
+LevelUnload.java	27	as is
+LevelWorld.java	176	as is
+ModRegistrar.java	23	as is
+NtmAnimState.java	71	as is
+NtmGunHudPort.java	40	as is
+NtmGunsPort.java	25	as is
+PistolHold.java	149	as is
+PistolHoldReread.java	9	as is
+PowerArmor.java	55	as is
+Prone.java	127	as is
+ProneClient.java	68	as is
+ProneCrawlPayload.java	19	Identifier
+ProneStandPayload.java	19	Identifier
+RadialMenu.java	248	rewrite
+RadialMenuEntries.java	55	as is
+RenderFrames.java	20	as is
+RoundNames.java	50	as is
+RoundNumbers.java	38	as is
+RoundSpecs.java	25	as is
+ScopeStandHooks.java	14	as is
+ServerSettingsClient.java	36	as is
+ServerSettingsPayload.java	76	Identifier
+ServerTablesReload.java	10	as is
+ShotPayload.java	48	Identifier
+SoundNoWait.java	137	as is
+SpectatorGuns.java	30	as is
+TestLogClient.java	39	rewrite
+TestLogPayload.java	36	rewrite
+TestLogPrint.java	25	as is
+TraceClient.java	34	as is
+TraceHooks.java	21	as is
+Vecs.java	28	as is
+WalkSprint.java	301	as is
+WeaponSway.java	34	as is
+Wiring.java	159	as is
+WorldLog.java	38	as is
+WorldsPort.java	12	as is
+ammo/NuclearBmg.java	114	as is
+ammo/NuclearFx.java	21	as is
+compat/ApiProbe.java	73	as is
+compat/CompatClient.java	146	rewrite
+compat/CompatRange.java	45	as is
+compat/CompatVersions.java	16	as is
+compat/HbmMixinErrors.java	33	as is
+compat/HbmMixinPlugin.java	150	as is
+compat/HelloPayload.java	26	Identifier
+compat/MixinProbe.java	366	as is
+compat/PunchyCompat.java	40	as is
+compat/PunchyMovesCompat.java	43	as is
+crosshair/CrosshairSpread.java	33	as is
+crosshair/DynamicCrosshair.java	124	rewrite
+mixin/MixinAimButton.java	44	as is
+mixin/MixinArmorAbilities.java	31	as is
+mixin/MixinBalanceArmor.java	41	as is
+mixin/MixinBalanceDns.java	24	as is
+mixin/MixinBalanceElectric.java	20	as is
+mixin/MixinBalanceFinalSub.java	24	as is
+mixin/MixinBalanceGunShot.java	23	as is
+mixin/MixinBalanceGunTooltip.java	22	as is
+mixin/MixinBalanceImmunity.java	34	as is
+mixin/MixinBalanceInsert.java	20	as is
+mixin/MixinBalanceShield.java	32	as is
+mixin/MixinBalanceShieldFlask.java	24	as is
+mixin/MixinBalanceShieldTick.java	24	as is
+mixin/MixinBalanceSyringe.java	52	as is
+mixin/MixinClickAim.java	21	as is
+mixin/MixinClientRegistry.java	37	rewrite
+mixin/MixinG3Inspect.java	74	as is
+mixin/MixinGunConfigAnims.java	90	as is
+mixin/MixinGunKeysRadial.java	24	as is
+mixin/MixinGunshotRange.java	32	as is
+mixin/MixinHbmAnimationPayload.java	32	as is
+mixin/MixinHbmAnimations.java	51	as is
+mixin/MixinHbmVisual.java	23	as is
+mixin/MixinHoldAim.java	81	as is
+mixin/MixinItemGunBaseNT.java	44	as is
+mixin/MixinItemRenderWeaponBase.java	242	rewrite
+mixin/MixinLegoClient.java	26	rewrite
+mixin/MixinLegoSpread.java	27	as is
+mixin/MixinMechanismAutogen.java	20	as is
+mixin/MixinMuzzleFlash.java	43	rewrite
+mixin/MixinNuclearWear.java	39	as is
+mixin/MixinSpectatorGun.java	54	as is
+mixin/MixinSpectatorHud.java	33	rewrite
+mixin/MixinSpectatorKeys.java	22	as is
+mixin/MixinWp40mm.java	22	as is
+mixin/ReceiverAccess.java	32	as is
+mixin/mc/ChannelAccessAccess.java	24	as is
+mixin/mc/ChannelHandleAccess.java	18	as is
+mixin/mc/ClientInputAccess.java	17	rewrite
+mixin/mc/EntityAccess.java	16	as is
+mixin/mc/GameRendererAccess.java	22	rewrite
+mixin/mc/GuiGraphicsAccess.java	13	rewrite
+mixin/mc/GuiLayerManagerAccess.java	14	as is
+mixin/mc/KeyMappingAccess.java	12	as is
+mixin/mc/LivingEntityAccess.java	21	as is
+mixin/mc/LivingEntityRendererAccess.java	16	as is
+mixin/mc/LocalPlayerAccess.java	28	as is
+mixin/mc/MixinDeltaTimer.java	30	as is
+mixin/mc/MixinHandBob.java	33	rewrite
+mixin/mc/MixinItemInHandRenderer.java	38	as is
+mixin/mc/MixinMouseTurn.java	36	as is
+mixin/mc/MixinPunchyMovesEngine.java	72	rewrite
+mixin/mc/MixinSoundNoWait.java	44	as is
+mixin/mc/MixinSprintStop.java	24	as is
+mixin/mc/MixinSubmitNodeCollection.java	46	rewrite
+mixin/mc/MixinTracePartialTick.java	18	as is
+mixin/mc/MixinVanillaBack.java	35	as is
+tacz/CrawlKey.java	87	as is
+tacz/CrawlPitch.java	29	as is
+tacz/LivingEntityCrawl.java	82	as is
+tacz/LocalPlayerCrawl.java	105	as is

@@ -1,0 +1,9 @@
+# 1.21.1-de: the shared src/main/resources the node leaves out yet, as globs (echo's part). Its own copies at the same
+# path under versions/1.21.1-de/src/main/resources are always taken.
+# the recipes, tags and worldgen name items and blocks of the parts not ported yet
+data/**
+# 26.2's mixins: each part lists its ported ones in its own ntmgunfeel-de-<part>.mixins.json
+ntmgunfeel.mixins.json
+ntmgunfeel-hbm.mixins.json
+# 26.2's ports (acup.gunfeel.Wiring), until 1.21.1's Wiring is there
+META-INF/services/**
