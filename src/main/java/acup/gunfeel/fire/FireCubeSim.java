@@ -1,6 +1,8 @@
 package acup.gunfeel.fire;
 
+//? if >=26 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
+//?}
 
 /**
  * NTM's fire's cubes from where they are born to the frame's instance buffer: the motion is worked out behind this and
@@ -56,8 +58,14 @@ interface FireCubeSim extends FireSpawn {
     void clear();
 
     /** The frame's instances: glowing ones from {@code glowAt} (bytes), black fire's from {@code darkAt}. */
+    // 1.21.1: the buffer is a GL buffer's name (CubeBuffer), 0 none
+    //? if >=26 {
     record Batch(GpuBuffer buffer, long glowAt, int glow, long darkAt, int dark) {
         static final Batch NONE = new Batch(null, 0, 0, 0, 0);
+    //?} else {
+    /*record Batch(int buffer, long glowAt, int glow, long darkAt, int dark) {
+        static final Batch NONE = new Batch(0, 0, 0, 0, 0);
+    *///?}
 
         int total() {
             return glow + dark;
