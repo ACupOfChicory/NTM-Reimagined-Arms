@@ -20,7 +20,11 @@ public final class FireBlockLight {
     // the level the lights are in
     private static Object world;
     // the game's sections built again
+    //? if >=26 {
     private static final FireHeldLights.Sections BUILD = (x, y, z) -> Minecraft.getInstance().levelExtractor.setSectionDirty(x, y, z);
+    //?} else {
+    /*private static final FireHeldLights.Sections BUILD = (x, y, z) -> Minecraft.getInstance().levelRenderer.setSectionDirty(x, y, z);
+    *///?}
 
     private FireBlockLight() {
     }
@@ -44,7 +48,13 @@ public final class FireBlockLight {
     public static int lit(int packed, BlockPos p) {
         if (FireHeldLights.none()) return packed;
         int d = FireHeldLights.level(p.getX(), p.getY(), p.getZ());
+        // 1.21.1: LightTexture packs the light
+        //? if >=26 {
         return d > net.minecraft.util.LightCoordsUtil.block(packed) ? net.minecraft.util.LightCoordsUtil.withBlock(packed, d) : packed;
+        //?} else {
+        /*return d > net.minecraft.client.renderer.LightTexture.block(packed)
+                ? net.minecraft.client.renderer.LightTexture.pack(d, net.minecraft.client.renderer.LightTexture.sky(packed)) : packed;
+        *///?}
     }
 
     /** The client's tick: {@code on}, our light lights the world (no LDL, the new fire drawn). */
@@ -54,7 +64,11 @@ public final class FireBlockLight {
             tick(null, on, 0, 0, 0, BUILD);
             return;
         }
+        //? if >=26 {
         Vec3 eye = mc.gameRenderer.mainCamera().position();
+        //?} else {
+        /*Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        *///?}
         tick(mc.level, on, eye.x, eye.y, eye.z, BUILD);
     }
 

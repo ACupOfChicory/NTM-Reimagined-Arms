@@ -11,7 +11,9 @@ import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 
+//? if >=26 {
 import com.mojang.blaze3d.shaders.ShaderType;
+//?}
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import acup.gunfeel.DebugLog;
@@ -114,8 +116,14 @@ public final class FireGpuLight {
      * drawn; Sodium's too), with the fires' light put in (or as it was). Not by the GL's version: the text itself takes
      * the light only where GLSL 4.20's layout is there, so it is the same text whenever it is asked for.
      */
+    // 1.21.1: Program's type; nothing calls it yet (no MixinFireGpuLightShaders on the node: 1.21.1's shaders read their lightmap by texelFetch, which put() does not know), so on() is false and the light goes the old way
+    //? if >=26 {
     public static String patch(Identifier id, ShaderType type, String src) {
         if (type != ShaderType.VERTEX || src == null || !ENABLED) return src;
+    //?} else {
+    /*public static String patch(Identifier id, com.mojang.blaze3d.shaders.Program.Type type, String src) {
+        if (type != com.mojang.blaze3d.shaders.Program.Type.VERTEX || src == null || !ENABLED) return src;
+    *///?}
         return put(id, src);
     }
 

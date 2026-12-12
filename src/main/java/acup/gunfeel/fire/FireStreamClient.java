@@ -92,9 +92,18 @@ final class FireStreamClient {
         if (ParticleStandHooks.ON && standFiring && standConfig != null && !FireStream.daybreaker(standConfig)) {
             config = standConfig;
             muzzle = standMuzzle;
+        // 1.21.1: the screen is a field; AmmoLock waits for GL-54's group
+        //? if >=26 {
         } else if (mc.options.keyAttack.isDown() && mc.gui.screen() == null && !mc.player.isSpectator()) {
             var stack = mc.player.getMainHandItem();
             var mag = acup.gunfeel.AmmoLock.primary(stack);
+        //?} else {
+        /*} else if (mc.options.keyAttack.isDown() && mc.screen == null && !mc.player.isSpectator()) {
+            var stack = mc.player.getMainHandItem();
+            // AmmoLock.primary's lines (AmmoLock is not on the node yet): the gun's first receiver's magazine
+            var rs = stack.getItem() instanceof ItemGunBaseNT gun && gun.getConfigCount() > 0 ? gun.getConfig(stack, 0).getReceivers(stack) : null;
+            var mag = rs == null || rs.length == 0 ? null : rs[0].getMagazine(stack);
+        *///?}
             // only while NTM would fire it: not while it is drawn (just taken in hand), reloaded or jammed (a stream
             // let out on the key then is one no bullet follows)
             if (mag != null && mag.getAmount(stack, mc.player.getInventory()) > 0 && FireBulletFlight.gunReady(ItemGunBaseNT.getState(stack, 0))
@@ -237,7 +246,11 @@ final class FireStreamClient {
                 FireMuzzleLook.cube(VoxelFire.SIM, d, ramp, d.day * (1F - hot), FireMuzzleLook.held(d, hold + (WHITE - hold) * hot, VoxelFire.clock));
                 FireMuzzleLook.shell(VoxelFire.SIM, VoxelFire.STREAM_RNG, VoxelFire.clock, d, ramp, d.day);
                 // what flies off it (the owner's F10, 12-03: sparks, embers, smoke, drips)
+                //? if >=26 {
                 FireAmbient.around(VoxelFire.SIM, VoxelFire.RNG, smoke, level.getMinY(), d, ramp);
+                //?} else {
+                /*FireAmbient.around(VoxelFire.SIM, VoxelFire.RNG, smoke, acup.gunfeel.McApi.minY(level), d, ramp);
+                *///?}
                 if (hot > 0F) halo(p.x(), p.y(), p.z(), ramp, hot, VoxelFire.STREAM_RNG);
                 if (ParticleStandHooks.ON) acup.gunfeel.Wiring.checks().fire().streamDrop(d);
                 // the stream's light: its drops' middle (streamLights); the stand's before (a light at every third
@@ -275,7 +288,11 @@ final class FireStreamClient {
                 if (lod == 0F) return;
                 // (its ground the block it meets falling, not one under where it broke off: lobbed, that was 6 blocks
                 // down at most, then it lay in the air)
+                //? if >=26 {
                 VoxelFire.sized(VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, level.getMinY(), FireStream.RAMP[fuel], r.next() * 100F,
+                //?} else {
+                /*VoxelFire.sized(VoxelFire.SIM.spawn(at.x, at.y, at.z, (float) v.x, (float) v.y, (float) v.z, 3F, acup.gunfeel.McApi.minY(level), FireStream.RAMP[fuel], r.next() * 100F,
+                *///?}
                         FireStream.FALL, day, -FireStreamDrops.HOLD[fuel]), lod);
             }
 
