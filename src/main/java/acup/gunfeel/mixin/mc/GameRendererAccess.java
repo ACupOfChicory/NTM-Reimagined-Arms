@@ -30,5 +30,9 @@ public interface GameRendererAccess {
 
     @Invoker("bobHurt")
     void gunfeel$bobHurt(PoseStack pose, float partialTick);
+
+    // the field of view: the world's with the setting, the hands' without (70 and the same modifiers)
+    @Invoker("getFov")
+    double gunfeel$fov(net.minecraft.client.Camera camera, float partialTick, boolean useFovSetting);
     *///?}
 }

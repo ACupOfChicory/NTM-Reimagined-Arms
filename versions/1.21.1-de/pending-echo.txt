@@ -3,22 +3,16 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-ArmLayers.java	475	rewrite
-Arms.java	339	rewrite
 ClickAim.java	58	as is
 GripCommand.java	98	as is
-GunAtWall.java	349	Identifier
 GunWeight.java	105	Identifier
 GunshotRange.java	39	as is
 InstantSwitch.java	77	as is
 LevelEntities.java	76	as is
-PistolHold.java	149	as is
-PistolHoldReread.java	9	as is
 ProneClient.java	68	as is
 TestLogClient.java	39	rewrite
 TraceClient.java	34	as is
 TraceHooks.java	21	as is
-WalkSprint.java	301	as is
 compat/CompatClient.java	146	rewrite
 compat/HbmMixinErrors.java	33	as is
 compat/HbmMixinPlugin.java	150	as is
