@@ -81,7 +81,8 @@ public final class BlockClasses {
             //? if >=26 {
             return b instanceof TallGrassBlock || b instanceof DoublePlantBlock || b instanceof BushBlock || b instanceof DryVegetationBlock;
             //?} else {
-            /*return b instanceof TallGrassBlock || b instanceof DoublePlantBlock || b instanceof BushBlock || b instanceof DeadBushBlock;
+            /*// (BushBlock is every plant's parent there, crops and flowers too; 26.2's is the bush alone)
+            return b instanceof TallGrassBlock || b instanceof DoublePlantBlock || b instanceof DeadBushBlock;
             *///?}
         }
         public boolean byHand(BlockState state) { return AiDoors.byHand(state); }

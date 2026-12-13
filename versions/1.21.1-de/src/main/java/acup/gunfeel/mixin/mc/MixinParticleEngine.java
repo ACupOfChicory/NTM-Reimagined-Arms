@@ -16,9 +16,8 @@ import net.minecraft.core.particles.ParticleTypes;
 // with javap against NeoForge 21.1.249) keeps a queue of particles for each render type and draws them in
 // render(LightTexture, Camera, float, Frustum, Predicate), which the three-argument render calls: that one is timed as
 // 26.2's extract, and the particles counted there.
-// 26.2's copy also gives block crumbs of NTM's machine cells (no particle texture) the machine's colours through
-// BulletFx.missingTextureCrumb. BulletFx is not on the node yet (bravo's pending, behind BalanceFinal): until it is,
-// 1.21.1 leaves those crumbs as the game makes them, and the shadows of level and add wait with it.
+// Block crumbs of NTM's machine cells (no particle texture: purple and black) get the machine's colours through
+// BulletFx.missingTextureCrumb, as 26.2's copy has it.
 @Mixin(ParticleEngine.class)
 public abstract class MixinParticleEngine {
     private static final String RENDER = "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F"
@@ -27,6 +26,12 @@ public abstract class MixinParticleEngine {
     @Shadow
     @org.spongepowered.asm.mixin.Final
     private java.util.Map<net.minecraft.client.particle.ParticleRenderType, java.util.Queue<Particle>> particles;
+
+    @Shadow
+    protected net.minecraft.client.multiplayer.ClientLevel level;
+
+    @Shadow
+    public abstract void add(Particle particle);
 
     // measured only (Perf "Not ours")
     @org.spongepowered.asm.mixin.Unique
@@ -56,9 +61,15 @@ public abstract class MixinParticleEngine {
     }
 
     @Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
-    private void gunfeel$benchExplosions(ParticleOptions options, double x, double y, double z, double xa, double ya, double za,
+    private void gunfeel$machineCrumbs(ParticleOptions options, double x, double y, double z, double xa, double ya, double za,
             CallbackInfoReturnable<Particle> cir) {
         if(acup.gunfeel.HoleBenchMetrics.ENABLED && (options.getType()==ParticleTypes.EXPLOSION || options.getType()==ParticleTypes.EXPLOSION_EMITTER)
                 && acup.gunfeel.HoleBenchMetrics.explosion()) { cir.setReturnValue(null); return; }
+        if (!(options instanceof net.minecraft.core.particles.BlockParticleOption block) || options.getType() != ParticleTypes.BLOCK || level == null
+                || !acup.gunfeel.compat.Feature.BULLETS.on()) return;
+        Particle p = acup.gunfeel.BulletFx.missingTextureCrumb(level, block.getState(), x, y, z, xa, ya, za);
+        if (p == null) return;
+        add(p);
+        cir.setReturnValue(p);
     }
 }

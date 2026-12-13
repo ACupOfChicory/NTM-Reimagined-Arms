@@ -84,8 +84,10 @@ public final class GunWeight extends GunWeightBase {
         //? if >=26 {
         e.setNewFovModifier(e.getNewFovModifier() + e.getFovScale() * (m0 - m));
         //?} else {
-        /*// 1.21.1 scales the modifier by the FOV effects option after the event (GameRenderer.tickFov)
-        e.setNewFovModifier(e.getNewFovModifier() + (m0 - m));
+        /*// 1.21.1's event has scaled the modifier by the FOV effects option already (its constructor), as 26.2's has, and
+        // GameRenderer.tickFov takes it as it is; the event does not tell the scale
+        float scale = net.minecraft.client.Minecraft.getInstance().options.fovEffectScale().get().floatValue();
+        e.setNewFovModifier(e.getNewFovModifier() + scale * (m0 - m));
         *///?}
     }
 

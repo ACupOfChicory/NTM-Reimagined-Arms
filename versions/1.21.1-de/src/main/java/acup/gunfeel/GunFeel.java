@@ -23,6 +23,7 @@ public final class GunFeel {
     private static final java.util.Map<net.minecraft.world.item.Item, Long> SEEN_SHOT = new java.util.IdentityHashMap<>();
 
     static void init() {
+        acup.gunfeel.compat.PunchyCompat.install();
         // delta's: the model hitboxes' frame (ModelHitClient) and F3+B (ModelHitDebug), as the shared init has them;
         // 1.21.1's level stages are one event's (AFTER_SKY 1.21.1 only: F3+B's targets are taken from there)
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> {

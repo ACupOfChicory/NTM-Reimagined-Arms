@@ -40,7 +40,8 @@ public abstract class MixinFbiPath {
         }
         boolean moving = original.call(navigation, x, y, z, speed);
         gunfeel$path = navigation.getPath();
-        gunfeel$had = true;
+        // no path found (an agent in the air): nothing to put back, the next tick searches again as NTM does
+        gunfeel$had = gunfeel$path != null;
         gunfeel$x = x;
         gunfeel$y = y;
         gunfeel$z = z;

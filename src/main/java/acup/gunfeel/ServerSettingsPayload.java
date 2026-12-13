@@ -21,7 +21,8 @@ public record ServerSettingsPayload(byte[] data) implements CustomPacketPayload 
             .map(ServerSettingsPayload::new, ServerSettingsPayload::data);
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ntm-gunfeel");
 
-    private static String sentStamp = "";
+    // the files as last packed (sent), and as last sent to everyone: a join packs them too, for the one who joins only
+    private static String sentStamp = "", toldStamp = "";
     private static ServerSettingsPayload sent;
     private static int ticks;
 
@@ -38,9 +39,14 @@ public record ServerSettingsPayload(byte[] data) implements CustomPacketPayload 
     public static void tick(MinecraftServer server) {
         if (++ticks < 40) return;
         ticks = 0;
-        if (server.getPlayerList().getPlayerCount() == 0 || stamp().equals(sentStamp)) return;
+        if (server.getPlayerList().getPlayerCount() == 0) return;
+        String now = stamp();
+        if (now.equals(toldStamp)) return;
         ServerSettingsPayload p = current();
-        if (p != null) PacketDistributor.sendToAllPlayers(p);
+        // not packed as they are now (unreadable, or changed again meanwhile): the next check
+        if (p == null || !now.equals(sentStamp)) return;
+        PacketDistributor.sendToAllPlayers(p);
+        toldStamp = now;
     }
 
     // the payload for the files as they are now, packed again only when one changed
