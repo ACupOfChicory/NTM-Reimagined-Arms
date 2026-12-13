@@ -72,7 +72,7 @@ public final class Tracers {
     // the texture for a hole on this block: its scorch for explosive and incendiary rounds, else a hole of its style
     private static int holeKind(BlockState state, BulletConfig config) {
         Decals.Set set = BulletRules.decal(state);
-        return config.onImpact != null ? Decals.scorch(set.scorch()) : Decals.hole(set.hole());
+        return ExplosiveAmmo.scorches(config) ? Decals.scorch(set.scorch()) : Decals.hole(set.hole());
     }
     private Tracers() {
     }
@@ -1145,7 +1145,7 @@ public final class Tracers {
         public long[] shape(BlockState st) { return PassableClip.shape(st); }
         public boolean shell(BlockState st) { return PassableClip.shell(st); }
         public BlockState ruleState(ClientLevel l, BlockPos p, BlockState st) { return Cells.ruleState(l, p, st); }
-        public boolean scorch(Object config) { return ((BulletConfig) config).onImpact != null; }
+        public boolean scorch(Object config) { return ExplosiveAmmo.scorches((BulletConfig) config); }
         public float holeScale(Object config) { return ExplosiveAmmo.holeScale((BulletConfig) config); }
         public int kind(BlockState st, Object config) { return holeKind(st, (BulletConfig) config); }
         public float holeSize() { return Config.holeSize; }

@@ -27,6 +27,13 @@ public final class ExplosiveAmmo {
         return path != null && ExplosiveRule.shellPath(path);
     }
 
+    /** the round leaves a scorch on a block, not a hole: it blows up or burns there */
+    static boolean scorches(BulletConfig config) {
+        if (config.onImpact == null) return false;
+        String path = AmmoNames.path(config);
+        return path == null || !ExplosiveRule.creatureOnlyPath(path);
+    }
+
     static float holeScale(@Nullable BulletConfig config) {
         return heavy(config) ? 1.5F : 1F;
     }

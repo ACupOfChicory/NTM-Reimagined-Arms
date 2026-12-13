@@ -19,6 +19,8 @@
   minigun is super-heavy, the laser gun and the Fliegerfaust are heavy, the
   Henry (counter) is medium. The heavy ones slow their carrier as the others do,
   the tooltip names both, and the four have the mod's crosshair.
+- Fixed: 1.21.1 and 1.7.10: anthrax buckshot leaves bullet holes, not the scorch
+  marks of an explosive round.
 - The flamethrower's diesel, gas and napalm streams now look the way the mod's
   author tuned them: diesel opens from the nozzle in a thin flame that fades
   along its length, the gas stream is a little wider and has no flame shell

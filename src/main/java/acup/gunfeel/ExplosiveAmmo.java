@@ -22,5 +22,12 @@ public final class ExplosiveAmmo {
         var key=BuiltInRegistries.ITEM.getKey(config.ammoItem.get());
         return key.getNamespace().equals("hbm") && ExplosiveRule.shellPath(key.getPath());
     }
+    /** the round leaves a scorch on a block, not a hole: it blows up or burns there */
+    static boolean scorches(BulletConfig config) {
+        if(config.onImpact==null)return false;
+        if(config.ammoItem==null)return true;
+        var key=BuiltInRegistries.ITEM.getKey(config.ammoItem.get());
+        return !(key.getNamespace().equals("hbm") && ExplosiveRule.creatureOnlyPath(key.getPath()));
+    }
     static float holeScale(BulletConfig config) { return heavy(config)?1.5F:1F; }
 }

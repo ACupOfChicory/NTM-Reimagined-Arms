@@ -53,7 +53,7 @@ public final class Tracers {
     // the texture for a hole on this block: its scorch for explosive and incendiary rounds, else a hole of its style
     private static int holeKind(Placed state, BulletConfig config) {
         Decals.Set set = BulletRules.decal(state.number());
-        return config.onImpact != null ? Decals.scorch(set.scorch()) : Decals.hole(set.hole());
+        return ExplosiveAmmo.scorches(config) ? Decals.scorch(set.scorch()) : Decals.hole(set.hole());
     }
     private Tracers() {
     }
@@ -1006,7 +1006,7 @@ public final class Tracers {
         }
         // 1.7.10's machines are blocks of their own: the rules of the block are the machine's (Cells)
         public Placed ruleState(World l, BlockAt p, Placed st) { return st; }
-        public boolean scorch(Object config) { return ((BulletConfig) config).onImpact != null; }
+        public boolean scorch(Object config) { return ExplosiveAmmo.scorches((BulletConfig) config); }
         public float holeScale(Object config) { return ExplosiveAmmo.holeScale((BulletConfig) config); }
         public int kind(Placed st, Object config) { return holeKind(st, (BulletConfig) config); }
         public float holeSize() { return Config.holeSize; }

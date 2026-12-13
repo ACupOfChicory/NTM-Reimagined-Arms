@@ -27,4 +27,9 @@ class ExplosiveRuleTest {
         assertEquals(1F,ExplosiveRule.onSelf(false));
         assertEquals(10F,ExplosiveRule.area(25F),1e-6F);
     }
+    @Test void anthraxLeavesNoScorch() {
+        assertTrue(ExplosiveRule.creatureOnlyPath("ammo_standard_g12_anthrax"));
+        for (String path : new String[] {"ammo_standard_g12_phosphorus", "ammo_standard_g12_explosive", "ammo_standard_g12", "ammo_standard_g40_he"})
+            assertFalse(ExplosiveRule.creatureOnlyPath(path), path);
+    }
 }

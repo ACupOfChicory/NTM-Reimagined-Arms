@@ -28,4 +28,9 @@ public final class ExplosiveRule {
     static boolean shellPath(String path) {
         return path.equals("ammo_shell") || path.startsWith("ammo_shell_");
     }
+    /** a round whose impact only does something to the creature it struck (the anthrax buckshot's poison): on a block it
+     *  leaves a plain hole, no scorch. Phosphorus burns: it keeps its scorch */
+    static boolean creatureOnlyPath(String path) {
+        return path.endsWith("_anthrax");
+    }
 }
