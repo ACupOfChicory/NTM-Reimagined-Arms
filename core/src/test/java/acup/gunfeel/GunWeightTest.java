@@ -17,11 +17,11 @@ class GunWeightTest {
     void theFileHasEveryClassedGun() {
         Map<Weight, Long> n = GunWeightBase.all().values().stream().collect(Collectors.groupingBy(GunWeightBase.Gun::weight, Collectors.counting()));
         assertEquals(23L, n.get(Weight.LIGHT));
-        // NTM's 18 and the GL-54
-        assertEquals(19L, n.get(Weight.MEDIUM));
-        assertEquals(19L, n.get(Weight.HEAVY));
-        assertEquals(9L, n.get(Weight.SUPER_HEAVY));
-        assertEquals(70, GunWeightBase.all().size(), "72 of NTM's less its 3 that are no weapons, and the GL-54");
+        // NTM's 19 and the GL-54
+        assertEquals(20L, n.get(Weight.MEDIUM));
+        assertEquals(21L, n.get(Weight.HEAVY));
+        assertEquals(10L, n.get(Weight.SUPER_HEAVY));
+        assertEquals(74, GunWeightBase.all().size(), "72 of NTM's less its 3 that are no weapons, 4 that only its other versions have, and the GL-54");
         for (String id : GunWeightBase.all().keySet()) assertTrue(id.startsWith("hbm:gun_") || id.equals("ntmgunfeel:gun_gl54"), id);
     }
 

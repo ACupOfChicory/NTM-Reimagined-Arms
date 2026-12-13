@@ -15,6 +15,10 @@
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
   moving builds; Punchy leaves NTM's guns alone; a hit that golden hearts took
   whole draws its hit marker, and one a totem saved the target from is no kill.
+- 1.21.1: four guns only that NTM has now have a kind and a weight: the Bullet Hell
+  minigun is super-heavy, the laser gun and the Fliegerfaust are heavy, the
+  Henry (counter) is medium. The heavy ones slow their carrier as the others do,
+  the tooltip names both, and the four have the mod's crosshair.
 - The flamethrower's diesel, gas and napalm streams now look the way the mod's
   author tuned them: diesel opens from the nozzle in a thin flame that fades
   along its length, the gas stream is a little wider and has no flame shell
