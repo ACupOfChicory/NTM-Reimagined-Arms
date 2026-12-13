@@ -889,6 +889,7 @@ MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex <init> (Lnet/minecr
 MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex getScaleVal ()D
 MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex getTorexType ()B
 MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex getX ()D
+MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex getY ()D
 MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex getZ ()D
 MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex level ()Lnet/minecraft/world/level/Level;
 MINI_NUKE_CLOUD method com/hbm/entity/effect/EntityNukeTorex registerPalette (ILcom/hbm/entity/effect/EntityNukeTorex$Palette;)V
