@@ -4,6 +4,17 @@
 
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
+- Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
+  world, under a roof or under trees.
+- Fixed: server settings changed while the game runs reach every player, also when
+  someone joins right after the change.
+- Fixed: a player killed by a flamethrower and respawned at once no longer burns
+  on with the dead body's fire.
+- 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
+  black; heavy guns and shock follow the "FOV Effects" setting; bots see through
+  crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
+  moving builds; Punchy leaves NTM's guns alone; a hit that golden hearts took
+  whole draws its hit marker, and one a totem saved the target from is no kill.
 - The flamethrower's diesel, gas and napalm streams now look the way the mod's
   author tuned them: diesel opens from the nozzle in a thin flame that fades
   along its length, the gas stream is a little wider and has no flame shell

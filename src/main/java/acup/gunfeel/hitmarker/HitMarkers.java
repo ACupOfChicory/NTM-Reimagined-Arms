@@ -31,12 +31,25 @@ public final class HitMarkers {
         //? if >=26 {
         if (target.level().isClientSide() || !(e.getInflictedDamage() > 0F)) return;
         //?} else {
-        /*if (target.level().isClientSide() || !(e.getNewDamage() > 0F)) return;
+        /*// (what absorption took is off getNewDamage already, and is a hit all the same, as in 26.2)
+        if (target.level().isClientSide() || !(e.getNewDamage()
+                + e.getReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ABSORPTION) > 0F)) return;
         *///?}
         if (!(e.getSource().getEntity() instanceof ServerPlayer shooter) || shooter == target) return;
         var direct = e.getSource().getDirectEntity();
         if (!HeadDamage.inAttack(target) && !(direct instanceof EntityBulletBaseMK4) && !(direct instanceof EntityBulletBeamBase)) return;
         sent++;
-        PacketDistributor.sendToPlayer(shooter, new HitMarkerPayload(HeadDamage.onHead(target), target.isDeadOrDying()));
+        PacketDistributor.sendToPlayer(shooter, new HitMarkerPayload(HeadDamage.onHead(target), target.isDeadOrDying() && !totem(target, e.getSource())));
+    }
+
+    // whether a totem is about to save the target: 1.21.1 tells of the damage before it looks for one
+    // (LivingEntity.checkTotemDeathProtection, the same conditions), 26.2 after, the target alive again by then
+    private static boolean totem(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
+        //? if >=26 {
+        return false;
+        //?} else {
+        /*return !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && target.isHolding(net.minecraft.world.item.Items.TOTEM_OF_UNDYING);
+        *///?}
     }
 }

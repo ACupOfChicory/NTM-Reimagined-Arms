@@ -37,6 +37,30 @@ class FlamerSchemeTest {
         FlamerScheme.forget(body);
     }
 
+    // a player respawned at once: another body with the dead one's id, equal to it as the game's entities are
+    private record Body(int id, Object self) {
+        @Override public boolean equals(Object o) { return o instanceof Body b && b.id == id; }
+        @Override public int hashCode() { return id; }
+    }
+
+    @Test
+    void theRespawnedDoesNotBurnOnWithTheDead() {
+        Body dead = new Body(5, new Object()), respawned = new Body(5, new Object());
+        FlamerScheme.hit(dead, "flamer.flame_napalm", 1, 0.5, 100, 0);
+        assertFalse(FlamerScheme.journaled(respawned));
+        assertEquals(0, FlamerScheme.left(respawned, 1));
+        assertEquals(0, FlamerScheme.tick(respawned, true, true, 20, 20));
+        // lit itself: its own burning alone, and the dead one's gone
+        FlamerScheme.hit(respawned, "flamer.flame_gas", 2, 0.1, 10, 30);
+        assertEquals("flamer.flame_gas", FlamerScheme.pairOn(respawned));
+        assertEquals(11, FlamerScheme.left(respawned, 30));
+        assertFalse(FlamerScheme.journaled(dead));
+        FlamerScheme.forget(dead);
+        assertTrue(FlamerScheme.journaled(respawned));
+        FlamerScheme.forget(respawned);
+        assertFalse(FlamerScheme.journaled(respawned));
+    }
+
     @Test
     void outInWaterOrDeadForgets() {
         Object body = new Object();

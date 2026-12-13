@@ -41,15 +41,27 @@ public final class FlamerScheme {
 
     /** A body's burning by a pair: the pair, who lit it, HP a tick now and as each hit's burning ends. */
     static final class Burn {
+        // the very body: the game's are equal by their id, and a player respawned has the dead one's
+        final java.lang.ref.WeakReference<Object> body;
         String pair;
         int shooter = -1;
         double rate, least, pending;
         // HP a tick a hit's burning adds as it starts (the tick after the hit) and takes as it ends, by tick
         final double[] delta = new double[RING];
         long tick = Long.MIN_VALUE, dealt = Long.MIN_VALUE, until = Long.MIN_VALUE;
+
+        Burn(Object body) {
+            this.body = new java.lang.ref.WeakReference<>(body);
+        }
     }
 
     private static final Map<Object, Burn> BURNS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    // the body's own burning, or null: another body's of the same id is not its
+    private static Burn of(Object body) {
+        Burn b = BURNS.get(body);
+        return b != null && b.body.get() == body ? b : null;
+    }
 
     /**
      * A hit of {@code pair} by {@code shooter} (its id) on {@code body} at {@code now} leaves {@code rate} HP a tick for
@@ -68,7 +80,7 @@ public final class FlamerScheme {
 
     /** Ticks a hit's burning on {@code body} still has to go at {@code now} (NTM's burning kept on as long), 0: none. */
     public static long left(Object body, long now) {
-        Burn b = BURNS.get(body);
+        Burn b = of(body);
         return b == null || b.until == Long.MIN_VALUE ? 0 : Math.max(0, b.until - now);
     }
 
@@ -77,7 +89,12 @@ public final class FlamerScheme {
      * NTM's burning goes on.
      */
     public static Burn lit(Object body, String pair, int shooter, double rate, long now) {
-        Burn b = BURNS.computeIfAbsent(body, k -> new Burn());
+        Burn b = of(body);
+        if (b == null) {
+            // (out first: put alone would keep the other body as the key)
+            BURNS.remove(body);
+            BURNS.put(body, b = new Burn(body));
+        }
         if (b.tick == Long.MIN_VALUE) b.tick = now;
         if (b.dealt == Long.MIN_VALUE) b.dealt = now;
         b.pair = pair;
@@ -88,18 +105,18 @@ public final class FlamerScheme {
 
     /** Whether a pair's burning is on {@code body} (NTM's own hurts of it are not dealt then). */
     public static boolean journaled(Object body) {
-        return BURNS.containsKey(body);
+        return of(body) != null;
     }
 
     /** The pair whose burning is on {@code body}, or null. */
     public static String pairOn(Object body) {
-        Burn b = BURNS.get(body);
+        Burn b = of(body);
         return b == null ? null : b.pair;
     }
 
     /** Who lit {@code body} (an id), -1 for none. */
     public static int shooterOn(Object body) {
-        Burn b = BURNS.get(body);
+        Burn b = of(body);
         return b == null ? -1 : b.shooter;
     }
 
@@ -108,7 +125,7 @@ public final class FlamerScheme {
      * fuel is on it (off: it is put out, the journal forgets it); {@code health}: what it has left.
      */
     public static double tick(Object body, boolean burning, boolean alive, double health, long now) {
-        Burn b = BURNS.get(body);
+        Burn b = of(body);
         if (b == null) return 0;
         if (!burning || !alive) {
             BURNS.remove(body);
@@ -140,7 +157,7 @@ public final class FlamerScheme {
 
     /** The body leaves the journal (dead, gone). */
     public static void forget(Object body) {
-        BURNS.remove(body);
+        if (of(body) != null) BURNS.remove(body);
     }
 
     /** The stand: bodies in the journal now. */

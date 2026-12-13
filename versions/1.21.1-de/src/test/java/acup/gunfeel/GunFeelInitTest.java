@@ -25,8 +25,8 @@ class GunFeelInitTest {
             // the node's copies draw at their own stage (ArmorInstances.stage, DE's particle submit) and F3+B's targets
             // are taken at AFTER_SKY (ModelHitDebug.beginLevel)
             "ArmorInstances.draw", "CasingInstances.draw", "ModelHitDebug.captureTerrain",
-            // no Punchy and no Punchy Moves for 1.21.1 to try them with (not-ported.txt)
-            "PunchyCompat.install", "PunchyMovesCompat.install",
+            // no Punchy Moves for 1.21.1 to try it with (not-ported.txt)
+            "PunchyMovesCompat.install",
             // only a line in the log: how many sounds played
             "SoundNoWait.leaving", "SoundNoWait.played", "PlaySoundEvent.class");
 

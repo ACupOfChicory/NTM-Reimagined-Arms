@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * NTM's blast rays for the mini nuke's wasteland pass ({@link MiniWasteMutator}) and NTM's own big blasts (the mini
  * nukes, at resolution {@link #NTM_FROM}: MixinNukeRays): NTM's {@link BlockAllocatorStandard} worked out cheaper
  * ({@link WasteRaysBase}: its blocks the same and in the same order), the world asked and the set made here. A blast
- * with an exploder (whose rules may hang on the power left) goes to NTM's own.
+ * with an exploder (whose rules may hang on the power left) or beside a build of Sable's goes to NTM's own.
  */
 public final class WasteRays implements IBlockAllocator {
     private final int resolution;
@@ -25,7 +25,7 @@ public final class WasteRays implements IBlockAllocator {
 
     @Override
     public HashSet<BlockPos> allocate(ExplosionVNT explosion, Level world, double x, double y, double z, float size) {
-        if (explosion.exploder != null) return new BlockAllocatorStandard(resolution).allocate(explosion, world, x, y, z, size);
+        if (explosion.exploder != null || besideBuilt(world, x, y, z, size)) return new BlockAllocatorStandard(resolution).allocate(explosion, world, x, y, z, size);
         return inWorld(explosion, world, x, y, z, size, resolution);
     }
 
@@ -34,6 +34,18 @@ public final class WasteRays implements IBlockAllocator {
     /** NTM's blasts with rays this fine or finer (the mini nukes, the det charge, the shuttle) get them worked out here */
     public static final int NTM_FROM = 64;
     private static volatile Boolean alone;
+
+    /**
+     * whether a ship or another moving build of Sable's is within the blast's reach: DE's allocator takes its blocks too
+     * (SubLevelBlast, the same reach), the rays worked out here only the world's. Never in 26.2, whose NTM knows none
+     */
+    public static boolean besideBuilt(Level world, double x, double y, double z, float size) {
+        //? if >=26 {
+        return false;
+        //?} else {
+        /*return !com.hbm.backport.SubLevelBlast.around(world, x, y, z, size * 1.75 + 1).isEmpty();
+        *///?}
+    }
 
     /**
      * whether NTM's {@code allocator}'s rays go here (MixinNukeRays): NTM's own allocator, no exploder (whose rules

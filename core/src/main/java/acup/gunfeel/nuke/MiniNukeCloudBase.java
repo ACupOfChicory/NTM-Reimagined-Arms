@@ -58,6 +58,17 @@ public class MiniNukeCloudBase {
         return SHOCK_LIFE;
     }
 
+    // NTM's cloud is fed from three blocks under its blast at first, then from three under the ground there, half a
+    // block a tick on the way (EntityNukeTorex.simulateTick: max(surface - 3, 1)). Where that is over the blast (a
+    // world whose ground is under height 1, a flat one's at -60; a roof or leaves over it) the point goes up past a
+    // small cloud's core within ten ticks, and the puffs come down into it from above: a mushroom upside down
+    static final int FED_UNDER = 3;
+
+    // the height a small cloud is fed from: the ground's as NTM has it (ground: surface - 3), never over the blast
+    public static int fedFrom(int ground, double blastY) {
+        return Math.min(ground, (int) Math.floor(blastY) - FED_UNDER);
+    }
+
     // the ground laid waste round a small blast out to this many times its radius (within it the crater is bare), and
     // the passes made (the stand)
     static final float WASTE_TIMES = 3F, WASTE_WHOLE = 2F;

@@ -46,6 +46,32 @@ class MiniNukeCloudTest {
         assertEquals(MiniNukeCloud.heat(1, 30, 90) * s * s, MiniNukeCloud.heat(s, 30, 90), 1e-9);
     }
 
+    // EntityNukeTorex.simulateTick's walk of the height the puffs are born at (lastSpawnY) against its core (coreHeight,
+    // 0.15 a tick more from 2 * scale), the cloud's whole life: how far over the core they are born at most
+    private static double fedOverCore(int surface, double y, float size, boolean fixed) {
+        double s = MiniNukeCloud.scale(size), from = y - 3, core = 2 * s, most = Double.NEGATIVE_INFINITY;
+        for (int age = 0; age < (int) (900 * s); age++) {
+            int to = fixed ? MiniNukeCloud.fedFrom(surface - 3, y) : Math.max(surface - 3, 1);
+            from = Math.abs(to - from) < 0.5 ? to : from + 0.5 * Math.signum(to - from);
+            most = Math.max(most, from - (y + core));
+            core += 0.15;
+        }
+        return most;
+    }
+
+    @Test
+    void aSmallCloudIsFedFromUnderItsBlast() {
+        // a flat world (ground -60), a roof ten blocks over the blast: NTM's point goes over the core, upside down
+        assertTrue(fedOverCore(-60, -59.5, 10F, false) > 20, "NTM's in a flat world: " + fedOverCore(-60, -59.5, 10F, false));
+        assertTrue(fedOverCore(75, 64.5, 10F, false) > 0, "NTM's under a roof: " + fedOverCore(75, 64.5, 10F, false));
+        assertTrue(fedOverCore(-60, -59.5, 10F, true) < 0);
+        assertTrue(fedOverCore(75, 64.5, 10F, true) < 0);
+        // on open ground and in the air over it: NTM's
+        assertEquals(61, MiniNukeCloud.fedFrom(64 - 3, 64.5));
+        assertEquals(61, MiniNukeCloud.fedFrom(64 - 3, 90));
+        assertEquals(-63, MiniNukeCloud.fedFrom(-60 - 3, -59.5));
+    }
+
     @Test
     void sizeFromTheBlastAtThePointThisTick() {
         Object level = new Object(), other = new Object();
