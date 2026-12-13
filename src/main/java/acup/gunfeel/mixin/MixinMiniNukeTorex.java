@@ -18,8 +18,8 @@ import acup.gunfeel.nuke.MiniNukeCloud;
 // out over the ground at its edge, and behind it NTM's own (the scale times 5 wide, still and long lived), as many
 // as before, out to four radii: smoke left lying over the ground the ring went over; it has no condensation
 // rings (a bomb's form at world heights 130 and 170 whatever its size: 70 blocks over a mine), and is hot at first as
-// a bomb's is (NTM's heat, cut to a whole number, is none under scale 0.142: grey from the start). Not applied: the
-// bomb's ring and rings, a grey cloud.
+// a bomb's is (NTM's heat, cut to a whole number, is none under scale 0.142: grey from the start), and is fed from under the blast, never
+// from over it. Not applied: the bomb's ring and rings, a grey cloud, upside down in a flat world.
 @Mixin(value = EntityNukeTorex.class, remap = false)
 public abstract class MixinMiniNukeTorex {
     @Shadow
@@ -57,6 +57,13 @@ public abstract class MixinMiniNukeTorex {
     private int gunfeel$shockPuffs(int puffs) {
         EntityNukeTorex self = (EntityNukeTorex) (Object) this;
         return MiniNukeCloud.mini(self) ? MiniNukeCloud.shockPuffs(self.getScaleVal()) : puffs;
+    }
+
+    // the height the puffs come up from: never over the blast (MiniNukeCloud.fedFrom), or the mushroom hangs upside down
+    @Redirect(method = "simulateTick(IZ)I", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0))
+    private int gunfeel$fedFrom(int ground, int least) {
+        EntityNukeTorex self = (EntityNukeTorex) (Object) this;
+        return MiniNukeCloud.mini(self) ? MiniNukeCloud.fedFrom(ground, self.getY()) : Math.max(ground, least);
     }
 
     // the heat the puffs are coloured by: NTM's cut to a whole number is none for a small cloud (grey from the start)
