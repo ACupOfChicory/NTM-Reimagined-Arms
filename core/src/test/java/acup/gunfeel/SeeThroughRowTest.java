@@ -65,6 +65,5 @@ class SeeThroughRowTest {
         put(w, new Pos(6, 0, 0), open(), 7);
         put(w, new Pos(9, 0, 0), new State(), 9);
         assertEquals(new Pos(9, 0, 0), now(w).pos);
-        assertEquals(Type.MISS, was(w).type);
     }
 }

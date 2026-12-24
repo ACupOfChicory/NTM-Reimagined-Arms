@@ -51,6 +51,8 @@ public abstract class MixinLegacyBullet {
     @Unique private final Map<Entity, Vec3> gunfeel$met = new IdentityHashMap<>();
     @Unique private Vec3 gunfeel$point;
     @Unique private BlockHitResult gunfeel$stuck;
+    // the creatures it went through (none before the first)
+    @Unique private acup.gunfeel.HitOnce<Entity> gunfeel$through;
     // the zone's multiplier the first hurt worked out, for the second one
     @Unique private float gunfeel$multiplier = 1F;
     // the zones' failure is written to the log once
@@ -69,7 +71,11 @@ public abstract class MixinLegacyBullet {
             target = "Lnet/minecraft/world/level/Level;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"))
     private List<Entity> gunfeel$candidates(Level level, Entity except, AABB area) {
         List<Entity> found = level.getEntities(except, area);
-        return level.isClientSide() || !LegacyBullets.on() ? found : ModelHits.candidates(level, except, found, area, e -> true);
+        if (level.isClientSide() || !LegacyBullets.on()) return found;
+        found = ModelHits.candidates(level, except, found, area, e -> true);
+        // it flies on through what it hits, and a model is met from inside too: each once
+        if (gunfeel$through == null || found.stream().noneMatch(gunfeel$through::had)) return found;
+        return found.stream().filter(e -> !gunfeel$through.had(e)).toList();
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE",
@@ -83,6 +89,10 @@ public abstract class MixinLegacyBullet {
     @WrapOperation(method = "tick", at = @At(value = "NEW", target = "(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/EntityHitResult;"))
     private EntityHitResult gunfeel$hit(Entity entity, Operation<EntityHitResult> original) {
         gunfeel$point = gunfeel$met.get(entity);
+        if (!entity.level().isClientSide()) {
+            if (gunfeel$through == null) gunfeel$through = new acup.gunfeel.HitOnce<>();
+            gunfeel$through.first(entity);
+        }
         gunfeel$stuck = null; // a creature before the block: it hits the creature
         return original.call(entity);
     }

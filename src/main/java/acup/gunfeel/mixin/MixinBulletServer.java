@@ -98,9 +98,23 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         return ((Entity) (Object) this).isRemoved();
     }
 
+    // the creatures it went through (none before the first)
+    @Unique private acup.gunfeel.HitOnce<Entity> gunfeel$through;
+
+    @Override
+    public boolean gunfeel$meets(Entity target) {
+        if (gunfeel$through == null) gunfeel$through = new acup.gunfeel.HitOnce<>();
+        boolean first = gunfeel$through.first(target);
+        // a player's client counts its own hits (ClientHits)
+        return first || acup.gunfeel.ClientHits.decides(this);
+    }
+
     @Override
     public void gunfeel$lived(net.minecraft.world.phys.BlockHitResult hit, Vec3 from, Vec3 motion) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
+        // turned back at the block: it may meet again the ones it has left (NTM's box, 0.3 wider)
+        if (gunfeel$through != null && !self.getDeltaMovement().equals(motion))
+            gunfeel$through.turned(e -> e.getBoundingBox().inflate(0.3).contains(self.position()));
         boolean passed = gunfeel$passed;
         gunfeel$passed = false;
         // NTM's standard ricochet and a "pass" rule put it where it hit; a round with a way of its own keeps it

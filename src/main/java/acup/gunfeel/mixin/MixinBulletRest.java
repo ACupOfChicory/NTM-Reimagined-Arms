@@ -10,6 +10,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import acup.gunfeel.RestingBullet;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,8 +25,13 @@ public abstract class MixinBulletRest {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
             target = "Lcom/hbm/entity/projectile/EntityThrowableNT;onImpact(Lnet/minecraft/world/phys/HitResult;)V"))
     private void gunfeel$livesOn(EntityThrowableNT self, HitResult mop, Operation<Void> original) {
-        if (self.level().isClientSide() || !(self instanceof RestingBullet bullet)
-                || !(mop instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+        if (self.level().isClientSide() || !(self instanceof RestingBullet bullet)) {
+            original.call(self, mop);
+            return;
+        }
+        // a bullet that goes through creatures: each once, also when a tick of its way starts inside one
+        if (mop instanceof EntityHitResult met && self.doesPenetrate() && !bullet.gunfeel$meets(met.getEntity())) return;
+        if (!(mop instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             original.call(self, mop);
             return;
         }

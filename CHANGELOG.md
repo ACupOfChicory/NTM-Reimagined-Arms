@@ -21,6 +21,9 @@
 - Fixed: explosive rounds no longer break glass, beacons and sea lanterns where
   their shooter may not break blocks: in adventure mode, on a claim, in the
   spawn's protected area; nor do those of mobs and turrets with mobGriefing off.
+- Fixed: slow shots that go through their target (the bolts and lasers of BOT Prime
+  and the UFO, the bullets of the cyber crab and the hunter chopper) and turrets'
+  armour-piercing rounds hit the same target up to four times. Now it is one hit.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

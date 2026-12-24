@@ -410,6 +410,7 @@ public final class BulletCheck {
         ricochets();
         panes();
         shatters(server);
+        slowBolts();
         blastSight(server);
         worldNumbers(server);
         selectorsAsBefore();
@@ -717,6 +718,28 @@ public final class BulletCheck {
         String left = after(at);
         level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         return left;
+    }
+
+    // ---- a bolt that goes through creatures at half a block a tick (BOT Prime's): a body takes several of its ticks, one hit
+    private static void slowBolts() {
+        BulletConfig bolt = com.hbm.items.weapon.sedna.factory.XFactoryNPC.worm_bolt;
+        float least = Float.MAX_VALUE, most = 0F;
+        for (int phase = 0; phase < 8; phase++) {
+            BlockPos at = ownLane(8);
+            var g = still(net.minecraft.world.entity.EntityTypes.IRON_GOLEM.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
+                    at.getX() + .5, at.getY(), at.getZ() + .5);
+            float before = g.getHealth();
+            EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, bolt, 1F, 0F, 0F, 0F);
+            b.setPos(at.getX() + .5, at.getY() + 1.2, at.getZ() - 3 + phase / 16.0);
+            b.setThrowableHeading(0, 0, 1, 1F, 0F);
+            b.damage = 4F;
+            for (int i = 0; i < 20 && !b.isRemoved(); i++) b.tick();
+            least = Math.min(least, before - g.getHealth());
+            most = Math.max(most, before - g.getHealth());
+            b.discard();
+            g.discard();
+        }
+        check("slow bolt: a golem takes one hit of 4 wherever its ticks fall (" + least + " to " + most + ")", true, least > 0F && most <= 4.001F);
     }
 
     // ---- what a blast by parts sees (BlastSight, core, on the world's ray and shapes: WorldView's clip and boxes)
