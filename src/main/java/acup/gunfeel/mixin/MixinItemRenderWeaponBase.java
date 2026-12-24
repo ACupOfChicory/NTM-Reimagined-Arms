@@ -190,7 +190,11 @@ public abstract class MixinItemRenderWeaponBase {
     @Inject(method = "setupTransformsAndSubmit", at = @At("RETURN"))
     private void gunfeel$end(ItemStack stack, LocalPlayer player, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
         GunFeel.current = null;
-        if (Arms.measuring) return;
+        if (Arms.measuring) {
+            // a pistol drawn for the first time has its hip place from the draw's first frame, not from the first after it
+            acup.gunfeel.PistolHold.placed(stack.getItem());
+            return;
+        }
         acup.gunfeel.WalkSprint.gunPlaced(stack.getItem());
         acup.gunfeel.PistolHold.placed(stack.getItem());
         var held = player.getMainHandItem().getItem();

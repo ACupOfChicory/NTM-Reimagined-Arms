@@ -22,6 +22,8 @@
 - Fixed: a settings file whose write breaks off (a full disk, the game closed in
   the middle) keeps the settings it had: the mod's settings, the guns' own, the
   recoil presets and the version warning.
+- Fixed: a pistol drawn for the first time in a session comes up at its own
+  place at once; it used to jump there when the draw ended.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
