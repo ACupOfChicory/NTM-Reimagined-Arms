@@ -22,12 +22,19 @@
   Macintosh, the Protège, the Powered Drill, the Pepperbox, An Old Classic, the
   Sacred Dragon, the Lever Action Shotgun, Broken, the Target Pistol, the Quad
   Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
+- The GL-54 is reloaded before your eyes: the gun comes up, the left hand takes the
+  old magazine out and brings the new one with its grenades in, an empty gun is
+  cocked by the handle at the end. It takes as long as it did. The magazine out,
+  the magazine in and the handle each have their sound, in place of one for all.
+- The left hand on the Auto Shotgun and the Shredder lets go of the new magazine
+  smoothly at the end of a reload, no longer with a jump.
 - The Panzerschreck's left hand slides back along the tube as it tips down, and no
   longer shrinks to half its size on the way.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
+- Fixed: a GL-54 with no magazine in it no longer looks as if it had one.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of
   the game's. The mustard gas still shuts the healing of a full hunger bar there.

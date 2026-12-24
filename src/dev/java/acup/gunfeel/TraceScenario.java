@@ -29,7 +29,8 @@ import net.minecraft.world.level.GameType;
 //                                         tools/hand_check.py's "cut"; the walk's and the run's weights go by the real
 //                                         clock (WalkSprint), so two runs of it are alike but not the same trace
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game;
-//                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first)
+//                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
+//                                         <id>#<n>*<k>: with k rounds, as many in it as its reload began too (a gun not empty)
 //   -Dntmgunfeel.scenarioArmor=<set>[:off][:short] the armour stand (ArmLayers, PowerArmor): the player in a set
 //                                         (none; vanilla: dyed leather, a gold trim, a glint; hazmat; trench: NTM's
 //                                         Trenchmaster; t51: power armour), held still at the hip, at a turned camera
@@ -52,6 +53,7 @@ final class TraceScenario {
 
     private static final List<Item> guns = new ArrayList<>();
     private static final List<Integer> ammo = new ArrayList<>(); // beside guns: which ammo it is loaded with, -1 = as given
+    private static final List<Integer> rounds = new ArrayList<>(); // beside guns: how many of them, 0 = one, the reload's count left alone
     private static int gun, part, frame, wait, next = -1;
     private static long origin, last, frameNanos, layerNanos;
     private static boolean given, done;
@@ -75,6 +77,7 @@ final class TraceScenario {
                     .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof ItemGunBaseNT).forEach(i -> {
                         guns.add(i);
                         ammo.add(-1);
+                        rounds.add(0);
                     });
         } else {
             for (String id : list.split(",")) {
@@ -82,7 +85,9 @@ final class TraceScenario {
                 var item = BuiltInRegistries.ITEM.get(Identifier.parse(named[0]));
                 if (item.isPresent() && item.get().value() instanceof ItemGunBaseNT) {
                     guns.add(item.get().value());
-                    ammo.add(named.length > 1 ? Integer.parseInt(named[1]) : -1);
+                    String[] load = named.length > 1 ? named[1].split("\\*") : new String[] {"-1"};
+                    ammo.add(Integer.parseInt(load[0]));
+                    rounds.add(load.length > 1 ? Integer.parseInt(load[1]) : 0);
                 } else ClientSmoke.check(false, "сценарий: нет пушки " + id);
             }
         }
@@ -174,7 +179,9 @@ final class TraceScenario {
         var magazine = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         if (magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m && n < m.acceptedBullets.size()) {
             m.setType(stack, m.acceptedBullets.get(n));
-            m.setAmount(stack, 1);
+            int k = rounds.get(gun);
+            m.setAmount(stack, Math.max(1, k));
+            if (k > 0) m.setAmountBeforeReload(stack, k);
         } else ClientSmoke.check(false, "сценарий: у " + id() + " нет патрона " + n);
     }
 
