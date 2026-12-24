@@ -58,6 +58,8 @@ public final class AiAdapter {
         if (mob.getJumpControl().getClass() == net.minecraft.world.entity.ai.control.JumpControl.class) ((MobGoalsAccess) mob).gunfeel$setJumpControl(new AiJumpControl(mob));
         mob.setTarget(null);
         if (bot.brain == null) bot.brain = new AiSoldier();
+        // the keys down as it was saved (its world closed, its chunk unloaded in a fight) are in the gun's item still
+        bot.gunner.dropKeys();
         int kept = McApi.intOr(mob.getPersistentData(), AMMO_KEY, Integer.MIN_VALUE);
         if (kept != Integer.MIN_VALUE) {
             if (kept == AiAmmo.INFINITE) bot.gunner.ammo.setInfinite();

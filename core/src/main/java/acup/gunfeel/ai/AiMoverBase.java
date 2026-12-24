@@ -1,5 +1,7 @@
 package acup.gunfeel.ai;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.CoreServices;
@@ -55,7 +57,7 @@ public class AiMoverBase implements Stride {
     private record Answer(int gen, PathSearch.Result result) {
     }
 
-    private volatile @Nullable Answer answer;
+    private final AtomicReference<@Nullable Answer> answer = new AtomicReference<>();
     private int gen;
     private boolean searching;
     /** the last search for this goal looked at every cell in reach, on the map as it is, and none was at the goal */
@@ -309,8 +311,7 @@ public class AiMoverBase implements Stride {
             if (tick - closeSince > SETTLE) tries++;
             closeCell = Long.MIN_VALUE;
         }
-        Answer a = answer;
-        if (a != null) answer = null;
+        Answer a = take();
         if (a != null && a.gen == gen && searching) {
             PathSearch.Result r = a.result;
             searching = false;
@@ -401,7 +402,27 @@ public class AiMoverBase implements Stride {
         // the cost as things are now (its own side's lines of fire move every tick), here on the server thread
         PathSearch.Cost c = PathSearch.Cost.sum(cost.now(), avoid.now());
         boolean keepDry = dry;
-        AiThreads.submit(() -> answer = new Answer(asked, PathSearch.find(map, start, g, rad, MAX_NODES, c, keepDry)));
+        AiThreads.submit(() -> answered(asked, PathSearch.find(map, start, g, rad, MAX_NODES, c, keepDry)));
+    }
+
+    /**
+     * A search is done (on its own thread): its answer put where the mob's next tick takes it. One asked for a goal
+     * before, done only now, does not take the place of the answer for the goal after it: that would be lost, the mob
+     * standing till it asked again.
+     */
+    void answered(int asked, PathSearch.Result result) {
+        answer.accumulateAndGet(new Answer(asked, result), (there, now) -> there != null && there.gen > now.gen ? there : now);
+    }
+
+    /** the answer put there, taken: none left (the mob's tick) */
+    private @Nullable Answer take() {
+        return answer.get() == null ? null : answer.getAndSet(null);
+    }
+
+    /** the goal count of the answer put there, taken; -1: none (the tests) */
+    int taken() {
+        Answer a = take();
+        return a == null ? -1 : a.gen;
     }
 
     private void walk(PathSearch.Result r) {

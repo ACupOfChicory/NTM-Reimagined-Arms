@@ -30,6 +30,14 @@ public final class AiRoomsClient {
         rooms = p.count() == 0 && p.labels().isEmpty() ? null : p;
     }
 
+    static void clear() {
+        rooms = null;
+    }
+
+    static boolean empty() {
+        return rooms == null;
+    }
+
     static void draw() {
         AiRoomsPayload p = rooms;
         if (p == null) return;

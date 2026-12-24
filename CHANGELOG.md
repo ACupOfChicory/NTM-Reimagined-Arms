@@ -6,6 +6,33 @@
   flamethrower drips or falls.
 - Fixed: grenades taken out of a GL-54 magazine or put into it in its window by a
   plain click, a drag, a number key or Q are neither doubled nor lost.
+- Fixed: an AI soldier killed in the middle of a burst stops firing at once. Its
+  gun fired on by itself for up to a second, till the body was gone.
+- Fixed: an AI soldier saved in the middle of a burst no longer fires by itself
+  as its world or its chunk loads again, a whole magazine at no one, or on and on
+  with a belt-fed gun.
+- Fixed: 1.21.1: AI soldiers fire and reload their guns. Nothing there ran the gun
+  in a mob's hands, so they took aim and never fired a shot.
+- Fixed: a spectator or a player in creative standing by you no longer hushes you:
+  AI soldiers hear your steps and shots as with no one there.
+- Fixed: what is left of a broken AI squad no longer falls back for the rest of
+  the battle. After a minute it fights again, or waits in reserve.
+- Fixed: AI soldiers keep off a shaft that cost one of them his life for the full
+  five minutes, unless they drop smoke down it first. Once their way down was
+  broken off they were back on the ladder in a minute, and with smoke in hand
+  sooner still, without throwing it.
+- Fixed: two AI soldiers who lost sight of you in different places no longer
+  start their assault on your room over again every five seconds, or walk in
+  alone: they line up once and go in together.
+- Fixed: an AI soldier sent elsewhere while it was still looking for its way no
+  longer stands still for five seconds now and then.
+- Fixed: an AI soldier that lost its enemy while swimming makes for the nearest
+  bank. It floated where it was till a noise or an order came.
+- AI soldiers fighting in caves and woods take less of the server's time: a place
+  found to be no building is remembered for the ground about it too, not read
+  again at every step of their enemy. They do the same as before.
+- Fixed: the pictures of `/armsai debug` no longer stay on in the next world you
+  join.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

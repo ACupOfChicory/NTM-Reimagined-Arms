@@ -786,14 +786,7 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> implements AiBrainBa
             // aside when one of its own is in the line. Swimming it can do neither: out of the water first
             mode(Mode.COVER, tick);
             if (AiWaterBase.swims(bot.body)) {
-                // the place it makes for kept while it may get there (another each tick would start the way over)
-                if (shore != Long.MIN_VALUE && bot.mover().goal() == shore && (bot.mover().failed() || bot.mover().noWay())) badShore = shore;
-                if (shore == Long.MIN_VALUE || shore == badShore || bot.mover().goal() != shore) shore = AiWaterBase.ashore(map, bot.body, badShore);
-                if (shore != Long.MIN_VALUE) {
-                    bot.mover().goTo(shore, 0.35, RUN);
-                    why = Why.ASHORE;
-                    return;
-                }
+                if (ashore(bot, map, RUN)) return;
             } else shore = Long.MIN_VALUE;
             // on a ladder (up a shaft, its head out of a hatch) it neither fights nor hides: off it first
             if (bot.body.climbing() && !bot.body.onGround()) {
@@ -2774,11 +2767,42 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> implements AiBrainBa
         return true;
     }
 
+    /**
+     * Swimming: out of the water to the nearest place ashore, the one it makes for kept while it may get there (another
+     * each tick would start the way over). False: none near
+     */
+    private boolean ashore(B bot, TacticalMapBase map, double speed) {
+        if (shore != Long.MIN_VALUE && bot.mover().goal() == shore && (bot.mover().failed() || bot.mover().noWay())) badShore = shore;
+        if (shore == Long.MIN_VALUE || shore == badShore || bot.mover().goal() != shore) shore = AiWaterBase.ashore(map, bot.body, badShore);
+        if (shore == Long.MIN_VALUE) return false;
+        bot.mover().goTo(shore, 0.35, speed);
+        why = Why.ASHORE;
+        return true;
+    }
+
+    /**
+     * Swimming with nothing to do (its foe forgotten out there, an order over, fallen in): ashore, where it can fight;
+     * it hung there till a noise or an order came. A crossing of its squad's goes before this (AiCrossing, decide).
+     * Whether it goes so
+     */
+    private boolean ashoreIdle(B bot) {
+        boolean going = why == Why.ASHORE;
+        if (AiWaterBase.swims(bot.body)) {
+            if (!going) bot.mover().costs(PathSearch.Cost.NONE);
+            if (ashore(bot, map(bot.body.level()), WALK)) return true;
+        }
+        // wading already: on to the place it made for
+        else if (going && bot.body.inWater() && bot.mover().goalIs(shore) && !bot.mover().arrived() && !bot.mover().failed()) return true;
+        else shore = Long.MIN_VALUE;
+        if (going) bot.mover().stop();
+        return false;
+    }
+
     void idle(B bot, long tick) {
         if (offLadderIdle(bot, tick)) return;
         // after anything but standing or a sentry's look round (an answer to a contact fires with no move out of IDLE: its
         // target shot dead and forgotten, the trigger was left down at that place for the rest of the fight)
-        if (mode != Mode.IDLE || why != Why.IDLE && why != Why.SENTRY) {
+        if (mode != Mode.IDLE || why != Why.IDLE && why != Why.SENTRY && why != Why.ASHORE) {
             gFire(bot.gunner(), false);
             gAim(bot.gunner(), null);
             drop(bot);
@@ -2786,6 +2810,7 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> implements AiBrainBa
             watch = null;
         }
         mode(Mode.IDLE, tick);
+        if (ashoreIdle(bot)) return;
         why = sentry(bot, tick) ? Why.SENTRY : Why.IDLE;
     }
 

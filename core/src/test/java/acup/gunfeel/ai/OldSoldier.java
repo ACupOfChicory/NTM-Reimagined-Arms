@@ -8,7 +8,10 @@ import acup.gunfeel.ai.imitation.Ask;
 import static acup.gunfeel.ai.SoldierFixture.*;
 import acup.gunfeel.ai.SoldierFixture.*;
 
-/** The HEAD bodies with only fixture types and external call names substituted. */
+/**
+ * The HEAD bodies with only fixture types and external call names substituted; swimming with nothing to do it makes for
+ * the bank (ashoreIdle), as changed on purpose since (AiSoldierWaterTest).
+ */
 final class OldSoldier extends Soldier {
     OldSoldier(SoldierFixture fixture) { super(fixture); }
     void mode(Mode m, long tick) {
@@ -1585,9 +1588,26 @@ final class OldSoldier extends Soldier {
         offLadderNext = tick + OFF_LADDER_AGAIN;
         return true;
     }
+    private boolean ashoreIdle(Bot bot) {
+        boolean going = why == Why.ASHORE;
+        if (waterSwims(bot.mob)) {
+            if (!going) bot.mover.costs(PathSearch.Cost.NONE);
+            if (shore != Long.MIN_VALUE && bot.mover.goal() == shore && (bot.mover.failed() || bot.mover.noWay())) badShore = shore;
+            if (shore == Long.MIN_VALUE || shore == badShore || bot.mover.goal() != shore) shore = waterAshore(map(bot.mob.level()), bot.mob, badShore);
+            if (shore != Long.MIN_VALUE) {
+                bot.mover.goTo(shore, 0.35, WALK);
+                why = Why.ASHORE;
+                return true;
+            }
+        } else if (going && bot.mob.body.inWater() && bot.mover.goalIs(shore) && !bot.mover.arrived() && !bot.mover.failed()) return true;
+        else shore = Long.MIN_VALUE;
+        if (going) bot.mover.stop();
+        return false;
+    }
+
     void idle(Bot bot, long tick) {
         if (offLadderIdle(bot, tick)) return;
-        if (mode != Mode.IDLE || why != Why.IDLE && why != Why.SENTRY) {
+        if (mode != Mode.IDLE || why != Why.IDLE && why != Why.SENTRY && why != Why.ASHORE) {
             bot.gunner.fire(false);
             bot.gunner.aim(null);
             drop(bot);
@@ -1595,6 +1615,7 @@ final class OldSoldier extends Soldier {
             watch = null;
         }
         mode(Mode.IDLE, tick);
+        if (ashoreIdle(bot)) return;
         why = sentry(bot, tick) ? Why.SENTRY : Why.IDLE;
     }
     boolean sentry(Bot bot, long tick) {

@@ -437,13 +437,18 @@ final class AiBotsBase {
 
     private static void sound(PerLevelBase<?> l, EntityView view, java.util.function.ToLongFunction<Object> time, Body[] ps, int np, Object level, double x,
             double y, double z, float volume, double range, boolean creature, @Nullable String name) {
-        // a player in creative or spectator is not seen, nor heard: the sounds about them (steps, shots) go unheard
+        // a player in creative or spectator is not seen, nor heard: the sounds about them (steps, shots) go unheard, but
+        // where a player in the fight stands as near: that one's (a spectator looks on from the very place of the one
+        // it watches)
+        boolean unseen = false, fights = false;
         for (int i = 0; i < np; i++) {
             Body p = ps[i];
-            if (!p.creative() && !p.spectator()) continue;
             double dx = p.x() - x, dy = p.y() + 1 - y, dz = p.z() - z;
-            if (dx * dx + dy * dy + dz * dz < UNSEEN_SOUND * UNSEEN_SOUND) return;
+            if (dx * dx + dy * dy + dz * dz >= UNSEEN_SOUND * UNSEEN_SOUND) continue;
+            if (p.creative() || p.spectator()) unseen = true;
+            else if (p.alive()) fights = true;
         }
+        if (unseen && !fights) return;
         // an AI mob's own sound (its steps, its shots): heard only by those that fight it
         AiBotBase from = null;
         for (AiBotBase b : l.bots.values()) {
@@ -457,7 +462,7 @@ final class AiBotsBase {
         Body fromPlayer = null;
         if (from == null) for (int i = 0; i < np; i++) {
             Body p = ps[i];
-            if (p.spectator() || !p.alive()) continue;
+            if (p.creative() || p.spectator() || !p.alive()) continue;
             double dx = p.x() - x, dy = p.y() + 1 - y, dz = p.z() - z;
             if (dx * dx + dy * dy + dz * dz < UNSEEN_SOUND * UNSEEN_SOUND) {
                 fromPlayer = p;
@@ -709,6 +714,8 @@ final class AiBotsBase {
         if (!fighter(victim)) return;
         long tick = Worlds.of(level).gameTime();
         AiBotBase fallen = of(level, victim);
+        // its gun fires no more: ticked on in its hand, its trigger held down in a burst, till the body is gone
+        if (fallen != null) fallen.gunner().dropKeys();
         // a supplier down: its stock stays where it fell (AiSupply)
         if (fallen != null) ev.supplyFell(level, fallen, tick);
         if (fallen != null) ev.medicFell(fallen);
@@ -774,7 +781,7 @@ final class AiBotsBase {
         c.x = c.lostX = x;
         c.y = c.lostY = y;
         c.z = c.lostZ = z;
-        c.seenTick = c.lostTick = tick;
+        c.seenTick = c.lostTick = c.placedTick = tick;
         return c;
     }
 
