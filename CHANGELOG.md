@@ -45,6 +45,9 @@
   while it stayed on the pump.
 - 1.21.1: the left hand takes the empty drum off the HIMRAAL and brings the full one;
   the drum flew out and in by itself, and the arms were drawn out along the tube.
+- The left hand on the Lever Action Rifle and Lincoln's Repeater goes down for the
+  next round and comes back with it in one smooth move, no longer with a jerk
+  halfway.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
