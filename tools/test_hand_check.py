@@ -301,7 +301,7 @@ class HandCheckTest(unittest.TestCase):
             return r.returncode, r.stdout
         # the arm hangs down from the hand by 0.75; the screen's edge is 0.7 of the depth below its middle
         inside, below = (0.1, 0.3, 1.25), (0.1, -0.4, 1.25)
-        for part in sorted(h.HELD):
+        for part in sorted(h.HELD | h.FIRED):
             code, out = run(inside, part)
             self.assertEqual((1, True), (code, 'cut 100!' in out), out)
             code, out = run(below, part)

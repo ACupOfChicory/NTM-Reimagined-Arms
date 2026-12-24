@@ -33,7 +33,8 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   shrink    the thinnest the hand itself is while its end is on screen, to the same hand at rest, as in 'grow': a hand
             near the eye may be big on screen and still have shrunk                                limit --shrink  0.86
   cut       frames with the arm's shoulder end on screen (--fov 70), not behind the gun: while the gun is only held,
-            aimed or fired (HELD), on a screen as wide as --cut-aspect 2.33 (21:9; a narrower one shows less)  limit 0
+            aimed or fired, the empty gun's click too (HELD, FIRED), on a screen as wide as --cut-aspect 2.33 (21:9; a
+            narrower one shows less)  limit 0
             in the other parts, on a screen of --aspect 1.78                                      printed only
   sight     frames with the gun aimed in which an arm covers the middle of the screen, where the sights are (a round spot
             of --sight-spot 0.06 of the screen's height), not behind the gun                      limit 0
@@ -70,6 +71,8 @@ LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.2, '
 
 # the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
 HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
+# and those in which the trigger is pulled, aimed or on an empty gun, in the scenario work: in a fight as the shots above
+FIRED = {'aimshot', 'dry', 'aimdry'}
 
 # the measures that go by a frame of 10 ms: not for the scenario game, which runs in real time
 BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
@@ -684,7 +687,7 @@ def main():
                 print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
                 return 2
             own_limits = {**limits, **OWN_LIMITS.get((s['gun'], s['part'], hand), {})}
-            held = s['part'] in HELD and not s['real']
+            held = s['part'] in HELD | FIRED and not s['real']
             if s['real']:
                 own_limits.update(dict.fromkeys(BY_FRAME + BY_TIME, float('inf')))
                 key = s['gun'], hand
