@@ -133,6 +133,7 @@ public final class GunFeelMod {
                     }
                 });
         acup.gunfeel.ai.AiEvents.register();
+        if (Feature.MOB_AI.on()) acup.gunfeel.ai.AiGunClock.register();
         acup.gunfeel.ai.AiUnderFire.init();
         HeadDamage.register();
         acup.gunfeel.hitmarker.HitMarkers.register();

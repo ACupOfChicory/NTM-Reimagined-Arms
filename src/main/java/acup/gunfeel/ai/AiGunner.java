@@ -23,8 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * An AI mob's hands on its NTM gun: it turns to where it is told to aim, or follows a target it sees, with a person's
  * eye and hand ({@link AiAim}, {@link AiSkill}: the server's aiSkill), holds and lets go of the trigger as NTM's keys
  * (the same way a player's gun is worked, so the gun's own timing, recoil and our bullets all apply) and reloads when
- * told or empty. The gun's clock is the game's: it ticks a mob's held item before the mob's goals, as a player's
- * inventory. Rounds are counted against {@link AiAmmo}. Server thread, from the mob's goal.
+ * told or empty. The gun's clock runs before the mob's goals: 26.2's game ticks a mob's held item as a player's
+ * inventory, in 1.21.1 AiGunClock does. Rounds are counted against {@link AiAmmo}. Server thread, from the mob's goal.
  */
 public final class AiGunner extends AiGunnerBase {
     private final Mob mob;

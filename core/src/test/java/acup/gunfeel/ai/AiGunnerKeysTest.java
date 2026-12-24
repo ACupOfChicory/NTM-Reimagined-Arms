@@ -103,6 +103,16 @@ class AiGunnerKeysTest {
     }
 
     @Test
+    void itsGunIsTickedOnceAGameTickWhoeverTicksIt() {
+        Gunner g = new Gunner();
+        gun.primary = true;
+        for (long t = 500; t < 520; t++)
+            // the mod's own tick, NTM's goal, another mod
+            for (int who = 0; who < 3; who++) if (g.clock(t)) gun.tick();
+        assertEquals(20, gun.shots);
+    }
+
+    @Test
     void aVersionWithNoQuietWayLetsThemGoAsAMobDoes() {
         Gunner g = new Gunner();
         gun.primary = gun.reload = true;
