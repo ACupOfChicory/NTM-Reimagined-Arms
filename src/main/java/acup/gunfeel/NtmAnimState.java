@@ -31,7 +31,9 @@ public final class NtmAnimState implements GunAnimState {
     public float millis() {
         if (Wiring.checks().armPreview()) return Wiring.checks().armPreviewMillis();
         HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
-        return anim == null ? 0F : com.hbm.util.GameTime.now() - anim.startMillis;
+        if (anim == null) return 0F;
+        // in the time of NTM's own animation, which the hands' keys are written in
+        return (com.hbm.util.GameTime.now() - anim.startMillis) / PacedAnimation.of(anim.animation);
     }
 
     @Override
@@ -58,18 +60,23 @@ public final class NtmAnimState implements GunAnimState {
     @Override
     public int busTime(String bus) {
         BusAnimationSequence seq = seq(bus);
-        return seq == null ? 0 : seq.getTotalTime();
+        return seq == null ? 0 : Math.round(seq.getTotalTime() / pace(bus));
     }
 
     @Override
     public double @Nullable [] busAt(String bus, int ms) {
         BusAnimationSequence seq = seq(bus);
-        return seq == null ? null : seq.getTransformation(ms);
+        return seq == null ? null : seq.getTransformation(Math.round(ms * pace(bus)));
     }
 
     @Override
     public double @Nullable [] busNow(String bus) {
         return HbmAnimations.getRelevantTransformation(bus);
+    }
+
+    private static float pace(String bus) {
+        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
+        return anim == null ? 1F : PacedAnimation.of(anim.animation, bus);
     }
 
     private static @Nullable BusAnimationSequence seq(String bus) {
