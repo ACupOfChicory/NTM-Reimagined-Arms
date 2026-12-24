@@ -932,7 +932,7 @@ final class ArmEditor {
                     }
                 });
                 out.add(new ConfigKnob("armLoadScale" + s, -1, "Толщина на зарядке", "Толщина руки, пока она идёт по деталям или несёт, поверх обычной.", "×",
-                        0.2F, 2.5F, 0.01F) {
+                        0.2F, 5F, 0.01F) {
                     @Override
                     String why() {
                         return loads(right) ? null : noLoad;

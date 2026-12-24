@@ -2,7 +2,7 @@
 """Check the hands' movement in a trace of the arms scenario (-Ptrace -PtraceParts -Pscenario=arms), frame by frame.
 
     python3 -I tools/hand_check.py TRACE.tsv --assets <NTM jar or its unpacked folder> --mesh hbm:gun_uzi=uzi ...
-                                   [--part reload --part inspect] [--list 8]
+                                   [--part reload --part inspect] [--list 8] [--sizes tools/gun_sizes.tsv]
 
 --mesh gun=body[+second]: the gun's model (assets/hbm/models/weapons/<name>.hbm_mesh) and the second one it is drawn
 with, if any; without it a gun gets the measures of movement only. Per gun, part of the scenario and hand:
@@ -16,14 +16,19 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   through   frames with a part of the gun, other than those the hand goes between, deeper than
             --deep 0.05 in the arm; only on a path, as an arm at its grip sits in the gun         limit 0
   stretch   the arm's length to its thickness, 1 as the game's own arm; an arm is never drawn out  limit --stretch 1.01
-  size      the arm's thickness to the usual one (--usual 1.36,2.416: right, left); smaller near the
-            screen, never larger; only on a path, a grip has its own size                         limit --size    1.01
+  screen    the thinnest the hand is on screen, to the same hand at rest (part idle), over the frames its end is on
+            screen; a hand off the screen at rest goes by --rest 0.142 of the screen's height, or by its own
+            thickness there if that is less                                                       limit --screen  0.86
   cut       frames with the arm's shoulder end on screen (--fov 70, --aspect 1.78), not behind the gun  printed only
+  in part   how deep the arm sits in the part it holds, with the hand on screen: a palm lies on a rocket, a fist
+            closes on a magazine                                                                  printed only
+  cm        the hand's depth from the eye and its thickness in real centimetres, over the frames its end is on screen;
+            by the real size of a part of the gun from --sizes (gun_sizes.tsv, beside this script)  printed only
   at grip   'through' frames on the way off the grip or back to it, where the arm is still or already in that part as it
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
-A limit passed is marked with "!", its frames listed as <ms of the animation>. The guns of ACCEPTED are measured and
-printed as the others, but fail nothing. Exit 0: all within, 1: not, 2: bad input.
+--screen is the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
+animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing. Exit 0: all within, 1: not, 2: bad input.
 """
 import argparse
 import os
@@ -33,11 +38,11 @@ import zipfile
 
 import numpy as np
 
-LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'size': 1.01,
+LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
           'off': 0, 'through': 0}
 
-# the thickness of the right and the left arm of the shipped settings (armBase x armScale)
-USUAL = 1.36, 2.416
+# a hand at rest on most guns, in shares of the screen's height: for one that is off the screen at rest
+REST = 0.142
 
 # their hands were accepted by eye before these limits were set from them
 ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy'}
@@ -218,6 +223,64 @@ def stretch(f):
     return float(size[1] / size[0])
 
 
+def on_screen(f, fov, aspect):
+    """(thickness of the hand's end in shares of the screen's height, is the end's middle on screen); None behind the
+    eye."""
+    middle, axes, half = arm_box(f)
+    x, y, z = middle + axes[1] * half[1]
+    up = np.tan(np.radians(fov) / 2) * z
+    return (float(half[2] / up), bool(abs(y) < up and abs(x) < up * aspect)) if z > 0.05 else None
+
+
+def at_rest(frames, fov, aspect, usual):
+    """The thickness to judge a hand by, from its frames of the part idle."""
+    seen = [on_screen(f, fov, aspect) for f in frames]
+    if not seen or None in seen:
+        return usual
+    own = float(np.median([v for v, _ in seen]))
+    return own if all(on for _, on in seen) else min(own, usual)
+
+
+def read_sizes(path):
+    """{gun: ([names of parts], 'max' or 'min', centimetres, how sure)}."""
+    out = {}
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.startswith('#') or not line.strip():
+                continue
+            guns, _, parts, side, cm, sure = line.rstrip('\n').split('\t')[:6]
+            if side not in ('max', 'min') or not float(cm) > 0:
+                raise ValueError(f'{path}: {line.strip()}')
+            for gun in guns.split(','):
+                out['hbm:' + gun] = (parts.split('+'), side, float(cm), sure)
+    return out
+
+
+def units_per_cm(meshes, parts, size):
+    """Camera units in a real centimetre, from the first frame that draws the part whose real size is known."""
+    names, side, cm, _ = size
+    for rows in parts.values():
+        for name, own, pose in rows:
+            for mesh in meshes[:1] if own else meshes[1:]:
+                # the parts of one model share its space, so two make one length whatever each does in the frame
+                if name not in ('*', names[0]) or any(n not in mesh for n in names):
+                    continue
+                extent = np.ptp(np.concatenate([mesh[n].reshape(-1, 3) for n in names]), axis=0)
+                extent = extent.max() if side == 'max' else extent.min()
+                return float(extent * np.linalg.norm(pose[:3, :3], axis=0).mean() / cm)
+    return None
+
+
+def in_cm(frames, unit, fov, aspect):
+    """[(depth from the eye, thickness)] of the hand in centimetres, over the frames its end is on screen."""
+    out = []
+    for f in frames:
+        if (on_screen(f, fov, aspect) or (0, False))[1]:
+            middle, axes, half = arm_box(f)
+            out.append((float((middle + axes[1] * half[1])[2] / unit), float(2 * half[2] / unit)))
+    return out
+
+
 def hidden(point, tris):
     """Is the point behind any of the triangles, seen from the eye at 0."""
     a, e1, e2 = tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
@@ -278,7 +341,7 @@ def at_grip(k, name, frames, parts, meshes, deep, known):
 
 
 def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
-               usual=USUAL):
+               rest=REST):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
     gaps = [b['time'] - a['time'] for a, b in zip(frames, frames[1:])]
     frame = min(gaps, default=0)
@@ -298,7 +361,7 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
             if np.dot(u, v) < 0 and min(np.linalg.norm(u), np.linalg.norm(v)) > shake_size:
                 back.append((b['time'], b['t']))
     shake = [(sum(1 for other, _ in back if 0 <= time - other < 10 * frame), t) for time, t in back]
-    touch, off, through = [], [], []
+    touch, off, through, sunk = [], [], [], []
     for k, f in enumerate(frames):
         if f['at'] is None:
             continue
@@ -314,13 +377,14 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
             local = to_box(tris, box)
             if name in between:
                 reached |= held and touches(local, box[2] + limits['touch'])
+                if held and (on_screen(f, fov, aspect) or (0, False))[1]:
+                    sunk.append((depth(local, box[2]), f['t']))
             elif touches(local, box[2] - deep):
                 through.append((name, k))
         if held and not reached:
             off.append(f['t'])
     long = [(stretch(f), f['t']) for f in frames]
-    size = [(float(np.linalg.norm(f['m'][:3, 0])) / usual[0 if f['right'] else 1], f['t'])
-            for f in frames if f['at'] is not None]
+    screen = [(v[0] / rest, f['t']) for f in frames if (v := on_screen(f, fov, aspect)) and v[1]]
     cut = []
     for f in frames:
         tris = [t for _, t in drawn_parts(meshes, parts.get(f['time'], []))] if meshes else []
@@ -328,8 +392,10 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
             cut.append(f['t'])
     out = {}
     for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('shake', shake), ('touch', touch),
-                         ('stretch', long), ('size', size)):
+                         ('stretch', long)):
         out[name] = (worst(values), [t for v, t in values if v > limits[name]])
+    out['screen'] = (min(screen, default=(1.0, 0.0))[0], [t for v, t in screen if v < limits['screen']])
+    out['in_part'] = worst(sunk)
     out['cut'] = (len(cut), cut)
     if meshes:
         known = {}
@@ -364,23 +430,34 @@ def main():
     p.add_argument('--list', type=int, default=8)
     p.add_argument('--deep', type=float, default=0.05)
     p.add_argument('--shake-size', type=float, default=0.004)
-    p.add_argument('--usual', type=lambda v: tuple(map(float, v.split(','))), default=USUAL)
+    p.add_argument('--rest', type=float, default=REST)
+    p.add_argument('--sizes', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gun_sizes.tsv'))
     p.add_argument('--fov', type=float, default=70)
     p.add_argument('--aspect', type=float, default=16 / 9)
-    for name in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'size'):
+    for name in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'screen'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
-    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'size')}}
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'screen')}}
     try:
         meshes = {}
         for entry in a.mesh:
             gun, _, names = entry.partition('=')
             meshes[gun] = [load_mesh(a.assets, n) for n in names.split('+')]
         segments = read_trace(a.trace)
+        sizes = read_sizes(a.sizes)
     except (OSError, ValueError, KeyError, TypeError, struct.error) as e:
         print(f'hand_check: {e!r}', file=sys.stderr)
         return 2
     bad = checked = 0
+    rest = {(s['gun'], hand): at_rest(frames, a.fov, a.aspect, a.rest)
+            for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
+    units = {}
+    for s in segments:
+        gun = s['gun']
+        if gun in sizes and gun in meshes and gun not in units:
+            unit = units_per_cm(meshes[gun], s['parts'], sizes[gun])
+            if unit:
+                units[gun] = unit
     for s in segments:
         if a.part and s['part'] not in a.part:
             continue
@@ -391,7 +468,8 @@ def main():
             if mesh and not s['parts']:
                 print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
                 return 2
-            r = check_hand(frames, s['parts'], mesh, limits, a.deep, a.shake_size, a.fov, a.aspect, a.usual)
+            r = check_hand(frames, s['parts'], mesh, limits, a.deep, a.shake_size, a.fov, a.aspect,
+                           rest.get((s['gun'], hand), a.rest))
             checked += 1
             over = {k: v[1] for k, v in r.items() if k in limits and v[1]}
             line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in limits)
@@ -399,6 +477,13 @@ def main():
             for k, times in over.items():
                 names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
                 print(f'    {k}{names}: {ranges(times, a.list)}')
+            if r['in_part'] > 0:
+                print(f'    in part: {r["in_part"]:.3g}')
+            cm = in_cm(frames, units[s['gun']], a.fov, a.aspect) if s['gun'] in units else []
+            if cm:
+                (near, thin), (far, thick) = np.min(cm, axis=0), np.max(cm, axis=0)
+                sure = sizes[s['gun']][3]
+                print(f'    cm: eye {near:.0f}-{far:.0f}  hand {thin:.1f}-{thick:.1f}' + ('' if sure == 'real' else f'  ({sure})'))
             if r['cut'][1]:
                 print(f'    cut on screen: {ranges(r["cut"][1], a.list)}')
             if r.get('at_grip'):
