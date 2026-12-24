@@ -13,7 +13,10 @@ final class HeadProfiles {
         Ref(String name,double[] size,long shape,Vec3d center) { this(name,size,shape,center,-1); }
     }
     record Zone(int part,int group,List<HeadZone.Plane> planes,long face) {}
-    record Profile(boolean none,List<Ref> parts,List<Zone> zones) {}
+    // twins: the version draws a layer of the mob again under the model's own names ("twins" of its own bank, for every type of it: see twin)
+    record Profile(boolean none,List<Ref> parts,List<Zone> zones,boolean twins) {
+        Profile(boolean none,List<Ref> parts,List<Zone> zones) { this(none,parts,zones,false); }
+    }
     record Binding(List<Zone> zones,int missing,String reason) {}
     private static final Map<String,Profile> PROFILES=load();
     private static final Map<Long,Long> SHAPES=new HashMap<>();
@@ -40,18 +43,19 @@ final class HeadProfiles {
     static Map<String,Profile> loadBank(java.util.function.Function<String,InputStream> resources,String resource,Path override,boolean required) {
         var out=new HashMap<String,Profile>();
         read(resources,resource,required,out);
-        read(resources,versionBank(resource),false,out);
+        boolean twins=read(resources,versionBank(resource),false,out);
         if(Files.isRegularFile(override)) try(var reader=Files.newBufferedReader(override)) { read(reader,out); }
         catch(Exception e) { ModLog.LOGGER.error("Не удалось прочитать локальную разметку {}; встроенная сохранена",override,e); }
+        if(twins) out.replaceAll((type,p)->new Profile(p.none(),p.parts(),p.zones(),true));
         return Map.copyOf(out);
     }
-    private static void read(java.util.function.Function<String,InputStream> resources,String resource,boolean required,Map<String,Profile> out) {
+    private static boolean read(java.util.function.Function<String,InputStream> resources,String resource,boolean required,Map<String,Profile> out) {
         try(var stream=resources.apply(resource)) {
             if(stream==null && required) throw new IOException("Нет ресурса разметки "+resource);
-            if(stream!=null) read(new InputStreamReader(stream,StandardCharsets.UTF_8),out);
+            return stream!=null && read(new InputStreamReader(stream,StandardCharsets.UTF_8),out);
         } catch(Exception e) { throw new IllegalStateException("Не удалось загрузить ручную разметку "+resource,e); }
     }
-    private static void read(Reader reader,Map<String,Profile> destination) {
+    private static boolean read(Reader reader,Map<String,Profile> destination) {
         var root=new JsonParser().parse(reader).getAsJsonObject();
         if(root.get("schema").getAsInt()!=1) throw new IllegalArgumentException("Неизвестная версия разметки голов");
         var parsed=new HashMap<String,Profile>();
@@ -83,6 +87,7 @@ final class HeadProfiles {
             parsed.put(entry.getKey(),new Profile(none,List.copyOf(parts),List.copyOf(zones)));
         }
         destination.putAll(parsed);
+        return root.has("twins") && root.get("twins").getAsBoolean();
     }
     private static double[] numbers(JsonArray values,int count) {
         if(values.size()!=count) throw new IllegalArgumentException("Размер массива разметки");
@@ -122,6 +127,7 @@ final class HeadProfiles {
     }
     static Binding bind(Profile profile,List<ModelBox> boxes,float yaw) {
         if(profile.none()) return new Binding(List.of(),0,"датасет: без головы");
+        boolean twins=profile.twins();
         var names=new HashMap<String,Integer>();for(var ref:profile.parts()) names.merge(name(ref.name()),1,Integer::sum);
         // Without Flywheel NTM's OBJ mobs (glyphids, Mask Man) come under their model's group names (mesh/Body), none of
         // them a name of the profile, which holds the Flywheel visual's (root/parts/0/base): its parts are matched by order
@@ -150,7 +156,7 @@ final class HeadProfiles {
             var other=new ArrayList<Integer>();
             for(int i=0;i<mapping.length;i++) {
                 var ref=profile.parts().get(i);var exact=name(ref.name());
-                if(boxes.stream().anyMatch(b->name(b.part()).equals(exact))) mapping[i]=best(ref,boxes,scale,yaw,b->name(b.part()).equals(exact)).box();
+                if(boxes.stream().anyMatch(b->name(b.part()).equals(exact))) mapping[i]=best(ref,boxes,scale,yaw,twins,b->name(b.part()).equals(exact)).box();
                 else if(!layerFree(exact).equals(exact)) other.add(i);
             }
             // Слой, который в позе стоит под другим номером draw: у CrankShaft draws — все слои вида по порядку
@@ -164,7 +170,7 @@ final class HeadProfiles {
                 int at=draw(ref.name());
                 for(int distance=1;distance<=MAX_DRAWS;distance++) {
                     int d=distance;
-                    var pick=best(ref,boxes,scale,yaw,b->!own.contains(name(b.part())) && layerFree(name(b.part())).equals(free) && Math.abs(draw(b.part())-at)==d);
+                    var pick=best(ref,boxes,scale,yaw,twins,b->!own.contains(name(b.part())) && layerFree(name(b.part())).equals(free) && Math.abs(draw(b.part())-at)==d);
                     if(pick.box()>=0) { picks.add(new int[]{i,pick.box()});scores.put(i,pick.score()); }
                     if(pick.score()<Double.POSITIVE_INFINITY) break;
                 }
@@ -182,7 +188,7 @@ final class HeadProfiles {
         for(int i=0;i<mapping.length;i++) {
             if(mapping[i]>=0 || !layer(profile.parts().get(i))) continue;
             var plain=vanilla(profile.parts().get(i));
-            var pick=best(profile.parts().get(i),boxes,scale,yaw,b->!b.part().startsWith("mesh/") && name(b.part()).equals(plain));
+            var pick=best(profile.parts().get(i),boxes,scale,yaw,twins,b->!b.part().startsWith("mesh/") && name(b.part()).equals(plain));
             if(pick.box()>=0) mapping[i]=pick.box();
         }
         var shared=new LinkedHashMap<String,List<Integer>>();
@@ -192,7 +198,7 @@ final class HeadProfiles {
             if(group.stream().map(i->name(profile.parts().get(i).name())).distinct().count()<2 || group.stream().allMatch(i->mapping[i]>=0)) continue;
             int box=group.stream().filter(i->mapping[i]>=0 && !boxes.get(mapping[i]).part().startsWith("mesh/") && name(boxes.get(mapping[i]).part()).equals(plain)).map(i->mapping[i]).findFirst().orElse(-1);
             if(box>=0) { for(int i:group) if(mapping[i]<0 && !layer(profile.parts().get(i))) mapping[i]=box;continue; }
-            box=best(around(plain,group.stream().map(i->profile.parts().get(i)).toList()),boxes,scale,yaw,b->!b.part().startsWith("mesh/") && name(b.part()).equals(plain)).box();
+            box=best(around(plain,group.stream().map(i->profile.parts().get(i)).toList()),boxes,scale,yaw,twins,b->!b.part().startsWith("mesh/") && name(b.part()).equals(plain)).box();
             if(box>=0) for(int i:group) if(mapping[i]<0) mapping[i]=box;
         }
         // Without Flywheel a part's box is around its whole cubes; the profile holds the box of the mesh Flywheel draws:
@@ -232,7 +238,7 @@ final class HeadProfiles {
             var picks=new ArrayList<int[]>();var scores=new HashMap<Integer,Double>();
             for(int i=0;i<mapping.length;i++) {
                 var ref=profile.parts().get(i);if(mapping[i]>=0 || anonymous(ref.name())) continue;
-                var pick=best(ref,boxes,fit,yaw,b->!used.contains(b));
+                var pick=best(ref,boxes,fit,yaw,twins,b->!used.contains(b));
                 if(pick.box()>=0) { picks.add(new int[]{i,pick.box()});scores.put(i,pick.score()); }
             }
             picks.sort(Comparator.comparingDouble(p->scores.get(p[0])));
@@ -243,8 +249,10 @@ final class HeadProfiles {
         for(var zone:profile.zones()) {
             int match=mapping[zone.part()];if(match<0) { if(!otherVariant(profile,mapping,zone.part())) missing++;continue; }
             zones.add(new Zone(match,zone.group(),zone.planes(),zone.face()));
+            if(twins) for(int i=0;i<boxes.size();i++) if(i!=match && twin(boxes.get(match),boxes.get(i))) zones.add(new Zone(i,zone.group(),zone.planes(),zone.face()));
         }
-        return new Binding(List.copyOf(zones),missing,missing==0?"ручная разметка":"ручная разметка: часть модели не сопоставлена");
+        // two parts of the profile that are twins give each of the boxes its zone twice
+        return new Binding(List.copyOf(twins?new LinkedHashSet<>(zones):zones),missing,missing==0?"ручная разметка":"ручная разметка: часть модели не сопоставлена");
     }
     // Without Flywheel (its backend off) a part comes cube by cube: several boxes with one name, each smaller than the
     // part the profile holds. Where the profile has that name once, its cubes in one frame are matched as one box
@@ -379,17 +387,28 @@ final class HeadProfiles {
         return new Vec3d(cos*c.x()+sin*c.z(),c.y(),-sin*c.x()+cos*c.z()).scale(1/scale);
     }
     private record Pick(int box,double score) {}
-    private static Pick best(Ref ref,List<ModelBox> boxes,double scale,float yaw,java.util.function.Predicate<ModelBox> candidate) {
+    private static Pick best(Ref ref,List<ModelBox> boxes,double scale,float yaw,boolean twins,java.util.function.Predicate<ModelBox> candidate) {
         int best=-1;double score=Double.POSITIVE_INFINITY,second=score;
         for(int j=0;j<boxes.size();j++) {
             var box=boxes.get(j);if(!candidate.test(box)) continue;
             double mismatch=error(ref,box,scale);if(mismatch>.35 || anonymous(ref.name()) && ref.shape()!=shape(box)) continue;
             double distance=local(box,scale,yaw).distanceTo(ref.center())+mismatch*2+(ref.shape()==shape(box)?0:.2);
+            if(twins && best>=0 && twin(boxes.get(best),box)) { if(distance<score) { score=distance;best=j; } continue; }
             if(distance<score) { second=score;score=distance;best=j; } else second=Math.min(second,distance);
         }
         // Равные варианты с разными ролями нельзя разрешать случайным порядком.
         return best>=0 && (second-score>.03 || second==Double.POSITIVE_INFINITY)?new Pick(best,score):new Pick(-1,score);
     }
+    // 26.2 names a layer's parts by its draw (overlayLayer/draws/N); 1.21.1 draws the model again under the model's own
+    // names: boxes of one name in one place (a zombie villager's body, its type's robe, its profession's). Such a twin of
+    // the best box is no rival to it, and a zone goes on every twin: each may carry its own mesh (its texture's mask).
+    static boolean twin(ModelBox a,ModelBox b) {
+        return a.part().equals(b.part()) && near(a.x(),b.x()) && near(a.y(),b.y()) && near(a.z(),b.z())
+                && near(a.ux(),b.ux()) && near(a.uy(),b.uy()) && near(a.uz(),b.uz())
+                && near(a.vx(),b.vx()) && near(a.vy(),b.vy()) && near(a.vz(),b.vz())
+                && near(a.wx(),b.wx()) && near(a.wy(),b.wy()) && near(a.wz(),b.wz());
+    }
+    private static boolean near(double a,double b) { return Math.abs(a-b)<1e-4; }
     private static final int MAX_DRAWS=16;
     private static final java.util.regex.Pattern TREE=java.util.regex.Pattern.compile("/draws/\\d+/tree/(.+)$");
     private static final java.util.regex.Pattern DRAW=java.util.regex.Pattern.compile("/draws/(\\d+)/");

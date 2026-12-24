@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -38,6 +39,34 @@ class VersionBankTest {
         assertEquals("root/cube",read.get("a:spirit").parts().getFirst().name());
         assertTrue(read.get("a:slime").none());
         assertEquals(4,read.size());
+    }
+    // a layer that draws the model again (1.21.1's zombie villager: its type's robe, its profession's) gives boxes of one
+    // name in one place: with "twins" they are one place for the zone, which goes on each; without, a guess between two
+    @Test void boxesDrawnTwiceInOnePlaceAreNoRivals() {
+        var leg=box("root/leg",0);var robe=box("root/body",.5);var body=box("root/body",2);
+        var own=bank(profile("a:villager",leg,body,robe,robe)).replace("\"schema\":1","\"schema\":1,\"twins\":true");
+        var twins=HeadProfiles.loadBank(resources(Map.of("/bank.json",bank(),"/bank-version.json",own)),"/bank.json",NO_FILE,true).get("a:villager");
+        var plain=HeadProfiles.loadBank(resources(Map.of("/bank.json",own)),"/bank.json",NO_FILE,true).get("a:villager");
+        assertTrue(twins.twins());assertFalse(plain.twins(),"the shared bank never takes the rule");
+        for(int robes=1;robes<=3;robes++) {
+            var boxes=new ArrayList<>(List.of(leg,body));for(int i=0;i<robes;i++) boxes.add(robe);
+            var binding=HeadProfiles.bind(twins,boxes,0);
+            assertEquals(0,binding.missing(),robes+" robes");
+            assertEquals(robes,binding.zones().size(),"one zone on each robe, no more");
+            assertTrue(binding.zones().stream().allMatch(z->z.part()>=2));
+        }
+        assertEquals(2,HeadProfiles.bind(plain,List.of(leg,body,robe,robe,robe),0).missing());
+        // a robe in another place is a rival still: no guess
+        assertEquals(2,HeadProfiles.bind(twins,List.of(leg,body,robe,robe,box("root/body",.52)),0).missing());
+    }
+    private static ModelBox box(String name,double y) { return new ModelBox(name,0,y,0,1,0,0,0,1,0,0,0,1); }
+    private static String profile(String type,ModelBox... boxes) {
+        var parts=new ArrayList<String>();var zones=new ArrayList<String>();
+        for(int i=0;i<boxes.length;i++) {
+            parts.add("{\"name\":\""+boxes[i].part()+"\",\"size\":[1,1,1],\"shape\":\"0\",\"center\":[0.5,"+(boxes[i].y()+.5)+",0.5]}");
+            if(i>=2) zones.add("{\"part\":"+i+",\"group\":1,\"planes\":[]}");
+        }
+        return "\""+type+"\":{\"none\":false,\"parts\":["+String.join(",",parts)+"],\"zones\":["+String.join(",",zones)+"]}";
     }
     @Test void theSharedBankIsStillRequired() {
         var files=resources(Map.of("/bank-version.json",bank(mob("a:goat","root/head"))));
