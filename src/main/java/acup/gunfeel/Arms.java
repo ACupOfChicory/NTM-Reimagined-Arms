@@ -311,6 +311,10 @@ public final class Arms {
         }
         PoseStack pose = new PoseStack();
         pose.mulPose(m);
+        // 1.21.1: DE's collector copies the pose without the game's mark that its normals are to be brought to length 1
+        //? if <26 {
+        /*UnitNormals.of(pose.last());
+        *///?}
         if (shown < 12) {
             ModelPart[] cut = CUT.computeIfAbsent((right ? 1000 : 0) + (slim ? 100 : 0) + shown, k -> cutArm(right, slim, shown));
             arm = cut[0];
