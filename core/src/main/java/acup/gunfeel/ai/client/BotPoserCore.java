@@ -183,10 +183,12 @@ public class BotPoserCore extends BotPoserBase {
         // gait clips in place of the mod's (the mob's own from recordings, BotGaits, or a stand's; null if none
         // were read): their share of the gait going ahead
         BotGaitOverride o = BotGaitOverride.of(f.entity());
-        BotGaitOverride.Way oBack = o == null ? null : o.back(), oSide = o == null ? null : o.side(f.heading());
+        // the legs' own way: from where they face, turned from the body (Frame.steer)
+        float way = f.legsHeading();
+        BotGaitOverride.Way oBack = o == null ? null : o.back(), oSide = o == null ? null : o.side(way);
         // and the walk with the gun up's each way, as gait plays them (shares: the stroll's ahead with the walk's)
         BotGaitOverride.Aim up = o == null ? null : o.aim();
-        float[] sw = shares(f.speed(), f.gaitPace(), f.heading(), o, f.arm(AiPoseBase.AIM));
+        float[] sw = shares(f.speed(), f.gaitPace(), way, o, f.arm(AiPoseBase.AIM));
         float aheadSwapped = o == null ? 0F : (o.walk() != null ? sw[0] + sw[5] : 0F) + (o.jog() != null ? sw[1] : 0F) + (o.sprint() != null ? sw[2] : 0F);
         float swapped = aheadSwapped + (oBack != null ? sw[3] : 0F) + (oSide != null ? sw[4] : 0F) + (up != null ? sw[6] + sw[7] + sw[8] : 0F);
         float bare = o != null && o.bare() ? move * swapped : 0F;
@@ -222,7 +224,7 @@ public class BotPoserCore extends BotPoserBase {
 
         // on the move: the legs from the clips (crouching: vanilla's crouched legs, the clips' would lower the hips
         // and the eye the server keeps)
-        if (move > 0F) gait(p, f.speed(), f.gaitPace(), f.heading(), walkPos, f.arm(AiPoseBase.AIM), move, a, o);
+        if (move > 0F) gait(p, f.speed(), f.gaitPace(), way, walkPos, f.arm(AiPoseBase.AIM), move, a, o);
 
         // the knees, slower than the clips: vanilla swings straight legs (xRot cos(pos 0.6662) 1.4 speed); a leg
         // swinging forward lifts its foot. The elbows: bent a little with no gun, more as it walks; with a gun the
@@ -250,7 +252,8 @@ public class BotPoserCore extends BotPoserBase {
         // each over the one before; a down or an up over the crouch's legs, after the stoop (3.: its legs are made for
         // that trunk; crouched or not, the stoop puts the hips by the same legs, the head not stepping as the crouch
         // goes)
-        float moved = 0F, twist = 0F;
+        float moved = 0F, twist = f.steer() * move;
+        if (twist != 0F) p.body().yRot += STEER_TRUNK * twist;
         for (BotAnimatorBase.Moving mv : f.moves()) {
             moved = Math.max(moved, mv.w() * upright * mv.drop());
             if (mv.low()) continue;
@@ -274,7 +277,7 @@ public class BotPoserCore extends BotPoserBase {
         // other (the head within 3 cm of the eye)
         float drop = Math.max(moved, o == null ? 0F
                 : move * (o.drop() * aheadSwapped + (oBack != null ? oBack.drop() * sw[3] : 0F) + (oSide != null ? oSide.drop() * sw[4] : 0F)
-                        + (up != null ? up.ahead().drop() * sw[6] + up.back().drop() * sw[7] + up.side(f.heading()).drop() * sw[8] : 0F)));
+                        + (up != null ? up.ahead().drop() * sw[6] + up.back().drop() * sw[7] + up.side(way).drop() * sw[8] : 0F)));
         if (drop > 0F) for (BotBones part : new BotBones[] { p.head(), p.body(), p.rightArm(), p.leftArm(), p.rightLeg(), p.leftLeg() }) part.y += drop;
 
         // in the air (a jump up a block, a fall): the legs of a jump, one knee drawn up
@@ -290,6 +293,11 @@ public class BotPoserCore extends BotPoserBase {
             // a stand's walk bent low in place of the mod's (BotGaitOverride.crouch)
             BotGaitOverride.Way oLow = o == null || o.crouch() == null || clips.get(o.crouch().clip()) == null ? null : o.crouch();
             String lowName = oLow != null ? oLow.clip() : Names.CROUCH_WALK;
+            BotGaitOverride.Aim ways = oLow != null || o == null ? null : o.low();
+            if (ways != null) {
+                oLow = ways.ahead();
+                lowName = oLow.clip();
+            }
             BotClip kneel = clips.get(Names.KNEEL), low = clips.get(lowName);
             float lean = CROUCH_LEAN;
             if (kneel != null && low != null) {
@@ -303,15 +311,21 @@ public class BotPoserCore extends BotPoserBase {
                 float t = ((u + ph) % 1F + 1F) % 1F * low.length(), tBack = ((ph - u) % 1F + 1F) % 1F * low.length();
                 // going back the clip is played backwards: a foot on the ground goes ahead under it, as the mob goes
                 // back (played on, the legs walked ahead while it went back)
-                float back = crouchBack(f.heading());
+                float back = ways != null ? 0F : crouchBack(f.heading());
                 // the three by their shares, all of the way c from what the legs were: down on the knee, then the walk
                 // ahead, then back, each set over the ones before
                 float backW = c * go * back, aheadW = c * go * (1F - back);
                 float ahead = backW >= 1F - 1e-4F ? 0F : aheadW / (1F - backW);
                 float rest = (1F - backW) * (1F - ahead), kneeling = rest <= 1e-4F ? 0F : c * (1F - go) / rest;
                 set(p, kneel, 0F, kneeling, LEGS, a);
-                set(p, low, t, ahead, LEGS, a);
-                set(p, low, tBack, backW, LEGS, a);
+                if (ways != null) {
+                    // a clip each way from recordings, played on, as one
+                    float[] legs = new float[LEGS.length * 3];
+                    if (lowLegs(o, f.heading(), walkPos, legs, a)) legsTo(p, legs, ahead);
+                } else {
+                    set(p, low, t, ahead, LEGS, a);
+                    set(p, low, tBack, backW, LEGS, a);
+                }
                 // a stand's: its legs are made for hips its drop under a standing mob's and have no pivots of their
                 // own; the hips there, under the trunk's bottom leaned back from where vanilla's crouch has its top
                 float behind = 0F;
@@ -768,7 +782,11 @@ public class BotPoserCore extends BotPoserBase {
     /** ... with the gun up this far (gaitLegs) */
     static void gait(Parts p, float speed, float gait, float heading, float walkPos, float aim, float w, float[] a, @Nullable BotGaitOverride o) {
         float[] legs = new float[LEGS.length * 3];
-        if (!gaitLegs(speed, gait, heading, walkPos, aim, o, legs, a)) return;
+        if (gaitLegs(speed, gait, heading, walkPos, aim, o, legs, a)) legsTo(p, legs, w);
+    }
+
+    /** LEGS turned to these (degrees, x, y, z after each other), w of the way */
+    private static void legsTo(Parts p, float[] legs, float w) {
         for (int b = 0; b < LEGS.length; b++) {
             BotBones part = p.get(LEGS[b]);
             if (part == null) continue;
@@ -990,6 +1008,9 @@ public class BotPoserCore extends BotPoserBase {
         }
         if (any) twistLegs(p, twist);
     }
+
+    /** the trunk's share of the legs' turn (Frame.steer): the head, the arms and the gun stay on the target */
+    static final float STEER_TRUNK = 0.4F;
 
     /** px vanilla's crouch puts the trunk's top down, and the trunk's length */
     static final float CROUCH_BODY = 3.2F, TRUNK = 12F;

@@ -45,6 +45,10 @@ public final class GripCommand extends CommandBase {
             @Override public void run(ICommandSender to, String[] args) { runGait(to, args); }
             @Override public Iterable<String> offers() { return Config.RUN_GAITS; }
         });
+        subs.put("botstrafe", new Sub() {
+            @Override public void run(ICommandSender to, String[] args) { strafe(to, args); }
+            @Override public Iterable<String> offers() { return Config.STRAFES; }
+        });
         subs.put("quality", new Sub() {
             @Override public void run(ICommandSender to, String[] args) { quality(to, args); }
             @Override public Iterable<String> offers() { return new TreeSet<>(Config.PRESETS.keySet()); }
@@ -131,6 +135,21 @@ public final class GripCommand extends CommandBase {
         }
         Config.botRunGait = g;
         if (written(to, "botRunGait", g)) say(to, "Бег ботов: " + g);
+    }
+
+    private static void strafe(ICommandSender to, String[] args) {
+        if (args.length == 0) {
+            say(to, "Шаг ботов вбок и назад: " + Config.botStrafe
+                    + " (old — как раньше, turned — ноги бегут по ходу, корпус докручен к цели, aside — шаг боком и спиной). /gunfeel botstrafe <режим>");
+            return;
+        }
+        String g = args[0].toLowerCase(Locale.ROOT);
+        if (!Config.STRAFES.contains(g)) {
+            fail(to, "Нет такого режима: " + g + " (old, turned, aside)");
+            return;
+        }
+        Config.botStrafe = g;
+        if (written(to, "botStrafe", g)) say(to, "Шаг ботов вбок и назад: " + g);
     }
 
     private static void quality(ICommandSender to, String[] args) {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- AI soldiers can step aside, back and crouched each way like people, in place of
+  the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
+  (the legs run the way they go, the gun stays on the target) or `aside` (the legs
+  step aside and back). `old`, as before, is the default.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

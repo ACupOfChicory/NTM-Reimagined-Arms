@@ -27,6 +27,9 @@ import acup.gunfeel.ModLog;
  * put in bare (their foot down on the floor already) and each at its own pace (BotPoser.pace): its feet stand. Going
  * back, aside and crouched the mod's own clips; with the gun up as slow as the stroll goes, every mob the one walk with
  * the gun up each way (BotGaitOverride.aim: 100STYLE's Swat, ahead, aside and back).
+ *
+ * <p>With Config.botStrafe other than "old", back, aside and crouched each way from recordings too (tools/motion's
+ * retarget_steps.py: ACCAD's runs backwards, 100STYLE's Rushed aside and Crouched).
  */
 public final class BotGaits {
     static final String PATH = "/assets/ntmgunfeel/animations/bot_gaits.animation.json";
@@ -35,15 +38,21 @@ public final class BotGaits {
     /** the slots of the walk with the gun up (BotGaitOverride.Aim): the first clip of each */
     static final String AIM_AHEAD = "aim_ahead", AIM_LEFT = "aim_left", AIM_RIGHT = "aim_right", AIM_BACK = "aim_back";
 
+    /** the slots of a run back and aside, and crouched on the move each way */
+    static final String BACK = "back", LEFT = "left", RIGHT = "right";
+    static final String LOW_AHEAD = "crouch_ahead", LOW_LEFT = "crouch_left", LOW_RIGHT = "crouch_right", LOW_BACK = "crouch_back";
+
     /** each jog with each sprint and each stroll, its walk by the jog; none if the file or a slot is missing */
     private static volatile BotGaitOverride @Nullable [] variants;
+    /** the same, each with its clips back, aside and crouched each way */
+    private static volatile BotGaitOverride @Nullable [] everyWay;
 
     private BotGaits() {
     }
 
     /** the mob's own (null if none were read: the mod's own clips) */
     public static @Nullable BotGaitOverride own(int entity) {
-        BotGaitOverride[] v = all();
+        BotGaitOverride[] v = "old".equals(acup.gunfeel.Config.botStrafe) ? all() : everyWay();
         return v.length == 0 ? null : v[pick(entity, v.length)];
     }
 
@@ -72,33 +81,90 @@ public final class BotGaits {
         BotGaitOverride[] v = variants;
         if (v == null) {
             synchronized (BotGaits.class) {
-                if (variants == null) variants = load();
+                if (variants == null) load();
                 v = variants;
             }
         }
         return v;
     }
 
-    private static BotGaitOverride[] load() {
+    /** all()'s, each with its clips every way (those not read left out: the mod's own there) */
+    static BotGaitOverride[] everyWay() {
+        all();
+        return everyWay;
+    }
+
+    private static void load() {
+        JsonObject file = read();
+        BotGaitOverride[] v = new BotGaitOverride[0], ways = v;
+        try {
+            if (file != null) {
+                v = variants(file);
+                ways = everyWay(file, v);
+            }
+        } catch (RuntimeException e) {
+            ModLog.LOGGER.warn("AI mob gaits {} unreadable: {}", PATH, e.toString());
+            v = ways = new BotGaitOverride[0];
+        }
+        everyWay = ways;
+        variants = v;
+    }
+
+    private static @Nullable JsonObject read() {
         try (InputStream in = BotGaits.class.getResourceAsStream(PATH)) {
             if (in == null) {
                 ModLog.LOGGER.warn("AI mob gaits missing: {}", PATH);
-                return new BotGaitOverride[0];
+                return null;
             }
             try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                return variants(new JsonParser().parse(r).getAsJsonObject());
+                return new JsonParser().parse(r).getAsJsonObject();
             }
         } catch (IOException | RuntimeException e) {
             ModLog.LOGGER.warn("AI mob gaits {} unreadable: {}", PATH, e.toString());
-            return new BotGaitOverride[0];
+            return null;
         }
     }
 
-    /** a clip's own pace (blocks a second) and how far down its hips are held (px) */
-    private record Pace(float speed, float drop) {
+    /** a clip's own pace (blocks a second), how far down its hips are held (px), its middle (BotGaitOverride.Way; NaN: none) */
+    private record Pace(float speed, float drop, float middle) {
     }
 
-    static BotGaitOverride[] variants(JsonObject file) {
+    /** {@code v}, each with its own of the clips back and aside (a side's two the same steps) and the crouched walk */
+    static BotGaitOverride[] everyWay(JsonObject file, BotGaitOverride[] v) {
+        Map<String, Pace> paces = paces(file);
+        JsonObject slots = file.getAsJsonObject("slots");
+        List<String> back = slot(slots, BACK, paces), left = slot(slots, LEFT, paces), right = slot(slots, RIGHT, paces);
+        BotGaitOverride.Way la = way(slots, LOW_AHEAD, paces), ll = way(slots, LOW_LEFT, paces), lr = way(slots, LOW_RIGHT, paces),
+                lb = way(slots, LOW_BACK, paces);
+        BotGaitOverride.@Nullable Aim low = la == null || ll == null || lr == null || lb == null ? null : inStep(new BotGaitOverride.Aim(la, ll, lr, lb), paces);
+        int sides = Math.min(left.size(), right.size());
+        BotGaitOverride[] out = v.clone();
+        for (int n = 0; n < out.length; n++) {
+            BotGaitOverride o = out[n].withLow(low).withAim(inStep(out[n].aim(), paces));
+            if (!back.isEmpty()) o = o.withBack(inStep(back.get(n % back.size()), paces));
+            if (sides > 0) o = o.withAside(inStep(left.get(n / 3 % sides), paces), inStep(right.get(n / 3 % sides), paces));
+            out[n] = o;
+        }
+        return out;
+    }
+
+    private static BotGaitOverride.Way way(String clip, Map<String, Pace> paces) {
+        Pace p = paces.get(clip);
+        return new BotGaitOverride.Way(clip, p.speed(), p.drop());
+    }
+
+    /** ... its step put with the other ways' */
+    private static BotGaitOverride.Way inStep(String clip, Map<String, Pace> paces) {
+        Pace p = paces.get(clip);
+        return new BotGaitOverride.Way(clip, p.speed(), p.drop(), p.middle());
+    }
+
+    /** the clips aside and back of these in step with the ones ahead */
+    private static BotGaitOverride.@Nullable Aim inStep(BotGaitOverride.@Nullable Aim a, Map<String, Pace> paces) {
+        return a == null ? null : new BotGaitOverride.Aim(a.ahead(), inStep(a.left().clip(), paces), inStep(a.right().clip(), paces), inStep(a.back().clip(), paces));
+    }
+
+    private static Map<String, Pace> paces(JsonObject file) {
         Map<String, Pace> paces = new HashMap<>();
         JsonObject gaits = file.getAsJsonObject("gaits");
         for (var entry : gaits.entrySet()) {
@@ -108,11 +174,16 @@ public final class BotGaits {
                 JsonObject g = gaits.getAsJsonObject(name);
                 float speed = g.get("speed").getAsFloat(), drop = g.get("drop").getAsFloat();
                 if (speed > 0F && drop >= 0F && Float.isFinite(speed) && Float.isFinite(drop) && BotClips.get(name) != null)
-                    paces.put(name, new Pace(speed, drop));
+                    paces.put(name, new Pace(speed, drop, g.has("middle") ? g.get("middle").getAsFloat() : Float.NaN));
             } catch (RuntimeException e) {
                 ModLog.LOGGER.warn("AI mob gait {} unreadable: {}", name, e.toString());
             }
         }
+        return paces;
+    }
+
+    static BotGaitOverride[] variants(JsonObject file) {
+        Map<String, Pace> paces = paces(file);
         JsonObject slots = file.getAsJsonObject("slots");
         List<String> walk = slot(slots, WALK, paces), jog = slot(slots, JOG, paces), sprint = slot(slots, SPRINT, paces),
                 stroll = slot(slots, STROLL, paces);
@@ -143,9 +214,7 @@ public final class BotGaits {
     /** a slot's first clip read, or null */
     private static BotGaitOverride.@Nullable Way way(JsonObject slots, String name, Map<String, Pace> paces) {
         List<String> s = slot(slots, name, paces);
-        if (s.isEmpty()) return null;
-        Pace p = paces.get(s.get(0));
-        return new BotGaitOverride.Way(s.get(0), p.speed(), p.drop());
+        return s.isEmpty() ? null : way(s.get(0), paces);
     }
 
     private static List<String> slot(JsonObject slots, String name, Map<String, Pace> paces) {

@@ -71,27 +71,106 @@ public class BotPoserBase {
     /** ... with the gun up this far (0 .. 1, AiPoseBase.AIM's arms): its walk with the gun up as slow as the stroll goes */
     static float pace(float own, float speed, float gait, float heading, float crouch, float aim, @Nullable BotGaitOverride o) {
         if (o == null) return own;
-        BotGaitOverride.Way back = o.back(), side = o.side(heading), low = o.crouch(), stroll = o.walk() == null ? null : o.stroll();
-        BotGaitOverride.Aim up = o.aim();
-        String[] names = { o.walk(), o.jog(), o.sprint(), back == null ? null : back.clip(), side == null ? null : side.clip(),
-                stroll == null ? null : stroll.clip(), up == null ? null : up.ahead().clip(), up == null ? null : up.back().clip(),
-                up == null ? null : up.side(heading).clip() };
-        float[] at = { o.walkSpeed(), o.jogSpeed(), o.sprintSpeed(), back == null ? 0F : back.speed(), side == null ? 0F : side.speed(),
-                stroll == null ? 0F : stroll.speed(), up == null ? 0F : up.ahead().speed(), up == null ? 0F : up.back().speed(),
-                up == null ? 0F : up.side(heading).speed() }, ws = shares(speed, gait, heading, o, aim);
+        BotGaitOverride.Way low = o.crouch();
+        float[] ws = shares(speed, gait, heading, o, aim);
         float out = own;
-        for (int i = 0; i < names.length; i++) {
-            BotClip clip = names[i] == null || at[i] <= 0F || ws[i] <= 0F ? null : BotAnimatorBase.clips.get(names[i]);
-            if (clip == null || clip.length() <= 0F) continue;
-            // a step of the clip a cycle: it goes at[i] * its length blocks
-            out += ws[i] * (CYCLE * speed / (at[i] * clip.length()) - own);
+        if (o.everyWay()) {
+            // as far as the blend of the clips goes through its step: ways put together go less far than each
+            float goes = along(ws, steps(o, heading));
+            if (goes > 0F) out = CYCLE * speed / goes;
+        } else {
+            BotGaitOverride.Way[] ways = ways(o, heading);
+            for (int i = 0; i < ways.length; i++) {
+                BotClip clip = ways[i] == null || ways[i].speed() <= 0F || ws[i] <= 0F ? null : BotAnimatorBase.clips.get(ways[i].clip());
+                if (clip == null || clip.length() <= 0F) continue;
+                // a step of the clip a cycle: it goes its speed * its length blocks
+                out += ws[i] * (CYCLE * speed / (ways[i].speed() * clip.length()) - own);
+            }
         }
         // crouched, the walk bent low's (played backwards going back, as fast): the one put in, or the mod's at its own
         float c = BotAnimatorBase.smooth(crouch);
         if (c <= 0F) return out;
+        if (o.low() != null) {
+            float goes = along(lowShares(o, heading), lowSteps(o.low(), heading));
+            return goes > 0F ? out + c * (CYCLE * speed / goes - out) : out;
+        }
         BotClip bent = low == null || low.speed() <= 0F ? null : BotAnimatorBase.clips.get(low.clip());
         float bentPace = bent != null && bent.length() > 0F ? CYCLE * speed / (low.speed() * bent.length()) : own;
         return out + c * (bentPace - out);
+    }
+
+    /** the nine clips' places (pace, gaitLegs): walk, jog, sprint, back, aside, the stroll, the gun up's ahead, back, aside */
+    private static final int BACK_AT = 3, SIDE_AT = 4, AIM_BACK_AT = 7, AIM_SIDE_AT = 8;
+
+    /** {@code o}'s clip in each of the nine places; null where the mod's own is played */
+    static BotGaitOverride.@Nullable Way[] ways(BotGaitOverride o, float heading) {
+        BotGaitOverride.Aim up = o.aim();
+        return new BotGaitOverride.@Nullable Way[] { o.walk() == null ? null : new BotGaitOverride.Way(o.walk(), o.walkSpeed(), o.drop()),
+                o.jog() == null ? null : new BotGaitOverride.Way(o.jog(), o.jogSpeed(), o.drop()),
+                o.sprint() == null ? null : new BotGaitOverride.Way(o.sprint(), o.sprintSpeed(), o.drop()), o.back(), o.side(heading),
+                o.walk() == null ? null : o.stroll(), up == null ? null : up.ahead(), up == null ? null : up.back(),
+                up == null ? null : up.side(heading) };
+    }
+
+    /** how far a mob goes in a loop of this clip, blocks (0: none) */
+    private static float step(BotGaitOverride.@Nullable Way w) {
+        BotClip clip = w == null ? null : BotAnimatorBase.clips.get(w.clip());
+        return clip == null ? 0F : Math.max(0F, w.speed() * clip.length());
+    }
+
+    /** ... of each of the nine */
+    private static float[] steps(BotGaitOverride o, float heading) {
+        BotGaitOverride.Way[] ways = ways(o, heading);
+        float[] out = new float[ways.length];
+        for (int i = 0; i < out.length; i++) out[i] = step(ways[i]);
+        return out;
+    }
+
+    /** crouched, ahead, back and aside, in the places of the nine */
+    private static float[] lowSteps(BotGaitOverride.Aim low, float heading) {
+        float[] out = new float[9];
+        out[0] = step(low.ahead());
+        out[BACK_AT] = step(low.back());
+        out[SIDE_AT] = step(low.side(heading));
+        return out;
+    }
+
+    /** crouched, each way's share in the places of the nine, summing to 1 */
+    static float[] lowShares(BotGaitOverride o, float heading) {
+        return itsWay(java.util.Arrays.copyOf(gaitShares(0F, heading), 9), lowSteps(o.low(), heading));
+    }
+
+    private static int way(int place) {
+        return place == BACK_AT || place == AIM_BACK_AT ? 1 : place == SIDE_AT || place == AIM_SIDE_AT ? 2 : 0;
+    }
+
+    /** how far the blend of the clips goes in a loop: each clip's step ({@code steps}) by its share, its own way */
+    private static float along(float[] ws, float[] steps) {
+        float[] go = new float[3];
+        for (int i = 0; i < ws.length; i++) go[way(i)] += ws[i] * steps[i];
+        return (float) Math.hypot(go[0] - go[1], go[2]);
+    }
+
+    /**
+     * The shares with those of each way (ahead, back, aside) by how far its clips step: a mob going between two ways
+     * has its foot down go straight back under it only if the blend's steps are as long each way as the mob goes there
+     */
+    private static float[] itsWay(float[] ws, float[] steps) {
+        float[] share = new float[3], go = new float[3];
+        for (int i = 0; i < ws.length; i++) {
+            share[way(i)] += ws[i];
+            go[way(i)] += ws[i] * steps[i];
+        }
+        float sum = 0F;
+        int ways = 0;
+        for (int k = 0; k < 3; k++) if (share[k] > 0F) {
+            if (go[k] <= 0F) return ws;
+            sum += share[k] * share[k] / go[k];
+            ways++;
+        }
+        if (ways < 2) return ws;
+        for (int i = 0; i < ws.length; i++) if (ws[i] > 0F) ws[i] *= share[way(i)] / go[way(i)] / sum;
+        return ws;
     }
 
     /** the share of vanilla's pace the steps go at (Config.botRunGait tempo), 1 at a walk */
@@ -129,6 +208,13 @@ public class BotPoserBase {
      * swing stand together where a stop ends its step (BotAnimatorBase.toRest). Its legs pass where the right leg's xRot
      * comes down through the left's, the pass nearest a quarter on from the right leg furthest back.
      */
+    static float phase(BotGaitOverride.@Nullable Way w, String name, BotClip c) {
+        return w == null || Float.isNaN(w.middle()) ? phase(name, c) : ((w.middle() - STANDS_MIDDLE) % 1F + 1F) % 1F;
+    }
+
+    /** where in a cycle of walkPos the clips ahead from recordings have the middle of the right foot's stance */
+    static final float STANDS_MIDDLE = 0.78F;
+
     private static final java.util.Map<String, Float> PHASE = new java.util.concurrent.ConcurrentHashMap<>();
 
     static float phase(String name, BotClip c) {
@@ -173,51 +259,95 @@ public class BotPoserBase {
     static boolean gaitLegs(float speed, float gait, float heading, float walkPos, float aim, @Nullable BotGaitOverride o, float[] out,
             float[] a) {
         float u = walkPos / CYCLE;
-        float[][] acc = new float[LEGS.length][3];
-        float total = 0F;
+        // apart by the way they go where the mob has clips every way (feet), else all in the first
+        boolean every = o != null && o.everyWay();
+        float[][] legs = new float[3][LEGS.length * 3];
+        float[] total = new float[3];
         String[] names = java.util.Arrays.copyOf(gaitClips(heading), 9);
-        BotGaitOverride.Way stroll = o == null || o.walk() == null ? null : o.stroll();
         float[] ws = shares(speed, gait, heading, o, aim);
-        if (stroll != null) names[5] = stroll.clip();
-        BotGaitOverride.Aim up = o == null ? null : o.aim();
-        if (up != null) {
-            names[6] = up.ahead().clip();
-            names[7] = up.back().clip();
-            names[8] = up.side(heading).clip();
-        }
-        if (o != null) {
-            if (o.walk() != null) names[0] = o.walk();
-            if (o.jog() != null) names[1] = o.jog();
-            if (o.sprint() != null) names[2] = o.sprint();
-            if (o.back() != null) names[3] = o.back().clip();
-            BotGaitOverride.Way side = o.side(heading);
-            if (side != null) names[4] = side.clip();
-        }
+        BotGaitOverride.Way[] ways = o == null ? new BotGaitOverride.Way[9] : ways(o, heading);
+        for (int i = 0; i < names.length; i++) if (ways[i] != null) names[i] = ways[i].clip();
         for (int i = 0; i < names.length; i++) {
             if (ws[i] <= 1e-4F || names[i] == null) continue;
             BotClip clip = BotAnimatorBase.clips.get(names[i]);
             if (clip == null) continue;
-            float t = ((u + phase(names[i], clip)) % 1F + 1F) % 1F * clip.length();
+            float t = ((u + phase(ways[i], names[i], clip)) % 1F + 1F) % 1F * clip.length();
+            int way = every ? way(i) : 0;
             for (int b = 0; b < LEGS.length; b++)
-                if (clip.rotation(LEGS[b], t, a)) for (int k = 0; k < 3; k++) acc[b][k] += ws[i] * a[k];
-            total += ws[i];
+                if (clip.rotation(LEGS[b], t, a)) for (int k = 0; k < 3; k++) legs[way][b * 3 + k] += ws[i] * a[k];
+            total[way] += ws[i];
         }
-        if (total <= 0F) return false;
+        if (!together(legs, total, out)) return false;
         // ahead only (the walk's, the jog's and the sprint's share): the clips back and aside swing about another middle;
         // a stand's clips at their own stride
         float ahead = (o != null && o.walk() != null ? 0F : ws[0]) + (o != null && o.jog() != null ? 0F : ws[1])
                 + (o != null && o.sprint() != null ? 0F : ws[2]);
         float wide = 1F + (stride(speed) - 1F) * ahead;
-        for (int b = 0; b < LEGS.length; b++) {
-            float x = acc[b][0] / total;
-            // the thighs (not the shins) wider on the run
-            if (wide != 1F && (b == 0 || b == 2)) x = STRIDE_MIDDLE + (x - STRIDE_MIDDLE) * wide;
-            out[b * 3] = x;
-            out[b * 3 + 1] = acc[b][1] / total;
-            out[b * 3 + 2] = acc[b][2] / total;
+        // the thighs (not the shins) wider on the run
+        if (wide != 1F) for (int b = 0; b < LEGS.length; b += 2) out[b * 3] = STRIDE_MIDDLE + (out[b * 3] - STRIDE_MIDDLE) * wide;
+        return true;
+    }
+
+    /** the legs crouched on the move, a clip each way (BotGaitOverride.low), as gaitLegs */
+    static boolean lowLegs(BotGaitOverride o, float heading, float walkPos, float[] out, float[] a) {
+        BotGaitOverride.Aim low = o.low();
+        BotGaitOverride.Way[] ways = { low.ahead(), low.back(), low.side(heading) };
+        float[] ws = lowShares(o, heading), total = { ws[0], ws[BACK_AT], ws[SIDE_AT] };
+        float[][] legs = new float[3][LEGS.length * 3];
+        for (int i = 0; i < 3; i++) {
+            BotClip clip = total[i] <= 1e-4F ? null : BotAnimatorBase.clips.get(ways[i].clip());
+            if (clip == null) {
+                total[i] = 0F;
+                continue;
+            }
+            float t = ((walkPos / CYCLE + phase(ways[i], ways[i].clip(), clip)) % 1F + 1F) % 1F * clip.length();
+            for (int b = 0; b < LEGS.length; b++)
+                if (clip.rotation(LEGS[b], t, a)) for (int k = 0; k < 3; k++) legs[i][b * 3 + k] = total[i] * a[k];
+        }
+        return together(legs, total, out);
+    }
+
+    /**
+     * The legs of up to three ways (each LEGS' rotations by its share, its shares' sum) as one. Two and more: each foot
+     * where the ways' feet are by their shares, the knee bent to reach there, straight ahead. Their turns blended, a leg
+     * would be as long as at the ends of both its steps while its foot is but part of the way there, and go into the floor.
+     */
+    private static boolean together(float[][] legs, float[] total, float[] out) {
+        float sum = total[0] + total[1] + total[2];
+        if (sum <= 0F) return false;
+        int only = -1, ways = 0;
+        for (int i = 0; i < 3; i++) if (total[i] > 0F) {
+            only = i;
+            ways++;
+        }
+        if (ways == 1) {
+            for (int k = 0; k < out.length; k++) out[k] = legs[only][k] / sum;
+            return true;
+        }
+        for (int side = 0; side < 2; side++) {
+            float x = 0F, y = 0F, z = 0F;
+            int at = side * 6;
+            for (int i = 0; i < 3; i++) {
+                if (total[i] <= 0F) continue;
+                float by = GameMath.DEG_TO_RAD / total[i], thigh = legs[i][at] * by, lean = legs[i][at + 2] * by, shin = thigh + legs[i][at + 3] * by;
+                // the ankle from the hip: the thigh and the shin hang along their own y, swung about x, then leaned about z
+                float down = SHIN * (GameMath.cos(thigh) + GameMath.cos(shin)), w = total[i] / sum;
+                x -= w * down * GameMath.sin(lean);
+                y += w * down * GameMath.cos(lean);
+                z += w * SHIN * (GameMath.sin(thigh) + GameMath.sin(shin));
+            }
+            double down = Math.hypot(x, y), bend = 2 * Math.acos(Math.min(1.0, Math.hypot(down, z) / (2 * SHIN)));
+            out[at] = (float) Math.toDegrees(Math.atan2(z, down) - bend / 2);
+            out[at + 1] = 0F;
+            out[at + 2] = (float) Math.toDegrees(Math.atan2(-x, y));
+            out[at + 3] = (float) Math.toDegrees(bend);
+            out[at + 4] = out[at + 5] = 0F;
         }
         return true;
     }
+
+    /** a thigh's length and a shin's, px */
+    private static final float SHIN = 6F;
 
     /** the clips gait blends: walk, jog, sprint, back, and the strafe to the side it goes */
     public static String[] gaitClips(float heading) {
@@ -261,7 +391,8 @@ public class BotPoserBase {
         boolean stroll = o != null && o.walk() != null && o.stroll() != null;
         float slow = strolling(speed);
         float[] ws = strolled(gaitShares(gait, heading), stroll ? slow : 0F);
-        return aimed(ws, o == null || o.aim() == null ? 0F : GameMath.clamp(aim, 0F, 1F) * slow);
+        ws = aimed(ws, o == null || o.aim() == null ? 0F : GameMath.clamp(aim, 0F, 1F) * slow);
+        return o != null && o.everyWay() ? itsWay(ws, steps(o, heading)) : ws;
     }
 
     /** each of gaitClips' weights at this speed and heading, summing to 1 */
