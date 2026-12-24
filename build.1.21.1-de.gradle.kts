@@ -289,7 +289,7 @@ sourceSets.main {
 }
 
 // The mixins against the classes they change (tools/MixinCheck.java, 26.2's, with MixinProbe of this jar): the node's
-// configs have defaultRequire 1 and no plugin, so a miss crashes the game at launch. A mixin built but listed by no
+// configs have defaultRequire 1 and a plugin only for the mixins into other mods, so a miss crashes the game at launch. A mixin built but listed by no
 // config is an error, as on 26.2: never applied, and an accessor of it ends the game at the first cast (KeyMappingAccess,
 // 12-12). A mixin of a file still in a pending list is not built, so not checked.
 val tools: SourceSet = sourceSets.create("tools") {
@@ -342,7 +342,8 @@ tasks.check { dependsOn(resourceCheck) }
 // the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
 // once (:core:test)
 sourceSets.test {
-    java.setSrcDirs(listOf(projectDir.resolve("src/test/java")))
+    // and ServerReachTest, which reads the built classes of either version
+    java.setSrcDirs(listOf(projectDir.resolve("src/test/java"), root.resolve("src/test/java/acup/gunfeel/reach")))
     resources.setSrcDirs(emptyList<File>())
 }
 tasks.test {
@@ -387,10 +388,13 @@ dependencies {
     jarJar(implementation("org.tukaani:xz:1.10")!!)
     // JSpecify's @Nullable (core): 26.2 brings it with Minecraft, 1.21.1 does not
     compileOnly("org.jspecify:jspecify:1.0.0")
+    // the tests may name DE's classes (UnitNormalsTest draws through its collector); they run with it by runtimeOnly above
+    testCompileOnly(ntm)
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
-    // the tests read the built classes (ClientClasses)
+    // the tests read the built classes (ClientClasses, ServerReachTest)
     testImplementation("org.ow2.asm:asm:9.10.1")
+    testImplementation("org.ow2.asm:asm-tree:9.10.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

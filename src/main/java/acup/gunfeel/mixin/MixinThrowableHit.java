@@ -178,6 +178,7 @@ public abstract class MixinThrowableHit {
 
     @Unique
     private Vec3 gunfeel$start(Vec3 from) {
+        if ((Object) this instanceof acup.gunfeel.RestingBullet b && b.gunfeel$rest().goesOn()) return from; // from a block, not from the gun
         EntityThrowableNT self = (EntityThrowableNT) (Object) this;
         if (self.ticksInAir != 1) return from;
         // a player's bullet that waited for its report: the eyes it was fired from

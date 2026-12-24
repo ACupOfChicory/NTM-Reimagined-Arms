@@ -130,6 +130,9 @@ class FragBurstSameTest {
             Vec3 to = point.add(0, -FragFireRules.FLOOR_REACH, 0);
             RayHit floor = new RayHit();
             if (!w.clip(point.x, point.y, point.z, to.x, to.y, to.z, WorldView.COLLIDER, WorldView.FLUID_NONE, null, floor)) return;
+            // since then: no fire under liquid (core's FragWaterFireTest)
+            RayHit top = new RayHit();
+            if (w.clip(point.x, point.y, point.z, to.x, to.y, to.z, WorldView.COLLIDER, WorldView.FLUID_ANY, null, top) && top.y > floor.y) return;
             double y = floor.y;
             p.lingering(level, point.x, y, point.z, FragFireRules.WIDTH, FragFireRules.HEIGHT, FragFireRules.TICKS);
             if (!p.serverPlayer(owner) && !p.mobGriefing(level)) return;
@@ -178,7 +181,7 @@ class FragBurstSameTest {
         final int salt;
         boolean open; // every ray misses (the hand cases)
         // which paths the calls went
-        static long clips, misses, stops, through, fires, lingers, ignites, attacks, looks, client, notFrag, floorMiss, noGrief;
+        static long clips, misses, stops, through, fires, lingers, ignites, attacks, looks, client, notFrag, floorMiss, liquid, noGrief;
 
         World(long seed) {
             Random r = new Random(seed);
@@ -408,6 +411,11 @@ class FragBurstSameTest {
                     out.x = (double) a[0];
                     out.y = (double) a[1] - ((h >>> 9) % 6000) / 1000.0;
                     out.z = (double) a[2];
+                    // liquid over some floors, for the ray that sees it
+                    if ((int) a[7] == WorldView.FLUID_ANY && Math.floorMod(h >>> 20, 4) == 0) {
+                        out.y = ((double) a[1] + out.y) / 2;
+                        liquid++;
+                    }
                     if (!out.block) floorMiss++;
                     return out.block;
                 }
@@ -535,7 +543,7 @@ class FragBurstSameTest {
                 + World.through + ", attacks " + World.attacks + ", ignites " + World.ignites + ", lingering " + World.lingers + ", floor misses "
                 + World.floorMiss + ", no griefing " + World.noGrief + ", fires " + World.fires + ", looks " + World.looks + ", client " + World.client
                 + ", not a frag kind " + World.notFrag);
-        for (long c : new long[] {World.misses, World.stops, World.through, World.attacks, World.ignites, World.lingers, World.floorMiss, World.noGrief,
+        for (long c : new long[] {World.misses, World.stops, World.through, World.attacks, World.ignites, World.lingers, World.floorMiss, World.liquid, World.noGrief,
                 World.fires, World.looks, World.client, World.notFrag})
             assertTrue(c > 0, "a way never taken");
     }

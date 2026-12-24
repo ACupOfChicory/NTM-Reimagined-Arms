@@ -6,7 +6,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 
 // 1.21.1 only: DE's version and the tested range for Compat. On 26.2 HbmMixinPlugin gives them; the node's mixin configs
-// have no plugin, so here the mod does as it is made. Nothing is turned off for a DE outside the range, only said.
+// have none for NTM, so here the mod does as it is made. Nothing is turned off for a DE outside the range, only said.
 public final class NodeVersions {
     private NodeVersions() {
     }

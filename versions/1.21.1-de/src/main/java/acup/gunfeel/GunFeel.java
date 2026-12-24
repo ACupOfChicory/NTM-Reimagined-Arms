@@ -20,7 +20,7 @@ public final class GunFeel {
     // Renderer drawing the first-person gun right now (null outside of it).
     public static ItemRenderWeaponBase current;
     public static boolean currentAkimbo;
-    private static final java.util.Map<net.minecraft.world.item.Item, Long> SEEN_SHOT = new java.util.IdentityHashMap<>();
+    private static final ShotWatch<net.minecraft.world.item.Item> SHOTS = new ShotWatch<>();
 
     static void init() {
         acup.gunfeel.compat.PunchyCompat.install();
@@ -35,6 +35,7 @@ public final class GunFeel {
             var player = net.minecraft.client.Minecraft.getInstance().player;
             var held = player == null ? null : player.getMainHandItem().getItem();
             Config.select(held instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
+            if (held instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun) SHOTS.frame(gun, newest(gun), GunClock.nanos());
             // charlie's: a gun drawn at once (InstantSwitch), as the shared init has it
             if (acup.gunfeel.compat.Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(net.minecraft.client.Minecraft.getInstance().player);
             // the camera's recoil: MixinItemGunBaseNT gives it NTM's kick and stops NTM's own
@@ -112,6 +113,8 @@ public final class GunFeel {
             acup.gunfeel.compat.CompatClient.leave();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.level != null) FlightTicks.CLIENT.tick(mc.isPaused(), mc.level.tickRateManager().runsNormally());
             if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.tick();
             WalkSprint.tick();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clientTick();
@@ -139,14 +142,21 @@ public final class GunFeel {
         event.setCanceled(true);
     }
 
-    // NTM stamps gun.lastShot[i] when the shot animation arrives; a newer stamp is a new shot.
+    // NTM stamps gun.lastShot[i] when the shot animation arrives; a newer stamp is a new shot. The gun is about to be drawn;
+    // the stamps are watched every frame (ShotWatch), so a shot of third person is as old here as it is.
     public static void checkShot(net.minecraft.world.item.ItemStack stack) {
+        ModelRecoil.gun(stack.getItem());
         if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return;
+        long age = SHOTS.age(gun, newest(gun), GunClock.nanos());
+        if (age < 0L) return;
+        ModelRecoil.shot(com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(stack), age);
+        WalkSprint.onShot(age);
+    }
+
+    // the gun's newest shot, NTM's stamp
+    private static long newest(com.hbm.items.weapon.sedna.ItemGunBaseNT gun) {
         long newest = 0;
-        for (long t : gun.lastShot) newest = Math.max(newest, t);
-        Long seen = SEEN_SHOT.put(gun, newest);
-        if (seen == null || newest <= seen) return;
-        ModelRecoil.shot(com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(stack));
-        WalkSprint.onShot();
+        if (gun.lastShot != null) for (long t : gun.lastShot) newest = Math.max(newest, t);
+        return newest;
     }
 }

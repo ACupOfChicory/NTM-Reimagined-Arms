@@ -56,6 +56,8 @@ class GasPoisonReads26Test {
                 "dry", List.of("net/minecraft/core/BlockPos.<init>(III)V", L + "getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;",
                         "net/minecraft/world/level/material/FluidState.isEmpty()Z"),
                 "paint", List.of("acup/gunfeel/gas/GasPoison.paint(Lnet/minecraft/server/level/ServerLevel;JI)Z"),
+                "poisoned", List.of("net/minecraft/core/QuartPos.toBlock(I)I", "net/minecraft/core/QuartPos.toBlock(I)I", "net/minecraft/core/BlockPos.<init>(III)V",
+                        "acup/gunfeel/gas/GasPoison.poisoned(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z"),
                 // G4: GasStir's and GasGrenades' (and ChemClouds' since G2) calls of the smoke
                 "stir", List.of("acup/gunfeel/smoke/SmokeClouds$Stir.<init>(IZDDDDDDFF)V",
                         "acup/gunfeel/smoke/SmokeClouds.stir(Lnet/minecraft/server/level/ServerLevel;Lacup/gunfeel/smoke/SmokeClouds$Stir;Ljava/util/function/Predicate;)I"),

@@ -3,6 +3,7 @@ package acup.gunfeel.ai;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -1035,6 +1036,40 @@ class AiCommanderBaseTest {
             AiCommanderBase.assignTask(staff, level, "a", side(), s, second, t, g, now + 3);
             assertSame(second, a.order.job);
             assertEquals(now + 2, second.since);
+        }
+
+        @Test
+        void theBrokenSquadFallsBackForATermThenFightsWithThoseLeft() throws Exception {
+            Bot[] six = new Bot[6];
+            for (int i = 0; i < 6; i++) six[i] = bot(1 + i, "a", i, 0);
+            AiCommanderBase.planTasks(staff, level, "a", side(), List.of(squad(six)), new java.util.ArrayList<>(List.of(group(70, 80, 0))), now);
+            assertNotEquals(StaffPlan.Kind.BACK, six[0].order.job.kind);
+            for (int i = 2; i < 6; i++) six[i].person.alive = false;
+            var left = squad(six[0], six[1]);
+            long from = now + 20;
+            for (now = from; now < from + AiCommanderBase.RED_WAIT; now += 20) {
+                AiCommanderBase.planTasks(staff, level, "a", side(), List.of(left), new java.util.ArrayList<>(List.of(group(70, 80, 0))), now);
+                assertEquals(StaffPlan.Kind.BACK, six[0].order.job.kind, "at " + (now - from));
+            }
+            // its losses counted from the two left: it fights again, or is kept in reserve
+            for (int i = 0; i < 50; i++, now += 20) {
+                AiCommanderBase.planTasks(staff, level, "a", side(), List.of(left), new java.util.ArrayList<>(List.of(group(70, 80, 0))), now);
+                assertNotEquals(StaffPlan.Kind.BACK, six[0].order.job.kind, "after the term, " + i);
+            }
+        }
+
+        @Test
+        void theLastOfASquadFallsBackAsBefore() throws Exception {
+            Bot[] six = new Bot[6];
+            for (int i = 0; i < 6; i++) six[i] = bot(1 + i, "a", i, 0);
+            AiCommanderBase.planTasks(staff, level, "a", side(), List.of(squad(six)), new java.util.ArrayList<>(List.of(group(70, 80, 0))), now);
+            for (int i = 1; i < 6; i++) six[i].person.alive = false;
+            var left = squad(six[0]);
+            long from = now + 20;
+            for (now = from; now < from + 3 * AiCommanderBase.RED_WAIT; now += 20) {
+                AiCommanderBase.planTasks(staff, level, "a", side(), List.of(left), new java.util.ArrayList<>(List.of(group(70, 80, 0))), now);
+                assertEquals(StaffPlan.Kind.BACK, six[0].order.job.kind, "at " + (now - from));
+            }
         }
 
         @Test

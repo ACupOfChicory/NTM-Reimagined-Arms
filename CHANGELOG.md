@@ -14,6 +14,142 @@
   `pathMargin`, `targetMargin`, `maxRewindMs`; players are never sent it.
 - Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
   longer has it start from where they are by then.
+- AI soldiers can step aside, back and crouched each way like people, in place of
+  the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
+  (the legs run the way they go, the gun stays on the target) or `aside` (the legs
+  step aside and back). `old`, as before, is the default.
+- Fixed: a dedicated server no longer crashes when napalm or balefire from a
+  flamethrower drips or falls.
+- Fixed: grenades taken out of a GL-54 magazine or put into it in its window by a
+  plain click, a drag, a number key or Q are neither doubled nor lost.
+- Fixed: an AI soldier killed in the middle of a burst stops firing at once. Its
+  gun fired on by itself for up to a second, till the body was gone.
+- Fixed: an AI soldier saved in the middle of a burst no longer fires by itself
+  as its world or its chunk loads again, a whole magazine at no one, or on and on
+  with a belt-fed gun.
+- Fixed: 1.21.1: AI soldiers fire and reload their guns. Nothing there ran the gun
+  in a mob's hands, so they took aim and never fired a shot.
+- Fixed: a spectator or a player in creative standing by you no longer hushes you:
+  AI soldiers hear your steps and shots as with no one there.
+- Fixed: what is left of a broken AI squad no longer falls back for the rest of
+  the battle. After a minute it fights again, or waits in reserve.
+- Fixed: AI soldiers keep off a shaft that cost one of them his life for the full
+  five minutes, unless they drop smoke down it first. Once their way down was
+  broken off they were back on the ladder in a minute, and with smoke in hand
+  sooner still, without throwing it.
+- Fixed: two AI soldiers who lost sight of you in different places no longer
+  start their assault on your room over again every five seconds, or walk in
+  alone: they line up once and go in together.
+- Fixed: an AI soldier sent elsewhere while it was still looking for its way no
+  longer stands still for five seconds now and then.
+- Fixed: an AI soldier that lost its enemy while swimming makes for the nearest
+  bank. It floated where it was till a noise or an order came.
+- AI soldiers fighting in caves and woods take less of the server's time: a place
+  found to be no building is remembered for the ground about it too, not read
+  again at every step of their enemy. They do the same as before.
+- Fixed: the pictures of `/armsai debug` no longer stay on in the next world you
+  join.
+- Fixed: a bullet that ricochets, or breaks the reinforced glass it hits and flies
+  on, now goes where its tracer goes. For the rest of that tick it used to fly on
+  the old way, up to 16 blocks: into the floor it had bounced off, or past the
+  walls and mobs right behind the glass. Turret and mob bullets hurt whoever is
+  in the way after a bounce.
+- Fixed: on a server that falls behind (fewer than 20 ticks a second) tracers,
+  bullet holes and hits on what you aimed at no longer freeze for up to three
+  seconds and then come all at once.
+- Fixed: the game no longer crashes when you shoot at a foundry mould after
+  changing the language or a resource pack.
+- Fixed: 1.21.1: bullets, beams, tracers, shrapnel and flames stop at the blocks
+  of Sable's moving builds (Aeronautics' ships); they flew through the hull and
+  hurt those behind it. Shots do not pierce a build or leave holes on it, and its
+  glass and bars stop them too; lasers go through its glass.
+- Fixed: a beam or a bullet that flew through 16 grates, bars or other see-through
+  blocks in a row went through every wall behind them.
+- Fixed: explosive rounds no longer break glass, beacons and sea lanterns where
+  their shooter may not break blocks: in adventure mode, on a claim, in the
+  spawn's protected area; nor do those of mobs and turrets with mobGriefing off.
+- Fixed: slow shots that go through their target (the bolts and lasers of BOT Prime
+  and the UFO, the bullets of the cyber crab and the hunter chopper) and turrets'
+  armour-piercing rounds hit the same target up to four times. Now it is one hit.
+- Fixed: switching `balance` in a running game changes the armour points of worn
+  sets at once. A player who put a combat set on before the switch and took it off
+  after it kept its 20 points on a bare body.
+- Fixed: a nuclear creeper no longer kills the grass, leaves and crops around it, nor
+  turns uranium ore, where the `mobGriefing` rule is off. Its cloud and its harm are
+  as they were, and so are the Fat Man and every other weapon.
+- Fixed: a player who died with chlorine in the lungs can sprint again after the
+  respawn, and the gas mark no longer stays on the screen. Before, it took a new
+  login.
+- Fixed: mustard on the floor dries in three minutes, as it should, also when no gas
+  or smoke is left in the world. Before, it lay there until the server restarted.
+- Mustard gas on the floor now harms anyone who steps on it, not only those who
+  already had gas in them. Running across does no damage; a player who stays on a
+  fresh spot with no protection is hurt after about 7 seconds and dead in about 50.
+  A mask and a hazmat suit protect as they do in the cloud, and a chemical thrower's
+  own cloud spares its owner's feet as long as it spares the owner.
+- Fixed: a strong small nuclear blast (the Fat Man's strong shell, a charged nuclear
+  creeper) no longer loads or creates chunks far past the ground it lays waste: its
+  rays end at the edge, and chunks that are not loaded are left alone. The dead
+  ground itself is the same.
+- Fixed: a hit taken while gas is hurting you no longer slips past the short
+  protection after the hit before it. A crowd of mobs hurts a gassed player no more
+  often than any other.
+- Fixed: gas poisoning no longer works twice as fast after a trip through a portal.
+- Fixed: after dying from or in an electroshock, a player who respawns at once no
+  longer shoots with the shock's wide spread, and a new shock takes on them.
+- Fixed: gas poisons the ground of a cave, a cellar or an upper floor also where the
+  ground above or below it is poisoned already, and poisons again ground that an
+  admin cured with `/fillbiome`. Before, each spot could turn once until the server
+  restarted.
+- Fixed: a floor of farmland, dirt path, soul sand or mud holds gas and smoke now;
+  they used to sink straight through it into the room below. Mustard on such a floor
+  harms the one who stands there as on any other.
+- A strong mustard dose now stops only natural healing (from food, or of a peaceful
+  world) and holds the regeneration effect to the pace of its first level, 0.4 HP a
+  second, however strong it is and whatever gave it. Healing potions, stimpaks,
+  medkits and other healing done at once work as usual; before, they were used up
+  for nothing.
+- Fixed: 26.2: a dedicated server with a version of NTM the mod was not tested with
+  no longer turns off the weapon balance and the soldiers' AI for no reason. It
+  now keeps the same systems as single player with that NTM; what really does not
+  fit still goes off, with a line in the log.
+- Fixed: a server's `ntm-gunfeel-bullets.txt` saved in an old Windows encoding
+  (Windows-1251, say) no longer keeps every setting of the server from its
+  players. A comment in it does no harm; a rule that cannot be read is left out
+  and its line named in the log. A settings file the server cannot read at all no
+  longer holds up the others, and is read again until it can be.
+- Fixed: 26.2: with a version of NTM one of the mod's systems does not fit, that
+  system's items no longer vanish from the world: the GL-54, its magazines and
+  grenades, the shock, rubber, Duplex and nuclear rounds and the five gun
+  mechanisms. They stay in chests and inventories with what they hold, say in
+  their tooltip that they do nothing, cannot be made meanwhile, and work again
+  once the system is back. The warning on the title screen says so too.
+- Fixed: a version of CrankShaft (Flywheel), Sodium, Punchy Moves or Alex's Caves
+  that changed something the mod relies on no longer crashes the game. Only the
+  one thing the mod did there is off, say the exact hitboxes of mobs Flywheel
+  draws, and a line in the log names it.
+- 1.21.1: fire and smoke look as on 26.2: the light of fires is smooth over blocks
+  instead of in steps; fire inside smoke leaves no holes in it; tracers, bullet
+  holes, banners, shields and enchanted things show behind fire; smoke is right
+  behind rain and behind particles over glass, and so is the HUD in shock.
+- Fixed: 1.21.1: the foot of a wall by a fire no longer goes black in daylight.
+- Fixed: 1.21.1: the hands on a gun are as bright as on 26.2, not a third darker.
+- Fixed: when a lagging server corrects the time, fires on the ground no longer all
+  flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
+  fireball no longer jumps.
+- Fixed: with a flamethrower's stream and bullets hitting blocks in view at once,
+  the game's particles could go missing, at worst all new ones until the world was
+  changed.
+- Fixed: in a small window the ammo menu's last line no longer runs off the bottom
+  of the screen: the menu stands a little higher there.
+- Fixed: cover that weakens a shot protects you again. With the mod's balance, a
+  bullet, a pellet or a beam that had gone through glass, thin wood, water or
+  another body still took the full health off a player and off anyone in combat
+  armour. The hit is now weaker by what the shot lost on its way, and drains the
+  FAU, DNS and euphemium pools by as much less.
+- Fixed: the burning a bot's or a mob's flamethrower leaves on someone in combat
+  armour no longer meets that armour twice. It did about a fifth of the damage the
+  same flamethrower's burning does in a player's hands.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
@@ -22,6 +158,30 @@
   someone joins right after the change.
 - Fixed: a player killed by a flamethrower and respawned at once no longer burns
   on with the dead body's fire.
+- Fixed: an incendiary GL-54 grenade that bursts over water or lava no longer
+  lights a fire on the bottom under it.
+- Fixed: GL-54 grenades go off on the surface of water and lava, as NTM's 40 mm
+  grenades do, instead of sinking and vanishing.
+- Fixed: a GL-54 grenade set to a range bursts there also when a wall or a
+  creature stands just behind that point; it used to fly on and go off against
+  it.
+- Fixed: when `config/ntm-gunfeel.properties` is deleted while the game runs,
+  the new file has the mod's own values, not those of the gun in hand.
+- Fixed: a settings file whose write breaks off (a full disk, the game closed in
+  the middle) keeps the settings it had: the mod's settings, the guns' own, the
+  recoil presets and the version warning.
+- Fixed: a pistol drawn for the first time in a session comes up at its own
+  place at once; it used to jump there when the draw ended.
+- Fixed: the GL-54's rangefinder no longer makes the server load or generate
+  chunks, and stand still meanwhile: where the loaded world ends it finds
+  nothing.
+- Fixed: back in first person (or with the interface shown again, F1) the gun no
+  longer kicks for a shot fired some time ago; right after a shot the rest of
+  its kick plays.
+- Fixed: a gun taken in hand right after a shot no longer jerks with the rest of
+  the last gun's kick.
+- Fixed: with the main hand set to left the gun lags behind a turn of the
+  camera, as it does in the right hand; it used to run ahead.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
@@ -70,6 +230,17 @@
   now stands elsewhere: set it anew. For the other pistols nothing changes.
 - Smoke and gas clouds draw a little faster: the volume's march passes the
   empty parts of a cloud without reading its texture. The picture is the same.
+- New hand movements for three guns whose hands stood still. Uzi: the left hand
+  changes the magazine, goes round the gun and works the bolt; on inspecting,
+  both hands let go of the thrown gun, wait and catch it. Heavy revolver: the
+  left hand steadies the open cylinder, strikes the ejector rod and brings the
+  rounds. Stinger: the right hand lowers the rocket into the tube and pushes it
+  home with the palm. The hands of these three no longer slide along the gun when
+  it tilts far.
+- The hand editor (O): the hand's thickness while loading can be set up to 5, not 2.5.
+- Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
+  `*` is passed through without stopping, and the part `Rest` is the gun's place
+  with no animation, for a hand that waits in the air.
 
 ## X2775
 

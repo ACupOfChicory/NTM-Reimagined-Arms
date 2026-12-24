@@ -181,6 +181,10 @@ final class BotStand {
             step = 8;
             BotFeelStand.start(one);
         }
+        if (BotStrafeStand.ENABLED) {
+            step = 10;
+            BotStrafeStand.start(one);
+        }
     }
 
     private static Mob spawn(ServerLevel level, double x, double z, float yaw) {
@@ -210,6 +214,7 @@ final class BotStand {
                 case 7 -> BotHandStand.frame();
                 case 8 -> BotFeelStand.frame();
                 case 9 -> suitHits();
+                case 10 -> BotStrafeStand.frame();
                 default -> {
                 }
             }
@@ -239,14 +244,14 @@ final class BotStand {
     private static boolean noPoses;
 
     /** a change made (the server's side done): its wait from here */
-    private static void changed() {
+    static void changed() {
         changedAt = mc().getSingleplayerServer().overworld().getGameTime();
         changedNs = System.nanoTime();
         changedFrames = 0;
     }
 
     /** once a frame while a change waits: true when its pose has come (or after SETTLE_MAX_NS, a FAIL said) */
-    private static boolean settled() {
+    static boolean settled() {
         changedFrames++;
         long ns = System.nanoTime() - changedNs;
         if (ns < SETTLE_MIN_NS || changedFrames < SETTLE_FRAMES) return false;
@@ -410,7 +415,7 @@ final class BotStand {
     }
 
     /** the grid over the agent as the client draws it (its armour too); {@code watched}: with the H3 line */
-    private static void grid(String name, float yaw, boolean watched) {
+    static void grid(String name, float yaw, boolean watched) {
         grid(name, yaw, watched, one, true);
     }
 
@@ -1668,7 +1673,7 @@ final class BotStand {
         nextCost();
     }
 
-    private static void write() {
+    static void write() {
         try {
             Path f = Path.of(System.getProperty("ntmgunfeel.botStandFile"));
             Files.createDirectories(f.getParent());

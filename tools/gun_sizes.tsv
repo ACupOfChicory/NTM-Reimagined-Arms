@@ -1,0 +1,28 @@
+# The real size of one part of each gun, for hand_check.py to print a hand in centimetres: guns, model, part (A+B: both together),
+# max or min (its longest or its shortest side), centimetres, and how sure: real - the prototype is known, estimate - a known round,
+# calibre or likeness, guess - nothing to go by but the kind of weapon.
+# guns	model	part	side	cm	sure	from
+gun_uzi	uzi	Gun	max	44.5	real	Uzi without its stock, 445 mm: https://en.wikipedia.org/wiki/Uzi
+gun_heavy_revolver,gun_heavy_revolver_lilmac,gun_heavy_revolver_protege	lilmac	Cylinder	min	4.5	estimate	cylinder of a big .44 Magnum revolver
+gun_stinger	stinger+panzerschreck	Rocket	min	7	real	FIM-92 missile, 70 mm: https://en.wikipedia.org/wiki/FIM-92_Stinger
+gun_amat,gun_amat_subtlety,gun_amat_penance	amat	Bullet	max	13.8	estimate	no prototype; .50 BMG round, 138 mm: https://en.wikipedia.org/wiki/.50_BMG
+gun_laser_pistol,gun_laser_pistol_pew_pew,gun_laser_pistol_morning_glory	laser_pistol	Gun	max	30	guess	no prototype, no calibre; length of a big pistol
+gun_minigun,gun_minigun_lacunae	minigun	Gun+Barrels	max	80.1	real	M134, 801 mm: https://en.wikipedia.org/wiki/M134_Minigun
+gun_light_revolver,gun_light_revolver_atlas	bio_revolver	Drum	min	4	estimate	cylinder of a six-shot .357 Magnum revolver
+gun_aberrator	aberrator	Bullet	min	0.89	estimate	no prototype; calibre .35 of its .35-800 round
+gun_bolter	bolter	Bullet	min	1.9	estimate	no prototype; calibre .75 of its round
+gun_carbine	carbine	Gun	max	90.4	estimate	likeness to the M1 carbine, 904 mm: https://en.wikipedia.org/wiki/M1_carbine
+gun_charge_thrower	charge_thrower	Rocket	min	4	guess	no prototype; a 40 mm grenade
+gun_coilgun	coilgun	Coils_Cylinder.012	max	60	guess	no prototype, no calibre; length of a short carbine
+gun_drill	drill	DrillFront	min	8	guess	no prototype; a rock drill's bit
+gun_flamer_daybreaker	flamethrower	Gun	max	90	guess	no prototype; length of a flamethrower's gun
+gun_folly	folly	Shell	min	10.5	guess	no prototype; a 105 mm shell
+gun_hangman	hangman	Bullets	min	1.16	estimate	no prototype; .44 Magnum case, 11.6 mm across: https://en.wikipedia.org/wiki/.44_Magnum
+gun_lag	mike_hawk	Bullet	max	2.97	estimate	no prototype; 9x19 mm round, 29.7 mm: https://en.wikipedia.org/wiki/9%C3%9719mm_Parabellum
+gun_mas36	mas36	Gun+Stock	max	102	real	MAS-36, 1020 mm: https://en.wikipedia.org/wiki/MAS-36_rifle
+gun_mk108	mk108	Grenade	min	4	estimate	named after the 30 mm MK 108, but fires 40 mm grenades
+gun_n_i_4_n_i	n_i_4_n_i	Cylinder	min	4.5	guess	no prototype; cylinder of a big revolver
+gun_stg77	stg77	Gun+Barrel	max	79	real	Steyr AUG, 790 mm: https://en.wikipedia.org/wiki/Steyr_AUG
+gun_tau	tau	Body	max	80	guess	no prototype, no calibre; length of a short rifle
+gun_tesla_cannon	tesla_cannon	Gun	max	80	guess	no prototype, no calibre; length of a short rifle
+gun_panzerschreck	panzerschreck	Rocket	min	8.8	real	88 mm rocket: https://en.wikipedia.org/wiki/Panzerschreck

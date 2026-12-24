@@ -52,6 +52,7 @@ class AiGrenadesBaseTest {
         final NtmGrenades guns = (NtmGrenades) Proxy.newProxyInstance(NtmGrenades.class.getClassLoader(), new Class<?>[] {NtmGrenades.class}, (p, m, a) -> {
             if (m.getName().equals("fragForce")) return 0.7;
             if (m.getName().equals("fragBounce")) return 0.5;
+            if (m.getName().equals("reflects")) return false;
             Projectile g = projectiles.get((Body) a[0]);
             return switch (m.getName()) {
                 case "liveKind" -> g.kind;
@@ -413,6 +414,145 @@ class AiGrenadesBaseTest {
         assertEquals(0.5, rest.x());
     }
 
+    /** the flight as it was before it had a second way to bounce, word for word: 26.2's and 1.21.1's stay it, bit for bit */
+    private static Vec3d first262(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz, int ticks, int armedAfter,
+            double bounce, int minY, double gravity, double drag, List<double[]> path) {
+        double[] hit = new double[2];
+        boolean landed = false;
+        for (int t = 0; t < ticks; t++) {
+            path.add(new double[] {x, y, z, vx, vy, vz});
+            if (y < minY) return null;
+            if (AiGrenadesBase.first(src, x, y, z, x + vx, y + vy, z + vz, hit)) {
+                double s = hit[0];
+                int axis = (int) hit[1];
+                double hx = x + vx * s, hy = y + vy * s, hz = z + vz * s;
+                if (armedAfter >= 0 && t + 1 >= armedAfter) return new Vec3d(hx, hy, hz);
+                double[] p = {hx, hy, hz}, v = {vx, vy, vz};
+                for (int a = 0; a < 3; a++) {
+                    if (a == axis) {
+                        double n = v[a] > 0 ? -1 : 1;
+                        if (Math.abs(v[a]) > 0.05) {
+                            p[a] = Math.round(p[a]) + n * 1e-4;
+                            v[a] = 0;
+                        } else {
+                            p[a] += n * 0.05 + v[a];
+                            v[a] = -v[a] * bounce;
+                        }
+                    } else {
+                        p[a] += v[a];
+                        v[a] *= 0.8;
+                    }
+                }
+                x = p[0];
+                y = p[1];
+                z = p[2];
+                vx = v[0];
+                vy = v[1];
+                vz = v[2];
+                landed = true;
+            } else {
+                x += vx;
+                y += vy;
+                z += vz;
+            }
+            if (landed && vx * vx + vz * vz < 1e-5 && Math.abs(vy) < 2 * gravity) return new Vec3d(x, y, z);
+            vx *= drag;
+            vy = vy * drag - gravity;
+            vz *= drag;
+        }
+        return new Vec3d(x, y, z);
+    }
+
+    /** a floor with blocks strewn on it, the same for a seed */
+    private static VoxelRay.Source strewn(int seed) {
+        return (x, y, z) -> y < 0 || y < 4 && ((x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ seed * 2654435) >>> 7) % 9 == 0 ? Voxel.SOLID : Voxel.OPEN;
+    }
+
+    @Test void theFlightOf262IsLeftAsItWasToTheBit() {
+        java.util.Random random = new java.util.Random(5894);
+        int bounced = 0;
+        for (int i = 0; i < 4000; i++) {
+            VoxelRay.Source src = strewn(i % 40);
+            double x = random.nextDouble() * 8, y = 4.5 + random.nextDouble() * 3, z = random.nextDouble() * 8, force = random.nextDouble() * 1.5;
+            double a = random.nextDouble() * Math.PI * 2, up = random.nextDouble() * 1.6 - 0.4;
+            int armed = i % 3 == 0 ? 10 : -1;
+            List<double[]> was = new ArrayList<>(), is = new ArrayList<>();
+            Vec3d old = first262(src, x, y, z, Math.sin(a) * force, up * force, Math.cos(a) * force, 60, armed, 0.4, -64, 0.03, 0.99, was);
+            Vec3d now = AiGrenadesBase.burst(src, x, y, z, Math.sin(a) * force, up * force, Math.cos(a) * force, 60, armed, 0.4, -64, 0.03, 0.99, is, null, Vec3d::new);
+            bits(old.x(), now.x());
+            bits(old.y(), now.y());
+            bits(old.z(), now.z());
+            assertEquals(was.size(), is.size());
+            for (int t = 0; t < was.size(); t++) assertArrayEquals(was.get(t), is.get(t));
+            Vec3d other = AiGrenadesBase.burst(src, x, y, z, Math.sin(a) * force, up * force, Math.cos(a) * force, 60, armed, 0.4, -64, 0.03, 0.99, true, null, null, Vec3d::new);
+            if (other.distanceTo(now) > 0.5) bounced++;
+        }
+        assertFalse(NtmGrenades.NONE.reflects());
+        assertTrue(bounced > 400, "the two ways differ: " + bounced);
+    }
+
+    private static double[] secondTick(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz) {
+        List<double[]> path = new ArrayList<>();
+        AiGrenadesBase.burst(src, x, y, z, vx, vy, vz, 2, -1, 0.5, -64, 0, 1, true, path, null, Vec3d::new);
+        return path.get(1);
+    }
+
+    @Test void reflectedItLeavesTheBlockByTheSpeedOfTheBounceTheSameTick() {
+        double[] next = secondTick(FLOOR, 0.5, 0.5, 0.5, 0.2, -1, 0.1);
+        bits(0 + 0.05 + 0.5, next[1]);
+        bits(0.5, next[4]);
+        assertEquals(0.5 + 0.2 * 0.5 + 0.2 * 0.8, next[0], 1e-12);
+        assertEquals(0.5 + 0.1 * 0.5 + 0.1 * 0.8, next[2], 1e-12);
+        assertEquals(0.2 * 0.8, next[3], 1e-12);
+        next = secondTick(WALL, 0.5, 2, 0.5, 1, 0, 0);
+        assertEquals(1 - 0.05 - 0.5, next[0], 1e-12);
+        assertEquals(-0.5, next[3], 1e-12);
+    }
+
+    @Test void reflectedItsBoxStopsAtABlockItsMiddleDoesNotReach() {
+        // the box's side meets the wall with its middle an eighth off it: the speed into it is gone, with no bounce
+        double[] next = secondTick(WALL, 0.5, 2.5, 0.5, 0.45, 0, 0.1);
+        assertEquals(1 - 0.125, next[0], 1e-12);
+        assertEquals(0, next[3]);
+        assertEquals(0.6, next[2], 1e-12);
+        assertEquals(0.1, next[5], 1e-12);
+        // a corner of its foot on a ledge its middle is past
+        VoxelRay.Source ledge = (x, y, z) -> y < 0 && x < 0 ? Voxel.SOLID : Voxel.OPEN;
+        next = secondTick(ledge, 0.1, 0.2, 0.5, 0, -0.5, 0);
+        assertEquals(0, next[1], 1e-12);
+        assertEquals(0, next[4]);
+        // a block it is already in does not hold it
+        next = secondTick(WALL, 0.95, 2.5, 0.5, -0.3, 0, 0);
+        assertEquals(0.65, next[0], 1e-12);
+    }
+
+    @Test void reflectedFromInsideABlockItIsStoppedByTheFaceItLeavesBy() {
+        // out by the wall's far side: put off that face, its speed turned back into the wall
+        VoxelRay.Source thin = (x, y, z) -> x == 1 ? Voxel.SOLID : Voxel.OPEN;
+        double[] next = secondTick(thin, 1.7, 2.5, 0.5, 0.6, 0, 0.1);
+        assertEquals(2 + 0.05 - 0.3, next[0], 1e-12);
+        assertEquals(-0.3, next[3], 1e-12);
+        assertEquals(0.5 + 0.1 * 0.5 + 0.08, next[2], 1e-12);
+        // too slow to come out this tick: it goes on in there
+        next = secondTick(thin, 1.3, 2.5, 0.5, 0.2, 0, 0);
+        assertEquals(1.5, next[0], 1e-12);
+        assertEquals(0.2, next[3]);
+    }
+
+    @Test void reflectedItIsAtRestOnlyOnABlocksTop() {
+        // dropped straight down: it hops until the time is out, not taken for still at the height of a hop
+        VoxelRay.Source floor = (x, y, z) -> y < 0 ? Voxel.SOLID : Voxel.OPEN;
+        for (int ticks = 20; ticks <= 60; ticks++) {
+            List<double[]> path = new ArrayList<>();
+            Vec3d b = AiGrenadesBase.burst(floor, 0.5, 3, 0.5, 0, 0, 0, ticks, -1, 0.5, -64, 0.03, 0.99, true, path, null, Vec3d::new);
+            assertTrue(path.size() == ticks || b.y() < 0.1, ticks + " ticks: still at " + b.y() + " after " + path.size());
+        }
+        // it met a block, then lies in one: it falls on through
+        VoxelRay.Source wall = (x, y, z) -> y >= 0 && y < 2 && x == 1 ? Voxel.SOLID : Voxel.OPEN;
+        Vec3d b = AiGrenadesBase.burst(wall, 1.5, 0.02, 0.5, 0, -0.05, 0, 30, -1, 0.5, -64, 0.03, 0.99, true, null, null, Vec3d::new);
+        assertTrue(b.y() < -5, "fell to " + b.y());
+    }
+
     @Test void minYIsCheckedAfterAppendingTheStartAndLandIsReset() {
         double[] land = {1, 2, 3};
         List<double[]> path = new ArrayList<>();
@@ -477,6 +617,7 @@ class AiGrenadesBaseTest {
         final NtmGrenades guns = (NtmGrenades) Proxy.newProxyInstance(NtmGrenades.class.getClassLoader(), new Class<?>[] {NtmGrenades.class}, (p, m, a) -> switch (m.getName()) {
             case "fragForce" -> { forceReads++; yield force; }
             case "fragBounce" -> { bounceReads++; yield 0.5; }
+            case "reflects" -> false;
             default -> throw new AssertionError(m.getName());
         });
 

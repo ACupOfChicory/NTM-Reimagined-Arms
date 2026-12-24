@@ -68,6 +68,8 @@
   "ntmgunfeel.compat.title": "NTM version %s is not tested, the last supported one is %s",
   "ntmgunfeel.compat.all_on": "Everything checked still fits this NTM, all systems are on. Something may still behave oddly.",
   "ntmgunfeel.compat.off": "These systems do not fit this NTM and are turned off:",
+  "ntmgunfeel.compat.items": "Their items stay in the world with all they hold, but do nothing until the system is on again. Nothing new can be made.",
+  "ntmgunfeel.compat.item_off": "Does nothing: its system is off with this version of NTM",
   "ntmgunfeel.compat.continue": "Continue",
   "ntmgunfeel.compat.hide": "Don't show for this version",
   "ntmgunfeel.compat.server_hbm": "[NTM Reimagined Arms] The server has NTM %s, you have %s",

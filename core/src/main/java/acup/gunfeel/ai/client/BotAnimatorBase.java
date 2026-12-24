@@ -127,11 +127,25 @@ public class BotAnimatorBase {
      * @param kick    the trunk's turn about the neck now, rad (kick[0..2]: a hit's push, BotImpulse.sample, with the
      *                trunk's weight's lean, weigh, in 0 and 2; kick[3..5] the push's own hips, px), or null: none
      * @param moves   the moves from recordings holding the legs (BotMoves: a turn on the spot), each over the one before
+     * @param steer   how far the legs are turned from the body to the way it goes, radians, + to its right (steer)
      */
     public record Frame(float crouch, float lean, float[] arms, @Nullable Act act, Act[] fading, Hit[] hits,
             float idleSec, int entity, float speed, float heading, float deathSec, float walk, float walkPos, float alert,
             float air, float dashed, float bodyYaw, float headYaw, @Nullable Feet feet, float gait, float @Nullable [] kick,
-            Moving[] moves) {
+            Moving[] moves, float steer) {
+        /** ... its legs not turned */
+        public Frame(float crouch, float lean, float[] arms, @Nullable Act act, Act[] fading, Hit[] hits, float idleSec,
+                int entity, float speed, float heading, float deathSec, float walk, float walkPos, float alert, float air,
+                float dashed, float bodyYaw, float headYaw, @Nullable Feet feet, float gait, float @Nullable [] kick, Moving[] moves) {
+            this(crouch, lean, arms, act, fading, hits, idleSec, entity, speed, heading, deathSec, walk, walkPos, alert, air,
+                    dashed, bodyYaw, headYaw, feet, gait, kick, moves, 0F);
+        }
+
+        /** which way it goes from where its legs face (heading: from its body) */
+        public float legsHeading() {
+            return steer == 0F ? heading : GameMath.wrapDegrees((heading - steer) * GameMath.RAD_TO_DEG) * GameMath.DEG_TO_RAD;
+        }
+
         /** ... with no move under way */
         public Frame(float crouch, float lean, float[] arms, @Nullable Act act, Act[] fading, Hit[] hits, float idleSec,
                 int entity, float speed, float heading, float deathSec, float walk, float walkPos, float alert, float air,
@@ -151,7 +165,7 @@ public class BotAnimatorBase {
          */
         public Frame probe(Moving[] moves) {
             return new Frame(crouch, lean, arms, act, fading, hits, idleSec, entity, speed, heading, deathSec, walk, walkPos, alert, air,
-                    dashed, bodyYaw, headYaw, feet == null ? null : feet.probe(), gait, kick, moves);
+                    dashed, bodyYaw, headYaw, feet == null ? null : feet.probe(), gait, kick, moves, steer);
         }
 
         /** with no turn of its own (the game's body and head) and its feet where the pose puts them */
@@ -258,7 +272,7 @@ public class BotAnimatorBase {
     }
 
     private double last = Double.NaN;
-    private float crouch;
+    float crouch;
     /** the crouch the server has it in (1 crouched, 0 not), its weight going there (crouch) */
     private float crouchGoal;
     /**
@@ -295,6 +309,53 @@ public class BotAnimatorBase {
 
     /** the speed and heading it is drawn at (Frame) */
     float speed, heading;
+    /**
+     * Its legs turned from the body to the way it goes, radians, + to its right (Config.botStrafe turned): a run ahead
+     * turned that way, under a trunk that faces the target. Farther round than STEER_BACK the legs turn the other way
+     * and run backwards, till the way comes back within STEER_AHEAD; the most they turn is STEER_MOST. Going over from
+     * the one to the other they pass where they face as the body does, stepping aside.
+     */
+    float steer;
+    private float steerVel;
+    private boolean steerBack;
+    static final float STEER_MOST = 90F * GameMath.DEG_TO_RAD, STEER_BACK = 110F * GameMath.DEG_TO_RAD, STEER_AHEAD = 70F * GameMath.DEG_TO_RAD;
+    /** from a stand it runs backwards from here on */
+    private static final float STEER_FIRST = 95F * GameMath.DEG_TO_RAD;
+    /** the turn's spring, 1/s (critically damped: half a turn over in some 0.35 s) */
+    static final float STEER_SPRING = 12F;
+
+    /** how far the legs of a mob going {@code way} from its body turn, its legs running backwards or not */
+    static float steerTo(float way, boolean back) {
+        float to = back ? way - Math.copySign(GameMath.PI, way) : way;
+        return GameMath.clamp(to, -STEER_MOST, STEER_MOST);
+    }
+
+    /** the legs' turn a frame on ({@code stand}: 1 from a stand, the legs hardly in yet: at once) */
+    private void steer(float dt, float stand) {
+        if (swap == null || !swap.everyWay() || !"turned".equals(acup.gunfeel.Config.botStrafe)) {
+            steer = steerVel = 0F;
+            steerBack = false;
+            return;
+        }
+        float off = Math.abs(heading);
+        steerBack = off > (stand >= 1F ? STEER_FIRST : steerBack ? STEER_AHEAD : STEER_BACK);
+        // slow with the gun up and crouched it steps aside: clips of their own for every way
+        float on = (1F - BotPoserBase.strolling(speed)) * (1F - smooth(crouch));
+        float to = steerTo(heading, steerBack) * on;
+        if (dt > 20F) {
+            steer = to;
+            steerVel = 0F;
+            return;
+        }
+        float[] s = spring(steer, steerVel, to, STEER_SPRING, dt / 20F);
+        steer = GameMath.lerp(stand, s[0], to);
+        steerVel = s[1] * (1F - stand);
+    }
+
+    /** which way it goes from where its legs face */
+    private float legsHeading() {
+        return steer == 0F ? heading : GameMath.wrapDegrees((heading - steer) * GameMath.RAD_TO_DEG) * GameMath.DEG_TO_RAD;
+    }
     /**
      * The trunk's weight (anim-feel stage 2; people: notes/anim-feel/stage2-people.md): it leans about the neck into
      * how its going changes, ahead starting off ({@link #LEAN_AHEAD}), back pulling up ({@link #LEAN_BACK}), aside into
@@ -433,7 +494,7 @@ public class BotAnimatorBase {
             }
             return new Frame(f.crouch(), f.lean(), f.arms(), f.act(), f.fading(), f.hits(), f.idleSec(), f.entity(),
                     a.speed, a.heading, death, a.walk, a.walkPos, f.alert(), a.air, f.dashed(), GameMath.wrapDegrees(a.bodyYaw),
-                    GameMath.wrapDegrees(a.headYaw), a.feetOut.snapshot(), a.gait, kick, a.moving());
+                    GameMath.wrapDegrees(a.headYaw), a.feetOut.snapshot(), a.gait, kick, a.moving(), a.steer);
         }
     }
 
@@ -509,6 +570,7 @@ public class BotAnimatorBase {
             // put somewhere (a teleport, a ride): it stands where it is now
             speed = walk = gait = gaitVel = velX = velZ = velXv = velZv = tiltX = tiltZ = tiltXv = tiltZv = leanPace = leanPaceFor = 0F;
             stepWay = Float.NaN;
+            steer = steerVel = 0F;
             freshFor = 0F;
             return;
         }
@@ -538,7 +600,7 @@ public class BotAnimatorBase {
         walk += (walkTo - walk) * kw;
         if (dt <= 20F) {
             // on the run, fewer steps by the player's choice (Config.botRunGait tempo; vanilla's pace at a walk)
-            float on = dt * BotPoserBase.pace((walkWas + walk) / 2F * BotPoserBase.tempo(speed), speed, gait, heading, crouch, aimDrawn(), swap);
+            float on = dt * BotPoserBase.pace((walkWas + walk) / 2F * BotPoserBase.tempo(speed), speed, gait, legsHeading(), crouch, aimDrawn(), swap);
             if (s < BotPoserBase.MOVE_FROM) {
                 // only where it goes on faster than its fading walk would: a tick with no step in a run (a late
                 // packet) leaves the run's pace as it was. Clips put in go by the speed drawn, which fades slower
@@ -560,6 +622,7 @@ public class BotAnimatorBase {
             float turn = GameMath.wrapDegrees((to - heading) * GameMath.RAD_TO_DEG) * GameMath.DEG_TO_RAD * kh, most = GameMath.lerp(stand, Math.min(HEADING_TURN * dt, GameMath.PI), GameMath.PI);
             heading = GameMath.wrapDegrees((heading + GameMath.clamp(turn, -most, most)) * GameMath.RAD_TO_DEG) * GameMath.DEG_TO_RAD;
         }
+        steer(dt, stand);
     }
 
     /** the trunk's weight (tiltX, tiltZ) for the steps dx dz this frame, dt ticks after the last */
@@ -1250,7 +1313,7 @@ public class BotAnimatorBase {
     private boolean stopMove() {
         if (speed < STOP_FROM || step > STOP_DROP * speed || stepWas > STOP_DROP * speed || Float.isNaN(gait)) return false;
         float[] g = stopGait, c = stopClip, a = stopA;
-        if (!BotPoserBase.gaitLegs(speed, gait, heading, walkPos, aimDrawn(), swap, g, a)) return false;
+        if (!BotPoserBase.gaitLegs(speed, gait, legsHeading(), walkPos, aimDrawn(), swap, g, a)) return false;
         float rest = STOP_REST * step, off = Float.MAX_VALUE, t0 = 0F;
         // the foot the gait has standing (BotPoser.plant: the right swings over the first half of a cycle), -1 both
         float u = walkPos / BotPoserBase.CYCLE - (float) Math.floor(walkPos / BotPoserBase.CYCLE);
@@ -1284,7 +1347,7 @@ public class BotAnimatorBase {
                 || stepWas > STOP_DROP * speed)) return false;
         float[] g = stopGait, c = stopClip, a = stopA;
         BotMoves.Move was = move;
-        if (stopping && was != null ? !legs(was.clip(), moveT, g, a) : !BotPoserBase.gaitLegs(speed, gait, heading, walkPos, aimDrawn(), swap, g, a)) return false;
+        if (stopping && was != null ? !legs(was.clip(), moveT, g, a) : !BotPoserBase.gaitLegs(speed, gait, legsHeading(), walkPos, aimDrawn(), swap, g, a)) return false;
         float rest = stopping ? left : STOP_REST * step, off = Float.MAX_VALUE, t0 = 0F;
         int stands = -1;
         if (stopping && was != null) {

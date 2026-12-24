@@ -10,6 +10,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.ShotPayload;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +24,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 // Server: explosive bullets shatter glass; bullets fly faster (bulletSpeed in ntm-gunfeel-server.properties, TaCZ-like) and every new bullet is
 // announced to the players around, who draw its tracer and hole themselves.
 @Mixin(value = EntityBulletBaseMK4.class, remap = false)
-public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Holder, acup.gunfeel.ClientHits.Holder, acup.gunfeel.ClientHits.MotionMult {
+public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Holder, acup.gunfeel.ClientHits.Holder, acup.gunfeel.ClientHits.MotionMult,
+        acup.gunfeel.RestingBullet {
     @Unique
     private final acup.gunfeel.PierceSteps gunfeel$steps = new acup.gunfeel.PierceSteps();
     // its hits as its shooter's client saw them (ClientHits)
@@ -51,7 +55,123 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
 
     @Unique
     private boolean gunfeel$announced;
+    // where the stretch it flies starts: the tick's start, then each block it lives on after (BulletRest)
     @Unique private Vec3 gunfeel$tickStart;
+
+    // ---- the rest of the tick after a block the bullet lives on after (BulletRest)
+    @Unique private final acup.gunfeel.BulletRest gunfeel$rest = new acup.gunfeel.BulletRest();
+    // NTM's tick, while it runs
+    @Unique private Operation<Void> gunfeel$ntm;
+    // the motion it left the block with; a "pass" rule let it on; what the clients are told of it: its age there, the
+    // block it went through (none: it bounced)
+    @Unique private Vec3 gunfeel$out;
+    @Unique private boolean gunfeel$passed, gunfeel$tell;
+    @Unique private double gunfeel$onAge;
+    @Unique private net.minecraft.core.BlockPos gunfeel$onThrough;
+
+    @Override
+    public acup.gunfeel.BulletRest gunfeel$rest() {
+        return gunfeel$rest;
+    }
+
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lcom/hbm/entity/projectile/EntityThrowableInterp;tick()V"))
+    private void gunfeel$restOfTick(EntityBulletBaseMK4 self, Operation<Void> original) {
+        if (self.level().isClientSide()) {
+            original.call(self);
+            return;
+        }
+        gunfeel$ntm = original;
+        try {
+            gunfeel$rest.tick(this);
+        } finally {
+            gunfeel$ntm = null;
+        }
+    }
+
+    @Override
+    public void gunfeel$pass() {
+        gunfeel$ntm.call(this);
+    }
+
+    @Override
+    public boolean gunfeel$gone() {
+        return ((Entity) (Object) this).isRemoved();
+    }
+
+    // the creatures it went through (none before the first)
+    @Unique private acup.gunfeel.HitOnce<Entity> gunfeel$through;
+
+    @Override
+    public boolean gunfeel$meets(Entity target) {
+        if (gunfeel$through == null) gunfeel$through = new acup.gunfeel.HitOnce<>();
+        boolean first = gunfeel$through.first(target);
+        // a player's client counts its own hits (ClientHits)
+        return first || acup.gunfeel.ClientHits.decides(this);
+    }
+
+    @Override
+    public void gunfeel$lived(net.minecraft.world.phys.BlockHitResult hit, Vec3 from, Vec3 motion) {
+        EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
+        // turned back at the block: it may meet again the ones it has left (NTM's box, 0.3 wider)
+        if (gunfeel$through != null && !self.getDeltaMovement().equals(motion))
+            gunfeel$through.turned(e -> e.getBoundingBox().inflate(0.3).contains(self.position()));
+        boolean passed = gunfeel$passed;
+        gunfeel$passed = false;
+        // NTM's standard ricochet and a "pass" rule put it where it hit; a round with a way of its own keeps it
+        if (config == null || !passed && config.onRicochet != BulletConfig.LAMBDA_STANDARD_RICOCHET
+                || self.position().distanceToSqr(hit.getLocation()) > 1e-12) return;
+        Vec3 start = gunfeel$steps.from();
+        double flown = start.distanceTo(hit.getLocation()), length = start.distanceTo(from.add(motion.scale(motionMult())));
+        gunfeel$onAge = gunfeel$rest.age(self.ticksInAir, length > 1e-9 ? Math.min(1, flown / length) : 1);
+        gunfeel$rest.met(flown, length);
+        gunfeel$out = self.getDeltaMovement();
+        // a plain round's tracer bounces by itself (TracerSteps); that a block broke under it, or that a round with an
+        // effect of its own bounced, only the server knows
+        boolean bounced = !gunfeel$out.equals(motion);
+        gunfeel$tell = !bounced || config.onImpact != null;
+        gunfeel$onThrough = bounced ? null : hit.getBlockPos().immutable();
+    }
+
+    @Override
+    public void gunfeel$stretch() {
+        EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
+        gunfeel$steps.finish(self);
+        if (self.level() instanceof ServerLevel server) {
+            gunfeel$flown(server, self);
+            if (gunfeel$tell && !self.isRemoved()) {
+                // its client's tracer ended at the block: from here on it hits by the server's poses, and the tracers go on
+                gunfeel$hits.client = false;
+                gunfeel$hits.claims.clear();
+                if (gunfeel$traced(self)) PacketDistributor.sendToPlayersNear(server, null, self.getX(), self.getY(), self.getZ(), 256.0,
+                        new acup.gunfeel.BulletStopPayload(self.getId(), gunfeel$onAge, self.position(),
+                                new acup.gunfeel.BulletStopPayload.On(gunfeel$out.scale(motionMult()), self.damage, self.ricochets, gunfeel$onThrough)));
+            }
+        }
+        gunfeel$tell = false;
+        gunfeel$tickStart = self.position();
+        gunfeel$lastImpact = null;
+    }
+
+    @Override
+    public void gunfeel$again() {
+        EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
+        self.ticksInAir--;
+        self.setDeltaMovement(gunfeel$out);
+    }
+
+    @Override
+    public boolean gunfeel$waits() {
+        EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
+        if (!acup.gunfeel.ClientHits.hold(self)) return false;
+        self.ticksInAir++;
+        return true;
+    }
+
+    // a fast bullet, told to the clients and drawn by them; slow projectiles (grenades, Shredder's plasma drops) stay NTM's
+    @Unique
+    private boolean gunfeel$traced(EntityBulletBaseMK4 self) {
+        return config != null && config.velocity >= 5F && !(self instanceof acup.gunfeel.CollisionProbe);
+    }
 
     // only real bullets (NTM's default 10 blocks a tick); slow projectiles such as grenades keep their speed
     // the return value modified, not set: water's f (MixinWaterBullet) multiplies it after
@@ -59,7 +179,8 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
     private double gunfeel$speed(double mult) {
         // a stopped explosive sinking moves its own path a tick (WaterTick.sink)
         if (acup.gunfeel.water.WaterBullet.stopped((EntityBulletBaseMK4) (Object) this)) return mult;
-        return config != null && config.velocity >= 5F ? mult * ReaimTimes.number("bulletSpeed", 1.6F) : mult;
+        // the rest of a tick is that much shorter (BulletRest)
+        return (config != null && config.velocity >= 5F ? mult * ReaimTimes.number("bulletSpeed", 1.6F) : mult) * gunfeel$rest.share();
     }
 
     // where it last hit anything: where it stopped, if this hit takes it away (AiUnderFire). First of the injectors
@@ -82,7 +203,8 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
 
     // a bullet that blows up where it hits (explosive buckshot) breaks the glass it hits, as a plain bullet does (NTM
     // breaks blocks that sound like glass and glowstone), and blows up there: an impact fuze goes off on the glass. Not
-    // a flamethrower's stream (StickyFuel.stream): a flame, it lays its fire on the glass
+    // a flamethrower's stream (StickyFuel.stream): a flame, it lays its fire on the glass. Where its shooter may not
+    // break blocks the glass stays
     @Inject(method = "onImpact", at = @At("HEAD"))
     private void gunfeel$shatter(net.minecraft.world.phys.HitResult mop, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
@@ -91,7 +213,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         net.minecraft.world.level.block.state.BlockState state = self.level().getBlockState(hit.getBlockPos());
         if (state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT
                 || state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE))
-            self.level().destroyBlock(hit.getBlockPos(), false);
+            acup.gunfeel.BulletServer.shatter(self, hit.getBlockPos());
     }
 
     // bullet rules (ntm-gunfeel-bullets.txt): a plain bullet breaks the block it hits when a "break" rule says so, then
@@ -107,11 +229,15 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         Vec3 at = hit.getLocation();
         self.setPos(at.x, at.y, at.z);
         if (got == 1) self.discard();
+        else {
+            gunfeel$passed = true;
+            gunfeel$steps.through(hit.getBlockPos());
+        }
         ci.cancel();
     }
 
     // bullet rules "ricochet <blocks> no" (soft ground): where NTM's standard ricochet would bounce the bullet off,
-    // it stops in the block instead
+    // it stops in the block instead; so it does in a moving build's (Sable), whose faces are turned with it
     @Inject(method = "onImpact", at = @At("HEAD"), cancellable = true)
     private void gunfeel$noRicochet(net.minecraft.world.phys.HitResult mop, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
@@ -123,7 +249,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         boolean rule = acup.gunfeel.BulletRules.ricochet(acup.gunfeel.Cells.ruleState(self.level(), hit.getBlockPos(), state));
         net.minecraft.core.Direction f = hit.getDirection();
         Vec3 vel = self.getDeltaMovement();
-        if (!acup.gunfeel.Ricochet.stopsInstead(rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, config.ricochetAngle)) return;
+        if (!acup.gunfeel.PassableClip.moving(hit) && !acup.gunfeel.Ricochet.stopsInstead(rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, config.ricochetAngle)) return;
         Vec3 at = hit.getLocation();
         if (acup.gunfeel.TestLog.server) acup.gunfeel.TestLog.s(self.getId(), "ricochet", "block", state, "pos", hit.getBlockPos(), "result", "stopped");
         self.setPos(at.x, at.y, at.z);
@@ -169,7 +295,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
             double fraction=acup.gunfeel.ModelHits.contactTime(e.getEntity(),e.getLocation());
             if(!Double.isFinite(fraction))fraction=Math.min(1,e.getLocation().distanceTo(gunfeel$tickStart==null?self.position():gunfeel$tickStart)/Math.max(1e-9,self.getDeltaMovement().length()*motionMult()));
             PacketDistributor.sendToPlayersNear(level,null,self.getX(),self.getY(),self.getZ(),256,
-                    new acup.gunfeel.BulletStopPayload(self.getId(),Math.max(0,self.ticksInAir-1)+fraction,e.getLocation()));
+                    new acup.gunfeel.BulletStopPayload(self.getId(),gunfeel$rest.age(self.ticksInAir,fraction),e.getLocation()));
         }
         acup.gunfeel.BulletServer.entityHit(self, e.getEntity(), e.getLocation(), gunfeel$targetAlive, gunfeel$damageBefore, gunfeel$healthBefore);
         acup.gunfeel.ClientHits.impactEnd(self);
@@ -181,11 +307,16 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
         if (!self.level().isClientSide()) gunfeel$steps.finish(self);
         acup.gunfeel.ClientHits.tickEnd(self);
+        if (self.level() instanceof ServerLevel server) gunfeel$flown(server, self);
+    }
+
+    @Unique
+    private void gunfeel$flown(ServerLevel server, EntityBulletBaseMK4 self) {
+        if (gunfeel$tickStart == null) return;
         // the path it flew this tick stirs the gas it went through
-        if (self.level() instanceof ServerLevel server && gunfeel$tickStart != null) acup.gunfeel.gas.GasStir.bullet(server, gunfeel$tickStart, self.position());
+        acup.gunfeel.gas.GasStir.bullet(server, gunfeel$tickStart, self.position());
         // and the AI mobs it passes or stops near are suppressed by it (only real bullets, as the players' tracers)
-        if (self.level() instanceof ServerLevel server && gunfeel$tickStart != null && config != null && config.velocity >= 5F
-                && !(self instanceof acup.gunfeel.CollisionProbe) && !acup.gunfeel.BeamLasers.laser(config))
+        if (gunfeel$traced(self) && !acup.gunfeel.BeamLasers.laser(config))
             acup.gunfeel.ai.AiUnderFire.bullet(server, self, gunfeel$tickStart, self.getDeltaMovement().scale(motionMult()), gunfeel$lastImpact,
                     config.onImpact != null || acup.gunfeel.ExplosiveAmmo.heavy(config));
     }
@@ -196,7 +327,10 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
     private void gunfeel$announceOrWait(CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
         gunfeel$announce(self);
-        if (!self.level().isClientSide() && acup.gunfeel.ClientHits.hold(self)) {
+        if (self.level().isClientSide()) return;
+        // the rest of its last tick comes first, and waits in its own turn
+        if (gunfeel$rest.pending()) ((Entity) self).tickCount--;
+        else if (acup.gunfeel.ClientHits.hold(self)) {
             ((Entity) self).tickCount--;
             ci.cancel();
         }

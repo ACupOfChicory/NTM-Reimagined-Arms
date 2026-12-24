@@ -51,3 +51,22 @@ stops (100STYLE `StartStop_FW`, `_FR`, CMU 16_33, 16_34 and sharp stops), walks,
 - **start, stop**: from under 0.1 m/s to 90 % of the most it goes at in the 1.5 s after, and back; the feet lifted.
 - **head over the pelvis**: the most the head moves from its middle place over the pelvis, in the body's frame, cm.
   The bot's head may not leave the server's eye by more than 3 cm.
+
+## Clips from the recordings
+
+`steps.py` reads a recording (100STYLE, ACCAD) as the legs' points in the mob's frame and lists its clean cycles.
+`retarget_steps.py` makes gait loops from them: the runs aside and back and the crouched walks each way. What is taken
+from which recording, frame by frame, is its list `CANDIDATES`; what it made is kept in `recorded/`. `gaits_to_mod.py`
+puts loops into the mod's file.
+
+```
+python3 -I tools/motion/steps.py <recording.bvh> ...
+python3 -I tools/motion/retarget_steps.py <out dir> <100style dir> <accad/Female1 dir>
+python3 -I tools/motion/gaits_to_mod.py --onto src/main/resources/assets/ntmgunfeel/animations/bot_gaits.animation.json \
+    tools/motion/recorded/mocap_steps.animation.json \
+    back=run_back_c10,run_back_c08,run_back_c06 left=run_left_rushed_b,run_left_rushed \
+    right=run_right_rushed_b,run_right_rushed crouch_ahead=crouch_ahead_fr crouch_left=crouch_left_sr \
+    crouch_right=crouch_right_sr crouch_back=crouch_back_br
+```
+
+ACCAD's recordings (Female1_C06, C08, C10): https://accad.osu.edu/research/motion-lab/mocap-system-and-data, CC BY 3.0.

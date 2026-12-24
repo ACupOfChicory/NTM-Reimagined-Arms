@@ -15,7 +15,9 @@ import acup.gunfeel.smoke.SmokeGrid;
 
 /**
  * The sums that turn the ground under the gas into the poisoned biome ({@link GasSoil}: what each gas weighs, the
- * threshold, the half life), kept by biome cell for each level while the server runs. The level's time is its
+ * threshold, the half life), kept by biome cell for each level while the server runs. Ground that is poisoned already
+ * takes no more in: whether it is, the biome itself says, at the height the gas lies (a cave under it or a floor over
+ * it is ground of its own, and so is ground whose biome was put back). The level's time is its
  * {@link WorldView}'s; the version reads the floor's water and paints the biome ({@link GasGround}; 26.2: {@code GasPoison}, which tells what it looks like in the game).
  */
 public class GasPoisonBase {
@@ -28,12 +30,12 @@ public class GasPoisonBase {
     /** A floor cell with less in it adds nothing. */
     public static final float LEAST = GasSoil.LEAST;
 
-    // one biome cell's sum: where the floor was last, when it was last added to, what it holds
+    // one biome cell's sum: where the floor was last, when it was last added to, what it holds; what lies under gas at
+    // two heights adds up until it turns
     private static final class Dose {
         float sum;
         long at;
         int floorY;
-        boolean done;
     }
 
     private static final Map<Object, Map<Long, Dose>> LEVELS = new WeakHashMap<>();
@@ -65,29 +67,40 @@ public class GasPoisonBase {
                 GasKind g = GasKind.of(c.kind());
                 if (g == null) continue;
                 float w = GasSoil.weight(g);
+                // the biome cell asked about last: the floor's cells come four in a row out of one
+                boolean asked = false, poisoned = false;
+                long askedCell = 0L;
+                int askedY = 0;
                 for (int i : c.grid.floorCells(LEAST)) {
                     int x = c.baseX() + i % SmokeGrid.SX, z = c.baseZ() + i / SmokeGrid.SX % SmokeGrid.SZ, y = c.baseY() + i / (SmokeGrid.SX * SmokeGrid.SZ);
                     // gas on water soaks nothing
                     if (!ground.dry(level, x, y - 1, z)) continue;
-                    if (doses == null) LEVELS.put(level, doses = new HashMap<>());
                     long k = GasSoil.key(quart(x), quart(z));
+                    if (!asked || k != askedCell || quart(y) != askedY) {
+                        asked = true;
+                        askedCell = k;
+                        askedY = quart(y);
+                        poisoned = ground.poisoned(level, k, y);
+                    }
+                    if (poisoned) continue;
+                    if (doses == null) LEVELS.put(level, doses = new HashMap<>());
                     Dose d = doses.computeIfAbsent(k, q -> new Dose());
                     add(d, Math.min(1F, c.grid.density(i)) * w * EVERY / 16F, now);
                     d.floorY = y;
-                    if (!d.done && d.sum >= THRESHOLD) {
-                        d.done = true;
+                    if (d.sum >= THRESHOLD) {
                         if (turned == null) turned = new HashMap<>();
                         turned.put(k, d);
                     }
                 }
             }
-            // a cell whose chunk could not be painted now is tried again with the next sum
-            if (turned != null) for (Map.Entry<Long, Dose> e : turned.entrySet()) if (!ground.paint(level, e.getKey(), e.getValue().floorY)) e.getValue().done = false;
+            // a cell that turned starts over, for the ground at another height; one whose chunk could not be painted now is
+            // tried again with the next sum
+            if (turned != null) for (Map.Entry<Long, Dose> e : turned.entrySet()) if (ground.paint(level, e.getKey(), e.getValue().floorY)) e.getValue().sum = 0F;
         }
         // the ones that faded out are dropped now and then
         if (doses != null && world.gameTime() % 1200 == 0) {
             long now = world.gameTime();
-            doses.values().removeIf(d -> !d.done && GasSoil.decayed(d.sum, now - d.at) < 1F);
+            doses.values().removeIf(d -> GasSoil.decayed(d.sum, now - d.at) < 1F);
             if (doses.isEmpty()) LEVELS.remove(level);
         }
     }

@@ -524,6 +524,33 @@ public abstract class AiGunnerBase {
         held = reloadHeld = false;
     }
 
+    /**
+     * Every key its gun has down let go, whoever pressed it, with no shot of a gun that fires as its trigger comes up:
+     * it fell, or came back into the level (its chunk unloaded in a fight). NTM keeps the keys in the gun's item and the
+     * gun is ticked in a mob's hand whether its mind holds them or not: a trigger left down fires on.
+     */
+    public void dropKeys() {
+        dropKeys(GUNS);
+    }
+
+    void dropKeys(NtmGuns guns) {
+        wantFire = wantReload = held = reloadHeld = false;
+        if (guns.isGun(body, Body.MAIN_HAND)) guns.letGo(body, Body.MAIN_HAND);
+    }
+
+    /** the game tick its gun was last ticked in (Long.MIN_VALUE: none yet) */
+    private long clocked = Long.MIN_VALUE;
+
+    /**
+     * Its gun is to be ticked now (the game's tick): whether it may be, once a tick. For a version whose game does not
+     * tick what a mob holds (1.21.1: AiGunClock) and where something else may: NTM's own goal, another mod.
+     */
+    public boolean clock(long tick) {
+        if (tick == clocked) return false;
+        clocked = tick;
+        return true;
+    }
+
     /** its tick (AiGunner.tick), first: the reload key down since the last tick let go */
     void letGoReload() {
         if (reloadHeld) {

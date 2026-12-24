@@ -91,8 +91,9 @@ public interface GasBodies {
     void smell(Body b);
 
     /**
-     * The gas's damage, without the damage cooldown getting in the way or starting one (26.2: NTM's CLOUD damage, MAGIC
-     * without it; invulnerableTime 0 around hurtServer). {@code GasServerBase} marks it as the gas's around this.
+     * The gas's damage, without the damage cooldown getting in the way, starting one or taking the gas's for the hurt it
+     * is of (26.2: NTM's CLOUD damage, MAGIC without it; invulnerableTime 0 around hurtServer, it and lastHurt put back
+     * after). {@code GasServerBase} marks it as the gas's around this.
      */
     void hurt(Object level, Body b, float hp);
 

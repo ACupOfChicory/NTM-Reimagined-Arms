@@ -19,6 +19,7 @@ import acup.gunfeel.host.Body;
 import acup.gunfeel.host.GasBodies;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
+import acup.gunfeel.mixin.mc.LivingEntityAccess;
 import acup.gunfeel.smoke.SmokeCloud;
 import acup.gunfeel.smoke.SmokeClouds;
 import net.minecraft.core.Holder;
@@ -72,6 +73,12 @@ public final class GasServer extends GasServerBase {
         if (e.level() instanceof ServerLevel level) GasServerBase.joined(level, EntityBody.of(e));
     }
 
+    /** A player has a new body: its client is told what is in it now. */
+    @Hook(HookPoint.GAS_LIVING)
+    public static void respawned(ServerPlayer p) {
+        GasServerBase.respawned(EntityBody.of(p));
+    }
+
     public static GasState state(LivingEntity e) {
         return e.getData(GasAttach.STATE.get());
     }
@@ -87,10 +94,20 @@ public final class GasServer extends GasServerBase {
         GasServerBase.standStep(level, EntityBody.of(e), gas, conc);
     }
 
-    /** Whether natural healing is shut for this one (the mustard's dose is at its first level). */
+    /**
+     * Whether natural healing is shut for this one (the mustard's dose is at its first level): the hunger bar's and the
+     * peaceful world's (MixinGasFoodHeal, MixinGasPeacefulHeal). Asked where the game heals so, as {@link #regenerates}
+     * is: its heal() and the event in it are the same for a potion of healing, a stimpak or a medkit, and those work.
+     */
     @Hook(HookPoint.GAS_LIVING)
     public static boolean noRegen(LivingEntity e) {
         return GasServerBase.noRegen(EntityBody.of(e));
+    }
+
+    /** Whether the regeneration effect, whatever gave it, heals this one now (MixinGasRegeneration): slowly at a mustard dose. */
+    @Hook(HookPoint.GAS_LIVING)
+    public static boolean regenerates(LivingEntity e, float hp) {
+        return GasServerBase.regenerates(EntityBody.of(e), hp);
     }
 
     /** Vanilla milk drunk: the phosgene dose by half. */
@@ -222,7 +239,11 @@ public final class GasServer extends GasServerBase {
             LivingEntity e = living(b);
             var types = l.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE);
             Holder<DamageType> type = types.get(ModDamageTypes.CLOUD).map(h -> (Holder<DamageType>) h).orElseGet(() -> types.getOrThrow(net.minecraft.world.damagesource.DamageTypes.MAGIC));
+            // the cooldown and the hurt it is of: in it the game lets in only what a hit has above that hurt, and a gas's
+            // small one left there would let the next blow in nearly whole
+            LivingEntityAccess last = (LivingEntityAccess) e;
             int cooldown = e.invulnerableTime;
+            float lastHurt = last.gunfeel$lastHurt();
             e.invulnerableTime = 0;
             try {
                 //? if >=26 {
@@ -232,6 +253,7 @@ public final class GasServer extends GasServerBase {
                 *///?}
             } finally {
                 e.invulnerableTime = cooldown;
+                last.gunfeel$lastHurt(lastHurt);
             }
         }
 

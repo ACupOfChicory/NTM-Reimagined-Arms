@@ -66,15 +66,23 @@ public final class GpuModelHits {
     };
     static { NtmMeshHits.gpuFlush=GpuModelHits::flush; }
     private GpuModelHits() {}
-    public static boolean available(Object visual) { return AVAILABLE.contains(visual.getClass()); }
+    // Flywheel turned out to have changed something read here: the hitboxes are taken the other ways from then on
+    private static volatile boolean broken;
+    private static void broken(Throwable why) {
+        if(!broken) ModLog.LOGGER.warn("Flywheel of the installed version is not what the mod knows: no hitboxes from its models on the graphics card",why);
+        broken=true; PENDING.clear();
+    }
+    public static boolean available(Object visual) { return !broken && AVAILABLE.contains(visual.getClass()); }
     public static void offer(Object visual,LivingEntity entity,float yaw,Vec3 position) {
-        if(!ModelHitClient.enabled() || !ModelHitClient.eligible(entity)) return;
+        if(broken || !ModelHitClient.enabled() || !ModelHitClient.eligible(entity)) return;
         try {
             var origin=(net.minecraft.core.Vec3i)ORIGIN.get(visual.getClass()).invoke(visual);
             PENDING.put(entity.getUUID(),new Pending(visual,entity,yaw,position,origin.getX(),origin.getY(),origin.getZ()));
-        } catch(ReflectiveOperationException ex) { ModelHitLog.event("client","gpu_origin_failed",entity,ex::toString); }
+        } catch(ReflectiveOperationException ex) { ModelHitLog.event("client","gpu_origin_failed",entity,ex::toString);
+        } catch(IllegalStateException|LinkageError ex) { broken(ex); }
     }
     private static void flush() {
+        if(broken) return;
         int generation=ModelTextureMask.generation();
         if(partGeneration!=generation) { WALKS.clear(); partGeneration=generation; }
         long created=CREATED.get(),now=GunClock.nanos();
@@ -115,7 +123,7 @@ public final class GpuModelHits {
                 }
             } catch(RuntimeException|ReflectiveOperationException ex) {
                 ModelHitLog.event("client","gpu_geometry_failed",p.entity(),ex::toString);
-            }
+            } catch(LinkageError ex) { broken(ex); return; }
         }
     }
     private static List<ModelBox> boxes(Model model,String path,org.joml.Matrix4fc matrix,double x,double y,double z,boolean avatar) {

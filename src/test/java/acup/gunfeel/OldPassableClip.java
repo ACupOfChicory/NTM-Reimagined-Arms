@@ -212,10 +212,11 @@ public final class OldPassableClip extends ClipContext {
 
     private static BlockHitResult clip0(Level level, Vec3 from, Vec3 to) {
         Set<BlockPos> skip = new HashSet<>();
-        for (int i = 0; i < 16; i++) {
-            BlockHitResult hit = walk(level, new OldPassableClip(from, to, skip));
-            if (hit.getType() == HitResult.Type.MISS) return hit;
-            hit = owner(hit);
+        // (its limit of 16 see-through blocks, a bug, is gone here as in PassableClip)
+        for (int i = 0;; i++) {
+            BlockHitResult met = walk(level, new OldPassableClip(from, to, skip));
+            if (met.getType() == HitResult.Type.MISS) return met;
+            BlockHitResult hit = owner(met);
             BlockState state = level.getBlockState(hit.getBlockPos());
             if (debug)
                 LOGGER.info("[holedebug]   {} step {}: {} {} face={} at={} inside={} shape={} cells={}{}", side(level), i, hit.getBlockPos(), key(state),
@@ -256,10 +257,8 @@ public final class OldPassableClip extends ClipContext {
             if (WorldLog.on(level) && TestLog.shot() >= 0)
                 WorldLog.at(level, "gap", "block", state, "pos", hit.getBlockPos(), "at", hit.getLocation(),
                         "how", cells != null ? "cells" : vox != null ? (ShapeCells.shell(vox) ? "shell" : "model") : maskOf(state) != null ? "mask" : "open");
-            skip.add(hit.getBlockPos().immutable());
+            if (!skip.add(hit.getBlockPos().immutable())) skip.add(met.getBlockPos().immutable());
         }
-        Vec3 d = to.subtract(from);
-        return BlockHitResult.miss(to, Direction.getApproximateNearest(d.x, d.y, d.z), BlockPos.containing(to));
     }
 
     // Blocks with a 3D model inside their hitbox (NTM's steel scaffold, poles): 16 x 16 x 16 cells, set where the

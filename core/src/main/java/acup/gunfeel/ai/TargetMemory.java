@@ -39,6 +39,8 @@ public final class TargetMemory {
         /** where and when it went out of sight */
         public double lostX, lostY, lostZ;
         public long lostTick;
+        /** when that place was put down: lostTick moves on as it is kept in mind (keep), the place is no news for it */
+        long placedTick = Long.MIN_VALUE;
         /**
          * when a sound it heard itself came from where this one went out of sight (echo): it is there still, its search
          * does not run out; Long.MIN_VALUE: none. Where it was lost and the clearing made of it stay as they were.
@@ -174,7 +176,7 @@ public final class TargetMemory {
                     c.lostX = c.x;
                     c.lostY = c.y;
                     c.lostZ = c.z;
-                    c.lostTick = tick;
+                    c.lostTick = c.placedTick = tick;
                     c.sightTicks = 0;
                 }
                 default -> c.sightTicks = Math.max(0, c.sightTicks - profile.period());
@@ -217,7 +219,7 @@ public final class TargetMemory {
         only.y = only.lostY = y;
         only.z = only.lostZ = z;
         only.vx = only.vz = 0;
-        only.lostTick = tick;
+        only.lostTick = only.placedTick = tick;
     }
 
     /**
@@ -239,7 +241,7 @@ public final class TargetMemory {
         c.y = c.lostY = y;
         c.z = c.lostZ = c.glimpseZ = z;
         c.vx = c.vz = 0;
-        c.lostTick = tick;
+        c.lostTick = c.placedTick = tick;
         c.mateDown = tick;
         return c;
     }

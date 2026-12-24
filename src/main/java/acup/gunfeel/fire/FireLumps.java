@@ -175,6 +175,7 @@ public final class FireLumps {
     /** The server: a bullet of the stream of thick fuel hit a block (before NTM's own onImpact): its lumps lie there. */
     public static void impact(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level) || hit.getType() != HitResult.Type.BLOCK || !on()) return;
+        if (acup.gunfeel.PassableClip.moving(hit)) return; // off a ship: it would stay behind in the air
         int kind = StickyFuel.kind(bullet.config);
         if (kind < 0 || StickyFuel.daybreaker(bullet.config)) return;
         Direction face = hit.getDirection();
@@ -366,7 +367,7 @@ public final class FireLumps {
         }
         boolean sliding = l.sliding;
         Vec3 from = new Vec3(l.x, l.y, l.z);
-        var walls = new CpuCubes.Recorded(world::clip);
+        var walls = new FireWalls.Recorded(world::clip);
         FireLumpsMotion.step(l, walls, new FireCubes.Hit());
         BlockHitResult block = walls.last;
         Vec3 end = block.getType() == HitResult.Type.BLOCK ? block.getLocation() : new Vec3(l.x, l.y, l.z);

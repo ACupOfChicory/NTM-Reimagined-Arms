@@ -4,15 +4,15 @@ AI mob moves from recordings of people
 The moves AI mobs play from recordings of people (src/main/resources/assets/ntmgunfeel/animations/bot_moves.json:
 turns on the spot, starts into a run, stops from one, down into a crouch from a walk or a run and up out of it into
 one; bot_people.animation.json: a grenade's throw, a forward roll; bot_gaits.animation.json: runs, sprints and walks
-ahead, walks aside and back with the gun up) are put on the AI mobs' model (Minecraft's humanoid, its arms and legs
+ahead, walks aside and back with the gun up, runs aside and back, crouched walks each way) are put on the AI mobs' model (Minecraft's humanoid, its arms and legs
 cut at the elbow and the knee: ten parts) by tools/motion/retarget_moves.py, retarget_crouch.py and moves_to_mod.py,
-retarget_actions.py and actions_to_mod.py, retarget_mocap.py and gaits_to_mod.py:
+retarget_actions.py and actions_to_mod.py, retarget_mocap.py, retarget_steps.py and gaits_to_mod.py:
 
   100STYLE by Ian Mason
     https://www.ianxmason.com/100style/  https://zenodo.org/records/8127870
     I. Mason, S. Starke, T. Komura. Real-Time Style Modelling of Human Locomotion via Feature-Wise Transformations
     and Local Motion Phases. Proc. ACM Comput. Graph. Interact. Tech. 5, 1 (2022).
-    StartStop_FW, Swat_TR1, Swat_FW, Swat_SR, Swat_BR, Neutral_FW
+    StartStop_FW, Swat_TR1, Swat_FW, Swat_SR, Swat_BR, Neutral_FW, Rushed_SR, Crouched_FR, Crouched_SR, Crouched_BR
     License: Creative Commons Attribution 4.0 International (CC BY 4.0)
              https://creativecommons.org/licenses/by/4.0/
 
@@ -26,7 +26,8 @@ retarget_actions.py and actions_to_mod.py, retarget_mocap.py and gaits_to_mod.py
 
   Open Motion Project by ACCAD/The Ohio State University
     https://accad.osu.edu/research/motion-lab/mocap-system-and-data
-    Female1_B24_WalkToCrouch, Female1_C26_RunToCrouch, Female1_B25_CrouchToWalk, Female1_C27_CrouchToRun1
+    Female1_B24_WalkToCrouch, Female1_C26_RunToCrouch, Female1_B25_CrouchToWalk, Female1_C27_CrouchToRun1,
+    Female1_C06_StandToRunBackwards, Female1_C08_RunBackwardsToStand, Female1_C10_RunBackwardsStopRunForward
     License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
              https://creativecommons.org/licenses/by/3.0/
 
@@ -36,6 +37,9 @@ mirrored for the other. The throw: the upper body only, a short piece of the swi
 runs and sprints: one step of both legs looped, the legs only, under hips held at one height, each foot down kept on
 the floor and moved out to its own side (people's feet run nearly on one line), the knees straight ahead; some with
 the steps made longer. The walks the same, slower; the walk aside (Swat_SR) the same, mirrored for the other side.
+The runs aside (Rushed_SR) and back (Female1_C06, C08, C10) and the crouched walks (Crouched_FR, _SR, _BR): one step of
+both legs looped, the legs only, under hips held at one height (crouched, lower), each foot down kept on the floor, the
+steps made longer (1.5 times back, 1.8 times aside and crouched), aside mirrored for the other side.
 The ways down into a crouch and up out of it: the legs only, a piece from the walk or the run to the squat (or from
 the squat to the walk or the run), the hips going down or up as the mod's crouch does over its first fifth of a
 second, each foot down kept on the floor, the knees straight ahead, the feet apart; each mirrored for the other foot.

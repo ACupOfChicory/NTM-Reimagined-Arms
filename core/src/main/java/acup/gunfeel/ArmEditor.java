@@ -932,7 +932,7 @@ final class ArmEditor {
                     }
                 });
                 out.add(new ConfigKnob("armLoadScale" + s, -1, "Толщина на зарядке", "Толщина руки, пока она идёт по деталям или несёт, поверх обычной.", "×",
-                        0.2F, 2.5F, 0.01F) {
+                        0.2F, 5F, 0.01F) {
                     @Override
                     String why() {
                         return loads(right) ? null : noLoad;
@@ -1299,7 +1299,7 @@ final class ArmEditor {
         boolean approach = shownView() == KeyView.APPROACH;
         out.add(new Row("Ключ " + (k.indexOf(key) + 1) + " из " + k.keys().size(),
                 "Ключ " + (k.indexOf(key) + 1) + " из " + k.keys().size() + " дорожки «" + track.label + "». Дорожку выбирают на странице «Анимации». «Копировать» запоминает"
-                        + " ключ, «Вставить» ставит запомненный на его место.", null, List.of("key.copy", "key.paste")));
+                        + " ключ, «Вставить» ставит запомненный на его место.", null, pathPart ? List.of("key.copy", "key.paste", "key.via") : List.of("key.copy", "key.paste")));
         var knobs = keyKnobs();
         Runnable slider = () -> {
             var kn = knobs.remove(0);
@@ -1381,6 +1381,13 @@ final class ArmEditor {
                         x.touched();
                     }))));
         if (e.grip()) return;
+        out.add(new Action("key.via", e.via ? "Стоп" : "Проездом", e.via
+                ? "Сейчас рука проходит этот ключ плавно, не останавливаясь. Нажми — будет в нём останавливаться. У первого и последнего ключа рука стоит всегда."
+                : "Сейчас рука в этом ключе останавливается. Нажми — пройдёт его плавно, не останавливаясь: так обходят ствол. У первого и последнего ключа рука стоит всегда.", "", null,
+                () -> change(() -> editKey((x, y) -> {
+                    x.pathEntry(y).via = !x.pathEntry(y).via;
+                    x.touched();
+                }))));
         if (!approach) {
             out.add(new Action("key.nth", e.nth == 0 ? "Последняя" : "Первая", "Брать первую или последнюю копию детали, если модель рисует её несколько раз.", "", null,
                     () -> change(() -> editKey((x, y) -> {

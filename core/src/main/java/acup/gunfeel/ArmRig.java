@@ -127,11 +127,11 @@ final class ArmRig {
 
     // ---------------------------------------------------------------- the path (armLeftPath, armRightPath)
 
-    // one key: ms -> grip (part null) or a point of a part as drawn
-    record PathKey(float ms, String part, int nth, float[] at, float[] side, float[] shoulder, int contact, boolean followShoulder, float roll) {
+    // one key: ms -> grip (part null) or a point of a part as drawn; via: the hand goes through it without stopping
+    record PathKey(float ms, String part, int nth, float[] at, float[] side, float[] shoulder, int contact, boolean followShoulder, float roll, boolean via) {
     }
 
-    // "ms:grip" or "ms:Part[#n|#last][!contact]@x,y,z[/dx,dy,dz][>[~]sx,sy,sz][^roll]"; ms may be a named moment
+    // "ms:grip" or "ms:Part[#n|#last][!contact]@x,y,z[/dx,dy,dz][>[~]sx,sy,sz][^roll][*]"; ms may be a named moment
     static final class PathEntry implements Entry {
         private final String raw;
         private final boolean bad;
@@ -145,6 +145,7 @@ final class ArmRig {
         float[] shoulder;               // null = no shift
         boolean follow;                 // the shoulder follows the point (">~")
         float roll = Float.NaN;         // wrist turn, NaN = armLoadRoll
+        boolean via;                    // passed through, not stopped at ("*")
 
         private PathEntry(String raw) {
             this.raw = raw;
@@ -156,6 +157,8 @@ final class ArmRig {
                 if (!t.equalsIgnoreCase("grip")) {
                     int at = t.indexOf('@');
                     String p = t.substring(0, at), pt = t.substring(at + 1);
+                    via = pt.endsWith("*");
+                    if (via) pt = pt.substring(0, pt.length() - 1);
                     int marker = p.indexOf('!');
                     contact = marker < 0 ? 0 : ArmContact.parse(p.substring(marker + 1));
                     if (marker >= 0) p = p.substring(0, marker);
@@ -241,6 +244,7 @@ final class ArmRig {
             if (side != null) s.append('/').append(vector(side));
             if (shoulder != null) s.append('>').append(follow ? "~" : "").append(vector(shoulder));
             if (!Float.isNaN(roll)) s.append('^').append(number(roll));
+            if (via) s.append('*');
             return s.toString();
         }
 
@@ -259,9 +263,9 @@ final class ArmRig {
             } catch (RuntimeException e) {
                 return null;
             }
-            if (point == null) return new PathKey(t, null, 0, null, null, null, 0, false, 0F);
+            if (point == null) return new PathKey(t, null, 0, null, null, null, 0, false, 0F, false);
             return new PathKey(t, part, nth, point.clone(), side != null ? side.clone() : DEFAULT_SIDE,
-                    shoulder != null ? shoulder.clone() : new float[3], contact, follow, roll);
+                    shoulder != null ? shoulder.clone() : new float[3], contact, follow, roll, via);
         }
     }
 

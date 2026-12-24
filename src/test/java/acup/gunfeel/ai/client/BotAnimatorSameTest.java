@@ -236,6 +236,14 @@ class BotAnimatorSameTest {
     }
 
     private static final class Bits {
+        /**
+         * fields the old tree has not, and what they are by default (Config.botStrafe): the legs turned from the body, a
+         * clip's middle, the crouched ways
+         */
+        private static final Map<String, Object> SINCE = new HashMap<>(Map.of("steer", 0F, "steerVel", 0F, "steerBack", false, "middle", Float.NaN));
+        static {
+            SINCE.put("low", null);
+        }
         private final Map<Class<?>, Field[]> fields = new HashMap<>();
         private final IdentityHashMap<Object, Object> recordings = new IdentityHashMap<>();
 
@@ -281,6 +289,10 @@ class BotAnimatorSameTest {
                 boolean recording = name.equals("Move") || name.equals("BotClip");
                 if (recording && recordings.get(a) == b) return;
                 Field[] af = fields(a.getClass()), bf = fields(b.getClass());
+                if (af.length < bf.length) {
+                    for (Field f : bf) if (SINCE.containsKey(f.getName())) assertEquals(SINCE.get(f.getName()), f.get(b), at + "." + f.getName());
+                    bf = Arrays.stream(bf).filter(f -> !SINCE.containsKey(f.getName())).toArray(Field[]::new);
+                }
                 assertEquals(af.length, bf.length, at);
                 for (int i = 0; i < af.length; i++) {
                     assertEquals(af[i].getName(), bf[i].getName(), at);

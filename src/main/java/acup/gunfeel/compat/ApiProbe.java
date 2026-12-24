@@ -16,6 +16,8 @@ import org.objectweb.asm.tree.MethodNode;
 //   <FEATURE> class <owner>
 //   <FEATURE> method <owner> <name> <descriptor>
 //   <FEATURE> field <owner> <name> <descriptor>
+// with " own" after it when NTM's own class declares the member and extends a client class of Minecraft's, which a
+// dedicated server does not have: there the member could not be told from an inherited one.
 // made from the compiled classes by NtmApiTest (it fails when the file is out of date). missing() says which of them
 // an NTM no longer has; a member may be declared in a superclass, and one with a superclass that cannot be read
 // (Minecraft's, say) counts as there.
@@ -65,9 +67,11 @@ public final class ApiProbe {
             } else {
                 for (FieldNode fl : c.fields) if (fl.name.equals(name) && (desc.equals("*") || fl.desc.equals(desc))) return null;
             }
+            // a constructor is never inherited
+            if (name.equals("<init>")) break;
             todo.add(c.superName);
             todo.addAll(c.interfaces);
         }
-        return unknown ? null : simple + "." + name + (isMethod ? "()" : "");
+        return unknown && !(p.length > 5 && p[5].equals("own")) ? null : simple + "." + name + (isMethod ? "()" : "");
     }
 }

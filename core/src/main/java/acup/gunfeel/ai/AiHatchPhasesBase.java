@@ -452,7 +452,31 @@ public final class AiHatchPhasesBase {
     static <B extends AiBotBase, S, V, H> void toDown(Phases<B, S, V, H> staff, Op<B, H> op, Object level, long tick) {
         int why = AiHatchBase.sign(op, tick);
         if (why >= 0) hold(staff, op, why, level, tick);
+        else if (barred(op, level, tick)) smokeOrHold(op, tick);
         else AiHatchBase.phase(op, DOWN, tick);
+    }
+
+    /** the shaft cost one going down it not long ago, on this way down or one before it: none goes down it but under smoke */
+    private static <B extends AiBotBase, H> boolean barred(Op<B, H> op, Object level, long tick) {
+        Long cost = AiHatchBase.<B, H>of(level).costly.get(op.shaft.top);
+        return cost != null && tick - cost < COSTLY_MEMORY;
+    }
+
+    /** a shaft barred, nothing heard from its foot: smoke down it first, with none left they hold its hatch */
+    private static <B extends AiBotBase, H> void smokeOrHold(Op<B, H> op, long tick) {
+        op.smoker = op.smoked ? null : smoker(op);
+        op.lastSign = tick;
+        AiHatchBase.phase(op, op.smoker == null ? CONTAIN : HELD, tick);
+        if (op.smoker != null) return;
+        op.smoked = true;
+        contained++;
+    }
+
+    /** the one to drop smoke down the shaft: alive, with some, not sent down it, not over it; null: none */
+    private static <B extends AiBotBase, H> @Nullable B smoker(Op<B, H> op) {
+        for (B b : op.members)
+            if (AiSquadsBase.alive(b) && b.smokes > 0 && !op.sent.containsKey(b) && !AiHatchBase.overColumn(op.shaft, b)) return b;
+        return null;
     }
 
     /** the foot found held: none more sent, those on the upper half of the ladder back up it; smoke down, else they hold */
@@ -487,12 +511,7 @@ public final class AiHatchPhasesBase {
             contained++;
             return;
         }
-        op.smoker = null;
-        for (B b : op.members)
-            if (AiSquadsBase.alive(b) && b.smokes > 0 && !op.sent.containsKey(b) && !AiHatchBase.overColumn(op.shaft, b)) {
-                op.smoker = b;
-                break;
-            }
+        op.smoker = smoker(op);
         if (op.smoker == null) {
             op.smoked = true;
             AiHatchBase.phase(op, CONTAIN, tick);
@@ -506,9 +525,12 @@ public final class AiHatchPhasesBase {
         V hatch = mid(staff, sh);
         if (op.smokeAt != Long.MIN_VALUE ? tick - op.smokeAt >= SMOKE_SETTLE : tick - op.phaseAt > SMOKE_MAX || op.smoker == null || !AiSquadsBase.alive(op.smoker)) {
             if (op.smokeAt == Long.MIN_VALUE && op.first) {
-                // no smoke got down: down without it, one at a time
+                // no smoke got down: down without it, one at a time (a shaft that cost one lately: none)
                 op.first = false;
-                AiHatchBase.phase(op, DOWN, tick);
+                if (barred(op, level, tick)) {
+                    op.smoked = true;
+                    smokeOrHold(op, tick);
+                } else AiHatchBase.phase(op, DOWN, tick);
                 return hatch;
             }
             op.smoked = true;
@@ -575,8 +597,9 @@ public final class AiHatchPhasesBase {
                 if (op.holder != null && !op.holder.body.alive()) op.holder = null;
             }
         }
-        // (the shaft cost one of it already: none more goes down it, they hold the hatch till the op is over)
-        if (!AiHatchBase.lost(op) && tick - op.lastSign >= CONTAIN_MAX) {
+        // (the shaft cost one of it already: none more goes down it, they hold the hatch till the op is over; cost one of
+        // a way down before this: till that is long enough ago)
+        if (!AiHatchBase.lost(op) && !barred(op, level, tick) && tick - op.lastSign >= CONTAIN_MAX) {
             for (B b : op.backing) op.sent.remove(b);
             op.backing.clear();
             op.spacing = SPACING;

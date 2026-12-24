@@ -42,7 +42,7 @@ class NtmApiTest {
     static final Set<String> OBJECT = Set.of("equals", "hashCode", "toString", "getClass", "clone", "finalize", "notify",
             "notifyAll", "wait");
     // Dumps run only in dev stands; their reads do not gate the mod for players.
-    static final Set<String> DEV_ONLY = Set.of("GunDump", "BlockDump", "Gl54Stand", "Gl54Probe", "BulletCheck", "ClientSmoke", "MobSmoke", "MobReview", "MobReviewSelfTest", "HoleBenchmark", "HeadSmoke", "ExplosiveSmoke", "NpcShotSmoke", "TraceScenario", "GlassBackCheck", "WaterFxStand", "SpreadCheck", "BalanceAim", "ScopeSmokeStand", "MenuWas", "HoleFrameStand", "SmokeFrameStand", "CasingFrameStand", "HudWas", "PressScreenShots");
+    static final Set<String> DEV_ONLY = Set.of("GunDump", "BlockDump", "Gl54Stand", "Gl54Probe", "BulletCheck", "ClientSmoke", "MobSmoke", "MobReview", "MobReviewSelfTest", "HoleBenchmark", "HeadSmoke", "ExplosiveSmoke", "NpcShotSmoke", "TraceScenario", "DrawScenario", "GlassBackCheck", "WaterFxStand", "SpreadCheck", "BalanceAim", "ScopeSmokeStand", "MenuWas", "HoleFrameStand", "SmokeFrameStand", "CasingFrameStand", "HudWas", "PressScreenShots");
 
     @Test
     void listIsUpToDate() throws IOException {
@@ -105,6 +105,7 @@ class NtmApiTest {
     static List<String> generate() throws IOException {
         Path dir = classesDir();
         Map<String, List<Feature>> owners = owners();
+        MixinProbe.Classes ntm = CompatTest.classes();
         Set<String> out = new TreeSet<>();
         // Body now reads these through the host; retain the existing inherited API pins.
         String bouncy = "com/hbm/entity/grenade/EntityGrenadeBouncyGeneric";
@@ -125,9 +126,22 @@ class NtmApiTest {
             List<Feature> fs = owners.getOrDefault(simple, List.of(Feature.CORE));
             Set<String> refs = new TreeSet<>();
             refs(c, refs);
-            for (Feature f : fs) for (String r : refs) out.add(f.name() + " " + r);
+            for (Feature f : fs) for (String r : refs) out.add(f.name() + " " + r + (own(r.split(" "), ntm) ? " own" : ""));
         }
         return new ArrayList<>(out);
+    }
+
+    // a member NTM declares itself, in a class whose parents a dedicated server lacks: without the mark its check there
+    // would take it for one of theirs
+    private static boolean own(String[] r, MixinProbe.Classes ntm) {
+        if (r.length < 4 || r[2].equals("<init>")) return false;
+        boolean declared = false;
+        for (ClassNode c = ntm.get(r[1]); c != null; c = c.superName == null ? null : ntm.get(c.superName)) {
+            if (!c.name.startsWith(HBM)) return declared && ServerCompatTest.server(ntm).get(c.name) == null;
+            for (MethodNode m : c.methods) declared |= r[0].equals("method") && m.name.equals(r[2]) && m.desc.equals(r[3]);
+            for (FieldNode f : c.fields) declared |= r[0].equals("field") && f.name.equals(r[2]) && f.desc.equals(r[3]);
+        }
+        return false;
     }
 
     static void refs(ClassNode c, Set<String> refs) {

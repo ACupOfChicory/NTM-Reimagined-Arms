@@ -80,6 +80,17 @@ final class RadialLooks {
         }
     }
 
+    // how far from the centre the looks reach: a hovered sector above it, the last line of the lowest caption under it
+    private static final float ABOVE = R_OUT + 10, BELOW = R_OUT + 14 + 44 + 10;
+
+    /**
+     * Where the menu's centre is on a screen this high (GUI pixels): the middle, or higher by as much as the caption under
+     * it needs in a small window (240 of a 1280 x 720 one). The mouse turns a pointer of the menu's own, so it may move.
+     */
+    static float centreY(float height) {
+        return Math.min(height / 2F, Math.max(ABOVE, height - BELOW));
+    }
+
     static void draw(Frame f, String style, float cx, float cy) {
         f.selection();
         f.g.begin(cx, cy, RadialDial.scale(f.open), style.equals("glass"));

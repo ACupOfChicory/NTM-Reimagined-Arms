@@ -31,7 +31,8 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
  * draw in GL. One instanced draw of a frame's {@link FireCubeSim.Batch} (fire_cubes, 1.21.1's own shaders: each
  * instance a cube of 36 vertices, indexed into its eight corners ({@link #indices()}), the back faces culled), no
  * sorting, into the main target. The colour, its depth not written: the glowing ones premultiplied (one, one less the
- * source's alpha), black fire's laid over the frame by their alpha. Then the cubes' own depth ({@link #standNoDepth}
+ * source's alpha), black fire's laid over the frame by their alpha, the frame's own alpha left as it is (the smoke reads
+ * the cover of what is drawn after its copy from there: SmokeRender). Then the cubes' own depth ({@link #standNoDepth}
  * leaves it out), no colour. 26.2's reversed depth (GREATER_THAN_OR_EQUAL) is LEQUAL here.
  */
 final class FireDraw {
@@ -109,6 +110,7 @@ final class FireDraw {
         RenderSystem.enableCull();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
+        RenderSystem.colorMask(true, true, true, false);
         try {
             colour.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, projection, Minecraft.getInstance().getWindow());
             colour.apply();

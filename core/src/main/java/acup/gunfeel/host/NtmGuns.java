@@ -99,6 +99,16 @@ public interface NtmGuns {
      */
     void key(Body holder, int hand, int key, boolean down);
 
+    /**
+     * The keys a mob presses ({@link #PRIMARY}, {@link #RELOAD}) up on the gun in the hand, those its item keeps as down,
+     * with no action of their coming up (a charged shot). The hand must hold a gun. Not caught. As a mob lets them go,
+     * action and all, where a version does not say otherwise.
+     */
+    default void letGo(Body holder, int hand) {
+        key(holder, hand, PRIMARY, false);
+        key(holder, hand, RELOAD, false);
+    }
+
     /** {@link #loadRound}'s answers */
     int LOAD_UNLISTED = -1, LOAD_OTHER = 0, LOAD_BELT = 1, LOAD_SINGLE = 2;
 

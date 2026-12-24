@@ -23,6 +23,8 @@ class FirePuddle {
     double foot;
     float carry;
     int ramp = -1;
+    // when it last ticked and when its cells were last laid (the client's own ticks, as all its times: the server sets
+    // the world's)
     long tick, laid;
     // a wall's face (faceMask): its columns' eighths of a block with the wall behind them (bit r: r eighths down from
     // maskTop), how far down each goes unbroken from where it hit (NaN: no wall there), whether to the foot
@@ -52,7 +54,7 @@ class FirePuddle {
     float[] fuel = new float[0];
     int n, ground;
     double strength;
-    // when it was first seen (game ticks), the stream's bullets that hit in it since (it burns up the faster)
+    // when it was first seen, the stream's bullets that hit in it since (it burns up the faster)
     long born;
     int hits;
 
@@ -72,7 +74,12 @@ class FirePuddle {
         return x * x * (3F - 2F * x);
     }
 
-    /** Its time into it at game tick {@code now}, seconds (its hits bring it on). */
+    /** Whether NTM's fire is gone at tick {@code now}: more than two since its last. */
+    boolean gone(long now) {
+        return now - tick > 2;
+    }
+
+    /** Its time into it at tick {@code now}, seconds (its hits bring it on). */
     float tau(long now) {
         return (now - born) / 20F + SPREAD_HIT * hits;
     }
@@ -108,7 +115,7 @@ class FirePuddle {
     }
 
     /**
-     * A tick of its cells burning in {@code fuel} (game tick {@code now}, the fire's {@code clock}): each held at how far
+     * A tick of its cells burning in {@code fuel} (tick {@code now}, the fire's {@code clock}): each held at how far
      * it has burnt up (a wall's foot once its fuel has run down there), made again if it went; its strength their fuel.
      */
     void burn(FireFuel fuel, float clock, long now) {

@@ -22,6 +22,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 
 import acup.gunfeel.Config;
+import acup.gunfeel.BlendCover;
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.RenderPort1211;
 import acup.gunfeel.host.Hook;
@@ -42,7 +43,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * <li>The root's shaders take the depth reversed (26.2: near 1, the sky 0). 1.21.1 draws it the usual way round: every
  * depth they read is copied here turned round ({@code 1 - depth}, into a float texture), and the projection they get is
  * turned round with it (z negated), so the projection finds the same distance from it; the shaders are not changed.</li>
- * <li>The copies of the frame are blits, the alpha cleared and put back by a masked clear in the part of the screen.</li>
+ * <li>The copies of the frame are blits, the alpha cleared and put back by a masked clear in the part of the screen;
+ * between them the default blend adds the cover up in it ({@link BlendCover}).</li>
  * <li>With Fabulous the smoke goes as the root's with a chain a pack changed (COMPOSITE_CHAIN_*): the fold of the chain's
  * layers is not ported (its shader compares the layers' own depths, which are not turned round).</li>
  * <li>What GL state it changes it puts back: the program (the game skips glUseProgram for the shader it thinks is
@@ -240,6 +242,7 @@ public final class SmokeRender {
                 blit(main.frameBufferId, OPAQUE_COLOR.ensure(main.width, main.height, false), main.width, main.height);
                 clearAlpha(main, 0F);
                 alphaCleared = true;
+                BlendCover.set(true);
             }
             mark(1);
         } catch (RuntimeException ex) {
@@ -257,6 +260,7 @@ public final class SmokeRender {
         try {
             marchAndLay(e);
         } finally {
+            if (BlendCover.on()) BlendCover.set(false);
             // whatever happened, the frame must not leave with the alpha cleared in afterOpaque
             if (alphaCleared) {
                 alphaCleared = false;

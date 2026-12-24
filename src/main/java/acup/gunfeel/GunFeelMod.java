@@ -59,10 +59,13 @@ public final class GunFeelMod {
         acup.gunfeel.ai.AiPose.register(modBus);
         BalanceRecipes.register(modBus);
         GunMechanismRecipes.register(modBus);
+        acup.gunfeel.compat.SystemCondition.register(modBus);
+        // the items of the systems that are off: they stay in the world, doing nothing
+        acup.gunfeel.compat.StandIns.register(modBus);
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent.class,
                     e -> e.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("ntmgunfeel", "model_masks"),
-                            (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ModelHitClient.clear()));
+                            (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ResourceReload.loaded()));
             CompatClient.init();
             // the first explosion of each kind without its loading (classes, textures) in its frame
             ExplosionWarmup.register(modBus);

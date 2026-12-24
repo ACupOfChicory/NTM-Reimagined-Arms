@@ -17,6 +17,12 @@ public interface NtmGrenades {
     /** 26.2: EnumGrenadeShell.FRAG.getBounce. */
     double fragBounce();
 
+    /**
+     * How a grenade leaves a block it hits. False (26.2): it goes on that tick by the speed it came with. True (NTM
+     * 1.7.10, EntityThrowableNT): by the speed the bounce gave it, its box stopped by the blocks round it.
+     */
+    default boolean reflects() { return false; }
+
     /** Live flight families, independent of whether the AI runs from them. */
     int OTHER = 0, BOUNCY = 1, MK4 = 2, UNIVERSAL = 3;
     int FUZE_S3 = 0, FUZE_S7 = 1, FUZE_S15 = 2, FUZE_IMPACT = 3;

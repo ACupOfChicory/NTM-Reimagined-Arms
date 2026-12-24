@@ -36,7 +36,7 @@ public abstract class MixinVanillateModelHit {
     @Redirect(method = "capture(F)V", at = @At(value="FIELD",opcode=181,
             target="Ldev/engine_room/vanillin/visuals/EntityModelVisual;published:Ldev/engine_room/vanillin/visuals/EntityModelVisual$Snapshot;"))
     private void gunfeel$snapshot(@Coerce Object visual,@Coerce Object snapshot) {
-        var target=((VanillateEntityAccess)(Object)this).gunfeel$entity();
+        var target=acup.gunfeel.VisualEntity.of(this);
         if(snapshot!=null && target instanceof LivingEntity living) {
             if(gunfeel$origins.size()>4) {
                 Object current=VanillatePose.published(this);
@@ -53,7 +53,7 @@ public abstract class MixinVanillateModelHit {
     @Inject(method = "apply", at = @At("RETURN"))
     private void gunfeel$applied(@Coerce Object snapshot, CallbackInfo ci) {
         gunfeel$lastApplied=snapshot;
-        Entity entity = ((VanillateEntityAccess) (Object) this).gunfeel$entity();
+        Entity entity = acup.gunfeel.VisualEntity.of(this);
         if (!(entity instanceof LivingEntity living) || !ModelHitClient.enabled()) return;
         try {
             var pose = VanillatePose.snapshot(snapshot);

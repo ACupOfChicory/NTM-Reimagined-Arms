@@ -68,6 +68,9 @@ public final class PassableClip extends ClipContext {
                 public BlockHitResult walk(BlockGetter level, Vec3 from, Vec3 to, Set<BlockPos> skip) {
                     return PassableClip.walk((Level) level, new PassableClip(from, to, skip));
                 }
+                //? if <26 {
+                /*public @Nullable BlockHitResult moving(BlockGetter level, Vec3 from, Vec3 to) { return MovingBuilds.clip((Level) level, from, to); }
+                *///?}
                 public BlockState state(BlockGetter level, BlockPos pos) { return level.getBlockState(pos); }
                 public long[] shape(BlockState state) { return PassableClip.shape(state); }
                 public long[] cells(BlockGetter level, BlockPos pos, BlockState state) { return Structures.cells((Level) level, pos, state); }
@@ -163,6 +166,18 @@ public final class PassableClip extends ClipContext {
     // stopped, entered from outside: one hit each (a path starting inside such a block does not count it again)
     public static BlockHitResult clip(Level level, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> passed) {
         return CLIP.passed(level, from, to, clip(level, from, to), passed);
+    }
+
+    // as clip(), of the world's own blocks alone: for a thread that is not the game's, where a moving build is not asked for
+    public static BlockHitResult still(Level level, Vec3 from, Vec3 to) {
+        return CLIP.still(level, from, to);
+    }
+
+    // the hit is on a block of a moving build (1.21.1: Sable's ships): the bullet stops there, its place is not in the world
+    public static boolean moving(BlockHitResult hit) {
+        Vec3 at = hit.getLocation();
+        BlockPos pos = hit.getBlockPos();
+        return BulletClip.elsewhere(at.x, at.y, at.z, pos.getX(), pos.getY(), pos.getZ());
     }
 
     // a bullet that pierces the block it hit (bullet rules "pierce"): where it comes out of the block's shape, going

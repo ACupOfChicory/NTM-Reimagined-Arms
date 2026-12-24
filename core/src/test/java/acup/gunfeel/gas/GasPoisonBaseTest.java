@@ -23,8 +23,8 @@ import acup.gunfeel.smoke.SmokeGrid;
 import acup.gunfeel.smoke.SmokeKind;
 
 // GasPoisonBase against the tick 26.2's GasPoison had before it (6fffc73), copied as it was: the same port calls in the
-// same order with the same arguments and the same sums, over clouds of core's own on a field (open air above the cloud's
-// own y = OY), the clouds' cell (0, 0, 0) at the world's block (BX, BY, BZ): a floor off y 0, z below 0
+// same order with the same arguments and the same sums, until a cell turns, over clouds of core's own on a field (open
+// air above the cloud's own y = OY), the clouds' cell (0, 0, 0) at the world's block (BX, BY, BZ): a floor off y 0, z below 0
 class GasPoisonBaseTest {
     private static final SmokeGrid.Mask FIELD = (x, y, z) -> y < OY;
     static final int BX = 1000, BY = 64, BZ = -2000;
@@ -32,8 +32,8 @@ class GasPoisonBaseTest {
     static final int MX = BX + OX, MZ = BZ + OZ;
 
     static final class Cloud extends SmokeCloud {
-        Cloud(int id, SmokeKind kind, long seed, float scale) {
-            super(id, new SmokeGrid(kind, seed, 1F, 0.2F, scale, 0F, 0F), BX + OX, BY + OY, BZ + OZ, 0, 1F, 0.2F, scale);
+        Cloud(int id, SmokeKind kind, long seed, float scale, int up) {
+            super(id, new SmokeGrid(kind, seed, 1F, 0.2F, scale, 0F, 0F), BX + OX, BY + OY + up, BZ + OZ, 0, 1F, 0.2F, scale);
         }
     }
 
@@ -47,7 +47,12 @@ class GasPoisonBaseTest {
         }
 
         Cloud born(int id, SmokeKind kind, int steps, float scale) {
-            Cloud c = new Cloud(id, kind, 7L * id, scale);
+            return born(id, kind, steps, scale, 7L * id, 0);
+        }
+
+        /** {@code up}: its floor that many blocks over the others'. */
+        Cloud born(int id, SmokeKind kind, int steps, float scale, long seed, int up) {
+            Cloud c = new Cloud(id, kind, seed, scale, up);
             c.grid.scan(masks.apply(c));
             c.grid.place();
             for (int i = 0; i < steps; i++) c.grid.step();
@@ -92,10 +97,19 @@ class GasPoisonBaseTest {
             return !wetX.test(x);
         }
 
+        // the poisoned biome cells, "cell y", each y in biome cells: from 4 blocks under a painted floor to 12 over it
+        // (26.2: GasPoison.BELOW, ABOVE). Asking for it is not logged: the old tick did not
+        final java.util.Set<String> biome = new java.util.HashSet<>();
+
         @Override public boolean paint(Object level, long cell, int floorY) {
             boolean ok = paints.isEmpty() || paints.removeFirst();
             if (log != null) log.add("paint " + cell + " " + floorY + " " + ok);
+            if (ok) for (int q = floorY - 4 >> 2; q <= floorY + 12 >> 2; q++) biome.add(cell + " " + q);
             return ok;
+        }
+
+        @Override public boolean poisoned(Object level, long cell, int floorY) {
+            return !biome.isEmpty() && biome.contains(cell + " " + (floorY >> 2));
         }
 
         @Override public int stir(Object level, boolean gas, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) { throw new UnsupportedOperationException(); }
@@ -182,10 +196,20 @@ class GasPoisonBaseTest {
         return all;
     }
 
+    // (since: a cell that turned holds no sum, the old one kept it and its mark for good)
     static void sameSums(Old old, Object la, Ground a, Object lb, Ground b, String when) {
         for (int x = MX - 40; x <= MX + 40; x++)
-            for (int z = MZ - 40; z <= MZ + 40; z++)
-                assertEquals(Float.floatToRawIntBits(old.sumAt(la, a, x, z)), Float.floatToRawIntBits(GasPoisonBase.sumAt(lb, x, z, b.world)), when + ": sum at " + x + "," + z);
+            for (int z = MZ - 40; z <= MZ + 40; z++) {
+                Old.Dose d = old.LEVELS.containsKey(la) ? old.LEVELS.get(la).get(GasSoil.key(x >> 2, z >> 2)) : null;
+                float was = d != null && d.done ? 0F : old.sumAt(la, a, x, z);
+                assertEquals(Float.floatToRawIntBits(was), Float.floatToRawIntBits(GasPoisonBase.sumAt(lb, x, z, b.world)), when + ": sum at " + x + "," + z);
+            }
+    }
+
+    // the calls less the reads of the clock: a level whose last sum is gone reads it once less, and the old tick kept a
+    // turned cell's sum for good
+    static List<String> calls(List<String> log) {
+        return log.stream().filter(s -> !s.startsWith("time ")).toList();
     }
 
     @Test
@@ -210,7 +234,7 @@ class GasPoisonBaseTest {
         assertTrue(was.stream().anyMatch(s -> s.startsWith("paint") && s.endsWith("false")), "a paint failed");
         assertTrue(was.stream().filter(s -> s.startsWith("paint")).count() > 2, "cells turned");
         assertTrue(was.stream().anyMatch(s -> s.startsWith("dry " + (MX + 1))), "the water strip was asked");
-        assertEquals(was, now);
+        assertEquals(calls(was), calls(now));
         sameSums(old, la, a, lb, b, "under the gas");
         // the gas gone: a cleanup every minute for thirty half lives, the faded sums dropped one by one and the turned
         // ones kept (theirs faded far under 1 too)
@@ -222,11 +246,87 @@ class GasPoisonBaseTest {
             GasPoisonBase.tick(lb, b.world, b);
             if (t % 12000 == 0 || t < 60000) sameSums(old, la, a, lb, b, "t " + t);
         }
-        assertEquals(was, now);
+        assertEquals(calls(was), calls(now));
         for (int x = MX - 40; x <= MX + 40; x++) for (int z = MZ - 40; z <= MZ + 40; z++) if (old.sumAt(la, a, x, z) > 0F) keptAtEnd++;
-        assertTrue(keptAtEnd > 0, "the turned cells are kept");
+        assertTrue(keptAtEnd > 0, "the old one kept the turned cells");
         GasPoisonBase.forget(lb);
         assertEquals(0F, GasPoisonBase.sumAt(lb, MX, MZ, b.world));
+    }
+
+    // ---- the ground's height
+
+    /** Mustard lying still {@code up} blocks over the field's floor, the same at any height. */
+    private static Set mustardAt(int... up) {
+        Set all = new Set();
+        for (int i = 0; i < 4 * up.length; i++) all.born(i + 1, GasKind.MUSTARD.smoke(), 40, 1F, 7L, up[i / 4]);
+        return all;
+    }
+
+    /** Each cell painted over the next {@code sums} sums, "cell floor", and at which of them. */
+    private static Map<String, Integer> painted(Object level, Ground g, int sums) {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (int i = 1; i <= sums; i++) {
+            int from = g.log.size();
+            g.time += GasPoisonBase.EVERY;
+            GasPoisonBase.tick(level, g.world, g);
+            for (String s : g.log.subList(from, g.log.size())) {
+                if (!s.startsWith("paint ")) continue;
+                assertNull(out.put(s.split(" ")[1] + " " + s.split(" ")[2], i), "painted twice: " + s);
+            }
+        }
+        return out;
+    }
+
+    /** The first cell of these, "cell floor". */
+    private static String first(Map<String, Integer> painted) {
+        assertFalse(painted.isEmpty(), "nothing turned");
+        return painted.keySet().iterator().next();
+    }
+
+    private static String higher(String cell, int up) {
+        String[] p = cell.split(" ");
+        return p[0] + " " + (Integer.parseInt(p[1]) + up);
+    }
+
+    @Test
+    void aFloorOverPoisonedGroundTurnsAsFreshGroundDoes() {
+        Ground g = new Ground(new ArrayList<>());
+        Object level = new Object();
+        g.clouds = mustardAt(0);
+        Map<String, Integer> low = painted(level, g, 600);
+        g.clouds = mustardAt(24);
+        Map<String, Integer> high = painted(level, g, 600);
+        String cell = first(low);
+        assertEquals(low.get(cell), high.get(higher(cell, 24)), "as long as the ground under it took");
+        // back on the first floor: poisoned, nothing more to turn
+        g.clouds = mustardAt(0);
+        assertNull(painted(level, g, 600).get(cell));
+        GasPoisonBase.forget(level);
+    }
+
+    @Test
+    void gasOnTwoFloorsTurnsBoth() {
+        Ground g = new Ground(new ArrayList<>());
+        Object level = new Object();
+        g.clouds = mustardAt(0, 24);
+        Map<String, Integer> both = painted(level, g, 1200);
+        String cell = first(both);
+        assertTrue(both.containsKey(higher(cell, 24)) || both.containsKey(higher(cell, -24)), "the other floor of " + cell + ": " + both.keySet());
+        GasPoisonBase.forget(level);
+    }
+
+    @Test
+    void groundWhoseBiomeWasPutBackTurnsAgain() {
+        Ground g = new Ground(new ArrayList<>());
+        Object level = new Object();
+        g.clouds = mustardAt(0);
+        Map<String, Integer> once = painted(level, g, 600);
+        // /fillbiome
+        g.biome.clear();
+        Map<String, Integer> again = painted(level, g, 600);
+        String cell = first(once);
+        assertEquals(once.get(cell), again.get(cell));
+        GasPoisonBase.forget(level);
     }
 
     @Test

@@ -14,7 +14,8 @@ import net.minecraft.util.Mth;
 /** Отставание от поворота камеры по расчёту Superb Warfare, без второго фильтра; расчёт в core (WeaponSwayMath). */
 public final class WeaponSway {
     private WeaponSway() {}
-    public static void apply(PoseStack pose,LocalPlayer player) {
+    // left: пушка левши, поза уже зеркальная
+    public static void apply(PoseStack pose,LocalPlayer player,boolean left) {
         float partial=ItemRenderWeaponBase.interp;
         float armPitch=Mth.lerp(partial,player.xBobO,player.xBob);
         float armYaw=Mth.lerp(partial,player.yBobO,player.yBob);
@@ -22,7 +23,7 @@ public final class WeaponSway {
         var turn=WeaponSwayMath.fromAngles(player.getViewXRot(partial),player.getViewYRot(partial),armPitch,armYaw,aiming);
         if(TestLog.frames()) TestLog.c(-1,"sway","view",new org.joml.Vector3f(player.getViewXRot(partial),player.getViewYRot(partial),0F),
                 "arm",new org.joml.Vector3f(armPitch,armYaw,0F),"aiming",aiming,"pitch",turn.pitch(),"yaw",turn.yaw(),"roll",turn.roll(),"x",turn.x());
-        apply(pose,turn);
+        apply(pose,turn.forHand(left));
         Wiring.checks().weaponSway(turn,aiming);
     }
     static void apply(PoseStack pose,WeaponSwayMath.Turn turn) {

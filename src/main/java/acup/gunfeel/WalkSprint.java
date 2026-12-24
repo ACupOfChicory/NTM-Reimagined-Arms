@@ -94,9 +94,9 @@ public final class WalkSprint {
         }
     }
 
-    /** A new shot of the held gun (GunFeel.checkShot). */
-    public static void onShot() {
-        WALKER.shot = true;
+    /** A new shot of the held gun, `age` ns ago (GunFeel.checkShot): the walk calms for a moment, unless that is over. */
+    public static void onShot(long age) {
+        if (age / 1e9F < WalkSprintBase.SHOT_CALM) WALKER.shot = true;
     }
 
     /** A pistol or a revolver (kickPreset): the measured pistols are held, turned and swung otherwise than long guns. */

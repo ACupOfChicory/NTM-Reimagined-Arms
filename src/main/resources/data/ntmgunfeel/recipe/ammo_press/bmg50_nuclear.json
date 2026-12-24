@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "ntmgunfeel:system",
+      "id": "nuclear_bmg50"
+    }
+  ],
   "type": "hbm:ammo_press",
   "order": 10241,
   "pattern": [

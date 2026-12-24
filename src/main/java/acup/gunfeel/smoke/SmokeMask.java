@@ -23,8 +23,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /**
  * Which cells of a cloud are closed to smoke, read from the world (the same on the server and a client): a block whose
  * collision fills the cell, a liquid (smoke over water, not in it), a shut door or trapdoor, a block tagged
- * {@code ntmgunfeel:blocks_smoke} (glass panes and walls: thin, but a row of them is a wall), and a cell in a chunk
- * that is not loaded. A cloud reads all its cells when it is born and a twentieth of them again each step after.
+ * {@code ntmgunfeel:blocks_smoke} (glass panes and walls: thin, but a row of them is a wall; farmland, a path, soul
+ * sand and mud: a floor a pixel or two short of a full block), and a cell in a chunk that is not loaded. A cloud reads
+ * all its cells when it is born and a twentieth of them again each step after.
  *
  * <p>A door is any {@link DoorBlock} or {@link TrapDoorBlock} (NTM's metal, office, bunker and red doors and its steel
  * trapdoor are those, but not in the vanilla tags), a block in the tags, and a block of NTM's with a boolean

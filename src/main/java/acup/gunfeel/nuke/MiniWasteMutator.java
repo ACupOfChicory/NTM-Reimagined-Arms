@@ -38,8 +38,9 @@ public final class MiniWasteMutator extends MiniWasteMutatorBase implements IBlo
      * and dying away to none at {@code outer} in patches and tongues (a smooth noise over x z, not block by block)
      */
     public static ExplosionVNT apply(ExplosionVNT vnt, double inner, double outer) {
-        // NTM's rays, cheaper (WasteRays: the same blocks); the stand's -Dntmgunfeel.standNtmRays=true: NTM's own
-        vnt.setBlockAllocator(STAND_NTM ? new com.hbm.explosion.vanillant.standard.BlockAllocatorStandard(RESOLUTION) : new WasteRays(RESOLUTION));
+        // NTM's rays, cheaper (WasteRays: the same blocks out to the edge); the stand's -Dntmgunfeel.standNtmRays=true:
+        // NTM's own
+        vnt.setBlockAllocator(STAND_NTM ? new com.hbm.explosion.vanillant.standard.BlockAllocatorStandard(RESOLUTION) : new WasteRays(RESOLUTION, outer));
         vnt.setBlockProcessor((STAND_NTM ? new BlockProcessorNoDamage() : new Processor()).withBlockEffect(new MiniWasteMutator(inner, outer)));
         return vnt;
     }

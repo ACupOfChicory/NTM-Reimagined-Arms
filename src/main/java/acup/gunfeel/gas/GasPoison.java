@@ -48,6 +48,8 @@ import acup.gunfeel.smoke.SmokeKind;
  * </ul>
  *
  * Gases fired at one place add up. The sums are kept while the server runs (a restart forgets them, not the biome).
+ * Ground poisoned already gathers nothing; a cave or a floor over or under it, past the biome's height, turns by itself,
+ * and so does ground whose biome was put back (/fillbiome).
  */
 public final class GasPoison extends GasPoisonBase {
     public static final ResourceKey<Biome> BIOME = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ntmgunfeel", "poisoned"));
@@ -71,6 +73,9 @@ public final class GasPoison extends GasPoisonBase {
         @Override public @Nullable SmokeClouds clouds(Object level) { return SmokeClouds.get((Level) level); }
         @Override public boolean dry(Object level, int x, int y, int z) { return ((Level) level).getFluidState(new BlockPos(x, y, z)).isEmpty(); }
         @Override public boolean paint(Object level, long cell, int floorY) { return GasPoison.paint((ServerLevel) level, cell, floorY); }
+        @Override public boolean poisoned(Object level, long cell, int floorY) {
+            return GasPoison.poisoned((Level) level, new BlockPos(QuartPos.toBlock((int) (cell >> 32)), floorY, QuartPos.toBlock((int) cell)));
+        }
         // the gas clouds (GasStir's rule) or the smoke (SmokeHole's); neither lambda captures anything: one Predicate
         // each for all calls
         @Override public int stir(Object level, boolean gas, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) {

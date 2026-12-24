@@ -26,8 +26,9 @@ import net.minecraft.world.phys.Vec3;
  * the game's own: terrain, entities, particles, items, block entities) taking a vertex's block light as the more of its
  * own and the fires' at its place, before their lightmap. Nothing is built again, no light steps by blocks.
  * <p>
- * Put into the shaders' text as they are loaded ({@link #patch}, from ShaderManager.getShader): a vertex shader is taken
- * when it reads its lightmap at one of the two known places and gives its fog the place from the eye as a plain name;
+ * Put into the shaders' text as they are loaded ({@link #patch}, from ShaderManager.getShader; on 1.21.1 from
+ * Program.compileShaderInternal and Sodium's own loader): a vertex shader is taken when it reads its lightmap in one of
+ * the known ways and gives its fog the place from the eye as a plain name;
  * any other shader is left as it is. Only on OpenGL with GLSL 4.20's binding layout (or its extension): otherwise, and
  * with an Iris shader pack (no cubes of ours then), the light goes the old way (LDL or our block light).
  */
@@ -71,11 +72,25 @@ public final class FireGpuLight {
             }
             #endif
             """;
-    // the game's lightmap read and the place it gives its fog; Sodium's
+    // 1.21.1's entities, particles and items take one whole level of the lightmap (texelFetch). Where a fire gives more
+    // than their own the map is read between its levels, so their light does not step as the fire or they move; where it
+    // does not, the very texel they read before
+    private static final String FETCH = """
+            vec4 ntmFireFetch(sampler2D map, ivec2 uv, vec3 p) {
+            #ifdef GL_ARB_shading_language_420pack
+                float l = ntmFireLevel(p) * 16.0;
+                if (l > float(uv.x)) return texture(map, vec2(l + 8.0, float(uv.y / 16 * 16) + 8.0) / 256.0);
+            #endif
+                return texelFetch(map, uv / 16, 0);
+            }
+            """;
+    // the game's lightmap read and the place it gives its fog (1.21.1: with the fog's shape; its entities' texel);
+    // Sodium's
     private static final Pattern MC_LIGHT = Pattern.compile("sample_lightmap\\(\\s*Sampler2\\s*,\\s*UV2\\s*\\)"),
-            MC_PLACE = Pattern.compile("fog_spherical_distance\\(\\s*([A-Za-z_]\\w*)\\s*\\)"),
+            MC_TEXEL = Pattern.compile("texelFetch\\(\\s*Sampler2\\s*,\\s*([A-Za-z_][\\w.]*)\\s*/\\s*16\\s*,\\s*0\\s*\\)"),
+            MC_PLACE = Pattern.compile("(?:fog_spherical_distance\\(\\s*([A-Za-z_]\\w*)|fog_distance\\(\\s*([A-Za-z_]\\w*)\\s*,\\s*FogShape)\\s*\\)"),
             SODIUM_LIGHT = Pattern.compile("texture\\(\\s*u_LightTex\\s*,\\s*_vert_tex_light_coord\\s*\\)"),
-            SODIUM_PLACE = Pattern.compile("getFragDistance\\(\\s*([A-Za-z_]\\w*)\\s*\\)"),
+            SODIUM_PLACE = Pattern.compile("getFragDistance\\(\\s*(?:u_FogShape\\s*,\\s*)?([A-Za-z_]\\w*)\\s*\\)"),
             VERSION = Pattern.compile("#version\\s+(\\d+)[^\\n]*\\n"), MAIN = Pattern.compile("void\\s+main\\s*\\(");
 
     private static final boolean ENABLED = "true".equals(System.getProperty("ntmgunfeel.fireGpuLight", "true"));
@@ -116,7 +131,7 @@ public final class FireGpuLight {
      * drawn; Sodium's too), with the fires' light put in (or as it was). Not by the GL's version: the text itself takes
      * the light only where GLSL 4.20's layout is there, so it is the same text whenever it is asked for.
      */
-    // 1.21.1: Program's type; nothing calls it yet (no MixinFireGpuLightShaders on the node: 1.21.1's shaders read their lightmap by texelFetch, which put() does not know), so on() is false and the light goes the old way
+    // 1.21.1: Program's type
     //? if >=26 {
     public static String patch(Identifier id, ShaderType type, String src) {
         if (type != ShaderType.VERTEX || src == null || !ENABLED) return src;
@@ -131,26 +146,31 @@ public final class FireGpuLight {
     static String put(Identifier id, String src) {
         try {
             Matcher light = MC_LIGHT.matcher(src), place = MC_PLACE.matcher(src);
-            boolean sodium = false;
-            if (!light.find() || !place.find()) {
+            boolean sodium = false, texel = false;
+            if (!light.find()) {
+                light = MC_TEXEL.matcher(src);
+                texel = light.find();
+            }
+            if (!light.hasMatch() || !place.find()) {
                 light = SODIUM_LIGHT.matcher(src);
                 place = SODIUM_PLACE.matcher(src);
                 if (!light.find() || !place.find()) return src;
                 sodium = true;
+                texel = false;
             }
             String at = place.group(1);
+            if (at == null) at = place.group(2);
             Matcher version = VERSION.matcher(src), main = MAIN.matcher(src);
             if (!version.find() || !main.find() || main.start() < version.end()) return src;
             // our block and functions just before main (after the shader's own declarations), the reads replaced
-            String body = src.substring(version.end(), main.start()) + BLOCK + src.substring(main.start());
+            String body = src.substring(version.end(), main.start()) + BLOCK + (texel ? FETCH : "") + src.substring(main.start());
             String read = sodium ? "texture(u_LightTex, ntmFireSt(_vert_tex_light_coord, " + at + "))"
-                    : "sample_lightmap(Sampler2, ntmFireUv(UV2, " + at + "))";
-            body = (sodium ? SODIUM_LIGHT : MC_LIGHT).matcher(body).replaceAll(Matcher.quoteReplacement(read));
+                    : texel ? "ntmFireFetch(Sampler2, " + light.group(1) + ", " + at + ")" : "sample_lightmap(Sampler2, ntmFireUv(UV2, " + at + "))";
+            body = light.pattern().matcher(body).replaceAll(Matcher.quoteReplacement(read));
             String ext = Integer.parseInt(version.group(1)) < 420 ? "#extension GL_ARB_shading_language_420pack : enable\n" : "";
             String out = src.substring(0, version.end()) + ext + body;
             patched++;
-            String p = id.getPath();
-            if (sodium || p.contains("terrain")) terrain = true;
+            if (sodium || blocks(id.getPath())) terrain = true;
             DebugLog.LOGGER.debug("[fire] the fires' light put into {}", id);
             return out;
         } catch (RuntimeException e) {
@@ -158,6 +178,28 @@ public final class FireGpuLight {
             return src;
         }
     }
+
+    // the game's own shader of the world's blocks: with Sodium on 1.21.1 it draws none of them, and Sodium's must be taken
+    //? if >=26 {
+    private static boolean blocks(String path) {
+        return path.contains("terrain");
+    }
+    //?} else {
+    /*static boolean blocks(String path) {
+        return !SODIUM && path.endsWith("rendertype_solid");
+    }
+
+    private static final boolean SODIUM = sodium();
+
+    private static boolean sodium() {
+        try {
+            Class.forName("net.caffeinemc.mods.sodium.client.gl.shader.ShaderLoader", false, FireGpuLight.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+    *///?}
 
     /**
      * Each frame before the world is drawn: the lights (FireLight's, from the last frame) from this frame's eye, or none

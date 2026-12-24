@@ -253,8 +253,13 @@ public class BalanceFinalBase {
 
     // ---------------------------------------------------------------- the set worn
 
-    /** the scheme's view of one hit: its pair and the set it meets */
-    record Hit(BalanceFinalRule.Pair pair, BalanceFinalRule.Armor armor, double clickDamage) {
+    /** the scheme's view of one hit: its pair, the set it meets and what is left of the shot here ({@link #left}) */
+    record Hit(BalanceFinalRule.Pair pair, BalanceFinalRule.Armor armor, double clickDamage, float left) {
+        /** a whole shot's */
+        Hit(BalanceFinalRule.Pair pair, BalanceFinalRule.Armor armor, double clickDamage) {
+            this(pair, armor, clickDamage, 1F);
+        }
+
         /** the damage of one projectile on the body (before the part hit's multiplier) */
         float projectile() {
             return (float) (clickDamage / pair.projectiles());
@@ -338,6 +343,54 @@ public class BalanceFinalBase {
     private static final Map<Object, Last> LAST = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final Map<Object, Boolean> IR_SUBS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
+    // the damage a pair's projectile was fired with, in the units its damage has now: the scheme's click is a whole
+    // shot's, and a shot past a block, water or a body is not whole
+    private static final Map<Object, Float> FIRED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    // the projectile of the shooter's shot in LAST (weakly: the shooter outlives it)
+    private static final Map<Object, java.lang.ref.WeakReference<Object>> LAST_SHOT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static Object lastShot(Object shooter) {
+        var shot = LAST_SHOT.get(shooter);
+        return shot == null ? null : shot.get();
+    }
+
+    /** {@code projectile} leaves its gun with {@code damage} (the gun table's in it); of no pair: nothing is kept */
+    static void firedWith(Object projectile, float damage) {
+        if (projectile != null && damage > 0F && PAIR.containsKey(projectile)) FIRED.put(projectile, damage);
+    }
+
+    /**
+     * What is left of a shot where it hits, 0..1 of what it was fired with: a block it pierced, water and a body it went
+     * through take of its damage, and the scheme's hit (health and pool) is less by the same share. 1 for a shot whose
+     * damage at the start or now is not known.
+     */
+    static float left(Object projectile, FinalShots reads) {
+        Float was = projectile == null ? null : FIRED.get(projectile);
+        if (was == null || !(was > 0F)) return 1F;
+        float now = reads.shotDamage(projectile);
+        return Float.isNaN(now) ? 1F : Math.max(0F, Math.min(1F, now / was));
+    }
+
+    /**
+     * a hit's own weight {@code k} its caller is about to multiply the projectile's damage by (a Duplex bullet's share, the
+     * shock shell's repeat): share() counts it, so what the projectile was fired with takes it too, or left() would
+     * count it again
+     */
+    private static float weighed(Object projectile, float k) {
+        if (projectile != null) FIRED.computeIfPresent(projectile, (p, was) -> was * k);
+        return k;
+    }
+
+    /**
+     * what a shot splits into (the Shredder's plasma, the Tesla Cannon's infrared arcs) is made of what was left of it:
+     * its start is the whole shot's, so the loss before the split stays with it
+     */
+    private static void split(Object sub, Object thrower, FinalShots reads) {
+        float left = left(lastShot(thrower), reads), now = reads.shotDamage(sub);
+        if (left > 0F && now > 0F) FIRED.put(sub, now / left);
+    }
+
     static final class ShotsPort {
         static final FinalShots READS = CoreServices.load(FinalShots.class, FinalShots.MISSING);
     }
@@ -354,7 +407,7 @@ public class BalanceFinalBase {
                 PAIR.put(projectile, id);
                 SHARE.put(projectile, share);
             }
-            return share * reads.as(gunItem, from, as);
+            return weighed(projectile, share * reads.as(gunItem, from, as));
         } catch (RuntimeException | LinkageError e) {
             // a hit must never fail over the tables: the shell's own damage
             return 1F;
@@ -363,9 +416,9 @@ public class BalanceFinalBase {
 
     static float shareOf(Object projectile, Body shooter, Object from,
             Object as, float share, FinalShots reads, BooleanSupplier enabled) {
-        if (projectile == null || shooter == null || reads.client(shooter) || !reads.gunsOn()) return share;
+        if (projectile == null || shooter == null || reads.client(shooter) || !reads.gunsOn()) return weighed(projectile, share);
         Object gunItem = reads.gunOf(shooter);
-        if (gunItem == null) return share;
+        if (gunItem == null) return weighed(projectile, share);
         // hitAs's own, but a table failing leaves the share (hitAs would give the whole damage: two bullets of a full SP)
         try {
             String gun = reads.gunName(gunItem);
@@ -374,9 +427,9 @@ public class BalanceFinalBase {
                 PAIR.put(projectile, id);
                 SHARE.put(projectile, share);
             }
-            return share * reads.as(gunItem, from, as);
+            return weighed(projectile, share * reads.as(gunItem, from, as));
         } catch (RuntimeException | LinkageError e) {
-            return share;
+            return weighed(projectile, share);
         }
     }
 
@@ -404,6 +457,7 @@ public class BalanceFinalBase {
         }
         PAIR.put(projectile, id);
         LAST.put(reads.raw(shooter), new Last(id, reads.time(reads.raw(shooter))));
+        LAST_SHOT.put(reads.raw(shooter), new java.lang.ref.WeakReference<>(projectile));
         reads.countShot(shooter);
         if (reads.logOn()) reads.logShot(projectile, shooter, gunItem);
     }
@@ -411,7 +465,9 @@ public class BalanceFinalBase {
     static void submunition(Object projectile, Body thrower, FinalShots reads, BooleanSupplier enabled) {
         if (projectile == null || thrower == null || reads.client(thrower) || !enabled.getAsBoolean() || PAIR.containsKey(projectile)) return;
         Last l = LAST.get(reads.raw(thrower));
-        if (l != null && reads.time(reads.raw(thrower)) - l.tick() <= 2) PAIR.put(projectile, l.pair());
+        if (l == null || reads.time(reads.raw(thrower)) - l.tick() > 2) return;
+        PAIR.put(projectile, l.pair());
+        split(projectile, reads.raw(thrower), reads);
     }
 
     static void beamSub(Object beam, Body thrower, Object config, FinalShots reads, BooleanSupplier enabled) {
@@ -424,16 +480,26 @@ public class BalanceFinalBase {
         Last l = LAST.get(reads.raw(thrower));
         if (l == null || reads.time(reads.raw(thrower)) - l.tick() > 2) return;
         PAIR.put(beam, l.pair());
+        split(beam, reads.raw(thrower), reads);
         IR_SUBS.put(beam, Boolean.TRUE);
     }
 
     static String blastPair(Object source, FinalShots reads) {
+        BlastShot b = blastShot(source, reads);
+        return b == null ? null : b.pair();
+    }
+
+    /** the shot whose blast is under way: its pair, the projectile itself (null: gone) */
+    private record BlastShot(String pair, Object projectile) {
+    }
+
+    private static BlastShot blastShot(Object source, FinalShots reads) {
         Object shooter = reads.entity(source);
         Last l = shooter == null ? null : LAST.get(shooter);
         if (l == null || reads.time(shooter) - l.tick() > 5) return null;
         // a beam's pair alone: an NTM blast after a bullet's shot (a fire's, a launcher's) is not the pair's
         var pr = state().pairs().get(l.pair());
-        return pr != null && !pr.cat().equals("PHYS") ? l.pair() : null;
+        return pr != null && !pr.cat().equals("PHYS") ? new BlastShot(l.pair(), lastShot(shooter)) : null;
     }
 
     static boolean irSub(Object source, FinalShots reads) {
@@ -455,21 +521,27 @@ public class BalanceFinalBase {
             projectile = reads.bulletNow();
         } else projectile = reads.direct(source);
         String id = pairOf(projectile);
-        if (id == null) id = reads.vnt() && !BalanceArmorBase.CAT_EXPLOSION.equals(cat) ? blastPair(source, reads) : null;
+        BlastShot blast = id == null && reads.vnt() && !BalanceArmorBase.CAT_EXPLOSION.equals(cat) ? blastShot(source, reads) : null;
+        if (blast != null) {
+            // the hurt names no projectile: the beam its shooter has just fired
+            id = blast.pair();
+            projectile = blast.projectile();
+        }
         if (id == null) return null;
         var pr = s.pairs().get(id);
         if (pr == null) return null;
         var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
         if (armor == null) return null;
+        float left = left(projectile, reads);
         BalanceFinalRule.Armor fau = s.sets().get("fau");
         if (FlamerRule.flamer(pr.gun())) {
             // a flamer's: its stream's, burning's and radiation's q, by the set's radiation protection too
             double rad = Math.max(0, reads.radResistance(target));
             String key = id + " rad " + Math.round(rad * 1000);
-            return new Hit(pr, armor, s.cache().computeIfAbsent(new CacheKey(key, armor), k -> FlamerRule.click(pr, armor, fau, rad, s.params())));
+            return new Hit(pr, armor, s.cache().computeIfAbsent(new CacheKey(key, armor), k -> FlamerRule.click(pr, armor, fau, rad, s.params())), left);
         }
         double click = s.cache().computeIfAbsent(new CacheKey(id, armor), k -> BalanceFinalRule.clickDamage(pr, armor, fau, s.refs(), s.params()));
-        return new Hit(pr, armor, click);
+        return new Hit(pr, armor, click, left);
     }
 
     static float damage(Body target, Object source, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
@@ -480,7 +552,7 @@ public class BalanceFinalBase {
         if (againThisTick(target, source, reads)) return 0F;
         if (reads.logOn()) reads.logHit(target, source, h.pair().id(), h.pair().tier(), now.onHead(target));
         float scale = target.maxHealth() / (float) BalanceFinalRule.HP;
-        return h.projectile() * scale * range(target, source, h, reads) * share(source, reads) * stream(target, h, source, reads);
+        return h.projectile() * scale * range(target, source, h, reads) * share(source, reads) * stream(target, h, source, reads) * h.left();
     }
 
     /**
@@ -522,7 +594,7 @@ public class BalanceFinalBase {
         if (againThisTick(target, source, reads)) return 0F;
         boolean head = now.onHead(target);
         if (reads.logOn()) reads.logHit(target, source, h.pair().id(), h.pair().tier(), head);
-        float d = h.projectile() * range(target, source, h, reads) * share(source, reads) * stream(target, h, source, reads);
+        float d = h.projectile() * range(target, source, h, reads) * share(source, reads) * stream(target, h, source, reads) * h.left();
         return head ? Math.min(d * now.headMultiplier(), reads.headCap() * (float) BalanceFinalRule.HP) : d;
     }
 
@@ -533,6 +605,9 @@ public class BalanceFinalBase {
         // a player's shot of no pair (a launcher's submunition, another game's gun) keeps X908's machine
         if (!reads.mobShooter(source)) return false;
         String id = pairOf(reads.direct(source));
+        // a flamer pair's burning a mob lit (FlamerHits.burn) has no projectile to know the pair by: its amount is the
+        // scheme's with the set's armour in it, vanilla's points must not be met on top
+        if (id == null && FlamerScheme.burningNow()) return false;
         if (id == null) id = reads.vnt() && !BalanceArmorBase.CAT_EXPLOSION.equals(cat) ? blastPair(source, reads) : null;
         if (id == null) return true;
         State s = state();

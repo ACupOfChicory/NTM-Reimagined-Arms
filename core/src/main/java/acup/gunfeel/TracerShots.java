@@ -56,6 +56,10 @@ public final class TracerShots<L, S, V, Q> {
         void ribbon(S s, double head, double tail);
         /** the piece stopped: where it stopped counts near the player once (TracerSteps.strike) */
         void strike(S s);
+        /** a new piece of the bullet after {@code piece}, from {@code point} by the server's word {@code on} (goOn) */
+        default S goesOn(S piece, V point, double born, long lifeTicks, Object on) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     private final Staff<L, S, V, Q> w;
@@ -103,7 +107,29 @@ public final class TracerShots<L, S, V, Q> {
      * along the bullet's way go.
      */
     public void stop(int shot, double age, V point) {
-        if (!Double.isFinite(age) || age < 0 || !Double.isFinite(w.x(point) * w.x(point) + w.y(point) * w.y(point) + w.z(point) * w.z(point))) return;
+        stop(shot, age, point, false);
+    }
+
+    /**
+     * The server's bullet `shot`, `age` ticks after it was fired, goes on from a block at `point` where this client had it
+     * stop: only the server knows that a block broke under it. The tracer's piece ends there and a new one flies on.
+     */
+    public void goOn(int shot, double age, V point, Object on) {
+        S piece = stop(shot, age, point, true);
+        if (piece == null) return;
+        double at = TracerFlight.confirmedEnd(age, w.born(piece), w.rootBorn(piece));
+        long left = TracerFlight.left(w.lifeTicks(piece), at);
+        if (left > 0) begun(w.goesOn(piece, point, w.rootBorn(piece) + age, left, on));
+    }
+
+    private void begun(S s) {
+        shots.add(s);
+        recent.put(w.id(s), s);
+    }
+
+    // the piece it fell on (null: a stop of no sense, or of a shot not known here); on: the bullet flies on from there
+    private S stop(int shot, double age, V point, boolean on) {
+        if (!Double.isFinite(age) || age < 0 || !Double.isFinite(w.x(point) * w.x(point) + w.y(point) * w.y(point) + w.z(point) * w.z(point))) return null;
         List<S> pieces = new ArrayList<>();
         for (S s : shots) if (w.id(s) == shot) pieces.add(s);
         double[] starts = new double[pieces.size()];
@@ -126,8 +152,11 @@ public final class TracerShots<L, S, V, Q> {
             w.confirmedEnd(s, confirmed);
             w.end(s, TracerFlight.endAtStop(w.checked(s), confirmed));
             w.stopPoint(s, point);
+            // it flies on: this is no end of the bullet's
+            if (on) w.struck(s, true);
             w.strike(s);
         }
+        return piece;
     }
 
     // p past the stop point along v (TracerFlight.past)

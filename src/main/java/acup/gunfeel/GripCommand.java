@@ -60,6 +60,28 @@ public final class GripCommand {
                     c.getSource().sendSuccess(() -> Component.literal("Бег ботов: " + g), false);
                     return 1;
                 })))
+                .then(Commands.literal("botstrafe").executes(c -> {
+                    c.getSource().sendSuccess(() -> Component.literal("Шаг ботов вбок и назад: " + Config.botStrafe
+                            + " (old — как раньше, turned — ноги бегут по ходу, корпус докручен к цели, aside — шаг боком и спиной). /gunfeel botstrafe <режим>"), false);
+                    return 1;
+                }).then(Commands.argument("strafe", StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(Config.STRAFES, b))
+                        .executes(c -> {
+                    String g = StringArgumentType.getString(c, "strafe").toLowerCase(java.util.Locale.ROOT);
+                    if (!Config.STRAFES.contains(g)) {
+                        c.getSource().sendFailure(Component.literal("Нет такого режима: " + g + " (old, turned, aside)"));
+                        return 0;
+                    }
+                    Config.botStrafe = g;
+                    try {
+                        Config.setInFile("botStrafe", g);
+                    } catch (java.io.IOException e) {
+                        c.getSource().sendFailure(Component.literal("Не записалось в конфиг: " + e.getMessage()));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.literal("Шаг ботов вбок и назад: " + g), false);
+                    return 1;
+                })))
                 .then(Commands.literal("quality").executes(c -> {
                     c.getSource().sendSuccess(() -> Component.literal("Качество: " + Config.quality
                             + " (low, medium, high, realism). /gunfeel quality <пресет>"), false);

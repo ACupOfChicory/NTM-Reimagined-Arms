@@ -3,7 +3,7 @@ package acup.gunfeel.gl54;
 import java.util.ArrayList;
 import java.util.List;
 
-// The flat drawing on the reflex sight's pane (ReflexDraw): everything in the pane's own metric frame, a across the pane and b
+// The flat drawing on the reflex sight's pane (ReflexMarks): everything in the pane's own metric frame, a across the pane and b
 // up it, in model units, so a shape is clipped to the pane's outline and laid on the model without the 3D in the way.
 final class ReflexMath {
     private ReflexMath() {

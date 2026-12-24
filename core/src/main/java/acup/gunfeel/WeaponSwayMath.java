@@ -6,7 +6,10 @@ package acup.gunfeel;
 
 /** Отставание от поворота камеры по расчёту Superb Warfare, без второго фильтра: сам расчёт (WeaponSway его применяет). */
 public final class WeaponSwayMath {
-    public record Turn(float pitch,float yaw,float roll,float x) {}
+    public record Turn(float pitch,float yaw,float roll,float x) {
+        // NTM рисует пушку левши в зеркале (scale -1, 1, 1): без обратного знака она опережала бы камеру, а не отставала.
+        Turn forHand(boolean left) { return left?new Turn(pitch,-yaw,-roll,-x):this; }
+    }
     private WeaponSwayMath() {}
     static Turn fromAngles(float pitch,float yaw,float armPitch,float armYaw,float aiming) {
         // Это непрерывные углы LocalPlayer, а не два независимых направления.

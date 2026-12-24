@@ -76,6 +76,8 @@ class GasServerBaseTest {
         final int id;
         final UUID uuid;
         double x, y, z;
+        // the level it is in now
+        Object level;
         float eyeHeight = 1.62F;
         boolean onGround = true, sprinting, removed, alive = true, spectator, serverPlayer, wet, hasSpeed = true;
         // the head's stack: null empty
@@ -116,11 +118,14 @@ class GasServerBaseTest {
                     default:
                 }
                 String name = m.getName();
-                if (!name.equals("uuid") && !name.equals("age")) log[0].add(name + " " + f.id);
+                // (its uuid, age, level and height: reads the old tick had none of or that change nothing)
+                if (!Set.of("uuid", "age", "level", "y").contains(name)) log[0].add(name + " " + f.id);
                 switch (name) {
                     case "id": return f.id;
                     case "uuid": return f.uuid;
                     case "age": return f.age;
+                    case "level": return f.level;
+                    case "y": return f.y;
                     case "onGround": return f.onGround;
                     case "sprinting": return f.sprinting;
                     case "removed": return f.removed;
@@ -147,6 +152,7 @@ class GasServerBaseTest {
         final Map<Integer, Integer> spares = new HashMap<>();
         final Random rnd = new Random(5);
         long time = 4000;
+        boolean client;
         @Nullable Clouds clouds;
         BooleanSupplier gasNow = () -> false;
         final GameRandom random = new GameRandom() {
@@ -161,6 +167,7 @@ class GasServerBaseTest {
             switch (m.getName()) {
                 case "gameTime": log.add("time " + time); return time;
                 case "random": return random;
+                case "client": return client;
                 default: throw new UnsupportedOperationException(m.getName());
             }
         });
@@ -327,7 +334,7 @@ class GasServerBaseTest {
         @Override public void send(Body b, float[] dose, float k, boolean noSprint) { g.sendState(b, dose, k, noSprint); }
     }
 
-    // ---- 26.2's GasServer at badf67f, copied as it was; each game call is the fake game's of that name (getEyePosition
+    // ---- 26.2's GasServer at badf67f, copied as it was but for what is marked since (the floor's); each game call is the fake game's of that name (getEyePosition
     // and BlockPos.containing: the Body's eye and the floor of each coordinate, as Mth.floor; BlockPos.asLong: GasFloor.key,
     // held against BlockPos in GasServerReads26Test)
     static final class Old {
@@ -337,6 +344,8 @@ class GasServerBaseTest {
         private static final float WEAR_LUMP = 25F;
         private final ThreadLocal<Boolean> GAS_NOW = ThreadLocal.withInitial(() -> false);
         final Game g;
+        // a floor was marked in this run
+        boolean marked;
 
         Old(Game g) {
             this.g = g;
@@ -359,7 +368,9 @@ class GasServerBaseTest {
             Set<Body> held = AFFLICTED.get(level);
             SmokeCloudSet<?> all = g.clouds(level);
             boolean clouds = all != null && !all.isEmpty();
-            if (!clouds && (held == null || held.isEmpty())) return;
+            // (since: a floor dries with no cloud left too)
+            boolean floor = FLOORS.containsKey(level) && floor(level).size() > 0;
+            if (!clouds && !floor && (held == null || held.isEmpty())) return;
             Map<Body, float[]> in = new IdentityHashMap<>();
             if (clouds) {
                 long time = g.world.gameTime();
@@ -381,8 +392,15 @@ class GasServerBaseTest {
                     }
                 }
                 if (time % GasRules.FLOOR_EVERY == 0) floor(level).dry(GasRules.FLOOR_EVERY);
-            }
+            } else if (floor && g.time % GasRules.FLOOR_EVERY == 0) floor(level).dry(GasRules.FLOOR_EVERY);
+            marked |= floor(level).size() > 0;
             Set<Body> set = afflicted(level);
+            // (since: the clean ones on the floor are looked at too, here by going through everyone there is)
+            for (Mob m : g.mobs) {
+                Fake f = m.f;
+                if (f.removed || !f.alive || f.spectator || !f.onGround || set.contains(m.body)) continue;
+                if (floor(level).at(GasFloor.key(f.bx(), f.by(), f.bz())) > 0F) in.putIfAbsent(m.body, new float[GasState.N]);
+            }
             List<Body> todo = new ArrayList<>(set);
             for (Body e : in.keySet()) if (!set.contains(e)) todo.add(e);
             float[] none = new float[GasState.N];
@@ -549,6 +567,9 @@ class GasServerBaseTest {
         return b.toString();
     }
 
+    // whether the last old run marked a floor
+    static boolean floor;
+
     // the log of a run: the game's calls, and each living's state, slowing, effects, mask and black lung after each tick
     static Game last;
 
@@ -556,6 +577,7 @@ class GasServerBaseTest {
         Game g = last = new Game();
         for (Mob m : mobs) {
             m.f = new Fake(m.f.id);
+            m.f.level = level;
             m.log[0] = g.log;
             g.mobs.add(m);
         }
@@ -573,7 +595,56 @@ class GasServerBaseTest {
             g.tickMobs();
             if (g.clouds != null) g.clouds.step();
         }
+        if (old) floor = o.marked;
         return g.log;
+    }
+
+    /**
+     * A run's calls without the reads that find whom to look at, each tick's by the living they are about: where there is
+     * a floor under the gas the tick looks for the ones on it its own way, and in an order of its own.
+     */
+    static List<String> done(List<String> log) {
+        Set<String> finding = Set.of("time", "clouds", "entities", "isAlive", "isSpectator", "spares", "blockPosition", "id", "eye", "onGround", "removed", "alive", "spectator");
+        List<String> out = new ArrayList<>();
+        List<List<String>> steps = new ArrayList<>();
+        for (String s : log) {
+            if (finding.contains(s.split(" ")[0])) continue;
+            if (s.startsWith("after ")) {
+                steps.sort(java.util.Comparator.comparing(x -> x.get(0)));
+                for (List<String> x : steps) out.addAll(x);
+                steps.clear();
+                out.add(s);
+            } else if (s.startsWith("getData ") || steps.isEmpty()) steps.add(new ArrayList<>(List.of(s)));
+            else steps.getLast().add(s);
+        }
+        return out;
+    }
+
+    // ---- for the tests of what the tick does and the old one did not
+
+    /** A game around these living in {@code level}, no cloud in it. */
+    static Game game(Object level, Mob... mobs) {
+        Game g = new Game();
+        g.gasNow = GasServerBase::gasNow;
+        for (Mob m : mobs) enter(g, level, m);
+        return g;
+    }
+
+    static void enter(Game g, Object level, Mob m) {
+        m.f = new Fake(m.f.id);
+        m.f.level = level;
+        m.log[0] = g.log;
+        g.mobs.add(m);
+        at(m.f, 500, 500);
+    }
+
+    static void ticks(Game g, Port p, int n, Object... levels) {
+        for (int t = 0; t < n; t++) {
+            for (Object level : levels) GasServerBase.tick(level, g.world, g, p);
+            g.time++;
+            g.tickMobs();
+            if (g.clouds != null) g.clouds.step();
+        }
     }
 
     static List<Mob> mobs(int n) {
@@ -601,6 +672,10 @@ class GasServerBaseTest {
         List<String> old = run(mobs, scene, ticks, each, true, la);
         List<String> now = run(mobs, scene, ticks, each, false, lb);
         assertTrue(old.size() > ticks * mobs.size(), what + ": a run that did nothing");
+        if (floor) {
+            old = done(old);
+            now = done(now);
+        }
         assertEquals(old.size(), now.size(), what + ": as many calls");
         for (int i = 0; i < old.size(); i++) assertEquals(old.get(i), now.get(i), what + ": call " + i);
         GasServerBase.forget(lb);
@@ -740,6 +815,7 @@ class GasServerBaseTest {
         Game g = new Game();
         for (Mob m : mobs) {
             m.f = new Fake(m.f.id);
+            m.f.level = level;
             m.log[0] = g.log;
             g.mobs.add(m);
         }

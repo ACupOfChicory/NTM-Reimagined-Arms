@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "ntmgunfeel:system",
+      "id": "duplex"
+    }
+  ],
   "type": "hbm:ammo_press",
   "order": 7425,
   "pattern": [

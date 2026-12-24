@@ -197,11 +197,17 @@ public class BalanceGunsBase {
         // The scheme's pair, whatever the table has for it.
         reads.fired(projectile, shooter, gun, ammo);
         BalanceGunsRule.Shot s = safePair(gun, ammo, reads);
-        if (s.none()) return damage;
+        if (s.none()) return fired(projectile, damage);
         if (s.neg() != 0F || s.pen() != 0F || s.floor() != 1F || s.tier() >= 0)
             EXTRA.put(projectile, new float[] {s.neg(), s.pen(), s.floor(), s.from(), s.tier()});
         if (!s.under().isEmpty()) UNDER.put(projectile, s);
-        return damage * s.mult();
+        return fired(projectile, damage * s.mult());
+    }
+
+    // the damage the shot leaves the gun with: the scheme counts what is left of it at a hit from this
+    private static float fired(Object projectile, float damage) {
+        BalanceFinalBase.firedWith(projectile, damage);
+        return damage;
     }
 
     public static float[] underOf(Object direct, int tier) {

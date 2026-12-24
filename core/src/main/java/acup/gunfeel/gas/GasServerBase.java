@@ -3,11 +3,13 @@ package acup.gunfeel.gas;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 import acup.gunfeel.CoreServices;
@@ -26,7 +28,8 @@ import acup.gunfeel.smoke.SmokeGrid;
  * protection the armour gives against it, one step of {@link GasModel}, and what comes of it (damage, slowing, the
  * mask's wear, the black lung, the effects, the packets to a player). Alongside it the floor mustard leaves.
  *
- * <p>Only what is in a gas or still carries a dose is looked at: the {@code AFFLICTED} set of a level. The level's
+ * <p>Only what is in a gas, stands on a floor with mustard on it or still carries a dose is looked at: the
+ * {@code AFFLICTED} set of a level. Such a floor harms and dries whether there is a cloud left or not. The level's
  * clouds are {@link GasGround#clouds}, its time and random its {@link WorldView}'s; the living and what is done to them
  * {@link GasBodies} (26.2: {@code GasServer.Reads}). The decisions are made here, the version does them.
  */
@@ -34,6 +37,8 @@ public class GasServerBase {
     private static final Map<Object, Set<Body>> AFFLICTED = new ConcurrentHashMap<>();
     private static final Map<Object, GasFloor> FLOORS = new ConcurrentHashMap<>();
     private static final Map<UUID, int[]> SENT = new ConcurrentHashMap<>();
+    /** The game tick from which the regeneration effect may heal each one again at a mustard dose. */
+    private static final Map<Body, double[]> REGENERATES_FROM = new WeakHashMap<>();
     /** Whole units of filter wear that are put on a mask at once (a write every tick would resend the helmet). */
     static final float WEAR_LUMP = 25F;
 
@@ -63,13 +68,32 @@ public class GasServerBase {
         SENT.remove(player);
     }
 
-    /** A thing that came into a server level with a dose in it (loaded) is looked at again (26.2: GasServer.joined). */
+    /**
+     * A thing that came into a server level with a dose in it (loaded, through a portal) is looked at again, and a
+     * player's client is told its numbers anew, changed or not (26.2: GasServer.joined).
+     */
     public static void joined(Object level, Body b) {
         joined(level, b, Ports.BODIES);
     }
 
     static void joined(Object level, Body b, GasBodies port) {
-        if (port.existing(b) != null) afflicted(level).add(b);
+        if (port.existing(b) == null) return;
+        afflicted(level).add(b);
+        if (port.serverPlayer(b)) SENT.remove(b.uuid());
+    }
+
+    /**
+     * A player has a new body ({@code b}: a respawn, the way back from the End). The dose of the one that died went with
+     * it and nothing else tells the client so: it would keep the last numbers sent, and with them the ban on sprinting
+     * (26.2: GasServer.respawned).
+     */
+    public static void respawned(Body b) {
+        respawned(b, Ports.BODIES);
+    }
+
+    static void respawned(Body b, GasBodies port) {
+        // a dose the game brought over to the new body (the End) is live: joined has seen to it
+        if (port.existing(b) == null) sendState(port, b, new GasState(), true);
     }
 
     private static Set<Body> afflicted(Object level) {
@@ -85,9 +109,13 @@ public class GasServerBase {
         Set<Body> held = AFFLICTED.get(level);
         SmokeCloudSet<?> all = ground.clouds(level);
         boolean clouds = all != null && !all.isEmpty();
-        if (!clouds && (held == null || held.isEmpty())) return;
+        GasFloor stained = FLOORS.get(level);
+        boolean floor = stained != null && stained.size() > 0;
+        if (!clouds && !floor && (held == null || held.isEmpty())) return;
         long t0 = System.nanoTime();
         Map<Body, float[]> in = new IdentityHashMap<>();
+        // the throwers a mustard cloud spares now: the floor under it spares them as well
+        Set<Integer> sparing = Set.of();
         if (clouds) {
             long time = world.gameTime();
             List<Body> near = new ArrayList<>();
@@ -99,6 +127,10 @@ public class GasServerBase {
                 int[] b = c.grid.box();
                 // a chemical thrower's cloud leaves its own thrower alone for a while (ChemSpare)
                 int spared = port.spared(level, c);
+                if (gas == GasKind.MUSTARD && spared >= 0) {
+                    if (sparing.isEmpty()) sparing = new HashSet<>();
+                    sparing.add(spared);
+                }
                 near.clear();
                 port.near(level, c.baseX() + b[0], c.baseY() + b[1], c.baseZ() + b[2], c.baseX() + b[3] + 1, c.baseY() + b[4] + 1, c.baseZ() + b[5] + 1, near);
                 for (Body e : near) {
@@ -112,13 +144,15 @@ public class GasServerBase {
                 }
             }
             if (time % GasRules.FLOOR_EVERY == 0) floor(level).dry(GasRules.FLOOR_EVERY);
-        }
+        } else if (floor && world.gameTime() % GasRules.FLOOR_EVERY == 0) stained.dry(GasRules.FLOOR_EVERY);
         Set<Body> set = afflicted(level);
+        if (clouds || floor) onFloor(level, port, set, sparing, in);
         List<Body> todo = new ArrayList<>(set);
         for (Body e : in.keySet()) if (!set.contains(e)) todo.add(e);
         float[] none = new float[GasState.N];
         for (Body e : todo) {
-            if (e.removed() || !e.alive()) {
+            // (a player gone through a portal is the same body, neither removed nor dead: the level it is in counts its dose)
+            if (e.removed() || !e.alive() || e.level() != level) {
                 set.remove(e);
                 continue;
             }
@@ -137,6 +171,24 @@ public class GasServerBase {
         ticks++;
     }
 
+    // the clean ones standing on the mustard, into {@code in} with no gas at their heads: once they have a dose they are
+    // looked at with the rest
+    private static void onFloor(Object level, GasBodies port, Set<Body> set, Set<Integer> sparing, Map<Body, float[]> in) {
+        GasFloor floor = floor(level);
+        List<Body> near = new ArrayList<>();
+        for (int[] b : floor.boxes()) {
+            near.clear();
+            port.near(level, b[0], b[1], b[2], b[3] + 1, b[4] + 1, b[5] + 1, near);
+            for (Body e : near)
+                if (!set.contains(e) && !in.containsKey(e) && !sparing.contains(e.id()) && underfoot(floor, port, e) > 0F) in.put(e, new float[GasState.N]);
+        }
+    }
+
+    /** The floor's contamination under this one's feet, 0 in the air. */
+    private static float underfoot(GasFloor floor, GasBodies port, Body e) {
+        return e.onGround() ? floor.under(port.floorKey(e), e.y()) : 0F;
+    }
+
     private static void clear(GasBodies port, Body e) {
         port.drop(e);
         if (port.serverPlayer(e)) sendState(port, e, new GasState(), true);
@@ -146,7 +198,7 @@ public class GasServerBase {
     static void step(Object level, WorldView world, GasBodies port, Body e, GasState s, float[] c) {
         float[] p = new float[GasState.N];
         // the mustard on the floor counts even where the air is clean
-        float floorG = e.onGround() ? floor(level).at(port.floorKey(e)) : 0F;
+        float floorG = underfoot(floor(level), port, e);
         protection(port, e, s, c, p, floorG > 0F);
         GasModel.tick(s, c, p, floorG, port.bareSlots(e), port.wetOrRain(e), world.random()::nextInt);
         wearFilters(port, e, s);
@@ -260,7 +312,11 @@ public class GasServerBase {
         port.send(p, s.dose.clone(), s.k, s.noSprint);
     }
 
-    /** Whether natural healing is shut for this one (the mustard's dose is at its first level). */
+    /**
+     * Whether natural healing is shut for this one (the mustard's dose is at its first level). The regeneration effect is
+     * held back then ({@link #regenerates}). Healing done at once (a potion of healing, a stimpak, NTM's medicine) is
+     * neither: the version asks only where the other two heal.
+     */
     public static boolean noRegen(Body e) {
         return noRegen(e, Ports.BODIES);
     }
@@ -268,6 +324,36 @@ public class GasServerBase {
     static boolean noRegen(Body e, GasBodies port) {
         GasState s = port.existing(e);
         return s != null && s.dose[GasState.MUSTARD] >= GasRules.MUSTARD_L1;
+    }
+
+    /**
+     * Whether the regeneration effect heals this one the {@code hp} it is about to (the game's: 1, more often the higher
+     * its level). Always without a mustard dose; with one, no faster than {@link GasRules#MUSTARD_REGENERATION}: Regeneration
+     * I as it is, and of a stronger one's heals only as many. On a client always: its server tells it its health.
+     */
+    public static boolean regenerates(Body e, float hp) {
+        return regenerates(e, hp, Worlds.of(e.level()), Ports.BODIES);
+    }
+
+    static boolean regenerates(Body e, float hp, WorldView world, GasBodies port) {
+        if (world.client()) return true;
+        boolean held = noRegen(e, port);
+        long now = world.gameTime();
+        // ticks this much healing takes at the most a dose allows
+        double takes = hp * (20F / GasRules.MUSTARD_REGENERATION);
+        synchronized (REGENERATES_FROM) {
+            // one for the creature, not for an effect, and kept in and out of the dose: neither gives a heal more
+            double[] from = REGENERATES_FROM.computeIfAbsent(e, k -> new double[] {now});
+            if (!held) {
+                from[0] = Math.max(from[0], now + takes);
+                return true;
+            }
+            if (now < from[0]) return false;
+            // the effect's heals fall a few ticks past the time: the next is counted from that time, or the pace would drop.
+            // Not after a pause (full health): nothing is saved up
+            from[0] = (now - from[0] <= takes / 2 ? from[0] : now) + takes;
+            return true;
+        }
     }
 
     /** Vanilla milk drunk: the phosgene dose by half. */

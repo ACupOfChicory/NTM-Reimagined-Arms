@@ -2,7 +2,6 @@ package acup.gunfeel;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -126,6 +125,10 @@ public final class Config {
     // (BotPoser.tempo, BotPoser.stride; any other is vanilla)
     public static String botRunGait = "vanilla";
     public static final java.util.List<String> RUN_GAITS = java.util.List.of("vanilla", "tempo", "stride");
+    // AI mobs' legs going aside and back (BotAnimatorBase.steer, BotGaits.everyWay): old, turned or aside (any other is
+    // aside)
+    public static String botStrafe = "old";
+    public static final java.util.List<String> STRAFES = java.util.List.of("old", "turned", "aside");
     // suppression (Suppression): how much the screen darkens and the sounds go down for this player, 0 to 1, times the
     // server's
     public static float suppressionDarken = 1F, suppressionMuffle = 1F;
@@ -322,6 +325,9 @@ public final class Config {
               Part!@x,y,z anchors a fixed inner hand-end corner to the point instead of the hand centre.
               >~sx,sy,sz keeps the shoulder at that camera-space offset from the moving target (whole-arm travel).
               Append ^degrees to a target to key the wrist roll relative to its normal hold.
+              A part may be of a second model the gun is drawn with (the Stinger's Rocket): its x,y,z are then in that model's own axes.
+              The part Rest is the gun where it would be with no animation: a hand that lets go of a gun thrown up waits there.
+              Append * to a target (last) to pass through it without stopping, on a smooth curve; else the hand stops at each key.
               ...[/dx,dy,dz]>sx,sy,sz moves the shoulder end of the arm by sx,sy,sz in view space (y up, z back; x on the left arm: + = left):
               turns the arm (Sexy's box: the shoulder end to the left, ">0.65,0,0", so the arm misses the gun)
             armPathMinLength: an arm on its path (armLeftPath) shows at least this many arm pixels (0 = cut wherever
@@ -346,6 +352,10 @@ public final class Config {
               at most), tempo (fewer steps, nearer the run's own pace; the feet slide more), stride (longer steps at the
               same pace; the feet slide less); the mod's own legs only (going ahead, the runs recorded from people go
               at their own pace, their feet standing). /gunfeel botrungait
+            botStrafe: AI mobs' legs when they go aside and back faster than a slow walk, and crouched any way: old (as
+              before), turned (the legs run the way they go, the trunk turned half to it, the gun on the target; back,
+              they run backwards), aside (the legs step aside and back under a trunk facing the target); the last two
+              from recordings of people. The looks only: where they aim and hit is the same. /gunfeel botstrafe
             suppressionDarken: how much the screen darkens under fire (bullets past and hitting near, blasts near), 0 to 1,
               times the server's (at most 40 % darker at the edges, 22 % in the middle)
             suppressionMuffle: how much the other sounds go down under fire, 0 to 1, times the server's (the world's down to
@@ -622,6 +632,7 @@ public final class Config {
         aiVoice = bool(p, "aiVoice", aiVoice);
         aiVoiceVolume = Math.max(0F, Math.min(1F, num(p, "aiVoiceVolume", aiVoiceVolume)));
         botRunGait = p.getProperty("botRunGait", botRunGait).trim().toLowerCase(java.util.Locale.ROOT);
+        botStrafe = p.getProperty("botStrafe", botStrafe).trim().toLowerCase(java.util.Locale.ROOT);
         suppressionDarken = Math.max(0F, Math.min(1F, num(p, "suppressionDarken", suppressionDarken)));
         suppressionMuffle = Math.max(0F, Math.min(1F, num(p, "suppressionMuffle", suppressionMuffle)));
         casingMax = Math.max(-1, Math.min(16384, Math.round(num(p, "casingMax", casingMax))));
@@ -770,6 +781,7 @@ public final class Config {
         p.setProperty("aiVoice", Boolean.toString(aiVoice));
         p.setProperty("aiVoiceVolume", Float.toString(aiVoiceVolume));
         p.setProperty("botRunGait", botRunGait);
+        p.setProperty("botStrafe", botStrafe);
         p.setProperty("suppressionDarken", Float.toString(suppressionDarken));
         p.setProperty("suppressionMuffle", Float.toString(suppressionMuffle));
         p.setProperty("casingMax", Integer.toString(casingMax));
@@ -822,16 +834,12 @@ public final class Config {
             p.load(r);
         }
         p.setProperty(key, value);
-        try (Writer w = Files.newBufferedWriter(file)) {
-            p.store(w, HEADER);
-        }
+        SettingsFile.write(file, w -> p.store(w, HEADER));
     }
 
+    // a new file: the mod's own values. Not those in effect: they are the gun's in hand, and would become every gun's
     private static void save() throws IOException {
-        Properties p = snapshot();
-        try (Writer w = Files.newBufferedWriter(file)) {
-            p.store(w, HEADER);
-        }
+        SettingsFile.write(file, w -> BUILTIN.store(w, HEADER));
     }
 
     private static float num(Properties p, String key, float def) {

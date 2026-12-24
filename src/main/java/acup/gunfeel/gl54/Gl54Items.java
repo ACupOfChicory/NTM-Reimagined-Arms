@@ -37,34 +37,13 @@ public final class Gl54Items {
     private Gl54Items() {
     }
 
-    // a change of these does not swing the gun down and up again; 1.21.1's builder has no such switch (the gun is
-    // NTM's item, its own shouldCauseReequipAnimation is not ours to change)
-    private static <T> DataComponentType<T> quiet(DataComponentType.Builder<T> b) {
-        //? if >=26 {
-        return b.ignoreSwapAnimation().build();
-        //?} else {
-        /*return b.build();
-        *///?}
-    }
-
     public static void register(IEventBus modBus) {
         acup.gunfeel.ModRegistrar.subscribe(modBus);
-        MAG_CONTENTS = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":gl54_mag",
-                DataComponentType.<MagContents>builder().persistent(MagContents.CODEC).networkSynchronized(MagContents.STREAM_CODEC).build());
-        GUN_MAG = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":gl54_gun",
-                quiet(DataComponentType.<GunMag>builder().persistent(GunMagCodecs.CODEC).networkSynchronized(GunMagCodecs.STREAM_CODEC)));
-        RANGE = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":gl54_range",
-                quiet(DataComponentType.<Float>builder().persistent(com.mojang.serialization.Codec.FLOAT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.FLOAT)));
-        OFFSET = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":gl54_offset",
-                quiet(DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT)));
-        TARGET = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":gl54_target",
-                quiet(DataComponentType.<net.minecraft.world.phys.Vec3>builder().persistent(net.minecraft.world.phys.Vec3.CODEC)
-                        .networkSynchronized(net.minecraft.network.codec.StreamCodec.composite(
-                                net.minecraft.network.codec.ByteBufCodecs.DOUBLE, v -> v.x,
-                                net.minecraft.network.codec.ByteBufCodecs.DOUBLE, v -> v.y,
-                                net.minecraft.network.codec.ByteBufCodecs.DOUBLE, v -> v.z,
-                                net.minecraft.world.phys.Vec3::new))
-                        ));
+        MAG_CONTENTS = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.MAG, Gl54Components.mag());
+        GUN_MAG = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.GUN, Gl54Components.gun());
+        RANGE = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.RANGE, Gl54Components.range());
+        OFFSET = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.OFFSET, Gl54Components.offset());
+        TARGET = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.TARGET, Gl54Components.target());
         MAG = NeoForgeRegistrar.registerItem(NAMESPACE + ":gl54_mag", props -> new MagItem(props, false), () -> new Item.Properties().stacksTo(4));
         MAG_EMPTY = NeoForgeRegistrar.registerItem(NAMESPACE + ":gl54_mag_empty", props -> new MagItem(props, true), () -> new Item.Properties().stacksTo(4));
         MAG_MENU = NeoForgeRegistrar.registerMenu(NAMESPACE + ":gl54_mag_window", MagMenu::new);

@@ -132,7 +132,7 @@ public final class RadialMenu {
 
         GuiDraw.begin();
         try {
-            RadialLooks.draw(f, Config.ammoMenu, width / 2F, height / 2F);
+            RadialLooks.draw(f, Config.ammoMenu, width / 2F, RadialLooks.centreY(height));
         } finally {
             GuiDraw.end();
             ENTRIES.items = null;

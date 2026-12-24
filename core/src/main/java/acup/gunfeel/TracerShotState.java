@@ -109,6 +109,32 @@ public abstract class TracerShotState<P> {
         stopFrom(from);
     }
 
+    /**
+     * The same bullet going on from a block this client's tracer stopped at (the server's word: it broke the block, or a
+     * round no tracer bounces did): the piece before ends there, its stop is not this one's. The server decides what it
+     * hits from there on. {@code through}: the block's place, whatever still stands there; null: it bounced off.
+     */
+    protected TracerShotState(TracerShotState<P> from, double speed, double born, long lifeTicks, float damage, int ricochets, P through) {
+        this.id = from.id;
+        this.owner = from.owner;
+        this.g = from.g;
+        this.speed = speed;
+        this.lifeTicks = lifeTicks;
+        this.damage = damage;
+        this.penetration.restore(from.penetration.spent());
+        this.born = born;
+        this.rootBorn = from.rootBorn;
+        this.pierced.addAll(from.pierced);
+        if (through != null) this.pierced.add(through);
+        this.ricochets = ricochets;
+        this.whizzed = from.whizzed;
+        this.suppressed = from.suppressed;
+        this.checked = TracerFlight.BOUNCED_CHECKED;
+        this.waterF = from.waterF;
+        this.waterSkips = from.waterSkips;
+        this.waterOpened = from.waterOpened;
+    }
+
     /** Whether the server's stop had come for the piece before: this one then ends there too (its point: the game's). */
     protected static boolean stopped(TracerShotState<?> from) {
         return !Double.isNaN(from.confirmedEnd);

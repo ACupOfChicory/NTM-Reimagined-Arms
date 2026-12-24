@@ -98,6 +98,11 @@ public interface FinalShots {
         return false;
     }
 
+    /** The projectile's damage now, a beam's where it hits (26.2: EntityBulletBaseMK4.damage, EntityBulletBeamBase.damage); NaN: neither. */
+    default float shotDamage(Object projectile) {
+        return Float.NaN;
+    }
+
     FinalShots MISSING = new FinalShots() {
         /** Client side (26.2: LivingEntity.level().isClientSide). */
         @Override public boolean client(Body b) { throw new UnsupportedOperationException("no FinalShots here"); }

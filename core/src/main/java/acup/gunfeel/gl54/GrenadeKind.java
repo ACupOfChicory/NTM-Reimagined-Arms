@@ -57,6 +57,18 @@ public enum GrenadeKind {
         };
     }
 
+    // the NTM round the grenade is like in water, where a round is known by its ammo's name (WaterClass): the magazine the
+    // GL-54 takes says nothing there. A 40 mm grenade: an impact fuze that goes off on the surface; the incendiary's sets
+    // alight
+    public String waterAmmo() {
+        return this == INCENDIARY ? "ammo_standard_g40_inc" : "ammo_standard_g40_he";
+    }
+
+    // goes off with NTM's blast, which throws its own column out of water; the others let out fragments or a cloud
+    public boolean blast() {
+        return this == HE;
+    }
+
     // the kind of a key in a saved magazine; null for a key this build does not know
     public static GrenadeKind of(String key) {
         for (GrenadeKind k : VALUES) if (k.key.equals(key)) return k;

@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "ntmgunfeel:system",
+      "id": "gl54"
+    }
+  ],
   "type": "hbm:ammo_press",
   "order": 23005,
   "pattern": [
