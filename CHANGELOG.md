@@ -67,7 +67,8 @@
   home. The missile no longer flies in alone with the hand in a corner.
 - The laser pistols and the Comically Long Pistol are reloaded by the left hand:
   it takes the battery out of sight, holds it all the way in and shuts the latch;
-  on the long pistol it brings the magazine and pulls the slide.
+  on the long pistol it brings the magazine and pulls the slide. On the Atlas it
+  brings the new drum and seats it.
 - New arm setting `armPathOwnSize` ("Size as on the grip" in the arm editor): on
   its way through a reload the arm stays as big as the one holding the gun. Off
   by default; on for the pistols above.
