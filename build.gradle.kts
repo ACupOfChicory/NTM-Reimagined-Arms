@@ -245,6 +245,10 @@ neoForge {
             systemProperty("ntmgunfeel.gunWeight",providers.gradleProperty("gunWeight").isPresent.toString())
             // -PscopeSmoke (with -PgasStand): a scoped gun aimed in and out with and without smoke about (ScopeSmokeStand)
             systemProperty("ntmgunfeel.scopeSmoke",providers.gradleProperty("scopeSmoke").isPresent.toString())
+            // -Pframes=<dir>: FrameStand's pictures, the same scenes on every version (tools/frame_diff.py compares them);
+            // -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<key>=<value>,... (a setting changed on purpose)
+            for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
+                providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
             // -PscopeJitter (with -PscopeSmoke): the frame rate jumping frame to frame and a thousand particles about
             systemProperty("ntmgunfeel.scopeJitter",providers.gradleProperty("scopeJitter").isPresent.toString())
             // -PscopeBots (with -PscopeSmoke): AI bots shooting at the player instead of smoke
@@ -941,7 +945,7 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         // improved transparency, and the game's transparency chain is not used (LevelRendererTransparencyMixin)
         dir.resolve("config/crankshaft-client.toml").writeText(
             "backend = \"${if(providers.gradleProperty("mobCpuGeometry").isPresent) "flywheel:off" else "DEFAULT"}\"\n")
-        dir.resolve("options.txt").writeText("pauseOnLostFocus:false\nenableVsync:false\nguiScale:2\nrenderDistance:${if(stand) 10 else if(review || bench || smoke) 8 else 3}\nsimulationDistance:5\ninactivityFpsLimit:minimized\nmaxFps:${providers.gradleProperty("standMaxFps").orNull ?: if(stand && providers.gradleProperty("glassStandCheck").isPresent) 260 else 60}\n${if(stand || smoke) "tutorialStep:none\n" else ""}")
+        dir.resolve("options.txt").writeText("pauseOnLostFocus:false\nenableVsync:false\nguiScale:2\nrenderDistance:${if(stand || providers.gradleProperty("frames").isPresent) 10 else if(review || bench || smoke) 8 else 3}\nsimulationDistance:5\ninactivityFpsLimit:minimized\nmaxFps:${providers.gradleProperty("standMaxFps").orNull ?: if(stand && providers.gradleProperty("glassStandCheck").isPresent) 260 else 60}\n${if(stand || smoke) "tutorialStep:none\n" else ""}")
         // -PstandInstance=<a player's game folder>: its config folder and options.txt over the stand's, read only (its
         // Sodium, CrankShaft, LDL, Voxy, render distance, particles...); on top only what a stand needs: no pause, no
         // vsync, windowed, no 30 FPS for want of a hand on the keys (his "afk"), the early window off; its Iris shaders
@@ -951,7 +955,8 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
             dir.resolve("config/fml.toml").writeText("earlyWindowControl = false\n")
             if (standShader != null) dir.resolve("config/iris.properties").writeText("enableShaders=true\nshaderPack=${standShader.name}\n")
             original.resolve("options.txt").copyTo(dir.resolve("options.txt"), overwrite = true)
-            dir.resolve("options.txt").appendText("\npauseOnLostFocus:false\nenableVsync:false\nfullscreen:false\ntutorialStep:none\ninactivityFpsLimit:\"minimized\"\n")
+            dir.resolve("options.txt").appendText("\npauseOnLostFocus:false\nenableVsync:false\nfullscreen:false\ntutorialStep:none\ninactivityFpsLimit:\"minimized\"\n" +
+                    (if (providers.gradleProperty("frames").isPresent) "renderDistance:10\n" else ""))
         }
         if(holes && providers.gradleProperty("holeBenchLoaded").isPresent) {
             val original=file(providers.gradleProperty("holeBenchInstance").get()).canonicalFile
