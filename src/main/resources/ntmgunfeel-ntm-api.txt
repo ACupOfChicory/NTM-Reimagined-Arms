@@ -944,9 +944,14 @@ MOB_AI method com/hbm/items/armor/ModArmorItem setCharge (Lnet/minecraft/world/i
 MOB_AI method com/hbm/items/weapon/sedna/GunConfig getReceivers (Lnet/minecraft/world/item/ItemStack;)[Lcom/hbm/items/weapon/sedna/Receiver;
 MOB_AI method com/hbm/items/weapon/sedna/GunConfig getScopeTexture (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/resources/Identifier;
 MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
+MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT getConfigCount ()I
 MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z
+MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT getPrimary (Lnet/minecraft/world/item/ItemStack;I)Z
+MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT getReloadKey (Lnet/minecraft/world/item/ItemStack;I)Z
 MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT getState (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
 MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT handleKeybind (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/HbmKeybinds$EnumKeybind;Z)V
+MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT setPrimary (Lnet/minecraft/world/item/ItemStack;IZ)V
+MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT setReloadKey (Lnet/minecraft/world/item/ItemStack;IZ)V
 MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT setValueInt (Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;I)V
 MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState name ()Ljava/lang/String;
 MOB_AI method com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState ordinal ()I

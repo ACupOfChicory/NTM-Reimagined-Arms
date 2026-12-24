@@ -709,6 +709,8 @@ final class AiBotsBase {
         if (!fighter(victim)) return;
         long tick = Worlds.of(level).gameTime();
         AiBotBase fallen = of(level, victim);
+        // its gun fires no more: ticked on in its hand, its trigger held down in a burst, till the body is gone
+        if (fallen != null) fallen.gunner().dropKeys();
         // a supplier down: its stock stays where it fell (AiSupply)
         if (fallen != null) ev.supplyFell(level, fallen, tick);
         if (fallen != null) ev.medicFell(fallen);

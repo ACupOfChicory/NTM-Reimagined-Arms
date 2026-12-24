@@ -34,13 +34,35 @@ class AiBotsEventsTest {
     private int draws;
     private TargetMemory.@Nullable Contact place;
 
+    /** a gunner no more than its keys, how often they were dropped */
+    private static final class Gunner extends AiGunnerBase {
+        int dropped;
+
+        Gunner(Body body) {
+            super(body, new AiAmmo(0));
+        }
+
+        @Override public void dropKeys() { dropped++; }
+        @Override boolean swims() { throw new AssertionError(); }
+        @Override boolean lobsOnly() { throw new AssertionError(); }
+        @Override void traceLine(boolean shoot, boolean friend) { throw new AssertionError(); }
+        @Override void countSuppressHold() { throw new AssertionError(); }
+        @Override boolean recoilLying() { throw new AssertionError(); }
+        @Override void leanEye(double[] out) { throw new AssertionError(); }
+        @Override float @Nullable [] rubberDrift() { throw new AssertionError(); }
+        @Override boolean proneBlocks() { throw new AssertionError(); }
+    }
+
     private static final class Bot extends AiBotBase {
+        final Gunner gunner;
+
         Bot(Body body) {
             super(body, SensesTest.P);
+            gunner = new Gunner(body);
         }
 
         @Override public @Nullable Object serverLevel() { return body.level(); }
-        @Override public AiGunnerBase gunner() { throw new AssertionError(); }
+        @Override public AiGunnerBase gunner() { return gunner; }
         @Override public AiRole role() { throw new AssertionError(); }
         @Override public boolean soldier() { throw new AssertionError(); }
         @Override public boolean onTheMove() { throw new AssertionError(); }
@@ -314,6 +336,20 @@ class AiBotsEventsTest {
         assertEquals(500, nearer.saidAt);
         assertNotEquals(500, near.saidAt);
         assertNotEquals(500, foe.saidAt);
+    }
+
+    @Test
+    void theFallenLetsGoOfItsGunNoOneElseDoes() {
+        // the game ticks the gun in a dead mob's hand till its body is gone: a trigger left down fires on
+        Bot fallen = bot(1, "red", 0, 64, 0);
+        Bot near = bot(2, "red", 5, 64, 0);
+        Bot foe = bot(3, "blue", 10, 64, 0);
+        AiBotsBase.died(fallen.body, ev, control);
+        assertEquals(1, fallen.gunner.dropped);
+        // a player down: no gun of an AI mob's
+        AiBotsBase.died(thing(50, "red", 1, 64, 0, true), ev, control);
+        assertEquals(0, near.gunner.dropped);
+        assertEquals(0, foe.gunner.dropped);
     }
 
     @Test

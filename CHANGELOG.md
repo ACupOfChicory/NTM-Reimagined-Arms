@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: an AI soldier killed in the middle of a burst stops firing at once. Its
+  gun fired on by itself for up to a second, till the body was gone.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

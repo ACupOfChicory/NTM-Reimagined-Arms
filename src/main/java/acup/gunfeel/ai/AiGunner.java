@@ -414,6 +414,17 @@ public final class AiGunner extends AiGunnerBase {
             return true;
         }
 
+        // past handleKeybind, which lets a trigger go with what the gun does as it comes up (a charged shot goes off)
+        @Override
+        public void letGo(Body holder, int hand) {
+            ItemStack stack = stack(holder, hand);
+            int configs = ((ItemGunBaseNT) stack.getItem()).getConfigCount();
+            for (int i = 0; i < configs; i++) {
+                if (ItemGunBaseNT.getPrimary(stack, i)) ItemGunBaseNT.setPrimary(stack, i, false);
+                if (ItemGunBaseNT.getReloadKey(stack, i)) ItemGunBaseNT.setReloadKey(stack, i, false);
+            }
+        }
+
         @Override
         public void key(Body holder, int hand, int key, boolean down) {
             ItemStack stack = stack(holder, hand);
