@@ -53,8 +53,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * places, each with its own seed: what differs between two cases is the poses and the guard alone.
  *
  * <p>With the guard on, a player whom no other client draws has the body the server builds (PlayerBody): it is to be hit
- * as often as the one its own honest client draws. Whether that body is the drawn one is BodyStand's to tell; here the
- * crouching and the looking player are drawn by PlayerBody itself, and only the way from the player to the shot is tried.
+ * as often as the one its own honest client draws. The one who lies and the one who crouches are drawn as a client drew
+ * them on BodyStand, whose file -PguardDrawn names; without it, and for the one who looks aside, by PlayerBody itself:
+ * then only the way from the player to the shot is tried.
  */
 final class GuardShotsCheck {
     static final String PROPERTY = "ntmgunfeel.checkGuard";
@@ -134,6 +135,7 @@ final class GuardShotsCheck {
     }
 
     private static final List<String> LINES = new ArrayList<>();
+    private static final Map<String, List<ModelBox>> KEPT = new TreeMap<>();
     private static final Map<Motion, List<Shot>> SHOTS = new EnumMap<>(Motion.class);
     private static final Map<Case, Count> COUNTS = new java.util.LinkedHashMap<>();
     private static final List<Case> CASES = new ArrayList<>();
@@ -270,10 +272,7 @@ final class GuardShotsCheck {
             target.setYHeadRot(ASIDE);
             target.setXRot(DOWN);
         }
-        walk.tick(target.getX(), target.getZ(), target.getYRot(), Float.NaN);
-        // with the guard off the server turns a drawn pose to this: here as the client turned it, so the
-        // honest pose the others are held against stays as it was drawn
-        target.setYBodyRot(walk.yaw());
+        walk.tick(target.getX(), target.getZ(), target.getYRot(), Float.NaN, false);
         // a fake player does not tick: how far it has lain down is counted there
         try {
             LIE_DOWN.invoke(target);
@@ -402,14 +401,36 @@ final class GuardShotsCheck {
         return switch (m) {
             case STAND -> body(0, 1, 0);
             case RUN -> turned(body(swing, 1, 0), walk.yaw());
-            case LIE -> lying(body(0, 1, 0));
-            case CROUCH -> PlayerBody.boxes(look(PlayerBody.Stance.CROUCH, 0, 0));
+            case LIE -> kept("LIES", PlayerBody.Stance.LIE);
+            case CROUCH -> kept("CROUCHES", PlayerBody.Stance.CROUCH);
             case LOOK -> PlayerBody.boxes(look(PlayerBody.Stance.STAND, ASIDE, DOWN));
         };
     }
 
+    // the pose a client drew on BodyStand
+    private static List<ModelBox> kept(String what, PlayerBody.Stance stance) {
+        return KEPT.computeIfAbsent(what, k -> {
+            String file = System.getProperty("ntmgunfeel.guardDrawn");
+            if (file == null) return PlayerBody.boxes(look(stance, 0, 0));
+            List<ModelBox> out = new ArrayList<>();
+            try {
+                for (String line : Files.readAllLines(Path.of(file))) {
+                    String[] f = line.split("\t");
+                    if (!f[0].equals(k)) continue;
+                    double[] n = java.util.Arrays.stream(f, 2, 14).mapToDouble(Double::parseDouble).toArray();
+                    out.add(new ModelBox(f[1], n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]));
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            if (out.size() < 6) throw new IllegalStateException(file + " has no " + k);
+            LINES.add("# drawn by a client: " + k + ", parts " + out.size());
+            return out;
+        });
+    }
+
     private static PlayerBody.Look look(PlayerBody.Stance stance, float aside, float down) {
-        return new PlayerBody.Look(stance, 0, aside, down, 0, 0, 0, false, 0, 0, 0, 0, false, PlayerBody.Arm.EMPTY, PlayerBody.Arm.EMPTY, 1);
+        return new PlayerBody.Look(stance, 0, aside, down, 0, 0, stance == PlayerBody.Stance.LIE ? 1 : 0, false, 0, 0, 0, 0, false, PlayerBody.Arm.EMPTY, PlayerBody.Arm.EMPTY, 1);
     }
 
     private static List<ModelBox> turned(List<ModelBox> boxes, float yaw) {

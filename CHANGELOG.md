@@ -29,6 +29,9 @@
   Macintosh, the Protège, the Powered Drill, the Pepperbox, An Old Classic, the
   Sacred Dragon, the Lever Action Shotgun, Broken, the Target Pistol, the Quad
   Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
+- A player who runs sideways, aslant or backwards is hit where they are drawn: the
+  server turned their model by up to 50 degrees, and the bullets of bots, turrets
+  and other weapons the server decides could miss a limb they went through.
 - The Panzerschreck's left hand slides back along the tube as it tips down, and no
   longer shrinks to half its size on the way.
 - AI soldiers can step aside, back and crouched each way like people, in place of

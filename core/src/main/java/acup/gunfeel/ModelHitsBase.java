@@ -40,6 +40,23 @@ abstract class ModelHitsBase<L,E,P extends E> {
     }
     final void endShot(ShotContext<P> previous){if(previous==null)SHOOTER.remove();else SHOOTER.set(previous);}
 
+    // which way the players' bodies are turned (BodyTurn): the server's thread
+    private final Map<E,BodyTurn> PLAYERS=new WeakHashMap<>();
+
+    /** a player's tick on the server is over; {@code mount}: the turn of the living one they sit on, NaN: none */
+    final void walked(E player,float mount,boolean swings) {
+        PLAYERS.computeIfAbsent(player,k->new BodyTurn(turnRules())).tick(x(player),z(player),yRot(player),mount,swings);
+    }
+    /** the stand's: from the start */
+    final void forgetTurns() {
+        PLAYERS.clear();
+    }
+    // the client's own is right, and its player may be taken for the server's: they are equal by their number
+    final float bodyTurn(E target) {
+        var turn=client(level(target))?null:PLAYERS.get(target);
+        return turn==null?bodyYaw(target):turn.yaw();
+    }
+
     /** the stand: ticks since the server's pose of {@code target} was caught, -1 for none */
     final long poseAge(E target) {
         var poses=POSES.get(level(target));var p=poses==null?null:poses.get(id(target));
@@ -607,7 +624,7 @@ abstract class ModelHitsBase<L,E,P extends E> {
     // age: this side's when the pose came in.
     // age is the mob's tickCount, which RenderUFO spins by; the client's game time jumps with the server's time packets.
     double turnAngle(E target, float yaw, float bodyYaw, float yRot, int age) {
-        return ModelTurns.turnAngle(turn(target), client(level(target)), bodyYaw(target), yRot(target),
+        return ModelTurns.turnAngle(turn(target), client(level(target)), bodyTurn(target), yRot(target),
                 age(target), yaw, bodyYaw, yRot, age);
     }
     static Vec3d unturn(Vec3d p, double angle) {
@@ -637,6 +654,8 @@ abstract class ModelHitsBase<L,E,P extends E> {
     protected abstract double oldY(E target);
     protected abstract double oldZ(E target);
     protected abstract float bodyYaw(E target);
+    /** how this version turns a player's body */
+    protected BodyTurn.Rules turnRules() {return BodyTurn.Rules.NOW;}
     protected abstract float yRot(E target);
     protected abstract int age(E target);
     protected abstract Object posture(E target);

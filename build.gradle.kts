@@ -589,6 +589,8 @@ neoForge {
             programArgument("--nogui")
             jvmArgument("-Xmx1200M")
             systemProperty("ntmgunfeel.checkGuard", layout.buildDirectory.file("guardcheck/result.txt").get().asFile.path)
+            // -PguardDrawn=<file>: the poses a client drew on BodyStand (<its file>.drawn)
+            providers.gradleProperty("guardDrawn").orNull?.let { systemProperty("ntmgunfeel.guardDrawn",it) }
         }
         // the new gun mechanisms and their recipes (MechanismCheck): ./gradlew runCheckMechanisms -PnoAssets
         register("checkMechanisms") {

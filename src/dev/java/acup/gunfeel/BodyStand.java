@@ -59,7 +59,7 @@ final class BodyStand {
         }
     }
 
-    private static final List<String> LINES = new ArrayList<>();
+    private static final List<String> LINES = new ArrayList<>(), DRAWN = new ArrayList<>();
     private static final Random RANDOM = new Random(11);
     private static int at = -1, t;
     private static volatile Case now;
@@ -118,6 +118,7 @@ final class BodyStand {
         }
         try {
             Files.write(Path.of(FILE), LINES);
+            Files.write(Path.of(FILE + ".drawn"), DRAWN);
         } catch (java.io.IOException e) {
             ClientSmoke.check(false, "тело игрока: " + e);
         }
@@ -208,7 +209,8 @@ final class BodyStand {
         StringBuilder names = new StringBuilder();
         for (ModelBox b : all) names.append(String.format(Locale.ROOT, "%s %.3f %.3f %.3f; ", b.part(), length(b.ux(), b.uy(), b.uz()), length(b.vx(), b.vy(), b.vz()), length(b.wx(), b.wy(), b.wz())));
         parts = names.toString();
-        double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(Minecraft.getInstance().player.yBodyRot - PlayerBodies.yaw(p)));
+        if (samples == SAMPLES / 2) keep(p, drawn);
+        double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(Minecraft.getInstance().player.yBodyRot - ModelHits.standTurn(p)));
         turnSum += turn;
         turnMost = Math.max(turnMost, turn);
         for (ModelBox b : PlayerBody.boxes(PlayerBodies.look(p)))
@@ -241,6 +243,17 @@ final class BodyStand {
         }
     }
 
+    /** a drawn pose of the case for GuardShotsCheck, turned to face straight ahead: the case, the part, its corner and edges */
+    private static void keep(ServerPlayer p, List<ModelBox> drawn) {
+        double a = Math.toRadians(ModelHits.standTurn(p)), c = Math.cos(a), s = Math.sin(a);
+        for (ModelBox b : drawn) {
+            double x = b.x() - p.getX(), z = b.z() - p.getZ();
+            DRAWN.add(String.format(Locale.ROOT, "%s\t%s\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f", now, b.part(),
+                    x * c + z * s, b.y() - p.getY(), z * c - x * s, b.ux() * c + b.uz() * s, b.uy(), b.uz() * c - b.ux() * s,
+                    b.vx() * c + b.vz() * s, b.vy(), b.vz() * c - b.vx() * s, b.wx() * c + b.wz() * s, b.wy(), b.wz() * c - b.wx() * s));
+        }
+    }
+
     private static double length(double x, double y, double z) {
         return Math.sqrt(x * x + y * y + z * z);
     }
@@ -259,6 +272,8 @@ final class BodyStand {
         for (int k = 0; k < 3; k++) s.append(String.format(Locale.ROOT, "\t%.3f\t%.3f", COUNT[k] == 0 ? Double.NaN : SUM[k] / COUNT[k], MOST[k]));
         s.append(String.format(Locale.ROOT, "\t%.1f\t%.1f\t%d\t%d\t%d\t%d\t%d\t%+.1f\t%+.1f\t%s\t%s", samples == 0 ? Double.NaN : turnSum / samples, turnMost, shots, drawnHits, allHits, builtHits, boxHits, 100 * built, 100 * box, parts, none));
         LINES.add(s.toString());
+        // the stand's client draws nobody asleep (0 samples in the row): that pose is not compared
+        if (c == Case.SLEEPS && samples == 0) return;
         boolean near = COUNT[0] > 0 && COUNT[1] > 0 && SUM[0] / COUNT[0] <= OFF && SUM[1] / COUNT[1] <= OFF;
         ClientSmoke.check(samples >= SAMPLES / 2 && near && Math.abs(built) <= CLOSE, "тело игрока, " + s.toString().replace('\t', ' '));
     }

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -162,6 +163,8 @@ public final class ModelHits {
     // Пропуск рендера не меняет модель сущности. Следим за корнем раз в игровой тик,
     // не запуская рендерер или анимацию, и удаляем только действительно несовместимые позы.
     public static synchronized void tick(Level level) {
+        if (level instanceof ServerLevel server) for (ServerPlayer p : server.players())
+            BASE.walked(p, p.getVehicle() instanceof LivingEntity mount && mount.shouldRiderSit() ? mount.yBodyRot : Float.NaN, p.attackAnim > 0);
         BASE.tick(level);
     }
 
@@ -172,6 +175,16 @@ public final class ModelHits {
 
     static synchronized void unbuild(Level level) {
         BASE.unbuild(level);
+    }
+
+    /** the stand: which way the server takes a player's body to be turned */
+    static synchronized float standTurn(ServerPlayer p) {
+        return BASE.bodyTurn(p);
+    }
+
+    /** the stand's: from the start */
+    static synchronized void forgetTurns() {
+        BASE.forgetTurns();
     }
 
     /** the game tick the pose kept for this entity was caught, or Long.MIN_VALUE: none */
@@ -338,7 +351,7 @@ public final class ModelHits {
         @Override protected double oldX(Entity target) {return target.xo;}
         @Override protected double oldY(Entity target) {return target.yo;}
         @Override protected double oldZ(Entity target) {return target.zo;}
-        @Override protected float bodyYaw(Entity target) {return target instanceof ServerPlayer p ? PlayerBodies.yaw(p) : ((LivingEntity)target).yBodyRot;}
+        @Override protected float bodyYaw(Entity target) {return ((LivingEntity)target).yBodyRot;}
         @Override protected float yRot(Entity target) {return target.getYRot();}
         @Override protected int age(Entity target) {return target.tickCount;}
         @Override protected Object posture(Entity target) {return target.getPose();}

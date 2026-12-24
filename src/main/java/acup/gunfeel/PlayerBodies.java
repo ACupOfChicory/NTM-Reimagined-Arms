@@ -44,25 +44,17 @@ final class PlayerBodies {
     }
 
     static void step(ServerPlayer p) {
-        walk(p).tick(p.getX(), p.getZ(), p.getYRot(), sits(p) && p.getVehicle() instanceof LivingEntity mount ? mount.yBodyRot : Float.NaN);
+        walk(p).tick(p.getX(), p.getZ(), p.getYRot(), sits(p) && p.getVehicle() instanceof LivingEntity mount ? mount.yBodyRot : Float.NaN, p.attackAnim > 0);
     }
 
     static PlayerBody.Walk walk(ServerPlayer p) {
         return WALKS.computeIfAbsent(p, k -> new PlayerBody.Walk());
     }
 
-    /**
-     * The turn of a player's body. The game's own on the server follows only the head: a player stands still within
-     * their tick there, and one who runs sideways would have the pose a client drew turned back by up to 50 degrees.
-     */
-    static float yaw(ServerPlayer p) {
-        var walk = WALKS.get(p);
-        return walk == null ? p.yBodyRot : walk.yaw();
-    }
-
     /** the stand's: from the start */
     static void forget() {
         WALKS.clear();
+        ModelHits.forgetTurns();
     }
 
     private static boolean sits(Entity e) {

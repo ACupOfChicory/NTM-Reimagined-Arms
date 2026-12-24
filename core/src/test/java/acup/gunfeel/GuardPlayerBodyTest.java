@@ -91,16 +91,16 @@ class GuardPlayerBodyTest {
     @Test
     void theLegsSwingAndTheBodyTurnsAsItGoes() {
         var w = new PlayerBody.Walk();
-        w.tick(0, 0, 0, Float.NaN);
-        for (int i = 1; i <= 40; i++) w.tick(0.28 * i, 0, 0, Float.NaN);
+        w.tick(0, 0, 0, Float.NaN, false);
+        for (int i = 1; i <= 40; i++) w.tick(0.28 * i, 0, 0, Float.NaN, false);
         // sideways to its look: the body half a turn toward the way, the look no more than 50 off it
         assertEquals(-50, w.yaw(), 0.1);
         assertEquals(1, w.speed(), 0.01);
         assertEquals(40, w.walk(), 2);
-        for (int i = 0; i < 40; i++) w.tick(0.28 * 40, 0, 0, Float.NaN);
+        for (int i = 0; i < 40; i++) w.tick(0.28 * 40, 0, 0, Float.NaN, false);
         assertEquals(0, w.speed(), 0.01);
         // a teleport is not a step
-        w.tick(500, 0, 0, Float.NaN);
+        w.tick(500, 0, 0, Float.NaN, false);
         assertEquals(0, w.speed(), 0.01);
     }
 }

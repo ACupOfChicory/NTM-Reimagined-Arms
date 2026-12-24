@@ -6,6 +6,7 @@ import java.util.List;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import acup.gunfeel.BodyTurn;
 import acup.gunfeel.HeadProfiles;
 import acup.gunfeel.ModelBox;
 
@@ -175,36 +176,24 @@ public final class PlayerBody {
     public static final class Walk {
         private double x, z;
         private boolean known;
-        private float yaw, speed, walk;
+        private final BodyTurn turn = new BodyTurn(BodyTurn.Rules.NOW);
+        private float speed, walk;
 
-        /** @param mount the turn of the living one they ride, NaN: none */
-        public void tick(double x, double z, float look, float mount) {
+        /** @param mount the turn of the living one they ride, NaN: none; {@code swings}: their arm does */
+        public void tick(double x, double z, float look, float mount, boolean swings) {
             double dx = known ? x - this.x : 0, dz = known ? z - this.z : 0, far = Math.sqrt(dx * dx + dz * dz);
             // a teleport is no step
             if (far > Places.TELEPORT) dx = dz = far = 0;
-            if (!known) yaw = look;
             known = true;
             this.x = x;
             this.z = z;
             speed += (Math.min((float) far * 4, 1) - speed) * 0.4F;
             walk += speed;
-            if (!Float.isNaN(mount)) {
-                float f = Math.clamp(wrap(look - mount), -85, 85);
-                yaw = look - f + (f * f > 2500 ? f * 0.2F : 0);
-                return;
-            }
-            float to = yaw;
-            if (far * far > 0.0025000002F) {
-                float way = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90, off = Math.abs(wrap(look) - way);
-                to = 95 < off && off < 265 ? way - 180 : way;
-            }
-            yaw += wrap(to - yaw) * 0.3F;
-            float head = wrap(look - yaw);
-            if (Math.abs(head) > 50) yaw += head - Math.signum(head) * 50;
+            turn.tick(x, z, look, mount, swings);
         }
 
         public float yaw() {
-            return yaw;
+            return turn.yaw();
         }
 
         public float speed() {
