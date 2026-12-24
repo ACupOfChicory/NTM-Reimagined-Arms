@@ -234,10 +234,9 @@ public class BalanceArmorBase {
         // bullets and beams only: an NTM shot's damage type. Melee (a sword, the Crucible, a mob's blow), vanilla's
         // arrows, spikes and the rest are NTM's numbers, as before the balance
         cat = cat == null || CAT_EXPLOSION.equals(cat) || shotTypeOf(h, hurt) || irBeamOf(h, hurt) ? cat : null;
-        // a hand flamethrower's stream and the burning it put on (FlamerRule's pairs): the scheme's, as fire (no
-        // pair fired yet, nothing burning: nothing read)
-        if (cat == null && BalanceFinalBase.flamerHurt(hurt, BalanceFinalBase.ShotsPort.READS)) return CAT_FIRE;
-        return cat;
+        // a hand flamethrower's stream and the burning it put on (FlamerRule's pairs), a turret's flame or beam on a player
+        // (TurretRule): the scheme's (no pair fired yet, nothing burning: nothing read)
+        return cat != null ? cat : BalanceFinalBase.schemeCategory(hurt, BalanceFinalBase.ShotsPort.READS);
     }
 
     /** an infrared beam: a gun's beam of NTM's fire class, the formula's and the cap's as a beam */

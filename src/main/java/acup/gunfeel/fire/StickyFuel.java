@@ -25,7 +25,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Burning fuel that sticks (the owner 11-19): a flamethrower's napalm or balefire hitting a living thing leaves a lump
  * of it burning on the body where it hit, and the thing burns as long as a lump is left on it. The burning is NTM's
- * own (its fire or balefire kept going, NTM's damage a second); the lumps only keep it going: napalm's 10 s, balefire's
+ * own (its fire or balefire kept going), its damage the balance's by whose fuel it is ({@link FlamerHits#stand}; NTM's
+ * with NTM's balance); the lumps only keep it going: napalm's 10 s, balefire's
  * 15 s (the owner 11-19, as long as their lingering fires burn), from the last hit. Diesel and gas do not stick.
  * <ul>
  * <li>A lump sits on the body (turns with it); a hit within a quarter block of one of its kind makes that one new
@@ -75,14 +76,17 @@ public final class StickyFuel {
         Vec3 at = ground(level, e.position(), e);
         for (int kind = NAPALM; kind <= BALEFIRE; kind++) {
             int n = 0, left = 0;
+            FlamerHits.Owner whose = null;
             for (StickyLumps.Lump l : lumps) if (l.kind == kind) {
                 n++;
+                // the newest one's
+                if (l.left > left) whose = l.pair == null ? null : new FlamerHits.Owner(l.pair, l.shooter);
                 left = Math.max(left, l.left);
             }
             if (n == 0 || left <= 0) continue;
             // a lump half a block wide, a body's worth (a zombie's five) some two and a half
             float width = Math.max(1F, Math.min(3.5F, 1F + 0.3F * n));
-            linger(level, at, width, 1F, left, kind == BALEFIRE ? EntityFireLingering.TYPE_BALEFIRE : EntityFireLingering.TYPE_DIESEL);
+            linger(level, at, width, 1F, left, kind == BALEFIRE ? EntityFireLingering.TYPE_BALEFIRE : EntityFireLingering.TYPE_DIESEL, whose);
         }
         send(e, List.of());
     }
@@ -96,7 +100,7 @@ public final class StickyFuel {
         if (!Feature.STICKY_FUEL.on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)
                 || !daybreaker(bullet.config)) return false;
         Entity t = eh.getEntity();
-        linger(level, ground(level, t.position(), t), width, height, duration, type);
+        linger(level, ground(level, t.position(), t), width, height, duration, type, FlamerHits.ownerOf(bullet));
         return true;
     }
 
@@ -107,12 +111,13 @@ public final class StickyFuel {
         return hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !hit.isInside() ? hit.getLocation() : p;
     }
 
-    // a lingering fire as NTM's spawnFire puts one (a shell's: laid over burning ones as FireOver has it)
-    private static void linger(ServerLevel level, Vec3 at, float width, float height, int duration, int type) {
+    // a lingering fire as NTM's spawnFire puts one (a shell's: laid over burning ones as FireOver has it), {@code whose} fuel
+    private static void linger(ServerLevel level, Vec3 at, float width, float height, int duration, int type, FlamerHits.Owner whose) {
         AABB near = new AABB(at, at).inflate(width / 2 + 0.5, height / 2 + 0.5, width / 2 + 0.5);
         if (!FireOver.blocking(level.getEntitiesOfClass(EntityFireLingering.class, near), true, at, duration, type, width).isEmpty()) return;
         EntityFireLingering fire = new EntityFireLingering(level).setArea(width, height).setDuration(duration).setType(type);
         fire.setPos(at.x, at.y, at.z);
+        FlamerHits.puddle(fire, whose);
         level.addFreshEntity(fire);
     }
 
@@ -165,7 +170,8 @@ public final class StickyFuel {
         if (!Feature.STICKY_FUEL.on() || !(hit.getEntity() instanceof LivingEntity living) || !(living.level() instanceof ServerLevel)) return;
         int kind = kind(bullet.config);
         if (kind < 0 || !takes(living, kind)) return;
-        stick(living, where(bullet, living), kind);
+        FlamerHits.Owner whose = FlamerHits.ownerOf(bullet);
+        stick(living, where(bullet, living), kind, whose == null ? null : whose.pair(), whose == null ? -1 : whose.shooter());
     }
 
     // a living thing a lump of this kind sticks to: alive, napalm not on the fire-proof nor in water or rain
@@ -175,10 +181,13 @@ public final class StickyFuel {
 
     /**
      * The server: a piece of thick fuel hit a living thing at {@code at} (a bullet of the stream, a lump falling off it:
-     * FireLumps): a lump of it sticks there, or one of its kind a quarter block off it is new again.
+     * FireLumps): a lump of it sticks there, or one of its kind a quarter block off it is new again. {@code pair}, {@code
+     * shooter}: whose fuel (null, -1: nobody's).
      */
-    static void stick(LivingEntity living, Vec3 at, int kind) {
+    static void stick(LivingEntity living, Vec3 at, int kind, String pair, int shooter) {
         StickyLumps.Lump n = local(living, at);
+        n.pair = pair;
+        n.shooter = shooter;
         attach(living, at, n);
         List<StickyLumps.Lump> lumps = STUCK.computeIfAbsent(living, k -> new ArrayList<>());
         boolean added = StickyLumps.stick(lumps, n, kind, living.getBbWidth(), living.getBbHeight(), most(living));
@@ -226,6 +235,13 @@ public final class StickyFuel {
         HbmLivingProps props = HbmLivingProps.getData(e);
         if (napalm && props.fire < KEEP) props.fire = KEEP;
         if (bale && props.balefire < KEEP) props.balefire = KEEP;
+        // like ones once: lumps of one stream mostly
+        StickyLumps.Lump last = null;
+        for (StickyLumps.Lump l : lumps) {
+            if (l.pair == null || last != null && l.shooter == last.shooter && l.pair.equals(last.pair)) continue;
+            FlamerHits.stand(e, l.pair, l.shooter, KEEP);
+            last = l;
+        }
     }
 
     /** The server's tick: lumps burn down, go out in water, keep their bodies burning. */
@@ -261,6 +277,8 @@ public final class StickyFuel {
         attach(target, at, n);
         n.kind = best.kind;
         n.left = best.left;
+        n.pair = best.pair;
+        n.shooter = best.shooter;
         from.remove(best);
         to.add(n);
         keep(target, to);

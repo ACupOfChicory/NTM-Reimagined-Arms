@@ -510,10 +510,109 @@ public class BalanceFinalBase {
         return projectile == null ? null : PAIR.get(projectile);
     }
 
+    // ---------------------------------------------------------------- the turrets (TurretRule), on players
+
+    /** a turret's hit on a player: its round, its projectile (null: a beam), whether the pool has taken it already */
+    private static final class TurretHit {
+        final TurretRule.Round round;
+        final Object projectile;
+        boolean drained;
+
+        TurretHit(TurretRule.Round round, Object projectile) {
+            this.round = round;
+            this.projectile = projectile;
+        }
+    }
+
+    // the turrets' projectiles by their rounds: NTM gives them no shooter, and their hits' sources name nobody at all, so
+    // a hit is known by its source itself, from where NTM makes it to where it lands
+    private static final Map<Object, TurretRule.Round> TURRET_SHOTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<Object, TurretHit> TURRET_HITS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    // what blocks and water left of a turret's beam, by its hit's source (1 when not here)
+    private static final Map<Object, Float> BEAM_LEFT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code turret} (TurretRule's name) has fired {@code projectile} with {@code ammo}; of no round of the table: NTM's */
+    static void turretFired(Object projectile, String turret, String ammo, FinalShots reads) {
+        // whatever the balance now: it is asked where the shot lands
+        var round = projectile == null || turret == null ? null : TurretRule.of(turret, ammo);
+        if (round == null) return;
+        TURRET_SHOTS.put(projectile, round);
+        float damage = reads.shotDamage(projectile);
+        if (damage > 0F) FIRED.put(projectile, damage);
+    }
+
+    /** NTM has made {@code source} for a hit of {@code projectile} */
+    static void turretSource(Object projectile, Object source) {
+        if (projectile == null || source == null || TURRET_SHOTS.isEmpty()) return;
+        var round = TURRET_SHOTS.get(projectile);
+        if (round != null) TURRET_HITS.put(source, new TurretHit(round, projectile));
+    }
+
+    /** a turret's beam of {@code round} is to hurt a player by {@code source} */
+    static void turretBeam(TurretRule.Round round, Object source) {
+        if (round != null && source != null) TURRET_HITS.put(source, new TurretHit(round, null));
+    }
+
+    /** {@code source}'s hurt is not a player's: a mob takes a turret's shot as before */
+    static void turretNotPlayer(Object source) {
+        if (!TURRET_HITS.isEmpty()) TURRET_HITS.remove(source);
+    }
+
+    /** {@code share} (0..1) of a turret's beam has got to its target */
+    static void beamLeft(Object source, float share) {
+        if (source != null && share < 1F) BEAM_LEFT.put(source, Math.max(0F, share));
+    }
+
+    private static TurretHit turretHit(Object source) {
+        return source == null || TURRET_HITS.isEmpty() ? null : TURRET_HITS.get(source);
+    }
+
+    /** the fire round of a turret's projectile, or null */
+    static String turretFlameOf(Object projectile) {
+        var round = projectile == null || TURRET_SHOTS.isEmpty() ? null : TURRET_SHOTS.get(projectile);
+        return round != null && round.kind() == TurretRule.Kind.FLAME ? round.id() : null;
+    }
+
+    /** the pair the puddles of a turret's flame are of: the hand flamer's of its fuel, or null */
+    static String turretPuddleOf(Object projectile) {
+        String id = turretFlameOf(projectile);
+        return id == null ? null : "flamer" + id.substring(id.indexOf('.'));
+    }
+
+    private static boolean blastsOn(State s) {
+        return s.blast().on() && ReaimTimes.flag("balanceArmorBlasts", true);
+    }
+
+    private static Hit turretHitOn(Body target, Object source, TurretHit t, FinalShots reads, HurtNow now) {
+        if (!target.player()) return null;
+        State s = state();
+        var round = t.round;
+        // a round that bursts is its blast (blastOf): what NTM hurts the one it struck with besides (HEAT) is in it
+        boolean blast = round.kind() == TurretRule.Kind.BLAST;
+        if (blast && !blastsOn(s)) return null;
+        var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
+        if (armor == null) return null;
+        if (blast) return new Hit(round.pair(), armor, 0);
+        double click = turretClick(round, target, armor, s, reads);
+        // the flame's own; the rest of its q burns (flamerBurnOf)
+        if (round.kind() == TurretRule.Kind.FLAME) click *= FlamerRule.SHARES[FlamerRule.fuelOf(round.pair().ammo())][0];
+        Float beam = t.projectile == null ? BEAM_LEFT.get(source) : null;
+        return new Hit(round.pair(), armor, click, t.projectile != null ? left(t.projectile, reads) : beam == null ? 1F : beam);
+    }
+
+    private static double turretClick(TurretRule.Round round, Body target, BalanceFinalRule.Armor armor, State s, FinalShots reads) {
+        // only a flame's radiation asks the set's protection
+        double rad = round.kind() == TurretRule.Kind.FLAME ? Math.max(0, reads.radResistance(target)) : 0;
+        return s.cache().computeIfAbsent(new CacheKey(round.id() + " rad " + Math.round(rad * 1000), armor),
+                k -> TurretRule.click(round, armor, s.sets().get("fau"), rad, s.params()));
+    }
+
     static Hit hit(Body target, Object source, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
         if (reads.client(target) || !enabled.getAsBoolean()) return null;
         String cat = reads.category(source);
         if (cat == null) return null;
+        TurretHit turret = turretHit(source);
+        if (turret != null) return turretHitOn(target, source, turret, reads, now);
         State s = state();
         Object projectile;
         if (BalanceArmorBase.CAT_EXPLOSION.equals(cat)) {
@@ -592,6 +691,12 @@ public class BalanceFinalBase {
         Hit h = hit(target, source, reads, enabled, now);
         if (h == null) return Float.NaN;
         if (againThisTick(target, source, reads)) return 0F;
+        TurretHit turret = turretHit(source);
+        if (turret != null) {
+            // NTM's hurt past the cooldown hurts again when the first is called off, and the pool calls it off
+            if (turret.drained) return 0F;
+            turret.drained = true;
+        }
         boolean head = now.onHead(target);
         if (reads.logOn()) reads.logHit(target, source, h.pair().id(), h.pair().tier(), head);
         float d = h.projectile() * range(target, source, h, reads) * share(source, reads) * stream(target, h, source, reads) * h.left();
@@ -714,6 +819,8 @@ public class BalanceFinalBase {
         if (blast != null) {
             // a launcher's round (its gun in balance.final.blast.launchers): its pair by the shot
             var bullet = reads.boundBullet(blast);
+            var turret = bullet == null || TURRET_SHOTS.isEmpty() ? null : TURRET_SHOTS.get(bullet);
+            if (turret != null) return turretBlastOf(explosion, bullet, turret, target, armor, struck, s, reads);
             id = pairOf(bullet);
             int dot = id == null ? -1 : id.indexOf('.');
             if (dot <= 0) return null;
@@ -744,6 +851,15 @@ public class BalanceFinalBase {
         // one's own blast: half
         if (owner == reads.raw(target)) share *= 0.5;
         return new BlastNow(reads.raw(target), share * (BalanceFinalRule.HP + armor.pool()), id, tier, projectile);
+    }
+
+    // a turret's round's blast on a player: a launcher's of the round's own tier
+    private static BlastNow turretBlastOf(Object explosion, Object bullet, TurretRule.Round round, Body target, BalanceFinalRule.Armor armor, boolean struck, State s, FinalShots reads) {
+        if (round.kind() != TurretRule.Kind.BLAST || !target.player()) return null;
+        var r = s.blast();
+        double near = s.cache().computeIfAbsent(new CacheKey("blast " + round.id(), armor), k -> (double) TurretRule.near(round, armor, s.params(), r));
+        double share = BalanceBlastRule.share(near, BalanceBlastRule.where(struck, reads.boxDistance(target, explosion), 2.0 * reads.blastSize(explosion), r.hits()));
+        return new BlastNow(reads.raw(target), share * (BalanceFinalRule.HP + armor.pool()), round.id(), round.pair().tier(), bullet);
     }
 
     /** Removes the mob's own base armor and FBI modifier from scheme hits. */
@@ -817,10 +933,12 @@ public class BalanceFinalBase {
         return flamerBurnOf(target, pairOf(projectile), reads, enabled, now);
     }
 
-    /** the same for the pair {@code id} (a puddle's or a lump's of it) */
+    /** the same for the pair {@code id} of its bullet */
     static double[] flamerBurnOf(Body target, String id, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
         if (id == null || reads.client(target) || !enabled.getAsBoolean()) return null;
         State s = state();
+        var turret = TurretRule.byId(id);
+        if (turret != null) return turretBurnOf(target, turret, s, reads, now);
         var pr = s.pairs().get(id);
         if (pr == null || !FlamerRule.flamer(pr.gun())) return null;
         var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
@@ -828,10 +946,51 @@ public class BalanceFinalBase {
         BalanceFinalRule.Armor fau = s.sets().get("fau");
         double rad = Math.max(0, reads.radResistance(target));
         double q = s.cache().computeIfAbsent(new CacheKey(id + " rad " + Math.round(rad * 1000), armor), k -> FlamerRule.click(pr, armor, fau, rad, s.params()));
-        int fuel = FlamerRule.fuelOf(pr.ammo()), life = FlamerRule.LIFE[fuel];
+        return burnt(q / pr.projectiles(), FlamerRule.fuelOf(pr.ammo()), rad, target);
+    }
+
+    /**
+     * a fire of the pair {@code id} (a puddle, a lump) on {@code target}: HP a tick of its health, 0 when it is not the
+     * scheme's (no pair, a mob in no set of the table, NTM's balance): NTM's burning then
+     */
+    static double flamerStanding(Body target, String id, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
+        if (id == null || reads.client(target) || !enabled.getAsBoolean()) return 0;
+        State s = state();
+        var pr = s.pairs().get(id);
+        if (pr == null || !FlamerRule.flamer(pr.gun())) return 0;
+        var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
+        if (armor == null) return 0;
+        return s.cache().computeIfAbsent(new CacheKey(id + " standing", armor), k -> FlamerRule.standing(pr, armor, s.sets().get("fau"), s.params()))
+                * target.maxHealth() / BalanceFinalRule.HP;
+    }
+
+    // what a hit of q HP of 20 leaves burning: HP a tick of the body's health, the ticks
+    private static double[] burnt(double q, int fuel, double rad, Body target) {
+        int life = FlamerRule.LIFE[fuel];
         double[] sh = FlamerRule.SHARES[fuel];
-        double hp = q / pr.projectiles() * (sh[1] + sh[2] * Math.pow(10, -rad)) * target.maxHealth() / BalanceFinalRule.HP;
-        return new double[] {hp / life, life};
+        return new double[] {q * (sh[1] + sh[2] * Math.pow(10, -rad)) * target.maxHealth() / BalanceFinalRule.HP / life, life};
+    }
+
+    // a turret's flame's, on players
+    private static double[] turretBurnOf(Body target, TurretRule.Round round, State s, FinalShots reads, HurtNow now) {
+        if (round.kind() != TurretRule.Kind.FLAME || !target.player()) return null;
+        var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
+        return armor == null ? null : burnt(turretClick(round, target, armor, s, reads), FlamerRule.fuelOf(round.pair().ammo()), Math.max(0, reads.radResistance(target)), target);
+    }
+
+    /**
+     * the category of a hurt the scheme takes though NTM's says nothing of it: a flamer pair's (fire), a turret's beam
+     * (NTM lets it through any armour) or flame; null for any other
+     */
+    static String schemeCategory(Object source, FinalShots reads) {
+        TurretHit t = turretHit(source);
+        if (t != null && on()) return switch (t.round.kind()) {
+            case FLAME -> BalanceArmorBase.CAT_FIRE;
+            case BEAM -> BalanceArmorBase.CAT_ENERGY;
+            case BULLET -> BalanceArmorBase.CAT_PHYSICAL;
+            case BLAST -> null;
+        };
+        return flamerHurt(source, reads) ? BalanceArmorBase.CAT_FIRE : null;
     }
 
     /** a flamer pair's shot (the hurt's direct one is), or a pair's burning under way: NTM's fire class is the scheme's */

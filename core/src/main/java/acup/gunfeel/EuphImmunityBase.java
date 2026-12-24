@@ -64,8 +64,9 @@ public class EuphImmunityBase {
         boolean gas = now.gas() && balanceOn.getAsBoolean();
         // DNS and FAU: shots and blasts only; euphemium calls off every hit, its pool drained by melee as before
         String cat = kit == Kit.EUPHEMIUM ? BalanceArmorBase.categoryAnyOf(hurts, hurt) : BalanceArmorBase.categoryOf(hurts, hurt);
-        // a flamer pair's stream and its burning take euphemium's pool too (the scheme's table); any other fire nothing
-        if (kit == Kit.EUPHEMIUM && cat == null && BalanceFinalBase.flamerHurt(hurt, BalanceFinalBase.ShotsPort.READS)) cat = BalanceArmorBase.CAT_FIRE;
+        // a flamer pair's stream and its burning, a turret's flame and beam take euphemium's pool too (the scheme's table);
+        // any other fire nothing
+        if (kit == Kit.EUPHEMIUM && cat == null) cat = BalanceFinalBase.schemeCategory(hurt, BalanceFinalBase.ShotsPort.READS);
         if (kit != Kit.EUPHEMIUM && cat == null && !gas) return false;
         // the pair's burning (FlamerHits.burn): its damage has the set's armour in it already, HP for HP as the gas's
         boolean burning = BalanceArmorBase.CAT_FIRE.equals(cat) && FlamerScheme.burningNow();

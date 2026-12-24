@@ -138,6 +138,23 @@
 - Fixed: the burning a bot's or a mob's flamethrower leaves on someone in combat
   armour no longer meets that armour twice. It did about a fifth of the damage the
   same flamethrower's burning does in a player's hands.
+- NTM's turrets follow the balance when they shoot at a player. They are weaker
+  than before, most of all with cheap ammo against good armour: a turret takes
+  twice as long to kill as a gun with ammo of the same step. Better ammo and the
+  dearer turrets still get through. The beams of the Tauon and the Maxwell no
+  longer ignore armour, and the Fritz's flame now burns through heavy sets too,
+  slowly. Mobs take turret fire as before; the artillery, the HIMARS, Jeremy's
+  nuclear shell and the Maxwell's 5G upgrade are NTM's. With `balance = ntm` every
+  turret is NTM's.
+- A flamethrower's puddles burn now. Standing in burning fuel, or carrying a lump
+  of it, hurts by the flamethrower, the fuel and your armour: ten times slower than
+  the stream itself, where before it did next to nothing. The same goes for the
+  fire a burning mob passes on with a blow, the fire a burning body leaves where it
+  died, the Daybreaker's fire at its target's feet, and the fires of flamethrowers
+  in the hands of mobs and bots; each remembers who lit it. Several fires do not
+  add up, the strongest burns. While a stream hits you only the stream counts, the
+  puddle a second after it, so the flamethrowers' own time to kill is as it was.
+  Balefire's radiation is unchanged. With `balance = ntm` the fires are NTM's.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
