@@ -152,6 +152,7 @@ class GasServerBaseTest {
         final Map<Integer, Integer> spares = new HashMap<>();
         final Random rnd = new Random(5);
         long time = 4000;
+        boolean client;
         @Nullable Clouds clouds;
         BooleanSupplier gasNow = () -> false;
         final GameRandom random = new GameRandom() {
@@ -166,6 +167,7 @@ class GasServerBaseTest {
             switch (m.getName()) {
                 case "gameTime": log.add("time " + time); return time;
                 case "random": return random;
+                case "client": return client;
                 default: throw new UnsupportedOperationException(m.getName());
             }
         });

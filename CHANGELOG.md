@@ -33,7 +33,8 @@
   they used to sink straight through it into the room below. Mustard on such a floor
   harms the one who stands there as on any other.
 - A strong mustard dose now stops only natural healing (from food, or of a peaceful
-  world) and the regeneration effect, whatever gave it. Healing potions, stimpaks,
+  world) and holds the regeneration effect to the pace of its first level, 0.4 HP a
+  second, however strong it is and whatever gave it. Healing potions, stimpaks,
   medkits and other healing done at once work as usual; before, they were used up
   for nothing.
 - Fixed: fire cubes no longer land out of place on the frame right after a long

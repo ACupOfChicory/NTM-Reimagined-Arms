@@ -96,13 +96,18 @@ public final class GasServer extends GasServerBase {
 
     /**
      * Whether natural healing is shut for this one (the mustard's dose is at its first level): the hunger bar's and the
-     * peaceful world's (MixinGasFoodHeal, MixinGasPeacefulHeal), and the regeneration effect's whatever gave it
-     * (MixinGasRegeneration). Asked where the game heals so: its heal() and the event in it are the same for a potion of
-     * healing, a stimpak or a medkit, and those work.
+     * peaceful world's (MixinGasFoodHeal, MixinGasPeacefulHeal). Asked where the game heals so, as {@link #regenerates}
+     * is: its heal() and the event in it are the same for a potion of healing, a stimpak or a medkit, and those work.
      */
     @Hook(HookPoint.GAS_LIVING)
     public static boolean noRegen(LivingEntity e) {
         return GasServerBase.noRegen(EntityBody.of(e));
+    }
+
+    /** Whether the regeneration effect, whatever gave it, heals this one now (MixinGasRegeneration): slowly at a mustard dose. */
+    @Hook(HookPoint.GAS_LIVING)
+    public static boolean regenerates(LivingEntity e, float hp) {
+        return GasServerBase.regenerates(EntityBody.of(e), hp);
     }
 
     /** Vanilla milk drunk: the phosgene dose by half. */

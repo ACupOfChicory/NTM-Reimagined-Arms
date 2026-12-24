@@ -18,9 +18,10 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-// What a mustard dose shuts of the healing on 26.2: the hunger bar's, a peaceful world's and the regeneration effect's, each
-// where the game does it. Everything heals through the same heal(), so nothing is asked there: a potion of healing, a
-// stimpak and NTM's medicine go through (GasServerBaseTest: from what dose on it is shut)
+// What a mustard dose does to the healing on 26.2: the hunger bar's and a peaceful world's are shut, the regeneration
+// effect's held back, each where the game does it. Everything heals through the same heal(), so nothing is asked there: a
+// potion of healing, a stimpak and NTM's medicine go through (GasServerBaseTest: from what dose on; GasRegenerationTest: how
+// far the effect is held back)
 class GasHealing26Test {
     private static final String PLAYER = "net/minecraft/server/level/ServerPlayer", LIVING = "net/minecraft/world/entity/LivingEntity";
     /** Our mixin, and the game's class and method it is in, whose heal() it wraps, and how many of them there are. */
@@ -28,6 +29,10 @@ class GasHealing26Test {
             "MixinGasFoodHeal", List.of("net/minecraft/world/food/FoodData", "tick", PLAYER, 2),
             "MixinGasPeacefulHeal", List.of(PLAYER, "tickRegeneration", PLAYER, 1),
             "MixinGasRegeneration", List.of("net/minecraft/world/effect/RegenerationMobEffect", "applyEffectTick", LIVING, 1));
+
+    private static String asked(String mixin) {
+        return mixin.equals("MixinGasRegeneration") ? "regenerates" : "noRegen";
+    }
 
     private static ClassNode node(String type) throws IOException {
         try (var in = GasHealing26Test.class.getResourceAsStream("/" + type + ".class")) {
@@ -53,7 +58,7 @@ class GasHealing26Test {
             assertEquals((long) (int) e.getValue().get(3), calls(in.getFirst(), owner, "heal"), game + "." + method + " heals");
             ClassNode ours = node("acup/gunfeel/mixin/mc/" + e.getKey());
             MethodNode wrap = ours.methods.stream().filter(m -> m.name.startsWith("gunfeel$")).findFirst().orElseThrow();
-            assertEquals(1, calls(wrap, "acup/gunfeel/gas/GasServer", "noRegen"), e.getKey());
+            for (String s : List.of("noRegen", "regenerates")) assertEquals(s.equals(asked(e.getKey())) ? 1 : 0, calls(wrap, "acup/gunfeel/gas/GasServer", s), e.getKey() + " " + s);
             AnnotationNode at = wrap.visibleAnnotations.stream().filter(a -> a.desc.endsWith("/WrapOperation;")).findFirst().orElseThrow();
             assertEquals(List.of(method), at.values.get(at.values.indexOf("method") + 1));
             assertEquals("L" + owner + ";heal(F)V", target(at), e.getKey());
@@ -71,8 +76,20 @@ class GasHealing26Test {
         ClassNode setup = node("acup/gunfeel/gas/GasSetup");
         for (MethodNode m : setup.methods) {
             assertFalse(m.desc.contains("LivingHealEvent"), m.name);
-            assertEquals(0, calls(m, "acup/gunfeel/gas/GasServer", "noRegen"), m.name);
+            for (String s : List.of("noRegen", "regenerates")) assertEquals(0, calls(m, "acup/gunfeel/gas/GasServer", s), m.name);
         }
+    }
+
+    // the effect as GasRegenerationTest has it: 1 HP each 50 >> amplifier ticks
+    @Test
+    void theGamesEffectIsAsTheTestHasIt() throws IOException {
+        ClassNode effect = node("net/minecraft/world/effect/RegenerationMobEffect");
+        MethodNode when = effect.methods.stream().filter(m -> m.name.equals("shouldApplyEffectTickThisTick")).findFirst().orElseThrow();
+        List<AbstractInsnNode> code = java.util.Arrays.stream(when.instructions.toArray()).filter(i -> i.getOpcode() >= 0).toList();
+        assertEquals(50, ((org.objectweb.asm.tree.IntInsnNode) code.get(0)).operand);
+        assertEquals(List.of(org.objectweb.asm.Opcodes.BIPUSH, org.objectweb.asm.Opcodes.ILOAD, org.objectweb.asm.Opcodes.ISHR), code.subList(0, 3).stream().map(AbstractInsnNode::getOpcode).toList());
+        MethodNode tick = effect.methods.stream().filter(m -> m.name.equals("applyEffectTick")).findFirst().orElseThrow();
+        for (AbstractInsnNode i : tick.instructions) if (i instanceof MethodInsnNode x && x.name.equals("heal")) assertEquals(org.objectweb.asm.Opcodes.FCONST_1, x.getPrevious().getOpcode());
     }
 
     @Test

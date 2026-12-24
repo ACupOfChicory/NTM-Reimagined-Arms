@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 import acup.gunfeel.CoreServices;
@@ -36,6 +37,8 @@ public class GasServerBase {
     private static final Map<Object, Set<Body>> AFFLICTED = new ConcurrentHashMap<>();
     private static final Map<Object, GasFloor> FLOORS = new ConcurrentHashMap<>();
     private static final Map<UUID, int[]> SENT = new ConcurrentHashMap<>();
+    /** The game tick from which the regeneration effect may heal each one again at a mustard dose. */
+    private static final Map<Body, double[]> REGENERATES_FROM = new WeakHashMap<>();
     /** Whole units of filter wear that are put on a mask at once (a write every tick would resend the helmet). */
     static final float WEAR_LUMP = 25F;
 
@@ -310,9 +313,9 @@ public class GasServerBase {
     }
 
     /**
-     * Whether natural healing and the regeneration effect are shut for this one (the mustard's dose is at its first level).
-     * Healing done at once (a potion of healing, a stimpak, NTM's medicine) is not: the version asks this only where the
-     * other two heal.
+     * Whether natural healing is shut for this one (the mustard's dose is at its first level). The regeneration effect is
+     * held back then ({@link #regenerates}). Healing done at once (a potion of healing, a stimpak, NTM's medicine) is
+     * neither: the version asks only where the other two heal.
      */
     public static boolean noRegen(Body e) {
         return noRegen(e, Ports.BODIES);
@@ -321,6 +324,36 @@ public class GasServerBase {
     static boolean noRegen(Body e, GasBodies port) {
         GasState s = port.existing(e);
         return s != null && s.dose[GasState.MUSTARD] >= GasRules.MUSTARD_L1;
+    }
+
+    /**
+     * Whether the regeneration effect heals this one the {@code hp} it is about to (the game's: 1, more often the higher
+     * its level). Always without a mustard dose; with one, no faster than {@link GasRules#MUSTARD_REGENERATION}: Regeneration
+     * I as it is, and of a stronger one's heals only as many. On a client always: its server tells it its health.
+     */
+    public static boolean regenerates(Body e, float hp) {
+        return regenerates(e, hp, Worlds.of(e.level()), Ports.BODIES);
+    }
+
+    static boolean regenerates(Body e, float hp, WorldView world, GasBodies port) {
+        if (world.client()) return true;
+        boolean held = noRegen(e, port);
+        long now = world.gameTime();
+        // ticks this much healing takes at the most a dose allows
+        double takes = hp * (20F / GasRules.MUSTARD_REGENERATION);
+        synchronized (REGENERATES_FROM) {
+            // one for the creature, not for an effect, and kept in and out of the dose: neither gives a heal more
+            double[] from = REGENERATES_FROM.computeIfAbsent(e, k -> new double[] {now});
+            if (!held) {
+                from[0] = Math.max(from[0], now + takes);
+                return true;
+            }
+            if (now < from[0]) return false;
+            // the effect's heals fall a few ticks past the time: the next is counted from that time, or the pace would drop.
+            // Not after a pause (full health): nothing is saved up
+            from[0] = (now - from[0] <= takes / 2 ? from[0] : now) + takes;
+            return true;
+        }
     }
 
     /** Vanilla milk drunk: the phosgene dose by half. */
