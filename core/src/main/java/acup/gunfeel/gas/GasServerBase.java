@@ -309,7 +309,11 @@ public class GasServerBase {
         port.send(p, s.dose.clone(), s.k, s.noSprint);
     }
 
-    /** Whether natural healing is shut for this one (the mustard's dose is at its first level). */
+    /**
+     * Whether natural healing and the regeneration effect are shut for this one (the mustard's dose is at its first level).
+     * Healing done at once (a potion of healing, a stimpak, NTM's medicine) is not: the version asks this only where the
+     * other two heal.
+     */
     public static boolean noRegen(Body e) {
         return noRegen(e, Ports.BODIES);
     }

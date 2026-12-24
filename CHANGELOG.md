@@ -32,6 +32,10 @@
 - Fixed: a floor of farmland, dirt path, soul sand or mud holds gas and smoke now;
   they used to sink straight through it into the room below. Mustard on such a floor
   harms the one who stands there as on any other.
+- A strong mustard dose now stops only natural healing (from food, or of a peaceful
+  world) and the regeneration effect, whatever gave it. Healing potions, stimpaks,
+  medkits and other healing done at once work as usual; before, they were used up
+  for nothing.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

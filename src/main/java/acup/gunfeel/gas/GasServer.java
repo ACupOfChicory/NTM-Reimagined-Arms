@@ -94,7 +94,12 @@ public final class GasServer extends GasServerBase {
         GasServerBase.standStep(level, EntityBody.of(e), gas, conc);
     }
 
-    /** Whether natural healing is shut for this one (the mustard's dose is at its first level). */
+    /**
+     * Whether natural healing is shut for this one (the mustard's dose is at its first level): the hunger bar's and the
+     * peaceful world's (MixinGasFoodHeal, MixinGasPeacefulHeal), and the regeneration effect's whatever gave it
+     * (MixinGasRegeneration). Asked where the game heals so: its heal() and the event in it are the same for a potion of
+     * healing, a stimpak or a medkit, and those work.
+     */
     @Hook(HookPoint.GAS_LIVING)
     public static boolean noRegen(LivingEntity e) {
         return GasServerBase.noRegen(EntityBody.of(e));

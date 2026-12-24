@@ -37,10 +37,6 @@ public final class GasSetup {
         bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent.class, e -> {
             if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) GasServer.respawned(p);
         });
-        // no healing while the mustard's dose is at its first level
-        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingHealEvent.class, e -> {
-            if (GasServer.noRegen(e.getEntity())) e.setCanceled(true);
-        });
         // vanilla milk halves the phosgene dose
         bus.addListener(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish.class, e -> {
             if (e.getItem().is(net.minecraft.world.item.Items.MILK_BUCKET) && !e.getEntity().level().isClientSide()) GasServer.milk(e.getEntity());
