@@ -44,11 +44,42 @@ class RibbonsTest {
         }
     }
 
-    // the depth mask is what debugQuads has and must not be asked for by anything of the port's
+    // the game's own, which writes depth, only for the frames of one pass
     @Test
-    void thePortNeverTakesTheGamesOwn() throws IOException {
-        assertEquals(List.of(), ClientClasses.calls("acup/gunfeel/RenderPort1211").stream().filter(c -> c.contains("debugQuads")).toList());
+    void theGamesOwnIsForOnePassOnly() throws IOException {
         assertTrue(uses("acup/gunfeel/RenderPort1211", "renderType").contains("ribbons"));
+        for (var m : node("acup/gunfeel/RenderPort1211").methods)
+            assertEquals(m.name.equals("drawQueued"), uses("acup/gunfeel/RenderPort1211", m.name).contains("debugQuads"), m.name);
+        List<String> on = uses("acup/gunfeel/RibbonPasses", "on");
+        assertTrue(on.containsAll(List.of("shader", "broken", "chain", "irisPack")), on.toString());
+    }
+
+    @Test
+    void theSecondPassGoesByCoresRule() throws IOException {
+        try (InputStream in = RibbonsTest.class.getClassLoader().getResourceAsStream("assets/ntmgunfeel/shaders/core/ribbons_over.fsh")) {
+            String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(text.contains(CoverOrder.GLSL), "CoverOrder.GLSL word for word");
+            assertTrue(text.contains("drawnAgain(gl_FragCoord.z, texelFetch(Before, at, 0).r, texelFetch(Now, at, 0).r, texelFetch(Cloud, at, 0).r)"));
+        }
+        List<String> state = uses("acup/gunfeel/HoleRender$Shards", "ribbonOver");
+        assertTrue(state.containsAll(List.of("NO_DEPTH_TEST", "COLOR_WRITE", "TRANSLUCENT_TRANSPARENCY", "NO_CULL")), state.toString());
+        List<String> over = uses("acup/gunfeel/RibbonPasses", "over");
+        assertEquals(3, over.stream().filter("setSampler"::equals).count());
+    }
+
+    // after the holes on glass; the smoke, laid at the same stage, has its listener later (GunFeelMod)
+    @Test
+    void theSecondPassComesBeforeTheSmoke() throws IOException {
+        List<String> listeners = new ArrayList<>();
+        for (var m : node("acup/gunfeel/GunFeel").methods) {
+            List<String> of = uses("acup/gunfeel/GunFeel", m.name);
+            if (of.contains("over")) listeners.addAll(of);
+        }
+        assertTrue(listeners.contains("AFTER_WEATHER") && listeners.indexOf("afterWeather") < listeners.indexOf("over"), listeners.toString());
+        List<String> mod = new ArrayList<>();
+        for (var m : node("acup/gunfeel/GunFeelMod").methods) for (var i : m.instructions)
+            if (i instanceof MethodInsnNode c && c.name.equals("init")) mod.add(c.owner.substring(c.owner.lastIndexOf('/') + 1));
+        assertTrue(mod.indexOf("GunFeel") >= 0 && mod.indexOf("GunFeel") < mod.indexOf("SmokeClientSetup"), mod.toString());
     }
 
     // drawn at once they stood in the depth the smoke copies, and cut the smoke out

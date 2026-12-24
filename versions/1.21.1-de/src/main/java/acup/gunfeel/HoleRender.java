@@ -23,7 +23,7 @@ public final class HoleRender {
     private static ShaderInstance shader;
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     private static final java.util.Set<RenderType> LATE_TYPES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    private static RenderType waterRing, ribbons;
+    private static RenderType waterRing, ribbons, ribbonsOver;
 
     private HoleRender() {
     }
@@ -79,6 +79,12 @@ public final class HoleRender {
         return ribbons;
     }
 
+    // their second pass (RibbonPasses): the program goes by the frame's depth, so none is bound
+    static RenderType ribbonsOver() {
+        if (ribbonsOver == null) ribbonsOver = Shards.ribbonOver();
+        return ribbonsOver;
+    }
+
     public static boolean isLate(RenderType type) {
         return !LATE_TYPES.isEmpty() && LATE_TYPES.contains(type);
     }
@@ -107,6 +113,18 @@ public final class HoleRender {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false);
             return RenderType.create("ntmgunfeel_ribbons", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true, state);
+        }
+
+        static RenderType ribbonOver() {
+            CompositeState state = CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(RibbonPasses::shader))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setOutputState(new OutputStateShard("ntmgunfeel_colour_only", RibbonPasses::bindColour, RibbonPasses::bindMain))
+                    .createCompositeState(false);
+            return RenderType.create("ntmgunfeel_ribbons_over", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, state);
         }
 
         static RenderType hole(String name, ResourceLocation texture, boolean cull) {

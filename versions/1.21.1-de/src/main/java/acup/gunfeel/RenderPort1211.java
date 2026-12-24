@@ -686,12 +686,26 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         if (n == 0) return;
         queued[list] = 0;
         int[] material = queuedMaterial[list], part = queuedPart[list];
+        // the ribbons, which write no depth, after all else; in one pass they are the game's own, depth and all
+        RenderType ribbons = HoleRender.ribbons();
+        boolean twice = list == NOW && RibbonPasses.on(), any = false;
         queueWriter.pose = IDENTITY;
         try {
             for (int i = 0; i < n; i++) {
-                queueWriter.vc = queueBuffers.getBuffer(materials.get(material[i]));
+                RenderType type = materials.get(material[i]);
+                if (type == ribbons) {
+                    any = true;
+                    if (twice) continue;
+                    type = RenderType.debugQuads();
+                }
+                queueWriter.vc = queueBuffers.getBuffer(type);
                 parts.get(part[i]).write(queueWriter);
             }
+            queueBuffers.endBatch();
+            if (twice && any) RibbonPasses.draw(mesh -> {
+                queueWriter.vc = mesh;
+                for (int i = 0; i < n; i++) if (materials.get(material[i]) == ribbons) parts.get(part[i]).write(queueWriter);
+            });
         } finally {
             queueWriter.vc = null;
             queueWriter.pose = null;

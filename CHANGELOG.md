@@ -41,7 +41,8 @@
   are see-through again (`ntmRenderFixes`).
 - Fixed: 1.21.1: tracers, the GL-54's laser and its fragments no longer cut a line
   out of the water, glass and clouds behind them, nor the fragments and the bullets'
-  trails under water out of the smoke.
+  trails under water out of the smoke. In front of water, glass, clouds and fire they
+  are seen whole.
 - Fixed: 1.21.1: spent casings are seen under water and behind glass
   (`ntmRenderFixes`).
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of

@@ -91,6 +91,7 @@ public final class GunFeelMod {
             GunFeel.init();
             HoleRender.register(modBus);
             CasingInstances.register(modBus);
+            RibbonPasses.register(modBus);
             ArmorInstances.register(modBus);
             if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
             if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
