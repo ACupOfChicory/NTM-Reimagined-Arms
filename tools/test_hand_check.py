@@ -88,7 +88,9 @@ class HandCheckTest(unittest.TestCase):
     def check(self, text):
         path = self.write(text)
         s, = h.read_trace(path)
-        r = h.check_hand(s['hands']['right'], s['parts'], [h.load_mesh(self.dir.name, 't')], h.LIMITS)
+        hand = s['hands']['right']
+        r = h.check_hand(hand, s['parts'], [h.load_mesh(self.dir.name, 't')], h.LIMITS,
+                         rest=h.at_rest(hand[:1], 70, 16 / 9, h.REST))
         return {k for k in h.LIMITS if r[k][1]}, r, path
 
     def test_a_hand_with_the_part_it_holds_is_clean(self):
@@ -161,9 +163,51 @@ class HandCheckTest(unittest.TestCase):
                 m[:3, 3] = end - (-6 / 16 * x, 12 / 16 * y, 0)
                 return head + '\tm=' + ','.join(map(str, m.T.ravel()))
             return '\n'.join(map(row, trace(lambda t: (2, -0.3, 3), part='Mag>-').split('\n')))
-        for x, y, over in (1, 1, set()), (0.6, 0.6, set()), (1.36, 1.36, set()), (1, 1.33, {'stretch'}), (1.6, 1.6, {'size'}):
+        for x, y, over in (1, 1, set()), (1.6, 1.6, set()), (1, 1.33, {'stretch'}):
             bad, r, _ = self.check(scaled(x, y))
             self.assertEqual(over, bad, (x, y, r))
+
+    def test_the_hand_keeps_its_size_on_screen(self):
+        def seen(t):
+            frame = h.read_trace(self.write(trace(t)))[0]['hands']['right']
+            return frame, h.at_rest(frame, 70, 16 / 9, h.REST)
+        near, rest = seen(lambda t: (1, 0, 3))
+        self.assertAlmostEqual(0.125 / 3 / np.tan(np.radians(35)), rest, 4)
+        # as far as at rest, 1/0.9 and 1/0.8 as far
+        for z, over in (3, False), (3 / 0.9, False), (3 / 0.8, True):
+            r = h.check_hand(seen(lambda t: (1, 0, z))[0], {}, None, h.LIMITS, rest=rest)
+            self.assertAlmostEqual(3 / z, r['screen'][0], 3)
+            self.assertEqual(over, bool(r['screen'][1]), r)
+        # off the screen a hand has no size
+        r = h.check_hand(seen(lambda t: (1, -9, 9))[0], {}, None, h.LIMITS, rest=rest)
+        self.assertEqual((1.0, []), r['screen'])
+        # at rest below the screen: the usual size, or its own if that is less; behind the eye: the usual one
+        self.assertLess(seen(lambda t: (1, -9, 3))[1], h.REST)
+        self.assertEqual(h.REST, seen(lambda t: (1, -9, 0.5))[1])
+        self.assertEqual(h.REST, seen(lambda t: (1, 0, -1))[1])
+        self.assertEqual(h.REST, h.at_rest([], 70, 16 / 9, h.REST))
+
+    def test_the_hand_in_centimetres(self):
+        # the carried box is 0.2 wide: at 2 cm a unit is 10 cm, the arm 1/4 of a unit thick, 3 units from the eye
+        sizes = os.path.join(self.dir.name, 'sizes.tsv')
+        with open(sizes, 'w', encoding='utf-8') as f:
+            f.write('# guns\ngun_other,gun_t\tt\tMag\tmax\t2\testimate\tnothing\n')
+        path = self.write(trace(lambda t: (1, 0, 3), part='Mag>-'))
+
+        def out(*more):
+            return subprocess.run([sys.executable, '-I', h.__file__, path, '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t',
+                                   *more], stdout=subprocess.PIPE, text=True).stdout
+        self.assertIn('cm: eye 30-30  hand 2.5-2.5  (estimate)', out('--sizes', sizes))
+        # a gun whose size is not known has none
+        self.assertNotIn('cm:', out())
+        # two parts are one length, by the size of the first as it is drawn
+        parts = h.read_trace(path)[0]['parts']
+        self.assertAlmostEqual(4.1, h.units_per_cm([h.load_mesh(self.dir.name, 't')], parts, (['Mag', 'Bar'], 'min', 0.1, '')) * 1.025, 3)
+
+    def test_the_sizes_beside_the_script(self):
+        sizes = h.read_sizes(os.path.join(os.path.dirname(h.__file__), 'gun_sizes.tsv'))
+        self.assertEqual((['Rocket'], 'min', 7.0, 'real'), sizes['hbm:gun_stinger'])
+        self.assertLessEqual({s[3] for s in sizes.values()}, {'real', 'estimate', 'guess'})
 
     def test_the_shoulder_end_is_printed_only(self):
         def seen(y, front):
