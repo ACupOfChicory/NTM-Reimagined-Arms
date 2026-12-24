@@ -23,7 +23,7 @@ public record GuardSettings(Mode mode, double pathMargin, double targetMargin, i
     }
 
     public static final String FILE = "ntm-gunfeel-guard.properties";
-    public static final GuardSettings DEFAULTS = new GuardSettings(Mode.ON, 0.25, 0.25, 1000);
+    public static final GuardSettings DEFAULTS = new GuardSettings(Mode.OFF, 0.25, 0.25, 1000);
 
     private static final String TEXT = """
             # NTM Reimagined Arms: how the server checks the hits its players' clients report.
@@ -31,7 +31,7 @@ public record GuardSettings(Mode mode, double pathMargin, double targetMargin, i
             #
             # on: a false hit is refused and the server decides the rest of that bullet's way itself
             # watch: false hits are only counted; off: nothing is checked
-            guard = on
+            guard = off
             # how far off the bullet's way a reported hit may be, in blocks
             pathMargin = 0.25
             # how far past the body of the mob or player it hit, in blocks
@@ -95,7 +95,7 @@ public record GuardSettings(Mode mode, double pathMargin, double targetMargin, i
         }
     }
 
-    /** a value missing or wrong is its default: a slip in the file must not leave the server unguarded */
+    /** a value missing is its default; a guard set to a word that is none of these is on: a slip must not leave the server unguarded */
     static GuardSettings of(Properties p) {
         Mode mode = DEFAULTS.mode;
         String m = p.getProperty("guard");
@@ -103,7 +103,10 @@ public record GuardSettings(Mode mode, double pathMargin, double targetMargin, i
             case "on", "true" -> mode = Mode.ON;
             case "watch" -> mode = Mode.WATCH;
             case "off", "false" -> mode = Mode.OFF;
-            default -> LOGGER.warn("{}: guard = {} is none of on, watch, off: on", FILE, m.trim());
+            default -> {
+                mode = Mode.ON;
+                LOGGER.warn("{}: guard = {} is none of on, watch, off: on", FILE, m.trim());
+            }
         }
         return new GuardSettings(mode, number(p, "pathMargin", DEFAULTS.pathMargin, 0, 8),
                 number(p, "targetMargin", DEFAULTS.targetMargin, 0, 8), (int) number(p, "maxRewindMs", DEFAULTS.maxRewindMs, 0, 2000));

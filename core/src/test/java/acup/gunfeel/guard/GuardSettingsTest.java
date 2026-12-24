@@ -31,7 +31,9 @@ class GuardSettingsTest {
     @Test
     void aSlipInTheFileGuardsAllTheSame() throws Exception {
         assertEquals(GuardSettings.DEFAULTS, of(""));
-        assertEquals(GuardSettings.DEFAULTS, of("guard = onn\npathMargin = a lot"));
+        var d = GuardSettings.DEFAULTS;
+        assertEquals(new GuardSettings(GuardSettings.Mode.ON, d.pathMargin(), d.targetMargin(), d.maxRewindMs()), of("guard = onn\npathMargin = a lot"));
+        assertEquals(GuardSettings.Mode.ON, of("guard = on").mode());
         assertEquals(GuardSettings.DEFAULTS, of("pathMargin = NaN"));
         assertEquals(GuardSettings.DEFAULTS, of("pathMargin = -1"));
         assertEquals(new GuardSettings(GuardSettings.Mode.WATCH, 0.5, 1, 400), of("guard = Watch \npathMargin = 0.5\ntargetMargin = 1\nmaxRewindMs = 400"));
@@ -45,7 +47,7 @@ class GuardSettingsTest {
         assertEquals(GuardSettings.DEFAULTS, GuardSettings.poll(file, GuardSettings.DEFAULTS));
         String text = Files.readString(file);
         assertEquals(GuardSettings.DEFAULTS, of(text), "the file as written says the defaults");
-        Files.writeString(file, text.replace("guard = on", "guard = watch"));
+        Files.writeString(file, text.replace("guard = off", "guard = watch"));
         Files.setLastModifiedTime(file, FileTime.fromMillis(1_000_000));
         assertEquals(GuardSettings.Mode.WATCH, GuardSettings.poll(file, GuardSettings.DEFAULTS).mode());
     }

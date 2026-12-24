@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Servers check the hits players' clients report: a hit counts only at a point of
+- Servers can check the hits players' clients report, off by default (`guard = on`
+  in `config/ntm-gunfeel-guard.properties`): a hit counts only at a point of
   the way the server's own bullet flew, not beside it or behind a wall, and a
   bullet that does not go through mobs hits one. The mob or player hit must have
   been there when the shooter could see it, up to a second back for a slow
@@ -10,7 +11,7 @@
   The body poses clients send, by which the server decides its own hits (bots,
   turrets, lasers), must be the size and shape of the mob they are of, and stand
   where it was; a player's own client no longer tells how that player stands.
-  `config/ntm-gunfeel-guard.properties` on the server: `guard = on | watch | off`,
+  The same file on the server: `guard = off | watch | on`,
   `pathMargin`, `targetMargin`, `maxRewindMs`; players are never sent it.
 - Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
   longer has it start from where they are by then.
