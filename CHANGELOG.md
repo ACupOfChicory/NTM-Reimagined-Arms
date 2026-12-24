@@ -128,6 +128,8 @@
 - Fixed: with a flamethrower's stream and bullets hitting blocks in view at once,
   the game's particles could go missing, at worst all new ones until the world was
   changed.
+- Fixed: in a small window the ammo menu's last line no longer runs off the bottom
+  of the screen: the menu stands a little higher there.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

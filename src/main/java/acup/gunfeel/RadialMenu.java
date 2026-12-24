@@ -154,7 +154,7 @@ public final class RadialMenu {
         String style = Config.ammoMenu;
 
         try {
-            RadialLooks.draw(f, style, g.guiWidth() / 2F, g.guiHeight() / 2F);
+            RadialLooks.draw(f, style, g.guiWidth() / 2F, RadialLooks.centreY(g.guiHeight()));
         } finally {
             CANVAS.g = null;
             CANVAS.font = null;
