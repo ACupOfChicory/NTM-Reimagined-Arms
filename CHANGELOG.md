@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: 1.21.1: the foot of a wall by a fire no longer goes black in daylight.
 - Fixed: 1.21.1: the hands on a gun are as bright as on 26.2, not a third darker.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all
   flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
