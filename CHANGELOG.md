@@ -12,6 +12,10 @@
   seconds and then come all at once.
 - Fixed: the game no longer crashes when you shoot at a foundry mould after
   changing the language or a resource pack.
+- Fixed: 1.21.1: bullets, beams, tracers, shrapnel and flames stop at the blocks
+  of Sable's moving builds (Aeronautics' ships); they flew through the hull and
+  hurt those behind it. Shots do not pierce a build or leave holes on it, and its
+  glass and bars stop them too; lasers go through its glass.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

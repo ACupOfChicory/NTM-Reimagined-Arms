@@ -66,7 +66,7 @@ public final class BulletServer {
 
     // the same for a shot with no entity of its own (a turret's or a Tesla coil's beam): id only for the test log
     public static int blockHit(Level world, int id, @Nullable Entity owner, float damage, BlockHitResult hit) {
-        if (!(world instanceof ServerLevel level)) return 0;
+        if (!(world instanceof ServerLevel level) || PassableClip.moving(hit)) return 0;
         BlockPos pos = hit.getBlockPos().immutable();
         return BLOCKS.blockHit(level, acup.gunfeel.host.Worlds.of(level), pos, pos.getX(), pos.getY(), pos.getZ(),
                 null, id, Reads.body(owner), damage, hit);
@@ -75,7 +75,7 @@ public final class BulletServer {
     // the bullet hit this block: 0 = nothing happened, 1 = it broke and the bullet stops, 2 = it broke and the bullet
     // flies on
     public static int blockHit(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
-        if (!(bullet.level() instanceof ServerLevel level)) return 0;
+        if (!(bullet.level() instanceof ServerLevel level) || PassableClip.moving(hit)) return 0;
         BlockPos pos = hit.getBlockPos().immutable();
         return BLOCKS.blockHit(level, acup.gunfeel.host.Worlds.of(level), pos, pos.getX(), pos.getY(), pos.getZ(),
                 bullet, 0, null, 0F, hit);

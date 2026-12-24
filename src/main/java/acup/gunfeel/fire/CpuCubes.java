@@ -43,7 +43,8 @@ final class CpuCubes implements FireCubeSim {
     // the game's blocks for the cubes in a level (null none)
     static final CpuCubesSim.Ground GROUND = (cubes, at) -> {
         var level = (net.minecraft.world.level.Level) at;
-        cubes.obstacles = level == null ? null : walls((a, b) -> acup.gunfeel.PassableClip.clip(level, a, b));
+        // (asked on the cubes' own thread)
+        cubes.obstacles = level == null ? null : walls((a, b) -> acup.gunfeel.PassableClip.still(level, a, b));
         cubes.open = level == null ? null : air(level);
     };
     // the client's level, read when no motion was begun

@@ -801,7 +801,7 @@ public final class Tracers {
         public boolean air(BlockState state) { return state.isAir(); }
         public boolean hat(BlockState state) { return state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT; }
         public boolean glowstone(BlockState state) { return state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE); }
-        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
+        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
         public float angle(BulletConfig config) { return config.ricochetAngle; }
         public acup.gunfeel.water.LiquidPath.Settings settings() { return acup.gunfeel.water.WaterPath.Settings.current(); }
         public acup.gunfeel.water.WaterClass waterClass(BulletConfig config) { return acup.gunfeel.water.WaterClasses.of(config); }
@@ -881,7 +881,7 @@ public final class Tracers {
         // a plain round: a hit of a bullet this client does not fly itself (NTM's old bullet, LegacyBullets), its
         // hole and its particles and sound as a tracer's hit has them
         if(!ExplosiveAmmo.heavy(config)) { hit(level,hit,config,packet.direction().normalize(),false);return; }
-        if(!holes(config))return;
+        if(!holes(config) || PassableClip.moving(hit))return;
         QUEUE.add(new Pending(level,hit,config,packet.direction(),null,packet.shot(),0));
     }
     static int pendingHoles() { return QUEUE.pending(); }
@@ -962,6 +962,11 @@ public final class Tracers {
     // is not what is seen: the effects wait for the hole and go where it is made; no hole there (the bullet met the
     // hitbox where nothing is drawn), none. Elsewhere at once.
     private static void hit(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 dir, boolean explosive) {
+        // a moving build (Sable's ship): a hole would stay behind in the air
+        if (PassableClip.moving(hit)) {
+            BulletFx.blockHit(level, hit, dir, explosive);
+            return;
+        }
         BlockState state = level.getBlockState(hit.getBlockPos());
         boolean machine = Cells.ruleState(level, hit.getBlockPos(), state) != state
                 || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL;
@@ -994,6 +999,10 @@ public final class Tracers {
     }
 
     public static void fragmentHit(ClientLevel level, BlockHitResult hit, Vec3 dir, BulletConfig config, long born, float scale, boolean fx) {
+        if (PassableClip.moving(hit)) {
+            if (fx) BulletFx.blockHit(level, hit, dir, false);
+            return;
+        }
         // a flood of bursts (a stand, a crowd) does not pile up holes the budget cannot make for minutes (HoleQueue)
         if (QUEUE.takes(fx)) QUEUE.addFragment(new FragHit(level, hit, dir, config, born, scale, fx));
     }

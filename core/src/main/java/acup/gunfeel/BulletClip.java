@@ -29,6 +29,11 @@ final class BulletClip<L,S,P,V,H,Q> {
         H hit(V at, int face, P pos);
         H miss(V to, double dx, double dy, double dz);
         H walk(L level, V from, V to, Set<P> skip);
+        /**
+         * the first block of a moving build (a ship of Sable's, 1.21.1) on the way: its point in the world, its place where
+         * the level keeps the build, far off ({@link BulletClip#elsewhere}). Null: none, or a game without such builds
+         */
+        default H moving(L level, V from, V to) { return null; }
         S state(L level, P pos);
         long[] shape(S state);
         long[] cells(L level, P pos, S state);
@@ -100,7 +105,29 @@ final class BulletClip<L,S,P,V,H,Q> {
         return a.hit(at, f, a.relative(pos, f ^ 1));
     }
 
+    // the first block that stops it, the world's own or a moving build's
     H clip0(L level, V from, V to) {
+        H hit = still(level, from, to);
+        // the walk asks for blocks by their places in the world and does not meet a build's: asked for apart, up to there
+        H moving = a.moving(level, from, a.miss(hit) ? to : a.location(hit));
+        return moving == null ? hit : moving;
+    }
+
+    /**
+     * A hit whose point lies nowhere near the block it names: a moving build's ({@link Access#moving}). A bullet stops
+     * in it and no more: pierced, worn and holed are the blocks where they stand.
+     */
+    static boolean elsewhere(double px, double py, double pz, int x, int y, int z) {
+        return Math.abs(px - x) > ELSEWHERE || Math.abs(py - y) > ELSEWHERE || Math.abs(pz - z) > ELSEWHERE;
+    }
+    private static final double ELSEWHERE = 64;
+    private boolean elsewhere(H hit) {
+        V at = a.location(hit);
+        P pos = a.pos(hit);
+        return elsewhere(a.vx(at), a.vy(at), a.vz(at), a.x(pos), a.y(pos), a.z(pos));
+    }
+
+    H still(L level, V from, V to) {
         Set<P> skip = new HashSet<>();
         for (int i = 0; i < 16; i++) {
             H hit = a.walk(level, from, to, skip);
@@ -167,6 +194,7 @@ final class BulletClip<L,S,P,V,H,Q> {
     // a bullet that pierces the block it hit (bullet rules "pierce"): where it comes out of the block's shape, going
     // along `dir` (unit), as a hit on that far face from outside; null when its shape gives no way out
     H exit(L level, H in, V dir) {
+        if (elsewhere(in)) return null;
         P pos = a.pos(in);
         // a machine's window: out a pixel further on, into the machine (what is inside it is met on its own)
         if (a.glass(in)) return a.hit(a.addScaled(a.location(in), dir, a.glassPath()), a.face(in) ^ 1, pos);

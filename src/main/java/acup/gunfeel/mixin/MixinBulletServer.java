@@ -222,7 +222,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
     }
 
     // bullet rules "ricochet <blocks> no" (soft ground): where NTM's standard ricochet would bounce the bullet off,
-    // it stops in the block instead
+    // it stops in the block instead; so it does in a moving build's (Sable), whose faces are turned with it
     @Inject(method = "onImpact", at = @At("HEAD"), cancellable = true)
     private void gunfeel$noRicochet(net.minecraft.world.phys.HitResult mop, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
@@ -234,7 +234,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         boolean rule = acup.gunfeel.BulletRules.ricochet(acup.gunfeel.Cells.ruleState(self.level(), hit.getBlockPos(), state));
         net.minecraft.core.Direction f = hit.getDirection();
         Vec3 vel = self.getDeltaMovement();
-        if (!acup.gunfeel.Ricochet.stopsInstead(rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, config.ricochetAngle)) return;
+        if (!acup.gunfeel.PassableClip.moving(hit) && !acup.gunfeel.Ricochet.stopsInstead(rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, config.ricochetAngle)) return;
         Vec3 at = hit.getLocation();
         if (acup.gunfeel.TestLog.server) acup.gunfeel.TestLog.s(self.getId(), "ricochet", "block", state, "pos", hit.getBlockPos(), "result", "stopped");
         self.setPos(at.x, at.y, at.z);
