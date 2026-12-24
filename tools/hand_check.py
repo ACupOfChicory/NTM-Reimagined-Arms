@@ -41,7 +41,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   at grip   'through' frames on the way off the grip or back to it, where the arm is still or already in that part as it
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
-The scenario game runs in real time ("time=real" in its segments), its frames are not alike: 'step', 'jerk', 'turn', 'hook' and 'shake' are not
+The scenario game runs in real time ("time=real" in its segments), its frames are not alike: 'step', 'jerk', 'turn', 'hook', 'shake' and 'touch' are not
 looked at there, and a hand's size is taken from the part's first frame, before the first key.
 
 --screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
@@ -66,6 +66,8 @@ HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 
 
 # the measures that go by a frame of 10 ms: not for the scenario game, which runs in real time
 BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
+# and what goes by rows of one time, which there have a clock reading each
+BY_TIME = ('touch',)
 JUMPS = ('jump', 'twist', 'swell')
 SHOTS = {'CYCLE', 'CYCLE_EMPTY', 'CYCLE_DRY', 'ALT_CYCLE'}
 
@@ -161,7 +163,7 @@ def vector(text):
 def read_trace(path):
     """[{gun, part, hands: {right: [frame], left: [frame]}, parts: {time: [(name, own, pose)]}}]; a hand's frame:
     {time, t, anim, body (the gun, if the trace has it), grip, m, crop, slim, branch, at, on, w}."""
-    segments, seg, body = [], None, None
+    segments, seg, body, told = [], None, None, set()
     with open(path, encoding='utf-8') as f:
         for n, line in enumerate(f, 1):
             if line.startswith('#') or not line.strip():
@@ -182,15 +184,19 @@ def read_trace(path):
                 continue
             time = round((float(cols[0]) + float(cols[1])) * 50, 2)
             if kind == 'gun_frame':
-                body = time, matrix(v['body'])
+                body, told = (time, matrix(v['body'])), set()
                 continue
             if kind == 'gun_part':
                 seg['parts'].setdefault(time, []).append((v['part'], v['own'] == 'true', matrix(v['pose'])))
                 continue
             hand = seg['hands']['right' if v['right'] == 'true' else 'left']
+            # in real time each row has a clock reading of its own: a frame's rows go by their order, the gun's first,
+            # and a gun's row serves each hand once
             if kind == 'arm':
+                of_frame = body and (v['right'] not in told if seg['real'] else body[0] == time)
+                told.add(v['right'])
                 hand.append({'time': time, 't': float(v['t']), 'anim': v.get('anim', 'none'),
-                             'body': body[1] if body and body[0] == time else None, 'grip': vector(v['grip']), 'm': matrix(v['m']),
+                             'body': body[1] if of_frame else None, 'grip': vector(v['grip']), 'm': matrix(v['m']),
                              'crop': int(v['crop']), 'slim': v['slim'] == 'true', 'right': v['right'] == 'true',
                              'branch': v['branch'], 'at': None, 'on': '-', 'w': 0.0})
             elif hand and hand[-1]['time'] == time:
@@ -605,7 +611,7 @@ def main():
             own_limits = {**limits, **OWN_LIMITS.get((s['gun'], s['part'], hand), {})}
             held = s['part'] in HELD and not s['real']
             if s['real']:
-                own_limits.update(dict.fromkeys(BY_FRAME, float('inf')))
+                own_limits.update(dict.fromkeys(BY_FRAME + BY_TIME, float('inf')))
                 key = s['gun'], hand
                 rest[key], own[key] = at_rest(frames[:1], a.fov, a.aspect, a.rest), size_at_rest(frames[:1], a.fov, a.aspect)
             if not held:
