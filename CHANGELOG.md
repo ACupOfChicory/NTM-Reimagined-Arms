@@ -4,7 +4,8 @@
 
 - The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
   after every shot and after a dry one: it swings down with the lever, back up, and is
-  at the grip before the next shot.
+  at the grip before the next shot. It works the lever when a round jams too, as it
+  does the bolt of the anti-materiel rifles.
 - A hand cocks the gun after a dry shot, and works the same handle when a round jams: the
   left hand on the Assault Rifle, the Zebra Rifle, the StG 77, the .22 Submachine Gun, the Uzi and the
   Aberrator, the right hand on the Carbine and the Grease Gun. Aimed with the Assault
