@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: cover that weakens a shot protects you again. With the mod's balance, a
+  bullet, a pellet or a beam that had gone through glass, thin wood, water or
+  another body still took the full health off a player and off anyone in combat
+  armour. The hit is now weaker by what the shot lost on its way, and drains the
+  FAU, DNS and euphemium pools by as much less.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
