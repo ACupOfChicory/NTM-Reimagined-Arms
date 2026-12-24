@@ -416,6 +416,8 @@ neoForge {
             providers.gradleProperty("blastStandBoxes").orNull?.let { systemProperty("ntmgunfeel.blastStandBoxes",it) }
             // -PblastStandHits=<file>: only a player's shots at a standing crowd of agents, hit or not on the server
             providers.gradleProperty("blastStandHits").orNull?.let { systemProperty("ntmgunfeel.blastStandHits",it) }
+            // -PhonestStand=<file>: instead, an honest client's hits over a slow connection, refused or not (HonestStand)
+            providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand",it) }
             // -PblastStandJfr=<file>: a flight recording of the run, for where the blasts' time goes
             providers.gradleProperty("blastStandJfr").orNull?.let { jvmArgument("-XX:StartFlightRecording=filename=$it,settings=profile,dumponexit=true") }
             systemProperty("MC_DEBUG_ENABLED","true")
@@ -855,7 +857,7 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
     // a trace scenario on every gun (-Pscenario, -PscenarioGuns=all) plays for about half an hour; the shapes stand
     // (-PshapesStand) takes every machine in turn
     val scenario = providers.gradleProperty("scenario").isPresent || providers.gradleProperty("shapesStand").isPresent || providers.gradleProperty("fenceSeam").isPresent || providers.gradleProperty("fenceAir").isPresent
-    timeout.set(if(providers.gradleProperty("particleStand").isPresent) Duration.ofMinutes(45) else if(survey) Duration.ofMinutes(40) else if(review && !selfTest) Duration.ofDays(1) else if((mobs && !selfTest) || scenario) Duration.ofHours(if(scenario) 2 else 1) else Duration.ofMinutes(if(holes || bench || bots || blast || smoke) 30 else 8))
+    timeout.set(if(providers.gradleProperty("particleStand").isPresent) Duration.ofMinutes(45) else if(survey) Duration.ofMinutes(40) else if(review && !selfTest) Duration.ofDays(1) else if((mobs && !selfTest) || scenario) Duration.ofHours(if(scenario) 2 else 1) else Duration.ofMinutes(if(blast && providers.gradleProperty("honestStand").isPresent) 60 else if(holes || bench || bots || blast || smoke) 30 else 8))
     val result = if(fire) "firestand/result.txt" else if(bots) "botstand/result.txt" else if(blast) "blaststand/result.txt" else if(stand) "glassstand/result.txt" else if(holes) "holebench/result.txt" else if(bench) "mobbench/result.txt" else if(review) "mobreview/result.txt" else if (mobs) "mobcheck/result.txt" else "clientcheck/result.txt"
     doFirst {
         if(holes || review || stand) {

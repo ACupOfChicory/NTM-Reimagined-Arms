@@ -1,0 +1,373 @@
+package acup.gunfeel;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.items.weapon.sedna.BulletConfig;
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
+import com.hbm.items.weapon.sedna.factory.XFactory556mm;
+
+import acup.gunfeel.ai.AiPose;
+import acup.gunfeel.guard.GuardSettings;
+import acup.gunfeel.guard.PoseCheck;
+import net.minecraft.client.InactivityFpsLimit;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * The honest client over a slow connection (-PhonestStand=<file>, runBlastStand): its player shoots at sixty FBI agents
+ * on the move, and every hit of theirs the server refuses is a false refusal of the guard's. The wire is slow both ways
+ * (SlowWire), the server slow by its own ticks. The server's ticks lead the stand: the client waits for nothing.
+ */
+final class HonestStand {
+    static final String FILE = System.getProperty("ntmgunfeel.honestStand", "");
+    static final boolean ON = !FILE.isEmpty();
+
+    private static final Identifier FBI = Identifier.fromNamespaceAndPath("hbm", "entity_fbi");
+    private static final int Y = 100, CROWD = 60;
+    private static final double PIT = 1.2;
+    private static final Vec3 A = new Vec3(0.5, Y, 4.5);
+    /** the ticks of a phase: they move, shoot unlogged, move, shoot, and the last reports come */
+    private static final int WARM = 30, QUIET = 45, LOG = 65, SHOTS = 100;
+
+    /** the wire, the server's tick, and what the design lets it: refused of the hits, the hits both have, bullets with no report in time */
+    private record Net(String name, int ping, int swing, boolean halts, int tick, double refused, double same, double silent) {
+    }
+
+    private static final Net FAST = new Net("0 мс", 0, 0, false, 50, .001, .99, .01),
+            USUAL = new Net("150 ±50 мс", 150, 50, false, 50, .001, .99, .01);
+    private static final Net[] NETS = { FAST, new Net("50 мс", 50, 0, false, 50, .001, .99, .01), new Net("150 мс", 150, 0, false, 50, .001, .99, .01),
+            USUAL, new Net("300 мс", 300, 0, false, 50, .005, .97, .03), new Net("300 ±100 мс", 300, 100, false, 50, .005, .97, .03),
+            new Net("150 мс, стоит 0,5 с из 5", 150, 0, true, 50, .005, .97, .03), new Net("50 мс, 10 тиков", 50, 0, false, 100, .01, .97, .03),
+            new Net("150 мс, 10 тиков", 150, 0, false, 100, .01, .97, .03) };
+
+    private enum Scene {
+        STAND("стоит"), ACROSS("бежит поперёк"), TOWARD("бежит на стрелка"), JUMP("прыгает"), LEAN("выглядывает"), CRAWL("ползёт"),
+        LIFT("лифт"), CAR("машина"), TELEPORT("телепорт"), WATER("в воде"), RICOCHET("рикошет"), BUCKSHOT("дробь"), PIERCE("пробитие");
+
+        final String name;
+
+        Scene(String name) {
+            this.name = name;
+        }
+    }
+
+    private record Phase(Net net, Scene scene, boolean guard) {
+    }
+
+    private static final List<Phase> PLAN = new ArrayList<>();
+    static {
+        for (Net n : NETS) for (Scene s : Scene.values())
+            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL) PLAN.add(new Phase(n, s, true));
+        // as it was without the guard, to tell what is not its doing
+        for (Scene s : Scene.values()) PLAN.add(new Phase(USUAL, s, false));
+        for (Scene s : Scene.values()) if (s.ordinal() <= Scene.CRAWL.ordinal()) PLAN.add(new Phase(NETS[NETS.length - 1], s, false));
+    }
+
+    private static final SlowWire WIRE = new SlowWire();
+    private static final List<Mob> crowd = new ArrayList<>();
+    private static final Map<Mob, Integer> INDEX = new java.util.IdentityHashMap<>();
+    private static final List<Vec3> homes = new ArrayList<>();
+    private static final Set<Integer> FIRED = new HashSet<>();
+    private static final List<String> LINES = new ArrayList<>();
+    private static int at = -1, t, sixth;
+    private static long tickBegan, taken, refused, late, timedOut, held;
+    private static int posesBefore;
+    private static volatile boolean comparing, done;
+    private static volatile Throwable broken;
+
+    private HonestStand() {
+    }
+
+    static void start() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.options.framerateLimit().set(120);
+        mc.options.enableVsync().set(false);
+        mc.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
+        mc.options.pauseOnLostFocus = false;
+        LINES.add("# защита: " + GuardSettings.DEFAULTS);
+        LINES.add("защита\tсвязь\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tотказов\tдоля отказов\tпочему"
+                + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс");
+        mc.getConnection().getConnection().channel().pipeline().addFirst("honest_stand_wire", WIRE);
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.submit(() -> {
+            build(server.overworld());
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre e) -> tickBegan = System.nanoTime());
+            NeoForge.EVENT_BUS.addListener((EntityTickEvent.Post e) -> {
+                Integer i = e.getEntity().level().isClientSide() || at < 0 || at >= PLAN.size() ? null : INDEX.get(e.getEntity());
+                if (i != null) place(PLAN.get(at).scene, i, crowd.get(i));
+            });
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+                if (done) return;
+                try {
+                    tick(server.overworld());
+                } catch (Throwable x) {
+                    broken = x;
+                    done = true;
+                }
+            });
+        });
+    }
+
+    /** the client's frames only wait for the end */
+    static void frame() {
+        if (!done) return;
+        WIRE.ping = WIRE.swing = 0;
+        WIRE.halts = false;
+        if (broken != null) {
+            GunFeel.LOGGER.error("[honest] the stand broke", broken);
+            ClientSmoke.check(false, "честный клиент: " + broken);
+        }
+        try {
+            Files.write(Path.of(FILE), LINES);
+        } catch (java.io.IOException e) {
+            ClientSmoke.check(false, "честный клиент: " + e);
+        }
+        ClientSmoke.finish();
+    }
+
+    // ---------------------------------------------------------------- the server's ticks
+
+    private static void tick(ServerLevel level) throws Exception {
+        if (at < 0 || t > LOG + SHOTS + 60 && !comparing) {
+            if (++at >= PLAN.size()) {
+                done = true;
+                return;
+            }
+            t = 0;
+            begin(level, PLAN.get(at));
+        }
+        Phase f = PLAN.get(at);
+        if (t >= WARM && t < QUIET) fire(level, f.scene);
+        if (t == LOG) log();
+        if (t >= LOG && t < LOG + SHOTS) fire(level, f.scene);
+        // a second and more after the last: every report is in
+        if (t == LOG + SHOTS + 60) {
+            comparing = true;
+            ServerPlayer p = level.getServer().getPlayerList().getPlayers().getFirst();
+            String delay = String.valueOf(ClientHitsBase.SIGHT.delay(p.getId(), -1));
+            Minecraft.getInstance().execute(() -> {
+                try {
+                    compare(f, delay);
+                } catch (Throwable x) {
+                    broken = x;
+                    done = true;
+                }
+                comparing = false;
+            });
+        }
+        t++;
+        long left = f.net.tick * 1_000_000L - (System.nanoTime() - tickBegan);
+        // a server at ten ticks is one busy for a tenth of a second in each: its rate itself stays twenty
+        if (f.net.tick > 50 && left > 0) Thread.sleep(left / 1_000_000L);
+    }
+
+    private static void begin(ServerLevel level, Phase f) throws Exception {
+        WIRE.ping = f.net.ping;
+        WIRE.swing = f.net.swing;
+        WIRE.halts = f.net.halts;
+        var d = GuardSettings.DEFAULTS;
+        GuardSettings.fix(new GuardSettings(f.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), d.maxRewindMs()));
+        ServerPlayer p = level.getServer().getPlayerList().getPlayers().getFirst();
+        // the game learns a ping in a minute: this player's has long been so
+        var latency = ServerCommonPacketListenerImpl.class.getDeclaredField("latency");
+        latency.setAccessible(true);
+        latency.setInt(p.connection, f.net.ping);
+        water(level, f.scene == Scene.WATER);
+        // a bullet bounces off a floor it grazes: out of a pit, its eyes by the floor
+        double eye = Y + (f.scene == Scene.RICOCHET ? 1.62 - PIT : 1.62);
+        p.teleportTo(level, A.x, eye - p.getEyeHeight(), A.z - 10, Set.of(), 0F, 0F, false);
+        int now = (int) level.getGameTime();
+        for (Mob m : crowd) {
+            boolean crawls = f.scene == Scene.CRAWL;
+            byte lean = f.scene == Scene.LEAN ? (byte) 70 : 0;
+            m.setData(AiPose.Sync.TYPE, new AiPose(crawls ? AiPose.PRONE : AiPose.STAND, lean, lean, now - 40, AiPose.HOLD, AiPose.NONE, 0, (short) 0, AiPose.FIGHT));
+            m.setPose(crawls ? Pose.SWIMMING : Pose.STANDING);
+        }
+    }
+
+    private static void build(ServerLevel level) {
+        var server = level.getServer();
+        level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, server);
+        level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME, false, server);
+        level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_WEATHER, false, server);
+        for (int x = -20; x <= 20; x++) for (int z = -12; z <= 34; z++) {
+            boolean wall = z == 34 || x == -20 || x == 20 || z == -12;
+            for (int y = -3; y <= 12; y++) set(level, x, y, z, y < 0 ? Blocks.COBBLESTONE.defaultBlockState()
+                    : wall && y < 7 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+        }
+        // the shooter's pit
+        for (int x = -1; x <= 1; x++) for (int z = -7; z <= -5; z++) for (int y = -2; y < 0; y++) set(level, x, y, z, Blocks.AIR.defaultBlockState());
+        var p = server.getPlayerList().getPlayers().getFirst();
+        MobStageCleanup.clear(level, p);
+        p.setGameMode(GameType.CREATIVE);
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        for (int i = 0; i < CROWD; i++) {
+            Vec3 h = new Vec3(A.x + (i % 10 - 4.5) * 1.5, Y, A.z + (i / 10) * 1.5);
+            Mob m = BlastStand.spawn(level, FBI, h, 180F);
+            if (i % 3 > 0) BotStandHits.wear(m, BotStandHits.LOADOUTS[i % 3]);
+            INDEX.put(m, i);
+            crowd.add(m);
+            homes.add(h);
+        }
+    }
+
+    private static void set(ServerLevel level, int x, int y, int z, BlockState state) {
+        level.setBlock(new BlockPos(x, Y + y, z), state, Block.UPDATE_CLIENTS);
+    }
+
+    private static boolean wet;
+
+    // a block of water over the floor, from before the pit to the wall
+    private static void water(ServerLevel level, boolean on) {
+        if (wet == on) return;
+        wet = on;
+        for (int x = -19; x <= 19; x++) {
+            set(level, x, 0, -4, on ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            for (int z = -3; z < 34; z++) set(level, x, 0, z, on ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    // ---------------------------------------------------------------- how they move
+
+    /** where the {@code i}-th is in tick {@code t}, from its home */
+    private static Vec3 way(Scene s, int i, int t) {
+        int phase = t + i * 3;
+        return switch (s) {
+            // to and fro over 20 ticks each way: a sprint (0.28 a tick), a crawl (0.05)
+            case ACROSS, WATER, RICOCHET, BUCKSHOT, PIERCE -> new Vec3(0.28 * saw(phase), 0, 0);
+            case TOWARD -> new Vec3(0, 0, -0.28 * saw(phase));
+            case CRAWL -> new Vec3(0.05 * saw(phase), 0, 0);
+            case JUMP -> new Vec3(0, BlastStand.JUMP.get(Math.floorMod(phase, BlastStand.JUMP.size()))[0], 0);
+            // all together: 0.4 a tick up and down, 0.9 a tick aside
+            case LIFT -> new Vec3(0, 4 - 4 * Math.cos(t * 0.1), 0);
+            case CAR -> new Vec3(9 * Math.sin(t * 0.1), 0, 0);
+            case TELEPORT -> new Vec3(0, 0, Math.floorMod(phase, 60) < 30 ? 0 : 12);
+            default -> Vec3.ZERO;
+        };
+    }
+
+    private static int saw(int phase) {
+        int k = Math.floorMod(phase, 40);
+        return (k < 20 ? k : 40 - k) - 10;
+    }
+
+    private static void place(Scene s, int i, Mob m) {
+        Vec3 h = homes.get(i), to = way(s, i, t), step = to.subtract(way(s, i, t - 1));
+        m.setPos(h.x + to.x, h.y + to.y, h.z + to.z);
+        m.setYRot(180F);
+        m.setYBodyRot(180F);
+        m.setOnGround(to.y <= 0);
+        m.setDeltaMovement(step.lengthSqr() > 9 ? Vec3.ZERO : step);
+        // the crowd never dies of the shots (a dead mob's hits the server refuses)
+        m.setHealth(m.getMaxHealth());
+    }
+
+    // ---------------------------------------------------------------- the shots
+
+    private static final String[] PARTS = { "root/head", "root/body", "root/right_arm", "root/left_leg" };
+
+    /** six of the crowd a tick, each at its head, body, arm and leg, and one past its side, where the shooter will see them */
+    private static void fire(ServerLevel level, Scene s) {
+        var p = level.getServer().getPlayerList().getPlayers().getFirst();
+        Vec3 eye = p.getEyePosition();
+        var round = s == Scene.BUCKSHOT ? round(XFactory12ga.g12) : s == Scene.PIERCE ? round(XFactory556mm.r556_ap) : BotStandHits.carbine();
+        for (int k = 0; k < 6; k++) {
+            int i = sixth++ % CROWD;
+            Mob m = crowd.get(i);
+            var boxes = ModelHits.worldBoxes(m);
+            if (boxes.isEmpty()) continue;
+            // a client draws them some two ticks behind what it is told
+            Vec3 shift = way(s, i, t - 2).subtract(way(s, i, t));
+            for (int j = 0; j <= PARTS.length; j++) {
+                Vec3 aim = BotStandHits.centre(boxes, PARTS[j == PARTS.length ? 1 : j]);
+                if (aim == null) continue;
+                if (j == PARTS.length) aim = aim.add(0.75, 0, 0);
+                Vec3 d = aim.add(shift).subtract(eye).normalize();
+                if (s == Scene.RICOCHET) {
+                    // at the floor, as flat as it bounces
+                    double down = Math.toRadians(round.config().ricochetAngle * 0.7), flat = Math.sqrt(d.x * d.x + d.z * d.z);
+                    d = new Vec3(d.x / flat * Math.cos(down), -Math.sin(down), d.z / flat * Math.cos(down));
+                }
+                int pellets = s == Scene.BUCKSHOT ? Math.max(1, round.config().projectilesMax) : 1;
+                if (pellets > 1 && j > 1) continue;
+                for (int n = 0; n < pellets; n++) {
+                    var b = new EntityBulletBaseMK4(level, p, round.config(), round.damage(), pellets > 1 ? 0 : -round.config().spread, eye.x, eye.y, eye.z, d.x, d.y, d.z);
+                    level.addFreshEntity(b);
+                    if (t >= LOG) FIRED.add(b.getId());
+                }
+            }
+        }
+    }
+
+    private static BotStandHits.Round round(BulletConfig c) {
+        return new BotStandHits.Round(c, 5);
+    }
+
+    private static void log() {
+        FIRED.clear();
+        ClientHitsBase.STAND_LOG.clear();
+        ClientHitsBase.WHY.clear();
+        PoseCheck.WHY.clear();
+        ClientHitsBase.standLog = true;
+        taken = ClientHitsBase.taken;
+        refused = ClientHitsBase.refused;
+        late = ClientHitsBase.late;
+        timedOut = ClientHitsBase.timedOut;
+        held = ClientHitsBase.held;
+        posesBefore = WIRE.poses;
+        Minecraft.getInstance().execute(() -> {
+            HitReportsBase.STAND_LOG.clear();
+            HitReportsBase.standLog = true;
+        });
+    }
+
+    /** on the client's thread, all the bullets done: its hits against the server's */
+    private static void compare(Phase f, String delay) {
+        Set<List<Integer>> client = new HashSet<>(), server = new HashSet<>();
+        for (int[] h : HitReportsBase.STAND_LOG) if (FIRED.contains(h[0])) client.add(List.of(h[0], h[1], h[2]));
+        synchronized (ClientHitsBase.STAND_LOG) {
+            for (int[] h : ClientHitsBase.STAND_LOG) if (FIRED.contains(h[0])) server.add(List.of(h[0], h[1], h[2]));
+        }
+        Set<List<Integer>> both = new HashSet<>(client);
+        both.retainAll(server);
+        int most = Math.max(client.size(), server.size());
+        long no = ClientHitsBase.refused - refused, yes = ClientHitsBase.taken - taken, silent = ClientHitsBase.timedOut - timedOut;
+        double same = share(both.size(), most), off = share(no, no + yes), mute = share(silent, FIRED.size());
+        int posesWrong = PoseCheck.WHY.values().stream().mapToInt(Integer::intValue).sum();
+        String row = String.format(Locale.ROOT, "%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%d\t%.4f\t%s\t%d\t%.4f\t%d\t%d\t%d\t%d\t%s\t%s", f.guard ? "есть" : "нет", f.net.name, f.scene.name, FIRED.size(),
+                client.size(), server.size(), both.size(), same, no, off, new TreeMap<>(ClientHitsBase.WHY), silent, mute, ClientHitsBase.late - late,
+                ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay);
+        LINES.add(row);
+        ClientSmoke.check(!f.guard || client.size() >= 100 && off <= f.net.refused && same >= f.net.same && mute <= f.net.silent, "честный клиент: " + row.replace('\t', ' '));
+        ClientHitsBase.standLog = HitReportsBase.standLog = false;
+    }
+
+    private static double share(long part, long all) {
+        return all == 0 ? 0 : part / (double) all;
+    }
+}

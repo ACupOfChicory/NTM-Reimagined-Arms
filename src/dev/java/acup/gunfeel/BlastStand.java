@@ -259,7 +259,7 @@ final class BlastStand {
     }
 
     /** a jump's heights and its way up each tick (the game's: 0.42 up, 0.08 a tick down, 2% drag), then four on the ground */
-    private static final List<double[]> JUMP = new ArrayList<>();
+    static final List<double[]> JUMP = new ArrayList<>();
     static {
         double y = 0, vy = 0.42;
         while (true) {
@@ -641,7 +641,7 @@ final class BlastStand {
         p.teleportTo(level, eye.x, eye.y - p.getEyeHeight(), eye.z, Set.of(), yaw, pitch, false);
     }
 
-    private static Mob spawn(ServerLevel level, Identifier type, Vec3 at, float yaw) {
+    static Mob spawn(ServerLevel level, Identifier type, Vec3 at, float yaw) {
         var created = BuiltInRegistries.ENTITY_TYPE.getValue(type).create(level, EntitySpawnReason.COMMAND);
         if (!(created instanceof Mob mob)) throw new IllegalStateException("no " + type);
         mob.snapTo(at.x, at.y, at.z, yaw, 0F);
