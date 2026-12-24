@@ -7,7 +7,8 @@
 - The arms are no longer drawn out by a tenth to reach a far part of the gun on the
   .22 Submachine Gun, the Anti-Materiel Rifle, the Auto Shotgun, the Shredder, the
   Congo Lake, the Assault Rifle, the Zebra Rifle, the Lever Action Rifle, Lincoln's
-  Repeater, the Liberator and the SPAS-12.
+  Repeater, the Liberator, the SPAS-12, the Fat Man, the Grease Gun, the Little
+  Macintosh and the Protège.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
