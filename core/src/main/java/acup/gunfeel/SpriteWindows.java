@@ -40,6 +40,11 @@ final class SpriteWindows<S,C,N,W extends MeshPixels.Window> {
         public java.util.Optional<SpriteWindow<W>> apply(S sprite) { return owner.read(sprite); }
     }
 
+    /** the resources were loaded anew: these sprites are no more */
+    void clear() {
+        cache.clear();
+    }
+
     java.util.Optional<SpriteWindow<W>> spriteWindow(S sp) {
         return cache.computeIfAbsent(sp,new Lookup<>(this));
     }

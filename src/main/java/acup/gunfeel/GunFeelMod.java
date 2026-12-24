@@ -62,7 +62,7 @@ public final class GunFeelMod {
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent.class,
                     e -> e.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("ntmgunfeel", "model_masks"),
-                            (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ModelHitClient.clear()));
+                            (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ResourceReload.loaded()));
             CompatClient.init();
             // the first explosion of each kind without its loading (classes, textures) in its frame
             ExplosionWarmup.register(modBus);

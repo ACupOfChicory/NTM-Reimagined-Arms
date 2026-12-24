@@ -1119,7 +1119,7 @@ public final class Tracers {
         public float v1(BakedQuad q) { return q.materialInfo().sprite().getV1(); }
         public int width(BakedQuad q) { return q.materialInfo().sprite().contents().width(); }
         public int height(BakedQuad q) { return q.materialInfo().sprite().contents().height(); }
-        public boolean transparent(BakedQuad q, int x, int y) { return q.materialInfo().sprite().contents().isTransparent(0, x, y); }
+        public boolean transparent(BakedQuad q, int x, int y) { return MeshShapes.clear(q.materialInfo().sprite().contents(), x, y); }
         public boolean opaque(BakedQuad q, float u, float v) { return MeshShapes.opaque(q.materialInfo().sprite(), u, v); }
         public boolean seeThrough(BakedQuad q) { return Tracers.seeThrough(q.materialInfo().sprite()); }
         public int axis(Object face) { return ((Direction) face).getAxis().ordinal(); }
@@ -1286,10 +1286,15 @@ public final class Tracers {
 
     private static final Map<TextureAtlasSprite, Boolean> SEE_THROUGH = new HashMap<>();
 
+    // the game loaded its resources anew: a sprite's answer goes with it
+    static void reloaded() {
+        SEE_THROUGH.clear();
+    }
+
     private static boolean seeThrough(TextureAtlasSprite sprite) {
         return SEE_THROUGH.computeIfAbsent(sprite, sp -> {
             var c = sp.contents();
-            for (int y = 0; y < c.height(); y++) for (int x = 0; x < c.width(); x++) if (c.isTransparent(0, x, y)) return true;
+            for (int y = 0; y < c.height(); y++) for (int x = 0; x < c.width(); x++) if (MeshShapes.clear(c, x, y)) return true;
             return false;
         });
     }
