@@ -23,7 +23,7 @@ public final class HoleRender {
     private static ShaderInstance shader;
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     private static final java.util.Set<RenderType> LATE_TYPES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    private static RenderType waterRing;
+    private static RenderType waterRing, ribbons;
 
     private HoleRender() {
     }
@@ -72,6 +72,13 @@ public final class HoleRender {
         return waterRing;
     }
 
+    // the tracers', the laser's and the fragments' ribbons: the game's debugQuads without the depth it writes on 1.21.1
+    // (26.2's does not): glass, water and clouds behind a tracer were cut out along it
+    public static RenderType ribbons() {
+        if (ribbons == null) ribbons = Shards.ribbon();
+        return ribbons;
+    }
+
     public static boolean isLate(RenderType type) {
         return !LATE_TYPES.isEmpty() && LATE_TYPES.contains(type);
     }
@@ -90,6 +97,16 @@ public final class HoleRender {
                     .setLightmapState(LIGHTMAP)
                     .createCompositeState(false);
             return RenderType.create(name, DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 1536, false, true, state);
+        }
+
+        static RenderType ribbon() {
+            CompositeState state = CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false);
+            return RenderType.create("ntmgunfeel_ribbons", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true, state);
         }
 
         static RenderType hole(String name, ResourceLocation texture, boolean cull) {
