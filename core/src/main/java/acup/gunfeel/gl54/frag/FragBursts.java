@@ -180,11 +180,14 @@ public final class FragBursts {
     private static final int[] FX = {0, 0, 0, 0, -1, 1}, FY = {-1, 1, 0, 0, 0, 0}, FZ = {0, 0, -1, 1, 0, 0};
 
     // the incendiary's fire on the floor under the burst (when it is within reach): NTM's lingering fire over a patch, and
-    // fire in the air cells next to something flammable
+    // fire in the air cells next to something flammable; none over liquid
     private static void ground(Object level, @Nullable Object owner, double px, double py, double pz, FragWorld p, Function<Object, WorldView> worlds) {
         WorldView w = worlds.apply(level);
         RayHit floor = new RayHit();
         if (!w.clip(px, py, pz, px + 0.0, py + -FragFireRules.FLOOR_REACH, pz + 0.0, WorldView.COLLIDER, WorldView.FLUID_NONE, null, floor)) return;
+        // liquid between the burst and the floor: nothing burns under it, and the fire does not lie on it either
+        RayHit top = new RayHit();
+        if (w.clip(px, py, pz, px + 0.0, py + -FragFireRules.FLOOR_REACH, pz + 0.0, WorldView.COLLIDER, WorldView.FLUID_ANY, null, top) && top.y > floor.y) return;
         double y = floor.y;
         p.lingering(level, px, y, pz, FragFireRules.WIDTH, FragFireRules.HEIGHT, FragFireRules.TICKS);
         if (!p.serverPlayer(owner) && !p.mobGriefing(level)) return;

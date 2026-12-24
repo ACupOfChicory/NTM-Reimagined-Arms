@@ -10,6 +10,8 @@
   someone joins right after the change.
 - Fixed: a player killed by a flamethrower and respawned at once no longer burns
   on with the dead body's fire.
+- Fixed: an incendiary GL-54 grenade that bursts over water or lava no longer
+  lights a fire on the bottom under it.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
