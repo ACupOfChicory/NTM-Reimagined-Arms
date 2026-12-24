@@ -33,7 +33,7 @@ class ArmEditorTest {
     }
 
     private static void ownEverything(ArmEditor e) {
-        for (String k : List.of("armBaseRight", "armBaseLeft", "armLength", "armPistolScale"))
+        for (String k : List.of("armBaseRight", "armBaseLeft", "armLength", "armPathMinLength", "armPistolScale"))
             Grips.put(e.gun, k, k.equals("armPistolScale") ? "true" : "0", false);
         Config.select(e.gun);
         for (var p : List.of(ArmEditor.Page.GRIP, ArmEditor.Page.ARM, ArmEditor.Page.BOTH))
