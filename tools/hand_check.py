@@ -82,7 +82,8 @@ REST = 0.142
 HOOK_SPEED = 0.06
 
 # their hands were accepted by eye before these limits were set from them
-ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy'}
+# (The Heretic has the Sexy's settings by sameAs, so its hands go the same way.)
+ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy', 'hbm:gun_autoshotgun_heretic'}
 
 # a gun in each hand: the mod draws no arms on them
 PAIRS = {'hbm:gun_aberrator_eott', 'hbm:gun_light_revolver_dani', 'hbm:gun_maresleg_akimbo', 'hbm:gun_minigun_dual',
