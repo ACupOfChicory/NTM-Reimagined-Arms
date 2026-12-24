@@ -22,6 +22,8 @@
   alone: they line up once and go in together.
 - Fixed: an AI soldier sent elsewhere while it was still looking for its way no
   longer stands still for five seconds now and then.
+- Fixed: an AI soldier that lost its enemy while swimming makes for the nearest
+  bank. It floated where it was till a noise or an order came.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
