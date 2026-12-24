@@ -15,8 +15,12 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   off       frames of those in which that part is farther than --touch from the arm              limit 0
   through   frames with a part of the gun, other than those the hand goes between, deeper than
             --deep 0.05 in the arm; only on a path, as an arm at its grip sits in the gun         limit 0
-  at grip   such frames on the way off the grip or back to it, where the arm is still or already in that part as it is
-            at the grip: in it in every frame between, and no deeper than at the grip             printed only
+  stretch   the arm's length to its thickness, 1 as the game's own arm; an arm is never drawn out  limit --stretch 1.01
+  size      the arm's thickness to the usual one (--usual 1.36,2.416: right, left); smaller near the
+            screen, never larger; only on a path, a grip has its own size                         limit --size    1.01
+  cut       frames with the arm's shoulder end on screen (--fov 70, --aspect 1.78), not behind the gun  printed only
+  at grip   'through' frames on the way off the grip or back to it, where the arm is still or already in that part as it
+            is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
 A limit passed is marked with "!", its frames listed as <ms of the animation>. The guns of ACCEPTED are measured and
 printed as the others, but fail nothing. Exit 0: all within, 1: not, 2: bad input.
@@ -29,7 +33,11 @@ import zipfile
 
 import numpy as np
 
-LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'shake': 2, 'touch': 0.05, 'off': 0, 'through': 0}
+LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'size': 1.01,
+          'off': 0, 'through': 0}
+
+# the thickness of the right and the left arm of the shipped settings (armBase x armScale)
+USUAL = 1.36, 2.416
 
 # their hands were accepted by eye before these limits were set from them
 ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy'}
@@ -204,6 +212,37 @@ def depth(local, half):
     return lo
 
 
+def stretch(f):
+    """How much longer or shorter a pixel of the arm is than it is wide."""
+    size = np.linalg.norm(f['m'][:3, :3], axis=0)
+    return float(size[1] / size[0])
+
+
+def hidden(point, tris):
+    """Is the point behind any of the triangles, seen from the eye at 0."""
+    a, e1, e2 = tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
+    q = np.cross(point, e2)
+    det = np.einsum('ij,ij->i', e1, q)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        u = -np.einsum('ij,ij->i', a, q) / det
+        w = np.cross(-a, e1)
+        v = w @ point / det
+        t = np.einsum('ij,ij->i', e2, w) / det
+    return bool(np.any((np.abs(det) > 1e-12) & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < 1)))
+
+
+SPOTS = np.array([(x, z) for x in np.linspace(-1, 1, 7) for z in np.linspace(-1, 1, 7)])
+
+
+def cut_seen(f, tris, fov, aspect):
+    """Is the shoulder end of the arm on screen, any of it not behind the gun's triangles."""
+    middle, axes, half = arm_box(f)
+    p = middle - axes[1] * half[1] + SPOTS[:, :1] * half[0] * axes[0] + SPOTS[:, 1:] * half[2] * axes[2]
+    up = np.tan(np.radians(fov) / 2) * p[:, 2]
+    p = p[(p[:, 2] > 0.05) & (np.abs(p[:, 1]) < up) & (np.abs(p[:, 0]) < up * aspect)]
+    return any(not hidden(q, tris) for q in p)
+
+
 # ---------------------------------------------------------------- the measures
 
 def worst(values):
@@ -238,7 +277,8 @@ def at_grip(k, name, frames, parts, meshes, deep, known):
     return False
 
 
-def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004):
+def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
+               usual=USUAL):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
     gaps = [b['time'] - a['time'] for a, b in zip(frames, frames[1:])]
     frame = min(gaps, default=0)
@@ -278,9 +318,19 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004):
                 through.append((name, k))
         if held and not reached:
             off.append(f['t'])
+    long = [(stretch(f), f['t']) for f in frames]
+    size = [(float(np.linalg.norm(f['m'][:3, 0])) / usual[0 if f['right'] else 1], f['t'])
+            for f in frames if f['at'] is not None]
+    cut = []
+    for f in frames:
+        tris = [t for _, t in drawn_parts(meshes, parts.get(f['time'], []))] if meshes else []
+        if cut_seen(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), fov, aspect):
+            cut.append(f['t'])
     out = {}
-    for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('shake', shake), ('touch', touch)):
+    for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('shake', shake), ('touch', touch),
+                         ('stretch', long), ('size', size)):
         out[name] = (worst(values), [t for v, t in values if v > limits[name]])
+    out['cut'] = (len(cut), cut)
     if meshes:
         known = {}
         grip = [(name, k) for name, k in through if at_grip(k, name, frames, parts, meshes, deep, known)]
@@ -314,10 +364,13 @@ def main():
     p.add_argument('--list', type=int, default=8)
     p.add_argument('--deep', type=float, default=0.05)
     p.add_argument('--shake-size', type=float, default=0.004)
-    for name in ('step', 'jerk', 'turn', 'shake', 'touch'):
+    p.add_argument('--usual', type=lambda v: tuple(map(float, v.split(','))), default=USUAL)
+    p.add_argument('--fov', type=float, default=70)
+    p.add_argument('--aspect', type=float, default=16 / 9)
+    for name in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'size'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
-    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'shake', 'touch')}}
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'size')}}
     try:
         meshes = {}
         for entry in a.mesh:
@@ -338,7 +391,7 @@ def main():
             if mesh and not s['parts']:
                 print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
                 return 2
-            r = check_hand(frames, s['parts'], mesh, limits, a.deep, a.shake_size)
+            r = check_hand(frames, s['parts'], mesh, limits, a.deep, a.shake_size, a.fov, a.aspect, a.usual)
             checked += 1
             over = {k: v[1] for k, v in r.items() if k in limits and v[1]}
             line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in limits)
@@ -346,6 +399,8 @@ def main():
             for k, times in over.items():
                 names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
                 print(f'    {k}{names}: {ranges(times, a.list)}')
+            if r['cut'][1]:
+                print(f'    cut on screen: {ranges(r["cut"][1], a.list)}')
             if r.get('at_grip'):
                 print(f'    at grip {",".join(r["at_grip_parts"])}: {ranges(r["at_grip"], a.list)}')
             if over and s['gun'] in ACCEPTED:

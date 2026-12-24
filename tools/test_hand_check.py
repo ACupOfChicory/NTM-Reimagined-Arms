@@ -79,10 +79,14 @@ class HandCheckTest(unittest.TestCase):
         with open(os.path.join(folder, 't.hbm_mesh'), 'wb') as f:
             f.write(mesh_bytes({'Bar': BAR, 'Mag': MAG}))
 
-    def check(self, text):
+    def write(self, text):
         path = os.path.join(self.dir.name, 'trace.tsv')
         with open(path, 'w', encoding='utf-8') as f:
             f.write(text)
+        return path
+
+    def check(self, text):
+        path = self.write(text)
         s, = h.read_trace(path)
         r = h.check_hand(s['hands']['right'], s['parts'], [h.load_mesh(self.dir.name, 't')], h.LIMITS)
         return {k for k in h.LIMITS if r[k][1]}, r, path
@@ -144,6 +148,32 @@ class HandCheckTest(unittest.TestCase):
         self.assertLess(max(r['at_grip']), min(r['through'][1]))
         # as deep, but on the way between two parts
         self.assertEqual({'through'}, self.check(text(out, part='Mag>Rest'))[0])
+
+    def test_the_arm_keeps_its_own_shape(self):
+        def scaled(x, y):
+            def row(r):
+                if '\tarm\t' not in r:
+                    return r
+                head, m = r.split('\tm=')
+                m = np.array(m.split(','), float).reshape(4, 4).T
+                end = m[:3, 3] + (-6 / 16, 12 / 16, 0)
+                m = np.diag([x, y, x, 1.0])
+                m[:3, 3] = end - (-6 / 16 * x, 12 / 16 * y, 0)
+                return head + '\tm=' + ','.join(map(str, m.T.ravel()))
+            return '\n'.join(map(row, trace(lambda t: (2, -0.3, 3), part='Mag>-').split('\n')))
+        for x, y, over in (1, 1, set()), (0.6, 0.6, set()), (1.36, 1.36, set()), (1, 1.33, {'stretch'}), (1.6, 1.6, {'size'}):
+            bad, r, _ = self.check(scaled(x, y))
+            self.assertEqual(over, bad, (x, y, r))
+
+    def test_the_shoulder_end_is_printed_only(self):
+        def seen(y, front):
+            frame = h.read_trace(self.write(trace(lambda t: (1, y, 3))))[0]['hands']['right'][0]
+            return h.cut_seen(frame, np.array(front, float).reshape(-1, 3, 3), 70, 16 / 9)
+        # an arm all in view, one from below the screen, one with something big before it
+        self.assertTrue(seen(0, []))
+        self.assertFalse(seen(-1.6, []))
+        self.assertFalse(seen(0, [[(-9, -9, 1), (9, -9, 1), (0, 9, 1)]]))
+        self.assertNotIn('cut', h.LIMITS)
 
     def test_an_accepted_gun_is_printed_and_fails_nothing(self):
         jump = trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-')
