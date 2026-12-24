@@ -23,7 +23,9 @@ import net.minecraft.world.level.GameType;
 // camera as in a game. Only the client's lines while a part plays go into the trace, with the time since the part
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
 //   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace)
-//   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game
+//                                         ends: only RELOAD_END and JAMMED, which some guns play after RELOAD
+//   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game;
+//                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first)
 //   -Dntmgunfeel.scenarioArmor=<set>[:off][:short] the armour stand (ArmLayers, PowerArmor): the player in a set
 //                                         (none; vanilla: dyed leather, a gold trim, a glint; hazmat; trench: NTM's
 //                                         Trenchmaster; t51: power armour), held still at the hip, at a turned camera
@@ -35,10 +37,12 @@ final class TraceScenario {
     static final String GUNS = "hbm:gun_uzi,hbm:gun_g3,hbm:gun_henry,hbm:gun_light_revolver,hbm:gun_spas12,hbm:gun_maresleg";
     private static final String ARMOR = System.getProperty("ntmgunfeel.scenarioArmor");
     private static final String[] PARTS = ARMOR != null ? new String[] {"equip", "idle", "yawL", "yawR", "ads", "shot"}
+            : "ends".equals(NAME) ? new String[] {"reload_end", "jammed"}
             : new String[] {"equip", "idle", "turn", "ads", "shot", "burst", "reload", "inspect"};
     private static final int MAX_FRAMES = 1500, SETTLE_FRAMES = 250;
 
     private static final List<Item> guns = new ArrayList<>();
+    private static final List<Integer> ammo = new ArrayList<>(); // beside guns: which ammo it is loaded with, -1 = as given
     private static int gun, part, frame, wait, next = -1;
     private static long origin, last, frameNanos, layerNanos;
     private static boolean given, done;
@@ -59,12 +63,18 @@ final class TraceScenario {
         String list = System.getProperty("ntmgunfeel.scenarioGuns", GUNS).trim();
         if (list.equals("all")) {
             BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("hbm")).sorted()
-                    .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof ItemGunBaseNT).forEach(guns::add);
+                    .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof ItemGunBaseNT).forEach(i -> {
+                        guns.add(i);
+                        ammo.add(-1);
+                    });
         } else {
             for (String id : list.split(",")) {
-                var item = BuiltInRegistries.ITEM.get(Identifier.parse(id.trim()));
-                if (item.isPresent() && item.get().value() instanceof ItemGunBaseNT) guns.add(item.get().value());
-                else ClientSmoke.check(false, "сценарий: нет пушки " + id);
+                String[] named = id.trim().split("#");
+                var item = BuiltInRegistries.ITEM.get(Identifier.parse(named[0]));
+                if (item.isPresent() && item.get().value() instanceof ItemGunBaseNT) {
+                    guns.add(item.get().value());
+                    ammo.add(named.length > 1 ? Integer.parseInt(named[1]) : -1);
+                } else ClientSmoke.check(false, "сценарий: нет пушки " + id);
             }
         }
         // in the run's own settings file: the values are applied again with each gun
@@ -113,12 +123,22 @@ final class TraceScenario {
             ItemGunBaseNT.setIsEquipped(stack, true);
             ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
             ItemGunBaseNT.setTimer(stack, 0, 0);
+            if (ammo.get(gun) >= 0) load(stack, ammo.get(gun));
             p.getInventory().setSelectedSlot(0);
             p.setItemInHand(InteractionHand.MAIN_HAND, stack);
             if (ARMOR != null) wear(server, p, ARMOR.split(":")[0]);
             given = true;
         });
         wait = -1;
+    }
+
+    // the gun loaded with the n-th ammo its magazine takes
+    private static void load(ItemStack stack, int n) {
+        var magazine = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        if (magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m && n < m.acceptedBullets.size()) {
+            m.setType(stack, m.acceptedBullets.get(n));
+            m.setAmount(stack, 1);
+        } else ClientSmoke.check(false, "сценарий: у " + id() + " нет патрона " + n);
     }
 
     static void frame() {
@@ -178,7 +198,8 @@ final class TraceScenario {
         last = System.nanoTime();
         frameNanos = layerNanos = 0L;
         ArmLayers.takeNanos();
-        TestLog.c(-1, "segment", "gun", id(), "part", PARTS[p]);
+        if (ammo.get(gun) >= 0) TestLog.c(-1, "segment", "gun", id(), "ammo", ammo.get(gun), "part", PARTS[p]);
+        else TestLog.c(-1, "segment", "gun", id(), "part", PARTS[p]);
         play(Minecraft.getInstance(), player);
     }
 
@@ -199,6 +220,8 @@ final class TraceScenario {
             case "burst" -> { if (f == 0 || f == 10 || f == 20) sedna(player, GunAnimation.CYCLE, f); }
             case "reload" -> { if (f == 0) sedna(player, GunAnimation.RELOAD, 0); }
             case "inspect" -> { if (f == 0) sedna(player, GunAnimation.INSPECT, 0); }
+            case "reload_end" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_END, 0); }
+            case "jammed" -> { if (f == 0) sedna(player, GunAnimation.JAMMED, 0); }
             default -> { }
         }
     }
