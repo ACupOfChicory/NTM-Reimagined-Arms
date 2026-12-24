@@ -237,6 +237,29 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual({'jerk'}, bad, r)
         self.assertEqual([210.0], r['jerk'][1])
 
+    def test_a_dart_aside_off_the_grip(self):
+        def off_at(way, start):
+            # on the grip till start, then on its path
+            rows = trace(way).splitlines()
+            time = [round((float(r.split('\t')[0]) + float(r.split('\t')[1])) * 50) if r[0] != '#' else 0 for r in rows]
+            return '\n'.join(r for r, t in zip(rows, time) if '\tarm_target\t' not in r or t >= start) + '\n'
+
+        def aside(t):
+            # 0.8 to the side and back in 160 ms, on its way up a little
+            u = min(max(t - 100, 0), 160) / 160
+            return 1 + 0.8 * np.sin(np.pi * u), 0.5 + 0.3 * u, 4
+
+        def straight(t):
+            u = min(max(t - 100, 0), 200) / 200
+            return 1 + 0.8 * u * u * (3 - 2 * u), 0.5 + 0.3 * u, 4
+
+        over, r, _ = self.check(off_at(aside, 100))
+        self.assertIn('hook', over)
+        self.assertGreater(r['hook'][0], 120)
+        self.assertNotIn('hook', self.check(off_at(straight, 100))[0])
+        # the same there and back in the middle of its path: a bolt pulled and let go
+        self.assertNotIn('hook', self.check(off_at(lambda t: aside(t - 300), 0))[0])
+
     def test_a_shaking_hand(self):
         bad, r, _ = self.check(trace(lambda t: (2, -0.1 + 0.01 * (t // 10 % 2), 0)))
         self.assertEqual({'shake'}, bad, r)
