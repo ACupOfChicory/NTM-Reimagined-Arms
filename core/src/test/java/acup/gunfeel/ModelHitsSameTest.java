@@ -942,7 +942,7 @@ static final class Old {
     }
 }
 
-    static final class Fresh extends ModelHitsBase<Level,Entity,ServerPlayer> {
+    static class Fresh extends ModelHitsBase<Level,Entity,ServerPlayer> {
         Fresh() {stores.add(this);}
         @Override protected ServerPlayer player(Entity owner) {return owner instanceof ServerPlayer player?player:null;}
         @Override protected ModelHitsBase.ShotContext<ServerPlayer> shotContext(ServerPlayer player,double travel) {return new ModelHitsBase.ShotContext<>(player,travel);}
