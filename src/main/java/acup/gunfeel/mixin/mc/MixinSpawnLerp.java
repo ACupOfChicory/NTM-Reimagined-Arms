@@ -17,6 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinSpawnLerp {
     @Inject(method = "<init>", at = @At("RETURN"), require = 0)
     private void gunfeel$settle(CallbackInfo ci) {
-        SpawnLerp.settle(((VanillateEntityAccess) (Object) this).gunfeel$entity());
+        SpawnLerp.settle(acup.gunfeel.VisualEntity.of(this));
     }
 }

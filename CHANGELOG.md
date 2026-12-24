@@ -17,6 +17,10 @@
   mechanisms. They stay in chests and inventories with what they hold, say in
   their tooltip that they do nothing, cannot be made meanwhile, and work again
   once the system is back. The warning on the title screen says so too.
+- Fixed: a version of CrankShaft (Flywheel), Sodium, Punchy Moves or Alex's Caves
+  that changed something the mod relies on no longer crashes the game. Only the
+  one thing the mod did there is off, say the exact hitboxes of mobs Flywheel
+  draws, and a line in the log names it.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

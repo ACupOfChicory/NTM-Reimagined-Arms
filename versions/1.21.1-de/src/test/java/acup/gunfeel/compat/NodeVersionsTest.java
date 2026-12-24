@@ -9,7 +9,7 @@ import java.io.IOException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-// The node's mixin configs have no plugin to tell Compat which DE runs: the mod does, or every DE counts as tested.
+// No plugin of the node's mixin configs tells Compat which DE runs: the mod does, or every DE counts as tested.
 class NodeVersionsTest {
     @AfterEach
     void back() {

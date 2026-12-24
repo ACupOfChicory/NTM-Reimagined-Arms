@@ -289,7 +289,7 @@ sourceSets.main {
 }
 
 // The mixins against the classes they change (tools/MixinCheck.java, 26.2's, with MixinProbe of this jar): the node's
-// configs have defaultRequire 1 and no plugin, so a miss crashes the game at launch. A mixin built but listed by no
+// configs have defaultRequire 1 and a plugin only for the mixins into other mods, so a miss crashes the game at launch. A mixin built but listed by no
 // config is an error, as on 26.2: never applied, and an accessor of it ends the game at the first cast (KeyMappingAccess,
 // 12-12). A mixin of a file still in a pending list is not built, so not checked.
 val tools: SourceSet = sourceSets.create("tools") {

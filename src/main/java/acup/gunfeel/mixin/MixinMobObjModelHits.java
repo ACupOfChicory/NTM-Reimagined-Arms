@@ -4,7 +4,6 @@ import acup.gunfeel.MobObjPose;
 import acup.gunfeel.ModelHitClient;
 import acup.gunfeel.ModelHitLog;
 import acup.gunfeel.NtmMeshHits;
-import acup.gunfeel.mixin.mc.VanillateEntityAccess;
 import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,7 +31,7 @@ public abstract class MixinMobObjModelHits {
     private void gunfeel$pose(float partial, CallbackInfo ci) {
         if (gunfeel$failed || !ModelHitClient.enabled() || !acup.gunfeel.compat.Feature.MODEL_HITBOXES.on()) return;
         if(acup.gunfeel.GpuModelHits.available(this)) return;
-        var target = ((VanillateEntityAccess) (Object) this).gunfeel$entity();
+        var target = acup.gunfeel.VisualEntity.of(this);
         if (!(target instanceof LivingEntity living)) return;
         try {
             if (gunfeel$layout == null) {

@@ -19,8 +19,9 @@ import org.objectweb.asm.tree.TypeInsnNode;
 // Does a mixin fit the classes it changes, read from their bytecode without applying it: the target class exists,
 // @Shadow, @Accessor and @Invoker members are there with the same types, every injector's method selector matches a
 // method of the target, and its @At INVOKE / FIELD / NEW target occurs in that method (as often as the ordinal needs).
-// That is what Mixin would otherwise find out by crashing. Used by the build (tools/MixinCheck, which also checks the
-// handlers' own signatures) and in game by HbmMixinPlugin when NTM is not a tested version.
+// handler() is the other half: the handlers' own signatures. That is what Mixin would otherwise find out by crashing.
+// Used by the build (tools/MixinCheck) and in game by HbmMixinPlugin when NTM is not a tested version, and by
+// ForeignMixinPlugin for the mixins into other mods.
 public final class MixinProbe {
     public static final String MIXIN = "Lorg/spongepowered/asm/mixin/";
     public static final List<String> INJECTORS = List.of("Inject", "Redirect", "ModifyArg", "ModifyArgs", "ModifyVariable",
@@ -36,7 +37,8 @@ public final class MixinProbe {
         ClassNode get(String internalName);
     }
 
-    // soft: a miss Mixin lets pass (require = 0, or a @Pseudo target that is not there)
+    // soft: a miss Mixin lets pass (require = 0, or a @Pseudo target that is not there; one that is there but has changed
+    // crashes the game as any other)
     public record Problem(String where, String text, boolean soft) {
         @Override
         public String toString() {
@@ -81,7 +83,7 @@ public final class MixinProbe {
                 continue;
             }
             for (FieldNode f : mixin.fields) checkShadowField(out, where, f, tc);
-            for (MethodNode m : mixin.methods) checkMethod(out, where, m, tc, pseudo, defaultRequire);
+            for (MethodNode m : mixin.methods) checkMethod(out, where, m, tc, defaultRequire);
         }
         return out;
     }
@@ -102,17 +104,22 @@ public final class MixinProbe {
         } else if (!tf.desc.equals(f.desc)) {
             out.add(new Problem(where, "@Shadow field " + name + " is " + f.desc + " here but " + tf.desc + " in "
                     + simple(target.name), false));
+        } else if (isStatic(tf.access) != isStatic(f.access)) {
+            out.add(new Problem(where, "@Shadow field " + name + (isStatic(tf.access) ? " is" : " is not") + " static in " + simple(target.name), false));
         }
     }
 
-    private void checkMethod(List<Problem> out, String where, MethodNode m, ClassNode target, boolean pseudo, int defaultRequire) {
+    private void checkMethod(List<Problem> out, String where, MethodNode m, ClassNode target, int defaultRequire) {
         AnnotationNode a;
         if ((a = methodAnn(m, "Shadow;")) != null) {
             String prefix = (String) value(a, "prefix", "shadow$");
             String name = m.name.startsWith(prefix) ? m.name.substring(prefix.length()) : m.name;
-            if (method(target, name, m.desc) == null) {
+            MethodNode tm = method(target, name, m.desc);
+            if (tm == null) {
                 out.add(new Problem(where, "@Shadow method " + name + m.desc + " not in " + simple(target.name)
                         + superHint(target, name, false), false));
+            } else if (isStatic(tm.access) != isStatic(m.access)) {
+                out.add(new Problem(where, "@Shadow method " + name + (isStatic(tm.access) ? " is" : " is not") + " static in " + simple(target.name), false));
             }
             return;
         }
@@ -131,14 +138,14 @@ public final class MixinProbe {
         for (String kind : INJECTORS) {
             a = methodAnn(m, "injection/" + kind + ";");
             if (a != null) {
-                checkInjector(out, where + "." + m.name, kind, a, target, pseudo, defaultRequire);
+                checkInjector(out, where + "." + m.name, kind, a, target, defaultRequire);
                 return;
             }
         }
         for (String kind : EXTRA_INJECTORS) {
             a = annotation(m.invisibleAnnotations, m.visibleAnnotations, EXTRAS + kind + ";");
             if (a != null) {
-                checkInjector(out, where + "." + m.name, kind.substring(kind.lastIndexOf('/') + 1), a, target, pseudo, defaultRequire);
+                checkInjector(out, where + "." + m.name, kind.substring(kind.lastIndexOf('/') + 1), a, target, defaultRequire);
                 return;
             }
         }
@@ -161,15 +168,17 @@ public final class MixinProbe {
         String type = setter ? (args.length == 1 ? args[0].getDescriptor() : "?") : ret.getDescriptor();
         if (!type.equals(f.desc)) {
             out.add(new Problem(where, "@Accessor " + m.name + " uses " + type + " but " + name + " is " + f.desc, false));
+        } else if (isStatic(m.access) && !isStatic(f.access)) {
+            out.add(new Problem(where, "@Accessor " + m.name + " is static but " + name + " is not", false));
         }
     }
 
     // the methods an injector goes into, after checking its selectors and @At targets
     private void checkInjector(List<Problem> out, String where, String kind, AnnotationNode a, ClassNode target,
-            boolean pseudo, int defaultRequire) {
+            int defaultRequire) {
         int require = (Integer) value(a, "require", -1);
         if (require < 0) require = defaultRequire;
-        boolean soft = require == 0 || pseudo;
+        boolean soft = require == 0;
         List<Object> selectors = list(value(a, "method"));
         if (selectors.isEmpty()) {
             out.add(new Problem(where, "@" + kind + " without a method selector", soft));
@@ -218,7 +227,7 @@ public final class MixinProbe {
                     if (i instanceof MethodInsnNode mi && t.matches(mi.owner, mi.name, mi.desc)) count++;
                 }
                 case "FIELD" -> {
-                    if (i instanceof FieldInsnNode fi && t.matches(fi.owner, fi.name, fi.desc)) count++;
+                    if (i instanceof FieldInsnNode fi && t.matches(fi.owner, fi.name, fi.desc) && opcode(at, fi)) count++;
                 }
                 case "NEW" -> {
                     if (i instanceof TypeInsnNode ti && i.getOpcode() == Opcodes.NEW
@@ -232,6 +241,195 @@ public final class MixinProbe {
         if (count == 0) out.add(new Problem(where, into + " has no " + point + " " + target + gone, soft));
         else if (ordinal >= count) out.add(new Problem(where, "ordinal " + ordinal + " but " + into + " has only " + count + " "
                 + point + " " + target, soft));
+    }
+
+    // ---------------------------------------------------------------- the handlers' own signatures
+
+    static final String CI = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
+    static final String CIR = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable";
+
+    // what does not fit in the handler h of an injector (kind, a) that goes into tm ("into": its name for the text);
+    // Mixin refuses such a handler whatever its require is
+    public static List<String> handler(String kind, MethodNode h, AnnotationNode a, MethodNode tm, String into) {
+        List<String> out = new ArrayList<>();
+        List<AnnotationNode> ats = ats(a);
+        switch (kind) {
+            case "Inject" -> injectHandler(out, h, tm, into, a);
+            case "Redirect" -> {
+                if (!ats.isEmpty()) redirectHandler(out, h, tm, ats.get(0), into);
+            }
+            case "ModifyArg" -> {
+                if (!ats.isEmpty()) modifyArgHandler(out, h, a, ats.get(0));
+            }
+            default -> {
+            }
+        }
+        return out;
+    }
+
+    private static void injectHandler(List<String> out, MethodNode h, MethodNode tm, String into, AnnotationNode a) {
+        boolean targetStatic = (tm.access & Opcodes.ACC_STATIC) != 0;
+        if (targetStatic && (h.access & Opcodes.ACC_STATIC) == 0) {
+            out.add("handler must be static, " + into + " is static");
+        }
+        Type[] hp = Type.getArgumentTypes(h.desc);
+        Type[] tp = Type.getArgumentTypes(tm.desc);
+        boolean voidTarget = Type.getReturnType(tm.desc).getSort() == Type.VOID;
+        String wantCb = voidTarget ? CI : CIR;
+        if (Type.getReturnType(h.desc).getSort() != Type.VOID) out.add("@Inject handler must return void");
+        int cb;
+        if (hp.length > 0 && isCallback(hp[0])) cb = 0;
+        else {
+            cb = tp.length;
+            if (hp.length <= tp.length) {
+                out.add("handler needs " + (tp.length == 0 ? "" : "the target's arguments and then ")
+                        + simple(wantCb) + " (" + into + ")");
+                return;
+            }
+            for (int i = 0; i < tp.length; i++) {
+                if (!parameterFits(h,i,tp[i])) {
+                    out.add("argument " + i + " is " + hp[i].getClassName() + ", " + into + " has " + tp[i].getClassName());
+                    return;
+                }
+            }
+        }
+        if (!hp[cb].getInternalName().equals(wantCb)) {
+            out.add("takes " + simple(hp[cb].getInternalName()) + " but " + into + " needs " + simple(wantCb));
+        }
+        boolean capturesLocals = value(a, "locals") != null;
+        if (hp.length > cb + 1 && !capturesLocals) {
+            out.add("extra arguments after the callback without locals capture");
+        }
+    }
+
+    private static void redirectHandler(List<String> out, MethodNode h, MethodNode tm, AnnotationNode at, String into) {
+        String point = (String) value(at, "value", "");
+        Member t = Member.parse((String) value(at, "target", ""));
+        if (t == null || t.desc() == null) return;
+        boolean handlerStatic = (h.access & Opcodes.ACC_STATIC) != 0;
+        if ((tm.access & Opcodes.ACC_STATIC) != 0 && !handlerStatic) {
+            out.add("handler must be static, " + into + " is static");
+        }
+        List<Type> want = new ArrayList<>();
+        Type ret;
+        if (point.startsWith("INVOKE")) {
+            AbstractInsnNode call = null;
+            for (AbstractInsnNode i : tm.instructions) {
+                if (i instanceof MethodInsnNode mi && t.matches(mi.owner, mi.name, mi.desc)) {
+                    call = i;
+                    break;
+                }
+            }
+            if (call == null) return; // already reported by checkAt
+            MethodInsnNode mi = (MethodInsnNode) call;
+            if (mi.getOpcode() != Opcodes.INVOKESTATIC) want.add(Type.getObjectType(mi.owner));
+            want.addAll(List.of(Type.getArgumentTypes(mi.desc)));
+            ret = Type.getReturnType(mi.desc);
+        } else if (point.equals("FIELD")) {
+            FieldInsnNode fi = null;
+            for (AbstractInsnNode i : tm.instructions) {
+                if (i instanceof FieldInsnNode f && t.matches(f.owner, f.name, f.desc) && opcode(at, f)) {
+                    fi = f;
+                    break;
+                }
+            }
+            if (fi == null) return;
+            int op = fi.getOpcode();
+            if (op == Opcodes.GETFIELD || op == Opcodes.PUTFIELD) want.add(Type.getObjectType(fi.owner));
+            if (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC) {
+                want.add(Type.getType(fi.desc));
+                ret = Type.VOID_TYPE;
+            } else {
+                ret = Type.getType(fi.desc);
+            }
+        } else {
+            return;
+        }
+        Type[] hp = Type.getArgumentTypes(h.desc);
+        Type[] tp = Type.getArgumentTypes(tm.desc);
+        boolean ok = hp.length == want.size() || hp.length == want.size() + tp.length;
+        for (int i = 0; ok && i < want.size(); i++) ok = parameterFits(h,i,want.get(i));
+        for (int i = want.size(); ok && i < hp.length; i++) ok = parameterFits(h,i,tp[i - want.size()]);
+        if (!ok) {
+            out.add("@Redirect handler should take " + typeList(want) + " (then optionally " + into
+                    + "'s arguments), it takes " + typeList(List.of(hp)));
+        }
+        if (!Type.getReturnType(h.desc).equals(ret)) {
+            out.add("@Redirect handler should return " + ret.getClassName() + ", it returns "
+                    + Type.getReturnType(h.desc).getClassName());
+        }
+    }
+
+    // MixinExtras' sugar (@Local, @Share, @Cancellable) comes after the handler's own arguments and is filled in by it:
+    // how many arguments come before the first of them
+    private static int plain(MethodNode handler) {
+        int n = Type.getArgumentTypes(handler.desc).length;
+        for (int i = 0; i < n; i++)
+            for (var annotations : java.util.Arrays.asList(handler.visibleParameterAnnotations, handler.invisibleParameterAnnotations)) {
+                if (annotations == null || i >= annotations.length || annotations[i] == null) continue;
+                for (var a : annotations[i]) if (a.desc.startsWith("Lcom/llamalad7/mixinextras/sugar/")) return i;
+            }
+        return n;
+    }
+
+    // @Coerce Object позволяет принять недоступный private record снимка.
+    // Без аннотации типы по-прежнему должны совпадать; примитивы не ослабляем.
+    private static boolean parameterFits(MethodNode handler,int index,Type target) {
+        Type actual=Type.getArgumentTypes(handler.desc)[index];
+        if(actual.equals(target)) return true;
+        if(!actual.equals(Type.getType(Object.class)) || target.getSort()!=Type.OBJECT && target.getSort()!=Type.ARRAY) return false;
+        for(var annotations:java.util.Arrays.asList(handler.visibleParameterAnnotations,handler.invisibleParameterAnnotations)) {
+            if(annotations==null || index>=annotations.length || annotations[index]==null) continue;
+            for(var a:annotations[index]) if(a.desc.equals("Lorg/spongepowered/asm/mixin/injection/Coerce;")) return true;
+        }
+        return false;
+    }
+
+    private static void modifyArgHandler(List<String> out, MethodNode h, AnnotationNode a, AnnotationNode at) {
+        Member t = Member.parse((String) value(at, "target", ""));
+        if (t == null || t.desc() == null || !t.desc().contains(")")) return;
+        Type[] args = Type.getArgumentTypes(t.desc());
+        Type ret = Type.getReturnType(h.desc);
+        int index = (Integer) value(a, "index", -1);
+        if (index >= args.length) {
+            out.add("@ModifyArg index " + index + " but the call has " + args.length + " arguments");
+            return;
+        }
+        if (index >= 0 && !args[index].equals(ret)) {
+            out.add("@ModifyArg returns " + ret.getClassName() + " but argument " + index + " is " + args[index].getClassName());
+        }
+        if (index < 0) {
+            int same = 0;
+            for (Type x : args) if (x.equals(ret)) same++;
+            if (same != 1) out.add("@ModifyArg without index needs exactly one " + ret.getClassName()
+                    + " argument, the call has " + same);
+        }
+        Type[] hp = java.util.Arrays.copyOf(Type.getArgumentTypes(h.desc), plain(h));
+        boolean single = hp.length == 1 && hp[0].equals(ret);
+        boolean all = java.util.Arrays.equals(hp, args);
+        if (!single && !all) {
+            out.add("@ModifyArg handler should take (" + ret.getClassName() + ") or all of the call's arguments");
+        }
+    }
+
+    private static boolean isCallback(Type t) {
+        return t.getSort() == Type.OBJECT && (t.getInternalName().equals(CI) || t.getInternalName().equals(CIR));
+    }
+
+    private static String typeList(List<Type> types) {
+        List<String> s = new ArrayList<>();
+        for (Type t : types) s.add(t.getClassName().substring(t.getClassName().lastIndexOf('.') + 1));
+        return "(" + String.join(", ", s) + ")";
+    }
+
+    // a field's read or write, when the @At asks for one of them
+    private static boolean opcode(AnnotationNode at, FieldInsnNode fi) {
+        int wanted = (Integer) value(at, "opcode", -1);
+        return wanted < 0 || wanted == fi.getOpcode();
+    }
+
+    private static boolean isStatic(int access) {
+        return (access & Opcodes.ACC_STATIC) != 0;
     }
 
     // ---------------------------------------------------------------- lookups
