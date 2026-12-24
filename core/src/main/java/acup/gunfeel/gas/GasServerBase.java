@@ -26,7 +26,8 @@ import acup.gunfeel.smoke.SmokeGrid;
  * protection the armour gives against it, one step of {@link GasModel}, and what comes of it (damage, slowing, the
  * mask's wear, the black lung, the effects, the packets to a player). Alongside it the floor mustard leaves.
  *
- * <p>Only what is in a gas or still carries a dose is looked at: the {@code AFFLICTED} set of a level. The level's
+ * <p>Only what is in a gas or still carries a dose is looked at: the {@code AFFLICTED} set of a level. A floor with
+ * mustard on it dries whether there is a cloud left or not. The level's
  * clouds are {@link GasGround#clouds}, its time and random its {@link WorldView}'s; the living and what is done to them
  * {@link GasBodies} (26.2: {@code GasServer.Reads}). The decisions are made here, the version does them.
  */
@@ -104,7 +105,9 @@ public class GasServerBase {
         Set<Body> held = AFFLICTED.get(level);
         SmokeCloudSet<?> all = ground.clouds(level);
         boolean clouds = all != null && !all.isEmpty();
-        if (!clouds && (held == null || held.isEmpty())) return;
+        GasFloor stained = FLOORS.get(level);
+        boolean floor = stained != null && stained.size() > 0;
+        if (!clouds && !floor && (held == null || held.isEmpty())) return;
         long t0 = System.nanoTime();
         Map<Body, float[]> in = new IdentityHashMap<>();
         if (clouds) {
@@ -131,7 +134,7 @@ public class GasServerBase {
                 }
             }
             if (time % GasRules.FLOOR_EVERY == 0) floor(level).dry(GasRules.FLOOR_EVERY);
-        }
+        } else if (floor && world.gameTime() % GasRules.FLOOR_EVERY == 0) stained.dry(GasRules.FLOOR_EVERY);
         Set<Body> set = afflicted(level);
         List<Body> todo = new ArrayList<>(set);
         for (Body e : in.keySet()) if (!set.contains(e)) todo.add(e);

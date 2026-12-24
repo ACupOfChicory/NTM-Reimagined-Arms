@@ -8,6 +8,8 @@
 - Fixed: a player who died with chlorine in the lungs can sprint again after the
   respawn, and the gas mark no longer stays on the screen. Before, it took a new
   login.
+- Fixed: mustard on the floor dries in three minutes, as it should, also when no gas
+  or smoke is left in the world. Before, it lay there until the server restarted.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

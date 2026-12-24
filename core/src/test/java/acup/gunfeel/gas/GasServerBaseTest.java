@@ -332,7 +332,7 @@ class GasServerBaseTest {
         @Override public void send(Body b, float[] dose, float k, boolean noSprint) { g.sendState(b, dose, k, noSprint); }
     }
 
-    // ---- 26.2's GasServer at badf67f, copied as it was; each game call is the fake game's of that name (getEyePosition
+    // ---- 26.2's GasServer at badf67f, copied as it was but for what is marked since (the floor's); each game call is the fake game's of that name (getEyePosition
     // and BlockPos.containing: the Body's eye and the floor of each coordinate, as Mth.floor; BlockPos.asLong: GasFloor.key,
     // held against BlockPos in GasServerReads26Test)
     static final class Old {
@@ -342,6 +342,8 @@ class GasServerBaseTest {
         private static final float WEAR_LUMP = 25F;
         private final ThreadLocal<Boolean> GAS_NOW = ThreadLocal.withInitial(() -> false);
         final Game g;
+        // a floor was marked in this run
+        boolean marked;
 
         Old(Game g) {
             this.g = g;
@@ -364,7 +366,9 @@ class GasServerBaseTest {
             Set<Body> held = AFFLICTED.get(level);
             SmokeCloudSet<?> all = g.clouds(level);
             boolean clouds = all != null && !all.isEmpty();
-            if (!clouds && (held == null || held.isEmpty())) return;
+            // (since: a floor dries with no cloud left too)
+            boolean floor = FLOORS.containsKey(level) && floor(level).size() > 0;
+            if (!clouds && !floor && (held == null || held.isEmpty())) return;
             Map<Body, float[]> in = new IdentityHashMap<>();
             if (clouds) {
                 long time = g.world.gameTime();
@@ -386,7 +390,8 @@ class GasServerBaseTest {
                     }
                 }
                 if (time % GasRules.FLOOR_EVERY == 0) floor(level).dry(GasRules.FLOOR_EVERY);
-            }
+            } else if (floor && g.time % GasRules.FLOOR_EVERY == 0) floor(level).dry(GasRules.FLOOR_EVERY);
+            marked |= floor(level).size() > 0;
             Set<Body> set = afflicted(level);
             List<Body> todo = new ArrayList<>(set);
             for (Body e : in.keySet()) if (!set.contains(e)) todo.add(e);
@@ -554,6 +559,9 @@ class GasServerBaseTest {
         return b.toString();
     }
 
+    // whether the last old run marked a floor
+    static boolean floor;
+
     // the log of a run: the game's calls, and each living's state, slowing, effects, mask and black lung after each tick
     static Game last;
 
@@ -579,7 +587,29 @@ class GasServerBaseTest {
             g.tickMobs();
             if (g.clouds != null) g.clouds.step();
         }
+        if (old) floor = o.marked;
         return g.log;
+    }
+
+    /**
+     * A run's calls without the reads that find whom to look at, each tick's by the living they are about: where there is
+     * a floor under the gas the tick looks for the ones on it its own way, and in an order of its own.
+     */
+    static List<String> done(List<String> log) {
+        Set<String> finding = Set.of("time", "clouds", "entities", "isAlive", "isSpectator", "spares", "blockPosition", "id", "eye", "onGround", "removed", "alive", "spectator");
+        List<String> out = new ArrayList<>();
+        List<List<String>> steps = new ArrayList<>();
+        for (String s : log) {
+            if (finding.contains(s.split(" ")[0])) continue;
+            if (s.startsWith("after ")) {
+                steps.sort(java.util.Comparator.comparing(x -> x.get(0)));
+                for (List<String> x : steps) out.addAll(x);
+                steps.clear();
+                out.add(s);
+            } else if (s.startsWith("getData ") || steps.isEmpty()) steps.add(new ArrayList<>(List.of(s)));
+            else steps.getLast().add(s);
+        }
+        return out;
     }
 
     // ---- for the tests of what the tick does and the old one did not
@@ -634,6 +664,10 @@ class GasServerBaseTest {
         List<String> old = run(mobs, scene, ticks, each, true, la);
         List<String> now = run(mobs, scene, ticks, each, false, lb);
         assertTrue(old.size() > ticks * mobs.size(), what + ": a run that did nothing");
+        if (floor) {
+            old = done(old);
+            now = done(now);
+        }
         assertEquals(old.size(), now.size(), what + ": as many calls");
         for (int i = 0; i < old.size(); i++) assertEquals(old.get(i), now.get(i), what + ": call " + i);
         GasServerBase.forget(lb);
