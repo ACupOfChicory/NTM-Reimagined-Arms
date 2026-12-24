@@ -139,6 +139,7 @@ public final class GunFeel {
     // NTM stamps gun.lastShot[i] when the shot animation arrives; a newer stamp is a new shot. The gun is about to be drawn;
     // the stamps are watched every frame (ShotWatch), so a shot of third person is as old here as it is.
     public static void checkShot(ItemStack stack) {
+        ModelRecoil.gun(stack.getItem());
         if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return;
         long age = SHOTS.age(gun, newest(gun), GunClock.nanos());
         if (age < 0L) return;

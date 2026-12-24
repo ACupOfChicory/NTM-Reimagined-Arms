@@ -53,4 +53,12 @@ class HandHooks26Test {
         int age = drawn.indexOf("ShotWatch.age");
         assertTrue(age >= 0 && age < drawn.indexOf("ModelRecoil.shot"), drawn.toString());
     }
+
+    // before the new gun's shot is asked for, or its first kick would be lost
+    @Test
+    void theLastGunsKicksGoBeforeTheNewOnesShot() throws Exception {
+        List<String> drawn = calls("GunFeel", "checkShot");
+        int gun = drawn.indexOf("ModelRecoil.gun");
+        assertTrue(gun >= 0 && gun < drawn.indexOf("ShotWatch.age"), drawn.toString());
+    }
 }

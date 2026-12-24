@@ -18,6 +18,11 @@ public final class ModelRecoil {
     private ModelRecoil() {
     }
 
+    // the gun about to be drawn in first person, before its shot (GunFeel.checkShot)
+    static void gun(Object gun) {
+        ModelKick.gun(gun);
+    }
+
     public static boolean idle() {
         return ModelKick.idle();
     }

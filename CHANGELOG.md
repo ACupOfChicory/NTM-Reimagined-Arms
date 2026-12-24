@@ -30,6 +30,8 @@
 - Fixed: back in first person (or with the interface shown again, F1) the gun no
   longer kicks for a shot fired some time ago; right after a shot the rest of
   its kick plays.
+- Fixed: a gun taken in hand right after a shot no longer jerks with the rest of
+  the last gun's kick.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
