@@ -187,11 +187,11 @@ public abstract class AiGrenadesBase {
         if (left <= 0) return position(g);
         if (guns.grenadeGlue(p)) {
             double[] land = new double[3];
-            Live b = burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left, -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, land, g);
+            Live b = burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left, -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, guns.reflects(), null, land, g);
             return Double.isNaN(land[0]) ? b : g.make(land[0], land[1], land[2]);
         }
         return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx, vy, vz, left,
-                f == NtmGrenades.FUZE_IMPACT ? Math.max(0, IMPACT_ARMED - guns.grenadeTimer(p)) : -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, null, null, g);
+                f == NtmGrenades.FUZE_IMPACT ? Math.max(0, IMPACT_ARMED - guns.grenadeTimer(p)) : -1, guns.grenadeBounce(p), world.minY(), GRAVITY, DRAG, guns.reflects(), null, null, g);
     }
 
     static void follow(Staff staff, Object level, Live g) {
@@ -227,7 +227,7 @@ public abstract class AiGrenadesBase {
         traced++;
         Live live = joined(level, grenade);
         List<double[]> path = new ArrayList<>();
-        from(staff.voxels(level), mob, yaw, pitch, guns.fragForce() * share, guns.fragBounce(), Worlds.of(level).minY(), 0, 0, 0, path, null, -1, Vec3d::new);
+        from(staff.voxels(level), mob, yaw, pitch, guns.fragForce() * share, guns.fragBounce(), Worlds.of(level).minY(), 0, 0, 0, path, null, -1, guns.reflects(), Vec3d::new);
         live.path = path;
         grenade.motion(live.motion);
         live.start = String.format(java.util.Locale.ROOT, "thrown from %.2f %.2f %.2f (%s, eye %.2f), grenade at %.2f %.2f %.2f moving %.3f %.3f %.3f, planned %.2f %.2f %.2f"
@@ -606,6 +606,7 @@ public abstract class AiGrenadesBase {
         // a near throw: softer (a frag as hard as NTM throws it falls LOB blocks off at the nearest)
         double share = smoke || down <= 0 ? 1 : share(Math.hypot(dx, dz));
         double force = smoke ? smokeForce : guns.fragForce() * share, bounce = guns.fragBounce();
+        boolean reflects = guns.reflects();
         int armed = smoke ? IMPACT_ARMED : -1;
         VoxelRay.Source src = staff.voxels(level);
         int minY = Worlds.of(level).minY();
@@ -614,7 +615,7 @@ public abstract class AiGrenadesBase {
         List<Throw<T>> near = new ArrayList<>();
         double[] land = new double[3];
         for (float p = PITCH_UP; p <= PITCH_DOWN; p += PITCH_STEP) {
-            T b = rolled(src, m, yaw, p, force, bounce, minY, land, armed, vectors);
+            T b = rolled(src, m, yaw, p, force, bounce, minY, land, armed, reflects, vectors);
             if (b == null) continue;
             near.add(new Throw<>(yaw, p, b, share));
             if (vectors.distanceTo(b, at) < bestD) {
@@ -626,7 +627,7 @@ public abstract class AiGrenadesBase {
         for (float step = PITCH_STEP / 2; step >= PITCH_STEP / 4; step /= 2) {
             float mid = best;
             for (float p : new float[] {mid - step, mid + step}) {
-                T b = rolled(src, m, yaw, p, force, bounce, minY, land, armed, vectors);
+                T b = rolled(src, m, yaw, p, force, bounce, minY, land, armed, reflects, vectors);
                 if (b == null) continue;
                 near.add(new Throw<>(yaw, p, b, share));
                 if (vectors.distanceTo(b, at) < bestD) {
@@ -639,7 +640,7 @@ public abstract class AiGrenadesBase {
         near.sort((a, b) -> Double.compare(vectors.distanceToSqr(a.burst(), at), vectors.distanceToSqr(b.burst(), at)));
         for (Throw<T> t : near) {
             if (vectors.distanceTo(t.burst(), at) > LAND) break;
-            if ((smoke || !ownNear(staff, level, src, m, vectors.x(t.burst()), vectors.y(t.burst()), vectors.z(t.burst()), down)) && steady(staff, level, src, m, t, at, force, bounce, minY, armed, smoke, down, vectors)) return t;
+            if ((smoke || !ownNear(staff, level, src, m, vectors.x(t.burst()), vectors.y(t.burst()), vectors.z(t.burst()), down)) && steady(staff, level, src, m, t, at, force, bounce, minY, armed, reflects, smoke, down, vectors)) return t;
         }
         return null;
     }
@@ -668,9 +669,9 @@ public abstract class AiGrenadesBase {
      * (LAND and 2 more), none near its own.
      */
     private static <T> boolean steady(Staff staff, Object level, VoxelRay.Source src, Body m, Throw<T> t, T at, double force, double bounce, int minY, int armed,
-            boolean smoke, double down, Vectors<T> vectors) {
+            boolean reflects, boolean smoke, double down, Vectors<T> vectors) {
         for (double[] o : CORNERS) {
-            T b = from(src, m, t.yaw(), t.pitch(), force, bounce, minY, o[0], o[1], o[2], null, null, armed, vectors);
+            T b = from(src, m, t.yaw(), t.pitch(), force, bounce, minY, o[0], o[1], o[2], null, null, armed, reflects, vectors);
             if (b == null || vectors.distanceTo(b, at) > LAND + 2 || !smoke && ownNear(staff, level, src, m, vectors.x(b), vectors.y(b), vectors.z(b), down)) return false;
         }
         return true;
@@ -685,8 +686,9 @@ public abstract class AiGrenadesBase {
     static final double ROLL = 2.5;
 
     /** where a grenade thrown so bursts; null if it rolls more than ROLL past where it first hits a block */
-    private static <T> @Nullable T rolled(VoxelRay.Source src, Body m, float yaw, float pitch, double force, double bounce, int minY, double[] land, int armed, Vectors<T> vectors) {
-        T b = from(src, m, yaw, pitch, force, bounce, minY, 0, 0, 0, null, land, armed, vectors);
+    private static <T> @Nullable T rolled(VoxelRay.Source src, Body m, float yaw, float pitch, double force, double bounce, int minY, double[] land, int armed,
+            boolean reflects, Vectors<T> vectors) {
+        T b = from(src, m, yaw, pitch, force, bounce, minY, 0, 0, 0, null, land, armed, reflects, vectors);
         return b == null || !Double.isNaN(land[0]) && Math.hypot(vectors.x(b) - land[0], vectors.z(b) - land[2]) > ROLL ? null : b;
     }
 
@@ -695,30 +697,36 @@ public abstract class AiGrenadesBase {
     static final int IMPACT_TICKS = 100;
 
     private static <T> @Nullable T from(VoxelRay.Source src, Body m, float yaw, float pitch, double force, double bounce, int minY, double ox, double oy,
-            double oz, @Nullable List<double[]> path, double @Nullable [] land, int armed, Vec3Maker<T> maker) {
-        return fromAt(src, m.x(), m.y() + m.eyeHeight(), m.z(), yaw, pitch, force, bounce, minY, ox, oy, oz, path, land, armed, maker);
+            double oz, @Nullable List<double[]> path, double @Nullable [] land, int armed, boolean reflects, Vec3Maker<T> maker) {
+        return fromAt(src, m.x(), m.y() + m.eyeHeight(), m.z(), yaw, pitch, force, bounce, minY, ox, oy, oz, path, land, armed, reflects, maker);
     }
 
     /** the same thrown by one standing with its feet's middle and its eye at this place */
     static <T> @Nullable T fromAt(VoxelRay.Source src, double mx, double eye, double mz, float yaw, float pitch, double force, double bounce, int minY,
             double ox, double oy, double oz, @Nullable List<double[]> path, double @Nullable [] land, int armed, Vec3Maker<T> maker) {
+        return fromAt(src, mx, eye, mz, yaw, pitch, force, bounce, minY, ox, oy, oz, path, land, armed, false, maker);
+    }
+
+    static <T> @Nullable T fromAt(VoxelRay.Source src, double mx, double eye, double mz, float yaw, float pitch, double force, double bounce, int minY,
+            double ox, double oy, double oz, @Nullable List<double[]> path, double @Nullable [] land, int armed, boolean reflects, Vec3Maker<T> maker) {
         double r = Math.toRadians(180F - yaw);
         double x = mx + 0.25 * Math.cos(r) + ox, y = eye - 0.25 + oy, z = mz - 0.25 * Math.sin(r) + oz;
         double f = Math.toRadians(pitch), g = Math.toRadians(-yaw);
         return burst(src, x, y, z, Math.sin(g) * Math.cos(f) * force, -Math.sin(f) * force, Math.cos(g) * Math.cos(f) * force, armed >= 0 ? IMPACT_TICKS : FUSE, armed, bounce, minY,
-                GRAVITY, DRAG, path, land, maker);
+                GRAVITY, DRAG, reflects, path, land, maker);
     }
 
     static <T> @Nullable Throw<T> planStick(Staff staff, NtmGrenades guns, Object level, double x, double eye, double z, T at, java.util.function.Predicate<T> safe, Vectors<T> vectors) {
         double dx = vectors.x(at) - x, dz = vectors.z(at) - z;
         float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90F;
         double share = share(Math.hypot(dx, dz)), force = guns.fragForce() * share, bounce = guns.fragBounce();
+        boolean reflects = guns.reflects();
         VoxelRay.Source src = staff.voxels(level);
         int minY = Worlds.of(level).minY();
         double[] land = new double[3];
         List<Throw<T>> all = new ArrayList<>();
         for (float p = PITCH_UP; p <= PITCH_DOWN; p += PITCH_STEP) {
-            fromAt(src, x, eye, z, yaw, p, force, bounce, minY, 0, 0, 0, null, land, -1, vectors);
+            fromAt(src, x, eye, z, yaw, p, force, bounce, minY, 0, 0, 0, null, land, -1, reflects, vectors);
             if (Double.isNaN(land[0])) continue;
             T b = vectors.make(land[0], land[1], land[2]);
             if (safe.test(b)) all.add(new Throw<>(yaw, p, b, share));
@@ -727,7 +735,7 @@ public abstract class AiGrenadesBase {
         next:
         for (Throw<T> t : all) {
             for (double[] o : CORNERS) {
-                fromAt(src, x, eye, z, yaw, t.pitch(), force, bounce, minY, o[0], o[1], o[2], null, land, -1, vectors);
+                fromAt(src, x, eye, z, yaw, t.pitch(), force, bounce, minY, o[0], o[1], o[2], null, land, -1, reflects, vectors);
                 if (Double.isNaN(land[0]) || !safe.test(vectors.make(land[0], land[1], land[2]))) continue next;
             }
             return t;
@@ -767,13 +775,23 @@ public abstract class AiGrenadesBase {
      */
     public static <T> @Nullable T burst(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz, int ticks, int armedAfter,
             double bounce, int minY, double gravity, double drag, @Nullable List<double[]> path, double @Nullable [] land, Vec3Maker<T> maker) {
+        return burst(src, x, y, z, vx, vy, vz, ticks, armedAfter, bounce, minY, gravity, drag, false, path, land, maker);
+    }
+
+    /** the same; reflects: NtmGrenades.reflects */
+    public static <T> @Nullable T burst(VoxelRay.Source src, double x, double y, double z, double vx, double vy, double vz, int ticks, int armedAfter,
+            double bounce, int minY, double gravity, double drag, boolean reflects, @Nullable List<double[]> path, double @Nullable [] land,
+            Vec3Maker<T> maker) {
         double[] hit = new double[2];
         boolean landed = false;
         if (land != null) java.util.Arrays.fill(land, Double.NaN);
         for (int t = 0; t < ticks; t++) {
             if (path != null) path.add(new double[] {x, y, z, vx, vy, vz});
             if (y < minY) return null;
-            if (first(src, x, y, z, x + vx, y + vy, z + vz, hit)) {
+            // a floor's bounce by a wall takes the box into it: the next line starts in the wall, and ends at the face it leaves by
+            boolean inside = reflects && !Voxel.open(src.voxel(GameMath.floor(x), GameMath.floor(y), GameMath.floor(z)));
+            boolean met = inside ? leaves(x, y, z, vx, vy, vz, hit) : first(src, x, y, z, x + vx, y + vy, z + vz, hit);
+            if (met) {
                 double s = hit[0];
                 int axis = (int) hit[1];
                 double hx = x + vx * s, hy = y + vy * s, hz = z + vz * s;
@@ -783,6 +801,30 @@ public abstract class AiGrenadesBase {
                     land[2] = hz;
                 }
                 if (armedAfter >= 0 && t + 1 >= armedAfter) return maker.make(hx, hy, hz);
+                if (reflects) {
+                    double off = inside ? -OFF_FACE : OFF_FACE;
+                    x = hx + (axis == 0 ? vx > 0 ? -off : off : 0);
+                    y = hy + (axis == 1 ? vy > 0 ? -off : off : 0);
+                    z = hz + (axis == 2 ? vz > 0 ? -off : off : 0);
+                    vx *= axis == 0 ? -bounce : ALONG;
+                    vy *= axis == 1 ? -bounce : ALONG;
+                    vz *= axis == 2 ? -bounce : ALONG;
+                    landed = true;
+                }
+            }
+            if (reflects) {
+                double[] p = {x, y, z}, v = {vx, vy, vz};
+                move(src, p, v);
+                x = p[0];
+                y = p[1];
+                z = p[2];
+                vx = v[0];
+                vy = v[1];
+                vz = v[2];
+            } else if (met) {
+                double s = hit[0];
+                int axis = (int) hit[1];
+                double hx = x + vx * s, hy = y + vy * s, hz = z + vz * s;
                 double[] p = {hx, hy, hz}, v = {vx, vy, vz};
                 for (int a = 0; a < 3; a++) {
                     if (a == axis) {
@@ -813,12 +855,67 @@ public abstract class AiGrenadesBase {
                 z += vz;
             }
             // come to rest (it only hops a hair on the ground): where it lies is where it bursts
-            if (landed && vx * vx + vz * vz < 1e-5 && Math.abs(vy) < 2 * gravity) return maker.make(x, y, z);
+            if (landed && vx * vx + vz * vz < 1e-5 && Math.abs(vy) < 2 * gravity && (!reflects || lies(src, x, y, z))) return maker.make(x, y, z);
             vx *= drag;
             vy = vy * drag - gravity;
             vz *= drag;
         }
         return maker.make(x, y, z);
+    }
+
+    /** the order the game moves a box in, axis by axis */
+    private static final int[] MOVED = {1, 0, 2};
+
+    /**
+     * A tick's move of the grenade's box as the game's own (Entity.moveEntity), blocks taken whole: up or down, then
+     * along x, then z, each as far as the first block; stopped on an axis, its speed there is gone. A block the box is
+     * already in does not stop it. p: the middle of the box's foot, v: the speed; both changed.
+     */
+    private static void move(VoxelRay.Source src, double[] p, double[] v) {
+        double[] lo = {p[0] - BOX_HALF, p[1], p[2] - BOX_HALF}, hi = {p[0] + BOX_HALF, p[1] + BOX_HIGH, p[2] + BOX_HALF};
+        int[] from = new int[3], to = new int[3], c = new int[3];
+        for (int a = 0; a < 3; a++) {
+            from[a] = GameMath.floor(lo[a] + Math.min(v[a], 0));
+            to[a] = GameMath.floor(hi[a] + Math.max(v[a], 0));
+        }
+        for (int a : MOVED) {
+            double d = v[a];
+            if (d == 0) continue;
+            int b = (a + 1) % 3, e = (a + 2) % 3;
+            for (c[1] = from[1]; c[1] <= to[1]; c[1]++) for (c[0] = from[0]; c[0] <= to[0]; c[0]++) for (c[2] = from[2]; c[2] <= to[2]; c[2]++) {
+                if (hi[b] <= c[b] || lo[b] >= c[b] + 1 || hi[e] <= c[e] || lo[e] >= c[e] + 1) continue;
+                double room = d > 0 ? c[a] - hi[a] : c[a] + 1 - lo[a];
+                if (d > 0 ? room < 0 || room >= d : room > 0 || room <= d) continue;
+                if (!Voxel.open(src.voxel(c[0], c[1], c[2]))) d = room;
+            }
+            lo[a] += d;
+            hi[a] += d;
+            p[a] += d;
+            if (d != v[a]) v[a] = 0;
+        }
+    }
+
+    /**
+     * Whether a grenade there is on a block's top, a hair over it at most: one as slow at the height of its hop is not at
+     * rest, nor is one in a block, which falls on through it.
+     */
+    private static boolean lies(VoxelRay.Source src, double x, double y, double z) {
+        int bx = GameMath.floor(x), by = GameMath.floor(y), bz = GameMath.floor(z);
+        return y - by < 2 * OFF_FACE && Voxel.open(src.voxel(bx, by, bz)) && !Voxel.open(src.voxel(bx, by - 1, bz));
+    }
+
+    /** where a line from inside a block leaves it, as {@link #first} gives it; false: it ends in there */
+    private static boolean leaves(double x, double y, double z, double vx, double vy, double vz, double[] out) {
+        double tx = leaves(x, vx), ty = leaves(y, vy), tz = leaves(z, vz), t = Math.min(tx, Math.min(ty, tz));
+        if (t > 1) return false;
+        out[0] = t;
+        out[1] = tx == t ? 0 : ty == t ? 1 : 2;
+        return true;
+    }
+
+    private static double leaves(double at, double v) {
+        int block = GameMath.floor(at);
+        return v > 0 ? (block + 1 - at) / v : v < 0 ? (block - at) / v : Double.POSITIVE_INFINITY;
     }
 
     /**
