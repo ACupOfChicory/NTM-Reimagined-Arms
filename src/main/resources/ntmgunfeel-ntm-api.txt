@@ -118,6 +118,7 @@ ARMS method com/hbm/render/loader/GroupObject bounds ()[F
 ARMS method com/hbm/render/loader/GroupObject quads (Z)[F
 ARMS method com/hbm/render/loader/HFRWavefrontObject smoothing ()Z
 ARMS method com/hbm/util/GameTime now ()J
+BALANCE class com/hbm/blockentity/turret/BlockEntityTurretBaseNT
 BALANCE class com/hbm/entity/effect/EntityFireLingering
 BALANCE class com/hbm/entity/grenade/EntityGrenadeUniversal
 BALANCE class com/hbm/entity/projectile/EntityBulletBaseMK4
@@ -135,6 +136,7 @@ BALANCE class com/hbm/items/weapon/sedna/ItemGunBaseNT
 BALANCE class com/hbm/items/weapon/sedna/mags/IMagazine
 BALANCE class com/hbm/items/weapon/sedna/mags/MagazineSingleReload
 BALANCE class com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase
+BALANCE class com/hbm/util/DamageClass
 BALANCE field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
 BALANCE field com/hbm/entity/projectile/EntityBulletBeamBase damage F
 BALANCE field com/hbm/items/armor/ItemModShield shield F
@@ -294,6 +296,18 @@ CLICK_AIM field com/hbm/handler/HbmKeybinds$EnumKeybind GUN_SECONDARY Lcom/hbm/h
 CLICK_AIM method com/hbm/client/Keybinds isGunHeld ()Z
 CLICK_AIM method com/hbm/extprop/HbmPlayerProps getData (Lnet/minecraft/world/entity/player/Player;)Lcom/hbm/extprop/HbmPlayerProps;
 CLICK_AIM method com/hbm/extprop/HbmPlayerProps getKeyPressed (Lcom/hbm/handler/HbmKeybinds$EnumKeybind;)Z
+CORE class com/hbm/blockentity/turret/BlockEntityTurretBaseNT
+CORE class com/hbm/blockentity/turret/BlockEntityTurretChekhov
+CORE class com/hbm/blockentity/turret/BlockEntityTurretFriendly
+CORE class com/hbm/blockentity/turret/BlockEntityTurretFritz
+CORE class com/hbm/blockentity/turret/BlockEntityTurretHoward
+CORE class com/hbm/blockentity/turret/BlockEntityTurretHowardDamaged
+CORE class com/hbm/blockentity/turret/BlockEntityTurretJeremy
+CORE class com/hbm/blockentity/turret/BlockEntityTurretMaxwell
+CORE class com/hbm/blockentity/turret/BlockEntityTurretRichard
+CORE class com/hbm/blockentity/turret/BlockEntityTurretSentry
+CORE class com/hbm/blockentity/turret/BlockEntityTurretSentryDamaged
+CORE class com/hbm/blockentity/turret/BlockEntityTurretTauon
 CORE class com/hbm/blocks/generic/BlockWoodBarrier
 CORE class com/hbm/blocks/generic/BlockWoodStructure
 CORE class com/hbm/client/Keybinds
