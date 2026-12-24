@@ -139,8 +139,8 @@ final class GameScenario {
             // the trigger held; pulled anew where the gun fires once a pull
             case BURST, AIMED -> {
                 int from = now == Part.AIMED ? 14 : 0;
-                if (now == Part.AIMED && t == 0) press(p, stack, EnumKeybind.GUN_SECONDARY, true);
-                if (now == Part.AIMED && t == 2) press(p, stack, EnumKeybind.GUN_SECONDARY, false);
+                if (now == Part.AIMED && t == 0) press(p, stack, EnumKeybind.GUN_TERTIARY, true);
+                if (now == Part.AIMED && t == 2) press(p, stack, EnumKeybind.GUN_TERTIARY, false);
                 boolean pull = t >= from && t < 60;
                 if (pull && state(stack) == GunState.IDLE) press(p, stack, EnumKeybind.GUN_PRIMARY, false);
                 press(p, stack, EnumKeybind.GUN_PRIMARY, pull);
@@ -222,7 +222,8 @@ final class GameScenario {
 
     private static void frame() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        // frames are still drawn while the world closes, after the scene has put the slot out of the hotbar
+        if (mc.player == null || slot < 0) return;
         //? if >=26 {
         mc.player.getInventory().setSelectedSlot(slot);
         //?} else {
@@ -243,7 +244,7 @@ final class GameScenario {
         else if (anim != lastAnim) TestLog.c(-1, "played", "anim", anim == null ? "none" : HbmAnimations.getGunAnimation(0));
         written = is;
         lastAnim = anim;
-        if (!over || slot < 0) return;
+        if (!over) return;
         slot = -1;
         Trace.recording = false;
         GunClock.use(null);
