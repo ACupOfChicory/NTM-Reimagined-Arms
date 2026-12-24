@@ -13,7 +13,8 @@ import net.minecraft.world.entity.player.Player;
  * projectiles all hit, N worked out from the pair's tier, the set's, the pair's raw DPS and role (the TTK ladder of
  * balance.final.ttk). NTM's damage, the set's threshold and resistance and the formula C are not in it. The part hit
  * (head ×1.75, limb ×0.5), the damage cap and the pools of DNS, FAU and euphemium come after, as before; the hit's
- * share by range (balance.final.range, BalanceRangeRule) by the pair's role and the shooter's distance.
+ * share by range (balance.final.range, BalanceRangeRule) by the pair's role and the shooter's distance, and by what is
+ * left of the shot past the blocks, water and bodies on its way (BalanceFinalBase.left).
  *
  * <p>Blasts (balance.final.blast; Fable 12.3, BalanceBlastRule): a launcher's round's or an NTM hand grenade's blast on
  * the same targets takes the ladder's share of the health and pool, the GL-54's fragment grenades a burst's share; the
@@ -207,6 +208,10 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public double attributeBase(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getBaseValue(); }
         @Override public double modifierAmount(Object modifier) { return ((net.minecraft.world.entity.ai.attributes.AttributeModifier) modifier).amount(); }
         @Override public void logBlastHit(acup.gunfeel.host.Body b, Object source, Object projectile, String id, double tier, boolean head) { BalanceLog.hit(living(b), (DamageSource) source, (Entity) projectile, id, tier, head); }
+        @Override public float shotDamage(Object projectile) {
+            return projectile instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b ? b.damage
+                    : projectile instanceof com.hbm.entity.projectile.EntityBulletBeamBase b ? b.damage : Float.NaN;
+        }
         @Override public double radResistance(acup.gunfeel.host.Body b) { return com.hbm.handler.HazmatRegistry.getResistance(living(b)); }
         @Override public boolean struckHead(acup.gunfeel.host.Body b) {
             if (!(ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult hit) || !(ExplosiveDamageBase.bulletNow() instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 bullet)) return false;
