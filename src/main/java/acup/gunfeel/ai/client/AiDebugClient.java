@@ -7,6 +7,7 @@ import acup.gunfeel.ai.Dirs;
 import acup.gunfeel.ai.SectionCells;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -29,6 +30,20 @@ public final class AiDebugClient {
             AiRoomsClient.draw();
             AiBotsClient.draw();
         });
+        // what was drawn of one world is nothing in the next: the server sends no empty view as the player leaves
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
+    }
+
+    /** nothing more to draw, of the cells, the rooms and the AI mobs */
+    static void clear() {
+        cells = null;
+        AiRoomsClient.clear();
+        AiBotsClient.clear();
+    }
+
+    /** nothing to draw (the tests) */
+    static boolean empty() {
+        return cells == null && AiRoomsClient.empty() && AiBotsClient.empty();
     }
 
     public static void receive(AiCellsPayload p) {

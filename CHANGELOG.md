@@ -27,6 +27,8 @@
 - AI soldiers fighting in caves and woods take less of the server's time: a place
   found to be no building is remembered for the ground about it too, not read
   again at every step of their enemy. They do the same as before.
+- Fixed: the pictures of `/armsai debug` no longer stay on in the next world you
+  join.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

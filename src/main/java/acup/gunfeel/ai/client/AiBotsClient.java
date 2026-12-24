@@ -26,6 +26,14 @@ public final class AiBotsClient {
         bots = p.bots().isEmpty() ? null : p;
     }
 
+    static void clear() {
+        bots = null;
+    }
+
+    static boolean empty() {
+        return bots == null;
+    }
+
     static void draw() {
         AiBotsPayload p = bots;
         Minecraft mc = Minecraft.getInstance();
