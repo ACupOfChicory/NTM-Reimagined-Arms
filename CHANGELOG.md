@@ -21,6 +21,9 @@
   the left one as the Anti-Materiel Rifle is inspected.
 - The right hand on the Grease Gun's cocking handle is no longer half its size, and
   lets go of the handle before the reload ends.
+- 1.21.1: B█ll3t H3LL, Laser█Gun and `gun_henry_counter` are held, reloaded
+  and kick like the Minigun, the Missile Launcher and the Lever Action Rifle, whose
+  models they are.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs

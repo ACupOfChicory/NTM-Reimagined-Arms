@@ -10,6 +10,20 @@ import org.junit.jupiter.api.Test;
 class InheritedGunTest {
     static final String FLAMER = "hbm:gun_flamer", TOPAZ = "hbm:gun_flamer_topaz", DAYBREAKER = "hbm:gun_flamer_daybreaker";
 
+    // the skins of the 1.21.1 NTM: held, reloaded and kicking as the gun whose model they are
+    @Test
+    void skinsTakeTheirGunsSettings() {
+        for (var e : java.util.Map.of("hbm:gun_henry_counter", "hbm:gun_henry", "hbm:gun_minigun_hell", "hbm:gun_minigun",
+                "hbm:gun_missile_launcher_laser", "hbm:gun_missile_launcher").entrySet()) {
+            assertEquals(e.getValue(), Grips.inheritsFrom(e.getKey()));
+            assertNotNull(Grips.gunValue(e.getValue(), "kickPreset"));
+            for (String key : new String[] {"kickPreset", "armSlide", "armRollLeft", "armLeftPath", "armLeftCarryKeys", "hipZ"})
+                assertEquals(Grips.gunValue(e.getValue(), key), Grips.gunValue(e.getKey(), key), e.getKey() + "." + key);
+            assertArrayEquals(Grips.get(e.getValue()).leftAt(), Grips.get(e.getKey()).leftAt());
+            assertArrayEquals(Grips.get(e.getValue()).rightAt(), Grips.get(e.getKey()).rightAt());
+        }
+    }
+
     @Test
     void topazTakesTheFlamersSettingsAndItsOwnWin() {
         var opened = Grips.snapshot();
