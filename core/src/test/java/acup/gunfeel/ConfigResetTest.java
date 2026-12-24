@@ -82,6 +82,20 @@ class ConfigResetTest {
         }
     }
 
+    // no gun in hand, neither before nor after: the changed file is in force all the same
+    @Test
+    void aChangedFileWithEmptyHands() throws Exception {
+        Files.writeString(file, "holeLife=11\n");
+        poll();
+        Config.select(null);
+        assertEquals(11, Config.holeLife);
+        Files.writeString(file, "holeLife=12\n");
+        field("stamp").setLong(null, Long.MIN_VALUE);
+        poll();
+        Config.select(null);
+        assertEquals(12, Config.holeLife);
+    }
+
     // a command with no file there: the new file is the mod's own but for the key it sets
     @Test
     void aCommandsNewFileToo() throws Exception {

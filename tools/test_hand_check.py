@@ -296,7 +296,7 @@ class HandCheckTest(unittest.TestCase):
     def test_a_held_gun_shows_no_shoulder_end(self):
         def run(at, part='idle', gun='gun_t', aim=None):
             text = trace(lambda t: at, part='Mag>-').replace('part=reload', f'part={part}').replace('hbm:gun_t', 'hbm:' + gun)
-            args = [sys.executable, '-I', h.__file__, self.write(text), *(aim or [])]
+            args = [sys.executable, '-I', h.__file__, self.write(text), '--no-models', *(aim or [])]
             r = subprocess.run(args, stdout=subprocess.PIPE, text=True)
             return r.returncode, r.stdout
         # the arm hangs down from the hand by 0.75; the screen's edge is 0.7 of the depth below its middle
@@ -332,9 +332,19 @@ class HandCheckTest(unittest.TestCase):
             path = os.path.join(self.dir.name, 'trace.tsv')
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(jump.replace('hbm:gun_t', 'hbm:' + gun))
-            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models'], stdout=subprocess.PIPE, text=True)
             self.assertEqual(code, run.returncode, run.stdout)
             self.assertIn('jerk: 500', run.stdout)
+
+    def test_what_is_not_measured_is_told(self):
+        # straight through the bar: with no model there is nothing to see it by, and that is no pass
+        path = self.write(trace(lambda t: (2 - 4 * t / 990, 0.5, 0), part='Mag>-'))
+        model = '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t'
+        for args, code in ((), 2), (('--no-models',), 0), (model, 1), (('--jerk', '-1'), 1):
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertEqual(code, run.returncode, (args, run.stdout, run.stderr))
+            self.assertEqual(args != model, 'not measured, no model: off, through' in run.stdout, args)
+            self.assertEqual(args != model, 'NOT MEASURED, no model: hbm:gun_t' in run.stderr, args)
 
     def test_a_gun_with_no_arms_is_not_clean(self):
         # beside a clean gun: one whose arms the game did not draw
@@ -342,7 +352,7 @@ class HandCheckTest(unittest.TestCase):
         none = '\n'.join(x for x in clean.split('\n') if '\tarm' not in x)
         for gun, code in ('gun_henry_counter', 2), ('gun_uzi_akimbo', 0):
             path = self.write(clean + none.replace('hbm:gun_t', 'hbm:' + gun))
-            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             self.assertEqual(code, run.returncode, run.stdout)
             self.assertIn(f'hbm:{gun} reload: ', run.stdout)
             self.assertEqual(code == 2, gun in run.stderr)
@@ -353,7 +363,7 @@ class HandCheckTest(unittest.TestCase):
             near = trace(lambda t: (1, -1.7, 3), part='Mag>-').replace('part=reload', 'part=idle')
             far = trace(lambda t: (1, -1.7, 3 / size), part='Mag>-').replace('part=reload', f'part={part}')
             path = self.write((near + far).replace('hbm:gun_t', gun).replace('right=true', 'right=false'))
-            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models'], stdout=subprocess.PIPE, text=True)
             self.assertIn(f'{gun} {part} left', run.stdout)
             return run.returncode
         stg = 'hbm:gun_stg77'
@@ -406,11 +416,11 @@ class HandCheckTest(unittest.TestCase):
                     c[1] = repr(float(c[1]) + 0.004)
             return '\n'.join('\t'.join(c) for c in rows) + '\n'
         for gun, code in (lambda t: jump(t), 0), (lambda t: (0, 0, 0), 1), (None, 1):
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(apart(cut(jump, gun=gun, real=True)))], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(apart(cut(jump, gun=gun, real=True))), '--no-models'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 1), (run.returncode, 'jump: 500' in run.stdout), run.stdout)
         # the finger on the trigger at once: told of, no failure; a gun accepted by eye is not let off a jump
         for last, name, code in ('CYCLE', 'hbm:gun_t', 0), ('INSPECT', 'hbm:gun_t', 1), ('INSPECT', 'hbm:gun_g3', 1):
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name))], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name)), '--no-models'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 0), (run.returncode, 'into a shot: 0.3 at 500' in run.stdout), run.stdout)
         # the frame before hung, its clock (t) did not: told of, no failure; a clock that went on with it lets nothing off
         for clock, code in (490, 0), (780, 1):
@@ -424,11 +434,11 @@ class HandCheckTest(unittest.TestCase):
                     if t == 490:
                         c = [f't={clock}' if x.startswith('t=') else x for x in c]
                 rows.append('\t'.join(c))
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write('\n'.join(rows) + '\n')], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write('\n'.join(rows) + '\n'), '--no-models'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 0), (run.returncode, 'after a frozen frame: 0.3 at 800' in run.stdout), run.stdout)
         # in real time a frame may be long: only the jump is looked at
         for way, code in (jump, 1), (lambda t: (2 if t < 300 else 2.3, -0.3, 0), 0):
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True))], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True)), '--no-models'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, False), (run.returncode, 'jerk' in run.stdout), run.stdout)
 
     def test_a_dart_aside_off_the_grip(self):

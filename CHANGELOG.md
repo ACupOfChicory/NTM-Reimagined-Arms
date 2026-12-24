@@ -32,6 +32,8 @@
 - Where an animation is cut off, by a shot in the middle of a reload or by a jam, the
   hands go to their new place in a fifth of a second instead of being there at once. The right hand
   is on the trigger at once as the gun fires.
+- A settings file changed while the game runs, or a setting changed by a command, takes
+  effect with empty hands too: it used to wait until a gun was taken in hand.
 - The right arm's cut-off shoulder end is no longer seen on the pistols and the
   revolvers, held or aimed. It filled the lower middle of the screen in the
   sights. The forearm now comes from the lower right corner with the elbow below
@@ -40,12 +42,16 @@
   Pew, the Morning Glory, the Pepperbox, the Flare Gun and the N I 4 N I. The guns
   and their sights are where they were.
 - The left arm's cut-off shoulder end is no longer seen either, held, aimed or
-  fired, on the Assault Rifle, the Zebra Rifle, the Flamethrower, Mister Topaz, Folly,
-  the SPAS-12 and the Quad Rocket Launcher: the forearm comes steeply from below.
-  On Folly, the Zebra Rifle and the SPAS-12 the left hand holds the same part nearer
-  to you. The right one is not seen in a quick turn with the Quad Rocket Launcher
-  and the MK108 or as the Little Macintosh is drawn, and is seen for less of the
-  time as the Protège is drawn.
+  fired, on the Assault Rifle, the Zebra Rifle, the Flamethrower, Mister Topaz, Folly
+  and the Quad Rocket Launcher: the forearm comes steeply from below. On Folly and
+  the Zebra Rifle the left hand holds the same part nearer to you. The right one is
+  not seen in a quick turn with the Quad Rocket Launcher and the MK108 or as the
+  Little Macintosh is drawn, and is seen for less of the time as the Protège is drawn.
+- The left arm's cut-off shoulder end no longer shows under long fire from the hip on
+  Sexy, The Heretic and the Tesla Cannon: the forearm comes more steeply from below.
+- The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
+  magazine or jams: for that moment the forearm turns about the hand, which stays on
+  the pump.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
