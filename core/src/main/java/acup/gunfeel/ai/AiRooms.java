@@ -228,8 +228,20 @@ public final class AiRooms {
      * here stops the server.
      */
     static @Nullable Plan of(CellSource src, long seed, @Nullable LongOpenHashSet wildOut, int reach, int most) {
+        return of(src, seed, wildOut, null, reach, most);
+    }
+
+    /**
+     * The same as {@link #of(CellSource, long)}; where the seed is no building's, the cells about it that are none's
+     * either, each read by itself, are put into noneOut: not all that are wild as read from the seed (sure).
+     */
+    static @Nullable Plan ofOrNone(CellSource src, long seed, LongOpenHashSet noneOut) {
+        return of(src, seed, null, noneOut, REACH, MAX_CELLS);
+    }
+
+    private static @Nullable Plan of(CellSource src, long seed, @Nullable LongOpenHashSet wildOut, @Nullable LongOpenHashSet noneOut, int reach, int most) {
         try {
-            return read(src, seed, wildOut, reach, most);
+            return read(src, seed, wildOut, noneOut, reach, most);
         } catch (RuntimeException e) {
             fault("reading a building", seed, e);
             return null;
@@ -262,11 +274,15 @@ public final class AiRooms {
 
     /** the reading itself: what it throws goes to the caller (the tests) */
     static @Nullable Plan read(CellSource src, long seed, @Nullable LongOpenHashSet wildOut, int reach, int most) {
+        return read(src, seed, wildOut, null, reach, most);
+    }
+
+    private static @Nullable Plan read(CellSource src, long seed, @Nullable LongOpenHashSet wildOut, @Nullable LongOpenHashSet noneOut, int reach, int most) {
         PathSearch.Reader r = new PathSearch.Reader(src);
         int sx = PosLong.blockX(seed), sy = PosLong.blockY(seed), sz = PosLong.blockZ(seed);
         if ((r.flags(sx, sy, sz) & SectionCells.ROOF) == 0 || !r.has(sx, sy, sz)) return null;
         // the cells under the roof that are the wild's: a cave is no building
-        LongOpenHashSet wild = shell ? wild(src, r, seed, reach, most) : null;
+        LongOpenHashSet wild = shell ? wild(src, r, seed, reach, most, noneOut) : null;
         if (wild != null && wildOut != null) wildOut.addAll(wild);
         if (wild != null && wild.contains(seed)) return null;
 
@@ -631,15 +647,17 @@ public final class AiRooms {
      * a tree). A wild cell is a building's
      * all the same between two cells that are not wild (a doorway through rock), and within DWELT steps of a sign that someone lives there (CellKind.MARKER: a chest, a bed, a
      * machine) through wild cells, not through a door: a cellar dug out of the rock, and not the cave past its door.
+     * noneOut: where the seed is wild, the cells wild as read from themselves too (sure); null: not asked for.
      */
-    private static @Nullable LongOpenHashSet wild(CellSource src, PathSearch.Reader r, long seed, int reach, int most) {
+    private static @Nullable LongOpenHashSet wild(CellSource src, PathSearch.Reader r, long seed, int reach, int most, @Nullable LongOpenHashSet noneOut) {
         int sx = PosLong.blockX(seed), sz = PosLong.blockZ(seed);
         LongArrayList cells = new LongArrayList();
         LongOpenHashSet seen = new LongOpenHashSet(), wild = new LongOpenHashSet();
         LongArrayList dwelt = new LongArrayList();
         cells.add(seed);
         seen.add(seed);
-        for (int head = 0; head < cells.size() && cells.size() <= most; head++) {
+        int head = 0;
+        for (; head < cells.size() && cells.size() <= most; head++) {
             long c = cells.getLong(head);
             int x = PosLong.blockX(c), y = PosLong.blockY(c), z = PosLong.blockZ(c);
             int natural = 0, built = 0;
@@ -691,6 +709,8 @@ public final class AiRooms {
             if (marker) dwelt.add(c);
         }
         if (wild.isEmpty()) return null;
+        LongOpenHashSet rock = noneOut == null ? null : new LongOpenHashSet(wild);
+        LongArrayList signs = noneOut == null ? null : new LongArrayList(dwelt);
         // a wild cell between two that are not (a doorway cut through rock between two built rooms: mostly wall) is the building's
         LongArrayList between = new LongArrayList();
         for (long c : wild) {
@@ -737,7 +757,58 @@ public final class AiRooms {
             at = then;
             then = t;
         }
+        if (noneOut != null && wild.contains(seed)) sure(src, r, cells, head, seen, rock, signs, wild, sx, sz, reach, noneOut);
         return wild.isEmpty() ? null : wild;
+    }
+
+    /**
+     * Of the wild cells read from a seed, those wild as read from themselves too, into out. Another seed reads another
+     * piece of the cave: a sign of someone living there out of this one's reach, a door whose lesser side is the other
+     * one there, could make a building of a cell that is none from here. Either does so within DWELT steps through the
+     * rock's cells only: so the cells that near (to a sign, to either side of any door, to where this reading stopped, to
+     * a ledge it did not come to that drops into it, to what the map has not built yet) are left out, to be read by themselves.
+     * read: the first so many of the cells were read, the rest only found; rock: those with a shell more of the ground
+     * than not; signs: those of them with a sign that someone lives there.
+     */
+    private static void sure(CellSource src, PathSearch.Reader r, LongArrayList cells, int read, LongOpenHashSet seen, LongOpenHashSet rock, LongArrayList signs,
+            LongOpenHashSet wild, int sx, int sz, int reach, LongOpenHashSet out) {
+        LongOpenHashSet unsure = new LongOpenHashSet(signs);
+        for (int i = 0; i < cells.size(); i++) {
+            long c = cells.getLong(i);
+            if (i >= read) {
+                unsure.add(c);
+                continue;
+            }
+            if (!rock.contains(c)) continue;
+            int x = PosLong.blockX(c), y = PosLong.blockY(c), z = PosLong.blockZ(c);
+            boolean door = (src.voxel(x, y, z) & Voxel.DOOR) != 0;
+            if (door || Math.abs(x - sx) >= reach || Math.abs(z - sz) >= reach) unsure.add(c);
+            for (int k = 0; k < 4; k++) {
+                int d = CARDINAL[k];
+                if (door) {
+                    long side = PathSearch.step(r, x, y, z, d);
+                    if (side != PathSearch.NONE) unsure.add(side);
+                }
+                int nx = x - Dirs.DX[d], nz = z - Dirs.DZ[d];
+                // the map not built yet there: what it will show is not known
+                if (!r.missing.isEmpty() && r.missing.contains(PosLong.section(nx >> 4, y >> 4, nz >> 4))) unsure.add(c);
+                // stepped or dropped from into this one, and not come to from here
+                for (int up = -1; up <= PathSearch.MAX_DROP; up++)
+                    if ((r.flags(nx, y + up, nz) & SectionCells.ROOF) != 0 && !seen.contains(PosLong.block(nx, y + up, nz)) && PathSearch.step(r, nx, y + up, nz, d) == c) unsure.add(c);
+            }
+        }
+        LongArrayList at = new LongArrayList(unsure);
+        for (int step = 0, from = 0; step < DWELT; step++) {
+            int to = at.size();
+            for (; from < to; from++) {
+                long c = at.getLong(from);
+                for (int k = 0; k < 4; k++) {
+                    long next = PathSearch.step(r, PosLong.blockX(c), PosLong.blockY(c), PosLong.blockZ(c), CARDINAL[k]);
+                    if (next != PathSearch.NONE && rock.contains(next) && unsure.add(next)) at.add(next);
+                }
+            }
+        }
+        for (long c : wild) if (!unsure.contains(c)) out.add(c);
     }
 
     /** the wild cells joined to from, not through door nor any door's cell; WILD_PAST at most */

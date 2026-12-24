@@ -16,6 +16,7 @@ import acup.gunfeel.CoreServices;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.BodyControl;
 import acup.gunfeel.host.EntityView;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 /**
  * A bunker's embrasures as a building's plan has them (N08; the use of them, AiBunker): a slit one block high at head
@@ -97,12 +98,18 @@ final class AiBunkerBase {
         final Map<AiRooms.Plan, List<Slit>> slits = new WeakHashMap<>();
         /** a foe's cell: the building read there, when */
         final Map<Long, Object[]> plans = new HashMap<>();
+        /** cells no building is at, as read lately from one of them: when, and which */
+        final List<None> none = new ArrayList<>();
         /** each soldier's slits to keep out of, and when worked out */
         final Map<Integer, Object[]> near = new HashMap<>();
         /** each side's throw under way */
         final Map<String, Op> ops = new HashMap<>();
         /** each side's next throw at the soonest */
         final Map<String, Long> next = new HashMap<>();
+    }
+
+    /** a reading that found no building, at the tick: true of all these cells */
+    private record None(long tick, LongOpenHashSet cells) {
     }
 
     static PerLevelBase of(Object level) {
@@ -267,7 +274,7 @@ final class AiBunkerBase {
 
     // ------------------------------------------------------------------ what a side knows of them (N09a)
 
-    /** the building the cell is in (read again every AGAIN ticks at most), or null */
+    /** the building the cell is in, or null; read once in AGAIN * 5 ticks for all the cells it is known of */
     static AiRooms.@Nullable Plan plan(PerLevelBase l, CellSource src, long cell, long tick) {
         Object[] p = l.plans.get(cell);
         if (p != null && tick - (long) p[0] < AGAIN * 5) return (AiRooms.Plan) p[1];
@@ -278,15 +285,25 @@ final class AiBunkerBase {
                 l.plans.put(cell, new Object[] {o[0], known});
                 return known;
             }
+        // read lately from a cell near by in the same cave or wood: no building here either (a foe walking through it is no
+        // new reading a cell)
+        l.none.removeIf(n -> tick - n.tick >= AGAIN * 5);
+        for (None n : l.none)
+            if (n.cells.contains(cell)) {
+                l.plans.put(cell, new Object[] {n.tick, null});
+                return null;
+            }
         AiRooms.Plan plan;
+        LongOpenHashSet none = new LongOpenHashSet();
         try {
-            plan = AiRooms.of(src, cell);
+            plan = AiRooms.ofOrNone(src, cell, none);
         } catch (RuntimeException e) {
             // not reached while AiRooms.of catches its own faults (it gives null and logs them itself); kept word for
             // word as the former code had it (N09a's check against it: the one branch of its 17 never taken)
             AiRooms.fault("reading a bunker", cell, e);
             plan = null;
         }
+        if (plan == null && !none.isEmpty()) l.none.add(new None(tick, none));
         l.plans.put(cell, new Object[] {tick, plan});
         return plan;
     }

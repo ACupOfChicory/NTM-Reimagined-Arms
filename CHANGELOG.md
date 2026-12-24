@@ -24,6 +24,9 @@
   longer stands still for five seconds now and then.
 - Fixed: an AI soldier that lost its enemy while swimming makes for the nearest
   bank. It floated where it was till a noise or an order came.
+- AI soldiers fighting in caves and woods take less of the server's time: a place
+  found to be no building is remembered for the ground about it too, not read
+  again at every step of their enemy. They do the same as before.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
