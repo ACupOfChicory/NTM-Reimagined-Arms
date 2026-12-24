@@ -75,7 +75,7 @@ class StandInsTest {
             Map<String, String> got = (Map<String, String>) m.invoke(null, SAVED);
             for (String s : SAVED) assertEquals(JsonParser.parseString(s), JsonParser.parseString(got.get(s)), "saved again");
             assertEquals("true", got.get("lost without them"));
-            assertEquals("[mixed, he, empty]", got.get("names").replace("item.ntmgunfeel.gl54_kind.", ""));
+            assertEquals("[mixed, he, empty]", got.get("names").replaceAll("item\\.ntmgunfeel\\.gl54_kind\\.", ""));
         } finally {
             t.setContextClassLoader(was);
         }
