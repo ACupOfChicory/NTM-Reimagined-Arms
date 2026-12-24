@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+- The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
+  Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
+  before the gun was: the rest of the movement was played without the hands' own,
+  and they were at the grip in a single frame.
+- Where an animation is cut off, by a shot in the middle of a reload or by a jam, the
+  hands go to their new place in a fifth of a second instead of being there at once. The right hand
+  is on the trigger at once as the gun fires.
+- The right arm's cut-off shoulder end is no longer seen on the pistols and the
+  revolvers, held or aimed. It filled the lower middle of the screen in the
+  sights. The forearm now comes from the lower right corner with the elbow below
+  the hand: on the Heavy Revolver, the Protège, the Break-Action Revolver, the
+  Atlas, the Target Pistol, the Comically Long Pistol, the Laser Pistol, the Pew
+  Pew, the Morning Glory, the Pepperbox, the Flare Gun and the N I 4 N I. The guns
+  and their sights are where they were.
+- The left arm's cut-off shoulder end is no longer seen either, held, aimed or
+  fired, on the Assault Rifle, the Zebra Rifle, the Flamethrower, Mister Topaz, Folly,
+  the SPAS-12 and the Quad Rocket Launcher: the forearm comes steeply from below.
+  On Folly, the Zebra Rifle and the SPAS-12 the left hand holds the same part nearer
+  to you. The right one is not seen in a quick turn with the Quad Rocket Launcher
+  and the MK108 or as the Little Macintosh is drawn, and is seen for less of the
+  time as the Protège is drawn.
+- The left hand takes hold of what it carries in a reload, and no longer jumps on
+  its way there and back: the magazine of the Target Pistol, the drum of the
+  Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
+  and the Flamethrower's tank. The Flare Gun twirls beside the right hand in its
+  inspection, and the arm is not drawn out there any more.
+- The left hand no longer shrinks in a reload of the Assault Rifle, the Zebra Rifle,
+  the Flamethrower and Mister Topaz.
+- The arms are no longer drawn out by a tenth on the Break-Action Revolver, the
+  Atlas, the Comically Long Pistol, the Laser Pistol, the Pew Pew and the Morning
+  Glory, and on the last three the hands no longer slip along the gun in a reload
+  or an inspection.
 - Servers can check the hits players' clients report, off by default (`guard = on`
   in `config/ntm-gunfeel-guard.properties`): a hit counts only at a point of
   the way the server's own bullet flew, not beside it or behind a wall, and a
@@ -32,13 +64,43 @@
 - A player who runs sideways, aslant or backwards is hit where they are drawn: the
   server turned their model by up to 50 degrees, and the bullets of bots, turrets
   and other weapons the server decides could miss a limb they went through.
+- The GL-54 is reloaded before your eyes: the gun comes up, the left hand takes the
+  old magazine out and brings the new one with its grenades in, an empty gun is
+  cocked by the handle at the end. It takes as long as it did. The magazine out,
+  the magazine in and the handle each have their sound, in place of one for all.
+- The left hand on the Auto Shotgun and the Shredder lets go of the new magazine
+  smoothly at the end of a reload, no longer with a jump.
 - The Panzerschreck's left hand slides back along the tube as it tips down, and no
   longer shrinks to half its size on the way.
+- The Little Macintosh and the Protège are reloaded by hand like the heavy
+  revolver: the left hand swings the cylinder out, brings the rounds and shuts it.
+- The right hand brings every shell to the Lever Action Shotgun and to Broken; only
+  the first one was carried, the others flew in by themselves.
+- The right hand no longer jumps at the end of the Lever Action Shotgun's reload, nor
+  the left one as the Anti-Materiel Rifle is inspected.
+- The right hand on the Grease Gun's cocking handle is no longer half its size, and
+  lets go of the handle before the reload ends.
+- 1.21.1: B█ll3t H3LL, Laser█Gun and `gun_henry_counter` have the hands, the reload,
+  the recoil and the camera of the Minigun, the Missile Launcher and the Lever Action
+  Rifle, whose models they are. Their damage stays as it was.
+- The left hand brings each grenade to the Congo Lake; they flew in by themselves
+  while it stayed on the pump.
+- 1.21.1: the left hand takes the empty drum off the HIMRAAL and brings the full one;
+  the drum flew out and in by itself, and the arms were drawn out along the tube.
+- The left hand on the Lever Action Rifle and Lincoln's Repeater goes down for the
+  next round and comes back with it in one smooth move, no longer with a jerk
+  halfway.
+- The left hand brings the Missile Launcher's new missile itself: it holds the
+  missile from below the screen on, slides it into the open tube and pushes it
+  home. The missile no longer flies in alone with the hand in a corner.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
+- Fixed: a GL-54 with no magazine in it no longer looks as if it had one.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
+- Fixed: the game no longer crashes with a mod that puts its own hunger in place of
+  the game's. The mustard gas still shuts the healing of a full hunger bar there.
 - Fixed: 26.2: an electric shock turns the view without a frame's delay.
 - Fixed: a dedicated server no longer crashes when napalm or balefire from a
   flamethrower drips or falls.

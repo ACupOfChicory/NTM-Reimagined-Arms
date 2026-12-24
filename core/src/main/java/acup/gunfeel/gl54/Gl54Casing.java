@@ -27,17 +27,20 @@ public record Gl54Casing(boolean present, int tick, double front, double height,
     static final double[] AIM_ORIGIN = {1.125, -0.7496, 0.0}, AIM_SCALE = {0.5, 0.3451, 0.3451};
 
     // what the GL-54's animation asks for at a tick of it (the server, Gl54Orchestra), in this order: the muzzle's flash, the
-    // spent case (when the model has one, at its tick), the reload's sound
-    public static final int CUE_FLASH = 1, CUE_EJECT = 2, CUE_RELOAD = 4;
+    // spent case (when the model has one, at its tick), the reload's sounds (Gl54Reload): the magazine out, in, the handle
+    public static final int CUE_FLASH = 1, CUE_EJECT = 2, CUE_MAG_OUT = 4, CUE_MAG_IN = 8, CUE_HANDLE = 16;
 
-    // the cues of the shot's animation (cycle) or the reload's at this tick of it; the case's tick and presence the model's
-    public static int cues(boolean cycle, boolean reload, int timer, boolean casePresent, int caseTick) {
+    // the cues of the shot's animation (cycle), the reload's or its end's with an empty gun cocked, at this tick of it; the
+    // case's tick and presence the model's
+    public static int cues(boolean cycle, boolean reload, boolean cocked, int timer, boolean casePresent, int caseTick) {
         int c = 0;
         if (cycle) {
             if (timer == 0) c |= CUE_FLASH;
             if (casePresent && timer == caseTick) c |= CUE_EJECT;
         }
-        if (reload && timer == 0) c |= CUE_RELOAD;
+        if (reload && timer == Gl54Reload.SOUND_OUT) c |= CUE_MAG_OUT;
+        if (reload && timer == Gl54Reload.SOUND_IN) c |= CUE_MAG_IN;
+        if (cocked && timer == Gl54Reload.SOUND_HANDLE) c |= CUE_HANDLE;
         return c;
     }
     public static final String RESOURCE = "/assets/ntmgunfeel/models/weapons/gl54_casing.json";

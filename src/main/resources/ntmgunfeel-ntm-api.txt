@@ -634,6 +634,7 @@ GL54 class com/hbm/render/anim/AnimationEnums$GunAnimation
 GL54 class com/hbm/render/anim/BusAnimation
 GL54 class com/hbm/render/anim/BusAnimationKeyframe
 GL54 class com/hbm/render/anim/BusAnimationSequence
+GL54 class com/hbm/render/anim/BusAnimationSequence$Dimension
 GL54 class com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase
 GL54 class com/hbm/render/item/weapon/sedna/RestBody
 GL54 class com/hbm/render/loader/HFRWavefrontObject
@@ -663,20 +664,29 @@ GL54 field com/hbm/items/weapon/sedna/factory/LegoClient HUD_COMPONENT_AMMO Lcom
 GL54 field com/hbm/items/weapon/sedna/factory/LegoClient HUD_COMPONENT_DURABILITY Lcom/hbm/items/weapon/sedna/hud/HUDComponentDurabilityBar;
 GL54 field com/hbm/items/weapon/sedna/factory/XFactory40mm LAMBDA_SMOKE Ljava/util/function/BiConsumer;
 GL54 field com/hbm/items/weapon/sedna/factory/XFactory9mm p9_sp Lcom/hbm/items/weapon/sedna/BulletConfig;
+GL54 field com/hbm/main/ResourceManager casings_tex Lnet/minecraft/resources/Identifier;
+GL54 field com/hbm/main/ResourceManager congolake Lcom/hbm/render/loader/HFRWavefrontObject;
 GL54 field com/hbm/particle/SpentCasing$CasingType STRAIGHT Lcom/hbm/particle/SpentCasing$CasingType;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation JAMMED Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD_END Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/BusAnimationKeyframe$IType LINEAR Lcom/hbm/render/anim/BusAnimationKeyframe$IType;
 GL54 field com/hbm/render/anim/BusAnimationKeyframe$IType SIN_DOWN Lcom/hbm/render/anim/BusAnimationKeyframe$IType;
 GL54 field com/hbm/render/anim/BusAnimationSequence$Dimension RX Lcom/hbm/render/anim/BusAnimationSequence$Dimension;
+GL54 field com/hbm/render/anim/BusAnimationSequence$Dimension RY Lcom/hbm/render/anim/BusAnimationSequence$Dimension;
+GL54 field com/hbm/render/anim/BusAnimationSequence$Dimension RZ Lcom/hbm/render/anim/BusAnimationSequence$Dimension;
+GL54 field com/hbm/render/anim/BusAnimationSequence$Dimension TX Lcom/hbm/render/anim/BusAnimationSequence$Dimension;
 GL54 field com/hbm/render/anim/BusAnimationSequence$Dimension TY Lcom/hbm/render/anim/BusAnimationSequence$Dimension;
 GL54 field com/hbm/render/anim/BusAnimationSequence$Dimension TZ Lcom/hbm/render/anim/BusAnimationSequence$Dimension;
+GL54 field com/hbm/render/anim/HbmAnimations$Animation startMillis J
 GL54 field com/hbm/render/loader/GroupObject name Ljava/lang/String;
 GL54 field com/hbm/render/loader/HFRWavefrontObject groups [Lcom/hbm/render/loader/GroupObject;
 GL54 field com/hbm/sound/ModSounds GUN_CONGO_FIRE Lcom/hbm/registration/RegistryHandle;
-GL54 field com/hbm/sound/ModSounds GUN_GRENADE_RELOAD Lcom/hbm/registration/RegistryHandle;
+GL54 field com/hbm/sound/ModSounds GUN_MAG_INSERT Lcom/hbm/registration/RegistryHandle;
+GL54 field com/hbm/sound/ModSounds GUN_MAG_REMOVE Lcom/hbm/registration/RegistryHandle;
+GL54 field com/hbm/sound/ModSounds GUN_RIFLE_COCK Lcom/hbm/registration/RegistryHandle;
 GL54 field com/hbm/util/DamageClass PHYSICAL Lcom/hbm/util/DamageClass;
 GL54 method com/hbm/blockentity/machine/BlockEntityMachineAmmoPress getBlockPos ()Lnet/minecraft/core/BlockPos;
 GL54 method com/hbm/blockentity/machine/BlockEntityMachineAmmoPress getItem (I)Lnet/minecraft/world/item/ItemStack;
@@ -743,6 +753,7 @@ GL54 method com/hbm/items/weapon/sedna/Receiver reload (IIIII)Lcom/hbm/items/wea
 GL54 method com/hbm/items/weapon/sedna/Receiver setupStandardFire ()Lcom/hbm/items/weapon/sedna/Receiver;
 GL54 method com/hbm/items/weapon/sedna/Receiver sound (Ljava/util/function/Supplier;FF)Lcom/hbm/items/weapon/sedna/Receiver;
 GL54 method com/hbm/items/weapon/sedna/factory/Lego standardExplode (Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/HitResult;F)V
+GL54 method com/hbm/items/weapon/sedna/mags/IMagazine getAmountBeforeReload (Lnet/minecraft/world/item/ItemStack;)I
 GL54 method com/hbm/items/weapon/sedna/mags/IMagazine getCasing (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/particle/SpentCasing;
 GL54 method com/hbm/items/weapon/sedna/mags/IMagazine shouldUseUpTrenchie (Lnet/minecraft/world/Container;)Z
 GL54 method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase <init> (II)V
@@ -768,9 +779,12 @@ GL54 method com/hbm/render/anim/AnimationLoader load (Lnet/minecraft/resources/I
 GL54 method com/hbm/render/anim/BusAnimation <init> ()V
 GL54 method com/hbm/render/anim/BusAnimation addBus (Ljava/lang/String;Lcom/hbm/render/anim/BusAnimationSequence;)Lcom/hbm/render/anim/BusAnimation;
 GL54 method com/hbm/render/anim/BusAnimationKeyframe <init> (DILcom/hbm/render/anim/BusAnimationKeyframe$IType;)V
+GL54 method com/hbm/render/anim/BusAnimationKeyframe$IType valueOf (Ljava/lang/String;)Lcom/hbm/render/anim/BusAnimationKeyframe$IType;
 GL54 method com/hbm/render/anim/BusAnimationSequence <init> ()V
 GL54 method com/hbm/render/anim/BusAnimationSequence addKeyframe (Lcom/hbm/render/anim/BusAnimationSequence$Dimension;Lcom/hbm/render/anim/BusAnimationKeyframe;)Lcom/hbm/render/anim/BusAnimationSequence;
 GL54 method com/hbm/render/anim/HbmAnimations applyRelevantTransformation (Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/lang/String;)V
+GL54 method com/hbm/render/anim/HbmAnimations getGunAnimation (I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+GL54 method com/hbm/render/anim/HbmAnimations getRelevantAnim (I)Lcom/hbm/render/anim/HbmAnimations$Animation;
 GL54 method com/hbm/render/anim/HbmAnimations getRelevantTransformation (Ljava/lang/String;)[D
 GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase <init> ()V
 GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase register (Ljava/util/function/Supplier;Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;)V
@@ -779,6 +793,7 @@ GL54 method com/hbm/render/item/weapon/sedna/RestBody part (Lorg/joml/Matrix4fc;
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
 GL54 method com/hbm/render/util/Vertices emit (Lcom/mojang/blaze3d/vertex/VertexConsumer;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;FFFIFFIFFF)V
 GL54 method com/hbm/sound/EntitySounds play (Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
+GL54 method com/hbm/util/GameTime now ()J
 GUN_MECHANISMS class com/hbm/inventory/material/NTMMaterial
 GUN_MECHANISMS field com/hbm/inventory/material/MaterialShapes MECHANISM Lcom/hbm/inventory/material/MaterialShapes;
 GUN_MECHANISMS field com/hbm/inventory/material/Mats MAT_DESH Lcom/hbm/inventory/material/NTMMaterial;

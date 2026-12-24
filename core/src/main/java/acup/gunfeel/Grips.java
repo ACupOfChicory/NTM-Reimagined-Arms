@@ -36,7 +36,10 @@ public final class Grips {
     // A better make of a gun (Mister Topaz is the flamethrower a tier up) takes every setting of that gun, the jar's
     // and the player's, its variants' ("-HeatShield") too, where it has none of its own; what is set on it is its own
     // and written under it. Unlike sameAs, the other gun stays as it is when this one is changed.
-    private static final Map<String, String> INHERITS = Map.of("hbm:gun_flamer_topaz", "hbm:gun_flamer");
+    // The last three are guns of the 1.21.1 NTM only, each the other gun's model in another skin.
+    private static final Map<String, String> INHERITS = Map.of("hbm:gun_flamer_topaz", "hbm:gun_flamer",
+            "hbm:gun_henry_counter", "hbm:gun_henry", "hbm:gun_minigun_hell", "hbm:gun_minigun",
+            "hbm:gun_missile_launcher_laser", "hbm:gun_missile_launcher");
     // the keys VALUES has from INHERITS, not the gun's own
     private static final Set<String> INHERITED = new HashSet<>();
     private static Path file;

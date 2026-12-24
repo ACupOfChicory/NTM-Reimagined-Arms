@@ -2,8 +2,8 @@ package acup.gunfeel;
 
 import java.util.function.LongSupplier;
 
-// The mod's clock for what moves with time on screen and for its own waits: recoil, tracers' muzzle and holes' life,
-// menus, the editor, short timeouts. Real time (System.nanoTime) unless something sets another source: a trace runs it
+// The mod's clock for what moves with time on screen and for its own waits: recoil, the walk's and the run's
+// weights and the gun at a wall, tracers' muzzle and holes' life, menus, the editor, short timeouts. Real time (System.nanoTime) unless something sets another source: a trace runs it
 // from the game's ticks (Trace), a test by hand, so two runs see the same times.
 // System.nanoTime stays where the mod measures what its work costs (Perf, "took N ms" in the logs) and where it paces
 // re-reading its files; neither changes what is drawn or decided.
