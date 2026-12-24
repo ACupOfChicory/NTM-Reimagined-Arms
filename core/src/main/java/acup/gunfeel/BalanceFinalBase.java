@@ -605,6 +605,9 @@ public class BalanceFinalBase {
         // a player's shot of no pair (a launcher's submunition, another game's gun) keeps X908's machine
         if (!reads.mobShooter(source)) return false;
         String id = pairOf(reads.direct(source));
+        // a flamer pair's burning a mob lit (FlamerHits.burn) has no projectile to know the pair by: its amount is the
+        // scheme's with the set's armour in it, vanilla's points must not be met on top
+        if (id == null && FlamerScheme.burningNow()) return false;
         if (id == null) id = reads.vnt() && !BalanceArmorBase.CAT_EXPLOSION.equals(cat) ? blastPair(source, reads) : null;
         if (id == null) return true;
         State s = state();
