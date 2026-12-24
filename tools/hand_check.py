@@ -70,7 +70,7 @@ LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.2, '
           'grow': 1.15, 'shrink': 0.86, 'view': 0.25, 'sight': 0, 'off': 0, 'through': 0, 'cut': 0}
 
 # the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
-HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
+HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'double', 'spray', 'adsspray', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
 # and those in which the trigger is pulled, aimed or on an empty gun, in the scenario work: in a fight as the shots above
 FIRED = {'aimshot', 'dry', 'aimdry'}
 
@@ -90,7 +90,8 @@ REST = 0.142
 HOOK_SPEED = 0.06
 
 # their hands were accepted by eye before these limits were set from them
-ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy'}
+# (The Heretic has the Sexy's settings by sameAs, so its hands go the same way.)
+ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy', 'hbm:gun_autoshotgun_heretic'}
 
 # a gun in each hand: the mod draws no arms on them
 PAIRS = {'hbm:gun_aberrator_eott', 'hbm:gun_light_revolver_dani', 'hbm:gun_maresleg_akimbo', 'hbm:gun_minigun_dual',

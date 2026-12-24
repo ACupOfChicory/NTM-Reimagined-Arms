@@ -671,6 +671,7 @@ neoForge {
             // -PscenarioGuns=<id,...> or all
             providers.gradleProperty("scenario").orNull?.let { systemProperty("ntmgunfeel.scenario", it) }
             providers.gradleProperty("scenarioGuns").orNull?.let { systemProperty("ntmgunfeel.scenarioGuns", it) }
+            providers.gradleProperty("scenarioSkin").orNull?.let { systemProperty("ntmgunfeel.scenarioSkin", it) }
             providers.gradleProperty("scenarioArmor").orNull?.let { systemProperty("ntmgunfeel.scenarioArmor", it) }
         }
     }
