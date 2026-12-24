@@ -22,7 +22,7 @@ import net.minecraft.world.level.GameType;
 // server's packet (HbmAnimationPayload.handleSedna, which also runs the gun's recoil); the mod draws arms, kick and
 // camera as in a game. Only the client's lines while a part plays go into the trace, with the time since the part
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
-//   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace)
+//   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace); draws: the guns taken by the slot (DrawScenario)
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game
 //   -Dntmgunfeel.scenarioArmor=<set>[:off][:short] the armour stand (ArmLayers, PowerArmor): the player in a set
 //                                         (none; vanilla: dyed leather, a gold trim, a glint; hazmat; trench: NTM's
@@ -66,6 +66,10 @@ final class TraceScenario {
                 if (item.isPresent() && item.get().value() instanceof ItemGunBaseNT) guns.add(item.get().value());
                 else ClientSmoke.check(false, "сценарий: нет пушки " + id);
             }
+        }
+        if (NAME.equals("draws")) {
+            DrawScenario.start(guns);
+            return;
         }
         // in the run's own settings file: the values are applied again with each gun
         try {
@@ -122,6 +126,10 @@ final class TraceScenario {
     }
 
     static void frame() {
+        if (NAME.equals("draws")) {
+            DrawScenario.frame();
+            return;
+        }
         if (done) return;
         Minecraft mc = Minecraft.getInstance();
         var player = mc.player;
