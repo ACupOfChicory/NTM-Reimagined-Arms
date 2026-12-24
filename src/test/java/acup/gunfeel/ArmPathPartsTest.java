@@ -21,8 +21,9 @@ class ArmPathPartsTest {
     // the gun's model (assets/hbm/models/weapons/<name>.hbm_mesh) its paths are on, "+" the second one it is drawn with
     private static final Map<String, String> MESH = Map.ofEntries(
             Map.entry("hbm:gun_am180", "am180"), Map.entry("hbm:gun_amat", "amat"), Map.entry("hbm:gun_autoshotgun_sexy", "sexy"),
-            Map.entry("hbm:gun_fatman", "fatman"), Map.entry("hbm:gun_flamer", "flamethrower"),
-            Map.entry("hbm:gun_flaregun", "flaregun"),
+            Map.entry("hbm:gun_charge_thrower", "charge_thrower"), Map.entry("hbm:gun_fatman", "fatman"),
+            Map.entry("hbm:gun_flamer", "flamethrower"), Map.entry("hbm:gun_flamer_daybreaker", "flamethrower"),
+            Map.entry("hbm:gun_flaregun", "flaregun"), Map.entry("hbm:gun_folly", "folly"),
             Map.entry("hbm:gun_g3", "g3"), Map.entry("hbm:gun_greasegun", "greasegun"),
             Map.entry("hbm:gun_heavy_revolver", "lilmac"), Map.entry("hbm:gun_lasrifle", "lasrifle"), Map.entry("hbm:gun_light_revolver", "bio_revolver"),
             Map.entry("hbm:gun_maresleg", "maresleg"), Map.entry("hbm:gun_missile_launcher", "missile_launcher"),
