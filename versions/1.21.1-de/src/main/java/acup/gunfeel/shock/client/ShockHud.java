@@ -17,6 +17,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 
+import acup.gunfeel.BlendCover;
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.RenderPort1211;
 import acup.gunfeel.mixin.mc.GuiLayerManagerAccess;
@@ -38,9 +39,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * themselves (MixinShockHud: Gui.render's GuiLayerManager.render) draw into a texture of the screen's size, cleared to
  * nothing, which is then laid over the frame through the root's {@code shock_glitch.fsh}; the layers not glitched (the
  * chat, the subtitles, the camera's overlays, the sleep's dark, the mod's own over them) are drawn after it, over it,
- * as the root's GUI draws them after it. What mods draw at RenderGuiEvent goes into the texture, as the root's.
- * Unlike the root's: the GUI's default blend keeps the last alpha drawn instead of adding the cover up, so a
- * translucent element over another lets a little of the frame through the glitched HUD.
+ * as the root's GUI draws them after it. What mods draw at RenderGuiEvent goes into the texture, as the root's. While
+ * they draw into it the default blend adds the cover up in its alpha ({@link BlendCover}), as 26.2's does.
  */
 public final class ShockHud {
     private ShockHud() {
@@ -88,11 +88,13 @@ public final class ShockHud {
             graphics.flush();
             into(main);
             into = true;
+            BlendCover.set(true);
             // GuiLayerManager.render, the HUD's own layers (and what mods draw at its events) into the texture
             if (NeoForge.EVENT_BUS.post(new RenderGuiEvent.Pre(graphics, delta)).isCanceled()) return;
             draw(all, graphics, delta, false);
             NeoForge.EVENT_BUS.post(new RenderGuiEvent.Post(graphics, delta));
             graphics.flush();
+            BlendCover.set(false);
             main.bindWrite(false);
             into = false;
             lay(main, s);
@@ -102,7 +104,10 @@ public final class ShockHud {
             GunFeel.LOGGER.error("The shock's HUD glitch failed; the HUD is drawn as ever from now on", e);
             return;
         } finally {
-            if (into) main.bindWrite(false);
+            if (into) {
+                BlendCover.set(false);
+                main.bindWrite(false);
+            }
         }
         draw(all, graphics, delta, true);
     }
