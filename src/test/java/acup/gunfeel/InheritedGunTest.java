@@ -35,13 +35,16 @@ class InheritedGunTest {
             assertNull(Grips.gunValue(DAYBREAKER, "kickPitch"), "the Daybreaker takes nothing");
 
             // Topaz's own key wins and is written under Topaz; the flamethrower stays as it is
+            String flamerCamera = Grips.gunValue(FLAMER, "cameraScale");
+            assertNotEquals("0.55", flamerCamera);
             Grips.put(TOPAZ, "cameraScale", "0.55", false);
+            assertEquals("0.55", Grips.gunValue(TOPAZ, "cameraScale"));
             Grips.put(TOPAZ, "kickPitch", "2,0.03,0.04,0,0,0", false);
             assertEquals("2,0.03,0.04,0,0,0", Grips.gunValue(TOPAZ, "kickPitch"));
             assertEquals("2,0.03,0.04,0,0,0", Grips.own(TOPAZ, "kickPitch"));
             assertFalse(Grips.inherited(TOPAZ, "kickPitch"));
             assertEquals("0.1,0.03,0.04,0,0,0", Grips.gunValue(FLAMER, "kickPitch"));
-            assertNull(Grips.gunValue(FLAMER, "cameraScale"));
+            assertEquals(flamerCamera, Grips.gunValue(FLAMER, "cameraScale"));
 
             // the flamethrower changed: Topaz follows where it has nothing of its own
             Grips.put(FLAMER, "armRollLeft", "12", false);
