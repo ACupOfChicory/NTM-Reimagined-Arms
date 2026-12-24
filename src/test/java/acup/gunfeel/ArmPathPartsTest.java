@@ -24,8 +24,10 @@ class ArmPathPartsTest {
             Map.entry("hbm:gun_fatman", "fatman"), Map.entry("hbm:gun_flamer", "flamethrower"),
             Map.entry("hbm:gun_flaregun", "flaregun"),
             Map.entry("hbm:gun_g3", "g3"), Map.entry("hbm:gun_greasegun", "greasegun"),
+            Map.entry("hbm:gun_hangman", "hangman"),
             Map.entry("hbm:gun_heavy_revolver", "lilmac"), Map.entry("hbm:gun_lasrifle", "lasrifle"), Map.entry("hbm:gun_light_revolver", "bio_revolver"),
             Map.entry("hbm:gun_maresleg", "maresleg"), Map.entry("hbm:gun_missile_launcher", "missile_launcher"),
+            Map.entry("hbm:gun_mk108", "mk108"),
             Map.entry("hbm:gun_panzerschreck", "panzerschreck"), Map.entry("hbm:gun_pepperbox", "pepperbox"),
             Map.entry("hbm:gun_quadro", "quadro"), Map.entry("hbm:gun_star_f", "star_f"),
             Map.entry("hbm:gun_stinger", "stinger+panzerschreck"), Map.entry("hbm:gun_uzi", "uzi"));
