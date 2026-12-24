@@ -408,6 +408,7 @@ public final class BulletCheck {
         modelHits();
         richterBulletSpeed();
         ricochets();
+        panes();
         blastSight(server);
         worldNumbers(server);
         selectorsAsBefore();
@@ -570,23 +571,93 @@ public final class BulletCheck {
 
     // ---- NTM's standard ricochet and ours (Ricochet, core): a bullet grazing a floor at half its ricochetAngle bounces
     // off cobblestone and flies on up (stone is "through" in this stand's rules); off dirt (the rules: "ricochet $soil
-    // ... no") it stops on it instead
+    // ... no") it stops on it instead. The floor is longer than the bullet's ticks here: on a short one a bullet sent on
+    // into the floor (NTM's tick, BulletRest) came out past its end and passed for a bounced one
+    private static final int FLOOR = 44;
+
     private static void ricochets() {
         lines.add("     ricochet: round " + round.id + ", ricochetAngle " + round.ricochetAngle + ", maxRicochetCount " + round.maxRicochetCount);
+        double rad = Math.toRadians(round.ricochetAngle * 0.5F), speed = round.velocity * ReaimTimes.number("bulletSpeed", 1.6F);
         for (String floor : new String[] {"minecraft:cobblestone", "minecraft:dirt"}) {
             BlockPos at = ownLane(0);
-            for (int i = -1; i < 8; i++) level.setBlock(at.south(i), state(floor), Block.UPDATE_CLIENTS);
-            double rad = Math.toRadians(round.ricochetAngle * 0.5F);
-            EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
-            b.setPos(at.getX() + .5, at.getY() + 1 + 0.05, at.getZ() + .2);
-            b.setThrowableHeading(0, -Math.sin(rad), Math.cos(rad), round.velocity, 0F);
-            // below 1 it pierces nothing (Pierce): the block holds it and NTM's onImpact takes it, to bounce or stop
-            b.damage = 0.5F;
-            for (int i = 0; i < 3 && !b.isRemoved(); i++) b.tick();
-            // where it stopped is not asked: NTM puts the bullet at its tick's end after onImpact
+            for (int i = -1; i < FLOOR; i++) level.setBlock(at.south(i), state(floor), Block.UPDATE_CLIENTS);
+            EntityBulletBaseMK4 b = grazing(at, rad);
+            double off = 0;
+            for (int i = 1; i <= 2 && !b.isRemoved(); i++) {
+                b.tick();
+                // the mirrored way, as the tracer flies it
+                if (!b.isRemoved()) off = Math.max(off, Math.abs(b.getY() - at.getY() - 1 - Math.abs(0.05 - i * speed * Math.sin(rad))));
+            }
             String got = b.isRemoved() ? "stopped" : b.getDeltaMovement().y > 0 ? "bounced up" : "flies on down";
             check("ricochet: a grazing round off " + floor, floor.equals("minecraft:cobblestone") ? "bounced up" : "stopped", got);
-            for (int i = -1; i < 8; i++) level.setBlock(at.south(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (floor.equals("minecraft:cobblestone")) {
+                check("ricochet: it is where its tracer is after each tick (off by " + off + ")", true, off < 1e-3);
+                b.discard();
+                // a turret's bullet: the server alone decides
+                for (int far : new int[] {3, 10, 24}) {
+                    var z = still(net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
+                            at.getX() + .5, at.getY() + 1, at.getZ() + far + .5);
+                    float before = z.getHealth();
+                    b = grazing(at, rad);
+                    b.damage = 0.9F;
+                    for (int i = 0; i < 3 && !b.isRemoved(); i++) b.tick();
+                    check("ricochet: a zombie " + far + " blocks after the bounce is hurt", true, z.getHealth() < before);
+                    z.discard();
+                    b.discard();
+                }
+            }
+            for (int i = -1; i < FLOOR; i++) level.setBlock(at.south(i), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    // a bullet just over the floor at `at`, `rad` down along +z, at the speed a gun gives it. Below 1 of damage it pierces
+    // nothing (Pierce): the block holds it and NTM's onImpact takes it, to bounce or stop
+    private static EntityBulletBaseMK4 grazing(BlockPos at, double rad) {
+        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
+        b.setPos(at.getX() + .5, at.getY() + 1 + 0.05, at.getZ() + .2);
+        b.setThrowableHeading(0, -Math.sin(rad), Math.cos(rad), 1F, 0F);
+        b.damage = 0.5F;
+        return b;
+    }
+
+    private static <T extends net.minecraft.world.entity.Mob> T still(T mob, double x, double y, double z) {
+        mob.setPos(x, y, z);
+        mob.setNoAi(true);
+        mob.setNoGravity(true);
+        level.addFreshEntity(mob);
+        return mob;
+    }
+
+    // ---- a pane that breaks under a bullet it held ("pass", reinforced glass): the bullet flies on from it and meets
+    // what stands 3 blocks behind, a wall or a zombie (BulletRest)
+    private static void panes() {
+        String pane = "hbm:reinforced_glass";
+        for (boolean wall : new boolean[] {true, false}) {
+            BlockPos at = ownLane(8), behind = at.south(3);
+            level.setBlock(at.above(), state(pane), Block.UPDATE_CLIENTS);
+            net.minecraft.world.entity.LivingEntity z = null;
+            if (wall) level.setBlock(behind.above(), state("hbm:concrete_smooth"), Block.UPDATE_CLIENTS);
+            else z = still(net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
+                    behind.getX() + .5, behind.getY(), behind.getZ() + .5);
+            float before = z == null ? 0 : z.getHealth();
+            EntityBulletBaseMK4 b = null;
+            int shots = 0;
+            while (shots < 80 && after(at.above()).equals(pane)) {
+                shots++;
+                b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
+                b.setPos(at.getX() + .5, at.getY() + 1.2, at.getZ() - 2.5);
+                b.setThrowableHeading(0, 0, 1, 1F, 0F);
+                b.damage = 10F;
+                for (int i = 0; i < 3 && !b.isRemoved(); i++) b.tick();
+            }
+            check("pane: broken by the bullets it held (" + shots + ")", true, shots > 1 && !after(at.above()).equals(pane));
+            if (wall) check("pane: the bullet that broke it stops at the wall behind (z " + (b.getZ() - behind.getZ()) + ")", true,
+                    b.isRemoved() && Math.abs(b.getZ() - behind.getZ()) < 1e-3);
+            else check("pane: the bullet that broke it hurts the zombie behind", true, z.getHealth() < before);
+            b.discard();
+            if (z != null) z.discard();
+            level.setBlock(at.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(behind.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

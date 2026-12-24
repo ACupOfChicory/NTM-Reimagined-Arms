@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: a bullet that ricochets, or breaks the reinforced glass it hits and flies
+  on, now goes where its tracer goes. For the rest of that tick it used to fly on
+  the old way, up to 16 blocks: into the floor it had bounced off, or past the
+  walls and mobs right behind the glass. Turret and mob bullets hurt whoever is
+  in the way after a bounce.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

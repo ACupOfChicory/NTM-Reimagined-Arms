@@ -147,6 +147,17 @@ public final class Tracers {
             }
         }
 
+        // the same bullet going on from a block its piece had stopped at, by the server's word
+        Shot(Shot from, Vec3 start, double born, long lifeTicks, BulletStopPayload.On on) {
+            super(from, TracerFlight.speed(on.v().x, on.v().y, on.v().z), born, lifeTicks, on.damage(), on.ricochets(), on.through());
+            this.config = from.config;
+            this.start = start;
+            this.v = on.v();
+            this.drawn = from.drawn;
+            this.dark = from.dark;
+            this.light = from.light;
+        }
+
         // where the bullet is after t ticks (as the server moves it), plus the muzzle offset fading out
         Vec3 at(double t) {
             if (stopPoint != null && t >= confirmedEnd - 1e-8) return stopPoint;
@@ -257,7 +268,8 @@ public final class Tracers {
     private static final TracerShots<ClientLevel, Shot, Vec3, Pending> SHOTS = new TracerShots<>(new ShotsStaff(), QUEUE);
 
     public static void stop(BulletStopPayload packet) {
-        SHOTS.stop(packet.shot(), packet.age(), packet.point());
+        if (packet.on() == null) SHOTS.stop(packet.shot(), packet.age(), packet.point());
+        else if (Double.isFinite(packet.on().v().lengthSqr())) SHOTS.goOn(packet.shot(), packet.age(), packet.point(), packet.on());
     }
 
     // the frame's ribbons, camera and pixel while SHOTS.frame asks for ribbons (the render thread's)
@@ -311,6 +323,7 @@ public final class Tracers {
         public boolean tracers() { return Config.tracers; }
         public void ribbon(Shot s, double head, double tail) { s.ribbon(frameStreaks, head, tail, frameCam, framePixel); }
         public void strike(Shot s) { Tracers.strike(s); }
+        public Shot goesOn(Shot piece, Vec3 point, double born, long left, Object on) { return new Shot(piece, point, born, left, (BulletStopPayload.On) on); }
     }
 
     private static final class QueueStaff implements HoleQueue.Staff<ClientLevel, Pending, FragHit> {

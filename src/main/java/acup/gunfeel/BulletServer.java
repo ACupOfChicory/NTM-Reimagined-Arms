@@ -121,6 +121,7 @@ public final class BulletServer {
         java.util.function.Consumer<BlockHitResult> through = hit -> passed(bullet, hit);
         PierceSteps steps = PierceSteps.of(bullet);
         steps.start(from);
+        steps.through(paid);
         // an explosive bullet goes off on the first block it meets, never pierces. A mob's laser shot goes through glass
         // (BeamLasers)
         if (bullet.config != null && bullet.config.onImpact != null)

@@ -15,6 +15,7 @@
     "MixinBeamTauon",
     "MixinBeamTesla",
     "MixinBeamTurretSight",
+    "MixinBulletRest",
     "MixinBulletServer",
     "MixinDuplexShot",
     "MixinFritzArc",
