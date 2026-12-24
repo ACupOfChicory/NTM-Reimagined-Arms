@@ -29,6 +29,9 @@
   ground above or below it is poisoned already, and poisons again ground that an
   admin cured with `/fillbiome`. Before, each spot could turn once until the server
   restarted.
+- Fixed: a floor of farmland, dirt path, soul sand or mud holds gas and smoke now;
+  they used to sink straight through it into the room below. Mustard on such a floor
+  harms the one who stands there as on any other.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

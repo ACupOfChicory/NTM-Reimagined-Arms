@@ -183,7 +183,7 @@ public class GasServerBase {
 
     /** The floor's contamination under this one's feet, 0 in the air. */
     private static float underfoot(GasFloor floor, GasBodies port, Body e) {
-        return e.onGround() ? floor.at(port.floorKey(e)) : 0F;
+        return e.onGround() ? floor.under(port.floorKey(e), e.y()) : 0F;
     }
 
     private static void clear(GasBodies port, Body e) {

@@ -1,6 +1,10 @@
 {
   "values": [
     {"id": "#c:glass_panes", "required": false},
-    "#minecraft:walls"
+    "#minecraft:walls",
+    "minecraft:farmland",
+    "minecraft:dirt_path",
+    "minecraft:soul_sand",
+    "minecraft:mud"
   ]
 }

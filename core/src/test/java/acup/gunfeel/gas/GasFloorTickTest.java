@@ -160,4 +160,32 @@ class GasFloorTickTest {
         floor.dry(3600);
         assertTrue(floor.boxes().isEmpty());
     }
+
+    // farmland, a path (15/16 high), soul sand and mud (14/16) hold the gas as a full block does, the mustard lies in the
+    // cell above, and the feet on them are in the block's own cell
+    @Test
+    void theFloorIsUnderFeetALittleBelowItsCell() {
+        for (float down : new float[] {0F, 1 / 16F, 2 / 16F}) assertTrue(onFloorLowerBy(down) > 0.2F, "feet " + down + " down");
+        // half a block down or a whole one, nothing of the floor's is underfoot
+        for (float down : new float[] {0.5F, 1F, 1 + 1 / 16F}) assertEquals(0F, onFloorLowerBy(down), "feet " + down + " down");
+    }
+
+    private static float onFloorLowerBy(float down) {
+        Object level = new Object();
+        Mob m = new Mob(100);
+        Game g = game(level, m);
+        Port p = new Port(g);
+        floorOf(g, p, level);
+        onFloor(m.f, 0, 0);
+        m.f.y -= down;
+        ticks(g, p, 20, level);
+        GasServerBase.forget(level);
+        return mustard(m);
+    }
+
+    @Test
+    void theCellAboveIsTheOneOfItsKey() {
+        for (int x : new int[] {0, -1, 1000, -33554432}) for (int z : new int[] {0, -1, -2000, 33554431}) for (int y : new int[] {-64, -2, -1, 0, 1, 319, 2046})
+            assertEquals(GasFloor.key(x, y + 1, z), GasFloor.above(GasFloor.key(x, y, z)), x + " " + y + " " + z);
+    }
 }

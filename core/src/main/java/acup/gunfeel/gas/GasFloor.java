@@ -53,6 +53,24 @@ public final class GasFloor {
         return g == null ? 0F : g;
     }
 
+    // feet at least this far up a block's cell stand on it as on a full one: farmland and a path are 15/16 high, soul
+    // sand and mud 14/16. (Half a block is no floor of a cell: the mustard on a slab lies in the slab's own)
+    private static final double NEARLY_FULL = 0.8;
+
+    /**
+     * What is under feet at the height {@code y}, in {@code cell}. The blocks a little lower than full hold the gas as
+     * full ones do, so the mustard lies in the cell over them, while the feet on them are in theirs.
+     */
+    public float under(long cell, double y) {
+        float g = at(cell);
+        return g > 0F || y - Math.floor(y) < NEARLY_FULL ? g : at(above(cell));
+    }
+
+    /** The key of the cell over a cell. */
+    static long above(long cell) {
+        return key(PosLong.blockX(cell), PosLong.blockY(cell) + 1, PosLong.blockZ(cell));
+    }
+
     public int size() {
         return cells.size();
     }
