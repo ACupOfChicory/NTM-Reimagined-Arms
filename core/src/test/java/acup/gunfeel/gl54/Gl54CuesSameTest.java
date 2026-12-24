@@ -10,9 +10,10 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
 // 26.2's GL-54 decisions as they were (main b297018, word for word on stand-ins of NTM's animation cue and gun state):
-// Gl54Orchestra's flash, case and reload sound at a tick of the animation and the case's place hip-fired or aimed,
+// Gl54Orchestra's flash and case at a tick of the animation and the case's place hip-fired or aimed,
 // Gl54Gun.reloadFrac's phase, GrenadeMagazine's HUD line, the wheel's choice and the server's check of its contents;
 // against core's Gl54Casing.cues and eyeOffset(aiming), Gl54Hud.phase, GunMag.hudText and swapsFor, MagLogic.selectable.
+// The one sound the reload began with is three now (Gl54Reload): their ticks are written out here.
 class Gl54CuesSameTest {
     enum GunAnimation { RELOAD, RELOAD_END, CYCLE, CYCLE_DRY, EQUIP, INSPECT, JAMMED }
 
@@ -22,16 +23,16 @@ class Gl54CuesSameTest {
         static final double[] HIP_ORIGIN = {1.625, -1.76, -0.72}, HIP_SCALE = {0.5, 0.5, 0.5};
         static final double[] AIM_ORIGIN = {1.125, -0.7496, 0.0}, AIM_SCALE = {0.5, 0.3451, 0.3451};
 
-        // the orchestra's calls in order: F flash, E case, R reload sound
-        static String orchestra(GunAnimation type, int timer, Gl54Casing casing) {
+        // the orchestra's calls in order: F flash, E case; the reload's sounds: O magazine out, I in, H handle
+        static String orchestra(GunAnimation type, boolean wasEmpty, int timer, Gl54Casing casing) {
             StringBuilder log = new StringBuilder();
             if (type == GunAnimation.CYCLE) {
                 if (timer == 0) log.append('F');
                 if (casing.present() && timer == casing.tick()) log.append('E');
             }
-            if (type == GunAnimation.RELOAD && timer == 0) {
-                log.append('R');
-            }
+            if (type == GunAnimation.RELOAD && timer == 5) log.append('O');
+            if (type == GunAnimation.RELOAD && timer == 21) log.append('I');
+            if ((type == GunAnimation.RELOAD_END || type == GunAnimation.JAMMED) && wasEmpty && timer == 8) log.append('H');
             return log.toString();
         }
 
@@ -58,12 +59,15 @@ class Gl54CuesSameTest {
         }
     }
 
-    static String now(GunAnimation type, int timer, Gl54Casing casing) {
-        int cues = Gl54Casing.cues(type == GunAnimation.CYCLE, type == GunAnimation.RELOAD, timer, casing.present(), casing.tick());
+    static String now(GunAnimation type, boolean wasEmpty, int timer, Gl54Casing casing) {
+        boolean end = type == GunAnimation.RELOAD_END || type == GunAnimation.JAMMED;
+        int cues = Gl54Casing.cues(type == GunAnimation.CYCLE, type == GunAnimation.RELOAD, end && wasEmpty, timer, casing.present(), casing.tick());
         StringBuilder log = new StringBuilder();
         if ((cues & Gl54Casing.CUE_FLASH) != 0) log.append('F');
         if ((cues & Gl54Casing.CUE_EJECT) != 0) log.append('E');
-        if ((cues & Gl54Casing.CUE_RELOAD) != 0) log.append('R');
+        if ((cues & Gl54Casing.CUE_MAG_OUT) != 0) log.append('O');
+        if ((cues & Gl54Casing.CUE_MAG_IN) != 0) log.append('I');
+        if ((cues & Gl54Casing.CUE_HANDLE) != 0) log.append('H');
         return log.toString();
     }
 
@@ -86,11 +90,12 @@ class Gl54CuesSameTest {
             for (int tick = -1; tick <= 12; tick++) {
                 Gl54Casing c = casing(present, tick, r);
                 for (GunAnimation type : GunAnimation.values())
-                    for (int timer = -2; timer <= 15; timer++) {
-                        String old = Old.orchestra(type, timer, c);
-                        assertEquals(old, now(type, timer, c), type + " " + timer + " " + present + " " + tick);
-                        if (!old.isEmpty()) asked++;
-                    }
+                    for (boolean wasEmpty : new boolean[] {false, true})
+                        for (int timer = -2; timer <= 30; timer++) {
+                            String old = Old.orchestra(type, wasEmpty, timer, c);
+                            assertEquals(old, now(type, wasEmpty, timer, c), type + " " + wasEmpty + " " + timer + " " + present + " " + tick);
+                            if (!old.isEmpty()) asked++;
+                        }
                 for (boolean aiming : new boolean[] {false, true})
                     assertArrayEquals(Old.at(c, aiming), c.eyeOffset(aiming), 0.0, present + " " + tick + " " + aiming);
             }

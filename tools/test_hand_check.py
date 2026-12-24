@@ -247,7 +247,7 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual((['Rocket'], 'min', 7.0, 'real'), sizes['hbm:gun_stinger'])
         self.assertLessEqual({s[3] for s in sizes.values()}, {'real', 'estimate', 'guess'})
 
-    def test_the_shoulder_end_is_printed_only(self):
+    def test_the_shoulder_end_is_seen(self):
         def seen(y, front):
             frame = h.read_trace(self.write(trace(lambda t: (1, y, 3))))[0]['hands']['right'][0]
             return h.cut_seen(frame, np.array(front, float).reshape(-1, 3, 3), 70, 16 / 9)
@@ -255,7 +255,39 @@ class HandCheckTest(unittest.TestCase):
         self.assertTrue(seen(0, []))
         self.assertFalse(seen(-1.6, []))
         self.assertFalse(seen(0, [[(-9, -9, 1), (9, -9, 1), (0, 9, 1)]]))
-        self.assertNotIn('cut', h.LIMITS)
+
+    def test_a_held_gun_shows_no_shoulder_end(self):
+        def run(at, part='idle', gun='gun_t', aim=None):
+            text = trace(lambda t: at, part='Mag>-').replace('part=reload', f'part={part}').replace('hbm:gun_t', 'hbm:' + gun)
+            args = [sys.executable, '-I', h.__file__, self.write(text), *(aim or [])]
+            r = subprocess.run(args, stdout=subprocess.PIPE, text=True)
+            return r.returncode, r.stdout
+        # the arm hangs down from the hand by 0.75; the screen's edge is 0.7 of the depth below its middle
+        inside, below = (0.1, 0.3, 1.25), (0.1, -0.4, 1.25)
+        for part in sorted(h.HELD):
+            code, out = run(inside, part)
+            self.assertEqual((1, True), (code, 'cut 100!' in out), out)
+            code, out = run(below, part)
+            self.assertEqual(0, code, out)
+        # an animation of NTM's may show it: printed, no failure
+        for part in 'reload', 'inspect', 'equip', 'reload_end', 'jammed':
+            code, out = run(inside, part)
+            self.assertEqual((0, True), (code, 'cut on screen: 0-990' in out), out)
+        # out at the side of a 16:9 screen, on a 21:9 one still
+        aside = (1.95, 0.3, 1.25)
+        self.assertEqual(1, run(aside)[0])
+        self.assertEqual(0, run(aside, aim=['--cut-aspect', '1.78'])[0])
+        self.assertEqual(0, run((2.5, 0.3, 1.25))[0])
+        # hands accepted by eye are not excused from it
+        self.assertEqual(1, run(inside, gun='gun_g3')[0])
+        self.assertEqual(0, run(inside, 'reload', gun='gun_g3')[0])
+
+    def test_the_gun_before_the_shoulder_end_hides_it(self):
+        frames = h.read_trace(self.write(trace(lambda t: (0, 0, 3))))[0]['hands']['right']
+        plate = {'Plate': np.array([[(-9, -9, 1), (9, -9, 1), (0, 9, 1)]], float)}
+        parts = {f['time']: [('Plate', True, np.eye(4))] for f in frames[:60]}
+        self.assertEqual(100, h.check_hand(frames, {}, None, h.LIMITS)['cut'][0])
+        self.assertEqual(40, h.check_hand(frames, parts, [plate], h.LIMITS)['cut'][0])
 
     def test_an_accepted_gun_is_printed_and_fails_nothing(self):
         jump = trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-')
@@ -269,9 +301,9 @@ class HandCheckTest(unittest.TestCase):
 
     def test_a_limit_of_one_hand_in_one_part(self):
         def code(gun, part, size):
-            # at rest 3 units from the eye, then so much smaller on screen
-            near = trace(lambda t: (1, 0, 3), part='Mag>-').replace('part=reload', 'part=idle')
-            far = trace(lambda t: (1, 0, 3 / size), part='Mag>-').replace('part=reload', f'part={part}')
+            # at rest 3 units from the eye, the shoulder end below the screen, then so much smaller on screen
+            near = trace(lambda t: (1, -1.7, 3), part='Mag>-').replace('part=reload', 'part=idle')
+            far = trace(lambda t: (1, -1.7, 3 / size), part='Mag>-').replace('part=reload', f'part={part}')
             path = self.write((near + far).replace('hbm:gun_t', gun).replace('right=true', 'right=false'))
             run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
             self.assertIn(f'{gun} {part} left', run.stdout)

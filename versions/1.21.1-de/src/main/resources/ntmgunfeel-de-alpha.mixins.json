@@ -8,6 +8,7 @@
     "FireLingerAccess",
     "mc.MixinPoisonTick",
     "mc.MixinGasFoodHeal",
+    "mc.MixinGasHeal",
     "mc.MixinGasPeacefulHeal",
     "mc.MixinGasRegeneration",
     "mc.MixinSmokeSight",
