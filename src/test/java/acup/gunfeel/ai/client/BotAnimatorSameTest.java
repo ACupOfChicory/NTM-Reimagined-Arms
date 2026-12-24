@@ -281,6 +281,11 @@ class BotAnimatorSameTest {
                 boolean recording = name.equals("Move") || name.equals("BotClip");
                 if (recording && recordings.get(a) == b) return;
                 Field[] af = fields(a.getClass()), bf = fields(b.getClass());
+                if (name.equals("Frame") && af.length < bf.length) {
+                    // since the old one: the legs turned from the body (Config.botStrafe), none by default
+                    assertEquals(0F, ((BotAnimatorBase.Frame) b).steer(), at + ".steer");
+                    bf = Arrays.stream(bf).filter(f -> !f.getName().equals("steer")).toArray(Field[]::new);
+                }
                 assertEquals(af.length, bf.length, at);
                 for (int i = 0; i < af.length; i++) {
                     assertEquals(af[i].getName(), bf[i].getName(), at);

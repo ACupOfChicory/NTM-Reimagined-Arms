@@ -252,8 +252,12 @@ public class BotPoserCore extends BotPoserBase {
         // each over the one before; a down or an up over the crouch's legs, after the stoop (3.: its legs are made for
         // that trunk; crouched or not, the stoop puts the hips by the same legs, the head not stepping as the crouch
         // goes)
-        float moved = 0F, twist = f.steer() * move;
-        if (twist != 0F) p.body().yRot += STEER_TRUNK * twist;
+        float moved = 0F, twist = 0F, trunk = 0F;
+        if (f.steer() != 0F) {
+            twist = f.steer() * move;
+            trunk = STEER_TRUNK * twist;
+            p.body().yRot += trunk;
+        }
         for (BotAnimatorBase.Moving mv : f.moves()) {
             moved = Math.max(moved, mv.w() * upright * mv.drop());
             if (mv.low()) continue;
@@ -271,7 +275,16 @@ public class BotPoserCore extends BotPoserBase {
         // the body on the move: a run leans the trunk into it, the knees a little bent, the gun at the chest going
         // with the trunk (a combat sprint, not a light-footed jog); a walk in a fight a little forward (a tactical
         // walk); calm, a stroll as the clips have it
-        stoop(p, RUN_LEAN * run + TAC_LEAN * tac, knees, gun * run);
+        float stooped = RUN_LEAN * run + TAC_LEAN * tac;
+        stoop(p, stooped, knees, gun * run);
+        if (trunk != 0F) {
+            // a trunk turned to its way leans that way: its bottom, and the hips with it, go back along its own facing
+            float back = TRUNK * GameMath.sin(stooped), aside = back * GameMath.sin(trunk), less = back * (GameMath.cos(trunk) - 1F);
+            for (BotBones leg : new BotBones[] { p.rightLeg(), p.leftLeg() }) {
+                leg.x += aside;
+                leg.z += less;
+            }
+        }
         // the hips (and all over them) down as far as the gait's clips put in are made for (BotGaits, a stand's), on
         // top of the stoop's, or a move's (its legs made for it): the one height both are made for, not one under the
         // other (the head within 3 cm of the eye)

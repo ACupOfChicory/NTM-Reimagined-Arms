@@ -82,6 +82,8 @@ class BotGaitsSameTest {
                 for (Field f : c.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers())) continue;
                     f.setAccessible(true);
+                    // since the old ones, and nothing by default (Config.botStrafe): a clip's middle, the crouched ways
+                    if (f.getName().equals("middle") && f.get(o) instanceof Float m && m.isNaN() || f.getName().equals("low") && f.get(o) == null) continue;
                     b.append(f.getName()).append('=');
                     dump(f.get(o), b);
                     b.append(';');

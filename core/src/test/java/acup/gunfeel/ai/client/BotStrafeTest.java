@@ -76,7 +76,7 @@ class BotStrafeTest {
     /** what a run through a way shows */
     private static final class Shown {
         final List<Float> slides = new ArrayList<>();
-        float jerk, under = -Float.MAX_VALUE, steer, trunk, head, arm, steps, lowest = Float.MAX_VALUE;
+        float jerk, under = -Float.MAX_VALUE, steer, trunk, head, arm, steps, apart, lowest = Float.MAX_VALUE;
 
         float slide() {
             if (slides.isEmpty()) return 0F;
@@ -128,6 +128,9 @@ class BotStrafeTest {
                 out.steps = (a.walkPos - walked) / BotPoserBase.CYCLE * 2F * 20F / Math.max(1e-3F, (float) (t - from));
                 out.steer = a.steer;
                 out.trunk = p.body().yRot;
+                Vector3f end = new Quaternionf().rotationZYX(p.body().zRot, p.body().yRot, p.body().xRot).transform(new Vector3f(0F, 12F, 0F));
+                out.apart = Math.max(out.apart, (float) Math.hypot(end.x + p.body().x - (p.rightLeg().x + p.leftLeg().x) / 2F,
+                        end.z + p.body().z - (p.rightLeg().z + p.leftLeg().z) / 2F));
                 out.head = Math.max(out.head, Math.abs(p.head().yRot) + Math.abs(p.head().x) + Math.abs(p.head().z));
                 out.arm = Math.max(out.arm, Math.abs(p.rightArm().yRot + 0.1F) + Math.abs(p.rightArm().x + 5F));
                 out.lowest = Math.min(out.lowest, Math.max(legs[0].low, legs[1].low));
@@ -220,6 +223,7 @@ class BotStrafeTest {
                 Shown s = play(mode, steady(h, WALK), 0F, 40, 60, 60);
                 assertEquals(0F, s.head, 1e-6F, mode + " at " + h + ": the head");
                 assertTrue(s.arm < 1e-4F, mode + " at " + h + ": the gun's arm " + s.arm);
+                assertTrue(s.apart < 0.05F, mode + " at " + h + ": the hips off the trunk's end, px " + s.apart);
             }
         assertEquals(BotPoserCore.STEER_TRUNK * 90F, Math.toDegrees(play("turned", steady(90F, WALK), 0F, 40, 60, 60).trunk), 0.5F);
     }
