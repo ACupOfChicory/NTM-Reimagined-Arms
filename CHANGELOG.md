@@ -43,6 +43,8 @@
   Rifle, whose models they are. Their damage stays as it was.
 - The left hand brings each grenade to the Congo Lake; they flew in by themselves
   while it stayed on the pump.
+- 1.21.1: the left hand takes the empty drum off the HIMRAAL and brings the full one;
+  the drum flew out and in by itself, and the arms were drawn out along the tube.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
