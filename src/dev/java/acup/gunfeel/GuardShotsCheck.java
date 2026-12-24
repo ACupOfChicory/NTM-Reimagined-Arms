@@ -75,7 +75,8 @@ final class GuardShotsCheck {
         }
     }
 
-    /** who tells the server of the player's body; {@code honest}: the case without lies it is held against, the guard off */
+    /** who tells the server of the player's body; {@code honest}: the case without lies it is held against, the guard off.
+     * With its own poses refused and no other's, a player is the plain box: what a lie must not do better than */
     private enum Poses {
         NONE("nobody", null), OWN("its own client", null), OTHER("another player's client", null),
         SMALL("its own, shrunk to a twentieth", NONE), ASIDE("its own, three blocks up", NONE),
@@ -381,7 +382,7 @@ final class GuardShotsCheck {
     // ---------------------------------------------------------------- the result
 
     private static void judge() {
-        LINES.add("# who fires, at whom\tthe player's poses come from\tguard\thits/shots\tshare\tagainst the honest one with no guard\tposes found false");
+        LINES.add("# who fires, at whom\tthe player's poses come from\tguard\thits/shots\tshare\tagainst the same with no guard (its own lies: with no poses, by the plain box)\tposes found false");
         for (Case c : CASES) for (boolean bot : new boolean[] {false, true}) {
             Count n = COUNTS.get(c), honest = COUNTS.get(new Case(c.motion, c.poses.honest == null ? c.poses : c.poses.honest, false));
             double share = n.share(bot), whole = honest.share(bot), off = whole == 0 ? Double.NaN : share / whole - 1;
