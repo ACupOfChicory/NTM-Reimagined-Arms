@@ -411,6 +411,7 @@ public final class BulletCheck {
         panes();
         shatters(server);
         slowBolts();
+        armourPoints();
         blastSight(server);
         worldNumbers(server);
         selectorsAsBefore();
@@ -740,6 +741,43 @@ public final class BulletCheck {
             g.discard();
         }
         check("slow bolt: a golem takes one hit of 4 wherever its ticks fall (" + least + " to " + most + ")", true, least > 0F && most <= 4.001F);
+    }
+
+    // ---- the balance switched while a combat set is worn: its vanilla points go and come with it, and none stay on a
+    // bare body (ArmorPoints)
+    private static void armourPoints() throws Exception {
+        String[] pieces = {"hbm:security_helmet", "hbm:security_plate", "hbm:security_legs", "hbm:security_boots"};
+        net.minecraft.world.entity.EquipmentSlot[] slots = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+        for (String first : new String[] {"ntm", "arms"}) {
+            boolean ntm = first.equals("ntm");
+            balance(first);
+            BlockPos at = ownLane(8);
+            var z = still(net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
+                    at.getX() + .5, at.getY(), at.getZ() + .5);
+            z.tick();
+            int bare = z.getArmorValue();
+            for (int i = 0; i < 4; i++) z.setItemSlot(slots[i], new net.minecraft.world.item.ItemStack(
+                    BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(pieces[i]))));
+            z.tick();
+            int worn = z.getArmorValue() - bare;
+            check("points: a combat set put on at balance " + first + " (" + worn + ")", true, ntm ? worn > 0 : worn == 0);
+            balance(ntm ? "arms" : "ntm");
+            BalanceKit.pointsAgain(z);
+            int after = z.getArmorValue() - bare;
+            check("points: the same set worn, the balance switched (" + after + ")", true, ntm ? after == 0 : after > 0);
+            for (var slot : slots) z.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+            z.tick();
+            check("points: taken off, a bare body has its own", bare, z.getArmorValue());
+            z.discard();
+        }
+        Files.writeString(machineSettings(), BulletRules.MACHINES_KEY + " = false\n");
+        Thread.sleep(2100);
+    }
+
+    private static void balance(String value) throws Exception {
+        Files.writeString(machineSettings(), BulletRules.MACHINES_KEY + " = false\nbalance = " + value + "\n");
+        Thread.sleep(2100); // the settings' file is looked at every two seconds
     }
 
     // ---- what a blast by parts sees (BlastSight, core, on the world's ray and shapes: WorldView's clip and boxes)
