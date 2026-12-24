@@ -204,6 +204,7 @@ final class ArmPoses {
                     right ? Config.armLoadScaleRight : Config.armLoadScaleLeft,
                     pistolHoldFrame && Config.armPistolScale, Config.pistolHold);
             ArmMath.rollNow = Float.NaN;
+            if (Config.armPathOwnSize) ArmMath.sizeAsHeld(there, r, right ? Config.armLoadScaleRight : Config.armLoadScaleLeft);
             ArmRest mix = r;
             if (there.valid) {
                 mix = new ArmRest();

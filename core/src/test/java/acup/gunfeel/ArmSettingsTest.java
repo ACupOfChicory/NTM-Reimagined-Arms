@@ -157,4 +157,28 @@ class ArmSettingsTest {
             Config.select(null);
         }
     }
+
+    // An arm is never drawn out, in no animation of any gun: whatever moves away takes the whole arm along or leaves
+    // the hand. The default of 0.1 is for the guns nobody has placed hands on
+    @Test
+    void noGunStretchesItsArms() throws java.io.IOException {
+        var keys = new java.util.Properties();
+        try (var in = ArmSettingsTest.class.getResourceAsStream("/ntmgunfeel-guns.properties")) {
+            keys.load(in);
+        }
+        var guns = new java.util.TreeSet<String>();
+        for (String key : keys.stringPropertyNames()) {
+            int dot = key.lastIndexOf('.');
+            if (key.endsWith(".armStretch")) assertEquals("0", keys.getProperty(key).trim(), key);
+            if (key.startsWith("hbm:gun_") && !key.substring(0, dot).contains("-")) guns.add(key.substring(0, dot));
+        }
+        guns.addAll(List.of("hbm:gun_flamer_topaz", "hbm:gun_henry_counter", "hbm:gun_minigun_hell", "hbm:gun_missile_launcher_laser"));
+        int placed = 0;
+        for (String gun : guns) {
+            if (List.of("left", "leftAt", "right", "rightAt").stream().allMatch(k -> Grips.shipped(gun, k) == null)) continue;
+            placed++;
+            assertEquals("0", Grips.shipped(gun, "armStretch"), gun);
+        }
+        assertTrue(placed > 55, "guns with hands: " + placed);
+    }
 }
