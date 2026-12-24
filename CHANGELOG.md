@@ -225,6 +225,7 @@
   rounds. Stinger: the right hand lowers the rocket into the tube and pushes it
   home with the palm. The hands of these three no longer slide along the gun when
   it tilts far.
+- The hand editor (O): the hand's thickness while loading can be set up to 5, not 2.5.
 - Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
   `*` is passed through without stopping, and the part `Rest` is the gun's place
   with no animation, for a hand that waits in the air.

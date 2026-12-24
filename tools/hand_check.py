@@ -10,6 +10,8 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   step      how far the hand goes in one frame (camera space; a speed)                          limit --step   0.72
   jerk      how much that changes from one frame to the next (a jump, a hard stop)               limit --jerk   0.37
   turn      degrees the arm turns in one frame                                                   limit --turn   33
+  hook      degrees the way of the hand bends within 60 ms on screen, going faster than 0.06 a frame, in the first
+            300 ms off its grip and the last 300 back to it: a dart aside and back                 limit --hook   60
   shake     times the hand turns back on itself within ten frames, by more than --shake-size     limit --shake  2
   touch     from the arm to the point of the part it goes for, while it is on a part only        limit --touch  0.05
   off       frames of those in which that part is farther than --touch from the arm              limit 0
@@ -38,11 +40,14 @@ import zipfile
 
 import numpy as np
 
-LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
+LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
           'off': 0, 'through': 0}
 
 # a hand at rest on most guns, in shares of the screen's height: for one that is off the screen at rest
 REST = 0.142
+
+# camera units in a frame of 10 ms: slower than this a turn back does not show as a jerk
+HOOK_SPEED = 0.06
 
 # their hands were accepted by eye before these limits were set from them
 ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy'}
@@ -340,6 +345,31 @@ def at_grip(k, name, frames, parts, meshes, deep, known):
     return False
 
 
+def hooks(frames, fov, aspect):
+    """[(degrees, ms)]: how far the hand's way bends within 60 ms, near its grip only: farther along the path a hand
+    turns back by right, as when it pulls a bolt and lets it go."""
+    path = [k for k, f in enumerate(frames) if f['on'] != '-']
+    if not path:
+        return []
+    first, last = frames[path[0]]['time'], frames[path[-1]]['time']
+    seen = [(on_screen(f, fov, aspect) or (0, False))[1] for f in frames]
+    way = {}
+    for k in range(max(path[0], 1), min(path[-1] + 2, len(frames))):
+        a, b = frames[k - 1], frames[k]
+        v = b['grip'] - a['grip']
+        speed = np.linalg.norm(v)
+        if seen[k] and speed > HOOK_SPEED and (b['time'] <= first + 300 or b['time'] >= last - 300):
+            way[k] = v / speed
+    out = []
+    for k, v in way.items():
+        for j in range(k - 1, 0, -1):
+            if not seen[j] or frames[k]['time'] - frames[j]['time'] > 60:
+                break
+            if j in way:
+                out.append((float(np.degrees(np.arccos(np.clip(v @ way[j], -1, 1)))), frames[k]['t']))
+    return out
+
+
 def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
                rest=REST):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
@@ -391,9 +421,10 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
         if cut_seen(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), fov, aspect):
             cut.append(f['t'])
     out = {}
-    for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('shake', shake), ('touch', touch),
+    for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('hook', hooks(frames, fov, aspect)),
+                         ('shake', shake), ('touch', touch),
                          ('stretch', long)):
-        out[name] = (worst(values), [t for v, t in values if v > limits[name]])
+        out[name] = (worst(values), sorted({t for v, t in values if v > limits[name]}))
     out['screen'] = (min(screen, default=(1.0, 0.0))[0], [t for v, t in screen if v < limits['screen']])
     out['in_part'] = worst(sunk)
     out['cut'] = (len(cut), cut)
@@ -434,10 +465,10 @@ def main():
     p.add_argument('--sizes', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gun_sizes.tsv'))
     p.add_argument('--fov', type=float, default=70)
     p.add_argument('--aspect', type=float, default=16 / 9)
-    for name in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'screen'):
+    for name in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
-    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'shake', 'touch', 'stretch', 'screen')}}
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen')}}
     try:
         meshes = {}
         for entry in a.mesh:
