@@ -59,7 +59,7 @@ public final class WalkSprint {
     private static final Keys KEYS = new Keys();
     private static final Jumper JUMPER = new Jumper();
 
-    private static long last;
+    private static final WalkSprintBase.Frames FRAMES = new WalkSprintBase.Frames();
     // the sprint pose's weight as applied the last frame, for the stand
     private static float sprintShare;
     private static MoveState state = MoveState.IDLE;
@@ -105,10 +105,7 @@ public final class WalkSprint {
     /** Called with Config selected for the gun drawn, at the start of NTM's first-person transform. */
     public static void apply(EntityClientPlayerMP player, ItemStack stack) {
         Item item = stack.getItem();
-        long now = System.nanoTime();
-        WALL.reset(now, last);
-        float dt = WalkSprintBase.dt(now, last);
-        last = now;
+        float dt = FRAMES.next(WALL);
         float partial = ItemRenderWeaponBase.interp;
         float aiming = GunFeelClient.aiming(partial);
         boolean busy = HbmAnimations.getRelevantAnim(0) != null;

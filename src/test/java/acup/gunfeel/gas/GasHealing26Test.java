@@ -19,14 +19,13 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 // What a mustard dose does to the healing on 26.2: the hunger bar's and a peaceful world's are shut, the regeneration
-// effect's held back, each where the game does it. Everything heals through the same heal(), so nothing is asked there: a
-// potion of healing, a stimpak and NTM's medicine go through (GasServerBaseTest: from what dose on; GasRegenerationTest: how
-// far the effect is held back)
+// effect's held back, each where the game does it. Everything heals through the same heal(): the hunger's alone is asked of
+// there (FoodHealReplacedTest), and a potion of healing, a stimpak and NTM's medicine go through (GasServerBaseTest: from
+// what dose on; GasRegenerationTest: how far the effect is held back)
 class GasHealing26Test {
     private static final String PLAYER = "net/minecraft/server/level/ServerPlayer", LIVING = "net/minecraft/world/entity/LivingEntity";
     /** Our mixin, and the game's class and method it is in, whose heal() it wraps, and how many of them there are. */
     private static final Map<String, List<Object>> WHERE = Map.of(
-            "MixinGasFoodHeal", List.of("net/minecraft/world/food/FoodData", "tick", PLAYER, 2),
             "MixinGasPeacefulHeal", List.of(PLAYER, "tickRegeneration", PLAYER, 1),
             "MixinGasRegeneration", List.of("net/minecraft/world/effect/RegenerationMobEffect", "applyEffectTick", LIVING, 1));
 
@@ -50,7 +49,7 @@ class GasHealing26Test {
     }
 
     @Test
-    void theThreeAreAskedWhereTheGameHeals() throws IOException {
+    void theTwoAreAskedWhereTheGameHeals() throws IOException {
         for (var e : WHERE.entrySet()) {
             String game = (String) e.getValue().get(0), method = (String) e.getValue().get(1), owner = (String) e.getValue().get(2);
             List<MethodNode> in = node(game).methods.stream().filter(m -> m.name.equals(method) && (m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) == 0).toList();
@@ -63,6 +62,22 @@ class GasHealing26Test {
             assertEquals(List.of(method), at.values.get(at.values.indexOf("method") + 1));
             assertEquals("L" + owner + ";heal(F)V", target(at), e.getKey());
         }
+    }
+
+    // whose hunger is counted is said around the game's whole method, and asked where everything heals
+    @Test
+    void theHungersIsKnownByItsPlayer() throws IOException {
+        MethodNode fed = ours("MixinGasFoodHeal"), heal = ours("MixinGasHeal");
+        assertTrue(fed.visibleAnnotations.stream().anyMatch(a -> a.desc.endsWith("/WrapMethod;")));
+        assertTrue(calls(fed, "acup/gunfeel/gas/GasServer", "hungerOf") >= 2, "said and taken back");
+        assertEquals(1, calls(heal, "acup/gunfeel/gas/GasServer", "hungerShut"));
+        for (String s : List.of("noRegen", "regenerates")) assertEquals(0, calls(heal, "acup/gunfeel/gas/GasServer", s), s);
+        MethodNode shut = node("acup/gunfeel/gas/GasServer").methods.stream().filter(m -> m.name.equals("hungerShut")).findFirst().orElseThrow();
+        assertEquals(1, calls(shut, "acup/gunfeel/gas/GasServer", "noRegen"));
+    }
+
+    private static MethodNode ours(String mixin) throws IOException {
+        return node("acup/gunfeel/mixin/mc/" + mixin).methods.stream().filter(m -> m.name.startsWith("gunfeel$")).findFirst().orElseThrow();
     }
 
     private static String target(AnnotationNode wrap) {
@@ -98,6 +113,7 @@ class GasHealing26Test {
             assertNotNull(in);
             String config = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             for (String m : WHERE.keySet()) assertTrue(config.contains(m + "\""), m);
+            for (String m : List.of("MixinGasFoodHeal", "MixinGasHeal")) assertTrue(config.contains("\"" + m + "\""), m);
         }
     }
 }

@@ -141,7 +141,7 @@ public final class ClientSmoke {
                 if(BotStand.ENABLED) { phase=70; mc.gui.setScreen(null); BotStand.start(); return; }
                 if(BlastStand.ENABLED) { phase=71; mc.gui.setScreen(null); BlastStand.start(); return; }
                 if(MobBenchMetrics.ENABLED) { phase=11; mc.gui.setScreen(null); MobBenchmark.start(); return; }
-                if(TraceScenario.enabled()) { phase=13; mc.gui.setScreen(null); TraceScenario.start(); return; }
+                if(TraceScenario.enabled()) { if(!TraceScenario.ready()) return; phase=13; mc.gui.setScreen(null); TraceScenario.start(); return; }
                 if(MachineGlassCheck.ENABLED) { phase=14; mc.gui.setScreen(null); MachineGlassCheck.start(); return; }
                 if(ShapesStand.ENABLED) { phase=15; mc.gui.setScreen(null); ShapesStand.start(); return; }
                 if(GlassStand.ENABLED) { phase=15; mc.gui.setScreen(null); GlassStand.start(); return; }

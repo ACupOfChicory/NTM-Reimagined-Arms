@@ -27,6 +27,8 @@ class HitReportsSameTest {
             float tested = -1;
             boolean dirty;
             final List<OClaim> claims = new ArrayList<>();
+            // since then: a mob once a bullet (HitReportOnceTest)
+            final java.util.Set<Integer> had = new java.util.HashSet<>();
         }
 
         private static final Map<Integer, Followed> FOLLOWED = new LinkedHashMap<>();
@@ -51,7 +53,7 @@ class HitReportsSameTest {
 
         static void hit(int bullet, int entity, V3 point, byte zone, double age) {
             Followed f = FOLLOWED.get(bullet);
-            if (f == null) return;
+            if (f == null || !f.had.add(entity)) return;
             f.claims.add(new OClaim(entity, (float) age, point, zone));
             f.dirty = true;
             if (standLog) STAND_LOG.add(new int[] { bullet, entity, zone });

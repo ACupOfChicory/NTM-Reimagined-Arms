@@ -60,6 +60,11 @@ public final class Gl54Gun {
                 .orchestra(Gl54Orchestra.ORCHESTRA);
     }
 
+    // was the gun empty, barrel and all, as its last reload began: it is cocked at the end then
+    static boolean wasEmpty(ItemStack stack) {
+        return ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmountBeforeReload(stack) <= 0;
+    }
+
     static final BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext> RECOIL = (stack, ctx) -> ItemGunBaseNT.setupRecoil(
             KICK_UP + (float) ctx.getPlayer().getRandom().nextGaussian() * KICK_UP_SPREAD,
             (float) ctx.getPlayer().getRandom().nextGaussian() * KICK_SIDE_SPREAD);

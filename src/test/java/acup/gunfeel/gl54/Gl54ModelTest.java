@@ -95,6 +95,25 @@ class Gl54ModelTest {
         }
     }
 
+    // core's keys (Gl54Reload) on NTM's buses: the lengths, the values at the keys, only parts the model has
+    @Test
+    void theReloadPlaysOnNtmsBusesAsCoreHasIt() throws IOException {
+        Set<String> parts = new java.util.HashSet<>(Set.of("Gun"));
+        for (GroupObject g : mesh()) parts.add(g.name);
+        var all = java.util.Map.of(Gl54Reload.begin(true), 1400, Gl54Reload.begin(false), 1400, Gl54Reload.end(false), 600, Gl54Reload.end(true), 1100);
+        for (var e : all.entrySet()) {
+            var anim = Gl54Anim.bus(e.getKey());
+            assertEquals(e.getValue(), anim.getDuration());
+            for (Gl54Reload.Track t : e.getKey()) {
+                assertTrue(parts.contains(t.part()), t.part());
+                for (Gl54Reload.Key k : t.keys()) {
+                    double[] at = anim.getBus(t.part()).getTransformation(k.at());
+                    for (int axis = 0; axis < 6; axis++) assertEquals(k.axis(axis), at[axis], 1e-6, t.part() + " at " + k.at() + " axis " + axis);
+                }
+            }
+        }
+    }
+
     @Test
     void everyChannelOfAnimatedPartsHasAllThreeAxes() throws IOException {
         JsonObject fire = json(DIR + "animations/gl54.json").getAsJsonObject("anim").getAsJsonObject("Fire");

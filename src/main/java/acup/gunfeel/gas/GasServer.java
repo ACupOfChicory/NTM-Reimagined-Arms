@@ -40,6 +40,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -92,6 +93,27 @@ public final class GasServer extends GasServerBase {
     /** The stand (BalanceCheck, pass g4): {@link GasServerBase#standStep}. */
     public static void standStep(ServerLevel level, LivingEntity e, GasKind gas, float conc) {
         GasServerBase.standStep(level, EntityBody.of(e), gas, conc);
+    }
+
+    // the player whose hunger the game counts now; null: none. The server's thread only (the game counts it there alone)
+    private static @Nullable Player hungry;
+
+    /** The player whose hunger is counted from now on (MixinGasFoodHeal), null: none. Returns the one before. */
+    @Hook(HookPoint.GAS_LIVING)
+    public static @Nullable Player hungerOf(@Nullable Player p) {
+        Player before = hungry;
+        hungry = p;
+        return before;
+    }
+
+    /**
+     * Whether a heal of this one now is the full hunger bar's and a mustard dose shuts it (MixinGasHeal). An empty bar
+     * heals nothing but hurts, and what the hurt sets off (NTM's bandaid in the armour) may heal.
+     */
+    @Hook(HookPoint.GAS_LIVING)
+    public static boolean hungerShut(LivingEntity e) {
+        Player p = hungry;
+        return p != null && p == e && p.getFoodData().getFoodLevel() > 0 && noRegen(p);
     }
 
     /**
