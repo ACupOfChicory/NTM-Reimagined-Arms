@@ -116,6 +116,18 @@
   that changed something the mod relies on no longer crashes the game. Only the
   one thing the mod did there is off, say the exact hitboxes of mobs Flywheel
   draws, and a line in the log names it.
+- 1.21.1: fire and smoke look as on 26.2: the light of fires is smooth over blocks
+  instead of in steps; fire inside smoke leaves no holes in it; tracers, bullet
+  holes, banners, shields and enchanted things show behind fire; smoke is right
+  behind rain and behind particles over glass, and so is the HUD in shock.
+- Fixed: 1.21.1: the foot of a wall by a fire no longer goes black in daylight.
+- Fixed: 1.21.1: the hands on a gun are as bright as on 26.2, not a third darker.
+- Fixed: when a lagging server corrects the time, fires on the ground no longer all
+  flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
+  fireball no longer jumps.
+- Fixed: with a flamethrower's stream and bullets hitting blocks in view at once,
+  the game's particles could go missing, at worst all new ones until the world was
+  changed.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

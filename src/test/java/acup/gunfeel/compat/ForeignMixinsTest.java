@@ -83,6 +83,8 @@ class ForeignMixinsTest {
             "MixinGpuInstancerModel", "MixinGpuPoseShadow", "MixinFlywheelFrame", "MixinParticleStandFlywheel", "MixinSpawnLerp");
     private static final Set<String> OTHERS = Set.of("MixinPunchyMovesEngine", "MixinFireSodiumLight", "MixinSodiumRebuilds", "MixinAlexRenderSetup",
             "MixinAlexPostEffects");
+    // in 1.21.1's own configs only
+    private static final Set<String> ON_1211 = Set.of("MixinFireGpuLightSodium");
 
     // by name: the mixins into other mods, and those mods' classes the mixins go by
     static final Map<String, ClassNode> mixins = new TreeMap<>();
@@ -106,6 +108,7 @@ class ForeignMixinsTest {
         Set<String> all = new TreeSet<>(CRANKSHAFT);
         all.addAll(OTHERS);
         assertEquals(all, mixins.keySet());
+        all.addAll(ON_1211);
         assertEquals(all, new TreeSet<>(ForeignMixinPlugin.WITHOUT.keySet()), "what the player is without");
     }
 

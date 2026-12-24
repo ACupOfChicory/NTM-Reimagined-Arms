@@ -1,0 +1,31 @@
+package acup.gunfeel.mixin.mc;
+
+import org.joml.Matrix4f;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import acup.gunfeel.fire.VoxelFire;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+
+/**
+ * The fire's cubes right before the translucent terrain, where 26.2 has AfterTranslucentFeatures. The cubes write their
+ * depth, so all that is not translucent must be there already, or it is cut out behind the fire: after AFTER_BLOCK_ENTITIES
+ * 1.21.1 still draws the render port's queue, banners, shields, glints, Flywheel's instances and the solid particles, and
+ * the smoke copies the opaque depth. No stage event lies between those and the translucent terrain.
+ */
+@Mixin(LevelRenderer.class)
+public abstract class MixinFireStage {
+    // both ways of drawing it (with the transparency chain and without) begin so
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING",
+            target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=translucent"))
+    private void gunfeel$fire(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, LightTexture light, Matrix4f view,
+            Matrix4f projection, CallbackInfo ci) {
+        VoxelFire.afterFeatures(camera.getPosition(), view);
+    }
+}

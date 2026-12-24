@@ -118,7 +118,7 @@ final class FireStream {
         if (a == null) {
             AIM.put(shooter.getId(), a = new FireAim());
             Vec3 eye = shooter.getEyePosition();
-            a.put(shooter.level().getGameTime() - 1, shooter.getYRot(), shooter.getXRot(), eye.x, eye.y, eye.z);
+            a.put(VoxelFire.ticks - 1, shooter.getYRot(), shooter.getXRot(), eye.x, eye.y, eye.z);
         }
         return a;
     }
@@ -129,7 +129,7 @@ final class FireStream {
      */
     static void aims(ClientLevel level) {
         var mc = net.minecraft.client.Minecraft.getInstance();
-        long now = level.getGameTime();
+        long now = VoxelFire.ticks;
         if (mc.player != null && mc.player.level() == level) aim(mc.player);
         for (var it = AIM.int2ObjectEntrySet().iterator(); it.hasNext();) {
             var en = it.next();
@@ -182,7 +182,7 @@ final class FireStream {
             int f = fuel(b.config);
             if (f < 0) return false;
             var shooter = shooter(b, 1F);
-            SHOTS.put(b.getId(), s = new Shot(b, f, topaz(b.config), daybreaker(b.config), b.level().getGameTime(),
+            SHOTS.put(b.getId(), s = new Shot(b, f, topaz(b.config), daybreaker(b.config), VoxelFire.ticks,
                     shooter == null ? null : muzzleOf(shooter, 1F, net.minecraft.client.Minecraft.getInstance()),
                     // its shooter's aim and eyes a tick at a time (NTM's bullet takes its heading off the thrower's yaw
                     // and pitch, its start off its eyes, as the server had them)
@@ -279,7 +279,7 @@ final class FireStream {
 
     private static void burst(Shot s, ClientLevel level, boolean atHit) {
         s.burst = true;
-        s.burstAt = level.getGameTime();
+        s.burstAt = VoxelFire.ticks;
         gone(s, level, atHit);
         if (acup.gunfeel.ParticleStandHooks.ON) STAND_BURSTS.merge(s.e.getId(), 1, Integer::sum);
     }
@@ -307,7 +307,7 @@ final class FireStream {
     }
 
     static void frame(ClientLevel level, float dt, float partial, boolean draw, boolean streamDone) {
-        long now = level.getGameTime();
+        long now = VoxelFire.ticks;
         var world = new Flights(level);
         LIVE.clear();
         for (var it = SHOTS.values().iterator(); it.hasNext();) {
@@ -409,7 +409,7 @@ final class FireStream {
 
         @Override
         public long time() {
-            return level.getGameTime();
+            return VoxelFire.ticks;
         }
     }
 

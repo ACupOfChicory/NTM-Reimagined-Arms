@@ -267,7 +267,7 @@ public final class VoxelFire {
 
     // a mob NTM's fire (or vanilla's) burns, its fire's cubes due (FireBurning.Fire)
     private static final class Burn extends FireBurning.Fire {
-        // the game time each ramp was last seen in it (NTM's burning)
+        // the tick (ticks) each ramp was last seen in it (NTM's burning)
         final long[] seen = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
         // vanilla's fire on it last seen (it burns as NTM's fire does)
         long vanilla = Long.MIN_VALUE / 2;
@@ -326,7 +326,7 @@ public final class VoxelFire {
         if (best == null) return false;
         Burn b = BURNING.get(best.getId());
         if (b == null) BURNING.put(best.getId(), b = new Burn());
-        b.seen[ramp(ntmType)] = level.getGameTime();
+        b.seen[ramp(ntmType)] = ticks;
         return true;
     }
 
@@ -340,7 +340,7 @@ public final class VoxelFire {
         if (!drawing()) return hideAll();
         Burn b = BURNING.get(e.getId());
         if (b == null) BURNING.put(e.getId(), b = new Burn());
-        b.vanilla = level.getGameTime();
+        b.vanilla = ticks;
         return true;
     }
 
@@ -496,7 +496,7 @@ public final class VoxelFire {
     // the demo's burning mob: evenly over its model's outer skin when its pose is known (FireBody.even), else off its
     // hitbox's four sides and top; outwards and up
     private static void mobs(ClientLevel level, float dt, float partial) {
-        long now = level.getGameTime();
+        long now = ticks;
         Minecraft mc = Minecraft.getInstance();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         mobsLast = 0;
@@ -722,10 +722,12 @@ public final class VoxelFire {
         return FirePuddle.smooth(x);
     }
 
-    // a lingering fire's time into it, seconds (its hits bring it on)
-    private static float tau(Puddle p, long now) {
-        return p.tau(now);
-    }
+    /**
+     * The client's ticks so far, the time of all the client's fire (lingering fires, burning bodies, the Daybreaker's
+     * shots): the world's is set by the server, back or on by any number of ticks, and by it every fire was taken for
+     * gone and lit anew, a shot in flight jumped. From one: a fire laid at 0 is one not laid yet.
+     */
+    static long ticks = 1;
 
     /** A bullet of the stream hit there (FireStream): the lingering fires it is in burn up the faster. */
     static void fed(double x, double y, double z) {
@@ -858,7 +860,7 @@ public final class VoxelFire {
         ClientLevel level = (ClientLevel) e.level();
         Puddle p = PUDDLES.get(e.getId());
         if (p == null) PUDDLES.put(e.getId(), p = new Puddle());
-        long now = level.getGameTime();
+        long now = ticks;
         p.tick = now;
         if (p.putOut) return;
         boolean fresh = p.ramp < 0 && p.n == 0 && p.laid == 0;
@@ -1109,7 +1111,7 @@ public final class VoxelFire {
             }
             float day = sky(level, p.x + p.nx * 0.5, p.y, p.z + p.nz * 0.5) * daylight;
             // burning up where it hit: wider, harder, its trail further down as it does (spread)
-            float g = smooth(tau(p, level.getGameTime()) / SPREAD), wide = 0.3F + 0.7F * g;
+            float g = smooth(p.tau(ticks) / SPREAD), wide = 0.3F + 0.7F * g;
             float rate = (p.sticky ? 220F : 70F) * p.w * (0.15F + 0.85F * g) * density();
             // first seen already burning: its cubes as they are a while into it (warm)
             if (p.wallWarm && FireGround.warmLeft > 0) {
@@ -1392,7 +1394,7 @@ public final class VoxelFire {
             if (KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.EntityFireLingering e && !e.isRemoved()) {
                 p.broken = true;
                 lay(p, e, level, p.w, p.h, false);
-                p.laid = level.getGameTime();
+                p.laid = ticks;
             }
         }
     }
@@ -1489,12 +1491,11 @@ public final class VoxelFire {
         return false;
     }
 
-    private static void puddles(ClientLevel level) {
-        long now = level.getGameTime();
+    private static void puddles() {
         for (var it = PUDDLES.values().iterator(); it.hasNext();) {
             Puddle p = it.next();
             // gone (its cells burn away by themselves: FireFuel's drain)
-            if (now - p.tick > 2 || now < p.tick) {
+            if (p.gone(ticks)) {
                 it.remove();
                 continue;
             }
@@ -1755,6 +1756,8 @@ public final class VoxelFire {
             FireBlockLight.tick(ownLight() && !failed);
             FireFlywheelLight.register();
             Minecraft mc = Minecraft.getInstance();
+            // as the world's own time goes: after its entities' ticks, still while the game is paused or frozen
+            if (mc.level != null && !mc.isPaused() && mc.level.tickRateManager().runsNormally()) ticks++;
             // the shooters' aims a tick (the stream drawn on the aim it was fired at)
             if (mc.level != null && !mc.isPaused() && replacing()) FireStream.aims(mc.level);
             if (mc.level != null && !mc.isPaused() && !failed && replacing() && drawingCubes()) unseen(mc.level);
@@ -1778,11 +1781,7 @@ public final class VoxelFire {
         /*bus.addListener(RenderLevelStageEvent.class, e -> {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) FireGpuLight.frame(e.getCamera().getPosition(), gpuLight() && !failed);
         });
-        // after the entities and block entities, before the translucent terrain (26.2: AfterTranslucentFeatures), ahead
-        // of what the render port drew there last (LOWEST)
-        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.class, e -> {
-            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) afterFeatures(e);
-        });
+        // (the cubes: MixinFireStage, no stage event is where 26.2's AfterTranslucentFeatures is)
         *///?}
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
         FireBlockWatch.onClient = at -> {
@@ -1878,7 +1877,8 @@ public final class VoxelFire {
     //? if >=26 {
     private static void afterFeatures(RenderLevelStageEvent.AfterTranslucentFeatures e) {
     //?} else {
-    /*private static void afterFeatures(RenderLevelStageEvent e) {
+    /*// before the translucent terrain, all that is not translucent drawn (MixinFireStage)
+    public static void afterFeatures(Vec3 cam, Matrix4f modelView) {
     *///?}
         // the cubes' thread done before anything of the fire's is touched (it reads FUEL and the view, and spawns)
         try {
@@ -1910,34 +1910,34 @@ public final class VoxelFire {
         Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
         daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
         //?} else {
-        /*Vec3 cam = e.getCamera().getPosition();
-        daylight = 1F - Math.max(0F, Math.min(1F, acup.gunfeel.ClientSky.darken(mc.level) / 11F));
+        /*daylight = 1F - Math.max(0F, Math.min(1F, acup.gunfeel.ClientSky.darken(mc.level) / 11F));
         *///?}
         //? if >=26 {
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Matrix4f view = new Matrix4f(e.getModelViewMatrix());
         //?} else {
         /*float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
-        Matrix4f view = new Matrix4f(e.getModelViewMatrix());
+        Matrix4f view = new Matrix4f(modelView);
         *///?}
         Vector3f look = INVERSE.set(view).invert().transformDirection(LOOK.set(0F, 0F, -1F)).normalize();
         view(mc, cam, look);
         try {
             changed(mc.level);
             FUEL.step(dt, clock);
-            puddles(mc.level);
+            puddles();
             if (drawing()) {
                 warmUp();
                 if (!groundBegun) ground(dt, RNG);
                 fuelLumps(mc.level, dt);
                 walls(mc.level, dt);
                 BODIES.clear();
-                FireBody.frame(mc.level.getGameTime());
+                FireBody.frame(ticks);
                 mobs(mc.level, dt, partial);
                 corpses(mc.level, dt);
                 lumps(mc.level, dt, partial);
             }
             FireStream.frame(mc.level, dt, partial, drawing(), streamDone);
+            FireStreamClient.smoke(mc.level);
             FireLight.pick(cam.x, cam.y, cam.z, acup.gunfeel.ParticleStandHooks.ON);
             cellsLast = FUEL.count;
             lightsLast = FireLight.count();
