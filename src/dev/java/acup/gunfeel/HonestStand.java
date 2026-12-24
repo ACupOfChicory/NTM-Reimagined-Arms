@@ -57,8 +57,8 @@ final class HonestStand {
     /** a client standing this long, a server's tick this much over its own, ms: the computer did not keep up; a phase's tries */
     private static final int PAUSE = 250, TRIES = 3;
 
-    /** the wire, the server's tick, and what the design lets it: refused of the hits, the hits both have, bullets with no report in time */
-    private record Net(String name, int ping, int swing, boolean halts, int tick, double refused, double same, double silent) {
+    /** the wire, the server's tick, and what the design lets it: refused of the hits, the hits both have */
+    private record Net(String name, int ping, int swing, boolean halts, int tick, double refused, double same) {
     }
 
     /** -PhonestOnly=<file> with a regex: only the phases whose "guard|wire|scene|lie" it finds */
@@ -73,12 +73,12 @@ final class HonestStand {
         }
     }
 
-    private static final Net FAST = new Net("0 мс", 0, 0, false, 50, .001, .99, .01),
-            USUAL = new Net("150 ±50 мс", 150, 50, false, 50, .001, .99, .01);
-    private static final Net[] NETS = { FAST, new Net("50 мс", 50, 0, false, 50, .001, .99, .01), new Net("150 мс", 150, 0, false, 50, .001, .99, .01),
-            USUAL, new Net("300 мс", 300, 0, false, 50, .005, .97, .03), new Net("300 ±100 мс", 300, 100, false, 50, .005, .97, .03),
-            new Net("150 мс, стоит 0,5 с из 5", 150, 0, true, 50, .005, .97, .03), new Net("50 мс, 10 тиков", 50, 0, false, 100, .01, .97, .03),
-            new Net("150 мс, 10 тиков", 150, 0, false, 100, .01, .97, .03) };
+    private static final Net FAST = new Net("0 мс", 0, 0, false, 50, .001, .99),
+            USUAL = new Net("150 ±50 мс", 150, 50, false, 50, .001, .99);
+    private static final Net[] NETS = { FAST, new Net("50 мс", 50, 0, false, 50, .001, .99), new Net("150 мс", 150, 0, false, 50, .001, .99),
+            USUAL, new Net("300 мс", 300, 0, false, 50, .005, .97), new Net("300 ±100 мс", 300, 100, false, 50, .005, .97),
+            new Net("150 мс, стоит 0,5 с из 5", 150, 0, true, 50, .005, .97), new Net("50 мс, 10 тиков", 50, 0, false, 100, .01, .97),
+            new Net("150 мс, 10 тиков", 150, 0, false, 100, .01, .97) };
 
     private enum Scene {
         STAND("стоит"), ACROSS("бежит поперёк"), TOWARD("бежит на стрелка"), JUMP("прыгает"), LEAN("выглядывает"), CRAWL("ползёт"),
@@ -197,6 +197,10 @@ final class HonestStand {
         } catch (java.io.IOException e) {
             ClientSmoke.check(false, "честный клиент: " + e);
         }
+        if (SILENT[1] > 0 && SILENT[3] > 0) {
+            double with = share(SILENT[0], SILENT[1]), without = share(SILENT[2], SILENT[3]);
+            ClientSmoke.check(with <= without + LATER, String.format(Locale.ROOT, "пуль без отчёта в срок: с защитой %.4f, без неё %.4f", with, without));
+        }
         ClientSmoke.finish();
     }
 
@@ -297,6 +301,12 @@ final class HonestStand {
     private static void set(ServerLevel level, int x, int y, int z, BlockState state) {
         level.setBlock(new BlockPos(x, Y + y, z), state, Block.UPDATE_CLIENTS);
     }
+
+    /** refused of the hits on ones who teleport: a hit in the middle of a jump is the server's to decide */
+    private static final double HOPS = .035;
+    /** bullets with no report in time and all, with the guard, then without; more with it by no more than this share */
+    private static final long[] SILENT = new long[4];
+    private static final double LATER = .01;
 
     private static boolean wet;
 
@@ -473,8 +483,15 @@ final class HonestStand {
             ClientSmoke.check(WIRE.hitsCame >= 100 && (f.guard ? yes == 0 : yes > 0), "нечестный клиент: " + row.replace('\t', ' '));
             return;
         }
+        SILENT[f.guard ? 0 : 2] += silent;
+        SILENT[f.guard ? 1 : 3] += FIRED.size();
+        // of the hits that came in time: how late reports come is the wire's and the computer's, judged against the
+        // same without the guard over the whole run (frame)
+        long other = client.stream().filter(h -> !server.contains(h) && !"silent".equals(ClientHitsBase.STAND_LEFT.get(h.getFirst()))).count();
+        boolean hops = f.scene == Scene.TELEPORT;
+        double refusals = hops ? HOPS : f.net.refused, lost = hops ? HOPS : 1 - f.net.same;
         // a wire that saw no report measured nothing
-        ClientSmoke.check(WIRE.hitsCame >= 100 && (!f.guard || client.size() >= 100 && off <= f.net.refused && same >= f.net.same && mute <= f.net.silent), "честный клиент: " + row.replace('\t', ' '));
+        ClientSmoke.check(WIRE.hitsCame >= 100 && (!f.guard || client.size() >= 100 && off <= refusals && share(other, client.size()) <= lost), "честный клиент: " + row.replace('\t', ' '));
     }
 
     // the client's hits the server has not, each by what became of its bullet: a check's refusal, no report in time, or none
