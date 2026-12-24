@@ -35,4 +35,22 @@ class HandHooks26Test {
         int placed = end.indexOf("PistolHold.placed");
         assertTrue(placed >= 0 && placed < end.indexOf("return"), end.toString());
     }
+
+    // a new shot's time is noticed as the frame begins, in first person or not
+    @Test
+    void theShotsAreWatchedEveryFrame() throws Exception {
+        ClassNode n = new ClassNode();
+        try (var in = GunFeel.class.getResourceAsStream("/acup/gunfeel/GunFeel.class")) {
+            new ClassReader(in).accept(n, 0);
+        }
+        List<String> frame = new ArrayList<>();
+        for (MethodNode m : n.methods) {
+            List<String> of = calls("GunFeel", m.name);
+            if (of.contains("Config.poll")) frame.addAll(of);
+        }
+        assertTrue(frame.contains("ShotWatch.frame"), frame.toString());
+        List<String> drawn = calls("GunFeel", "checkShot");
+        int age = drawn.indexOf("ShotWatch.age");
+        assertTrue(age >= 0 && age < drawn.indexOf("ModelRecoil.shot"), drawn.toString());
+    }
 }

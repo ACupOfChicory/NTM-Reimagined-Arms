@@ -1,8 +1,5 @@
 package acup.gunfeel;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
-
 import org.slf4j.Logger;
 
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
@@ -30,7 +27,7 @@ public final class GunFeel {
     // Renderer drawing the first-person gun right now (null outside of it).
     public static ItemRenderWeaponBase current;
     public static boolean currentAkimbo;
-    private static final Map<Item, Long> SEEN_SHOT = new IdentityHashMap<>();
+    private static final ShotWatch<Item> SHOTS = new ShotWatch<>();
 
     static void init() {
         acup.gunfeel.compat.PunchyCompat.install();
@@ -42,6 +39,7 @@ public final class GunFeel {
             LocalPlayer player = Minecraft.getInstance().player;
             Item held = player == null ? null : player.getMainHandItem().getItem();
             Config.select(held instanceof ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
+            if (held instanceof ItemGunBaseNT gun) SHOTS.frame(gun, newest(gun), GunClock.nanos());
             if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
             if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
         });
@@ -138,14 +136,20 @@ public final class GunFeel {
         event.setCanceled(true);
     }
 
-    // NTM stamps gun.lastShot[i] when the shot animation arrives; a newer stamp is a new shot.
+    // NTM stamps gun.lastShot[i] when the shot animation arrives; a newer stamp is a new shot. The gun is about to be drawn;
+    // the stamps are watched every frame (ShotWatch), so a shot of third person is as old here as it is.
     public static void checkShot(ItemStack stack) {
         if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return;
+        long age = SHOTS.age(gun, newest(gun), GunClock.nanos());
+        if (age < 0L) return;
+        ModelRecoil.shot(ItemGunBaseNT.getIsAiming(stack), age);
+        WalkSprint.onShot(age);
+    }
+
+    // the gun's newest shot, NTM's stamp
+    private static long newest(ItemGunBaseNT gun) {
         long newest = 0;
-        for (long t : gun.lastShot) newest = Math.max(newest, t);
-        Long seen = SEEN_SHOT.put(gun, newest);
-        if (seen == null || newest <= seen) return;
-        ModelRecoil.shot(ItemGunBaseNT.getIsAiming(stack));
-        WalkSprint.onShot();
+        if (gun.lastShot != null) for (long t : gun.lastShot) newest = Math.max(newest, t);
+        return newest;
     }
 }
