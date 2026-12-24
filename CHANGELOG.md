@@ -43,6 +43,9 @@
   out of the water, glass and clouds behind them, nor the fragments and the bullets'
   trails under water out of the smoke. In front of water, glass, clouds and fire they
   are seen whole.
+- Fixed: 1.21.1: water, ice, slime, stained glass and explosion clouds are seen
+  through the fire's half gone cubes. The fire cut them out behind it. In front of
+  them it still hides them, and behind them it still stays behind.
 - Fixed: 1.21.1: spent casings are seen under water and behind glass
   (`ntmRenderFixes`).
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of

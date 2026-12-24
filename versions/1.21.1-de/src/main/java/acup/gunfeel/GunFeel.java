@@ -113,6 +113,8 @@ public final class GunFeel {
             acup.gunfeel.gl54.frag.FragFx.clear();
             CasingInstances.leave();
             RibbonPasses.leave();
+            CoverDepths.leave();
+            acup.gunfeel.fire.FireDraw.leave();
             ArmorInstances.leave();
             acup.gunfeel.compat.CompatClient.leave();
         });

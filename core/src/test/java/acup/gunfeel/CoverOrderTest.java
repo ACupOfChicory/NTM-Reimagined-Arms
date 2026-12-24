@@ -51,8 +51,28 @@ class CoverOrderTest {
             assertEquals(CoverOrder.again(1F - mine, 1F - before, 1F - now, 1F - cloud), CoverOrder.again(-mine, -before, -now, -cloud));
     }
 
+    // the fire: the ice behind it takes nothing from it, the ice before it its cover, and never more than the whole
+    @Test
+    void whatIsDrawnOnceAfterThemAll() {
+        assertEquals(1F, CoverOrder.share(0.5F, 0.7F, 1F, 0.6F, 0F), "before the ice");
+        assertEquals(0.4F, CoverOrder.share(0.8F, 0.7F, 1F, 0.6F, 0F), 1e-6F, "behind it");
+        assertEquals(1F, CoverOrder.share(0.8F, WALL, 1F, 0F, 0F), "nothing about it");
+        assertEquals(0F, CoverOrder.share(0.8F, WALL, 0.7F, 1F, 1F), "behind the thick of a cloud");
+        assertEquals(1F, CoverOrder.share(0.6F, WALL, 0.7F, 1F, 1F), "before the cloud");
+    }
+
+    // glass that lets a half through, a cloud that lets a fifth: a tenth in all
+    @Test
+    void aCloudAndGlassAreToldApart() {
+        assertEquals(0.5F, CoverOrder.share(0.8F, 0.7F, 0.9F, 0.9F, 0.8F), 1e-5F, "glass, it, the cloud");
+        assertEquals(0.2F, CoverOrder.share(0.6F, 0.7F, 0.5F, 0.9F, 0.8F), 1e-5F, "the cloud, it, glass");
+        assertEquals(0.1F, CoverOrder.share(0.8F, 0.7F, 0.5F, 0.9F, 0.8F), 1e-5F, "behind both");
+        assertEquals(1F, CoverOrder.share(0.4F, 0.7F, 0.5F, 0.9F, 0.8F), "before both");
+    }
+
     @Test
     void theShadersTextSaysTheSame() {
+        assertTrue(CoverOrder.SHARE_GLSL.contains("return (mine < cloud ? 1.0 : through) * (mine < now ? 1.0 : rest);"));
         assertTrue(CoverOrder.GLSL.contains("float front = min(now, cloud);"));
         assertTrue(CoverOrder.GLSL.contains("return front < before && mine < front;"));
     }

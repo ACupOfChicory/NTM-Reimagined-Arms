@@ -1943,7 +1943,12 @@ public final class VoxelFire {
             lightsLast = FireLight.count();
             FireCubeSim.Batch b = SIM.frame(dt, clock, cam.x, cam.y, cam.z, look.x, look.y, look.z, drawing() && !skip);
             cubesLast = b.total();
+            //? if >=26 {
             if (b.total() > 0) {
+            //?} else {
+            /*// 1.21.1: after NTM's clouds, water and glass, where it can (late)
+            if (b.total() > 0 && !FireDraw.defer(b, view)) {
+            *///?}
                 cubesBegin.run();
                 FireDraw.draw(b, view);
                 cubesEnd.run();
@@ -1956,6 +1961,16 @@ public final class VoxelFire {
         buildNs = System.nanoTime() - nowNs;
         buildMsAvg += (buildNs / 1e6F - buildMsAvg) * 0.1F;
     }
+
+    //? if <26 {
+    /*// after NTM's clouds, water and glass, before the particles (MixinFireStage): the cubes that waited for them
+    public static void late() {
+        if (!FireDraw.waits()) return;
+        cubesBegin.run();
+        FireDraw.late();
+        cubesEnd.run();
+    }
+    *///?}
 
     private static void fail(RuntimeException ex) {
         failed = true;

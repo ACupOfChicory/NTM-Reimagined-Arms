@@ -51,7 +51,9 @@ class RibbonsTest {
         for (var m : node("acup/gunfeel/RenderPort1211").methods)
             assertEquals(m.name.equals("drawQueued"), uses("acup/gunfeel/RenderPort1211", m.name).contains("debugQuads"), m.name);
         List<String> on = uses("acup/gunfeel/RibbonPasses", "on");
-        assertTrue(on.containsAll(List.of("shader", "broken", "chain", "irisPack")), on.toString());
+        assertTrue(on.containsAll(List.of("shader", "broken", "on")), on.toString());
+        List<String> depths = uses("acup/gunfeel/CoverDepths", "on");
+        assertTrue(depths.containsAll(List.of("chain", "irisPack")), depths.toString());
     }
 
     @Test

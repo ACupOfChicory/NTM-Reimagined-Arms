@@ -1,0 +1,16 @@
+{
+    "vertex": "ntmgunfeel:fire_cubes",
+    "fragment": "ntmgunfeel:fire_cubes_over",
+    "samplers": [
+        { "name": "Now" },
+        { "name": "Cloud" },
+        { "name": "Cover" },
+        { "name": "CloudCover" }
+    ],
+    "uniforms": [
+        { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Times", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Clouds", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] }
+    ]
+}
