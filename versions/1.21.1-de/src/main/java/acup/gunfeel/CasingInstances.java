@@ -24,8 +24,8 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
  * each part of the casing model (MixinCasingDraw), the grouping, the blocks of poses and the switch off core's
  * (CasingBatches) as there. 1.21.1's own: the program is a ShaderInstance (casing_instances.json under the node's
  * resources: its vertex shader, vanilla's rendertype_entity_cutout fragment), registered with the game's shaders; a
- * part's mesh is kept by RenderPort1211.keep; the frame's casings are drawn at the end of DE's casing submit
- * (MixinCasingDraw's TAIL), where DE draws them, with the view NTM's draw takes. A shader that did not load leaves them
+ * part's mesh is kept by RenderPort1211.keep; the frame's casings are drawn at the end of the submit
+ * of their bodies (MixinCasingDraw's TAIL; NtmCasings: before the water), with the view NTM's draw takes. A shader that did not load leaves them
  * NTM's, with a line in the log.
  */
 public final class CasingInstances {

@@ -90,6 +90,7 @@
     "mc.MixinSuppressionMuffle",
     "MixinBalanceGunTooltip",
     "MixinBlastParticleCap",
+    "MixinCasingState",
     "MixinClientRegistry",
     "MixinFireAshes",
     "MixinFireBullet",
