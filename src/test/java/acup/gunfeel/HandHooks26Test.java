@@ -61,4 +61,10 @@ class HandHooks26Test {
         int gun = drawn.indexOf("ModelRecoil.gun");
         assertTrue(gun >= 0 && gun < drawn.indexOf("ShotWatch.age"), drawn.toString());
     }
+
+    // NTM's collector of the left hand says the frame is mirrored
+    @Test
+    void theSwayKnowsTheHand() throws Exception {
+        assertTrue(calls("WeaponSway", "apply").contains("WeaponSwayMath$Turn.forHand"));
+    }
 }

@@ -96,7 +96,7 @@ public abstract class MixinItemRenderWeaponBase {
         // the pose before our sway, WalkSprint and NTM's bob: PistolHold places the gun from the hip before them
         // (WalkSprint.moved, taken at setupFirstPerson)
         if (Config.enabled && !Arms.measuring) acup.gunfeel.WalkSprint.base(pose);
-        if(Config.enabled && !Arms.measuring) acup.gunfeel.WeaponSway.apply(pose,player);
+        if(Config.enabled && !Arms.measuring) acup.gunfeel.WeaponSway.apply(pose,player,collector instanceof OtherHandCollector);
         if (Config.enabled && !Arms.measuring && !GunFeel.currentAkimbo && !(collector instanceof OtherHandCollector))
             acup.gunfeel.WalkSprint.apply(pose, player, stack);
     }

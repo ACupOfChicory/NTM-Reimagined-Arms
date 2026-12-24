@@ -32,6 +32,8 @@
   its kick plays.
 - Fixed: a gun taken in hand right after a shot no longer jerks with the rest of
   the last gun's kick.
+- Fixed: with the main hand set to left the gun lags behind a turn of the
+  camera, as it does in the right hand; it used to run ahead.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
