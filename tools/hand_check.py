@@ -29,7 +29,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             screen; a hand off the screen at rest goes by --rest 0.142 of the screen's height, or by its own
             thickness there if that is less                                                       limit --screen  0.86
   grow      the thickest the hand itself is while its end is on screen, to the same hand at rest: its own size, not
-            what its distance makes of it; to its thinnest on screen, if at rest it is off the screen  limit --grow  1.15
+            what its distance makes of it; to its thinnest on screen, if the trace has no part idle   limit --grow  1.15
   shrink    the thinnest the hand itself is while its end is on screen, to the same hand at rest, as in 'grow': a hand
             near the eye may be big on screen and still have shrunk                                limit --shrink  0.86
   cut       frames with the arm's shoulder end on screen (--fov 70), not behind the gun: while the gun is only held,
@@ -312,11 +312,10 @@ def at_rest(frames, fov, aspect, usual):
     return own if all(on for _, on in seen) else min(own, usual)
 
 
-def size_at_rest(frames, fov, aspect):
-    """The hand's own thickness (camera units) in the part idle; None if it is not on screen there, so nobody sees it
-    change on the way."""
-    seen = [on_screen(f, fov, aspect) for f in frames]
-    return float(np.median([2 * arm_box(f)[2][2] for f in frames])) if seen and all(v and v[1] for v in seen) else None
+def size_at_rest(frames):
+    """The hand's own thickness (camera units) in the part idle, seen there or not: a hand that comes from off the screen
+    is as big as its gun has it, not as it happens to be when first seen. None without the part."""
+    return float(np.median([2 * arm_box(f)[2][2] for f in frames])) if frames else None
 
 
 def read_sizes(path):
@@ -572,7 +571,7 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
     long = [(stretch(f), f['t']) for f in frames]
     thick = [(float(2 * arm_box(f)[2][2]), f['t']) for f in frames if (on_screen(f, fov, aspect) or (0, False))[1]]
     own = size or min(thick, default=(1.0, 0.0))[0]
-    # a hand off the screen at rest goes by its thinnest, so all its change is growth
+    # not known at rest: by its thinnest on screen, so all its change is growth
     ratio = [(v / own, t) for v, t in thick]
     screen = [(v[0] / rest, f['t']) for f in frames if (v := on_screen(f, fov, aspect)) and v[1]]
     cut = []
@@ -667,7 +666,7 @@ def main():
     empty, blind = [], {}
     rest = {(s['gun'], hand): at_rest(frames, a.fov, a.aspect, a.rest)
             for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
-    own = {(s['gun'], hand): size_at_rest(frames, a.fov, a.aspect)
+    own = {(s['gun'], hand): size_at_rest(frames)
            for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
     units = {}
     for s in segments:
@@ -697,7 +696,7 @@ def main():
             if s['real']:
                 own_limits.update(dict.fromkeys(BY_FRAME + BY_TIME, float('inf')))
                 key = s['gun'], hand
-                rest[key], own[key] = at_rest(frames[:1], a.fov, a.aspect, a.rest), size_at_rest(frames[:1], a.fov, a.aspect)
+                rest[key], own[key] = at_rest(frames[:1], a.fov, a.aspect, a.rest), size_at_rest(frames[:1])
             if not held:
                 del own_limits['cut']
             r = check_hand(frames, s['parts'], mesh, own_limits, a.deep, a.shake_size, a.fov, a.aspect,

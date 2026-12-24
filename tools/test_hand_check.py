@@ -235,10 +235,12 @@ class HandCheckTest(unittest.TestCase):
         def grow(frames, size):
             return h.check_hand(frames, {}, None, h.LIMITS, size=size)['grow']
         in_view, below = (lambda t: (1, 0, 3)), (lambda t: (1, -9, 3))
-        rest = h.size_at_rest(grown(in_view, 1), 70, 16 / 9)
+        rest = h.size_at_rest(grown(in_view, 1))
         self.assertAlmostEqual(0.25, rest)
-        self.assertIsNone(h.size_at_rest(grown(below, 1), 70, 16 / 9))
-        self.assertIsNone(h.size_at_rest([], 70, 16 / 9))
+        # known though nobody sees it there: a hand big all the time it is in view has grown
+        self.assertAlmostEqual(0.25, h.size_at_rest(grown(below, 1)))
+        self.assertAlmostEqual(1.4, grow(grown(in_view, 1.4, 0), h.size_at_rest(grown(below, 1)))[0], 3)
+        self.assertIsNone(h.size_at_rest([]))
         for by, over in (1, False), (1.14, False), (1.5, True):
             value, times = grow(grown(in_view, by), rest)
             self.assertAlmostEqual(by, value, 3)
@@ -252,12 +254,12 @@ class HandCheckTest(unittest.TestCase):
         near = h.check_hand(grown(lambda t: (0.5, 0, 3 if t < 500 else 1.8), 0.68), {}, None, h.LIMITS, rest=on_screen, size=rest)
         self.assertEqual([], near['screen'][1])
         self.assertTrue(near['shrink'][1])
-        # unseen at rest or out of view: nothing to shrink from
+        # not known at rest or out of view: nothing to shrink from
         self.assertEqual((1.0, []), h.check_hand(grown(in_view, 0.5), {}, None, h.LIMITS)['shrink'])
         self.assertEqual((1.0, []), h.check_hand(grown(below, 0.5), {}, None, h.LIMITS, size=rest)['shrink'])
         # nearer the eye is not bigger
         self.assertAlmostEqual(1, grow(grown(lambda t: (0.3, 0, 1), 1), rest)[0], 3)
-        # unseen at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
+        # not known at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
         self.assertAlmostEqual(1, grow(grown(in_view, 2, 0), None)[0], 3)
         self.assertAlmostEqual(2, grow(grown(in_view, 2), None)[0], 3)
         self.assertEqual((1.0, []), grow(grown(below, 2), rest))
