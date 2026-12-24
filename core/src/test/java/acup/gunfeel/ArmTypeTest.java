@@ -71,6 +71,24 @@ class ArmTypeTest {
         }
     }
 
+    // − and + go to the next place on the grid, never past one, from a value off it too; the limits are reached
+    @Test
+    void aStepSkipsNoPlaceOnTheGrid() {
+        float[][] want = {{34F, 30F, 40F}, {36F, 30F, 40F}, {30F, 20F, 40F}, {31F, 30F, 40F}, {39F, 30F, 40F}, {8F, 1F, 10F}, {96F, 90F, 97F}};
+        for (float[] w : want) {
+            var s = new ArmEditor.Setting("t", "t", "", "", w[0], 1F, 97F, 10F, null, null);
+            assertEquals(w[1], ArmEditor.stepTo(s, -1), "down from " + w[0]);
+            assertEquals(w[2], ArmEditor.stepTo(s, 1), "up from " + w[0]);
+        }
+        // every place of a fine grid, both ways, floats and all
+        for (int i = -40; i < 40; i++) {
+            float at = ArmEditor.snap(i * 0.05F, 0.05F);
+            var s = new ArmEditor.Setting("t", "t", "", "", at, -9F, 9F, 0.05F, null, null);
+            assertEquals(ArmEditor.snap((i + 1) * 0.05F, 0.05F), ArmEditor.stepTo(s, 1), "up from " + at);
+            assertEquals(ArmEditor.snap((i - 1) * 0.05F, 0.05F), ArmEditor.stepTo(s, -1), "down from " + at);
+        }
+    }
+
     // a step lands on the decimal itself: 7 steps of 0.05 is written 0.35; a number off the grid is shown as it is
     @Test
     void aStepIsTheDecimal() {

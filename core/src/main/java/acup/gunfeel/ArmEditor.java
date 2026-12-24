@@ -2341,9 +2341,12 @@ final class ArmEditor {
         return new java.math.BigDecimal(Float.toString(step)).multiply(java.math.BigDecimal.valueOf(Math.round(v / step))).floatValue();
     }
 
-    // a step up or down on the step's grid; a limit off the grid (a key 3.935 ms from the next) is reached itself
+    // the next place up or down on the step's grid, none skipped from a value off it (34 ms goes down to 30, not to 20);
+    // a limit off the grid (a key 3.935 ms from the next) is reached itself
     static float stepTo(Setting st, int d) {
-        float v = snap(st.value() + d * st.step(), st.step());
+        float at = st.value() / st.step(), eps = 1e-3F;
+        double n = d > 0 ? Math.floor(at + eps) + 1 : Math.ceil(at - eps) - 1;
+        float v = snap((float) (n * st.step()), st.step());
         if (d > 0 && (v > st.max() || v <= st.value())) v = st.max();
         if (d < 0 && (v < st.min() || v >= st.value())) v = st.min();
         return v;

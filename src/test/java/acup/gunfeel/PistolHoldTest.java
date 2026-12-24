@@ -200,7 +200,7 @@ class PistolHoldTest {
         assertEquals(still.z, turned.z, 1e-4F);
     }
 
-    // the defaults are cached per gun: going from a gun shipped with its own hipZ to one without it takes the new one's
+    // the measures are cached per gun: going from a gun with its own hipZ measure to one without it takes the new one's
     @Test
     void hipDefaultsFollowTheGunInHand() {
         float was = Config.hipZ;
@@ -217,15 +217,92 @@ class PistolHoldTest {
         }
     }
 
+    // what the hold was made for: the built-in numbers, the laser pistol's own hipZ, whatever the jar has for the gun
     @Test
-    void hipDefaultsComeFromShippedGunSettingsOrBuiltinValues() {
-        assertEquals(0.75F, PistolPlace.defaultHip("hbm:gun_heavy_revolver", "hipZ"), 0F);
-        assertEquals(0.6F, PistolPlace.defaultHip("hbm:gun_star_f", "hipX"), 0F);
-        assertEquals(0.75F, PistolPlace.defaultHip("hbm:gun_star_f", "hipZ"), 0F);
-        // a value shipped for the gun wins over the built-in one
-        assertEquals(0.74F, PistolPlace.defaultHip("hbm:gun_greasegun", "hipX"), 0F);
+    void hipDefaultsAreTheHoldsOwnNotTheJars() {
+        for (String gun : new String[] {"hbm:gun_heavy_revolver", "hbm:gun_star_f", "hbm:gun_b92", "hbm:gun_laser_pistol_pew_pew", null}) {
+            assertEquals(0.6F, PistolPlace.defaultHip(gun, "hipX"), 0F, gun);
+            assertEquals(1F, PistolPlace.defaultHip(gun, "hipY"), 0F, gun);
+            assertEquals(0.75F, PistolPlace.defaultHip(gun, "hipZ"), 0F, gun);
+        }
+        assertEquals(0.6F, PistolPlace.defaultHip("hbm:gun_laser_pistol", "hipX"), 0F);
+        assertEquals(1F, PistolPlace.defaultHip("hbm:gun_laser_pistol", "hipY"), 0F);
+        assertEquals(1F, PistolPlace.defaultHip("hbm:gun_laser_pistol", "hipZ"), 0F);
+        // the jar has other numbers for these two: they are not the measure
+        assertEquals("0.72", Grips.shipped("hbm:gun_star_f", "hipX"));
+        assertEquals("1.12", Grips.shipped("hbm:gun_laser_pistol", "hipZ"));
         assertEquals(1F, PistolPlace.hipScale(0F, 0F), 0F);
         assertEquals(1.25F, PistolPlace.hipScale(0.25F, 0F), 0F);
+    }
+
+    // every pistol and revolver of the jar with the jar's settings alone: the ones it has hip numbers for are moved by
+    // them, the others stand exactly at the measured place
+    @Test
+    void theJarsHipNumbersMoveTheirPistolsAndNoOthers() throws Exception {
+        var moved = java.util.Map.of(
+                "hbm:gun_star_f", new float[] {1.2F, 1.07F, 1.56F},
+                "hbm:gun_heavy_revolver", new float[] {1.6833F, 1.01F, 1.36F},
+                "hbm:gun_laser_pistol", new float[] {2F, 1F, 1.12F},
+                "hbm:gun_light_revolver", new float[] {1.3167F, 0.93F, 1.1067F},
+                "hbm:gun_flaregun", new float[] {2F, 1F, 1.2267F},
+                "hbm:gun_pepperbox", new float[] {1F, 1F, 1.24F},
+                "hbm:gun_n_i_4_n_i", new float[] {1F, 0.71F, 1F});
+        var jar = new java.util.Properties();
+        try (var in = PistolPlace.class.getResourceAsStream("/ntmgunfeel-guns.properties")) {
+            jar.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        var opened = Grips.snapshot();
+        String was = Config.selectedGun();
+        var seen = new java.util.TreeSet<String>();
+        try {
+            Grips.restoreUnsaved(java.util.Map.of());
+            for (String key : new java.util.TreeSet<>(jar.stringPropertyNames())) {
+                if (!key.endsWith(".kickPreset") || !PistolPlace.pistol(jar.getProperty(key).trim())) continue;
+                String gun = key.substring(0, key.length() - ".kickPreset".length());
+                Config.select(gun);
+                float[] k = PistolPlace.hipScales(gun), want = moved.get(gun);
+                if (want == null) org.junit.jupiter.api.Assertions.assertArrayEquals(new float[] {1F, 1F, 1F}, k, 0F, gun);
+                else org.junit.jupiter.api.Assertions.assertArrayEquals(want, k, 1e-3F, gun);
+                seen.add(gun);
+            }
+        } finally {
+            Grips.restoreUnsaved(opened);
+            Config.select(was);
+        }
+        assertTrue(seen.containsAll(moved.keySet()), "not all of them are pistols in the jar: " + seen);
+        assertTrue(seen.size() > moved.size(), "no pistol without numbers of its own: " + seen);
+    }
+
+    // a number changed in the jar itself, no setting of the player's, moves the pistol
+    @Test
+    @SuppressWarnings("unchecked")
+    void aNumberChangedInTheJarMovesThePistol() throws Exception {
+        var field = Grips.class.getDeclaredField("BUILTIN");
+        field.setAccessible(true);
+        var jar = (java.util.Map<String, String>) field.get(null);
+        String gun = "hbm:gun_star_f", key = gun + ".hipX", shipped = jar.get(key), was = Config.selectedGun();
+        var opened = Grips.snapshot();
+        Matrix4f pose = new Matrix4f().translation(0F, 0F, 0.875F);
+        Vector3f[] ends = {new Vector3f(0F, 0F, -0.5F), new Vector3f(0F, 0F, 2.5F), new Vector3f(0.05F, -0.1F, 1F)};
+        try {
+            float[] right = new float[2];
+            for (int i = 0; i < 2; i++) {
+                jar.put(key, i == 0 ? "0.6" : "0.9");
+                Grips.restoreUnsaved(java.util.Map.of());
+                Config.select(gun);
+                float[] k = PistolPlace.hipScales(gun);
+                Vector3f out = new Vector3f();
+                assertTrue(PistolPlace.hip(pose, new Matrix4f(), ends, 0F, -0.4F, 0.5F, k[0], k[1], k[2], out));
+                right[i] = -pose.transformPosition(out.add(ends[2])).x;
+            }
+            // 3 = the gun's length
+            assertEquals(PistolPlace.RIGHT * 3F, right[0], 1e-5F);
+            assertEquals(PistolPlace.RIGHT * 3F * 1.5F, right[1], 1e-5F);
+        } finally {
+            jar.put(key, shipped);
+            Grips.restoreUnsaved(opened);
+            Config.select(was);
+        }
     }
 
     // the hip place is found before WalkSprint's move and the move stays on top: with a shift and a turn around the

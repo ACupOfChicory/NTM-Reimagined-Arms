@@ -42,9 +42,17 @@ final class PistolPlace {
     // nothing of the gun nearer the eye than this when aimed (the hands' near plane)
     static final float NEAR = 0.05F;
 
+    // hipX/Y/Z the hold was made for: with these the gun's middle is at RIGHT, UP, AHEAD, any other number moves it from
+    // there by its share. Fixed here, not read from the jar's settings: a number written there for a gun would be its
+    // own measure, always the whole of itself, and would move nothing. A change of the numbers in the jar is a change
+    // of the place; these change only when the hold itself is made anew.
+    static final float HIP_X = 0.6F, HIP_Y = 1F, HIP_Z = 0.75F;
+    // the guns the hold was made for with a number of their own
+    private static final java.util.Map<String, Float> HIP_OWN = java.util.Map.of("hbm:gun_laser_pistol.hipZ", 1F);
+
     private static String hipDefaultsGun;
     private static int hipDefaultsVersion = -1;
-    private static float hipDefaultX = 0.6F, hipDefaultY = 1F, hipDefaultZ = 0.75F;
+    private static float hipDefaultX = HIP_X, hipDefaultY = HIP_Y, hipDefaultZ = HIP_Z;
     private static final float[] HIP_SCALES = new float[3];
 
     private PistolPlace() {
@@ -100,14 +108,16 @@ final class PistolPlace {
     }
 
     static float defaultHip(String gun, String key) {
-        String shipped = gun == null ? null : Grips.shipped(gun, key);
-        String value = shipped == null ? Config.codeValue(key) : shipped;
-        if (value == null) return 1F;
-        try {
-            return Float.parseFloat(value.trim());
-        } catch (NumberFormatException ignored) {
-            return 1F;
-        }
+        Float own = gun == null ? null : HIP_OWN.get(gun + "." + key);
+        // a gun set the same as another (sameAs) has that one's numbers, so its measure too
+        if (own == null && gun != null) own = HIP_OWN.get(Grips.canon(gun) + "." + key);
+        if (own != null) return own;
+        return switch (key) {
+            case "hipX" -> HIP_X;
+            case "hipY" -> HIP_Y;
+            case "hipZ" -> HIP_Z;
+            default -> throw new IllegalArgumentException(key);
+        };
     }
 
     static float hipScale(float value, float defaultValue) {
