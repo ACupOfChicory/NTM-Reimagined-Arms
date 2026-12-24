@@ -140,7 +140,7 @@ class PortRenderedMeshTest extends RenderedMeshContract {
         ((Map<?,?>)field(OldRenderedMesh.class,"REACH_OF").get(null)).clear();
         ((Map<?,?>)field(ModelTris.class,"REACH_OF").get(null)).clear();
         ((Map<?,?>)field(OldRenderedMesh.class,"SPRITES").get(null)).clear();
-        ((Map<?,?>)field(RenderedMesh.class,"SPRITES").get(null)).clear();
+        ((MeshTextures<?,?,?>)field(RenderedMesh.class,"TEXTURES").get(null)).sprites().clear();
         ((Map<?,?>)field(OldRenderedMesh.class,"SPRITE_WINDOWS").get(null)).clear();
         ((Map<?,?>)field(SpriteWindows.class,"cache").get(field(RenderedMesh.class,"SPRITE_WINDOWS").get(null))).clear();
         closePixels();
