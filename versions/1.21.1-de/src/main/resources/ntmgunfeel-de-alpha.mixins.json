@@ -69,6 +69,7 @@
     "mc.MixinFireEntityLight",
     "mc.MixinFireLightCoords",
     "mc.MixinFireSodiumLight",
+    "mc.MixinFireStage",
     "mc.MixinGasSprint",
     "mc.MixinLavaTrail",
     "mc.MixinMouseTurn",

@@ -1778,11 +1778,7 @@ public final class VoxelFire {
         /*bus.addListener(RenderLevelStageEvent.class, e -> {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) FireGpuLight.frame(e.getCamera().getPosition(), gpuLight() && !failed);
         });
-        // after the entities and block entities, before the translucent terrain (26.2: AfterTranslucentFeatures), ahead
-        // of what the render port drew there last (LOWEST)
-        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.class, e -> {
-            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) afterFeatures(e);
-        });
+        // (the cubes: MixinFireStage, no stage event is where 26.2's AfterTranslucentFeatures is)
         *///?}
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
         FireBlockWatch.onClient = at -> {
@@ -1878,7 +1874,8 @@ public final class VoxelFire {
     //? if >=26 {
     private static void afterFeatures(RenderLevelStageEvent.AfterTranslucentFeatures e) {
     //?} else {
-    /*private static void afterFeatures(RenderLevelStageEvent e) {
+    /*// before the translucent terrain, all that is not translucent drawn (MixinFireStage)
+    public static void afterFeatures(Vec3 cam, Matrix4f modelView) {
     *///?}
         // the cubes' thread done before anything of the fire's is touched (it reads FUEL and the view, and spawns)
         try {
@@ -1910,15 +1907,14 @@ public final class VoxelFire {
         Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
         daylight = 1F - Math.max(0F, Math.min(1F, mc.level.getSkyDarken() / 11F));
         //?} else {
-        /*Vec3 cam = e.getCamera().getPosition();
-        daylight = 1F - Math.max(0F, Math.min(1F, acup.gunfeel.ClientSky.darken(mc.level) / 11F));
+        /*daylight = 1F - Math.max(0F, Math.min(1F, acup.gunfeel.ClientSky.darken(mc.level) / 11F));
         *///?}
         //? if >=26 {
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Matrix4f view = new Matrix4f(e.getModelViewMatrix());
         //?} else {
         /*float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
-        Matrix4f view = new Matrix4f(e.getModelViewMatrix());
+        Matrix4f view = new Matrix4f(modelView);
         *///?}
         Vector3f look = INVERSE.set(view).invert().transformDirection(LOOK.set(0F, 0F, -1F)).normalize();
         view(mc, cam, look);
