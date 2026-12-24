@@ -246,6 +246,29 @@ class AiBotsHearTest {
     }
 
     @Test
+    void aWatcherByAPlayerInTheFightHushesNothingOfIt() {
+        bot(1, "red", 10, 64, 0);
+        bot(2, "blue", 0, 64, 10);
+        for (String mode : new String[] {"creative", "spectator"}) {
+            players.clear();
+            heard.clear();
+            // the watcher first in the list, in the very place (a spectator looking through the player's eyes stands there)
+            player(50, "blue", 0, 63, 0, mode);
+            player(51, "red", 0, 63, 0, "survival");
+            sound(0, 64, 1.5, 16, false);
+            // the player's own sound, as with no watcher: news to its foes, not to its team
+            assertEquals(List.of(2), who(), mode);
+            // the player dead or farther off than its own sounds reach: the watcher's
+            players.remove(1);
+            heard.clear();
+            player(52, "red", 0, 63, 0, "dead");
+            player(53, "red", 0, 63, 5, "survival");
+            sound(0, 64, 1.5, 16, false);
+            assertEquals(List.of(), heard, mode);
+        }
+    }
+
+    @Test
     void anAiMobsOwnHeardByItsFoesOnly() {
         bot(1, "red", 0, 64, 0);
         bot(2, "red", 10, 64, 0);

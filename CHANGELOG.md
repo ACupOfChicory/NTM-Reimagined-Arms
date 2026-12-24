@@ -9,6 +9,8 @@
   with a belt-fed gun.
 - Fixed: 1.21.1: AI soldiers fire and reload their guns. Nothing there ran the gun
   in a mob's hands, so they took aim and never fired a shot.
+- Fixed: a spectator or a player in creative standing by you no longer hushes you:
+  AI soldiers hear your steps and shots as with no one there.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
