@@ -52,7 +52,10 @@ looked at there, and a hand's size is taken from the part's first frame, before 
 animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing except 'cut' and the
 jumps ('jump', 'twist', 'swell');
 OWN_LIMITS go before the options. A gun drawn with no arm in a whole part has not been checked at all: it is named, and
-the exit is 2; not so for PAIRS. Exit 0: all within, 1: not, 2: bad input.
+the exit is 2; not so for PAIRS. Without its model (--mesh) a gun is not checked for 'off', 'through', 'view' and 'sight':
+said under each hand and at the end, and the exit is 2 unless a limit is passed; --no-models if the caller does without them.
+The scenario game has no places of the parts in its trace, so there it is only said. Exit 0: all within, 1: not, 2: bad input
+or not all measured.
 """
 import argparse
 import os
@@ -72,6 +75,8 @@ HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 
 BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
 # and what goes by rows of one time, which there have a clock reading each
 BY_TIME = ('touch',)
+# and what is measured against the gun's model only
+BY_MODEL = ('off', 'through', 'view', 'sight')
 JUMPS = ('jump', 'twist', 'swell')
 SHOTS = {'CYCLE', 'CYCLE_EMPTY', 'CYCLE_DRY', 'ALT_CYCLE'}
 
@@ -624,6 +629,7 @@ def main():
     p.add_argument('trace')
     p.add_argument('--assets')
     p.add_argument('--mesh', action='append', default=[])
+    p.add_argument('--no-models', action='store_true')
     p.add_argument('--part', action='append')
     p.add_argument('--list', type=int, default=8)
     p.add_argument('--deep', type=float, default=0.05)
@@ -649,7 +655,7 @@ def main():
         print(f'hand_check: {e!r}', file=sys.stderr)
         return 2
     bad = checked = 0
-    empty = []
+    empty, blind = [], {}
     rest = {(s['gun'], hand): at_rest(frames, a.fov, a.aspect, a.rest)
             for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
     own = {(s['gun'], hand): size_at_rest(frames, a.fov, a.aspect)
@@ -692,6 +698,9 @@ def main():
             over = {k: v[1] for k, v in r.items() if k in own_limits and v[1]}
             line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in own_limits and own_limits[k] != float('inf'))
             print(f'{s["gun"]} {s["part"]} {hand}: {line}')
+            if not mesh:
+                print(f'    not measured, no model: {", ".join(BY_MODEL)}')
+                blind[s['gun']] = blind.get(s['gun'], False) or not s['real']
             for k, times in over.items():
                 names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
                 print(f'    {k}{names}: {ranges(times, a.list)}')
@@ -717,10 +726,14 @@ def main():
             else:
                 bad += bool(over)
     print(f'{checked} hands checked, {bad} past a limit')
+    if blind:
+        print(f'hand_check: {", ".join(BY_MODEL)} NOT MEASURED, no model: {", ".join(blind)}', file=sys.stderr)
     if empty:
         print(f'hand_check: no arms drawn, nothing checked: {", ".join(empty)}', file=sys.stderr)
         return 2
-    return 1 if bad else 0 if checked else 2
+    if bad:
+        return 1
+    return 2 if not checked or any(blind.values()) and not a.no_models else 0
 
 
 if __name__ == '__main__':
