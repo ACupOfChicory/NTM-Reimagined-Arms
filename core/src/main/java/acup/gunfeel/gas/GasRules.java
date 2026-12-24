@@ -53,6 +53,11 @@ public final class GasRules {
     /** Dose levels and what each does: HP a second. */
     public static final float MUSTARD_L1 = 2F, MUSTARD_L2 = 5F, MUSTARD_L3 = 9F;
     public static final float MUSTARD_DAMAGE_1 = 0.2F, MUSTARD_DAMAGE_2 = 0.4F, MUSTARD_DAMAGE_3 = 0.7F;
+    /**
+     * The most the regeneration effect heals from the first level on, HP a second, whatever its level and whatever gives
+     * it: what the game's Regeneration I does.
+     */
+    public static final float MUSTARD_REGENERATION = 0.4F;
 
     // ---- acid
     public static final float ACID_K_GAIN = 0.20F, ACID_K_MAX = 0.75F, ACID_K_DECAY = 0.01F, ACID_K_DECAY_WATER = 0.10F;

@@ -6,6 +6,9 @@
   "mixins": [
     "FireLingerAccess",
     "mc.MixinPoisonTick",
+    "mc.MixinGasFoodHeal",
+    "mc.MixinGasPeacefulHeal",
+    "mc.MixinGasRegeneration",
     "mc.MixinSmokeSight",
     "MistAccess",
     "MixinBalanceDns",
@@ -69,6 +72,7 @@
     "mc.MixinFireEntityLight",
     "mc.MixinFireLightCoords",
     "mc.MixinFireSodiumLight",
+    "mc.MixinGasRegenerationClient",
     "mc.MixinGasSprint",
     "mc.MixinLavaTrail",
     "mc.MixinMouseTurn",

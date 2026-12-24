@@ -62,6 +62,41 @@
 - Fixed: switching `balance` in a running game changes the armour points of worn
   sets at once. A player who put a combat set on before the switch and took it off
   after it kept its 20 points on a bare body.
+- Fixed: a nuclear creeper no longer kills the grass, leaves and crops around it, nor
+  turns uranium ore, where the `mobGriefing` rule is off. Its cloud and its harm are
+  as they were, and so are the Fat Man and every other weapon.
+- Fixed: a player who died with chlorine in the lungs can sprint again after the
+  respawn, and the gas mark no longer stays on the screen. Before, it took a new
+  login.
+- Fixed: mustard on the floor dries in three minutes, as it should, also when no gas
+  or smoke is left in the world. Before, it lay there until the server restarted.
+- Mustard gas on the floor now harms anyone who steps on it, not only those who
+  already had gas in them. Running across does no damage; a player who stays on a
+  fresh spot with no protection is hurt after about 7 seconds and dead in about 50.
+  A mask and a hazmat suit protect as they do in the cloud, and a chemical thrower's
+  own cloud spares its owner's feet as long as it spares the owner.
+- Fixed: a strong small nuclear blast (the Fat Man's strong shell, a charged nuclear
+  creeper) no longer loads or creates chunks far past the ground it lays waste: its
+  rays end at the edge, and chunks that are not loaded are left alone. The dead
+  ground itself is the same.
+- Fixed: a hit taken while gas is hurting you no longer slips past the short
+  protection after the hit before it. A crowd of mobs hurts a gassed player no more
+  often than any other.
+- Fixed: gas poisoning no longer works twice as fast after a trip through a portal.
+- Fixed: after dying from or in an electroshock, a player who respawns at once no
+  longer shoots with the shock's wide spread, and a new shock takes on them.
+- Fixed: gas poisons the ground of a cave, a cellar or an upper floor also where the
+  ground above or below it is poisoned already, and poisons again ground that an
+  admin cured with `/fillbiome`. Before, each spot could turn once until the server
+  restarted.
+- Fixed: a floor of farmland, dirt path, soul sand or mud holds gas and smoke now;
+  they used to sink straight through it into the room below. Mustard on such a floor
+  harms the one who stands there as on any other.
+- A strong mustard dose now stops only natural healing (from food, or of a peaceful
+  world) and holds the regeneration effect to the pace of its first level, 0.4 HP a
+  second, however strong it is and whatever gave it. Healing potions, stimpaks,
+  medkits and other healing done at once work as usual; before, they were used up
+  for nothing.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

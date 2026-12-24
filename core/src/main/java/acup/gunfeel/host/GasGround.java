@@ -6,8 +6,8 @@ import acup.gunfeel.smoke.SmokeCloudSet;
 import acup.gunfeel.smoke.SmokeKind;
 
 /**
- * The ground under the gas as {@code GasPoisonBase} asks for it: the level's clouds, the water under a floor cell, and
- * the painting of a biome cell that turned (the time is {@link WorldView#gameTime}). The sums are core's; the biome,
+ * The ground under the gas as {@code GasPoisonBase} asks for it: the level's clouds, the water under a floor cell, the
+ * biome there and the painting of a biome cell that turned (the time is {@link WorldView#gameTime}). The sums are core's; the biome,
  * the chunks and the plants are the version's.
  */
 public interface GasGround {
@@ -23,6 +23,14 @@ public interface GasGround {
      * with the next sum (26.2: GasPoison.paint, as NTM paints its crater).
      */
     boolean paint(Object level, long cell, int floorY);
+
+    /**
+     * The biome cell at a floor at {@code floorY} is poisoned already (26.2: GasPoison.poisoned; not where its chunk is
+     * not loaded). A version with no biome to paint with has none.
+     */
+    default boolean poisoned(Object level, long cell, int floorY) {
+        return false;
+    }
 
     /**
      * Stirs the level's gas clouds ({@code gas}) or its smoke clouds (not {@code gas}: every kind that is not a gas) near
@@ -43,6 +51,7 @@ public interface GasGround {
         @Override public @Nullable SmokeCloudSet<?> clouds(Object level) { throw new UnsupportedOperationException("no GasGround here"); }
         @Override public boolean dry(Object level, int x, int y, int z) { throw new UnsupportedOperationException("no GasGround here"); }
         @Override public boolean paint(Object level, long cell, int floorY) { throw new UnsupportedOperationException("no GasGround here"); }
+        @Override public boolean poisoned(Object level, long cell, int floorY) { throw new UnsupportedOperationException("no GasGround here"); }
         @Override public int stir(Object level, boolean gas, boolean blast, double x0, double y0, double z0, double x1, double y1, double z1, float a, float b) { throw new UnsupportedOperationException("no GasGround here"); }
         @Override public int spawn(Object level, double x, double y, double z, double dx, double dy, double dz, SmokeKind kind, float scale) { throw new UnsupportedOperationException("no GasGround here"); }
     };

@@ -6,27 +6,36 @@ import com.hbm.explosion.vanillant.ExplosionVNT;
 import com.hbm.explosion.vanillant.interfaces.IBlockAllocator;
 import com.hbm.explosion.vanillant.standard.BlockAllocatorStandard;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkSource;
 
 /**
  * NTM's blast rays for the mini nuke's wasteland pass ({@link MiniWasteMutator}) and NTM's own big blasts (the mini
  * nukes, at resolution {@link #NTM_FROM}: MixinNukeRays): NTM's {@link BlockAllocatorStandard} worked out cheaper
- * ({@link WasteRaysBase}: its blocks the same and in the same order), the world asked and the set made here. A blast
- * with an exploder (whose rules may hang on the power left) or beside a build of Sable's goes to NTM's own.
+ * ({@link WasteRaysBase}: its blocks the same and in the same order), the world asked and the set made here. The pass's
+ * rays end at the edge of its waste and leave the chunks that are not loaded alone ({@link WasteRaysBase#waste}). A
+ * blast with an exploder (whose rules may hang on the power left) or beside a build of Sable's goes to NTM's own.
  */
 public final class WasteRays implements IBlockAllocator {
     private final int resolution;
+    private final double outer;
 
-    public WasteRays(int resolution) {
+    /** The pass's: {@code outer}, how far across the ground from the blast its waste is laid. */
+    public WasteRays(int resolution, double outer) {
         this.resolution = resolution;
+        this.outer = outer;
     }
 
     @Override
     public HashSet<BlockPos> allocate(ExplosionVNT explosion, Level world, double x, double y, double z, float size) {
         if (explosion.exploder != null || besideBuilt(world, x, y, z, size)) return new BlockAllocatorStandard(resolution).allocate(explosion, world, x, y, z, size);
-        return inWorld(explosion, world, x, y, z, size, resolution);
+        ChunkSource chunks = world.getChunkSource();
+        // (getChunkNow: a chunk that is still being made is not waited for either)
+        return set(WasteRaysBase.waste(resolution, size, x, y, z, outer, () -> world.getRandom().nextFloat(), (cx, cz) -> chunks.getChunkNow(cx, cz) != null,
+                (bx, by, bz) -> resistance(explosion, world, new BlockPos(bx, by, bz))));
     }
 
     /** the stand's -Dntmgunfeel.standNtmRays=true: NTM's own rays everywhere (what they cost before) */
@@ -76,10 +85,12 @@ public final class WasteRays implements IBlockAllocator {
 
     /** NTM's rays in {@code world}, as its allocator would give them (no exploder) */
     public static HashSet<BlockPos> inWorld(ExplosionVNT explosion, Level world, double x, double y, double z, float size, int resolution) {
-        return rays(resolution, size, x, y, z, () -> world.getRandom().nextFloat(), pos -> {
-            BlockState state = world.getBlockState(pos);
-            return state.isAir() ? AIR : explosion.blockResistance(world, pos, state);
-        });
+        return rays(resolution, size, x, y, z, () -> world.getRandom().nextFloat(), pos -> resistance(explosion, world, pos));
+    }
+
+    private static float resistance(ExplosionVNT explosion, Level world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
+        return state.isAir() ? AIR : explosion.blockResistance(world, pos, state);
     }
 
     /** a block's resistance to the blast; {@link #AIR}: air */
@@ -94,7 +105,10 @@ public final class WasteRays implements IBlockAllocator {
 
     /** NTM's rays' blocks ({@link WasteRaysBase#rays}) as NTM's set: the same blocks put in the same order */
     static HashSet<BlockPos> rays(int resolution, float size, double x, double y, double z, Random random, Resistance resistance) {
-        var keys = WasteRaysBase.rays(resolution, size, x, y, z, random, (bx, by, bz) -> resistance.at(new BlockPos(bx, by, bz)));
+        return set(WasteRaysBase.rays(resolution, size, x, y, z, random, (bx, by, bz) -> resistance.at(new BlockPos(bx, by, bz))));
+    }
+
+    private static HashSet<BlockPos> set(LongArrayList keys) {
         HashSet<BlockPos> out = new HashSet<>();
         for (int i = 0, n = keys.size(); i < n; i++) out.add(BlockPos.of(keys.getLong(i)));
         return out;
