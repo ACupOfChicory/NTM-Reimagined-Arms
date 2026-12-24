@@ -115,7 +115,8 @@ class GasServerReads26Test {
     @Test
     void theCallersKeepTheirMethods() throws Exception {
         String L = "Lnet/minecraft/world/entity/LivingEntity;";
-        List<String> want = List.of("corrosion(" + L + ")F", "state(" + L + ")Lacup/gunfeel/gas/GasState;", "noRegen(" + L + ")Z", "regenerates(" + L + "F)Z", "milk(" + L + ")V",
+        List<String> want = List.of("corrosion(" + L + ")F", "state(" + L + ")Lacup/gunfeel/gas/GasState;", "noRegen(" + L + ")Z", "regenerates(" + L + "F)Z", "hungerShut(" + L + ")Z",
+                "hungerOf(Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/entity/player/Player;", "milk(" + L + ")V",
                 "joined(" + L + ")V", "tick(Lnet/minecraft/server/level/ServerLevel;)V", "forget(Lnet/minecraft/world/level/Level;)V", "forget(Ljava/util/UUID;)V",
                 "filterLeft(Lnet/minecraft/world/item/ItemStack;)F", "bareSlots(" + L + ")I",
                 "standStep(Lnet/minecraft/server/level/ServerLevel;" + L + "Lacup/gunfeel/gas/GasKind;F)V");

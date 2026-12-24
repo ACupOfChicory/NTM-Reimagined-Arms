@@ -23,9 +23,15 @@ import net.minecraft.world.level.GameType;
 // camera as in a game. Only the client's lines while a part plays go into the trace, with the time since the part
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
 //   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace); draws: the guns taken by the slot (DrawScenario);
-//                                         ends: only RELOAD_END and JAMMED, which some guns play after RELOAD
+//                                         ends: only RELOAD_CYCLE, RELOAD_END and JAMMED, which some guns play after RELOAD;
+//                                         hold: the gun only held and aimed by a player who moves on the ground (walks,
+//                                         runs, sneaks, jumps, turns the view fast, aims out of a run), for
+//                                         tools/hand_check.py's "cut"; the jump's sway goes by the real clock on a
+//                                         thread of its own (JumpingSway), so two runs differ after a jump
+//                                         game: the keys pressed on the server, all in real time (GameScenario);
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game;
-//                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first)
+//                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
+//                                         <id>#<n>*<k>: with k rounds, as many in it as its reload began too (a gun not empty)
 //   -Dntmgunfeel.scenarioArmor=<set>[:off][:short] the armour stand (ArmLayers, PowerArmor): the player in a set
 //                                         (none; vanilla: dyed leather, a gold trim, a glint; hazmat; trench: NTM's
 //                                         Trenchmaster; t51: power armour), held still at the hip, at a turned camera
@@ -37,12 +43,18 @@ final class TraceScenario {
     static final String GUNS = "hbm:gun_uzi,hbm:gun_g3,hbm:gun_henry,hbm:gun_light_revolver,hbm:gun_spas12,hbm:gun_maresleg";
     private static final String ARMOR = System.getProperty("ntmgunfeel.scenarioArmor");
     private static final String[] PARTS = ARMOR != null ? new String[] {"equip", "idle", "yawL", "yawR", "ads", "shot"}
-            : "ends".equals(NAME) ? new String[] {"reload_end", "jammed"}
+            : "ends".equals(NAME) ? new String[] {"reload_cycle", "reload_end", "jammed"}
+            : "hold".equals(NAME) ? new String[] {"idle", "walk", "run", "sneak", "jump", "flick", "ads", "adswalk", "adsflick", "runads", "shot", "burst"}
             : new String[] {"equip", "idle", "turn", "ads", "shot", "burst", "reload", "inspect"};
     private static final int MAX_FRAMES = 1500, SETTLE_FRAMES = 250;
+    // hold: the strip the player walks along (its top at the height every scenario plays at), blocks along z
+    private static final int STRIP = 90;
+
+    private static final boolean HOLD = "hold".equals(NAME);
 
     private static final List<Item> guns = new ArrayList<>();
     private static final List<Integer> ammo = new ArrayList<>(); // beside guns: which ammo it is loaded with, -1 = as given
+    private static final List<Integer> rounds = new ArrayList<>(); // beside guns: how many of them, 0 = one, the reload's count left alone
     private static int gun, part, frame, wait, next = -1;
     private static long origin, last, frameNanos, layerNanos;
     private static boolean given, done;
@@ -56,7 +68,7 @@ final class TraceScenario {
 
     // the whole run's limit (ClientSmoke): a gun plays in about 20 s, all 80 or so in half an hour
     static long timeout() {
-        return 900_000_000_000L + 60_000_000_000L * guns.size();
+        return 900_000_000_000L + ("game".equals(NAME) ? 100_000_000_000L : 60_000_000_000L) * guns.size();
     }
 
     static void start() {
@@ -66,6 +78,7 @@ final class TraceScenario {
                     .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof ItemGunBaseNT).forEach(i -> {
                         guns.add(i);
                         ammo.add(-1);
+                        rounds.add(0);
                     });
         } else {
             for (String id : list.split(",")) {
@@ -73,9 +86,15 @@ final class TraceScenario {
                 var item = BuiltInRegistries.ITEM.get(Identifier.parse(named[0]));
                 if (item.isPresent() && item.get().value() instanceof ItemGunBaseNT) {
                     guns.add(item.get().value());
-                    ammo.add(named.length > 1 ? Integer.parseInt(named[1]) : -1);
+                    String[] load = named.length > 1 ? named[1].split("\\*") : new String[] {"-1"};
+                    ammo.add(Integer.parseInt(load[0]));
+                    rounds.add(load.length > 1 ? Integer.parseInt(load[1]) : 0);
                 } else ClientSmoke.check(false, "сценарий: нет пушки " + id);
             }
+        }
+        if (NAME.equals("game")) {
+            GameScenario.start(guns);
+            return;
         }
         if (NAME.equals("draws")) {
             DrawScenario.start(guns);
@@ -92,11 +111,35 @@ final class TraceScenario {
         } catch (java.io.IOException e) {
             ClientSmoke.check(false, "сценарий: не записать настройки " + e);
         }
+        if (HOLD) ground();
         Trace.scenario = true;
         Trace.recording = false;
         FixedStep.start();
         gun = 0;
         wait = -2;
+    }
+
+    // hold: ground under the player, and nothing in its way
+    private static void ground() {
+        Minecraft.getInstance().options.pauseOnLostFocus = false;
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.submit(() -> {
+            var level = server.overworld();
+            for (int x = 6; x <= 10; x++) for (int z = 5; z <= 8 + STRIP; z++) {
+                level.setBlock(new net.minecraft.core.BlockPos(x, 109, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+                for (int y = 110; y <= 113; y++)
+                    level.setBlock(new net.minecraft.core.BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+        }).join();
+    }
+
+    // hold: the movement keys as this part has them, set anew every frame (the game lets go of them by itself)
+    private static void keys(boolean forward, boolean sprint, boolean sneak, boolean jump) {
+        var options = Minecraft.getInstance().options;
+        options.keyUp.setDown(forward);
+        options.keySprint.setDown(sprint);
+        options.keyShift.setDown(sneak);
+        options.keyJump.setDown(jump);
     }
 
     // the timer's first fixed frame has run: the trace's, the mod's and NTM's clocks from it on
@@ -119,10 +162,15 @@ final class TraceScenario {
         server.execute(() -> {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             p.setGameMode(GameType.CREATIVE);
-            p.getAbilities().flying = true;
+            p.getAbilities().flying = !HOLD;
             p.onUpdateAbilities();
             p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0, false);
             ItemStack stack = new ItemStack(item);
+            //? if <26 {
+            /*// 1.21.1: a corrupted gun without its mark is inert: NTM plays its animations but draws nothing, so the trace
+            // had no arms and no parts, and passed
+            if (stack.getItem() instanceof ItemGunBaseNT g && g.isInert(stack)) ItemGunBaseNT.setCorruptedMeta(stack);
+            *///?}
             ItemGunBaseNT.setIsDrawn(stack, true);
             ItemGunBaseNT.setIsEquipped(stack, true);
             ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
@@ -141,11 +189,14 @@ final class TraceScenario {
         var magazine = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         if (magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m && n < m.acceptedBullets.size()) {
             m.setType(stack, m.acceptedBullets.get(n));
-            m.setAmount(stack, 1);
+            int k = rounds.get(gun);
+            m.setAmount(stack, Math.max(1, k));
+            if (k > 0) m.setAmountBeforeReload(stack, k);
         } else ClientSmoke.check(false, "сценарий: у " + id() + " нет патрона " + n);
     }
 
     static void frame() {
+        if (NAME.equals("game")) return; // it looks at the frames itself
         if (NAME.equals("draws")) {
             DrawScenario.frame();
             return;
@@ -154,6 +205,8 @@ final class TraceScenario {
         Minecraft mc = Minecraft.getInstance();
         var player = mc.player;
         if (player == null) return;
+        // between two parts and while a gun is given the player stands
+        if (HOLD && (next >= 0 || wait != 0)) keys(false, false, false, false);
         // a part starts on a tick's first frame, so its ticks fall on the same frames in every run
         if (next >= 0) {
             if (FixedStep.aligned()) {
@@ -213,6 +266,12 @@ final class TraceScenario {
 
     private static void play(Minecraft mc, net.minecraft.client.player.LocalPlayer player) {
         int f = frame;
+        if (HOLD) {
+            String now = PARTS[part];
+            boolean runs = now.equals("run") || now.equals("runads");
+            keys(runs || now.equals("walk") || now.equals("sneak") || now.equals("jump") || now.equals("adswalk"), runs, now.equals("sneak"),
+                    now.equals("jump") && f % 80 >= 20 && f % 80 < 30);
+        }
         switch (PARTS[part]) {
             case "equip" -> { if (f == 0) sedna(player, GunAnimation.EQUIP, 0); }
             case "turn" -> {
@@ -224,10 +283,20 @@ final class TraceScenario {
             case "yawL" -> look(player, 30F, 135F);
             case "yawR" -> look(player, -30F, -135F);
             case "ads" -> aim(f < 20 ? f / 20F : f < 40 ? 1F : Math.max(0F, 1F - (f - 40) / 20F));
+            case "adswalk" -> aim(f < 20 ? f / 20F : f < 180 ? 1F : Math.max(0F, 1F - (f - 180) / 20F));
+            // into the sights out of a run, the keys still held
+            case "runads" -> aim(f < 200 ? 0F : f < 220 ? (f - 200) / 20F : f < 260 ? 1F : Math.max(0F, 1F - (f - 260) / 20F));
+            // 120 degrees to a side and 25 up or down in 100 ms, all four ways and back
+            case "flick" -> flick(player, f);
+            case "adsflick" -> {
+                aim(f < 20 ? f / 20F : f < 260 ? 1F : Math.max(0F, 1F - (f - 260) / 20F));
+                flick(player, f - 20);
+            }
             case "shot" -> { if (f == 0) sedna(player, GunAnimation.CYCLE, 0); }
             case "burst" -> { if (f == 0 || f == 10 || f == 20) sedna(player, GunAnimation.CYCLE, f); }
             case "reload" -> { if (f == 0) sedna(player, GunAnimation.RELOAD, 0); }
             case "inspect" -> { if (f == 0) sedna(player, GunAnimation.INSPECT, 0); }
+            case "reload_cycle" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_CYCLE, 0); }
             case "reload_end" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_END, 0); }
             case "jammed" -> { if (f == 0) sedna(player, GunAnimation.JAMMED, 0); }
             default -> { }
@@ -241,6 +310,10 @@ final class TraceScenario {
             case "yawL", "yawR" -> f >= 20;
             case "turn" -> f >= 100;
             case "ads" -> f >= 70;
+            case "walk", "sneak", "adswalk" -> f >= 200;
+            case "run", "runads" -> f >= 300;
+            case "jump", "flick" -> f >= 240;
+            case "adsflick" -> f >= 280;
             case "burst" -> f >= 30 && settled();
             default -> f >= 10 && settled();
         };
@@ -267,6 +340,12 @@ final class TraceScenario {
         }
         TestLog.c(-1, "anim", "type", type);
         com.hbm.packet.toclient.HbmAnimationPayload.handleSedna(player, player.getMainHandItem(), player.getInventory().getSelectedSlot(), type, 0, 0);
+    }
+
+    private static void flick(net.minecraft.client.player.LocalPlayer player, int f) {
+        int way = Math.clamp(f / 60, 0, 3), t = Math.clamp(f - way * 60, 0, 59);
+        float k = t < 10 ? t / 10F : t < 30 ? 1F : Math.max(0F, 1F - (t - 30) / 10F);
+        look(player, (way < 2 ? 25F : -25F) * k, (way % 2 == 0 ? 120F : -120F) * k);
     }
 
     // the stand's armour, all four pieces
@@ -319,6 +398,7 @@ final class TraceScenario {
     private static void end() {
         done = true;
         Trace.recording = false;
+        if (HOLD) keys(false, false, false, false);
         FixedStep.stop();
         GunClock.use(null);
         com.hbm.client.ClientGameTime.install();

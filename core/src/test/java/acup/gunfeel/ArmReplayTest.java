@@ -870,6 +870,8 @@ class ArmReplayTest {
                 var arms = Grips.armsOf(gun);
                 var variants = variants(p, gun);
                 String want = game(gun, variants);
+                // of the same kind: the sizes of a pistol's arms are set only on a pistol (game() has selected the gun)
+                Grips.put(EMPTY, "kickPreset", Config.kickPreset, false);
                 // the replay gun is a gun with no arms: its variants are named after it
                 Map<String, String> mine = new TreeMap<>();
                 arms.forEach((k, v) -> mine.put(EMPTY + k.substring(gun.length()), v));

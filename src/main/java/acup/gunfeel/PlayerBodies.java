@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 
@@ -39,12 +38,12 @@ final class PlayerBodies {
         for (ServerPlayer p : level.players()) {
             if (!p.isAlive() || p.isSpectator()) continue;
             step(p);
-            ModelHits.build(level, p, walk(p).yaw(), () -> PlayerBody.boxes(look(p)));
+            ModelHits.build(level, p, ModelHits.bodyTurn(p), () -> PlayerBody.boxes(look(p)));
         }
     }
 
     static void step(ServerPlayer p) {
-        walk(p).tick(p.getX(), p.getZ(), p.getYRot(), sits(p) && p.getVehicle() instanceof LivingEntity mount ? mount.yBodyRot : Float.NaN, p.attackAnim > 0);
+        walk(p).tick(p.getX(), p.getZ());
     }
 
     static PlayerBody.Walk walk(ServerPlayer p) {
@@ -63,6 +62,7 @@ final class PlayerBodies {
 
     static PlayerBody.Look look(ServerPlayer p) {
         var walk = walk(p);
+        float yaw = ModelHits.bodyTurn(p);
         Stance stance = switch (p.getPose()) {
             case CROUCHING -> Stance.CROUCH;
             case SWIMMING -> Stance.LIE;
@@ -71,7 +71,7 @@ final class PlayerBodies {
             case SLEEPING -> Stance.SLEEP;
             default -> Stance.STAND;
         };
-        float fallen = p.getFallFlyingTicks() + 1, bed = walk.yaw(), bedX = 0, bedZ = 0;
+        float fallen = p.getFallFlyingTicks() + 1, bed = yaw, bedX = 0, bedZ = 0;
         Direction d = stance == Stance.SLEEP ? p.getBedOrientation() : null;
         if (d != null) {
             float off = p.getEyeHeight(Pose.STANDING) - 0.1F;
@@ -90,7 +90,7 @@ final class PlayerBodies {
         if (off == Arm.GUN) off = Arm.ITEM;
         // on its elytra the faster it flies, the stiller its limbs
         float still = stance == Stance.GLIDE ? (float) Math.max(Math.pow(p.getKnownMovement().lengthSqr() / 0.2, 3), 1) : 1;
-        return new PlayerBody.Look(stance, walk.yaw(), p.getYRot() - walk.yaw(), p.getXRot(), walk.walk(), walk.speed() / still, p.getSwimAmount(1), p.isInWater(),
+        return new PlayerBody.Look(stance, yaw, p.getYRot() - yaw, p.getXRot(), walk.walk(), walk.speed() / still, p.getSwimAmount(1), p.isInWater(),
                 Math.min(fallen * fallen / 100, 1), bed, bedX, bedZ, sits(p), right ? main : off, right ? off : main, p.getScale());
     }
 

@@ -177,8 +177,8 @@ public final class ModelHits {
         BASE.unbuild(level);
     }
 
-    /** the stand: which way the server takes a player's body to be turned */
-    static synchronized float standTurn(ServerPlayer p) {
+    /** which way the server takes a player's body to be turned */
+    static synchronized float bodyTurn(ServerPlayer p) {
         return BASE.bodyTurn(p);
     }
 
