@@ -14,6 +14,7 @@ import acup.gunfeel.BlockStates;
 import acup.gunfeel.BulletRules;
 import acup.gunfeel.BulletServer;
 import acup.gunfeel.EntityBody;
+import acup.gunfeel.ExplosiveDamage;
 import acup.gunfeel.host.Body;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -98,6 +99,15 @@ public final class Gl54Grenade {
 
     static void impact(EntityBulletBaseMK4 bullet, HitResult hit) {
         Gl54Grenades.impact(bullet, hit);
+    }
+
+    // before NTM's impact of any bullet (MixinWaterImpact): a grenade whose range fuse lies nearer than what it hit bursts there
+    // instead, as from its update: nothing was struck. True: no impact
+    public static boolean burstBefore(EntityBulletBaseMK4 bullet, HitResult hit) {
+        if (!(bullet.config instanceof GrenadeType)) return false;
+        boolean[] burst = new boolean[1];
+        ExplosiveDamage.update(b -> burst[0] = Gl54Grenades.burstBefore(b, hit), bullet);
+        return burst[0];
     }
 
     // Each method is the game read or effect named by Gl54World; flight and ray decisions are core's.

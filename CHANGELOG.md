@@ -14,6 +14,9 @@
   lights a fire on the bottom under it.
 - Fixed: GL-54 grenades go off on the surface of water and lava, as NTM's 40 mm
   grenades do, instead of sinking and vanishing.
+- Fixed: a GL-54 grenade set to a range bursts there also when a wall or a
+  creature stands just behind that point; it used to fly on and go off against
+  it.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's

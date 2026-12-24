@@ -67,13 +67,18 @@ public final class Gl54Grenades {
     // the grenade's first tick (it begins at start): reads the gun in the shooter's hand, the point it found if it kept
     // one, else the range
     static void light(Object bullet, Object start, Gl54World p, Map<Object, Double> fuses) {
-        if (!Gl54Server.enabled()) return;
-        Object stack = p.hand(bullet);
-        if (stack == null) return;
-        Object target = p.target(stack);
-        double f = target != null ? Gl54Flight.fuse(p.px(target), p.pz(target), p.px(start), p.pz(start), p.offset(stack))
-                : Gl54Flight.fuse(p.range(stack), p.offset(stack));
+        double f = fuse(bullet, start, p);
         if (!Double.isNaN(f)) fuses.put(bullet, f);
+    }
+
+    // the fuse of a grenade that begins at start, NaN for none
+    private static double fuse(Object bullet, Object start, Gl54World p) {
+        if (!Gl54Server.enabled()) return Double.NaN;
+        Object stack = p.hand(bullet);
+        if (stack == null) return Double.NaN;
+        Object target = p.target(stack);
+        return target != null ? Gl54Flight.fuse(p.px(target), p.pz(target), p.px(start), p.pz(start), p.offset(stack))
+                : Gl54Flight.fuse(p.range(stack), p.offset(stack));
     }
 
     // every tick after the grenade moved: bursts it at the fuse's distance (start = where it was fired)
@@ -91,6 +96,39 @@ public final class Gl54Grenades {
         double ax = xo + t * (x - xo), ay = yo + t * (y - yo), az = zo + t * (z - zo);
         fuses.remove(bullet);
         impact(bullet, p.fuseHit(ax, ay, az), p, b, worlds, frag, starts);
+    }
+
+    /**
+     * Asked before the game's impact of a grenade. The game looks for blocks and creatures along the whole step (4.7
+     * blocks) before the flight's tick looks at the fuse, so what stands behind the fuse's point would take the blast.
+     * Bursts the grenade at the point if the hit lies behind it; true: done, the hit does not happen.
+     */
+    public static boolean burstBefore(Object bullet, Object hit) {
+        return burstBefore(bullet, hit, Ports.GL54, Ports.BLOCKS, WORLDS, FRAG, STARTS, FUSES);
+    }
+
+    static boolean burstBefore(Object bullet, Object hit, Gl54World p, BulletBlocks b, Function<Object, WorldView> worlds,
+            BiPredicate<Object, Object> frag, Map<Object, Object> starts, Map<Object, Double> fuses) {
+        if (p.clientSide(bullet) || p.removed(bullet)) return false;
+        Object start = starts.get(bullet);
+        // on the first step the flight's tick has not lit the fuse yet
+        boolean first = start == null;
+        if (first) start = p.oldPos(bullet);
+        Double lit = first ? (Double) fuse(bullet, start, p) : fuses.get(bullet);
+        if (lit == null || Double.isNaN(lit)) return false;
+        double f = lit;
+        double[] at = new double[3];
+        p.location(hit, at);
+        double xo = p.xo(bullet), yo = p.yo(bullet), zo = p.zo(bullet);
+        double d0 = Math.hypot(xo - p.px(start), zo - p.pz(start)), d1 = Math.hypot(at[0] - p.px(start), at[2] - p.pz(start));
+        // a hit at the very point is a hit
+        double t = d1 > f ? Gl54Flight.crossing(d0, d1, f) : Double.NaN;
+        if (Double.isNaN(t)) return false;
+        // the blocks flown are counted from the start; without a burst here a hit on the first step stays the dud it is
+        if (first) starts.put(bullet, start);
+        fuses.remove(bullet);
+        impact(bullet, p.fuseHit(xo + t * (at[0] - xo), yo + t * (at[1] - yo), zo + t * (at[2] - zo)), p, b, worlds, frag, starts);
+        return true;
     }
 
     // ---- the impact
