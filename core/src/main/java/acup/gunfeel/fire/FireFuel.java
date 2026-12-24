@@ -105,7 +105,7 @@ final class FireFuel {
     }
 
     /**
-     * A fire of NTM covers the cell now (game tick {@code tick}), burning up ({@code grow} 0..1 of the fuel it laid
+     * A fire of NTM covers the cell now (tick {@code tick}), burning up ({@code grow} 0..1 of the fuel it laid
      * there, {@code laid}: VoxelFire.spread): the fires over it this tick add up, its fuel at their sum at least. One of
      * them gone (the sum of a tick less than the one before), its share goes with it.
      */

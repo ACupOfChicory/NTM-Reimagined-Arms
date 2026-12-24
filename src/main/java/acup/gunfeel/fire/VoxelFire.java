@@ -722,10 +722,9 @@ public final class VoxelFire {
         return FirePuddle.smooth(x);
     }
 
-    // a lingering fire's time into it, seconds (its hits bring it on)
-    private static float tau(Puddle p, long now) {
-        return p.tau(now);
-    }
+    // the client's ticks so far, the lingering fires' time: the world's is set by the server, back or on by any number
+    // of ticks, and every fire would be taken for gone and lit anew. From one: a fire laid at 0 is one not laid yet
+    private static long ticks = 1;
 
     /** A bullet of the stream hit there (FireStream): the lingering fires it is in burn up the faster. */
     static void fed(double x, double y, double z) {
@@ -858,7 +857,7 @@ public final class VoxelFire {
         ClientLevel level = (ClientLevel) e.level();
         Puddle p = PUDDLES.get(e.getId());
         if (p == null) PUDDLES.put(e.getId(), p = new Puddle());
-        long now = level.getGameTime();
+        long now = ticks;
         p.tick = now;
         if (p.putOut) return;
         boolean fresh = p.ramp < 0 && p.n == 0 && p.laid == 0;
@@ -1109,7 +1108,7 @@ public final class VoxelFire {
             }
             float day = sky(level, p.x + p.nx * 0.5, p.y, p.z + p.nz * 0.5) * daylight;
             // burning up where it hit: wider, harder, its trail further down as it does (spread)
-            float g = smooth(tau(p, level.getGameTime()) / SPREAD), wide = 0.3F + 0.7F * g;
+            float g = smooth(p.tau(ticks) / SPREAD), wide = 0.3F + 0.7F * g;
             float rate = (p.sticky ? 220F : 70F) * p.w * (0.15F + 0.85F * g) * density();
             // first seen already burning: its cubes as they are a while into it (warm)
             if (p.wallWarm && FireGround.warmLeft > 0) {
@@ -1392,7 +1391,7 @@ public final class VoxelFire {
             if (KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.EntityFireLingering e && !e.isRemoved()) {
                 p.broken = true;
                 lay(p, e, level, p.w, p.h, false);
-                p.laid = level.getGameTime();
+                p.laid = ticks;
             }
         }
     }
@@ -1489,12 +1488,11 @@ public final class VoxelFire {
         return false;
     }
 
-    private static void puddles(ClientLevel level) {
-        long now = level.getGameTime();
+    private static void puddles() {
         for (var it = PUDDLES.values().iterator(); it.hasNext();) {
             Puddle p = it.next();
             // gone (its cells burn away by themselves: FireFuel's drain)
-            if (now - p.tick > 2 || now < p.tick) {
+            if (p.gone(ticks)) {
                 it.remove();
                 continue;
             }
@@ -1759,6 +1757,8 @@ public final class VoxelFire {
             if (mc.level != null && !mc.isPaused() && replacing()) FireStream.aims(mc.level);
             if (mc.level != null && !mc.isPaused() && !failed && replacing() && drawingCubes()) unseen(mc.level);
             else if (!replacing()) KNOWN.clear();
+            // (after the sweep: all of a tick's fires at the same one)
+            if (mc.level != null && !mc.isPaused()) ticks++;
         });
         bus.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, VoxelFire::joined);
         // the owner's stream settings by fuel, if he set any (F10's sliders, in the dev runs only: FireTuneScreen; F9's
@@ -1921,7 +1921,7 @@ public final class VoxelFire {
         try {
             changed(mc.level);
             FUEL.step(dt, clock);
-            puddles(mc.level);
+            puddles();
             if (drawing()) {
                 warmUp();
                 if (!groundBegun) ground(dt, RNG);
