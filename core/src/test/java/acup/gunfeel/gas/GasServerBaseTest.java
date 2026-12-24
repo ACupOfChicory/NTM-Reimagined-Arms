@@ -76,6 +76,8 @@ class GasServerBaseTest {
         final int id;
         final UUID uuid;
         double x, y, z;
+        // the level it is in now
+        Object level;
         float eyeHeight = 1.62F;
         boolean onGround = true, sprinting, removed, alive = true, spectator, serverPlayer, wet, hasSpeed = true;
         // the head's stack: null empty
@@ -116,11 +118,14 @@ class GasServerBaseTest {
                     default:
                 }
                 String name = m.getName();
-                if (!name.equals("uuid") && !name.equals("age")) log[0].add(name + " " + f.id);
+                // (its uuid, age, level and height: reads the old tick had none of or that change nothing)
+                if (!Set.of("uuid", "age", "level", "y").contains(name)) log[0].add(name + " " + f.id);
                 switch (name) {
                     case "id": return f.id;
                     case "uuid": return f.uuid;
                     case "age": return f.age;
+                    case "level": return f.level;
+                    case "y": return f.y;
                     case "onGround": return f.onGround;
                     case "sprinting": return f.sprinting;
                     case "removed": return f.removed;
@@ -556,6 +561,7 @@ class GasServerBaseTest {
         Game g = last = new Game();
         for (Mob m : mobs) {
             m.f = new Fake(m.f.id);
+            m.f.level = level;
             m.log[0] = g.log;
             g.mobs.add(m);
         }
@@ -574,6 +580,33 @@ class GasServerBaseTest {
             if (g.clouds != null) g.clouds.step();
         }
         return g.log;
+    }
+
+    // ---- for the tests of what the tick does and the old one did not
+
+    /** A game around these living in {@code level}, no cloud in it. */
+    static Game game(Object level, Mob... mobs) {
+        Game g = new Game();
+        g.gasNow = GasServerBase::gasNow;
+        for (Mob m : mobs) enter(g, level, m);
+        return g;
+    }
+
+    static void enter(Game g, Object level, Mob m) {
+        m.f = new Fake(m.f.id);
+        m.f.level = level;
+        m.log[0] = g.log;
+        g.mobs.add(m);
+        at(m.f, 500, 500);
+    }
+
+    static void ticks(Game g, Port p, int n, Object... levels) {
+        for (int t = 0; t < n; t++) {
+            for (Object level : levels) GasServerBase.tick(level, g.world, g, p);
+            g.time++;
+            g.tickMobs();
+            if (g.clouds != null) g.clouds.step();
+        }
     }
 
     static List<Mob> mobs(int n) {
@@ -740,6 +773,7 @@ class GasServerBaseTest {
         Game g = new Game();
         for (Mob m : mobs) {
             m.f = new Fake(m.f.id);
+            m.f.level = level;
             m.log[0] = g.log;
             g.mobs.add(m);
         }

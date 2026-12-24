@@ -72,6 +72,12 @@ public final class GasServer extends GasServerBase {
         if (e.level() instanceof ServerLevel level) GasServerBase.joined(level, EntityBody.of(e));
     }
 
+    /** A player has a new body: its client is told what is in it now. */
+    @Hook(HookPoint.GAS_LIVING)
+    public static void respawned(ServerPlayer p) {
+        GasServerBase.respawned(EntityBody.of(p));
+    }
+
     public static GasState state(LivingEntity e) {
         return e.getData(GasAttach.STATE.get());
     }

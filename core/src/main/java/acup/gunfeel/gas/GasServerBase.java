@@ -63,13 +63,32 @@ public class GasServerBase {
         SENT.remove(player);
     }
 
-    /** A thing that came into a server level with a dose in it (loaded) is looked at again (26.2: GasServer.joined). */
+    /**
+     * A thing that came into a server level with a dose in it (loaded, through a portal) is looked at again, and a
+     * player's client is told its numbers anew, changed or not (26.2: GasServer.joined).
+     */
     public static void joined(Object level, Body b) {
         joined(level, b, Ports.BODIES);
     }
 
     static void joined(Object level, Body b, GasBodies port) {
-        if (port.existing(b) != null) afflicted(level).add(b);
+        if (port.existing(b) == null) return;
+        afflicted(level).add(b);
+        if (port.serverPlayer(b)) SENT.remove(b.uuid());
+    }
+
+    /**
+     * A player has a new body ({@code b}: a respawn, the way back from the End). The dose of the one that died went with
+     * it and nothing else tells the client so: it would keep the last numbers sent, and with them the ban on sprinting
+     * (26.2: GasServer.respawned).
+     */
+    public static void respawned(Body b) {
+        respawned(b, Ports.BODIES);
+    }
+
+    static void respawned(Body b, GasBodies port) {
+        // a dose the game brought over to the new body (the End) is live: joined has seen to it
+        if (port.existing(b) == null) sendState(port, b, new GasState(), true);
     }
 
     private static Set<Body> afflicted(Object level) {

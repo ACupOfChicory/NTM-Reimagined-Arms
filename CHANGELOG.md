@@ -5,6 +5,9 @@
 - Fixed: a nuclear creeper no longer kills the grass, leaves and crops around it, nor
   turns uranium ore, where the `mobGriefing` rule is off. Its cloud and its harm are
   as they were, and so are the Fat Man and every other weapon.
+- Fixed: a player who died with chlorine in the lungs can sprint again after the
+  respawn, and the gas mark no longer stays on the screen. Before, it took a new
+  login.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
