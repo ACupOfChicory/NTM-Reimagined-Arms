@@ -264,6 +264,33 @@ class HandCheckTest(unittest.TestCase):
         self.assertAlmostEqual(2, grow(grown(in_view, 2), None)[0], 3)
         self.assertEqual((1.0, []), grow(grown(below, 2), rest))
 
+    def test_the_size_of_a_hand_unseen_at_rest(self):
+        # its rest is 0.25 thick as ever; in view it is 'by' of that, and the player has a hand of 'beside' to judge by
+        def run(by, beside):
+            frames = h.read_trace(self.write(trace(lambda t: (1, 0, 3))))[0]['hands']['right']
+            for f in frames:
+                f['m'][:3, :3] *= by
+            r = h.check_hand(frames, {}, None, h.LIMITS, size=0.25, beside=beside)
+            return bool(r['grow'][1]), bool(r['shrink'][1]), r.get('sizes')
+        self.assertEqual((True, False, None), run(1.5, None))
+        # as big as the hand in view, or no other than at its rest: right
+        for by, beside in (1.5, 0.375), (1, 0.15), (1, 0.5), (0.7, 0.175):
+            self.assertEqual((False, False), run(by, beside)[:2], (by, beside))
+        self.assertEqual((True, False), run(2, 0.375)[:2])
+        self.assertEqual((False, True), run(0.6, 0.2)[:2])
+        for want, got in zip((2, 2, 4 / 3, 4 / 3), run(2, 0.375)[2]):
+            self.assertAlmostEqual(want, got, 3)
+
+        def hand(at):
+            return h.read_trace(self.write(trace(lambda t: at)))[0]['hands']['right']
+        seen, below = hand((1, 0, 3)), hand((1, -9, 3))
+        self.assertIsNone(h.size_in_view('hbm:gun_t', seen, below, 70, 16 / 9))
+        self.assertIsNone(h.size_in_view('hbm:gun_t', [], seen, 70, 16 / 9))
+        self.assertAlmostEqual(0.25, h.size_in_view('hbm:gun_t', below, seen, 70, 16 / 9))
+        for gun, size in ('hbm:gun_t', h.USUAL_SIZE), ('hbm:gun_lag', h.USUAL_SIZES['hbm:gun_lag']):
+            for other in below, []:
+                self.assertEqual(size, h.size_in_view(gun, below, other, 70, 16 / 9))
+
     def test_the_hand_in_centimetres(self):
         # the carried box is 0.2 wide: at 2 cm a unit is 10 cm, the arm 1/4 of a unit thick, 3 units from the eye
         sizes = os.path.join(self.dir.name, 'sizes.tsv')

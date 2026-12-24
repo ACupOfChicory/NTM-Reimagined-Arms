@@ -29,7 +29,9 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             screen; a hand off the screen at rest goes by --rest 0.142 of the screen's height, or by its own
             thickness there if that is less                                                       limit --screen  0.86
   grow      the thickest the hand itself is while its end is on screen, to the same hand at rest: its own size, not
-            what its distance makes of it; to its thinnest on screen, if the trace has no part idle   limit --grow  1.15
+            what its distance makes of it; to its thinnest on screen, if the trace has no part idle. A hand off the screen
+            at rest is too big only if it is so to the gun's other hand at rest too, or a usual one (USUAL_SIZES), if that
+            is off the screen as well; both are printed ('size')                                  limit --grow  1.15
   shrink    the thinnest the hand itself is while its end is on screen, to the same hand at rest, as in 'grow': a hand
             near the eye may be big on screen and still have shrunk                                limit --shrink  0.86
   cut       frames with the arm's shoulder end on screen (--fov 70), not behind the gun: while the gun is only held,
@@ -92,6 +94,14 @@ HOOK_SPEED = 0.06
 # their hands were accepted by eye before these limits were set from them
 # (The Heretic has the Sexy's settings by sameAs, so its hands go the same way.)
 ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy', 'hbm:gun_autoshotgun_heretic'}
+
+# The thickness of a hand held in view at rest (camera units): most guns' left one; the middle of the pistols'; for a gun that
+# is another's likeness, that one's. For a gun neither of whose hands is seen at rest.
+USUAL_SIZE = 0.604
+USUAL_SIZES = {'hbm:gun_aberrator': 0.514, 'hbm:gun_lag': 0.514,
+               'hbm:gun_heavy_revolver_lilmac': 0.49, 'hbm:gun_heavy_revolver_protege': 0.49, 'hbm:gun_debug': 0.49,
+               'hbm:gun_laser_pistol_pew_pew': 0.727, 'hbm:gun_laser_pistol_morning_glory': 0.727,
+               'hbm:gun_light_revolver_atlas': 0.378}
 
 # a gun in each hand: the mod draws no arms on them
 PAIRS = {'hbm:gun_aberrator_eott', 'hbm:gun_light_revolver_dani', 'hbm:gun_maresleg_akimbo', 'hbm:gun_minigun_dual',
@@ -318,6 +328,16 @@ def size_at_rest(frames):
     return float(np.median([2 * arm_box(f)[2][2] for f in frames])) if frames else None
 
 
+def size_in_view(gun, frames, other, fov, aspect):
+    """What the player can judge the hand's own thickness by, if its rest is out of his sight: the gun's other hand at rest,
+    or else a usual one. None for a hand he sees at rest."""
+    def seen(hand):
+        return hand and all(v and v[1] for v in (on_screen(f, fov, aspect) for f in hand))
+    if not frames or seen(frames):
+        return None
+    return size_at_rest(other) if seen(other) else USUAL_SIZES.get(gun, USUAL_SIZE)
+
+
 def read_sizes(path):
     """{gun: ([names of parts], 'max' or 'min', centimetres, how sure)}."""
     out = {}
@@ -526,7 +546,7 @@ def jumps(frames):
 
 
 def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
-               rest=REST, size=None, cut_aspect=None, spot=0.06):
+               rest=REST, size=None, cut_aspect=None, spot=0.06, beside=None):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
     gaps = [b['time'] - a['time'] for a, b in zip(frames, frames[1:])]
     frame = min(gaps, default=0)
@@ -572,7 +592,9 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
     thick = [(float(2 * arm_box(f)[2][2]), f['t']) for f in frames if (on_screen(f, fov, aspect) or (0, False))[1]]
     own = size or min(thick, default=(1.0, 0.0))[0]
     # not known at rest: by its thinnest on screen, so all its change is growth
-    ratio = [(v / own, t) for v, t in thick]
+    # not seen at rest: it is too big or too small only if it is so to the hand in view as well, whatever it is at its rest
+    larger = [(v / max(own, beside or own), t) for v, t in thick]
+    smaller = [(v / min(own, beside or own), t) for v, t in thick]
     screen = [(v[0] / rest, f['t']) for f in frames if (v := on_screen(f, fov, aspect)) and v[1]]
     cut = []
     for f in frames:
@@ -588,8 +610,11 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
                          *((n, [(j[i], j[3]) for j in moved if not j[4] and not j[5]]) for i, n in enumerate(JUMPS))):
         out[name] = (worst(values), sorted({t for v, t in values if v > limits[name]}))
     out['screen'] = (min(screen, default=(1.0, 0.0))[0], [t for v, t in screen if v < limits['screen']])
-    out['grow'] = (max(ratio, default=(1.0, 0.0))[0], [t for v, t in ratio if v > limits['grow']])
-    out['shrink'] = (min(ratio, default=(1.0, 0.0))[0], [t for v, t in ratio if v < limits['shrink']])
+    out['grow'] = (max(larger, default=(1.0, 0.0))[0], [t for v, t in larger if v > limits['grow']])
+    out['shrink'] = (min(smaller, default=(1.0, 0.0))[0], [t for v, t in smaller if v < limits['shrink']])
+    if beside and thick:
+        lo, hi = min(thick)[0], max(thick)[0]
+        out['sizes'] = lo / own, hi / own, lo / beside, hi / beside
     out['in_part'] = worst(sunk)
     out['cut'] = (len(cut), cut)
     # a trace in real time has no parts: what the gun hides of the hand is not known there
@@ -668,6 +693,9 @@ def main():
             for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
     own = {(s['gun'], hand): size_at_rest(frames)
            for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
+    def beside(gun, hand, hands):
+        return size_in_view(gun, hands.get(hand), hands.get('left' if hand == 'right' else 'right'), a.fov, a.aspect)
+    view = {(s['gun'], hand): beside(s['gun'], hand, s['hands']) for s in segments if s['part'] == 'idle' for hand in s['hands']}
     units = {}
     for s in segments:
         gun = s['gun']
@@ -697,11 +725,12 @@ def main():
                 own_limits.update(dict.fromkeys(BY_FRAME + BY_TIME, float('inf')))
                 key = s['gun'], hand
                 rest[key], own[key] = at_rest(frames[:1], a.fov, a.aspect, a.rest), size_at_rest(frames[:1])
+                view[key] = beside(s['gun'], hand, {k: v[:1] for k, v in s['hands'].items()})
             if not held:
                 del own_limits['cut']
             r = check_hand(frames, s['parts'], mesh, own_limits, a.deep, a.shake_size, a.fov, a.aspect,
                            rest.get((s['gun'], hand), a.rest), own.get((s['gun'], hand)),
-                           max(a.aspect, a.cut_aspect) if held else a.aspect, a.sight_spot)
+                           max(a.aspect, a.cut_aspect) if held else a.aspect, a.sight_spot, view.get((s['gun'], hand)))
             checked += 1
             over, left = {k: v[1] for k, v in r.items() if k in own_limits and v[1]}, {}
             for k in list(over):
@@ -726,6 +755,8 @@ def main():
                 print('    into a shot: {:.3g} at {:g}'.format(r['into_shot'][0], r['into_shot'][3]))
             if r['frozen'] and r['frozen'][0] > limits['jump']:
                 print('    after a frozen frame: {:.3g} at {:g}'.format(r['frozen'][0], r['frozen'][3]))
+            if r.get('sizes'):
+                print('    size: {:.2f}-{:.2f} to its rest, off the screen; {:.2f}-{:.2f} to a hand in view at rest'.format(*r['sizes']))
             if r['in_part'] > 0:
                 print(f'    in part: {r["in_part"]:.3g}')
             cm = in_cm(frames, units[s['gun']], a.fov, a.aspect) if s['gun'] in units else []
