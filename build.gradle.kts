@@ -363,6 +363,9 @@ neoForge {
             if(providers.gradleProperty("botHandStand").isPresent) systemProperty("ntmgunfeel.botHandStand","true")
             // -PbotFeelStand: only how the body moves, frame by frame (BotFeelStand): <name>-feel.tsv, <name>-feel-ticks.tsv
             if(providers.gradleProperty("botFeelStand").isPresent) systemProperty("ntmgunfeel.botFeelStand","true")
+            // -PbotStrafeStand[=shots]: only the steps aside, back and crouched in each of botStrafe's ways (BotStrafeStand):
+            // <name>-feel.tsv, the shots over the frames held; shots: pictures into <name>-shots/
+            providers.gradleProperty("botStrafeStand").orNull?.let { systemProperty("ntmgunfeel.botStrafeStand", it.ifEmpty { "all" }) }
             // -PbotGait=<n>: the feel stand's mobs play gait variant n (BotGaits.variant), not each its own (-1: the
             // mod's own clips)
             providers.gradleProperty("botGait").orNull?.let { systemProperty("ntmgunfeel.botGait", it) }

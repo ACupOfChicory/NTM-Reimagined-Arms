@@ -27,6 +27,8 @@ public final class BotAnimation {
     /** Stands only (BotStand): the pose played instead of the mob's own; the player off; told of each posed bot. */
     public static volatile @Nullable Function<Mob, AiPose> standPose;
     public static volatile boolean standOff;
+    /** Stands only (BotStrafeStand): the frame drawn for the mob instead of a new one (none: null). */
+    public static volatile @Nullable Function<Mob, BotAnimator.@Nullable Frame> standHold;
     public static volatile @Nullable BiConsumer<BotAnimator.Frame, BotPoser.Parts> standWatch;
     /** Stands only (BotFeelStand): told of each posed bot with its render state (where it is drawn, its body's yaw). */
     public static volatile @Nullable StandFeel standFeel;
@@ -52,7 +54,9 @@ public final class BotAnimation {
         }
         Function<Mob, AiPose> stand = standPose;
         AiPose pose = stand != null ? stand.apply(mob) : AiPose.of(mob);
-        BotAnimator.Frame frame = BotAnimator.frame(mob, pose, mob.level().getGameTime(), partial, state.isCrouching);
+        Function<Mob, BotAnimator.@Nullable Frame> hold = standHold;
+        BotAnimator.Frame frame = hold != null ? hold.apply(mob) : null;
+        if (frame == null) frame = BotAnimator.frame(mob, pose, mob.level().getGameTime(), partial, state.isCrouching);
         data.gunfeel$setBot(frame);
         // the body and the head as the animator turns them (springs, the head first): the hitbox is taken at this
         // yaw too, and the server turns it to its own body (ModelHits.turnAngle)
