@@ -21,6 +21,7 @@ class ArmPathPartsTest {
     // the gun's model (assets/hbm/models/weapons/<name>.hbm_mesh) its paths are on, "+" the second one it is drawn with
     private static final Map<String, String> MESH = Map.ofEntries(
             Map.entry("hbm:gun_am180", "am180"), Map.entry("hbm:gun_amat", "amat"), Map.entry("hbm:gun_autoshotgun_sexy", "sexy"),
+            Map.entry("hbm:gun_bolter", "bolter"), Map.entry("hbm:gun_carbine", "carbine"),
             Map.entry("hbm:gun_fatman", "fatman"), Map.entry("hbm:gun_flamer", "flamethrower"),
             Map.entry("hbm:gun_flaregun", "flaregun"),
             Map.entry("hbm:gun_g3", "g3"), Map.entry("hbm:gun_greasegun", "greasegun"),
@@ -28,6 +29,7 @@ class ArmPathPartsTest {
             Map.entry("hbm:gun_maresleg", "maresleg"), Map.entry("hbm:gun_missile_launcher", "missile_launcher"),
             Map.entry("hbm:gun_panzerschreck", "panzerschreck"), Map.entry("hbm:gun_pepperbox", "pepperbox"),
             Map.entry("hbm:gun_quadro", "quadro"), Map.entry("hbm:gun_star_f", "star_f"),
+            Map.entry("hbm:gun_stg77", "stg77"),
             Map.entry("hbm:gun_stinger", "stinger+panzerschreck"), Map.entry("hbm:gun_uzi", "uzi"));
 
     private static Properties jar() throws Exception {
