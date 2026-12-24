@@ -34,8 +34,12 @@ class GuardHitsTest {
     final Player shooter = new Player(1, level);
     final Ent mob = new Ent(2, level);
 
-    // a bullet on the server: where it is, its motion, its fall; a floor at y 0 it bounces off, a wall at x 40 it stops in
-    final class Flight {
+    // a bullet on the server: where it is, its motion, its fall; a floor at y 0 it bounces off, a wall at x 40 it stops
+    // in. After a bounce the rest of its tick is flown on its new way (BulletRest)
+    final class Flight implements BulletRest.Bullet {
+        final BulletRest rest = new BulletRest();
+        ClientHitsBase.Game<Bullet, Ent, Player> g;
+        Vec3d out;
         final Bullet b = new Bullet(3, level);
         Vec3d at, v;
         final Vec3d eye;
@@ -63,11 +67,20 @@ class GuardHitsTest {
             level.entities.put(b.id, b);
         }
 
-        // NTM's tick: the blocks on the way, then the mobs, then the move and the fall
         void tick(ClientHitsBase.Game<Bullet, Ent, Player> g) {
-            if (gone || ClientHitsBase.hold(g, b)) return;
+            if (gone) return;
+            this.g = g;
+            if (!rest.pending() && ClientHitsBase.hold(g, b)) return;
+            rest.tick(this);
+            ClientHitsBase.tickEnd(g, b);
+        }
+
+        // NTM's tick: the blocks on the way, then the mobs, then the move and the fall
+        @Override
+        public void gunfeel$pass() {
             b.ticksInAir++;
-            Vec3d from = b.ticksInAir == 1 ? eye : at, to = at.add(v);
+            double share = rest.share();
+            Vec3d from = b.ticksInAir == 1 && !rest.goesOn() ? eye : at, to = at.add(v.x() * share, v.y() * share, v.z() * share);
             double f = wall && from.x() < WALL_X && to.x() >= WALL_X ? (WALL_X - from.x()) / (to.x() - from.x()) : 2;
             boolean bounce = floor && from.y() > 1e-9 && to.y() <= 0 && from.y() / (from.y() - to.y()) < f;
             if (bounce) f = from.y() / (from.y() - to.y());
@@ -84,9 +97,34 @@ class GuardHitsTest {
                 }
             }
             if (stopped || f <= 1 && !bounce || b.ticksInAir >= b.expires) gone = true;
-            at = bounce ? new Vec3d(end.x(), 0, end.z()) : end;
-            v = new Vec3d(v.x(), (bounce ? -v.y() : v.y()) - fall, v.z());
-            ClientHitsBase.tickEnd(g, b);
+            if (bounce) {
+                at = new Vec3d(end.x(), 0, end.z());
+                out = v = new Vec3d(v.x(), -v.y(), v.z());
+                rest.met(from.distanceTo(end), from.distanceTo(to));
+            } else at = end;
+            v = new Vec3d(v.x(), v.y() - fall, v.z());
+        }
+
+        @Override
+        public boolean gunfeel$gone() {
+            return gone;
+        }
+
+        @Override
+        public void gunfeel$stretch() {
+        }
+
+        @Override
+        public void gunfeel$again() {
+            b.ticksInAir--;
+            v = out;
+        }
+
+        @Override
+        public boolean gunfeel$waits() {
+            if (!ClientHitsBase.hold(g, b)) return false;
+            b.ticksInAir++;
+            return true;
         }
 
         void fly() {
@@ -225,6 +263,31 @@ class GuardHitsTest {
         };
         assertEquals(TRIES, taken(Mode.OFF, early));
         assertEquals(0, taken(Mode.ON, early));
+    }
+
+    // bounced off the floor in the middle of tick k, the hit claimed `more` ticks after the bounce: `on` the way it came,
+    // under the floor, or on its new way but where the bullet is only ticks later
+    Flight bounced(Random r, boolean under, int k) {
+        Vec3d at = new Vec3d(0, 3 + r.nextDouble() * 4, 0);
+        double bounce = k - 1 + 0.2 + r.nextDouble() * 0.6, vy = -at.y() / bounce;
+        Vec3d v = new Vec3d(5 + r.nextDouble() * 10, vy, r.nextDouble() * 4 - 2);
+        Flight f = new Flight(at, at, v, 0, r.nextBoolean(), true, false);
+        double age = under ? bounce + 0.8 + r.nextDouble() : bounce + r.nextDouble() * 3, there = under ? age : age + 1.5 + r.nextDouble() * 4;
+        Vec3d p = new Vec3d(v.x() * there, (under ? 1 : -1) * vy * (there - bounce), v.z() * there);
+        put(mob, p);
+        report(f, new HitReport.Claim(mob.id, (float) age, p, ClientHitRules.HEAD));
+        return f;
+    }
+
+    @Test
+    void aFalseHitAfterABounce() {
+        for (boolean under : new boolean[] { true, false }) for (int k = 1; k <= 3; k++) {
+            int tick = k;
+            Shot shot = r -> bounced(r, under, tick);
+            assertEquals(TRIES, taken(Mode.OFF, shot));
+            assertEquals(0, taken(Mode.ON, shot), (under ? "under the floor" : "before its time") + ", bounced in tick " + k);
+            assertEquals(Map.of("path", TRIES), ClientHitsBase.WHY);
+        }
     }
 
     @Test

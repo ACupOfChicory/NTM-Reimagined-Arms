@@ -271,7 +271,8 @@ public final class ClientHitsBase {
     }
 
     // the client flies its bullet on a smooth curve, the server a tick at a time and its fall after the move: they part
-    // by half a tick's fall for each tick flown. They leave a bounce up to a whole tick's fall apart in speed
+    // by half a tick's fall for each tick flown, and leave a bounce in the middle of a tick up to a whole tick's fall
+    // apart in speed. Nothing for a bullet that does not fall, as NTM's fast ones do not
     private static double margin(State s, GuardSettings guard, HitReport.Claim c) {
         return guard.pathMargin() + (0.5 + s.path.cuts()) * s.fall * c.age();
     }

@@ -72,6 +72,8 @@ class BulletRestTest {
                 }
             }
             double nx = block < 0 ? x + mx : x + mx * k, ny = block < 0 ? y + my : y + my * k;
+            // MixinThrowableHit: the way found by blocks, on which the client's hits must lie
+            ClientHitsBase.flew(GAME, this, new Vec3d(x, y, 0), new Vec3d(nx, ny, 0), block >= 0);
             double mob = Double.isNaN(w.mob) ? -1 : hits.decides ? ClientHitsBase.claim(hits, MOB, ticks) != null ? 0 : -1 : met(x, y, nx, ny, w.mob);
             if (mob >= 0) {
                 hurt = true;
@@ -170,6 +172,17 @@ class BulletRestTest {
         @Override public void timedOutLog(Shot b, ClientHitsBase.State s) { }
     };
     private static World WORLD;
+
+    // the client's hits are checked against this way as on a server
+    @org.junit.jupiter.api.BeforeEach void guard() {
+        acup.gunfeel.guard.GuardSettings.fix(acup.gunfeel.guard.GuardSettings.DEFAULTS);
+        ClientHitsSameTest.reset();
+    }
+
+    @org.junit.jupiter.api.AfterEach void done() {
+        acup.gunfeel.guard.GuardSettings.fix(null);
+        ClientHitsSameTest.reset();
+    }
 
     private static Shot shot(World w, boolean rested, double degrees, double toBounce) {
         WORLD = w;
