@@ -267,7 +267,7 @@ public final class VoxelFire {
 
     // a mob NTM's fire (or vanilla's) burns, its fire's cubes due (FireBurning.Fire)
     private static final class Burn extends FireBurning.Fire {
-        // the game time each ramp was last seen in it (NTM's burning)
+        // the tick (ticks) each ramp was last seen in it (NTM's burning)
         final long[] seen = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
         // vanilla's fire on it last seen (it burns as NTM's fire does)
         long vanilla = Long.MIN_VALUE / 2;
@@ -326,7 +326,7 @@ public final class VoxelFire {
         if (best == null) return false;
         Burn b = BURNING.get(best.getId());
         if (b == null) BURNING.put(best.getId(), b = new Burn());
-        b.seen[ramp(ntmType)] = level.getGameTime();
+        b.seen[ramp(ntmType)] = ticks;
         return true;
     }
 
@@ -340,7 +340,7 @@ public final class VoxelFire {
         if (!drawing()) return hideAll();
         Burn b = BURNING.get(e.getId());
         if (b == null) BURNING.put(e.getId(), b = new Burn());
-        b.vanilla = level.getGameTime();
+        b.vanilla = ticks;
         return true;
     }
 
@@ -496,7 +496,7 @@ public final class VoxelFire {
     // the demo's burning mob: evenly over its model's outer skin when its pose is known (FireBody.even), else off its
     // hitbox's four sides and top; outwards and up
     private static void mobs(ClientLevel level, float dt, float partial) {
-        long now = level.getGameTime();
+        long now = ticks;
         Minecraft mc = Minecraft.getInstance();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
         mobsLast = 0;
@@ -722,9 +722,12 @@ public final class VoxelFire {
         return FirePuddle.smooth(x);
     }
 
-    // the client's ticks so far, the lingering fires' time: the world's is set by the server, back or on by any number
-    // of ticks, and every fire would be taken for gone and lit anew. From one: a fire laid at 0 is one not laid yet
-    private static long ticks = 1;
+    /**
+     * The client's ticks so far, the time of all the client's fire (lingering fires, burning bodies, the Daybreaker's
+     * shots): the world's is set by the server, back or on by any number of ticks, and by it every fire was taken for
+     * gone and lit anew, a shot in flight jumped. From one: a fire laid at 0 is one not laid yet.
+     */
+    static long ticks = 1;
 
     /** A bullet of the stream hit there (FireStream): the lingering fires it is in burn up the faster. */
     static void fed(double x, double y, double z) {
@@ -1753,12 +1756,12 @@ public final class VoxelFire {
             FireBlockLight.tick(ownLight() && !failed);
             FireFlywheelLight.register();
             Minecraft mc = Minecraft.getInstance();
+            // as the world's own time goes: after its entities' ticks, still while the game is paused or frozen
+            if (mc.level != null && !mc.isPaused() && mc.level.tickRateManager().runsNormally()) ticks++;
             // the shooters' aims a tick (the stream drawn on the aim it was fired at)
             if (mc.level != null && !mc.isPaused() && replacing()) FireStream.aims(mc.level);
             if (mc.level != null && !mc.isPaused() && !failed && replacing() && drawingCubes()) unseen(mc.level);
             else if (!replacing()) KNOWN.clear();
-            // (after the sweep: all of a tick's fires at the same one)
-            if (mc.level != null && !mc.isPaused()) ticks++;
         });
         bus.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, VoxelFire::joined);
         // the owner's stream settings by fuel, if he set any (F10's sliders, in the dev runs only: FireTuneScreen; F9's
@@ -1928,7 +1931,7 @@ public final class VoxelFire {
                 fuelLumps(mc.level, dt);
                 walls(mc.level, dt);
                 BODIES.clear();
-                FireBody.frame(mc.level.getGameTime());
+                FireBody.frame(ticks);
                 mobs(mc.level, dt, partial);
                 corpses(mc.level, dt);
                 lumps(mc.level, dt, partial);

@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Fixed: fires burning on the ground no longer all flare up at once when a lagging
-  server corrects the time.
+- Fixed: when a lagging server corrects the time, fires on the ground no longer all
+  flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
+  fireball no longer jumps.
 - Fixed: with a flamethrower's stream and bullets hitting blocks in view at once,
   the game's particles could go missing, at worst all new ones until the world was
   changed.
