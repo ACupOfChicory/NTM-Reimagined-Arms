@@ -39,6 +39,13 @@
   anything else in the blast takes NTM's explosion through its armour, as with any
   explosive round. The flame's look settings (F10, the fire-tune file) no longer
   move the damage.
+- Hands, hip positions and recoil by Nuclear Grand Father, the rest of the set:
+  the AM180, AMAT, FatMan, flamethrower (and Mister Topaz with it), flare gun, G3,
+  grease gun, heavy revolver, laser pistol, laser rifle, light revolver, Mare's
+  Leg, missile launcher, N I 4 N I, Panzerschreck, pepperbox, Quadro, Star F, tau
+  and tesla cannons and the GL-54. The hands now follow the reload and the
+  inspection of the AM180, AMAT, flamethrower, Mare's Leg, missile launcher,
+  Quadro and Star F. Your own settings per gun still win.
 - Smoke and gas clouds draw a little faster: the volume's march passes the
   empty parts of a cloud without reading its texture. The picture is the same.
 
