@@ -480,6 +480,27 @@ class MagReloadSameTest {
         assertFalse(MagReload.canReload(THE_MAG, gun, null, f));
     }
 
+    // all a reload asks before the swap at 1.4 s (may it start, what it brings, what is drawn, what sounds) only reads: cut
+    // short till then, by another slot or a death, the gun and the inventory hold what they did
+    @Test
+    void cutShortBeforeTheSwapAReloadChangesNothing() {
+        List<String> he8 = java.util.Collections.nCopies(8, "he");
+        for (GunMag was : List.of(holding(List.of("ap", "he"), "he"), holding(List.of(), ""), GunMag.NONE)) {
+            Fake f = new Fake();
+            Inv inv = new Inv("player", new Stack[] {new Stack(MAG, he8, 2), air()});
+            Gun gun = new Gun(was, false, 8);
+            assertTrue(MagReload.canReload(THE_MAG, gun, inv, f));
+            for (int ms = 0; ms < Gl54Reload.BEGIN_MS; ms += 50) {
+                Gl54Reload.grenadeShown(true, ms, f.gunMag(gun), MagReload.wanted(gun, inv, f));
+                Gl54Reload.sound(true, true, false, was.count() == 0, ms / 50);
+            }
+            assertEquals(was, gun.mag);
+            assertEquals(was.count(), gun.mag.count());
+            assertEquals("[mag[he, he, he, he, he, he, he, he]x2, -]", Arrays.toString(inv.slots));
+            for (String write : List.of("setGunMag", "setContents", "shrink", "removeItem", "add", "drop")) assertTrue(f.log.indexOf(write) < 0, f.log.toString());
+        }
+    }
+
     // the HUD's frame (Hud.glModel, ai.HudWas): reserve = MagLogic.reserve(magazines, counts, wanted), the old code against
     // core, interpreted, on a quiet game (no journal): a 41-slot inventory with 6 magazines
     @Test

@@ -406,6 +406,20 @@ final class Gl54Stand {
         line("mag", tag, text);
     }
 
+    // the gun's magazine and count and every magazine of the inventory
+    private static String holds() {
+        return onServer(() -> {
+            ServerPlayer p = player();
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                ItemStack s = p.getInventory().getItem(i);
+                if (s.getItem() == Gl54Items.GUN.get()) out.append(acup.gunfeel.gl54.GrenadeMagazine.gun(s)).append(' ');
+                else if (s.getItem() == Gl54Items.MAG.get()) out.append(acup.gunfeel.gl54.MagItem.contents(s)).append('x').append(s.getCount()).append(' ');
+            }
+            return out.toString();
+        });
+    }
+
     private static void key(EnumKeybind k) {
         onServer(() -> {
             ServerPlayer p = player();
@@ -523,6 +537,8 @@ final class Gl54Stand {
         // 6. a reload cut short by changing the slot loses nothing
         fire("2 shots", 2);
         run(() -> snap("before cut"));
+        String[] uncut = new String[1];
+        run(() -> uncut[0] = holds());
         run(() -> key(EnumKeybind.RELOAD));
         sleep(8);
         run(() -> onServer(() -> {
@@ -536,6 +552,11 @@ final class Gl54Stand {
         }));
         sleep(60);
         run(() -> snap("after cut"));
+        run(() -> {
+            boolean same = holds().equals(uncut[0]);
+            line("cut", "same", same);
+            ClientSmoke.check(same, "GL-54: a reload cut short changed the gun: " + uncut[0] + " -> " + holds());
+        });
         // 7. the pour: 5 left in the gun (+ barrel), the stock 8, 6, 2 of the same kind: the 5 fill the 6 to 8, 3 come out as a stub
         run(() -> loadout(new acup.gunfeel.gl54.GunMag(java.util.Collections.nCopies(5, "airburst"), "airburst", java.util.List.of(), true, false),
                 "airburst:8", "airburst:6", "airburst:2"));

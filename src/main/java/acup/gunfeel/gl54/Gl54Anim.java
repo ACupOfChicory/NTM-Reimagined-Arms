@@ -1,6 +1,7 @@
 package acup.gunfeel.gl54;
 
 import java.util.HashMap;
+import java.util.List;
 
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.AnimationLoader;
@@ -14,11 +15,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 // What the GL-54 plays: the model's own Fire (models/weapons/animations/gl54.json, from the .blend) for a shot, and a
-// TEMPORARY lift for drawing it (the model has none: the owner decides on it and on reloading). Reloading and the
-// rest play nothing yet. Loaded when first asked on the client and again after every resource reload.
+// TEMPORARY lift for drawing it (the model has none). Reloading is core's (Gl54Reload), a jam at the end of it goes as
+// that end; the rest play nothing yet. Loaded when first asked on the client and again after every resource reload.
 public final class Gl54Anim {
     public static final Identifier FILE = Identifier.fromNamespaceAndPath("ntmgunfeel", "models/weapons/animations/gl54.json");
     public static final String FIRE = "Fire";
+    private static final Dimension[] AXES = {Dimension.TX, Dimension.TY, Dimension.TZ, Dimension.RX, Dimension.RY, Dimension.RZ};
     private static volatile HashMap<String, BusAnimation> loaded;
 
     private Gl54Anim() {
@@ -44,9 +46,33 @@ public final class Gl54Anim {
                 return animations().get(FIRE);
             case EQUIP:
                 return equip();
+            case RELOAD:
+                return bus(Gl54Reload.begin(GrenadeMagazine.gun(stack).inserted()));
+            case RELOAD_END:
+            case JAMMED:
+                return bus(Gl54Reload.end(Gl54Gun.wasEmpty(stack)));
             default:
                 return null;
         }
+    }
+
+    // core's keys on NTM's buses: a key's time there is from the key before
+    static BusAnimation bus(List<Gl54Reload.Track> tracks) {
+        BusAnimation out = new BusAnimation();
+        for (Gl54Reload.Track track : tracks) {
+            BusAnimationSequence seq = new BusAnimationSequence();
+            for (int i = 0; i < AXES.length; i++) {
+                // the first axis always, so that a part held still keeps the animation's length
+                if (i > 0 && !track.moves(i)) continue;
+                int before = 0;
+                for (Gl54Reload.Key k : track.keys()) {
+                    seq.addKeyframe(AXES[i], new BusAnimationKeyframe(k.axis(i), k.at() - before, IType.valueOf(k.ease().name())));
+                    before = k.at();
+                }
+            }
+            out.addBus(track.part(), seq);
+        }
+        return out;
     }
 
     // the gun comes up from below, muzzle first, in the 7 ticks of the draw

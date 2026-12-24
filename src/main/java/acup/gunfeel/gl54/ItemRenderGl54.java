@@ -2,6 +2,9 @@ package acup.gunfeel.gl54;
 
 import com.hbm.client.model.Meshes;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.main.ResourceManager;
+import com.hbm.particle.SpentCasing;
+import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import com.hbm.render.item.weapon.sedna.RestBody;
@@ -9,6 +12,7 @@ import com.hbm.render.loader.HFRWavefrontObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -24,6 +28,7 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
     public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("ntmgunfeel", "textures/models/weapons/gl54.png");
     // the part that gives the muzzle (its far end); without it the whole model's
     public static final String BARREL = "TitaniumBarrel";
+    static final String MAGAZINE = "Magazine";
 
     // Where the gun is held at the hip (before NTM's 0.8) and aimed; the stand tries others (Gl54Stand)
     public static float hipX = -1.5F, hipY = -2.2F, hipZ = 1.25F;
@@ -36,6 +41,13 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
     final HFRWavefrontObject mesh;
     final String[] names;
     private final RenderType body = RenderTypes.entityCutout(TEXTURE);
+    // the grenade seen in the magazine out of the gun: the round NTM's Congo Lake is loaded with, put into the top of the well
+    // of the magazine (GRENADE_AT, in the model) from where it lies in its own model (SHELL_AT)
+    private static final float[] SHELL_AT = {0F, 1.7459F, 1.365F}, GRENADE_AT = {0F, 0.47F, -1.92F};
+    private static final float GRENADE_SCALE = 0.92F;
+    private static final int CASE_COLOR = 0xFF000000 | SpentCasing.COLOR_CASE_BRASS;
+    private final RenderType casings = RenderTypes.entityCutout(ResourceManager.casings_tex);
+    private final int shell = group(ResourceManager.congolake, "Shell"), shellFore = group(ResourceManager.congolake, "ShellFore");
     // the muzzle in the model
     final float muzzleY, muzzleZ;
 
@@ -52,6 +64,11 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
         float[] b = mesh.boundsOfParts(barrel >= 0 ? new int[] {barrel} : all);
         muzzleY = (b[1] + b[4]) / 2F;
         muzzleZ = b[5];
+    }
+
+    private static int group(HFRWavefrontObject mesh, String name) {
+        for (int i = 0; i < mesh.groups.length; i++) if (mesh.groups[i].name.equals(name)) return i;
+        return -1;
     }
 
     @Override
@@ -71,6 +88,7 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
             pose.pushPose();
             HbmAnimations.applyRelevantTransformation(pose, names[i]);
             submitPart(collector, pose, body, mesh, i, light);
+            if (names[i].equals(MAGAZINE)) grenade(stack, pose, collector, light);
             pose.popPose();
         }
         ReflexDraw.render(collector, pose, stack);
@@ -93,6 +111,20 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
         pose.scale(0.5F, 0.5F, 0.5F);
         renderMuzzleFlash(collector, pose, gun.lastShot[0], 150, 7.5);
         pose.popPose();
+    }
+
+    // in the magazine's place: the grenade on top of it, while it is out of the gun (core: Gl54Reload.grenadeShown)
+    private void grenade(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
+        HbmAnimations.Animation playing = HbmAnimations.getRelevantAnim(0);
+        if (playing == null || HbmAnimations.getGunAnimation(0) != GunAnimation.RELOAD || shell < 0) return;
+        String kind = Gl54Reload.grenadeShown(true, com.hbm.util.GameTime.now() - playing.startMillis, GrenadeMagazine.gun(stack),
+                MagReload.wanted(stack, Minecraft.getInstance().player.getInventory()));
+        if (kind == null) return;
+        pose.translate(GRENADE_AT[0], GRENADE_AT[1], GRENADE_AT[2]);
+        pose.scale(GRENADE_SCALE, GRENADE_SCALE, GRENADE_SCALE);
+        pose.translate(-SHELL_AT[0], -SHELL_AT[1], -SHELL_AT[2]);
+        submitPart(collector, pose, casings, ResourceManager.congolake, shell, light, CASE_COLOR);
+        if (shellFore >= 0) submitPart(collector, pose, casings, ResourceManager.congolake, shellFore, light, GrenadeKind.argbOf(kind));
     }
 
     // the gun in the world (carried, on the ground, in a frame): the same, with the laser of an aimed gun added

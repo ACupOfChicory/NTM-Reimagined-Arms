@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 // time, named times from the gun's armPathTimes, each animation one NTM plays, and each part a hand goes to (and armPartLeft / armPartRight of those guns) a
 // group of the gun's model, so the hand has a part to follow and does not fly off to the model's origin.
 class ArmPathPartsTest {
-    // the gun's model (assets/hbm/models/weapons/<name>.hbm_mesh) its paths are on, "+" the second one it is drawn with
+    // the gun's model (assets/hbm/models/weapons/<name>.hbm_mesh, the mod's own GL-54 in assets/ntmgunfeel) its paths are on, "+" the second one it is drawn with
     private static final Map<String, String> MESH = Map.ofEntries(
             Map.entry("hbm:gun_aberrator", "aberrator"), Map.entry("hbm:gun_am180", "am180"), Map.entry("hbm:gun_amat", "amat"),
             Map.entry("hbm:gun_amat_penance", "amat"), Map.entry("hbm:gun_amat_subtlety", "amat"), Map.entry("hbm:gun_autoshotgun_sexy", "sexy"),
@@ -34,7 +34,7 @@ class ArmPathPartsTest {
             Map.entry("hbm:gun_panzerschreck", "panzerschreck"), Map.entry("hbm:gun_pepperbox", "pepperbox"),
             Map.entry("hbm:gun_quadro", "quadro"), Map.entry("hbm:gun_star_f", "star_f"),
             Map.entry("hbm:gun_stg77", "stg77"),
-            Map.entry("hbm:gun_stinger", "stinger+panzerschreck"), Map.entry("hbm:gun_uzi", "uzi"));
+            Map.entry("hbm:gun_stinger", "stinger+panzerschreck"), Map.entry("hbm:gun_uzi", "uzi"), Map.entry("ntmgunfeel:gun_gl54", "gl54"));
 
     private static Properties jar() throws Exception {
         var p = new Properties();
@@ -52,7 +52,8 @@ class ArmPathPartsTest {
     private static Set<String> groups(String mesh) throws Exception {
         var out = new HashSet<String>();
         for (String m : mesh.split("\\+")) {
-            try (var s = ArmPathPartsTest.class.getResourceAsStream("/assets/hbm/models/weapons/" + m + ".hbm_mesh")) {
+            String of = m.equals("gl54") ? "ntmgunfeel" : "hbm";
+            try (var s = ArmPathPartsTest.class.getResourceAsStream("/assets/" + of + "/models/weapons/" + m + ".hbm_mesh")) {
                 assertNotNull(s, m);
                 for (GroupObject g : ObjMesh.read(s, m)) out.add(g.name);
             }

@@ -14,6 +14,7 @@ import com.hbm.sound.EntitySounds;
 import com.hbm.sound.ModSounds;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -33,9 +34,15 @@ public final class Gl54Orchestra {
         int cues = Gl54Casing.cues(type == GunAnimation.CYCLE, type == GunAnimation.RELOAD, timer, casing.present(), casing.tick());
         if ((cues & Gl54Casing.CUE_FLASH) != 0) muzzleFlash(entity);
         if ((cues & Gl54Casing.CUE_EJECT) != 0) eject(stack, ctx, casing);
-        if ((cues & Gl54Casing.CUE_RELOAD) != 0) {
-            EntitySounds.play(entity, entity.getX(), entity.getY(), entity.getZ(), ModSounds.GUN_GRENADE_RELOAD.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        }
+        boolean end = type == GunAnimation.RELOAD_END || type == GunAnimation.JAMMED;
+        SoundEvent sound = switch (Gl54Reload.sound(Gl54Reload.THREE_SOUNDS, type == GunAnimation.RELOAD, end, end && Gl54Gun.wasEmpty(stack), timer)) {
+            case NONE -> null;
+            case WHOLE -> ModSounds.GUN_GRENADE_RELOAD.get();
+            case MAGAZINE_OUT -> ModSounds.GUN_MAG_REMOVE.get();
+            case MAGAZINE_IN -> ModSounds.GUN_MAG_INSERT.get();
+            case HANDLE -> ModSounds.GUN_RIFLE_COCK.get();
+        };
+        if (sound != null) EntitySounds.play(entity, entity.getX(), entity.getY(), entity.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
     };
 
     static void muzzleFlash(LivingEntity entity) {
