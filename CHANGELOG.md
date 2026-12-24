@@ -225,12 +225,17 @@
   rounds. Stinger: the right hand lowers the rocket into the tube and pushes it
   home with the palm. The hands of these three no longer slide along the gun when
   it tilts far.
-- Hands that move for three more guns. Carbine: the left hand changes the magazine
+- Hands that move for more guns. Carbine: the left hand changes the magazine
   and works the bolt, also when clearing a jam and on inspecting. Bolter: the left
   hand takes the magazine out, brings a new one and pushes it in; it holds the
   magazine when clearing a jam. StG 77: the left hand locks the charging handle
   back, throws the magazine away, puts in a new one and lets the handle go; on
   inspecting it takes the barrel out by the barrel's own grip and puts it back.
+  Anti-materiel rifle and its two versions, MAS-36, Aberrator: the left hand loads
+  them, on the MAS-36 the right hand works the bolt. On inspecting the two versions
+  of the anti-materiel rifle the left hand takes the scope off, tosses it, catches it
+  and puts it back.
+- .44 heavy revolver: the left hand no longer grows while loading and inspecting.
 - The hand editor (O): the hand's thickness while loading can be set up to 5, not 2.5.
 - Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
   `*` is passed through without stopping, and the part `Rest` is the gun's place
