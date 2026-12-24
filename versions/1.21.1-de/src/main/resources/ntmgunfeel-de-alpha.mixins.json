@@ -67,6 +67,8 @@
     "mc.GuiLayerManagerAccess",
     "mc.MixinEntityFireLook",
     "mc.MixinFireEntityLight",
+    "mc.MixinFireGpuLightShaders",
+    "mc.MixinFireGpuLightSodium",
     "mc.MixinFireLightCoords",
     "mc.MixinFireSodiumLight",
     "mc.MixinFireStage",
