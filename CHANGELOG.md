@@ -19,6 +19,9 @@
   creeper) no longer loads or creates chunks far past the ground it lays waste: its
   rays end at the edge, and chunks that are not loaded are left alone. The dead
   ground itself is the same.
+- Fixed: a hit taken while gas is hurting you no longer slips past the short
+  protection after the hit before it. A crowd of mobs hurts a gassed player no more
+  often than any other.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

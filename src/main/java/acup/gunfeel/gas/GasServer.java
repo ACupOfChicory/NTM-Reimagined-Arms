@@ -19,6 +19,7 @@ import acup.gunfeel.host.Body;
 import acup.gunfeel.host.GasBodies;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
+import acup.gunfeel.mixin.mc.LivingEntityAccess;
 import acup.gunfeel.smoke.SmokeCloud;
 import acup.gunfeel.smoke.SmokeClouds;
 import net.minecraft.core.Holder;
@@ -228,7 +229,11 @@ public final class GasServer extends GasServerBase {
             LivingEntity e = living(b);
             var types = l.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE);
             Holder<DamageType> type = types.get(ModDamageTypes.CLOUD).map(h -> (Holder<DamageType>) h).orElseGet(() -> types.getOrThrow(net.minecraft.world.damagesource.DamageTypes.MAGIC));
+            // the cooldown and the hurt it is of: in it the game lets in only what a hit has above that hurt, and a gas's
+            // small one left there would let the next blow in nearly whole
+            LivingEntityAccess last = (LivingEntityAccess) e;
             int cooldown = e.invulnerableTime;
+            float lastHurt = last.gunfeel$lastHurt();
             e.invulnerableTime = 0;
             try {
                 //? if >=26 {
@@ -238,6 +243,7 @@ public final class GasServer extends GasServerBase {
                 *///?}
             } finally {
                 e.invulnerableTime = cooldown;
+                last.gunfeel$lastHurt(lastHurt);
             }
         }
 
