@@ -174,6 +174,10 @@ final class GameScenario {
         if (!single || mag.getCapacity(stack) < 3) all.remove(Part.ONE);
         if (!single) all.remove(Part.MID);
         if (mag == null || mag.getCapacity(stack) < 2) all.remove(Part.RELOAD);
+        if (!AimButton.aims((ItemGunBaseNT) stack.getItem(), stack)) {
+            all.remove(Part.AIMED);
+            GunFeel.LOGGER.info("сценарий game: {} {} пропущено: does not aim", id(), Part.AIMED);
+        }
         parts = all;
     }
 

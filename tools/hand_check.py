@@ -66,7 +66,7 @@ LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.2, '
           'grow': 1.15, 'shrink': 0.86, 'view': 0.25, 'sight': 0, 'off': 0, 'through': 0, 'cut': 0}
 
 # the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
-HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
+HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'double', 'spray', 'adsspray', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
 
 # the measures that go by a frame of 10 ms: not for the scenario game, which runs in real time
 BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
