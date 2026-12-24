@@ -58,6 +58,16 @@
   now stands elsewhere: set it anew. For the other pistols nothing changes.
 - Smoke and gas clouds draw a little faster: the volume's march passes the
   empty parts of a cloud without reading its texture. The picture is the same.
+- New hand movements for three guns whose hands stood still. Uzi: the left hand
+  changes the magazine, goes round the gun and works the bolt; on inspecting,
+  both hands let go of the thrown gun, wait and catch it. Heavy revolver: the
+  left hand steadies the open cylinder, strikes the ejector rod and brings the
+  rounds. Stinger: the right hand lowers the rocket into the tube and pushes it
+  home with the palm. The hands of these three no longer slide along the gun when
+  it tilts far.
+- Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
+  `*` is passed through without stopping, and the part `Rest` is the gun's place
+  with no animation, for a hand that waits in the air.
 
 ## X2775
 
