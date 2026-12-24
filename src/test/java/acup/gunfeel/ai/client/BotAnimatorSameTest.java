@@ -236,8 +236,14 @@ class BotAnimatorSameTest {
     }
 
     private static final class Bits {
-        /** fields the old tree has not, and what they are by default: the legs turned from the body (Config.botStrafe) */
-        private static final Map<String, Object> SINCE = Map.of("steer", 0F, "steerVel", 0F, "steerBack", false);
+        /**
+         * fields the old tree has not, and what they are by default (Config.botStrafe): the legs turned from the body, a
+         * clip's middle, the crouched ways
+         */
+        private static final Map<String, Object> SINCE = new HashMap<>(Map.of("steer", 0F, "steerVel", 0F, "steerBack", false, "middle", Float.NaN));
+        static {
+            SINCE.put("low", null);
+        }
         private final Map<Class<?>, Field[]> fields = new HashMap<>();
         private final IdentityHashMap<Object, Object> recordings = new IdentityHashMap<>();
 
