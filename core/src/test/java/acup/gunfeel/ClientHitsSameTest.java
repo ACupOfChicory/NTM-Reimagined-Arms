@@ -50,6 +50,8 @@ class ClientHitsSameTest {
         }
         @Override public int patience(Object shooter) { return ClientHitRules.patience(((Player) shooter).latency); }
         @Override public boolean near(Bullet b) { return b.near; }
+        @Override public boolean penetrates(Bullet b) { return true; }
+        @Override public boolean gone(Bullet b) { return false; }
         @Override public Vec3d position(Bullet b) { return new Vec3d(b.x, b.y, b.z); }
         @Override public Vec3d entityPosition(Ent e) { return new Vec3d(e.x, e.y, e.z); }
         @Override public void standBlock(Bullet b, Object pos) { if (b.holder && b.state.client) newLog.add("block " + b.getId() + " " + pos); }
@@ -72,9 +74,12 @@ class ClientHitsSameTest {
     @Test
     void theSameAsTheOldOnRandomWorlds() {
         long ops = 0;
+        // the checks the old one did not have are GuardHitsTest's
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF, 0));
         try {
             for (int seed = 0; seed < 400; seed++) ops += run(seed);
         } finally {
+            acup.gunfeel.guard.GuardSettings.fix(null);
             reset();
             OldClientHits.standLog = ClientHitsBase.standLog = false;
         }

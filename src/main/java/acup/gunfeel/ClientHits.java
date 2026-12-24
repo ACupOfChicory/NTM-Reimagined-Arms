@@ -15,9 +15,10 @@ import net.minecraft.world.phys.Vec3;
  * Server: a player's bullet hits the mobs and players its shooter's client saw it hit (clientHits in
  * ntm-gunfeel-server.properties, on by default). The client tests its own bullet's path against the models it draws
  * and reports each hit: the mob, the part, the point, the bullet's age there (HitReportPayload). The server takes the
- * hit there, on that part, and no other mob on the way: no test of its own by the poses it has. Its checks are against
- * mistakes, not cheats: the mob is alive and in the bullet's world, the bullet is this player's and still flies, the
- * point is within the bullet's reach, and a bullet hits a mob once (buckshot: each pellet is its own bullet). The damage,
+ * hit there, on that part, and no other mob on the way: no test of its own by the poses it has. It checks that the mob
+ * is alive and in the bullet's world, that the bullet is this player's and still flies, that the point lies on the way
+ * the server's own bullet flew, not behind a wall, and that a bullet hits a mob once, and only one mob unless it goes
+ * through (buckshot: each pellet is its own bullet). A hit refused leaves the bullet to the server's poses. The damage,
  * the armour, the part's multiplier, piercing and flying on are NTM's and the mod's as with any hit.
  * <p>
  * The report comes a ping after the bullet is there. A bullet near mobs waits for it, up to the ping and five ticks
@@ -57,13 +58,15 @@ public final class ClientHits {
     }
 
     /** the bullet was just announced: a player's fast bullet is the client's to decide while the switch is on */
-    public static void announced(EntityBulletBaseMK4 b) {
+    public static void announced(EntityBulletBaseMK4 b, @org.jspecify.annotations.Nullable Vec3 eye) {
         ClientHitsBase.State s = state(b);
         if (!(b.getOwner() instanceof ServerPlayer p) || p instanceof net.neoforged.neoforge.common.util.FakePlayer || b instanceof CollisionProbe
                 || !on()) return;
         s.client = true;
         s.shooter = p;
         s.start = Vecs.of(b.position());
+        s.eye = eye == null ? null : Vecs.of(eye);
+        s.fall = b.config.gravity * motionOf(b);
         // the farthest it can be: its speed a tick for its life, and a margin
         s.reach = ClientHitRules.reach(b.getDeltaMovement().length(), motionOf(b), b.config.expires);
     }
@@ -84,6 +87,18 @@ public final class ClientHits {
     /** at the start of the bullet's tick: true holds it there this tick, its report to come */
     public static boolean hold(EntityBulletBaseMK4 b) {
         return ClientHitsBase.hold(GAME, b);
+    }
+
+    /** where a player's bullet starts its way, as its client was told: the shooter may have walked on while it waited */
+    public static @org.jspecify.annotations.Nullable Vec3 eye(EntityBulletBaseMK4 b) {
+        return b instanceof Holder && state(b).client && state(b).eye != null ? Vecs.mc(state(b).eye) : null;
+    }
+
+    /** the way this tick takes the bullet, found by blocks and water: up to {@code hit}, or to {@code to} */
+    public static void flew(EntityBulletBaseMK4 b, Vec3 from, Vec3 to, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!(b instanceof Holder) || !state(b).client) return;
+        boolean cut = hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK;
+        ClientHitsBase.flew(GAME, b, Vecs.of(from), Vecs.of(cut ? hit.getLocation() : to), cut);
     }
 
     /** a mob near this tick's path (NTM's area and a lag's margin) */
@@ -207,6 +222,16 @@ public final class ClientHits {
         @Override
         public int patience(Object shooter) {
             return ClientHitRules.patience(((ServerPlayer) shooter).connection.latency());
+        }
+
+        @Override
+        public boolean penetrates(EntityBulletBaseMK4 b) {
+            return b.config.doesPenetrate;
+        }
+
+        @Override
+        public boolean gone(EntityBulletBaseMK4 b) {
+            return b.isRemoved();
         }
 
         @Override

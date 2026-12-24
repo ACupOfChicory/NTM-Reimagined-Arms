@@ -167,7 +167,10 @@ public abstract class MixinThrowableHit {
                 gunfeel$pierced.forEach(pos -> acup.gunfeel.ClientHits.standPierced(bullet, net.minecraft.core.BlockPos.of(pos), start));
             }
         }
-        return acup.gunfeel.water.WaterTick.blocks(bullet, hit);
+        hit = acup.gunfeel.water.WaterTick.blocks(bullet, hit);
+        // a player's bullet: what its client says it hit must lie on this way (ClientHits)
+        if (!level.isClientSide()) acup.gunfeel.ClientHits.flew(bullet, start, to, hit);
+        return hit;
     }
 
     @Unique
@@ -177,6 +180,9 @@ public abstract class MixinThrowableHit {
     private Vec3 gunfeel$start(Vec3 from) {
         EntityThrowableNT self = (EntityThrowableNT) (Object) this;
         if (self.ticksInAir != 1) return from;
+        // a player's bullet that waited for its report: the eyes it was fired from
+        Vec3 fired = self instanceof EntityBulletBaseMK4 bullet ? acup.gunfeel.ClientHits.eye(bullet) : null;
+        if (fired != null) return fired;
         LivingEntity shooter = self.getThrower();
         if (shooter == null) return from;
         // only a bullet fired from the shooter's gun; one spawned elsewhere (Shredder's plasma drops at the beam's

@@ -9,10 +9,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import acup.gunfeel.guard.BulletPath;
+import acup.gunfeel.guard.GuardSettings;
+
 /**
  * The server's side of a player's bullet hitting what its client saw it hit (26.2's ClientHits, which see): the
- * bullet's state, the report taken in and checked against mistakes, the tick held for the report, the client's hits
- * given to the bullet's tick. The game is reached through {@link Game}, which the version passes in.
+ * bullet's state, the report taken in and checked, the tick held for the report, the client's hits given to the
+ * bullet's tick. A hit counts only at a point of the way the server's own bullet flew (BulletPath, GuardSettings). The game is reached through {@link Game}, which the version passes in.
  */
 public final class ClientHitsBase {
     private ClientHitsBase() {
@@ -27,6 +30,12 @@ public final class ClientHitsBase {
         /** the hits reported and not taken yet; the mobs already hit */
         public final List<HitReport.Claim> claims = new ArrayList<>();
         public final Set<Integer> used = new HashSet<>();
+        /** the way it flew here; the hits found to lie on it */
+        public final BulletPath path = new BulletPath();
+        public final Set<HitReport.Claim> onPath = new HashSet<>();
+        /** where its way starts, as its client was told (null: at the bullet); its fall, blocks a tick a tick */
+        public Vec3d eye;
+        public double fall;
         /** ticks it has waited at this tick; this tick goes by the client's hits */
         public int waited;
         public boolean decides;
@@ -77,6 +86,12 @@ public final class ClientHitsBase {
 
         /** ticks a bullet waits for its report (ClientHitRules.patience by the shooter's ping) */
         int patience(Object shooter);
+
+        /** it goes on through what it hits */
+        boolean penetrates(B b);
+
+        /** it is no more in the world */
+        boolean gone(B b);
 
         /** a mob near this tick's path */
         boolean near(B b);
@@ -130,7 +145,9 @@ public final class ClientHitsBase {
             }
             if (e.tested() > s.tested) s.tested = e.tested();
             for (var c : e.claims()) {
-                if (check(g, b, s, c)) s.claims.add(c);
+                // one that stops in what it hits has one hit in its life
+                boolean more = !g.penetrates(b) && !(s.claims.isEmpty() && s.used.isEmpty());
+                if (check(g, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) s.claims.add(c);
                 else {
                     // a hit it cannot take: the rest of this bullet's way by the server's poses, not through the mob
                     refused++;
@@ -142,7 +159,7 @@ public final class ClientHitsBase {
         }
     }
 
-    /** a hit's checks against mistakes */
+    /** a hit's checks as it comes; where it lies is checked in the bullet's tick (flew) */
     static <B, E, P> boolean check(Game<B, E, P> g, B b, State s, HitReport.Claim c) {
         if (ClientHitRules.badAge(c.age(), g.expires(b))) return why("age");
         Vec3d p = c.point();
@@ -191,13 +208,53 @@ public final class ClientHitsBase {
         return false;
     }
 
+    /**
+     * This tick's way is found, from {@code from} to {@code to}, {@code cut} there by a block: the hits due by now must
+     * lie on it. One that does not: the report was false or the worlds differ, and this tick and the rest of the
+     * bullet's way are the server's, so the shot itself is not lost.
+     */
+    public static <B, E, P> void flew(Game<B, E, P> g, B b, Vec3d from, Vec3d to, boolean cut) {
+        State s = g.state(b);
+        if (!s.client) return;
+        int tick = g.ticksInAir(b);
+        s.path.add(tick, from, to, cut);
+        GuardSettings guard = GuardSettings.get();
+        if (!guard.checks()) return;
+        for (var c : s.claims) {
+            if (ClientHitRules.later(c.age(), tick) || s.onPath.contains(c)) continue;
+            var at = s.path.at(c.point(), c.age(), margin(s, guard, c));
+            if (at == BulletPath.At.AHEAD) continue;
+            if (at == BulletPath.At.OFF) {
+                why("path");
+                if (guard.refuses()) {
+                    refused++;
+                    s.client = s.decides = false;
+                    s.claims.clear();
+                    return;
+                }
+            }
+            s.onPath.add(c);
+        }
+    }
+
+    // the client flies its bullet on a smooth curve, the server a tick at a time and its fall after the move: they part
+    // by half a tick's fall for each tick flown. They leave a bounce up to a whole tick's fall apart in speed
+    private static double margin(State s, GuardSettings guard, HitReport.Claim c) {
+        return guard.pathMargin() + (0.5 + s.path.cuts()) * s.fall * c.age();
+    }
+
+    // a hit the bullet's tick may take: found on its way, or nothing is checked
+    private static boolean open(State s, HitReport.Claim c) {
+        return s.onPath.contains(c) || !GuardSettings.get().checks();
+    }
+
     /** the mobs the client hit by this tick and not taken yet, added to the game's list (a mob a ping on from where it was seen) */
     public static <B, E, P> List<E> candidates(Game<B, E, P> g, B b, List<E> list) {
         State s = g.state(b);
         if (s.claims.isEmpty()) return list;
         List<E> out = null;
         for (var c : s.claims) {
-            if (ClientHitRules.later(c.age(), g.ticksInAir(b)) || s.used.contains(c.entity())) continue;
+            if (ClientHitRules.later(c.age(), g.ticksInAir(b)) || s.used.contains(c.entity()) || !open(s, c)) continue;
             E e = g.entity(b, c.entity());
             if (e == null || !g.alive(e) || list.contains(e) || (out != null && out.contains(e))) continue;
             if (out == null) out = new ArrayList<>(list);
@@ -209,7 +266,7 @@ public final class ClientHitsBase {
     /** the client's hit on {@code target} this tick, not taken yet; null: none */
     public static HitReport.Claim claim(State s, int target, int ticks) {
         if (s.used.contains(target)) return null;
-        for (var c : s.claims) if (c.entity() == target && ClientHitRules.due(c.age(), ticks)) return c;
+        for (var c : s.claims) if (c.entity() == target && ClientHitRules.due(c.age(), ticks) && open(s, c)) return c;
         return null;
     }
 
@@ -235,6 +292,14 @@ public final class ClientHitsBase {
     public static <B, E, P> void tickEnd(Game<B, E, P> g, B b) {
         State s = g.state(b);
         s.decides = false;
+        // stopped by a block before what the client says it hit: behind a wall
+        if (s.client && !s.claims.isEmpty() && s.path.cuts() > 0 && GuardSettings.get().checks() && g.gone(b)) {
+            for (var c : s.claims) if (!s.onPath.contains(c)) {
+                why("path");
+                refused++;
+            }
+            s.claims.clear();
+        }
         if (standLog) for (var e : s.standPierced.entrySet()) if (e.getValue() < s.standHit + 0.5) g.standBlock(b, e.getKey());
         s.standPierced.clear();
         s.standHit = Double.POSITIVE_INFINITY;
