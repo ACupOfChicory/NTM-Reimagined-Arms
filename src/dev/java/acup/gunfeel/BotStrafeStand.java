@@ -56,13 +56,15 @@ final class BotStrafeStand {
     private static int way, at, phase;
     private static boolean shooting;
     private static long begun, lastTick = Long.MIN_VALUE, firstShot;
-    private static int shots;
+    private static int shots, heldAt;
     private static float lastAge = Float.NaN;
     private static BotAnimator.@Nullable Frame newest;
     private static final BotAnimator.@Nullable Frame[] held = new BotAnimator.Frame[2];
     private static final List<String> FRAMES = new ArrayList<>();
     private static ExecutorService writer;
-    private static volatile int asked, written;
+    private static volatile int asked, taken, written;
+    /** ticks a frame at its full pace is waited for past GOES (a stalled client draws it slow) */
+    private static final int MORE = 12;
 
     private BotStrafeStand() {
     }
@@ -127,12 +129,20 @@ final class BotStrafeStand {
     static void frame() {
         long now = mc().level.getGameTime();
         int t = (int) (now - begun);
+        if (phase == 0 && newest == null) {
+            // the agent not drawn yet: the first case begins as it is
+            begun = now + STILL;
+            return;
+        }
         if (phase == 0) {
             if (shooting && t >= FIRST) shoot();
-            if (!shooting && t >= GOES - 8 && held[0] == null) held[0] = newest;
+            if (!shooting && t >= GOES - 8 && held[0] == null && going()) {
+                held[0] = newest;
+                heldAt = t;
+            }
             if (now == lastTick) return;
             lastTick = now;
-            if (t >= (shooting ? FIRST + SHOT_TICKS : GOES)) {
+            if (t >= (shooting ? FIRST + SHOT_TICKS : GOES + (held[0] != null && t > heldAt + 3 && going() ? 0 : MORE))) {
                 if (shooting) {
                     next();
                     return;
@@ -150,7 +160,15 @@ final class BotStrafeStand {
             });
             return;
         }
-        if (!BotStand.settled()) return;
+        if (phase == 3) {
+            // the last pictures come back from the graphics card some frames later
+            if (taken == asked) {
+                phase = 4;
+                finish();
+            }
+            return;
+        }
+        if (phase == 4 || !BotStand.settled()) return;
         BotStand.grid(name() + " кадр " + phase, YAW, false);
         if (phase == 1) hold(1);
         else next();
@@ -175,7 +193,8 @@ final class BotStrafeStand {
         } while (shooting && way < Config.STRAFES.size() && !CASES[at].shot);
         if (way == Config.STRAFES.size()) {
             if (shooting || !SHOTS) {
-                finish();
+                way = at = 0;
+                phase = 3;
                 return;
             }
             shooting = true;
@@ -188,6 +207,11 @@ final class BotStrafeStand {
         begin();
     }
 
+    /** the newest frame drawn at the pace it goes */
+    private static boolean going() {
+        return newest != null && newest.speed() > CASES[at].speed * 0.8;
+    }
+
     private static void shoot() {
         long ns = System.nanoTime();
         if (shots == 0) firstShot = ns;
@@ -195,15 +219,18 @@ final class BotStrafeStand {
         shots++;
         asked++;
         Path f = Path.of(base() + "-shots", String.format(Locale.ROOT, "%s_%04d.png", name(), (ns - firstShot) / 1_000_000L));
-        net.minecraft.client.Screenshot.takeScreenshot(mc().gameRenderer.mainRenderTarget(), image -> writer.execute(() -> {
-            try (image) {
-                Files.createDirectories(f.getParent());
-                image.writeToFile(f);
-                written++;
-            } catch (Exception e) {
-                GunFeel.LOGGER.error("{}", f, e);
-            }
-        }));
+        net.minecraft.client.Screenshot.takeScreenshot(mc().gameRenderer.mainRenderTarget(), image -> {
+            taken++;
+            writer.execute(() -> {
+                try (image) {
+                    Files.createDirectories(f.getParent());
+                    image.writeToFile(f);
+                    written++;
+                } catch (Exception e) {
+                    GunFeel.LOGGER.error("{}", f, e);
+                }
+            });
+        });
     }
 
     private static String base() {
