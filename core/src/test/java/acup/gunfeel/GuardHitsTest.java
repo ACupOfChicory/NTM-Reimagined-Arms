@@ -443,4 +443,20 @@ class GuardHitsTest {
         assertEquals(claimed, taken);
         assertTrue(claimed > 3000 && bounced > 1000, claimed + " hits, " + bounced + " bounces");
     }
+
+    /** the same hit told over and over: the bullet's list grows no longer */
+    @Test
+    void aFloodOfReports() {
+        for (Mode m : new Mode[] { Mode.OFF, Mode.ON }) {
+            mode(m);
+            Vec3d at = new Vec3d(0, 100, 0);
+            Flight f = new Flight(at, at, new Vec3d(5, 0, 0), 0, true, false, false);
+            Vec3d p = new Vec3d(10, 100, 0);
+            put(mob, p);
+            for (int i = 0; i < 5000; i++) report(f, new HitReport.Claim(mob.id, 2, p, ClientHitRules.BODY));
+            assertEquals(m == Mode.OFF ? 5000 : 1, f.b.state.claims.size());
+            f.fly();
+            assertEquals(List.of(mob.id), f.hit, "the hit itself stays");
+        }
+    }
 }

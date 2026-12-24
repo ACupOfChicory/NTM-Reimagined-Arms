@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import acup.gunfeel.guard.Body;
 import acup.gunfeel.guard.BulletPath;
+import acup.gunfeel.guard.Floods;
 import acup.gunfeel.guard.GuardSettings;
 import acup.gunfeel.guard.HeadShape;
 import acup.gunfeel.guard.HeadWatch;
@@ -41,6 +42,8 @@ public final class ClientHitsBase {
         public final Set<HitReport.Claim> onPath = new HashSet<>();
         /** those said to be on the head and not on it here, and the part each is on */
         public final Map<HitReport.Claim, Byte> notHead = new HashMap<>();
+        /** the mobs of the hits reported, taken or not: a client says each once */
+        public final Set<Integer> claimed = new HashSet<>();
         /** where its way starts, as its client was told (null: at the bullet); its fall, blocks a tick a tick */
         public Vec3d eye;
         public double fall;
@@ -162,6 +165,9 @@ public final class ClientHitsBase {
     /** the stand: why hits were refused */
     public static final Map<String, Integer> WHY = new ConcurrentHashMap<>();
 
+    /** how often a player's client may say what */
+    public static final Floods FLOODS = new Floods();
+
     /** how far from the head the hits said to be on it were */
     public static final HeadWatch HEADS = new HeadWatch();
 
@@ -196,6 +202,11 @@ public final class ClientHitsBase {
             }
             if (e.tested() > s.tested) s.tested = e.tested();
             for (var c : e.claims()) {
+                // a second word on the same mob: the first is taken, and the list grows no longer than there are mobs
+                if (!s.claimed.add(c.entity()) && GuardSettings.get().checks()) {
+                    why("again");
+                    if (GuardSettings.get().refuses()) continue;
+                }
                 // one that stops in what it hits has one hit in its life
                 boolean more = !g.penetrates(b) && !(s.claims.isEmpty() && s.used.isEmpty());
                 if (check(g, player, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) {

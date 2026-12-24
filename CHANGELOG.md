@@ -10,6 +10,8 @@
   connection. A refused hit does not take the shot away: the server decides it.
   A hit reported on the head that was not on it on the server stays a hit, on the
   part the server finds.
+  A client that floods the server with reports, models, ammo choices or lying down
+  and getting up has what is over dropped.
   The body poses clients send, by which the server decides its own hits (bots,
   turrets, lasers), must be the size and shape of the mob they are of, and stand
   where it was; a player's own client no longer tells how that player stands: while

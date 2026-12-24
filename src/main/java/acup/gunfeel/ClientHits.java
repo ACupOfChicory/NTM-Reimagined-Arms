@@ -1,5 +1,6 @@
 package acup.gunfeel;
 
+import acup.gunfeel.guard.Floods;
 import java.util.List;
 import java.util.Set;
 
@@ -128,7 +129,12 @@ public final class ClientHits {
     // ---------------------------------------------------------------- the report comes in
 
     public static void receive(ServerPlayer player, HitReportPayload report) {
-        ClientHitsBase.receive(GAME, player, report.entries());
+        if (allow(player, Floods.What.REPORT)) ClientHitsBase.receive(GAME, player, report.entries());
+    }
+
+    /** the player's client does not say this too often (Floods) */
+    static boolean allow(ServerPlayer player, Floods.What what) {
+        return ClientHitsBase.FLOODS.allow(player, what, System.nanoTime() / 1_000_000L, acup.gunfeel.guard.GuardSettings.get());
     }
 
     /** a mob, a player or a part of one (the dragon's) by its id */
