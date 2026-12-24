@@ -37,7 +37,8 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
 
 --screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
 animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing except 'cut';
-OWN_LIMITS go before the options. Exit 0: all within, 1: not, 2: bad input.
+OWN_LIMITS go before the options. A gun drawn with no arm in a whole part has not been checked at all: it is named, and
+the exit is 2; not so for PAIRS. Exit 0: all within, 1: not, 2: bad input.
 """
 import argparse
 import os
@@ -61,6 +62,10 @@ HOOK_SPEED = 0.06
 
 # their hands were accepted by eye before these limits were set from them
 ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy'}
+
+# a gun in each hand: the mod draws no arms on them
+PAIRS = {'hbm:gun_aberrator_eott', 'hbm:gun_light_revolver_dani', 'hbm:gun_maresleg_akimbo', 'hbm:gun_minigun_dual',
+         'hbm:gun_star_f_akimbo', 'hbm:gun_uzi_akimbo'}
 
 # limits of one hand in one part of one gun: the barrel is taken out far ahead, a hand kept at one size is small there
 OWN_LIMITS = {('hbm:gun_stg77', 'inspect', 'left'): {'screen': 0.65}}
@@ -507,6 +512,7 @@ def main():
         print(f'hand_check: {e!r}', file=sys.stderr)
         return 2
     bad = checked = 0
+    empty = []
     rest = {(s['gun'], hand): at_rest(frames, a.fov, a.aspect, a.rest)
             for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
     own = {(s['gun'], hand): size_at_rest(frames, a.fov, a.aspect)
@@ -520,6 +526,12 @@ def main():
                 units[gun] = unit
     for s in segments:
         if a.part and s['part'] not in a.part:
+            continue
+        if not any(s['hands'].values()):
+            pair = s['gun'] in PAIRS
+            print(f'{s["gun"]} {s["part"]}: ' + ('a pair, drawn without arms' if pair else 'NO ARMS in the trace'))
+            if not pair:
+                empty.append(f'{s["gun"]} {s["part"]}')
             continue
         for hand, frames in s['hands'].items():
             if not frames:
@@ -559,6 +571,9 @@ def main():
             else:
                 bad += bool(over)
     print(f'{checked} hands checked, {bad} past a limit')
+    if empty:
+        print(f'hand_check: no arms drawn, nothing checked: {", ".join(empty)}', file=sys.stderr)
+        return 2
     return 1 if bad else 0 if checked else 2
 
 

@@ -299,6 +299,17 @@ class HandCheckTest(unittest.TestCase):
             self.assertEqual(code, run.returncode, run.stdout)
             self.assertIn('jerk: 500', run.stdout)
 
+    def test_a_gun_with_no_arms_is_not_clean(self):
+        # beside a clean gun: one whose arms the game did not draw
+        clean = trace(with_box, with_box, mag=carried)
+        none = '\n'.join(x for x in clean.split('\n') if '\tarm' not in x)
+        for gun, code in ('gun_henry_counter', 2), ('gun_uzi_akimbo', 0):
+            path = self.write(clean + none.replace('hbm:gun_t', 'hbm:' + gun))
+            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertEqual(code, run.returncode, run.stdout)
+            self.assertIn(f'hbm:{gun} reload: ', run.stdout)
+            self.assertEqual(code == 2, gun in run.stderr)
+
     def test_a_limit_of_one_hand_in_one_part(self):
         def code(gun, part, size):
             # at rest 3 units from the eye, the shoulder end below the screen, then so much smaller on screen
