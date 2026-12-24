@@ -17,6 +17,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import acup.gunfeel.gl54.Gl54Hud;
 import acup.gunfeel.gl54.Gl54Items;
 import acup.gunfeel.gl54.GunMag;
+import acup.gunfeel.gl54.LowAmmoPlace;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -60,6 +62,10 @@ final class LowAmmoStand {
     private static boolean noLayers;
     private static Rows rows = Rows.CREATIVE;
     private static int width, height, pending, letters, moved, checked;
+    // how often one window may be taken again: a heart, a bubble or a slot moved between two of its pictures
+    private static final int TRIES = 6;
+    // wider than LOW AMMO in the game's font with its shadow (46)
+    private static final int LINE_WIDTH = 60;
     private static Field nameTimer;
 
     private LowAmmoStand() {
@@ -74,7 +80,9 @@ final class LowAmmoStand {
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class,
                 e -> e.getGuiGraphics().fill(0, 0, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight(), 0xFF707070));
         NeoForge.EVENT_BUS.addListener(RenderGuiLayerEvent.Pre.class, e -> {
-            if (noLayers) e.setCanceled(true);
+            // the vignette is over the whole picture and follows the light, the chat's first lines lie on the line's place
+            // in a narrow window for some seconds: neither is a bar
+            if (noLayers || e.getName().equals(VanillaGuiLayers.CAMERA_OVERLAYS) || e.getName().equals(VanillaGuiLayers.CHAT)) e.setCanceled(true);
         });
         TABLE.add("window\tscale\tgui\trows\tname\tplace\tfromBottom\tletters\tonBars\tonHud\toldPlaceOnBars");
         for (Rows r : Rows.values()) {
@@ -112,8 +120,9 @@ final class LowAmmoStand {
         /*mc.gui.setOverlayMessage(Component.empty(), false);
         mc.getToasts().clear();
         *///?}
-        BooleanSupplier next = TODO.peek();
-        if (next != null && next.getAsBoolean()) TODO.remove();
+        // off the queue first: a step may put others before the rest (compare)
+        BooleanSupplier next = TODO.poll();
+        if (next != null && !next.getAsBoolean()) TODO.addFirst(next);
     }
 
     private static void run(Runnable r) {
@@ -202,11 +211,15 @@ final class LowAmmoStand {
             return there;
         });
         sleep(4);
+        pictures(r, name, window, scale, TRIES);
+    }
+
+    private static void pictures(Rows r, String name, int[] window, int scale, int tries) {
         shoot(0, 0L, 0, false);
         shoot(1, 500L, 0, false);
         shoot(2, 500L, 2, false);
         shoot(3, 500L, 2, true);
-        run(() -> compare(r, name, window, scale));
+        run(() -> compare(r, name, window, scale, tries));
     }
 
     private static void shoot(int k, long clock, int without, boolean bare) {
@@ -220,6 +233,13 @@ final class LowAmmoStand {
             pending++;
             take(image -> {
                 SHOTS[k] = image.makePixelArray();
+                //? if <26 {
+                /*// 1.21.1 has the red and the blue the other way round
+                for (int i = 0; i < SHOTS[k].length; i++) {
+                    int c = SHOTS[k][i];
+                    SHOTS[k][i] = c & 0xFF00FF00 | c >> 16 & 0xFF | (c & 0xFF) << 16;
+                }
+                *///?}
                 width = image.getWidth();
                 height = image.getHeight();
                 pending--;
@@ -251,7 +271,7 @@ final class LowAmmoStand {
         return n;
     }
 
-    private static void compare(Rows r, String name, int[] window, int scale) {
+    private static void compare(Rows r, String name, int[] window, int scale, int tries) {
         int s = (int) Minecraft.getInstance().getWindow().getGuiScale();
         int x0 = width, y0 = height, x1 = 0, y1 = 0, red = 0;
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
@@ -264,8 +284,17 @@ final class LowAmmoStand {
             y1 = Math.max(y1, y + 1);
         }
         String what = window[0] + "x" + window[1] + " масштаб " + (scale == 0 ? "авто" : scale) + " " + r + (name.isEmpty() ? "" : " длинное имя");
+        // more than a line of text changed between the first two: something of the game's moved, no measure of the line
+        if (tries > 1 && (x1 - x0 > LINE_WIDTH * s || y1 - y0 > LowAmmoPlace.LINE * s)) {
+            List<BooleanSupplier> rest = new ArrayList<>(TODO);
+            TODO.clear();
+            pictures(r, name, window, scale, tries - 1);
+            TODO.addAll(rest);
+            return;
+        }
         if (red == 0) {
             ClientSmoke.check(false, "LOW AMMO: надписи нет, " + what);
+            save(r, name, window, scale);
             return;
         }
         if (letters == 0) letters = red / (s * s);
