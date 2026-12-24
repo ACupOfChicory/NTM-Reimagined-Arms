@@ -148,7 +148,8 @@ public class GasServerBase {
         for (Body e : in.keySet()) if (!set.contains(e)) todo.add(e);
         float[] none = new float[GasState.N];
         for (Body e : todo) {
-            if (e.removed() || !e.alive()) {
+            // (a player gone through a portal is the same body, neither removed nor dead: the level it is in counts its dose)
+            if (e.removed() || !e.alive() || e.level() != level) {
                 set.remove(e);
                 continue;
             }

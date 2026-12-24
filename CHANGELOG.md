@@ -22,6 +22,7 @@
 - Fixed: a hit taken while gas is hurting you no longer slips past the short
   protection after the hit before it. A crowd of mobs hurts a gassed player no more
   often than any other.
+- Fixed: gas poisoning no longer works twice as fast after a trip through a portal.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
