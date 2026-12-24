@@ -549,6 +549,7 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `armorInstances` | `true` | NTM's suits (T-51, HEV and the rest) drawn by the graphics card: each piece's mesh is kept there and only its place is sent each frame (`false` = NTM's way); off by itself under an Iris shader pack |
 | `soundNoWait` | `true` | A new sound no longer makes the frame wait while the sound thread is busy (many shots, Sound Physics); it starts in the sound thread's turn as before (`false` = the game's way) |
 | `botRunGait` | `vanilla` | AI soldiers' legs on the run: `vanilla`, `tempo` (fewer steps, nearer the run's own pace; the feet slide more), `stride` (longer steps; the feet slide less) |
+| `botStrafe` | `old` | AI soldiers' legs going aside and back, and crouched on the move: `old`, `turned` (the legs run the way they go, the body half turned to it, the gun on the target; going back they run backwards), `aside` (the legs step aside and back under a body facing the target). Looks only: where they aim is the same |
 | `smokeQuality` | `high` | Smoke clouds: `off`, `slices`, `low`, `medium`, `high`, `ultra` |
 | `smokeMaxClouds`, `smokeDistance` | `8`, `128` | How many clouds are drawn and how far away |
 | `enabled` | `true` | The mod's client side as a whole |
@@ -733,12 +734,12 @@ Universal Animation Library 1 and 2 and Kay Lousberg's KayKit Character
 Animations, both CC0; see [third-party/bot-animations.txt](third-party/bot-animations.txt).
 
 AI mobs' turns on the spot, starts, stops, grenade throw, forward roll and their
-legs walking, running and sprinting ahead, and walking aside and back with the
-gun up, are made from recordings of people: 100STYLE by Ian Mason (CC BY 4.0)
-and the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; created with
-funding from NSF EIA-0196217). Their ways down into a crouch and up out of it
-are made from the Open Motion Project by ACCAD/The Ohio State University
-(CC BY 3.0). Takes used and the changes made are in
+legs walking, running and sprinting ahead, walking aside and back with the gun
+up, running aside and walking crouched, are made from recordings of people:
+100STYLE by Ian Mason (CC BY 4.0) and the CMU Graphics Lab Motion Capture
+Database (mocap.cs.cmu.edu; created with funding from NSF EIA-0196217). Their
+runs backwards and their ways down into a crouch and up out of it are made from
+the Open Motion Project by ACCAD/The Ohio State University (CC BY 3.0). Takes used and the changes made are in
 [third-party/bot-moves.txt](third-party/bot-moves.txt).
 
 The jar bundles XZ for Java 1.10 (0BSD), which unpacks the machine shapes

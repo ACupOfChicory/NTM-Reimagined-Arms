@@ -245,15 +245,20 @@ final class BotFeelStand {
         return mc().level.getGameTime();
     }
 
-    static void start(Mob agent) {
-        Minecraft mc = mc();
-        mc.options.framerateLimit().set(Integer.getInteger("ntmgunfeel.benchFps", 60));
+    /** the frames' table: its columns */
+    static String head() {
         StringBuilder head = new StringBuilder("сцена\tтик\tt\tкадр_мс\tx\ty\tz\tbody_rot\thead_rel\tyaw_received\tyaw_entity\thead_entity"
                 + "\tприсед\tскорость\tкурс\tтревога\tприцел\twalk\twalk_pos");
         for (String p : PARTS) head.append('\t').append(p).append("_qw\t").append(p).append("_qx\t").append(p).append("_qy\t").append(p).append("_qz");
         for (String p : POINTS) head.append('\t').append(p).append("_x\t").append(p).append("_y\t").append(p).append("_z");
         head.append("\tright_sole\tleft_sole\tmoves\tmove_len\tmove_t\tmove_w\tmove_twist\tmove2_w");
-        FRAMES.add(head.toString());
+        return head.toString();
+    }
+
+    static void start(Mob agent) {
+        Minecraft mc = mc();
+        mc.options.framerateLimit().set(Integer.getInteger("ntmgunfeel.benchFps", 60));
+        FRAMES.add(head());
         TICKS.add("сцена\tтик\tx\ty\tz\tyaw\tbody\thead\tна_земле");
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
@@ -357,11 +362,17 @@ final class BotFeelStand {
         if (t < 0F || t >= sc.ticks) return;
         if (s.ageInTicks == lastAge) return;
         lastAge = s.ageInTicks;
-        var e = mc().level.getEntity(who.getId());
+        FRAMES.add(row(sc.name, t, who.getId(), f, p, s));
+        COUNT[scene]++;
+    }
+
+    /** a frame drawn as a row of that table */
+    static String row(String scene, float t, int id, BotAnimator.Frame f, BotPoser.Parts p, HumanoidRenderState s) {
+        var e = mc().level.getEntity(id);
         float received = e != null ? e.getInterpolation().yRot() : Float.NaN, yaw = e != null ? e.getYRot() : Float.NaN,
                 head = e instanceof net.minecraft.world.entity.LivingEntity le ? le.getYHeadRot() : Float.NaN;
         StringBuilder row = new StringBuilder(64 * 16);
-        row.append(sc.name).append('\t').append((int) Math.floor(t)).append('\t').append(fmt(t / 20F)).append('\t')
+        row.append(scene).append('\t').append((int) Math.floor(t)).append('\t').append(fmt(t / 20F)).append('\t')
                 .append(String.format(Locale.ROOT, "%.3f", System.nanoTime() / 1e6)).append('\t')
                 .append(fmt(s.x - O.getX())).append('\t').append(fmt(s.y - O.getY())).append('\t').append(fmt(s.z - O.getZ())).append('\t')
                 .append(fmt(s.bodyRot)).append('\t').append(fmt(s.yRot)).append('\t').append(fmt(received)).append('\t').append(fmt(yaw))
@@ -401,8 +412,7 @@ final class BotFeelStand {
                 .append(fmt(mv[0].w())).append('\t').append(fmt(mv[0].twist() * Mth.RAD_TO_DEG));
         else row.append("\t0\t0\t0\t0");
         row.append('\t').append(fmt(mv.length > 1 ? mv[1].w() : 0F));
-        FRAMES.add(row.toString());
-        COUNT[scene]++;
+        return row.toString();
     }
 
     private static String upper(String lower) {
