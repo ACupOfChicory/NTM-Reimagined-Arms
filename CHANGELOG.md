@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The arm on the MK108, the light revolver and the flamethrower has the length of
+  any other arm again. It was drawn out, most of all on the MK108.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
