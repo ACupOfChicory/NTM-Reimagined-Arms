@@ -94,6 +94,9 @@ public final class SchemeCheck {
             // a world's first rain is at a random tick of its first 180 000, the check lasts some 60 000
             weather("clear");
             for (int x = -12; x <= 12; x++) for (int z = -12; z <= 28; z++) level.setBlockAndUpdate(O.offset(x, -1, z), Blocks.BEDROCK.defaultBlockState());
+            // the stage ticks by itself: a player's own ticket goes with the last case's player, and until the new one's is
+            // through a turret's bullets hang where they were shot, to hit all at once then
+            for (int x = -1; x <= 0; x++) for (int z = -1; z <= 1; z++) level.setChunkForced(x, z, true);
             try {
                 // a run that stopped halfway may have left NTM's
                 balance("arms");
@@ -101,12 +104,18 @@ public final class SchemeCheck {
             } catch (Exception e) {
                 crashed(file, e);
             }
-            int[] at = {0}, drying = {0};
+            int[] at = {0}, drying = {0}, loading = {0};
             NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
                 try {
                     if (at[0] == CASES.size()) {
                         LINES.add(ok ? "ALL OK" : "SOME FAILED");
                         finish(file, ok ? 0 : 1);
+                    }
+                    if (at[0] == 0 && !ticks()) {
+                        // (by the clock: the chunks load beside the ticks, which the sprint hurries)
+                        if (++loading[0] > 1000) throw new IllegalStateException("the stage does not tick");
+                        Thread.sleep(10);
+                        return;
                     }
                     // a rainy case's rain passes before the next
                     if (!rain && level.isRaining()) {
@@ -128,6 +137,11 @@ public final class SchemeCheck {
                 }
             });
         });
+    }
+
+    // whether the game ticks what is on the stage, at both its ends
+    private static boolean ticks() {
+        return level.isPositionEntityTicking(O.offset(-1, 0, -9)) && level.isPositionEntityTicking(O) && level.isPositionEntityTicking(O.offset(0, 0, 20));
     }
 
     private static void crashed(String file, Throwable t) {
@@ -607,6 +621,7 @@ public final class SchemeCheck {
     private static float step() {
         Game.move(target, pin.x, pin.y, pin.z, 180, 0);
         if (target.isInWaterOrRain() && !rain) throw new IllegalStateException("it rains");
+        if (!ticks()) throw new IllegalStateException("the stage does not tick");
         target.setDeltaMovement(Vec3.ZERO);
         target.setOnGround(true);
         target.fallDistance = 0;
