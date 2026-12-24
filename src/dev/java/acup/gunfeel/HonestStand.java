@@ -61,6 +61,18 @@ final class HonestStand {
     private record Net(String name, int ping, int swing, boolean halts, int tick, double refused, double same, double silent) {
     }
 
+    /** -PhonestOnly=<file> with a regex: only the phases whose "guard|wire|scene|lie" it finds */
+    private static final String ONLY = only();
+
+    private static String only() {
+        String file = System.getProperty("ntmgunfeel.honestOnly", "");
+        try {
+            return file.isEmpty() ? "" : Files.readString(Path.of(file)).strip();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private static final Net FAST = new Net("0 мс", 0, 0, false, 50, .001, .99, .01),
             USUAL = new Net("150 ±50 мс", 150, 50, false, 50, .001, .99, .01);
     private static final Net[] NETS = { FAST, new Net("50 мс", 50, 0, false, 50, .001, .99, .01), new Net("150 мс", 150, 0, false, 50, .001, .99, .01),
@@ -108,6 +120,10 @@ final class HonestStand {
             PLAN.add(new Phase(USUAL, Scene.ACROSS, true, l));
             PLAN.add(new Phase(USUAL, Scene.ACROSS, false, l));
         }
+        if (!ONLY.isEmpty()) {
+            var only = java.util.regex.Pattern.compile(ONLY);
+            PLAN.removeIf(f -> !only.matcher((f.guard ? "есть" : "нет") + "|" + f.net.name + "|" + f.scene.name + "|" + (f.lie == null ? "" : f.lie.name)).find());
+        }
     }
 
     private static final SlowWire WIRE = new SlowWire();
@@ -120,6 +136,9 @@ final class HonestStand {
     /** of the phase's logged ticks: the longest between two frames and two ticks, ns; the frames */
     private static volatile long frameWas, longestFrame, frames;
     private static long tickWas, longestTick, logBegan;
+    /** a frame or a tick this much late, ns: a hitch; the phase's, {from, to} */
+    private static final long HITCH = 75_000_000L;
+    private static final List<long[]> frameHitches = java.util.Collections.synchronizedList(new ArrayList<>()), tickHitches = java.util.Collections.synchronizedList(new ArrayList<>());
     private static long tickBegan, taken, refused, late, timedOut, held;
     private static int posesBefore;
     private static volatile boolean comparing, again, done;
@@ -139,8 +158,10 @@ final class HonestStand {
         LINES.add("# защита: " + GuardSettings.DEFAULTS);
         LINES.add("защита\tсвязь\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tотказов\tдоля отказов\tпочему"
                 + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна"
-                + "\tпринято\tпопаданий отправлено\tдошло до сервера\tпуль с ответом\tответ через, мс: половина\tдевять из десяти\tхудший\tсрок, мс");
-        mc.getConnection().getConnection().channel().pipeline().addFirst("honest_stand_wire", WIRE);
+                + "\tпринято\tпопаданий отправлено\tдошло до сервера\tпуль с ответом\tответ через, мс: половина\tдевять из десяти\tхудший\tсрок, мс"
+                + "\tпотеряно\tпотеряно почему\tклиент думал, мс: все\tопоздавшие\tпровод вверх, мс: все\tопоздавшие\tопоздавших при заминке клиента\tсервера\tбез заминки");
+        SlowWire.put(mc.getConnection().getConnection().channel().pipeline(), WIRE);
+        if (PLAN.isEmpty()) throw new IllegalStateException("no phase is " + ONLY);
         MinecraftServer server = mc.getSingleplayerServer();
         server.submit(() -> {
             build(server.overworld());
@@ -165,6 +186,7 @@ final class HonestStand {
     static void frame() {
         long now = System.nanoTime();
         longestFrame = Math.max(longestFrame, now - frameWas);
+        if (now - frameWas > HITCH) frameHitches.add(new long[] { frameWas, now });
         frameWas = now;
         frames++;
         if (!done) return;
@@ -195,7 +217,10 @@ final class HonestStand {
             begin(level, PLAN.get(at));
         }
         Phase f = PLAN.get(at);
-        if (t > LOG) longestTick = Math.max(longestTick, tickBegan - tickWas);
+        if (t > LOG) {
+            longestTick = Math.max(longestTick, tickBegan - tickWas);
+            if (tickBegan - tickWas > f.net.tick * 1_000_000L + HITCH) tickHitches.add(new long[] { tickWas, tickBegan });
+        }
         tickWas = tickBegan;
         if (t >= WARM && t < QUIET) fire(level, f.scene);
         if (t == LOG) log();
@@ -385,6 +410,9 @@ final class HonestStand {
         FIRED.clear();
         ClientHitsBase.STAND_LOG.clear();
         ClientHitsBase.WHY.clear();
+        ClientHitsBase.STAND_LEFT.clear();
+        frameHitches.clear();
+        tickHitches.clear();
         PoseCheck.WHY.clear();
         ClientHitsBase.standLog = true;
         taken = ClientHitsBase.taken;
@@ -425,7 +453,7 @@ final class HonestStand {
                 f.lie == null ? f.scene.name : "обман: " + f.lie.name, FIRED.size(),
                 client.size(), server.size(), both.size(), same, no, off, new TreeMap<>(ClientHitsBase.WHY), silent, mute, ClientHitsBase.late - late,
                 ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay,
-                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers);
+                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server);
         LINES.add(row);
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
         if (!kept && ++tried < TRIES) {
@@ -441,7 +469,56 @@ final class HonestStand {
             ClientSmoke.check(WIRE.hitsCame >= 100 && (f.guard ? yes == 0 : yes > 0), "нечестный клиент: " + row.replace('\t', ' '));
             return;
         }
-        ClientSmoke.check(!f.guard || client.size() >= 100 && off <= f.net.refused && same >= f.net.same && mute <= f.net.silent, "честный клиент: " + row.replace('\t', ' '));
+        // a wire that saw no report measured nothing
+        ClientSmoke.check(WIRE.hitsCame >= 100 && (!f.guard || client.size() >= 100 && off <= f.net.refused && same >= f.net.same && mute <= f.net.silent), "честный клиент: " + row.replace('\t', ' '));
+    }
+
+    // the client's hits the server has not, each by what became of its bullet: a check's refusal, no report in time, or none
+    // of these: the server's bullet was done before (what its mobs wore, only the server knows). And the late reports'
+    // time, the client's and the wire's, against all the reports', and whether the game stood still meanwhile
+    private static String lost(Set<List<Integer>> client, Set<List<Integer>> server) {
+        Map<String, Integer> why = new TreeMap<>();
+        int all = 0;
+        for (var h : client) if (!server.contains(h)) {
+            all++;
+            why.merge(ClientHitsBase.STAND_LEFT.getOrDefault(h.get(0), "пуля кончилась"), 1, Integer::sum);
+        }
+        List<Long> thought = new ArrayList<>(), up = new ArrayList<>(), lateThought = new ArrayList<>(), lateUp = new ArrayList<>();
+        int atClient = 0, atServer = 0, neither = 0;
+        for (int id : FIRED) {
+            Long from = WIRE.fired.get(id);
+            var w = WIRE.words.get(id);
+            boolean silent = "silent".equals(ClientHitsBase.STAND_LEFT.get(id));
+            if (from == null) continue;
+            if (w != null) {
+                long a = (w.sent() - from) / 1_000_000L, b = (w.came() - w.sent()) / 1_000_000L;
+                thought.add(a);
+                up.add(b);
+                if (silent) {
+                    lateThought.add(a);
+                    lateUp.add(b);
+                }
+            }
+            if (!silent) continue;
+            long to = w == null ? Long.MAX_VALUE : w.came();
+            boolean c = stood(frameHitches, from, to), s = stood(tickHitches, from, to);
+            if (c) atClient++;
+            if (s) atServer++;
+            if (!c && !s) neither++;
+        }
+        return "\t" + all + "\t" + why + "\t" + half(thought) + "\t" + half(lateThought) + "\t" + half(up) + "\t" + half(lateUp) + "\t" + atClient + "\t" + atServer + "\t" + neither;
+    }
+
+    private static boolean stood(List<long[]> hitches, long from, long to) {
+        synchronized (hitches) {
+            for (long[] h : hitches) if (h[0] < to && h[1] > from) return true;
+        }
+        return false;
+    }
+
+    private static String half(List<Long> ms) {
+        java.util.Collections.sort(ms);
+        return ms.isEmpty() ? "-" : String.valueOf(ms.get(ms.size() / 2));
     }
 
     private static double share(long part, long all) {

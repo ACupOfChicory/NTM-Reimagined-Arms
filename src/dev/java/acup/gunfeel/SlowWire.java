@@ -11,7 +11,8 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 /**
  * A slow connection between the client and its own server: each packet waits half the ping, more or less by the swing,
  * and none passes for half a second every five when it halts. In their order, as TCP keeps them. On the client's
- * channel, so both ways; its state is that channel's thread's.
+ * channel, so both ways; its state is that channel's thread's. Next to the game's own handler (put): nearer the wire
+ * a packet is bytes, in a game's own server too.
  */
 final class SlowWire extends ChannelDuplexHandler {
     private static final long MS = 1_000_000L;
@@ -32,17 +33,38 @@ final class SlowWire extends ChannelDuplexHandler {
     final java.util.Map<Integer, Long> fired = new java.util.concurrent.ConcurrentHashMap<>();
     final java.util.Map<Integer, Integer> answered = new java.util.concurrent.ConcurrentHashMap<>();
 
+    static void put(io.netty.channel.ChannelPipeline line, SlowWire wire) {
+        line.addBefore("packet_handler", "honest_stand_wire", wire);
+    }
+
+    /** a bullet's word, ns: its client sent it, the server got it */
+    record Word(long sent, long came) {
+    }
+
+    private final java.util.Map<Integer, Long> sent = new java.util.concurrent.ConcurrentHashMap<>();
+    final java.util.Map<Integer, Word> words = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // it hit, or its way is over
+    private static boolean word(HitReport.Entry e) {
+        return !e.claims().isEmpty() || e.tested() == Float.POSITIVE_INFINITY;
+    }
+
     void count() {
         from = Integer.MAX_VALUE;
         hitsSent = hitsCame = 0;
         fired.clear();
         answered.clear();
+        sent.clear();
+        words.clear();
     }
 
     // the client's own packet, or the false one it is made into
     private Object said(Object packet) {
         if (!(packet instanceof ServerboundCustomPayloadPacket p) || !(p.payload() instanceof HitReportPayload r)) return packet;
-        for (var e : r.entries()) if (e.bullet() >= from) hitsSent += e.claims().size();
+        for (var e : r.entries()) if (e.bullet() >= from) {
+            hitsSent += e.claims().size();
+            if (word(e)) sent.putIfAbsent(e.bullet(), System.nanoTime());
+        }
         var l = lie;
         return l == null ? packet : new ServerboundCustomPayloadPacket(new HitReportPayload(r.entries().stream()
                 .map(e -> new HitReport.Entry(e.bullet(), e.tested(), e.claims().stream().map(l).toList())).toList()));
@@ -54,7 +76,10 @@ final class SlowWire extends ChannelDuplexHandler {
             Long at = fired.get(e.bullet());
             if (e.bullet() < from || at == null) continue;
             hitsCame += e.claims().size();
-            if (!e.claims().isEmpty() || e.tested() == Float.POSITIVE_INFINITY) answered.putIfAbsent(e.bullet(), (int) ((System.nanoTime() - at) / MS));
+            if (!word(e)) continue;
+            long now = System.nanoTime();
+            answered.putIfAbsent(e.bullet(), (int) ((now - at) / MS));
+            words.putIfAbsent(e.bullet(), new Word(sent.getOrDefault(e.bullet(), now), now));
         }
     }
 

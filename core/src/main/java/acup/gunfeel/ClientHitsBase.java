@@ -137,6 +137,9 @@ public final class ClientHitsBase {
     /** the stand: each hit a player's bullet took, {bullet, mob, the client's part or -1: by the server's poses} */
     public static final List<int[]> STAND_LOG = Collections.synchronizedList(new ArrayList<>());
     public static volatile boolean standLog;
+    /** the stand: the bullets whose way the server took from the client, and why: a check's name, or "silent" */
+    public static final Map<Integer, String> STAND_LEFT = new ConcurrentHashMap<>();
+    private static String lastWhy = "";
 
     /** the stand: why hits were refused */
     public static final Map<String, Integer> WHY = new ConcurrentHashMap<>();
@@ -146,6 +149,7 @@ public final class ClientHitsBase {
 
     private static boolean why(String reason) {
         WHY.merge(reason, 1, Integer::sum);
+        lastWhy = reason;
         return false;
     }
 
@@ -177,6 +181,7 @@ public final class ClientHitsBase {
                 else {
                     // a hit it cannot take: the rest of this bullet's way by the server's poses, not through the mob
                     refused++;
+                    if (standLog) STAND_LEFT.putIfAbsent(e.bullet(), lastWhy);
                     s.client = false;
                     s.claims.clear();
                     break;
@@ -234,6 +239,7 @@ public final class ClientHitsBase {
         }
         // no report by then: this tick and the rest of its way by the server's poses
         if (standLog && timedOut % 50 == 0) g.timedOutLog(b, s);
+        if (standLog) STAND_LEFT.putIfAbsent(g.bulletId(b), "silent");
         s.waited = 0;
         s.client = false;
         s.claims.clear();
@@ -261,6 +267,7 @@ public final class ClientHitsBase {
                 why("path");
                 if (guard.refuses()) {
                     refused++;
+                    if (standLog) STAND_LEFT.putIfAbsent(g.bulletId(b), lastWhy);
                     s.client = s.decides = false;
                     s.claims.clear();
                     return;
@@ -331,6 +338,7 @@ public final class ClientHitsBase {
             for (var c : s.claims) if (!s.onPath.contains(c)) {
                 why("path");
                 refused++;
+                if (standLog) STAND_LEFT.putIfAbsent(g.bulletId(b), lastWhy);
             }
             s.claims.clear();
         }
