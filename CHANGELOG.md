@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
+  after every shot and after a dry one: it swings down with the lever, back up, and is
+  at the grip before the next shot.
 - The right hand works the bolt of the South Star and of the anti-materiel rifles
   (Anti-Materiel Rifle, Subtlety, Penance) after every shot, also the last one and a dry
   one, and is back at the trigger before the rifle can fire again. In the anti-materiel
