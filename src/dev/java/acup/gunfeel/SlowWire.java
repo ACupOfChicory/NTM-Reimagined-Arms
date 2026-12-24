@@ -22,6 +22,42 @@ final class SlowWire extends ChannelDuplexHandler {
     /** the poses the client sent */
     volatile int poses;
 
+    /** what the client makes of each hit it reports: false ones; null: nothing */
+    volatile java.util.function.UnaryOperator<HitReport.Claim> lie;
+    /** the hit reports counted: of bullets from this id on */
+    volatile int from = Integer.MAX_VALUE;
+    /** hits sent, hits that got to the server */
+    volatile int hitsSent, hitsCame;
+    /** when each bullet was fired (the server's thread), ns; how long after the server had word of its hit or its end, ms */
+    final java.util.Map<Integer, Long> fired = new java.util.concurrent.ConcurrentHashMap<>();
+    final java.util.Map<Integer, Integer> answered = new java.util.concurrent.ConcurrentHashMap<>();
+
+    void count() {
+        from = Integer.MAX_VALUE;
+        hitsSent = hitsCame = 0;
+        fired.clear();
+        answered.clear();
+    }
+
+    // the client's own packet, or the false one it is made into
+    private Object said(Object packet) {
+        if (!(packet instanceof ServerboundCustomPayloadPacket p) || !(p.payload() instanceof HitReportPayload r)) return packet;
+        for (var e : r.entries()) if (e.bullet() >= from) hitsSent += e.claims().size();
+        var l = lie;
+        return l == null ? packet : new ServerboundCustomPayloadPacket(new HitReportPayload(r.entries().stream()
+                .map(e -> new HitReport.Entry(e.bullet(), e.tested(), e.claims().stream().map(l).toList())).toList()));
+    }
+
+    private void came(Object packet) {
+        if (!(packet instanceof ServerboundCustomPayloadPacket p) || !(p.payload() instanceof HitReportPayload r)) return;
+        for (var e : r.entries()) {
+            Long at = fired.get(e.bullet());
+            if (e.bullet() < from || at == null) continue;
+            hitsCame += e.claims().size();
+            if (!e.claims().isEmpty() || e.tested() == Float.POSITIVE_INFINITY) answered.putIfAbsent(e.bullet(), (int) ((System.nanoTime() - at) / MS));
+        }
+    }
+
     private record Late(long due, Runnable pass) {
     }
 
@@ -78,6 +114,10 @@ final class SlowWire extends ChannelDuplexHandler {
     public void write(ChannelHandlerContext ctx, Object packet, ChannelPromise promise) {
         if (packet instanceof ServerboundCustomPayloadPacket p && p.payload() instanceof ModelPosePayload) poses++;
         // its flush has gone by before it
-        out.put(ctx, () -> ctx.writeAndFlush(packet, promise));
+        Object said = said(packet);
+        out.put(ctx, () -> {
+            came(said);
+            ctx.writeAndFlush(said, promise);
+        });
     }
 }

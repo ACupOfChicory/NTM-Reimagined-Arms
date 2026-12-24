@@ -42,6 +42,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * on the move, and every hit of theirs the server refuses is a false refusal of the guard's. The wire is slow both ways
  * (SlowWire), the server slow by its own ticks. The server's ticks lead the stand: the client waits for nothing.
  * A phase in which the computer itself did not keep up tells nothing of the guard: it is played again.
+ * Last the same client with its reports made false on the wire (Lie): none of them may be taken.
  */
 final class HonestStand {
     static final String FILE = System.getProperty("ntmgunfeel.honestStand", "");
@@ -78,16 +79,35 @@ final class HonestStand {
         }
     }
 
-    private record Phase(Net net, Scene scene, boolean guard) {
+    /** what a changed client says of each hit it had */
+    private enum Lie {
+        /** the point its bullet did go through, and another mob, 7 blocks aside, as the one hit there */
+        TARGET("чужая цель"),
+        /** that other mob hit in its middle, where the bullet never was */
+        ASIDE("мимо пути");
+
+        final String name;
+
+        Lie(String name) {
+            this.name = name;
+        }
+    }
+
+    private record Phase(Net net, Scene scene, boolean guard, @org.jspecify.annotations.Nullable Lie lie) {
     }
 
     private static final List<Phase> PLAN = new ArrayList<>();
     static {
         for (Net n : NETS) for (Scene s : Scene.values())
-            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL) PLAN.add(new Phase(n, s, true));
+            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL) PLAN.add(new Phase(n, s, true, null));
         // as it was without the guard, to tell what is not its doing
-        for (Scene s : Scene.values()) PLAN.add(new Phase(USUAL, s, false));
-        for (Scene s : Scene.values()) if (s.ordinal() <= Scene.CRAWL.ordinal()) PLAN.add(new Phase(NETS[NETS.length - 1], s, false));
+        for (Scene s : Scene.values()) PLAN.add(new Phase(USUAL, s, false, null));
+        for (Scene s : Scene.values()) if (s.ordinal() <= Scene.CRAWL.ordinal()) PLAN.add(new Phase(NETS[NETS.length - 1], s, false, null));
+        for (Lie l : Lie.values()) {
+            PLAN.add(new Phase(FAST, Scene.ACROSS, true, l));
+            PLAN.add(new Phase(USUAL, Scene.ACROSS, true, l));
+            PLAN.add(new Phase(USUAL, Scene.ACROSS, false, l));
+        }
     }
 
     private static final SlowWire WIRE = new SlowWire();
@@ -118,7 +138,8 @@ final class HonestStand {
         mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
         LINES.add("# защита: " + GuardSettings.DEFAULTS);
         LINES.add("защита\tсвязь\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tотказов\tдоля отказов\tпочему"
-                + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна");
+                + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна"
+                + "\tпринято\tпопаданий отправлено\tдошло до сервера\tпуль с ответом\tответ через, мс: половина\tдевять из десяти\tхудший\tсрок, мс");
         mc.getConnection().getConnection().channel().pipeline().addFirst("honest_stand_wire", WIRE);
         MinecraftServer server = mc.getSingleplayerServer();
         server.submit(() -> {
@@ -204,6 +225,7 @@ final class HonestStand {
         WIRE.ping = f.net.ping;
         WIRE.swing = f.net.swing;
         WIRE.halts = f.net.halts;
+        WIRE.lie = f.lie == null ? null : c -> lied(f.lie, c);
         var d = GuardSettings.DEFAULTS;
         GuardSettings.fix(new GuardSettings(f.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), d.maxRewindMs()));
         ServerPlayer p = level.getServer().getPlayerList().getPlayers().getFirst();
@@ -336,10 +358,23 @@ final class HonestStand {
                 for (int n = 0; n < pellets; n++) {
                     var b = new EntityBulletBaseMK4(level, p, round.config(), round.damage(), pellets > 1 ? 0 : -round.config().spread, eye.x, eye.y, eye.z, d.x, d.y, d.z);
                     level.addFreshEntity(b);
-                    if (t >= LOG) FIRED.add(b.getId());
+                    if (t < LOG) continue;
+                    FIRED.add(b.getId());
+                    WIRE.fired.put(b.getId(), System.nanoTime());
+                    WIRE.from = Math.min(WIRE.from, b.getId());
                 }
             }
         }
+    }
+
+    // the one five places along in the same row is said to be hit
+    private static HitReport.Claim lied(Lie lie, HitReport.Claim c) {
+        for (int i = 0; i < CROWD; i++) if (crowd.get(i).getId() == c.entity()) {
+            Mob other = crowd.get(i / 10 * 10 + (i + 5) % 10);
+            Vec3 middle = other.getBoundingBox().getCenter();
+            return new HitReport.Claim(other.getId(), c.age(), lie == Lie.TARGET ? c.point() : new Vec3d(middle.x, middle.y, middle.z), c.zone());
+        }
+        return c;
     }
 
     private static BotStandHits.Round round(BulletConfig c) {
@@ -358,6 +393,7 @@ final class HonestStand {
         timedOut = ClientHitsBase.timedOut;
         held = ClientHitsBase.held;
         posesBefore = WIRE.poses;
+        WIRE.count();
         longestTick = longestFrame = frames = 0;
         logBegan = System.nanoTime();
         Minecraft.getInstance().execute(() -> {
@@ -381,10 +417,15 @@ final class HonestStand {
         int posesWrong = PoseCheck.WHY.values().stream().mapToInt(Integer::intValue).sum();
         long pause = longestFrame / 1_000_000L, tickPause = longestTick / 1_000_000L;
         boolean kept = pause <= PAUSE && tickPause <= f.net.tick + PAUSE;
-        String row = String.format(Locale.ROOT, "%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%d\t%.4f\t%s\t%d\t%.4f\t%d\t%d\t%d\t%d\t%s\t%s\t%.0f\t%d\t%d\t%s", f.guard ? "есть" : "нет", f.net.name, f.scene.name, FIRED.size(),
+        // how long after its shot the server had word of a bullet, and how long the bullet waits for it
+        int[] ms = WIRE.answered.values().stream().mapToInt(Integer::intValue).sorted().toArray();
+        String answers = ms.length + "\t" + (ms.length == 0 ? "-\t-\t-" : ms[ms.length / 2] + "\t" + ms[ms.length * 9 / 10] + "\t" + ms[ms.length - 1])
+                + "\t" + ClientHitRules.patience(f.net.ping) * f.net.tick;
+        String row = String.format(Locale.ROOT, "%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%d\t%.4f\t%s\t%d\t%.4f\t%d\t%d\t%d\t%d\t%s\t%s\t%.0f\t%d\t%d\t%s\t%d\t%d\t%d\t%s", f.guard ? "есть" : "нет", f.net.name,
+                f.lie == null ? f.scene.name : "обман: " + f.lie.name, FIRED.size(),
                 client.size(), server.size(), both.size(), same, no, off, new TreeMap<>(ClientHitsBase.WHY), silent, mute, ClientHitsBase.late - late,
                 ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay,
-                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет");
+                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers);
         LINES.add(row);
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
         if (!kept && ++tried < TRIES) {
@@ -394,6 +435,10 @@ final class HonestStand {
         tried = 0;
         if (!kept) {
             ClientSmoke.check(false, "негодный замер, машина не успевала " + TRIES + " раза: " + row.replace('\t', ' '));
+            return;
+        }
+        if (f.lie != null) {
+            ClientSmoke.check(WIRE.hitsCame >= 100 && (f.guard ? yes == 0 : yes > 0), "нечестный клиент: " + row.replace('\t', ' '));
             return;
         }
         ClientSmoke.check(!f.guard || client.size() >= 100 && off <= f.net.refused && same >= f.net.same && mute <= f.net.silent, "честный клиент: " + row.replace('\t', ' '));
