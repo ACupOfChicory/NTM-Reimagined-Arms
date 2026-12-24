@@ -70,6 +70,30 @@
   someone joins right after the change.
 - Fixed: a player killed by a flamethrower and respawned at once no longer burns
   on with the dead body's fire.
+- Fixed: an incendiary GL-54 grenade that bursts over water or lava no longer
+  lights a fire on the bottom under it.
+- Fixed: GL-54 grenades go off on the surface of water and lava, as NTM's 40 mm
+  grenades do, instead of sinking and vanishing.
+- Fixed: a GL-54 grenade set to a range bursts there also when a wall or a
+  creature stands just behind that point; it used to fly on and go off against
+  it.
+- Fixed: when `config/ntm-gunfeel.properties` is deleted while the game runs,
+  the new file has the mod's own values, not those of the gun in hand.
+- Fixed: a settings file whose write breaks off (a full disk, the game closed in
+  the middle) keeps the settings it had: the mod's settings, the guns' own, the
+  recoil presets and the version warning.
+- Fixed: a pistol drawn for the first time in a session comes up at its own
+  place at once; it used to jump there when the draw ended.
+- Fixed: the GL-54's rangefinder no longer makes the server load or generate
+  chunks, and stand still meanwhile: where the loaded world ends it finds
+  nothing.
+- Fixed: back in first person (or with the interface shown again, F1) the gun no
+  longer kicks for a shot fired some time ago; right after a shot the rest of
+  its kick plays.
+- Fixed: a gun taken in hand right after a shot no longer jerks with the rest of
+  the last gun's kick.
+- Fixed: with the main hand set to left the gun lags behind a turn of the
+  camera, as it does in the right hand; it used to run ahead.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's

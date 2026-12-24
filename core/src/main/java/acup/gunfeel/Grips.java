@@ -2,7 +2,6 @@ package acup.gunfeel;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -489,7 +488,7 @@ public final class Grips {
     private static void save() {
         try {
             Path f = file();
-            try (Writer w = Files.newBufferedWriter(f)) {
+            SettingsFile.write(f, w -> {
                 w.write("# NTM Reimagined Arms: your own settings per gun, on top of the ones in the mod jar\n");
                 w.write("# <gun id>.<setting> = value (any key from ntm-gunfeel.properties); an empty value hides the jar's one\n");
                 w.write("# hand positions: <gun id>.right / .left = x,y,z  z stock(0)-muzzle(1); x, y across the model there, y 0 = underside\n");
@@ -498,7 +497,7 @@ public final class Grips {
                 for (Map.Entry<String, String> e : new TreeMap<>(USER).entrySet()) {
                     w.write(e.getKey().replace(":", "\\:") + " = " + e.getValue() + "\n");
                 }
-            }
+            });
             stamp = Files.getLastModifiedTime(f).toMillis();
             dirty = false;
         } catch (IOException e) {

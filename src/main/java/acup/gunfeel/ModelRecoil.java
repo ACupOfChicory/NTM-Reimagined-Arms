@@ -18,6 +18,11 @@ public final class ModelRecoil {
     private ModelRecoil() {
     }
 
+    // the gun about to be drawn in first person, before its shot (GunFeel.checkShot)
+    static void gun(Object gun) {
+        ModelKick.gun(gun);
+    }
+
     public static boolean idle() {
         return ModelKick.idle();
     }
@@ -27,14 +32,19 @@ public final class ModelRecoil {
         return ModelKick.over(GunClock.nanos());
     }
 
-    @Hook(HookPoint.RECOIL_SHOT)
     public static void shot(boolean aiming) {
+        shot(aiming, 0L);
+    }
+
+    // a shot made `age` ns ago: the rest of its kick plays, none if it is over
+    @Hook(HookPoint.RECOIL_SHOT)
+    public static void shot(boolean aiming, long age) {
         float s = ModelKick.strength(Config.modelKick, Config.adsRecoil, aiming, Prone.recoil(net.minecraft.client.Minecraft.getInstance().player));
         if (s <= 0F) return;
         float loose = ModelKick.loose(aiming);
         float speed = Config.modelSpeed;
         java.util.Random random = Rng.model();
-        ModelKick.Shot n = ModelKick.add(GunClock.nanos(), s, speed, loose, random,
+        ModelKick.Shot n = ModelKick.add(GunClock.nanos() - age, s, speed, loose, random,
                 RecoilPresets.channel("kickPitch"), RecoilPresets.channel("kickYaw"), RecoilPresets.channel("kickRoll"),
                 RecoilPresets.channel("kickPosY"), RecoilPresets.channel("kickPosZ"));
         if (TestLog.frames()) {

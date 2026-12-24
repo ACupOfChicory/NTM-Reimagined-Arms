@@ -306,6 +306,8 @@ class Gl54GrenadesSameTest {
         final WorldView view = (WorldView) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {WorldView.class}, (o, m, a) -> {
             String n = m.getName();
             if (n.equals("random")) { log("random"); return random; }
+            // every chunk is there: the ray as before (cut short where one is not: core's RangeFinderChunksTest)
+            if (n.equals("chunkReady")) return true;
             log(n, n.equals("clip") ? Arrays.copyOf(a, 9) : a);
             switch (n) {
                 case "state":

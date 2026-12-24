@@ -69,6 +69,14 @@ public interface WorldView extends BlockTable {
     /** The game's hasChunk(cx, cz): the chunk is loaded now (asking never loads it). Not {@code loaded(x, y, z)}: no height here. */
     boolean hasChunk(int cx, int cz);
 
+    /**
+     * The chunk's blocks can be read right now with no waiting. {@link #hasChunk} may say yes to a chunk still being
+     * loaded or made (a server answers it by the chunk's ticket), and reading a block there waits for it.
+     */
+    default boolean chunkReady(int cx, int cz) {
+        return hasChunk(cx, cz);
+    }
+
     /** The level's lowest block's y (the game's getMinY). */
     int minY();
 

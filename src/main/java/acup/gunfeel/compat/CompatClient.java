@@ -2,7 +2,6 @@ package acup.gunfeel.compat;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -10,6 +9,7 @@ import java.util.Properties;
 
 import com.mojang.brigadier.CommandDispatcher;
 
+import acup.gunfeel.SettingsFile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -108,8 +108,8 @@ public final class CompatClient {
     static void hide(String version) {
         Properties p = new Properties();
         p.setProperty(HIDE, version);
-        try (Writer w = Files.newBufferedWriter(file())) {
-            p.store(w, "NTM Reimagined Arms: the untested NTM version the warning is not shown for");
+        try {
+            SettingsFile.write(file(), w -> p.store(w, "NTM Reimagined Arms: the untested NTM version the warning is not shown for"));
         } catch (IOException e) {
             HbmMixinPlugin.LOG.warn("Could not save {}", FILE, e);
         }

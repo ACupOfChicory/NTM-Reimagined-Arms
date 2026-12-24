@@ -6,6 +6,8 @@ import org.jspecify.annotations.Nullable;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 
+import acup.gunfeel.gl54.GrenadeKind;
+import acup.gunfeel.gl54.GrenadeType;
 import acup.gunfeel.water.WaterClass.Expansion;
 import acup.gunfeel.water.WaterClass.Fuze;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -70,6 +72,11 @@ public final class WaterClasses {
     // the ammo item's path (hbm:<path>), "" when it has none
     static String ammoName(@Nullable BulletConfig c) {
         if (c == null) return "";
+        // a GL-54 grenade is named after its magazine: as the 40 mm grenade it is like (an entry of mixed grenades: HE)
+        if (c instanceof GrenadeType g) {
+            GrenadeKind k = g.grenade();
+            return (k == null ? GrenadeKind.HE : k).waterAmmo();
+        }
         // a round of the mod's: as the NTM round it is made after (a Duplex round its SP, the rubber slug the slug)
         c = acup.gunfeel.ammo.NewAmmo.waterLike(c);
         try {

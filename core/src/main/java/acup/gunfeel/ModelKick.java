@@ -16,6 +16,8 @@ final class ModelKick {
     }
 
     private static final List<Shot> SHOTS = new ArrayList<>();
+    // the gun they are of
+    private static Object drawn;
 
     private ModelKick() {
     }
@@ -28,6 +30,14 @@ final class ModelKick {
     // how loose the kick's yaw and roll are: half while aiming
     static float loose(boolean aiming) {
         return aiming ? 0.5F : 1F;
+    }
+
+    // the gun about to be drawn, before its new shot is asked for: another one than the last does not take over the rest
+    // of the last one's kicks
+    static void gun(Object gun) {
+        if (gun == drawn) return;
+        drawn = gun;
+        SHOTS.clear();
     }
 
     static boolean idle() {
