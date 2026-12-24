@@ -187,6 +187,44 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(h.REST, seen(lambda t: (1, 0, -1))[1])
         self.assertEqual(h.REST, h.at_rest([], 70, 16 / 9, h.REST))
 
+    def test_the_hand_keeps_its_own_size(self):
+        def grown(hand, by, since=500):
+            frames = h.read_trace(self.write(trace(hand)))[0]['hands']['right']
+            for f in frames:
+                if f['time'] >= since:
+                    f['m'][:3, :3] *= by
+            return frames
+
+        def grow(frames, size):
+            return h.check_hand(frames, {}, None, h.LIMITS, size=size)['grow']
+        in_view, below = (lambda t: (1, 0, 3)), (lambda t: (1, -9, 3))
+        rest = h.size_at_rest(grown(in_view, 1), 70, 16 / 9)
+        self.assertAlmostEqual(0.25, rest)
+        self.assertIsNone(h.size_at_rest(grown(below, 1), 70, 16 / 9))
+        self.assertIsNone(h.size_at_rest([], 70, 16 / 9))
+        for by, over in (1, False), (1.14, False), (1.5, True):
+            value, times = grow(grown(in_view, by), rest)
+            self.assertAlmostEqual(by, value, 3)
+            self.assertEqual(over, bool(times))
+        # smaller than at rest: by the rule for its size on screen, though it comes nearer and is as big there
+        for by, over in (1, False), (0.87, False), (0.68, True):
+            r = h.check_hand(grown(in_view, by), {}, None, h.LIMITS, size=rest)
+            self.assertAlmostEqual(by, r['shrink'][0], 3)
+            self.assertEqual(over, bool(r['shrink'][1]))
+        on_screen = h.at_rest(grown(in_view, 1)[:1], 70, 16 / 9, h.REST)
+        near = h.check_hand(grown(lambda t: (0.5, 0, 3 if t < 500 else 1.8), 0.68), {}, None, h.LIMITS, rest=on_screen, size=rest)
+        self.assertEqual([], near['screen'][1])
+        self.assertTrue(near['shrink'][1])
+        # unseen at rest or out of view: nothing to shrink from
+        self.assertEqual((1.0, []), h.check_hand(grown(in_view, 0.5), {}, None, h.LIMITS)['shrink'])
+        self.assertEqual((1.0, []), h.check_hand(grown(below, 0.5), {}, None, h.LIMITS, size=rest)['shrink'])
+        # nearer the eye is not bigger
+        self.assertAlmostEqual(1, grow(grown(lambda t: (0.3, 0, 1), 1), rest)[0], 3)
+        # unseen at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
+        self.assertAlmostEqual(1, grow(grown(in_view, 2, 0), None)[0], 3)
+        self.assertAlmostEqual(2, grow(grown(in_view, 2), None)[0], 3)
+        self.assertEqual((1.0, []), grow(grown(below, 2), rest))
+
     def test_the_hand_in_centimetres(self):
         # the carried box is 0.2 wide: at 2 cm a unit is 10 cm, the arm 1/4 of a unit thick, 3 units from the eye
         sizes = os.path.join(self.dir.name, 'sizes.tsv')
@@ -228,6 +266,21 @@ class HandCheckTest(unittest.TestCase):
             run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
             self.assertEqual(code, run.returncode, run.stdout)
             self.assertIn('jerk: 500', run.stdout)
+
+    def test_a_limit_of_one_hand_in_one_part(self):
+        def code(gun, part, size):
+            # at rest 3 units from the eye, then so much smaller on screen
+            near = trace(lambda t: (1, 0, 3), part='Mag>-').replace('part=reload', 'part=idle')
+            far = trace(lambda t: (1, 0, 3 / size), part='Mag>-').replace('part=reload', f'part={part}')
+            path = self.write((near + far).replace('hbm:gun_t', gun).replace('right=true', 'right=false'))
+            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
+            self.assertIn(f'{gun} {part} left', run.stdout)
+            return run.returncode
+        stg = 'hbm:gun_stg77'
+        self.assertEqual(0, code(stg, 'inspect', 0.7))
+        self.assertEqual(1, code(stg, 'inspect', 0.6))
+        self.assertEqual(1, code(stg, 'reload', 0.7))
+        self.assertEqual(1, code('hbm:gun_t', 'inspect', 0.7))
 
     def test_a_jump_and_a_hard_stop(self):
         bad, r, _ = self.check(trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-'))

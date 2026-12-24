@@ -632,33 +632,33 @@ public final class BulletCheck {
     }
 
     // ---- a pane that breaks under a bullet it held ("pass", reinforced glass): the bullet flies on from it and meets
-    // what stands 3 blocks behind, a wall or a zombie (BulletRest)
+    // what stands 3 blocks behind, a wall with a zombie at its back or a zombie alone (BulletRest)
     private static void panes() {
         String pane = "hbm:reinforced_glass";
         for (boolean wall : new boolean[] {true, false}) {
             BlockPos at = ownLane(8), behind = at.south(3);
             level.setBlock(at.above(), state(pane), Block.UPDATE_CLIENTS);
-            net.minecraft.world.entity.LivingEntity z = null;
             if (wall) level.setBlock(behind.above(), state("hbm:concrete_smooth"), Block.UPDATE_CLIENTS);
-            else z = still(net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
-                    behind.getX() + .5, behind.getY(), behind.getZ() + .5);
-            float before = z == null ? 0 : z.getHealth();
+            var z = still(net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
+                    behind.getX() + .5, behind.getY(), behind.getZ() + (wall ? 1.5 : .5));
+            float before = z.getHealth();
             EntityBulletBaseMK4 b = null;
-            int shots = 0;
+            int shots = 0, ticks = 0;
             while (shots < 80 && after(at.above()).equals(pane)) {
                 shots++;
                 b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
                 b.setPos(at.getX() + .5, at.getY() + 1.2, at.getZ() - 2.5);
                 b.setThrowableHeading(0, 0, 1, 1F, 0F);
                 b.damage = 10F;
-                for (int i = 0; i < 3 && !b.isRemoved(); i++) b.tick();
+                for (ticks = 0; ticks < 3 && !b.isRemoved(); ticks++) b.tick();
             }
             check("pane: broken by the bullets it held (" + shots + ")", true, shots > 1 && !after(at.above()).equals(pane));
-            if (wall) check("pane: the bullet that broke it stops at the wall behind (z " + (b.getZ() - behind.getZ()) + ")", true,
-                    b.isRemoved() && Math.abs(b.getZ() - behind.getZ()) < 1e-3);
+            // (not by its place: NTM adds the tick's motion to a bullet the wall has already taken too)
+            if (wall) check("pane: the wall behind takes the bullet that broke it in the same tick (tick " + ticks + "), the zombie behind it is whole", true,
+                    b.isRemoved() && ticks == 1 && z.getHealth() == before);
             else check("pane: the bullet that broke it hurts the zombie behind", true, z.getHealth() < before);
             b.discard();
-            if (z != null) z.discard();
+            z.discard();
             level.setBlock(at.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             level.setBlock(behind.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }

@@ -27,6 +27,13 @@ public final class FlamerRule {
     public static final int[] LIFE = {100, 100, 200, 300};
     /** The fuel's damage: the stream's, the burning's, the radiation's (their sum 1). */
     static final double[][] SHARES = {{0.80, 0.20, 0}, {0.95, 0.05, 0}, {0.55, 0.45, 0}, {0.40, 0.50, 0.10}};
+    /**
+     * How many times longer than its stream a pair's fire takes to kill: a puddle, a lump on the ground or on the body, all
+     * that is left of a stream, whoever's it is. It hurts, but one has to be hit to die.
+     */
+    static final double STANDING_SLOW = 10;
+    /** The ticks without a hit of a stream after which such a fire counts: held on a body, a stream kills as it does alone. */
+    static final int STANDING_AFTER = 20;
     /** The head's multiplier (the stream's own damage) and one hit's most there, HP of 20 (the model's 16). */
     public static final double HEAD = 1.75, HEAD_MOST = 16;
     /** The flamethrower whose shot is a blast (its hit: on what it struck), not a stream. */
@@ -70,17 +77,24 @@ public final class FlamerRule {
      */
     public static double click(BalanceFinalRule.Pair pr, BalanceFinalRule.Armor a, BalanceFinalRule.Armor fau, double rad, BalanceFinalRule.Params p) {
         int fuel = fuelOf(pr.ammo());
-        Gun g = GUNS.get(pr.gun());
-        double target = BalanceFinalRule.target(pr, a, fau, null, p);
+        return click(GUNS.get(pr.gun()), fuel, P[fuel], a, BalanceFinalRule.target(pr, a, fau, null, p), rad, p);
+    }
+
+    /** The same for any flame of {@code fuel}: {@code pe} of the shots hitting, the set killed in {@code target} s. */
+    static double click(Gun g, int fuel, double pe, BalanceFinalRule.Armor a, double target, double rad, BalanceFinalRule.Params p) {
         int tick = Math.max((int) Math.round(p.tmin() * 20), (int) Math.round(target * 20));
         double hp = BalanceFinalRule.HP + a.pool();
         double[] s = SHARES[fuel];
-        double pe = P[fuel];
         long shots = shotsBy(g, tick);
         double burnt = burntBy(g, LIFE[fuel], tick);
         // what q = 1 does by the target's tick, the share of hits counted
         double per = shots * s[0] * pe + s[1] * pe * burnt + s[2] * pe * Math.pow(10, -rad) * burnt;
         return hp / per;
+    }
+
+    /** What a fire of the pair takes of the set {@code a}'s 20 HP and pool in a tick, by {@link #STANDING_SLOW}. */
+    static double standing(BalanceFinalRule.Pair pr, BalanceFinalRule.Armor a, BalanceFinalRule.Armor fau, BalanceFinalRule.Params p) {
+        return (BalanceFinalRule.HP + a.pool()) / (STANDING_SLOW * BalanceFinalRule.target(pr, a, fau, null, p) * 20);
     }
 
     /** One projectile's share of the shot's (Topaz: two). */
@@ -117,8 +131,11 @@ public final class FlamerRule {
      * {@code pe} of the shots hitting, the trigger held, the floor's 0.7 s; infinite past 1200 s.
      */
     public static double ttk(BalanceFinalRule.Pair pr, BalanceFinalRule.Armor a, double q, double direct, double pe, double rad, BalanceFinalRule.Params p) {
-        int fuel = fuelOf(pr.ammo());
-        Gun g = GUNS.get(pr.gun());
+        return ttk(GUNS.get(pr.gun()), fuelOf(pr.ammo()), a, q, direct, pe, rad, p);
+    }
+
+    /** The same for any flame of {@code fuel}. */
+    static double ttk(Gun g, int fuel, BalanceFinalRule.Armor a, double q, double direct, double pe, double rad, BalanceFinalRule.Params p) {
         double hp = BalanceFinalRule.HP + a.pool(), hit = Math.min(HEAD_MOST, q * SHARES[fuel][0] * direct);
         double burn = q * (SHARES[fuel][1] + SHARES[fuel][2] * Math.pow(10, -rad)) * pe;
         int life = LIFE[fuel];

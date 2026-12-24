@@ -15,10 +15,25 @@
   `pathMargin`, `targetMargin`, `maxRewindMs`; players are never sent it.
 - Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
   longer has it start from where they are by then.
+- Fixed: a bullet that goes through a player or a mob and enters another part of the
+  same one no longer loses its shooter's own hits on the ones behind.
+- The arm on the MK108, the light revolver and the flamethrower has the length of
+  any other arm again. It was drawn out, most of all on the MK108.
+- The arms are no longer drawn out by a tenth to reach a far part of the gun on the
+  .22 Submachine Gun, the Anti-Materiel Rifle, the Auto Shotgun, the Shredder, the
+  Congo Lake, the Assault Rifle, the Zebra Rifle, the Lever Action Rifle, Lincoln's
+  Repeater, the Liberator, the SPAS-12, the Fat Man, the Grease Gun, the Little
+  Macintosh, the Protège, the Powered Drill, the Pepperbox, An Old Classic, the
+  Sacred Dragon, the Lever Action Shotgun, Broken, the Target Pistol, the Quad
+  Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
+- The Panzerschreck's left hand slides back along the tube as it tips down, and no
+  longer shrinks to half its size on the way.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
+- Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
+- Fixed: 26.2: an electric shock turns the view without a frame's delay.
 - Fixed: a dedicated server no longer crashes when napalm or balefire from a
   flamethrower drips or falls.
 - Fixed: grenades taken out of a GL-54 magazine or put into it in its window by a
@@ -151,6 +166,23 @@
 - Fixed: the burning a bot's or a mob's flamethrower leaves on someone in combat
   armour no longer meets that armour twice. It did about a fifth of the damage the
   same flamethrower's burning does in a player's hands.
+- NTM's turrets follow the balance when they shoot at a player. They are weaker
+  than before, most of all with cheap ammo against good armour: a turret takes
+  twice as long to kill as a gun with ammo of the same step. Better ammo and the
+  dearer turrets still get through. The beams of the Tauon and the Maxwell no
+  longer ignore armour, and the Fritz's flame now burns through heavy sets too,
+  slowly. Mobs take turret fire as before; the artillery, the HIMARS, Jeremy's
+  nuclear shell and the Maxwell's 5G upgrade are NTM's. With `balance = ntm` every
+  turret is NTM's.
+- A flamethrower's puddles burn now. Standing in burning fuel, or carrying a lump
+  of it, hurts by the flamethrower, the fuel and your armour: ten times slower than
+  the stream itself, where before it did next to nothing. The same goes for the
+  fire a burning mob passes on with a blow, the fire a burning body leaves where it
+  died, the Daybreaker's fire at its target's feet, and the fires of flamethrowers
+  in the hands of mobs and bots; each remembers who lit it. Several fires do not
+  add up, the strongest burns. While a stream hits you only the stream counts, the
+  puddle a second after it, so the flamethrowers' own time to kill is as it was.
+  Balefire's radiation is unchanged. With `balance = ntm` the fires are NTM's.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
@@ -238,6 +270,17 @@
   rounds. Stinger: the right hand lowers the rocket into the tube and pushes it
   home with the palm. The hands of these three no longer slide along the gun when
   it tilts far.
+- Hands that move for more guns. Carbine: the left hand changes the magazine
+  and works the bolt, also when clearing a jam and on inspecting. Bolter: the left
+  hand takes the magazine out, brings a new one and pushes it in; it holds the
+  magazine when clearing a jam. StG 77: the left hand locks the charging handle
+  back, throws the magazine away, puts in a new one and lets the handle go; on
+  inspecting it takes the barrel out by the barrel's own grip and puts it back.
+  Anti-materiel rifle and its two versions, MAS-36, Aberrator: the left hand loads
+  them, on the MAS-36 the right hand works the bolt. On inspecting the two versions
+  of the anti-materiel rifle the left hand takes the scope off, tosses it, catches it
+  and puts it back.
+- .44 heavy revolver: the left hand no longer grows while loading and inspecting.
 - The hand editor (O): the hand's thickness while loading can be set up to 5, not 2.5.
 - Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
   `*` is passed through without stopping, and the part `Rest` is the gun's place

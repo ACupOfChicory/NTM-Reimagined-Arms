@@ -54,7 +54,10 @@ public final class ShockClient {
         bus.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
             if (!Minecraft.getInstance().isPaused()) tick++;
         });
-        bus.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> turn(e.getPartialTick()));
+        // 26.2 takes the camera ahead of this event: there GunFeel.beforeCamera turns the view
+        //? if <26 {
+        /*bus.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, e -> turn(e.getPartialTick()));
+        *///?}
         bus.addListener(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles.class, ShockClient::shake);
         bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             clear();
@@ -135,8 +138,11 @@ public final class ShockClient {
 
     // ---- the view
 
-    // the view turned about on its own, a bit each frame (the player's own turn, so the aim and the shots go with it)
-    private static void turn(DeltaTracker delta) {
+    /**
+     * Once a frame before the game takes the camera: the view turned about on its own, a bit each time (the player's own
+     * turn, so the aim and the shots go with it).
+     */
+    public static void turn(DeltaTracker delta) {
         long now = System.nanoTime();
         float dt = Math.min(0.1F, (now - lastFrame) / 1e9F);
         lastFrame = now;

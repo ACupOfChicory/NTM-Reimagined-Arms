@@ -8,7 +8,7 @@
   "client": ["MixinFireLightCoords", "MixinFireGpuLightShaders", "MixinFireEntityLight", "MixinFireSodiumLight", "MixinSodiumRebuilds", "MixinSoundNoWait", "MixinEntityFireLook", "ChannelAccessAccess", "ChannelHandleAccess", "MixinSubmitNodeCollection", "MixinItemInHandRenderer", "MixinParticleEngine", "MixinLavaTrail", "MixinParticlesSubmit", "MixinFlywheelFrame", "MixinParticleStandEngine", "MixinParticleStandGroup",
     "MixinParticleStandSubmit", "MixinParticleStandQuads", "MixinParticleStandFlywheel",
     "MixinMouseTurn", "KeyMappingAccess", "LocalPlayerAccess", "GuiGraphicsAccess", "ModelPartAccess", "LivingEntityRendererAccess", "MixinLivingModelHits", "MixinModelHitboxDebug",
-    "MixinModelHitState", "MixinPreparedModelHit", "MixinVanillateModelHit", "VanillateEntityAccess", "MixinSpawnLerp", "MixinHandBob", "GameRendererAccess", "MixinSprintStop",
+    "MixinModelHitState", "MixinPreparedModelHit", "MixinVanillateModelHit", "VanillateEntityAccess", "MixinSpawnLerp", "MixinHandBob", "MixinCameraFrame", "GameRendererAccess", "MixinSprintStop",
     "MixinEntityModelHitState", "MixinEntityMeshHits", "MixinDragonModelHit", "MixinGpuInstancerModel", "MixinGpuPoseShadow",
     "MixinAlexRenderSetup", "MixinAlexPostEffects", "MixinLegacyHitboxGizmos", "MixinSkinLayerVisualizer", "MixinDeltaTimer", "MixinTracePartialTick",
     "MixinPunchyMovesEngine", "MixinGasSprint", "MixinEquipmentLayerModel", "MixinAiProneRender", "MixinBotRenderData", "MixinBotExtract", "MixinBotPose", "MixinSuppressionMuffle", "GuiLayerManagerAccess", "MixinShockHud", "MixinShockGuiTarget", "MixinShockGuiComposite", "MixinGunHitTilt", "ClientInputAccess"],

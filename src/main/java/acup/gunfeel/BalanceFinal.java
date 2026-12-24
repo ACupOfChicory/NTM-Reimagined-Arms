@@ -19,7 +19,8 @@ import net.minecraft.world.entity.player.Player;
  * <p>Blasts (balance.final.blast; Fable 12.3, BalanceBlastRule): a launcher's round's or an NTM hand grenade's blast on
  * the same targets takes the ladder's share of the health and pool, the GL-54's fragment grenades a burst's share; the
  * other blasts keep formula C (balanceBlast*). Out of it: an explosive bullet's blast on anyone but the creature it struck, and shots of no
- * pair of the table (NTM's mobs' and turrets' shots of no gun, other games' guns): NTM's numbers. Off: everything as X908.
+ * pair of the table (NTM's mobs' shots of no gun, a turret's on a mob, other games' guns): NTM's numbers. NTM's turrets on
+ * players have their own table (TurretRule). Off: everything as X908.
  */
 public final class BalanceFinal extends BalanceFinalBase {
     private BalanceFinal() {
@@ -107,7 +108,7 @@ public final class BalanceFinal extends BalanceFinalBase {
     }
 
     /**
-     * a shot or a beam the scheme leaves to NTM's numbers: a mob's or a turret's of no pair of the table (owner
+     * a shot or a beam the scheme leaves to NTM's numbers: a mob's of no pair of the table (owner
      * 2026-11-12: NTM's damage as it is): NTM's threshold and resistance, then vanilla's armour, no formula C
      */
     static boolean ntmShot(LivingEntity target, DamageSource source) {
@@ -139,13 +140,72 @@ public final class BalanceFinal extends BalanceFinalBase {
         return BalanceFinalBase.flamerBurn(EntityBody.of(target), bullet, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
 
-    /** the same for a puddle's or a lump's of the pair {@code id} */
-    public static double[] flamerBurnOf(LivingEntity target, String id) {
-        return BalanceFinalBase.flamerBurnOf(EntityBody.of(target), id, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
+    /** a fire of the pair {@code id} (a puddle, a lump) on {@code target}: HP a tick, 0 when it is not the scheme's */
+    public static double flamerStanding(LivingEntity target, String id) {
+        return BalanceFinalBase.flamerStanding(EntityBody.of(target), id, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
 
+    /** the pair whose burning a flamer's bullet leaves on what it hits: a hand flamer's, the Fritz's */
     public static String flamerPairOf(Entity bullet) {
-        return BalanceFinalBase.pairOf(bullet);
+        return flamePairOf(bullet);
+    }
+
+    /** the pair a flamer's bullet's puddles and lumps are of: the Fritz's fuel burns as the hand flamer's does */
+    public static String puddlePairOf(Entity bullet) {
+        String pair = BalanceFinalBase.pairOf(bullet);
+        return pair != null ? pair : turretPuddleOf(bullet);
+    }
+
+    // ---------------------------------------------------------------- the turrets (TurretRule)
+
+    /** NTM's turret fired {@code bullet} */
+    public static void turretFired(com.hbm.blockentity.turret.BlockEntityTurretBaseNT turret, Entity bullet) {
+        if (!(bullet instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b) || b.level().isClientSide()) return;
+        turretFired(b, turretName(turret), ammoName(b.config), ShotsPort.READS);
+    }
+
+    /** NTM made {@code source} for a hit of {@code projectile} */
+    public static void hitSource(Entity projectile, DamageSource source) {
+        turretSource(projectile, source);
+    }
+
+    /** NTM's hurt of {@code target} by {@code source}: a turret's shot is the scheme's on players alone */
+    public static void hitOn(LivingEntity target, DamageSource source) {
+        if (!(target instanceof Player)) turretNotPlayer(source);
+    }
+
+    /**
+     * a turret with no projectile (Howard, Tauon, Maxwell) is to hurt {@code target}: on a player its beam is the
+     * scheme's, each of its shots counted (NTM's cooldown after a hit would take a like one for a repeat: the shots of
+     * the scheme are all alike)
+     */
+    public static void turretBeam(com.hbm.blockentity.turret.BlockEntityTurretBaseNT turret, Entity target, DamageSource source) {
+        if (!(target instanceof Player) || target.level().isClientSide() || !on()) return;
+        String name = turretName(turret);
+        turretBeam(turret instanceof acup.gunfeel.mixin.TurretMaxwellAccess maxwell ? TurretRule.maxwell(maxwell.gunfeel$red(), maxwell.gunfeel$black())
+                : TurretRule.of(name, name.equals(TurretRule.TAUON) ? "tau_uranium" : name.equals(TurretRule.HOWARD) ? "dgk" : "none"), source);
+        target.invulnerableTime = 0;
+    }
+
+    /** {@code share} of a turret's beam got to its target past the blocks and water on its way (BeamTurrets) */
+    public static void turretBeamLeft(DamageSource source, float share) {
+        beamLeft(source, share);
+    }
+
+    // TurretRule's name of a turret (the damaged ones first: they are the whole ones' subclasses), "" for another
+    private static String turretName(com.hbm.blockentity.turret.BlockEntityTurretBaseNT t) {
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretSentryDamaged) return TurretRule.SENTRY_DAMAGED;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretSentry) return TurretRule.SENTRY;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretFriendly) return TurretRule.FRIENDLY;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretChekhov) return TurretRule.CHEKHOV;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretJeremy) return TurretRule.JEREMY;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretHowardDamaged) return TurretRule.HOWARD_DAMAGED;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretHoward) return TurretRule.HOWARD;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretRichard) return TurretRule.RICHARD;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretFritz) return TurretRule.FRITZ;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretTauon) return TurretRule.TAUON;
+        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretMaxwell) return TurretRule.MAXWELL;
+        return "";
     }
 
     public static float[] mobOwnArmor(LivingEntity target, DamageSource source) {

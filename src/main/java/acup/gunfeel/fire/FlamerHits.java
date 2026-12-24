@@ -24,8 +24,9 @@ import net.minecraft.world.phys.Vec3;
  * ellipse, the drops' cube; not past a block between), not by NTM's box 0.3 wider. Where on the stream it was is the
  * hit's share (FlamerScheme.share: the centre burns more). Bots' flamers are the same bullets.
  *
- * <p>The burning a pair's stream, its puddle (NTM's lingering fire it lets out) or its lump puts on is the scheme's
- * (FlamerScheme's journal), dealt here in place of NTM's own hurts of it; lava and any other fire NTM's.
+ * <p>The burning a pair's stream, its puddle (NTM's lingering fire it lets out, a dead body's, the Daybreaker's at the
+ * feet of whom it hit) or its lump puts on is the scheme's (FlamerScheme's journal), dealt here in place of NTM's own
+ * hurts of it; lava and any other fire NTM's.
  */
 public final class FlamerHits {
     private FlamerHits() {
@@ -57,9 +58,14 @@ public final class FlamerHits {
                 || b.config == XFactoryFlamer.flame_daybreaker_napalm || b.config == XFactoryFlamer.flame_daybreaker_balefire);
     }
 
-    /** A flamer pair's bullet: a hand flamer's stream or the Daybreaker's. */
+    /** The Fritz turret's flame: on a player its hit and burning are the scheme's (TurretRule), its puddle the hand flamer's. */
+    public static boolean fritz(Object e) {
+        return e instanceof EntityBulletBaseMK4 b && (b.config == XFactoryFlamer.flame_nograv || b.config == XFactoryFlamer.flame_nograv_bf);
+    }
+
+    /** A flamer pair's bullet: a hand flamer's stream, the Daybreaker's or the Fritz's. */
     public static boolean pairs(Object e) {
-        return stream(e) || daybreaker(e);
+        return stream(e) || daybreaker(e) || fritz(e);
     }
 
     // a bullet's way: where its stream starts, this tick's way the touches were tested on
@@ -128,62 +134,75 @@ public final class FlamerHits {
 
     // ---------------------------------------------------------------- puddles and lumps
 
-    private record Owner(String pair, int shooter) {
+    /** Whose a fire is: its pair and who lit it (an id, -1 for none: a turret). */
+    record Owner(String pair, int shooter) {
+    }
+
+    /** Whose the fires of a bullet are, or null: NTM's (of no pair). */
+    static Owner ownerOf(EntityBulletBaseMK4 b) {
+        String pair = b == null || !pairs(b) ? null : BalanceFinal.puddlePairOf(b);
+        return pair == null ? null : new Owner(pair, b.getOwner() == null ? -1 : b.getOwner().getId());
     }
 
     private static final Map<Entity, Owner> PUDDLES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    /** NTM's lingering fire a stream's bullet let out (XFactoryFlamer.spawnFire): its pair's. */
+    /** NTM's lingering fire a flamer's bullet let out (XFactoryFlamer.spawnFire): its pair's. */
     public static void puddle(Entity fire, EntityBulletBaseMK4 b) {
-        if (!(fire instanceof EntityFireLingering) || !pairs(b)) return;
-        String pair = BalanceFinal.flamerPairOf(b);
-        if (pair != null) PUDDLES.put(fire, new Owner(pair, b.getOwner() == null ? -1 : b.getOwner().getId()));
+        puddle(fire, ownerOf(b));
     }
 
-    /** NTM's lingering fire lights {@code living}: a pair's puddle lights it by the scheme. */
-    public static void puddleOn(Entity fire, LivingEntity living) {
+    static void puddle(Entity fire, Owner o) {
+        if (o != null && fire instanceof EntityFireLingering) PUDDLES.put(fire, o);
+    }
+
+    /** NTM's lingering fire lights {@code living}: a pair's puddle burns it by the scheme, as long as NTM's sets it alight. */
+    public static void puddleOn(EntityFireLingering fire, LivingEntity living) {
         Owner o = PUDDLES.get(fire);
-        if (o != null) lit(living, o.pair(), o.shooter());
+        if (o != null) stand(living, o.pair(), o.shooter(), fire.getFireType() == EntityFireLingering.TYPE_BALEFIRE ? 100 : 60);
     }
 
-    /** A lump of the pair {@code pair} (null: of none), {@code shooter}'s (its id), lights {@code living} (FireLumps, StickyFuel). */
-    public static void lump(LivingEntity living, String pair, int shooter) {
-        if (pair != null) lit(living, pair, shooter);
-    }
-
-    private static void lit(LivingEntity living, String pair, int shooter) {
-        if (!(living.level() instanceof ServerLevel level)) return;
-        double[] burn = BalanceFinal.flamerBurnOf(living, pair);
-        if (burn != null) FlamerScheme.lit(living, pair, shooter, burn[0], level.getGameTime());
+    /**
+     * {@code living} is in a fire of the pair {@code pair} (null: of none, NTM's), {@code shooter}'s (its id), which keeps
+     * NTM's burning on it {@code hold} ticks more (a puddle, a lump on the ground: FireLumps; on the body: StickyFuel).
+     */
+    public static void stand(LivingEntity living, String pair, int shooter, int hold) {
+        if (pair == null || !(living.level() instanceof ServerLevel level)) return;
+        FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair), hold, level.getGameTime());
     }
 
     // ---------------------------------------------------------------- the burning
 
     /** Whether NTM's own hurt of fire or balefire on {@code living} is left out (a pair's burning is on it). */
     public static boolean ours(LivingEntity living) {
-        return FlamerScheme.journaled(living);
+        return FlamerScheme.ours(living, BalanceFinal::on);
+    }
+
+    private static boolean bale(String pair) {
+        return pair.endsWith(".flame_balefire");
     }
 
     /** NTM's burning's tick of {@code living} is over: a pair's burning on it dealt by the scheme. */
     public static void burn(LivingEntity living, HbmLivingProps props) {
-        if (!FlamerScheme.journaled(living) || !(living.level() instanceof ServerLevel level)) return;
+        if (!ours(living) || !(living.level() instanceof ServerLevel level)) return;
         long now = level.getGameTime();
-        // NTM's timer of the pair's fire (balefire's, or fire's: water puts that out) kept on while a hit's burning goes
-        boolean bale = String.valueOf(FlamerScheme.pairOn(living)).endsWith(".flame_balefire");
-        int left = (int) Math.min(Integer.MAX_VALUE, FlamerScheme.left(living, now));
-        boolean out = !living.isAlive() || living.fireImmune() || !bale && living.isInWaterOrRain();
-        if (!out && left > 0) {
-            if (bale) props.balefire = Math.max(props.balefire, left);
+        // what puts NTM's fires out: water and rain all but balefire
+        boolean burns = living.isAlive() && !living.fireImmune(), dry = !living.isInWaterOrRain();
+        String stream = FlamerScheme.streamOn(living), standing = FlamerScheme.standingOn(living);
+        boolean streams = stream != null && burns && (dry || bale(stream)), stands = standing != null && burns && (dry || bale(standing));
+        // NTM's timer of the stream's fire kept on while its hits' burning goes; the others' fires keep theirs themselves
+        int left = streams ? (int) Math.min(Integer.MAX_VALUE, FlamerScheme.left(living, now)) : 0;
+        if (left > 0) {
+            if (bale(stream)) props.balefire = Math.max(props.balefire, left);
             else props.fire = Math.max(props.fire, left);
         }
-        double hp = FlamerScheme.tick(living, !out && (bale ? props.balefire : props.fire) > 0, living.isAlive(), living.getHealth(), now);
-        if (!(hp > 0)) return;
+        stands = stands && (bale(standing) ? props.balefire : props.fire) > 0;
+        var hurt = FlamerScheme.tick(living, streams, stands, living.isAlive(), living.getHealth(), now);
+        if (hurt == null) return;
         // NTM's flame's own damage type (the stream's hits are of it too), the shooter its cause
         var types = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE);
         var type = types.get(com.hbm.lib.ModDamageTypes.FIRE).map(h -> (net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType>) h)
                 .orElseGet(() -> types.getOrThrow(net.minecraft.world.damagesource.DamageTypes.ON_FIRE));
-        int id = FlamerScheme.shooterOn(living);
-        Entity shooter = id < 0 ? null : level.getEntity(id);
+        Entity shooter = hurt.shooter() < 0 ? null : level.getEntity(hurt.shooter());
         var source = new net.minecraft.world.damagesource.DamageSource(type, null, shooter);
         // past the cooldown of the hurt before, which stays as it was: its time and its damage
         var last = (acup.gunfeel.mixin.mc.LivingEntityAccess) living;
@@ -193,9 +212,9 @@ public final class FlamerHits {
         try {
             FlamerScheme.burnNow(living, () -> {
                 //? if >=26 {
-                return living.hurtServer(level, source, (float) hp);
+                return living.hurtServer(level, source, (float) hurt.hp());
                 //?} else {
-                /*return living.hurt(source, (float) hp);
+                /*return living.hurt(source, (float) hurt.hp());
                 *///?}
             });
         } finally {

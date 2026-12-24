@@ -17,7 +17,7 @@ gun_coilgun	coilgun	Coils_Cylinder.012	max	60	guess	no prototype, no calibre; le
 gun_drill	drill	DrillFront	min	8	guess	no prototype; a rock drill's bit
 gun_flamer_daybreaker	flamethrower	Gun	max	90	guess	no prototype; length of a flamethrower's gun
 gun_folly	folly	Shell	min	10.5	guess	no prototype; a 105 mm shell
-gun_hangman	hangman	Bullets	min	1.16	estimate	no prototype; .44 Magnum case, 11.6 mm across: https://en.wikipedia.org/wiki/.44_Magnum
+gun_hangman	hangman	Bullets	max	5.8	estimate	no prototype; its ring of rounds, 5 times as wide as one, a .44 Magnum case, 11.6 mm: https://en.wikipedia.org/wiki/.44_Magnum
 gun_lag	mike_hawk	Bullet	max	2.97	estimate	no prototype; 9x19 mm round, 29.7 mm: https://en.wikipedia.org/wiki/9%C3%9719mm_Parabellum
 gun_mas36	mas36	Gun+Stock	max	102	real	MAS-36, 1020 mm: https://en.wikipedia.org/wiki/MAS-36_rifle
 gun_mk108	mk108	Grenade	min	4	estimate	named after the 30 mm MK 108, but fires 40 mm grenades

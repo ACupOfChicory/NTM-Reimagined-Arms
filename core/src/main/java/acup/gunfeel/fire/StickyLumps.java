@@ -24,7 +24,8 @@ final class StickyLumps {
      * A lump on a body: where (from the body's centre at its feet, in the body's turn: x and z in half widths, y in
      * heights); on the part of its model it hit when the body's pose is known (the model hitboxes' capture: the owner
      * 11-19, the fire goes with the arm or the leg it is on): the part's name, which of the parts so named, the place
-     * along its edges (0..1).
+     * along its edges (0..1). Whose fuel it is: the flamer's pair (null: of none) and who lit it (an id, -1 for none),
+     * wherever it goes from there.
      */
     static final class Lump {
         float x, y, z;
@@ -33,6 +34,8 @@ final class StickyLumps {
         String part;
         int nth;
         float a, b, c;
+        String pair;
+        int shooter = -1;
     }
 
     private StickyLumps() {
@@ -89,6 +92,8 @@ final class StickyLumps {
             double dx = (l.x - n.x) * hw, dy = (l.y - n.y) * h, dz = (l.z - n.z) * hw;
             if (dx * dx + dy * dy + dz * dz < SAME * SAME) {
                 l.left = LIFE[kind];
+                l.pair = n.pair;
+                l.shooter = n.shooter;
                 return false;
             }
         }

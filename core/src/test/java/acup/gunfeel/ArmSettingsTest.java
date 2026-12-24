@@ -81,6 +81,8 @@ class ArmSettingsTest {
             assertNull(setting(e, "armMaxScale").why());
             assertTrue(e.press("set.armMaxScale.plus"));
             // no sliding of the hands: how far to slide does nothing; the stretch still holds the arm's reach (ArmMath.pose)
+            Grips.put(GUN, "armSlide", "true", false);
+            assertNull(setting(e, "armSlideTo").why());
             assertTrue(e.press("set.armSlide.toggle"));
             assertNotNull(setting(e, "armSlideTo").why());
             assertNull(setting(e, "armStretch").why());

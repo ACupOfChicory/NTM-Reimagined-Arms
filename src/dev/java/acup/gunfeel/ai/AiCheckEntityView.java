@@ -674,7 +674,8 @@ final class AiCheckEntityView {
                 var fp = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
                         new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(modes[i].getBytes()), modes[i]));
                 fp.setGameMode(games[i]);
-                fp.snapTo(px + i * 0.3, py, pz, 0F, 0F);
+                // the spectator out of the others' sounds' reach (UNSEEN_SOUND): by a player in the fight it hushes nothing
+                fp.snapTo(px + (i == 2 ? 3 : i * 0.3), py, pz, 0F, 0F);
                 level.addNewPlayer(fp);
                 ears.add(fp);
             }
