@@ -29,9 +29,10 @@ public final class GunFeel {
     public static boolean currentAkimbo;
     private static final ShotWatch<Item> SHOTS = new ShotWatch<>();
 
-    /** Each frame before the game takes the camera (MixinCameraFrame): the camera's recoil turns the view. */
+    /** Each frame before the game takes the camera (MixinCameraFrame): the camera's recoil and a shock turn the view. */
     public static void beforeCamera() {
         if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
+        if (Feature.SHOCK.on()) acup.gunfeel.shock.client.ShockClient.turn(Minecraft.getInstance().getDeltaTracker());
     }
 
     static void init() {
