@@ -96,9 +96,9 @@ public final class FragFx {
         drawn = streaks.size();
         if (streaks.isEmpty()) return;
         //? if >=26 {
-        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.debugQuads(), acup.gunfeel.RibbonPasses26.twice((p, vc) -> {
             for (float[] k : streaks) streak(p.pose(), vc, k);
-        });
+        }));
         //?} else {
         /*var buffers = mc.renderBuffers().bufferSource();
         VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());

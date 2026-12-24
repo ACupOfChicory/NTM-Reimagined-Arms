@@ -575,6 +575,7 @@ public final class RenderPort26 implements RenderPort, RenderSink, CameraFrame {
             SubmitNodeCollector collector = localCollector != null ? localCollector : submitted.getSubmitNodeCollector();
             PoseStack pose = localPose != null ? localPose : submitted.getPoseStack();
             var renderer = (bulkDecals[material] ? bulkPartRenderers : partRenderers).get(part);
+            if (type == RenderTypes.debugQuads()) renderer = RibbonPasses26.twice(renderer);
             // over the glass under the transparency chain: before the translucent particles drawn after the
             // translucent terrain (an order before 0 runs first)
             boolean overGlass = drawing == Intent.OVER_GLASS;

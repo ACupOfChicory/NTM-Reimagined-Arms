@@ -304,6 +304,10 @@
 - Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
   `*` is passed through without stopping, and the part `Rest` is the gun's place
   with no animation, for a hand that waits in the air.
+- Minecraft 26.2: water, ice, slime, glass and clouds behind a tracer, a laser beam,
+  the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
+  Seen through water or glass they look as before. With a shader pack or Fabulous
+  graphics nothing changes.
 
 ## X2775
 
