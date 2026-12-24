@@ -37,7 +37,7 @@ public final class WalkSprint {
 
     // the walk and the run: their weights, the steps, the frame's poses (core)
     private static final WalkSprintBase.Walker WALKER = new WalkSprintBase.Walker();
-    private static long last;
+    private static final WalkSprintBase.Frames FRAMES = new WalkSprintBase.Frames();
     private static final WallMove WALL = new WallMove();
     // the sprint pose's weight as applied the last frame, for the stand
     private static float sprintShare;
@@ -112,10 +112,7 @@ public final class WalkSprint {
     /** Called with Config selected for the gun drawn, at the start of NTM's first-person transform. */
     public static void apply(PoseStack pose, LocalPlayer player, ItemStack stack) {
         Item item = stack.getItem();
-        long now = System.nanoTime();
-        WALL.reset(now, last);
-        float dt = WalkSprintBase.dt(now, last);
-        last = now;
+        float dt = FRAMES.next(WALL);
         float partial = ItemRenderWeaponBase.interp;
         float aiming = Mth.lerp(partial, ItemGunBaseNT.prevAimingProgress, ItemGunBaseNT.aimingProgress);
         boolean busy = HbmAnimations.getRelevantAnim(0) != null;
