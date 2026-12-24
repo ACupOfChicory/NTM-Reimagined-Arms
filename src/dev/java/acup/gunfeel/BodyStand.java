@@ -39,6 +39,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Is the body the server builds of a player (PlayerBody) the one the game draws (-PbodyStand=<file>, runBlastStand):
  * the player's own client draws it in the third person in each stance and sends its pose, the guard off; on the server
  * that pose is held against the built one, part by part, and the same shots are tried at both and at the plain box.
+ * How far the body's turn is from the client's is told apart: both are held at the server's.
  */
 final class BodyStand {
     static final String FILE = System.getProperty("ntmgunfeel.bodyStand", "");
@@ -65,7 +66,9 @@ final class BodyStand {
     private static volatile boolean done;
     private static volatile Throwable broken;
     // the case's: samples, the most and the sum of how far off the head, the trunk and the limbs are; shots that hit
-    private static int samples, shots, drawnHits, builtHits, boxHits;
+    private static int samples, shots, drawnHits, allHits, builtHits, boxHits;
+    private static double turnSum, turnMost;
+    private static String parts, none;
     private static final double[] SUM = new double[3], MOST = new double[3];
     private static final int[] COUNT = new int[3];
 
@@ -77,7 +80,8 @@ final class BodyStand {
         mc.options.framerateLimit().set(120);
         mc.options.pauseOnLostFocus = false;
         mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        LINES.add("стойка\tзамеров\tголова: в среднем\tхудшее\tтуловище\tхудшее\tруки и ноги\tхудшее\tвыстрелов\tпопало в нарисованное\tв построенное\tв коробку\tпостроенное к нарисованному, %\tкоробка, %");
+        LINES.add("стойка\tзамеров\tголова: в среднем\tхудшее\tтуловище\tхудшее\tруки и ноги\tхудшее\tповорот тела, градусов\tхудшее\tвыстрелов\tпопало в нарисованное\tс крыльями и бронёй\tв построенное\tв коробку\tпостроенное к нарисованному, %\tкоробка, %\tчасти нарисованного\tнет позы");
+        PlayerBodies.stand = true;
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
             var d = GuardSettings.DEFAULTS;
@@ -152,7 +156,9 @@ final class BodyStand {
     }
 
     private static void begin(ServerLevel level, ServerPlayer p, Case c) {
-        samples = shots = drawnHits = builtHits = boxHits = 0;
+        samples = shots = drawnHits = allHits = builtHits = boxHits = 0;
+        turnSum = turnMost = 0;
+        parts = none = "";
         java.util.Arrays.fill(SUM, 0);
         java.util.Arrays.fill(MOST, 0);
         java.util.Arrays.fill(COUNT, 0);
@@ -190,8 +196,21 @@ final class BodyStand {
 
     private static void sample(ServerPlayer p) {
         // from the place, along the world's axes: what the client drew, as the server keeps it, and what the server builds
-        List<ModelBox> drawn = ModelHits.worldBoxes(p), built = new ArrayList<>();
-        if (drawn.isEmpty()) return;
+        List<ModelBox> all = ModelHits.worldBoxes(p), built = new ArrayList<>();
+        if (all.isEmpty()) {
+            var c = Minecraft.getInstance().player;
+            none = "сервер: " + p.getPose() + " " + p.getBbWidth() + "x" + p.getBbHeight() + " спит " + p.isSleeping() + ", клиент: " + c.getPose() + " " + c.getBbWidth() + "x"
+                    + c.getBbHeight() + " спит " + c.isSleeping() + ", до него " + String.format(Locale.ROOT, "%.2f", c.position().distanceTo(p.position())) + ", экран " + Minecraft.getInstance().gui.screen();
+            return;
+        }
+        // the body alone: no wings, no armour
+        List<ModelBox> drawn = all.stream().filter(b -> b.part().matches("root/(head|body|(right|left)_(arm|leg))(/[a-z]+(_[a-z]+)?)?")).toList();
+        StringBuilder names = new StringBuilder();
+        for (ModelBox b : all) names.append(String.format(Locale.ROOT, "%s %.3f %.3f %.3f; ", b.part(), length(b.ux(), b.uy(), b.uz()), length(b.vx(), b.vy(), b.vz()), length(b.wx(), b.wy(), b.wz())));
+        parts = names.toString();
+        double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(Minecraft.getInstance().player.yBodyRot - PlayerBodies.yaw(p)));
+        turnSum += turn;
+        turnMost = Math.max(turnMost, turn);
         for (ModelBox b : PlayerBody.boxes(PlayerBodies.look(p)))
             built.add(new ModelBox(b.part(), b.x() + p.getX(), b.y() + p.getY(), b.z() + p.getZ(), b.ux(), b.uy(), b.uz(), b.vx(), b.vy(), b.vz(), b.wx(), b.wy(), b.wz()));
         samples++;
@@ -205,8 +224,9 @@ final class BodyStand {
             MOST[k] = Math.max(MOST[k], off);
             COUNT[k]++;
         }
-        AABB box = p.getBoundingBox().inflate(0.3);
-        Vec3d middle = Vecs.of(p.getBoundingBox().getCenter());
+        // (a new one: the creature's own is clipped by its model, ModelAABB)
+        AABB b0 = p.getBoundingBox().inflate(0.3), box = new AABB(b0.minX, b0.minY, b0.minZ, b0.maxX, b0.maxY, b0.maxZ);
+        Vec3d middle = Vecs.of(b0.getCenter());
         for (int i = 0; i < SHOTS; i++) {
             // from ten blocks off, about level, as wide as a burst goes
             double way = RANDOM.nextDouble() * 2 * Math.PI, up = RANDOM.nextDouble() * 4 - 1;
@@ -215,9 +235,14 @@ final class BodyStand {
             Vec3d to = from.add(aim.subtract(from).scale(2));
             shots++;
             if (hit(drawn, from, to)) drawnHits++;
+            if (hit(all, from, to)) allHits++;
             if (hit(built, from, to)) builtHits++;
             if (box.clip(Vecs.mc(from), Vecs.mc(to)).isPresent()) boxHits++;
         }
+    }
+
+    private static double length(double x, double y, double z) {
+        return Math.sqrt(x * x + y * y + z * z);
     }
 
     private static boolean hit(List<ModelBox> boxes, Vec3d a, Vec3d b) {
@@ -232,7 +257,7 @@ final class BodyStand {
         double built = drawnHits == 0 ? Double.NaN : (double) builtHits / drawnHits - 1, box = drawnHits == 0 ? Double.NaN : (double) boxHits / drawnHits - 1;
         StringBuilder s = new StringBuilder(c.what + "\t" + samples);
         for (int k = 0; k < 3; k++) s.append(String.format(Locale.ROOT, "\t%.3f\t%.3f", COUNT[k] == 0 ? Double.NaN : SUM[k] / COUNT[k], MOST[k]));
-        s.append(String.format(Locale.ROOT, "\t%d\t%d\t%d\t%d\t%+.1f\t%+.1f", shots, drawnHits, builtHits, boxHits, 100 * built, 100 * box));
+        s.append(String.format(Locale.ROOT, "\t%.1f\t%.1f\t%d\t%d\t%d\t%d\t%d\t%+.1f\t%+.1f\t%s\t%s", samples == 0 ? Double.NaN : turnSum / samples, turnMost, shots, drawnHits, allHits, builtHits, boxHits, 100 * built, 100 * box, parts, none));
         LINES.add(s.toString());
         boolean near = COUNT[0] > 0 && COUNT[1] > 0 && SUM[0] / COUNT[0] <= OFF && SUM[1] / COUNT[1] <= OFF;
         ClientSmoke.check(samples >= SAMPLES / 2 && near && Math.abs(built) <= CLOSE, "тело игрока, " + s.toString().replace('\t', ' '));

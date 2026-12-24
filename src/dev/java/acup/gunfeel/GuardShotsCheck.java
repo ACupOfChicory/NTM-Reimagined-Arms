@@ -67,7 +67,7 @@ final class GuardShotsCheck {
     private static final float ASIDE = 45, DOWN = 40;
     private static final java.lang.reflect.Method LIE_DOWN = lieDown();
     /** the body's turn after its way, as the game turns it */
-    private static final PlayerBody.Walk WALK = new PlayerBody.Walk();
+    private static PlayerBody.Walk walk = new PlayerBody.Walk();
 
     private enum Motion {
         STAND("stands"), RUN("sprints"), LIE("lies"), CROUCH("crouches"), LOOK("looks aside and down");
@@ -260,12 +260,20 @@ final class GuardShotsCheck {
             target.refreshDimensions();
         }
         put(target, m.at(t));
-        if (m == Motion.LOOK) {
+        if (t == 0) {
+            walk = new PlayerBody.Walk();
+            PlayerBodies.forget();
+        }
+        // (turned once its body has its way: the head alone turns then)
+        if (m == Motion.LOOK && t > 4) {
             target.setYRot(ASIDE);
             target.setYHeadRot(ASIDE);
             target.setXRot(DOWN);
         }
-        WALK.tick(target.getX(), target.getZ(), target.getYRot(), Float.NaN);
+        walk.tick(target.getX(), target.getZ(), target.getYRot(), Float.NaN);
+        // with the guard off the server turns a drawn pose to this: here as the client turned it, so the
+        // honest pose the others are held against stays as it was drawn
+        target.setYBodyRot(walk.yaw());
         // a fake player does not tick: how far it has lain down is counted there
         try {
             LIE_DOWN.invoke(target);
@@ -393,7 +401,7 @@ final class GuardShotsCheck {
     private static List<ModelBox> drawn(Motion m, double swing) {
         return switch (m) {
             case STAND -> body(0, 1, 0);
-            case RUN -> turned(body(swing, 1, 0), WALK.yaw());
+            case RUN -> turned(body(swing, 1, 0), walk.yaw());
             case LIE -> lying(body(0, 1, 0));
             case CROUCH -> PlayerBody.boxes(look(PlayerBody.Stance.CROUCH, 0, 0));
             case LOOK -> PlayerBody.boxes(look(PlayerBody.Stance.STAND, ASIDE, DOWN));
@@ -411,7 +419,7 @@ final class GuardShotsCheck {
     }
 
     private static void send(FakePlayer from, List<ModelBox> boxes) {
-        ModelHits.receive(from, new ModelPosePayload(target.getId(), target.getUUID(), target.getX(), target.getY(), target.getZ(), 0F, boxes));
+        ModelHits.receive(from, new ModelPosePayload(target.getId(), target.getUUID(), target.getX(), target.getY(), target.getZ(), walk.yaw(), boxes));
     }
 
     /** a player's body as it is kept (HeadProfiles), its limbs swung by {@code swing} radians, of this size, {@code up} blocks up */

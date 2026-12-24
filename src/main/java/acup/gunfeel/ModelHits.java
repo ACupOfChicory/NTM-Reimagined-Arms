@@ -338,7 +338,7 @@ public final class ModelHits {
         @Override protected double oldX(Entity target) {return target.xo;}
         @Override protected double oldY(Entity target) {return target.yo;}
         @Override protected double oldZ(Entity target) {return target.zo;}
-        @Override protected float bodyYaw(Entity target) {return ((LivingEntity)target).yBodyRot;}
+        @Override protected float bodyYaw(Entity target) {return target instanceof ServerPlayer p ? PlayerBodies.yaw(p) : ((LivingEntity)target).yBodyRot;}
         @Override protected float yRot(Entity target) {return target.getYRot();}
         @Override protected int age(Entity target) {return target.tickCount;}
         @Override protected Object posture(Entity target) {return target.getPose();}

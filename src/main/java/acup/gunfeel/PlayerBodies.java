@@ -23,6 +23,8 @@ import net.minecraft.world.item.ItemStack;
  */
 final class PlayerBodies {
     private static final Map<ServerPlayer, PlayerBody.Walk> WALKS = new WeakHashMap<>();
+    /** the stand's: steps are its own, the guard off */
+    static boolean stand;
 
     private PlayerBodies() {
     }
@@ -30,6 +32,7 @@ final class PlayerBodies {
     /** the level's tick is over */
     static void tick(ServerLevel level) {
         if (!GuardSettings.get().refuses()) {
+            if (!stand) WALKS.clear();
             ModelHits.unbuild(level);
             return;
         }
@@ -46,6 +49,20 @@ final class PlayerBodies {
 
     static PlayerBody.Walk walk(ServerPlayer p) {
         return WALKS.computeIfAbsent(p, k -> new PlayerBody.Walk());
+    }
+
+    /**
+     * The turn of a player's body. The game's own on the server follows only the head: a player stands still within
+     * their tick there, and one who runs sideways would have the pose a client drew turned back by up to 50 degrees.
+     */
+    static float yaw(ServerPlayer p) {
+        var walk = WALKS.get(p);
+        return walk == null ? p.yBodyRot : walk.yaw();
+    }
+
+    /** the stand's: from the start */
+    static void forget() {
+        WALKS.clear();
     }
 
     private static boolean sits(Entity e) {
@@ -79,7 +96,9 @@ final class PlayerBodies {
         Arm main = arm(p.getMainHandItem()), off = arm(p.getOffhandItem());
         // a gun takes both hands, one in the other hand is only held
         if (off == Arm.GUN) off = Arm.ITEM;
-        return new PlayerBody.Look(stance, walk.yaw(), p.getYRot() - walk.yaw(), p.getXRot(), walk.walk(), walk.speed(), p.getSwimAmount(1), p.isInWater(),
+        // on its elytra the faster it flies, the stiller its limbs
+        float still = stance == Stance.GLIDE ? (float) Math.max(Math.pow(p.getKnownMovement().lengthSqr() / 0.2, 3), 1) : 1;
+        return new PlayerBody.Look(stance, walk.yaw(), p.getYRot() - walk.yaw(), p.getXRot(), walk.walk(), walk.speed() / still, p.getSwimAmount(1), p.isInWater(),
                 Math.min(fallen * fallen / 100, 1), bed, bedX, bedZ, sits(p), right ? main : off, right ? off : main, p.getScale());
     }
 
