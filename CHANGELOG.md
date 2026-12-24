@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- The right hand works the South Star's bolt after every shot, also the last one and
-  a dry one, and is back at the trigger before the rifle can fire again.
+- The right hand works the bolt of the South Star and of the anti-materiel rifles
+  (Anti-Materiel Rifle, Subtlety, Penance) after every shot, also the last one and a dry
+  one, and is back at the trigger before the rifle can fire again.
 - The right hand holds the Lever Action Shotgun as it used to: it no longer sits to the
   side of the stock. It still brings each shell in a reload.
 - The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
