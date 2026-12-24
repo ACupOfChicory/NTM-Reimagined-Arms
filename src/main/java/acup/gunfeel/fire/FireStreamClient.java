@@ -409,7 +409,7 @@ final class FireStreamClient {
         if (ParticleStandHooks.ON) {
             FireStand stand = acup.gunfeel.Wiring.checks().fire();
             stand.streamBegin(dt, VoxelFire.clock);
-            if (stand.streamTaken()) stand.streamWalls(CpuCubes.walls((a, b) -> PassableClip.clip(level, a, b)));
+            if (stand.streamTaken()) stand.streamWalls(FireWalls.walls((a, b) -> PassableClip.clip(level, a, b)));
         }
         PACKETS.values().removeIf(p -> p.bullet.isRemoved() || p.bullet.level() != level);
         var mc = Minecraft.getInstance();

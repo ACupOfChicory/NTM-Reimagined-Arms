@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: a dedicated server no longer crashes when napalm or balefire from a
+  flamethrower drips or falls.
+- Fixed: grenades taken out of a GL-54 magazine or put into it in its window by a
+  plain click, a drag, a number key or Q are neither doubled nor lost.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
