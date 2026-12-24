@@ -225,6 +225,14 @@ final class ArmMath {
                 .translate(-cx + (slim ? (right ? 1F : -1F) / 16F : 0F), -end, 0F);
     }
 
+    // armPathOwnSize: the arm at a path's point as thick and as long as the one holding the gun (times the thickness it
+    // loads with). A pistol's arm is sized for its place at rest (armPistolScale); sized anew at every point of a path
+    // across the screen it would swell and shrink on its way.
+    static void sizeAsHeld(ArmRest there, ArmRest held, float loadScale) {
+        there.s = held.s * loadScale;
+        there.length = held.length * loadScale;
+    }
+
     // The arm's pose in camera space (before CAMERA); lastCrop is set to the pixels of arm it shows.
     static Matrix4f pose(boolean right, boolean slim, Vector3f grip, float[][] path, float gripF, Matrix4f bodyInCamera,
             Vector3f down, Vector3f center, boolean spin, Quaternionf twist, float drop, ArmRest rest) {

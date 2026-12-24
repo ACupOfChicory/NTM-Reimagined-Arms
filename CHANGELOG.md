@@ -85,6 +85,15 @@
   missile from below the screen on, slides it into the open tube and pushes it
   home. The missile no longer flies in alone with the hand in a corner. Looking the
   launcher over or clearing a jam, the hand opens its front and shuts it.
+- The laser pistols and the Comically Long Pistol are reloaded by the left hand:
+  it takes the battery out of sight, holds it all the way in and shuts the latch;
+  on the long pistol it brings the magazine and pulls the slide. On the Atlas it
+  brings the new drum and seats it.
+- The right hand no longer grows small as the Laser Pistol is held away from you in its
+  reload.
+- New arm setting `armPathOwnSize` ("Size as on the grip" in the arm editor): on
+  its way through a reload the arm stays as big as the one holding the gun. Off
+  by default; on for the pistols above.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
