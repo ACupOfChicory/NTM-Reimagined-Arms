@@ -2,6 +2,7 @@ package acup.gunfeel;
 
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +31,23 @@ public final class PierceSteps extends PierceStepsBase {
     // a new tick's path from `from`
     public void start(Vec3 from) {
         startOf(from);
+    }
+
+    // where this tick's path starts (the shooter's eyes on the first)
+    public Vec3 from() {
+        return (Vec3) from;
+    }
+
+    // a block it broke and flies on through ("pass"): whatever its rule put there now does not stop it
+    private @org.jspecify.annotations.Nullable BlockPos through;
+
+    public void through(BlockPos pos) {
+        through = pos.immutable();
+    }
+
+    void through(PaidBlocks paid) {
+        if (through != null) paid.add(PosLong.block(through.getX(), through.getY(), through.getZ()));
+        through = null;
     }
 
     // a block pierced, paid for at once: the damage was `before`

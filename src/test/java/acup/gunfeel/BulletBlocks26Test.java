@@ -103,4 +103,25 @@ class BulletBlocks26Test {
             assertSame(reads, stored.get(base));
         }
     }
+
+    private static java.util.Set<String> calls(String type, String method) throws Exception {
+        ClassNode c = new ClassNode();
+        try (var in = BulletServer.class.getResourceAsStream("/acup/gunfeel/" + type + ".class")) {
+            assertNotNull(in);
+            new ClassReader(in).accept(c, 0);
+        }
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (AbstractInsnNode i : c.methods.stream().filter(m -> m.name.equals(method)).findFirst().orElseThrow().instructions)
+            if (i instanceof MethodInsnNode m) out.add(m.name);
+        return out;
+    }
+
+    // glass under an explosive bullet is broken by the same leave as any other block, and that leave knows of the
+    // spawn's protection (the behaviour itself: BulletCheck on a server)
+    @Test
+    void explosiveBulletsBreakGlassByLeave() throws Exception {
+        assertFalse(calls("mixin/MixinBulletServer", "gunfeel$shatter").contains("destroyBlock"));
+        assertTrue(calls("BulletServer", "shatter").contains("shatter"));
+        assertTrue(calls("BulletServer$Reads", "mayBreak").contains("mayInteract"));
+    }
 }

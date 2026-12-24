@@ -158,6 +158,14 @@ public final class RenderedMesh {
         MESH_CACHE.clear();
     }
 
+    /** the game loaded its resources anew: textures, sprites and what was read from them are of the old ones */
+    public static void reloaded() {
+        clear();
+        TEXTURES.clear();
+        SPRITE_WINDOWS.clear();
+        FAILED.clear();
+    }
+
     // the triangles of every block entity whose renderer draws into the box (their render bounds meet it)
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static List<Tri> within(ClientLevel level, AABB box) {
@@ -247,6 +255,7 @@ public final class RenderedMesh {
         private final BlockEntityRenderState state;
         private final CameraRenderState camera;
         private final BlockPos origin;
+        private final Map<Identifier,Tex> textures = TEXTURES.textures();
 
         @SuppressWarnings("rawtypes")
         private Staged(BlockEntityRenderer renderer, BlockEntityRenderState state, CameraRenderState camera, BlockPos origin, long extractNanos) {
@@ -262,7 +271,7 @@ public final class RenderedMesh {
         public Iterable<RenderType> types(Recorder rec) { return rec.types; }
         public Identifier textureOf(RenderType type) { return RenderedMesh.textureOf(type); }
         public boolean glass(Identifier loc) { return GLASS.contains(loc.toString()); }
-        public Map<Identifier,Tex> textures() { return TEXTURES; }
+        public Map<Identifier,Tex> textures() { return textures; }
         public Object present(Identifier loc) throws Exception { return RenderedMesh.present(loc); }
         public boolean atlas(Object texture) { return texture instanceof TextureAtlas; }
         public Tex atlasTex(Object texture) throws Exception { return new AtlasTex((TextureAtlas)texture); }
@@ -696,8 +705,7 @@ public final class RenderedMesh {
     // ---- textures
 
     // (a texture may be read on the thread MeshShapes takes machines on, Staged.readTextures)
-    private static final Map<Identifier, Tex> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Map<TextureAtlasSprite, Tex> SPRITES = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    private static final MeshTextures<Identifier, TextureAtlasSprite, Tex> TEXTURES = new MeshTextures<>();
     private static Field typeState, setupTextures;
     private static Method bindingLocation;
     private static boolean toldTextures;
@@ -743,9 +751,9 @@ public final class RenderedMesh {
         if (tex == OPAQUE) return "OPAQUE(no texture read)";
         if (tex == GLASS_TEX) return "GLASS";
         if (tex instanceof Window win) return "window of " + texName((Tex)win.of);
-        for (var e : TEXTURES.entrySet()) if (e.getValue() == tex) return e.getKey().toString();
-        synchronized (SPRITES) {
-            for (var e : SPRITES.entrySet()) if (e.getValue() == tex) return "sprite " + e.getKey().contents().name();
+        for (var e : TEXTURES.textures().entrySet()) if (e.getValue() == tex) return e.getKey().toString();
+        synchronized (TEXTURES.sprites()) {
+            for (var e : TEXTURES.sprites().entrySet()) if (e.getValue() == tex) return "sprite " + e.getKey().contents().name();
         }
         return tex.getClass().getSimpleName() + (tex.seeThrough() ? "(see-through)" : "");
     }
@@ -754,7 +762,7 @@ public final class RenderedMesh {
         Identifier loc = textureOf(type);
         if (loc == null) return OPAQUE;
         if (GLASS.contains(loc.toString())) return GLASS_TEX;
-        return TEXTURES.computeIfAbsent(loc, RenderedMesh::load);
+        return TEXTURES.textures().computeIfAbsent(loc, RenderedMesh::load);
     }
 
     // a machine's texture whose clear pixels are glass (MachineGlass): NTM's own model textures, but the ones listed
@@ -825,7 +833,7 @@ public final class RenderedMesh {
         public net.minecraft.client.renderer.texture.SpriteContents contents(TextureAtlasSprite sprite) { return sprite.contents(); }
         public int width(net.minecraft.client.renderer.texture.SpriteContents contents) { return contents.width(); }
         public int height(net.minecraft.client.renderer.texture.SpriteContents contents) { return contents.height(); }
-        public boolean isTransparent(net.minecraft.client.renderer.texture.SpriteContents contents,int x,int y) { return contents.isTransparent(0,x,y); }
+        public boolean isTransparent(net.minecraft.client.renderer.texture.SpriteContents contents,int x,int y) { return MeshShapes.clear(contents,x,y); }
         public float u0(TextureAtlasSprite sprite) { return sprite.getU0(); }
         public float u1(TextureAtlasSprite sprite) { return sprite.getU1(); }
         public float v0(TextureAtlasSprite sprite) { return sprite.getV0(); }
@@ -855,7 +863,7 @@ public final class RenderedMesh {
 
     // the sprite a block model triangle is drawn with (its Tex from atlasSprite), or null
     static @Nullable TextureAtlasSprite spriteOf(Tex tex) {
-        for (var e : SPRITES.entrySet()) if (e.getValue() == tex) return e.getKey();
+        for (var e : TEXTURES.sprites().entrySet()) if (e.getValue() == tex) return e.getKey();
         return null;
     }
 
@@ -890,10 +898,10 @@ public final class RenderedMesh {
 
     // a sprite of an atlas, atlas coordinates (block model quads)
     static Tex atlasSprite(TextureAtlasSprite sprite) {
-        return SPRITES.computeIfAbsent(sprite, sp -> {
+        return TEXTURES.sprites().computeIfAbsent(sprite, sp -> {
             var c = sp.contents();
             boolean clear = false;
-            for (int y = 0; y < c.height() && !clear; y++) for (int x = 0; x < c.width(); x++) if (c.isTransparent(0, x, y)) {
+            for (int y = 0; y < c.height() && !clear; y++) for (int x = 0; x < c.width(); x++) if (MeshShapes.clear(c, x, y)) {
                 clear = true;
                 break;
             }

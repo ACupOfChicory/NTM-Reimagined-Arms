@@ -189,7 +189,7 @@ public final class MeshShapes extends CaptureSteps {
                     long bits = 0;
                     int n = 0;
                     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-                        if (c.isTransparent(0, x, y)) bits |= 1L << n;
+                        if (clear(c, x, y)) bits |= 1L << n;
                         if (++n == 64) {
                             f.l(bits);
                             bits = 0;
@@ -413,7 +413,7 @@ public final class MeshShapes extends CaptureSteps {
         public int width(){return contents.width();}
         public int height(){return contents.height();}
         public String texture(){return contents.name().getNamespace()+":textures/"+contents.name().getPath()+".png";}
-        public boolean isTransparent(int x,int y){return contents.isTransparent(0,x,y);}
+        public boolean isTransparent(int x,int y){return clear(contents,x,y);}
         public float u0(){return sprite.getU0();} public float u1(){return sprite.getU1();}
         public float v0(){return sprite.getV0();} public float v1(){return sprite.getV1();}
     }
@@ -534,6 +534,16 @@ public final class MeshShapes extends CaptureSteps {
         if (du == 0F || dv == 0F) return true;
         int px = Math.clamp((int) ((u - sprite.getU0()) / du * contents.width()), 0, contents.width() - 1);
         int py = Math.clamp((int) ((v - sprite.getV0()) / dv * contents.height()), 0, contents.height() - 1);
-        return !contents.isTransparent(0, px, py);
+        return !clear(contents, px, py);
+    }
+
+    // a sprite's clear pixel. While the game loads its resources anew the old models' sprites are closed already and the
+    // new models not there yet: such a sprite has none, a hole made that moment is drawn whole
+    static boolean clear(net.minecraft.client.renderer.texture.SpriteContents contents, int x, int y) {
+        try {
+            return contents.isTransparent(0, x, y);
+        } catch (IllegalStateException closed) {
+            return false;
+        }
     }
 }

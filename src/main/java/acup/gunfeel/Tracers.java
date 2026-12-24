@@ -147,6 +147,17 @@ public final class Tracers {
             }
         }
 
+        // the same bullet going on from a block its piece had stopped at, by the server's word
+        Shot(Shot from, Vec3 start, double born, long lifeTicks, BulletStopPayload.On on) {
+            super(from, TracerFlight.speed(on.v().x, on.v().y, on.v().z), born, lifeTicks, on.damage(), on.ricochets(), on.through());
+            this.config = from.config;
+            this.start = start;
+            this.v = on.v();
+            this.drawn = from.drawn;
+            this.dark = from.dark;
+            this.light = from.light;
+        }
+
         // where the bullet is after t ticks (as the server moves it), plus the muzzle offset fading out
         Vec3 at(double t) {
             if (stopPoint != null && t >= confirmedEnd - 1e-8) return stopPoint;
@@ -257,7 +268,8 @@ public final class Tracers {
     private static final TracerShots<ClientLevel, Shot, Vec3, Pending> SHOTS = new TracerShots<>(new ShotsStaff(), QUEUE);
 
     public static void stop(BulletStopPayload packet) {
-        SHOTS.stop(packet.shot(), packet.age(), packet.point());
+        if (packet.on() == null) SHOTS.stop(packet.shot(), packet.age(), packet.point());
+        else if (Double.isFinite(packet.on().v().lengthSqr())) SHOTS.goOn(packet.shot(), packet.age(), packet.point(), packet.on());
     }
 
     // the frame's ribbons, camera and pixel while SHOTS.frame asks for ribbons (the render thread's)
@@ -311,6 +323,7 @@ public final class Tracers {
         public boolean tracers() { return Config.tracers; }
         public void ribbon(Shot s, double head, double tail) { s.ribbon(frameStreaks, head, tail, frameCam, framePixel); }
         public void strike(Shot s) { Tracers.strike(s); }
+        public Shot goesOn(Shot piece, Vec3 point, double born, long left, Object on) { return new Shot(piece, point, born, left, (BulletStopPayload.On) on); }
     }
 
     private static final class QueueStaff implements HoleQueue.Staff<ClientLevel, Pending, FragHit> {
@@ -334,10 +347,10 @@ public final class Tracers {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return FLIGHT_CLOCK.current();
         //? if >=26 {
-        return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
+        return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(FlightTicks.CLIENT.now(),
                 mc.getDeltaTracker().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isFrozen())));
         //?} else {
-        /*return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
+        /*return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(FlightTicks.CLIENT.now(),
                 mc.getTimer().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isFrozen())));
         *///?}
     }
@@ -788,7 +801,7 @@ public final class Tracers {
         public boolean air(BlockState state) { return state.isAir(); }
         public boolean hat(BlockState state) { return state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT; }
         public boolean glowstone(BlockState state) { return state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE); }
-        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
+        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
         public float angle(BulletConfig config) { return config.ricochetAngle; }
         public acup.gunfeel.water.LiquidPath.Settings settings() { return acup.gunfeel.water.WaterPath.Settings.current(); }
         public acup.gunfeel.water.WaterClass waterClass(BulletConfig config) { return acup.gunfeel.water.WaterClasses.of(config); }
@@ -868,7 +881,7 @@ public final class Tracers {
         // a plain round: a hit of a bullet this client does not fly itself (NTM's old bullet, LegacyBullets), its
         // hole and its particles and sound as a tracer's hit has them
         if(!ExplosiveAmmo.heavy(config)) { hit(level,hit,config,packet.direction().normalize(),false);return; }
-        if(!holes(config))return;
+        if(!holes(config) || PassableClip.moving(hit))return;
         QUEUE.add(new Pending(level,hit,config,packet.direction(),null,packet.shot(),0));
     }
     static int pendingHoles() { return QUEUE.pending(); }
@@ -949,6 +962,11 @@ public final class Tracers {
     // is not what is seen: the effects wait for the hole and go where it is made; no hole there (the bullet met the
     // hitbox where nothing is drawn), none. Elsewhere at once.
     private static void hit(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 dir, boolean explosive) {
+        // a moving build (Sable's ship): a hole would stay behind in the air
+        if (PassableClip.moving(hit)) {
+            BulletFx.blockHit(level, hit, dir, explosive);
+            return;
+        }
         BlockState state = level.getBlockState(hit.getBlockPos());
         boolean machine = Cells.ruleState(level, hit.getBlockPos(), state) != state
                 || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL;
@@ -981,6 +999,10 @@ public final class Tracers {
     }
 
     public static void fragmentHit(ClientLevel level, BlockHitResult hit, Vec3 dir, BulletConfig config, long born, float scale, boolean fx) {
+        if (PassableClip.moving(hit)) {
+            if (fx) BulletFx.blockHit(level, hit, dir, false);
+            return;
+        }
         // a flood of bursts (a stand, a crowd) does not pile up holes the budget cannot make for minutes (HoleQueue)
         if (QUEUE.takes(fx)) QUEUE.addFragment(new FragHit(level, hit, dir, config, born, scale, fx));
     }
@@ -1106,7 +1128,7 @@ public final class Tracers {
         public float v1(BakedQuad q) { return q.materialInfo().sprite().getV1(); }
         public int width(BakedQuad q) { return q.materialInfo().sprite().contents().width(); }
         public int height(BakedQuad q) { return q.materialInfo().sprite().contents().height(); }
-        public boolean transparent(BakedQuad q, int x, int y) { return q.materialInfo().sprite().contents().isTransparent(0, x, y); }
+        public boolean transparent(BakedQuad q, int x, int y) { return MeshShapes.clear(q.materialInfo().sprite().contents(), x, y); }
         public boolean opaque(BakedQuad q, float u, float v) { return MeshShapes.opaque(q.materialInfo().sprite(), u, v); }
         public boolean seeThrough(BakedQuad q) { return Tracers.seeThrough(q.materialInfo().sprite()); }
         public int axis(Object face) { return ((Direction) face).getAxis().ordinal(); }
@@ -1273,10 +1295,15 @@ public final class Tracers {
 
     private static final Map<TextureAtlasSprite, Boolean> SEE_THROUGH = new HashMap<>();
 
+    // the game loaded its resources anew: a sprite's answer goes with it
+    static void reloaded() {
+        SEE_THROUGH.clear();
+    }
+
     private static boolean seeThrough(TextureAtlasSprite sprite) {
         return SEE_THROUGH.computeIfAbsent(sprite, sp -> {
             var c = sp.contents();
-            for (int y = 0; y < c.height(); y++) for (int x = 0; x < c.width(); x++) if (c.isTransparent(0, x, y)) return true;
+            for (int y = 0; y < c.height(); y++) for (int x = 0; x < c.width(); x++) if (MeshShapes.clear(c, x, y)) return true;
             return false;
         });
     }

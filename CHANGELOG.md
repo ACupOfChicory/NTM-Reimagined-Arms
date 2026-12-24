@@ -37,6 +37,31 @@
   again at every step of their enemy. They do the same as before.
 - Fixed: the pictures of `/armsai debug` no longer stay on in the next world you
   join.
+- Fixed: a bullet that ricochets, or breaks the reinforced glass it hits and flies
+  on, now goes where its tracer goes. For the rest of that tick it used to fly on
+  the old way, up to 16 blocks: into the floor it had bounced off, or past the
+  walls and mobs right behind the glass. Turret and mob bullets hurt whoever is
+  in the way after a bounce.
+- Fixed: on a server that falls behind (fewer than 20 ticks a second) tracers,
+  bullet holes and hits on what you aimed at no longer freeze for up to three
+  seconds and then come all at once.
+- Fixed: the game no longer crashes when you shoot at a foundry mould after
+  changing the language or a resource pack.
+- Fixed: 1.21.1: bullets, beams, tracers, shrapnel and flames stop at the blocks
+  of Sable's moving builds (Aeronautics' ships); they flew through the hull and
+  hurt those behind it. Shots do not pierce a build or leave holes on it, and its
+  glass and bars stop them too; lasers go through its glass.
+- Fixed: a beam or a bullet that flew through 16 grates, bars or other see-through
+  blocks in a row went through every wall behind them.
+- Fixed: explosive rounds no longer break glass, beacons and sea lanterns where
+  their shooter may not break blocks: in adventure mode, on a claim, in the
+  spawn's protected area; nor do those of mobs and turrets with mobGriefing off.
+- Fixed: slow shots that go through their target (the bolts and lasers of BOT Prime
+  and the UFO, the bullets of the cyber crab and the hunter chopper) and turrets'
+  armour-piercing rounds hit the same target up to four times. Now it is one hit.
+- Fixed: switching `balance` in a running game changes the armour points of worn
+  sets at once. A player who put a combat set on before the switch and took it off
+  after it kept its 20 points on a bare body.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

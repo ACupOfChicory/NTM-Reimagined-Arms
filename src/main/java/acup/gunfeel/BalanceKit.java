@@ -138,8 +138,12 @@ public final class BalanceKit extends BalanceKitBase {
     }
 
     private static void fbiJoins(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
-        if (e.getLevel().isClientSide() || !(e.getEntity() instanceof LivingEntity agent) || !FBI.equals(BuiltInRegistries.ENTITY_TYPE.getKey(agent.getType())))
-            return;
+        if (!e.getLevel().isClientSide() && e.getEntity() instanceof LivingEntity living) agentArmor(living);
+    }
+
+    // the FBI agent's share by the present setting; anyone else has none
+    private static void agentArmor(LivingEntity agent) {
+        if (!FBI.equals(BuiltInRegistries.ENTITY_TYPE.getKey(agent.getType()))) return;
         var armor = agent.getAttribute(Attributes.ARMOR);
         if (armor == null) return;
         armor.removeModifier(FBI_ARMOR);
@@ -183,9 +187,49 @@ public final class BalanceKit extends BalanceKitBase {
         e.removeAllModifiersFor(Attributes.ARMOR_TOUGHNESS);
     }
 
+    // ---- the setting changed in a running game: the points of what is worn follow it (ArmorPoints)
+
+    private static final ArmorPoints POINTS = new ArmorPoints();
+    private static final EquipmentSlot[] PLACES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    // the names vanilla gives the points of every piece in a place, NTM's sets too (ArmorMaterial)
+    private static final Identifier[] POINTS_OF = {Identifier.withDefaultNamespace("armor.helmet"), Identifier.withDefaultNamespace("armor.chestplate"),
+            Identifier.withDefaultNamespace("armor.leggings"), Identifier.withDefaultNamespace("armor.boots")};
+
+    private record Worn(LivingEntity on) implements ArmorPoints.Wearer {
+        @Override
+        public void clear(int place) {
+            for (var attribute : java.util.List.of(Attributes.ARMOR, Attributes.ARMOR_TOUGHNESS)) {
+                var points = on.getAttribute(attribute);
+                if (points != null) points.removeModifier(POINTS_OF[place]);
+            }
+        }
+
+        @Override
+        public void put(int place) {
+            on.getItemBySlot(PLACES[place]).forEachModifier(PLACES[place], (attribute, modifier) -> {
+                if (!attribute.is(Attributes.ARMOR) && !attribute.is(Attributes.ARMOR_TOUGHNESS)) return;
+                var points = on.getAttribute(attribute);
+                if (points == null) return;
+                points.removeModifier(modifier.id());
+                points.addTransientModifier(modifier);
+            });
+        }
+    }
+
+    static void pointsAgain(LivingEntity living) {
+        ArmorPoints.again(new Worn(living));
+        agentArmor(living);
+    }
+
+    private static void followSetting(net.minecraft.server.MinecraftServer server) {
+        if (!POINTS.changed(vanilla0On())) return;
+        for (var level : server.getAllLevels()) for (var e : level.getAllEntities()) if (e instanceof LivingEntity living) pointsAgain(living);
+    }
+
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ItemAttributeModifierEvent.class, BalanceKit::attributes);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, BalanceKit::fbiJoins);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> followSetting(e.getServer()));
         NeoForge.EVENT_BUS.addListener(EntityTickEvent.Post.class, e -> {
             if (e.getEntity() instanceof LivingEntity living && !living.level().isClientSide() && !HEALS.isEmpty()) tickHeal(living);
         });
@@ -193,6 +237,7 @@ public final class BalanceKit extends BalanceKitBase {
             synchronized (BalanceKit.class) {
                 HEALS.clear();
             }
+            POINTS.forget();
             if (acup.gunfeel.compat.Feature.BALANCE.on()) EuphImmunity.clear();
         });
     }

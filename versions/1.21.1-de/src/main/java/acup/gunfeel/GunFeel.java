@@ -112,6 +112,8 @@ public final class GunFeel {
             acup.gunfeel.compat.CompatClient.leave();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.level != null) FlightTicks.CLIENT.tick(mc.isPaused(), mc.level.tickRateManager().runsNormally());
             if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.tick();
             WalkSprint.tick();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clientTick();
