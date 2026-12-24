@@ -388,6 +388,8 @@ dependencies {
     jarJar(implementation("org.tukaani:xz:1.10")!!)
     // JSpecify's @Nullable (core): 26.2 brings it with Minecraft, 1.21.1 does not
     compileOnly("org.jspecify:jspecify:1.0.0")
+    // the tests may name DE's classes (UnitNormalsTest draws through its collector); they run with it by runtimeOnly above
+    testCompileOnly(ntm)
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     // the tests read the built classes (ClientClasses, ServerReachTest)
