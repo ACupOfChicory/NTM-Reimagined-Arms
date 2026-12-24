@@ -573,6 +573,12 @@ public class BalanceFinalBase {
         return round != null && round.kind() == TurretRule.Kind.FLAME ? round.id() : null;
     }
 
+    /** the pair whose burning a flamer's bullet leaves on what it hits: a hand flamer's, the Fritz's round, or null */
+    static String flamePairOf(Object projectile) {
+        String pair = pairOf(projectile);
+        return pair != null ? pair : turretFlameOf(projectile);
+    }
+
     /** the pair the puddles of a turret's flame are of: the hand flamer's of its fuel, or null */
     static String turretPuddleOf(Object projectile) {
         String id = turretFlameOf(projectile);
@@ -930,7 +936,7 @@ public class BalanceFinalBase {
      * the fuel's life) and the life, ticks; null when not the scheme's
      */
     static double[] flamerBurn(Body target, Object projectile, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
-        return flamerBurnOf(target, pairOf(projectile), reads, enabled, now);
+        return flamerBurnOf(target, flamePairOf(projectile), reads, enabled, now);
     }
 
     /** the same for the pair {@code id} of its bullet */

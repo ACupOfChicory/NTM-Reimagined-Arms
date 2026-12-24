@@ -116,6 +116,13 @@ class TurretTableTest {
         return out[0];
     }
 
+    /** what one of the turret's bullets leaves burning on {@code body}: {HP a tick, life ticks}, or null */
+    private static double[] burn(Gun g, Body body, String set) {
+        Shot shot = new Shot(g.raw());
+        BalanceFinalBase.turretFired(shot, g.round().pair().gun(), g.round().pair().ammo(), shots(set));
+        return BalanceFinalBase.flamerBurn(body, shot, shots(set), BalanceFinalBase::on, NOW);
+    }
+
     /** the seconds the turret takes to kill the player in {@code set}, its hits' share counted, and the first hit's HP */
     private static double[] kill(Gun g, String set) {
         double need = 20 + BalanceFinalBase.state().sets().getOrDefault(set, BalanceFinalRule.MODEL_SETS.get("none")).pool();
@@ -134,7 +141,8 @@ class TurretTableTest {
                 done += hit[0] * g.p();
                 if (shots++ == 0) first = hit[0];
                 if (flame) {
-                    double[] burn = BalanceFinalBase.flamerBurnOf(PLAYER, g.round().id(), shots(set), BalanceFinalBase::on, NOW);
+                    // by the turret's bullet, as the game asks (FlamerHits.impact)
+                    double[] burn = burn(g, PLAYER, set);
                     FlamerScheme.hit(PLAYER, g.round().id(), -1, burn[0], (int) burn[1], t);
                 }
                 next += g.delay() + (g.mag() > 0 && shots % g.mag() == 0 ? g.reload() : 0);
@@ -194,7 +202,7 @@ class TurretTableTest {
                 assertEquals(before, shoot(g, MOB, set, 1F)[0], 1e-6F, e.getKey() + " on a mob, " + set);
             }
         }
-        assertNull(BalanceFinalBase.flamerBurnOf(MOB, TurretRule.FRITZ + ".flame_diesel", shots("hev"), BalanceFinalBase::on, NOW));
+        assertNull(burn(GUNS.get("Fritz|дизель"), MOB, "hev"));
     }
 
     @Test

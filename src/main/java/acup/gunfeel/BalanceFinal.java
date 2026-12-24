@@ -147,8 +147,7 @@ public final class BalanceFinal extends BalanceFinalBase {
 
     /** the pair whose burning a flamer's bullet leaves on what it hits: a hand flamer's, the Fritz's */
     public static String flamerPairOf(Entity bullet) {
-        String pair = BalanceFinalBase.pairOf(bullet);
-        return pair != null ? pair : turretFlameOf(bullet);
+        return flamePairOf(bullet);
     }
 
     /** the pair a flamer's bullet's puddles and lumps are of: the Fritz's fuel burns as the hand flamer's does */
