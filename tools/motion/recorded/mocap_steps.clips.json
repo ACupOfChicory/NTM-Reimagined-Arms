@@ -1,0 +1,511 @@
+{
+ "clips": {
+  "run_back_c10": {
+   "source": "Female1_C10_RunBackwardsStopRunForward.bvh 50-89",
+   "license": "CC BY 3.0",
+   "credit": "Open Motion Project, Advanced Computing Center for the Arts and Design (ACCAD), The Ohio State University",
+   "way": "back",
+   "speed_m_s": 3.827,
+   "drop_px": 0.45,
+   "stride": 1.5,
+   "cycle_s": 0.65,
+   "stands": {
+    "right": {
+     "frames": 11,
+     "along_px": [
+      -4.85,
+      5.35
+     ]
+    },
+    "left": {
+     "frames": 11,
+     "along_px": [
+      -4.85,
+      5.35
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": 0.3,
+   "own_pace": {
+    "steps_s": 3.08,
+    "slide_mm": 6.4,
+    "slide_max_mm": 11.4,
+    "jerk_max": 3.7,
+    "into_floor_px": 0.16,
+    "down": [
+     0.23,
+     0.22
+    ]
+   }
+  },
+  "run_back_c08": {
+   "source": "Female1_C08_RunBackwardsToStand.bvh 39-76",
+   "license": "CC BY 3.0",
+   "credit": "Open Motion Project, Advanced Computing Center for the Arts and Design (ACCAD), The Ohio State University",
+   "way": "back",
+   "speed_m_s": 3.739,
+   "drop_px": 0.45,
+   "stride": 1.5,
+   "cycle_s": 0.6167,
+   "stands": {
+    "right": {
+     "frames": 11,
+     "along_px": [
+      -4.74,
+      5.24
+     ]
+    },
+    "left": {
+     "frames": 11,
+     "along_px": [
+      -4.74,
+      5.24
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": 0.09,
+   "own_pace": {
+    "steps_s": 3.24,
+    "slide_mm": 6.0,
+    "slide_max_mm": 15.1,
+    "jerk_max": 3.7,
+    "into_floor_px": 0.16,
+    "down": [
+     0.22,
+     0.23
+    ]
+   }
+  },
+  "run_back_c06": {
+   "source": "Female1_C06_StandToRunBackwards.bvh 386-426",
+   "license": "CC BY 3.0",
+   "credit": "Open Motion Project, Advanced Computing Center for the Arts and Design (ACCAD), The Ohio State University",
+   "way": "back",
+   "speed_m_s": 3.326,
+   "drop_px": 0.45,
+   "stride": 1.5,
+   "cycle_s": 0.6667,
+   "stands": {
+    "right": {
+     "frames": 13,
+     "along_px": [
+      -5.07,
+      5.57
+     ]
+    },
+    "left": {
+     "frames": 12,
+     "along_px": [
+      -4.63,
+      5.13
+     ]
+    }
+   },
+   "track_wider_px": 0.2,
+   "shins_apart_px": 0.09,
+   "own_pace": {
+    "steps_s": 3.0,
+    "slide_mm": 9.3,
+    "slide_max_mm": 11.6,
+    "jerk_max": 3.3,
+    "into_floor_px": 0.15,
+    "down": [
+     0.28,
+     0.23
+    ]
+   }
+  },
+  "run_left_rushed": {
+   "source": "Rushed_SR.bvh 1397-1433",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "left",
+   "speed_m_s": 2.741,
+   "drop_px": 0.45,
+   "stride": 1.8,
+   "cycle_s": 0.6,
+   "stands": {
+    "right": {
+     "frames": 8,
+     "along_px": [
+      -5.12,
+      0.0
+     ]
+    },
+    "left": {
+     "frames": 8,
+     "along_px": [
+      0.0,
+      5.12
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": -0.2,
+   "own_pace": {
+    "steps_s": 3.33,
+    "slide_mm": 20.3,
+    "slide_max_mm": 21.7,
+    "jerk_max": 2.1,
+    "into_floor_px": 0.07,
+    "down": [
+     0.17,
+     0.17
+    ]
+   }
+  },
+  "run_right_rushed": {
+   "source": "Rushed_SR.bvh 1397-1433, mirrored",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "right",
+   "speed_m_s": 2.741,
+   "drop_px": 0.45,
+   "stride": 1.8,
+   "cycle_s": 0.6,
+   "stands": {
+    "right": {
+     "frames": 8,
+     "along_px": [
+      0.0,
+      5.12
+     ]
+    },
+    "left": {
+     "frames": 8,
+     "along_px": [
+      -5.12,
+      0.0
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": -0.2,
+   "own_pace": {
+    "steps_s": 3.33,
+    "slide_mm": 20.6,
+    "slide_max_mm": 22.2,
+    "jerk_max": 2.0,
+    "into_floor_px": 0.07,
+    "down": [
+     0.17,
+     0.17
+    ]
+   }
+  },
+  "run_left_rushed_b": {
+   "source": "Rushed_SR.bvh 1546-1582, mirrored",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "left",
+   "speed_m_s": 2.658,
+   "drop_px": 0.45,
+   "stride": 1.8,
+   "cycle_s": 0.6,
+   "stands": {
+    "right": {
+     "frames": 9,
+     "along_px": [
+      -5.67,
+      0.0
+     ]
+    },
+    "left": {
+     "frames": 8,
+     "along_px": [
+      0.0,
+      4.96
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": -0.2,
+   "own_pace": {
+    "steps_s": 3.33,
+    "slide_mm": 19.3,
+    "slide_max_mm": 20.8,
+    "jerk_max": 1.8,
+    "into_floor_px": 0.08,
+    "down": [
+     0.2,
+     0.17
+    ]
+   }
+  },
+  "run_right_rushed_b": {
+   "source": "Rushed_SR.bvh 1546-1582",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "right",
+   "speed_m_s": 2.658,
+   "drop_px": 0.45,
+   "stride": 1.8,
+   "cycle_s": 0.6,
+   "stands": {
+    "right": {
+     "frames": 8,
+     "along_px": [
+      0.0,
+      4.96
+     ]
+    },
+    "left": {
+     "frames": 9,
+     "along_px": [
+      -5.67,
+      0.0
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": -0.2,
+   "own_pace": {
+    "steps_s": 3.33,
+    "slide_mm": 19.5,
+    "slide_max_mm": 20.9,
+    "jerk_max": 1.8,
+    "into_floor_px": 0.08,
+    "down": [
+     0.17,
+     0.2
+    ]
+   }
+  },
+  "crouch_ahead_fr": {
+   "source": "Crouched_FR.bvh 525-568",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "ahead",
+   "speed_m_s": 2.651,
+   "drop_px": 2.8,
+   "stride": 1.8,
+   "cycle_s": 0.7167,
+   "stands": {
+    "right": {
+     "frames": 20,
+     "along_px": [
+      -6.82,
+      6.62
+     ]
+    },
+    "left": {
+     "frames": 20,
+     "along_px": [
+      -6.82,
+      6.62
+     ]
+    }
+   },
+   "track_wider_px": 0.7,
+   "shins_apart_px": 0.09,
+   "own_pace": {
+    "steps_s": 2.79,
+    "slide_mm": 16.7,
+    "slide_max_mm": 17.7,
+    "jerk_max": 2.9,
+    "into_floor_px": 0.12,
+    "down": [
+     0.38,
+     0.38
+    ]
+   }
+  },
+  "crouch_back_br": {
+   "source": "Crouched_BR.bvh 537-579",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "back",
+   "speed_m_s": 1.778,
+   "drop_px": 2.8,
+   "stride": 1.8,
+   "cycle_s": 0.7,
+   "stands": {
+    "right": {
+     "frames": 22,
+     "along_px": [
+      -4.88,
+      5.08
+     ]
+    },
+    "left": {
+     "frames": 21,
+     "along_px": [
+      -4.64,
+      4.84
+     ]
+    }
+   },
+   "track_wider_px": 0.7,
+   "shins_apart_px": 0.09,
+   "own_pace": {
+    "steps_s": 2.86,
+    "slide_mm": 15.0,
+    "slide_max_mm": 15.7,
+    "jerk_max": 1.6,
+    "into_floor_px": 0.05,
+    "down": [
+     0.47,
+     0.45
+    ]
+   }
+  },
+  "crouch_left_sr": {
+   "source": "Crouched_SR.bvh 2078-2119, mirrored",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "left",
+   "speed_m_s": 1.95,
+   "drop_px": 2.8,
+   "stride": 1.8,
+   "cycle_s": 0.6833,
+   "stands": {
+    "right": {
+     "frames": 18,
+     "along_px": [
+      -8.84,
+      0.0
+     ]
+    },
+    "left": {
+     "frames": 18,
+     "along_px": [
+      0.0,
+      8.84
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": -0.2,
+   "own_pace": {
+    "steps_s": 2.93,
+    "slide_mm": 18.9,
+    "slide_max_mm": 19.8,
+    "jerk_max": 2.3,
+    "into_floor_px": 0.07,
+    "down": [
+     0.39,
+     0.39
+    ]
+   }
+  },
+  "crouch_right_sr": {
+   "source": "Crouched_SR.bvh 2078-2119",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "right",
+   "speed_m_s": 1.95,
+   "drop_px": 2.8,
+   "stride": 1.8,
+   "cycle_s": 0.6833,
+   "stands": {
+    "right": {
+     "frames": 18,
+     "along_px": [
+      0.0,
+      8.84
+     ]
+    },
+    "left": {
+     "frames": 18,
+     "along_px": [
+      -8.84,
+      0.0
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": -0.2,
+   "own_pace": {
+    "steps_s": 2.93,
+    "slide_mm": 18.1,
+    "slide_max_mm": 20.0,
+    "jerk_max": 2.3,
+    "into_floor_px": 0.07,
+    "down": [
+     0.39,
+     0.39
+    ]
+   }
+  },
+  "check_left_swat": {
+   "source": "Swat_SR.bvh 2253-2294",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "left",
+   "speed_m_s": 0.969,
+   "drop_px": 0.45,
+   "stride": 1.0,
+   "cycle_s": 0.6833,
+   "stands": {
+    "right": {
+     "frames": 22,
+     "along_px": [
+      -5.42,
+      0.0
+     ]
+    },
+    "left": {
+     "frames": 21,
+     "along_px": [
+      0.0,
+      5.17
+     ]
+    }
+   },
+   "track_wider_px": 0.0,
+   "shins_apart_px": -0.11,
+   "own_pace": {
+    "steps_s": 2.93,
+    "slide_mm": 22.5,
+    "slide_max_mm": 23.0,
+    "jerk_max": 2.0,
+    "into_floor_px": 0.02,
+    "down": [
+     0.48,
+     0.46
+    ]
+   }
+  },
+  "check_back_swat": {
+   "source": "Swat_BR.bvh 3396-3437",
+   "license": "CC BY 4.0",
+   "credit": "The 100STYLE Dataset - Ian Mason, https://zenodo.org/records/8127870",
+   "way": "back",
+   "speed_m_s": 0.993,
+   "drop_px": 0.45,
+   "stride": 1.0,
+   "cycle_s": 0.6833,
+   "stands": {
+    "right": {
+     "frames": 22,
+     "along_px": [
+      -2.53,
+      3.03
+     ]
+    },
+    "left": {
+     "frames": 20,
+     "along_px": [
+      -2.27,
+      2.77
+     ]
+    }
+   },
+   "track_wider_px": 0.5,
+   "shins_apart_px": 0.11,
+   "own_pace": {
+    "steps_s": 2.93,
+    "slide_mm": 18.6,
+    "slide_max_mm": 20.0,
+    "jerk_max": 2.1,
+    "into_floor_px": 0.02,
+    "down": [
+     0.49,
+     0.44
+    ]
+   }
+  }
+ }
+}
