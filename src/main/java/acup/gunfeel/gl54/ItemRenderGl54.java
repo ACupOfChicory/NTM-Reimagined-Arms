@@ -84,7 +84,11 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
         pose.scale(0.5F, 0.5F, 0.5F);
         HbmAnimations.applyRelevantTransformation(pose, "Gun");
         acup.gunfeel.Wiring.checks().gl54Drawn(pose, mesh, names);
+        GunAnimation playing = HbmAnimations.getRelevantAnim(0) == null ? null : HbmAnimations.getGunAnimation(0);
+        boolean magazine = Gl54Reload.magazineShown(GrenadeMagazine.gun(stack).inserted(), playing == GunAnimation.RELOAD,
+                playing == GunAnimation.RELOAD_END || playing == GunAnimation.JAMMED);
         for (int i = 0; i < names.length; i++) {
+            if (!magazine && names[i].equals(MAGAZINE)) continue;
             pose.pushPose();
             HbmAnimations.applyRelevantTransformation(pose, names[i]);
             submitPart(collector, pose, body, mesh, i, light);
@@ -143,6 +147,7 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
     public void restBody(ItemStack stack, RestBody body) {
         float offset = 0.8F;
         Matrix4f m = restSetup(0.875F, hipX * offset, hipY * offset, hipZ * offset).scale(0.5F);
-        for (int i = 0; i < names.length; i++) body.part(m, mesh, i, TEXTURE);
+        boolean magazine = Gl54Reload.magazineShown(GrenadeMagazine.gun(stack).inserted(), false, false);
+        for (int i = 0; i < names.length; i++) if (magazine || !names[i].equals(MAGAZINE)) body.part(m, mesh, i, TEXTURE);
     }
 }

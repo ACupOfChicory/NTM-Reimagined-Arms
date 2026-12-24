@@ -112,6 +112,11 @@ public final class Gl54Reload {
         return wasEmpty ? END_EMPTY : END;
     }
 
+    /** Is a magazine seen: the one in the gun, and all through a reload the one in the hand (the gun's data has it only at the swap). */
+    public static boolean magazineShown(boolean inserted, boolean begin, boolean end) {
+        return inserted || begin || end;
+    }
+
     /** The key of the grenade seen at the open top of the magazine out of the gun, null = none: the old one's first left, then the new one's. */
     public static String grenadeShown(boolean begin, float millis, GunMag gun, List<String> next) {
         if (!begin || millis < GRAB || millis >= HOME) return null;

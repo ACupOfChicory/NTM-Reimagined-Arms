@@ -68,6 +68,14 @@ class Gl54ReloadTest {
     }
 
     @Test
+    void theMagazineIsSeenWhenThereIsOne() {
+        assertFalse(Gl54Reload.magazineShown(false, false, false), "a new gun has none");
+        assertTrue(Gl54Reload.magazineShown(true, false, false));
+        assertTrue(Gl54Reload.magazineShown(false, true, false), "the hand brings the first");
+        assertTrue(Gl54Reload.magazineShown(false, false, true), "the gun's data may come a moment after the swap");
+    }
+
+    @Test
     void theGrenadeOnTopIsTheOldMagazinesThenTheNewOnes() {
         GunMag left = new GunMag(List.of("ap", "he"), "he", List.of(), true, false);
         GunMag spent = new GunMag(List.of(), "", List.of(), true, false);
