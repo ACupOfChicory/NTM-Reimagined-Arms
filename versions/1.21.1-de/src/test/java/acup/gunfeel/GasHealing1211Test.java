@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Test;
 
 // What a mustard dose does to the healing on 1.21.1: the hunger bar's and a peaceful world's (in the player's aiStep here)
 // are shut, the regeneration effect's held back, each where the game does it (mixinCheck holds the places against the
-// game), and nothing on the way every healing goes: a potion of healing, a stimpak and NTM's medicine work
+// game). On the way every healing goes only the hunger's is asked of: a potion of healing, a stimpak and NTM's medicine work
 class GasHealing1211Test {
     @Test
-    void onlyTheThreeAreAsked() throws Exception {
-        Map<String, String> where = Map.of("MixinGasFoodHeal", "net/minecraft/world/food/FoodData", "MixinGasPeacefulHeal", "net/minecraft/world/entity/player/Player",
+    void onlyTheseAreAsked() throws Exception {
+        Map<String, String> where = Map.of("MixinGasPeacefulHeal", "net/minecraft/world/entity/player/Player",
                 "MixinGasRegeneration", "net/minecraft/world/effect/RegenerationMobEffect");
         String config;
         try (var in = GasHealing1211Test.class.getResourceAsStream("/ntmgunfeel-de-alpha.mixins.json")) {
@@ -32,6 +32,11 @@ class GasHealing1211Test {
             assertEquals(effect, ours.contains("GasServer.regenerates(Lnet/minecraft/world/entity/LivingEntity;F)Z"), e.getKey());
             assertTrue(config.contains("\"mc." + e.getKey() + "\""), e.getKey() + " is in the config");
         }
+        for (String m : Set.of("MixinGasFoodHeal", "MixinGasHeal")) assertTrue(config.contains("\"mc." + m + "\""), m + " is in the config");
+        assertTrue(ClientClasses.calls("acup/gunfeel/mixin/mc/MixinGasFoodHeal").stream().anyMatch(c -> c.startsWith("GasServer.hungerOf(")), "whose hunger is counted");
+        Set<String> heal = ClientClasses.calls("acup/gunfeel/mixin/mc/MixinGasHeal");
+        assertTrue(heal.contains("GasServer.hungerShut(Lnet/minecraft/world/entity/LivingEntity;)Z"), heal::toString);
+        assertFalse(heal.stream().anyMatch(c -> c.startsWith("GasServer.noRegen(") || c.startsWith("GasServer.regenerates(")), heal::toString);
         Set<String> setup = ClientClasses.calls("acup/gunfeel/gas/GasSetup");
         assertTrue(setup.stream().anyMatch(c -> c.startsWith("GasServer.milk(")), "the listeners are read");
         assertFalse(setup.stream().anyMatch(c -> c.startsWith("GasServer.noRegen(") || c.startsWith("GasServer.regenerates(") || c.startsWith("LivingHealEvent.")), setup::toString);
