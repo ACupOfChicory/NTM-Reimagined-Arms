@@ -155,7 +155,8 @@ final class HonestStand {
         LINES.add("защита\tсвязь\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tотказов\tдоля отказов\tпочему"
                 + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна"
                 + "\tпринято\tпопаданий отправлено\tдошло до сервера\tпуль с ответом\tответ через, мс: половина\tдевять из десяти\tхудший\tсрок, мс"
-                + "\tпотеряно\tпотеряно почему\tклиент думал, мс: все\tопоздавшие\tпровод вверх, мс: все\tопоздавшие\tопоздавших при заминке клиента\tсервера\tбез заминки\tпотеряно, но сервер попал сам\tвсего попало\tдоля");
+                + "\tпотеряно\tпотеряно почему\tклиент думал, мс: все\tопоздавшие\tпровод вверх, мс: все\tопоздавшие\tопоздавших при заминке клиента\tсервера\tбез заминки\tпотеряно, но сервер попал сам\tвсего попало\tдоля"
+                + "\tпуля ждала за жизнь, тиков: половина\t99 %\t99,9 %\tхудшая\tдольше " + LIFE + "\tдоля\tиз них с отчётами в срок");
         SlowWire.put(mc.getConnection().getConnection().channel().pipeline(), WIRE);
         if (PLAN.isEmpty()) throw new IllegalStateException("no phase is " + ONLY);
         MinecraftServer server = mc.getSingleplayerServer();
@@ -307,6 +308,8 @@ final class HonestStand {
     /** bullets with no report in time and all, with the guard, then without; more with it by no more than this share */
     private static final long[] SILENT = new long[4];
     private static final double LATER = .01;
+    /** the design's limit of a bullet's waiting over its whole life, ticks */
+    private static final int LIFE = 30;
 
     private static boolean wet;
 
@@ -424,6 +427,7 @@ final class HonestStand {
         ClientHitsBase.STAND_LOG.clear();
         ClientHitsBase.WHY.clear();
         ClientHitsBase.STAND_LEFT.clear();
+        ClientHitsBase.STAND_WAITED.clear();
         ClientHitsBase.STAND_SELF.clear();
         frameHitches.clear();
         tickHitches.clear();
@@ -467,7 +471,7 @@ final class HonestStand {
                 f.lie == null ? f.scene.name : "обман: " + f.lie.name, FIRED.size(),
                 client.size(), server.size(), both.size(), same, no, off, new TreeMap<>(ClientHitsBase.WHY), silent, mute, ClientHitsBase.late - late,
                 ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay,
-                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server);
+                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server) + waits();
         LINES.add(row);
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
         if (!kept && ++tried < TRIES) {
@@ -538,6 +542,16 @@ final class HonestStand {
         }
         return "\t" + all + "\t" + why + "\t" + half(thought) + "\t" + half(lateThought) + "\t" + half(up) + "\t" + half(lateUp) + "\t" + atClient + "\t" + atServer + "\t" + neither + "\t" + landed
                 + "\t" + (client.size() - all + self) + "\t" + String.format(Locale.ROOT, "%.4f", share(client.size() - all + self, client.size()));
+    }
+
+    // the ticks a bullet waited in all: what a limit on them would cost an honest client
+    private static String waits() {
+        int[] all = FIRED.stream().mapToInt(id -> ClientHitsBase.STAND_WAITED.getOrDefault(id, 0)).sorted().toArray();
+        if (all.length == 0) return "\t-\t-\t-\t-\t0\t0\t0";
+        long over = java.util.Arrays.stream(all).filter(w -> w > LIFE).count();
+        long inTime = FIRED.stream().filter(id -> ClientHitsBase.STAND_WAITED.getOrDefault(id, 0) > LIFE && !"silent".equals(ClientHitsBase.STAND_LEFT.get(id))).count();
+        return String.format(Locale.ROOT, "\t%d\t%d\t%d\t%d\t%d\t%.5f\t%d", all[all.length / 2], all[(int) (all.length * .99)], all[(int) (all.length * .999)], all[all.length - 1],
+                over, share(over, all.length), inTime);
     }
 
     private static boolean stood(List<long[]> hitches, long from, long to) {

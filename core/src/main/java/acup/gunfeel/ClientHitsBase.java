@@ -139,6 +139,8 @@ public final class ClientHitsBase {
     public static volatile boolean standLog;
     /** the stand: the bullets whose way the server took from the client, and why: a check's name, or "silent" */
     public static final Map<Integer, String> STAND_LEFT = new ConcurrentHashMap<>();
+    /** the stand's: ticks each bullet has waited over its whole life, by its id */
+    public static final Map<Integer, Integer> STAND_WAITED = Collections.synchronizedMap(new HashMap<>());
     /** the stand: the hits such a bullet had after, found by the server alone, {bullet, mob} */
     public static final List<int[]> STAND_SELF = Collections.synchronizedList(new ArrayList<>());
     private static String lastWhy = "";
@@ -237,6 +239,7 @@ public final class ClientHitsBase {
         if (s.waited < g.patience(s.shooter)) {
             s.waited++;
             held++;
+            if (standLog) STAND_WAITED.merge(g.bulletId(b), 1, Integer::sum);
             return true;
         }
         // no report by then: this tick and the rest of its way by the server's poses
