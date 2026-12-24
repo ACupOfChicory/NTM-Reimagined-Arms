@@ -343,6 +343,7 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
         var names = new ArrayList<String>();
         for (int i = 0; i < groups(frameModel); i++) names.add(groupName(frameModel, i));
         for (int k = 0; k < otherParts; k++) if (!names.contains(otherName(k))) names.add(otherName(k));
+        names.add(REST);
         return names;
     }
 
@@ -358,7 +359,10 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
 
     // The part's pose this frame, or null when it was not drawn: in the gun's aligned frame, a part of another model in
     // that model's own axes (how it is turned against the gun's model is not known). A part of a body drawn as one
-    // whole is where the whole is.
+    // whole is where the whole is. REST is not a part but the gun where it would be with no animation: a hand that has
+    // let go of a gun thrown up waits there, and does not fly after it.
+    static final String REST = "Rest";
+
     public final Matrix4f partPose(String name, int nth) {
         int id = partByName(frameModel, name);
         if (id < 0) {
@@ -368,7 +372,9 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
                 if (nth < 0 || n == nth) other = OTHER_POSE[k];
                 if (n++ == nth) break;
             }
-            return other == null ? null : new Matrix4f(other);
+            if (other != null) return new Matrix4f(other);
+            ArmPoses.GunRest rest = REST.equalsIgnoreCase(name) ? GUN_REST.get(geometry) : null;
+            return rest == null || !rest.valid ? null : new Matrix4f(AIMED).mul(rest.body);
         }
         int found = -1, n = 0;
         for (int k = 0; k < frameParts; k++) {

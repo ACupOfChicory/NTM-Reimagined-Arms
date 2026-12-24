@@ -220,7 +220,8 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004):
         if f['at'] is None:
             continue
         box, between = arm_box(f), set(f['on'].split('>'))
-        held = f['w'] > 0.999 and len(between) == 1 and '-' not in between
+        # Rest is a place in the air beside the gun, nothing to hold; "A>A" is the way past a point of A
+        held = f['w'] > 0.999 and '>' not in f['on'] and not between & {'-', 'Rest'}
         if held:
             touch.append((distance(f['at'], box), f['t']))
         if not meshes or f['w'] < 0.5:

@@ -153,13 +153,15 @@ final class ArmTimeline {
         return along(k, animMillis(), key -> pathPoint(key, cameraInv, restShoulder, hand == 0, poses));
     }
 
-    // the trace: the parts of the keys the hand is between, "A>B", "A" on one part, "-" = the grip
+    // the trace: the parts of the keys the hand is between, "A>B", "A" on one part, "-" = the grip; "A>A" to or from a
+    // key it only passes, where it is on its way and not on the part
     static String pathParts(int hand) {
         List<ArmRig.PathKey> k = forAnimation(pathKeys[hand]);
         if (k == null) return "-";
         int to = next(k, animMillis());
-        String a = part(k.get(Math.max(to - 1, 0))), b = part(k.get(Math.min(to, k.size() - 1)));
-        return a.equals(b) ? a : a + ">" + b;
+        ArmRig.PathKey from = k.get(Math.max(to - 1, 0)), next = k.get(Math.min(to, k.size() - 1));
+        String a = part(from), b = part(next);
+        return a.equals(b) && !from.via() && !next.via() ? a : a + ">" + b;
     }
 
     private static String part(ArmRig.PathKey key) {

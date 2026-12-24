@@ -879,7 +879,7 @@ class ArmsFrameSameTest {
         same(rocketAt, now.partPose("rocket", -1), "the last one");
         assertEquals(null, now.partPose("Rocket", 1), "there is one rocket");
         assertEquals(null, now.partPose("Launcher", 0), "not drawn");
-        assertEquals(List.of("Tube", "Rocket"), now.editorParts());
+        assertEquals(List.of("Tube", "Rocket", "Rest"), now.editorParts());
         // drawn no more in the next frame
         now.begin(now.item);
         now.part(bodyAt, body, -1);

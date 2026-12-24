@@ -107,6 +107,12 @@ class HandCheckTest(unittest.TestCase):
         beside = lambda t: np.add((3, 0, 0), carried(t))  # noqa: E731
         self.assertEqual({'off'}, self.check(trace(beside, beside, mag=carried))[0])
 
+    def test_a_hand_with_nothing_to_hold(self):
+        # on its way past a point of the box, and waiting in the air beside a gun thrown up: no touch asked for
+        far = lambda t: (4, -0.1, 0)  # noqa: E731
+        for part in 'Mag>Mag', 'Rest':
+            self.assertEqual(set(), self.check(trace(far, lambda t: (3, 0, 0), part=part))[0], part)
+
     def test_an_arm_through_the_gun(self):
         # over to the other side straight through the bar
         across = lambda t: (2 - 4 * t / 990, 0.5, 0)  # noqa: E731
