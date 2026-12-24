@@ -6,6 +6,11 @@
   no longer turns off the weapon balance and the soldiers' AI for no reason. It
   now keeps the same systems as single player with that NTM; what really does not
   fit still goes off, with a line in the log.
+- Fixed: a server's `ntm-gunfeel-bullets.txt` saved in an old Windows encoding
+  (Windows-1251, say) no longer keeps every setting of the server from its
+  players. A comment in it does no harm; a rule that cannot be read is left out
+  and its line named in the log. A settings file the server cannot read at all no
+  longer holds up the others, and is read again until it can be.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
