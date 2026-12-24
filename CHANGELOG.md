@@ -14,8 +14,8 @@
   the SPAS-12 and the Quad Rocket Launcher: the forearm comes steeply from below.
   On Folly, the Zebra Rifle and the SPAS-12 the left hand holds the same part nearer
   to you. The right one is not seen in a quick turn with the Quad Rocket Launcher
-  and the MK108, and is seen for less of the time as the Little Macintosh and the
-  Protège are drawn.
+  and the MK108 or as the Little Macintosh is drawn, and is seen for less of the
+  time as the Protège is drawn.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
