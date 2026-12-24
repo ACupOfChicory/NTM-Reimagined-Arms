@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 1.21.1: fire and smoke look as on 26.2: the light of fires is smooth over blocks
+  instead of in steps; fire inside smoke leaves no holes in it; tracers, bullet
+  holes, banners, shields and enchanted things show behind fire; smoke is right
+  behind rain and behind particles over glass, and so is the HUD in shock.
 - Fixed: 1.21.1: the foot of a wall by a fire no longer goes black in daylight.
 - Fixed: 1.21.1: the hands on a gun are as bright as on 26.2, not a third darker.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all
