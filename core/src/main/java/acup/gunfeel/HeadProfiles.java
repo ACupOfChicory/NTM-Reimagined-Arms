@@ -31,14 +31,25 @@ final class HeadProfiles {
         return loadBank("/ntmgunfeel-heads.json",Path.of("config/ntmgunfeel-heads.json"),true);
     }
     static Map<String,Profile> loadBank(String resource,Path override,boolean required) {
+        return loadBank(HeadProfiles.class::getResourceAsStream,resource,override,required);
+    }
+    // The shared bank is labelled on 26.2's models. A version that draws some mobs otherwise keeps its own labels for
+    // them beside it in its resources (ntmgunfeel-heads-version.json): read after the shared bank, a type there
+    // replaces the shared one's whole. 26.2 has no such file.
+    static String versionBank(String resource) { return resource.substring(0,resource.length()-".json".length())+"-version.json"; }
+    static Map<String,Profile> loadBank(java.util.function.Function<String,InputStream> resources,String resource,Path override,boolean required) {
         var out=new HashMap<String,Profile>();
-        try(var stream=HeadProfiles.class.getResourceAsStream(resource)) {
-            if(stream==null && required) throw new IOException("Нет ресурса разметки "+resource);
-            if(stream!=null) read(new InputStreamReader(stream,StandardCharsets.UTF_8),out);
-        } catch(Exception e) { throw new IllegalStateException("Не удалось загрузить ручную разметку "+resource,e); }
+        read(resources,resource,required,out);
+        read(resources,versionBank(resource),false,out);
         if(Files.isRegularFile(override)) try(var reader=Files.newBufferedReader(override)) { read(reader,out); }
         catch(Exception e) { ModLog.LOGGER.error("Не удалось прочитать локальную разметку {}; встроенная сохранена",override,e); }
         return Map.copyOf(out);
+    }
+    private static void read(java.util.function.Function<String,InputStream> resources,String resource,boolean required,Map<String,Profile> out) {
+        try(var stream=resources.apply(resource)) {
+            if(stream==null && required) throw new IOException("Нет ресурса разметки "+resource);
+            if(stream!=null) read(new InputStreamReader(stream,StandardCharsets.UTF_8),out);
+        } catch(Exception e) { throw new IllegalStateException("Не удалось загрузить ручную разметку "+resource,e); }
     }
     private static void read(Reader reader,Map<String,Profile> destination) {
         var root=new JsonParser().parse(reader).getAsJsonObject();
