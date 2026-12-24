@@ -96,7 +96,9 @@ final class HonestStand {
         /** the point its bullet did go through, and another mob, 7 blocks aside, as the one hit there */
         TARGET("чужая цель"),
         /** that other mob hit in its middle, where the bullet never was */
-        ASIDE("мимо пути");
+        ASIDE("мимо пути"),
+        /** the true hit, and two more mobs by the same bullet, which stops in the first */
+        MANY("одной пулей трое");
 
         final String name;
 
@@ -111,15 +113,9 @@ final class HonestStand {
     private static final List<Phase> PLAN = new ArrayList<>();
     static {
         for (Net n : NETS) for (Scene s : Scene.values())
-            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL) PLAN.add(new Phase(n, s, true, null));
-        // as it was without the guard, to tell what is not its doing
-        for (Scene s : Scene.values()) PLAN.add(new Phase(USUAL, s, false, null));
-        for (Scene s : Scene.values()) if (s.ordinal() <= Scene.CRAWL.ordinal()) PLAN.add(new Phase(NETS[NETS.length - 1], s, false, null));
-        for (Lie l : Lie.values()) {
-            PLAN.add(new Phase(FAST, Scene.ACROSS, true, l));
-            PLAN.add(new Phase(USUAL, Scene.ACROSS, true, l));
-            PLAN.add(new Phase(USUAL, Scene.ACROSS, false, l));
-        }
+            // the same without the guard right after, to tell what is not its doing
+            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL) for (boolean guard : new boolean[] { true, false }) PLAN.add(new Phase(n, s, guard, null));
+        for (Lie l : Lie.values()) for (Net n : new Net[] { FAST, USUAL }) for (boolean guard : new boolean[] { true, false }) PLAN.add(new Phase(n, Scene.ACROSS, guard, l));
         if (!ONLY.isEmpty()) {
             var only = java.util.regex.Pattern.compile(ONLY);
             PLAN.removeIf(f -> !only.matcher((f.guard ? "есть" : "нет") + "|" + f.net.name + "|" + f.scene.name + "|" + (f.lie == null ? "" : f.lie.name)).find());
@@ -159,7 +155,7 @@ final class HonestStand {
         LINES.add("защита\tсвязь\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tотказов\tдоля отказов\tпочему"
                 + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна"
                 + "\tпринято\tпопаданий отправлено\tдошло до сервера\tпуль с ответом\tответ через, мс: половина\tдевять из десяти\tхудший\tсрок, мс"
-                + "\tпотеряно\tпотеряно почему\tклиент думал, мс: все\tопоздавшие\tпровод вверх, мс: все\tопоздавшие\tопоздавших при заминке клиента\tсервера\tбез заминки");
+                + "\tпотеряно\tпотеряно почему\tклиент думал, мс: все\tопоздавшие\tпровод вверх, мс: все\tопоздавшие\tопоздавших при заминке клиента\tсервера\tбез заминки\tпотеряно, но сервер попал сам\tвсего попало\tдоля");
         SlowWire.put(mc.getConnection().getConnection().channel().pipeline(), WIRE);
         if (PLAN.isEmpty()) throw new IllegalStateException("no phase is " + ONLY);
         MinecraftServer server = mc.getSingleplayerServer();
@@ -393,13 +389,20 @@ final class HonestStand {
     }
 
     // the one five places along in the same row is said to be hit
-    private static HitReport.Claim lied(Lie lie, HitReport.Claim c) {
+    private static List<HitReport.Claim> lied(Lie lie, HitReport.Claim c) {
         for (int i = 0; i < CROWD; i++) if (crowd.get(i).getId() == c.entity()) {
-            Mob other = crowd.get(i / 10 * 10 + (i + 5) % 10);
-            Vec3 middle = other.getBoundingBox().getCenter();
-            return new HitReport.Claim(other.getId(), c.age(), lie == Lie.TARGET ? c.point() : new Vec3d(middle.x, middle.y, middle.z), c.zone());
+            if (lie == Lie.MANY) return List.of(c, middle(i, 1, c), middle(i, 2, c));
+            HitReport.Claim other = middle(i, 5, c);
+            return List.of(lie == Lie.TARGET ? new HitReport.Claim(other.entity(), c.age(), c.point(), c.zone()) : other);
         }
-        return c;
+        return List.of(c);
+    }
+
+    // the one so many places along in the row, hit in its middle
+    private static HitReport.Claim middle(int i, int along, HitReport.Claim c) {
+        Mob other = crowd.get(i / 10 * 10 + (i + along) % 10);
+        Vec3 middle = other.getBoundingBox().getCenter();
+        return new HitReport.Claim(other.getId(), c.age(), new Vec3d(middle.x, middle.y, middle.z), c.zone());
     }
 
     private static BotStandHits.Round round(BulletConfig c) {
@@ -411,6 +414,7 @@ final class HonestStand {
         ClientHitsBase.STAND_LOG.clear();
         ClientHitsBase.WHY.clear();
         ClientHitsBase.STAND_LEFT.clear();
+        ClientHitsBase.STAND_SELF.clear();
         frameHitches.clear();
         tickHitches.clear();
         PoseCheck.WHY.clear();
@@ -477,11 +481,20 @@ final class HonestStand {
     // of these: the server's bullet was done before (what its mobs wore, only the server knows). And the late reports'
     // time, the client's and the wire's, against all the reports', and whether the game stood still meanwhile
     private static String lost(Set<List<Integer>> client, Set<List<Integer>> server) {
-        Map<String, Integer> why = new TreeMap<>();
-        int all = 0;
+        Map<String, Integer> why = new TreeMap<>(), landed = new TreeMap<>();
+        Set<List<Integer>> alone = new HashSet<>();
+        synchronized (ClientHitsBase.STAND_SELF) {
+            for (int[] h : ClientHitsBase.STAND_SELF) alone.add(List.of(h[0], h[1]));
+        }
+        int all = 0, self = 0;
         for (var h : client) if (!server.contains(h)) {
             all++;
-            why.merge(ClientHitsBase.STAND_LEFT.getOrDefault(h.get(0), "пуля кончилась"), 1, Integer::sum);
+            String reason = ClientHitsBase.STAND_LEFT.getOrDefault(h.get(0), "пуля кончилась");
+            why.merge(reason, 1, Integer::sum);
+            if (alone.contains(List.of(h.get(0), h.get(1)))) {
+                self++;
+                landed.merge(reason, 1, Integer::sum);
+            }
         }
         List<Long> thought = new ArrayList<>(), up = new ArrayList<>(), lateThought = new ArrayList<>(), lateUp = new ArrayList<>();
         int atClient = 0, atServer = 0, neither = 0;
@@ -506,7 +519,8 @@ final class HonestStand {
             if (s) atServer++;
             if (!c && !s) neither++;
         }
-        return "\t" + all + "\t" + why + "\t" + half(thought) + "\t" + half(lateThought) + "\t" + half(up) + "\t" + half(lateUp) + "\t" + atClient + "\t" + atServer + "\t" + neither;
+        return "\t" + all + "\t" + why + "\t" + half(thought) + "\t" + half(lateThought) + "\t" + half(up) + "\t" + half(lateUp) + "\t" + atClient + "\t" + atServer + "\t" + neither + "\t" + landed
+                + "\t" + (client.size() - all + self) + "\t" + String.format(Locale.ROOT, "%.4f", share(client.size() - all + self, client.size()));
     }
 
     private static boolean stood(List<long[]> hitches, long from, long to) {

@@ -139,6 +139,8 @@ public final class ClientHitsBase {
     public static volatile boolean standLog;
     /** the stand: the bullets whose way the server took from the client, and why: a check's name, or "silent" */
     public static final Map<Integer, String> STAND_LEFT = new ConcurrentHashMap<>();
+    /** the stand: the hits such a bullet had after, found by the server alone, {bullet, mob} */
+    public static final List<int[]> STAND_SELF = Collections.synchronizedList(new ArrayList<>());
     private static String lastWhy = "";
 
     /** the stand: why hits were refused */
@@ -326,6 +328,7 @@ public final class ClientHitsBase {
         }
         if (standLog && s.client) s.standHit = Math.min(s.standHit, (s.current != null ? s.current.point() : g.entityPosition(target)).distanceTo(g.position(b)));
         if (standLog && s.client) STAND_LOG.add(new int[] { g.bulletId(b), id, s.current == null ? -1 : s.current.zone() });
+        if (standLog && !s.client) STAND_SELF.add(new int[] { g.bulletId(b), id });
         s.used.add(id);
     }
 

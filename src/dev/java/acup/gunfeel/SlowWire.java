@@ -24,7 +24,7 @@ final class SlowWire extends ChannelDuplexHandler {
     volatile int poses;
 
     /** what the client makes of each hit it reports: false ones; null: nothing */
-    volatile java.util.function.UnaryOperator<HitReport.Claim> lie;
+    volatile java.util.function.Function<HitReport.Claim, java.util.List<HitReport.Claim>> lie;
     /** the hit reports counted: of bullets from this id on */
     volatile int from = Integer.MAX_VALUE;
     /** hits sent, hits that got to the server */
@@ -67,7 +67,7 @@ final class SlowWire extends ChannelDuplexHandler {
         }
         var l = lie;
         return l == null ? packet : new ServerboundCustomPayloadPacket(new HitReportPayload(r.entries().stream()
-                .map(e -> new HitReport.Entry(e.bullet(), e.tested(), e.claims().stream().map(l).toList())).toList()));
+                .map(e -> new HitReport.Entry(e.bullet(), e.tested(), e.claims().stream().flatMap(c -> l.apply(c).stream()).toList())).toList()));
     }
 
     private void came(Object packet) {
