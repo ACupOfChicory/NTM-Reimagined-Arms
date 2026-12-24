@@ -48,6 +48,9 @@
 - The left hand on the Lever Action Rifle and Lincoln's Repeater goes down for the
   next round and comes back with it in one smooth move, no longer with a jerk
   halfway.
+- The left hand brings the Missile Launcher's new missile itself: it holds the
+  missile from below the screen on, slides it into the open tube and pushes it
+  home. The missile no longer flies in alone with the hand in a corner.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
