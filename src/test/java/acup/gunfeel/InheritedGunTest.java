@@ -10,6 +10,47 @@ import org.junit.jupiter.api.Test;
 class InheritedGunTest {
     static final String FLAMER = "hbm:gun_flamer", TOPAZ = "hbm:gun_flamer_topaz", DAYBREAKER = "hbm:gun_flamer_daybreaker";
 
+    // the skins of the 1.21.1 NTM: held, reloaded and kicking as the gun whose model they are
+    @Test
+    void skinsTakeTheirGunsSettings() {
+        for (var e : java.util.Map.of("hbm:gun_henry_counter", "hbm:gun_henry", "hbm:gun_minigun_hell", "hbm:gun_minigun",
+                "hbm:gun_missile_launcher_laser", "hbm:gun_missile_launcher").entrySet()) {
+            assertEquals(e.getValue(), Grips.inheritsFrom(e.getKey()));
+            assertNotNull(Grips.gunValue(e.getValue(), "kickPreset"));
+            for (String key : new String[] {"kickPreset", "armSlide", "armRollLeft", "armLeftPath", "armLeftCarryKeys", "hipZ"})
+                assertEquals(Grips.gunValue(e.getValue(), key), Grips.gunValue(e.getKey(), key), e.getKey() + "." + key);
+            assertArrayEquals(Grips.get(e.getValue()).leftAt(), Grips.get(e.getKey()).leftAt());
+            assertArrayEquals(Grips.get(e.getValue()).rightAt(), Grips.get(e.getKey()).rightAt());
+        }
+    }
+
+    // How they feel goes over, what they do does not: the balance knows a gun by its own name, so a skin without lines
+    // of its own keeps NTM's damage, whatever the table gives the gun it is a skin of
+    @Test
+    void skinsKeepTheirOwnDamage() throws java.io.IOException {
+        BalanceGunsRule.Table table;
+        try (var in = InheritedGunTest.class.getResourceAsStream("/ntmgunfeel-balance-guns.tsv")) {
+            table = BalanceGunsRule.parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList(),
+                    new java.util.ArrayList<>());
+        }
+        var skins = java.util.Map.of("henry_counter", "henry", "minigun_hell", "minigun", "missile_launcher_laser", "missile_launcher");
+        int changed = 0;
+        for (var e : skins.entrySet()) {
+            assertEquals("hbm:gun_" + e.getValue(), Grips.inheritsFrom("hbm:gun_" + e.getKey()));
+            assertNull(table.pairs().get(e.getKey()));
+            assertNull(table.guns().get(e.getKey()));
+            var ammo = table.pairs().getOrDefault(e.getValue(), java.util.Map.of()).keySet().stream()
+                    .map(a -> new BalanceGunsRule.Ammo(a, 10F, 1F)).toList();
+            var own = BalanceGunsRule.resolve(table, e.getKey(), ammo);
+            var gun = BalanceGunsRule.resolve(table, e.getValue(), ammo);
+            for (var a : ammo) {
+                assertEquals(BalanceGunsRule.Shot.NONE, own.get(a.name()).shot(), e.getKey() + " " + a.name());
+                if (!gun.get(a.name()).shot().none()) changed++;
+            }
+        }
+        assertTrue(changed > 10, "the table changes the guns themselves: " + changed);
+    }
+
     @Test
     void topazTakesTheFlamersSettingsAndItsOwnWin() {
         var opened = Grips.snapshot();

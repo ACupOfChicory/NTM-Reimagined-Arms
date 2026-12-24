@@ -14,8 +14,8 @@
   the SPAS-12 and the Quad Rocket Launcher: the forearm comes steeply from below.
   On Folly, the Zebra Rifle and the SPAS-12 the left hand holds the same part nearer
   to you. The right one is not seen in a quick turn with the Quad Rocket Launcher
-  and the MK108, and is seen for less of the time as the Little Macintosh and the
-  Protège are drawn.
+  and the MK108 or as the Little Macintosh is drawn, and is seen for less of the
+  time as the Protège is drawn.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
@@ -44,6 +44,27 @@
   smoothly at the end of a reload, no longer with a jump.
 - The Panzerschreck's left hand slides back along the tube as it tips down, and no
   longer shrinks to half its size on the way.
+- The Little Macintosh and the Protège are reloaded by hand like the heavy
+  revolver: the left hand swings the cylinder out, brings the rounds and shuts it.
+- The right hand brings every shell to the Lever Action Shotgun and to Broken; only
+  the first one was carried, the others flew in by themselves.
+- The right hand no longer jumps at the end of the Lever Action Shotgun's reload, nor
+  the left one as the Anti-Materiel Rifle is inspected.
+- The right hand on the Grease Gun's cocking handle is no longer half its size, and
+  lets go of the handle before the reload ends.
+- 1.21.1: B█ll3t H3LL, Laser█Gun and `gun_henry_counter` have the hands, the reload,
+  the recoil and the camera of the Minigun, the Missile Launcher and the Lever Action
+  Rifle, whose models they are. Their damage stays as it was.
+- The left hand brings each grenade to the Congo Lake; they flew in by themselves
+  while it stayed on the pump.
+- 1.21.1: the left hand takes the empty drum off the HIMRAAL and brings the full one;
+  the drum flew out and in by itself, and the arms were drawn out along the tube.
+- The left hand on the Lever Action Rifle and Lincoln's Repeater goes down for the
+  next round and comes back with it in one smooth move, no longer with a jerk
+  halfway.
+- The left hand brings the Missile Launcher's new missile itself: it holds the
+  missile from below the screen on, slides it into the open tube and pushes it
+  home. The missile no longer flies in alone with the hand in a corner.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
