@@ -46,6 +46,16 @@
   and tesla cannons and the GL-54. The hands now follow the reload and the
   inspection of the AM180, AMAT, flamethrower, Mare's Leg, missile launcher,
   Quadro and Star F. Your own settings per gun still win.
+- Seven pistols now stand from the hip where Nuclear Grand Father put them: the
+  Star F, heavy revolver, laser pistol, light revolver, flare gun, pepperbox and
+  N I 4 N I. The mod had his `hipX`, `hipY` and `hipZ` for them, but measured
+  each number against itself, so none of them moved the gun. The other pistols
+  stay exactly where they were.
+- ⚠ Breaks compatibility: your own `hipX`, `hipY` and `hipZ` for a pistol are
+  measured from the place the hold was made for (0.6, 1 and 0.75; the laser
+  pistol's `hipZ` 1), as they were before X2705. If you set your own for the
+  light revolver, flare gun, pepperbox or N I 4 N I in X2705 or X2775, that gun
+  now stands elsewhere: set it anew. For the other pistols nothing changes.
 - Smoke and gas clouds draw a little faster: the volume's march passes the
   empty parts of a cloud without reading its texture. The picture is the same.
 

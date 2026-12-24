@@ -8,11 +8,13 @@ import acup.gunfeel.GunWeightBase;
 // Which style a gun's crosshair has, by the class the mod already gives it, as TaCZ picks one by the gun's type:
 // pistols and revolvers a corner, SMGs brackets, shotguns a square, launchers and the heaviest guns a ruler, the rest
 // (rifles, snipers, machine guns) a cross.
-//  - The class: the gun's kickPreset (ntmgunfeel-guns.properties, the player's own file over it), else its kind in
+//  - A flamethrower (its kind) has a cross whatever its kickPreset is: it fires a stream, as machine guns, and the preset
+//    says only how it kicks.
+//  - The class of the others: the gun's kickPreset (ntmgunfeel-guns.properties, the player's own file over it), else its kind in
 //    ntmgunfeel-gun-weight.txt. A gun of neither (there "none": the fire extinguisher, the power armour's hands; or one
 //    the file does not know yet) keeps NTM's crosshair: null.
 //  - Kinds with no TaCZ type of their own: energy guns and specials go by weight (the super-heavy ones a ruler: the
-//    Tesla cannon, the Folly), the light energy guns are pistols; flamethrowers fire a stream, as machine guns: a cross.
+//    Tesla cannon, the Folly), the light energy guns are pistols.
 public final class CrosshairClass {
     private CrosshairClass() {
     }
@@ -25,6 +27,7 @@ public final class CrosshairClass {
     }
 
     static @Nullable CrosshairStyle of(@Nullable String preset, GunWeightBase.@Nullable Gun kind) {
+        if (kind != null && kind.kind().equals("flamethrower")) return CrosshairStyle.CROSS;
         CrosshairStyle s = preset == null ? null : byPreset(preset.strip());
         if (s != null) return s;
         if (kind == null) return null;
