@@ -21,9 +21,9 @@
   the left one as the Anti-Materiel Rifle is inspected.
 - The right hand on the Grease Gun's cocking handle is no longer half its size, and
   lets go of the handle before the reload ends.
-- 1.21.1: B█ll3t H3LL, Laser█Gun and `gun_henry_counter` are held, reloaded
-  and kick like the Minigun, the Missile Launcher and the Lever Action Rifle, whose
-  models they are.
+- 1.21.1: B█ll3t H3LL, Laser█Gun and `gun_henry_counter` have the hands, the reload,
+  the recoil and the camera of the Minigun, the Missile Launcher and the Lever Action
+  Rifle, whose models they are. Their damage stays as it was.
 - The left hand brings each grenade to the Congo Lake; they flew in by themselves
   while it stayed on the pump.
 - AI soldiers can step aside, back and crouched each way like people, in place of

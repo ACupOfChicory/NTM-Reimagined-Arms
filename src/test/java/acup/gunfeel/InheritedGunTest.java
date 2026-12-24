@@ -24,6 +24,33 @@ class InheritedGunTest {
         }
     }
 
+    // How they feel goes over, what they do does not: the balance knows a gun by its own name, so a skin without lines
+    // of its own keeps NTM's damage, whatever the table gives the gun it is a skin of
+    @Test
+    void skinsKeepTheirOwnDamage() throws java.io.IOException {
+        BalanceGunsRule.Table table;
+        try (var in = InheritedGunTest.class.getResourceAsStream("/ntmgunfeel-balance-guns.tsv")) {
+            table = BalanceGunsRule.parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList(),
+                    new java.util.ArrayList<>());
+        }
+        var skins = java.util.Map.of("henry_counter", "henry", "minigun_hell", "minigun", "missile_launcher_laser", "missile_launcher");
+        int changed = 0;
+        for (var e : skins.entrySet()) {
+            assertEquals("hbm:gun_" + e.getValue(), Grips.inheritsFrom("hbm:gun_" + e.getKey()));
+            assertNull(table.pairs().get(e.getKey()));
+            assertNull(table.guns().get(e.getKey()));
+            var ammo = table.pairs().getOrDefault(e.getValue(), java.util.Map.of()).keySet().stream()
+                    .map(a -> new BalanceGunsRule.Ammo(a, 10F, 1F)).toList();
+            var own = BalanceGunsRule.resolve(table, e.getKey(), ammo);
+            var gun = BalanceGunsRule.resolve(table, e.getValue(), ammo);
+            for (var a : ammo) {
+                assertEquals(BalanceGunsRule.Shot.NONE, own.get(a.name()).shot(), e.getKey() + " " + a.name());
+                if (!gun.get(a.name()).shot().none()) changed++;
+            }
+        }
+        assertTrue(changed > 10, "the table changes the guns themselves: " + changed);
+    }
+
     @Test
     void topazTakesTheFlamersSettingsAndItsOwnWin() {
         var opened = Grips.snapshot();
