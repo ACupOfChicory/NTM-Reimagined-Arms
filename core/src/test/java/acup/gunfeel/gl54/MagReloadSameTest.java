@@ -480,7 +480,7 @@ class MagReloadSameTest {
         assertFalse(MagReload.canReload(THE_MAG, gun, null, f));
     }
 
-    // all a reload asks before the swap at 1.4 s (may it start, what it brings, what is drawn, what sounds) only reads: cut
+    // all a reload asks before the swap at 1.4 s (may it start, what it brings, what is drawn) only reads: cut
     // short till then, by another slot or a death, the gun and the inventory hold what they did
     @Test
     void cutShortBeforeTheSwapAReloadChangesNothing() {
@@ -492,7 +492,6 @@ class MagReloadSameTest {
             assertTrue(MagReload.canReload(THE_MAG, gun, inv, f));
             for (int ms = 0; ms < Gl54Reload.BEGIN_MS; ms += 50) {
                 Gl54Reload.grenadeShown(true, ms, f.gunMag(gun), MagReload.wanted(gun, inv, f));
-                Gl54Reload.sound(true, true, false, was.count() == 0, ms / 50);
             }
             assertEquals(was, gun.mag);
             assertEquals(was.count(), gun.mag.count());

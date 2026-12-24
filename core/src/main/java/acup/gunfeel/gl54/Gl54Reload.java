@@ -3,7 +3,7 @@ package acup.gunfeel.gl54;
 import java.util.List;
 
 // How the GL-54 is reloaded, as the hands and the parts go: the keys of each moving part (the version hands them to NTM's
-// animation buses), when a magazine and a grenade in it are seen and when each sound comes. The gun is raised with its left
+// animation buses), when a magazine and a grenade in it are seen and when each sound comes (Gl54Casing.cues). The gun is raised with its left
 // side to the eye, so that the magazine is seen to go out and in below it and the closed bottom of the body (the model has no
 // well) is not. How long a reload takes is Gl54Hud's: the keys fill those times and do not set them.
 public final class Gl54Reload {
@@ -53,10 +53,9 @@ public final class Gl54Reload {
     // as far back as the shot drives them
     static final double STROKE = -0.72;
 
-    /** NTM's grenade sound for the whole reload; true: one for the magazine out, one for it in, one for the handle. */
-    public static final boolean THREE_SOUNDS = false;
-
-    public enum Sound { NONE, WHOLE, MAGAZINE_OUT, MAGAZINE_IN, HANDLE }
+    // the ticks NTM's three sounds start at, the magazine out and in in BEGIN, the handle in END_EMPTY: each has its click some
+    // way in (160 ms weapon.mag_remove, 220 mag_insert, 260 rifle_cock), and that is heard as the part goes or is home
+    static final int SOUND_OUT = tick(GRAB - 160), SOUND_IN = tick(HOME - 220), SOUND_HANDLE = tick(SHUT - 260);
 
     private Gl54Reload() {
     }
@@ -122,14 +121,6 @@ public final class Gl54Reload {
         if (!begin || millis < GRAB || millis >= HOME) return null;
         List<String> in = millis < CHANGED ? gun.mag() : next;
         return in.isEmpty() ? null : in.get(0);
-    }
-
-    /** The sound of a tick of the animation. */
-    public static Sound sound(boolean three, boolean begin, boolean end, boolean wasEmpty, int tick) {
-        if (!three) return begin && tick == 0 ? Sound.WHOLE : Sound.NONE;
-        if (begin && tick == tick(GRAB)) return Sound.MAGAZINE_OUT;
-        if (begin && tick == tick(HOME)) return Sound.MAGAZINE_IN;
-        return end && wasEmpty && tick == tick(PULL) ? Sound.HANDLE : Sound.NONE;
     }
 
     private static int tick(int millis) {

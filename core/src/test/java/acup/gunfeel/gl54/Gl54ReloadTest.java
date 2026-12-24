@@ -10,7 +10,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.gl54.Gl54Reload.Key;
-import acup.gunfeel.gl54.Gl54Reload.Sound;
 import acup.gunfeel.gl54.Gl54Reload.Track;
 
 class Gl54ReloadTest {
@@ -94,22 +93,32 @@ class Gl54ReloadTest {
         assertTrue(Gl54Reload.CHANGED > Gl54Reload.AWAY && Gl54Reload.CHANGED < Gl54Reload.AWAY_TO);
     }
 
-    static String sounds(boolean three, boolean begin, boolean end, boolean empty) {
+    // each sound's click falls on the frame its part goes or is home, within the tick the server can choose
+    @Test
+    void theSoundsAreHeardWithTheParts() {
+        List<Key> mag = track(Gl54Reload.begin(true), "Magazine").keys(), handle = track(Gl54Reload.end(true), "ChargingHandle").keys();
+        int goes = 0, home = 0, shut = handle.get(handle.size() - 1).at();
+        for (Key k : mag) if (k.y() == 0 && k.at() < 700) goes = k.at();
+        for (Key k : mag) if (home == 0 && k.y() == 0 && k.at() > 700) home = k.at();
+        assertEquals(goes, Gl54Reload.SOUND_OUT * 50 + 160, 25);
+        assertEquals(home, Gl54Reload.SOUND_IN * 50 + 220, 25);
+        assertEquals(shut, Gl54Reload.SOUND_HANDLE * 50 + 260, 25);
+    }
+
+    static String sounds(boolean reload, boolean cocked) {
         StringBuilder out = new StringBuilder();
         for (int t = 0; t <= 40; t++) {
-            Sound s = Gl54Reload.sound(three, begin, end, empty, t);
-            if (s != Sound.NONE) out.append(s).append('@').append(t).append(' ');
+            int c = Gl54Casing.cues(false, reload, cocked, t, true, 2);
+            if (c != 0) out.append(c).append('@').append(t).append(' ');
         }
         return out.toString().trim();
     }
 
+    // the handle only after an empty gun's reload; each once, by the animation that plays now: one cut short asks for no more
     @Test
-    void oneSoundOrThreeAtTheirMoments() {
-        assertEquals("WHOLE@0", sounds(false, true, false, false));
-        assertEquals("", sounds(false, false, true, true));
-        assertEquals("MAGAZINE_OUT@8 MAGAZINE_IN@26", sounds(true, true, false, true));
-        assertEquals("HANDLE@8", sounds(true, false, true, true));
-        assertEquals("", sounds(true, false, true, false));
-        assertEquals("", sounds(true, false, false, true));
+    void eachSoundOnce() {
+        assertEquals(Gl54Casing.CUE_MAG_OUT + "@5 " + Gl54Casing.CUE_MAG_IN + "@21", sounds(true, false));
+        assertEquals(Gl54Casing.CUE_HANDLE + "@8", sounds(false, true));
+        assertEquals("", sounds(false, false));
     }
 }

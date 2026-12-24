@@ -13,7 +13,8 @@
   Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
 - The GL-54 is reloaded before your eyes: the gun comes up, the left hand takes the
   old magazine out and brings the new one with its grenades in, an empty gun is
-  cocked by the handle at the end. It takes as long as it did.
+  cocked by the handle at the end. It takes as long as it did. The magazine out,
+  the magazine in and the handle each have their sound, in place of one for all.
 - The left hand on the Auto Shotgun and the Shredder lets go of the new magazine
   smoothly at the end of a reload, no longer with a jump.
 - The Panzerschreck's left hand slides back along the tube as it tips down, and no
