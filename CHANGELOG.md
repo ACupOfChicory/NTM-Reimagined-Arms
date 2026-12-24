@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The right arm's cut-off shoulder end is no longer seen on the pistols and the
+  revolvers, held or aimed. It filled the lower middle of the screen in the
+  sights. The forearm now comes from the lower right corner with the elbow below
+  the hand: on the Heavy Revolver, the Protège, the Break-Action Revolver, the
+  Atlas, the Target Pistol, the Comically Long Pistol, the Laser Pistol, the Pew
+  Pew, the Morning Glory, the Pepperbox, the Flare Gun and the N I 4 N I. The guns
+  and their sights are where they were.
+- The arms are no longer drawn out by a tenth on the Break-Action Revolver, the
+  Atlas, the Comically Long Pistol, the Laser Pistol, the Pew Pew and the Morning
+  Glory, and on the last three the hands no longer slip along the gun in a reload
+  or an inspection.
 - The arm on the MK108, the light revolver and the flamethrower has the length of
   any other arm again. It was drawn out, most of all on the MK108.
 - The arms are no longer drawn out by a tenth to reach a far part of the gun on the

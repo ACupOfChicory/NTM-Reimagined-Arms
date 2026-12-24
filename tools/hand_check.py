@@ -25,7 +25,9 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             what its distance makes of it; to its thinnest on screen, if at rest it is off the screen  limit --grow  1.15
   shrink    the thinnest the hand itself is while its end is on screen, to the same hand at rest, as in 'grow': a hand
             near the eye may be big on screen and still have shrunk                                limit --shrink  0.86
-  cut       frames with the arm's shoulder end on screen (--fov 70, --aspect 1.78), not behind the gun  printed only
+  cut       frames with the arm's shoulder end on screen (--fov 70), not behind the gun: while the gun is only held,
+            aimed or fired (HELD), on a screen as wide as --cut-aspect 2.33 (21:9; a narrower one shows less)  limit 0
+            in the other parts, on a screen of --aspect 1.78                                      printed only
   in part   how deep the arm sits in the part it holds, with the hand on screen: a palm lies on a rocket, a fist
             closes on a magazine                                                                  printed only
   cm        the hand's depth from the eye and its thickness in real centimetres, over the frames its end is on screen;
@@ -34,7 +36,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
 --screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
-animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing;
+animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing except 'cut';
 OWN_LIMITS go before the options. Exit 0: all within, 1: not, 2: bad input.
 """
 import argparse
@@ -46,7 +48,10 @@ import zipfile
 import numpy as np
 
 LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
-          'grow': 1.15, 'shrink': 0.86, 'off': 0, 'through': 0}
+          'grow': 1.15, 'shrink': 0.86, 'off': 0, 'through': 0, 'cut': 0}
+
+# the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
+HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
 
 # a hand at rest on most guns, in shares of the screen's height: for one that is off the screen at rest
 REST = 0.142
@@ -386,7 +391,7 @@ def hooks(frames, fov, aspect):
 
 
 def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
-               rest=REST, size=None):
+               rest=REST, size=None, cut_aspect=None):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
     gaps = [b['time'] - a['time'] for a, b in zip(frames, frames[1:])]
     frame = min(gaps, default=0)
@@ -437,7 +442,7 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
     cut = []
     for f in frames:
         tris = [t for _, t in drawn_parts(meshes, parts.get(f['time'], []))] if meshes else []
-        if cut_seen(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), fov, aspect):
+        if cut_seen(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), fov, cut_aspect or aspect):
             cut.append(f['t'])
     out = {}
     for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('hook', hooks(frames, fov, aspect)),
@@ -486,6 +491,7 @@ def main():
     p.add_argument('--sizes', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gun_sizes.tsv'))
     p.add_argument('--fov', type=float, default=70)
     p.add_argument('--aspect', type=float, default=16 / 9)
+    p.add_argument('--cut-aspect', type=float, default=21 / 9)
     for name in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
@@ -523,11 +529,15 @@ def main():
                 print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
                 return 2
             own_limits = {**limits, **OWN_LIMITS.get((s['gun'], s['part'], hand), {})}
+            held = s['part'] in HELD
+            if not held:
+                del own_limits['cut']
             r = check_hand(frames, s['parts'], mesh, own_limits, a.deep, a.shake_size, a.fov, a.aspect,
-                           rest.get((s['gun'], hand), a.rest), own.get((s['gun'], hand)))
+                           rest.get((s['gun'], hand), a.rest), own.get((s['gun'], hand)),
+                           max(a.aspect, a.cut_aspect) if held else a.aspect)
             checked += 1
-            over = {k: v[1] for k, v in r.items() if k in limits and v[1]}
-            line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in limits)
+            over = {k: v[1] for k, v in r.items() if k in own_limits and v[1]}
+            line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in own_limits)
             print(f'{s["gun"]} {s["part"]} {hand}: {line}')
             for k, times in over.items():
                 names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
@@ -539,12 +549,13 @@ def main():
                 (near, thin), (far, thick) = np.min(cm, axis=0), np.max(cm, axis=0)
                 sure = sizes[s['gun']][3]
                 print(f'    cm: eye {near:.0f}-{far:.0f}  hand {thin:.1f}-{thick:.1f}' + ('' if sure == 'real' else f'  ({sure})'))
-            if r['cut'][1]:
+            if r['cut'][1] and not held:
                 print(f'    cut on screen: {ranges(r["cut"][1], a.list)}')
             if r.get('at_grip'):
                 print(f'    at grip {",".join(r["at_grip_parts"])}: {ranges(r["at_grip"], a.list)}')
             if over and s['gun'] in ACCEPTED:
-                print('    accepted: not counted')
+                print('    accepted: not counted' + (' but for cut' if 'cut' in over else ''))
+                bad += 'cut' in over
             else:
                 bad += bool(over)
     print(f'{checked} hands checked, {bad} past a limit')
