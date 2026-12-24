@@ -150,8 +150,18 @@ final class ArmTimeline {
         }
         List<ArmRig.PathKey> k = forAnimation(pathKeys[hand]);
         if (k == null) return null;
-        float t = animMillis();
+        return along(k, animMillis(), key -> pathPoint(key, cameraInv, restShoulder, hand == 0, poses));
+    }
+
+    // a key's 14 numbers (pathPoint) now, null = the grip
+    interface KeyPoint {
+        float[] of(ArmRig.PathKey key);
+    }
+
+    // where the hand is at t along the keys: it starts and stops at every key but those passed through (via)
+    static float[] along(List<ArmRig.PathKey> k, float t, KeyPoint point) {
         ArmRig.PathKey a = k.get(0), b = a;
+        int to = 0;
         float u = 0F;
         if (t >= k.get(k.size() - 1).ms()) a = b = k.get(k.size() - 1);
         else if (t > a.ms()) {
@@ -159,20 +169,60 @@ final class ArmTimeline {
                 if (t < k.get(j).ms()) {
                     a = k.get(j - 1);
                     b = k.get(j);
+                    to = j;
                     u = (t - a.ms()) / Math.max(b.ms() - a.ms(), 1F);
                     break;
                 }
             }
         }
-        float s = u * u * (3F - 2F * u);
-        float[] pa = pathPoint(a, cameraInv, restShoulder, hand == 0, poses), pb = pathPoint(b, cameraInv, restShoulder, hand == 0, poses);
+        float[] pa = point.of(a), pb = point.of(b);
         if (pa == null && pb == null) return null;
+        // the path's ends are never passed through
+        ArmRig.PathKey before = a.via() && to > 1 ? k.get(to - 2) : null, after = b.via() && to > 0 && to + 1 < k.size() ? k.get(to + 1) : null;
+        if (before != null || after != null) return through(a, b, u, pa, pb, before, after, point);
+        float s = u * u * (3F - 2F * u);
         // the grip end has no shoulder shift: it fades in and out with the weight
         if (pa == null) return new float[] {s, pb[0], pb[1], pb[2], pb[3], pb[4], pb[5], pb[6] * s, pb[7] * s, pb[8] * s, pb[9] * s, pb[10] * s,pb[11],pb[12],pb[13]};
         if (pb == null) return new float[] {1F - s, pa[0], pa[1], pa[2], pa[3], pa[4], pa[5], pa[6] * (1F - s), pa[7] * (1F - s), pa[8] * (1F - s), pa[9] * (1F - s), pa[10] * (1F - s),pa[11],pa[12],pa[13]};
         float[] out = new float[15];
         out[0] = 1F;
         for (int j = 0; j < 14; j++) out[j + 1] = pa[j] + (pb[j] - pa[j]) * s;
+        return out;
+    }
+
+    // Between a and b when one of them is passed through: the same cubic as between two stops (zero speed at both ends
+    // gives u * u * (3 - 2u)), but the speed at a passed key is that from the key before it to the key after it, so the
+    // two stretches meet at one speed. The parts move meanwhile, so the keys are mixed as they are now: every number is
+    // a sum of the keys' with weights that add up to 1, and the grip's share is what is missing from the hand's weight.
+    private static float[] through(ArmRig.PathKey a, ArmRig.PathKey b, float u, float[] pa, float[] pb, ArmRig.PathKey before, ArmRig.PathKey after, KeyPoint point) {
+        float dt = b.ms() - a.ms(), wb = u * u * (3F - 2F * u), wa = 1F - wb, wBefore = 0F, wAfter = 0F;
+        if (before != null) {
+            float out = u * (1F - u) * (1F - u) * dt / (b.ms() - before.ms());
+            wb += out;
+            wBefore = -out;
+        }
+        if (after != null) {
+            float in = u * u * (1F - u) * dt / (after.ms() - a.ms());
+            wa += in;
+            wAfter = -in;
+        }
+        float[][] p = {pa, pb, before == null ? null : point.of(before), after == null ? null : point.of(after)};
+        float[] w = {wa, wb, wBefore, wAfter}, out = new float[15];
+        for (int i = 0; i < 4; i++) {
+            if (p[i] == null) continue;
+            out[0] += w[i];
+            for (int j = 0; j < 14; j++) out[j + 1] += w[i] * p[i][j];
+        }
+        // at the grip itself the point does not matter, only that it is one
+        if (Math.abs(out[0]) < 1e-5F) {
+            float[] near = pa != null ? pa : pb;
+            System.arraycopy(near, 0, out, 1, 14);
+            for (int j = 7; j <= 11; j++) out[j] = 0F;
+            return out;
+        }
+        // as for two stops: the point, the side and the hand's corner are the path's own, the rest fades with the weight
+        for (int j = 1; j < 15; j++) if (j < 7 || j > 11) out[j] /= out[0];
+        out[10] = Math.clamp(out[10], 0F, 1F);
         return out;
     }
 

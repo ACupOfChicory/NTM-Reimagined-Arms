@@ -25,7 +25,7 @@ class ArmReplayTest {
             sb.append(e.getKey()).append(':');
             for (var k : e.getValue())
                 sb.append(' ').append(k.ms()).append('/').append(k.part()).append('#').append(k.nth()).append(f(k.at())).append("s").append(f(k.side()))
-                        .append(">").append(f(k.shoulder())).append(k.followShoulder() ? "~" : "").append('!').append(k.contact()).append('^').append(k.roll());
+                        .append(">").append(f(k.shoulder())).append(k.followShoulder() ? "~" : "").append('!').append(k.contact()).append('^').append(k.roll()).append(k.via() ? "*" : "");
             sb.append(';');
         }
         return sb.toString();
@@ -475,6 +475,8 @@ class ArmReplayTest {
                 if (k.part() == null) continue;
                 var pe = entry(p);
                 if ((pe.nth == -1) != (k.nth() == -1)) p.tap("key.nth");
+                // a new key is a copy of the one before it, so it may be a passed one already
+                if (pe.via != k.via()) p.tap("key.via");
                 if (k.nth() > 0) fail("a copy №" + (k.nth() + 1) + " of " + part);
                 p.cycle("key.contact.next", () -> {
                     var x = p.e.keysOf(ArmEditor.Track.PATH);
