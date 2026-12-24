@@ -10,7 +10,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.loader.HFRWavefrontObject;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
@@ -242,8 +241,8 @@ public final class Arms {
             int placed = ArmPoses.hand(i, rests[i]);
             if (placed == ArmPoses.HIDDEN) {
                 Wiring.checks().armBranch(right, "hidden");
-                if (TestLog.frames()) TestLog.c(-1, "arm_hidden", "right", right, "anim", HbmAnimations.getGunAnimation(0), "t", ArmTimeline.animMillis());
-                if (debugArms) GunFeel.LOGGER.info("[armdebug] {} {} t={} hidden", right ? "R" : "L", HbmAnimations.getGunAnimation(0), fmt(ArmTimeline.animMillis()));
+                if (TestLog.frames()) TestLog.c(-1, "arm_hidden", "right", right, "anim", ArmTimeline.ANIM.type(), "t", ArmTimeline.animMillis());
+                if (debugArms) GunFeel.LOGGER.info("[armdebug] {} {} t={} hidden", right ? "R" : "L", ArmTimeline.ANIM.type(), fmt(ArmTimeline.animMillis()));
                 continue;
             }
             if (placed == ArmPoses.DRAWN) submit(collector, light, arm, skin, ArmPoses.out, ArmPoses.outCrop, right, slim, sleeveShown, sleeve);
@@ -296,14 +295,14 @@ public final class Arms {
             Vector3f axis = ArmScreenMath.axis(right, slim);
             Vector3f wrist = ArmScreenMath.wrist(inCamera, axis);
             Vector3f elbow = ArmScreenMath.elbow(inCamera, axis, crop);
-            TestLog.c(-1, "arm", "right", right, "anim", playing == null ? "none" : HbmAnimations.getGunAnimation(0),
+            TestLog.c(-1, "arm", "right", right, "anim", playing == null ? "none" : ArmTimeline.ANIM.type(),
                     "t", playing == null ? -1L : com.hbm.util.GameTime.now() - playing.startMillis, "crop", crop, "slim", slim,
                     "branch", branchName(), "contact", new Vector3f(ArmPoses.pathContact[hand]),
                     "grip", inCamera.transformPosition(grip), "wrist", wrist, "elbow", elbow, "m", inCamera);
             ArmPoses.trace(hand);
         }
         if (debugArms) {
-            GunAnimation type = HbmAnimations.getGunAnimation(0);
+            String type = ArmTimeline.ANIM.type();
             Vector3f origin = m.transformPosition(new Vector3f());
             Vector3f along = m.transformDirection(new Vector3f(0F, 1F, 0F));
             GunFeel.LOGGER.info("[armdebug] {} {} t={} {} | {} | origin={} up={} crop={} | {}", right ? "R" : "L",

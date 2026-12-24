@@ -7,7 +7,9 @@ import com.hbm.render.anim.BusAnimationSequence;
 import com.hbm.render.anim.HbmAnimations;
 
 /** The gun's animation for core (GunAnimState): NTM's relevant animation in slot 0, the arm editor's preview time. */
-final class NtmAnimState implements GunAnimState {
+public final class NtmAnimState implements GunAnimState {
+    private static final PlayingName NAME = new PlayingName();
+
     @Override
     public boolean playing() {
         return HbmAnimations.getRelevantAnim(0) != null;
@@ -16,7 +18,13 @@ final class NtmAnimState implements GunAnimState {
     @Override
     public @Nullable String type() {
         GunAnimation type = HbmAnimations.getGunAnimation(0);
-        return type == null ? null : type.name();
+        String ntm = type == null ? null : type.name();
+        return previewing() ? ntm : NAME.of(HbmAnimations.getRelevantAnim(0), ntm);
+    }
+
+    // NTM is about to start an animation of the gun in the hand (MixinHbmAnimations)
+    public static void started(@Nullable GunAnimation type) {
+        NAME.started(type == null ? null : type.name(), HbmAnimations.getRelevantAnim(0));
     }
 
     @Override

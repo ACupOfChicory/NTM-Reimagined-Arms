@@ -389,11 +389,14 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
     // -Dntmgunfeel.traceParts, with a trace: where the gun and each of its parts are drawn this frame, in camera space
     // (tools/hand_check.py looks for an arm going through the gun with it). The parts in their model's own axes.
     static final boolean TRACE_PARTS = Boolean.getBoolean("ntmgunfeel.traceParts");
+    // only where the gun is, without its parts
+    static boolean traceBody = TRACE_PARTS;
 
     public final void trace() {
-        if (!TRACE_PARTS || !haveCamera || frameModel == null) return;
+        if (!traceBody || !haveCamera || frameModel == null) return;
         Matrix4f toCamera = new Matrix4f(CAMERA).invert();
         TestLog.c(-1, "gun_frame", "aimed", new Matrix4f(toCamera).mul(AIMED), "body", new Matrix4f(toCamera).mul(BODY), "from", FROM_ALIGNED);
+        if (!TRACE_PARTS) return;
         for (int k = 0; k < frameParts; k++) {
             TestLog.c(-1, "gun_part", "part", FRAME_PART[k] < 0 ? "*" : groupName(frameModel, FRAME_PART[k]), "own", true,
                     "pose", new Matrix4f(toCamera).mul(FRAME_POSE[k]));
