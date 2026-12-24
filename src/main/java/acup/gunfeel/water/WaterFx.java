@@ -8,6 +8,8 @@ import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.Config;
+import acup.gunfeel.gl54.GrenadeKind;
+import acup.gunfeel.gl54.GrenadeType;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
 import net.minecraft.client.Minecraft;
@@ -181,8 +183,16 @@ public final class WaterFx {
     private static void on(Level level, WaterEvents.Event e) {
         if (tracedBullet(e.bullet())) return;
         if (e.type() == WaterEvents.Type.ENTER && e.bullet() instanceof EntityBulletBaseMK4 b && WaterClasses.fuze(b.config).any()
-                && WaterSettings.fuze()) return;
+                && WaterSettings.fuze() && !quiet(b.config)) return;
         handle(level, e, hit(e));
+    }
+
+    // a fuzed round's blast on the surface throws its own column, so its entry makes no splash; a GL-54 grenade that lets
+    // out fragments or a cloud has no such blast and keeps the splash
+    private static boolean quiet(BulletConfig config) {
+        if (!(config instanceof GrenadeType g)) return false;
+        GrenadeKind kind = g.grenade();
+        return kind != null && !kind.blast();
     }
 
     // the event back in core's terms

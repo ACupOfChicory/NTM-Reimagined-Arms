@@ -12,6 +12,8 @@
   on with the dead body's fire.
 - Fixed: an incendiary GL-54 grenade that bursts over water or lava no longer
   lights a fire on the bottom under it.
+- Fixed: GL-54 grenades go off on the surface of water and lava, as NTM's 40 mm
+  grenades do, instead of sinking and vanishing.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's
