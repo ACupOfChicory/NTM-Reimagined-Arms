@@ -1,9 +1,11 @@
 package acup.gunfeel;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The client's side of its player's bullets hitting what it saw them hit (26.2's HitReports): the bullets it follows,
@@ -18,6 +20,8 @@ public final class HitReportsBase {
         float tested = -1;
         boolean dirty;
         final List<HitReport.Claim> claims = new ArrayList<>();
+        /** whom it has hit: once each, as the server takes them */
+        final Set<Integer> had = new HashSet<>(4);
     }
 
     private static final Map<Integer, Followed> FOLLOWED = new LinkedHashMap<>();
@@ -42,7 +46,8 @@ public final class HitReportsBase {
     /** the bullet met mob {@code entity} at {@code point}, part {@code zone}, {@code age} ticks from its start */
     public static void hit(int bullet, int entity, double age, Vec3d point, byte zone) {
         Followed f = FOLLOWED.get(bullet);
-        if (f == null) return;
+        // a stretch of its way that began inside a mob enters another part of the same one
+        if (f == null || !f.had.add(entity)) return;
         f.claims.add(new HitReport.Claim(entity, (float) age, point, zone));
         f.dirty = true;
         if (standLog) STAND_LOG.add(new int[] { bullet, entity, zone });
