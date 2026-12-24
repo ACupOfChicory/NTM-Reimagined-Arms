@@ -14,14 +14,16 @@ import acup.gunfeel.GameDirs;
  *
  * @param mode       off: reports are taken as they come; watch: checked and counted, taken all the same; on: refused
  * @param pathMargin blocks a reported point may lie off the bullet's way
+ * @param targetMargin blocks it may lie past the body of the one it hit
+ * @param maxRewindMs how far back in time, ms, the one hit may have been there, however slow the shooter's connection
  */
-public record GuardSettings(Mode mode, double pathMargin) {
+public record GuardSettings(Mode mode, double pathMargin, double targetMargin, int maxRewindMs) {
     public enum Mode {
         OFF, WATCH, ON
     }
 
     public static final String FILE = "ntm-gunfeel-guard.properties";
-    public static final GuardSettings DEFAULTS = new GuardSettings(Mode.ON, 0.25);
+    public static final GuardSettings DEFAULTS = new GuardSettings(Mode.ON, 0.25, 0.25, 1000);
 
     private static final String TEXT = """
             # NTM Reimagined Arms: how the server checks the hits its players' clients report.
@@ -32,6 +34,12 @@ public record GuardSettings(Mode mode, double pathMargin) {
             guard = on
             # how far off the bullet's way a reported hit may be, in blocks
             pathMargin = 0.25
+            # how far past the body of the mob or player it hit, in blocks
+            targetMargin = 0.25
+            # a player with a slow connection sees the others where they were a moment ago, and hits them there: how long
+            # ago at most, in milliseconds. Less: fewer hits on those already behind a corner, more hits lost by players
+            # with a slow connection
+            maxRewindMs = 1000
             """;
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ntm-gunfeel");
@@ -97,7 +105,8 @@ public record GuardSettings(Mode mode, double pathMargin) {
             case "off", "false" -> mode = Mode.OFF;
             default -> LOGGER.warn("{}: guard = {} is none of on, watch, off: on", FILE, m.trim());
         }
-        return new GuardSettings(mode, number(p, "pathMargin", DEFAULTS.pathMargin, 0, 8));
+        return new GuardSettings(mode, number(p, "pathMargin", DEFAULTS.pathMargin, 0, 8),
+                number(p, "targetMargin", DEFAULTS.targetMargin, 0, 8), (int) number(p, "maxRewindMs", DEFAULTS.maxRewindMs, 0, 2000));
     }
 
     private static double number(Properties p, String key, double def, double min, double max) {

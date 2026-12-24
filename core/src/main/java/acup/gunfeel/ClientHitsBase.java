@@ -9,13 +9,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import acup.gunfeel.guard.Body;
 import acup.gunfeel.guard.BulletPath;
 import acup.gunfeel.guard.GuardSettings;
+import acup.gunfeel.guard.Sight;
 
 /**
  * The server's side of a player's bullet hitting what its client saw it hit (26.2's ClientHits, which see): the
  * bullet's state, the report taken in and checked, the tick held for the report, the client's hits given to the
- * bullet's tick. A hit counts only at a point of the way the server's own bullet flew (BulletPath, GuardSettings). The game is reached through {@link Game}, which the version passes in.
+ * bullet's tick. A hit counts only at a point of the way the server's own bullet flew (BulletPath), on one that was
+ * there when the shooter may have seen it (Sight); GuardSettings. The game is reached through {@link Game}, which the
+ * version passes in.
  */
 public final class ClientHitsBase {
     private ClientHitsBase() {
@@ -36,6 +40,8 @@ public final class ClientHitsBase {
         /** where its way starts, as its client was told (null: at the bullet); its fall, blocks a tick a tick */
         public Vec3d eye;
         public double fall;
+        /** when its client was told of it (Places' clock); below 0: its first report has come */
+        public long told = -1;
         /** ticks it has waited at this tick; this tick goes by the client's hits */
         public int waited;
         public boolean decides;
@@ -81,6 +87,19 @@ public final class ClientHitsBase {
         /** the point within the mob's box widened by its model's reach and 8 */
         boolean within(E e, Vec3d p);
 
+        /** the mob as it is now */
+        Body body(E e);
+
+        /** its world, as Places was told it */
+        Object world(E e);
+
+        /** the player's id, the game's ping to them (ms), the computer's time (ms) */
+        int playerId(P player);
+
+        int ping(P player);
+
+        long now();
+
         /** the shooter gone: removed, or in another world than the bullet */
         boolean shooterGone(B b, Object shooter);
 
@@ -122,6 +141,9 @@ public final class ClientHitsBase {
     /** the stand: why hits were refused */
     public static final Map<String, Integer> WHY = new ConcurrentHashMap<>();
 
+    /** where the others were, how late the reports come */
+    public static final Sight SIGHT = new Sight();
+
     private static boolean why(String reason) {
         WHY.merge(reason, 1, Integer::sum);
         return false;
@@ -138,6 +160,10 @@ public final class ClientHitsBase {
             }
             State s = g.state(b);
             if (!s.client) continue;
+            if (s.told >= 0) {
+                SIGHT.reported(g.playerId(player), s.told, g.now());
+                s.told = -1;
+            }
             if (Float.isNaN(e.tested())) {
                 // the client does not follow it (no tracers, holes or effects): the server decides
                 s.client = false;
@@ -147,7 +173,7 @@ public final class ClientHitsBase {
             for (var c : e.claims()) {
                 // one that stops in what it hits has one hit in its life
                 boolean more = !g.penetrates(b) && !(s.claims.isEmpty() && s.used.isEmpty());
-                if (check(g, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) s.claims.add(c);
+                if (check(g, player, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) s.claims.add(c);
                 else {
                     // a hit it cannot take: the rest of this bullet's way by the server's poses, not through the mob
                     refused++;
@@ -160,7 +186,7 @@ public final class ClientHitsBase {
     }
 
     /** a hit's checks as it comes; where it lies is checked in the bullet's tick (flew) */
-    static <B, E, P> boolean check(Game<B, E, P> g, B b, State s, HitReport.Claim c) {
+    static <B, E, P> boolean check(Game<B, E, P> g, P player, B b, State s, HitReport.Claim c) {
         if (ClientHitRules.badAge(c.age(), g.expires(b))) return why("age");
         Vec3d p = c.point();
         if (!Double.isFinite(p.x()) || !Double.isFinite(p.y()) || !Double.isFinite(p.z())) return why("point");
@@ -173,7 +199,14 @@ public final class ClientHitsBase {
         // its shooter only once it is out of the gun's guard, as NTM has it
         if (e == s.shooter && c.age() < g.selfDamageDelay(b)) return why("shooter");
         if (s.start.distanceTo(p) > s.reach) return why("reach");
-        // the right mob: the point within its reach on the server (a running mob is a ping further on)
+        // the right mob: it was there when the shooter may have seen it
+        GuardSettings guard = GuardSettings.get();
+        if (guard.checks()) {
+            boolean there = SIGHT.saw(g.playerId(player), g.ping(player), g.id(e), g.world(e), g.body(e), p, g.now(), guard);
+            if (!there) why("place");
+            if (guard.refuses()) return there;
+        }
+        // unchecked: the point within its reach on the server (a running mob is a ping further on)
         return g.within(e, p) || why("far");
     }
 

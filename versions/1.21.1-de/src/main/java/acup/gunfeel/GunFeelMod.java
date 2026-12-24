@@ -124,6 +124,7 @@ public final class GunFeelMod {
                 e -> {
                     ModelHits.tick(e.getLevel());
                     if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+                        ClientHits.remember(level);
                         acup.gunfeel.smoke.SmokeClouds.serverTick(level);
                         acup.gunfeel.ai.TacticalMap.tickLevel(level);
                         acup.gunfeel.ai.AiTerrain.tickLevel(level);
@@ -152,6 +153,7 @@ public final class GunFeelMod {
                 e -> {
                     acup.gunfeel.ai.TacticalMap.forgetAll();
                     acup.gunfeel.ai.AiTerrain.forgetAll();
+                    ClientHitsBase.SIGHT.clear();
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkWatchEvent.Sent.class,
                 acup.gunfeel.smoke.SmokeNet::watched);
@@ -175,6 +177,7 @@ public final class GunFeelMod {
                 e -> {
                     acup.gunfeel.smoke.SmokeNet.forget(e.getEntity().getUUID());
                     acup.gunfeel.ai.AiDebug.forget(e.getEntity().getUUID());
+                    ClientHitsBase.SIGHT.left(e.getEntity().getId());
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,
                 e -> {

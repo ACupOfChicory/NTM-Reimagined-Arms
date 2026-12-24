@@ -4,9 +4,11 @@
 
 - Servers check the hits players' clients report: a hit counts only at a point of
   the way the server's own bullet flew, not beside it or behind a wall, and a
-  bullet that does not go through mobs hits one. A refused hit does not take the
-  shot away: the server decides it. `config/ntm-gunfeel-guard.properties` on the
-  server: `guard = on | watch | off`, `pathMargin`; players are never sent it.
+  bullet that does not go through mobs hits one. The mob or player hit must have
+  been there when the shooter could see it, up to a second back for a slow
+  connection. A refused hit does not take the shot away: the server decides it.
+  `config/ntm-gunfeel-guard.properties` on the server: `guard = on | watch | off`,
+  `pathMargin`, `targetMargin`, `maxRewindMs`; players are never sent it.
 - Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
   longer has it start from where they are by then.
 - Fixed: fire cubes no longer land out of place on the frame right after a long

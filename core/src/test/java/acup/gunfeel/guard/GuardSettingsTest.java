@@ -34,7 +34,7 @@ class GuardSettingsTest {
         assertEquals(GuardSettings.DEFAULTS, of("guard = onn\npathMargin = a lot"));
         assertEquals(GuardSettings.DEFAULTS, of("pathMargin = NaN"));
         assertEquals(GuardSettings.DEFAULTS, of("pathMargin = -1"));
-        assertEquals(new GuardSettings(GuardSettings.Mode.WATCH, 0.5), of("guard = Watch \npathMargin = 0.5"));
+        assertEquals(new GuardSettings(GuardSettings.Mode.WATCH, 0.5, 1, 400), of("guard = Watch \npathMargin = 0.5\ntargetMargin = 1\nmaxRewindMs = 400"));
         assertEquals(GuardSettings.Mode.OFF, of("guard = off").mode());
     }
 
@@ -54,6 +54,7 @@ class GuardSettingsTest {
     @Test
     void thePlayersAreNotToldTheMargins() {
         assertNotEquals(ReaimTimes.FILE, GuardSettings.FILE);
-        assertFalse(ReaimTimes.values().containsKey("guard") || ReaimTimes.values().containsKey("pathMargin"));
+        assertFalse(ReaimTimes.values().containsKey("guard") || ReaimTimes.values().containsKey("pathMargin")
+                || ReaimTimes.values().containsKey("targetMargin") || ReaimTimes.values().containsKey("maxRewindMs"));
     }
 }

@@ -44,6 +44,11 @@ class ClientHitsSameTest {
         @Override public int selfDamageDelay(Bullet b) { return b.selfDamageDelay; }
         @Override public int ticksInAir(Bullet b) { return b.ticksInAir; }
         @Override public boolean within(Ent e, Vec3d p) { return e.within(p.x(), p.y(), p.z()); }
+        @Override public acup.gunfeel.guard.Body body(Ent e) { return new acup.gunfeel.guard.Body(e.minX, e.minY, e.minZ, e.maxX, e.maxY, e.maxZ, 0); }
+        @Override public Object world(Ent e) { return e.level(); }
+        @Override public int playerId(Player p) { return p.getId(); }
+        @Override public int ping(Player p) { return p.latency; }
+        @Override public long now() { return 0; }
         @Override public boolean shooterGone(Bullet b, Object shooter) {
             Player p = (Player) shooter;
             return p.isRemoved() || p.level() != b.level();
@@ -75,7 +80,7 @@ class ClientHitsSameTest {
     void theSameAsTheOldOnRandomWorlds() {
         long ops = 0;
         // the checks the old one did not have are GuardHitsTest's
-        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF, 0));
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF, 0, 0, 0));
         try {
             for (int seed = 0; seed < 400; seed++) ops += run(seed);
         } finally {

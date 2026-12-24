@@ -7,7 +7,7 @@ import java.nio.file.*;
 import java.util.*;
 
 /** Ручные области выше любых процедурных предположений. */
-final class HeadProfiles {
+public final class HeadProfiles {
     // instead: the part this one is drawn in place of (another form of it), -1 = none
     record Ref(String name,double[] size,long shape,Vec3d center,int instead) {
         Ref(String name,double[] size,long shape,Vec3d center) { this(name,size,shape,center,-1); }
@@ -24,6 +24,18 @@ final class HeadProfiles {
     static Profile get(Map<String,Profile> bank,String type) {
         var exact=bank.get(type);if(exact!=null) return exact;
         return type.equals("minecraft:player")?bank.get("minecraft:mannequin"):null;
+    }
+    /** how far this kind's model goes from its feet: aside whichever way it is turned, up, and down (below 0: under them); null: not known */
+    public static double[] extent(String type) {
+        var profile=PROFILES.get(type);
+        if(profile==null || profile.parts().isEmpty()) return null;
+        double aside=0,up=0,down=0;
+        for(var p:profile.parts()) {
+            var s=p.size();var c=p.center();
+            aside=Math.max(aside,Math.hypot(c.x(),c.z())+Math.hypot(s[0],s[2])/2);
+            up=Math.max(up,c.y()+s[1]/2);down=Math.min(down,c.y()-s[1]/2);
+        }
+        return new double[]{aside,up,down};
     }
     static Map<String,Profile> all() { return PROFILES; }
     static int count() { return PROFILES.size(); }

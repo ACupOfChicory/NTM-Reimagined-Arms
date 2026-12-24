@@ -119,7 +119,7 @@ class GuardHitsTest {
     }
 
     static void mode(Mode m) {
-        GuardSettings.fix(new GuardSettings(m, GuardSettings.DEFAULTS.pathMargin()));
+        GuardSettings.fix(new GuardSettings(m, GuardSettings.DEFAULTS.pathMargin(), GuardSettings.DEFAULTS.targetMargin(), GuardSettings.DEFAULTS.maxRewindMs()));
         ClientHitsSameTest.reset();
     }
 
@@ -254,6 +254,27 @@ class GuardHitsTest {
             // through mobs: the first, then a false one ends the client's say
             int n = taken(Mode.ON, shot);
             assertTrue(n <= TRIES, "taken " + n);
+        }
+    }
+
+    // a point on the way, and the one claimed hit there stands aside of it: past what its body may reach, up to 24 off
+    @Test
+    void aHitOnOneWhoStandsAside() {
+        for (double far : new double[] { 0.5 + acup.gunfeel.guard.Body.HAND, 3, 10, 23.9 }) {
+            Shot shot = r -> {
+                Vec3d at = new Vec3d(0, 100, 0), v = dir(r, 8);
+                Flight f = new Flight(at, at, v, 0, false, false, false);
+                float age = r.nextFloat() * 20;
+                Vec3d p = at.add(v.x() * age, v.y() * age, v.z() * age);
+                double yaw = r.nextInt(4) * Math.PI / 2;
+                put(mob, p.add(Math.cos(yaw) * (0.3 + far), 0, Math.sin(yaw) * (0.3 + far)));
+                mob.radius = 16;
+                report(f, new HitReport.Claim(mob.id, age, p, ClientHitRules.HEAD));
+                return f;
+            };
+            assertEquals(TRIES, taken(Mode.OFF, shot), "as it was, " + far + " off");
+            assertEquals(0, taken(Mode.ON, shot), far + " off");
+            assertEquals(Map.of("place", TRIES), ClientHitsBase.WHY);
         }
     }
 

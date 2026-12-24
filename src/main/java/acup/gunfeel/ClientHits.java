@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * and reports each hit: the mob, the part, the point, the bullet's age there (HitReportPayload). The server takes the
  * hit there, on that part, and no other mob on the way: no test of its own by the poses it has. It checks that the mob
  * is alive and in the bullet's world, that the bullet is this player's and still flies, that the point lies on the way
- * the server's own bullet flew, not behind a wall, and that a bullet hits a mob once, and only one mob unless it goes
+ * the server's own bullet flew, not behind a wall, that the mob was there when the shooter may have seen it, and that a bullet hits a mob once, and only one mob unless it goes
  * through (buckshot: each pellet is its own bullet). A hit refused leaves the bullet to the server's poses. The damage,
  * the armour, the part's multiplier, piercing and flying on are NTM's and the mod's as with any hit.
  * <p>
@@ -64,11 +64,60 @@ public final class ClientHits {
                 || !on()) return;
         s.client = true;
         s.shooter = p;
+        s.told = ClientHitsBase.SIGHT.places.clock(GAME.now());
         s.start = Vecs.of(b.position());
         s.eye = eye == null ? null : Vecs.of(eye);
         s.fall = b.config.gravity * motionOf(b);
         // the farthest it can be: its speed a tick for its life, and a margin
         s.reach = ClientHitRules.reach(b.getDeltaMovement().length(), motionOf(b), b.config.expires);
+    }
+
+    // ---------------------------------------------------------------- where the others were
+
+    /** the world's tick is over: where its mobs and players near players are now */
+    public static void remember(net.minecraft.server.level.ServerLevel level) {
+        var places = ClientHitsBase.SIGHT.places;
+        places.begin(level, GAME.now());
+        var players = level.players();
+        if (!players.isEmpty() && on() && acup.gunfeel.guard.GuardSettings.get().checks()) for (Entity e : level.getAllEntities()) {
+            if (!(e instanceof LivingEntity living) || !living.isAlive() || !seen(living, players)) continue;
+            places.put(e.getId(), body(e));
+            // the dragon's parts are hit by ids of their own
+            if (e.isMultipartEntity() && e.getParts() != null) for (var part : e.getParts()) places.put(part.getId(), body(part));
+        }
+        places.end();
+    }
+
+    // near enough to a player to be drawn by them, as the game sends its entities
+    private static boolean seen(LivingEntity e, List<ServerPlayer> players) {
+        double far = e.getType().clientTrackingRange() * 16 + 16;
+        for (int i = 0; i < players.size(); i++) {
+            double x = players.get(i).getX() - e.getX(), z = players.get(i).getZ() - e.getZ();
+            if (x * x + z * z <= far * far) return true;
+        }
+        return false;
+    }
+
+    /** the entity's box and how far past it the body a client draws may reach */
+    static acup.gunfeel.guard.Body body(Entity e) {
+        AABB box = e.getBoundingBox();
+        double reach;
+        if (e instanceof net.minecraft.world.entity.player.Player p) reach = acup.gunfeel.guard.Body.player(lying(p));
+        else if (!(e instanceof LivingEntity)) reach = acup.gunfeel.guard.Body.unknown(e.getBbWidth(), e.getBbHeight());
+        else {
+            double grown = e instanceof LivingEntity living ? living.getScale() : 1;
+            reach = acup.gunfeel.guard.Body.mob(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(),
+                    e instanceof LivingEntity living && living.isBaby(), grown, e.getBbWidth() / (double) Math.max(0.01F, e.getType().getWidth()),
+                    e.getBbWidth(), e.getBbHeight(), lying(e));
+        }
+        return new acup.gunfeel.guard.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, reach);
+    }
+
+    private static boolean lying(Entity e) {
+        return switch (e.getPose()) {
+            case SWIMMING, SLEEPING, FALL_FLYING, SPIN_ATTACK -> true;
+            default -> false;
+        };
     }
 
     // ---------------------------------------------------------------- the report comes in
@@ -211,6 +260,31 @@ public final class ClientHits {
             // a plain box: a mob's own (ModelAABB) tests points against its model
             AABB box = e.getBoundingBox();
             return new AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ).inflate(ModelHits.radius(e) + 8).contains(p.x(), p.y(), p.z());
+        }
+
+        @Override
+        public acup.gunfeel.guard.Body body(Entity e) {
+            return ClientHits.body(e);
+        }
+
+        @Override
+        public Object world(Entity e) {
+            return e.level();
+        }
+
+        @Override
+        public int playerId(ServerPlayer player) {
+            return player.getId();
+        }
+
+        @Override
+        public int ping(ServerPlayer player) {
+            return player.connection.latency();
+        }
+
+        @Override
+        public long now() {
+            return System.nanoTime() / 1_000_000L;
         }
 
         @Override
