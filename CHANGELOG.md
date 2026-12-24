@@ -15,6 +15,10 @@
   fresh spot with no protection is hurt after about 7 seconds and dead in about 50.
   A mask and a hazmat suit protect as they do in the cloud, and a chemical thrower's
   own cloud spares its owner's feet as long as it spares the owner.
+- Fixed: a strong small nuclear blast (the Fat Man's strong shell, a charged nuclear
+  creeper) no longer loads or creates chunks far past the ground it lays waste: its
+  rays end at the edge, and chunks that are not loaded are left alone. The dead
+  ground itself is the same.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
