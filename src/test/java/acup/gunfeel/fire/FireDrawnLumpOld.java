@@ -43,12 +43,12 @@ final class FireDrawnLumpOld {
     }
 
     // Fixed server ticks, with the next tick interpolated for any frame rate; collision queries are the same sweeps.
-    static void lumpAdvance(Lump l, float dt, CpuCubes.Clip world) {
+    static void lumpAdvance(Lump l, float dt, FireWalls.Clip world) {
         l.phase += dt * FireLumpsMotion.TICKS;
         for (;;) {
             if (!l.nextReady) {
                 l.next.set(l.motion);
-                if (l.next.face < 0 || l.next.sliding) FireLumpsMotion.step(l.next, CpuCubes.walls(world), new FireCubes.Hit());
+                if (l.next.face < 0 || l.next.sliding) FireLumpsMotion.step(l.next, FireWalls.walls(world), new FireCubes.Hit());
                 l.nextReady = true;
             }
             if (l.phase < 1) break;

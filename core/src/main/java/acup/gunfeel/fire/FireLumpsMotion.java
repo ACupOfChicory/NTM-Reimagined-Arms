@@ -2,7 +2,7 @@ package acup.gunfeel.fire;
 
 /**
  * A drop's tick, shared by the server and the client's prediction. Velocities are blocks a tick. The blocks through
- * {@link FireCubes.Walls} (26.2: CpuCubes.walls); a face is Minecraft's Direction's 3D value (0 down, 1 up, 2 north,
+ * {@link FireCubes.Walls} (26.2: FireWalls.walls); a face is Minecraft's Direction's 3D value (0 down, 1 up, 2 north,
  * 3 south, 4 west, 5 east).
  */
 final class FireLumpsMotion {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a dedicated server no longer crashes when napalm or balefire from a
+  flamethrower drips or falls.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

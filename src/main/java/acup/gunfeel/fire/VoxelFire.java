@@ -1187,8 +1187,8 @@ public final class VoxelFire {
     }
 
     // a lump's fall on, among the blocks {@code world} meets (FireDrawnLump.advance)
-    static void lumpAdvance(Lump l, float dt, CpuCubes.Clip world) {
-        l.advance(dt, CpuCubes.walls(world));
+    static void lumpAdvance(Lump l, float dt, FireWalls.Clip world) {
+        l.advance(dt, FireWalls.walls(world));
     }
 
     /**
