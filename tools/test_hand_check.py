@@ -123,6 +123,38 @@ class HandCheckTest(unittest.TestCase):
         under = lambda t: (2 - 4 * t / 990, -0.3, 0)  # noqa: E731
         self.assertEqual(set(), self.check(trace(under, part='Mag>-'))[0])
 
+    def test_off_a_grip_that_sits_in_the_gun(self):
+        # the grip is 0.1 deep in the bar's end; the arm leaves it straight out
+        def text(hand, part='->Mag', gone=300):
+            rows = trace(hand, part=part).split('\n')
+            return '\n'.join(r for r in rows if '\tarm_target\t' not in r or
+                             int(r.split('\t')[0]) * 50 + float(r.split('\t')[1]) * 50 >= gone)
+        edge = BAR[1][0] + 2 / 16 - 0.1
+        out = lambda t: (edge + max(t - 300, 0) / 1000, 0.5, 0)  # noqa: E731
+        bad, r, _ = self.check(text(out))
+        self.assertEqual(set(), bad, r)
+        self.assertEqual((['Bar'], True), (r['at_grip_parts'], len(r['at_grip']) > 0))
+        # deeper than the grip on the way: not the grip any more
+        deeper = lambda t: (edge - max(t - 300, 0) / 1000, 0.5, 0)  # noqa: E731
+        self.assertEqual({'through'}, self.check(text(deeper))[0])
+        # out of the bar and into it again: only the first frames are the grip's
+        again = lambda t: (edge + 0.2 * np.sin(np.pi * max(t - 300, 0) / 300) ** 2, 0.5, 0)  # noqa: E731
+        bad, r, _ = self.check(text(again))
+        self.assertEqual({'through'}, bad, r)
+        self.assertLess(max(r['at_grip']), min(r['through'][1]))
+        # as deep, but on the way between two parts
+        self.assertEqual({'through'}, self.check(text(out, part='Mag>Rest'))[0])
+
+    def test_an_accepted_gun_is_printed_and_fails_nothing(self):
+        jump = trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-')
+        for gun, code in ('gun_t', 1), ('gun_g3', 0):
+            path = os.path.join(self.dir.name, 'trace.tsv')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(jump.replace('hbm:gun_t', 'hbm:' + gun))
+            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
+            self.assertEqual(code, run.returncode, run.stdout)
+            self.assertIn('jerk: 500', run.stdout)
+
     def test_a_jump_and_a_hard_stop(self):
         bad, r, _ = self.check(trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-'))
         self.assertEqual({'step', 'jerk'}, bad, r)
