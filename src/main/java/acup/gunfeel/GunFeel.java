@@ -29,6 +29,11 @@ public final class GunFeel {
     public static boolean currentAkimbo;
     private static final ShotWatch<Item> SHOTS = new ShotWatch<>();
 
+    /** Each frame before the game takes the camera (MixinCameraFrame): the camera's recoil turns the view. */
+    public static void beforeCamera() {
+        if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
+    }
+
     static void init() {
         acup.gunfeel.compat.PunchyCompat.install();
         acup.gunfeel.compat.PunchyMovesCompat.install();
@@ -41,7 +46,6 @@ public final class GunFeel {
             Config.select(held instanceof ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
             if (held instanceof ItemGunBaseNT gun) SHOTS.frame(gun, newest(gun), GunClock.nanos());
             if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
-            if (Config.enabled && Feature.RECOIL.on()) CameraRecoil.frame();
         });
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> ClickAim.frame());
         NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, GunFeel::onRenderHand);
