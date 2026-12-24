@@ -65,17 +65,25 @@ public final class GpuModelHits {
     private GpuModelHits() {}
     private static int poseOffset() {
         try { var f=TransformedInstance.class.getDeclaredField("OFF_POSE"); f.setAccessible(true); return f.getInt(null); }
-        catch(ReflectiveOperationException ex) { throw new IllegalStateException(ex); }
+        catch(ReflectiveOperationException ex) { broken(ex); return -1; }
     }
-    public static boolean available(Object visual) { return AVAILABLE.contains(visual.getClass()); }
+    // Flywheel turned out to have changed something read here: the hitboxes are taken the other ways from then on
+    private static volatile boolean broken;
+    private static void broken(Throwable why) {
+        if(!broken) ModLog.LOGGER.warn("Flywheel of the installed version is not what the mod knows: no hitboxes from its models on the graphics card",why);
+        broken=true; PENDING.clear();
+    }
+    public static boolean available(Object visual) { return !broken && AVAILABLE.contains(visual.getClass()); }
     public static void offer(Object visual,LivingEntity entity,float yaw,Vec3 position) {
-        if(!ModelHitClient.enabled() || !ModelHitClient.eligible(entity)) return;
+        if(broken || !ModelHitClient.enabled() || !ModelHitClient.eligible(entity)) return;
         try {
             var origin=(net.minecraft.core.Vec3i)ORIGIN.get(visual.getClass()).invoke(visual);
             PENDING.put(entity.getUUID(),new Pending(visual,entity,yaw,position,origin.getX(),origin.getY(),origin.getZ()));
-        } catch(ReflectiveOperationException ex) { ModelHitLog.event("client","gpu_origin_failed",entity,ex::toString); }
+        } catch(ReflectiveOperationException ex) { ModelHitLog.event("client","gpu_origin_failed",entity,ex::toString);
+        } catch(IllegalStateException|LinkageError ex) { broken(ex); }
     }
     private static void flush() {
+        if(broken) return;
         int generation=ModelTextureMask.generation();
         if(partGeneration!=generation) { PARTS.clear(); WALKS.clear(); partGeneration=generation; }
         long created=CREATED.get(),now=GunClock.nanos();
@@ -101,7 +109,8 @@ public final class GpuModelHits {
                     Object instancer=handle.state;
                     if(!(instancer instanceof GpuInstancerModel)) instancer=dev.engine_room.flywheel.backend.engine.indirect.IndirectInstancer.fromState(handle.state);
                     if(!(instancer instanceof GpuInstancerModel bound) || !(bound.gunfeel$model() instanceof Model model)) continue;
-                    var shadow=(GpuPoseAccess)instance;
+                    // без MixinGpuPoseShadow (другой Flywheel) позы здесь нет: берётся другой путь
+                    if(!(instance instanceof GpuPoseAccess shadow)) continue;
                     org.joml.Matrix4fc matrix=MobBenchMetrics.LEGACY?null:shadow.gunfeel$pose();
                     if(matrix==null) {
                         long pointer=handle.slabPtr(); if(pointer==0) continue;
@@ -132,7 +141,7 @@ public final class GpuModelHits {
                 }
             } catch(RuntimeException|ReflectiveOperationException ex) {
                 ModelHitLog.event("client","gpu_geometry_failed",p.entity(),ex::toString);
-            }
+            } catch(LinkageError ex) { broken(ex); return; }
         }
     }
     private static List<ModelBox> boxes(Model model,String path,org.joml.Matrix4fc matrix,double x,double y,double z,boolean avatar) {

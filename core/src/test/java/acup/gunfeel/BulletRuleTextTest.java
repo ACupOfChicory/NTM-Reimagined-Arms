@@ -6,9 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 // The bullets' rule file as text, without the game: what a line says, and which of the lines counts.
 class BulletRuleTextTest {
@@ -94,5 +98,26 @@ class BulletRuleTextTest {
         var m = BulletRuleText.materialRules(BulletRuleText.parse(List.of("material minecraft:ice glass", "material x nonsense", "material y")));
         assertEquals(1, m.size());
         assertEquals(Materials.Material.GLASS, m.get(0).material());
+    }
+
+    private static String text(Path dir, byte[] file) throws IOException {
+        Path f = dir.resolve(BulletRuleText.FILE);
+        Files.write(f, file);
+        return BulletRuleText.text(f);
+    }
+
+    // a file from an old Windows editor: the line whose rule cannot be read goes, a comment costs only itself, and the
+    // lines keep their numbers
+    @Test
+    void aLineThatIsNotUtf8IsLeftOut(@TempDir Path dir) throws IOException {
+        var cp1251 = java.nio.charset.Charset.forName("windows-1251");
+        String all = "# Правила\r\nbreak minecraft:ice instant # лёд\r\nbreak minecraft:лёд instant\r\nbreak minecraft:melon hits 3\r\n";
+        assertEquals("\nbreak minecraft:ice instant\n\nbreak minecraft:melon hits 3", text(dir, all.getBytes(cp1251)));
+        // in UTF-8 it is all there as it is, and Notepad's mark before it is no part of the first line
+        assertEquals(all, text(dir, all.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertEquals("break minecraft:ice instant", text(dir, "\uFEFFbreak minecraft:ice instant".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        // UTF-16, Notepad's "Unicode": not a rule of it is taken for something else
+        assertEquals("", text(dir, "\uFEFFbreak minecraft:ice instant\nwhizz sound=none".getBytes(java.nio.charset.StandardCharsets.UTF_16LE)).strip());
+        assertEquals("", BulletRuleText.text(dir.resolve("none.txt")));
     }
 }

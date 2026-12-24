@@ -102,7 +102,7 @@ public class BulletRuleText {
                     concreteOf = concrete;
                     List<Rule> all = new ArrayList<>(builtin);
                     if (concrete) all.addAll(parse(List.of(CONCRETE_RULE)));
-                    List<Rule> own = parse(Files.readAllLines(f, StandardCharsets.UTF_8));
+                    List<Rule> own = parse(text(f).lines().toList());
                     if (remote == null) {
                         all.addAll(own);
                     } else {
@@ -117,9 +117,62 @@ public class BulletRuleText {
                 }
             } catch (Exception e) {
                 if (rules.isEmpty()) rules = builtin;
+                // read again at the next look, not only once the file changes
+                stamp = Long.MIN_VALUE + 1;
+                if (!e.toString().equals(unread)) LOGGER.warn("Could not read {}: the rules stay as they were", f, e);
+                unread = e.toString();
             }
         }
         return rules;
+    }
+
+    // what the file last failed to read with, and the file's lines last complained of: each said once
+    private static String unread = "", complained = "";
+
+    /**
+     * The rule file's text, the one the server goes by and sends to its players ("" without a file). A file saved in an
+     * old Windows encoding is no reason to lose it all: a line whose rule is not UTF-8 is left out and named in the log,
+     * and a comment that is not costs only the comment.
+     */
+    static synchronized String text(Path f) throws java.io.IOException {
+        if (!Files.exists(f)) return "";
+        long m = Files.getLastModifiedTime(f).toMillis();
+        // a byte that is not UTF-8 comes out as BAD, the line ends and the rest of the line stay
+        String all = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
+        // the mark Notepad puts before UTF-8: not part of the first rule
+        if (all.startsWith("\uFEFF")) all = all.substring(1);
+        List<String> out = new ArrayList<>(), left = new ArrayList<>();
+        boolean comments = false;
+        int n = 0;
+        for (String raw : all.lines().toList()) {
+            n++;
+            if (!bad(raw)) {
+                out.add(raw);
+                continue;
+            }
+            String code = code(raw);
+            if (bad(code)) {
+                left.add(Integer.toString(n));
+                code = "";
+            } else {
+                comments = true;
+            }
+            out.add(code);
+        }
+        if (!comments && left.isEmpty()) return all;
+        String say = m + " " + left;
+        if (!say.equals(complained)) {
+            complained = say;
+            if (left.isEmpty()) LOGGER.info("{} is not saved as UTF-8: only its comments suffer, every rule is read", f);
+            else LOGGER.warn("{} is not saved as UTF-8: the rules on these lines cannot be read and are left out: {}. The others count. Save the file as UTF-8", f,
+                    String.join(", ", left));
+        }
+        return String.join("\n", out);
+    }
+
+    // U+FFFD, what a byte that is not UTF-8 is read as; a zero is a file in UTF-16
+    private static boolean bad(String s) {
+        return s.indexOf('\uFFFD') >= 0 || s.indexOf('\0') >= 0;
     }
 
     // break: how a block gives way. mode: 0 never, 1 instant, 2 after `amount` hits, 3 after `amount` x hardness damage,
@@ -192,14 +245,20 @@ public class BulletRuleText {
     // vanilla concrete (hardness 1.8) about 1000 damage, NTM's (15) about 8000; only what passes 20 per bullet counts
     static final String CONCRETE_RULE = "break $concrete damage 550 min=20";
 
+    // a line without its comment: "" when it is nothing else
+    private static String code(String raw) {
+        String line = raw.strip();
+        // a comment after a rule: " # text" (a lone #; "#minecraft:planks" is a tag)
+        java.util.regex.Matcher hash = java.util.regex.Pattern.compile("\\s#(\\s|$)").matcher(line);
+        if (hash.find()) line = line.substring(0, hash.start()).strip();
+        return line.startsWith("#") ? "" : line;
+    }
+
     static List<Rule> parse(List<String> lines) {
         List<Rule> out = new ArrayList<>();
         for (String raw : lines) {
-            String line = raw.strip();
-            // a comment after a rule: " # text" (a lone #; "#minecraft:planks" is a tag)
-            java.util.regex.Matcher hash = java.util.regex.Pattern.compile("\\s#(\\s|$)").matcher(line);
-            if (hash.find()) line = line.substring(0, hash.start()).strip();
-            if (line.isEmpty() || line.startsWith("#")) continue;
+            String line = code(raw);
+            if (line.isEmpty()) continue;
             String[] w = line.split("\\s+");
             String kind = w[0].toLowerCase(Locale.ROOT);
             List<String> sel = new ArrayList<>();

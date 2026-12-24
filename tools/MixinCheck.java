@@ -17,7 +17,6 @@ import java.util.zip.ZipInputStream;
 
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -28,7 +27,6 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
 import acup.gunfeel.compat.MixinProbe;
-import acup.gunfeel.compat.MixinProbe.Member;
 
 import static acup.gunfeel.compat.MixinProbe.MIXIN;
 import static acup.gunfeel.compat.MixinProbe.annotation;
@@ -60,9 +58,6 @@ import static acup.gunfeel.compat.MixinProbe.value;
  * while its parts port): a mixin no config lists is a warning and is not checked (it is never applied).
  */
 public class MixinCheck {
-    static final String CI = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
-    static final String CIR = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable";
-
     final Map<String, byte[]> classpath = new HashMap<>();
     final Map<String, ClassNode> parsed = new HashMap<>();
     // target -> the fields the listed mixins add to it (not @Shadow), for the others' @Accessor and @Shadow
@@ -256,8 +251,7 @@ public class MixinCheck {
         return out;
     }
 
-    // ---------------------------------------------------------------- the handlers' own signatures (MixinProbe
-    // checks that the targets are there)
+    // ---------------------------------------------------------------- the handlers' own signatures (MixinProbe.handler)
 
     void checkHandlers(ClassNode mixin) {
         for (String target : MixinProbe.targets(mixin)) {
@@ -269,7 +263,6 @@ public class MixinCheck {
                     if (a == null) continue;
                     checkedInjectors++;
                     String where = simple(mixin.name) + "." + h.name;
-                    List<AnnotationNode> ats = MixinProbe.ats(a);
                     for (Object sel : list(value(a, "method"))) {
                         String s = (String) sel;
                         if (s.contains("*") || s.startsWith("/")) {
@@ -283,17 +276,7 @@ public class MixinCheck {
                         }
                         for (MethodNode tm : found) {
                             String into = simple(tc.name) + "." + tm.name + tm.desc;
-                            switch (kind) {
-                                case "Inject" -> checkInjectHandler(where, h, tm, into, a);
-                                case "Redirect" -> {
-                                    if (!ats.isEmpty()) checkRedirectHandler(where, h, tm, ats.get(0), into);
-                                }
-                                case "ModifyArg" -> {
-                                    if (!ats.isEmpty()) checkModifyArgHandler(where, h, a, ats.get(0));
-                                }
-                                default -> {
-                                }
-                            }
+                            for (String p : MixinProbe.handler(kind, h, a, tm, into)) errors.add(where + ": " + p);
                         }
                     }
                 }
@@ -301,164 +284,7 @@ public class MixinCheck {
         }
     }
 
-    void checkInjectHandler(String where, MethodNode h, MethodNode tm, String into, AnnotationNode a) {
-        boolean targetStatic = (tm.access & Opcodes.ACC_STATIC) != 0;
-        if (targetStatic && (h.access & Opcodes.ACC_STATIC) == 0) {
-            errors.add(where + ": handler must be static, " + into + " is static");
-        }
-        Type[] hp = Type.getArgumentTypes(h.desc);
-        Type[] tp = Type.getArgumentTypes(tm.desc);
-        boolean voidTarget = Type.getReturnType(tm.desc).getSort() == Type.VOID;
-        String wantCb = voidTarget ? CI : CIR;
-        if (Type.getReturnType(h.desc).getSort() != Type.VOID) errors.add(where + ": @Inject handler must return void");
-        int cb;
-        if (hp.length > 0 && isCallback(hp[0])) cb = 0;
-        else {
-            cb = tp.length;
-            if (hp.length <= tp.length) {
-                errors.add(where + ": handler needs " + (tp.length == 0 ? "" : "the target's arguments and then ")
-                        + simple(wantCb) + " (" + into + ")");
-                return;
-            }
-            for (int i = 0; i < tp.length; i++) {
-                if (!parameterFits(h,i,tp[i])) {
-                    errors.add(where + ": argument " + i + " is " + hp[i].getClassName() + ", " + into + " has " + tp[i].getClassName());
-                    return;
-                }
-            }
-        }
-        if (!hp[cb].getInternalName().equals(wantCb)) {
-            errors.add(where + ": takes " + simple(hp[cb].getInternalName()) + " but " + into + " needs " + simple(wantCb));
-        }
-        boolean capturesLocals = value(a, "locals") != null;
-        if (hp.length > cb + 1 && !capturesLocals) {
-            errors.add(where + ": extra arguments after the callback without locals capture");
-        }
-    }
-
-    void checkRedirectHandler(String where, MethodNode h, MethodNode tm, AnnotationNode at, String into) {
-        String point = (String) value(at, "value", "");
-        Member t = Member.parse((String) value(at, "target", ""));
-        if (t == null || t.desc() == null) return;
-        boolean handlerStatic = (h.access & Opcodes.ACC_STATIC) != 0;
-        if ((tm.access & Opcodes.ACC_STATIC) != 0 && !handlerStatic) {
-            errors.add(where + ": handler must be static, " + into + " is static");
-        }
-        List<Type> want = new ArrayList<>();
-        Type ret;
-        if (point.startsWith("INVOKE")) {
-            AbstractInsnNode call = null;
-            for (AbstractInsnNode i : tm.instructions) {
-                if (i instanceof MethodInsnNode mi && t.matches(mi.owner, mi.name, mi.desc)) {
-                    call = i;
-                    break;
-                }
-            }
-            if (call == null) return; // already reported by checkAt
-            MethodInsnNode mi = (MethodInsnNode) call;
-            if (mi.getOpcode() != Opcodes.INVOKESTATIC) want.add(Type.getObjectType(mi.owner));
-            want.addAll(List.of(Type.getArgumentTypes(mi.desc)));
-            ret = Type.getReturnType(mi.desc);
-        } else if (point.equals("FIELD")) {
-            FieldInsnNode fi = null;
-            for (AbstractInsnNode i : tm.instructions) {
-                if (i instanceof FieldInsnNode f && t.matches(f.owner, f.name, f.desc)) {
-                    fi = f;
-                    break;
-                }
-            }
-            if (fi == null) return;
-            int op = fi.getOpcode();
-            if (op == Opcodes.GETFIELD || op == Opcodes.PUTFIELD) want.add(Type.getObjectType(fi.owner));
-            if (op == Opcodes.PUTFIELD || op == Opcodes.PUTSTATIC) {
-                want.add(Type.getType(fi.desc));
-                ret = Type.VOID_TYPE;
-            } else {
-                ret = Type.getType(fi.desc);
-            }
-        } else {
-            return;
-        }
-        Type[] hp = Type.getArgumentTypes(h.desc);
-        Type[] tp = Type.getArgumentTypes(tm.desc);
-        boolean ok = hp.length == want.size() || hp.length == want.size() + tp.length;
-        for (int i = 0; ok && i < want.size(); i++) ok = parameterFits(h,i,want.get(i));
-        for (int i = want.size(); ok && i < hp.length; i++) ok = parameterFits(h,i,tp[i - want.size()]);
-        if (!ok) {
-            errors.add(where + ": @Redirect handler should take " + typeList(want) + " (then optionally " + into
-                    + "'s arguments), it takes " + typeList(List.of(hp)));
-        }
-        if (!Type.getReturnType(h.desc).equals(ret)) {
-            errors.add(where + ": @Redirect handler should return " + ret.getClassName() + ", it returns "
-                    + Type.getReturnType(h.desc).getClassName());
-        }
-    }
-
-    // MixinExtras' sugar (@Local, @Share, @Cancellable) comes after the handler's own arguments and is filled in by it:
-    // how many arguments come before the first of them
-    static int plain(MethodNode handler) {
-        int n = Type.getArgumentTypes(handler.desc).length;
-        for (int i = 0; i < n; i++)
-            for (var annotations : java.util.Arrays.asList(handler.visibleParameterAnnotations, handler.invisibleParameterAnnotations)) {
-                if (annotations == null || i >= annotations.length || annotations[i] == null) continue;
-                for (var a : annotations[i]) if (a.desc.startsWith("Lcom/llamalad7/mixinextras/sugar/")) return i;
-            }
-        return n;
-    }
-
-    // @Coerce Object позволяет принять недоступный private record снимка.
-    // Без аннотации типы по-прежнему должны совпадать; примитивы не ослабляем.
-    static boolean parameterFits(MethodNode handler,int index,Type target) {
-        Type actual=Type.getArgumentTypes(handler.desc)[index];
-        if(actual.equals(target)) return true;
-        if(!actual.equals(Type.getType(Object.class)) || target.getSort()!=Type.OBJECT && target.getSort()!=Type.ARRAY) return false;
-        for(var annotations:java.util.Arrays.asList(handler.visibleParameterAnnotations,handler.invisibleParameterAnnotations)) {
-            if(annotations==null || index>=annotations.length || annotations[index]==null) continue;
-            for(var a:annotations[index]) if(a.desc.equals("Lorg/spongepowered/asm/mixin/injection/Coerce;")) return true;
-        }
-        return false;
-    }
-
-    void checkModifyArgHandler(String where, MethodNode h, AnnotationNode a, AnnotationNode at) {
-        Member t = Member.parse((String) value(at, "target", ""));
-        if (t == null || t.desc() == null || !t.desc().contains(")")) return;
-        Type[] args = Type.getArgumentTypes(t.desc());
-        Type ret = Type.getReturnType(h.desc);
-        int index = (Integer) value(a, "index", -1);
-        if (index >= args.length) {
-            errors.add(where + ": @ModifyArg index " + index + " but the call has " + args.length + " arguments");
-            return;
-        }
-        if (index >= 0 && !args[index].equals(ret)) {
-            errors.add(where + ": @ModifyArg returns " + ret.getClassName() + " but argument " + index + " is " + args[index].getClassName());
-        }
-        if (index < 0) {
-            int same = 0;
-            for (Type x : args) if (x.equals(ret)) same++;
-            if (same != 1) errors.add(where + ": @ModifyArg without index needs exactly one " + ret.getClassName()
-                    + " argument, the call has " + same);
-        }
-        Type[] hp = java.util.Arrays.copyOf(Type.getArgumentTypes(h.desc), plain(h));
-        boolean single = hp.length == 1 && hp[0].equals(ret);
-        boolean all = java.util.Arrays.equals(hp, args);
-        if (!single && !all) {
-            errors.add(where + ": @ModifyArg handler should take (" + ret.getClassName() + ") or all of the call's arguments");
-        }
-    }
-
-    // ---------------------------------------------------------------- lookups
-
-    static boolean isCallback(Type t) {
-        return t.getSort() == Type.OBJECT && (t.getInternalName().equals(CI) || t.getInternalName().equals(CIR));
-    }
-
     // ---------------------------------------------------------------- small helpers
-
-    static String typeList(List<Type> types) {
-        List<String> s = new ArrayList<>();
-        for (Type t : types) s.add(t.getClassName().substring(t.getClassName().lastIndexOf('.') + 1));
-        return "(" + String.join(", ", s) + ")";
-    }
 
     static String stringValue(String json, String key) {
         Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);

@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "acup.gunfeel.mixin",
+  "plugin": "acup.gunfeel.compat.ForeignMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "FireLingerAccess",

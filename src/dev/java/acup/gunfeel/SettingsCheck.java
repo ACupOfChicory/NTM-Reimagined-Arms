@@ -106,7 +106,7 @@ public final class SettingsCheck {
         check("server: the reload reaim time is the mod's", 0.3F, ReaimTimes.seconds("hbm:gun_maresleg", "reload"));
         check("server: its own gun table (Henry .44 express)", 3.33F, BalanceGuns.pair(henry, express).mult());
 
-        ServerSettingsPayload sent = ServerSettingsPayload.current();
+        ServerSettingsPayload sent = new ServerSettingsPayload(ServerSettingsPack.FILES.current());
         ByteBuf buf = Unpooled.buffer();
         ServerSettingsPayload.CODEC.encode(buf, sent);
         ServerSettingsPayload got = ServerSettingsPayload.CODEC.decode(buf);
@@ -121,13 +121,21 @@ public final class SettingsCheck {
         check("payload: no shape the jar has", false, s.shapes().keySet().stream().anyMatch(k -> k.startsWith("~fence[")));
         check("payload: the gun table file", Files.readString(guns), s.guns());
 
+        // the rules saved in an old Windows encoding: the ones that can be read count and go out with the rest
+        Files.write(rules, ("# Правила сервера\n" + SERVER_RULES + "break minecraft:лёд instant\n").getBytes(java.nio.charset.Charset.forName("windows-1251")));
+        BulletRules.reloadNow();
+        check("server, rules in Windows-1251: its own path rule", "through", BulletRules.path(fence));
+        ServerSettings.Snapshot old = ServerSettings.decode(ServerSettingsPack.FILES.current());
+        check("payload, rules in Windows-1251: every rule that can be read", SERVER_RULES.strip(), old.bullets().strip());
+        check("payload, rules in Windows-1251: bulletSpeed", "2.5", old.server().get("bulletSpeed"));
+
         // ---- the player, on another game's server: files of its own, then the server's settings
         Files.writeString(rules, PLAYER_RULES);
         Files.writeString(server, "bulletSpeed = 1.0\n");
         Files.writeString(guns, "henry\tm44_express\t0.5\t0\t0\t2\n");
         Thread.sleep(2100);
         BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
-        check("files changed: packed anew", false, ServerSettingsPayload.current() == sent);
+        check("files changed: packed anew", false, ServerSettingsPack.FILES.current() == sent.data());
         ServerSettings.useRemote(s);
         check("remote: path is the server's", "through", BulletRules.path(fence));
         check("remote: through is the server's", true, BulletRules.through(fence));

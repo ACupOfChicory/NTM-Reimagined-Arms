@@ -1,6 +1,5 @@
 package acup.gunfeel.mixin;
 
-import acup.gunfeel.mixin.mc.VanillateEntityAccess;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +16,7 @@ public abstract class MixinGpuEntityGeometry {
     @Inject(method="beginFrame",at=@At(value="INVOKE",shift=At.Shift.AFTER,
             target="Lcom/hbm/client/render/flywheel/HbmDynamicEntityVisual;frame(Ldev/engine_room/flywheel/api/visual/DynamicVisual$Context;)V"))
     private void gunfeel$capture(@Coerce Object context,CallbackInfo ci) {
-        var target=((VanillateEntityAccess)(Object)this).gunfeel$entity();
+        var target=acup.gunfeel.VisualEntity.of(this);
         if(!(target instanceof LivingEntity living)) return;
         float partial=((dev.engine_room.flywheel.api.visual.DynamicVisual.Context)context).partialTick();
         // Положение visual определяется той же интерполяцией, что использует GPU.

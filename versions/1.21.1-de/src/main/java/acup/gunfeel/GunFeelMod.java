@@ -74,6 +74,7 @@ public final class GunFeelMod {
         acup.gunfeel.ai.AiPose.register(modBus);
         BalanceRecipes.register(modBus);
         GunMechanismRecipes.register(modBus);
+        acup.gunfeel.compat.SystemCondition.register(modBus);
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class,
                     e -> e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ResourceReload.loaded()));

@@ -480,8 +480,8 @@ Requirements for the 26.2 build:
   or newer on the client).
 
 With another NTM version the mod loads, but parts whose NTM interfaces changed
-are turned off with a warning. `/gunfeel status` lists the loaded versions and
-what is turned off.
+are turned off with a warning. Their items stay in the world, doing nothing.
+`/gunfeel status` lists the loaded versions and what is turned off.
 
 ## Controls
 

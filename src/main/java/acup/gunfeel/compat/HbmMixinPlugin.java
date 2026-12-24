@@ -24,8 +24,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import net.neoforged.fml.loading.LoadingModList;
 import net.neoforged.fml.loading.moddiscovery.ModInfo;
 
-// The plugin of ntmgunfeel-hbm.mixins.json (the mixins into NTM; the ones into Minecraft and Flywheel are in
-// ntmgunfeel.mixins.json and are left alone). With a tested NTM (ntmTested in neoforge.mods.toml) it only reads the
+// The plugin of ntmgunfeel-hbm.mixins.json (the mixins into NTM; the ones into Minecraft and into other mods are in
+// ntmgunfeel.mixins.json, ForeignMixinPlugin's). With a tested NTM (ntmTested in neoforge.mods.toml) it only reads the
 // two versions. With any other it reads the NTM classes the mixins change and what the mod's code calls in NTM, before
 // Mixin applies anything, and skips the mixins of every system that does not fit (Compat.resolve), so the game starts
 // with those systems off instead of crashing. Anything that still fails while applying is caught by HbmMixinErrors.
@@ -36,12 +36,7 @@ public final class HbmMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(String mixinPackage) {
-        // the mod's lines to their own file from the first of them (DebugLog)
-        //? if >=26 {
-        acup.gunfeel.DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.isProduction());
-        //?} else {
-        /*acup.gunfeel.DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.production);
-        *///?}
+        setupLog();
         try {
             String hbm = null, range = "";
             for (ModInfo m : LoadingModList.get().getMods()) {
@@ -61,6 +56,15 @@ public final class HbmMixinPlugin implements IMixinConfigPlugin {
         } catch (Throwable t) {
             LOG.error("NTM compatibility check failed, nothing is turned off", t);
         }
+    }
+
+    // the mod's lines to their own file from the first of them (DebugLog)
+    static void setupLog() {
+        //? if >=26 {
+        acup.gunfeel.DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.isProduction());
+        //?} else {
+        /*acup.gunfeel.DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.production);
+        *///?}
     }
 
     private void check() throws IOException {

@@ -189,8 +189,8 @@ class Gl54RecipesTest {
     @Test
     void theGunIsOfTechnetiumsTierWithTheMechanismOfTheSetting() throws IOException {
         JsonObject on = read(RECIPES.resolve("gun_gl54.json")), off = read(RECIPES.resolve("gun_gl54_weapon_steel.json"));
-        assertEquals("[{\"type\":\"ntmgunfeel:gun_mechanism_recipes\",\"on\":true}]", on.get("neoforge:conditions").toString());
-        assertEquals("[{\"type\":\"ntmgunfeel:gun_mechanism_recipes\",\"on\":false}]", off.get("neoforge:conditions").toString());
+        assertEquals("[{\"type\":\"ntmgunfeel:system\",\"id\":\"gl54\"},{\"type\":\"ntmgunfeel:gun_mechanism_recipes\",\"on\":true}]", on.get("neoforge:conditions").toString());
+        assertEquals("[{\"type\":\"ntmgunfeel:system\",\"id\":\"gl54\"},{\"type\":\"ntmgunfeel:gun_mechanism_recipes\",\"on\":false}]", off.get("neoforge:conditions").toString());
         assertEquals("[\"FCV\",\"BRM\",\"G S\"]", on.get("pattern").toString());
         JsonObject k = on.getAsJsonObject("key");
         assertEquals("hbm:circuit_advanced", k.get("C").getAsString());
