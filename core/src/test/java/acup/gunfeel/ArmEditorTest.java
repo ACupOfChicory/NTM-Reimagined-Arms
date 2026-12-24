@@ -319,7 +319,7 @@ class ArmEditorTest {
                 "set.key.point.0.plus", "key.contact.next", "set.key.roll.minus", "key.roll.reset", "key.view.approach", "key.view.where",
                 "key.via", "key.side.next", "key.side.reset", "set.key.shoulder.2.plus", "key.follow", "set.key.weight.minus", "key.kind.next",
                 "set.key.bus.plus", "set.key.angle.plus", "set.key.adjust.5.minus", "key.view.track", "key.view.hold", "moment.add", "set.moment.0.plus",
-                "moment.0.delete", "key.moment.next", "set.armPathMinLength.plus", "set.armPathBlend.toggle", "carry.add", "carry.delete", "carry.reload.own",
+                "moment.0.delete", "key.moment.next", "set.armPathMinLength.plus", "set.armPathBlend.toggle", "set.armPathOwnSize.toggle", "carry.add", "carry.delete", "carry.reload.own",
                 "carry.reload.common", "carry.part.next", "carry.bus.next", "carry.bus.add", "carry.bus.delete", "set.carry.grab.plus", "set.carry.at.0.plus",
                 "set.carry.dir.0.plus", "carry.dir.reset", "set.armCarryTurnLeft.plus", "set.armCarryKeepAngle.toggle", "release.next", "release.reset",
                 "set.armReleaseMove.0.plus", "set.armAroundShiftReload.plus", "set.armLoadRollLeft.plus", "set.armLoadScaleLeft.reset",

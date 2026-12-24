@@ -1516,6 +1516,8 @@ final class ArmEditor {
     }
 
     private static final String[] PATH_BLEND = {"armPathBlend", "Плавно к хвату", "Рядом с хватом рука на пути плавно переходит в обычный хват (толщина, поворот)."};
+    private static final String[] PATH_SIZE = {"armPathOwnSize", "Размер как на хвате",
+            "Рука на пути остаётся того же размера, что и на хвате, а не меняет его от точки к точке. Для обеих рук."};
     private static final String[] KEEP_ANGLE = {"armCarryKeepAngle", "Рука как на хвате",
             "Рука, которая несёт, не меняет угол и длину, а только сдвигается (как бутылка в осмотре дробовика). Для обеих рук."};
     static final int MOMENTS = 4;
@@ -1886,6 +1888,7 @@ final class ArmEditor {
                 }
                 out.add(knobRow(knobs.poll()));
                 out.add(switchRow(PATH_BLEND));
+                out.add(switchRow(PATH_SIZE));
             }
             case CARRY -> {
                 var c = carried();
@@ -1977,6 +1980,7 @@ final class ArmEditor {
                                 x.touched();
                             }))));
                 switchActions(out, PATH_BLEND, null);
+                switchActions(out, PATH_SIZE, null);
             }
             case CARRY -> {
                 var c = carried();

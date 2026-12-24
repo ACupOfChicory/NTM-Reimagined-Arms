@@ -164,6 +164,7 @@ public final class Config {
     public static float armLoadRollLeft = Float.NaN;
     public static boolean armCarryKeepAngle = false;
     public static boolean armPathBlend = false;
+    public static boolean armPathOwnSize = false;
     public static float armSwitchMs = 0F;
     public static boolean armSlideNearest = false;
     public static String armLeftHide = "", armRightHide = "";
@@ -272,6 +273,7 @@ public final class Config {
             armSlideNearest: a hand sliding along the gun (armSlide) stops at the reachable point nearest its grip, stepping along the gun (Henry)
             armSwitchMs: when an animation starts or ends the arm goes from where it was over this many ms (NTM shows an animation ~50 ms in), 0 = off
             armPathBlend: near the grip a hand on its path (armLeftPath/armRightPath) turns smoothly into its usual hold
+            armPathOwnSize: a hand on its path stays the size it has on its grip (times armLoadScaleRight/Left) instead of being sized anew at each point
             armCarryKeepAngle: a carrying hand keeps the arm exactly as it holds the gun and only moves it (Sexy: the bottle)
             smokeWidth: width of the muzzle smoke, 1 = as NTM draws it
             walkSway: the gun bobs in step with the player's steps instead of NTM's own bob, 1 = as measured (the default), 0 = off (NTM's)
@@ -651,6 +653,7 @@ public final class Config {
         armLoadRollLeft = num(p, "armLoadRollLeft", armLoadRollLeft);
         armCarryKeepAngle = bool(p, "armCarryKeepAngle", armCarryKeepAngle);
         armPathBlend = bool(p, "armPathBlend", armPathBlend);
+        armPathOwnSize = bool(p, "armPathOwnSize", armPathOwnSize);
         armSwitchMs = num(p, "armSwitchMs", armSwitchMs);
         armSlideNearest = bool(p, "armSlideNearest", armSlideNearest);
         armLeftHide = p.getProperty("armLeftHide", armLeftHide).trim();
@@ -800,6 +803,7 @@ public final class Config {
         p.setProperty("armLoadRollLeft", Float.toString(armLoadRollLeft));
         p.setProperty("armCarryKeepAngle", Boolean.toString(armCarryKeepAngle));
         p.setProperty("armPathBlend", Boolean.toString(armPathBlend));
+        p.setProperty("armPathOwnSize", Boolean.toString(armPathOwnSize));
         p.setProperty("armSwitchMs", Float.toString(armSwitchMs));
         p.setProperty("armSlideNearest", Boolean.toString(armSlideNearest));
         p.setProperty("armLeftHide", armLeftHide);
