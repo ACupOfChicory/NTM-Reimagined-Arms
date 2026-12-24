@@ -15,6 +15,12 @@
   longer shrinks to half its size on the way.
 - The Little Macintosh and the Protège are reloaded by hand like the heavy
   revolver: the left hand swings the cylinder out, brings the rounds and shuts it.
+- The right hand brings every shell to the Lever Action Shotgun and to Broken; only
+  the first one was carried, the others flew in by themselves.
+- The right hand no longer jumps at the end of the Lever Action Shotgun's reload, nor
+  the left one as the Anti-Materiel Rifle is inspected.
+- The right hand on the Grease Gun's cocking handle is no longer half its size, and
+  lets go of the handle before the reload ends.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
