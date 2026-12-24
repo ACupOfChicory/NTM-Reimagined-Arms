@@ -34,6 +34,9 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   cut       frames with the arm's shoulder end on screen (--fov 70), not behind the gun: while the gun is only held,
             aimed or fired (HELD), on a screen as wide as --cut-aspect 2.33 (21:9; a narrower one shows less)  limit 0
             in the other parts, on a screen of --aspect 1.78                                      printed only
+  sight     frames with the gun aimed in which an arm covers the middle of the screen, where the sights are (a round spot
+            of --sight-spot 0.06 of the screen's height), not behind the gun                      limit 0
+  view      how much of the screen an arm covers with the gun aimed, not behind the gun           limit --view   0.25
   in part   how deep the arm sits in the part it holds, with the hand on screen: a palm lies on a rocket, a fist
             closes on a magazine                                                                  printed only
   cm        the hand's depth from the eye and its thickness in real centimetres, over the frames its end is on screen;
@@ -59,7 +62,7 @@ import zipfile
 import numpy as np
 
 LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.2, 'twist': 30.0, 'swell': 0.08, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
-          'grow': 1.15, 'shrink': 0.86, 'off': 0, 'through': 0, 'cut': 0}
+          'grow': 1.15, 'shrink': 0.86, 'view': 0.25, 'sight': 0, 'off': 0, 'through': 0, 'cut': 0}
 
 # the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
 HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
@@ -162,8 +165,8 @@ def vector(text):
 
 def read_trace(path):
     """[{gun, part, hands: {right: [frame], left: [frame]}, parts: {time: [(name, own, pose)]}}]; a hand's frame:
-    {time, t, anim, body (the gun, if the trace has it), grip, m, crop, slim, branch, at, on, w}."""
-    segments, seg, body, told = [], None, None, set()
+    {time, t, anim, aim (0 from the hip, 1 aimed), body (the gun, if the trace has it), grip, m, crop, slim, branch, at, on, w}."""
+    segments, seg, body, told, aim = [], None, None, set(), 0.0
     with open(path, encoding='utf-8') as f:
         for n, line in enumerate(f, 1):
             if line.startswith('#') or not line.strip():
@@ -172,15 +175,19 @@ def read_trace(path):
             if len(cols) < 6:
                 raise ValueError(f'{path}:{n}: not a trace line')
             kind = cols[5]
-            if kind not in ('segment', 'arm', 'arm_target', 'gun_part', 'gun_frame'):
+            if kind not in ('segment', 'arm', 'arm_target', 'gun_part', 'gun_frame', 'sway'):
                 continue
             v = dict(c.partition('=')[::2] for c in cols[6:])
             if kind == 'segment':
                 seg = {'gun': v['gun'], 'part': v['part'], 'hands': {'right': [], 'left': []}, 'parts': {}, 'real': v.get('time') == 'real'}
-                body = None
+                body, aim = None, 0.0
                 segments.append(seg)
                 continue
             if seg is None:
+                continue
+            # drawn before the gun and its hands, in the same frame
+            if kind == 'sway':
+                aim = float(v.get('aiming', 0))
                 continue
             time = round((float(cols[0]) + float(cols[1])) * 50, 2)
             if kind == 'gun_frame':
@@ -198,7 +205,7 @@ def read_trace(path):
                 hand.append({'time': time, 't': float(v['t']), 'anim': v.get('anim', 'none'),
                              'body': body[1] if of_frame else None, 'grip': vector(v['grip']), 'm': matrix(v['m']),
                              'crop': int(v['crop']), 'slim': v['slim'] == 'true', 'right': v['right'] == 'true',
-                             'branch': v['branch'], 'at': None, 'on': '-', 'w': 0.0})
+                             'branch': v['branch'], 'aim': aim, 'at': None, 'on': '-', 'w': 0.0})
             elif hand and hand[-1]['time'] == time:
                 hand[-1].update(at=vector(v['at']), on=v['part'], w=float(v['w']))
     if not segments:
@@ -347,7 +354,7 @@ def hidden(point, tris):
         w = np.cross(-a, e1)
         v = w @ point / det
         t = np.einsum('ij,ij->i', e2, w) / det
-    return bool(np.any((np.abs(det) > 1e-12) & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < 1)))
+        return bool(np.any((np.abs(det) > 1e-12) & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < 1)))
 
 
 SPOTS = np.array([(x, z) for x in np.linspace(-1, 1, 7) for z in np.linspace(-1, 1, 7)])
@@ -360,6 +367,45 @@ def cut_seen(f, tris, fov, aspect):
     up = np.tan(np.radians(fov) / 2) * p[:, 2]
     p = p[(p[:, 2] > 0.05) & (np.abs(p[:, 1]) < up) & (np.abs(p[:, 0]) < up * aspect)]
     return any(not hidden(q, tris) for q in p)
+
+
+def rays(fov, aspect, high=36):
+    """Directions through the middles of the screen's cells, `high` of them from top to bottom, and how far each is from
+    the middle of the screen in shares of its height."""
+    wide = round(high * aspect)
+    y, x = np.meshgrid((np.arange(high) + 0.5) / high - 0.5, ((np.arange(wide) + 0.5) / wide - 0.5) * aspect, indexing='ij')
+    up = 2 * np.tan(np.radians(fov) / 2)
+    return np.stack([x.ravel() * up, y.ravel() * up, np.ones(x.size)], axis=1), np.hypot(x, y).ravel()
+
+
+def covered(f, tris, through):
+    """Through which of the rays the arm is seen: they meet its box before any of the gun's triangles."""
+    middle, axes, half = arm_box(f)
+    start, way = -middle @ axes.T, through @ axes.T
+    with np.errstate(divide='ignore', invalid='ignore'):
+        a, b = (-half - start) / way, (half - start) / way
+    near, far = np.minimum(a, b).max(axis=1), np.maximum(a, b).min(axis=1)
+    seen = (far >= near) & (far > 0.05)
+    # the point of the box nearest the eye, or the near plane when the eye is in the box
+    at = np.maximum(near, 0.05)
+    if len(tris) and seen.any():
+        d, ahead = through[seen], tris[..., 2]
+        # a triangle all to one side of these rays, or behind the eye, stops none of them
+        keep = (ahead > 0).any(axis=1)
+        for k in (0, 1):
+            low, high = d[:, k].min(), d[:, k].max()
+            keep &= ~((tris[..., k] < low * ahead).all(axis=1) | (tris[..., k] > high * ahead).all(axis=1))
+        # a ray from the eye goes through a triangle when it is on the same side of the planes through the eye and each edge
+        p, q, r = np.swapaxes(tris[keep], 0, 1)
+        planes = np.cross(q, r), np.cross(r, p), np.cross(p, q)
+        one, two, three = (d @ n.T for n in planes)
+        whole = one + two + three
+        inside = ((one >= 0) & (two >= 0) & (three >= 0) | (one <= 0) & (two <= 0) & (three <= 0)) & (np.abs(whole) > 1e-12)
+        ray, tri = np.nonzero(inside)
+        depth_there = np.einsum('ij,ij->i', p, planes[0])[tri] / whole[ray, tri]
+        stopped = ray[(depth_there > 0) & (depth_there < at[seen][ray])]
+        seen[np.flatnonzero(seen)[stopped]] = False
+    return seen
 
 
 # ---------------------------------------------------------------- the measures
@@ -462,7 +508,7 @@ def jumps(frames):
 
 
 def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
-               rest=REST, size=None, cut_aspect=None):
+               rest=REST, size=None, cut_aspect=None, spot=0.06):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
     gaps = [b['time'] - a['time'] for a, b in zip(frames, frames[1:])]
     frame = min(gaps, default=0)
@@ -527,6 +573,22 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
     out['shrink'] = (min(ratio, default=(1.0, 0.0))[0], [t for v, t in ratio if v < limits['shrink']])
     out['in_part'] = worst(sunk)
     out['cut'] = (len(cut), cut)
+    # a trace in real time has no parts: what the gun hides of the hand is not known there
+    aimed = [f for f in frames if f['aim'] > 0.99 and parts.get(f['time'])] if meshes else []
+    if aimed:
+        through_screen, off_middle = rays(fov, aspect)
+        view, sight, last = [], [], None
+        for f in aimed:
+            tris = [t for _, t in drawn_parts(meshes, parts[f['time']])]
+            # a hand that keeps still is looked at once
+            if last is None or np.abs(last[0] - f['m']).max() > 0.002 or last[1] != f['crop']:
+                seen = covered(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), through_screen)
+                last = f['m'], f['crop'], float(seen.mean()), bool(np.any(seen & (off_middle < spot)))
+            view.append((last[2], f['t']))
+            if last[3]:
+                sight.append(f['t'])
+        out['view'] = (worst(view), [t for v, t in view if v > limits['view']])
+        out['sight'] = (len(sight), sight)
     if meshes:
         known = {}
         grip = [(name, k) for name, k in through if at_grip(k, name, frames, parts, meshes, deep, known)]
@@ -563,12 +625,13 @@ def main():
     p.add_argument('--rest', type=float, default=REST)
     p.add_argument('--sizes', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gun_sizes.tsv'))
     p.add_argument('--fov', type=float, default=70)
+    p.add_argument('--sight-spot', type=float, default=0.06)
     p.add_argument('--aspect', type=float, default=16 / 9)
     p.add_argument('--cut-aspect', type=float, default=21 / 9)
-    for name in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink'):
+    for name in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink', 'view'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
-    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink')}}
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink', 'view')}}
     try:
         meshes = {}
         for entry in a.mesh:
@@ -618,7 +681,7 @@ def main():
                 del own_limits['cut']
             r = check_hand(frames, s['parts'], mesh, own_limits, a.deep, a.shake_size, a.fov, a.aspect,
                            rest.get((s['gun'], hand), a.rest), own.get((s['gun'], hand)),
-                           max(a.aspect, a.cut_aspect) if held else a.aspect)
+                           max(a.aspect, a.cut_aspect) if held else a.aspect, a.sight_spot)
             checked += 1
             over = {k: v[1] for k, v in r.items() if k in own_limits and v[1]}
             line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in own_limits and own_limits[k] != float('inf'))

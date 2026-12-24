@@ -70,6 +70,20 @@ def with_box(t):
     return np.add((2, -0.1, 0), carried(t))
 
 
+def aimed(text, aim=1.0):
+    """The same trace with the gun aimed, and its bar out of the way: the eye would be in it."""
+    out, last = [], None
+    for row in text.splitlines():
+        cols = row.split('\t')
+        if len(cols) > 5 and cols[5] == 'gun_part' and cols[:2] != last:
+            last = cols[:2]
+            out.append('\t'.join(cols[:5] + ['sway', f'aiming={aim}']))
+        if 'part=Bar\t' in row:
+            row = row.replace('0.0,0.0,0.0,1.0', '0.0,9.0,0.0,1.0')
+        out.append(row)
+    return '\n'.join(out) + '\n'
+
+
 class HandCheckTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -91,13 +105,36 @@ class HandCheckTest(unittest.TestCase):
         hand = s['hands']['right']
         r = h.check_hand(hand, s['parts'], [h.load_mesh(self.dir.name, 't')], h.LIMITS,
                          rest=h.at_rest(hand[:1], 70, 16 / 9, h.REST))
-        return {k for k in h.LIMITS if r[k][1]}, r, path
+        return {k for k in h.LIMITS if k in r and r[k][1]}, r, path
 
     def test_a_hand_with_the_part_it_holds_is_clean(self):
         bad, r, path = self.check(trace(with_box, with_box, mag=carried))
         self.assertEqual(set(), bad, r)
         run = subprocess.run([sys.executable, '-I', h.__file__, path, '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t'])
         self.assertEqual(0, run.returncode)
+
+    def test_a_hand_over_the_sights(self):
+        ahead = trace(lambda t: (0, 0.3, 2))
+        self.assertLessEqual({'sight'}, self.check(aimed(ahead))[0])
+        # from the hip, or while the gun comes up, nothing looks through the sights
+        for aim in (0, 0.5):
+            _, r, _ = self.check(aimed(ahead, aim))
+            self.assertNotIn('sight', r)
+        # beside the middle
+        bad, r, _ = self.check(aimed(trace(lambda t: (0.8, 0.3, 2))))
+        self.assertFalse({'sight', 'view'} & bad, r)
+        self.assertGreater(r['view'][0], 0)
+
+    def test_a_hand_behind_the_gun_covers_no_sights(self):
+        # the box, 0.2 wide, stands between the eye and the middle of the hand; then behind the hand
+        for z, hides in ((1, True), (3, False)):
+            bad, r, _ = self.check(aimed(trace(lambda t: (0, 0.3, 2), mag=lambda t: (-2, 0, z))))
+            self.assertEqual(not hides, 'sight' in bad, r)
+
+    def test_a_hand_that_takes_the_screen(self):
+        # close to the eye and off the sights, low on the right
+        bad, r, _ = self.check(aimed(trace(lambda t: (-0.17, 0.04, 0.2))))
+        self.assertIn('view', bad, r)
 
     def test_a_hand_left_behind_by_its_part(self):
         # the hand stands while the box goes up from it: the point is far, and so is the box

@@ -153,6 +153,17 @@ final class ArmTimeline {
         return along(k, animMillis(), key -> pathPoint(key, cameraInv, restShoulder, hand == 0, poses));
     }
 
+    // The same path for a hand that is not to follow it while the gun is aimed: aim 0 = from the hip, the path as it is;
+    // 1 = aimed, no path: the hand is at its grip; between them it is as far on its way as at a key next to the grip.
+    static float[] unlessAimed(float[] path, float aim) {
+        if (path == null || aim <= 0F) return path;
+        if (aim >= 1F) return null;
+        float[] out = path.clone();
+        out[0] *= 1F - aim;
+        for (int j = 7; j <= 10; j++) out[j] *= 1F - aim;
+        return out;
+    }
+
     // the trace: the parts of the keys the hand is between, "A>B", "A" on one part, "-" = the grip; "A>A" to or from a
     // key it only passes, where it is on its way and not on the part
     static String pathParts(int hand) {

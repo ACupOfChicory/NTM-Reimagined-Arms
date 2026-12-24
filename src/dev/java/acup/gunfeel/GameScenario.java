@@ -139,8 +139,8 @@ final class GameScenario {
             // the trigger held; pulled anew where the gun fires once a pull
             case BURST, AIMED -> {
                 int from = now == Part.AIMED ? 14 : 0;
-                if (now == Part.AIMED && t == 0) press(p, stack, EnumKeybind.GUN_SECONDARY, true);
-                if (now == Part.AIMED && t == 2) press(p, stack, EnumKeybind.GUN_SECONDARY, false);
+                if (now == Part.AIMED && t == 0) press(p, stack, EnumKeybind.GUN_TERTIARY, true);
+                if (now == Part.AIMED && t == 2) press(p, stack, EnumKeybind.GUN_TERTIARY, false);
                 boolean pull = t >= from && t < 60;
                 if (pull && state(stack) == GunState.IDLE) press(p, stack, EnumKeybind.GUN_PRIMARY, false);
                 press(p, stack, EnumKeybind.GUN_PRIMARY, pull);
