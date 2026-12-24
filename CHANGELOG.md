@@ -19,6 +19,9 @@
   it.
 - Fixed: when `config/ntm-gunfeel.properties` is deleted while the game runs,
   the new file has the mod's own values, not those of the gun in hand.
+- Fixed: a settings file whose write breaks off (a full disk, the game closed in
+  the middle) keeps the settings it had: the mod's settings, the guns' own, the
+  recoil presets and the version warning.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's

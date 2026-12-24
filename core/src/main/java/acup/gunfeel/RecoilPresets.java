@@ -2,7 +2,6 @@ package acup.gunfeel;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -138,13 +137,13 @@ public final class RecoilPresets {
         channels.forEach((c, s) -> p.setProperty(name + "." + c, s.toString()));
         try {
             if (file == null) file = GameDirs.get().config().resolve(FILE);
-            try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+            SettingsFile.write(file, w -> {
                 w.write("# NTM Gun Feel recoil presets of your own, on top of the mod's: <preset>.<channel> = "
                         + "amount,attack,settle,bounce,delay,freq\n");
                 for (String k : new TreeSet<>(p.stringPropertyNames())) {
                     w.write(k.replace(":", "\\:").replace("=", "\\=") + " = " + p.getProperty(k) + "\n");
                 }
-            }
+            });
             nextCheck = 0L;
         } catch (Exception e) {
             ModLog.LOGGER.warn("Could not write {}", file, e);

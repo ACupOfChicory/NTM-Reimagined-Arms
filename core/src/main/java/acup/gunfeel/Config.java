@@ -2,7 +2,6 @@ package acup.gunfeel;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -822,16 +821,12 @@ public final class Config {
             p.load(r);
         }
         p.setProperty(key, value);
-        try (Writer w = Files.newBufferedWriter(file)) {
-            p.store(w, HEADER);
-        }
+        SettingsFile.write(file, w -> p.store(w, HEADER));
     }
 
     // a new file: the mod's own values. Not those in effect: they are the gun's in hand, and would become every gun's
     private static void save() throws IOException {
-        try (Writer w = Files.newBufferedWriter(file)) {
-            BUILTIN.store(w, HEADER);
-        }
+        SettingsFile.write(file, w -> BUILTIN.store(w, HEADER));
     }
 
     private static float num(Properties p, String key, float def) {
