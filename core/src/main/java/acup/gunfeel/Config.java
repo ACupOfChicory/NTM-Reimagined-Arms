@@ -108,7 +108,7 @@ public final class Config {
     public static String armLeftCarryReload = "", armRightCarryReload = "";
     public static String armLeftCarryKeys = "";
     public static String armLeftPath = "", armRightPath = "";
-    public static boolean armRightPathAimed = true;
+    public static boolean armRightPathAimed = true, armLeftPathAimed = true;
     public static String armLeftAdjustments = "", armRightAdjustments = "";
     public static float armPathMinLength = 0F;
     public static String armPathTimes = "";
@@ -333,7 +333,7 @@ public final class Config {
               turns the arm (Sexy's box: the shoulder end to the left, ">0.65,0,0", so the arm misses the gun)
             armPathMinLength: an arm on its path (armLeftPath) shows at least this many arm pixels (0 = cut wherever
               the reach plane cuts it; a hand right in front of the eye then shows only a pixel or two)
-            armRightPathAimed: false = the right hand follows armRightPath from the hip only and stays at its grip while the gun is aimed (a bolt by the eye: the hand on it covers the sights)
+            armRightPathAimed, armLeftPathAimed: false = in a shot, also a dry one, the hand follows its path from the hip only and stays at its grip while the gun is aimed (a bolt by the eye: the hand on it covers the sights)
             armPathTimes: named times for armLeftPath / armRightPath, "release=2350,grab=1400": a key's ms may then be
               a name or name+ms / name-ms ("release:Magazine@... release+300:Gun@..."), so a moment is set in one place
             instantSwitch: switching to or from an NTM gun shows the new slot at once: the old gun is not drawn up
@@ -622,6 +622,7 @@ public final class Config {
         armLeftPath = p.getProperty("armLeftPath", armLeftPath).trim();
         armRightPath = p.getProperty("armRightPath", armRightPath).trim();
         armRightPathAimed = bool(p, "armRightPathAimed", armRightPathAimed);
+        armLeftPathAimed = bool(p, "armLeftPathAimed", armLeftPathAimed);
         armLeftAdjustments = p.getProperty("armLeftAdjustments", armLeftAdjustments).trim();
         armRightAdjustments = p.getProperty("armRightAdjustments", armRightAdjustments).trim();
         armPathMinLength = num(p, "armPathMinLength", armPathMinLength);
@@ -772,6 +773,7 @@ public final class Config {
         p.setProperty("armLeftPath", armLeftPath);
         p.setProperty("armRightPath", armRightPath);
         p.setProperty("armRightPathAimed", Boolean.toString(armRightPathAimed));
+        p.setProperty("armLeftPathAimed", Boolean.toString(armLeftPathAimed));
         p.setProperty("armLeftAdjustments", armLeftAdjustments);
         p.setProperty("armRightAdjustments", armRightAdjustments);
         p.setProperty("armPathMinLength", Float.toString(armPathMinLength));
