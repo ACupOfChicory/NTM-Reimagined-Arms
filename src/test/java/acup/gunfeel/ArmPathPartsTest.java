@@ -23,7 +23,7 @@ class ArmPathPartsTest {
             Map.entry("hbm:gun_aberrator", "aberrator"), Map.entry("hbm:gun_am180", "am180"), Map.entry("hbm:gun_amat", "amat"),
             Map.entry("hbm:gun_amat_penance", "amat"), Map.entry("hbm:gun_amat_subtlety", "amat"), Map.entry("hbm:gun_autoshotgun_sexy", "sexy"),
             Map.entry("hbm:gun_bolter", "bolter"), Map.entry("hbm:gun_carbine", "carbine"),
-            Map.entry("hbm:gun_charge_thrower", "charge_thrower"), Map.entry("hbm:gun_fatman", "fatman"),
+            Map.entry("hbm:gun_charge_thrower", "charge_thrower"), Map.entry("hbm:gun_debug", "lilmac"), Map.entry("hbm:gun_fatman", "fatman"),
             Map.entry("hbm:gun_flamer", "flamethrower"), Map.entry("hbm:gun_flamer_daybreaker", "flamethrower"),
             Map.entry("hbm:gun_flaregun", "flaregun"), Map.entry("hbm:gun_folly", "folly"),
             Map.entry("hbm:gun_g3", "g3"), Map.entry("hbm:gun_greasegun", "greasegun"),
