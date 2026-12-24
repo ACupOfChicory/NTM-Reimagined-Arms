@@ -222,7 +222,8 @@ final class GameScenario {
 
     private static void frame() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        // frames are still drawn while the world closes, after the scene has put the slot out of the hotbar
+        if (mc.player == null || slot < 0) return;
         //? if >=26 {
         mc.player.getInventory().setSelectedSlot(slot);
         //?} else {
@@ -243,7 +244,7 @@ final class GameScenario {
         else if (anim != lastAnim) TestLog.c(-1, "played", "anim", anim == null ? "none" : HbmAnimations.getGunAnimation(0));
         written = is;
         lastAnim = anim;
-        if (!over || slot < 0) return;
+        if (!over) return;
         slot = -1;
         Trace.recording = false;
         GunClock.use(null);

@@ -16,6 +16,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             beside it in as much time, on the gun or on screen, whichever is less: a hand that was where the old animation
             had it and is where the new one has it. Not the right hand's into a shot, which has the finger on the trigger
             at once: "into a shot", printed only                                                   limit --jump   0.2
+            Nor after a frame that hung for over 100 ms in real time: "after a frozen frame", printed only
   twist     the same for the degrees the arm turns                                               limit --twist  30
   swell     the same for its thickness, as a share of it                                         limit --swell  0.08
   shake     times the hand turns back on itself within ten frames, by more than --shake-size     limit --shake  2
@@ -468,7 +469,7 @@ def hooks(frames, fov, aspect):
 
 
 def jumps(frames):
-    """[(way, degrees, share, ms, into a shot)] of the frames in which the animation or what the hand goes by changes."""
+    """[(way, degrees, share, ms, into a shot, after a frozen frame)] of the frames in which the animation or what the hand goes by changes."""
     seen = {}
 
     def known(i):
@@ -498,12 +499,16 @@ def jumps(frames):
         # a hand that was hidden comes back anew
         if same or b['time'] - a['time'] > 100:
             continue
+        # a frame that hung was drawn from the clock it began with, its row is written at its end: the time since is longer
+        p, late = frames[k - 2] if k > 1 else a, 0.0
+        if p['anim'] == a['anim'] != 'none' and a['t'] >= p['t']:
+            late = max(0.0, a['time'] - p['time'] - (a['t'] - p['t']))
         here = between(k - 1, k)
         beside = [between(i - 1, i) for i in (k - 1, k + 1)
                   if 0 < i < len(frames) and 0 < frames[i]['time'] - frames[i - 1]['time'] <= 100]
         most = [min(max(0.0, v - max((o[m][s] / o[0] * here[0] for o in beside if len(o[m]) > s), default=0.0))
                     for s, v in enumerate(here[m])) for m in (1, 2, 3)]
-        out.append((*most, b['time'], b['right'] and b['anim'] in SHOTS))
+        out.append((*most, b['time'], b['right'] and b['anim'] in SHOTS, b['time'] - a['time'] + late > 100))
     return out
 
 
@@ -563,10 +568,11 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
             cut.append(f['t'])
     out, moved = {}, jumps(frames)
     out['into_shot'] = max((j[:4] for j in moved if j[4]), default=None)
+    out['frozen'] = max((j[:4] for j in moved if j[5] and not j[4]), default=None)
     for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('hook', hooks(frames, fov, aspect)),
                          ('shake', shake), ('touch', touch),
                          ('stretch', long),
-                         *((n, [(j[i], j[3]) for j in moved if not j[4]]) for i, n in enumerate(JUMPS))):
+                         *((n, [(j[i], j[3]) for j in moved if not j[4] and not j[5]]) for i, n in enumerate(JUMPS))):
         out[name] = (worst(values), sorted({t for v, t in values if v > limits[name]}))
     out['screen'] = (min(screen, default=(1.0, 0.0))[0], [t for v, t in screen if v < limits['screen']])
     out['grow'] = (max(ratio, default=(1.0, 0.0))[0], [t for v, t in ratio if v > limits['grow']])
@@ -691,6 +697,8 @@ def main():
                 print(f'    {k}{names}: {ranges(times, a.list)}')
             if r['into_shot'] and r['into_shot'][0] > limits['jump']:
                 print('    into a shot: {:.3g} at {:g}'.format(r['into_shot'][0], r['into_shot'][3]))
+            if r['frozen'] and r['frozen'][0] > limits['jump']:
+                print('    after a frozen frame: {:.3g} at {:g}'.format(r['frozen'][0], r['frozen'][3]))
             if r['in_part'] > 0:
                 print(f'    in part: {r["in_part"]:.3g}')
             cm = in_cm(frames, units[s['gun']], a.fov, a.aspect) if s['gun'] in units else []

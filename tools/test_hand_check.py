@@ -412,6 +412,20 @@ class HandCheckTest(unittest.TestCase):
         for last, name, code in ('CYCLE', 'hbm:gun_t', 0), ('INSPECT', 'hbm:gun_t', 1), ('INSPECT', 'hbm:gun_g3', 1):
             run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name))], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 0), (run.returncode, 'into a shot: 0.3 at 500' in run.stdout), run.stdout)
+        # the frame before hung, its clock (t) did not: told of, no failure; a clock that went on with it lets nothing off
+        for clock, code in (490, 0), (780, 1):
+            rows = []
+            for row in cut(jump, real=True).splitlines():
+                c = row.split('\t')
+                if len(c) > 5 and c[5] in ('arm', 'arm_target'):
+                    t = round((float(c[0]) + float(c[1])) * 50)
+                    if t >= 490:
+                        c[0], c[1] = str((t + 300) // 50), repr((t + 300) % 50 / 50)
+                    if t == 490:
+                        c = [f't={clock}' if x.startswith('t=') else x for x in c]
+                rows.append('\t'.join(c))
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write('\n'.join(rows) + '\n')], stdout=subprocess.PIPE, text=True)
+            self.assertEqual((code, code == 0), (run.returncode, 'after a frozen frame: 0.3 at 800' in run.stdout), run.stdout)
         # in real time a frame may be long: only the jump is looked at
         for way, code in (jump, 1), (lambda t: (2 if t < 300 else 2.3, -0.3, 0), 0):
             run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True))], stdout=subprocess.PIPE, text=True)
