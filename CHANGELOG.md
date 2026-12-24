@@ -20,6 +20,8 @@
 - Fixed: two AI soldiers who lost sight of you in different places no longer
   start their assault on your room over again every five seconds, or walk in
   alone: they line up once and go in together.
+- Fixed: an AI soldier sent elsewhere while it was still looking for its way no
+  longer stands still for five seconds now and then.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
