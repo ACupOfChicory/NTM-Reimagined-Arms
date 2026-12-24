@@ -19,6 +19,7 @@ run-spread/
 run-cap/
 run-balance/
 run-scheme/
+run-guard/
 run-mechanisms/
 run-boom/
 run-doors/
