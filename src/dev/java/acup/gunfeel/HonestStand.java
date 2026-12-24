@@ -41,6 +41,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The honest client over a slow connection (-PhonestStand=<file>, runBlastStand): its player shoots at sixty FBI agents
  * on the move, and every hit of theirs the server refuses is a false refusal of the guard's. The wire is slow both ways
  * (SlowWire), the server slow by its own ticks. The server's ticks lead the stand: the client waits for nothing.
+ * A phase in which the computer itself did not keep up tells nothing of the guard: it is played again.
  */
 final class HonestStand {
     static final String FILE = System.getProperty("ntmgunfeel.honestStand", "");
@@ -51,7 +52,9 @@ final class HonestStand {
     private static final double PIT = 1.2;
     private static final Vec3 A = new Vec3(0.5, Y, 4.5);
     /** the ticks of a phase: they move, shoot unlogged, move, shoot, and the last reports come */
-    private static final int WARM = 30, QUIET = 45, LOG = 65, SHOTS = 100;
+    private static final int WARM = 30, QUIET = 45, LOG = 65, SHOTS = 200;
+    /** a client standing this long, a server's tick this much over its own, ms: the computer did not keep up; a phase's tries */
+    private static final int PAUSE = 250, TRIES = 3;
 
     /** the wire, the server's tick, and what the design lets it: refused of the hits, the hits both have, bullets with no report in time */
     private record Net(String name, int ping, int swing, boolean halts, int tick, double refused, double same, double silent) {
@@ -93,10 +96,13 @@ final class HonestStand {
     private static final List<Vec3> homes = new ArrayList<>();
     private static final Set<Integer> FIRED = new HashSet<>();
     private static final List<String> LINES = new ArrayList<>();
-    private static int at = -1, t, sixth;
+    private static int at = -1, t, sixth, tried;
+    /** of the phase's logged ticks: the longest between two frames and two ticks, ns; the frames */
+    private static volatile long frameWas, longestFrame, frames;
+    private static long tickWas, longestTick, logBegan;
     private static long tickBegan, taken, refused, late, timedOut, held;
     private static int posesBefore;
-    private static volatile boolean comparing, done;
+    private static volatile boolean comparing, again, done;
     private static volatile Throwable broken;
 
     private HonestStand() {
@@ -108,9 +114,11 @@ final class HonestStand {
         mc.options.enableVsync().set(false);
         mc.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
         mc.options.pauseOnLostFocus = false;
+        // hundreds of shots a second: the sound engine runs out of sounds and logs each it could not play
+        mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
         LINES.add("# защита: " + GuardSettings.DEFAULTS);
         LINES.add("защита\tсвязь\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tотказов\tдоля отказов\tпочему"
-                + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс");
+                + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна");
         mc.getConnection().getConnection().channel().pipeline().addFirst("honest_stand_wire", WIRE);
         MinecraftServer server = mc.getSingleplayerServer();
         server.submit(() -> {
@@ -134,6 +142,10 @@ final class HonestStand {
 
     /** the client's frames only wait for the end */
     static void frame() {
+        long now = System.nanoTime();
+        longestFrame = Math.max(longestFrame, now - frameWas);
+        frameWas = now;
+        frames++;
         if (!done) return;
         WIRE.ping = WIRE.swing = 0;
         WIRE.halts = false;
@@ -153,14 +165,17 @@ final class HonestStand {
 
     private static void tick(ServerLevel level) throws Exception {
         if (at < 0 || t > LOG + SHOTS + 60 && !comparing) {
-            if (++at >= PLAN.size()) {
+            if (!again && ++at >= PLAN.size()) {
                 done = true;
                 return;
             }
+            again = false;
             t = 0;
             begin(level, PLAN.get(at));
         }
         Phase f = PLAN.get(at);
+        if (t > LOG) longestTick = Math.max(longestTick, tickBegan - tickWas);
+        tickWas = tickBegan;
         if (t >= WARM && t < QUIET) fire(level, f.scene);
         if (t == LOG) log();
         if (t >= LOG && t < LOG + SHOTS) fire(level, f.scene);
@@ -256,7 +271,8 @@ final class HonestStand {
 
     /** where the {@code i}-th is in tick {@code t}, from its home */
     private static Vec3 way(Scene s, int i, int t) {
-        int phase = t + i * 3;
+        // three of them are shot at in a tick: so each shot meets another moment of their way
+        int phase = t + i * 2;
         return switch (s) {
             // to and fro over 20 ticks each way: a sprint (0.28 a tick), a crawl (0.05)
             case ACROSS, WATER, RICOCHET, BUCKSHOT, PIERCE -> new Vec3(0.28 * saw(phase), 0, 0);
@@ -291,12 +307,13 @@ final class HonestStand {
 
     private static final String[] PARTS = { "root/head", "root/body", "root/right_arm", "root/left_leg" };
 
-    /** six of the crowd a tick, each at its head, body, arm and leg, and one past its side, where the shooter will see them */
+    /** three of the crowd a tick, each at its head, body, arm and leg, and one past its side, where the shooter will see them */
     private static void fire(ServerLevel level, Scene s) {
         var p = level.getServer().getPlayerList().getPlayers().getFirst();
         Vec3 eye = p.getEyePosition();
         var round = s == Scene.BUCKSHOT ? round(XFactory12ga.g12) : s == Scene.PIERCE ? round(XFactory556mm.r556_ap) : BotStandHits.carbine();
-        for (int k = 0; k < 6; k++) {
+        // fifteen bullets a tick, or two shells: more than any gun fires, and in flight at once no more than a report's 64
+        for (int k = 0; k < (s == Scene.BUCKSHOT ? 1 : 3); k++) {
             int i = sixth++ % CROWD;
             Mob m = crowd.get(i);
             var boxes = ModelHits.worldBoxes(m);
@@ -340,6 +357,8 @@ final class HonestStand {
         timedOut = ClientHitsBase.timedOut;
         held = ClientHitsBase.held;
         posesBefore = WIRE.poses;
+        longestTick = longestFrame = frames = 0;
+        logBegan = System.nanoTime();
         Minecraft.getInstance().execute(() -> {
             HitReportsBase.STAND_LOG.clear();
             HitReportsBase.standLog = true;
@@ -359,12 +378,24 @@ final class HonestStand {
         long no = ClientHitsBase.refused - refused, yes = ClientHitsBase.taken - taken, silent = ClientHitsBase.timedOut - timedOut;
         double same = share(both.size(), most), off = share(no, no + yes), mute = share(silent, FIRED.size());
         int posesWrong = PoseCheck.WHY.values().stream().mapToInt(Integer::intValue).sum();
-        String row = String.format(Locale.ROOT, "%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%d\t%.4f\t%s\t%d\t%.4f\t%d\t%d\t%d\t%d\t%s\t%s", f.guard ? "есть" : "нет", f.net.name, f.scene.name, FIRED.size(),
+        long pause = longestFrame / 1_000_000L, tickPause = longestTick / 1_000_000L;
+        boolean kept = pause <= PAUSE && tickPause <= f.net.tick + PAUSE;
+        String row = String.format(Locale.ROOT, "%s\t%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%d\t%.4f\t%s\t%d\t%.4f\t%d\t%d\t%d\t%d\t%s\t%s\t%.0f\t%d\t%d\t%s", f.guard ? "есть" : "нет", f.net.name, f.scene.name, FIRED.size(),
                 client.size(), server.size(), both.size(), same, no, off, new TreeMap<>(ClientHitsBase.WHY), silent, mute, ClientHitsBase.late - late,
-                ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay);
+                ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay,
+                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет");
         LINES.add(row);
-        ClientSmoke.check(!f.guard || client.size() >= 100 && off <= f.net.refused && same >= f.net.same && mute <= f.net.silent, "честный клиент: " + row.replace('\t', ' '));
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
+        if (!kept && ++tried < TRIES) {
+            again = true;
+            return;
+        }
+        tried = 0;
+        if (!kept) {
+            ClientSmoke.check(false, "негодный замер, машина не успевала " + TRIES + " раза: " + row.replace('\t', ' '));
+            return;
+        }
+        ClientSmoke.check(!f.guard || client.size() >= 100 && off <= f.net.refused && same >= f.net.same && mute <= f.net.silent, "честный клиент: " + row.replace('\t', ' '));
     }
 
     private static double share(long part, long all) {
