@@ -25,6 +25,11 @@ public final class Sight {
         return places.was(target, world, body, p, now, delay(player, ping), guard.maxRewindMs(), guard.targetMargin());
     }
 
+    /** where {@code target} stood nearest to the place it was drawn at */
+    public Vec3d stood(int player, int ping, int target, Object world, Body body, Vec3d feet, long now, GuardSettings guard) {
+        return places.stood(target, world, body, feet, now, delay(player, ping), guard.maxRewindMs());
+    }
+
     public void left(int player) {
         delays.remove(player);
     }

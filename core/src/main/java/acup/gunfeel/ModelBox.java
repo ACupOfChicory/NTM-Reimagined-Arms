@@ -50,6 +50,19 @@ public record ModelBox(String part, double x, double y, double z,
         return true;
     }
 
+    /** every corner of what is drawn here within the box from (minX, minY, minZ) to (maxX, maxY, maxZ), in the entity's frame; the box valid */
+    public boolean inside(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        ModelMesh shape = mesh == 0 ? null : ModelMesh.get(mesh);
+        double[] bounds = shape == null ? null : shape.boundsData();
+        for (int i = 0; i < 8; i++) {
+            double a = bounds == null ? i & 1 : bounds[(i & 1) * 3], b = bounds == null ? i >> 1 & 1 : bounds[(i >> 1 & 1) * 3 + 1],
+                    c = bounds == null ? i >> 2 : bounds[(i >> 2) * 3 + 2];
+            double px = x + a * ux + b * vx + c * wx, py = y + a * uy + b * vy + c * wy, pz = z + a * uz + b * vz + c * wz;
+            if (!(px >= minX && px <= maxX && py >= minY && py <= maxY && pz >= minZ && pz <= maxZ)) return false;
+        }
+        return true;
+    }
+
     private double determinant() {
         return ux * (vy * wz - vz * wy) + uy * (vz * wx - vx * wz) + uz * (vx * wy - vy * wx);
     }

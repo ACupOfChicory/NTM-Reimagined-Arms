@@ -37,6 +37,11 @@ public record Body(double minX, double minY, double minZ, double maxX, double ma
         return lying ? Math.max(LYING, reach) : reach;
     }
 
+    /** where it stands: the middle of the box's floor */
+    public Vec3d feet() {
+        return new Vec3d((minX + maxX) / 2, minY, (minZ + maxZ) / 2);
+    }
+
     /** the point within the body here, and {@code margin} more */
     public boolean holds(Vec3d p, double margin) {
         return holds(p, this, margin);

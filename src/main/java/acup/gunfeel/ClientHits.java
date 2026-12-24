@@ -107,13 +107,18 @@ public final class ClientHits {
         else {
             double grown = e instanceof LivingEntity living ? living.getScale() : 1;
             reach = acup.gunfeel.guard.Body.mob(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(),
-                    e instanceof LivingEntity living && living.isBaby(), grown, e.getBbWidth() / (double) Math.max(0.01F, e.getType().getWidth()),
+                    e instanceof LivingEntity living && living.isBaby(), grown, sized(e),
                     e.getBbWidth(), e.getBbHeight(), lying(e));
         }
         return new acup.gunfeel.guard.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, reach);
     }
 
-    private static boolean lying(Entity e) {
+    /** its width against its kind's */
+    static double sized(Entity e) {
+        return e.getBbWidth() / (double) Math.max(0.01F, e.getType().getWidth());
+    }
+
+    static boolean lying(Entity e) {
         return switch (e.getPose()) {
             case SWIMMING, SLEEPING, FALL_FLYING, SPIN_ATTACK -> true;
             default -> false;

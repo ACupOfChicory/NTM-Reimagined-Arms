@@ -7,6 +7,9 @@
   bullet that does not go through mobs hits one. The mob or player hit must have
   been there when the shooter could see it, up to a second back for a slow
   connection. A refused hit does not take the shot away: the server decides it.
+  The body poses clients send, by which the server decides its own hits (bots,
+  turrets, lasers), must be the size and shape of the mob they are of, and stand
+  where it was; a player's own client no longer tells how that player stands.
   `config/ntm-gunfeel-guard.properties` on the server: `guard = on | watch | off`,
   `pathMargin`, `targetMargin`, `maxRewindMs`; players are never sent it.
 - Fixed: a player who runs on while a bullet fired point-blank waits for its hit no

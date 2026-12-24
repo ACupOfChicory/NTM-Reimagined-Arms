@@ -92,8 +92,7 @@ public final class Places {
         if (body.holds(p, margin)) return true;
         Trail t = trails.get(id);
         if (t == null || t.world != world) return false;
-        long at = clock(now), drawn = t.times[t.last] - t.times[t.at(Math.min(DRAWN, t.count - 1))];
-        long back = Math.min(most, ping + SLACK + drawn);
+        long at = clock(now), back = back(t, ping, most);
         Body after = body;
         for (int i = 0; i < t.count; i++) {
             int k = t.at(i);
@@ -103,5 +102,43 @@ public final class Places {
             after = b;
         }
         return false;
+    }
+
+    // how long ago its shooter may have seen it, ms
+    private static long back(Trail t, int ping, int most) {
+        return Math.min(most, ping + SLACK + t.times[t.last] - t.times[t.at(Math.min(DRAWN, t.count - 1))]);
+    }
+
+    /**
+     * Where {@code id}, now {@code body}, stood nearest to {@code feet} when its shooter may have seen it. A client late
+     * by turns draws a mob straight from one place to another, off the way it went, so its word alone is no lie.
+     */
+    public Vec3d stood(int id, Object world, Body body, Vec3d feet, long now, int ping, int most) {
+        Vec3d after = body.feet(), best = after;
+        Trail t = trails.get(id);
+        if (t == null || t.world != world) return best;
+        long at = clock(now), back = back(t, ping, most);
+        for (int i = 0; i < t.count; i++) {
+            int k = t.at(i);
+            if (at - t.times[k] > back) break;
+            Vec3d b = t.bodies[k].feet(), way = after.subtract(b);
+            double long2 = way.lengthSqr();
+            Vec3d p = long2 == 0 || long2 > TELEPORT * TELEPORT ? b
+                    : b.add(way.scale(Math.clamp(feet.subtract(b).dot(way) / long2, 0, 1)));
+            if (p.subtract(feet).lengthSqr() < best.subtract(feet).lengthSqr()) best = p;
+            after = b;
+        }
+        return best;
+    }
+
+    /** the longest step in a tick kept of it, blocks; a teleport is none */
+    public double fastest(int id) {
+        Trail t = trails.get(id);
+        double most = 0;
+        if (t != null) for (int i = 1; i < t.count; i++) {
+            double step = t.bodies[t.at(i)].jump(t.bodies[t.at(i - 1)]);
+            if (step <= TELEPORT) most = Math.max(most, step);
+        }
+        return most;
     }
 }

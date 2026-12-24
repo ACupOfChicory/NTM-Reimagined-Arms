@@ -389,6 +389,17 @@ public final class ModelHits {
                     + " packet_pos=" + x + "," + y + "," + z
                     + " target_pos=" + (target == null ? null : target.position()) + " yaw=" + yaw + " cubes=" + boxes.size());
         }
+        @Override protected acup.gunfeel.guard.PoseCheck.Whose whose(Entity target) {
+            var living=(LivingEntity)target;
+            // a sleeping or lying one's box is not its size
+            double sized=living.isBaby()?0:ClientHits.lying(target)?living.getScale():ClientHits.sized(target);
+            return new acup.gunfeel.guard.PoseCheck.Whose(key(target),target.getBbWidth(),target.getBbHeight(),sized,ClientHits.body(target));
+        }
+        @Override protected int ping(ServerPlayer player) {return player.connection.latency();}
+        @Override protected long now() {return ClientHits.GAME.now();}
+        @Override protected void logPoseRefused(ServerPlayer observer,Entity target,String why) {
+            ModelHitLog.event("server", "pose_refused", target, () -> "observer="+observer.getId()+" why="+why);
+        }
         @Override protected void logGeometryRejected(Entity target,double radius,List<ModelBox> boxes) {
             ModelHitLog.event("server", "geometry_rejected", target, () -> "radius=" + radius + " invalid_cube="
                     + boxes.stream().filter(b -> !b.valid(radius)).findFirst().orElse(null));

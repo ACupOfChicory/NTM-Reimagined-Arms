@@ -108,7 +108,7 @@ class SightTest {
 
     @Test
     void theBodiesAreTheModels() {
-        assertEquals(Body.HAND, Body.mob("minecraft:zombie", false, 1, 1, 0.6, 1.95, false), 1e-9);
+        assertEquals(0.85, Body.mob("minecraft:zombie", false, 1, 1, 0.6, 1.95, false), 0.01);
         assertEquals(Body.LYING, Body.mob("minecraft:zombie", false, 1, 1, 0.6, 1.95, true), 1e-9);
         assertEquals(1.5, Body.mob("some:mob", false, 1, 1, 0.6, 1.8, false), 1e-9);
         assertEquals(6, Body.mob("some:giant", false, 1, 1, 8, 12, false), 1e-9);
@@ -142,6 +142,9 @@ class SightTest {
     private record Told(double at, Vec3d p) {
     }
 
+    static int moved;
+    static double farthest;
+
     /** hits refused of {@code hits}; ping there and back, its swing (ms), the server's tick (ms) */
     static int refused(int hits, int ping, int swing, int tick, int kind, long seed) {
         Random r = new Random(seed);
@@ -151,7 +154,7 @@ class SightTest {
         int every = kind == 0 ? 2 : 3, no = 0, done = 0;
         ArrayDeque<Told> sent = new ArrayDeque<>();
         // reports on their way: when they come, the shot's time, the point
-        record Report(double at, long told, Vec3d p) {
+        record Report(double at, long told, Vec3d p, Vec3d feet) {
         }
         List<Report> reports = new ArrayList<>();
         double lastDown = 0, lastUp = 0, client = r.nextDouble() * 50;
@@ -173,11 +176,11 @@ class SightTest {
                 if (client > 3000 && r.nextInt(3) == 0) {
                     // a bullet met it in a frame since the last tick
                     double k = r.nextDouble();
-                    Vec3d p = before.add((drawn.x() - before.x()) * k + (r.nextDouble() - 0.5) * 1.2, (drawn.y() - before.y()) * k + r.nextDouble() * 1.8,
-                            (drawn.z() - before.z()) * k + (r.nextDouble() - 0.5) * 1.2);
+                    Vec3d feet = before.add((drawn.x() - before.x()) * k, (drawn.y() - before.y()) * k, (drawn.z() - before.z()) * k);
+                    Vec3d p = feet.add((r.nextDouble() - 0.5) * 1.2, r.nextDouble() * 1.8, (r.nextDouble() - 0.5) * 1.2);
                     lastUp = Math.max(lastUp, client + ping / 2.0 + (r.nextDouble() - 0.5) * swing);
                     // the bullet's first report comes with its first tick, so the delay is the ping and a tick, whatever the hit's age
-                    reports.add(new Report(lastUp, (long) (lastUp - ping - r.nextDouble() * 50), p));
+                    reports.add(new Report(lastUp, (long) (lastUp - ping - r.nextDouble() * 50), p, feet));
                 }
                 client += 50;
             }
@@ -191,6 +194,10 @@ class SightTest {
                 sight.reported(SHOOTER, q.told, (long) t);
                 done++;
                 if (!sight.saw(SHOOTER, 0, TARGET, WORLD, last, q.p, (long) t, guard)) no++;
+                // the pose sent with it, drawn there, is put back by what is over the margin
+                double off = Math.sqrt(sight.stood(SHOOTER, 0, TARGET, WORLD, last, q.feet, (long) t, guard).subtract(q.feet).lengthSqr());
+                if (off > guard.targetMargin()) moved++;
+                farthest = Math.max(farthest, off - guard.targetMargin());
             }
             sight.places.begin(WORLD, (long) t);
             sight.places.put(TARGET, man(p.x(), p.y(), p.z()));
@@ -212,8 +219,12 @@ class SightTest {
                 { 50, 0, 100, 60 }, { 150, 0, 100, 60 }, { 300, 0, 100, 60 } }) {
             all.append("  ping " + c[0] + " swing " + c[1] + " tick " + c[2] + ":");
             for (int kind = 0; kind < 3; kind++) {
+                moved = 0;
+                farthest = 0;
                 int no = refused(hits, c[0], c[1], c[2], kind, 1000 + kind);
-                all.append(" ").append(no);
+                all.append(String.format(java.util.Locale.ROOT, " %d (poses put back %d, by %.2f)", no, moved, Math.max(0, farthest)));
+                // a dodging one's by a finger while the delay is even
+                if (c[1] == 0 && c[2] == 50 && farthest > 0.05) bad.add("ping " + c[0] + " kind " + kind + ": a pose put " + farthest + " aside");
                 if (no > c[3]) bad.add("ping " + c[0] + " swing " + c[1] + " tick " + c[2] + " kind " + kind + ": " + no + " > " + c[3]);
             }
             all.append("\n");

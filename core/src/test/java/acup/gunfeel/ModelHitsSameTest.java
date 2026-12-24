@@ -25,6 +25,8 @@ class ModelHitsSameTest {
 
     @BeforeEach
     void keepState() throws Exception {
+        // the checks the old one did not have are GuardPoseTest's
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF,0,0,0));
         var plane=MeshModelPose.class.getDeclaredMethod("plane",int.class);
         plane.setAccessible(true);
         for(int axis=0;axis<3;axis++) plane.invoke(null,axis);
@@ -47,6 +49,7 @@ class ModelHitsSameTest {
 
     @AfterEach
     void putStateBack() {
+        acup.gunfeel.guard.GuardSettings.fix(null);
         Collections.reverse(restore);
         restore.forEach(Runnable::run);
         Old.SHOOTER.remove();
@@ -942,7 +945,7 @@ static final class Old {
     }
 }
 
-    static final class Fresh extends ModelHitsBase<Level,Entity,ServerPlayer> {
+    static class Fresh extends ModelHitsBase<Level,Entity,ServerPlayer> {
         Fresh() {stores.add(this);}
         @Override protected ServerPlayer player(Entity owner) {return owner instanceof ServerPlayer player?player:null;}
         @Override protected ModelHitsBase.ShotContext<ServerPlayer> shotContext(ServerPlayer player,double travel) {return new ModelHitsBase.ShotContext<>(player,travel);}
@@ -1015,6 +1018,10 @@ static final class Old {
                     + " packet_pos=" + x + "," + y + "," + z
                     + " target_pos=" + (target == null ? null : target.position()) + " yaw=" + yaw + " cubes=" + boxes.size());
         }
+        @Override protected acup.gunfeel.guard.PoseCheck.Whose whose(Entity target) {throw new AssertionError("the guard is off here");}
+        @Override protected int ping(ServerPlayer player) {return 0;}
+        @Override protected long now() {return 0;}
+        @Override protected void logPoseRefused(ServerPlayer observer,Entity target,String why) {throw new AssertionError(why);}
         @Override protected void logGeometryRejected(Entity target,double radius,List<ModelBox> boxes) {
             ModelHitLog.event("server", "geometry_rejected", target, () -> "radius=" + radius + " invalid_cube="
                     + boxes.stream().filter(b -> !b.valid(radius)).findFirst().orElse(null));
