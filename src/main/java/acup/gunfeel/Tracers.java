@@ -347,10 +347,10 @@ public final class Tracers {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return FLIGHT_CLOCK.current();
         //? if >=26 {
-        return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
+        return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(FlightTicks.CLIENT.now(),
                 mc.getDeltaTracker().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isFrozen())));
         //?} else {
-        /*return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(mc.level.getGameTime(),
+        /*return Wiring.checks().flightTime(FLIGHT_CLOCK.sample(FlightTicks.CLIENT.now(),
                 mc.getTimer().getGameTimeDeltaPartialTick(!mc.level.tickRateManager().isFrozen())));
         *///?}
     }

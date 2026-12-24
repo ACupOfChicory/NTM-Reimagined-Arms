@@ -7,6 +7,9 @@
   the old way, up to 16 blocks: into the floor it had bounced off, or past the
   walls and mobs right behind the glass. Turret and mob bullets hurt whoever is
   in the way after a bounce.
+- Fixed: on a server that falls behind (fewer than 20 ticks a second) tracers,
+  bullet holes and hits on what you aimed at no longer freeze for up to three
+  seconds and then come all at once.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

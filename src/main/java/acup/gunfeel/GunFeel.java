@@ -110,6 +110,8 @@ public final class GunFeel {
             if (Feature.ARMS.on()) GunAtWall.reset();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, e -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null) FlightTicks.CLIENT.tick(mc.isPaused(), mc.level.tickRateManager().runsNormally());
             if (Feature.MACHINE_MESH.on()) MeshShapes.tick();
             WalkSprint.tick();
             if (Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clientTick();

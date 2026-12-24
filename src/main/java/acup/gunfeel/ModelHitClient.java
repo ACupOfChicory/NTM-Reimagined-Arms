@@ -79,7 +79,7 @@ public final class ModelHitClient {
         NtmMeshHits.flush();
         MobBenchMetrics.add(MobBenchMetrics.CAPTURE,capture);
         long network=MobBenchMetrics.start();
-        BASE.sync(PORT, level.getGameTime());
+        BASE.sync(PORT, FlightTicks.CLIENT.now());
         MobBenchMetrics.add(MobBenchMetrics.SYNC,network);
         BASE.captureCost(System.nanoTime() - started);
     }
@@ -139,7 +139,7 @@ public final class ModelHitClient {
         if(MobBenchMetrics.ENABLED) MobBenchMetrics.published++;
         var kept=PlaneHitPolicy.filter(entity,AvatarHitPolicy.filter(entity,boxes));
         var at=entity.position();
-        return BASE.publish(PORT,entity,yaw,kept,boxes.size(),source,origin.x,origin.y,origin.z,at.x,at.y,at.z,ModelHits.radius(entity),level.getGameTime());
+        return BASE.publish(PORT,entity,yaw,kept,boxes.size(),source,origin.x,origin.y,origin.z,at.x,at.y,at.z,ModelHits.radius(entity),FlightTicks.CLIENT.now());
     }
 
     /** the game for ModelHitClientBase */
