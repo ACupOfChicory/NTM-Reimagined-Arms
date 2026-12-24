@@ -50,7 +50,8 @@
   Repeater, the Liberator, the SPAS-12, the Fat Man, the Grease Gun, the Little
   Macintosh, the Protège, the Powered Drill, the Pepperbox, An Old Classic, the
   Sacred Dragon, the Lever Action Shotgun, Broken, the Target Pistol, the Quad
-  Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
+  Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck, nor by a
+  third on the Missile Launcher.
 - A player who runs sideways, aslant or backwards is hit where they are drawn: the
   server turned their model by up to 50 degrees, and the bullets of bots, turrets
   and other weapons the server decides could miss a limb they went through.
@@ -82,7 +83,8 @@
   halfway.
 - The left hand brings the Missile Launcher's new missile itself: it holds the
   missile from below the screen on, slides it into the open tube and pushes it
-  home. The missile no longer flies in alone with the hand in a corner.
+  home. The missile no longer flies in alone with the hand in a corner. Looking the
+  launcher over or clearing a jam, the hand opens its front and shuts it.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
