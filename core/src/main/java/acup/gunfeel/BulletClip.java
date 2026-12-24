@@ -129,10 +129,11 @@ final class BulletClip<L,S,P,V,H,Q> {
 
     H still(L level, V from, V to) {
         Set<P> skip = new HashSet<>();
-        for (int i = 0; i < 16; i++) {
-            H hit = a.walk(level, from, to, skip);
-            if (a.miss(hit)) return hit;
-            hit = owner(hit);
+        // to the end of the way, however many see-through blocks stand on it: each round leaves one more behind
+        for (int i = 0;; i++) {
+            H met = a.walk(level, from, to, skip);
+            if (a.miss(met)) return met;
+            H hit = owner(met);
             S state = a.state(level, a.pos(hit));
             a.step(level, i, hit, state);
             long[] vox = a.shape(state);
@@ -166,10 +167,9 @@ final class BulletClip<L,S,P,V,H,Q> {
                 return hit;
             }
             a.gap(level, state, hit, cells, vox);
-            skip.add(a.immutable(a.pos(hit)));
+            // the block it is put down to (owner) was passed already: the one the walk met is, or it would meet it for ever
+            if (!skip.add(a.immutable(a.pos(hit)))) skip.add(a.immutable(a.pos(met)));
         }
-        V d = a.subtract(to, from);
-        return a.miss(to, a.vx(d), a.vy(d), a.vz(d));
     }
 
     // as clip(), and every block the bullet always flies through (bullet rules "through") that it crossed before it

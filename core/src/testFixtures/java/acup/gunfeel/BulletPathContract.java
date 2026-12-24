@@ -163,9 +163,10 @@ public abstract class BulletPathContract {
         }
     }
 
-    // Frozen from c6ab042 PassableClip; only the game's values and calls are substituted.
+    // Frozen from c6ab042 PassableClip; only the game's values and calls are substituted. Not its limit of 16 see-through
+    // blocks, past which it answered a miss with a wall standing ahead (limit: as it was, SeeThroughRowTest).
     static final class FrozenBullet {
-        final ClipAccess a;FrozenBullet(ClipAccess a){this.a=a;}
+        final ClipAccess a;int limit=Integer.MAX_VALUE;FrozenBullet(ClipAccess a){this.a=a;}
         long[] shape(State s){return a.shape(s);}long[][] maskOf(State s){return a.mask(s);}
         boolean shown(State s,State n,Face f){return a.shown(s,n,f.ordinal());}
         Hit model(long[] b,Pos p,Point f,Point t,boolean exit){return a.model(b,p,f,t,exit,false,0);}
@@ -173,10 +174,10 @@ public abstract class BulletPathContract {
         Hit model(long[] b,Pos p,Point f,Point t,boolean exit,boolean cells,int hidden){return a.model(b,p,f,t,exit,cells,hidden);}
 Hit clip0(Scene level, Point from, Point to) {
         Set<Pos> skip = new HashSet<>();
-        for (int i = 0; i < 16; i++) {
-            Hit hit = a.walk(level, from, to, skip);
-            if (hit.getType() == Type.MISS) return hit;
-            hit = owner(hit);
+        for (int i = 0; i < limit; i++) {
+            Hit met = a.walk(level, from, to, skip);
+            if (met.getType() == Type.MISS) return met;
+            Hit hit = owner(met);
             State state = a.state(level, hit.getPos());
             a.step(level, i, hit, state);
             long[] vox = shape(state);
@@ -210,7 +211,7 @@ Hit clip0(Scene level, Point from, Point to) {
                 return hit;
             }
             a.gap(level,state,hit,cells,vox);
-            skip.add(hit.getPos().immutable());
+            if (!skip.add(hit.getPos().immutable())) skip.add(met.getPos().immutable());
         }
         Point d = to.subtract(from);
         return Hit.miss(to, Face.getApproximateNearest(d.x, d.y, d.z), Pos.containing(to));
@@ -800,7 +801,8 @@ Hit solid(Scene level, Pos pos, State state, Point from, Point to) {
         }
         Point from=new Point(-1,0.5,0.5),to=new Point(25,0.5,0.5);
         same(coreBullet(true,a,from,to,false),coreBullet(false,b,from,to,false));assertEquals(a.journal,b.journal);
-        assertEquals(16,a.journal.stream().filter(s->s.startsWith("walk ")).count());
+        // each of the twenty, then the way clear to its end (it was 16, the rest unlooked at)
+        assertEquals(21,b.journal.stream().filter(s->s.startsWith("walk ")).count());
         for(boolean own:new boolean[]{false,true})for(boolean clear:new boolean[]{false,true}){
             a=new Scene();b=new Scene();int count=clear?64:70;
             for(int i=0;i<count;i++){Hit h=new Hit(new Point(i+0.25,0.5,0.5),Face.WEST,new Pos(1,0,0),false);a.hits.add(h);b.hits.add(h);}

@@ -16,6 +16,8 @@
   of Sable's moving builds (Aeronautics' ships); they flew through the hull and
   hurt those behind it. Shots do not pierce a build or leave holes on it, and its
   glass and bars stop them too; lasers go through its glass.
+- Fixed: a beam or a bullet that flew through 16 grates, bars or other see-through
+  blocks in a row went through every wall behind them.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
