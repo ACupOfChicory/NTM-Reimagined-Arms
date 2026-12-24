@@ -55,6 +55,8 @@ class ArmEditorTest {
             e.track = ArmEditor.Track.PATH;
             e.time = e.duration() / 2F;
             if (h == 1) tap(e, "moment.add");
+            // over 0, or its minus is grey on every gun once none in the jar has it set
+            tap(e, "set.armPathMinLength.plus");
             e.track = ArmEditor.Track.CARRY;
             tap(e, "carry.add");
             tap(e, "carry.bus.add");
@@ -146,7 +148,10 @@ class ArmEditorTest {
         System.out.println("ARMEDITOR " + name + ", all " + n + " shards: states " + states + " pressed " + pressed + " grey " + grey
                 + " controls " + shown.size());
         if (only == null) checkAll(new Swept(states, pressed, grey, seen, shown, Set.copyOf(guns)));
-        else checkShown(shown);
+        else {
+            checkShown(shown);
+            assertTrue(seen.contains("set.armPathMinLength.minus"), "the setup steps armPathMinLength up");
+        }
     }
 
     // every control that was ever shown could be pressed somewhere: on some gun, so only the run of every gun knows
