@@ -187,6 +187,32 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(h.REST, seen(lambda t: (1, 0, -1))[1])
         self.assertEqual(h.REST, h.at_rest([], 70, 16 / 9, h.REST))
 
+    def test_the_hand_keeps_its_own_size(self):
+        def grown(hand, by, since=500):
+            frames = h.read_trace(self.write(trace(hand)))[0]['hands']['right']
+            for f in frames:
+                if f['time'] >= since:
+                    f['m'][:3, :3] *= by
+            return frames
+
+        def grow(frames, size):
+            return h.check_hand(frames, {}, None, h.LIMITS, size=size)['grow']
+        in_view, below = (lambda t: (1, 0, 3)), (lambda t: (1, -9, 3))
+        rest = h.size_at_rest(grown(in_view, 1), 70, 16 / 9)
+        self.assertAlmostEqual(0.25, rest)
+        self.assertIsNone(h.size_at_rest(grown(below, 1), 70, 16 / 9))
+        self.assertIsNone(h.size_at_rest([], 70, 16 / 9))
+        for by, over in (1, False), (1.14, False), (1.5, True):
+            value, times = grow(grown(in_view, by), rest)
+            self.assertAlmostEqual(by, value, 3)
+            self.assertEqual(over, bool(times))
+        # nearer the eye is not bigger
+        self.assertAlmostEqual(1, grow(grown(lambda t: (0.3, 0, 1), 1), rest)[0], 3)
+        # unseen at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
+        self.assertAlmostEqual(1, grow(grown(in_view, 2, 0), None)[0], 3)
+        self.assertAlmostEqual(2, grow(grown(in_view, 2), None)[0], 3)
+        self.assertEqual((1.0, []), grow(grown(below, 2), rest))
+
     def test_the_hand_in_centimetres(self):
         # the carried box is 0.2 wide: at 2 cm a unit is 10 cm, the arm 1/4 of a unit thick, 3 units from the eye
         sizes = os.path.join(self.dir.name, 'sizes.tsv')
