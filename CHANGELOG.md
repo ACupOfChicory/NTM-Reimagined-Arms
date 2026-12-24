@@ -8,6 +8,8 @@
   bullet that does not go through mobs hits one. The mob or player hit must have
   been there when the shooter could see it, up to a second back for a slow
   connection. A refused hit does not take the shot away: the server decides it.
+  A hit reported on the head that was not on it on the server stays a hit, on the
+  part the server finds.
   The body poses clients send, by which the server decides its own hits (bots,
   turrets, lasers), must be the size and shape of the mob they are of, and stand
   where it was; a player's own client no longer tells how that player stands: while
@@ -15,7 +17,7 @@
   crouching, crawling, swimming, gliding, riding, asleep). The host of a world
   opened to the network, and a single player, are believed of themselves.
   The same file on the server: `guard = off | watch | on`,
-  `pathMargin`, `targetMargin`, `maxRewindMs`; players are never sent it.
+  `pathMargin`, `targetMargin`, `headMargin`, `maxRewindMs`; players are never sent it.
 - Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
   longer has it start from where they are by then.
 - Fixed: a bullet that goes through a player or a mob and enters another part of the

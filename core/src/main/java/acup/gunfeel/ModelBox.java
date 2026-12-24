@@ -67,6 +67,12 @@ public record ModelBox(String part, double x, double y, double z,
         return ux * (vy * wz - vz * wy) + uy * (vz * wx - vx * wz) + uz * (vx * wy - vy * wx);
     }
     // the point (px, py, pz), in the entity's frame as the box
+    /** the point of this box nearest to (px, py, pz), along its own sides; null: a flat box */
+    Vec3d nearest(double px,double py,double pz) {
+        double det=determinant();if(!Double.isFinite(det) || Math.abs(det)<1e-12) return null;
+        var p=local(px-x,py-y,pz-z,det);
+        return point(Math.clamp(p[0],0,1),Math.clamp(p[1],0,1),Math.clamp(p[2],0,1));
+    }
     boolean containsPoint(double px,double py,double pz) {
         double det=determinant();if(!Double.isFinite(det) || Math.abs(det)<1e-12) return false;
         var p=local(px-x,py-y,pz-z,det);

@@ -238,6 +238,9 @@ public final class ModelHits {
         return BASE.headZones(target);
     }
     /** the stand (BotStand): the limb zones in the world, as limb() takes them (grown with what is worn) */
+    static synchronized acup.gunfeel.guard.HeadShape headShape(Entity target) {
+        return BASE.headShape(target);
+    }
     static synchronized List<HeadZone> standLimbZones(Entity target) {
         return BASE.standLimbZones(target);
     }

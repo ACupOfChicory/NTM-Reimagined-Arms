@@ -30,6 +30,16 @@ public final class Sight {
         return places.stood(target, world, body, feet, now, delay(player, ping), guard.maxRewindMs());
     }
 
+    /** how far the point was from the head of {@code target}, at the nearest of the places its shooter may have seen it at */
+    public double offHead(int player, int ping, int target, Object world, Body body, HeadShape shape, Vec3d p, long now, GuardSettings guard) {
+        return places.least(target, world, body, now, delay(player, ping), guard.maxRewindMs(), way -> shape.off(p.add(way)));
+    }
+
+    /** the point was on an arm or a leg of {@code target} at one of them */
+    public boolean onLimb(int player, int ping, int target, Object world, Body body, HeadShape shape, Vec3d p, long now, GuardSettings guard) {
+        return places.least(target, world, body, now, delay(player, ping), guard.maxRewindMs(), way -> shape.limb(p.add(way)) ? 0 : 1) == 0;
+    }
+
     public void left(int player) {
         delays.remove(player);
     }

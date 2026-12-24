@@ -40,6 +40,28 @@ public record HeadZone(ModelBox box,List<Plane> planes,List<ModelBox> pieces) {
                 world.x()*box.wx()+world.y()*box.wy()+world.z()*box.wz(),
                 world.x()*box.x()+world.y()*box.y()+world.z()*box.z()+world.d());
     }
+    /** how far the point is from the zone, 0 in it: never less than it is, and a little more by a corner the planes cut */
+    public double off(Vec3d p) {
+        if(contains(p.x(),p.y(),p.z())) return 0;
+        double least=Double.POSITIVE_INFINITY;
+        for(var part:pieces.isEmpty()?List.of(box):pieces) {
+            var at=p;
+            // in turn into the box and behind each plane, until it is in all of them
+            for(int i=0;i<16;i++) {
+                at=part.nearest(at.x(),at.y(),at.z());
+                if(at==null) break;
+                boolean cut=false;
+                for(var plane:planes) {
+                    double past=plane.x()*at.x()+plane.y()*at.y()+plane.z()*at.z()+plane.d();
+                    if(past>=-1e-6) continue;
+                    double k=-past/(plane.x()*plane.x()+plane.y()*plane.y()+plane.z()*plane.z());
+                    at=at.add(plane.x()*k,plane.y()*k,plane.z()*k);cut=true;
+                }
+                if(!cut) { least=Math.min(least,at.distanceTo(p));break; }
+            }
+        }
+        return least;
+    }
     public static boolean contains(List<HeadZone> zones,double px,double py,double pz) {
         for(var zone:zones) if(zone.contains(px,py,pz)) return true;
         return false;

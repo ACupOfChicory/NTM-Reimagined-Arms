@@ -80,7 +80,7 @@ class ClientHitsSameTest {
     void theSameAsTheOldOnRandomWorlds() {
         long ops = 0;
         // the checks the old one did not have are GuardHitsTest's
-        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF, 0, 0, 0));
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF, 0, 0, 0, 0));
         try {
             for (int seed = 0; seed < 400; seed++) ops += run(seed);
         } finally {
@@ -308,7 +308,7 @@ class ClientHitsSameTest {
         assertEquals(OldClientHits.LOG, newLog, at);
         assertEquals(OldClientHits.STAND_LOG.size(), ClientHitsBase.STAND_LOG.size(), at);
         for (int i = 0; i < OldClientHits.STAND_LOG.size(); i++)
-            assertEquals(Arrays.toString(OldClientHits.STAND_LOG.get(i)), Arrays.toString(ClientHitsBase.STAND_LOG.get(i)), at);
+            assertEquals(Arrays.toString(OldClientHits.STAND_LOG.get(i)), Arrays.toString(Arrays.copyOf(ClientHitsBase.STAND_LOG.get(i), 3)), at);
         for (Bullet b : bullets) {
             var o = b.oldState;
             var s = b.state;

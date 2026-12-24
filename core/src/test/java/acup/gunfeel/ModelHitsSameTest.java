@@ -26,7 +26,7 @@ class ModelHitsSameTest {
     @BeforeEach
     void keepState() throws Exception {
         // the checks the old one did not have are GuardPoseTest's
-        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF,0,0,0));
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF,0,0,0,0));
         var plane=MeshModelPose.class.getDeclaredMethod("plane",int.class);
         plane.setAccessible(true);
         for(int axis=0;axis<3;axis++) plane.invoke(null,axis);

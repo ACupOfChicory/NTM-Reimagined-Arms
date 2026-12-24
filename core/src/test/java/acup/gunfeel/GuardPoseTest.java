@@ -69,7 +69,7 @@ class GuardPoseTest {
 
     static void mode(Mode m) {
         var d = GuardSettings.DEFAULTS;
-        GuardSettings.fix(new GuardSettings(m, d.pathMargin(), d.targetMargin(), d.maxRewindMs()));
+        GuardSettings.fix(new GuardSettings(m, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()));
         PoseCheck.WHY.clear();
     }
 

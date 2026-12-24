@@ -1,5 +1,6 @@
 package acup.gunfeel;
 
+import acup.gunfeel.guard.HeadShape;
 import static acup.gunfeel.ModelHitZones.*;
 import acup.gunfeel.ModelTurns.Turn;
 import acup.gunfeel.guard.GuardSettings;
@@ -378,6 +379,32 @@ abstract class ModelHitsBase<L,E,P extends E> {
         }
         boolean head=HeadZone.contains(wornZones(root,pose,resolved.zones()),local.x(),local.y(),local.z());
         return new ModelHeads.Hit(true,head,resolved.source(),resolved.reason(),resolved.confidence());
+    }
+    /** the head and the limbs of {@code target} as they are now, by which the server checks a hit said to be on the head */
+    final HeadShape headShape(E target) {
+        // off, or a part of a mob (the dragon's), whose places are not kept: its client's word stands
+        if(!enabled() || !living(target) || parent(target)!=null) return null;
+        String type=key(target);
+        boolean none=ModelHeads.noHead(type);
+        var pose=pose(target,POSES.get(level(target)));
+        boolean high=!none && (!usable(target,pose) || ModelHeads.resolve(type,pose.boxes(),pose.yaw()).source().equals("height"));
+        var heads=none || high?List.<HeadZone>of():headZones(target);
+        // as heightHead has it
+        double from=y(target)+2*eyeHeight(target)-height(target);
+        var limbs=limbEligible(target)?standLimbZones(target):List.<HeadZone>of();
+        return new HeadShape() {
+            @Override public double off(Vec3d p) {
+                if(high) return Math.max(0,from-p.y());
+                double least=Double.POSITIVE_INFINITY;
+                for(var zone:heads) least=Math.min(least,zone.off(p));
+                return least;
+            }
+            // a hit lies on the limb's very side
+            @Override public boolean limb(Vec3d p) {
+                for(var zone:limbs) if(zone.off(p)<0.02) return true;
+                return false;
+            }
+        };
     }
     private ModelHeads.Hit heightHead(E living,Vec3d point) {
         double margin=height(living)-eyeHeight(living);

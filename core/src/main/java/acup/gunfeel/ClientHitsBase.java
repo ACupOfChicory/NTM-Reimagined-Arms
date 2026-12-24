@@ -12,6 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import acup.gunfeel.guard.Body;
 import acup.gunfeel.guard.BulletPath;
 import acup.gunfeel.guard.GuardSettings;
+import acup.gunfeel.guard.HeadShape;
+import acup.gunfeel.guard.HeadWatch;
 import acup.gunfeel.guard.Sight;
 
 /**
@@ -37,6 +39,8 @@ public final class ClientHitsBase {
         /** the way it flew here; the hits found to lie on it */
         public final BulletPath path = new BulletPath();
         public final Set<HitReport.Claim> onPath = new HashSet<>();
+        /** those said to be on the head and not on it here, and the part each is on */
+        public final Map<HitReport.Claim, Byte> notHead = new HashMap<>();
         /** where its way starts, as its client was told (null: at the bullet); its fall, blocks a tick a tick */
         public Vec3d eye;
         public double fall;
@@ -87,6 +91,16 @@ public final class ClientHitsBase {
         /** the point within the mob's box widened by its model's reach and 8 */
         boolean within(E e, Vec3d p);
 
+        /** its head as the server has it now; null: not known here, and the client's word stands */
+        default HeadShape head(E e) {
+            return null;
+        }
+
+        /** its kind, for the counts */
+        default String kind(E e) {
+            return "mob";
+        }
+
         /** the mob as it is now */
         Body body(E e);
 
@@ -134,7 +148,7 @@ public final class ClientHitsBase {
     /** reports' hits taken, refused by the checks, come after the bullet was gone; ticks held, ticks taken by the server's poses */
     public static long taken, refused, late, timedOut, held;
 
-    /** the stand: each hit a player's bullet took, {bullet, mob, the client's part or -1: by the server's poses} */
+    /** the stand: each hit a player's bullet took, {bullet, mob, the client's part or -1: by the server's poses, the part counted} */
     public static final List<int[]> STAND_LOG = Collections.synchronizedList(new ArrayList<>());
     public static volatile boolean standLog;
     /** the stand: the bullets whose way the server took from the client, and why: a check's name, or "silent" */
@@ -147,6 +161,9 @@ public final class ClientHitsBase {
 
     /** the stand: why hits were refused */
     public static final Map<String, Integer> WHY = new ConcurrentHashMap<>();
+
+    /** how far from the head the hits said to be on it were */
+    public static final HeadWatch HEADS = new HeadWatch();
 
     /** where the others were, how late the reports come */
     public static final Sight SIGHT = new Sight();
@@ -181,8 +198,10 @@ public final class ClientHitsBase {
             for (var c : e.claims()) {
                 // one that stops in what it hits has one hit in its life
                 boolean more = !g.penetrates(b) && !(s.claims.isEmpty() && s.used.isEmpty());
-                if (check(g, player, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) s.claims.add(c);
-                else {
+                if (check(g, player, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) {
+                    s.claims.add(c);
+                    if (c.zone() == ClientHitRules.HEAD && GuardSettings.get().checks()) head(g, player, b, s, c);
+                } else {
                     // a hit it cannot take: the rest of this bullet's way by the server's poses, not through the mob
                     refused++;
                     if (standLog) STAND_LEFT.putIfAbsent(e.bullet(), lastWhy);
@@ -192,6 +211,22 @@ public final class ClientHitsBase {
                 }
             }
         }
+    }
+
+    // a hit said to be on the head: on the server's head too, at one of the places its shooter may have seen the mob at.
+    // If not, the hit stays and its part is the server's
+    private static <B, E, P> void head(Game<B, E, P> g, P player, B b, State s, HitReport.Claim c) {
+        E e = g.entity(b, c.entity());
+        HeadShape shape = g.head(e);
+        GuardSettings guard = GuardSettings.get();
+        int id = g.playerId(player), ping = g.ping(player);
+        double off = shape == null ? Double.NaN : SIGHT.offHead(id, ping, g.id(e), g.world(e), g.body(e), shape, c.point(), g.now(), guard);
+        HEADS.add(g.kind(e), off);
+        if (!(off > guard.headMargin())) return;
+        why("head");
+        if (!guard.refuses()) return;
+        boolean limb = SIGHT.onLimb(id, ping, g.id(e), g.world(e), g.body(e), shape, c.point(), g.now(), guard);
+        s.notHead.put(c, limb ? ClientHitRules.LIMB : ClientHitRules.BODY);
     }
 
     /** a hit's checks as it comes; where it lies is checked in the bullet's tick (flew) */
@@ -330,7 +365,8 @@ public final class ClientHitsBase {
             }
         }
         if (standLog && s.client) s.standHit = Math.min(s.standHit, (s.current != null ? s.current.point() : g.entityPosition(target)).distanceTo(g.position(b)));
-        if (standLog && s.client) STAND_LOG.add(new int[] { g.bulletId(b), id, s.current == null ? -1 : s.current.zone() });
+        if (standLog && s.client) STAND_LOG.add(new int[] { g.bulletId(b), id, s.current == null ? -1 : s.current.zone(),
+                s.current == null ? -1 : s.notHead.getOrDefault(s.current, s.current.zone()) });
         if (standLog && !s.client) STAND_SELF.add(new int[] { g.bulletId(b), id });
         s.used.add(id);
     }
@@ -357,6 +393,6 @@ public final class ClientHitsBase {
     public static ModelHeads.Hit part(State s, int target) {
         var c = s.current;
         if (c == null || c.entity() != target) return null;
-        return ClientHitRules.part(c.zone());
+        return ClientHitRules.part(s.notHead.getOrDefault(c, c.zone()));
     }
 }

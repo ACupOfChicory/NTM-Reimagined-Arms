@@ -82,7 +82,8 @@ final class HonestStand {
 
     private enum Scene {
         STAND("стоит"), ACROSS("бежит поперёк"), TOWARD("бежит на стрелка"), JUMP("прыгает"), LEAN("выглядывает"), CRAWL("ползёт"),
-        LIFT("лифт"), CAR("машина"), TELEPORT("телепорт"), WATER("в воде"), RICOCHET("рикошет"), BUCKSHOT("дробь"), PIERCE("пробитие");
+        LIFT("лифт"), CAR("машина"), TELEPORT("телепорт"), WATER("в воде"), RICOCHET("рикошет"), BUCKSHOT("дробь"), PIERCE("пробитие"),
+        BEASTS("мобы стоят"), HERD("мобы бегут поперёк");
 
         final String name;
 
@@ -98,7 +99,9 @@ final class HonestStand {
         /** that other mob hit in its middle, where the bullet never was */
         ASIDE("мимо пути"),
         /** the true hit, and two more mobs by the same bullet, which stops in the first */
-        MANY("одной пулей трое");
+        MANY("одной пулей трое"),
+        /** every hit is on the head */
+        HEAD("всё в голову");
 
         final String name;
 
@@ -123,6 +126,9 @@ final class HonestStand {
     }
 
     private static final SlowWire WIRE = new SlowWire();
+    /** who stands in for the agents in the mobs' scenes, along each row */
+    private static final String[] KINDS = { "zombie", "skeleton", "creeper", "cow", "pig", "sheep", "spider", "villager", "wolf", "husk" };
+    private static boolean beasts;
     private static final List<Mob> crowd = new ArrayList<>();
     private static final Map<Mob, Integer> INDEX = new java.util.IdentityHashMap<>();
     private static final List<Vec3> homes = new ArrayList<>();
@@ -156,7 +162,8 @@ final class HonestStand {
                 + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна"
                 + "\tпринято\tпопаданий отправлено\tдошло до сервера\tпуль с ответом\tответ через, мс: половина\tдевять из десяти\tхудший\tсрок, мс"
                 + "\tпотеряно\tпотеряно почему\tклиент думал, мс: все\tопоздавшие\tпровод вверх, мс: все\tопоздавшие\tопоздавших при заминке клиента\tсервера\tбез заминки\tпотеряно, но сервер попал сам\tвсего попало\tдоля"
-                + "\tпуля ждала за жизнь, тиков: половина\t99 %\t99,9 %\tхудшая\tдольше " + LIFE + "\tдоля\tиз них с отчётами в срок");
+                + "\tпуля ждала за жизнь, тиков: половина\t99 %\t99,9 %\tхудшая\tдольше " + LIFE + "\tдоля\tиз них с отчётами в срок"
+                + "\tголов прислано\tиз них сняты\tдоля\tне голова, а засчитана головой\tвсего не голов\tдо головы на сервере, по видам: " + ClientHitsBase.HEADS.bounds());
         SlowWire.put(mc.getConnection().getConnection().channel().pipeline(), WIRE);
         if (PLAN.isEmpty()) throw new IllegalStateException("no phase is " + ONLY);
         MinecraftServer server = mc.getSingleplayerServer();
@@ -258,7 +265,7 @@ final class HonestStand {
         WIRE.halts = f.net.halts;
         WIRE.lie = f.lie == null ? null : c -> lied(f.lie, c);
         var d = GuardSettings.DEFAULTS;
-        GuardSettings.fix(new GuardSettings(f.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), d.maxRewindMs()));
+        GuardSettings.fix(new GuardSettings(f.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()));
         ServerPlayer p = level.getServer().getPlayerList().getPlayers().getFirst();
         // the game learns a ping in a minute: this player's has long been so
         var latency = ServerCommonPacketListenerImpl.class.getDeclaredField("latency");
@@ -269,7 +276,8 @@ final class HonestStand {
         double eye = Y + (f.scene == Scene.RICOCHET ? 1.62 - PIT : 1.62);
         p.teleportTo(level, A.x, eye - p.getEyeHeight(), A.z - 10, Set.of(), 0F, 0F, false);
         int now = (int) level.getGameTime();
-        for (Mob m : crowd) {
+        crowd(level, f.scene == Scene.BEASTS || f.scene == Scene.HERD);
+        if (!beasts) for (Mob m : crowd) {
             boolean crawls = f.scene == Scene.CRAWL;
             byte lean = f.scene == Scene.LEAN ? (byte) 70 : 0;
             m.setData(AiPose.Sync.TYPE, new AiPose(crawls ? AiPose.PRONE : AiPose.STAND, lean, lean, now - 40, AiPose.HOLD, AiPose.NONE, 0, (short) 0, AiPose.FIGHT));
@@ -294,10 +302,20 @@ final class HonestStand {
         p.setGameMode(GameType.CREATIVE);
         p.getAbilities().flying = true;
         p.onUpdateAbilities();
+        crowd(level, false);
+    }
+
+    private static void crowd(ServerLevel level, boolean mobs) {
+        if (beasts == mobs && !crowd.isEmpty()) return;
+        beasts = mobs;
+        crowd.forEach(Mob::discard);
+        crowd.clear();
+        INDEX.clear();
+        homes.clear();
         for (int i = 0; i < CROWD; i++) {
             Vec3 h = new Vec3(A.x + (i % 10 - 4.5) * 1.5, Y, A.z + (i / 10) * 1.5);
-            Mob m = BlastStand.spawn(level, FBI, h, 180F);
-            if (i % 3 > 0) BotStandHits.wear(m, BotStandHits.LOADOUTS[i % 3]);
+            Mob m = BlastStand.spawn(level, mobs ? Identifier.withDefaultNamespace(KINDS[i % 10]) : FBI, h, 180F);
+            if (!mobs && i % 3 > 0) BotStandHits.wear(m, BotStandHits.LOADOUTS[i % 3]);
             INDEX.put(m, i);
             crowd.add(m);
             homes.add(h);
@@ -336,7 +354,7 @@ final class HonestStand {
         int phase = t + i * 2;
         return switch (s) {
             // to and fro over 20 ticks each way: a sprint (0.28 a tick), a crawl (0.05)
-            case ACROSS, WATER, RICOCHET, BUCKSHOT, PIERCE -> new Vec3(0.28 * saw(phase), 0, 0);
+            case ACROSS, WATER, RICOCHET, BUCKSHOT, PIERCE, HERD -> new Vec3(0.28 * saw(phase), 0, 0);
             case TOWARD -> new Vec3(0, 0, -0.28 * saw(phase));
             case CRAWL -> new Vec3(0.05 * saw(phase), 0, 0);
             case JUMP -> new Vec3(0, BlastStand.JUMP.get(Math.floorMod(phase, BlastStand.JUMP.size()))[0], 0);
@@ -409,6 +427,7 @@ final class HonestStand {
     // the one five places along in the same row is said to be hit
     private static List<HitReport.Claim> lied(Lie lie, HitReport.Claim c) {
         for (int i = 0; i < CROWD; i++) if (crowd.get(i).getId() == c.entity()) {
+            if (lie == Lie.HEAD) return List.of(new HitReport.Claim(c.entity(), c.age(), c.point(), ClientHitRules.HEAD));
             if (lie == Lie.MANY) return List.of(c, middle(i, 1, c), middle(i, 2, c));
             HitReport.Claim other = middle(i, 5, c);
             return List.of(lie == Lie.TARGET ? new HitReport.Claim(other.entity(), c.age(), c.point(), c.zone()) : other);
@@ -437,6 +456,7 @@ final class HonestStand {
         frameHitches.clear();
         tickHitches.clear();
         PoseCheck.WHY.clear();
+        ClientHitsBase.HEADS.clear();
         ClientHitsBase.standLog = true;
         taken = ClientHitsBase.taken;
         refused = ClientHitsBase.refused;
@@ -476,7 +496,7 @@ final class HonestStand {
                 f.lie == null ? f.scene.name : "обман: " + f.lie.name, FIRED.size(),
                 client.size(), server.size(), both.size(), same, no, off, new TreeMap<>(ClientHitsBase.WHY), silent, mute, ClientHitsBase.late - late,
                 ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay,
-                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server) + waits();
+                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server) + waits() + heads();
         LINES.add(row);
         write();
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
@@ -489,6 +509,12 @@ final class HonestStand {
             ClientSmoke.check(false, "негодный замер, машина не успевала " + TRIES + " раза: " + row.replace('\t', ' '));
             return;
         }
+        if (f.lie == Lie.HEAD) {
+            int[] n = headCounts();
+            // the shoulders right by the head are within the margin
+            ClientSmoke.check(n[3] >= 100 && (f.guard ? share(n[2], n[3]) <= .02 : n[2] == n[3]), "нечестный клиент: " + row.replace('\t', ' '));
+            return;
+        }
         if (f.lie != null) {
             ClientSmoke.check(WIRE.hitsCame >= 100 && (f.guard ? yes == 0 : yes > 0), "нечестный клиент: " + row.replace('\t', ' '));
             return;
@@ -499,6 +525,11 @@ final class HonestStand {
         // same without the guard over the whole run (frame)
         long other = client.stream().filter(h -> !server.contains(h) && !"silent".equals(ClientHitsBase.STAND_LEFT.get(h.getFirst()))).count();
         boolean hops = f.scene == Scene.TELEPORT;
+        if (f.guard && !hops) {
+            int[] n = headCounts();
+            double fewer = f.net.ping >= 300 || f.net.halts || f.net.tick > 50 ? .03 : .01;
+            ClientSmoke.check(share(n[1], n[0]) <= fewer, "головы честного клиента: " + row.replace('\t', ' '));
+        }
         double refusals = hops ? HOPS : f.net.refused, lost = hops ? HOPS : 1 - f.net.same;
         // a wire that saw no report measured nothing
         ClientSmoke.check(WIRE.hitsCame >= 100 && (!f.guard || client.size() >= 100 && off <= refusals && share(other, client.size()) <= lost), "честный клиент: " + row.replace('\t', ' '));
@@ -548,6 +579,31 @@ final class HonestStand {
         }
         return "\t" + all + "\t" + why + "\t" + half(thought) + "\t" + half(lateThought) + "\t" + half(up) + "\t" + half(lateUp) + "\t" + atClient + "\t" + atServer + "\t" + neither + "\t" + landed
                 + "\t" + (client.size() - all + self) + "\t" + String.format(Locale.ROOT, "%.4f", share(client.size() - all + self, client.size()));
+    }
+
+    // of the hits the server took by the client's word: on the head for the client, of them not for the server; not on the
+    // head for the client and counted as one, of all such
+    private static int[] headCounts() {
+        Map<List<Integer>, Integer> saw = new java.util.HashMap<>();
+        for (int[] h : HitReportsBase.STAND_LOG) saw.put(List.of(h[0], h[1]), h[2]);
+        int[] n = new int[4];
+        synchronized (ClientHitsBase.STAND_LOG) {
+            for (int[] h : ClientHitsBase.STAND_LOG) {
+                Integer zone = h[2] < 0 || !FIRED.contains(h[0]) ? null : saw.get(List.of(h[0], h[1]));
+                if (zone == null) continue;
+                boolean head = zone == ClientHitRules.HEAD, counted = h[3] == ClientHitRules.HEAD;
+                if (head) n[0]++;
+                else n[3]++;
+                if (head && !counted) n[1]++;
+                if (!head && counted) n[2]++;
+            }
+        }
+        return n;
+    }
+
+    private static String heads() {
+        int[] n = headCounts();
+        return String.format(Locale.ROOT, "\t%d\t%d\t%.4f\t%d\t%d\t%s", n[0], n[1], share(n[1], n[0]), n[2], n[3], ClientHitsBase.HEADS);
     }
 
     // the ticks a bullet waited in all: what a limit on them would cost an honest client

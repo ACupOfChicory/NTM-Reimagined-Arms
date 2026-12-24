@@ -2,6 +2,7 @@ package acup.gunfeel.guard;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 import acup.gunfeel.Vec3d;
 
@@ -129,6 +130,32 @@ public final class Places {
             after = b;
         }
         return best;
+    }
+
+    /** a step between two places is looked at every so far, blocks */
+    private static final double APART = 0.05;
+
+    /**
+     * The least of {@code f} over the places {@code id}, now {@code body}, may have been seen at. {@code f} is given the
+     * way from the place then to the place now: a point on it then, moved by it, lies on it now. Stops at 0.
+     */
+    public double least(int id, Object world, Body body, long now, int ping, int most, ToDoubleFunction<Vec3d> f) {
+        double least = f.applyAsDouble(new Vec3d(0, 0, 0));
+        Trail t = trails.get(id);
+        if (t == null || t.world != world) return least;
+        long at = clock(now), back = back(t, ping, most);
+        Vec3d here = body.feet(), after = here;
+        for (int i = 0; i < t.count && least > 0; i++) {
+            int k = t.at(i);
+            if (at - t.times[k] > back) break;
+            Vec3d b = t.bodies[k].feet(), way = after.subtract(b);
+            double step = Math.sqrt(way.lengthSqr());
+            int parts = step > TELEPORT ? 1 : (int) Math.ceil(step / APART);
+            for (int j = 1; j <= parts && least > 0; j++)
+                least = Math.min(least, f.applyAsDouble(here.subtract(after.subtract(way.scale((double) j / parts)))));
+            after = b;
+        }
+        return least;
     }
 
     /** the longest step in a tick kept of it, blocks; a teleport is none */

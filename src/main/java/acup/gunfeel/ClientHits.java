@@ -273,6 +273,18 @@ public final class ClientHits {
         }
 
         @Override
+        public acup.gunfeel.guard.HeadShape head(Entity e) {
+            return ModelHits.headShape(e);
+        }
+
+        @Override
+        public String kind(Entity e) {
+            if (e instanceof net.minecraft.world.entity.player.Player) return "player";
+            if (e instanceof LivingEntity living && acup.gunfeel.ai.AiBots.get(living) != null) return "bot";
+            return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString();
+        }
+
+        @Override
         public Object world(Entity e) {
             return e.level();
         }

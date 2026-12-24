@@ -157,7 +157,7 @@ class GuardHitsTest {
     }
 
     static void mode(Mode m) {
-        GuardSettings.fix(new GuardSettings(m, GuardSettings.DEFAULTS.pathMargin(), GuardSettings.DEFAULTS.targetMargin(), GuardSettings.DEFAULTS.maxRewindMs()));
+        GuardSettings.fix(new GuardSettings(m, GuardSettings.DEFAULTS.pathMargin(), GuardSettings.DEFAULTS.targetMargin(), GuardSettings.DEFAULTS.headMargin(), GuardSettings.DEFAULTS.maxRewindMs()));
         ClientHitsSameTest.reset();
     }
 

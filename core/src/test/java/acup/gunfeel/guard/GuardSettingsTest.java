@@ -32,11 +32,11 @@ class GuardSettingsTest {
     void aSlipInTheFileGuardsAllTheSame() throws Exception {
         assertEquals(GuardSettings.DEFAULTS, of(""));
         var d = GuardSettings.DEFAULTS;
-        assertEquals(new GuardSettings(GuardSettings.Mode.ON, d.pathMargin(), d.targetMargin(), d.maxRewindMs()), of("guard = onn\npathMargin = a lot"));
+        assertEquals(new GuardSettings(GuardSettings.Mode.ON, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()), of("guard = onn\npathMargin = a lot"));
         assertEquals(GuardSettings.Mode.ON, of("guard = on").mode());
         assertEquals(GuardSettings.DEFAULTS, of("pathMargin = NaN"));
         assertEquals(GuardSettings.DEFAULTS, of("pathMargin = -1"));
-        assertEquals(new GuardSettings(GuardSettings.Mode.WATCH, 0.5, 1, 400), of("guard = Watch \npathMargin = 0.5\ntargetMargin = 1\nmaxRewindMs = 400"));
+        assertEquals(new GuardSettings(GuardSettings.Mode.WATCH, 0.5, 1, 0.15, 400), of("guard = Watch \npathMargin = 0.5\ntargetMargin = 1\nmaxRewindMs = 400"));
         assertEquals(GuardSettings.Mode.OFF, of("guard = off").mode());
     }
 
