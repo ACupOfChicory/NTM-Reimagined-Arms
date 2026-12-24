@@ -271,7 +271,7 @@ final class HonestStand {
 
     /** where the {@code i}-th is in tick {@code t}, from its home */
     private static Vec3 way(Scene s, int i, int t) {
-        // three of them are shot at in a tick: so each shot meets another moment of their way
+        // one or three of them are shot at in a tick: so each shot meets another moment of their way
         int phase = t + i * 2;
         return switch (s) {
             // to and fro over 20 ticks each way: a sprint (0.28 a tick), a crawl (0.05)
@@ -307,13 +307,14 @@ final class HonestStand {
 
     private static final String[] PARTS = { "root/head", "root/body", "root/right_arm", "root/left_leg" };
 
-    /** three of the crowd a tick, each at its head, body, arm and leg, and one past its side, where the shooter will see them */
+    /** three of the crowd a tick (one by buckshot and piercing rounds), each at its head, body, arm and leg, and one past its side, where the shooter will see them */
     private static void fire(ServerLevel level, Scene s) {
         var p = level.getServer().getPlayerList().getPlayers().getFirst();
         Vec3 eye = p.getEyePosition();
         var round = s == Scene.BUCKSHOT ? round(XFactory12ga.g12) : s == Scene.PIERCE ? round(XFactory556mm.r556_ap) : BotStandHits.carbine();
-        // fifteen bullets a tick, or two shells: more than any gun fires, and in flight at once no more than a report's 64
-        for (int k = 0; k < (s == Scene.BUCKSHOT ? 1 : 3); k++) {
+        // fifteen bullets a tick, or two shells: more than any gun fires, and in flight at once no more than a report's 64.
+        // Five that pierce: each hits three or four of the crowd, and thirty had the client at one frame a second
+        for (int k = 0; k < (s == Scene.BUCKSHOT || s == Scene.PIERCE ? 1 : 3); k++) {
             int i = sixth++ % CROWD;
             Mob m = crowd.get(i);
             var boxes = ModelHits.worldBoxes(m);
