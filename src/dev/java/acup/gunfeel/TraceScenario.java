@@ -161,6 +161,11 @@ final class TraceScenario {
             p.onUpdateAbilities();
             p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0, false);
             ItemStack stack = new ItemStack(item);
+            //? if <26 {
+            /*// 1.21.1: a corrupted gun without its mark is inert: NTM plays its animations but draws nothing, so the trace
+            // had no arms and no parts, and passed
+            if (stack.getItem() instanceof ItemGunBaseNT g && g.isInert(stack)) ItemGunBaseNT.setCorruptedMeta(stack);
+            *///?}
             ItemGunBaseNT.setIsDrawn(stack, true);
             ItemGunBaseNT.setIsEquipped(stack, true);
             ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
