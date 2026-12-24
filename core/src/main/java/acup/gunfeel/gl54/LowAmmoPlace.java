@@ -33,6 +33,14 @@ public final class LowAmmoPlace {
      * @param nameRise  from the screen's bottom to the name's top
      */
     public record Bars(int width, int height, int right, int leftRise, int rightRise, int name, int nameRise) {
+        /**
+         * From the screen's bottom to the top of the highest of them: what stands in the middle of the screen (the ammo
+         * menu's caption) ends over it. {@code named}: the held item's name is shown now.
+         */
+        public int top(boolean named) {
+            int rows = Math.max(Math.max(leftRise, rightRise) - 10, BAR_TOP);
+            return named && name > 0 ? Math.max(rows, nameRise + NAME_PAD) : rows;
+        }
     }
 
     /** from the bottom to the name's top as the game works it out; {@code rise}: the taller of the rows, 0 where it does not look at them */

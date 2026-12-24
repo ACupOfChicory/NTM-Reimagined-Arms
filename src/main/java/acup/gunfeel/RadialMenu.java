@@ -88,6 +88,7 @@ public final class RadialMenu {
             int t = AmmoChoices.current(holder);
             current = t == 0 ? null : RoundNumbers.round(t);
         }
+        bar = 0;
         RadialDial.open(list.size(), GunClock.nanos());
         FRAME.open();
         return true;
@@ -121,6 +122,9 @@ public final class RadialMenu {
     private static final Canvas CANVAS = new Canvas();
     private static final RadialLooks.Frame FRAME = new RadialLooks.Frame();
     private static net.minecraft.locale.Language language;
+    // from the screen's bottom to over what the caption is not to lie on: the hotbar, the hearts, the food, the held
+    // item's name while it is shown. The highest since the menu was opened: it is not to sink as the name fades
+    private static int bar;
 
     static void render(GuiGraphicsExtractor g) {
         if (types == null) return;
@@ -153,8 +157,15 @@ public final class RadialMenu {
         f.open = RadialDial.open(f.ms);
         String style = Config.ammoMenu;
 
+        //? if >=26 {
+        var hud = (acup.gunfeel.mixin.mc.HudAccess) mc.gui.hud;
+        //?} else {
+        /*var hud = (acup.gunfeel.mixin.mc.HudAccess) mc.gui;
+        *///?}
+        bar = Math.max(bar, Hud.bars(g, gun).top(hud.gunfeel$nameTicks() > 0));
+
         try {
-            RadialLooks.draw(f, style, g.guiWidth() / 2F, RadialLooks.centreY(g.guiHeight()));
+            RadialLooks.draw(f, style, g.guiWidth() / 2F, RadialLooks.centreY(g.guiHeight(), bar));
         } finally {
             CANVAS.g = null;
             CANVAS.font = null;

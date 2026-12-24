@@ -88,7 +88,12 @@ final class RadialLooks {
      * it needs in a small window (240 of a 1280 x 720 one). The mouse turns a pointer of the menu's own, so it may move.
      */
     static float centreY(float height) {
-        return Math.min(height / 2F, Math.max(ABOVE, height - BELOW));
+        return centreY(height, 0F);
+    }
+
+    /** the same with {@code bar} pixels at the screen's bottom that the caption is not to be laid over */
+    static float centreY(float height, float bar) {
+        return Math.min(height / 2F, Math.max(ABOVE, height - bar - BELOW));
     }
 
     static void draw(Frame f, String style, float cx, float cy) {

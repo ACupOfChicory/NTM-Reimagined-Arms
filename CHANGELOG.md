@@ -105,6 +105,8 @@
 - Fixed: the GL-54's LOW AMMO is no longer hidden behind the hotbar in a small
   window or at a large GUI scale. It moves above the gun's outline there, clear of
   the hearts, the food and the item's name.
+- Fixed: in a small window or at a large GUI scale the ammo menu's caption no longer
+  lies on the hotbar, the hearts and the food: the menu stands higher there.
 - Fixed: a GL-54 with no magazine in it no longer looks as if it had one.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of

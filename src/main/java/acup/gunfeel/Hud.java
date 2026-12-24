@@ -192,21 +192,24 @@ public final class Hud {
         *///?}
         @Override public long lowClock() { return Hud.lowClock(); }
         @Override public String translate(String key) { return net.minecraft.client.resources.language.I18n.get(key); }
-        @Override public LowAmmoPlace.Bars bars() {
-            Minecraft mc = Minecraft.getInstance();
-            //? if >=26 {
-            int left = mc.gui.hud.leftHeight, right = mc.gui.hud.rightHeight;
-            //?} else {
-            /*int left = mc.gui.leftHeight, right = mc.gui.rightHeight;
-            *///?}
-            int reach = LowAmmoPlace.HOTBAR;
-            if (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) {
-                if (!player.getOffhandItem().isEmpty()) reach = LowAmmoPlace.OFFHAND;
-            } else if (mc.options.attackIndicator().get() == net.minecraft.client.AttackIndicatorStatus.HOTBAR) reach = LowAmmoPlace.INDICATOR;
-            boolean hearts = mc.gameMode != null && mc.gameMode.canHurtPlayer();
-            return new LowAmmoPlace.Bars(g.guiWidth(), g.guiHeight(), reach, left, right, font.width(stack.getHoverName()),
-                    LowAmmoPlace.nameRise(Math.max(left, right), hearts));
-        }
+        @Override public LowAmmoPlace.Bars bars() { return Hud.bars(g, stack); }
+    }
+
+    /** the game's own bars at the screen's bottom as it has drawn them this frame, {@code stack} the held item */
+    static LowAmmoPlace.Bars bars(GuiGraphicsExtractor g, ItemStack stack) {
+        Minecraft mc = Minecraft.getInstance();
+        //? if >=26 {
+        int left = mc.gui.hud.leftHeight, right = mc.gui.hud.rightHeight;
+        //?} else {
+        /*int left = mc.gui.leftHeight, right = mc.gui.rightHeight;
+        *///?}
+        int reach = LowAmmoPlace.HOTBAR;
+        if (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) {
+            if (!mc.player.getOffhandItem().isEmpty()) reach = LowAmmoPlace.OFFHAND;
+        } else if (mc.options.attackIndicator().get() == net.minecraft.client.AttackIndicatorStatus.HOTBAR) reach = LowAmmoPlace.INDICATOR;
+        boolean hearts = mc.gameMode != null && mc.gameMode.canHurtPlayer();
+        return new LowAmmoPlace.Bars(g.guiWidth(), g.guiHeight(), reach, left, right, mc.font.width(stack.getHoverName()),
+                LowAmmoPlace.nameRise(Math.max(left, right), hearts));
     }
 
     // the clock of the blink; a stand sets it (HudShots) to take a frame in a known half

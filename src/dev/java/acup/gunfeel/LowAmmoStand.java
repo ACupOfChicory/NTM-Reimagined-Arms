@@ -18,6 +18,7 @@ import acup.gunfeel.gl54.Gl54Hud;
 import acup.gunfeel.gl54.Gl54Items;
 import acup.gunfeel.gl54.GunMag;
 import acup.gunfeel.gl54.LowAmmoPlace;
+import acup.gunfeel.gl54.MagContents;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -39,12 +40,13 @@ import net.neoforged.neoforge.common.NeoForge;
  * runCheckClient -PlowAmmoStand=<dir>: the GL-54's LOW AMMO against the game's own bars, by pixels, in every window, GUI
  * scale and set of rows. Four frames of each on a plain grey screen: the line on, the line off, the mod's HUD off, all of
  * the HUD off. The first two differ in the line, the last two in what the game (and NTM) draw: the line's box must hold
- * none of the latter, nor of the rest of the mod's HUD, and all of the line's pixels must be there.
+ * none of the latter, nor of the rest of the mod's HUD, and all of the line's pixels must be there. Then the gun's ammo
+ * menu in survival: its caption on none of the game's bars, and each sector taken by pointing at it.
  */
 final class LowAmmoStand {
     private static final String DIR = System.getProperty("ntmgunfeel.lowAmmoStand", "");
     static final boolean ENABLED = !DIR.isBlank();
-    static final long TIMEOUT = 1_500_000_000_000L;
+    static final long TIMEOUT = 1_800_000_000_000L;
 
     private static final int[][] WINDOWS = {{854, 480}, {1280, 720}, {1920, 1080}};
     private static final int[] SCALES = {1, 2, 3, 0};
@@ -67,6 +69,10 @@ final class LowAmmoStand {
     // wider than LOW AMMO in the game's font with its shadow (46)
     private static final int LINE_WIDTH = 60;
     private static Field nameTimer;
+    private static final int GREY = 0x707070;
+    // the held item's name is up
+    private static boolean named = true;
+    private static int menus;
 
     private LowAmmoStand() {
     }
@@ -78,7 +84,7 @@ final class LowAmmoStand {
         nameTimer = gui(mc).getClass().getDeclaredField("toolHighlightTimer");
         nameTimer.setAccessible(true);
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class,
-                e -> e.getGuiGraphics().fill(0, 0, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight(), 0xFF707070));
+                e -> e.getGuiGraphics().fill(0, 0, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight(), 0xFF000000 | GREY));
         NeoForge.EVENT_BUS.addListener(RenderGuiLayerEvent.Pre.class, e -> {
             // the vignette is over the whole picture and follows the light, the chat's first lines lie on the line's place
             // in a narrow window for some seconds: neither is a bar
@@ -93,6 +99,16 @@ final class LowAmmoStand {
                 sleep(80);
                 for (int[] w : WINDOWS) for (int s : SCALES) plan(r, name, w, s);
             }
+        }
+        run(() -> dress(Rows.SURVIVAL, ""));
+        TODO.add(() -> dressed(Rows.SURVIVAL));
+        run(LowAmmoStand::magazines);
+        TODO.add(() -> RadialMenu.choices().size() == KINDS.length);
+        sleep(80);
+        for (int[] w : WINDOWS) for (int s : new int[] {2, 3, 0}) {
+            window(w, s);
+            menu(w, s, false);
+            menu(w, s, true);
         }
         run(LowAmmoStand::end);
     }
@@ -109,7 +125,7 @@ final class LowAmmoStand {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         // the item's name up, the air short, the blow's indicator on, as long as the stand goes
-        nameTimer.setInt(gui(mc), 40);
+        nameTimer.setInt(gui(mc), named ? 40 : 0);
         if (rows == Rows.TALL) mc.player.setAirSupply(120);
         if (rows == Rows.INDICATOR) mc.player.resetAttackStrengthTicker();
         // "press ... to dismount" is up for a few seconds only
@@ -197,6 +213,11 @@ final class LowAmmoStand {
     }
 
     private static void plan(Rows r, String name, int[] window, int scale) {
+        window(window, scale);
+        pictures(r, name, window, scale, TRIES);
+    }
+
+    private static void window(int[] window, int scale) {
         Minecraft mc = Minecraft.getInstance();
         long[] until = {0L};
         run(() -> {
@@ -211,8 +232,142 @@ final class LowAmmoStand {
             return there;
         });
         sleep(4);
-        pictures(r, name, window, scale, TRIES);
     }
+
+    // ---------------------------------------------------------------- the ammo menu
+
+    private static final String[] KINDS = {"he", "smoke", "inc", "ap", "airburst"};
+
+    // magazines of so many contents, a sector each
+    private static void magazines() {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.submit(() -> {
+            ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+            for (int i = 0; i < KINDS.length; i++) p.getInventory().setItem(9 + i, Gl54Items.magazine(MagContents.filled(KINDS[i], 8)));
+        }).join();
+    }
+
+    /**
+     * The open menu in one window: turned at each sector, that one is told and slides out on that side; none of it is cut
+     * off at the top or laid on the hotbar, the hearts, the food or the held item's name, if that is {@code up} (240
+     * high has no room over it: not looked at there); the caption begins under the crosshair; 360 high it stands in the
+     * middle, as long as there is no name. It does not sink when the name fades.
+     */
+    private static void menu(int[] window, int scale, boolean up) {
+        String what = window[0] + "x" + window[1] + " масштаб " + (scale == 0 ? "авто" : scale) + (up ? ", имя видно" : "");
+        int n = KINDS.length;
+        int[][] shots = new int[n + 2][];
+        int[] hovered = new int[n];
+        run(() -> {
+            Hud.lowClockFixed = 500L;
+            skip = 0;
+            noLayers = false;
+            named = up;
+        });
+        sleep(4);
+        grab(p -> SHOTS[0] = p);
+        run(() -> ClientSmoke.check(RadialMenu.open(Minecraft.getInstance().player.getMainHandItem()), "меню патронов открылось, " + what));
+        for (int i = 0; i < n; i++) {
+            int k = i;
+            run(() -> {
+                double a = RadialDial.TAU * k / n;
+                RadialMenu.move(Math.sin(a) * 1000, -Math.cos(a) * 1000);
+            });
+            rest(600);
+            run(() -> hovered[k] = RadialDial.hovered(n));
+            grab(p -> shots[k] = p);
+        }
+        run(() -> named = false);
+        rest(100);
+        grab(p -> shots[n] = p);
+        run(RadialMenu::close);
+        sleep(4);
+        grab(p -> shots[n + 1] = p);
+        run(() -> {
+            named = true;
+            judge(what, window[0] + "x" + window[1] + "-s" + scale + (up ? "-name" : ""), shots, hovered, n, up);
+        });
+    }
+
+    private static void rest(long ms) {
+        long[] until = {0L};
+        run(() -> until[0] = System.nanoTime() + ms * 1_000_000L);
+        TODO.add(() -> System.nanoTime() > until[0]);
+        sleep(3);
+    }
+
+    private static void grab(Consumer<int[]> use) {
+        run(() -> {
+            pending++;
+            take(image -> {
+                use.accept(pixels(image));
+                pending--;
+            });
+        });
+        TODO.add(() -> pending == 0);
+    }
+
+    private static void judge(String what, String file, int[][] shots, int[] hovered, int n, boolean name) {
+        int s = (int) Minecraft.getInstance().getWindow().getGuiScale(), high = height / s, wrong = 0, top = height, onBars = 0, cross = 0, caption = height;
+        int[] plain = SHOTS[0];
+        float middle = middle(plain, shots[0], s);
+        // the same sector is out in both, each against its own picture without the menu: with the name and after it
+        float sunk = middle(shots[n + 1], shots[n], s) - middle(plain, shots[n - 1], s);
+        StringBuilder told = new StringBuilder();
+        for (int k = 0; k < n; k++) {
+            int seen = side(plain, shots[k], width / 2F, middle, s, n);
+            if (hovered[k] != k || seen != k) {
+                wrong++;
+                told.append(" [").append(k).append(": указан ").append(hovered[k]).append(", выдвинут ").append(seen).append(']');
+            }
+            for (int y = 0; y < height; y++) for (int x = Math.max(0, width / 2 - 130 * s); x < Math.min(width, width / 2 + 130 * s); x++) {
+                int i = y * width + x;
+                boolean own = (plain[i] & 0xFFFFFF) != GREY;
+                if (own && Math.abs(x - width / 2) < 20 * s && y >= height / 2 && y < height / 2 + 50 * s) cross = Math.max(cross, y);
+                if (((shots[k][i] ^ plain[i]) & 0xFFFFFF) == 0) continue;
+                top = Math.min(top, y);
+                if (own && y >= height - 62 * s) onBars++;
+                if (y > middle + (RadialDial.R_OUT + 10) * s) caption = Math.min(caption, y);
+            }
+        }
+        float up = (height / 2F - middle) / s;
+        menus++;
+        boolean good = wrong == 0 && top > 0 && (onBars == 0 || name && high < 270) && cross < caption && caption < height && (high < 360 || name || Math.abs(up) <= 0.5F) && Math.abs(sunk) <= 1;
+        String line = "меню патронов, " + what + " (" + width / s + "x" + high + "): не тот сектор " + wrong + told + ", на полосах игры " + onBars + ", верх " + top / s + ", середина выше экранной на " + up
+                + ", после имени сдвиг " + sunk / s + ", прицел до " + cross / s + ", подпись с " + caption / s;
+        TABLE.add("menu\t" + line);
+        ClientSmoke.check(good, line);
+        int w = Math.min(width, 260 * s);
+        write("menu-" + file, shots[0], (width - w) / 2, 0, w, height);
+    }
+
+    // the menu's middle row, by what is drawn at its left and right ends
+    private static float middle(int[] plain, int[] p, int s) {
+        int y0 = height, y1 = 0;
+        for (int side = -1; side <= 1; side += 2) for (int y = 0; y < height; y++) {
+            int i = y * width + width / 2 + side * (int) (RadialDial.R_OUT * 0.95F * s);
+            if (((p[i] ^ plain[i]) & 0xFFFFFF) == 0) continue;
+            y0 = Math.min(y0, y);
+            y1 = Math.max(y1, y + 1);
+        }
+        return (y0 + y1) / 2F;
+    }
+
+    // the sector on whose side the menu reaches past its ring
+    private static int side(int[] plain, int[] p, float cx, float cy, int s, int n) {
+        double sx = 0, sy = 0;
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+            double dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.sqrt(dx * dx + dy * dy) / s;
+            int i = y * width + x;
+            if (r < RadialDial.R_OUT + 3 || r > RadialDial.R_OUT + 9 || ((p[i] ^ plain[i]) & 0xFFFFFF) == 0) continue;
+            sx += dx / r;
+            sy += dy / r;
+        }
+        if (sx == 0 && sy == 0) return -1;
+        return Math.floorMod((int) Math.round(Math.atan2(sx, -sy) / (Math.PI * 2 / n)), n);
+    }
+
+    // ---------------------------------------------------------------- LOW AMMO
 
     private static void pictures(Rows r, String name, int[] window, int scale, int tries) {
         shoot(0, 0L, 0, false);
@@ -229,23 +384,15 @@ final class LowAmmoStand {
             noLayers = bare;
         });
         sleep(3);
-        run(() -> {
-            pending++;
-            take(image -> {
-                SHOTS[k] = image.makePixelArray();
-                //? if <26 {
-                /*// 1.21.1 has the red and the blue the other way round
-                for (int i = 0; i < SHOTS[k].length; i++) {
-                    int c = SHOTS[k][i];
-                    SHOTS[k][i] = c & 0xFF00FF00 | c >> 16 & 0xFF | (c & 0xFF) << 16;
-                }
-                *///?}
-                width = image.getWidth();
-                height = image.getHeight();
-                pending--;
-            });
-        });
-        TODO.add(() -> pending == 0);
+        grab(p -> SHOTS[k] = p);
+    }
+
+    // ARGB on both versions: 1.21.1 turns its own order round itself here, in setPixelRGBA it does not
+    private static int[] pixels(NativeImage image) {
+        int[] p = image.makePixelArray();
+        width = image.getWidth();
+        height = image.getHeight();
+        return p;
     }
 
     // the frame drawn last, still in the game's own target
@@ -316,16 +463,20 @@ final class LowAmmoStand {
     // the frame with the line, its lower right part
     private static void save(Rows r, String name, int[] window, int scale) {
         int w = Math.min(width, 700), h = Math.min(height, 330);
+        write(window[0] + "x" + window[1] + "-s" + scale + "-" + r.name().toLowerCase(java.util.Locale.ROOT) + (name.isEmpty() ? "" : "-long"), SHOTS[0], width - w, height - h, w, h);
+    }
+
+    private static void write(String file, int[] p, int x0, int y0, int w, int h) {
         try (NativeImage out = new NativeImage(w, h, false)) {
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-                int c = SHOTS[0][(height - h + y) * width + width - w + x] | 0xFF000000;
+                int c = p[(y0 + y) * width + x0 + x] | 0xFF000000;
                 //? if >=26 {
                 out.setPixel(x, y, c);
                 //?} else {
                 /*out.setPixelRGBA(x, y, c & 0xFF00FF00 | c >> 16 & 0xFF | (c & 0xFF) << 16);
                 *///?}
             }
-            out.writeToFile(Path.of(DIR, window[0] + "x" + window[1] + "-s" + scale + "-" + r.name().toLowerCase(java.util.Locale.ROOT) + (name.isEmpty() ? "" : "-long") + ".png"));
+            out.writeToFile(Path.of(DIR, file + ".png"));
         } catch (java.io.IOException e) {
             ClientSmoke.check(false, "LOW AMMO: кадр не записан " + e);
         }
@@ -343,6 +494,7 @@ final class LowAmmoStand {
         int all = Rows.values().length * 2 * WINDOWS.length * SCALES.length;
         ClientSmoke.check(checked == all, "LOW AMMO: проверено " + checked + " из " + all + ", поднята в " + moved);
         ClientSmoke.check(moved > 0 && moved < checked, "LOW AMMO: есть и поднятая, и прежняя");
+        ClientSmoke.check(menus == WINDOWS.length * 3 * 2, "меню патронов: окон " + menus);
         ClientSmoke.finish();
     }
 }
