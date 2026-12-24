@@ -74,6 +74,15 @@ public abstract class ShockStates<E> extends ShockServerBase {
         return s;
     }
 
+    /**
+     * {@code e} died: its shock and its immunity end with it. By the dead one, before its next body is known by the same
+     * number: the game takes two of one number for the same, and a record left would hold for the new body.
+     */
+    public void forget(E e) {
+        state.remove(e);
+        slowed.remove(e);
+    }
+
     /** the stand: {until, immuneUntil} in game ticks, or null */
     public long[] state(E e) {
         State s = state.get(e);

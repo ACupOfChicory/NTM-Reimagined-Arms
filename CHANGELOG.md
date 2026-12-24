@@ -23,6 +23,8 @@
   protection after the hit before it. A crowd of mobs hurts a gassed player no more
   often than any other.
 - Fixed: gas poisoning no longer works twice as fast after a trip through a portal.
+- Fixed: after dying from or in an electroshock, a player who respawns at once no
+  longer shoots with the shock's wide spread, and a new shock takes on them.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

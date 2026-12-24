@@ -138,9 +138,13 @@ public final class ShockServer extends ShockServerBase {
         S.tick();
     }
 
-    /** a player made anew (a respawn, back from the End): the old one's slowing may have been copied, and is not its own */
-    public static void cloned(net.minecraft.world.entity.player.Player p) {
+    /**
+     * a player made anew (a respawn, back from the End) of {@code old}: the old one's slowing may have been copied, and is
+     * not its own; {@code died}: nor are its shock and immunity
+     */
+    public static synchronized void cloned(Player p, Player old, boolean died) {
         slow(p, 0F);
+        if (died) S.forget(old);
     }
 
     // SLOW times k off the speed (a modifier the game does not save: a shock never outlives the entity's load)
