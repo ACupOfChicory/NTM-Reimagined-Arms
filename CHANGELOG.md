@@ -11,7 +11,8 @@
   eye, and the hand on it covered the sights. In the anti-materiel rifles' reload it
   works the bolt too, once the magazine is in.
 - The right hand holds the Lever Action Shotgun as it used to: it no longer sits to the
-  side of the stock. It still brings each shell in a reload.
+  side of the stock. It still brings each shell in a reload. The left arm's
+  shoulder end is no longer seen as the gun is fired again and again in the sights.
 - The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
   Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
   before the gun was: the rest of the movement was played without the hands' own,
