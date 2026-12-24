@@ -40,4 +40,23 @@ class CrosshairClassTest {
         assertEquals(CrosshairStyle.CROSS, CrosshairClass.of("hbm:gun_flamer"));
         assertNull(CrosshairClass.of("hbm:gun_fireext"));
     }
+
+    // the same kickPreset, a launcher's: a flamethrower still has its cross, a grenade launcher its ruler
+    @Test
+    void aFlamethrowersCrossDoesNotFollowItsKickPreset() {
+        assertEquals("launcher", Grips.gunValue("hbm:gun_flamer", "kickPreset"));
+        assertEquals("launcher", Grips.gunValue("hbm:gun_congolake", "kickPreset"));
+        assertEquals(CrosshairStyle.CROSS, CrosshairClass.of("hbm:gun_flamer"));
+        assertEquals(CrosshairStyle.CROSS, CrosshairClass.of("hbm:gun_flamer_topaz"));
+        assertEquals(CrosshairStyle.RULER, CrosshairClass.of("hbm:gun_congolake"));
+        var opened = Grips.snapshot();
+        try {
+            for (String preset : new String[] {"launcher", "pistol", "shotgun", "smg"}) {
+                Grips.put("hbm:gun_chemthrower", "kickPreset", preset, false);
+                assertEquals(CrosshairStyle.CROSS, CrosshairClass.of("hbm:gun_chemthrower"), preset);
+            }
+        } finally {
+            Grips.restoreUnsaved(opened);
+        }
+    }
 }
