@@ -17,6 +17,9 @@
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
+- Fixed: the GL-54's LOW AMMO is no longer hidden behind the hotbar in a small
+  window or at a large GUI scale. It moves above the gun's outline there, clear of
+  the hearts, the food and the item's name.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
 - Fixed: 26.2: an electric shock turns the view without a frame's delay.
 - Fixed: a dedicated server no longer crashes when napalm or balefire from a

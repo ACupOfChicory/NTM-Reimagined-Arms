@@ -93,11 +93,7 @@ final class HudPainterOld {
                 g.item(stack, sepX - 6 - 16, top + 7);
             }
         }
-        // LOW AMMO blinking under the silhouette instead of the red number (this gun only)
-        if (gl != null && gl.lowAmmo() && drawGun && acup.gunfeel.gl54.Gl54Hud.blinkOn(lowClock())) {
-            String text = I18n.get("ntmgunfeel.gl54.low_ammo");
-            g.text(font, text, sepX - 6 - 72 + 36 - font.width(text) / 2, top + 28, acup.gunfeel.gl54.Gl54Hud.LOW_COLOR, true);
-        }
+        // (LOW AMMO was drawn here: HudPainter.lowAmmo now, once the game's bars are)
     }
 
     // the ammo lock: a small grey padlock (5 x 7), with a shadow
@@ -114,7 +110,6 @@ final class HudPainterOld {
     }
 
     private static int skip() { return out.skip(); }
-    private static long lowClock() { return out.lowClock(); }
     private static ItemStack item(Object value) { return value == null ? null : new ItemStack(value); }
     private record ItemStack(Object value) {
         boolean isEmpty() { return out.empty(value); }
