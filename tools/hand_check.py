@@ -23,6 +23,8 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             thickness there if that is less                                                       limit --screen  0.86
   grow      the thickest the hand itself is while its end is on screen, to the same hand at rest: its own size, not
             what its distance makes of it; to its thinnest on screen, if at rest it is off the screen  limit --grow  1.15
+  shrink    the thinnest the hand itself is while its end is on screen, to the same hand at rest, as in 'grow': a hand
+            near the eye may be big on screen and still have shrunk                                limit --shrink  0.86
   cut       frames with the arm's shoulder end on screen (--fov 70, --aspect 1.78), not behind the gun  printed only
   in part   how deep the arm sits in the part it holds, with the hand on screen: a palm lies on a rocket, a fist
             closes on a magazine                                                                  printed only
@@ -31,7 +33,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   at grip   'through' frames on the way off the grip or back to it, where the arm is still or already in that part as it
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
---screen is the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
+--screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
 animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing;
 OWN_LIMITS go before the options. Exit 0: all within, 1: not, 2: bad input.
 """
@@ -44,7 +46,7 @@ import zipfile
 import numpy as np
 
 LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
-          'grow': 1.15, 'off': 0, 'through': 0}
+          'grow': 1.15, 'shrink': 0.86, 'off': 0, 'through': 0}
 
 # a hand at rest on most guns, in shares of the screen's height: for one that is off the screen at rest
 REST = 0.142
@@ -429,7 +431,8 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
     long = [(stretch(f), f['t']) for f in frames]
     thick = [(float(2 * arm_box(f)[2][2]), f['t']) for f in frames if (on_screen(f, fov, aspect) or (0, False))[1]]
     own = size or min(thick, default=(1.0, 0.0))[0]
-    grow = [(v / own, t) for v, t in thick]
+    # a hand off the screen at rest goes by its thinnest, so all its change is growth
+    ratio = [(v / own, t) for v, t in thick]
     screen = [(v[0] / rest, f['t']) for f in frames if (v := on_screen(f, fov, aspect)) and v[1]]
     cut = []
     for f in frames:
@@ -442,7 +445,8 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
                          ('stretch', long)):
         out[name] = (worst(values), sorted({t for v, t in values if v > limits[name]}))
     out['screen'] = (min(screen, default=(1.0, 0.0))[0], [t for v, t in screen if v < limits['screen']])
-    out['grow'] = (max(grow, default=(1.0, 0.0))[0], [t for v, t in grow if v > limits['grow']])
+    out['grow'] = (max(ratio, default=(1.0, 0.0))[0], [t for v, t in ratio if v > limits['grow']])
+    out['shrink'] = (min(ratio, default=(1.0, 0.0))[0], [t for v, t in ratio if v < limits['shrink']])
     out['in_part'] = worst(sunk)
     out['cut'] = (len(cut), cut)
     if meshes:
@@ -482,10 +486,10 @@ def main():
     p.add_argument('--sizes', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gun_sizes.tsv'))
     p.add_argument('--fov', type=float, default=70)
     p.add_argument('--aspect', type=float, default=16 / 9)
-    for name in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen', 'grow'):
+    for name in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
-    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen', 'grow')}}
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink')}}
     try:
         meshes = {}
         for entry in a.mesh:
