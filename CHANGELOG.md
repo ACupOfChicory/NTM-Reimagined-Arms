@@ -25,6 +25,10 @@
 - Fixed: gas poisoning no longer works twice as fast after a trip through a portal.
 - Fixed: after dying from or in an electroshock, a player who respawns at once no
   longer shoots with the shock's wide spread, and a new shock takes on them.
+- Fixed: gas poisons the ground of a cave, a cellar or an upper floor also where the
+  ground above or below it is poisoned already, and poisons again ground that an
+  admin cured with `/fillbiome`. Before, each spot could turn once until the server
+  restarted.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
