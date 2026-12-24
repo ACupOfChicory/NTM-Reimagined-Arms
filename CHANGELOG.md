@@ -10,6 +10,11 @@
   login.
 - Fixed: mustard on the floor dries in three minutes, as it should, also when no gas
   or smoke is left in the world. Before, it lay there until the server restarted.
+- Mustard gas on the floor now harms anyone who steps on it, not only those who
+  already had gas in them. Running across does no damage; a player who stays on a
+  fresh spot with no protection is hurt after about 7 seconds and dead in about 50.
+  A mask and a hazmat suit protect as they do in the cloud, and a chemical thrower's
+  own cloud spares its owner's feet as long as it spares the owner.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

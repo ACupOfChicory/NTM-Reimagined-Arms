@@ -393,6 +393,12 @@ class GasServerBaseTest {
             } else if (floor && g.time % GasRules.FLOOR_EVERY == 0) floor(level).dry(GasRules.FLOOR_EVERY);
             marked |= floor(level).size() > 0;
             Set<Body> set = afflicted(level);
+            // (since: the clean ones on the floor are looked at too, here by going through everyone there is)
+            for (Mob m : g.mobs) {
+                Fake f = m.f;
+                if (f.removed || !f.alive || f.spectator || !f.onGround || set.contains(m.body)) continue;
+                if (floor(level).at(GasFloor.key(f.bx(), f.by(), f.bz())) > 0F) in.putIfAbsent(m.body, new float[GasState.N]);
+            }
             List<Body> todo = new ArrayList<>(set);
             for (Body e : in.keySet()) if (!set.contains(e)) todo.add(e);
             float[] none = new float[GasState.N];
