@@ -77,6 +77,18 @@ class AiGunnerKeysTest {
     }
 
     @Test
+    void aNewGunnerOnAGunSavedWithItsKeysDownFiresNothing() {
+        gun.primary = gun.reload = true;
+        // the new gunner knows of no key held
+        Gunner g = new Gunner();
+        assertFalse(g.held || g.reloadHeld);
+        g.dropKeys(guns(true));
+        for (int i = 0; i < 50; i++) gun.tick();
+        assertEquals(0, gun.shots);
+        assertFalse(gun.primary || gun.reload);
+    }
+
+    @Test
     void oneDownInABurstWantsAndHoldsNothingMore() {
         Gunner g = new Gunner();
         g.wantFire = g.wantReload = g.held = g.reloadHeld = true;
