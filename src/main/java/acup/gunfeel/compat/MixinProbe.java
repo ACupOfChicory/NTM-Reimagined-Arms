@@ -204,7 +204,10 @@ public final class MixinProbe {
         if (target.isEmpty()) return; // HEAD, RETURN, TAIL, CONSTANT...
         Member t = Member.parse(target);
         if (t == null) return; // not understood: not checked
-        if (t.owner() != null && classes.get(t.owner()) == null) {
+        // a class that is not here is no miss by itself: a dedicated server has none of Minecraft's client classes, and
+        // the calls to them are read in NTM's own method below. Only one of NTM's own that is gone is
+        String gone = t.owner() != null && classes.get(t.owner()) == null ? " (class not found)" : "";
+        if (!gone.isEmpty() && t.owner().startsWith("com/hbm/")) {
             out.add(new Problem(where, "@At target class " + t.owner() + " not found", soft));
             return;
         }
@@ -226,7 +229,7 @@ public final class MixinProbe {
                 }
             }
         }
-        if (count == 0) out.add(new Problem(where, into + " has no " + point + " " + target, soft));
+        if (count == 0) out.add(new Problem(where, into + " has no " + point + " " + target + gone, soft));
         else if (ordinal >= count) out.add(new Problem(where, "ordinal " + ordinal + " but " + into + " has only " + count + " "
                 + point + " " + target, soft));
     }

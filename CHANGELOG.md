@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: 26.2: a dedicated server with a version of NTM the mod was not tested with
+  no longer turns off the weapon balance and the soldiers' AI for no reason. It
+  now keeps the same systems as single player with that NTM; what really does not
+  fit still goes off, with a line in the log.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
