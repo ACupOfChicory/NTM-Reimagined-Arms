@@ -26,8 +26,8 @@ import net.minecraft.world.level.GameType;
 //                                         ends: only RELOAD_CYCLE, RELOAD_END and JAMMED, which some guns play after RELOAD;
 //                                         hold: the gun only held and aimed by a player who moves on the ground (walks,
 //                                         runs, sneaks, jumps, turns the view fast, aims out of a run), for
-//                                         tools/hand_check.py's "cut"; the walk's and the run's weights go by the real
-//                                         clock (WalkSprint), so two runs of it are alike but not the same trace
+//                                         tools/hand_check.py's "cut"; the jump's sway goes by the real clock on a
+//                                         thread of its own (JumpingSway), so two runs differ after a jump
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game;
 //                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
 //                                         <id>#<n>*<k>: with k rounds, as many in it as its reload began too (a gun not empty)

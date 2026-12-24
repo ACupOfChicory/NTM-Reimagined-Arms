@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.sun.management.ThreadMXBean;
@@ -21,27 +22,38 @@ import com.sun.management.ThreadMXBean;
 class WalkSprintSameTest {
     private final float walkSway = Config.walkSway, sprintPose = Config.sprintPose;
 
+    @BeforeEach
+    void clock() {
+        New.clock();
+    }
+
     @AfterEach
     void restore() {
+        GunClock.use(null);
         Config.walkSway = walkSway;
         Config.sprintPose = sprintPose;
     }
 
     /** 26.2's WalkSprint.apply past this change, the game's reads given by in; the wall's state as there. */
     static final class New {
+        // the mod's clock as the frame reads it (the old side was given System.nanoTime's value)
+        private static long time;
         final WalkSprintBase.Walker walker = new WalkSprintBase.Walker();
-        long last;
+        final WalkSprintBase.Frames clock = new WalkSprintBase.Frames();
+        final WallMove move = new WallMove();
         float wall, wallLow, wallPitch, sprintShare;
         float dt, js, jumpL, down, wallBack;
         boolean still;
         WalkSprintOld.Pose a;
 
+        static void clock() {
+            GunClock.use(() -> time);
+        }
+
         void apply(WalkSprintOld.In in, List<float[]> ops) {
-            long now = in.now();
-            if (last != 0 && now - last > 200_000_000L) wall = wallPitch = wallLow = 0F;
-            float dt = WalkSprintBase.dt(now, last);
+            time = in.now();
+            float dt = clock.next(move);
             this.dt = dt;
-            last = now;
             float aiming = in.aiming();
             boolean busy = in.busy();
             boolean ground = in.ground();
@@ -54,18 +66,19 @@ class WalkSprintSameTest {
             walker.weights(dt, aiming, busy, ground, moving, running, firing, in.flying());
             boolean givesWay = in.givesWay();
             float wallTo = givesWay ? 0F : in.wallTo();
-            wall = WalkSprintBase.toward(wall, wallTo, dt / in.wallIn(), dt / in.wallOut());
-            wallLow = WalkSprintBase.approach(wallLow, firing || aiming >= 0.05F, dt, in.lower(), in.wallOut());
+            move.step(wallTo, dt, firing, aiming, in.wallIn(), in.wallOut(), in.lower());
             if (!in.measured()) {
                 walker.rest();
-                wall = wallPitch = 0F;
+                move.rest();
             }
+            wall = move.wall;
+            wallLow = move.wallLow;
             float length = in.length();
-            float wallBack = in.backBy() * WalkSprintBase.ease(wall) * (1F - Math.clamp(aiming, 0F, 1F));
+            float wallBack = move.wallBack(in.backBy() * WalkSprintBase.ease(wall), aiming);
             this.wallBack = wallBack;
             float pitchTo = in.measured() && !givesWay ? in.pitchTo() : 0F;
-            float rate = in.maxPitch() * dt;
-            wallPitch = WalkSprintBase.toward(wallPitch, pitchTo, rate / in.wallIn(), rate / in.wallOut());
+            move.pitch(pitchTo, in.maxPitch(), dt, in.wallIn(), in.wallOut());
+            wallPitch = move.wallPitch;
             float js = WalkSprintBase.jumpSway(in.measured(), jump);
             this.js = js;
             still = walker.still(wall, wallPitch, js);
@@ -252,6 +265,39 @@ class WalkSprintSameTest {
         assertTrue(shots > 1_000 && players > 200, shots + " shots, " + players + " players");
     }
 
+    /** No jump of the walk where the clock has one: frames stopped for a while (a pause), another world's time. */
+    @Test
+    void clockJumps() {
+        long[] now = {5_000_000_000L};
+        GunClock.use(() -> now[0]);
+        WalkSprintBase.Frames frames = new WalkSprintBase.Frames();
+        WallMove wall = new WallMove();
+        assertEquals(0F, frames.next(wall), "the first frame");
+        now[0] += 16_000_000L;
+        assertEquals(0.016F, frames.next(wall));
+        wall.wall = wall.wallLow = 1F;
+        wall.wallPitch = 40F;
+        // the same time read twice, then the frames of a pause: they go on as ever
+        assertEquals(0F, frames.next(wall));
+        now[0] += 150_000_000L;
+        assertEquals(0.1F, frames.next(wall));
+        assertEquals(1F, wall.wall);
+        // back, as in a world younger than the last
+        now[0] = 40_000_000L;
+        assertEquals(0F, frames.next(wall));
+        assertEquals(1F, wall.wall);
+        now[0] += 16_000_000L;
+        assertEquals(0.016F, frames.next(wall));
+        // an hour without a frame
+        now[0] += 3_600_000_000_000L;
+        assertEquals(0.1F, frames.next(wall));
+        assertEquals(0F, wall.wall);
+        assertEquals(0F, wall.wallLow);
+        assertEquals(0F, wall.wallPitch);
+        now[0] += 16_000_000L;
+        assertEquals(0.016F, frames.next(wall));
+    }
+
     /** Which measures are taken (the gun's length and middle), at the bounds and around them. */
     @Test
     void sameMeasurable() {
@@ -308,6 +354,7 @@ class WalkSprintSameTest {
 
     /** the third round's bytes old and new, and the walker's steps' bytes */
     static long[] measure() {
+        New.clock();
         Config.walkSway = 1F;
         Config.sprintPose = 1F;
         long thread = Thread.currentThread().threadId();
