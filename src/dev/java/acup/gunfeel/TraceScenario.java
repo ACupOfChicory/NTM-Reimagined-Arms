@@ -23,7 +23,7 @@ import net.minecraft.world.level.GameType;
 // camera as in a game. Only the client's lines while a part plays go into the trace, with the time since the part
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
 //   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace); draws: the guns taken by the slot (DrawScenario);
-//                                         ends: only RELOAD_END and JAMMED, which some guns play after RELOAD
+//                                         ends: only RELOAD_CYCLE, RELOAD_END and JAMMED, which some guns play after RELOAD
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game;
 //                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first)
 //   -Dntmgunfeel.scenarioArmor=<set>[:off][:short] the armour stand (ArmLayers, PowerArmor): the player in a set
@@ -37,7 +37,7 @@ final class TraceScenario {
     static final String GUNS = "hbm:gun_uzi,hbm:gun_g3,hbm:gun_henry,hbm:gun_light_revolver,hbm:gun_spas12,hbm:gun_maresleg";
     private static final String ARMOR = System.getProperty("ntmgunfeel.scenarioArmor");
     private static final String[] PARTS = ARMOR != null ? new String[] {"equip", "idle", "yawL", "yawR", "ads", "shot"}
-            : "ends".equals(NAME) ? new String[] {"reload_end", "jammed"}
+            : "ends".equals(NAME) ? new String[] {"reload_cycle", "reload_end", "jammed"}
             : new String[] {"equip", "idle", "turn", "ads", "shot", "burst", "reload", "inspect"};
     private static final int MAX_FRAMES = 1500, SETTLE_FRAMES = 250;
 
@@ -228,6 +228,7 @@ final class TraceScenario {
             case "burst" -> { if (f == 0 || f == 10 || f == 20) sedna(player, GunAnimation.CYCLE, f); }
             case "reload" -> { if (f == 0) sedna(player, GunAnimation.RELOAD, 0); }
             case "inspect" -> { if (f == 0) sedna(player, GunAnimation.INSPECT, 0); }
+            case "reload_cycle" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_CYCLE, 0); }
             case "reload_end" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_END, 0); }
             case "jammed" -> { if (f == 0) sedna(player, GunAnimation.JAMMED, 0); }
             default -> { }
