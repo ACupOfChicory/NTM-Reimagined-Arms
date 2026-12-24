@@ -17,6 +17,8 @@
 - Fixed: a GL-54 grenade set to a range bursts there also when a wall or a
   creature stands just behind that point; it used to fly on and go off against
   it.
+- Fixed: when `config/ntm-gunfeel.properties` is deleted while the game runs,
+  the new file has the mod's own values, not those of the gun in hand.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's

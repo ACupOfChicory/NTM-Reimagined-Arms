@@ -827,10 +827,10 @@ public final class Config {
         }
     }
 
+    // a new file: the mod's own values. Not those in effect: they are the gun's in hand, and would become every gun's
     private static void save() throws IOException {
-        Properties p = snapshot();
         try (Writer w = Files.newBufferedWriter(file)) {
-            p.store(w, HEADER);
+            BUILTIN.store(w, HEADER);
         }
     }
 
