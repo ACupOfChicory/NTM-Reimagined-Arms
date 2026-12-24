@@ -14,10 +14,11 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-/** The camera's recoil turns the view before 26.2 takes the camera for the frame, not in RenderFrameEvent.Pre, which comes after. */
+/** The camera's recoil and a shock turn the view before 26.2 takes the camera for the frame, not in RenderFrameEvent.Pre, which comes after. */
 class CameraFrame26Test {
     private static final String GAME = "net/minecraft/client/Minecraft", RENDERER = "net/minecraft/client/renderer/GameRenderer",
-            MOD = "acup/gunfeel/GunFeel", RECOIL = "acup/gunfeel/CameraRecoil", MIXIN = "acup/gunfeel/mixin/mc/MixinCameraFrame";
+            MOD = "acup/gunfeel/GunFeel", RECOIL = "acup/gunfeel/CameraRecoil", SHOCK = "acup/gunfeel/shock/client/ShockClient",
+            MIXIN = "acup/gunfeel/mixin/mc/MixinCameraFrame";
 
     private static ClassNode code(String name) throws IOException {
         try (var in = CameraFrame26Test.class.getResourceAsStream("/" + name + ".class")) {
@@ -60,6 +61,13 @@ class CameraFrame26Test {
         assertEquals("L" + RENDERER + ";update(Lnet/minecraft/client/DeltaTracker;)V", value(at, "target"));
         // before the call, not after it
         assertNull(value(at, "shift"));
+    }
+
+    @Test
+    void theShockTurnsTheViewBeforeTheCamera() throws IOException {
+        assertTrue(calls(method(MOD, "beforeCamera")).contains(SHOCK + ".turn"));
+        // once a frame: not from an event of its own as well
+        for (MethodNode m : code(SHOCK).methods) assertFalse(calls(m).contains(SHOCK + ".turn"), m.name);
     }
 
     @Test
