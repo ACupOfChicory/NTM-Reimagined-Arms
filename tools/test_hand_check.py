@@ -361,6 +361,16 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(set(), self.check(cut(lambda t: (1 + 0.003 * t, -0.3, 0)))[0])
         # a gun that goes at once and takes the hand along
         self.assertNotIn('jump', self.check(cut(jump, gun=lambda t: jump(t)))[0])
+        # in real time the rows of one frame are a little apart
+        def apart(text):
+            rows = [x.split('\t') for x in text.splitlines()]
+            for c in rows:
+                if len(c) > 5 and c[5] == 'arm':
+                    c[1] = repr(float(c[1]) + 0.004)
+            return '\n'.join('\t'.join(c) for c in rows) + '\n'
+        for gun, code in (lambda t: jump(t), 0), (lambda t: (0, 0, 0), 1), (None, 1):
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(apart(cut(jump, gun=gun, real=True)))], stdout=subprocess.PIPE, text=True)
+            self.assertEqual((code, code == 1), (run.returncode, 'jump: 500' in run.stdout), run.stdout)
         # the finger on the trigger at once: told of, no failure; a gun accepted by eye is not let off a jump
         for last, name, code in ('CYCLE', 'hbm:gun_t', 0), ('INSPECT', 'hbm:gun_t', 1), ('INSPECT', 'hbm:gun_g3', 1):
             run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name))], stdout=subprocess.PIPE, text=True)
