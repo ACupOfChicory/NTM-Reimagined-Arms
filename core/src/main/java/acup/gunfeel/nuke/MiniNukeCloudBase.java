@@ -159,9 +159,26 @@ public class MiniNukeCloudBase {
         return sizeAt(level, x, y, z, time);
     }
 
+    // a mob's blast with the mob griefing off is going off
+    private static boolean spares;
+
+    // a mob's blast ({@code blast}: NTM's own, with the muke it sends): with the mob griefing off ({@code griefs} false)
+    // its ground is not laid waste, as NTM's blast changes no block then. Its cloud is as ever, and so is every blast
+    // that is not in this one
+    public static void mobBlast(boolean griefs, Runnable blast) {
+        boolean was = spares;
+        spares = !griefs;
+        try {
+            blast.run();
+        } finally {
+            spares = was;
+        }
+    }
+
     // NTM's muke at x, y, z now: the size of the blast whose ground is laid waste, or NaN for a tiny blast of a volley
-    // whose ground is laid waste already (nothing to lay)
+    // whose ground is laid waste already and for a mob's with the griefing off (nothing to lay)
     static float mukeWaste(Object level, double x, double y, double z, boolean tiny, long time) {
+        if (spares) return Float.NaN;
         if (tiny && wasteJoins(level, x, y, z, time)) return Float.NaN;
         return tiny ? TINY_VOLLEY_SIZE : sizeAt(level, x, y, z, time);
     }
