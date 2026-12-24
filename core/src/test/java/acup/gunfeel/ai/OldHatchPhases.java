@@ -8,7 +8,10 @@ import org.jspecify.annotations.Nullable;
 import acup.gunfeel.PosLong;
 import acup.gunfeel.host.Body;
 
-/** The shaft operation's phases, in their server-thread order from 26.2. */
+/**
+ * The shaft operation's phases, in their server-thread order from 26.2; a shaft that cost one lately barred but to smoke
+ * (barred), as changed on purpose since (AiHatchCostlyTest).
+ */
 final class OldHatchPhases {
     private OldHatchPhases() {}
 
@@ -375,7 +378,30 @@ final class OldHatchPhases {
     static <B extends AiBotBase, S, V, H> void toDown(AiHatchPhasesBase.Phases<B, S, V, H> staff, Op<B, H> op, Object level, long tick) {
         int why = AiHatchBase.sign(op, tick);
         if (why >= 0) hold(staff, op, why, level, tick);
+        else if (barred(op, level, tick)) smokeOrHold(op, tick);
         else AiHatchBase.phase(op, DOWN, tick);
+    }
+
+    private static <B extends AiBotBase, H> boolean barred(Op<B, H> op, Object level, long tick) {
+        Long cost = AiHatchBase.<B, H>of(level).costly.get(op.shaft.top);
+        return cost != null && tick - cost < COSTLY_MEMORY;
+    }
+
+    private static <B extends AiBotBase, H> void smokeOrHold(Op<B, H> op, long tick) {
+        op.smoker = null;
+        if (!op.smoked)
+            for (B b : op.members)
+                if (AiSquadsBase.alive(b) && b.smokes > 0 && !op.sent.containsKey(b) && !AiHatchBase.overColumn(op.shaft, b)) {
+                    op.smoker = b;
+                    break;
+                }
+        op.lastSign = tick;
+        if (op.smoker != null) AiHatchBase.phase(op, HELD, tick);
+        else {
+            op.smoked = true;
+            AiHatchBase.phase(op, CONTAIN, tick);
+            contained++;
+        }
     }
 
     static <B extends AiBotBase, S, V, H> void hold(AiHatchPhasesBase.Phases<B, S, V, H> staff, Op<B, H> op, int why, Object level, long tick) {
@@ -429,7 +455,10 @@ final class OldHatchPhases {
             if (op.smokeAt == Long.MIN_VALUE && op.first) {
                 // no smoke got down: down without it, one at a time
                 op.first = false;
-                AiHatchBase.phase(op, DOWN, tick);
+                if (barred(op, level, tick)) {
+                    op.smoked = true;
+                    smokeOrHold(op, tick);
+                } else AiHatchBase.phase(op, DOWN, tick);
                 return hatch;
             }
             op.smoked = true;
@@ -493,7 +522,7 @@ final class OldHatchPhases {
             }
         }
         // (the shaft cost one of it already: none more goes down it, they hold the hatch till the op is over)
-        if (!AiHatchBase.lost(op) && tick - op.lastSign >= CONTAIN_MAX) {
+        if (!AiHatchBase.lost(op) && !barred(op, level, tick) && tick - op.lastSign >= CONTAIN_MAX) {
             for (B b : op.backing) op.sent.remove(b);
             op.backing.clear();
             op.spacing = SPACING;

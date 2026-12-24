@@ -13,6 +13,10 @@
   AI soldiers hear your steps and shots as with no one there.
 - Fixed: what is left of a broken AI squad no longer falls back for the rest of
   the battle. After a minute it fights again, or waits in reserve.
+- Fixed: AI soldiers keep off a shaft that cost one of them his life for the full
+  five minutes, unless they drop smoke down it first. Once their way down was
+  broken off they were back on the ladder in a minute, and with smoke in hand
+  sooner still, without throwing it.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
