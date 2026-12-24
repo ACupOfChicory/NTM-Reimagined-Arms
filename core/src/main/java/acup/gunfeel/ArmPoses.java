@@ -150,7 +150,10 @@ final class ArmPoses {
             return drawn(new Matrix4f(camera).mul(r.local), r.crop);
         }
         // armLeftHide / armRightHide (per gun): the hand is not drawn in these stretches of an animation
-        if (ArmTimeline.hidden(i)) return HIDDEN;
+        if (ArmTimeline.hidden(i)) {
+            CATCH[i].lost();
+            return HIDDEN;
+        }
         // A hand goes from part to part during an animation (armLeftPath / armRightPath).
         if (ArmTimeline.magazineInspect(i)) {
             Matrix4f rifle=poses.pose("Rifle",0);
@@ -400,6 +403,9 @@ final class ArmPoses {
     private static final Matrix4f[] switchLast = new Matrix4f[2], switchFrom = new Matrix4f[2];
     private static final int[] switchLastCrop = new int[2], switchFromCrop = new int[2];
     private static final long[] switchAt = new long[2];
+    private static final ArmCatch[] CATCH = {new ArmCatch(), new ArmCatch()};
+    // a shot by NTM's names: the finger is on the trigger as it plays
+    private static final java.util.Set<String> SHOTS = java.util.Set.of("CYCLE", "CYCLE_EMPTY", "CYCLE_DRY", "ALT_CYCLE");
 
     // The arm about to be drawn (m from the pose stack's start, crop pixels shown) with the per gun edits of its pose
     // (armRightAdjustments / armLeftAdjustments) and the blend into a new animation (armSwitchMs); held = the item
@@ -442,6 +448,13 @@ final class ArmPoses {
             }
             switchLast[hand] = here;
             switchLastCrop[hand] = crop;
+        } else if (!anim.previewing()) {
+            // for the other guns: only where the arm would jump
+            String type = anim.playing() ? anim.type() : null;
+            Matrix4f here = CATCH[hand].draw(held, type == null ? "" : type + "@" + anim.startMillis(), anim.now(), bodyInCamera,
+                    new Matrix4f(camera).invert().mul(m), crop, right, slim, right && type != null && SHOTS.contains(type));
+            crop = CATCH[hand].crop;
+            m = new Matrix4f(camera).mul(here);
         }
         out = m;
         outCrop = crop;

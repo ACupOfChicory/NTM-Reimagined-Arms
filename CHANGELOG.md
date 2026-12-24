@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
+  Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
+  before the gun was: the rest of the movement was played without the hands' own,
+  and they were at the grip in a single frame.
+- Where an animation is cut off, by a shot in the middle of a reload or by a jam, the
+  hands go to their new place in a fifth of a second instead of being there at once. The right hand
+  is on the trigger at once as the gun fires.
 - The right arm's cut-off shoulder end is no longer seen on the pistols and the
   revolvers, held or aimed. It filled the lower middle of the screen in the
   sights. The forearm now comes from the lower right corner with the elbow below
