@@ -18,14 +18,17 @@ import net.minecraft.world.item.ItemStack;
 // slot is locked while the window is open (no move, swap, drop, number key or offhand swap) and every grenade that moves is
 // written to the stack at once, so closing has nothing to give back. A stack of several magazines gives one to a free slot
 // and edits that one. A shift-click moves exactly one grenade each way and is the ordinary quick-move click, so mods that
-// repeat it work on top. If the stack in the slot is changed from outside the window closes (stillValid) and writes nothing.
+// repeat it work on top. The game's own clicks (a plain one, a number key, Q, a drag) change the cells themselves: the cells
+// tell the menu (Cells), and it writes them when the click is done. If the stack in the slot is changed from outside the
+// window closes (stillValid) and writes nothing.
 public final class MagMenu extends AbstractContainerMenu {
     public static final int LABEL_INVENTORY_Y = 41;
-    private final SimpleContainer cells = new SimpleContainer(MagWindow.CELLS);
+    private final SimpleContainer cells = new Cells();
     private final MagSession<ItemStack> session;
     // the locked inventory slot + 1 (0 none), told to the client so it does not offer a move the server refuses
     private final DataSlot locked = DataSlot.standalone();
-    private boolean fixing;
+    // the cells are being laid out by the menu itself; a click is being done; it changed the cells
+    private boolean fixing, clicking, changed;
     private final MagClicks.Window window = new MagClicks.Window() {
         @Override public Object slot(int index) { return slots.get(index); }
         @Override public int containerSlot(Object slot) { return ((Slot) slot).getContainerSlot(); }
@@ -51,10 +54,12 @@ public final class MagMenu extends AbstractContainerMenu {
         super(Gl54Items.MAG_MENU.get(), id);
         this.session = session;
         List<String> cellKeys = MagWindow.cells(session == null ? List.of() : session.rounds());
+        fixing = true;
         for (int i = 0; i < MagWindow.CELLS; i++) {
             if (!cellKeys.get(i).isEmpty()) cells.setItem(i, grenade(cellKeys.get(i)));
             addSlot(new Cell(cells, i, 17 + 18 * i, 18));
         }
+        fixing = false;
         for (int y = 0; y < 3; y++) for (int x = 0; x < 9; x++) addSlot(new Held(inventory, x + (y + 1) * 9, 8 + x * 18, 54 + y * 18));
         for (int x = 0; x < 9; x++) addSlot(new Held(inventory, x, 8 + x * 18, 54 + 58));
         addDataSlot(locked);
@@ -78,6 +83,7 @@ public final class MagMenu extends AbstractContainerMenu {
     }
 
     private void setCells(List<String> remaining) {
+        changed = false;
         fixing = true;
         List<String> cellKeys = MagWindow.cells(remaining);
         for (int i = 0; i < MagWindow.CELLS; i++) cells.setItem(i, cellKeys.get(i).isEmpty() ? ItemStack.EMPTY : grenade(cellKeys.get(i)));
@@ -88,11 +94,15 @@ public final class MagMenu extends AbstractContainerMenu {
         }
     }
 
-    // a grenade put in any empty cell slides to the stack (and so is the first to fire)
+    // a grenade put in any empty cell slides to the stack (and so is the first to fire), after the click: a drag lays its
+    // grenades cell by cell, and one sliding under it would take the next one's place. Out of a click the client leaves its
+    // cells alone: they come from the server one by one
     @Override
     public void slotsChanged(Container container) {
-        super.slotsChanged(container);
-        if (container == cells && !fixing) setCells(remaining());
+        if (container != cells) super.slotsChanged(container);
+        else if (fixing) return;
+        else if (clicking) changed = true;
+        else if (session != null) setCells(remaining());
     }
 
     // a shift-click: one grenade, never the stack. Always returns empty, so the game does not repeat it for the rest.
@@ -112,7 +122,13 @@ public final class MagMenu extends AbstractContainerMenu {
     @Override
     public void clicked(int slotIndex, int buttonNum, ContainerInput input, Player player) {
         if (MagClicks.refused(input == ContainerInput.SWAP, input == ContainerInput.SWAP && locked.get() > 0 ? locked.get() : 0, buttonNum)) return;
-        super.clicked(slotIndex, buttonNum, input, player);
+        clicking = true;
+        try {
+            super.clicked(slotIndex, buttonNum, input, player);
+        } finally {
+            clicking = false;
+            if (changed) setCells(remaining());
+        }
     }
 
     // closing: the grenades are in the magazine already; it joins its stack again when they are identical
@@ -120,6 +136,19 @@ public final class MagMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         if (session != null) session.close();
+    }
+
+    // the cells, telling the menu of every change: the game's container tells nobody
+    private final class Cells extends SimpleContainer {
+        Cells() {
+            super(MagWindow.CELLS);
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            slotsChanged(this);
+        }
     }
 
     // an inventory slot, locked while it holds the magazine of the window
