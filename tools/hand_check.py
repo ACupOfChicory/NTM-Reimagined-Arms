@@ -41,7 +41,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   at grip   'through' frames on the way off the grip or back to it, where the arm is still or already in that part as it
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
-The scenario game runs in real time, its frames are not alike: 'step', 'jerk', 'turn', 'hook' and 'shake' are not
+The scenario game runs in real time ("time=real" in its segments), its frames are not alike: 'step', 'jerk', 'turn', 'hook' and 'shake' are not
 looked at there, and a hand's size is taken from the part's first frame, before the first key.
 
 --screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
@@ -161,11 +161,9 @@ def vector(text):
 def read_trace(path):
     """[{gun, part, hands: {right: [frame], left: [frame]}, parts: {time: [(name, own, pose)]}}]; a hand's frame:
     {time, t, anim, body (the gun, if the trace has it), grip, m, crop, slim, branch, at, on, w}."""
-    segments, seg, body, real = [], None, None, False
+    segments, seg, body = [], None, None
     with open(path, encoding='utf-8') as f:
         for n, line in enumerate(f, 1):
-            if line.startswith('# trace'):
-                real = 'scenario=game' in line
             if line.startswith('#') or not line.strip():
                 continue
             cols = line.rstrip('\n').split('\t')
@@ -176,7 +174,7 @@ def read_trace(path):
                 continue
             v = dict(c.partition('=')[::2] for c in cols[6:])
             if kind == 'segment':
-                seg = {'gun': v['gun'], 'part': v['part'], 'hands': {'right': [], 'left': []}, 'parts': {}, 'real': real}
+                seg = {'gun': v['gun'], 'part': v['part'], 'hands': {'right': [], 'left': []}, 'parts': {}, 'real': v.get('time') == 'real'}
                 body = None
                 segments.append(seg)
                 continue

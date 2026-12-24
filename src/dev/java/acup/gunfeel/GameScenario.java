@@ -236,7 +236,7 @@ final class GameScenario {
             String[] named = is.split(" ");
             origin = System.nanoTime();
             Trace.recording = true;
-            TestLog.c(-1, "segment", "gun", named[0], "part", named[1]);
+            TestLog.c(-1, "segment", "gun", named[0], "part", named[1], "time", "real");
             seen++;
         }
         if (is == null) Trace.recording = false;

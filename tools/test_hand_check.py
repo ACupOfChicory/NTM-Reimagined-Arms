@@ -349,7 +349,7 @@ class HandCheckTest(unittest.TestCase):
                         r = r.replace('anim=RELOAD', 'anim=' + last)
                 rows.append(r)
             text = '\n'.join(rows).replace('part=reload', f'part={part}').replace('hbm:gun_t', name) + '\n'
-            return text.replace('scenario=arms', 'scenario=game') if real else text
+            return text.replace(f'\tpart={part}\n', f'\tpart={part}\ttime=real\n', 1) if real else text
 
         def jump(t):
             return (2 if t < 500 else 2.3, -0.3, 0)
