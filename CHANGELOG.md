@@ -17,6 +17,8 @@
 - Where an animation is cut off, by a shot in the middle of a reload or by a jam, the
   hands go to their new place in a fifth of a second instead of being there at once. The right hand
   is on the trigger at once as the gun fires.
+- A settings file changed while the game runs, or a setting changed by a command, takes
+  effect with empty hands too: it used to wait until a gun was taken in hand.
 - The right arm's cut-off shoulder end is no longer seen on the pistols and the
   revolvers, held or aimed. It filled the lower middle of the screen in the
   sights. The forearm now comes from the lower right corner with the elbow below

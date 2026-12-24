@@ -442,6 +442,7 @@ public final class Config {
             GLOBAL.clear();
             GLOBAL.putAll(p);
             selected = null;
+            selectedVersion = -1; // with no gun in hand nothing else tells select that it is to apply them
             ModLog.LOGGER.info("Loaded {}", file);
         } catch (IOException | RuntimeException e) {
             ModLog.LOGGER.warn("Could not read {}", file, e);
