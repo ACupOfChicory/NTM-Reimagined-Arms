@@ -372,6 +372,23 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(1, code(stg, 'reload', 0.7))
         self.assertEqual(1, code('hbm:gun_t', 'inspect', 0.7))
 
+    def test_frames_left_as_they_are(self):
+        # the shoulder end on screen up to the given ms, below its edge from then on
+        def run(until, gun='gun_laser_pistol', part='aimshot', right='false'):
+            text = trace(lambda t: (0.1, 0.3 if t <= until else -0.4, 1.25), part='Mag>-').replace('part=reload', f'part={part}')
+            path = self.write(text.replace('hbm:gun_t', 'hbm:' + gun).replace('right=true', 'right=' + right))
+            args = [sys.executable, '-I', h.__file__, path, '--no-models', '--step', '9', '--jerk', '9', '--jump', '9']
+            r = subprocess.run(args, stdout=subprocess.PIPE, text=True)
+            return r.returncode, r.stdout
+        code, out = run(50)
+        self.assertEqual((0, True, False), (code, 'left, cut: 0-50 (' in out, '    cut: ' in out), out)
+        # a frame past the stretch counts, and only that one is listed
+        code, out = run(60)
+        self.assertEqual((1, True, True), (code, 'left, cut: 0-50 (' in out, '    cut: 60\n' in out), out)
+        for other in {'gun': 'gun_t'}, {'part': 'aimdry'}, {'right': 'true'}:
+            code, out = run(50, **other)
+            self.assertEqual((1, False), (code, 'left, cut' in out), out)
+
     def test_a_jump_and_a_hard_stop(self):
         bad, r, _ = self.check(trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-'))
         self.assertEqual({'step', 'jerk'}, bad, r)

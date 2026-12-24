@@ -52,7 +52,7 @@ looked at there, and a hand's size is taken from the part's first frame, before 
 --screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
 animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing except 'cut' and the
 jumps ('jump', 'twist', 'swell');
-OWN_LIMITS go before the options. A gun drawn with no arm in a whole part has not been checked at all: it is named, and
+OWN_LIMITS go before the options; the frames of LEFT are named and not counted. A gun drawn with no arm in a whole part has not been checked at all: it is named, and
 the exit is 2; not so for PAIRS. Without its model (--mesh) a gun is not checked for 'off', 'through', 'view' and 'sight':
 said under each hand and at the end, and the exit is 2 unless a limit is passed; --no-models if the caller does without them.
 The scenario game has no places of the parts in its trace, so there it is only said. Exit 0: all within, 1: not, 2: bad input
@@ -99,6 +99,11 @@ PAIRS = {'hbm:gun_aberrator_eott', 'hbm:gun_light_revolver_dani', 'hbm:gun_mares
 
 # limits of one hand in one part of one gun: the barrel is taken out far ahead, a hand kept at one size is small there
 OWN_LIMITS = {('hbm:gun_stg77', 'inspect', 'left'): {'screen': 0.65}}
+
+# {(gun, part, hand, measure): (from, to, why)}: one measure of one hand past its limit in these ms, seen and left so;
+# printed as 'left', any other frame of it fails as ever
+LEFT = {('hbm:gun_laser_pistol', 'aimshot', 'left', 'cut'):
+            (0, 50, 'on its grip as the gun comes up to the eye, only at the edge of a 21:9 screen')}
 
 
 # ---------------------------------------------------------------- the models
@@ -699,7 +704,15 @@ def main():
                            rest.get((s['gun'], hand), a.rest), own.get((s['gun'], hand)),
                            max(a.aspect, a.cut_aspect) if held else a.aspect, a.sight_spot)
             checked += 1
-            over = {k: v[1] for k, v in r.items() if k in own_limits and v[1]}
+            over, left = {k: v[1] for k, v in r.items() if k in own_limits and v[1]}, {}
+            for k in list(over):
+                start, end, why = LEFT.get((s['gun'], s['part'], hand, k), (0, -1, ''))
+                spared = [t for t in over[k] if start <= t <= end]
+                if spared:
+                    left[k] = spared, why
+                    over[k] = [t for t in over[k] if not start <= t <= end]
+                    if not over[k]:
+                        del over[k]
             line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in own_limits and own_limits[k] != float('inf'))
             print(f'{s["gun"]} {s["part"]} {hand}: {line}')
             if not mesh:
@@ -708,6 +721,8 @@ def main():
             for k, times in over.items():
                 names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
                 print(f'    {k}{names}: {ranges(times, a.list)}')
+            for k, (times, why) in left.items():
+                print(f'    left, {k}: {ranges(times, a.list)} ({why})')
             if r['into_shot'] and r['into_shot'][0] > limits['jump']:
                 print('    into a shot: {:.3g} at {:g}'.format(r['into_shot'][0], r['into_shot'][3]))
             if r['frozen'] and r['frozen'][0] > limits['jump']:
