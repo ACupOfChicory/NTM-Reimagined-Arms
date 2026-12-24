@@ -61,7 +61,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * a fire took, how long until dead.
  *
  * <p>Where it helps the game: a turret is handed its target (NTM's search passes NeoForge's fake players over), its
- * power and rounds do not end, a puddle is kept burning, and balefire's radiation is taken off but where a case says so.
+ * power and rounds do not end, a puddle is kept burning, balefire's radiation is taken off but where a case says so,
+ * and it never rains but where a case asks for it (rain puts out all but balefire, as in NTM).
  *
  * <p>Uses nothing of the mod's own code, and what differs from one Minecraft to another is in {@link Game}: another
  * version's check is this file with its own Game.
@@ -80,6 +81,9 @@ public final class SchemeCheck {
     private static FakePlayer target, shooter;
     private static boolean ok = true;
     private static float health;
+    // the player's age after its last tick here; whether it is to be raining
+    private static int age;
+    private static boolean rain;
 
     public static void registerIfAsked() {
         String file = System.getProperty(PROPERTY), tables = System.getProperty(PROPERTY + ".tables");
@@ -87,19 +91,38 @@ public final class SchemeCheck {
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, started -> {
             level = started.getServer().overworld();
             started.getServer().tickRateManager().requestGameToSprint(1_000_000_000);
+            // a world's first rain is at a random tick of its first 180 000, the check lasts some 60 000
+            weather("clear");
             for (int x = -12; x <= 12; x++) for (int z = -12; z <= 28; z++) level.setBlockAndUpdate(O.offset(x, -1, z), Blocks.BEDROCK.defaultBlockState());
+            // the stage ticks by itself: a player's own ticket goes with the last case's player, and until the new one's is
+            // through a turret's bullets hang where they were shot, to hit all at once then
+            for (int x = -1; x <= 0; x++) for (int z = -1; z <= 1; z++) level.setChunkForced(x, z, true);
             try {
+                // a run that stopped halfway may have left NTM's
+                balance("arms");
                 plan(Path.of(tables));
             } catch (Exception e) {
                 crashed(file, e);
             }
-            int[] at = {0};
+            int[] at = {0}, drying = {0}, loading = {0};
             NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
                 try {
                     if (at[0] == CASES.size()) {
                         LINES.add(ok ? "ALL OK" : "SOME FAILED");
                         finish(file, ok ? 0 : 1);
                     }
+                    if (at[0] == 0 && !ticks()) {
+                        // (by the clock: the chunks load beside the ticks, which the sprint hurries)
+                        if (++loading[0] > 1000) throw new IllegalStateException("the stage does not tick");
+                        Thread.sleep(10);
+                        return;
+                    }
+                    // a rainy case's rain passes before the next
+                    if (!rain && level.isRaining()) {
+                        if (++drying[0] > 400) throw new IllegalStateException("it rains and does not stop");
+                        return;
+                    }
+                    drying[0] = 0;
                     // one that fails to run takes none of the others with it
                     try {
                         if (CASES.get(at[0]).tick()) at[0]++;
@@ -107,12 +130,18 @@ public final class SchemeCheck {
                         ok = false;
                         LINES.add("FAIL\tcase " + at[0]++ + ": " + x + " at " + x.getStackTrace()[0]);
                         clear();
+                        dry();
                     }
                 } catch (Throwable t) {
                     crashed(file, t);
                 }
             });
         });
+    }
+
+    // whether the game ticks what is on the stage, at both its ends
+    private static boolean ticks() {
+        return level.isPositionEntityTicking(O.offset(-1, 0, -9)) && level.isPositionEntityTicking(O) && level.isPositionEntityTicking(O.offset(0, 0, 20));
     }
 
     private static void crashed(String file, Throwable t) {
@@ -132,13 +161,34 @@ public final class SchemeCheck {
         Runtime.getRuntime().halt(code);
     }
 
-    private static String f(double v) {
-        return String.format(Locale.ROOT, "%.4f", v);
+    private static void weather(String kind) {
+        var server = level.getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "weather " + kind + " 1000000");
     }
 
-    /** a line of the result: the game's numbers beside the table's, off by at most the share {@code hp} and the seconds {@code s} */
+    private static void rain() {
+        rain = true;
+        weather("rain");
+    }
+
+    private static void dry() {
+        if (rain) weather("clear");
+        rain = false;
+    }
+
+    // the server's own file of settings; it is looked at once a second of the clock, which the sprint outruns
+    private static void balance(String to) throws Exception {
+        Files.writeString(FMLPaths.CONFIGDIR.get().resolve(SETTINGS), "balance = " + to + "\n");
+        Thread.sleep(1500);
+    }
+
+    private static String f(double v) {
+        return Double.isNaN(v) ? "-" : String.format(Locale.ROOT, "%.4f", v);
+    }
+
+    /** a line of the result: the game's numbers beside the table's (NaN: it has none), off by at most the share {@code hp} and the seconds {@code s} */
     private static void row(String what, double gameHp, double tableHp, double hp, double gameS, double tableS, double s, String note) {
-        boolean good = Math.abs(gameHp / tableHp - 1) <= hp && (Double.isNaN(tableS) || Math.abs(gameS - tableS) <= s);
+        boolean good = (Double.isNaN(tableHp) || Math.abs(gameHp - tableHp) <= hp * tableHp + 1e-6) && (Double.isNaN(tableS) || Math.abs(gameS - tableS) <= s);
         ok &= good;
         LINES.add((good ? "OK" : "FAIL") + "\t" + what + "\tHP " + f(gameHp) + "\ttable " + f(tableHp) + "\ts " + f(gameS) + "\ttable " + f(tableS) + "\t" + note);
     }
@@ -161,6 +211,7 @@ public final class SchemeCheck {
             // it hits by chance: the mean of many
             turret(turrets, "Howard", "howard", "20 мм DGK", XFactoryTurret.dgk_normal, set, 6, 20);
             turret(turrets, "Fritz", "fritz", "дизель", null, set, 4, 1);
+            turret(turrets, "Fritz", "fritz", "balefire", null, set, 4, 1);
         }
         for (String set : new String[] {"none", "hev"}) {
             for (String fuel : new String[] {"diesel", "napalm", "balefire"}) CASES.add(new Puddle(fires, "flamer", fuel, set, By.PLAYER));
@@ -171,7 +222,8 @@ public final class SchemeCheck {
             CASES.add(new Lump(fires, "flamer_daybreaker", "napalm", set, false));
         }
         CASES.add(new Radiation());
-        CASES.add(new Toggle(fires));
+        for (boolean wet : new boolean[] {false, true}) for (String fuel : new String[] {"diesel", "balefire"}) CASES.add(new Toggle(fires, fuel, wet));
+        for (String balance : new String[] {"arms", "ntm"}) CASES.add(new Drenched(fires, balance));
     }
 
     private static List<String[]> table(Path file) throws Exception {
@@ -241,13 +293,14 @@ public final class SchemeCheck {
             turret.setPower(turret.getMaxPower());
             if (ammo != null) turret.setItem(1, ammo.ammoStack().copyWithCount(64));
             if (turret instanceof BlockEntityTurretFritz fritz) {
-                fritz.tank.setTankType(Game.fluid("diesel"));
+                fritz.tank.setTankType(Game.fluid(what.contains("balefire") ? "balefire_fuel" : "diesel"));
                 fritz.tank.setFill(fritz.tank.getMaxFill());
             }
             if (target.isAlive()) {
                 turret.target = target;
                 turret.tickServer();
             }
+            HbmLivingProps.setRadiation(target, 0);
             float lost = step();
             if (lost > 0) {
                 if (first < 0) first = t;
@@ -267,11 +320,12 @@ public final class SchemeCheck {
             if (++done < times) return false;
             // one hit kills: that hit's all there is
             double hp = count == 0 ? last : sum / count;
-            // spread throws some past; Fritz's table counts a second of the stream, not a hit
+            // the table's hit of the Fritz is a hand flamer's, with its misses and reloads: only its time is held against it
             boolean fritz = id.equals("fritz");
             double s = seconds / times;
-            row(what, fritz ? hitTable : hp, hitTable, 0.01, s, secondsTable, Math.max(0.15, secondsTable * (times > 1 ? 0.15 : fritz ? 0.1 : 0.05)),
-                    hits + " hits" + (times > 1 ? ", " + times + " times" : "") + (fritz ? ", a tick's HP " + f(hp) : ""));
+            // spread throws some past
+            row(what, hp, fritz ? Double.NaN : hitTable, 0.01, s, secondsTable, Math.max(0.15, secondsTable * (times > 1 ? 0.15 : 0.05)),
+                    hits + " hits" + (times > 1 ? ", " + times + " times" : ""));
             return true;
         }
     }
@@ -283,11 +337,11 @@ public final class SchemeCheck {
         final String what, gun, fuel, set;
         final By by;
         final double rate, seconds;
-        boolean radiation;
         EntityFireLingering fire;
         Mob mob;
-        int in, lastTick, lost;
-        double sum, before;
+        int in, lastTick, shots;
+        double sum, whole;
+        String note = "";
 
         Puddle(List<String[]> table, String gun, String fuel, String set, By by) {
             this.what = switch (by) {
@@ -313,12 +367,21 @@ public final class SchemeCheck {
             if (fire == null) {
                 if (t > 400) throw new IllegalStateException(what + ": no fire");
                 if (by == By.BODY) {
-                    if (t < 40) shot(shooter, gun, fuel, mob.getBoundingBox().getCenter());
-                    if (t == 45) Game.kill(level, mob);
-                } else shot(by == By.MOB ? mob : shooter, gun, fuel, at);
-                // the body's: only what is there once it is dead (its own shots' fires are taken away)
-                if (by == By.BODY && t < 45) fires().forEach(Entity::discard);
-                else for (EntityFireLingering x : fires()) if (x.position().distanceTo(at) < 1.5) fire = x;
+                    // the stream kills it; the fires its shots lit on the ground till then are taken away, and the
+                    // body's is the one where it stood
+                    if (mob.isAlive()) {
+                        fires().forEach(Entity::discard);
+                        shot(shooter, gun, fuel, mob.getBoundingBox().getCenter());
+                        shots++;
+                    } else {
+                        for (EntityFireLingering x : fires()) if (Math.abs(x.getX() - at.x) < 1e-3 && Math.abs(x.getZ() - at.z) < 1e-3) fire = x;
+                        if (fire == null) throw new IllegalStateException(what + ": dead of " + shots + " shots and no fire where it stood, " + fires().size() + " about");
+                        note = "dead of " + shots + " shots, on tick " + t;
+                    }
+                } else {
+                    shot(by == By.MOB ? mob : shooter, gun, fuel, at);
+                    for (EntityFireLingering x : fires()) if (x.position().distanceTo(at) < 1.5) fire = x;
+                }
                 if (fire != null) {
                     if (mob != null) mob.discard();
                     for (EntityFireLingering x : fires()) if (x != fire) x.discard();
@@ -333,20 +396,20 @@ public final class SchemeCheck {
         @Override
         boolean tick() throws Exception {
             boolean burns = lit();
-            if (!radiation) HbmLivingProps.setRadiation(target, 0);
+            HbmLivingProps.setRadiation(target, 0);
             float hp = step();
             if (!burns) {
                 health = target.getHealth();
                 return false;
             }
-            if (hp > 0) {
-                before = sum;
-                sum += hp;
-                if (target.isAlive()) lastTick = t;
+            sum += hp;
+            // the hurt that kills is cut by what health is left: not counted, nor its ticks
+            if (hp > 0 && target.isAlive()) {
+                whole = sum;
+                lastTick = t;
             }
             if (target.isAlive() && t - in < 6000) return false;
-            // the last hurt is cut by what health is left
-            row(what, before / ((lastTick - in) / 20.0), rate, 0.03, (t - in) / 20.0, seconds, 0.6, radiation ? "radiation left on" : "");
+            row(what, whole / ((lastTick - in) / 20.0), rate, 0.03, (t - in) / 20.0, seconds, 0.6, note);
             clear();
             return true;
         }
@@ -428,41 +491,99 @@ public final class SchemeCheck {
             if (t - hit == 40) target.setHealth(health = target.getMaxHealth());
             if (t - hit > 40) sum += hp;
             if (t - hit < 160) return false;
-            row(what, sum / 6, rate, 0.03, 0, Double.NaN, 0, target.isAlive() ? "" : "dead");
+            row(what, sum / 6, rate, 0.03, Double.NaN, Double.NaN, 0, target.isAlive() ? "" : "dead");
             clear();
             return true;
         }
     }
 
-    /** A player burns in a puddle as the balance is turned to NTM's and back. */
+    /** A player burns in a puddle, in the rain or not, as the balance is turned to NTM's and back. */
     private static final class Toggle extends Puddle {
         private final double[] took = new double[3];
+        private final boolean wet;
         private int part;
 
-        Toggle(List<String[]> table) {
-            super(table, "flamer", "diesel", "none", By.PLAYER);
+        Toggle(List<String[]> table, String fuel, boolean wet) {
+            super(table, "flamer", fuel, "none", By.PLAYER);
+            this.wet = wet;
         }
 
         @Override
         boolean tick() throws Exception {
             boolean burns = lit();
+            HbmLivingProps.setRadiation(target, 0);
             float hp = step();
+            // NTM's balefire would kill it before the end
+            target.setHealth(health = target.getMaxHealth());
             if (!burns) return false;
-            int at = t - in - part * 220;
-            // two seconds of each part for the last to be over
-            if (at == 60) target.setHealth(health = target.getMaxHealth());
-            if (at > 60 && at <= 220) took[part] += hp;
-            if (at < 220) return false;
-            if (++part < 3) {
-                Files.writeString(FMLPaths.CONFIGDIR.get().resolve(SETTINGS), part == 1 ? "balance = ntm\n" : "balance = arms\n");
-                // the file is looked at once a second of the clock, which the sprint outruns
-                Thread.sleep(1500);
+            if (wet && !rain) rain();
+            if (wet && !target.isInWaterOrRain()) {
+                in = t;
                 return false;
             }
-            row("puddle of flamer diesel, none, balance = arms", took[0] / 8, rate, 0.07, 0, Double.NaN, 0, "8 s");
-            row("the same puddle turned to balance = ntm", took[1] / 8, 1, 0.13, 0, Double.NaN, 0, "8 s; NTM's fire: 2 HP every 40 ticks");
-            row("the same puddle turned back to balance = arms", took[2] / 8, rate, 0.07, 0, Double.NaN, 0, "8 s");
+            // three seconds of each part for the last to be over, then eight
+            int at = t - in - part * 220;
+            if (at > 60) took[part] += hp;
+            if (at < 220) return false;
+            if (++part < 3) {
+                balance(part == 1 ? "ntm" : "arms");
+                return false;
+            }
+            boolean bale = fuel.equals("balefire"), out = wet && !bale;
+            String where = what + (wet ? ", in the rain" : "");
+            row(where + ", balance = arms", took[0] / 8, out ? 0 : rate, 0.01, Double.NaN, Double.NaN, 0, "8 s");
+            row("the same turned to balance = ntm", took[1] / 8, out ? 0 : bale ? 5 : 1, 0.01, Double.NaN, Double.NaN, 0,
+                    "8 s; NTM's fire: 2 HP every 40 ticks, balefire: 5 HP every 20");
+            row("the same turned back to balance = arms", took[2] / 8, out ? 0 : rate, 0.01, Double.NaN, Double.NaN, 0, "8 s");
             clear();
+            dry();
+            return true;
+        }
+    }
+
+    /** A player burns of one hit, and the rain starts before it has burnt out. */
+    private static final class Drenched extends Case {
+        private final double rate;
+        private final String balance;
+        private int hit = -1, wet = -1;
+        private double dry, sum;
+
+        Drenched(List<String[]> table, String balance) {
+            this.balance = balance;
+            // NTM's: 2 HP every 40 ticks
+            rate = balance.equals("ntm") ? 1 : cell(table, "our_hps", "flamer", "flame_napalm", "none");
+        }
+
+        @Override
+        boolean tick() throws Exception {
+            if (t++ == 0) {
+                balance(balance);
+                fresh("none", new Vec3(0.5, O.getY(), 4.5));
+            }
+            if (t >= 10 && hit < 0) {
+                if (t > 200) throw new IllegalStateException("no hit");
+                if (t % 5 == 0) shot(shooter, "flamer", "napalm", target.getBoundingBox().getCenter());
+                if (HbmLivingProps.getData(target).fire > 0) {
+                    level.getEntitiesOfClass(EntityBulletBaseMK4.class, new AABB(O).inflate(64)).forEach(Entity::discard);
+                    hit = t;
+                }
+            }
+            float hp = step();
+            target.setHealth(health = target.getMaxHealth());
+            if (hit < 0) return false;
+            // the lump burns ten seconds: two for the shot's own burning, four dry, and what is left in the rain
+            if (t > hit + 40 && t <= hit + 120) dry += hp;
+            if (t == hit + 120) rain();
+            if (t > hit + 120 && wet < 0 && target.isInWaterOrRain()) wet = t;
+            // (what had been burning is dealt on the first tick of the rain)
+            if (wet > 0 && t > wet + 1 && t <= hit + 195) sum += hp;
+            if (t < hit + 195) return false;
+            if (wet < 0) throw new IllegalStateException("no rain");
+            row("one hit of flamer napalm, none, balance = " + balance, dry / 4, rate, 0.01, Double.NaN, Double.NaN, 0, "4 s, dry");
+            row("the same as it rains", sum / ((t - wet - 1) / 20.0), 0, 0, Double.NaN, Double.NaN, 0, (t - wet - 1) + " ticks of rain, the lump had them left to burn");
+            if (balance.equals("ntm")) balance("arms");
+            clear();
+            dry();
             return true;
         }
     }
@@ -487,6 +608,7 @@ public final class SchemeCheck {
             target.setItemSlot(slots[i], stack);
         }
         target.setHealth(health = target.getMaxHealth());
+        age = -1;
     }
 
     private static void clear() {
@@ -498,6 +620,8 @@ public final class SchemeCheck {
     /** The player's own tick (a fake one's is empty): NTM's burning on it, the suit. What health it lost since the last. */
     private static float step() {
         Game.move(target, pin.x, pin.y, pin.z, 180, 0);
+        if (target.isInWaterOrRain() && !rain) throw new IllegalStateException("it rains");
+        if (!ticks()) throw new IllegalStateException("the stage does not tick");
         target.setDeltaMovement(Vec3.ZERO);
         target.setOnGround(true);
         target.fallDistance = 0;
@@ -505,9 +629,10 @@ public final class SchemeCheck {
         target.getFoodData().setFoodLevel(17);
         target.getFoodData().setSaturation(0);
         if (target.invulnerableTime > 0) target.invulnerableTime--;
-        int age = target.tickCount;
-        if (target.isAlive()) target.doTick();
+        // the level counts a fake player's ticks too; NTM's fire hurts by that count
         if (target.tickCount == age) target.tickCount++;
+        age = target.tickCount;
+        if (target.isAlive()) target.doTick();
         Game.move(target, pin.x, pin.y, pin.z, 180, 0);
         target.setDeltaMovement(Vec3.ZERO);
         float lost = health - target.getHealth();
@@ -591,10 +716,6 @@ public final class SchemeCheck {
 
         static void strike(ServerLevel level, Mob mob, LivingEntity at) {
             mob.doHurtTarget(level, at);
-        }
-
-        static void kill(ServerLevel level, LivingEntity e) {
-            e.hurtServer(level, level.damageSources().genericKill(), 1e6F);
         }
 
         /** a player whom others may hurt, in the world */
