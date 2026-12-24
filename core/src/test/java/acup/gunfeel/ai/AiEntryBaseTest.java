@@ -653,6 +653,7 @@ class AiEntryBaseTest {
         assertNotSame(op, anew);
         // the target moved to another room... none here: out of the room, kept till nextPlan, then made anew (stack or over)
         a.lostZ = 20.5;
+        a.placedTick = 105;
         assertSame(op, AiEntryBase.find(staff, me, LEVEL, a, op.nextPlan - 1));
         op.phase = AiEntryBase.OVER;
         AiEntryBase.Op<Bot, Vec3d> moved = AiEntryBase.find(staff, me, LEVEL, a, op.nextPlan);
@@ -662,6 +663,41 @@ class AiEntryBaseTest {
         AiEntryBase.Op<Bot, Vec3d> old = AiEntryBase.find(staff, me, LEVEL, b, 102 + AiEntryBase.ENTRY_MAX + 1);
         assertNotSame(op, old);
         assertEquals(List.of(), fates);
+    }
+
+    /** a foe of this bot's in sight at x z, then out of it at the tick */
+    private static TargetMemory.Contact sawAndLost(Bot by, int id, double x, double z, long tick) {
+        by.memory.look();
+        TargetMemory.Contact c = by.memory.seen(id, x + 0.5, 0, z + 0.5, tick - 2, 0);
+        c.state = TargetMemory.State.VISIBLE;
+        by.memory.look();
+        by.memory.endLook(tick);
+        assertEquals(TargetMemory.State.LOST, c.state);
+        return c;
+    }
+
+    @Test
+    void twoWhoLostItInTwoPlacesKeepOneEntry() {
+        Bot mate = bot(30, 7.5, 16.5, "red");
+        // one lost it in the room, the other in the yard
+        TargetMemory.Contact mine = sawAndLost(me, 5, 7, 6, 99), theirs = sawAndLost(mate, 5, 7, 20, 99);
+        AiEntryBase.Op<Bot, Vec3d> op = AiEntryBase.find(staff, me, LEVEL, mine, 100);
+        assertNotNull(op.way);
+        for (long t = 101; t < 100 + 4 * AiEntryBase.AGAIN; t++) {
+            assertSame(op, AiEntryBase.find(staff, mate, LEVEL, theirs, t), "the mate's at " + t);
+            assertSame(op, AiEntryBase.find(staff, me, LEVEL, mine, t), "at " + t);
+        }
+        // a search kept going (a long way round) is no new loss
+        mate.memory.keep(theirs, 3000);
+        assertSame(op, AiEntryBase.find(staff, mate, LEVEL, theirs, 500));
+        // seen again and lost elsewhere: that is news, the entry made anew, once
+        theirs = sawAndLost(mate, 5, 7, 22, 510);
+        AiEntryBase.Op<Bot, Vec3d> anew = AiEntryBase.find(staff, mate, LEVEL, theirs, 511);
+        assertNotSame(op, anew);
+        for (long t = 512; t < 512 + 4 * AiEntryBase.AGAIN; t++) {
+            assertSame(anew, AiEntryBase.find(staff, me, LEVEL, mine, t), "anew at " + t);
+            assertSame(anew, AiEntryBase.find(staff, mate, LEVEL, theirs, t), "anew, the mate's at " + t);
+        }
     }
 
     /** the test's staff, with its grenade setting and its map's fault as given */

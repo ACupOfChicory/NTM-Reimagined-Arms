@@ -781,7 +781,7 @@ final class AiBotsBase {
         c.x = c.lostX = x;
         c.y = c.lostY = y;
         c.z = c.lostZ = z;
-        c.seenTick = c.lostTick = tick;
+        c.seenTick = c.lostTick = c.placedTick = tick;
         return c;
     }
 

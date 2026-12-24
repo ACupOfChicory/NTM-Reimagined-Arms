@@ -602,7 +602,9 @@ public final class AiEntryBase {
         Map<Long, Op<B, V>> ops = opsMade(level);
         long key = key(bot, c), lost = cell(c.lostX, c.lostY, c.lostZ);
         Op<B, V> op = ops.get(key);
-        boolean moved = op != null && lost != op.lost && (op.plan == null || op.plan.room(lost) != op.room);
+        // (news only where it was lost there since this entry was made: two of the side that lost it in two places before
+        // would each make the entry anew after the other's, and none of it ever got in)
+        boolean moved = op != null && lost != op.lost && c.placedTick > op.made && (op.plan == null || op.plan.room(lost) != op.room);
         if (op == null || tick - op.made > ENTRY_MAX || moved && tick >= op.nextPlan && (op.phase == STACK || op.phase == OVER)) {
             if (ops.size() > 64) ops.values().removeIf(o -> tick - o.made > ENTRY_MAX);
             op = make(staff, level, bot, lost, tick);
