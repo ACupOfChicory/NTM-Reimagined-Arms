@@ -140,9 +140,9 @@ public final class BalanceFinal extends BalanceFinalBase {
         return BalanceFinalBase.flamerBurn(EntityBody.of(target), bullet, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
 
-    /** the same for a puddle's or a lump's of the pair {@code id} */
-    public static double[] flamerBurnOf(LivingEntity target, String id) {
-        return BalanceFinalBase.flamerBurnOf(EntityBody.of(target), id, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
+    /** a fire of the pair {@code id} (a puddle, a lump) on {@code target}: HP a tick, 0 when it is not the scheme's */
+    public static double flamerStanding(LivingEntity target, String id) {
+        return BalanceFinalBase.flamerStanding(EntityBody.of(target), id, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
 
     /** the pair whose burning a flamer's bullet leaves on what it hits: a hand flamer's, the Fritz's */

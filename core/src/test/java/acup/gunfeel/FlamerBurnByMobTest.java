@@ -107,7 +107,10 @@ class FlamerBurnByMobTest {
             assertNotNull(burn, pair);
             FlamerScheme.hit(PLAYER, pair, 7, burn[0], (int) burn[1], 0);
             double hp = 0;
-            for (long t = 1; t <= FlamerScheme.BATCH; t++) hp += FlamerScheme.tick(PLAYER, true, true, 20, t);
+            for (long t = 1; t <= FlamerScheme.BATCH; t++) {
+                var hurt = FlamerScheme.tick(PLAYER, true, true, true, 20, t);
+                if (hurt != null) hp += hurt.hp();
+            }
             FlamerScheme.forget(PLAYER);
             float amount = (float) hp;
             assertEquals(burn[0] * FlamerScheme.BATCH, hp, 1e-9, pair + " on " + set);

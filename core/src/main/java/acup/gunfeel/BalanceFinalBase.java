@@ -933,7 +933,7 @@ public class BalanceFinalBase {
         return flamerBurnOf(target, pairOf(projectile), reads, enabled, now);
     }
 
-    /** the same for the pair {@code id} (a puddle's or a lump's of it) */
+    /** the same for the pair {@code id} of its bullet */
     static double[] flamerBurnOf(Body target, String id, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
         if (id == null || reads.client(target) || !enabled.getAsBoolean()) return null;
         State s = state();
@@ -947,6 +947,21 @@ public class BalanceFinalBase {
         double rad = Math.max(0, reads.radResistance(target));
         double q = s.cache().computeIfAbsent(new CacheKey(id + " rad " + Math.round(rad * 1000), armor), k -> FlamerRule.click(pr, armor, fau, rad, s.params()));
         return burnt(q / pr.projectiles(), FlamerRule.fuelOf(pr.ammo()), rad, target);
+    }
+
+    /**
+     * a fire of the pair {@code id} (a puddle, a lump) on {@code target}: HP a tick of its health, 0 when it is not the
+     * scheme's (no pair, a mob in no set of the table, NTM's balance): NTM's burning then
+     */
+    static double flamerStanding(Body target, String id, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
+        if (id == null || reads.client(target) || !enabled.getAsBoolean()) return 0;
+        State s = state();
+        var pr = s.pairs().get(id);
+        if (pr == null || !FlamerRule.flamer(pr.gun())) return 0;
+        var armor = armorOf(target, s, now, reads::balanceOn, reads::worn);
+        if (armor == null) return 0;
+        return s.cache().computeIfAbsent(new CacheKey(id + " standing", armor), k -> FlamerRule.standing(pr, armor, s.sets().get("fau"), s.params()))
+                * target.maxHealth() / BalanceFinalRule.HP;
     }
 
     // what a hit of q HP of 20 leaves burning: HP a tick of the body's health, the ticks

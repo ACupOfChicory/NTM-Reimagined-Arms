@@ -124,7 +124,10 @@ class TurretTableTest {
         long shots = 0, next = 0;
         FlamerScheme.forget(PLAYER);
         for (long t = 0; t < 72_000; t++) {
-            if (flame) done += FlamerScheme.tick(PLAYER, true, true, need - done, t);
+            if (flame) {
+                var hurt = FlamerScheme.tick(PLAYER, true, true, true, need - done, t);
+                if (hurt != null) done += hurt.hp();
+            }
             if (t == next) {
                 float[] hit = shoot(g, PLAYER, set, 1F);
                 assertEquals(hit[0], hit[1], 1e-5F, "the pool takes what the health does");
