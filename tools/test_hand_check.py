@@ -70,6 +70,20 @@ def with_box(t):
     return np.add((2, -0.1, 0), carried(t))
 
 
+def aimed(text, aim=1.0):
+    """The same trace with the gun aimed, and its bar out of the way: the eye would be in it."""
+    out, last = [], None
+    for row in text.splitlines():
+        cols = row.split('\t')
+        if len(cols) > 5 and cols[5] == 'gun_part' and cols[:2] != last:
+            last = cols[:2]
+            out.append('\t'.join(cols[:5] + ['sway', f'aiming={aim}']))
+        if 'part=Bar\t' in row:
+            row = row.replace('0.0,0.0,0.0,1.0', '0.0,9.0,0.0,1.0')
+        out.append(row)
+    return '\n'.join(out) + '\n'
+
+
 class HandCheckTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -91,13 +105,36 @@ class HandCheckTest(unittest.TestCase):
         hand = s['hands']['right']
         r = h.check_hand(hand, s['parts'], [h.load_mesh(self.dir.name, 't')], h.LIMITS,
                          rest=h.at_rest(hand[:1], 70, 16 / 9, h.REST))
-        return {k for k in h.LIMITS if r[k][1]}, r, path
+        return {k for k in h.LIMITS if k in r and r[k][1]}, r, path
 
     def test_a_hand_with_the_part_it_holds_is_clean(self):
         bad, r, path = self.check(trace(with_box, with_box, mag=carried))
         self.assertEqual(set(), bad, r)
         run = subprocess.run([sys.executable, '-I', h.__file__, path, '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t'])
         self.assertEqual(0, run.returncode)
+
+    def test_a_hand_over_the_sights(self):
+        ahead = trace(lambda t: (0, 0.3, 2))
+        self.assertLessEqual({'sight'}, self.check(aimed(ahead))[0])
+        # from the hip, or while the gun comes up, nothing looks through the sights
+        for aim in (0, 0.5):
+            _, r, _ = self.check(aimed(ahead, aim))
+            self.assertNotIn('sight', r)
+        # beside the middle
+        bad, r, _ = self.check(aimed(trace(lambda t: (0.8, 0.3, 2))))
+        self.assertFalse({'sight', 'view'} & bad, r)
+        self.assertGreater(r['view'][0], 0)
+
+    def test_a_hand_behind_the_gun_covers_no_sights(self):
+        # the box, 0.2 wide, stands between the eye and the middle of the hand; then behind the hand
+        for z, hides in ((1, True), (3, False)):
+            bad, r, _ = self.check(aimed(trace(lambda t: (0, 0.3, 2), mag=lambda t: (-2, 0, z))))
+            self.assertEqual(not hides, 'sight' in bad, r)
+
+    def test_a_hand_that_takes_the_screen(self):
+        # close to the eye and off the sights, low on the right
+        bad, r, _ = self.check(aimed(trace(lambda t: (-0.17, 0.04, 0.2))))
+        self.assertIn('view', bad, r)
 
     def test_a_hand_left_behind_by_its_part(self):
         # the hand stands while the box goes up from it: the point is far, and so is the box
@@ -375,6 +412,20 @@ class HandCheckTest(unittest.TestCase):
         for last, name, code in ('CYCLE', 'hbm:gun_t', 0), ('INSPECT', 'hbm:gun_t', 1), ('INSPECT', 'hbm:gun_g3', 1):
             run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name))], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 0), (run.returncode, 'into a shot: 0.3 at 500' in run.stdout), run.stdout)
+        # the frame before hung, its clock (t) did not: told of, no failure; a clock that went on with it lets nothing off
+        for clock, code in (490, 0), (780, 1):
+            rows = []
+            for row in cut(jump, real=True).splitlines():
+                c = row.split('\t')
+                if len(c) > 5 and c[5] in ('arm', 'arm_target'):
+                    t = round((float(c[0]) + float(c[1])) * 50)
+                    if t >= 490:
+                        c[0], c[1] = str((t + 300) // 50), repr((t + 300) % 50 / 50)
+                    if t == 490:
+                        c = [f't={clock}' if x.startswith('t=') else x for x in c]
+                rows.append('\t'.join(c))
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write('\n'.join(rows) + '\n')], stdout=subprocess.PIPE, text=True)
+            self.assertEqual((code, code == 0), (run.returncode, 'after a frozen frame: 0.3 at 800' in run.stdout), run.stdout)
         # in real time a frame may be long: only the jump is looked at
         for way, code in (jump, 1), (lambda t: (2 if t < 300 else 2.3, -0.3, 0), 0):
             run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True))], stdout=subprocess.PIPE, text=True)

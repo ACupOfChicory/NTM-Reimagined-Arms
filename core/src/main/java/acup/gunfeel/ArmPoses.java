@@ -180,6 +180,7 @@ final class ArmPoses {
             }
         }
         float[] onPath = ArmTimeline.pathState(i, cameraInv, r.shoulder, poses);
+        if (right && !Config.armRightPathAimed) onPath = ArmTimeline.unlessAimed(onPath, aimWeight);
         if (onPath != null) {
             Matrix4f home = haveFollow[i] ? new Matrix4f(cameraInv).mul(follow[i]) : bodyInCamera;
             Vector3f g = home.transformPosition(grip[i][0], grip[i][1], grip[i][2], new Vector3f());
