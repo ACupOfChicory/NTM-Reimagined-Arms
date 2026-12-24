@@ -1934,6 +1934,7 @@ public final class VoxelFire {
                 lumps(mc.level, dt, partial);
             }
             FireStream.frame(mc.level, dt, partial, drawing(), streamDone);
+            FireStreamClient.smoke(mc.level);
             FireLight.pick(cam.x, cam.y, cam.z, acup.gunfeel.ParticleStandHooks.ON);
             cellsLast = FUEL.count;
             lightsLast = FireLight.count();

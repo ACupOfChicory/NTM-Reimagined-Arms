@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: with a flamethrower's stream and bullets hitting blocks in view at once,
+  the game's particles could go missing, at worst all new ones until the world was
+  changed.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
