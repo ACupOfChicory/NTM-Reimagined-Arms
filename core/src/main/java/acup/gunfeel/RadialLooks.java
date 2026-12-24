@@ -113,10 +113,13 @@ final class RadialLooks {
         f.g.icon(i, x, y, k);
     }
 
-    private static void text(Frame f, String s, float x, float y, int rgb, float alpha, float scale) {
+    static void text(Frame f, String s, float x, float y, int rgb, float alpha, float scale) {
         if (alpha < 0.03F) return;
+        int argb = ShapeMesh.argb(rgb, alpha * f.open);
+        // 1.21.1's font draws an alpha of 1 to 3 as opaque: the menu opening or closing flashed its text
+        if (argb >>> 24 < 4) return;
         int left = -f.g.width(s) / 2;
-        f.g.text(s, x, y, ShapeMesh.argb(rgb, alpha * f.open), scale, left);
+        f.g.text(s, x, y, argb, scale, left);
     }
 
     private static String count(Frame f, int i) {
