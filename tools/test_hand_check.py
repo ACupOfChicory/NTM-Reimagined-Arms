@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Tests of hand_check.py: python3 tools/test_hand_check.py"""
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hand_check as h  # noqa: E402
+
+# a bar 0.4 thick along z, a small box to the side of it that the hand carries
+BAR, MAG = ((-0.2, -0.2, -4), (0.2, 0.2, 4)), ((1.9, -0.1, -0.1), (2.1, 0.1, 0.1))
+
+
+def mesh_bytes(groups):
+    def var(v):
+        v = v << 1 if v >= 0 else ((-v) << 1) - 1
+        out = b''
+        while v > 127:
+            out += bytes([v & 127 | 128])
+            v >>= 7
+        return out + bytes([v])
+
+    corners = [[(hi if k >> i & 1 else lo)[i] for i in range(3)] for lo, hi in groups.values() for k in range(8)]
+    b = b'HBMMESH1' + struct.pack('>I', len(corners)) + b''.join(struct.pack('>3f', *c) for c in corners)
+    b += struct.pack('>I2f', 1, 0, 0) + struct.pack('>I3f', 1, 0, 1, 0) + struct.pack('>I', len(groups))
+    quads = [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)]
+    for g, (name, (lo, hi)) in enumerate(groups.items()):
+        b += struct.pack('>I', len(name)) + name.encode() + struct.pack('>6f', *lo, *hi) + struct.pack('>I', 6)
+        last = 0
+        for q in quads:
+            b += bytes([4]) + var(0)
+            for c in q:
+                b += var(g * 8 + c - last) + var(0) + var(0)
+                last = g * 8 + c
+    return b
+
+
+def trace(hand, target=None, part='Mag', mag=lambda t: (0, 0, 0)):
+    """100 frames of 10 ms; hand(t) = the middle of the hand's end, the arm (1 px = 1/16) coming from below."""
+    rows = ['# trace 1  scenario=arms', '0\t0\t0\tC\t-1\tsegment\tgun=hbm:gun_t\tpart=reload']
+    for k in range(100):
+        t = k * 10
+        head = f'{t // 50}\t{t % 50 / 50}\t0\tC\t-1\t'
+        for name, move in (('Bar', (0, 0, 0)), ('Mag', mag(t))):
+            m = np.eye(4)
+            m[:3, 3] = move
+            rows.append(head + f'gun_part\tpart={name}\town=true\tpose=' + ','.join(map(str, m.T.ravel())))
+        g = np.array(hand(t), float)
+        m = np.eye(4)
+        m[:3, 3] = g - (-6 / 16, 12 / 16, 0)
+        rows.append(head + f'arm\tright=true\tanim=RELOAD\tt={t}\tcrop=12\tslim=false\tbranch=path\tgrip={",".join(map(str, g))}'
+                    + '\tm=' + ','.join(map(str, m.T.ravel())))
+        at = target(t) if target else g
+        rows.append(head + f'arm_target\tright=true\tpart={part}\tw=1.0\tat=' + ','.join(map(str, at)))
+    return '\n'.join(rows) + '\n'
+
+
+def carried(t):
+    """The box goes down by 1 and comes back, starting and stopping softly."""
+    u = min(t, 990) / 990
+    return 0, -np.sin(np.pi * u) ** 2, 0
+
+
+def with_box(t):
+    return np.add((2, -0.1, 0), carried(t))
+
+
+class HandCheckTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        folder = os.path.join(self.dir.name, 'assets/hbm/models/weapons')
+        os.makedirs(folder)
+        with open(os.path.join(folder, 't.hbm_mesh'), 'wb') as f:
+            f.write(mesh_bytes({'Bar': BAR, 'Mag': MAG}))
+
+    def write(self, text):
+        path = os.path.join(self.dir.name, 'trace.tsv')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        return path
+
+    def check(self, text):
+        path = self.write(text)
+        s, = h.read_trace(path)
+        r = h.check_hand(s['hands']['right'], s['parts'], [h.load_mesh(self.dir.name, 't')], h.LIMITS)
+        return {k for k in h.LIMITS if r[k][1]}, r, path
+
+    def test_a_hand_with_the_part_it_holds_is_clean(self):
+        bad, r, path = self.check(trace(with_box, with_box, mag=carried))
+        self.assertEqual(set(), bad, r)
+        run = subprocess.run([sys.executable, '-I', h.__file__, path, '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t'])
+        self.assertEqual(0, run.returncode)
+
+    def test_a_hand_left_behind_by_its_part(self):
+        # the hand stands while the box goes up from it: the point is far, and so is the box
+        up = lambda t: np.negative(carried(t))  # noqa: E731
+        bad, r, path = self.check(trace(lambda t: (2, -0.1, 0), lambda t: np.add((2, -0.1, 0), up(t)), mag=up))
+        self.assertEqual({'touch', 'off'}, bad, r)
+        run = subprocess.run([sys.executable, '-I', h.__file__, path, '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t'],
+                             stdout=subprocess.DEVNULL)
+        self.assertEqual(1, run.returncode)
+
+    def test_a_point_beside_its_part(self):
+        # the hand is where the path wants it, but nothing of the box is there
+        beside = lambda t: np.add((3, 0, 0), carried(t))  # noqa: E731
+        self.assertEqual({'off'}, self.check(trace(beside, beside, mag=carried))[0])
+
+    def test_a_hand_with_nothing_to_hold(self):
+        # on its way past a point of the box, and waiting in the air beside a gun thrown up: no touch asked for
+        far = lambda t: (4, -0.1, 0)  # noqa: E731
+        for part in 'Mag>Mag', 'Rest':
+            self.assertEqual(set(), self.check(trace(far, lambda t: (3, 0, 0), part=part))[0], part)
+
+    def test_an_arm_through_the_gun(self):
+        # over to the other side straight through the bar
+        across = lambda t: (2 - 4 * t / 990, 0.5, 0)  # noqa: E731
+        bad, r, _ = self.check(trace(across, part='Mag>-'))
+        self.assertEqual({'through'}, bad, r)
+        self.assertEqual(['Bar'], r['through_parts'])
+        # under it: clear
+        under = lambda t: (2 - 4 * t / 990, -0.3, 0)  # noqa: E731
+        self.assertEqual(set(), self.check(trace(under, part='Mag>-'))[0])
+
+    def test_off_a_grip_that_sits_in_the_gun(self):
+        # the grip is 0.1 deep in the bar's end; the arm leaves it straight out
+        def text(hand, part='->Mag', gone=300):
+            rows = trace(hand, part=part).split('\n')
+            return '\n'.join(r for r in rows if '\tarm_target\t' not in r or
+                             int(r.split('\t')[0]) * 50 + float(r.split('\t')[1]) * 50 >= gone)
+        edge = BAR[1][0] + 2 / 16 - 0.1
+        out = lambda t: (edge + max(t - 300, 0) / 1000, 0.5, 0)  # noqa: E731
+        bad, r, _ = self.check(text(out))
+        self.assertEqual(set(), bad, r)
+        self.assertEqual((['Bar'], True), (r['at_grip_parts'], len(r['at_grip']) > 0))
+        # deeper than the grip on the way: not the grip any more
+        deeper = lambda t: (edge - max(t - 300, 0) / 1000, 0.5, 0)  # noqa: E731
+        self.assertEqual({'through'}, self.check(text(deeper))[0])
+        # out of the bar and into it again: only the first frames are the grip's
+        again = lambda t: (edge + 0.2 * np.sin(np.pi * max(t - 300, 0) / 300) ** 2, 0.5, 0)  # noqa: E731
+        bad, r, _ = self.check(text(again))
+        self.assertEqual({'through'}, bad, r)
+        self.assertLess(max(r['at_grip']), min(r['through'][1]))
+        # as deep, but on the way between two parts
+        self.assertEqual({'through'}, self.check(text(out, part='Mag>Rest'))[0])
+
+    def test_the_arm_keeps_its_own_shape(self):
+        def scaled(x, y):
+            def row(r):
+                if '\tarm\t' not in r:
+                    return r
+                head, m = r.split('\tm=')
+                m = np.array(m.split(','), float).reshape(4, 4).T
+                end = m[:3, 3] + (-6 / 16, 12 / 16, 0)
+                m = np.diag([x, y, x, 1.0])
+                m[:3, 3] = end - (-6 / 16 * x, 12 / 16 * y, 0)
+                return head + '\tm=' + ','.join(map(str, m.T.ravel()))
+            return '\n'.join(map(row, trace(lambda t: (2, -0.3, 3), part='Mag>-').split('\n')))
+        for x, y, over in (1, 1, set()), (0.6, 0.6, set()), (1.36, 1.36, set()), (1, 1.33, {'stretch'}), (1.6, 1.6, {'size'}):
+            bad, r, _ = self.check(scaled(x, y))
+            self.assertEqual(over, bad, (x, y, r))
+
+    def test_the_shoulder_end_is_printed_only(self):
+        def seen(y, front):
+            frame = h.read_trace(self.write(trace(lambda t: (1, y, 3))))[0]['hands']['right'][0]
+            return h.cut_seen(frame, np.array(front, float).reshape(-1, 3, 3), 70, 16 / 9)
+        # an arm all in view, one from below the screen, one with something big before it
+        self.assertTrue(seen(0, []))
+        self.assertFalse(seen(-1.6, []))
+        self.assertFalse(seen(0, [[(-9, -9, 1), (9, -9, 1), (0, 9, 1)]]))
+        self.assertNotIn('cut', h.LIMITS)
+
+    def test_an_accepted_gun_is_printed_and_fails_nothing(self):
+        jump = trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-')
+        for gun, code in ('gun_t', 1), ('gun_g3', 0):
+            path = os.path.join(self.dir.name, 'trace.tsv')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(jump.replace('hbm:gun_t', 'hbm:' + gun))
+            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
+            self.assertEqual(code, run.returncode, run.stdout)
+            self.assertIn('jerk: 500', run.stdout)
+
+    def test_a_jump_and_a_hard_stop(self):
+        bad, r, _ = self.check(trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-'))
+        self.assertEqual({'step', 'jerk'}, bad, r)
+        # fast, then dead still: no frame too long, but the stop is a blow
+        bad, r, _ = self.check(trace(lambda t: (1 + 0.5 * min(t / 10, 20), -0.3, 0), part='Mag>-'))
+        self.assertEqual({'jerk'}, bad, r)
+        self.assertEqual([210.0], r['jerk'][1])
+
+    def test_a_shaking_hand(self):
+        bad, r, _ = self.check(trace(lambda t: (2, -0.1 + 0.01 * (t // 10 % 2), 0)))
+        self.assertEqual({'shake'}, bad, r)
+        # turning back once is no shaking
+        self.assertEqual(set(), self.check(trace(lambda t: (2, -0.3 + 0.0005 * abs(t - 500), 0), part='Mag>-'))[0])
+
+
+if __name__ == '__main__':
+    unittest.main()

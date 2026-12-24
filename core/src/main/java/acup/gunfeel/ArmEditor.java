@@ -1299,7 +1299,7 @@ final class ArmEditor {
         boolean approach = shownView() == KeyView.APPROACH;
         out.add(new Row("Ключ " + (k.indexOf(key) + 1) + " из " + k.keys().size(),
                 "Ключ " + (k.indexOf(key) + 1) + " из " + k.keys().size() + " дорожки «" + track.label + "». Дорожку выбирают на странице «Анимации». «Копировать» запоминает"
-                        + " ключ, «Вставить» ставит запомненный на его место.", null, List.of("key.copy", "key.paste")));
+                        + " ключ, «Вставить» ставит запомненный на его место.", null, pathPart ? List.of("key.copy", "key.paste", "key.via") : List.of("key.copy", "key.paste")));
         var knobs = keyKnobs();
         Runnable slider = () -> {
             var kn = knobs.remove(0);
@@ -1381,6 +1381,13 @@ final class ArmEditor {
                         x.touched();
                     }))));
         if (e.grip()) return;
+        out.add(new Action("key.via", e.via ? "Стоп" : "Проездом", e.via
+                ? "Сейчас рука проходит этот ключ плавно, не останавливаясь. Нажми — будет в нём останавливаться. У первого и последнего ключа рука стоит всегда."
+                : "Сейчас рука в этом ключе останавливается. Нажми — пройдёт его плавно, не останавливаясь: так обходят ствол. У первого и последнего ключа рука стоит всегда.", "", null,
+                () -> change(() -> editKey((x, y) -> {
+                    x.pathEntry(y).via = !x.pathEntry(y).via;
+                    x.touched();
+                }))));
         if (!approach) {
             out.add(new Action("key.nth", e.nth == 0 ? "Последняя" : "Первая", "Брать первую или последнюю копию детали, если модель рисует её несколько раз.", "", null,
                     () -> change(() -> editKey((x, y) -> {
@@ -2341,9 +2348,12 @@ final class ArmEditor {
         return new java.math.BigDecimal(Float.toString(step)).multiply(java.math.BigDecimal.valueOf(Math.round(v / step))).floatValue();
     }
 
-    // a step up or down on the step's grid; a limit off the grid (a key 3.935 ms from the next) is reached itself
+    // the next place up or down on the step's grid, none skipped from a value off it (34 ms goes down to 30, not to 20);
+    // a limit off the grid (a key 3.935 ms from the next) is reached itself
     static float stepTo(Setting st, int d) {
-        float v = snap(st.value() + d * st.step(), st.step());
+        float at = st.value() / st.step(), eps = 1e-3F;
+        double n = d > 0 ? Math.floor(at + eps) + 1 : Math.ceil(at - eps) - 1;
+        float v = snap((float) (n * st.step()), st.step());
         if (d > 0 && (v > st.max() || v <= st.value())) v = st.max();
         if (d < 0 && (v < st.min() || v >= st.value())) v = st.min();
         return v;

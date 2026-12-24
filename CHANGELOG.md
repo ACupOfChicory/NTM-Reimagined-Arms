@@ -6,6 +6,10 @@
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
+- Fixed: a dedicated server no longer crashes when napalm or balefire from a
+  flamethrower drips or falls.
+- Fixed: grenades taken out of a GL-54 magazine or put into it in its window by a
+  plain click, a drag, a number key or Q are neither doubled nor lost.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
@@ -50,8 +54,28 @@
   and tesla cannons and the GL-54. The hands now follow the reload and the
   inspection of the AM180, AMAT, flamethrower, Mare's Leg, missile launcher,
   Quadro and Star F. Your own settings per gun still win.
+- Seven pistols now stand from the hip where Nuclear Grand Father put them: the
+  Star F, heavy revolver, laser pistol, light revolver, flare gun, pepperbox and
+  N I 4 N I. The mod had his `hipX`, `hipY` and `hipZ` for them, but measured
+  each number against itself, so none of them moved the gun. The other pistols
+  stay exactly where they were.
+- ⚠ Breaks compatibility: your own `hipX`, `hipY` and `hipZ` for a pistol are
+  measured from the place the hold was made for (0.6, 1 and 0.75; the laser
+  pistol's `hipZ` 1), as they were before X2705. If you set your own for the
+  light revolver, flare gun, pepperbox or N I 4 N I in X2705 or X2775, that gun
+  now stands elsewhere: set it anew. For the other pistols nothing changes.
 - Smoke and gas clouds draw a little faster: the volume's march passes the
   empty parts of a cloud without reading its texture. The picture is the same.
+- New hand movements for three guns whose hands stood still. Uzi: the left hand
+  changes the magazine, goes round the gun and works the bolt; on inspecting,
+  both hands let go of the thrown gun, wait and catch it. Heavy revolver: the
+  left hand steadies the open cylinder, strikes the ejector rod and brings the
+  rounds. Stinger: the right hand lowers the rocket into the tube and pushes it
+  home with the palm. The hands of these three no longer slide along the gun when
+  it tilts far.
+- Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
+  `*` is passed through without stopping, and the part `Rest` is the gun's place
+  with no animation, for a hand that waits in the air.
 
 ## X2775
 

@@ -366,7 +366,7 @@ public final class FireLumps {
         }
         boolean sliding = l.sliding;
         Vec3 from = new Vec3(l.x, l.y, l.z);
-        var walls = new CpuCubes.Recorded(world::clip);
+        var walls = new FireWalls.Recorded(world::clip);
         FireLumpsMotion.step(l, walls, new FireCubes.Hit());
         BlockHitResult block = walls.last;
         Vec3 end = block.getType() == HitResult.Type.BLOCK ? block.getLocation() : new Vec3(l.x, l.y, l.z);

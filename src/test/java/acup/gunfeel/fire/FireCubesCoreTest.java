@@ -114,7 +114,7 @@ class FireCubesCoreTest {
         FireCubesOld a = new FireCubesOld(CAP);
         FireCubes b = new FireCubes(CAP);
         a.obstacles = FireCubesCoreTest::clip;
-        b.obstacles = CpuCubes.walls(FireCubesCoreTest::clip);
+        b.obstacles = FireWalls.walls(FireCubesCoreTest::clip);
         a.cone2 = b.cone2 = 0.3F;
         ByteBuffer ga = ByteBuffer.allocateDirect(CAP * 16).order(ByteOrder.nativeOrder()), da = ByteBuffer.allocateDirect(CAP * 16).order(ByteOrder.nativeOrder());
         ByteBuffer gb = ByteBuffer.allocateDirect(CAP * 16).order(ByteOrder.nativeOrder()), db = ByteBuffer.allocateDirect(CAP * 16).order(ByteOrder.nativeOrder());

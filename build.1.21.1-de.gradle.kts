@@ -342,7 +342,8 @@ tasks.check { dependsOn(resourceCheck) }
 // the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
 // once (:core:test)
 sourceSets.test {
-    java.setSrcDirs(listOf(projectDir.resolve("src/test/java")))
+    // and ServerReachTest, which reads the built classes of either version
+    java.setSrcDirs(listOf(projectDir.resolve("src/test/java"), root.resolve("src/test/java/acup/gunfeel/reach")))
     resources.setSrcDirs(emptyList<File>())
 }
 tasks.test {
@@ -389,8 +390,9 @@ dependencies {
     compileOnly("org.jspecify:jspecify:1.0.0")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
-    // the tests read the built classes (ClientClasses)
+    // the tests read the built classes (ClientClasses, ServerReachTest)
     testImplementation("org.ow2.asm:asm:9.10.1")
+    testImplementation("org.ow2.asm:asm-tree:9.10.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

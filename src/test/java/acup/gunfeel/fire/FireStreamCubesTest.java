@@ -53,7 +53,7 @@ class FireStreamCubesTest {
         sim.spawnTongue(0.5, 0.5, 0.5, 0.2F, 0F, 0F, 5F, -10, FireCubes.FIRE, 1F, 0F);
         FireCubes c = sim.cubes();
         int[] clips = {0};
-        c.obstacles = CpuCubes.walls((a, b) -> {
+        c.obstacles = FireWalls.walls((a, b) -> {
             clips[0]++;
             return net.minecraft.world.phys.BlockHitResult.miss(b, net.minecraft.core.Direction.UP, net.minecraft.core.BlockPos.ZERO);
         });

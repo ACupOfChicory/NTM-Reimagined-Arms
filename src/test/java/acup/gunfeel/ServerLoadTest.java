@@ -27,11 +27,12 @@ import org.junit.jupiter.api.Test;
  * the client's made in Wiring loaded the client's classes and the server did not start (from X2055). And by the
  * bytecode, narrower: the classes Wiring names name no client class but those listed with their reason (CLIENT_NAMING).
  *
- * <p>Not covered here: the mixins (they go into the game's classes) and the classes the server loads later, on a tick,
- * an event or a command: the dedicated server's stand is what holds those.
+ * <p>Not covered here: the mixins (they go into the game's classes) and what the server loads later, on a tick, an event
+ * or a command, but for the burning fuel's drops: ServerReachTest follows those through the bytecode.
  */
 class ServerLoadTest {
-    private static final String[] CLIENT = {"net.minecraft.client.", "com.mojang.blaze3d.", "net.neoforged.neoforge.client."};
+    // the client's packages and LWJGL: a server's libraries have neither
+    private static final String[] CLIENT = {"net.minecraft.client.", "com.mojang.blaze3d.", "net.neoforged.neoforge.client.", "org.lwjgl."};
 
     // the test's classpath, every class its own (none from the test's loader), the client's refused
     static final class ServerLoader extends URLClassLoader {
@@ -149,6 +150,21 @@ class ServerLoadTest {
         }
         try (ServerLoader loader = new ServerLoader()) {
             Class.forName(GunScope.class.getName(), true, loader).getDeclaredMethods();
+        }
+    }
+
+    // the first drop of napalm or balefire stopped a dedicated server: what steps it asked the blocks through the class of
+    // the client's fire buffers (LWJGL). Both fuels fall, land, run down a wall, lie and burn out with neither at hand
+    @Test
+    void theFlamethrowersDropsOnTheServersTick() throws Exception {
+        try (ServerLoader loader = new ServerLoader()) {
+            var run = Class.forName(acup.gunfeel.fire.FireDropOnServer.class.getName(), true, loader).getMethod("run", int.class);
+            for (int kind = 0; kind < 2; kind++) {
+                int[] n = (int[]) run.invoke(null, kind);
+                assertEquals(1, n[0], "the drop shed in flight lands");
+                assertTrue(n[1] > 0, "the lump on the wall drips");
+                assertEquals(0, n[2], "all burn out");
+            }
         }
     }
 

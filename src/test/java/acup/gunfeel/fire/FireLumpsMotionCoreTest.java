@@ -76,7 +76,7 @@ class FireLumpsMotionCoreTest {
                 a.sliding = true;
             }
             b.x = a.x; b.y = a.y; b.z = a.z; b.vx = a.vx; b.vy = a.vy; b.vz = a.vz; b.face = a.face; b.sliding = a.sliding;
-            var walls = new CpuCubes.Recorded(FireLumpsMotionCoreTest::clip);
+            var walls = new FireWalls.Recorded(FireLumpsMotionCoreTest::clip);
             var hit = new FireCubes.Hit();
             for (int t = 0; t < 120; t++) {
                 String at = "drop " + n + " tick " + t;

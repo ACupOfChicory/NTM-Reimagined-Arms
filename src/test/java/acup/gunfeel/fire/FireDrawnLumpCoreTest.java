@@ -137,7 +137,7 @@ class FireDrawnLumpCoreTest {
                 }
                 float dt = r.nextInt(10) == 0 ? 0.25F : 1F / (20 + r.nextInt(220));
                 FireDrawnLumpOld.lumpAdvance(a, dt, FireDrawnLumpCoreTest::clip);
-                b.advance(dt, CpuCubes.walls(FireDrawnLumpCoreTest::clip));
+                b.advance(dt, FireWalls.walls(FireDrawnLumpCoreTest::clip));
                 same(a, b, at + " advance");
                 if (a.face >= 0 && !a.sliding) landed++;
                 float density = r.nextInt(8) == 0 ? r.nextFloat() : 1F;

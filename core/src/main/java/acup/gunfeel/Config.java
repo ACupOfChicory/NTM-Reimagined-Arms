@@ -326,6 +326,9 @@ public final class Config {
               Part!@x,y,z anchors a fixed inner hand-end corner to the point instead of the hand centre.
               >~sx,sy,sz keeps the shoulder at that camera-space offset from the moving target (whole-arm travel).
               Append ^degrees to a target to key the wrist roll relative to its normal hold.
+              A part may be of a second model the gun is drawn with (the Stinger's Rocket): its x,y,z are then in that model's own axes.
+              The part Rest is the gun where it would be with no animation: a hand that lets go of a gun thrown up waits there.
+              Append * to a target (last) to pass through it without stopping, on a smooth curve; else the hand stops at each key.
               ...[/dx,dy,dz]>sx,sy,sz moves the shoulder end of the arm by sx,sy,sz in view space (y up, z back; x on the left arm: + = left):
               turns the arm (Sexy's box: the shoulder end to the left, ">0.65,0,0", so the arm misses the gun)
             armPathMinLength: an arm on its path (armLeftPath) shows at least this many arm pixels (0 = cut wherever

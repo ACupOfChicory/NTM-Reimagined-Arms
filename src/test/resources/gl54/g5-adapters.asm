@@ -113,29 +113,71 @@ acup.gunfeel.gl54.MagMenu.clicked(IILnet/minecraft/world/inventory/ContainerInpu
   IFEQ @22
   RETURN
   var 25 0
+  ICONST_1
+  field 181 acup/gunfeel/gl54/MagMenu.clicking:Z
+  var 25 0
   var 21 1
   var 21 2
   var 25 3
   var 25 4
   call 183 net/minecraft/world/inventory/AbstractContainerMenu.clicked(IILnet/minecraft/world/inventory/ContainerInput;Lnet/minecraft/world/entity/player/Player;)V
+  var 25 0
+  ICONST_0
+  field 181 acup/gunfeel/gl54/MagMenu.clicking:Z
+  var 25 0
+  field 180 acup/gunfeel/gl54/MagMenu.changed:Z
+  IFEQ @55
+  var 25 0
+  var 25 0
+  call 182 acup/gunfeel/gl54/MagMenu.remaining()Ljava/util/List;
+  call 182 acup/gunfeel/gl54/MagMenu.setCells(Ljava/util/List;)V
+  GOTO @55
+  var 58 5
+  var 25 0
+  ICONST_0
+  field 181 acup/gunfeel/gl54/MagMenu.clicking:Z
+  var 25 0
+  field 180 acup/gunfeel/gl54/MagMenu.changed:Z
+  IFEQ @53
+  var 25 0
+  var 25 0
+  call 182 acup/gunfeel/gl54/MagMenu.remaining()Ljava/util/List;
+  call 182 acup/gunfeel/gl54/MagMenu.setCells(Ljava/util/List;)V
+  var 25 5
+  ATHROW
   RETURN
 acup.gunfeel.gl54.MagMenu.slotsChanged(Lnet/minecraft/world/Container;)V
-  var 25 0
-  var 25 1
-  call 183 net/minecraft/world/inventory/AbstractContainerMenu.slotsChanged(Lnet/minecraft/world/Container;)V
   var 25 1
   var 25 0
   field 180 acup/gunfeel/gl54/MagMenu.cells:Lnet/minecraft/world/SimpleContainer;
-  IF_ACMPNE @14
+  IF_ACMPEQ @8
+  var 25 0
+  var 25 1
+  call 183 net/minecraft/world/inventory/AbstractContainerMenu.slotsChanged(Lnet/minecraft/world/Container;)V
+  GOTO @26
   var 25 0
   field 180 acup/gunfeel/gl54/MagMenu.fixing:Z
-  IFNE @14
+  IFEQ @12
+  RETURN
+  var 25 0
+  field 180 acup/gunfeel/gl54/MagMenu.clicking:Z
+  IFEQ @19
+  var 25 0
+  ICONST_1
+  field 181 acup/gunfeel/gl54/MagMenu.changed:Z
+  GOTO @26
+  var 25 0
+  field 180 acup/gunfeel/gl54/MagMenu.session:Lacup/gunfeel/gl54/MagSession;
+  IFNULL @26
   var 25 0
   var 25 0
   call 182 acup/gunfeel/gl54/MagMenu.remaining()Ljava/util/List;
   call 182 acup/gunfeel/gl54/MagMenu.setCells(Ljava/util/List;)V
   RETURN
 acup.gunfeel.gl54.MagMenu.setCells(Ljava/util/List;)V
+  var 25 0
+  ICONST_0
+  field 181 acup/gunfeel/gl54/MagMenu.changed:Z
   var 25 0
   ICONST_1
   field 181 acup/gunfeel/gl54/MagMenu.fixing:Z
@@ -146,7 +188,7 @@ acup.gunfeel.gl54.MagMenu.setCells(Ljava/util/List;)V
   var 54 3
   var 21 3
   BIPUSH 8
-  IF_ICMPGE @30
+  IF_ICMPGE @33
   var 25 0
   field 180 acup/gunfeel/gl54/MagMenu.cells:Lnet/minecraft/world/SimpleContainer;
   var 21 3
@@ -155,9 +197,9 @@ acup.gunfeel.gl54.MagMenu.setCells(Ljava/util/List;)V
   call 185 java/util/List.get(I)Ljava/lang/Object;
   CHECKCAST java/lang/String
   call 182 java/lang/String.isEmpty()Z
-  IFEQ @22
+  IFEQ @25
   field 178 net/minecraft/world/item/ItemStack.EMPTY:Lnet/minecraft/world/item/ItemStack;
-  GOTO @27
+  GOTO @30
   var 25 2
   var 21 3
   call 185 java/util/List.get(I)Ljava/lang/Object;
@@ -165,13 +207,13 @@ acup.gunfeel.gl54.MagMenu.setCells(Ljava/util/List;)V
   call 184 acup/gunfeel/gl54/MagMenu.grenade(Ljava/lang/String;)Lnet/minecraft/world/item/ItemStack;
   call 182 net/minecraft/world/SimpleContainer.setItem(ILnet/minecraft/world/item/ItemStack;)V
   IINC 3 1
-  GOTO @8
+  GOTO @11
   var 25 0
   ICONST_0
   field 181 acup/gunfeel/gl54/MagMenu.fixing:Z
   var 25 0
   field 180 acup/gunfeel/gl54/MagMenu.session:Lacup/gunfeel/gl54/MagSession;
-  IFNULL @43
+  IFNULL @46
   var 25 0
   field 180 acup/gunfeel/gl54/MagMenu.session:Lacup/gunfeel/gl54/MagSession;
   var 25 1
