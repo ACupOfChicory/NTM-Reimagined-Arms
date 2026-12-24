@@ -18,6 +18,8 @@
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
+- Fixed: the game no longer crashes with a mod that puts its own hunger in place of
+  the game's. The mustard gas still shuts the healing of a full hunger bar there.
 - Fixed: 26.2: an electric shock turns the view without a frame's delay.
 - Fixed: a dedicated server no longer crashes when napalm or balefire from a
   flamethrower drips or falls.
