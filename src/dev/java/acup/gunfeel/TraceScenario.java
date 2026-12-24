@@ -28,6 +28,7 @@ import net.minecraft.world.level.GameType;
 //                                         runs, sneaks, jumps, turns the view fast, aims out of a run), for
 //                                         tools/hand_check.py's "cut"; the jump's sway goes by the real clock on a
 //                                         thread of its own (JumpingSway), so two runs differ after a jump
+//                                         game: the keys pressed on the server, all in real time (GameScenario);
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game;
 //                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
 //                                         <id>#<n>*<k>: with k rounds, as many in it as its reload began too (a gun not empty)
@@ -67,7 +68,7 @@ final class TraceScenario {
 
     // the whole run's limit (ClientSmoke): a gun plays in about 20 s, all 80 or so in half an hour
     static long timeout() {
-        return 900_000_000_000L + 60_000_000_000L * guns.size();
+        return 900_000_000_000L + ("game".equals(NAME) ? 100_000_000_000L : 60_000_000_000L) * guns.size();
     }
 
     static void start() {
@@ -90,6 +91,10 @@ final class TraceScenario {
                     rounds.add(load.length > 1 ? Integer.parseInt(load[1]) : 0);
                 } else ClientSmoke.check(false, "сценарий: нет пушки " + id);
             }
+        }
+        if (NAME.equals("game")) {
+            GameScenario.start(guns);
+            return;
         }
         if (NAME.equals("draws")) {
             DrawScenario.start(guns);
@@ -191,6 +196,7 @@ final class TraceScenario {
     }
 
     static void frame() {
+        if (NAME.equals("game")) return; // it looks at the frames itself
         if (NAME.equals("draws")) {
             DrawScenario.frame();
             return;

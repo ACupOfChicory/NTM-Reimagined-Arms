@@ -12,6 +12,12 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   turn      degrees the arm turns in one frame                                                   limit --turn   33
   hook      degrees the way of the hand bends within 60 ms on screen, going faster than 0.06 a frame, in the first
             300 ms off its grip and the last 300 back to it: a dart aside and back                 limit --hook   60
+  jump      how far the hand goes in the one frame in which the gun's animation changes, over what it goes in the frames
+            beside it in as much time, on the gun or on screen, whichever is less: a hand that was where the old animation
+            had it and is where the new one has it. Not the right hand's into a shot, which has the finger on the trigger
+            at once: "into a shot", printed only                                                   limit --jump   0.2
+  twist     the same for the degrees the arm turns                                               limit --twist  30
+  swell     the same for its thickness, as a share of it                                         limit --swell  0.08
   shake     times the hand turns back on itself within ten frames, by more than --shake-size     limit --shake  2
   touch     from the arm to the point of the part it goes for, while it is on a part only        limit --touch  0.05
   off       frames of those in which that part is farther than --touch from the arm              limit 0
@@ -35,8 +41,12 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   at grip   'through' frames on the way off the grip or back to it, where the arm is still or already in that part as it
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
+The scenario game runs in real time, its frames are not alike: 'step', 'jerk', 'turn', 'hook' and 'shake' are not
+looked at there, and a hand's size is taken from the part's first frame, before the first key.
+
 --screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
-animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing except 'cut';
+animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing except 'cut' and the
+jumps ('jump', 'twist', 'swell');
 OWN_LIMITS go before the options. A gun drawn with no arm in a whole part has not been checked at all: it is named, and
 the exit is 2; not so for PAIRS. Exit 0: all within, 1: not, 2: bad input.
 """
@@ -48,11 +58,16 @@ import zipfile
 
 import numpy as np
 
-LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
+LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.2, 'twist': 30.0, 'swell': 0.08, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
           'grow': 1.15, 'shrink': 0.86, 'off': 0, 'through': 0, 'cut': 0}
 
 # the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
 HELD = {'idle', 'turn', 'ads', 'shot', 'burst', 'walk', 'run', 'sneak', 'jump', 'flick', 'adswalk', 'adsflick', 'runads'}
+
+# the measures that go by a frame of 10 ms: not for the scenario game, which runs in real time
+BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
+JUMPS = ('jump', 'twist', 'swell')
+SHOTS = {'CYCLE', 'CYCLE_EMPTY', 'CYCLE_DRY', 'ALT_CYCLE'}
 
 # a hand at rest on most guns, in shares of the screen's height: for one that is off the screen at rest
 REST = 0.142
@@ -145,32 +160,39 @@ def vector(text):
 
 def read_trace(path):
     """[{gun, part, hands: {right: [frame], left: [frame]}, parts: {time: [(name, own, pose)]}}]; a hand's frame:
-    {time, t, grip, m, crop, slim, branch, at, on, w}."""
-    segments, seg = [], None
+    {time, t, anim, body (the gun, if the trace has it), grip, m, crop, slim, branch, at, on, w}."""
+    segments, seg, body, real = [], None, None, False
     with open(path, encoding='utf-8') as f:
         for n, line in enumerate(f, 1):
+            if line.startswith('# trace'):
+                real = 'scenario=game' in line
             if line.startswith('#') or not line.strip():
                 continue
             cols = line.rstrip('\n').split('\t')
             if len(cols) < 6:
                 raise ValueError(f'{path}:{n}: not a trace line')
             kind = cols[5]
-            if kind not in ('segment', 'arm', 'arm_target', 'gun_part'):
+            if kind not in ('segment', 'arm', 'arm_target', 'gun_part', 'gun_frame'):
                 continue
             v = dict(c.partition('=')[::2] for c in cols[6:])
             if kind == 'segment':
-                seg = {'gun': v['gun'], 'part': v['part'], 'hands': {'right': [], 'left': []}, 'parts': {}}
+                seg = {'gun': v['gun'], 'part': v['part'], 'hands': {'right': [], 'left': []}, 'parts': {}, 'real': real}
+                body = None
                 segments.append(seg)
                 continue
             if seg is None:
                 continue
             time = round((float(cols[0]) + float(cols[1])) * 50, 2)
+            if kind == 'gun_frame':
+                body = time, matrix(v['body'])
+                continue
             if kind == 'gun_part':
                 seg['parts'].setdefault(time, []).append((v['part'], v['own'] == 'true', matrix(v['pose'])))
                 continue
             hand = seg['hands']['right' if v['right'] == 'true' else 'left']
             if kind == 'arm':
-                hand.append({'time': time, 't': float(v['t']), 'grip': vector(v['grip']), 'm': matrix(v['m']),
+                hand.append({'time': time, 't': float(v['t']), 'anim': v.get('anim', 'none'),
+                             'body': body[1] if body and body[0] == time else None, 'grip': vector(v['grip']), 'm': matrix(v['m']),
                              'crop': int(v['crop']), 'slim': v['slim'] == 'true', 'right': v['right'] == 'true',
                              'branch': v['branch'], 'at': None, 'on': '-', 'w': 0.0})
             elif hand and hand[-1]['time'] == time:
@@ -395,6 +417,46 @@ def hooks(frames, fov, aspect):
     return out
 
 
+def jumps(frames):
+    """[(way, degrees, share, ms, into a shot)] of the frames in which the animation or what the hand goes by changes."""
+    seen = {}
+
+    def known(i):
+        """The arm's end (not the point it holds by, which is another one on a path) and its turn, each in the eye's axes
+        and, if known, the gun's; its thickness."""
+        if i not in seen:
+            f = frames[i]
+            axis, half = arm_box(f)[1:]
+            at = (f['m'] @ (*((-1 if f['right'] else 1) * (5.5 if f['slim'] else 6) / 16, 12 / 16, 0), 1))
+            both = [(at[:3], axis)]
+            if f['body'] is not None:
+                gun = f['body'][:3, :3]
+                both.append(((np.linalg.inv(f['body']) @ at)[:3], axis @ (gun / np.linalg.norm(gun, axis=0))))
+            seen[i] = both, float(half[2])
+        return seen[i]
+
+    def between(i, j):
+        (a, thick), (b, now) = known(i), known(j)
+        return (frames[j]['time'] - frames[i]['time'], [float(np.linalg.norm(q - p)) for (p, _), (q, _) in zip(a, b)],
+                [float(np.degrees(np.arccos(np.clip((np.sum(p * q) - 1) / 2, -1, 1)))) for (_, p), (_, q) in zip(a, b)],
+                [abs(now / thick - 1)])
+
+    out = []
+    for k in range(1, len(frames)):
+        a, b = frames[k - 1], frames[k]
+        same = a['anim'] == b['anim'] and b['t'] >= a['t'] and a['branch'] == b['branch']
+        # a hand that was hidden comes back anew
+        if same or b['time'] - a['time'] > 100:
+            continue
+        here = between(k - 1, k)
+        beside = [between(i - 1, i) for i in (k - 1, k + 1)
+                  if 0 < i < len(frames) and 0 < frames[i]['time'] - frames[i - 1]['time'] <= 100]
+        most = [min(max(0.0, v - max((o[m][s] / o[0] * here[0] for o in beside if len(o[m]) > s), default=0.0))
+                    for s, v in enumerate(here[m])) for m in (1, 2, 3)]
+        out.append((*most, b['time'], b['right'] and b['anim'] in SHOTS))
+    return out
+
+
 def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
                rest=REST, size=None, cut_aspect=None):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
@@ -449,10 +511,12 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
         tris = [t for _, t in drawn_parts(meshes, parts.get(f['time'], []))] if meshes else []
         if cut_seen(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), fov, cut_aspect or aspect):
             cut.append(f['t'])
-    out = {}
+    out, moved = {}, jumps(frames)
+    out['into_shot'] = max((j[:4] for j in moved if j[4]), default=None)
     for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('hook', hooks(frames, fov, aspect)),
                          ('shake', shake), ('touch', touch),
-                         ('stretch', long)):
+                         ('stretch', long),
+                         *((n, [(j[i], j[3]) for j in moved if not j[4]]) for i, n in enumerate(JUMPS))):
         out[name] = (worst(values), sorted({t for v, t in values if v > limits[name]}))
     out['screen'] = (min(screen, default=(1.0, 0.0))[0], [t for v, t in screen if v < limits['screen']])
     out['grow'] = (max(ratio, default=(1.0, 0.0))[0], [t for v, t in ratio if v > limits['grow']])
@@ -497,10 +561,10 @@ def main():
     p.add_argument('--fov', type=float, default=70)
     p.add_argument('--aspect', type=float, default=16 / 9)
     p.add_argument('--cut-aspect', type=float, default=21 / 9)
-    for name in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink'):
+    for name in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
-    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink')}}
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink')}}
     try:
         meshes = {}
         for entry in a.mesh:
@@ -541,7 +605,11 @@ def main():
                 print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
                 return 2
             own_limits = {**limits, **OWN_LIMITS.get((s['gun'], s['part'], hand), {})}
-            held = s['part'] in HELD
+            held = s['part'] in HELD and not s['real']
+            if s['real']:
+                own_limits.update(dict.fromkeys(BY_FRAME, float('inf')))
+                key = s['gun'], hand
+                rest[key], own[key] = at_rest(frames[:1], a.fov, a.aspect, a.rest), size_at_rest(frames[:1], a.fov, a.aspect)
             if not held:
                 del own_limits['cut']
             r = check_hand(frames, s['parts'], mesh, own_limits, a.deep, a.shake_size, a.fov, a.aspect,
@@ -549,11 +617,13 @@ def main():
                            max(a.aspect, a.cut_aspect) if held else a.aspect)
             checked += 1
             over = {k: v[1] for k, v in r.items() if k in own_limits and v[1]}
-            line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in own_limits)
+            line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in own_limits and own_limits[k] != float('inf'))
             print(f'{s["gun"]} {s["part"]} {hand}: {line}')
             for k, times in over.items():
                 names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
                 print(f'    {k}{names}: {ranges(times, a.list)}')
+            if r['into_shot'] and r['into_shot'][0] > limits['jump']:
+                print('    into a shot: {:.3g} at {:g}'.format(r['into_shot'][0], r['into_shot'][3]))
             if r['in_part'] > 0:
                 print(f'    in part: {r["in_part"]:.3g}')
             cm = in_cm(frames, units[s['gun']], a.fov, a.aspect) if s['gun'] in units else []
@@ -566,8 +636,9 @@ def main():
             if r.get('at_grip'):
                 print(f'    at grip {",".join(r["at_grip_parts"])}: {ranges(r["at_grip"], a.list)}')
             if over and s['gun'] in ACCEPTED:
-                print('    accepted: not counted' + (' but for cut' if 'cut' in over else ''))
-                bad += 'cut' in over
+                count = [k for k in ('cut', *JUMPS) if k in over]
+                print('    accepted: not counted' + (' but for ' + ', '.join(count) if count else ''))
+                bad += bool(count)
             else:
                 bad += bool(over)
     print(f'{checked} hands checked, {bad} past a limit')

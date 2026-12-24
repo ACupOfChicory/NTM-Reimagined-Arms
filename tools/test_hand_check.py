@@ -333,6 +333,43 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual({'jerk'}, bad, r)
         self.assertEqual([210.0], r['jerk'][1])
 
+    def test_a_jump_where_the_animation_changes(self):
+        def cut(way, last='none', gun=None, part='reload', name='hbm:gun_t', real=False):
+            # the reload till 500 ms, then `last`; gun(t): where the gun is, if the trace tells
+            rows = []
+            for r in trace(way, part='Mag>-').splitlines():
+                if '\tarm\t' in r:
+                    c = r.split('\t')
+                    t = round((float(c[0]) + float(c[1])) * 50)
+                    if gun:
+                        m = np.eye(4)
+                        m[:3, 3] = gun(t)
+                        rows.append('\t'.join(c[:5]) + '\tgun_frame\tbody=' + ','.join(map(str, m.T.ravel())))
+                    if t >= 500:
+                        r = r.replace('anim=RELOAD', 'anim=' + last)
+                rows.append(r)
+            text = '\n'.join(rows).replace('part=reload', f'part={part}').replace('hbm:gun_t', name) + '\n'
+            return text.replace('scenario=arms', 'scenario=game') if real else text
+
+        def jump(t):
+            return (2 if t < 500 else 2.3, -0.3, 0)
+        bad, r, _ = self.check(cut(jump))
+        self.assertEqual({'jump'}, bad, r)
+        self.assertEqual([500.0], r['jump'][1])
+        # the same with no change of the animation is the step's and the jerk's matter; a steady way over it is no jump
+        self.assertNotIn('jump', self.check(trace(jump, part='Mag>-'))[0])
+        self.assertEqual(set(), self.check(cut(lambda t: (1 + 0.003 * t, -0.3, 0)))[0])
+        # a gun that goes at once and takes the hand along
+        self.assertNotIn('jump', self.check(cut(jump, gun=lambda t: jump(t)))[0])
+        # the finger on the trigger at once: told of, no failure; a gun accepted by eye is not let off a jump
+        for last, name, code in ('CYCLE', 'hbm:gun_t', 0), ('INSPECT', 'hbm:gun_t', 1), ('INSPECT', 'hbm:gun_g3', 1):
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name))], stdout=subprocess.PIPE, text=True)
+            self.assertEqual((code, code == 0), (run.returncode, 'into a shot: 0.3 at 500' in run.stdout), run.stdout)
+        # in real time a frame may be long: only the jump is looked at
+        for way, code in (jump, 1), (lambda t: (2 if t < 300 else 2.3, -0.3, 0), 0):
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True))], stdout=subprocess.PIPE, text=True)
+            self.assertEqual((code, False), (run.returncode, 'jerk' in run.stdout), run.stdout)
+
     def test_a_dart_aside_off_the_grip(self):
         def off_at(way, start):
             # on the grip till start, then on its path
