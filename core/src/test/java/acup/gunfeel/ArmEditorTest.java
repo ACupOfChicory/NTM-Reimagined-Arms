@@ -57,7 +57,7 @@ class ArmEditorTest {
             if (h == 1) tap(e, "moment.add");
             // over 0, or its minus is grey on every gun once none in the jar has it set
             tap(e, "set.armPathMinLength.plus");
-            if (h == 1) tap(e, "set.armRightPathAimed.toggle");
+            tap(e, h == 0 ? "set.armRightPathAimed.toggle" : "set.armLeftPathAimed.toggle");
             if (h == 1) tap(e, "set.armPathOwnSize.toggle");
             e.track = ArmEditor.Track.CARRY;
             tap(e, "carry.add");
@@ -154,6 +154,7 @@ class ArmEditorTest {
             checkShown(shown);
             assertTrue(seen.contains("set.armPathMinLength.minus"), "the setup steps armPathMinLength up");
             assertTrue(seen.contains("set.armRightPathAimed.reset"), "the setup switches armRightPathAimed");
+            assertTrue(seen.contains("set.armLeftPathAimed.reset"), "the setup switches armLeftPathAimed");
             assertTrue(seen.contains("set.armPathOwnSize.reset"), "the setup switches armPathOwnSize");
         }
     }
