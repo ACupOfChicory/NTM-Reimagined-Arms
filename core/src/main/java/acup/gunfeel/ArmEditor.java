@@ -1515,6 +1515,8 @@ final class ArmEditor {
                 })));
     }
 
+    private static final String[] PATH_AIMED = {"armRightPathAimed", "Путь правой в прицеле",
+            "Выключено: в прицеле правая рука остаётся на рукояти и не закрывает прицел, по пути она идёт только от бедра."};
     private static final String[] PATH_BLEND = {"armPathBlend", "Плавно к хвату", "Рядом с хватом рука на пути плавно переходит в обычный хват (толщина, поворот)."};
     private static final String[] KEEP_ANGLE = {"armCarryKeepAngle", "Рука как на хвате",
             "Рука, которая несёт, не меняет угол и длину, а только сдвигается (как бутылка в осмотре дробовика). Для обеих рук."};
@@ -1885,6 +1887,7 @@ final class ArmEditor {
                     out.add(new Row(null, kn.hint, kn.setting(), List.of("set." + kn.id + ".minus", "set." + kn.id + ".plus", "moment." + i + ".delete")));
                 }
                 out.add(knobRow(knobs.poll()));
+                out.add(switchRow(PATH_AIMED));
                 out.add(switchRow(PATH_BLEND));
             }
             case CARRY -> {
@@ -1976,6 +1979,7 @@ final class ArmEditor {
                                 pe.time = from != null ? from : ArmRig.number(y.ms());
                                 x.touched();
                             }))));
+                switchActions(out, PATH_AIMED, null);
                 switchActions(out, PATH_BLEND, null);
             }
             case CARRY -> {
