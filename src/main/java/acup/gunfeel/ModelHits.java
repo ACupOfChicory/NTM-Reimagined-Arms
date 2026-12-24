@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -162,6 +163,8 @@ public final class ModelHits {
     // Пропуск рендера не меняет модель сущности. Следим за корнем раз в игровой тик,
     // не запуская рендерер или анимацию, и удаляем только действительно несовместимые позы.
     public static synchronized void tick(Level level) {
+        if (level instanceof ServerLevel server) for (ServerPlayer p : server.players())
+            BASE.walked(p, p.getVehicle() instanceof LivingEntity mount && mount.shouldRiderSit() ? mount.yBodyRot : Float.NaN, p.attackAnim > 0);
         BASE.tick(level);
     }
 
