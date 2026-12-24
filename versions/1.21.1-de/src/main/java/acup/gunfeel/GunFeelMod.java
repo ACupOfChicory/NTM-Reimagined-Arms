@@ -48,6 +48,7 @@ public final class GunFeelMod {
         acup.gunfeel.gas.GasSetup.init(modBus, dist);
         // the hit marker and the damage indicator round the crosshair
         if (dist.isClient()) acup.gunfeel.hitmarker.client.HitMarkerClient.init(modBus);
+        if (dist.isClient()) NtmRenderFixes.register(modBus);
         // the 12 gauge electroshock shell
         if (Feature.SHOCK.on()) {
             acup.gunfeel.shock.ShockAmmo.register(modBus);

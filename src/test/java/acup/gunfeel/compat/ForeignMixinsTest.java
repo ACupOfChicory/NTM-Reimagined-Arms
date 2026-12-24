@@ -84,7 +84,8 @@ class ForeignMixinsTest {
     private static final Set<String> OTHERS = Set.of("MixinPunchyMovesEngine", "MixinFireSodiumLight", "MixinSodiumRebuilds", "MixinAlexRenderSetup",
             "MixinAlexPostEffects");
     // in 1.21.1's own configs only
-    private static final Set<String> ON_1211 = Set.of("MixinFireGpuLightSodium");
+    private static final Set<String> ON_1211 = Set.of("MixinFireGpuLightSodium", "MixinNtmCloudsIndirect", "MixinNtmCloudsInstancing",
+            "MixinNtmCloudsComposite");
 
     // by name: the mixins into other mods, and those mods' classes the mixins go by
     static final Map<String, ClassNode> mixins = new TreeMap<>();
