@@ -2,10 +2,13 @@ package acup.gunfeel.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm.util.EntityDamageUtil;
 
+import acup.gunfeel.BalanceFinal;
 import acup.gunfeel.BalanceGuns;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,6 +17,13 @@ import net.minecraft.world.entity.LivingEntity;
 // negation and piercing (NTM's hit lambdas pass the ammo's own; the projectile is the damage source's direct entity).
 @Mixin(value = EntityDamageUtil.class, remap = false)
 public abstract class MixinBalanceGunHit {
+    // a turret's hit (MixinBalanceTurretSource) is the scheme's on a player alone
+    @Inject(method = "attackEntityFromNT(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FZZDFF)Z", at = @At("HEAD"), require = 1)
+    private static void gunfeel$turret(LivingEntity living, DamageSource source, float amount, boolean ignoreIFrame, boolean allowSpecialCancel, double knockback, float neg, float pen,
+            CallbackInfoReturnable<Boolean> cir) {
+        BalanceFinal.hitOn(living, source);
+    }
+
     @ModifyVariable(method = "attackEntityFromNT(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FZZDFF)Z", at = @At("HEAD"), ordinal = 1, argsOnly = true, require = 1)
     private static float gunfeel$neg(float neg, LivingEntity living, DamageSource source) {
         float[] e = BalanceGuns.extra(source.getDirectEntity());

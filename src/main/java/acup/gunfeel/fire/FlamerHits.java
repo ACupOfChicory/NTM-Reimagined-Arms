@@ -57,9 +57,14 @@ public final class FlamerHits {
                 || b.config == XFactoryFlamer.flame_daybreaker_napalm || b.config == XFactoryFlamer.flame_daybreaker_balefire);
     }
 
-    /** A flamer pair's bullet: a hand flamer's stream or the Daybreaker's. */
+    /** The Fritz turret's flame: on a player its hit and burning are the scheme's (TurretRule), its puddle the hand flamer's. */
+    public static boolean fritz(Object e) {
+        return e instanceof EntityBulletBaseMK4 b && (b.config == XFactoryFlamer.flame_nograv || b.config == XFactoryFlamer.flame_nograv_bf);
+    }
+
+    /** A flamer pair's bullet: a hand flamer's stream, the Daybreaker's or the Fritz's. */
     public static boolean pairs(Object e) {
-        return stream(e) || daybreaker(e);
+        return stream(e) || daybreaker(e) || fritz(e);
     }
 
     // a bullet's way: where its stream starts, this tick's way the touches were tested on
@@ -136,7 +141,7 @@ public final class FlamerHits {
     /** NTM's lingering fire a stream's bullet let out (XFactoryFlamer.spawnFire): its pair's. */
     public static void puddle(Entity fire, EntityBulletBaseMK4 b) {
         if (!(fire instanceof EntityFireLingering) || !pairs(b)) return;
-        String pair = BalanceFinal.flamerPairOf(b);
+        String pair = BalanceFinal.puddlePairOf(b);
         if (pair != null) PUDDLES.put(fire, new Owner(pair, b.getOwner() == null ? -1 : b.getOwner().getId()));
     }
 

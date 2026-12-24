@@ -186,7 +186,7 @@ public final class FireLumps {
             double ox = face == Direction.UP ? (r.nextDouble() - 0.5) * 0.16 : 0, oz = face == Direction.UP ? (r.nextDouble() - 0.5) * 0.16 : 0;
             Lump l = lie(level, state(level), null, kind, at.x + ox + face.getStepX() * 0.03, at.y, at.z + oz + face.getStepZ() * 0.03,
                     hit.getBlockPos(), face);
-            if (l != null) l.fuelOf(acup.gunfeel.BalanceFinal.flamerPairOf(bullet), bullet.getOwner() != null ? bullet.getOwner().getId() : -1);
+            if (l != null) l.fuelOf(acup.gunfeel.BalanceFinal.puddlePairOf(bullet), bullet.getOwner() != null ? bullet.getOwner().getId() : -1);
         }
     }
 
@@ -210,7 +210,7 @@ public final class FireLumps {
         l.vz = v.z * 0.6;
         l.falling = true;
         l.owner = bullet.getOwner() != null ? bullet.getOwner().getId() : -1;
-        l.fuelOf(acup.gunfeel.BalanceFinal.flamerPairOf(bullet), l.owner);
+        l.fuelOf(acup.gunfeel.BalanceFinal.puddlePairOf(bullet), l.owner);
         st.lumps.put(l.id, l);
         if (ParticleStandHooks.ON) standShed++;
         event(st, l, FireLumpsPayload.BORN);

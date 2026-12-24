@@ -8,6 +8,7 @@ import com.hbm.blockentity.turret.BlockEntityTurretTauon;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import acup.gunfeel.BalanceFinal;
 import acup.gunfeel.BeamServer;
 import acup.gunfeel.BeamTurrets;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +25,7 @@ public abstract class MixinBeamTauon {
     private boolean gunfeel$shot(Entity target, ServerLevel level, DamageSource source, float damage, Operation<Boolean> original) {
         if (!BeamServer.on()) return original.call(target, level, source, damage);
         float left = BeamTurrets.hit((BlockEntityTurretBaseNT) (Object) this, target, damage);
+        if (left > 0F) BalanceFinal.turretBeamLeft(source, left / damage);
         return left > 0F && BeamTurrets.hurt(target, left, d -> original.call(target, level, source, d));
     }
     //?} else {
@@ -33,6 +35,7 @@ public abstract class MixinBeamTauon {
     private boolean gunfeel$shot(Entity target, DamageSource source, float damage, Operation<Boolean> original) {
         if (!BeamServer.on()) return original.call(target, source, damage);
         float left = BeamTurrets.hit((BlockEntityTurretBaseNT) (Object) this, target, damage);
+        if (left > 0F) BalanceFinal.turretBeamLeft(source, left / damage);
         return left > 0F && BeamTurrets.hurt(target, left, d -> original.call(target, source, d));
     }
     *///?}

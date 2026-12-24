@@ -10,6 +10,14 @@
 - Fixed: the burning a bot's or a mob's flamethrower leaves on someone in combat
   armour no longer meets that armour twice. It did about a fifth of the damage the
   same flamethrower's burning does in a player's hands.
+- NTM's turrets follow the balance when they shoot at a player. They are weaker
+  than before, most of all with cheap ammo against good armour: a turret takes
+  twice as long to kill as a gun with ammo of the same step. Better ammo and the
+  dearer turrets still get through. The beams of the Tauon and the Maxwell no
+  longer ignore armour, and the Fritz's flame now burns through heavy sets too,
+  slowly. Mobs take turret fire as before; the artillery, the HIMARS, Jeremy's
+  nuclear shell and the Maxwell's 5G upgrade are NTM's. With `balance = ntm` every
+  turret is NTM's.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat

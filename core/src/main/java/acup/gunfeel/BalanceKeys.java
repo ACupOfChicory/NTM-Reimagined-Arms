@@ -191,7 +191,7 @@ public final class BalanceKeys {
         // real TTK with its share of hits P, pause and reloads. NTM's damage, the set's threshold and resistance, formula C
         // and the gun table's mult, neg, pen, floor and under= are not in it. The part hit (head x1.75, limb x0.5), the damage
         // cap and the pools of DNS, FAU and euphemium come after, as before. Blasts, the pools' rounds, shields and melee are
-        // as before. A shot of no pair of the table (NTM's mobs and turrets with no gun) is NTM's own numbers. false: X908.
+        // as before. A shot of no pair of the table (NTM's mobs) is NTM's own numbers; turrets on players: TurretRule. false: X908.
         a.put("balance.final", "true");
 
         // d:seconds. The usual fight of equals 3.5 s (body, the role's range, P). Up a tier x0.77 to 1.25 s at +4 (the floor
