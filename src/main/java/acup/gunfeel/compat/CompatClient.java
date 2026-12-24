@@ -88,6 +88,7 @@ public final class CompatClient {
         if (off.isEmpty()) return Component.translatable("ntmgunfeel.compat.all_on");
         MutableComponent m = Component.translatable("ntmgunfeel.compat.off");
         for (Feature f : off.keySet()) m.append("\n• ").append(Component.translatable(f.langKey()));
+        if (off.keySet().stream().anyMatch(OwnItems::of)) m.append("\n").append(Component.translatable("ntmgunfeel.compat.items"));
         return m;
     }
 

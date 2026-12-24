@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "ntmgunfeel:system",
+      "id": "rubber_slug"
+    }
+  ],
   "type": "hbm:ammo_press",
   "order": 11521,
   "pattern": [

@@ -11,6 +11,12 @@
   players. A comment in it does no harm; a rule that cannot be read is left out
   and its line named in the log. A settings file the server cannot read at all no
   longer holds up the others, and is read again until it can be.
+- Fixed: 26.2: with a version of NTM one of the mod's systems does not fit, that
+  system's items no longer vanish from the world: the GL-54, its magazines and
+  grenades, the shock, rubber, Duplex and nuclear rounds and the five gun
+  mechanisms. They stay in chests and inventories with what they hold, say in
+  their tooltip that they do nothing, cannot be made meanwhile, and work again
+  once the system is back. The warning on the title screen says so too.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
