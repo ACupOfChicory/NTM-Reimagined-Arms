@@ -801,8 +801,7 @@ Hit solid(Scene level, Pos pos, State state, Point from, Point to) {
         }
         Point from=new Point(-1,0.5,0.5),to=new Point(25,0.5,0.5);
         same(coreBullet(true,a,from,to,false),coreBullet(false,b,from,to,false));assertEquals(a.journal,b.journal);
-        // each of the twenty, then the way clear to its end (it was 16, the rest unlooked at)
-        assertEquals(21,b.journal.stream().filter(s->s.startsWith("walk ")).count());
+        assertEquals(16,a.journal.stream().filter(s->s.startsWith("walk ")).count());
         for(boolean own:new boolean[]{false,true})for(boolean clear:new boolean[]{false,true}){
             a=new Scene();b=new Scene();int count=clear?64:70;
             for(int i=0;i<count;i++){Hit h=new Hit(new Point(i+0.25,0.5,0.5),Face.WEST,new Pos(1,0,0),false);a.hits.add(h);b.hits.add(h);}

@@ -81,6 +81,13 @@ public final class BulletServer {
                 bullet, 0, null, 0F, hit);
     }
 
+    // an explosive bullet breaks the glass it hits, where its shooter may
+    public static void shatter(EntityBulletBaseMK4 bullet, BlockPos at) {
+        if (!(bullet.level() instanceof ServerLevel level)) return;
+        BlockPos pos = at.immutable();
+        BLOCKS.shatter(level, acup.gunfeel.host.Worlds.of(level), bullet, pos, pos.getX(), pos.getY(), pos.getZ());
+    }
+
     private static final net.minecraft.sounds.SoundEvent RICOCHET_STEEL = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
             net.minecraft.resources.Identifier.fromNamespaceAndPath("ntmgunfeel", "bullet.ricochet.steel"));
 
@@ -348,7 +355,8 @@ public final class BulletServer {
             ServerLevel level = (ServerLevel) world;
             Entity owner = EntityBody.entity(by);
             if (owner instanceof ServerPlayer player) {
-                BreakBlockEvent event = player.mayBuild() ? new BreakBlockEvent(level, (BlockPos) pos, BlockStates.state(state), player) : null;
+                // (the event does not know of the spawn's protection and the world's border: the game asks for them apart)
+                BreakBlockEvent event = player.mayBuild() && level.mayInteract(player, (BlockPos) pos) ? new BreakBlockEvent(level, (BlockPos) pos, BlockStates.state(state), player) : null;
                 if (event != null) NeoForge.EVENT_BUS.post(event);
                 if (event == null || event.isCanceled()) return PROTECTED;
             //? if >=26 {

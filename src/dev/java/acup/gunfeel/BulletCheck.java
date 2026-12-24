@@ -409,6 +409,7 @@ public final class BulletCheck {
         richterBulletSpeed();
         ricochets();
         panes();
+        shatters(server);
         blastSight(server);
         worldNumbers(server);
         selectorsAsBefore();
@@ -659,6 +660,63 @@ public final class BulletCheck {
             level.setBlock(at.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             level.setBlock(behind.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    // ---- an explosive round and the blocks that break under it by no rule (glass; a beacon is one of them): only where
+    // its shooter may break blocks
+    private static void shatters(MinecraftServer server) {
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        var mob = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        boolean[] veto = {false};
+        java.util.function.Consumer<net.neoforged.neoforge.event.level.block.BreakBlockEvent> claim = e -> {
+            if (veto[0]) e.setCanceled(true);
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.block.BreakBlockEvent.class, claim);
+        var border = level.getWorldBorder();
+        var griefing = net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING;
+        var rules = level.getGameRules();
+        double size = border.getSize();
+        boolean griefs = rules.get(griefing), builds = player.getAbilities().mayBuild;
+        try {
+            for (String block : new String[] {"minecraft:glass", "minecraft:beacon"}) {
+                player.getAbilities().mayBuild = true;
+                check("shatter: " + block + " under a player's explosive round", "minecraft:air", shatter(player, block));
+                player.getAbilities().mayBuild = false;
+                check("shatter: " + block + ", a player in adventure mode", block, shatter(player, block));
+                player.getAbilities().mayBuild = true;
+                veto[0] = true;
+                check("shatter: " + block + " on someone's claim", block, shatter(player, block));
+                veto[0] = false;
+                border.setSize(1); // as the spawn's protection, the border is asked for by mayInteract alone
+                check("shatter: " + block + " where the game lets no player touch blocks", block, shatter(player, block));
+                border.setSize(size);
+                rules.set(griefing, true, server);
+                check("shatter: " + block + " under a mob's explosive round", "minecraft:air", shatter(mob, block));
+                rules.set(griefing, false, server);
+                check("shatter: " + block + ", a mob with mobGriefing off", block, shatter(mob, block));
+            }
+        } finally {
+            player.getAbilities().mayBuild = builds;
+            border.setSize(size);
+            rules.set(griefing, griefs, server);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(claim);
+        }
+    }
+
+    // the block on a lane after one explosive round of `by`
+    private static String shatter(net.minecraft.world.entity.LivingEntity by, String block) {
+        BlockPos at = ownLane(8);
+        level.setBlock(at, state(block), Block.UPDATE_CLIENTS);
+        BulletConfig shell = com.hbm.items.weapon.sedna.factory.XFactory12ga.g12_explosive;
+        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, shell, 1F, 0F, 0F, 0F);
+        b.setThrower(by);
+        b.setPos(at.getX() + .5, at.getY() + .5, at.getZ() - 1.5);
+        b.setThrowableHeading(0, 0, 1, 1F, 0F);
+        for (int i = 0; i < 10 && !b.isRemoved(); i++) b.tick();
+        b.discard();
+        String left = after(at);
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        return left;
     }
 
     // ---- what a blast by parts sees (BlastSight, core, on the world's ray and shapes: WorldView's clip and boxes)

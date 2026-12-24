@@ -189,7 +189,8 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
 
     // a bullet that blows up where it hits (explosive buckshot) breaks the glass it hits, as a plain bullet does (NTM
     // breaks blocks that sound like glass and glowstone), and blows up there: an impact fuze goes off on the glass. Not
-    // a flamethrower's stream (StickyFuel.stream): a flame, it lays its fire on the glass
+    // a flamethrower's stream (StickyFuel.stream): a flame, it lays its fire on the glass. Where its shooter may not
+    // break blocks the glass stays
     @Inject(method = "onImpact", at = @At("HEAD"))
     private void gunfeel$shatter(net.minecraft.world.phys.HitResult mop, CallbackInfo ci) {
         EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
@@ -198,7 +199,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         net.minecraft.world.level.block.state.BlockState state = self.level().getBlockState(hit.getBlockPos());
         if (state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT
                 || state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE))
-            self.level().destroyBlock(hit.getBlockPos(), false);
+            acup.gunfeel.BulletServer.shatter(self, hit.getBlockPos());
     }
 
     // bullet rules (ntm-gunfeel-bullets.txt): a plain bullet breaks the block it hits when a "break" rule says so, then

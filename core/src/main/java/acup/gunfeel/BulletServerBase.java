@@ -94,14 +94,7 @@ public final class BulletServerBase {
             worn(bullet, pos, state, "unbreakable");
             return false;
         }
-        int permission = blocks.mayBreak(level, bullet.owner(), pos, state);
-        if (permission == BulletBlocks.PROTECTED) {
-            worn(bullet, pos, state, "protected");
-            return false;
-        } else if (permission == BulletBlocks.NO_MOB_GRIEFING) {
-            worn(bullet, pos, state, "no_mob_griefing");
-            return false;
-        }
+        if (!mayBreak(level, bullet, pos, state)) return false;
         if (rule.tooWeak(damage)) {
             worn(bullet, pos, state, "too_weak", "min", rule.min());
             return false;
@@ -119,6 +112,28 @@ public final class BulletServerBase {
             int with = blocks.parseState(level, rule.replace());
             if (with != -1) edit.set(level, pos, with, 3);
         }
+        return true;
+    }
+
+    private boolean mayBreak(Object level, Shooter bullet, Object pos, int state) {
+        int permission = blocks.mayBreak(level, bullet.owner(), pos, state);
+        if (permission == BulletBlocks.PROTECTED) {
+            worn(bullet, pos, state, "protected");
+            return false;
+        } else if (permission == BulletBlocks.NO_MOB_GRIEFING) {
+            worn(bullet, pos, state, "no_mob_griefing");
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Glass and the like (a beacon, a sea lantern) under an explosive bullet, which breaks it by no rule: where its
+     * shooter may break blocks, as a rule's block is.
+     */
+    public boolean shatter(Object level, WorldView world, Object bullet, Object pos, int x, int y, int z) {
+        if (!mayBreak(level, blocks.shooter(bullet), pos, world.state(x, y, z))) return false;
+        edit.destroy(level, pos, false, null);
         return true;
     }
 

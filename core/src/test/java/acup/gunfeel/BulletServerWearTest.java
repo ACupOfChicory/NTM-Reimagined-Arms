@@ -334,4 +334,18 @@ class BulletServerWearTest {
             }
         } finally { TestLog.server = saved; }
     }
+
+    @Test void anExplosiveBulletsGlassStaysWhereItsShooterMayNotBreakIt() {
+        for (int permission : new int[] {acup.gunfeel.host.BulletBlocks.ALLOW, acup.gunfeel.host.BulletBlocks.PROTECTED, acup.gunfeel.host.BulletBlocks.NO_MOB_GRIEFING}) {
+            BulletBlockFake f = new BulletBlockFake();
+            f.permission = permission;
+            boolean allowed = permission == acup.gunfeel.host.BulletBlocks.ALLOW;
+            assertEquals(allowed, new BulletServerBase(f, f).shatter(LEVEL, f.view, BULLET, POS, POS.x(), POS.y(), POS.z()));
+            assertEquals(allowed ? 0 : 1, f.state, "the block");
+            assertEquals(allowed ? 1 : 0, f.calls.stream().filter(c -> c.get(0).equals("destroy")).count());
+            // no rule is asked: the glass breaks at once, and drops nothing
+            assertTrue(f.calls.stream().noneMatch(c -> c.get(0).equals("rule")));
+            if (allowed) assertEquals(java.util.Arrays.asList("destroy", POS, false, null), f.calls.getLast());
+        }
+    }
 }

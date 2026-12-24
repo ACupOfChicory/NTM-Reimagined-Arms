@@ -18,6 +18,9 @@
   glass and bars stop them too; lasers go through its glass.
 - Fixed: a beam or a bullet that flew through 16 grates, bars or other see-through
   blocks in a row went through every wall behind them.
+- Fixed: explosive rounds no longer break glass, beacons and sea lanterns where
+  their shooter may not break blocks: in adventure mode, on a claim, in the
+  spawn's protected area; nor do those of mobs and turrets with mobGriefing off.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
