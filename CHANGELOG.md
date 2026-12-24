@@ -4,6 +4,15 @@
 
 - The arm on the MK108, the light revolver and the flamethrower has the length of
   any other arm again. It was drawn out, most of all on the MK108.
+- The arms are no longer drawn out by a tenth to reach a far part of the gun on the
+  .22 Submachine Gun, the Anti-Materiel Rifle, the Auto Shotgun, the Shredder, the
+  Congo Lake, the Assault Rifle, the Zebra Rifle, the Lever Action Rifle, Lincoln's
+  Repeater, the Liberator, the SPAS-12, the Fat Man, the Grease Gun, the Little
+  Macintosh, the Protège, the Powered Drill, the Pepperbox, An Old Classic, the
+  Sacred Dragon, the Lever Action Shotgun, Broken, the Target Pistol, the Quad
+  Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
+- The Panzerschreck's left hand slides back along the tube as it tips down, and no
+  longer shrinks to half its size on the way.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs

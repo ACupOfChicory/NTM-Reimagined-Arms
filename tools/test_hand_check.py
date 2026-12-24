@@ -206,6 +206,18 @@ class HandCheckTest(unittest.TestCase):
             value, times = grow(grown(in_view, by), rest)
             self.assertAlmostEqual(by, value, 3)
             self.assertEqual(over, bool(times))
+        # smaller than at rest: by the rule for its size on screen, though it comes nearer and is as big there
+        for by, over in (1, False), (0.87, False), (0.68, True):
+            r = h.check_hand(grown(in_view, by), {}, None, h.LIMITS, size=rest)
+            self.assertAlmostEqual(by, r['shrink'][0], 3)
+            self.assertEqual(over, bool(r['shrink'][1]))
+        on_screen = h.at_rest(grown(in_view, 1)[:1], 70, 16 / 9, h.REST)
+        near = h.check_hand(grown(lambda t: (0.5, 0, 3 if t < 500 else 1.8), 0.68), {}, None, h.LIMITS, rest=on_screen, size=rest)
+        self.assertEqual([], near['screen'][1])
+        self.assertTrue(near['shrink'][1])
+        # unseen at rest or out of view: nothing to shrink from
+        self.assertEqual((1.0, []), h.check_hand(grown(in_view, 0.5), {}, None, h.LIMITS)['shrink'])
+        self.assertEqual((1.0, []), h.check_hand(grown(below, 0.5), {}, None, h.LIMITS, size=rest)['shrink'])
         # nearer the eye is not bigger
         self.assertAlmostEqual(1, grow(grown(lambda t: (0.3, 0, 1), 1), rest)[0], 3)
         # unseen at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
