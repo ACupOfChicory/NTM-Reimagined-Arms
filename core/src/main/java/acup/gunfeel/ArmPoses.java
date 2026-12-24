@@ -45,6 +45,14 @@ final class ArmPoses {
     static String branch = "", branchNote = "";
     // where a path's contact holds each hand (the drawn arm's grip point moves there)
     static final Vector3f[] pathContact = {new Vector3f(), new Vector3f()};
+    // the last hand()'s place on its path: how far it is off the grip and the point it goes for, in camera space
+    static float pathWeight;
+    static final Vector3f pathTarget = new Vector3f();
+
+    // the trace: what the arm just drawn goes for on its path (nothing for an arm off one), after its "arm" line
+    static void trace(int hand) {
+        if (branch.startsWith("path")) TestLog.c(-1, "arm_target", "right", hand == 0, "part", ArmTimeline.pathParts(hand), "w", pathWeight, "at", pathTarget);
+    }
 
     // the frame, from begin()
     private static Matrix4f camera, fromAligned, cameraInv, bodyInCamera, aimedInCamera, restBody;
@@ -175,6 +183,8 @@ final class ArmPoses {
             Vector3f at = new Vector3f(onPath[1], onPath[2], onPath[3]);
             Vector3f side = new Vector3f(onPath[4], onPath[5], onPath[6]);
             float w = onPath[0];
+            pathWeight = w;
+            pathTarget.set(at);
             Vector3f p = new Vector3f(g).lerp(at, w);
             Vector3f off = new Vector3f(down).lerp(side, w);
             if (off.lengthSquared() < 1e-6F) off.set(side);

@@ -47,6 +47,13 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
     final Matrix4f[] FRAME_POSE = new Matrix4f[MAX_PARTS];
     int frameParts;
     M frameModel;
+    // the parts of the other models drawn after it (the Stinger's rocket is the Panzerschreck's): a hand's path may go
+    // to them, nothing else reads them
+    static final int MAX_OTHERS = 16;
+    final int[] OTHER_PART = new int[MAX_OTHERS];
+    final Object[] OTHER_MODEL = new Object[MAX_OTHERS];
+    final Matrix4f[] OTHER_POSE = new Matrix4f[MAX_OTHERS];
+    int otherParts;
 
     public I item;
     public G geometry;
@@ -91,6 +98,7 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
         haveCamera = false;
         frameModel = null;
         frameParts = 0;
+        otherParts = 0;
         java.util.Arrays.fill(HAVE_FOLLOW, false);
         java.util.Arrays.fill(FOLLOW_ID, -1);
         capturing = true;
@@ -126,7 +134,15 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
             FOLLOW_ID[2] = partByName(model, ArmTimeline.carry(0).part());
             FOLLOW_ID[3] = partByName(model, ArmTimeline.carry(1).part());
         }
-        if (model != frameModel) return;
+        if (model != frameModel) {
+            if (otherParts < MAX_OTHERS && part >= 0) {
+                if (OTHER_POSE[otherParts] == null) OTHER_POSE[otherParts] = new Matrix4f();
+                OTHER_POSE[otherParts].set(pose);
+                OTHER_MODEL[otherParts] = model;
+                OTHER_PART[otherParts++] = part;
+            }
+            return;
+        }
         if (frameParts < MAX_PARTS) {
             if (FRAME_POSE[frameParts] == null) FRAME_POSE[frameParts] = new Matrix4f();
             FRAME_POSE[frameParts].set(pose);
@@ -326,6 +342,7 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
         if (frameModel == null) return List.of();
         var names = new ArrayList<String>();
         for (int i = 0; i < groups(frameModel); i++) names.add(groupName(frameModel, i));
+        for (int k = 0; k < otherParts; k++) if (!names.contains(otherName(k))) names.add(otherName(k));
         return names;
     }
 
@@ -334,16 +351,47 @@ public abstract class ArmsFrame<I, M, G extends GunGeometryBase> {
         return frameModel == null || partPose(name, nth) != null;
     }
 
-    // the part's pose this frame (in the gun's aligned frame), or null when it was not drawn
+    @SuppressWarnings("unchecked")
+    private String otherName(int k) {
+        return groupName((M) OTHER_MODEL[k], OTHER_PART[k]);
+    }
+
+    // The part's pose this frame, or null when it was not drawn: in the gun's aligned frame, a part of another model in
+    // that model's own axes (how it is turned against the gun's model is not known). A part of a body drawn as one
+    // whole is where the whole is.
     public final Matrix4f partPose(String name, int nth) {
         int id = partByName(frameModel, name);
-        if (id < 0) return null;
+        if (id < 0) {
+            Matrix4f other = null;
+            for (int k = 0, n = 0; k < otherParts; k++) {
+                if (name == null || name.isEmpty() || !otherName(k).equalsIgnoreCase(name)) continue;
+                if (nth < 0 || n == nth) other = OTHER_POSE[k];
+                if (n++ == nth) break;
+            }
+            return other == null ? null : new Matrix4f(other);
+        }
         int found = -1, n = 0;
         for (int k = 0; k < frameParts; k++) {
             if (FRAME_PART[k] != id) continue;
             if (nth < 0 || n == nth) found = k;
             if (n++ == nth) break;
         }
+        if (n == 0) for (int k = 0; k < frameParts && found < 0; k++) if (FRAME_PART[k] < 0) found = k;
         return found < 0 ? null : new Matrix4f(FRAME_POSE[found]).mul(FROM_ALIGNED);
+    }
+
+    // -Dntmgunfeel.traceParts, with a trace: where the gun and each of its parts are drawn this frame, in camera space
+    // (tools/hand_check.py looks for an arm going through the gun with it). The parts in their model's own axes.
+    static final boolean TRACE_PARTS = Boolean.getBoolean("ntmgunfeel.traceParts");
+
+    public final void trace() {
+        if (!TRACE_PARTS || !haveCamera || frameModel == null) return;
+        Matrix4f toCamera = new Matrix4f(CAMERA).invert();
+        TestLog.c(-1, "gun_frame", "aimed", new Matrix4f(toCamera).mul(AIMED), "body", new Matrix4f(toCamera).mul(BODY), "from", FROM_ALIGNED);
+        for (int k = 0; k < frameParts; k++) {
+            TestLog.c(-1, "gun_part", "part", FRAME_PART[k] < 0 ? "*" : groupName(frameModel, FRAME_PART[k]), "own", true,
+                    "pose", new Matrix4f(toCamera).mul(FRAME_POSE[k]));
+        }
+        for (int k = 0; k < otherParts; k++) TestLog.c(-1, "gun_part", "part", otherName(k), "own", false, "pose", new Matrix4f(toCamera).mul(OTHER_POSE[k]));
     }
 }

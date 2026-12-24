@@ -230,6 +230,7 @@ public final class Arms {
         Item held = F.item;
         if (!ArmPoses.begin(F.CAMERA, F.AIMED, F.BODY, F.FOLLOW, F.HAVE_FOLLOW, F.FROM_ALIGNED, gr, geometry, geometry.toAligned,
                 h -> F.profiles(held)[h], Arms::partPose, grip, slim, aimWeight, atRest, pistolHoldFrame, debugArms)) return;
+        if (TestLog.frames()) F.trace();
         ArmRest[] rests = ARM_REST.computeIfAbsent(geometry, k -> new ArmRest[] {new ArmRest(), new ArmRest()});
         for (int i = 0; i < 2; i++) {
             boolean right = i == 0;
@@ -299,6 +300,7 @@ public final class Arms {
                     "t", playing == null ? -1L : com.hbm.util.GameTime.now() - playing.startMillis, "crop", crop, "slim", slim,
                     "branch", branchName(), "contact", new Vector3f(ArmPoses.pathContact[hand]),
                     "grip", inCamera.transformPosition(grip), "wrist", wrist, "elbow", elbow, "m", inCamera);
+            ArmPoses.trace(hand);
         }
         if (debugArms) {
             GunAnimation type = HbmAnimations.getGunAnimation(0);

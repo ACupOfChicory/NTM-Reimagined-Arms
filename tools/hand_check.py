@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Check the hands' movement in a trace of the arms scenario (-Ptrace -PtraceParts -Pscenario=arms), frame by frame.
+
+    python3 -I tools/hand_check.py TRACE.tsv --assets <NTM jar or its unpacked folder> --mesh hbm:gun_uzi=uzi ...
+                                   [--part reload --part inspect] [--list 8]
+
+--mesh gun=body[+second]: the gun's model (assets/hbm/models/weapons/<name>.hbm_mesh) and the second one it is drawn
+with, if any; without it a gun gets the measures of movement only. Per gun, part of the scenario and hand:
+
+  step      how far the hand goes in one frame (camera space; a speed)                          limit --step   0.72
+  jerk      how much that changes from one frame to the next (a jump, a hard stop)               limit --jerk   0.33
+  turn      degrees the arm turns in one frame                                                   limit --turn   32
+  shake     times the hand turns back on itself within ten frames, by more than --shake-size     limit --shake  2
+  touch     from the arm to the point of the part it goes for, while it is on a part only        limit --touch  0.05
+  off       frames of those in which that part is farther than --touch from the arm              limit 0
+  through   frames with a part of the gun, other than those the hand goes between, deeper than
+            --deep 0.05 in the arm; only on a path, as an arm at its grip sits in the gun         limit 0
+
+A limit passed is marked with "!", its frames listed as <ms of the animation>. Exit 0: all within, 1: not, 2: bad input.
+"""
+import argparse
+import os
+import struct
+import sys
+import zipfile
+
+import numpy as np
+
+LIMITS = {'step': 0.72, 'jerk': 0.33, 'turn': 32.0, 'shake': 2, 'touch': 0.05, 'off': 0, 'through': 0}
+
+
+# ---------------------------------------------------------------- the models
+
+def read_mesh(b):
+    """An .hbm_mesh as {part: triangles (n, 3, 3)}."""
+    at = 8
+
+    def table(width):
+        nonlocal at
+        n = struct.unpack_from('>I', b, at)[0]
+        v = np.frombuffer(b, '>f4', n * width, at + 4).reshape(n, width)
+        at += 4 + 4 * n * width
+        return v.astype(float)
+
+    def delta():
+        nonlocal at
+        v = shift = 0
+        while True:
+            c = b[at]
+            at += 1
+            v |= (c & 127) << shift
+            shift += 7
+            if not c & 128:
+                return (v >> 1) ^ -(v & 1)
+
+    points = table(3)
+    table(2)
+    table(3)
+    groups, out = struct.unpack_from('>I', b, at)[0], {}
+    at += 4
+    for _ in range(groups):
+        n = struct.unpack_from('>I', b, at)[0]
+        name = b[at + 4:at + 4 + n].decode()
+        at += 4 + n + 24
+        faces = struct.unpack_from('>I', b, at)[0]
+        at += 4
+        p, tris = 0, []
+        for _ in range(faces):
+            corners = b[at]
+            at += 1
+            delta()
+            face = []
+            for _ in range(corners):
+                p += delta()
+                delta()
+                delta()
+                face.append(p)
+            tris += [(face[0], face[k], face[k + 1]) for k in range(1, corners - 1)]
+        out[name] = points[np.array(tris, int).reshape(-1, 3)]
+    if at != len(b):
+        raise ValueError('not an .hbm_mesh this script reads')
+    return out
+
+
+def load_mesh(assets, name):
+    path = f'assets/hbm/models/weapons/{name}.hbm_mesh'
+    if os.path.isdir(assets):
+        with open(os.path.join(assets, path), 'rb') as f:
+            return read_mesh(f.read())
+    with zipfile.ZipFile(assets) as z:
+        return read_mesh(z.read(path))
+
+
+# ---------------------------------------------------------------- the trace
+
+def matrix(text):
+    return np.array(text.split(','), float).reshape(4, 4).T
+
+
+def vector(text):
+    return np.array(text.split(','), float)
+
+
+def read_trace(path):
+    """[{gun, part, hands: {right: [frame], left: [frame]}, parts: {time: [(name, own, pose)]}}]; a hand's frame:
+    {time, t, grip, m, crop, slim, branch, at, on, w}."""
+    segments, seg = [], None
+    with open(path, encoding='utf-8') as f:
+        for n, line in enumerate(f, 1):
+            if line.startswith('#') or not line.strip():
+                continue
+            cols = line.rstrip('\n').split('\t')
+            if len(cols) < 6:
+                raise ValueError(f'{path}:{n}: not a trace line')
+            kind = cols[5]
+            if kind not in ('segment', 'arm', 'arm_target', 'gun_part'):
+                continue
+            v = dict(c.partition('=')[::2] for c in cols[6:])
+            if kind == 'segment':
+                seg = {'gun': v['gun'], 'part': v['part'], 'hands': {'right': [], 'left': []}, 'parts': {}}
+                segments.append(seg)
+                continue
+            if seg is None:
+                continue
+            time = round((float(cols[0]) + float(cols[1])) * 50, 2)
+            if kind == 'gun_part':
+                seg['parts'].setdefault(time, []).append((v['part'], v['own'] == 'true', matrix(v['pose'])))
+                continue
+            hand = seg['hands']['right' if v['right'] == 'true' else 'left']
+            if kind == 'arm':
+                hand.append({'time': time, 't': float(v['t']), 'grip': vector(v['grip']), 'm': matrix(v['m']),
+                             'crop': int(v['crop']), 'slim': v['slim'] == 'true', 'right': v['right'] == 'true',
+                             'branch': v['branch'], 'at': None, 'on': '-', 'w': 0.0})
+            elif hand and hand[-1]['time'] == time:
+                hand[-1].update(at=vector(v['at']), on=v['part'], w=float(v['w']))
+    if not segments:
+        raise ValueError(f'{path}: no parts of a scenario in it')
+    return segments
+
+
+# ---------------------------------------------------------------- the arm against the gun
+
+def arm_box(f):
+    """The drawn arm as a box in camera space: its middle, its three directions (rows, unit), half its size."""
+    m = f['m']
+    half = np.array([1.5 if f['slim'] else 2, f['crop'] / 2, 2]) / 16
+    middle = np.array([(-1 if f['right'] else 1) * (5.5 if f['slim'] else 6), 12 - f['crop'] / 2, 0]) / 16
+    axes = m[:3, :3].T
+    size = np.linalg.norm(axes, axis=1)
+    return m[:3, :3] @ middle + m[:3, 3], axes / size[:, None], half * size
+
+
+def to_box(points, box):
+    middle, axes, _ = box
+    return (points - middle) @ axes.T
+
+
+def distance(point, box):
+    out = np.abs(to_box(point, box)) - box[2]
+    return float(np.linalg.norm(np.maximum(out, 0)))
+
+
+def touches(tris, half):
+    """Is any triangle (n, 3, 3), in the box's own axes, in the box of half size `half` (separating axes)."""
+    if np.any(half <= 0):
+        return False
+    near = np.all((tris.min(axis=1) <= half) & (tris.max(axis=1) >= -half), axis=1)
+    tris = tris[near]
+    if not len(tris):
+        return False
+    edges = np.roll(tris, -1, axis=1) - tris
+    normal = np.cross(edges[:, 0], edges[:, 1])
+    apart = np.abs(np.einsum('ij,ij->i', normal, tris[:, 0])) > np.abs(normal) @ half
+    for k in range(3):
+        for i in range(3):
+            axis = np.cross(np.eye(3)[i], edges[:, k])
+            along = np.einsum('ij,ikj->ik', axis, tris)
+            reach = np.abs(axis) @ half
+            apart |= (along.min(axis=1) > reach) | (along.max(axis=1) < -reach)
+    return bool(np.any(~apart))
+
+
+def drawn_parts(meshes, parts):
+    """The parts drawn in a frame: [(name, triangles in camera space)]."""
+    for name, own, pose in parts:
+        for mesh in meshes[:1] if own else meshes[1:]:
+            for group, tris in mesh.items():
+                if name in ('*', group):
+                    yield group, tris @ pose[:3, :3].T + pose[:3, 3]
+
+
+# ---------------------------------------------------------------- the measures
+
+def worst(values):
+    return max(values, key=lambda v: v[0], default=(0.0, 0.0))[0]
+
+
+def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004):
+    """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
+    gaps = [b['time'] - a['time'] for a, b in zip(frames, frames[1:])]
+    frame = min(gaps, default=0)
+    step, jerk, turn, back = [], [], [], []
+    for k in range(1, len(frames)):
+        a, b = frames[k - 1], frames[k]
+        # not over the frames a hidden hand is away
+        if gaps[k - 1] > frame * 1.5:
+            continue
+        v = b['grip'] - a['grip']
+        step.append((float(np.linalg.norm(v)), b['t']))
+        ra, rb = arm_box(a)[1], arm_box(b)[1]
+        turn.append((float(np.degrees(np.arccos(np.clip((np.sum(ra * rb) - 1) / 2, -1, 1)))), b['t']))
+        if k > 1 and gaps[k - 2] <= frame * 1.5:
+            u = a['grip'] - frames[k - 2]['grip']
+            jerk.append((float(np.linalg.norm(v - u)), b['t']))
+            if np.dot(u, v) < 0 and min(np.linalg.norm(u), np.linalg.norm(v)) > shake_size:
+                back.append((b['time'], b['t']))
+    shake = [(sum(1 for other, _ in back if 0 <= time - other < 10 * frame), t) for time, t in back]
+    touch, off, through = [], [], []
+    for f in frames:
+        if f['at'] is None:
+            continue
+        box, between = arm_box(f), set(f['on'].split('>'))
+        held = f['w'] > 0.999 and len(between) == 1 and '-' not in between
+        if held:
+            touch.append((distance(f['at'], box), f['t']))
+        if not meshes or f['w'] < 0.5:
+            continue
+        reached = False
+        for name, tris in drawn_parts(meshes, parts.get(f['time'], [])):
+            local = to_box(tris, box)
+            if name in between:
+                reached |= held and touches(local, box[2] + limits['touch'])
+            elif touches(local, box[2] - deep):
+                through.append((name, f['t']))
+        if held and not reached:
+            off.append(f['t'])
+    out = {}
+    for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('shake', shake), ('touch', touch)):
+        out[name] = (worst(values), [t for v, t in values if v > limits[name]])
+    if meshes:
+        out['off'] = (len(off), off)
+        out['through'] = (len({t for _, t in through}), sorted({t for _, t in through}))
+        out['through_parts'] = sorted({name for name, _ in through})
+    return out
+
+
+def ranges(times, most):
+    """10,20,30,90 -> "10-30 90"."""
+    runs = []
+    for t in sorted(times):
+        if runs and t - runs[-1][1] <= 25:
+            runs[-1][1] = t
+        else:
+            runs.append([t, t])
+    text = [f'{a:g}' if a == b else f'{a:g}-{b:g}' for a, b in runs]
+    return ' '.join(text[:most]) + (f' +{len(text) - most}' if len(text) > most else '')
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('trace')
+    p.add_argument('--assets')
+    p.add_argument('--mesh', action='append', default=[])
+    p.add_argument('--part', action='append')
+    p.add_argument('--list', type=int, default=8)
+    p.add_argument('--deep', type=float, default=0.05)
+    p.add_argument('--shake-size', type=float, default=0.004)
+    for name in ('step', 'jerk', 'turn', 'shake', 'touch'):
+        p.add_argument('--' + name, type=float, default=LIMITS[name])
+    a = p.parse_args()
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'shake', 'touch')}}
+    try:
+        meshes = {}
+        for entry in a.mesh:
+            gun, _, names = entry.partition('=')
+            meshes[gun] = [load_mesh(a.assets, n) for n in names.split('+')]
+        segments = read_trace(a.trace)
+    except (OSError, ValueError, KeyError, TypeError, struct.error) as e:
+        print(f'hand_check: {e!r}', file=sys.stderr)
+        return 2
+    bad = checked = 0
+    for s in segments:
+        if a.part and s['part'] not in a.part:
+            continue
+        for hand, frames in s['hands'].items():
+            if not frames:
+                continue
+            mesh = meshes.get(s['gun'])
+            if mesh and not s['parts']:
+                print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
+                return 2
+            r = check_hand(frames, s['parts'], mesh, limits, a.deep, a.shake_size)
+            checked += 1
+            over = {k: v[1] for k, v in r.items() if k in limits and v[1]}
+            line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in limits)
+            print(f'{s["gun"]} {s["part"]} {hand}: {line}')
+            for k, times in over.items():
+                names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
+                print(f'    {k}{names}: {ranges(times, a.list)}')
+            bad += bool(over)
+    print(f'{checked} hands checked, {bad} past a limit')
+    return 1 if bad else 0 if checked else 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -692,16 +692,24 @@ class ArmsFrameSameTest {
                     }
                     if (r.nextInt(4) == 0) assertEquals(Old.needsMeasure(held), now.needsMeasure(held), h + " needsMeasure");
                 }
-                assertEquals(Old.editorParts(), now.editorParts(), at + " editorParts");
+                // the frame now also knows the parts of the other models drawn, and those of a body drawn as one whole
+                List<String> names = now.editorParts();
+                assertEquals(Old.editorParts(), names.subList(0, Old.editorParts().size()), at + " editorParts");
+                boolean whole = false;
+                for (int k = 0; k < now.frameParts; k++) whole |= now.FRAME_PART[k] < 0;
                 for (int k = 0; k < 3; k++) {
                     String name = r.nextInt(6) == 0 ? "" : (r.nextBoolean() ? "G" : "g") + r.nextInt(6);
                     int nth = r.nextInt(4) - 1;
-                    assertEquals(Old.editorPartDrawn(name, nth), now.editorPartDrawn(name, nth), at + " editorPartDrawn");
                     if (Old.frameModel != null) {
                         Matrix4f pa = Old.partPose(name, nth), pb = now.partPose(name, nth);
+                        if (pa == null && pb != null) {
+                            assertTrue(whole || now.otherParts > 0, at + " partPose of a part not drawn");
+                            continue;
+                        }
                         assertEquals(pa == null, pb == null, at + " partPose");
                         if (pa != null) same(pa, pb, at + " partPose");
                     }
+                    assertEquals(Old.editorPartDrawn(name, nth), now.editorPartDrawn(name, nth), at + " editorPartDrawn");
                 }
                 Vector3f[] sa = Old.standGun(), sb = now.standGun();
                 same(sa[0], sb[0], at + " stand 0");
@@ -850,5 +858,32 @@ class ArmsFrameSameTest {
         } catch (RuntimeException e) {
             return e.getClass().getName() + ": " + e.getMessage();
         }
+    }
+
+    // the Stinger: its body drawn as one whole, its rocket a part of another model
+    @Test
+    void partsOfAWholeBodyAndOfAnotherModel() {
+        var body = new HFRWavefrontObject(new Group[] {new Group("Tube", new float[] {0, 0, -4, 1, 1, 4}, box(new float[] {0, 0, -4, 1, 1, 4}))});
+        var other = new HFRWavefrontObject(new Group[] {new Group("Launcher", new float[6], box(new float[6])), new Group("Rocket", new float[6], box(new float[6]))});
+        Matrix4f bodyAt = new Matrix4f().translate(1, 2, 3).rotateY((float) Math.PI), rocketAt = new Matrix4f().translate(4, 5, 6);
+        Now now = new Now();
+        now.begin(new Item("hbm:gun_s"));
+        now.cameraFrame(new Matrix4f());
+        now.aimFrame(new Matrix4f());
+        now.gunFrame(new Matrix4f());
+        now.part(bodyAt, body, -1);
+        now.part(rocketAt, other, 1);
+        assertTrue(now.end(false));
+        same(new Matrix4f(bodyAt).mul(now.FROM_ALIGNED), now.partPose("Tube", 0), "a part of the whole body");
+        same(rocketAt, now.partPose("Rocket", 0), "the other model's part, in its own axes");
+        same(rocketAt, now.partPose("rocket", -1), "the last one");
+        assertEquals(null, now.partPose("Rocket", 1), "there is one rocket");
+        assertEquals(null, now.partPose("Launcher", 0), "not drawn");
+        assertEquals(List.of("Tube", "Rocket"), now.editorParts());
+        // drawn no more in the next frame
+        now.begin(now.item);
+        now.part(bodyAt, body, -1);
+        now.end(false);
+        assertEquals(null, now.partPose("Rocket", 0), "of the frame before");
     }
 }

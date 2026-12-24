@@ -651,6 +651,8 @@ neoForge {
             providers.gradleProperty("trace").orNull?.let { systemProperty("ntmgunfeel.trace", it) }
             providers.gradleProperty("traceScenario").orNull?.let { systemProperty("ntmgunfeel.traceScenario", it) }
             if (providers.gradleProperty("traceHex").isPresent) systemProperty("ntmgunfeel.traceHex", "true")
+            // -PtraceParts: where the gun's parts are drawn, every frame (tools/hand_check.py)
+            if (providers.gradleProperty("traceParts").isPresent) systemProperty("ntmgunfeel.traceParts", "true")
             providers.gradleProperty("seed").orNull?.let { systemProperty("ntmgunfeel.seed", it) }
             // -Pscenario=arms (runCheckClient, with -Ptrace): TraceScenario plays the guns instead of the smoke check;
             // -PscenarioGuns=<id,...> or all

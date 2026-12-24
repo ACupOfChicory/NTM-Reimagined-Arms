@@ -153,6 +153,28 @@ final class ArmTimeline {
         return along(k, animMillis(), key -> pathPoint(key, cameraInv, restShoulder, hand == 0, poses));
     }
 
+    // the trace: the parts of the keys the hand is between, "A>B", "A" on one part, "-" = the grip
+    static String pathParts(int hand) {
+        List<ArmRig.PathKey> k = forAnimation(pathKeys[hand]);
+        if (k == null) return "-";
+        int to = next(k, animMillis());
+        String a = part(k.get(Math.max(to - 1, 0))), b = part(k.get(Math.min(to, k.size() - 1)));
+        return a.equals(b) ? a : a + ">" + b;
+    }
+
+    private static String part(ArmRig.PathKey key) {
+        return key.part() == null ? "-" : key.part();
+    }
+
+    // the key the hand goes to at t: 0 before the first one's time, the number of keys from the last one's on
+    private static int next(List<ArmRig.PathKey> k, float t) {
+        if (t >= k.get(k.size() - 1).ms()) return k.size();
+        if (t <= k.get(0).ms()) return 0;
+        int j = 1;
+        while (t >= k.get(j).ms()) j++;
+        return j;
+    }
+
     // a key's 14 numbers (pathPoint) now, null = the grip
     interface KeyPoint {
         float[] of(ArmRig.PathKey key);
@@ -160,25 +182,14 @@ final class ArmTimeline {
 
     // where the hand is at t along the keys: it starts and stops at every key but those passed through (via)
     static float[] along(List<ArmRig.PathKey> k, float t, KeyPoint point) {
-        ArmRig.PathKey a = k.get(0), b = a;
-        int to = 0;
-        float u = 0F;
-        if (t >= k.get(k.size() - 1).ms()) a = b = k.get(k.size() - 1);
-        else if (t > a.ms()) {
-            for (int j = 1; j < k.size(); j++) {
-                if (t < k.get(j).ms()) {
-                    a = k.get(j - 1);
-                    b = k.get(j);
-                    to = j;
-                    u = (t - a.ms()) / Math.max(b.ms() - a.ms(), 1F);
-                    break;
-                }
-            }
-        }
+        int to = next(k, t);
+        boolean between = to > 0 && to < k.size();
+        ArmRig.PathKey a = k.get(Math.max(to - 1, 0)), b = k.get(Math.min(to, k.size() - 1));
+        float u = between ? (t - a.ms()) / Math.max(b.ms() - a.ms(), 1F) : 0F;
         float[] pa = point.of(a), pb = point.of(b);
         if (pa == null && pb == null) return null;
         // the path's ends are never passed through
-        ArmRig.PathKey before = a.via() && to > 1 ? k.get(to - 2) : null, after = b.via() && to > 0 && to + 1 < k.size() ? k.get(to + 1) : null;
+        ArmRig.PathKey before = a.via() && between && to > 1 ? k.get(to - 2) : null, after = b.via() && between && to + 1 < k.size() ? k.get(to + 1) : null;
         if (before != null || after != null) return through(a, b, u, pa, pb, before, after, point);
         float s = u * u * (3F - 2F * u);
         // the grip end has no shoulder shift: it fades in and out with the weight
