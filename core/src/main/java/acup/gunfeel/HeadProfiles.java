@@ -9,16 +9,16 @@ import java.util.*;
 /** Ручные области выше любых процедурных предположений. */
 public final class HeadProfiles {
     // instead: the part this one is drawn in place of (another form of it), -1 = none
-    record Ref(String name,double[] size,long shape,Vec3d center,int instead) {
+    public record Ref(String name,double[] size,long shape,Vec3d center,int instead) {
         Ref(String name,double[] size,long shape,Vec3d center) { this(name,size,shape,center,-1); }
     }
-    record Zone(int part,int group,List<HeadZone.Plane> planes,long face) {}
-    record Profile(boolean none,List<Ref> parts,List<Zone> zones) {}
+    public record Zone(int part,int group,List<HeadZone.Plane> planes,long face) {}
+    public record Profile(boolean none,List<Ref> parts,List<Zone> zones) {}
     record Binding(List<Zone> zones,int missing,String reason) {}
     private static final Map<String,Profile> PROFILES=load();
     private static final Map<Long,Long> SHAPES=new HashMap<>();
     private HeadProfiles() {}
-    static Profile get(String type) {
+    public static Profile get(String type) {
         return get(PROFILES,type);
     }
     static Profile get(Map<String,Profile> bank,String type) {

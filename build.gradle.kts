@@ -421,6 +421,8 @@ neoForge {
             providers.gradleProperty("blastStandHits").orNull?.let { systemProperty("ntmgunfeel.blastStandHits",it) }
             // -PhonestStand=<file>: instead, an honest client's hits over a slow connection, refused or not (HonestStand)
             providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand",it) }
+            // -PbodyStand=<file>: instead, a player's body as the server builds it against the one the game draws (BodyStand)
+            providers.gradleProperty("bodyStand").orNull?.let { systemProperty("ntmgunfeel.bodyStand",it) }
             // -PhonestOnly=<file> with a regex: only the phases whose "guard|wire|scene|lie" it finds
             providers.gradleProperty("honestOnly").orNull?.let { systemProperty("ntmgunfeel.honestOnly",it) }
             // -PblastStandJfr=<file>: a flight recording of the run, for where the blasts' time goes

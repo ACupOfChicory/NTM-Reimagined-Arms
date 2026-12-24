@@ -149,8 +149,9 @@ abstract class ModelHitsBase<L,E,P extends E> {
         }
         E target = entity(level(observer),packetEntity);
         GuardSettings guard = GuardSettings.get();
-        // of itself a client may say anything: the others see it as well, and send it
-        if (guard.checks() && target == observer && refused(guard,observer,target,"own")) return;
+        // of itself a client may say anything: the others see it as well, and send it; the server builds the body itself
+        // while none does (build). The host of its own world has nobody to deceive
+        if (guard.checks() && target == observer && !host(observer) && refused(guard,observer,target,"own")) return;
         if (!living(target) || !alive(target) || !uuid(target).equals(packetUuid)
                 || distanceToSqr(observer,target) > RANGE * RANGE || !Double.isFinite(px) || !Double.isFinite(py)
                 || !Double.isFinite(pz) || !Float.isFinite(yaw) || distanceToSqr(target,px,py,pz) > 16
@@ -254,6 +255,30 @@ abstract class ModelHitsBase<L,E,P extends E> {
         }
     }
 
+    /** the bodies the server built (build), by the entity: the very lists kept as its pose, so a client's pose is told from them */
+    private final Map<L, Map<Integer, List<ModelBox>>> BUILT = new WeakHashMap<>();
+
+    /** a body of the server's own for this entity, for the tick: unless a client's pose of it is fresh */
+    final void build(L level, E target, float yaw, java.util.function.Supplier<List<ModelBox>> boxes) {
+        if (!enabled()) return;
+        Map<Integer, List<ModelBox>> built = BUILT.computeIfAbsent(level, k -> new HashMap<>());
+        Map<Integer, PoseAt> poses = POSES.get(level);
+        PoseAt p = poses == null ? null : poses.get(id(target));
+        if (p != null && p.boxes() != built.get(id(target)) && compatible(target, p) && time(level) - p.tick() <= MAX_SYNC_AGE) {
+            built.remove(id(target));
+            return;
+        }
+        put(level, target, yaw, boxes.get());
+        built.put(id(target), POSES.get(level).get(id(target)).boxes());
+    }
+
+    /** the server builds no bodies now: those kept go */
+    final void unbuild(L level) {
+        Map<Integer, List<ModelBox>> built = BUILT.remove(level);
+        Map<Integer, PoseAt> poses = POSES.get(level);
+        if (built != null && poses != null) poses.entrySet().removeIf(e -> e.getValue().boxes() == built.get(e.getKey()));
+    }
+
     /** the game tick the pose kept for this entity was caught, or Long.MIN_VALUE: none */
     final long caught(L level, E target) {
         Map<Integer, PoseAt> poses = POSES.get(level);
@@ -270,6 +295,7 @@ abstract class ModelHitsBase<L,E,P extends E> {
 
     final void clear(L level) {
         POSES.remove(level);
+        BUILT.remove(level);
         STAND.remove(level);
         VIEWS.values().forEach(views->views.values().removeIf(v->v.level()==level));
     }
@@ -592,6 +618,8 @@ abstract class ModelHitsBase<L,E,P extends E> {
         return new Vec3d(ModelTurns.unturnX(p.x(), p.z(), cos, sin), p.y(), ModelTurns.unturnZ(p.x(), p.z(), cos, sin));
     }
 
+    /** the one whose game the server is: a single player, the host of a world open to the network */
+    protected boolean host(P observer) {return false;}
     protected abstract P player(E owner);
     protected ShotContext<P> shotContext(P player,double travel) {return new ShotContext<>(player,travel);}
     protected abstract L level(E target);

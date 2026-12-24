@@ -117,6 +117,7 @@ public final class GunFeelMod {
                     ModelHits.tick(e.getLevel());
                     if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
                         ClientHits.remember(level);
+                        PlayerBodies.tick(level);
                         acup.gunfeel.smoke.SmokeClouds.serverTick(level);
                         acup.gunfeel.ai.TacticalMap.tickLevel(level);
                         acup.gunfeel.ai.AiTerrain.tickLevel(level);

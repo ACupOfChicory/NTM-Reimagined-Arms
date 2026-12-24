@@ -22,6 +22,7 @@ import com.mojang.authlib.GameProfile;
 import acup.gunfeel.ai.AiBots;
 import acup.gunfeel.ai.AiSpawn;
 import acup.gunfeel.guard.GuardSettings;
+import acup.gunfeel.guard.PlayerBody;
 import acup.gunfeel.guard.PoseCheck;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -48,8 +49,12 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * for the player, and a pose comes from a client: of the player itself, or of another who sees it.
  *
  * <p>Three of NTM's sentries and three AI soldiers with carbines fire by their own aim at a player who stands, at
- * one who sprints to and fro, at one who lies. Those very bullets are then flown again for each case, on the same ticks at the same
+ * one who sprints to and fro, one who lies, one who crouches, one who looks aside and down. Those very bullets are then flown again for each case, on the same ticks at the same
  * places, each with its own seed: what differs between two cases is the poses and the guard alone.
+ *
+ * <p>With the guard on, a player whom no other client draws has the body the server builds (PlayerBody): it is to be hit
+ * as often as the one its own honest client draws. Whether that body is the drawn one is BodyStand's to tell; here the
+ * crouching and the looking player are drawn by PlayerBody itself, and only the way from the player to the shot is tried.
  */
 final class GuardShotsCheck {
     static final String PROPERTY = "ntmgunfeel.checkGuard";
@@ -59,9 +64,13 @@ final class GuardShotsCheck {
     private static final double[] TURRETS = {8, 15, 22}, BOTS = {10, 20, 30}, TURRET_WAYS = {-55, -35, -15}, BOT_WAYS = {15, 35, 55};
     /** the design's: as often as at an honest one, give or take this share */
     private static final double CLOSE = 0.05;
+    private static final float ASIDE = 45, DOWN = 40;
+    private static final java.lang.reflect.Method LIE_DOWN = lieDown();
+    /** the body's turn after its way, as the game turns it */
+    private static final PlayerBody.Walk WALK = new PlayerBody.Walk();
 
     private enum Motion {
-        STAND("stands"), RUN("sprints"), LIE("lies");
+        STAND("stands"), RUN("sprints"), LIE("lies"), CROUCH("crouches"), LOOK("looks aside and down");
 
         final String what;
 
@@ -75,19 +84,23 @@ final class GuardShotsCheck {
         }
     }
 
-    /** who tells the server of the player's body; {@code honest}: the case without lies it is held against, the guard off.
-     * With its own poses refused and no other's, a player is the plain box: what a lie must not do better than */
+    /** who tells the server of the player's body; {@code lies}: of those, who lies */
     private enum Poses {
-        NONE("nobody", null), OWN("its own client", null), OTHER("another player's client", null),
-        SMALL("its own, shrunk to a twentieth", NONE), ASIDE("its own, three blocks up", NONE),
-        SMALL_OTHER("its own, shrunk, and another's", OTHER);
+        NONE("nobody", false), OWN("its own client", false), OTHER("another player's client", false),
+        SMALL("its own, shrunk to a twentieth", true), ASIDE("its own, three blocks up", true),
+        SMALL_OTHER("its own, shrunk, and another's", true);
 
         final String what;
-        final Poses honest;
+        final boolean lies;
 
-        Poses(String what, Poses honest) {
+        Poses(String what, boolean lies) {
             this.what = what;
-            this.honest = honest;
+            this.lies = lies;
+        }
+
+        /** the honest drawing it is held against, the guard off */
+        Poses honest() {
+            return this == OTHER || this == SMALL_OTHER ? OTHER : OWN;
         }
     }
 
@@ -221,7 +234,7 @@ final class GuardShotsCheck {
         AiBots.refreshTargets(level);
         for (Motion m : Motion.values()) {
             SHOTS.put(m, new ArrayList<>());
-            for (Poses p : Poses.values()) for (boolean guard : new boolean[] {false, true}) CASES.add(new Case(m, p, guard));
+            for (Poses p : Poses.values()) if (!p.lies || m.ordinal() <= Motion.LIE.ordinal()) for (boolean guard : new boolean[] {false, true}) CASES.add(new Case(m, p, guard));
         }
     }
 
@@ -241,12 +254,34 @@ final class GuardShotsCheck {
     }
 
     private static void stand(Motion m) {
-        Pose pose = m == Motion.LIE ? Pose.SWIMMING : Pose.STANDING;
+        Pose pose = m == Motion.LIE ? Pose.SWIMMING : m == Motion.CROUCH ? Pose.CROUCHING : Pose.STANDING;
         if (target.getPose() != pose) {
             target.setPose(pose);
             target.refreshDimensions();
         }
         put(target, m.at(t));
+        if (m == Motion.LOOK) {
+            target.setYRot(ASIDE);
+            target.setYHeadRot(ASIDE);
+            target.setXRot(DOWN);
+        }
+        WALK.tick(target.getX(), target.getZ(), target.getYRot(), Float.NaN);
+        // a fake player does not tick: how far it has lain down is counted there
+        try {
+            LIE_DOWN.invoke(target);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static java.lang.reflect.Method lieDown() {
+        try {
+            var m = LivingEntity.class.getDeclaredMethod("updateSwimAmount");
+            m.setAccessible(true);
+            return m;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void put(LivingEntity e, Vec3 at) {
@@ -344,14 +379,35 @@ final class GuardShotsCheck {
         double swing = c.motion == Motion.RUN ? 0.7 * Math.sin(t * 0.6) : 0;
         List<ModelBox> own = switch (c.poses) {
             case NONE, OTHER -> null;
-            case OWN -> body(swing, 1, 0);
+            case OWN -> drawn(c.motion, swing);
             case SMALL, SMALL_OTHER -> body(swing, 0.05, 0);
             case ASIDE -> body(swing, 1, 3);
         };
-        if (c.poses == Poses.OTHER || c.poses == Poses.SMALL_OTHER) send(other, c.motion == Motion.LIE ? lying(body(0, 1, 0)) : body(swing, 1, 0));
-        if (c.motion == Motion.LIE && own != null) own = lying(own);
+        if (c.poses == Poses.OTHER || c.poses == Poses.SMALL_OTHER) send(other, drawn(c.motion, swing));
+        if (c.motion == Motion.LIE && own != null && c.poses.lies) own = lying(own);
         // the liar's last: the latest is the one kept
         if (own != null) send(target, own);
+    }
+
+    // what an honest client draws
+    private static List<ModelBox> drawn(Motion m, double swing) {
+        return switch (m) {
+            case STAND -> body(0, 1, 0);
+            case RUN -> turned(body(swing, 1, 0), WALK.yaw());
+            case LIE -> lying(body(0, 1, 0));
+            case CROUCH -> PlayerBody.boxes(look(PlayerBody.Stance.CROUCH, 0, 0));
+            case LOOK -> PlayerBody.boxes(look(PlayerBody.Stance.STAND, ASIDE, DOWN));
+        };
+    }
+
+    private static PlayerBody.Look look(PlayerBody.Stance stance, float aside, float down) {
+        return new PlayerBody.Look(stance, 0, aside, down, 0, 0, 0, false, 0, 0, 0, 0, false, PlayerBody.Arm.EMPTY, PlayerBody.Arm.EMPTY, 1);
+    }
+
+    private static List<ModelBox> turned(List<ModelBox> boxes, float yaw) {
+        double c = Math.cos(Math.toRadians(yaw)), s = Math.sin(Math.toRadians(yaw));
+        return boxes.stream().map(b -> new ModelBox(b.part(), b.x() * c - b.z() * s, b.y(), b.x() * s + b.z() * c, b.ux() * c - b.uz() * s, b.uy(), b.ux() * s + b.uz() * c,
+                b.vx() * c - b.vz() * s, b.vy(), b.vx() * s + b.vz() * c, b.wx() * c - b.wz() * s, b.wy(), b.wx() * s + b.wz() * c)).toList();
     }
 
     private static void send(FakePlayer from, List<ModelBox> boxes) {
@@ -382,15 +438,16 @@ final class GuardShotsCheck {
     // ---------------------------------------------------------------- the result
 
     private static void judge() {
-        LINES.add("# who fires, at whom\tthe player's poses come from\tguard\thits/shots\tshare\tagainst the same with no guard (its own lies: with no poses, by the plain box)\tposes found false");
+        LINES.add("# who fires, at whom\tthe player's poses come from\tguard\thits/shots\tshare\tagainst an honest drawing with no guard\tposes found false");
         for (Case c : CASES) for (boolean bot : new boolean[] {false, true}) {
-            Count n = COUNTS.get(c), honest = COUNTS.get(new Case(c.motion, c.poses.honest == null ? c.poses : c.poses.honest, false));
+            Count n = COUNTS.get(c), honest = COUNTS.get(new Case(c.motion, c.poses.honest(), false));
             double share = n.share(bot), whole = honest.share(bot), off = whole == 0 ? Double.NaN : share / whole - 1;
-            boolean lies = c.poses.honest != null, good;
+            boolean good;
             // a stand on which the honest one is not hit, or the lie helps nobody without the guard, tells nothing
             // and no honest pose of another is refused
             if (c.guard) good = Math.abs(off) <= CLOSE && (c.poses != Poses.OTHER || n.refused.isEmpty());
-            else good = lies ? share <= whole / 2 : java.util.Arrays.stream(n.shots, bot ? 3 : 0, bot ? 6 : 3).sum() >= 200
+            // (nobody's, no guard: the plain box, only for the eye)
+            else good = c.poses.lies ? share <= whole / 2 : java.util.Arrays.stream(n.shots, bot ? 3 : 0, bot ? 6 : 3).sum() >= 200
                     // one lying is a small mark: enough of the hits themselves
                     && (c.motion == Motion.LIE ? java.util.Arrays.stream(n.hits, bot ? 3 : 0, bot ? 6 : 3).sum() >= 100 : share >= 0.2);
             ok &= good;

@@ -165,6 +165,15 @@ public final class ModelHits {
         BASE.tick(level);
     }
 
+    /** the server's own body of a player, for this tick, unless a client's pose of them is fresh (PlayerBodies) */
+    static synchronized void build(Level level, LivingEntity target, float yaw, java.util.function.Supplier<List<ModelBox>> boxes) {
+        BASE.build(level,target,yaw,boxes);
+    }
+
+    static synchronized void unbuild(Level level) {
+        BASE.unbuild(level);
+    }
+
     /** the game tick the pose kept for this entity was caught, or Long.MIN_VALUE: none */
     public static synchronized long caught(Level level, Entity target) {
         return BASE.caught(level,target);
@@ -396,6 +405,13 @@ public final class ModelHits {
             return new acup.gunfeel.guard.PoseCheck.Whose(key(target),target.getBbWidth(),target.getBbHeight(),sized,ClientHits.body(target));
         }
         @Override protected int ping(ServerPlayer player) {return player.connection.latency();}
+        @Override protected boolean host(ServerPlayer player) {
+            //? if >=26 {
+            return player.level().getServer().isSingleplayerOwner(player.nameAndId());
+            //?} else {
+            /*return player.server.isSingleplayerOwner(player.getGameProfile());
+            *///?}
+        }
         @Override protected long now() {return ClientHits.GAME.now();}
         @Override protected void logPoseRefused(ServerPlayer observer,Entity target,String why) {
             ModelHitLog.event("server", "pose_refused", target, () -> "observer="+observer.getId()+" why="+why);

@@ -39,6 +39,7 @@ class GuardPoseTest {
     final ServerPlayer observer = level.add(new ServerPlayer(), 900);
     final LivingEntity zombie = level.add(new LivingEntity(), 17);
     long now;
+    boolean host;
 
     // the fakes' game, and what the guard asks of it
     final Fresh game = new Fresh() {
@@ -49,6 +50,7 @@ class GuardPoseTest {
                     Body.mob(key(e), false, 1, 1, WIDTH, HEIGHT, false)));
         }
         @Override protected long now() { return now; }
+        @Override protected boolean host(ServerPlayer p) { return host; }
         @Override protected void logPoseRefused(ServerPlayer observer, Entity target, String why) { }
     };
 
@@ -260,5 +262,44 @@ class GuardPoseTest {
                 ? new ModelBox(b.part(), b.x(), b.y(), b.z(), b.ux() * 4 / 3, 0, 0, b.vx(), b.vy(), b.vz(), b.wx(), b.wy(), b.wz()) : b);
         assertNull(HeadProfiles.misfit("minecraft:player", boxes, 0, 1));
         assertFalse(boxes.isEmpty());
+    }
+
+    // the server's own body of a player (build): for whom only their own client speaks
+    @Test
+    void theServersBodyGivesWayToAFreshPoseOfAnother() {
+        mode(Mode.ON);
+        List<ModelBox> built = body("minecraft:zombie", 1, new Random(1), 0), drawn = body("minecraft:zombie", 1, new Random(2), 0.3);
+        game.build(level, zombie, 0, () -> built);
+        long put = game.caught(level, zombie);
+        assertEquals(level.tick, put);
+        // drawn by another's client within the very tick: theirs stays, for as long as a pose lasts
+        send(zombie, 0, 0, drawn);
+        long caught = level.tick;
+        for (int i = 0; i <= ModelHitsBase.MAX_SYNC_AGE; i++) {
+            game.build(level, zombie, 0, () -> built);
+            assertEquals(caught, game.caught(level, zombie), "tick " + i);
+            level.tick++;
+        }
+        game.build(level, zombie, 0, () -> built);
+        assertEquals(level.tick, game.caught(level, zombie));
+        game.unbuild(level);
+        assertFalse(game.hasPose(zombie));
+        // the guard off again, a client's pose is not the server's to take back
+        send(zombie, 0, 0, drawn);
+        game.unbuild(level);
+        assertTrue(game.hasPose(zombie));
+    }
+
+    @Test
+    void theHostOfItsOwnWorldIsBelievedOfItself() {
+        mode(Mode.ON);
+        send(observer, 0, 0, body("minecraft:zombie", 1, new Random(1), 0.3));
+        assertFalse(game.hasPose(observer));
+        host = true;
+        send(observer, 0, 0, body("minecraft:zombie", 1, new Random(1), 0.3));
+        assertTrue(game.hasPose(observer));
+        // of the others it may say no more than any client
+        send(zombie, 0, 0, body("minecraft:zombie", 0.05, new Random(1), 0.3));
+        assertFalse(game.hasPose(zombie));
     }
 }
