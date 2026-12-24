@@ -32,7 +32,8 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
 --screen is the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
-animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing. Exit 0: all within, 1: not, 2: bad input.
+animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing;
+OWN_LIMITS go before the options. Exit 0: all within, 1: not, 2: bad input.
 """
 import argparse
 import os
@@ -53,6 +54,9 @@ HOOK_SPEED = 0.06
 
 # their hands were accepted by eye before these limits were set from them
 ACCEPTED = {'hbm:gun_g3', 'hbm:gun_panzerschreck', 'hbm:gun_autoshotgun_sexy'}
+
+# limits of one hand in one part of one gun: the barrel is taken out far ahead, a hand kept at one size is small there
+OWN_LIMITS = {('hbm:gun_stg77', 'inspect', 'left'): {'screen': 0.65}}
 
 
 # ---------------------------------------------------------------- the models
@@ -514,7 +518,8 @@ def main():
             if mesh and not s['parts']:
                 print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
                 return 2
-            r = check_hand(frames, s['parts'], mesh, limits, a.deep, a.shake_size, a.fov, a.aspect,
+            own_limits = {**limits, **OWN_LIMITS.get((s['gun'], s['part'], hand), {})}
+            r = check_hand(frames, s['parts'], mesh, own_limits, a.deep, a.shake_size, a.fov, a.aspect,
                            rest.get((s['gun'], hand), a.rest), own.get((s['gun'], hand)))
             checked += 1
             over = {k: v[1] for k, v in r.items() if k in limits and v[1]}

@@ -255,6 +255,21 @@ class HandCheckTest(unittest.TestCase):
             self.assertEqual(code, run.returncode, run.stdout)
             self.assertIn('jerk: 500', run.stdout)
 
+    def test_a_limit_of_one_hand_in_one_part(self):
+        def code(gun, part, size):
+            # at rest 3 units from the eye, then so much smaller on screen
+            near = trace(lambda t: (1, 0, 3), part='Mag>-').replace('part=reload', 'part=idle')
+            far = trace(lambda t: (1, 0, 3 / size), part='Mag>-').replace('part=reload', f'part={part}')
+            path = self.write((near + far).replace('hbm:gun_t', gun).replace('right=true', 'right=false'))
+            run = subprocess.run([sys.executable, '-I', h.__file__, path], stdout=subprocess.PIPE, text=True)
+            self.assertIn(f'{gun} {part} left', run.stdout)
+            return run.returncode
+        stg = 'hbm:gun_stg77'
+        self.assertEqual(0, code(stg, 'inspect', 0.7))
+        self.assertEqual(1, code(stg, 'inspect', 0.6))
+        self.assertEqual(1, code(stg, 'reload', 0.7))
+        self.assertEqual(1, code('hbm:gun_t', 'inspect', 0.7))
+
     def test_a_jump_and_a_hard_stop(self):
         bad, r, _ = self.check(trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-'))
         self.assertEqual({'step', 'jerk'}, bad, r)
