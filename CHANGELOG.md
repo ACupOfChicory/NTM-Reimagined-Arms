@@ -78,6 +78,8 @@
   it takes the battery out of sight, holds it all the way in and shuts the latch;
   on the long pistol it brings the magazine and pulls the slide. On the Atlas it
   brings the new drum and seats it.
+- The right hand no longer grows small as the Laser Pistol is held away from you in its
+  reload.
 - New arm setting `armPathOwnSize` ("Size as on the grip" in the arm editor): on
   its way through a reload the arm stays as big as the one holding the gun. Off
   by default; on for the pistols above.
