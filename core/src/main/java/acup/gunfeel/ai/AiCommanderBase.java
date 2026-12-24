@@ -70,6 +70,12 @@ public abstract class AiCommanderBase {
     /** a soldier at red with none brought it this long fights with what it has: its squad not out for it; ticks */
     static final int RED_WAIT = 1200;
 
+    /**
+     * a squad broken (more than half of it down) falls back this long, then counts its losses from those it has left: it
+     * fights again, or is held in reserve; as long as one out of rounds waits for them; ticks
+     */
+    static final int BROKEN_FOR = RED_WAIT;
+
     static final float SUPPRESSED = 0.5F;
 
     /** a report's answer (the orders given again after it): ticks in all, how many, the longest (the stands') */
@@ -273,6 +279,10 @@ public abstract class AiCommanderBase {
         boolean helps;
         int saidLosses, aliveAtPin;
         long pinFrom = Long.MIN_VALUE, pinnedAt = Long.MIN_VALUE, quietFrom = Long.MIN_VALUE, noFoeFrom = Long.MIN_VALUE;
+        /** its losses are of this many: those it was given to, or those it had left when last counted afresh (recount) */
+        int was;
+        /** more than half of them down: since when (Long.MIN_VALUE: not so) */
+        long brokenFrom = Long.MIN_VALUE;
 
         Job(StaffPlan.Kind kind, long since, List<B> bots, int[] ids) {
             this.kind = kind;
@@ -280,6 +290,19 @@ public abstract class AiCommanderBase {
             this.bots = bots;
             this.ids = ids;
             this.members = bots;
+            was = bots.size();
+        }
+
+        /** broken for BROKEN_FOR: its losses counted from those left on from now. One left alone is no squad: as it was */
+        void recount(long now) {
+            int left = alive();
+            if (left * 2 >= was) brokenFrom = Long.MIN_VALUE;
+            else if (brokenFrom == Long.MIN_VALUE) brokenFrom = now;
+            else if (left > 1 && now - brokenFrom >= BROKEN_FOR) {
+                was = left;
+                saidLosses = 0;
+                brokenFrom = Long.MIN_VALUE;
+            }
         }
 
         /** of those it was given to, alive still */
@@ -1138,6 +1161,7 @@ public abstract class AiCommanderBase {
                 all++;
             }
             J job = squadJob(staff, s, now);
+            if (job != null) job.recount(now);
             // out of rounds: most of it at red; once back, till none of it is (one filled by its supplier is no reason
             // to send it on while the rest are still at red: it would only fall back again)
             boolean outOf = out * 2 > alive || out > 0 && job != null && job.kind == StaffPlan.Kind.BACK;
@@ -1154,7 +1178,7 @@ public abstract class AiCommanderBase {
                 job.late = true;
                 expired++;
             }
-            own.add(new StaffPlan.Squad(sx, sz, strength, job == null ? alive : job.alive(), job == null ? alive : job.bots.size(), outOf, job == null ? null : job.kind,
+            own.add(new StaffPlan.Squad(sx, sz, strength, job == null ? alive : job.alive(), job == null ? alive : job.was, outOf, job == null ? null : job.kind,
                     job == null ? 0 : afresh ? now - StaffPlan.KEEP : Math.max(job.since, job.foundAt), group, job != null && job.there, avoid, squadAsleep(staff, s), pair && job.ready != Long.MIN_VALUE, pair ? job.due : Long.MAX_VALUE,
                     job == null || !reports() ? Long.MIN_VALUE : job.pinnedAt, job != null && job.pinnedAt != Long.MIN_VALUE && job.alive() < job.aliveAtPin,
                     pair && job.partner != null && job.partner.alive() > 0 && !job.late, twin, job != null && job.place() && placeStands(staff, job, groups), out > 0 && !afresh));
@@ -1507,7 +1531,11 @@ public abstract class AiCommanderBase {
             job.noFoeFrom = had.noFoeFrom;
             job.saidAmmo = had.saidAmmo;
             // falling back, the losses counted from the same soldiers
-            if (job.bots == had.bots) job.saidLosses = had.saidLosses;
+            if (job.bots == had.bots) {
+                job.saidLosses = had.saidLosses;
+                job.was = had.was;
+                job.brokenFrom = had.brokenFrom;
+            }
             job.pinFrom = had.pinFrom;
             job.pinnedAt = had.pinnedAt;
             job.quietFrom = had.quietFrom;
@@ -1828,7 +1856,7 @@ public abstract class AiCommanderBase {
                 }
             } else if (j.noFoeFrom == Long.MIN_VALUE) j.noFoeFrom = now;
             else if (now - j.noFoeFrom >= PIN_QUIET) j.saidContact = false;
-            int left = j.alive(), was = j.bots.size(), losses = left * 2 < was ? 2 : left * 3 <= was * 2 ? 1 : 0;
+            int left = j.alive(), was = j.was, losses = left * 2 < was ? 2 : left * 3 <= was * 2 ? 1 : 0;
             if (losses > j.saidLosses) {
                 j.saidLosses = losses;
                 staff.report(level, team, new AiReportsBase.Report(id, now, AiReportsBase.Kind.LOSSES, x, z, losses));

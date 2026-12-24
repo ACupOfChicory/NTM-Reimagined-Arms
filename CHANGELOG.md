@@ -11,6 +11,8 @@
   in a mob's hands, so they took aim and never fired a shot.
 - Fixed: a spectator or a player in creative standing by you no longer hushes you:
   AI soldiers hear your steps and shots as with no one there.
+- Fixed: what is left of a broken AI squad no longer falls back for the rest of
+  the battle. After a minute it fights again, or waits in reserve.
 - Fixed: fire cubes no longer land out of place on the frame right after a long
   teleport.
 - Fixed: the cloud of a small nuclear blast no longer grows upside down in a flat
