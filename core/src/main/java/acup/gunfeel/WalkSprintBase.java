@@ -198,9 +198,27 @@ public final class WalkSprintBase {
         return Float.isFinite(len) && len >= 1e-3F && len <= MAX_LENGTH && mid.isFinite() && mid.lengthSquared() <= MAX_MIDDLE * MAX_MIDDLE;
     }
 
-    /** The frame's step, seconds since the last frame (none at the first), at most 0.1: 26.2 reads System.nanoTime. */
+    /** The frame's step, seconds since the last frame (none at the first), at most 0.1 (Frames gives both). */
     public static float dt(long now, long last) {
         return last == 0 ? 0F : Math.clamp((now - last) / 1e9F, 0F, 0.1F);
+    }
+
+    /**
+     * The frames the gun is drawn in, by the mod's clock (GunClock): real time in a game, a trace's own in a trace. One for
+     * the client, asked once a frame. A clock that goes back (another world's, in a trace) is a step of 0, one far
+     * ahead a step of 0.1; the next frame is an ordinary one again.
+     */
+    public static final class Frames {
+        private long last;
+
+        /** The step of a new frame, seconds (dt); the gun out of the hands for a while: the wall's pose starts over. */
+        public float next(WallMove wall) {
+            long now = GunClock.nanos();
+            wall.reset(now, last);
+            float dt = dt(now, last);
+            last = now;
+            return dt;
+        }
     }
 
     /** v moved toward to by up (below it) or down (above it), not past it: the gun at a wall's weight and turn. */
