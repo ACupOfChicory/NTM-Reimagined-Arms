@@ -10,6 +10,10 @@
   left hand on the Assault Rifle, the Zebra Rifle, the StG 77, the .22 Submachine Gun, the Uzi and the
   Aberrator, the right hand on the Carbine and the Grease Gun. Aimed with the Assault
   Rifle or the Uzi the left hand stays where it holds the gun, off the sights.
+- When a round jams, the left hand does what it does in a reload: it opens the lid of the
+  Hangman and of the MK108, takes out the Auto Shotgun's and the Shredder's magazine and
+  the Hangman's, swings out the Heavy Revolver's cylinder, closes the Break-Action
+  Revolver, pulls the Fat Man's handle, and works the Lasrifle's battery and lever.
 - The right hand works the bolt of the South Star and of the anti-materiel rifles
   (Anti-Materiel Rifle, Subtlety, Penance) after every shot, also the last one and a dry
   one. Aimed with the South Star it stays at the trigger: the bolt comes back to the
