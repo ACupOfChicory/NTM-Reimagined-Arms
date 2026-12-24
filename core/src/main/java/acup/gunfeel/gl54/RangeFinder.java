@@ -29,6 +29,9 @@ public final class RangeFinder {
     public record Found(double x, double y, double z, boolean entity) {
     }
 
+    // how far before a border the ray ends, blocks
+    private static final double SHORT = 0.01;
+
     private RangeFinder() {
     }
 
@@ -41,9 +44,11 @@ public final class RangeFinder {
         double[] eye = new double[3], look = new double[3];
         p.eye(shooter, eye);
         p.look(shooter, look);
-        // eye.add(look.scale(REACH))
-        double ex = eye[0] + look[0] * Gl54Flight.REACH, ey = eye[1] + look[1] * Gl54Flight.REACH, ez = eye[2] + look[2] * Gl54Flight.REACH;
         WorldView w = worlds.apply(level);
+        double reach = ready(w, eye, look);
+        if (reach <= 0.0) return null;
+        // eye.add(look.scale(reach))
+        double ex = eye[0] + look[0] * reach, ey = eye[1] + look[1] * reach, ez = eye[2] + look[2] * reach;
         RayHit hit = new RayHit();
         boolean blocked = false;
         double bx = 0, by = 0, bz = 0;
@@ -64,7 +69,7 @@ public final class RangeFinder {
             bz = hit.z;
             break;
         }
-        double limit = blocked ? distance(bx, by, bz, eye[0], eye[1], eye[2]) : Gl54Flight.REACH;
+        double limit = blocked ? distance(bx, by, bz, eye[0], eye[1], eye[2]) : reach;
         // eye.add(look.scale(limit))
         double sx = eye[0] + look[0] * limit, sy = eye[1] + look[1] * limit, sz = eye[2] + look[2] * limit;
         // new AABB(eye, stop).inflate(1.0)
@@ -89,6 +94,34 @@ public final class RangeFinder {
         }
         if (!found) return null;
         return new Found(wx, wy, wz, entity);
+    }
+
+    // how far along the look the blocks can be read: REACH, or just short of the first chunk that is not there. To read a
+    // block in it the server would stand still until the chunk is loaded or made. The chunks' columns in the ray's order
+    private static double ready(WorldView w, double[] eye, double[] look) {
+        int cx = Gl54Grenades.floor(eye[0]) >> 4, cz = Gl54Grenades.floor(eye[2]) >> 4;
+        if (!w.chunkReady(cx, cz)) return 0.0;
+        int sx = look[0] > 0 ? 1 : -1, sz = look[2] > 0 ? 1 : -1;
+        // blocks along the look to the next border of each kind, and from one to the next
+        double tx = look[0] == 0 ? Double.MAX_VALUE : ((cx + (sx > 0 ? 1 : 0)) * 16.0 - eye[0]) / look[0];
+        double tz = look[2] == 0 ? Double.MAX_VALUE : ((cz + (sz > 0 ? 1 : 0)) * 16.0 - eye[2]) / look[2];
+        double dx = look[0] == 0 ? 0.0 : 16.0 / Math.abs(look[0]), dz = look[2] == 0 ? 0.0 : 16.0 / Math.abs(look[2]);
+        while (true) {
+            double t = Math.min(tx, tz);
+            if (t > Gl54Flight.REACH + SHORT) return Gl54Flight.REACH;
+            // through a corner, as near as makes no difference: the ray may touch either of the two beside it
+            boolean x = tx - t < SHORT, z = tz - t < SHORT;
+            boolean there = !(x && z) || w.chunkReady(cx + sx, cz) && w.chunkReady(cx, cz + sz);
+            if (x) {
+                cx += sx;
+                tx += dx;
+            }
+            if (z) {
+                cz += sz;
+                tz += dz;
+            }
+            if (!there || !w.chunkReady(cx, cz)) return Math.min(Gl54Flight.REACH, t - SHORT);
+        }
     }
 
     // Vec3.distanceTo: this minus the other, squared and summed in x, y, z order

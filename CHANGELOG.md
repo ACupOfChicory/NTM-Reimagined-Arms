@@ -24,6 +24,9 @@
   recoil presets and the version warning.
 - Fixed: a pistol drawn for the first time in a session comes up at its own
   place at once; it used to jump there when the draw ended.
+- Fixed: the GL-54's rangefinder no longer makes the server load or generate
+  chunks, and stand still meanwhile: where the loaded world ends it finds
+  nothing.
 - 1.21.1: crumbs of NTM's machines have the machine's colours, not purple and
   black; heavy guns and shock follow the "FOV Effects" setting; bots see through
   crops, flowers and saplings again; NTM's big blasts break the blocks of Sable's

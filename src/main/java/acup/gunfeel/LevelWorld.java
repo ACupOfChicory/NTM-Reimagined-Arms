@@ -170,6 +170,11 @@ final class LevelWorld implements WorldView {
     }
 
     @Override
+    public boolean chunkReady(int cx, int cz) {
+        return level.getChunkSource().getChunkNow(cx, cz) != null;
+    }
+
+    @Override
     public int minY() {
         return McApi.minY(level);
     }
