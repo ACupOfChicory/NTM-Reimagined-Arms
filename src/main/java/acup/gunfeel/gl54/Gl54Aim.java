@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 // (not flat ground). The muzzle is where NTM puts the grenade: the receiver's offset from the eye, 0.75 forward along the look and
 // 0.0625 down, so it moves a little with the aim, and the solution is taken again from where it then is. Aimed, NTM puts the
 // shot on the line of sight with no sideways shift (from the hip it is 0.1875 to the right); the marker is for the aimed gun.
-// The numbers are core's Gl54AimMath; this keeps the Vec3 form its callers (ReflexDraw, the stands) link against.
+// The numbers are core's Gl54AimMath; this keeps the Vec3 form the stands link against.
 public final class Gl54Aim {
     public static final double FORWARD = Gl54AimMath.FORWARD, DOWN = Gl54AimMath.DOWN;
 

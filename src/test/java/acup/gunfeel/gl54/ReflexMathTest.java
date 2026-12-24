@@ -90,20 +90,20 @@ class ReflexMathTest {
         double uL = r.uLength(), vL = r.vLength();
         double[][] window = new double[r.uv().length][];
         for (int i = 0; i < window.length; i++) window[i] = new double[] {r.uv()[i][0] * uL, r.uv()[i][1] * vL};
-        double radius = ReflexDraw.DOT_PER_MILLE / 2000.0 * uL;
-        List<double[]> dot = disk(ReflexDraw.DOT_U * uL, ReflexDraw.DOT_V * vL, radius, 20);
+        double radius = ReflexMarks.DOT_PER_MILLE / 2000.0 * uL;
+        List<double[]> dot = disk(ReflexMarks.DOT_U * uL, ReflexMarks.DOT_V * vL, radius, 20);
         assertEquals(area(dot), area(ReflexMath.clip(dot, window)), 1e-12, "the dot is whole");
         // the lowest digit pixel nearest the pane's right edge (the screen's right seen from behind: small a)
-        double px = ReflexDraw.DIGIT_PIXEL * uL;
-        List<double[]> pixel = rect(ReflexDraw.MARGIN_A * uL, ReflexDraw.MARGIN_B * vL, ReflexDraw.MARGIN_A * uL + px, ReflexDraw.MARGIN_B * vL + px);
+        double px = ReflexMarks.DIGIT_PIXEL * uL;
+        List<double[]> pixel = rect(ReflexMarks.MARGIN_A * uL, ReflexMarks.MARGIN_B * vL, ReflexMarks.MARGIN_A * uL + px, ReflexMarks.MARGIN_B * vL + px);
         assertEquals(area(pixel), area(ReflexMath.clip(pixel, window)), 1e-12, "the digits are whole");
     }
 
     @Test
     void theLongestTextFitsTheCornerOfThePane() {
         // "200+3": five characters, the longest the range and the shift give, with the corner's margin, within the pane's width
-        double px = ReflexDraw.DIGIT_PIXEL * Gl54Reflex.get().uLength();
-        double width = (ReflexMath.textWidth("200+3") * px + ReflexDraw.MARGIN_A * Gl54Reflex.get().uLength());
+        double px = ReflexMarks.DIGIT_PIXEL * Gl54Reflex.get().uLength();
+        double width = (ReflexMath.textWidth("200+3") * px + ReflexMarks.MARGIN_A * Gl54Reflex.get().uLength());
         assertTrue(width < Gl54Reflex.get().uLength() * 0.5, "the text takes " + width / Gl54Reflex.get().uLength() + " of the pane's width");
     }
 
