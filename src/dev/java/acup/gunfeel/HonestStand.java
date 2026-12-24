@@ -74,9 +74,9 @@ final class HonestStand {
     }
 
     private static final Net FAST = new Net("0 мс", 0, 0, false, 50, .001, .99),
-            USUAL = new Net("150 ±50 мс", 150, 50, false, 50, .001, .99);
+            USUAL = new Net("150 ±50 мс", 150, 50, false, 50, .001, .99), WORST = new Net("300 ±100 мс", 300, 100, false, 50, .005, .97);
     private static final Net[] NETS = { FAST, new Net("50 мс", 50, 0, false, 50, .001, .99), new Net("150 мс", 150, 0, false, 50, .001, .99),
-            USUAL, new Net("300 мс", 300, 0, false, 50, .005, .97), new Net("300 ±100 мс", 300, 100, false, 50, .005, .97),
+            USUAL, new Net("300 мс", 300, 0, false, 50, .005, .97), WORST,
             new Net("150 мс, стоит 0,5 с из 5", 150, 0, true, 50, .005, .97), new Net("50 мс, 10 тиков", 50, 0, false, 100, .01, .97),
             new Net("150 мс, 10 тиков", 150, 0, false, 100, .01, .97) };
 
@@ -114,7 +114,7 @@ final class HonestStand {
     static {
         for (Net n : NETS) for (Scene s : Scene.values())
             // the same without the guard right after, to tell what is not its doing
-            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL) for (boolean guard : new boolean[] { true, false }) PLAN.add(new Phase(n, s, guard, null));
+            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL || n == WORST) for (boolean guard : new boolean[] { true, false }) PLAN.add(new Phase(n, s, guard, null));
         for (Lie l : Lie.values()) for (Net n : new Net[] { FAST, USUAL }) for (boolean guard : new boolean[] { true, false }) PLAN.add(new Phase(n, Scene.ACROSS, guard, l));
         if (!ONLY.isEmpty()) {
             var only = java.util.regex.Pattern.compile(ONLY);
@@ -179,6 +179,15 @@ final class HonestStand {
         });
     }
 
+    // after each phase: a run cut short has said what it had measured
+    private static void write() {
+        try {
+            Files.write(Path.of(FILE), LINES);
+        } catch (java.io.IOException e) {
+            ClientSmoke.check(false, "честный клиент: " + e);
+        }
+    }
+
     /** the client's frames only wait for the end */
     static void frame() {
         long now = System.nanoTime();
@@ -193,11 +202,7 @@ final class HonestStand {
             GunFeel.LOGGER.error("[honest] the stand broke", broken);
             ClientSmoke.check(false, "честный клиент: " + broken);
         }
-        try {
-            Files.write(Path.of(FILE), LINES);
-        } catch (java.io.IOException e) {
-            ClientSmoke.check(false, "честный клиент: " + e);
-        }
+        write();
         if (SILENT[1] > 0 && SILENT[3] > 0) {
             double with = share(SILENT[0], SILENT[1]), without = share(SILENT[2], SILENT[3]);
             ClientSmoke.check(with <= without + LATER, String.format(Locale.ROOT, "пуль без отчёта в срок: с защитой %.4f, без неё %.4f", with, without));
@@ -473,6 +478,7 @@ final class HonestStand {
                 ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay,
                 frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server) + waits();
         LINES.add(row);
+        write();
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
         if (!kept && ++tried < TRIES) {
             again = true;
