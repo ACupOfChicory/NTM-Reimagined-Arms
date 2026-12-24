@@ -51,6 +51,17 @@ class RibbonsTest {
         assertTrue(uses("acup/gunfeel/RenderPort1211", "renderType").contains("ribbons"));
     }
 
+    // drawn at once they stood in the depth the smoke copies, and cut the smoke out
+    @Test
+    void theFragmentsAndTheRoundsInWaterQueueTheirs() throws IOException {
+        for (String cls : List.of("acup/gunfeel/gl54/frag/FragFx", "acup/gunfeel/water/SunkBullets")) {
+            var calls = ClientClasses.calls(cls);
+            assertTrue(calls.stream().noneMatch(c -> c.contains("debugQuads")), cls);
+            assertTrue(calls.stream().anyMatch(c -> c.startsWith("RenderPort1211.submitAt(")), cls);
+            assertTrue(uses(cls + "$Queued", "<clinit>").contains("MATERIAL"), cls);
+        }
+    }
+
     @Test
     void theyAreDrawnBeforeTheFire() throws IOException {
         List<String> stage = uses("acup/gunfeel/mixin/mc/MixinFireStage", "gunfeel$fire");

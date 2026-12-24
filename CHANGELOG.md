@@ -36,6 +36,12 @@
   step aside and back). `old`, as before, is the default.
 - Fixed: a GL-54 with no magazine in it no longer looks as if it had one.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
+- Fixed: 1.21.1: NTM's explosion clouds, gas and casing smoke no longer cut out the
+  water, glass, fire and tracers behind them. The reinforced laminate and its pane
+  are see-through again (`ntmRenderFixes`).
+- Fixed: 1.21.1: tracers, the GL-54's laser and its fragments no longer cut a line
+  out of the water, glass and clouds behind them, nor the fragments and the bullets'
+  trails under water out of the smoke.
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of
   the game's. The mustard gas still shuts the healing of a full hunger bar there.
 - Fixed: 26.2: an electric shock turns the view without a frame's delay.

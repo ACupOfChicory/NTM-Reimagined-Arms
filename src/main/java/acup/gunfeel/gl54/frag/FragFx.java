@@ -2,9 +2,11 @@ package acup.gunfeel.gl54.frag;
 
 import java.util.List;
 
+//? if >=26 {
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//?}
 
 import acup.gunfeel.PassableClip;
 import acup.gunfeel.Tracers;
@@ -12,9 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 //? if >=26 {
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-//?} else {
-/*import net.minecraft.client.renderer.RenderType;
-*///?}
+//?}
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -82,7 +82,7 @@ public final class FragFx {
     //? if >=26 {
     public static void submit(SubmitCustomGeometryEvent event) {
     //?} else {
-    /*// at AFTER_BLOCK_ENTITIES (26.2's SubmitCustomGeometryEvent), drawn there and then
+    /*// at AFTER_BLOCK_ENTITIES (26.2's SubmitCustomGeometryEvent), into the render port's queue
     public static void submit(RenderLevelStageEvent event) {
     *///?}
         //? if >=26 {
@@ -100,15 +100,24 @@ public final class FragFx {
             for (float[] k : streaks) streak(p.pose(), vc, k);
         });
         //?} else {
-        /*var buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = buffers.getBuffer(RenderType.debugQuads());
-        Matrix4f m = event.getPoseStack().last().pose();
-        for (float[] k : streaks) streak(m, vc, k);
-        buffers.endBatch(RenderType.debugQuads());
+        /*Queued.streaks = streaks;
+        acup.gunfeel.RenderPort1211.submitAt(cam, 0, acup.gunfeel.host.render.Intent.QUEUE,
+                sink -> sink.queue(Queued.MATERIAL, Queued.PART, streaks.size() * 8));
         *///?}
     }
 
+    //? if >=26 {
     private static void streak(Matrix4f m, VertexConsumer vc, float[] k) {
         FragStreaks.streak(k, (x, y, z, argb) -> vc.addVertex(m, x, y, z).setColor(argb));
     }
+    //?} else {
+    /*// the tracers' material: no depth of the streaks' in the frame, nor in the smoke's copy of it
+    private static final class Queued {
+        private static final int MATERIAL = acup.gunfeel.RenderPort1211.INSTANCE.material(acup.gunfeel.TracerRibbons.MATERIAL);
+        private static final int PART = acup.gunfeel.RenderPort1211.INSTANCE.part(out -> {
+            for (float[] k : Queued.streaks) FragStreaks.streak(k, out::color);
+        });
+        private static List<float[]> streaks = List.of();
+    }
+    *///?}
 }

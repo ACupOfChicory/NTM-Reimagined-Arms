@@ -235,7 +235,7 @@ public final class SunkBullets {
         //?} else {
         /*SunkRounds.Light light = (x, y, z) -> LightCoordsUtil.getLightColor(level, new BlockPos(x, y, z));
         *///?}
-        // 1.21.1: written and drawn now, under submit's guard
+        // 1.21.1: the models written and drawn now, under submit's guard, the streaks queued
         //? if >=26 {
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.entitySolid(TextureAtlas.LOCATION_PARTICLES), (p, vc) -> {
             // drawn later, with the frame: its own guard
@@ -315,10 +315,25 @@ public final class SunkBullets {
     }
     //?} else {
     /*private static void streaks(List<SunkRounds.Flying> flying, acup.gunfeel.Vec3d cam) {
-        RenderType quads = RenderType.debugQuads();
-        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        SunkRounds.streaks(RenderPort1211.writer(IDENTITY, buffers.getBuffer(quads)), flying, cam);
-        buffers.endBatch(quads);
+        Queued.flying = flying;
+        Queued.cam = cam;
+        RenderPort1211.submitAt(Vecs.mc(cam), 0, acup.gunfeel.host.render.Intent.QUEUE, sink -> sink.queue(Queued.MATERIAL, Queued.PART, flying.size() * 8));
+    }
+
+    // the tracers' material: no depth of the streaks' in the frame, nor in the smoke's copy of it
+    private static final class Queued {
+        private static final int MATERIAL = RenderPort1211.INSTANCE.material(acup.gunfeel.TracerRibbons.MATERIAL);
+        private static final int PART = RenderPort1211.INSTANCE.part(out -> {
+            if (broken) return;
+            try {
+                SunkRounds.streaks(out, Queued.flying, Queued.cam);
+            } catch (RuntimeException e) {
+                // drawn later, with the frame: its own guard
+                broke(e);
+            }
+        });
+        private static List<SunkRounds.Flying> flying = List.of();
+        private static acup.gunfeel.Vec3d cam = acup.gunfeel.Vec3d.ZERO;
     }
 
     // positions are from the camera, the level's model view turns them
