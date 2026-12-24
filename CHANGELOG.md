@@ -13,6 +13,8 @@
   Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
 - The Panzerschreck's left hand slides back along the tube as it tips down, and no
   longer shrinks to half its size on the way.
+- The Little Macintosh and the Protège are reloaded by hand like the heavy
+  revolver: the left hand swings the cylinder out, brings the rounds and shuts it.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
