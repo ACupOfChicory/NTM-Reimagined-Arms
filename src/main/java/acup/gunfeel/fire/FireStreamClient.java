@@ -92,18 +92,14 @@ final class FireStreamClient {
         if (ParticleStandHooks.ON && standFiring && standConfig != null && !FireStream.daybreaker(standConfig)) {
             config = standConfig;
             muzzle = standMuzzle;
-        // 1.21.1: the screen is a field; AmmoLock waits for GL-54's group
+        // 1.21.1: the screen is a field
         //? if >=26 {
         } else if (mc.options.keyAttack.isDown() && mc.gui.screen() == null && !mc.player.isSpectator()) {
-            var stack = mc.player.getMainHandItem();
-            var mag = acup.gunfeel.AmmoLock.primary(stack);
         //?} else {
         /*} else if (mc.options.keyAttack.isDown() && mc.screen == null && !mc.player.isSpectator()) {
-            var stack = mc.player.getMainHandItem();
-            // AmmoLock.primary's lines (AmmoLock is not on the node yet): the gun's first receiver's magazine
-            var rs = stack.getItem() instanceof ItemGunBaseNT gun && gun.getConfigCount() > 0 ? gun.getConfig(stack, 0).getReceivers(stack) : null;
-            var mag = rs == null || rs.length == 0 ? null : rs[0].getMagazine(stack);
         *///?}
+            var stack = mc.player.getMainHandItem();
+            var mag = acup.gunfeel.AmmoLock.primary(stack);
             // only while NTM would fire it: not while it is drawn (just taken in hand), reloaded or jammed (a stream
             // let out on the key then is one no bullet follows)
             if (mag != null && mag.getAmount(stack, mc.player.getInventory()) > 0 && FireBulletFlight.gunReady(ItemGunBaseNT.getState(stack, 0))
