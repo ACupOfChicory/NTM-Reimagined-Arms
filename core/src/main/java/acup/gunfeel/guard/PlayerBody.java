@@ -6,7 +6,6 @@ import java.util.List;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import acup.gunfeel.BodyTurn;
 import acup.gunfeel.HeadProfiles;
 import acup.gunfeel.ModelBox;
 
@@ -169,18 +168,16 @@ public final class PlayerBody {
     }
 
     /**
-     * How a player's legs go and which way their body is turned, by their places a tick apart. The game reckons both
-     * on the clients that see them (LivingEntity.tick, WalkAnimationState); on the server a player stands still within
-     * their own tick, their packets move them between.
+     * How a player's legs go, by their places a tick apart. The game reckons it on the clients that see them
+     * (WalkAnimationState); on the server a player stands still within their own tick, their packets move them between.
+     * Which way the body is turned: BodyTurn.
      */
     public static final class Walk {
         private double x, z;
         private boolean known;
-        private final BodyTurn turn = new BodyTurn(BodyTurn.Rules.NOW);
         private float speed, walk;
 
-        /** @param mount the turn of the living one they ride, NaN: none; {@code swings}: their arm does */
-        public void tick(double x, double z, float look, float mount, boolean swings) {
+        public void tick(double x, double z) {
             double dx = known ? x - this.x : 0, dz = known ? z - this.z : 0, far = Math.sqrt(dx * dx + dz * dz);
             // a teleport is no step
             if (far > Places.TELEPORT) dx = dz = far = 0;
@@ -189,11 +186,6 @@ public final class PlayerBody {
             this.z = z;
             speed += (Math.min((float) far * 4, 1) - speed) * 0.4F;
             walk += speed;
-            turn.tick(x, z, look, mount, swings);
-        }
-
-        public float yaw() {
-            return turn.yaw();
         }
 
         public float speed() {

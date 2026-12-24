@@ -68,7 +68,7 @@ final class GuardShotsCheck {
     private static final float ASIDE = 45, DOWN = 40;
     private static final java.lang.reflect.Method LIE_DOWN = lieDown();
     /** the body's turn after its way, as the game turns it */
-    private static PlayerBody.Walk walk = new PlayerBody.Walk();
+    private static BodyTurn turn = new BodyTurn(BodyTurn.Rules.NOW);
 
     private enum Motion {
         STAND("stands"), RUN("sprints"), LIE("lies"), CROUCH("crouches"), LOOK("looks aside and down");
@@ -263,7 +263,7 @@ final class GuardShotsCheck {
         }
         put(target, m.at(t));
         if (t == 0) {
-            walk = new PlayerBody.Walk();
+            turn = new BodyTurn(BodyTurn.Rules.NOW);
             PlayerBodies.forget();
         }
         // (turned once its body has its way: the head alone turns then)
@@ -272,7 +272,7 @@ final class GuardShotsCheck {
             target.setYHeadRot(ASIDE);
             target.setXRot(DOWN);
         }
-        walk.tick(target.getX(), target.getZ(), target.getYRot(), Float.NaN, false);
+        turn.tick(target.getX(), target.getZ(), target.getYRot(), Float.NaN, false);
         // a fake player does not tick: how far it has lain down is counted there
         try {
             LIE_DOWN.invoke(target);
@@ -400,7 +400,7 @@ final class GuardShotsCheck {
     private static List<ModelBox> drawn(Motion m, double swing) {
         return switch (m) {
             case STAND -> body(0, 1, 0);
-            case RUN -> turned(body(swing, 1, 0), walk.yaw());
+            case RUN -> turned(body(swing, 1, 0), turn.yaw());
             case LIE -> kept("LIES", PlayerBody.Stance.LIE);
             case CROUCH -> kept("CROUCHES", PlayerBody.Stance.CROUCH);
             case LOOK -> PlayerBody.boxes(look(PlayerBody.Stance.STAND, ASIDE, DOWN));
@@ -440,7 +440,7 @@ final class GuardShotsCheck {
     }
 
     private static void send(FakePlayer from, List<ModelBox> boxes) {
-        ModelHits.receive(from, new ModelPosePayload(target.getId(), target.getUUID(), target.getX(), target.getY(), target.getZ(), walk.yaw(), boxes));
+        ModelHits.receive(from, new ModelPosePayload(target.getId(), target.getUUID(), target.getX(), target.getY(), target.getZ(), turn.yaw(), boxes));
     }
 
     /** a player's body as it is kept (HeadProfiles), its limbs swung by {@code swing} radians, of this size, {@code up} blocks up */

@@ -210,7 +210,7 @@ final class BodyStand {
         for (ModelBox b : all) names.append(String.format(Locale.ROOT, "%s %.3f %.3f %.3f; ", b.part(), length(b.ux(), b.uy(), b.uz()), length(b.vx(), b.vy(), b.vz()), length(b.wx(), b.wy(), b.wz())));
         parts = names.toString();
         if (samples == SAMPLES / 2) keep(p, drawn);
-        double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(Minecraft.getInstance().player.yBodyRot - ModelHits.standTurn(p)));
+        double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(Minecraft.getInstance().player.yBodyRot - ModelHits.bodyTurn(p)));
         turnSum += turn;
         turnMost = Math.max(turnMost, turn);
         for (ModelBox b : PlayerBody.boxes(PlayerBodies.look(p)))
@@ -245,7 +245,7 @@ final class BodyStand {
 
     /** a drawn pose of the case for GuardShotsCheck, turned to face straight ahead: the case, the part, its corner and edges */
     private static void keep(ServerPlayer p, List<ModelBox> drawn) {
-        double a = Math.toRadians(ModelHits.standTurn(p)), c = Math.cos(a), s = Math.sin(a);
+        double a = Math.toRadians(ModelHits.bodyTurn(p)), c = Math.cos(a), s = Math.sin(a);
         for (ModelBox b : drawn) {
             double x = b.x() - p.getX(), z = b.z() - p.getZ();
             DRAWN.add(String.format(Locale.ROOT, "%s\t%s\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f\t%.5f", now, b.part(),
