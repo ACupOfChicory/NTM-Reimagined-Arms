@@ -33,6 +33,8 @@
   to you. The right one is not seen in a quick turn with the Quad Rocket Launcher
   and the MK108 or as the Little Macintosh is drawn, and is seen for less of the
   time as the Protège is drawn.
+- The left arm's cut-off shoulder end no longer shows under long fire from the hip on
+  Sexy, The Heretic and the Tesla Cannon: the forearm comes more steeply from below.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
