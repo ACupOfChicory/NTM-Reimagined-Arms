@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The right hand holds the Lever Action Shotgun as it used to: it no longer sits to the
+  side of the stock. It still brings each shell in a reload.
 - The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
   Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
   before the gun was: the rest of the movement was played without the hands' own,
