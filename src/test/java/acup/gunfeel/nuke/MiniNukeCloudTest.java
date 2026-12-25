@@ -6,19 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import com.hbm.packet.toclient.HazePayload;
-import com.hbm.packet.toclient.MukePayload;
-
 class MiniNukeCloudTest {
-    @Test
-    void takesOnlyTheMukePacket() {
-        assertTrue(MiniNukeCloud.takes(new MukePayload(0, 64, 0, false, false)));
-        assertTrue(MiniNukeCloud.takes(new MukePayload(0, 64, 0, true, true)));
-        assertFalse(MiniNukeCloud.takes(new HazePayload(0, 64, 0)));
-        assertFalse(MiniNukeCloud.takes(null));
-        assertFalse(MiniNukeCloud.takes("muke"));
-    }
-
     @Test
     void scaledAsNtmScalesABombByItsYield() {
         // NTM: NukeTorexEntity.statFac(yield) -> yield * 0.01; the Fat Man bomb's 175 -> 1.75

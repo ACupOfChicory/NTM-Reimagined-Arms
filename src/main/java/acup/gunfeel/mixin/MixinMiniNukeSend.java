@@ -5,25 +5,20 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.handler.threading.TargetPoint;
-import com.hbm.packet.PacketWire;
-import com.hbm.packet.threading.ThreadedPayload;
+import com.hbm.explosion.MiniNukeAftermath;
 
 import acup.gunfeel.nuke.MiniNukeCloud;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
-// Server: NTM's muke packet (the particles of every small nuclear blast) not sent; the cloud of NTM's bombs spawned in
-// its place (MiniNukeCloud), where a player would see it. Any other packet goes out untouched. Not applied: NTM's muke
-// particles stay. Its blast's ground laid waste either way (MiniNukeCloud.waste): every small nuclear blast sends it,
-// each by a way of its own (the Fat Mine its own blast, the shells NTM's ExplosionNukeSmall).
-@Mixin(value = PacketWire.class, remap = false)
+// Server: NTM's muke (the particles of its small nuclear blasts: the mines, the bombs, the grenades, the creatures) not
+// sent; the cloud of NTM's bombs spawned in its place (MiniNukeCloud), where a player would see it. Not applied: NTM's
+// muke particles stay. The blast's ground is laid waste either way. The Fat Man's shells: MixinMiniNukeShell.
+@Mixin(value = MiniNukeAftermath.class, remap = false)
 public abstract class MixinMiniNukeSend {
-    @Inject(method = "sendToAllAround(Lcom/hbm/packet/threading/ThreadedPayload;Lcom/hbm/handler/threading/TargetPoint;)V",
-            at = @At("HEAD"), cancellable = true)
-    private static void gunfeel$muke(ThreadedPayload payload, TargetPoint tp, CallbackInfo ci) {
-        if (!MiniNukeCloud.takes(payload) || tp == null || tp.level() == null || MiniNukeCloud.passing()) return;
-        MukePayloadAccess m = (MukePayloadAccess) (Object) payload;
-        MiniNukeCloud.waste(tp.level(), m.gunfeel$x(), m.gunfeel$y(), m.gunfeel$z(), m.gunfeel$tinytot());
-        if (!MiniNukeCloud.on()) return;
-        if (MiniNukeCloud.fromMuke(tp.level(), m.gunfeel$x(), m.gunfeel$y(), m.gunfeel$z(), m.gunfeel$tinytot(), m.gunfeel$balefire())) ci.cancel();
+    @Inject(method = "cloud", at = @At("HEAD"), cancellable = true)
+    private static void gunfeel$muke(Level level, Vec3 at, double lift, boolean balefire, CallbackInfo ci) {
+        if (level instanceof ServerLevel server && MiniNukeCloud.instead(server, at.x, at.y + lift, at.z, false, balefire)) ci.cancel();
     }
 }
