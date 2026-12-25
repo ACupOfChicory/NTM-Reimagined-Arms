@@ -113,15 +113,28 @@ final class HonestStand {
         }
     }
 
-    private record Phase(Net net, Scene scene, boolean guard, @org.jspecify.annotations.Nullable Lie lie) {
+    /** @param head the guard's headMargin */
+    private record Phase(Net net, Scene scene, boolean guard, @org.jspecify.annotations.Nullable Lie lie, double head) {
+    }
+
+    /** -PhonestHead=<margin>[,<margin>…]: each phase with the guard once with each, the guard's own without it */
+    private static double[] headMargins() {
+        String given = System.getProperty("ntmgunfeel.honestHead", "");
+        return given.isEmpty() ? new double[] { GuardSettings.DEFAULTS.headMargin() }
+                : java.util.Arrays.stream(given.split(",")).mapToDouble(v -> Double.parseDouble(v.strip())).toArray();
+    }
+
+    private static void plan(Net net, Scene scene, @org.jspecify.annotations.Nullable Lie lie) {
+        for (double head : headMargins()) PLAN.add(new Phase(net, scene, true, lie, head));
+        // the same without the guard right after, to tell what is not its doing
+        PLAN.add(new Phase(net, scene, false, lie, GuardSettings.DEFAULTS.headMargin()));
     }
 
     private static final List<Phase> PLAN = new ArrayList<>();
     static {
         for (Net n : NETS) for (Scene s : Scene.values())
-            // the same without the guard right after, to tell what is not its doing
-            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL || n == WORST) for (boolean guard : new boolean[] { true, false }) PLAN.add(new Phase(n, s, guard, null));
-        for (Lie l : Lie.values()) for (Net n : new Net[] { FAST, USUAL }) for (boolean guard : new boolean[] { true, false }) PLAN.add(new Phase(n, Scene.ACROSS, guard, l));
+            if (s.ordinal() <= Scene.CRAWL.ordinal() || n == FAST || n == USUAL || n == WORST) plan(n, s, null);
+        for (Lie l : Lie.values()) for (Net n : new Net[] { FAST, USUAL }) plan(n, Scene.ACROSS, l);
         if (!ONLY.isEmpty()) {
             var only = java.util.regex.Pattern.compile(ONLY);
             PLAN.removeIf(f -> !only.matcher((f.guard ? "есть" : "нет") + "|" + f.net.name + "|" + f.scene.name + "|" + (f.lie == null ? "" : f.lie.name)).find());
@@ -160,13 +173,13 @@ final class HonestStand {
         mc.options.pauseOnLostFocus = false;
         // hundreds of shots a second: the sound engine runs out of sounds and logs each it could not play
         mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
-        LINES.add("# защита: " + GuardSettings.DEFAULTS);
+        LINES.add("# случаев: " + PLAN.size() + ", защита: " + GuardSettings.DEFAULTS);
         LINES.add("защита\tсвязь\tдвижение\tпуль\tпопаданий клиента\tпопаданий сервера\tсовпало\tдоля\tотказов\tдоля отказов\tпочему"
                 + "\tбез отчёта\tдоля\tпоздно\tтиков ожидания\tпоз прислано\tпоз поправлено\tпочему\tзадержка отчёта, мс\tкадров/с\tпауза клиента, мс\tпауза сервера, мс\tгодна"
                 + "\tпринято\tпопаданий отправлено\tдошло до сервера\tпуль с ответом\tответ через, мс: половина\tдевять из десяти\tхудший\tсрок, мс"
                 + "\tпотеряно\tпотеряно почему\tклиент думал, мс: все\tопоздавшие\tпровод вверх, мс: все\tопоздавшие\tопоздавших при заминке клиента\tсервера\tбез заминки\tпотеряно, но сервер попал сам\tвсего попало\tдоля"
                 + "\tпуля ждала за жизнь, тиков: половина\t99 %\t99,9 %\tхудшая\tдольше " + LIFE + "\tдоля\tиз них с отчётами в срок"
-                + "\tголов прислано\tиз них сняты\tдоля\tне голова, а засчитана головой\tвсего не голов\tдо головы на сервере, по видам: " + ClientHitsBase.HEADS.bounds());
+                + "\tголов прислано\tиз них сняты\tдоля\tне голова, а засчитана головой\tвсего не голов\tдо головы на сервере, по видам: " + ClientHitsBase.HEADS.bounds() + "\tдопуск головы");
         SlowWire.put(mc.getConnection().getConnection().channel().pipeline(), WIRE);
         if (PLAN.isEmpty()) throw new IllegalStateException("no phase is " + ONLY);
         MinecraftServer server = mc.getSingleplayerServer();
@@ -269,7 +282,7 @@ final class HonestStand {
         WIRE.halts = f.net.halts;
         WIRE.lie = f.lie == null ? null : c -> lied(f.lie, c);
         var d = GuardSettings.DEFAULTS;
-        GuardSettings.fix(new GuardSettings(f.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()));
+        GuardSettings.fix(new GuardSettings(f.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), f.head, d.maxRewindMs()));
         ServerPlayer p = level.getServer().getPlayerList().getPlayers().getFirst();
         // the game learns a ping in a minute: this player's has long been so
         var latency = ServerCommonPacketListenerImpl.class.getDeclaredField("latency");
@@ -512,7 +525,7 @@ final class HonestStand {
                 f.lie == null ? f.scene.name : "обман: " + f.lie.name, FIRED.size(),
                 client.size(), server.size(), both.size(), same, no, off, new TreeMap<>(ClientHitsBase.WHY), silent, mute, ClientHitsBase.late - late,
                 ClientHitsBase.held - held, WIRE.poses - posesBefore, posesWrong, new TreeMap<>(PoseCheck.WHY), delay,
-                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server) + waits() + heads();
+                frames * 1e9 / (System.nanoTime() - logBegan), pause, tickPause, kept ? "да" : "нет", yes, WIRE.hitsSent, WIRE.hitsCame, answers) + lost(client, server) + waits() + heads() + "\t" + f.head;
         LINES.add(row);
         write();
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
@@ -522,7 +535,8 @@ final class HonestStand {
         }
         tried = 0;
         if (!kept) {
-            ClientSmoke.check(false, "негодный замер, машина не успевала " + TRIES + " раза: " + row.replace('\t', ' '));
+            // says nothing of the guard: no failure of its, the row has it as unfit for whoever counts them
+            GunFeel.LOGGER.warn("[honest] unfit {} times, the computer was too slow: {}", TRIES, row.replace('\t', ' '));
             return;
         }
         if (f.lie == Lie.HEAD || f.lie == Lie.LIFTED) {
@@ -618,7 +632,7 @@ final class HonestStand {
     }
 
     /** each hit said to be on the head: the case, its kind, was it on the head for the client, how far from it on the server */
-    private static final List<String> OFFS = new ArrayList<>(List.of("связь\tдвижение\tобман\tгодна\tкто\tголова у клиента\tмимо головы на сервере"));
+    private static final List<String> OFFS = new ArrayList<>(List.of("связь\tдвижение\tобман\tгодна\tкто\tголова у клиента\tмимо головы на сервере\tдопуск головы"));
 
     private static void offs(Phase f, boolean kept) {
         Map<List<Integer>, Integer> saw = new java.util.HashMap<>();
@@ -626,8 +640,8 @@ final class HonestStand {
         synchronized (ClientHitsBase.STAND_OFF) {
             for (var h : ClientHitsBase.STAND_OFF) {
                 Integer zone = FIRED.contains(h.bullet()) ? saw.get(List.of(h.bullet(), h.target())) : null;
-                if (zone != null) OFFS.add(String.format(Locale.ROOT, "%s\t%s\t%s\t%s\t%s\t%d\t%.5f", f.net.name, f.scene.name, f.lie == null ? "" : f.lie.name, kept ? "да" : "нет",
-                        h.kind(), zone == ClientHitRules.HEAD ? 1 : 0, h.off()));
+                if (zone != null) OFFS.add(String.format(Locale.ROOT, "%s\t%s\t%s\t%s\t%s\t%d\t%.5f\t%s", f.net.name, f.scene.name, f.lie == null ? "" : f.lie.name, kept ? "да" : "нет",
+                        h.kind(), zone == ClientHitRules.HEAD ? 1 : 0, h.off(), f.head));
             }
         }
     }

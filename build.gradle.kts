@@ -438,6 +438,8 @@ neoForge {
             providers.gradleProperty("bodyStand").orNull?.let { systemProperty("ntmgunfeel.bodyStand",it) }
             // -PhonestOnly=<file> with a regex: only the phases whose "guard|wire|scene|lie" it finds
             providers.gradleProperty("honestOnly").orNull?.let { systemProperty("ntmgunfeel.honestOnly",it) }
+            // -PhonestHead=<margin>[,<margin>...]: the phases with the guard once with each headMargin
+            providers.gradleProperty("honestHead").orNull?.let { systemProperty("ntmgunfeel.honestHead",it) }
             // -PblastStandJfr=<file>: a flight recording of the run, for where the blasts' time goes
             providers.gradleProperty("blastStandJfr").orNull?.let { jvmArgument("-XX:StartFlightRecording=filename=$it,settings=profile,dumponexit=true") }
             systemProperty("MC_DEBUG_ENABLED","true")
