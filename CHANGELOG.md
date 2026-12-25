@@ -426,6 +426,8 @@
   the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
   Seen through water or glass they look as before. With a shader pack or Fabulous
   graphics nothing changes.
+- Chlorine in the lungs no longer ends a fast swim: whoever swims fast goes on. On land
+  it stops a run, and it keeps a new sprint from starting, as before.
 
 ## X2775
 

@@ -228,7 +228,12 @@ public final class GasServer extends GasServerBase {
             if (speed != null && speed.getModifier(SLOW_ID) != null) speed.removeModifier(SLOW_ID);
         }
 
-        @Override public void stopSprint(Body b) { living(b).setSprinting(false); }
+        // a fast swim is a sprint to the game: stopped here, the player would be told so and the swim would end
+        @Override
+        public void stopSprint(Body b) {
+            LivingEntity e = living(b);
+            if (!e.isSwimming()) e.setSprinting(false);
+        }
 
         @Override
         public void refresh(Body b, int effect) {
