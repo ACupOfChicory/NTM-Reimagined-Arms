@@ -101,7 +101,9 @@ final class HonestStand {
         /** the true hit, and two more mobs by the same bullet, which stops in the first */
         MANY("одной пулей трое"),
         /** every hit is on the head */
-        HEAD("всё в голову");
+        HEAD("всё в голову"),
+        /** that, and each point a hand higher than the bullet went: as far off its way as is let be */
+        LIFTED("всё в голову, точка выше");
 
         final String name;
 
@@ -384,7 +386,15 @@ final class HonestStand {
 
     // ---------------------------------------------------------------- the shots
 
-    private static final String[] PARTS = { "root/head", "root/body", "root/right_arm", "root/left_leg" };
+    // the head, the body, an arm and a leg, by the names the crowd's models have them under
+    private static final String[][] PARTS = { { "head", "real_head" }, { "body", "body1" }, { "right_arm", "right_front_leg", "arms" }, { "left_leg", "left_front_leg" } };
+
+    private static Vec3 centre(List<ModelBox> boxes, String[] names) {
+        // not what is drawn over it: wool, a villager's clothes
+        for (String name : names) for (ModelBox b : boxes)
+            if (b.part().endsWith("/" + name) && !b.part().contains("/draws/")) return BotStandHits.centre(boxes, b.part());
+        return null;
+    }
 
     /** three of the crowd a tick (one by buckshot and piercing rounds), each at its head, body, arm and leg, and one past its side, where the shooter will see them */
     private static void fire(ServerLevel level, Scene s) {
@@ -401,7 +411,7 @@ final class HonestStand {
             // a client draws them some two ticks behind what it is told
             Vec3 shift = way(s, i, t - 2).subtract(way(s, i, t));
             for (int j = 0; j <= PARTS.length; j++) {
-                Vec3 aim = BotStandHits.centre(boxes, PARTS[j == PARTS.length ? 1 : j]);
+                Vec3 aim = centre(boxes, PARTS[j == PARTS.length ? 1 : j]);
                 if (aim == null) continue;
                 if (j == PARTS.length) aim = aim.add(0.75, 0, 0);
                 Vec3 d = aim.add(shift).subtract(eye).normalize();
@@ -428,6 +438,7 @@ final class HonestStand {
     private static List<HitReport.Claim> lied(Lie lie, HitReport.Claim c) {
         for (int i = 0; i < CROWD; i++) if (crowd.get(i).getId() == c.entity()) {
             if (lie == Lie.HEAD) return List.of(new HitReport.Claim(c.entity(), c.age(), c.point(), ClientHitRules.HEAD));
+            if (lie == Lie.LIFTED) return List.of(new HitReport.Claim(c.entity(), c.age(), c.point().add(0, GuardSettings.DEFAULTS.pathMargin() - 0.01, 0), ClientHitRules.HEAD));
             if (lie == Lie.MANY) return List.of(c, middle(i, 1, c), middle(i, 2, c));
             HitReport.Claim other = middle(i, 5, c);
             return List.of(lie == Lie.TARGET ? new HitReport.Claim(other.entity(), c.age(), c.point(), c.zone()) : other);
@@ -509,10 +520,10 @@ final class HonestStand {
             ClientSmoke.check(false, "негодный замер, машина не успевала " + TRIES + " раза: " + row.replace('\t', ' '));
             return;
         }
-        if (f.lie == Lie.HEAD) {
+        if (f.lie == Lie.HEAD || f.lie == Lie.LIFTED) {
             int[] n = headCounts();
-            // the shoulders right by the head are within the margin
-            ClientSmoke.check(n[3] >= 100 && (f.guard ? share(n[2], n[3]) <= .02 : n[2] == n[3]), "нечестный клиент: " + row.replace('\t', ' '));
+            // a third of them by the stand: the chest within the margin of the head, where the shots at the rows behind go through
+            ClientSmoke.check(n[3] >= 100 && (f.guard ? share(n[2], n[3]) <= .5 : n[2] == n[3]), "нечестный клиент: " + row.replace('\t', ' '));
             return;
         }
         if (f.lie != null) {
