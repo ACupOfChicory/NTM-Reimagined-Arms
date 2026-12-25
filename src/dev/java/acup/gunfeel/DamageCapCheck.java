@@ -237,8 +237,7 @@ public final class DamageCapCheck {
         BulletsThrown emptyThrown = new BulletsThrown((LivingEntity) null);
         BulletsThrown changedThrown = new BulletsThrown(shooter, gunner);
         BulletsThrown clearedThrown = new BulletsThrown(shooter, null);
-        BulletsThrown fallbackThrown = new BulletsThrown((LivingEntity) null);
-        ((Projectile) fallbackThrown).setOwner(mob);
+        BulletsThrown fallbackThrown = new BulletsThrown(null, mob);
         Arrow arrow = new Arrow(EntityTypes.ARROW, level);
         arrow.setOwner(mob);
         Arrow otherArrow = new Arrow(EntityTypes.ARROW, level);
@@ -320,7 +319,8 @@ public final class DamageCapCheck {
             this.replies = replies;
         }
 
-        @Override public LivingEntity getThrower() {
+        // NTM's getThrower asks it, and cannot be replaced itself
+        @Override public Entity getOwner() {
             return replies[Math.min(at++, replies.length - 1)];
         }
     }
@@ -341,7 +341,7 @@ public final class DamageCapCheck {
             return reply;
         }
 
-        // Beams have no MC owner; this available owner must never be consulted.
+        // The shooter is asked of a beam by getThrower alone: this available owner must never be consulted.
         public Entity getOwner() {
             ownerReads++;
             return shooter;
@@ -443,15 +443,15 @@ public final class DamageCapCheck {
             gunner.getInventory().setSelectedSlot(0);
             gunner.setItemSlot(EquipmentSlot.MAINHAND, held[0]);
             aim(gunner, target, false);
-            ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, true);
+            ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, true);
         });
         for (int i = 0; i < 100; i++) STEPS.add(() -> {
             var gun = (GunBaseNTItem) held[0].getItem();
-            if (target.getHealth() <= 0F && GunBaseNTItem.getPrimary(held[0], 0)) gun.handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, false);
+            if (target.getHealth() <= 0F && GunBaseNTItem.getPrimary(held[0], 0)) gun.handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, false);
             aim(gunner, target, false);
             gun.inventoryTick(held[0], level, gunner, EquipmentSlot.MAINHAND);
         });
-        STEPS.add(() -> ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, false));
+        STEPS.add(() -> ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, false));
         wait(20);
         STEPS.add(() -> {
             String why = row(0F);

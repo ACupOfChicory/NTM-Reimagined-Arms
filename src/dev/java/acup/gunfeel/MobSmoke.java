@@ -907,7 +907,7 @@ public final class MobSmoke {
         private boolean hit;
         private String impact="нет";
         ProbeBeam(ServerLevel level,Entity target) { super(level,beamConfig,0); this.target=target;
-            this.thrower=level.getServer().getPlayerList().getPlayers().getFirst(); }
+            setOwner(level.getServer().getPlayerList().getPlayers().getFirst()); }
         @Override protected void onImpact(HitResult result) {
             if(result instanceof EntityHitResult entity) {
                 impact=BuiltInRegistries.ENTITY_TYPE.getKey(entity.getEntity().getType()).toString();
