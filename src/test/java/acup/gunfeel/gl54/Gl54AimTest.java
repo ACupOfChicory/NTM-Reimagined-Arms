@@ -21,11 +21,12 @@ class Gl54AimTest {
 
     @Test
     void theHeightAtADistanceIsTheTicksOwnSteps() {
-        // 10 degrees up: after the first tick the grenade is v cos out and v sin up
+        // 10 degrees up: after the first tick the grenade is v cos out and v sin up, less the fall NTM 1.0.5 takes off
+        // before the move
         double a = Math.toRadians(10);
-        assertEquals(V * Math.sin(a), Gl54Ballistics.heightAt(a, V, G, 1.0, V * Math.cos(a)), 1e-9);
-        // flat: it starts to fall in the second tick
-        assertEquals(-G * V, Gl54Ballistics.heightAt(0, V, G, 1.0, 2 * V), 1e-9);
+        assertEquals(V * (Math.sin(a) - G), Gl54Ballistics.heightAt(a, V, G, 1.0, V * Math.cos(a)), 1e-9);
+        // flat: one fall in the first tick, two in the second
+        assertEquals(-3 * G * V, Gl54Ballistics.heightAt(0, V, G, 1.0, 2 * V), 1e-9);
     }
 
     @Test

@@ -17,14 +17,15 @@ class Gl54BallisticsTest {
 
     @Test
     void theStepsAreTheEntitys() {
-        // 45 degrees: after one tick the grenade is v/sqrt2 out and up; the drop a tick is gravity times speed
+        // a tick of NTM 1.0.5: the fall is taken off first, then the grenade moves; the drop a tick is gravity times speed
         double a = Math.toRadians(20);
-        double y1 = V * Math.sin(a), y2 = y1 + V * (Math.sin(a) - G);
+        double y1 = V * (Math.sin(a) - G), y2 = y1 + V * (Math.sin(a) - 2 * G);
         assertTrue(y2 > y1);
         // the same walk by hand, to the tick the grenade is back at the eye's height
         double x = 0, y = 0, mx = Math.cos(a), my = Math.sin(a);
         double reach = -1;
         for (int t = 0; t < 400; t++) {
+            my -= G;
             double nx = x + mx * V, ny = y + my * V;
             if (ny <= 0 && y > 0) {
                 reach = x + (nx - x) * (y / (y - ny));
@@ -32,7 +33,6 @@ class Gl54BallisticsTest {
             }
             x = nx;
             y = ny;
-            my -= G;
         }
         assertEquals(reach, Gl54Ballistics.range(a, 0.0), 1e-9);
     }
@@ -58,11 +58,13 @@ class Gl54BallisticsTest {
         }
     }
 
+    // nearer than the first tick's move (4.7 blocks): the grenade falls in that tick already, the raise makes up for it
     @Test
-    void closeShotsNeedNoRaise() {
+    void closeShotsAreRaisedByTheFirstTicksFall() {
         var h = Gl54Ballistics.holdover(3);
-        assertEquals(0.0, h.angle());
+        assertEquals(Math.asin(G), h.angle(), 1e-6);
         assertTrue(h.reachable());
+        assertEquals(0.0, Gl54Ballistics.heightAt(h.angle(), V, G, 1.0, 3), 1e-6);
     }
 
     @Test
