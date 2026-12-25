@@ -41,6 +41,9 @@
 - The right hand no longer twitches on the grip as the Break-Action Revolver, the Atlas, the
   Flare Gun and the Comically Long Pistol are fired: it stays where it holds the gun and goes
   with the kick. Nor does it jump off the grip as they are reloaded or looked over.
+- The hand that loads the Congo Lake no longer follows the grenade into the gun: it lets go at
+  the opening, the grenade goes on in by itself, and the hand comes back to the pump around the
+  gun without a jerk.
 - The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
   Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
   before the gun was: the rest of the movement was played without the hands' own,
