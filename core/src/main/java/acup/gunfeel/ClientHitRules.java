@@ -18,6 +18,9 @@ public final class ClientHitRules {
         return Math.clamp((int) Math.ceil(latency / 50.0) + 5, 5, 20);
     }
 
+    /** ticks a bullet waits for its reports in all its life, the guard on */
+    public static final int LIFE = 30;
+
     /** the farthest the bullet can be from its start: its speed a tick for its life, and a margin */
     public static double reach(double speed, double motion, int expires) {
         return speed * motion * Math.max(1.0, (double) expires) * 2 + 16;

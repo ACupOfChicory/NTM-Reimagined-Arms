@@ -51,6 +51,8 @@ public final class ClientHitsBase {
         public long told = -1;
         /** ticks it has waited at this tick; this tick goes by the client's hits */
         public int waited;
+        /** ticks it has waited in all: a client that reports its way bit by bit would hold it for as long as it likes */
+        public int life;
         public boolean decides;
         /** the hit the bullet's impact under way is (HeadDamage: its part) */
         public HitReport.Claim current;
@@ -282,8 +284,9 @@ public final class ClientHitsBase {
             s.decides = true;
             return false;
         }
-        if (s.waited < g.patience(s.shooter)) {
+        if (s.waited < g.patience(s.shooter) && !outstayed(s)) {
             s.waited++;
+            s.life++;
             held++;
             if (standLog) STAND_WAITED.merge(g.bulletId(b), 1, Integer::sum);
             return true;
@@ -296,6 +299,14 @@ public final class ClientHitsBase {
         s.claims.clear();
         timedOut++;
         return false;
+    }
+
+    // it has waited as long as any bullet may: with the guard on its way is the server's from here; watching, counted once
+    private static boolean outstayed(State s) {
+        GuardSettings guard = GuardSettings.get();
+        if (!guard.checks() || s.life < ClientHitRules.LIFE) return false;
+        if (guard.refuses() || s.life == ClientHitRules.LIFE) why("slow");
+        return guard.refuses();
     }
 
     /**

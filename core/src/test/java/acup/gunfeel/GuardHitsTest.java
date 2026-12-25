@@ -361,6 +361,34 @@ class GuardHitsTest {
         assertEquals(0, ClientHitsBase.refused);
     }
 
+    // ---------------------------------------------------------------- a client that draws its bullet out
+
+    // of its way a tick is reported each time the bullet has waited {@code late} ticks: the ticks it was held in all
+    int drawnOut(Mode m, int late, int flight) {
+        mode(m);
+        Vec3d at = new Vec3d(0, 100, 0), v = new Vec3d(3, 0, 0);
+        Flight f = new Flight(at, at, v, 0, false, false, false);
+        f.b.expires = flight;
+        var g = of(f);
+        int ticks = 0;
+        for (int age = 0; !f.gone && ticks < 1000; ticks++) {
+            if (ticks % (late + 1) == late) ClientHitsBase.receive(g, shooter, List.of(new HitReport.Entry(f.b.id, ++age, List.of())));
+            f.tick(g);
+        }
+        return ticks - flight;
+    }
+
+    @Test
+    void aBulletIsNotHeldForLong() {
+        // each time less than it is waited for at a stretch: so it hung in the air for as long as its shooter liked
+        int late = ClientHitRules.patience(shooter.latency) - 1;
+        assertTrue(drawnOut(Mode.OFF, late, 40) > 100, "as it was");
+        assertTrue(drawnOut(Mode.WATCH, late, 40) > 100, "only counted");
+        assertEquals(Map.of("slow", 1), ClientHitsBase.WHY);
+        assertEquals(ClientHitRules.LIFE, drawnOut(Mode.ON, late, 40));
+        assertEquals(Map.of("slow", 1), ClientHitsBase.WHY);
+    }
+
     // ---------------------------------------------------------------- an honest client
 
     // one piece of the client's bullet: as Tracers' Shot, flown by TracerFlight
