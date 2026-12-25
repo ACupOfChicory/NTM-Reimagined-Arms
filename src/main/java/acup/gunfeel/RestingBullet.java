@@ -8,8 +8,8 @@ import net.minecraft.world.phys.Vec3;
 public interface RestingBullet extends BulletRest.Bullet {
     BulletRest gunfeel$rest();
 
-    /** NTM's hit on this block left the bullet alive; its place and motion as the tick took them up */
-    void gunfeel$lived(BlockHitResult hit, Vec3 from, Vec3 motion);
+    /** NTM's hit on this block left the bullet alive; where the tick would have taken it, its motion before the hit */
+    void gunfeel$lived(BlockHitResult hit, Vec3 end, Vec3 motion);
 
     /** its way meets this creature: false, one it has gone through already (HitOnce) */
     boolean gunfeel$meets(Entity target);

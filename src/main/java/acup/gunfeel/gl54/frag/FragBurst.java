@@ -172,7 +172,7 @@ public final class FragBurst {
 
         @Override
         public void motion(Object entity, double[] out) {
-            Vec3 v = ((Entity) entity).getDeltaMovement();
+            Vec3 v = entity instanceof BulletBaseMK4Entity b ? acup.gunfeel.BulletWay.heading(b) : ((Entity) entity).getDeltaMovement();
             out[0] = v.x;
             out[1] = v.y;
             out[2] = v.z;

@@ -282,9 +282,12 @@ public final class SunkBullets {
 
     // a round with an impact fuze that water stopped: this client's own bullet may not have seen the stop (it goes by
     // the server's packets), but then the server's motion of it came, the sinking one (WaterTick.sink: 0, at most
-    // 0.05 down, 0), while a flying one keeps a motion of length 1 (also for the stand)
+    // 0.05 down, 0), while a flying one keeps a motion of length 1 or of its speed; a rocket just out of the tube has
+    // no speed yet, and so no motion on an NTM whose motion is the speed (also for the stand)
     public static boolean sinking(Entity en) {
-        return WaterBullet.stopped(en) || en.getDeltaMovement().lengthSqr() < 0.01;
+        if (WaterBullet.stopped(en)) return true;
+        return en.getDeltaMovement().lengthSqr() < 0.01 && !(acup.gunfeel.BulletMotion.ntm() == acup.gunfeel.BulletMotion.SPEED
+                && en instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b && acup.gunfeel.BulletWay.speed(b) < 0.1);
     }
 
     // the way a sunk round with an impact fuze lies (also for the stand)

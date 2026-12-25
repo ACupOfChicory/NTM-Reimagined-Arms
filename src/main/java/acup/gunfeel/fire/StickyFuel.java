@@ -200,7 +200,7 @@ public final class StickyFuel {
     // point to it
     private static Vec3 where(BulletBaseMK4Entity bullet, LivingEntity living) {
         AABB box = living.getBoundingBox();
-        Vec3 v = bullet.getDeltaMovement(), p = bullet.position();
+        Vec3 v = acup.gunfeel.BulletWay.heading(bullet), p = bullet.position();
         Vec3 hit = acup.gunfeel.ModelHits.clip(living, p.subtract(v.scale(2)), p.add(v.scale(2)), box).orElse(null);
         if (hit != null) return hit;
         return new Vec3(Math.clamp(p.x, box.minX, box.maxX), Math.clamp(p.y, box.minY, box.maxY), Math.clamp(p.z, box.minZ, box.maxZ));

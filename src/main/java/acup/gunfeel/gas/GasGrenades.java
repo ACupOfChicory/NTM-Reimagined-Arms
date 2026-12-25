@@ -29,7 +29,7 @@ public final class GasGrenades extends GasGrenadesBase {
         if (cloud == null) return false;
         Vec3 at = hit.getLocation();
         Direction face = hit instanceof BlockHitResult b ? b.getDirection() : null;
-        Vec3 d = bullet.getDeltaMovement();
+        Vec3 d = acup.gunfeel.BulletWay.heading(bullet);
         if (face != null) burst(level, cloud, at.x, at.y, at.z, true, face.getStepX(), face.getStepY(), face.getStepZ(), d.x, d.y, d.z);
         else burst(level, cloud, at.x, at.y, at.z, false, 0, 0, 0, d.x, d.y, d.z);
         return true;
