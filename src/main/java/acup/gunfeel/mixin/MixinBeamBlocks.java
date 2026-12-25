@@ -8,11 +8,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.entity.projectile.BulletBeamBaseEntity;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import acup.gunfeel.BeamServer;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -40,11 +41,18 @@ public abstract class MixinBeamBlocks implements BeamServer.Holder {
     }
 
     //? if >=26 {
-    @WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"))
-    private BlockHitResult gunfeel$blocks(Level level, ClipContext context, Operation<BlockHitResult> original) {
-        if (level.isClientSide() || !BeamServer.on()) return original.call(level, context);
-        return BeamServer.clip((BulletBeamBaseEntity) (Object) this, level, context.getFrom(), context.getTo());
+    // (performHitscan asks it on the server only, and not for a beam that goes through blocks)
+    @WrapMethod(method = "traceBlocks")
+    private BlockHitResult gunfeel$blocks(Vec3 from, Vec3 to, Operation<BlockHitResult> original) {
+        if (!BeamServer.on()) return original.call(from, to);
+        var self = (BulletBeamBaseEntity) (Object) this;
+        return BeamServer.clip(self, self.level(), from, to);
+    }
+
+    // where it went out in water: no hit, for NTM's events neither
+    @ModifyReturnValue(method = "canHitBlock", at = @At("RETURN"))
+    private boolean gunfeel$gone(boolean can, BlockHitResult hit) {
+        return can && (gunfeel$path == null || !gunfeel$path.gone(hit));
     }
     //?} else {
     /*// 1.21.1: DE's performHitscan meets the blocks by HitscanUtil.hitscanBullet (its own ClipContext and level.clip)
@@ -58,17 +66,27 @@ public abstract class MixinBeamBlocks implements BeamServer.Holder {
     *///?}
 
     // the beam a coin sends on gets x1.25 of what this one has at the coin, not of its whole damage (NTM sets it where
-    // the coin is: the one setPos in performHitscan)
-    @WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
+    // the coin is: the one setPos there)
+    //? if >=26 {
+    @WrapOperation(method = "redirectCoin", at = @At(value = "INVOKE",
             target = "Lcom/hbm/entity/projectile/BulletBeamBaseEntity;setPos(Lnet/minecraft/world/phys/Vec3;)V"))
+    //?} else {
+    /*@WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/entity/projectile/BulletBeamBaseEntity;setPos(Lnet/minecraft/world/phys/Vec3;)V"))
+    *///?}
     private void gunfeel$coin(BulletBeamBaseEntity next, Vec3 coin, Operation<Void> original) {
         original.call(next, coin);
         if (gunfeel$path != null && next != (Object) this) BeamServer.reflected((BulletBeamBaseEntity) (Object) this, next, coin);
     }
 
     // each hit with the damage the beam has there; its own damage back after. Where it went out in water: no hit
-    @WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
+    //? if >=26 {
+    @WrapOperation(method = {"onHitEntity", "onHitBlock"}, require = 2, at = @At(value = "INVOKE",
             target = "Lcom/hbm/entity/projectile/BulletBeamBaseEntity;onImpact(Lnet/minecraft/world/phys/HitResult;)V"))
+    //?} else {
+    /*@WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/entity/projectile/BulletBeamBaseEntity;onImpact(Lnet/minecraft/world/phys/HitResult;)V"))
+    *///?}
     private void gunfeel$impact(BulletBeamBaseEntity self, HitResult mop, Operation<Void> original) {
         if (gunfeel$path == null) {
             original.call(self, mop);
