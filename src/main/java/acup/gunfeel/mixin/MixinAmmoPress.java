@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm.blockentity.processing.AmmoPressBlockEntity;
+import com.hbm.inventory.recipes.AmmoPressRecipe;
 
 import acup.gunfeel.gl54.GrenadeItem;
 import acup.gunfeel.gl54.Gl54Items;
@@ -19,7 +20,6 @@ import acup.gunfeel.gl54.PressLoading;
 import acup.gunfeel.gl54.PressMemory;
 import acup.gunfeel.gl54.PressRules;
 import acup.gunfeel.gl54.PressSync;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -39,10 +39,10 @@ public abstract class MixinAmmoPress implements PressMemory {
     public int selectedRecipe;
 
     @Shadow
-    public abstract void hbm$syncSet$BlockEntityMachineAmmoPress$playAnimation(int next);
+    public abstract void hbm$syncSet$AmmoPressBlockEntity$playAnimation(int next);
 
     @Shadow
-    public abstract void hbm$syncSet$BlockEntityMachineAmmoPress$selectedRecipe(int next);
+    public abstract void hbm$syncSet$AmmoPressBlockEntity$selectedRecipe(int next);
 
     @Unique
     private List<List<String>> gunfeel$layouts = List.of();
@@ -71,7 +71,7 @@ public abstract class MixinAmmoPress implements PressMemory {
         List<String> sel = gunfeel$selected();
         gunfeel$layouts = next;
         if (sel != null) {
-            hbm$syncSet$BlockEntityMachineAmmoPress$selectedRecipe(PressRules.follow(next, sel, PressSync::recipes));
+            hbm$syncSet$AmmoPressBlockEntity$selectedRecipe(PressRules.follow(next, sel, PressSync::recipes));
         }
         ((net.minecraft.world.level.block.entity.BlockEntity) (Object) this).setChanged();
         PressSync.broadcast((AmmoPressBlockEntity) (Object) this);
@@ -87,17 +87,23 @@ public abstract class MixinAmmoPress implements PressMemory {
         gunfeel$layouts = List.copyOf(input.read(SAVED, PressLayouts.CODEC).orElse(List.of()));
     }
 
-    @Inject(method = "performRecipe", at = @At("HEAD"), cancellable = true)
+    // NTM looks the selection up in its recipes unchecked, and ours go on after them: none of NTM's is chosen then
+    @Inject(method = "selected", at = @At("HEAD"), cancellable = true)
+    private void gunfeel$ntmHasNone(CallbackInfoReturnable<AmmoPressRecipe> cir) {
+        if (selectedRecipe >= PressSync.recipes()) cir.setReturnValue(null);
+    }
+
+    // NTM's own pressing follows and finds no recipe whenever this one acts
+    @Inject(method = "tickServer", at = @At(value = "INVOKE", target = "Lcom/hbm/blockentity/processing/AmmoPressBlockEntity;selected()Lcom/hbm/inventory/recipes/AmmoPressRecipe;"))
     private void gunfeel$perform(CallbackInfo ci) {
         List<String> layout = gunfeel$selected();
         if (layout == null && !PressLoading.ours(selectedRecipe)) return;
         List<String> made = PressLoading.perform(selectedRecipe, layout, (Container) (Object) this);
         if (made != null) {
-            hbm$syncSet$BlockEntityMachineAmmoPress$playAnimation(40);
+            hbm$syncSet$AmmoPressBlockEntity$playAnimation(40);
             gunfeel$store(PressLayouts.remember(gunfeel$layouts, made, PressSync.presets()));
             ((net.minecraft.world.level.block.entity.BlockEntity) (Object) this).setChanged();
         }
-        ci.cancel();
     }
 
     // with no recipe NTM takes nothing; ours takes our grenades in slots 0..7 and an empty magazine in slot 8, and with a
@@ -117,14 +123,11 @@ public abstract class MixinAmmoPress implements PressMemory {
         if (player instanceof ServerPlayer sp) PressSync.send((AmmoPressBlockEntity) (Object) this, sp);
     }
 
-    // the screen's controls: "gunfeelForget" deletes a stored layout (Shift+click); a selection past the stored ones is ignored
-    @Inject(method = "receiveControl", at = @At("HEAD"), cancellable = true)
-    private void gunfeel$control(CompoundTag data, CallbackInfo ci) {
-        if (data.contains("gunfeelForget")) {
-            gunfeel$store(PressLayouts.forget(gunfeel$layouts, data.getIntOr("gunfeelForget", -1)));
-            ci.cancel();
-        } else if (PressRules.past(data.getIntOr("selection", -1), PressSync.recipes(), gunfeel$layouts.size())) {
-            ci.cancel();
-        }
+    // the window's selection: one below -1 forgets a stored layout (Shift+click), one past the stored ones is ignored
+    @Inject(method = "selectRecipe", at = @At("HEAD"), cancellable = true)
+    private void gunfeel$select(int index, CallbackInfo ci) {
+        int forgotten = PressRules.forgotten(index);
+        if (forgotten >= 0) gunfeel$store(PressLayouts.forget(gunfeel$layouts, forgotten));
+        if (forgotten >= 0 || PressRules.past(index, PressSync.recipes(), gunfeel$layouts.size())) ci.cancel();
     }
 }

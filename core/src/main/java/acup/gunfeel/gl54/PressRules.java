@@ -40,6 +40,16 @@ public final class PressRules {
         return selection >= recipes + stored;
     }
 
+    // "forget the stored layout k" among the selections a window sends: below -1, which means no recipe
+    public static int forgetting(int k) {
+        return -2 - k;
+    }
+
+    // the layout such a selection asks to forget, -1 when it is a plain one
+    public static int forgotten(int selection) {
+        return selection < -1 ? -2 - selection : -1;
+    }
+
     // is the press ours: no recipe chosen
     public static boolean ours(int selectedRecipe) {
         return selectedRecipe < 0;
