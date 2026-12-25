@@ -388,7 +388,7 @@ public class BalanceArmorBase {
      */
     static boolean coversOf(Body target, Object source, Hurts hurts, FinalShots shots, HurtNow now,
             java.util.function.BooleanSupplier schemeOn, java.util.function.BiFunction<Body, Integer, String> worn) {
-        if (!on() || categoryOf(hurts, source) == null) return false;
+        if (!on() || BalanceFinalBase.turretOnMob(target, source) || categoryOf(hurts, source) == null) return false;
         // the final scheme: its hits get through, a shot it leaves to NTM meets NTM's own check
         if (BalanceFinalBase.takes(target, source, shots, schemeOn, now)) return true;
         if (BalanceFinalBase.ntmShot(null, source, shots, schemeOn)) return false;
@@ -469,7 +469,7 @@ public class BalanceArmorBase {
             amountOf = cap.entity(target);
             BalanceArmorBase.amount = amount;
         }
-        if (!on() || !(amount > 0F)) return ntm;
+        if (!on() || !(amount > 0F) || BalanceFinalBase.turretOnMob(target, source)) return ntm;
         String cat = categoryOf(hurts, source);
         if (cat == null) return ntm;
         // a flamer pair's burning (FlamerScheme): its amount is the scheme's already, the set's armour in it

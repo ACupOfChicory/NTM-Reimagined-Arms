@@ -585,6 +585,8 @@ neoForge {
             jvmArgument("-Xmx1200M")
             systemProperty("ntmgunfeel.checkScheme", layout.buildDirectory.file("schemecheck/result.txt").get().asFile.path)
             systemProperty("ntmgunfeel.checkScheme.tables", root.resolve("core/src/test/tables").path)
+            // -PschemeMobs: the turrets on mobs alone, to compare with a run of NTM's own
+            if (providers.gradleProperty("schemeMobs").isPresent) systemProperty("ntmgunfeel.checkScheme.mobs", "true")
         }
         // the new gun mechanisms and their recipes (MechanismCheck): ./gradlew runCheckMechanisms -PnoAssets
         register("checkMechanisms") {

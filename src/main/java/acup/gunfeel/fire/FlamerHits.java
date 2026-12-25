@@ -167,7 +167,7 @@ public final class FlamerHits {
      */
     public static void stand(LivingEntity living, String pair, int shooter, int hold) {
         if (pair == null || !(living.level() instanceof ServerLevel level)) return;
-        FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair), hold, level.getGameTime());
+        FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair, shooter), hold, level.getGameTime());
     }
 
     // ---------------------------------------------------------------- the burning

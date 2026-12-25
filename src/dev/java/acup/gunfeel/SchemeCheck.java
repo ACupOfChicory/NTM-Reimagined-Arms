@@ -10,7 +10,11 @@ import java.util.UUID;
 
 import com.hbm.blockentity.turret.TurretBaseNTBlockEntity;
 import com.hbm.blockentity.turret.TurretFritzBlockEntity;
+import com.hbm.entity.ModEntities;
 import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.mob.FBIEntity;
+import com.hbm.entity.projectile.ArtilleryRocketEntity;
+import com.hbm.entity.projectile.ArtilleryShellEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.extprop.LivingHazards;
 import com.hbm.handler.KeybindType;
@@ -22,6 +26,7 @@ import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
+import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 import com.hbm.items.weapon.sedna.factory.XFactoryTurret;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
@@ -39,6 +44,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -64,6 +70,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>Where it helps the game: a turret is handed its target (NTM's search passes NeoForge's fake players over), its
  * power and rounds do not end, a puddle is kept burning, balefire's radiation is taken off but where a case says so,
  * and it never rains but where a case asks for it (rain puts out all but balefire, as in NTM).
+ *
+ * <p>-PschemeMobs: only the turrets on mobs and guns on NTM's agent, each case's hits as a number and nothing to hold it
+ * against. A turret's hit on a mob is to be NTM's: the same run with every system of the mod off (compat.Compat) gives
+ * NTM's own number, and the two results are compared line by line.
  *
  * <p>Uses nothing of the mod's own code, and what differs from one Minecraft to another is in {@link Game}: another
  * version's check is this file with its own Game.
@@ -197,6 +207,10 @@ public final class SchemeCheck {
     // ---------------------------------------------------------------- the cases
 
     private static void plan(Path tables) throws Exception {
+        if (Boolean.getBoolean(PROPERTY + ".mobs")) {
+            mobs();
+            return;
+        }
         LINES.add("# what\tHP a hit (a turret) or a second (a fire): the game, the table\tseconds until dead: the game, the table");
         List<String[]> turrets = table(tables.resolve("turrets.tsv")), fires = table(tables.resolve("flamer-puddles.tsv"));
         for (String set : new String[] {"none", "hev"}) {
@@ -227,6 +241,37 @@ public final class SchemeCheck {
         for (String balance : new String[] {"arms", "ntm"}) CASES.add(new Drenched(fires, balance));
         List<String[]> kills = table(tables.resolve("last-hits.tsv"));
         for (String[] k : kills.subList(1, kills.size())) CASES.add(new LastHit(k[0].equals("mob"), k[1], k[2], k[3], Integer.parseInt(k[4])));
+    }
+
+    private static void mobs() {
+        LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits");
+        // a set's name with a dash: its plate and boots alone
+        for (String set : new String[] {"none", "t51-", "t51", "hev", "security"}) {
+            CASES.add(new MobHit("sentry", "9 mm SP", XFactory9mm.p9_sp, set, 4));
+            CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, set, 4));
+            CASES.add(new MobHit("sentry_damaged", "9 mm SP", XFactory9mm.p9_sp, set, 4));
+            CASES.add(new MobHit("friendly", "5.56 AP", XFactory556mm.r556_ap, set, 5));
+            CASES.add(new MobHit("chekhov", ".50 SP", XFactory50.bmg50_sp, set, 5));
+            CASES.add(new MobHit("chekhov", ".50 AP", XFactory50.bmg50_ap, set, 5));
+            CASES.add(new MobHit("jeremy", "240 mm HE", XFactoryTurret.shell_normal, set, 18));
+            CASES.add(new MobHit("jeremy", "240 mm explosive", XFactoryTurret.shell_explosive, set, 18));
+            CASES.add(new MobHit("jeremy", "240 mm APFSDS-T", XFactoryTurret.shell_ap, set, 18));
+            CASES.add(new MobHit("jeremy", "240 mm APFSDS-DU", XFactoryTurret.shell_du, set, 18));
+            CASES.add(new MobHit("richard", "HE", XFactoryRocket.rocket_ml[0], set, 14));
+            CASES.add(new MobHit("richard", "shaped", XFactoryRocket.rocket_ml[1], set, 14));
+            CASES.add(new MobHit("tauon", "uranium", XFactoryAccelerator.tau_uranium, set, 5));
+            CASES.add(new MobHit("maxwell", "", null, set, 7));
+            CASES.add(new MobHit("howard", "20 mm", XFactoryTurret.dgk_normal, set, 6));
+            CASES.add(new MobHit("howard_damaged", "", null, set, 6));
+            CASES.add(new MobHit("fritz", "diesel", null, set, 4));
+            CASES.add(new MobHit("fritz", "balefire", null, set, 4));
+            CASES.add(new MobHit("arty", "a shell", null, set, 13));
+            CASES.add(new MobHit("himars", "a rocket", null, set, 13));
+        }
+        // NTM's agent in its Security: a turret's shot, and a player's, which the balance's own share of armour is in
+        CASES.add(new MobHit("jeremy", "240 mm APFSDS-T", XFactoryTurret.shell_ap, "agent", 18));
+        CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, "agent", 4));
+        for (String gun : new String[] {"henry m44_ap", "autoshotgun g12_slug", "stg77 r556_ap"}) CASES.add(new MobHit("a player's", gun, null, "agent", 14));
     }
 
     private static List<String[]> table(Path file) throws Exception {
@@ -330,6 +375,114 @@ public final class SchemeCheck {
             row(what, hp, fritz ? Double.NaN : hitTable, 0.01, s, secondsTable, Math.max(0.15, secondsTable * (times > 1 ? 0.15 : 0.05)),
                     hits + " hits" + (times > 1 ? ", " + times + " times" : ""));
             return true;
+        }
+    }
+
+    /** A turret on a mob, or a player's gun: what a hit takes of its health, the health back after each. */
+    private static final class MobHit extends Case {
+        private final String what, id, ammo, set;
+        private final BulletConfig round;
+        private final double dist;
+        private final List<Float> hits = new ArrayList<>();
+        private TurretBaseNTBlockEntity turret;
+        private Mob mob;
+        private Vec3 at;
+        private double burnt;
+
+        MobHit(String id, String ammo, BulletConfig round, String set, double dist) {
+            this.what = id + " " + ammo + " on a mob, " + set;
+            this.id = id;
+            this.ammo = ammo;
+            this.round = round;
+            this.set = set;
+            this.dist = dist;
+        }
+
+        private boolean shells() {
+            return id.equals("arty") || id.equals("himars");
+        }
+
+        @Override
+        boolean tick() throws Exception {
+            if (t++ == 0) {
+                // (the player whom step() keeps is out of the way)
+                fresh("none", new Vec3(8.5, O.getY(), -8.5));
+                turret = shells() || id.contains("player") ? null : block(id);
+                at = new Vec3(turret == null ? 0.5 : turret.getTurretPos().x, O.getY(), (turret == null ? 0.5 : turret.getTurretPos().z) + dist);
+                if (set.equals("agent")) {
+                    mob = new FBIEntity(ModEntities.FBI.get(), level);
+                    mob.setNoAi(true);
+                    Game.move(mob, at.x, at.y, at.z, 180, 0);
+                    level.addFreshEntity(mob);
+                    dress(mob, "security");
+                } else {
+                    mob = husk(at);
+                    dress(mob, set.replace("-", ""));
+                    if (set.endsWith("-")) for (EquipmentSlot off : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.LEGS}) mob.setItemSlot(off, ItemStack.EMPTY);
+                }
+                mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            }
+            float lost = t < 20 ? 0 : mob.getMaxHealth() - mob.getHealth();
+            if (!mob.isAlive()) throw new IllegalStateException(what + ": dead");
+            mob.setHealth(mob.getMaxHealth());
+            mob.setDeltaMovement(Vec3.ZERO);
+            Game.move(mob, at.x, at.y, at.z, 180, 0);
+            step();
+            target.setHealth(health = target.getMaxHealth());
+            // the suit on, its attributes with it
+            if (t < 20) return false;
+            if (lost > 1e-4F) hits.add(lost);
+            burnt += lost;
+            boolean fire = id.equals("fritz");
+            if (fire ? t < 320 : hits.size() < 9 && t < 4000) {
+                fire();
+                return false;
+            }
+            if (hits.size() < 3) throw new IllegalStateException(what + ": " + hits.size() + " hits");
+            List<Float> sorted = new ArrayList<>(hits);
+            sorted.sort(null);
+            LINES.add("MOB\t" + what + "\t" + f(fire ? burnt : sorted.get(sorted.size() / 2)) + "\t" + f(sorted.get(0)) + "\t" + f(sorted.get(sorted.size() - 1)) + "\t" + hits.size());
+            clear();
+            return true;
+        }
+
+        private void fire() {
+            if (shells()) {
+                // from above, three blocks off: the turret's barrel and its way are not what is looked at
+                if (t % 60 != 0) return;
+                Vec3 over = at.add(0, 24, 3);
+                if (id.equals("arty")) {
+                    ArtilleryShellEntity shell = new ArtilleryShellEntity(ModEntities.ARTILLERY_SHELL.get(), level);
+                    Game.move(shell, over.x, over.y, over.z, 0, 0);
+                    shell.setThrowableHeading(0, -1, 0, 2F, 0F);
+                    shell.setTarget(over.x, at.y, over.z);
+                    shell.setType(0);
+                    level.addFreshEntity(shell);
+                } else {
+                    ArtilleryRocketEntity rocket = new ArtilleryRocketEntity(ModEntities.HIMARS.get(), level);
+                    Game.move(rocket, over.x, over.y, over.z, 0, 0);
+                    rocket.setThrowableHeading(0, -1, 0, 2F, 0F);
+                    rocket.setTarget(over.x, at.y, over.z);
+                    rocket.setType(0);
+                    level.addFreshEntity(rocket);
+                }
+                return;
+            }
+            if (turret == null) {
+                String[] gun = ammo.split(" ");
+                if (t % 12 == 0) pull(shooter, gun[0], null, gun[1], mob.getBoundingBox().getCenter());
+                return;
+            }
+            turret.isOn = true;
+            turret.targetMobs = true;
+            turret.setPower(turret.getMaxPower());
+            if (round != null) turret.setItem(1, round.ammoStack().copyWithCount(64));
+            if (turret instanceof TurretFritzBlockEntity fritz) {
+                fritz.tank.setTankType(Game.fluid(ammo.equals("balefire") ? "balefire_fuel" : "diesel"));
+                fritz.tank.setFill(fritz.tank.getMaxFill());
+            }
+            turret.target = mob;
+            turret.tickServer();
         }
     }
 
@@ -779,8 +932,9 @@ public final class SchemeCheck {
 
     private static TurretBaseNTBlockEntity block(String id) throws ReflectiveOperationException {
         Block block = Game.block("turret_" + id);
-        String name = "com.hbm.blockentity.turret.Turret" + Character.toUpperCase(id.charAt(0)) + id.substring(1) + "BlockEntity";
-        var turret = (TurretBaseNTBlockEntity) Class.forName(name).getConstructor(BlockPos.class, BlockState.class).newInstance(O, block.defaultBlockState());
+        StringBuilder name = new StringBuilder("com.hbm.blockentity.turret.Turret");
+        for (String word : id.split("_")) name.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        var turret = (TurretBaseNTBlockEntity) Class.forName(name.append("BlockEntity").toString()).getConstructor(BlockPos.class, BlockState.class).newInstance(O, block.defaultBlockState());
         turret.setLevel(level);
         return turret;
     }
