@@ -31,8 +31,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 // runCheckClient -PheldKeysStand: a gun key held as the player comes back to a gun (HeldGunKeys). NTM's own keys go
 // down and up, its poll and its packets do the rest. A survival player with an Uzi, stone and a double barrel:
 //  - the aim held from the Uzi to the stone and back, each way by the wheel and by the number key, WAYS x TIMES: how
-//    often the Uzi aims again (a line a way, and what the server saw); let go, it never does. The wheel turns between
-//    two ticks, so the server hears of the slot before the gun key; a number key works in the tick, the slot goes after;
+//    often the Uzi aims again (every time; what the server saw is in the log); let go, it never does. The wheel turns
+//    between two ticks, so the server hears of the slot before the gun key; a number key works in the tick, the slot
+//    goes after;
 //  - the aim held from gun to gun: the second gun does not aim by itself;
 //  - the fire key held from the Uzi to the stone and back: no shot out of the drawing, a new click fires;
 //  - the key already down as the window comes back, the gun idle: standing it fires, crawling it does not, out of a
@@ -225,7 +226,7 @@ final class HeldKeysStand {
                     tracing = false;
                     if (++time == TIMES) {
                         time = 0;
-                        GunFeel.LOGGER.info("[heldkeys] ствол, блок и снова ствол с зажатым прицелом ({}): целится {} из {}", WAYS[way], AIMED[way], TIMES);
+                        check(AIMED[way] == TIMES, "ствол, блок и снова ствол с зажатым прицелом (" + WAYS[way] + "): целится " + AIMED[way] + " из " + TIMES);
                         way++;
                     }
                     if (way < WAYS.length) {
