@@ -45,7 +45,7 @@ public final class GunFeel {
             LocalPlayer player = Minecraft.getInstance().player;
             Item held = player == null ? null : player.getMainHandItem().getItem();
             Config.select(held instanceof GunBaseNTItem ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
-            if (held instanceof GunBaseNTItem gun) SHOTS.frame(gun, newest(gun), GunClock.nanos());
+            if (held instanceof GunBaseNTItem gun) SHOTS.frame(gun, NtmClient.newestShot(gun), GunClock.nanos());
             if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
         });
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> ClickAim.frame());
@@ -143,21 +143,14 @@ public final class GunFeel {
         event.setCanceled(true);
     }
 
-    // NTM stamps gun.lastShot[i] when the shot animation arrives; a newer stamp is a new shot. The gun is about to be drawn;
+    // NTM stamps a gun's last shot when the shot animation arrives; a newer stamp is a new shot. The gun is about to be drawn;
     // the stamps are watched every frame (ShotWatch), so a shot of third person is as old here as it is.
     public static void checkShot(ItemStack stack) {
         ModelRecoil.gun(stack.getItem());
         if (!(stack.getItem() instanceof GunBaseNTItem gun)) return;
-        long age = SHOTS.age(gun, newest(gun), GunClock.nanos());
+        long age = SHOTS.age(gun, NtmClient.newestShot(gun), GunClock.nanos());
         if (age < 0L) return;
         ModelRecoil.shot(GunBaseNTItem.getIsAiming(stack), age);
         WalkSprint.onShot(age);
-    }
-
-    // the gun's newest shot, NTM's stamp
-    private static long newest(GunBaseNTItem gun) {
-        long newest = 0;
-        if (gun.lastShot != null) for (long t : gun.lastShot) newest = Math.max(newest, t);
-        return newest;
     }
 }

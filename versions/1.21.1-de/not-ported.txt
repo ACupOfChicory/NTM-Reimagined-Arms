@@ -23,3 +23,6 @@ mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEven
 mixin/MixinGunClientState.java	echo	NTM NEXT 1.0.5's GunClientState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
 mixin/MixinGunRenderState.java	echo	NTM NEXT 1.0.5's GunRenderState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
 mixin/GunChannelAccess.java	echo	NTM NEXT 1.0.5's animation channels; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
+mixin/MixinGunAim.java	delta	NTM NEXT 1.0.5's guns are placed by a step of their description; Decentralized Edition's by standardAimingTransform (MixinItemRenderWeaponBase)
+mixin/MixinGunAimBy.java	delta	the same step for the guns that move their aim
+mixin/AnimationSequenceAccess.java	delta	NTM NEXT 1.0.5 keeps an animation's keys; Decentralized Edition's are changed in place (MixinPacedAnimation)

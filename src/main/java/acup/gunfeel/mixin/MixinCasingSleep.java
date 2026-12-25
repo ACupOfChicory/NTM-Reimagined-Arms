@@ -31,8 +31,13 @@ public abstract class MixinCasingSleep extends Particle implements SleepingCasin
     @Unique
     private static final double STILL = 1.0E-4;
 
+    //? if >=26 {
     @Shadow
+    private float spinPitch;
+    //?} else {
+    /*@Shadow
     private float momentumPitch;
+    *///?}
 
     // the blocks under its bottom corners as it fell asleep, gunfeel$under of them; 0 awake
     @Unique
@@ -91,7 +96,11 @@ public abstract class MixinCasingSleep extends Particle implements SleepingCasin
             // NTM's move on a casing lying still: it hits the ground, its fall bounces back, its pitch spin damps
             onGround = true;
             yd *= -0.5;
-            if (Math.abs(momentumPitch) > 1.0E-7) momentumPitch *= -0.75F;
+            //? if >=26 {
+            if (Math.abs(spinPitch) > 1.0E-7) spinPitch *= -0.75F;
+            //?} else {
+            /*if (Math.abs(momentumPitch) > 1.0E-7) momentumPitch *= -0.75F;
+            *///?}
             return;
         }
         double x0 = x, y0 = y, z0 = z;

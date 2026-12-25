@@ -12,8 +12,9 @@ import org.joml.Vector3f;
 // the animation moves (carry, carryState), on a path of keys over the gun's parts (pathState), letting go on a turning
 // bus (release). Taken out of Arms as it was; Arms draws the arms with it.
 final class ArmTimeline {
-    // the animation playing; a version whose NTM has no animation bus (NtmFeature.ANIM_BUS) gives none: no port
-    static final GunAnimState ANIM = CoreServices.load(GunAnimState.class, GunAnimState.NONE);
+    // the animation playing; a version whose NTM has no animation bus (NtmFeature.ANIM_BUS) gives none: no port. Another
+    // one only while ArmPoses.start() asks where the animation began (AnimBeginning)
+    static GunAnimState ANIM = CoreServices.load(GunAnimState.class, GunAnimState.NONE);
 
     private ArmTimeline() {
     }

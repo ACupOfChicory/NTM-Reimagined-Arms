@@ -10,7 +10,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
-import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.loader.HFRWavefrontObject;
 import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -64,7 +63,7 @@ public final class Arms {
 
         @Override
         protected boolean animating() {
-            return HbmAnimations.getRelevantAnim(0) != null;
+            return NtmClient.playing();
         }
 
         @Override
@@ -103,6 +102,36 @@ public final class Arms {
                         if (t == double.class) return 0.0;
                         return null;
                     });
+
+    // The gun run through its renderer the same way with its animation at the first moment (start): where the hands' own
+    // way begins, for an animation whose first frame came late.
+    public static boolean starting;
+    private static boolean startPlaced;
+
+    /** The gun is only run through its renderer, drawn nowhere: the frame's own pass comes after. */
+    public static boolean aside() {
+        return measuring || starting;
+    }
+
+    /** The frame about to draw this gun is the first of an animation begun before it (ArmPoses.asksStart). */
+    public static boolean asksStart(Item drawn) {
+        var player = Minecraft.getInstance().player;
+        return player != null && player.getMainHandItem().getItem() == drawn && ArmPoses.asksStart(drawn);
+    }
+
+    /** pass: this gun through its renderer (starting). */
+    public static void start(Runnable pass) {
+        ArmPoses.start(slim(), () -> {
+            startPlaced = false;
+            starting = true;
+            try {
+                pass.run();
+            } finally {
+                starting = false;
+            }
+            return startPlaced;
+        });
+    }
 
     // its rest pose not read yet (a few tries per gun: one whose pose cannot be read is not run twice every frame)
     public static boolean needsMeasure(Item held) {
@@ -197,7 +226,9 @@ public final class Arms {
 
     @Hook(HookPoint.ARMS_DRAW)
     public static void end(ItemStack stack, SubmitNodeCollector collector, int light, boolean drawArms) {
-        if (F.end(measuring) && drawArms && F.haveCamera && Config.arms) draw(collector, light);
+        if (!F.end(measuring)) return;
+        if (starting) startPlaced = F.haveCamera && place(slim(), false);
+        else if (drawArms && F.haveCamera && Config.arms) draw(collector, light);
     }
 
     public static boolean slim() {
@@ -209,28 +240,29 @@ public final class Arms {
         *///?}
     }
 
+    // the arms' frame: where the gun, its parts and its grips are now
+    private static boolean place(boolean slim, boolean atRest) {
+        GunGeometry geometry = F.geometry;
+        Item held = F.item;
+        return ArmPoses.begin(F.CAMERA, F.AIMED, F.BODY, F.FOLLOW, F.HAVE_FOLLOW, F.FROM_ALIGNED,
+                F.GUN_REST.computeIfAbsent(geometry, k -> new ArmPoses.GunRest()), geometry, geometry.toAligned,
+                h -> F.profiles(held)[h], Arms::partPose, F.grips(held), slim, PistolHold.curve(NtmClient.aim(NtmClient.partial())), atRest,
+                pistolHoldFrame, debugArms);
+    }
+
     private static void draw(SubmitNodeCollector collector, int light) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || player.isInvisible()) return;
-        float aiming = GunBaseNTItem.prevAimingProgress + (GunBaseNTItem.aimingProgress - GunBaseNTItem.prevAimingProgress)
-                * WeaponItemRenderer.interp;
-        float aimWeight = PistolHold.curve(aiming);
-        float[][] grip = F.grips(F.item);
         //? if >=26 {
         Identifier skin = player.getSkin().body().texturePath();
         //?} else {
         /*Identifier skin = player.getSkin().texture();
         *///?}
         boolean slim = slim();
-        boolean atRest = HbmAnimations.getRelevantAnim(0) == null && ModelRecoil.idle();
-        GunGeometry geometry = F.geometry;
-        ArmPoses.GunRest gr = F.GUN_REST.computeIfAbsent(geometry, k -> new ArmPoses.GunRest());
-        Item held = F.item;
-        if (!ArmPoses.begin(F.CAMERA, F.AIMED, F.BODY, F.FOLLOW, F.HAVE_FOLLOW, F.FROM_ALIGNED, gr, geometry, geometry.toAligned,
-                h -> F.profiles(held)[h], Arms::partPose, grip, slim, aimWeight, atRest, pistolHoldFrame, debugArms)) return;
+        if (!place(slim, !NtmClient.playing() && ModelRecoil.idle())) return;
         if (TestLog.frames()) F.trace();
-        ArmRest[] rests = ARM_REST.computeIfAbsent(geometry, k -> new ArmRest[] {new ArmRest(), new ArmRest()});
+        ArmRest[] rests = ARM_REST.computeIfAbsent(F.geometry, k -> new ArmRest[] {new ArmRest(), new ArmRest()});
         for (int i = 0; i < 2; i++) {
             boolean right = i == 0;
             ModelPart[] parts = CUT.computeIfAbsent((right ? 1000 : 0) + (slim ? 100 : 0) + 12,
@@ -289,14 +321,14 @@ public final class Arms {
         final int shown = crop;
         Wiring.checks().armBranch(right, branchName());
         if (TestLog.frames()) {
-            HbmAnimations.Animation playing = HbmAnimations.getRelevantAnim(0);
+            boolean playing = NtmClient.playing();
             Matrix4f inCamera = ArmScreenMath.inCamera(F.CAMERA, m);
             Vector3f grip = ArmScreenMath.grip(right, slim, ArmPoses.pathContact[hand]);
             Vector3f axis = ArmScreenMath.axis(right, slim);
             Vector3f wrist = ArmScreenMath.wrist(inCamera, axis);
             Vector3f elbow = ArmScreenMath.elbow(inCamera, axis, crop);
-            TestLog.c(-1, "arm", "right", right, "anim", playing == null ? "none" : ArmTimeline.ANIM.type(),
-                    "t", playing == null ? -1L : (long) ArmTimeline.animMillis(), "crop", crop, "slim", slim,
+            TestLog.c(-1, "arm", "right", right, "anim", !playing ? "none" : ArmTimeline.ANIM.type(),
+                    "t", !playing ? -1L : (long) ArmTimeline.animMillis(), "crop", crop, "slim", slim,
                     "branch", branchName(), "contact", new Vector3f(ArmPoses.pathContact[hand]),
                     "grip", inCamera.transformPosition(grip), "wrist", wrist, "elbow", elbow, "m", inCamera);
             ArmPoses.trace(hand);
@@ -306,7 +338,7 @@ public final class Arms {
             Vector3f origin = m.transformPosition(new Vector3f());
             Vector3f along = m.transformDirection(new Vector3f(0F, 1F, 0F));
             GunFeel.LOGGER.info("[armdebug] {} {} t={} {} | {} | origin={} up={} crop={} | {}", right ? "R" : "L",
-                    HbmAnimations.getRelevantAnim(0) == null ? "-" : type, fmt(ArmTimeline.animMillis()), ArmPoses.branch, right ? "" : ArmPoses.branchNote,
+                    !NtmClient.playing() ? "-" : type, fmt(ArmTimeline.animMillis()), ArmPoses.branch, right ? "" : ArmPoses.branchNote,
                     fmt(origin), fmt(along), shown, onScreen(m, shown, right, slim));
             ArmPoses.branchNote = "";
         }

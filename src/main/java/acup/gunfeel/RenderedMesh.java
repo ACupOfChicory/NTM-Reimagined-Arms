@@ -208,15 +208,6 @@ public final class RenderedMesh {
         return capture(be, renderer);
     }
 
-    // true while a renderer is run here: NTM's hasVisual answers no, so its renderer draws what Flywheel would (the
-    // press head, at its height)
-    // (only on the thread reading it: Flywheel may ask from its own threads meanwhile)
-    private static final ThreadLocal<Boolean> CAPTURING = ThreadLocal.withInitial(() -> false);
-
-    public static boolean capturingHere() {
-        return CAPTURING.get();
-    }
-
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static List<Tri> capture(BlockEntity be, BlockEntityRenderer renderer) {
         Recorder rec = record(be, renderer);
@@ -327,26 +318,24 @@ public final class RenderedMesh {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static @Nullable BlockEntityRenderState extract(BlockEntity be, BlockEntityRenderer renderer, Vec3 cam) {
-        CAPTURING.set(true);
         try {
             float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
             BlockEntityRenderState state = (BlockEntityRenderState) renderer.createRenderState();
+            // NTM leaves parts to Flywheel (CrankShaft) when it draws them (the press head): here the renderer draws them
+            // itself, where they are now
+            if (state instanceof com.hbm.client.render.HybridBlockEntityRenderState hybrid) hybrid.forceNative = true;
             renderer.extractRenderState(be, state, partial, cam, null);
-            drawItself(state);
             return state;
         } catch (Throwable t) {
             FAILED.add(renderer.getClass());
             GunFeel.LOGGER.warn("Could not read what {} draws: bullet holes go on the hitbox of its blocks", renderer.getClass().getName(), t);
             return null;
-        } finally {
-            CAPTURING.set(false);
         }
     }
 
     // what the renderer submits for that state, not drawn yet (any thread: it reads only the state)
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static @Nullable Recorder submitInto(BlockEntityRenderer renderer, BlockEntityRenderState state, CameraRenderState camera) {
-        CAPTURING.set(true);
         try {
             Recorder rec = new Recorder();
             renderer.submit(state, new PoseStack(), rec, camera);
@@ -355,8 +344,6 @@ public final class RenderedMesh {
             FAILED.add(renderer.getClass());
             GunFeel.LOGGER.warn("Could not read what {} draws: bullet holes go on the hitbox of its blocks", renderer.getClass().getName(), t);
             return null;
-        } finally {
-            CAPTURING.set(false);
         }
     }
 
@@ -449,50 +436,6 @@ public final class RenderedMesh {
         var section = chunk.getSection(index);
         if (section.hasOnlyAir()) return false;
         return section.maybeHas(st -> st.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL && reachOf(st) != INSIDE);
-    }
-
-    // NTM leaves parts to Flywheel (CrankShaft) when a visual draws them ("visualized"): draw them here too
-    private static final Map<Class<?>, Field> VISUALIZED = new java.util.concurrent.ConcurrentHashMap<>();
-    // marks a state class with no such field (the map holds no nulls)
-    private static final Field NOT_VISUALIZED;
-
-    static {
-        try {
-            NOT_VISUALIZED = RenderedMesh.class.getDeclaredField("NOT_VISUALIZED");
-        } catch (NoSuchFieldException e) {
-            throw new ExceptionInInitializerError(e);
-        }
-    }
-
-    private static Field visualized(Class<?> c) {
-        for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
-            try {
-                Field v = k.getDeclaredField("visualized");
-                if (v.getType() != boolean.class) return NOT_VISUALIZED;
-                v.setAccessible(true);
-                return v;
-            } catch (NoSuchFieldException e) {
-                // up
-            } catch (Exception e) {
-                return NOT_VISUALIZED;
-            }
-        }
-        return NOT_VISUALIZED;
-    }
-
-    private static void drawItself(BlockEntityRenderState state) {
-        // no lambda here: its first call links it in the frame of a machine being taken (MeshShapes)
-        Field f = VISUALIZED.get(state.getClass());
-        if (f == null) {
-            f = visualized(state.getClass());
-            VISUALIZED.put(state.getClass(), f);
-        }
-        if (f == NOT_VISUALIZED) return;
-        try {
-            f.setBoolean(state, false);
-        } catch (Exception e) {
-            // leave it
-        }
     }
 
     private static final Map<Class<?>, Field[]> FIELDS = new java.util.concurrent.ConcurrentHashMap<>();

@@ -1,6 +1,5 @@
 package acup.gunfeel;
 
-import com.hbm.render.anim.HbmAnimations;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +38,7 @@ public final class PistolHold {
     private static final java.util.function.Function<PoseStack, Matrix4f> MATRIX = pose -> pose.last().pose();
     // the places themselves are core's (PistolPlace); here the guns' measures, the camera's view and NTM's calls
     private static final PistolPlaces<Item> PLACES = new PistolPlaces<>(new PistolPlaces.Guns<Item>() {
-        public boolean animating() { return HbmAnimations.getRelevantAnim(0) != null; }
+        public boolean animating() { return NtmClient.playing(); }
         public boolean ends(Item item, Vector3f back, Vector3f front) { return Arms.F.gunEndsAimed(item, back, front); }
         public boolean middle(Item item, Vector3f out) { return Arms.F.gunMiddleAimed(item, out); }
         public Vector3f[] corners(Item item) { return Arms.F.gunExtremesAimed(item); }

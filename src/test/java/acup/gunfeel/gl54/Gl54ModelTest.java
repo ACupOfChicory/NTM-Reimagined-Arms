@@ -95,6 +95,30 @@ class Gl54ModelTest {
         }
     }
 
+    private static double[] at(com.hbm.render.anim.BusAnimation anim, String part, int millis) {
+        return anim.getBus(part).sample(millis, 1.0, new double[com.hbm.render.anim.AnimationSequence.SIZE]);
+    }
+
+    // NTM NEXT throws in the middle of the frame for a bus its renderer has no channel for
+    @Test
+    void everyClipBindsToTheChannelsOfTheModelsParts() throws IOException {
+        var rig = new com.hbm.render.item.weapon.sedna.GunAnimationChannels();
+        rig.part("Gun");
+        for (GroupObject g : mesh()) rig.part(g.name);
+        var fire = new com.hbm.render.anim.BusAnimation();
+        for (String bus : json(DIR + "animations/gl54.json").getAsJsonObject("anim").getAsJsonObject(Gl54Anim.FIRE).keySet())
+            fire.addBus(bus, new com.hbm.render.anim.AnimationSequence());
+        for (var clip : List.of(fire, Gl54Anim.equip(), Gl54Anim.bus(Gl54Reload.begin(true)), Gl54Anim.bus(Gl54Reload.begin(false)),
+                Gl54Anim.bus(Gl54Reload.end(true)), Gl54Anim.bus(Gl54Reload.end(false)))) {
+            int[] buses = {0};
+            clip.forEachBus((bus, sequence) -> buses[0]++);
+            int bound = 0;
+            for (var sequence : rig.bind(clip)) if (sequence != null) bound++;
+            assertTrue(buses[0] > 0);
+            assertEquals(buses[0], bound);
+        }
+    }
+
     // core's keys (Gl54Reload) on NTM's buses: the lengths, the values at the keys, only parts the model has
     @Test
     void theReloadPlaysOnNtmsBusesAsCoreHasIt() throws IOException {
@@ -107,7 +131,7 @@ class Gl54ModelTest {
             for (Gl54Reload.Track t : e.getKey()) {
                 assertTrue(parts.contains(t.part()), t.part());
                 for (Gl54Reload.Key k : t.keys()) {
-                    double[] at = anim.getBus(t.part()).getTransformation(k.at());
+                    double[] at = at(anim, t.part(), k.at());
                     for (int axis = 0; axis < 6; axis++) assertEquals(k.axis(axis), at[axis], 1e-6, t.part() + " at " + k.at() + " axis " + axis);
                 }
             }
