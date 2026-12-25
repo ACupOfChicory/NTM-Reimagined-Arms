@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A hand loads the Quad Rocket Launcher, the Lasrifle and the Missile Launcher, whose
+  rockets and battery used to go in by themselves: the right hand brings the four rockets
+  down to the tubes, the left hand opens the Lasrifle's lever, changes the battery and
+  closes the lever, and the left hand holds the missile by its body and lets go before
+  it slides into the tube. Looking the Missile Launcher over or clearing a jam,
+  the hand no longer has the edge of the opened front sticking out through it.
+- The left hand keeps hold of Folly's shell until it is in the barrel and of the South
+  Star's empty clip until the clip is thrown off. The end of the arm is lower on the
+  screen as the Flare Gun is loaded, and the hand no longer goes through the gun.
 - The right arm no longer rises beside the grip as a new cylinder goes into the Light
   Revolver and the Atlas: the hand is seen on the grip and the arm goes down from it.
 - The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
