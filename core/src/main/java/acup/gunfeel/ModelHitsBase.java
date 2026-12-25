@@ -1,7 +1,10 @@
 package acup.gunfeel;
 
+import acup.gunfeel.guard.HeadShape;
 import static acup.gunfeel.ModelHitZones.*;
 import acup.gunfeel.ModelTurns.Turn;
+import acup.gunfeel.guard.GuardSettings;
+import acup.gunfeel.guard.PoseCheck;
 
 import java.util.HashMap;
 import java.util.ArrayList;
@@ -45,8 +48,12 @@ abstract class ModelHitsBase<L,E,P extends E> {
     final void walked(E player,float mount,boolean swings) {
         PLAYERS.computeIfAbsent(player,k->new BodyTurn(turnRules())).tick(x(player),z(player),yRot(player),mount,swings);
     }
+    /** the stand's: from the start */
+    final void forgetTurns() {
+        PLAYERS.clear();
+    }
     // the client's own is right, and its player may be taken for the server's: they are equal by their number
-    private float bodyTurn(E target) {
+    final float bodyTurn(E target) {
         var turn=client(level(target))?null:PLAYERS.get(target);
         return turn==null?bodyYaw(target):turn.yaw();
     }
@@ -159,6 +166,10 @@ abstract class ModelHitsBase<L,E,P extends E> {
             return;
         }
         E target = entity(level(observer),packetEntity);
+        GuardSettings guard = GuardSettings.get();
+        // of itself a client may say anything: the others see it as well, and send it; the server builds the body itself
+        // while none does (build). The host of its own world has nobody to deceive
+        if (guard.checks() && target == observer && !host(observer) && refused(guard,observer,target,"own")) return;
         if (!living(target) || !alive(target) || !uuid(target).equals(packetUuid)
                 || distanceToSqr(observer,target) > RANGE * RANGE || !Double.isFinite(px) || !Double.isFinite(py)
                 || !Double.isFinite(pz) || !Float.isFinite(yaw) || distanceToSqr(target,px,py,pz) > 16
@@ -173,10 +184,21 @@ abstract class ModelHitsBase<L,E,P extends E> {
         }
         var filtered=filter(target,boxes);
         if(filtered.isEmpty()) return;
+        var rendered = new Vec3d(px,py,pz);
+        if (guard.checks() && target != observer) {
+            var whose = whose(target);
+            String why = PoseCheck.problem(whose,filtered,yaw,guard.targetMargin());
+            if (why != null && refused(guard,observer,target,why)) return;
+            // drawn off all its places it is put back to the nearest, as near as the margin lets: the pose itself is good
+            Vec3d stood = ClientHitsBase.SIGHT.stood(id(observer),ping(observer),id(target),level(target),whose.body(),rendered,now(),guard);
+            double off = stood.distanceTo(rendered);
+            if (off > guard.targetMargin() && refused(guard,observer,target,"place"))
+                rendered = stood.lerp(rendered,guard.targetMargin()/off);
+        }
         put(level(observer), target, yaw, filtered);
         var saved=POSES.get(level(observer)).get(id(target));
         var views=VIEWS.computeIfAbsent(observer,k->new HashMap<>());
-        var previous=views.get(id(target));var rendered=new Vec3d(px,py,pz);
+        var previous=views.get(id(target));
         // how the mob moves on from the pose: from the last two poses when they are close, else its last step. Its stored
         // motion (as before) holds a standing mob's leftover gravity (-0.0784 a tick): kept between a crowd's poses, the
         // model sank up to 0.4 block in the 5 ticks a view lasts, and shots went over a standing bot's head
@@ -186,9 +208,20 @@ abstract class ModelHitsBase<L,E,P extends E> {
             if(elapsed>0 && elapsed<=MAX_SYNC_AGE) velocity=rendered.subtract(previous.rendered()).scale(1.0/elapsed);
             else if(standOldVelocity()) velocity=previous.velocity();
         }
+        // no faster than it went: between two of its places a false way would lead off it
+        if(guard.refuses()) {
+            double most=ClientHitsBase.SIGHT.places.fastest(id(target))+guard.targetMargin();
+            if(velocity.lengthSqr()>most*most) velocity=moving(target);
+        }
         views.put(id(target),new ViewAt<>(saved,rendered,velocity,level(observer)));
         accepted(target, yaw, filtered);
         logAccepted(observer,target,boxes,tick,px,py,pz);
+    }
+
+    private boolean refused(GuardSettings guard,P observer,E target,String why) {
+        PoseCheck.count(why);
+        logPoseRefused(observer,target,why);
+        return guard.refuses();
     }
 
     final double radius(E target) {
@@ -240,6 +273,30 @@ abstract class ModelHitsBase<L,E,P extends E> {
         }
     }
 
+    /** the bodies the server built (build), by the entity: the very lists kept as its pose, so a client's pose is told from them */
+    private final Map<L, Map<Integer, List<ModelBox>>> BUILT = new WeakHashMap<>();
+
+    /** a body of the server's own for this entity, for the tick: unless a client's pose of it is fresh */
+    final void build(L level, E target, float yaw, java.util.function.Supplier<List<ModelBox>> boxes) {
+        if (!enabled()) return;
+        Map<Integer, List<ModelBox>> built = BUILT.computeIfAbsent(level, k -> new HashMap<>());
+        Map<Integer, PoseAt> poses = POSES.get(level);
+        PoseAt p = poses == null ? null : poses.get(id(target));
+        if (p != null && p.boxes() != built.get(id(target)) && compatible(target, p) && time(level) - p.tick() <= MAX_SYNC_AGE) {
+            built.remove(id(target));
+            return;
+        }
+        put(level, target, yaw, boxes.get());
+        built.put(id(target), POSES.get(level).get(id(target)).boxes());
+    }
+
+    /** the server builds no bodies now: those kept go */
+    final void unbuild(L level) {
+        Map<Integer, List<ModelBox>> built = BUILT.remove(level);
+        Map<Integer, PoseAt> poses = POSES.get(level);
+        if (built != null && poses != null) poses.entrySet().removeIf(e -> e.getValue().boxes() == built.get(e.getKey()));
+    }
+
     /** the game tick the pose kept for this entity was caught, or Long.MIN_VALUE: none */
     final long caught(L level, E target) {
         Map<Integer, PoseAt> poses = POSES.get(level);
@@ -256,6 +313,7 @@ abstract class ModelHitsBase<L,E,P extends E> {
 
     final void clear(L level) {
         POSES.remove(level);
+        BUILT.remove(level);
         STAND.remove(level);
         VIEWS.values().forEach(views->views.values().removeIf(v->v.level()==level));
     }
@@ -321,6 +379,32 @@ abstract class ModelHitsBase<L,E,P extends E> {
         }
         boolean head=HeadZone.contains(wornZones(root,pose,resolved.zones()),local.x(),local.y(),local.z());
         return new ModelHeads.Hit(true,head,resolved.source(),resolved.reason(),resolved.confidence());
+    }
+    /** the head and the limbs of {@code target} as they are now, by which the server checks a hit said to be on the head */
+    final HeadShape headShape(E target) {
+        // off, or a part of a mob (the dragon's), whose places are not kept: its client's word stands
+        if(!enabled() || !living(target) || parent(target)!=null) return null;
+        String type=key(target);
+        boolean none=ModelHeads.noHead(type);
+        var pose=pose(target,POSES.get(level(target)));
+        boolean high=!none && (!usable(target,pose) || ModelHeads.resolve(type,pose.boxes(),pose.yaw()).source().equals("height"));
+        var heads=none || high?List.<HeadZone>of():headZones(target);
+        // as heightHead has it
+        double from=y(target)+2*eyeHeight(target)-height(target);
+        var limbs=limbEligible(target)?standLimbZones(target):List.<HeadZone>of();
+        return new HeadShape() {
+            @Override public double off(Vec3d p) {
+                if(high) return Math.max(0,from-p.y());
+                double least=Double.POSITIVE_INFINITY;
+                for(var zone:heads) least=Math.min(least,zone.off(p));
+                return least;
+            }
+            // a hit lies on the limb's very side
+            @Override public boolean limb(Vec3d p) {
+                for(var zone:limbs) if(zone.off(p)<0.02) return true;
+                return false;
+            }
+        };
     }
     private ModelHeads.Hit heightHead(E living,Vec3d point) {
         double margin=height(living)-eyeHeight(living);
@@ -578,6 +662,8 @@ abstract class ModelHitsBase<L,E,P extends E> {
         return new Vec3d(ModelTurns.unturnX(p.x(), p.z(), cos, sin), p.y(), ModelTurns.unturnZ(p.x(), p.z(), cos, sin));
     }
 
+    /** the one whose game the server is: a single player, the host of a world open to the network */
+    protected boolean host(P observer) {return false;}
     protected abstract P player(E owner);
     protected ShotContext<P> shotContext(P player,double travel) {return new ShotContext<>(player,travel);}
     protected abstract L level(E target);
@@ -631,6 +717,11 @@ abstract class ModelHitsBase<L,E,P extends E> {
     protected abstract void logRateRejected(P observer,long[] rate,long tick);
     protected abstract void logTargetRejected(P observer,E target,int packetEntity,UUID packetUuid,
             double x,double y,double z,float yaw,List<ModelBox> boxes);
+    protected abstract PoseCheck.Whose whose(E target);
+    protected abstract int ping(P player);
+    /** the computer's time, ms */
+    protected abstract long now();
+    protected abstract void logPoseRefused(P observer,E target,String why);
     protected abstract void logGeometryRejected(E target,double radius,List<ModelBox> boxes);
     protected abstract void accepted(E target,float yaw,List<ModelBox> filtered);
     protected abstract void logAccepted(P observer,E target,List<ModelBox> boxes,long tick,double x,double y,double z);

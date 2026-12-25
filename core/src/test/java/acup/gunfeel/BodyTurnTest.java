@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.ModelHitsSameTest.Fresh;
@@ -12,10 +13,17 @@ import acup.gunfeel.ModelHitsSameTest.Key;
 import acup.gunfeel.ModelHitsSameTest.Level;
 import acup.gunfeel.ModelHitsSameTest.ServerPlayer;
 import acup.gunfeel.ModelHitsSameTest.Vec3;
+import acup.gunfeel.guard.GuardSettings;
 
 /** A player's pose stays on the server as another client drew it, whichever way the player goes. */
 class BodyTurnTest {
     final ModelHitsSameTest old = new ModelHitsSameTest();
+
+    @BeforeEach
+    void noGuard() {
+        GuardPoseTest.mode(GuardSettings.Mode.OFF);
+    }
+
     final Level level = new Level(1);
     final ServerPlayer observer = level.add(new ServerPlayer(), 900), runner = level.add(new ServerPlayer(), 17);
     BodyTurn.Rules rules = BodyTurn.Rules.NOW;
