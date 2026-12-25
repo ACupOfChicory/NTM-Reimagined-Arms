@@ -1116,7 +1116,7 @@ final class ArmEditor {
 
     // the part a path key holds, as shown
     static String keyPart(String part) {
-        return part.equalsIgnoreCase("grip") ? "хват" : part;
+        return part.equals("grip") ? "хват" : part;
     }
 
     // the parts a path key can hold: the grip, the model's parts, the parts the gun's paths name
