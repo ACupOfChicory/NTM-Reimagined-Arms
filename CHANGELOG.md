@@ -459,6 +459,8 @@
   the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
   Seen through water or glass they look as before. With a shader pack or Fabulous
   graphics nothing changes.
+- The Shredder's beam goes through glass with anthrax shells too, as it does with
+  every other shell.
 
 ## X2775
 
