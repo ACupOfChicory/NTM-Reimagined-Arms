@@ -416,8 +416,57 @@ final class ArmPoses {
     private static final int[] switchLastCrop = new int[2], switchFromCrop = new int[2];
     private static final long[] switchAt = new long[2];
     private static final ArmCatch[] CATCH = {new ArmCatch(), new ArmCatch()};
+    // where the first moment of the animation (startKey) has each arm
+    private static final ArmCatch.Start[] startArm = new ArmCatch.Start[2];
+    private static String startKey = "";
     // a shot by NTM's names: the finger is on the trigger as it plays
     private static final java.util.Set<String> SHOTS = java.util.Set.of("CYCLE", "CYCLE_EMPTY", "CYCLE_DRY", "ALT_CYCLE");
+
+    // an animation as ArmCatch tells it from the one before
+    private static String key(GunAnimState anim) {
+        return anim.playing() && anim.type() != null ? anim.type() + "@" + anim.startMillis() : "";
+    }
+
+    // The frame about to be drawn is the first of an animation that began a little before it: start() is to be called, so
+    // that the way the hands have already gone is not taken for a jump. held: as for finish().
+    static boolean asksStart(Object held) {
+        GunAnimState anim = ArmTimeline.ANIM;
+        String key = key(anim);
+        if (key.isEmpty() || anim.previewing() || Config.armSwitchMs > 0F) return false;
+        long now = anim.now();
+        return now > anim.startMillis() && ArmCatch.late(now, anim.startMillis())
+                && (CATCH[0].changes(held, key, now) || CATCH[1].changes(held, key, now));
+    }
+
+    // Where the animation's first moment has the arms. first: reads the gun and its parts with the animation at 0 (they
+    // need not be at rest there: a shell or a clip starts beside the gun) and gives begin()'s answer for them. The
+    // frame's own begin() comes after.
+    static void start(boolean slim, java.util.function.BooleanSupplier first) {
+        GunAnimState anim = ArmTimeline.ANIM;
+        startKey = key(anim);
+        startArm[0] = startArm[1] = null;
+        ArmTimeline.ANIM = new AnimBeginning(anim);
+        try {
+            if (!first.getAsBoolean()) return;
+            for (int i = 0; i < 2; i++) {
+                if (hand(i, new ArmRest()) != DRAWN) continue;
+                startArm[i] = new ArmCatch.Start(new Matrix4f(bodyInCamera), new Matrix4f(camera).invert().mul(edited(out, i == 0, slim)));
+            }
+        } finally {
+            ArmTimeline.ANIM = anim;
+        }
+    }
+
+    // the arm with the per gun edits of its pose at this moment (armRightAdjustments / armLeftAdjustments)
+    private static Matrix4f edited(Matrix4f m, boolean right, boolean slim) {
+        GunAnimState anim = ArmTimeline.ANIM;
+        String adjustments = right ? Config.armRightAdjustments : Config.armLeftAdjustments;
+        if (adjustments.isBlank() || !anim.playing()) return m;
+        var values = ArmPoseEdits.sample(adjustments, java.util.Objects.requireNonNull(anim.type()), ArmTimeline.animMillis());
+        var cameraPose = new Matrix4f(camera).invert().mul(m);
+        ArmPoseEdits.apply(cameraPose, values, right, slim, pathContact[right ? 0 : 1]);
+        return new Matrix4f(camera).mul(cameraPose);
+    }
 
     // The arm about to be drawn (m from the pose stack's start, crop pixels shown) with the per gun edits of its pose
     // (armRightAdjustments / armLeftAdjustments) and the blend into a new animation (armSwitchMs); held = the item
@@ -427,13 +476,7 @@ final class ArmPoses {
         // this many ms. NTM's first frame of an animation comes ~50 ms in, keyed hands jumped there.
         GunAnimState anim = ArmTimeline.ANIM;
         int hand = right ? 0 : 1;
-        String adjustments = right ? Config.armRightAdjustments : Config.armLeftAdjustments;
-        if(!adjustments.isBlank() && anim.playing()) {
-            var values=ArmPoseEdits.sample(adjustments,java.util.Objects.requireNonNull(anim.type()),ArmTimeline.animMillis());
-            var cameraPose=new Matrix4f(camera).invert().mul(m);
-            ArmPoseEdits.apply(cameraPose,values,right,slim,pathContact[hand]);
-            m=new Matrix4f(camera).mul(cameraPose);
-        }
+        m = edited(m, right, slim);
         if (Config.armSwitchMs > 0F && !anim.previewing()) {
             boolean playing = anim.playing();
             String item = held == null ? "" : String.valueOf(System.identityHashCode(held));
@@ -462,9 +505,9 @@ final class ArmPoses {
             switchLastCrop[hand] = crop;
         } else if (!anim.previewing()) {
             // for the other guns: only where the arm would jump
-            String type = anim.playing() ? anim.type() : null;
-            Matrix4f here = CATCH[hand].draw(held, type == null ? "" : type + "@" + anim.startMillis(), anim.now(), bodyInCamera,
-                    new Matrix4f(camera).invert().mul(m), crop, right, slim, right && type != null && SHOTS.contains(type));
+            String type = anim.playing() ? anim.type() : null, key = key(anim);
+            Matrix4f here = CATCH[hand].draw(held, key, anim.now(), key.isEmpty() ? anim.now() : anim.startMillis(), bodyInCamera,
+                    new Matrix4f(camera).invert().mul(m), key.equals(startKey) ? startArm[hand] : null, crop, right, slim, right && type != null && SHOTS.contains(type));
             crop = CATCH[hand].crop;
             m = new Matrix4f(camera).mul(here);
         }
