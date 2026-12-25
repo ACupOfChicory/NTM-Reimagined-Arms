@@ -5,6 +5,7 @@ AMMO_CHOICE class com/hbm/items/weapon/sedna/ItemGunBaseNT
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/IMagazine
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/MagazineBelt
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase
+AMMO_CHOICE class com/hbm/registration/RegistryHandle
 AMMO_CHOICE field com/hbm/client/Keybinds GUN_PRIMARY Lcom/hbm/client/Keybinds$GameplayKey;
 AMMO_CHOICE field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
 AMMO_CHOICE field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
@@ -50,6 +51,7 @@ AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getCap
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase setAmount (Lnet/minecraft/world/item/ItemStack;I)V
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase setType (Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/BulletConfig;)V
+AMMO_CHOICE method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 ARMS class com/hbm/client/render/OtherHandCollector
 ARMS class com/hbm/items/weapon/sedna/GunConfig
 ARMS class com/hbm/items/weapon/sedna/ItemGunBaseNT
