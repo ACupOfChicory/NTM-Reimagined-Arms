@@ -125,6 +125,8 @@
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of
   the game's. The mustard gas still shuts the healing of a full hunger bar there.
+- Fixed: 1.21.1: the game no longer crashes by NTM's big Soyuz launch pad as the ground
+  around it is drawn. NTM looked for the pad's middle in chunks that were not there.
 - Fixed: 26.2: an electric shock turns the view without a frame's delay.
 - Fixed: a dedicated server no longer crashes when napalm or balefire from a
   flamethrower drips or falls.
