@@ -57,6 +57,8 @@
 - The left hand changes the Grease Gun's magazine: it pulls the old one down out of sight,
   brings the new one up into the gun and goes back to its grip before the right hand cocks
   the gun. It used to stay at the grip while the magazine moved by itself.
+- The left arm no longer jerks at the bottom of the screen as a reload of the Henry rifles
+  begins: it was drawn upside down for a tenth of a second on its way to the first round.
 - The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
   not through it, in the reload and as the gun is looked over.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
