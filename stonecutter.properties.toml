@@ -6,7 +6,7 @@ mod.loader = "neoforge"
 ["26.2"]
 deps.neoforge = "26.2.0.90"
 # NTM is not on a maven: its jar goes in libs/mods/ by hand
-deps.ntm = "libs/mods/hbm-neoforge-1.0.3.jar"
+deps.ntm = "libs/mods/hbm-neoforge-1.0.5.jar"
 
 ["1.21.1-de"]
 deps.neoforge = "21.1.249"
