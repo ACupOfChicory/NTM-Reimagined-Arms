@@ -101,6 +101,7 @@ final class TraceScenario {
                 } else ClientSmoke.check(false, "сценарий: нет пушки " + id);
             }
         }
+        if (WIDE) wideArms();
         if (NAME.equals("game")) {
             GameScenario.start(guns);
             return;
@@ -121,7 +122,6 @@ final class TraceScenario {
             ClientSmoke.check(false, "сценарий: не записать настройки " + e);
         }
         if (HOLD) ground();
-        if (WIDE) wideArms();
         Trace.scenario = true;
         Trace.recording = false;
         FixedStep.start();
