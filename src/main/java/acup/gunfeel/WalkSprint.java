@@ -62,7 +62,7 @@ public final class WalkSprint {
      * alone, so they keep NTM's bob.
      */
     public static boolean bobOff() {
-        if (!Config.enabled || Config.walkSway <= 0F || Arms.measuring || GunFeel.currentAkimbo) return false;
+        if (!Config.enabled || Config.walkSway <= 0F || Arms.aside() || GunFeel.currentAkimbo) return false;
         var mc = net.minecraft.client.Minecraft.getInstance();
         return mc.options.mainHand().get() != net.minecraft.world.entity.HumanoidArm.LEFT;
     }

@@ -1,6 +1,5 @@
 package acup.gunfeel.mixin;
 
-//? if >=26 {
 import java.util.ArrayList;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,4 +23,3 @@ public interface AnimationSequenceAccess {
     @Accessor("pivotZ")
     double gunfeel$pivotZ();
 }
-//?}
