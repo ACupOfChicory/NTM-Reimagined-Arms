@@ -57,7 +57,9 @@ afterEvaluate {
 
 sourceSets {
     main { java.setSrcDirs(listOf("src/main/java")); resources.setSrcDirs(emptyList<File>()) }
-    testFixtures { java.setSrcDirs(listOf("src/testFixtures/java")); resources.setSrcDirs(emptyList<File>()) }
+    // src/editor: the arm editor's model (ArmEditor, its panel and keys), no version ships it: the dev set of 26.2 and
+    // the tests have it, which press its every action on every gun
+    testFixtures { java.setSrcDirs(listOf("src/testFixtures/java", "src/editor/java")); resources.setSrcDirs(emptyList<File>()) }
     // the tests read the mod's data files as the mod does, from the class path; not 26.2's service files, which name
     // 26.2's classes: core's tests run with no version, on CoreServices' fallbacks
     test {
