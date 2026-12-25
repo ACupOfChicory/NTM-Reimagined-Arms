@@ -143,10 +143,7 @@ public final class SunkBullets {
     public static AmmoModels.@Nullable Model model(@Nullable BulletConfig config) {
         String ammo = WaterFx.ammo(config);
         if (ammo == null || config == null) return null;
-        com.hbm.particle.casing.Casing c = config.casing;
-        AmmoModels.Casing casing = c == null || c.getType() == null ? null
-                : new AmmoModels.Casing(c.getType().name(), c.getScaleX(), c.getScaleY(), c.getScaleZ());
-        return AmmoModels.of("ammo_standard_" + ammo, casing, Config.waterBodyScale);
+        return AmmoModels.of("ammo_standard_" + ammo, acup.gunfeel.NtmApi.size(config.casing), Config.waterBodyScale);
     }
 
     // ---- each frame: physics, then the models ----

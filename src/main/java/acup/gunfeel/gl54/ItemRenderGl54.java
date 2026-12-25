@@ -20,6 +20,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import acup.gunfeel.HipPlace;
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.NtmClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -54,8 +55,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     // of the magazine (GRENADE_AT, in the model) from where it lies in its own model (SHELL_AT)
     private static final float[] SHELL_AT = {0F, 1.7459F, 1.365F}, GRENADE_AT = {0F, 0.47F, -1.92F};
     private static final float GRENADE_SCALE = 0.92F;
-    // NTM's brass (Casing.BRASS)
-    private static final int CASE_COLOR = 0xFFEBC35E;
+    private static final int CASE_COLOR = 0xFF000000 | NtmApi.CASE_BRASS;
     private final RenderType casings = RenderTypes.entityCutout(ResourceManager.casings_tex);
     private final int shell = group(ResourceManager.congolake, "Shell"), shellFore = group(ResourceManager.congolake, "ShellFore");
     // the muzzle in the model
