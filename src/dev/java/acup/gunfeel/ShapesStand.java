@@ -108,8 +108,13 @@ final class ShapesStand {
                 ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
                 player.setGameMode(GameType.CREATIVE);
                 var rules = level.getGameRules();
+                //? if >=26 {
                 rules.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, server);
                 rules.set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME, false, server);
+                //?} else {
+                /*rules.getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, server);
+                rules.getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
+                *///?}
                 BlockMultiblockCore.withoutTeardown(() -> {
                     BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
                     for (int x = X - CLEAR; x <= X + CLEAR; x++) for (int z = Z - CLEAR; z <= Z + CLEAR; z++) for (int y = FLOOR; y <= FLOOR + HEIGHT; y++) {
@@ -198,7 +203,11 @@ final class ShapesStand {
                             (int) Math.floor(away.minZ), (int) Math.ceil(away.maxX) - 1, (int) Math.ceil(away.maxY) - 1, (int) Math.ceil(away.maxZ) - 1))
                         if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 });
+                //? if >=26 {
                 player.teleportTo(level, X + .5, FLOOR + 1, Z - 14.5, Set.of(), 0F, 15F, false);
+                //?} else {
+                /*player.teleportTo(level, X + .5, FLOOR + 1, Z - 14.5, 0F, 15F);
+                *///?}
                 BlockPos floor = new BlockPos(X, FLOOR, Z);
                 Set<BlockPos> before = cores(level, block, floor);
                 Item item = block.asItem();
