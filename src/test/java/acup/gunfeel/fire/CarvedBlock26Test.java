@@ -29,6 +29,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import acup.gunfeel.ai.AiTerrain;
+import acup.gunfeel.ai.BlockWatch;
 import acup.gunfeel.ai.TacticalMap;
 import acup.gunfeel.mixin.MixinCarvedBlock;
 import net.minecraft.SharedConstants;
@@ -193,6 +194,55 @@ class CarvedBlock26Test {
         assertEquals(2, told.size());
         assertSame(stone, told.get(0));
         assertSame(air, told.get(1));
+    }
+
+    /** The support is broken in {@code how}'s way, the lump in the next chunk: another block's change leaves it, the support's own takes it. */
+    private void lumpFalls(Break how) throws Exception {
+        BlockState stone = Blocks.STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        BlockPos on = FireLumpsReviewTest.SUPPORT;
+        FireBlockWatch.Hook before = FireBlockWatch.onServer;
+        int watch = FireBlockWatch.server;
+        FireBlockWatch.server = 0;
+        FireBlockWatch.onServer = FireLumpsReviewTest.listener();
+        try {
+            Object lumps = FireLumpsReviewTest.lumpAcrossChunkBorder(level);
+            how.at(on.above(), stone, air);
+            assertEquals(1, FireBlockWatch.server, "the block above does not hold it");
+            // of the same shape: it still holds
+            how.at(on, stone, Blocks.DIRT.defaultBlockState());
+            assertEquals(1, FireBlockWatch.server);
+            how.at(on, stone, air);
+            FireLumpsReviewTest.assertNoLump(lumps, 0);
+        } finally {
+            FireBlockWatch.onServer = before;
+            FireBlockWatch.server = watch;
+            FireLumpsReviewTest.forget(level);
+        }
+    }
+
+    private interface Break {
+        void at(BlockPos pos, BlockState was, BlockState now) throws Exception;
+    }
+
+    @Test
+    void aLumpInTheNextChunkGoesWithItsSupportBrokenInTheOrdinaryWay() throws Exception {
+        // the game's own change (MixinAiBlockChange): the level still has the old block
+        Map<BlockPos, BlockState> blocks = ((Fake) level).blocks;
+        lumpFalls((pos, was, now) -> {
+            blocks.put(pos, was);
+            BlockWatch.changing(level, pos, level.getBlockState(pos), now);
+            blocks.put(pos, now);
+        });
+    }
+
+    @Test
+    void aLumpInTheNextChunkGoesWithItsSupportCarvedPastTheChunk() throws Exception {
+        // NTM's: the new one is there already
+        Map<BlockPos, BlockState> blocks = ((Fake) level).blocks;
+        lumpFalls((pos, was, now) -> {
+            blocks.put(pos, now);
+            carved(pos, was, now);
+        });
     }
 
     @Test
