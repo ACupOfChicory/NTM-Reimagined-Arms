@@ -126,7 +126,7 @@ final class LowAmmoStand {
         if (mc.player == null) return;
         // the item's name up, the air short, the blow's indicator on, as long as the stand goes
         nameTimer.setInt(gui(mc), named ? 40 : 0);
-        if (rows == Rows.TALL) mc.player.setAirSupply(120);
+        mc.player.setAirSupply(rows == Rows.TALL ? 120 : mc.player.getMaxAirSupply());
         if (rows == Rows.INDICATOR) mc.player.resetAttackStrengthTicker();
         // "press ... to dismount" is up for a few seconds only
         //? if >=26 {
@@ -186,6 +186,8 @@ final class LowAmmoStand {
             p.setItemSlot(EquipmentSlot.CHEST, tall ? new ItemStack(Items.DIAMOND_CHESTPLATE) : ItemStack.EMPTY);
             p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(tall ? 60 : 20);
             p.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(tall ? 20 : 0);
+            // the air short in the rows before comes back slowly, its bubbles up all the while
+            p.setAirSupply(p.getMaxAirSupply());
             p.setHealth(p.getMaxHealth());
             p.setAbsorptionAmount(tall ? 20F : 0F);
             p.getFoodData().setFoodLevel(20);
@@ -250,8 +252,9 @@ final class LowAmmoStand {
     /**
      * The open menu in one window: turned at each sector, that one is told and slides out on that side; none of it is cut
      * off at the top or laid on the hotbar, the hearts, the food or the held item's name, if that is {@code up} (240
-     * high has no room over it: not looked at there); the caption begins under the crosshair; 360 high it stands in the
-     * middle, as long as there is no name. It does not sink when the name fades.
+     * high has no room over it: not looked at there); 360 high the caption begins under the crosshair (lower there is
+     * no room for both, the bars go first: only told) and the menu stands in the middle, as long as there is no name. It
+     * does not sink when the name fades.
      */
     private static void menu(int[] window, int scale, boolean up) {
         String what = window[0] + "x" + window[1] + " масштаб " + (scale == 0 ? "авто" : scale) + (up ? ", имя видно" : "");
@@ -332,7 +335,7 @@ final class LowAmmoStand {
         }
         float up = (height / 2F - middle) / s;
         menus++;
-        boolean good = wrong == 0 && top > 0 && (onBars == 0 || name && high < 270) && cross < caption && caption < height && (high < 360 || name || Math.abs(up) <= 0.5F) && Math.abs(sunk) <= 1;
+        boolean good = wrong == 0 && top > 0 && (onBars == 0 || name && high < 270) && (cross < caption || high < 360) && caption < height && (high < 360 || name || Math.abs(up) <= 0.5F) && Math.abs(sunk) <= 1;
         String line = "меню патронов, " + what + " (" + width / s + "x" + high + "): не тот сектор " + wrong + told + ", на полосах игры " + onBars + ", верх " + top / s + ", середина выше экранной на " + up
                 + ", после имени сдвиг " + sunk / s + ", прицел до " + cross / s + ", подпись с " + caption / s;
         TABLE.add("menu\t" + line);
@@ -418,13 +421,20 @@ final class LowAmmoStand {
         return n;
     }
 
+    // 1.21.1 draws the text's FF5555 as FC5454
+    private static boolean isRed(int c) {
+        int want = Gl54Hud.LOW_COLOR;
+        for (int b = 0; b < 24; b += 8) if (Math.abs((c >> b & 0xFF) - (want >> b & 0xFF)) > 4) return false;
+        return true;
+    }
+
     private static void compare(Rows r, String name, int[] window, int scale, int tries) {
         int s = (int) Minecraft.getInstance().getWindow().getGuiScale();
         int x0 = width, y0 = height, x1 = 0, y1 = 0, red = 0;
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
             int i = y * width + x, c = SHOTS[0][i] & 0xFFFFFF;
             if (c == (SHOTS[1][i] & 0xFFFFFF)) continue;
-            if (c == (Gl54Hud.LOW_COLOR & 0xFFFFFF)) red++;
+            if (isRed(c)) red++;
             x0 = Math.min(x0, x);
             y0 = Math.min(y0, y);
             x1 = Math.max(x1, x + 1);
