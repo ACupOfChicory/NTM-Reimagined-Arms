@@ -12,6 +12,9 @@ public final class SprintHold<G, K> {
         public G gun;
         public int index, receiver;
         public K key;
+        // the key whose own action was held back, to be done again as it is: a gun's second trigger may fire otherwise
+        // than a click on a receiver does. null: a click on the receiver above
+        public K action;
     }
 
     private final Map<UUID, State<G, K>> STATES = new ConcurrentHashMap<>();
@@ -39,6 +42,12 @@ public final class SprintHold<G, K> {
     public boolean allowClick(State<G, K> s, int receiver) {
         s.receiver = receiver;
         s.key = pressing;
+        s.action = null;
+        return false;
+    }
+    public boolean allowAction(State<G, K> s) {
+        s.key = pressing;
+        s.action = pressing;
         return false;
     }
     public interface Retry<G, K, S, P> {
@@ -46,6 +55,7 @@ public final class SprintHold<G, K> {
         G validGun(S stack);
         boolean held(S stack, int index, K key);
         boolean idle(S stack, int index);
+        // state.action: do that key's own action, null: click the receiver
         void fire(S stack, P player, G gun, int index, int receiver, State<G, K> state);
     }
     public <S, P> void retry(State<G, K> s, S stack, P player, Retry<G, K, S, P> click) {
