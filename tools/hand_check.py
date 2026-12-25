@@ -48,8 +48,9 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   at grip   'through' frames on the way off the grip or back to it, where the arm is still or already in that part as it
             is at the grip: in it in every frame between, and no deeper than at the grip          printed only
 
-The scenario game runs in real time ("time=real" in its segments), its frames are not alike: 'step', 'jerk', 'turn', 'hook', 'shake' and 'touch' are not
-looked at there, and a hand's size is taken from the part's first frame, before the first key.
+The scenario game runs in real time ("time=real" in its segments), its frames are not alike: 'step', 'jerk', 'turn', 'hook' and 'shake'
+are not looked at there, and a hand's size is taken from the part's first frame, before the first key. Every row has a clock
+reading of its own there: what was drawn in one frame is known by the order of the rows (gun_frame, gun_part, arm, arm_target).
 
 --screen and --shrink are the least allowed, the others the most. A limit passed is marked with "!", its frames listed as <ms of the
 animation>. The guns of ACCEPTED are measured and printed as the others, but fail nothing except 'cut' and the
@@ -59,7 +60,8 @@ the exit is 2; not so for PAIRS. Without its model (--mesh) a gun is not checked
 said under each hand and at the end, and the exit is 2 unless a limit is passed; --no-models if the caller does without them.
 The same without the part idle in the trace, for 'screen', 'grow' and 'shrink': nobody knows the hand's size at rest;
 --no-rest if the caller does without them.
-The scenario game has no places of the parts in its trace, so there it is only said. Exit 0: all within, 1: not, 2: bad input
+The same for a gun with its model, frames of whose hand on a path have no gun_part rows or no arm_target: what cannot be
+measured is said to be not measured, never 0. Exit 0: all within, 1: not, 2: bad input
 or not all measured.
 """
 import argparse
@@ -80,11 +82,9 @@ FIRED = {'aimshot', 'dry', 'aimdry'}
 
 # the measures that go by a frame of 10 ms: not for the scenario game, which runs in real time
 BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
-# and what goes by rows of one time, which there have a clock reading each
-BY_TIME = ('touch',)
-# and what is measured against the gun's model only
 # judged by the hand at rest, the trace's part idle: without it nobody knows how big the hand ought to be
 BY_REST = ('screen', 'grow', 'shrink')
+# and what is measured against the gun's model only
 BY_MODEL = ('off', 'through', 'view', 'sight')
 JUMPS = ('jump', 'twist', 'swell')
 SHOTS = {'CYCLE', 'CYCLE_EMPTY', 'CYCLE_DRY', 'ALT_CYCLE'}
@@ -193,9 +193,10 @@ def vector(text):
 
 
 def read_trace(path):
-    """[{gun, part, hands: {right: [frame], left: [frame]}, parts: {time: [(name, own, pose)]}}]; a hand's frame:
-    {time, t, anim, aim (0 from the hip, 1 aimed), body (the gun, if the trace has it), grip, m, crop, slim, branch, at, on, w}."""
-    segments, seg, body, told, aim = [], None, None, set(), 0.0
+    """[{gun, part, hands: {right: [frame], left: [frame]}, parts: {frame: [(name, own, pose)]}}]; a hand's frame:
+    {time, frame (what the gun's parts drawn with it are filed under), t, anim, aim (0 from the hip, 1 aimed), body (the gun,
+    if the trace has it), grip, m, crop, slim, branch, at, on, w}."""
+    segments, seg, body, told, aim, shown = [], None, None, set(), 0.0, 0
     with open(path, encoding='utf-8') as f:
         for n, line in enumerate(f, 1):
             if line.startswith('#') or not line.strip():
@@ -220,22 +221,23 @@ def read_trace(path):
                 continue
             time = round((float(cols[0]) + float(cols[1])) * 50, 2)
             if kind == 'gun_frame':
-                body, told = (time, matrix(v['body'])), set()
+                body, told, shown = (time, matrix(v['body'])), set(), shown + 1
                 continue
+            # in real time each row has a clock reading of its own: a frame's rows go by their order, the gun's first
+            frame = shown if seg['real'] else time
             if kind == 'gun_part':
-                seg['parts'].setdefault(time, []).append((v['part'], v['own'] == 'true', matrix(v['pose'])))
+                seg['parts'].setdefault(frame, []).append((v['part'], v['own'] == 'true', matrix(v['pose'])))
                 continue
             hand = seg['hands']['right' if v['right'] == 'true' else 'left']
-            # in real time each row has a clock reading of its own: a frame's rows go by their order, the gun's first,
-            # and a gun's row serves each hand once
+            # a gun's row serves each hand once
             if kind == 'arm':
                 of_frame = body and (v['right'] not in told if seg['real'] else body[0] == time)
                 told.add(v['right'])
-                hand.append({'time': time, 't': float(v['t']), 'anim': v.get('anim', 'none'),
+                hand.append({'time': time, 'frame': frame, 't': float(v['t']), 'anim': v.get('anim', 'none'),
                              'body': body[1] if of_frame else None, 'grip': vector(v['grip']), 'm': matrix(v['m']),
                              'crop': int(v['crop']), 'slim': v['slim'] == 'true', 'right': v['right'] == 'true',
                              'branch': v['branch'], 'aim': aim, 'at': None, 'on': '-', 'w': 0.0})
-            elif hand and hand[-1]['time'] == time:
+            elif hand and hand[-1]['frame'] == frame:
                 hand[-1].update(at=vector(v['at']), on=v['part'], w=float(v['w']))
     if not segments:
         raise ValueError(f'{path}: no parts of a scenario in it')
@@ -463,7 +465,7 @@ def at_grip(k, name, frames, parts, meshes, deep, known):
     def inside(i):
         if (name, i) not in known:
             box = arm_box(frames[i])
-            drawn = drawn_parts(meshes, parts.get(frames[i]['time'], []))
+            drawn = drawn_parts(meshes, parts.get(frames[i]['frame'], []))
             known[name, i] = max((depth(to_box(tris, box), box[2]) for n, tris in drawn if n == name), default=0.0)
         return known[name, i]
 
@@ -581,10 +583,11 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
         held = f['w'] > 0.999 and '>' not in f['on'] and not between & {'-', 'Rest'}
         if held:
             touch.append((distance(f['at'], box), f['t']))
-        if not meshes or f['w'] < 0.5:
+        # a frame without the gun's parts is said to be not measured (below), not that the hand is off its part
+        if not meshes or f['w'] < 0.5 or not parts.get(f['frame']):
             continue
         reached = False
-        for name, tris in drawn_parts(meshes, parts.get(f['time'], [])):
+        for name, tris in drawn_parts(meshes, parts.get(f['frame'], [])):
             local = to_box(tris, box)
             if name in between:
                 reached |= held and touches(local, box[2] + limits['touch'])
@@ -604,7 +607,7 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
     screen = [(v[0] / rest, f['t']) for f in frames if (v := on_screen(f, fov, aspect)) and v[1]]
     cut = []
     for f in frames:
-        tris = [t for _, t in drawn_parts(meshes, parts.get(f['time'], []))] if meshes else []
+        tris = [t for _, t in drawn_parts(meshes, parts.get(f['frame'], []))] if meshes else []
         if cut_seen(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), fov, cut_aspect or aspect):
             cut.append(f['t'])
     out, moved = {}, jumps(frames)
@@ -623,13 +626,13 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
         out['sizes'] = lo / own, hi / own, lo / beside, hi / beside
     out['in_part'] = worst(sunk)
     out['cut'] = (len(cut), cut)
-    # a trace in real time has no parts: what the gun hides of the hand is not known there
-    aimed = [f for f in frames if f['aim'] > 0.99 and parts.get(f['time'])] if meshes else []
+    # without the parts what the gun hides of the hand is not known
+    aimed = [f for f in frames if f['aim'] > 0.99 and parts.get(f['frame'])] if meshes else []
     if aimed:
         through_screen, off_middle = rays(fov, aspect)
         view, sight, last = [], [], None
         for f in aimed:
-            tris = [t for _, t in drawn_parts(meshes, parts[f['time']])]
+            tris = [t for _, t in drawn_parts(meshes, parts[f['frame']])]
             # a hand that keeps still is looked at once
             if last is None or np.abs(last[0] - f['m']).max() > 0.002 or last[1] != f['crop']:
                 seen = covered(f, np.concatenate(tris) if tris else np.zeros((0, 3, 3)), through_screen)
@@ -648,6 +651,8 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
         out['off'] = (len(off), off)
         out['through'] = (len({t for _, t in through}), sorted({t for _, t in through}))
         out['through_parts'] = sorted({name for name, _ in through})
+        # the arm on its path, and nothing to hold it against
+        out['unseen'] = [f['t'] for f in frames if f['branch'] == 'path' and (f['at'] is None or not parts.get(f['frame']))]
     return out
 
 
@@ -695,7 +700,7 @@ def main():
         print(f'hand_check: {e!r}', file=sys.stderr)
         return 2
     bad = checked = unsized = 0
-    empty, blind = [], {}
+    empty, blind, unseen = [], set(), set()
     rest = {(s['gun'], hand): at_rest(frames, a.fov, a.aspect, a.rest)
             for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
     own = {(s['gun'], hand): size_at_rest(frames)
@@ -729,7 +734,7 @@ def main():
             own_limits = {**limits, **OWN_LIMITS.get((s['gun'], s['part'], hand), {})}
             held = s['part'] in HELD | FIRED and not s['real']
             if s['real']:
-                own_limits.update(dict.fromkeys(BY_FRAME + BY_TIME, float('inf')))
+                own_limits.update(dict.fromkeys(BY_FRAME, float('inf')))
                 key = s['gun'], hand
                 rest[key], own[key] = at_rest(frames[:1], a.fov, a.aspect, a.rest), size_at_rest(frames[:1])
                 view[key] = beside(s['gun'], hand, {k: v[:1] for k, v in s['hands'].items()})
@@ -760,7 +765,10 @@ def main():
                 print(f'    size not checked, no part idle in the trace: {", ".join(BY_REST)}')
             if not mesh:
                 print(f'    not measured, no model: {", ".join(BY_MODEL)}')
-                blind[s['gun']] = blind.get(s['gun'], False) or not s['real']
+                blind.add(s['gun'])
+            elif r['unseen']:
+                print(f'    not measured, no gun_part or arm_target: {len(r["unseen"])} of {len(frames)} frames: {ranges(r["unseen"], a.list)}')
+                unseen.add(s['gun'])
             for k, times in over.items():
                 names = ' ' + ','.join(r['through_parts']) if k == 'through' else ''
                 print(f'    {k}{names}: {ranges(times, a.list)}')
@@ -791,13 +799,15 @@ def main():
                 bad += bool(over)
     print(f'{checked} hands checked, {bad} past a limit' + (f', the size of {unsized} NOT CHECKED: no part idle' if unsized else ''))
     if blind:
-        print(f'hand_check: {", ".join(BY_MODEL)} NOT MEASURED, no model: {", ".join(blind)}', file=sys.stderr)
+        print(f'hand_check: {", ".join(BY_MODEL)} NOT MEASURED, no model: {", ".join(sorted(blind))}', file=sys.stderr)
+    if unseen:
+        print(f'hand_check: {", ".join(BY_MODEL)} NOT MEASURED in every frame, no gun_part or arm_target: {", ".join(sorted(unseen))}', file=sys.stderr)
     if empty:
         print(f'hand_check: no arms drawn, nothing checked: {", ".join(empty)}', file=sys.stderr)
         return 2
     if bad:
         return 1
-    return 2 if not checked or any(blind.values()) and not a.no_models or unsized and not a.no_rest else 0
+    return 2 if not checked or unseen or blind and not a.no_models or unsized and not a.no_rest else 0
 
 
 if __name__ == '__main__':

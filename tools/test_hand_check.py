@@ -167,6 +167,46 @@ class HandCheckTest(unittest.TestCase):
         under = lambda t: (2 - 4 * t / 990, -0.3, 0)  # noqa: E731
         self.assertEqual(set(), self.check(trace(under, part='Mag>-'))[0])
 
+    def test_an_arm_through_the_gun_in_real_time(self):
+        """Every row of the scenario game has a clock reading of its own: a frame is known by the order of its rows."""
+        def live(text, without=None):
+            out, n = [], 0
+            for row in text.splitlines():
+                c = row.split('\t')
+                if len(c) > 5 and c[5] == 'segment':
+                    c.append('time=real')
+                elif len(c) > 5:
+                    if c[5] == 'gun_part' and c[6] == 'part=Bar':
+                        out.append('\t'.join(c[:1] + [str(float(c[1]) + 1e-4)] + c[2:5]
+                                             + ['gun_frame', 'body=' + ','.join(map(str, np.eye(4).ravel()))]))
+                    n += 1
+                    c[1] = str(float(c[1]) + 2e-4 + n % 4 * 1e-3)
+                    if c[5] == without:
+                        continue
+                out.append('\t'.join(c))
+            return '\n'.join(out) + '\n'
+
+        def run(text):
+            r = subprocess.run([sys.executable, '-I', h.__file__, self.write(text), '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t',
+                                '--no-rest'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            return r.returncode, r.stdout + r.stderr
+        clean = trace(with_box, mag=carried)
+        sunk = trace(lambda t: (0, 0.1, 0), mag=lambda t: (-2, 0.2, 0))
+        code, out = run(live(clean))
+        self.assertEqual((0, True, True), (code, 'off 0 ' in out, 'through 0\n' in out), out)
+        code, out = run(live(sunk))
+        self.assertEqual((1, True), (code, 'through 100!' in out and 'through Bar: 0-990' in out), out)
+        # nothing to hold the arm against is no arm clear of the gun
+        for kind in 'gun_part', 'arm_target':
+            for text in clean, sunk:
+                code, out = run(live(text, kind))
+                self.assertEqual((2, True), (code, 'gun_part' in out), out)
+        # nor is it with the parts missing here and there
+        rows = live(clean).splitlines()
+        few = [r for k, r in enumerate(rows) if '\tgun_part\t' not in r or k > 60]
+        code, out = run('\n'.join(few) + '\n')
+        self.assertEqual((2, True), (code, 'not measured, no gun_part or arm_target: ' in out and 'NOT MEASURED in every frame' in out), out)
+
     def test_off_a_grip_that_sits_in_the_gun(self):
         # the grip is 0.1 deep in the bar's end; the arm leaves it straight out
         def text(hand, part='->Mag', gone=300):
