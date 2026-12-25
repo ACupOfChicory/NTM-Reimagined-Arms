@@ -1391,7 +1391,7 @@ final class FrameStand {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ItemStack gun(Scene s) {
-        ItemStack stack = new ItemStack(item(s.gun));
+        ItemStack stack = StandNtm.bound(new ItemStack(item(s.gun)));
         Magazine mag = AmmoLock.primary(stack);
         // among all the guns there are some without
         if (mag == null && !s.name.startsWith("all-")) throw new IllegalStateException("нет пушки с магазином " + s.gun);

@@ -131,6 +131,7 @@ final class TraceScenario {
     // the skin is set on the player's entry in the server's list, which may come a few frames after the player
     static boolean ready() {
         var mc = Minecraft.getInstance();
+        if (!StandNtm.shadersReady()) return false;
         return !WIDE || mc.getConnection() != null && mc.getConnection().getPlayerInfo(mc.player.getUUID()) != null;
     }
 
@@ -195,12 +196,7 @@ final class TraceScenario {
             p.getAbilities().flying = !HOLD;
             p.onUpdateAbilities();
             p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0, false);
-            ItemStack stack = new ItemStack(item);
-            //? if <26 {
-            /*// 1.21.1: a corrupted gun without its mark is inert: NTM plays its animations but draws nothing, so the trace
-            // had no arms and no parts, and passed
-            if (stack.getItem() instanceof GunBaseNTItem g && g.isInert(stack)) GunBaseNTItem.setCorruptedMeta(stack);
-            *///?}
+            ItemStack stack = StandNtm.bound(new ItemStack(item));
             GunBaseNTItem.setIsDrawn(stack, true);
             GunBaseNTItem.setIsEquipped(stack, true);
             GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);

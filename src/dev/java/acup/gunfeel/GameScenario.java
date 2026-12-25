@@ -157,10 +157,7 @@ final class GameScenario {
 
     private static void give(ServerPlayer p) {
         p.getInventory().clearContent();
-        ItemStack stack = new ItemStack(guns.get(gun));
-        //? if <26 {
-        /*if (stack.getItem() instanceof GunBaseNTItem g && g.isInert(stack)) GunBaseNTItem.setCorruptedMeta(stack);
-        *///?}
+        ItemStack stack = StandNtm.bound(new ItemStack(guns.get(gun)));
         p.getInventory().setItem(0, stack);
         part = -1;
         tick = quiet = 0;
