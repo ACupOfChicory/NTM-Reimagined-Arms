@@ -1252,6 +1252,7 @@ PRONE_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator LAMBDA_T
 PRONE_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator LAMBDA_TAU_SECONDARY_RELEASE Ljava/util/function/BiConsumer;
 PRONE_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryPA LAMBDA_CLICK_RANGED_PRIMARY Ljava/util/function/BiConsumer;
 PRONE_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryPA LAMBDA_CLICK_RANGED_SENONDARY Ljava/util/function/BiConsumer;
+PRONE_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryRocket LAMBDA_FLIEGERFAUST_SECONDARY Ljava/util/function/BiConsumer;
 PRONE_FIRE field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE_DRY Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 PRONE_FIRE field com/hbm/render/anim/AnimationEnums$GunAnimation SPINUP Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 PRONE_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem getLastAnim (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
@@ -1384,6 +1385,13 @@ SPRINT_FIRE field com/hbm/handler/KeybindType GUN_PRIMARY Lcom/hbm/handler/Keybi
 SPRINT_FIRE field com/hbm/handler/KeybindType GUN_SECONDARY Lcom/hbm/handler/KeybindType;
 SPRINT_FIRE field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState COOLDOWN Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
 SPRINT_FIRE field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState IDLE Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
+SPRINT_FIRE field com/hbm/items/weapon/sedna/factory/XFactory10ga LAMBDA_DOUBLE_SECONDARY Ljava/util/function/BiConsumer;
+SPRINT_FIRE field com/hbm/items/weapon/sedna/factory/XFactory12ga LAMBDA_SPAS_SECONDARY Ljava/util/function/BiConsumer;
+SPRINT_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator LAMBDA_TAU_SECONDARY_PRESS Ljava/util/function/BiConsumer;
+SPRINT_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator LAMBDA_TAU_SECONDARY_RELEASE Ljava/util/function/BiConsumer;
+SPRINT_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryPA LAMBDA_CLICK_RANGED_PRIMARY Ljava/util/function/BiConsumer;
+SPRINT_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryPA LAMBDA_CLICK_RANGED_SENONDARY Ljava/util/function/BiConsumer;
+SPRINT_FIRE field com/hbm/items/weapon/sedna/factory/XFactoryRocket LAMBDA_FLIEGERFAUST_SECONDARY Ljava/util/function/BiConsumer;
 SPRINT_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
 SPRINT_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z
 SPRINT_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem getPrimary (Lnet/minecraft/world/item/ItemStack;I)Z
@@ -1393,6 +1401,8 @@ SPRINT_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext <init>
 SPRINT_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext config ()Lcom/hbm/items/weapon/sedna/GunConfig;
 SPRINT_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext configIndex ()I
 SPRINT_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext entity ()Lnet/minecraft/world/entity/LivingEntity;
+SPRINT_FIRE method com/hbm/items/weapon/sedna/GunConfig getPressPrimary (Lnet/minecraft/world/item/ItemStack;)Ljava/util/function/BiConsumer;
+SPRINT_FIRE method com/hbm/items/weapon/sedna/GunConfig getPressSecondary (Lnet/minecraft/world/item/ItemStack;)Ljava/util/function/BiConsumer;
 SPRINT_FIRE method com/hbm/items/weapon/sedna/Receiver getRefireOnHold (Lnet/minecraft/world/item/ItemStack;)Z
 SPRINT_FIRE method com/hbm/items/weapon/sedna/factory/Lego clickReceiver (Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext;I)V
 STICKY_FUEL class com/hbm/entity/effect/FireLingeringEntity
