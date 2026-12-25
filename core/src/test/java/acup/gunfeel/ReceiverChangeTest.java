@@ -56,6 +56,22 @@ class ReceiverChangeTest {
         assertEquals(ReceiverChange.Numbers.NONE, ReceiverChange.working());
     }
 
+    // NTM 1.1.0 adds a data pack's damage at each look, past what it worked out for the mods
+    @Test
+    void aDamageOfNtmsDataIsReplacedToo() {
+        float[] data = {30F};
+        ReceiverChange change = new ReceiverChange();
+        java.util.function.Function<float[], Float> base = mods -> change.damage(data[0]) * mods[0];
+        assertEquals(45F, base.apply(BARREL));
+        change.damage(ReceiverChange.own(() -> base.apply(NONE)), 40F);
+        assertEquals(40F, base.apply(NONE));
+        assertEquals(60F, base.apply(BARREL), "the mods work on the balance's number");
+        assertEquals(30F, ReceiverChange.own(() -> base.apply(NONE)), "NTM's own is still to be seen");
+        data[0] = 35F;
+        change.clear();
+        assertEquals(35F, base.apply(NONE), "back to the data's number of now");
+    }
+
     // NTM's store is filled only by NTM's own numbers, whatever was asked while the balance was on
     @Test
     void ntmsStoreStaysItsOwn() {

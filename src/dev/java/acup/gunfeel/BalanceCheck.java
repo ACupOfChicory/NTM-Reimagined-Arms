@@ -4673,13 +4673,18 @@ public final class BalanceCheck {
                 + ar.getDelayAfterFire(a) + ", магазин " + am + "; Penance " + delay(ModItems.GUN_AMAT_PENANCE.get()) + ", Subtlety "
                 + delay(ModItems.GUN_AMAT_SUBTLETY.get()) + ", MAS-36 " + delay(ModItems.GUN_MAS36.get()) + "; Morning Glory база " + f(gr.getBaseDamage(g))
                 + "; Aberrator магазин " + mags(ModItems.GUN_ABERRATOR.get()) + ", Eyes of the Tempest " + mags(ModItems.GUN_ABERRATOR_EOTT.get());
+        //? if >=26 {
+        float glory = com.hbm.data.GunDamageData.GUN_MORNING_GLORY_DAMAGE.get();
+        //?} else {
+        /*float glory = 20F;
+        *///?}
         boolean want = on
                 ? hr.getDelayAfterFire(h) == 12 && !hr.getRefireOnHold(h) && hm == 24 && ar.getDelayAfterFire(a) == 3 && am == 60
                         && delay(ModItems.GUN_AMAT_PENANCE.get()) == 15 && delay(ModItems.GUN_AMAT_SUBTLETY.get()) == 17 && delay(ModItems.GUN_MAS36.get()) == 17
                         && gr.getBaseDamage(g) == 40F && mags(ModItems.GUN_ABERRATOR.get()).equals("9") && mags(ModItems.GUN_ABERRATOR_EOTT.get()).equals("8 8")
                 : hr.getDelayAfterFire(h) == 3 && hr.getRefireOnHold(h) && hm == 250 && ar.getDelayAfterFire(a) == 1 && am == 177
                         && delay(ModItems.GUN_AMAT_PENANCE.get()) == 25 && delay(ModItems.GUN_AMAT_SUBTLETY.get()) == 25 && delay(ModItems.GUN_MAS36.get()) == 25
-                        && gr.getBaseDamage(g) == 20F && mags(ModItems.GUN_ABERRATOR.get()).equals("5") && mags(ModItems.GUN_ABERRATOR_EOTT.get()).equals("5 5");
+                        && gr.getBaseDamage(g) == glory && mags(ModItems.GUN_ABERRATOR.get()).equals("5") && mags(ModItems.GUN_ABERRATOR_EOTT.get()).equals("5 5");
         check(want, mode + ", стволы " + (on ? "по таблице" : "как в NTM") + ": " + seen);
         // the reload's hold: a shot and the reload from empty, ticks, as the model has them (Henry and Lincoln
         // past the hold's 200, the rest under it)

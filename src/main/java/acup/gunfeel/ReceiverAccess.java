@@ -4,7 +4,7 @@ package acup.gunfeel;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 
 /**
- * A receiver's numbers the balance's gun lines change and turn back (BalanceGuns.sync), without weapon mods. NTM 1.0.5's
+ * A receiver's numbers the balance's gun lines change and turn back (BalanceGuns.sync), without weapon mods. NTM NEXT's
  * receiver has no fields to write to: MixinReceiver, ReceiverChange. 1.21.1 has an accessor of the same name.
  */
 public interface ReceiverAccess {
@@ -21,5 +21,11 @@ public interface ReceiverAccess {
     void gunfeel$setDamage(float v);
 
     Magazine<?> gunfeel$magazine();
+
+    /** none of its numbers changed any more */
+    void gunfeel$own();
+
+    /** whether the world's data gives it another damage than NTM does */
+    boolean gunfeel$changedByData();
 }
 //?}

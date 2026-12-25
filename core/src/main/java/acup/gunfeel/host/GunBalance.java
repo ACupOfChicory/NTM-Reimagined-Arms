@@ -80,6 +80,13 @@ public interface GunBalance {
     void auto(Object receiver, boolean value);
     /** Write receiver damage (26.2: ReceiverAccess.gunfeel$setDamage). */
     void damage(Object receiver, float value);
+    /**
+     * Give a receiver back its own delay, auto and damage where they were never written over (26.2:
+     * ReceiverAccess.gunfeel$own). False: they were, and have to be written back.
+     */
+    default boolean own(Object receiver) {
+        return false;
+    }
     /** Write magazine capacity (26.2: MagazineSingleTypeBase.capacity). */
     void capacity(Object magazine, int value);
 
@@ -118,5 +125,6 @@ public interface GunBalance {
         @Override public void auto(Object receiver, boolean value) { throw missing(); }
         @Override public void damage(Object receiver, float value) { throw missing(); }
         @Override public void capacity(Object magazine, int value) { throw missing(); }
+        @Override public boolean own(Object receiver) { throw missing(); }
     };
 }

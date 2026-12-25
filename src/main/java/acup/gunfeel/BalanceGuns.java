@@ -140,6 +140,12 @@ public final class BalanceGuns extends BalanceGunsBase {
         @Override public void auto(Object receiver, boolean value) { ((ReceiverAccess) receiver).gunfeel$setAuto(value); }
         @Override public void damage(Object receiver, float value) { ((ReceiverAccess) receiver).gunfeel$setDamage(value); }
         @Override public void capacity(Object magazine, int value) { ((MagazineSingleTypeBase) magazine).capacity = value; }
+        //? if >=26 {
+        @Override public boolean own(Object receiver) {
+            ((ReceiverAccess) receiver).gunfeel$own();
+            return true;
+        }
+        //?}
     }
 
     // ---------------------------------------------------------------- a shot
@@ -189,4 +195,31 @@ public final class BalanceGuns extends BalanceGunsBase {
     public static void sync() {
         BalanceGunsBase.sync();
     }
+
+    //? if >=26 {
+    /** NTM's guns take their base damage from the world's data: the balance starts over each time NTM has read it */
+    public static void followData(net.neoforged.bus.api.IEventBus modBus) {
+        // in turn with the other mods: NTM's list of these is not made for two at once
+        modBus.addListener(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent.class,
+                e -> e.enqueueWork(() -> com.hbm.data.DataGroups.addon(registries -> BalanceGunsBase.ntmChanged())));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> {
+            String line = BalanceGunsBase.changedByData(changedByData());
+            if (line != null) LOGGER.info(line);
+        });
+    }
+
+    private static List<String> changedByData() {
+        List<String> out = new java.util.ArrayList<>();
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof GunBaseNTItem gun)) continue;
+            String name = gunName(item);
+            ItemStack stack = new ItemStack(item);
+            boolean changed = false;
+            for (int c = 0; c < gun.getConfigCount(); c++)
+                for (Receiver rec : NtmApi.receivers(gun.getConfig(stack, c), stack)) changed |= ((ReceiverAccess) (Object) rec).gunfeel$changedByData();
+            if (changed && name != null) out.add(name);
+        }
+        return out;
+    }
+    //?}
 }
