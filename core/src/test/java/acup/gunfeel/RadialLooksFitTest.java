@@ -53,14 +53,23 @@ class RadialLooksFitTest {
                 // 240 has room over the hotbar, the hearts and the food, not over the armour or the name too
                 if (height == 240 && (hearts && armour || named)) continue;
                 int bar = bars(height, hearts, armour).top(named);
+                // 270 has no room between the crosshair and a name over the hearts: the name gives way, the hearts do not
+                float centre = RadialLooks.centreY(height, bar);
+                if (height == 270 && hearts && named) bar = bars(height, true, armour).top(false);
                 for (String style : STYLES) for (int kind = 0; kind < 3; kind++) for (int hover = 0; hover < 4; hover++) {
                     Reach r = new Reach();
-                    draw(r, style, kind, hover, RadialLooks.centreY(height, bar));
+                    draw(r, style, kind, hover, centre);
                     String at = style + ", caption " + kind + ", sector " + hover + ", " + height + " high, bars " + bar + ": " + r.top + " to " + r.bottom;
                     assertTrue(r.bottom <= height - bar, at);
                     assertTrue(r.top >= 0, at);
                 }
             }
+    }
+
+    @Test
+    void theCaptionStaysUnderTheCrosshair() {
+        for (int height : new int[] {240, 270, 300, 360}) for (int bar = 0; bar <= 80; bar++)
+            assertTrue(RadialLooks.centreY(height, bar) + RadialDial.R_OUT + 10 > height / 2F + 21, height + " high, bars " + bar);
     }
 
     @Test

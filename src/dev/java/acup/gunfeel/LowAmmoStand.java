@@ -252,9 +252,9 @@ final class LowAmmoStand {
     /**
      * The open menu in one window: turned at each sector, that one is told and slides out on that side; none of it is cut
      * off at the top or laid on the hotbar, the hearts, the food or the held item's name, if that is {@code up} (240
-     * high has no room over it: not looked at there); 360 high the caption begins under the crosshair (lower there is
-     * no room for both, the bars go first: only told) and the menu stands in the middle, as long as there is no name. It
-     * does not sink when the name fades.
+     * and 270 high have no room over the name, it gives way: not looked at there); 360 high the caption begins under
+     * the crosshair (lower there is no room for both, the bars go first: only told) and the menu stands in the middle,
+     * as long as there is no name. It does not sink when the name fades.
      */
     private static void menu(int[] window, int scale, boolean up) {
         String what = window[0] + "x" + window[1] + " масштаб " + (scale == 0 ? "авто" : scale) + (up ? ", имя видно" : "");
@@ -335,7 +335,7 @@ final class LowAmmoStand {
         }
         float up = (height / 2F - middle) / s;
         menus++;
-        boolean good = wrong == 0 && top > 0 && (onBars == 0 || name && high < 270) && (cross < caption || high < 360) && caption < height && (high < 360 || name || Math.abs(up) <= 0.5F) && Math.abs(sunk) <= 1;
+        boolean good = wrong == 0 && top > 0 && (onBars == 0 || name && high < 300) && (cross < caption || high < 360) && caption < height && (high < 360 || name || Math.abs(up) <= 0.5F) && Math.abs(sunk) <= 1;
         String line = "меню патронов, " + what + " (" + width / s + "x" + high + "): не тот сектор " + wrong + told + ", на полосах игры " + onBars + ", верх " + top / s + ", середина выше экранной на " + up
                 + ", после имени сдвиг " + sunk / s + ", прицел до " + cross / s + ", подпись с " + caption / s;
         TABLE.add("menu\t" + line);
