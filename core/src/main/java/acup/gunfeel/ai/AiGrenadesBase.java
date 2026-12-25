@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.BulletMotion;
 import acup.gunfeel.GameMath;
 import acup.gunfeel.LevelMap;
 import acup.gunfeel.PosLong;
@@ -171,7 +172,10 @@ public abstract class AiGrenadesBase {
             double m = g.shell.velocity + guns.mk4Accel(p);
             int left = g.shell.expires > 0 ? Math.min(200, g.shell.expires - p.age()) : 200;
             if (left <= 0) return position(g);
-            return burst(staff.voxels(level), p.x(), p.y(), p.z(), vx * m, vy * m, vz * m, left, 0, 0, world.minY(), g.shell.gravity * m, 1, null, null, g);
+            BulletMotion ntm = BulletMotion.ntm();
+            double fall = g.shell.gravity * m;
+            return burst(staff.voxels(level), p.x(), p.y(), p.z(), ntm.perTick(vx, m), ntm.nextMove(ntm.perTick(vy, m), fall), ntm.perTick(vz, m),
+                    left, 0, 0, world.minY(), fall, 1, null, null, g);
         }
         if (kind != NtmGrenades.UNIVERSAL) return null;
         int f = guns.grenadeFuze(p);

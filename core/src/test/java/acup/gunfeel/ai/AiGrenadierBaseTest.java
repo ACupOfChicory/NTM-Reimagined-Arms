@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.BulletMotion;
 import acup.gunfeel.GameMath;
 import acup.gunfeel.GameRandom;
 import acup.gunfeel.Vec3d;
@@ -26,7 +27,7 @@ class AiGrenadierBaseTest {
         int draws, shellReads, budget, notes, aims, fires, stopped;
         int loaded = 1;
         long goal = Long.MIN_VALUE;
-        boolean reload, allowed = true, arrived, hasSpot, shellMissing, secondMissing, ballistic;
+        boolean reload, allowed = true, arrived, hasSpot, shellMissing, secondMissing, ballistic, blocks;
         int highMode, lowMode;
         double highDistance, lowDistance;
         boolean highOwn, lowOwn;
@@ -96,6 +97,9 @@ class AiGrenadierBaseTest {
             flights.add(new double[] {x, y, z, vx, vy, vz, ticks, gravity});
             boolean low = y != eye.y();
             events.add(low ? "low" : "high");
+            // the staff's own (AiGrenadier.burst), over a floor at 0
+            if (blocks) return AiGrenadesBase.burst((bx, by, bz) -> by < 0 ? Voxel.SOLID | Voxel.SIGHT : Voxel.OPEN,
+                    x, y, z, vx, vy, vz, ticks, 0, 0, minY, gravity, 1, null, land, Vec3d::new);
             if (ballistic) {
                 for (int t = 0; t < ticks; t++) {
                     x += vx; y += vy; z += vz; vy -= gravity;
@@ -323,6 +327,57 @@ class AiGrenadierBaseTest {
         assertNotNull(lob);
         assertTrue(lob.burst().distanceTo(r.target) <= 3);
         assertTrue(lob.pitch() < 0);
+    }
+
+    /** where NTM's own tick lands a shell on the floor at 0, fired along {@code aim} */
+    private static Vec3d ntmLands(BulletMotion ntm, Vec3d from, Vec3d aim, Shell shell) {
+        double v = shell.velocity, x = from.x(), y = from.y(), z = from.z();
+        double hx = aim.x(), hy = aim.y(), hz = aim.z();
+        for (int t = 0; t < shell.expires; t++) {
+            double dx, dy, dz;
+            if (ntm == BulletMotion.HEADING) { // EntityThrowableNT.tick: the heading times the speed, then the gravity
+                dx = hx * v; dy = hy * v; dz = hz * v;
+                hy -= shell.gravity;
+            } else { // ThrowableProjectile.tick: the gravity, then the speed as it is
+                if (t == 0) { hx *= v; hy *= v; hz *= v; }
+                hy -= shell.gravity * v;
+                dx = hx; dy = hy; dz = hz;
+            }
+            if (y + dy <= 0) {
+                double k = y / -dy;
+                return new Vec3d(x + dx * k, 0, z + dz * k);
+            }
+            x += dx; y += dy; z += dz;
+        }
+        throw new AssertionError("never lands");
+    }
+
+    // a 40 mm shell 50 blocks out (it carries 57), a lighter one there and at the farthest a grenadier lobs to, the
+    // GL-54's, so fast that a step of the pitch jumps over most of the places near, at one it does find
+    @Test void theLobLandsOnThePlaceByNtmsOwnTick() {
+        record Case(float speed, double gravity, double distance) {
+        }
+        for (BulletMotion ntm : BulletMotion.values())
+            for (Case c : new Case[] {new Case(2, 0.035, 50), new Case(2, 0.015, 50), new Case(2, 0.015, AiGrenadierBase.MAX),
+                    new Case(4.7F, 0.0245 / 4.7F, 20)}) {
+                Shell shell = shell(c.speed, c.gravity, 200);
+                double d = c.distance;
+                String what = ntm + ", speed " + shell.velocity + ", " + d + " blocks";
+                Rig r = new Rig();
+                r.blocks = true;
+                r.eye = new Vec3d(0, 1.6, 0);
+                r.shell = shell;
+                r.target = new Vec3d(d, 0, 0);
+                var lob = AiGrenadierBase.trajectory(r, r.level, r.bot, r.target, shell, d, r.state(), ntm);
+                assertNotNull(lob, what);
+                Vec3d aim = lob.aim().subtract(r.eye).normalize();
+                Vec3d lands = ntmLands(ntm, r.eye, aim, shell);
+                assertTrue(lands.distanceTo(r.target) <= AiGrenadierBase.LAND, what + ": lands at " + lands);
+                // where the plan says, so its own are where the plan saw them; the other NTM lands it elsewhere
+                assertEquals(0, lands.distanceTo(lob.burst()), 0.02, what);
+                Vec3d other = ntmLands(ntm == BulletMotion.SPEED ? BulletMotion.HEADING : BulletMotion.SPEED, r.eye, aim, shell);
+                assertTrue(other.distanceTo(lob.burst()) > 0.5, what + ": the other NTM lands it at " + other);
+            }
     }
 
     @Test void eligibilityAndBudgetShortCircuit() {

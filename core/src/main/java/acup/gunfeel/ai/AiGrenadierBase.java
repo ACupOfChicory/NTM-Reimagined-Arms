@@ -2,6 +2,7 @@ package acup.gunfeel.ai;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.BulletMotion;
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.GameMath;
 import acup.gunfeel.ReaimTimes;
@@ -177,6 +178,11 @@ public abstract class AiGrenadierBase {
      * from the eye may not be from there), within LAND and 2, none near; null if none does.
      */
     static <B extends AiBotBase, S> @Nullable Lob trajectory(Staff<B, S> staff, Object level, B bot, Vec3d target, Shell shell, double d, State m) {
+        return trajectory(staff, level, bot, target, shell, d, m, BulletMotion.ntm());
+    }
+
+    static <B extends AiBotBase, S> @Nullable Lob trajectory(Staff<B, S> staff, Object level, B bot, Vec3d target, Shell shell, double d, State m,
+            BulletMotion ntm) {
         plans++;
         var rng = bot.body.random();
         Vec3d at = target.add(rng.nextGaussian() * ERR * d, 0, rng.nextGaussian() * ERR * d);
@@ -198,7 +204,7 @@ public abstract class AiGrenadierBase {
         // -61: never -60 itself, so >= and > at PITCH_UP are the same here
         for (float p = PITCH_DOWN; p >= PITCH_UP; p -= PITCH_STEP) {
             double f = Math.toRadians(p);
-            double vx = Math.sin(g) * Math.cos(f) * speed, vy = -Math.sin(f) * speed, vz = Math.cos(g) * Math.cos(f) * speed;
+            double vx = Math.sin(g) * Math.cos(f) * speed, vy = ntm.nextMove(-Math.sin(f) * speed, gravity), vz = Math.cos(g) * Math.cos(f) * speed;
             Vec3d b = staff.burst(src, eye.x(), eye.y(), eye.z(), vx, vy, vz, ticks, minY, gravity, land);
             if (b == null || Double.isNaN(land[0]) || b.distanceTo(at) > LAND) continue;
             any = true;
