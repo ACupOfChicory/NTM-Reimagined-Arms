@@ -211,9 +211,9 @@ final class ArmRig {
             return point == null;
         }
 
-        // hold this part at this point, or the grip ("grip")
+        // hold this part at this point, or the grip ("grip"); a model may have a part of its own called "Grip"
         void attach(String part, float[] point) {
-            if (part.equalsIgnoreCase("grip") || point == null) {
+            if (part.equals("grip") || point == null) {
                 this.part = "grip";
                 this.point = null;
                 nth = 0;
