@@ -2,6 +2,7 @@ package acup.gunfeel.water;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.BulletMotion;
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.TestLog;
 import acup.gunfeel.Vec3d;
@@ -69,14 +70,20 @@ public class WaterTickBase {
     }
 
     // sinking: straight down by NTM's gravity (at least MIN_G a tick), no faster than SINK (1 block a second); its
-    // motionMult is 1 meanwhile (MixinWaterBullet), so the motion is the path a tick
+    // its speed is 1 meanwhile (MixinWaterBullet), so the motion is the path a tick
     public static void sinkOf(Object bullet) {
         sinkOf(bullet, Ports.BULLETS);
     }
 
     static void sinkOf(Object bullet, NtmBullets b) {
+        sinkOf(bullet, b, BulletMotion.ntm());
+    }
+
+    // an NTM that has the fall before the move would add it to the sinking on top of SINK: the version turns its gravity
+    // off for a bullet that sinks, and the fall is taken here
+    static void sinkOf(Object bullet, NtmBullets b, BulletMotion ntm) {
         double g = b.gravity(bullet);
-        double vy = b.motionY(bullet);
+        double vy = ntm.nextMove(b.motionY(bullet), g);
         b.move(bullet, 0, sinkSpeed(sinkVy(g, vy)), 0);
     }
 
@@ -218,7 +225,7 @@ public class WaterTickBase {
     }
 
     // sinking: straight down by NTM's gravity (at least MIN_G a tick), no faster than SINK (1 block a second); its
-    // motionMult is 1 meanwhile (MixinWaterBullet), so the motion is the path a tick
+    // its speed is 1 meanwhile (MixinWaterBullet), so the motion is the path a tick
     public static final double SINK = 0.05, MIN_G = 0.01;
     // a level part of a motion shorter than this is none (straight down or up)
     public static final double FLAT_MIN = 1e-4;

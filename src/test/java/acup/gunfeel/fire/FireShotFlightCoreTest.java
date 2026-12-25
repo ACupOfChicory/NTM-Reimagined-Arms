@@ -124,7 +124,7 @@ class FireShotFlightCoreTest {
             time[0] = 1000 + r.nextInt(1000);
             long born = time[0];
             var a = new FireShotFlightOld(sx, sy, sz, mx, my, mz, mult, grav, expires, born);
-            var b = new FireShotFlight(sx, sy, sz, mx, my, mz, mult, grav, expires, born);
+            var b = new FireShotFlight(acup.gunfeel.BulletMotion.HEADING, sx, sy, sz, mx, my, mz, mult, grav, expires, born);
             int owner = r.nextInt(4) == 0 ? 7 : r.nextInt(3) - 1;
             a.owner = b.owner = owner;
             if (r.nextBoolean()) {

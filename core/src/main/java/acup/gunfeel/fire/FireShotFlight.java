@@ -1,5 +1,6 @@
 package acup.gunfeel.fire;
 
+import acup.gunfeel.BulletMotion;
 import acup.gunfeel.Vec3d;
 
 /**
@@ -38,8 +39,11 @@ class FireShotFlight {
         long time();
     }
 
+    // when NTM's bullet falls: after its move, or before it (then the way it has is the move it made, a fall short of the
+    // next)
+    private final BulletMotion ntm;
     // its flight as the server's: a point a tick (path[0] where first seen), ticks flown so far, ended (it hit, or
-    // its life is out), the block it hit; its motion now, NTM's step a tick and fall; the client tick it was first
+    // its life is out), the block it hit; its next move's heading, NTM's step a tick and fall; the client tick it was first
     // seen
     final double[] path;
     int steps;
@@ -80,10 +84,15 @@ class FireShotFlight {
     double cx, cy, cz;
 
     /**
-     * First seen at {@code s} with the motion {@code m} (NTM's: {@code mult} times it a tick, {@code grav} its fall a
+     * First seen at {@code s} with the heading {@code m} (NTM's: {@code mult} times it a tick, {@code grav} its fall a
      * tick), {@code ticks} of life (its path that long, {@link #PATH} at most), at the client's tick {@code born}.
      */
     FireShotFlight(double sx, double sy, double sz, double mx, double my, double mz, double mult, double grav, int ticks, long born) {
+        this(BulletMotion.ntm(), sx, sy, sz, mx, my, mz, mult, grav, ticks, born);
+    }
+
+    FireShotFlight(BulletMotion ntm, double sx, double sy, double sz, double mx, double my, double mz, double mult, double grav, int ticks, long born) {
+        this.ntm = ntm;
         this.mult = mult;
         this.grav = grav;
         this.born = born;
@@ -95,7 +104,7 @@ class FireShotFlight {
         py = sy;
         pz = sz;
         this.mx = mx;
-        this.my = my;
+        this.my = ntm.nextMove(my, grav);
         this.mz = mz;
         // from where it left the gun on the server (a tick before it was first seen: path[0])
         tx = sx;
@@ -106,10 +115,10 @@ class FireShotFlight {
         qz = sz - mz * mult;
     }
 
-    // its line at tick k (-1: where it left the gun), as NTM flies it (its step, then its fall) with no spread
+    // its line at tick k (-1: where it left the gun), as NTM flies it with no spread
     private Vec3d line(double k) {
         if (k <= -1) return new Vec3d(qx, qy, qz);
-        double f = mult * (k + 1), g = mult * grav * Math.max(0, k * (k - 1) / 2);
+        double f = mult * (k + 1), g = mult * grav * Math.max(0, k * (k - 1) / 2 + k * ntm.fallsBefore());
         return new Vec3d(qx + hx * f, qy + hy * f - g, qz + hz * f);
     }
 
@@ -138,7 +147,7 @@ class FireShotFlight {
 
     /**
      * A tick of its flight as NTM's EntityThrowableNT.tick flies it on the server: a clip of the tick's way through
-     * the blocks' collision shapes (no fluids), the step, then its fall (no drag in the air: MK4's 1). Into water it
+     * the blocks' collision shapes (no fluids), the step, then its fall (on an NTM that falls first the fall of its next step; no drag in the air: MK4's 1). Into water it
      * ends (a flame).
      */
     void step(World world) {
@@ -223,7 +232,7 @@ class FireShotFlight {
             cz = l.z() - pz;
             double on = Math.min(t + lead, qEnd);
             lineVx = hx * mult;
-            lineVy = (hy - grav * Math.max(0, Math.floor(on))) * mult;
+            lineVy = (hy - grav * Math.max(0, Math.floor(on) + ntm.fallsBefore())) * mult;
             lineVz = hz * mult;
         } else {
             cx = cy = cz = 0;
