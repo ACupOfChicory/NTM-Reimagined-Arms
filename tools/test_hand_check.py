@@ -130,6 +130,18 @@ class HandCheckTest(unittest.TestCase):
                 rows.append(row)
             return self.check('\n'.join(rows) + '\n')
 
+        def code(off, real):
+            path = shot(off)[2]
+            with open(path) as f:
+                text = f.read()
+            path = self.write(text.replace('part=reload', 'part=reload\ttime=real') if real else text)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
+            self.assertEqual(run.returncode == 1, 'slip: 400-410' in run.stdout, run.stdout)
+            return run.returncode
+
+        # in real time a frame is longer and the kick goes further in it: a jump is still told from that
+        self.assertEqual([0, 1, 1], [code(off, False) for off in (0, 0.017, 0.045)])
+        self.assertEqual([0, 0, 1], [code(off, True) for off in (0, 0.017, 0.045)])
         bad, r, _ = shot(0)
         self.assertNotIn('slip', bad)
         self.assertLess(r['slip'][0], 1e-6)

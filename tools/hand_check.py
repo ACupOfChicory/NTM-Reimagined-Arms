@@ -24,6 +24,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             while it is at its grip: the kick takes the hand along, and a small jump of the hand alone is seen (0.045 is
             1% of the screen's height). A gun whose hand takes its time to go over into an animation has a limit of its
             own (SLIPS). Not measured without the gun's own rows (gun_frame)                       limit --slip   0.01
+            In the scenario game: 0.02 at least. A longer frame takes in more of the kick, a jump is as big in any
   touch     from the arm to the point of the part it goes for, while it is on a part only        limit --touch  0.05
   off       frames of those in which that part is farther than --touch from the arm              limit 0
   through   frames with a part of the gun, other than those the hand goes between, deeper than
@@ -86,6 +87,8 @@ FIRED = {'aimshot', 'dry', 'aimdry'}
 
 # the measures that go by a frame of 10 ms: not for the scenario game, which runs in real time
 BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
+# and the limit of 'slip' there. Not a rate: a jump in a long frame would pass for a quick move
+REAL_SLIP = 0.02
 # judged by the hand at rest, the trace's part idle: without it nobody knows how big the hand ought to be
 BY_REST = ('screen', 'grow', 'shrink')
 # and what is measured against the gun's model only
@@ -763,6 +766,7 @@ def main():
             held = s['part'] in HELD | FIRED and not s['real']
             if s['real']:
                 own_limits.update(dict.fromkeys(BY_FRAME, float('inf')))
+                own_limits['slip'] = max(own_limits['slip'], REAL_SLIP)
                 key = s['gun'], hand
                 rest[key], own[key] = at_rest(frames[:1], a.fov, a.aspect, a.rest), size_at_rest(frames[:1])
                 view[key] = beside(s['gun'], hand, {k: v[:1] for k, v in s['hands'].items()})
