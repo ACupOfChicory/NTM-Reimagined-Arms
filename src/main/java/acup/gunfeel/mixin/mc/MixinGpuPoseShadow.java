@@ -23,6 +23,7 @@ public abstract class MixinGpuPoseShadow implements GpuPoseAccess {
     public Matrix4fc gunfeel$pose() { gunfeel$watched=true; return gunfeel$shadow; }
     public long gunfeel$revision() { return gunfeel$revision; }
     public void gunfeel$seed(Matrix4fc pose) { gunfeel$shadow=new Matrix4f(pose); gunfeel$revision++; }
+    public void gunfeel$touched() { gunfeel$revision++; }
     // Новый экземпляр может изменить состав частей моба: обход visual повторяется.
     @Inject(method="<init>",at=@At("RETURN"))
     private void gunfeel$created(CallbackInfo ci) { acup.gunfeel.GpuModelHits.created(); }

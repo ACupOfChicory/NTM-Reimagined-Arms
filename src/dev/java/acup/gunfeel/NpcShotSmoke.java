@@ -61,8 +61,8 @@ final class NpcShotSmoke {
         Entity owner=s.kind()==Kind.MOB?mob:s.kind()==Kind.PLAYER?player:null;
         if(s.legacy()) {
             // как вертолёт: 3 × 1,5 блока за тик, «chopper», не критическая
-            var b=new BulletEntity((EntityType<? extends BulletEntity>)ModEntities.BULLET.get(),level,from.x,from.y,from.z);
-            b.damage=damage;b.shootingEntity=owner;b.setChopper(true);b.setDeltaMovement(way.scale(4.5));
+            var b=new BulletEntity((EntityType<? extends BulletEntity>)ModEntities.BULLET.get(),level);
+            b.setPos(from);b.damage=damage;b.setOwner(owner);b.setMode(BulletEntity.Mode.CHOPPER);b.setDeltaMovement(way.scale(4.5));
             return b;
         }
         // как spawnBullet турели: new BulletBaseMK4Entity(level, cfg, base, spread, yaw, pitch) у среза ствола

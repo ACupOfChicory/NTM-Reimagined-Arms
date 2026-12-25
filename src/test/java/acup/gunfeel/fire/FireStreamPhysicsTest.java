@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.ammo.FlamerArc;
+import acup.gunfeel.BulletMotion;
 import acup.gunfeel.Vec3d;
 
 /** The stream flies the bullets' arc (FireFlight as NTM's MK4 moves a bullet), the first stream's look on it. */
@@ -12,33 +13,34 @@ class FireStreamPhysicsTest {
     static final FireFlight NAPALM = new FireFlight(20, 0.02, 0, 199, false);
     static final FireFlight GAS = new FireFlight(FlamerArc.GAS_SPEED * 20, 0, 0, FlamerArc.GAS_LIFE, true);
 
-    // NTM's MK4 a tick: it moves heading × velocity (the gas's heading first raised by its step), then the heading loses
-    // the config's gravity
-    static Vec3d[] ticks(FireFlight f, Vec3d heading, int n) {
+    // NTM's MK4 a tick: it moves heading × velocity (the gas's heading first raised by its step), and the heading loses
+    // the config's gravity after the move; from NEXT 1.0.5 on its motion in blocks a tick does, and before the move
+    static Vec3d[] ticks(BulletMotion ntm, FireFlight f, Vec3d heading, int n) {
         Vec3d[] at = new Vec3d[n + 1];
         at[0] = Vec3d.ZERO;
         double v = f.speed() / 20, hx = heading.x(), hy = heading.y(), hz = heading.z();
         Vec3d p = Vec3d.ZERO;
         for (int t = 0; t < n; t++) {
+            if (ntm == BulletMotion.SPEED && !f.risingGas()) hy -= f.gravity() / v;
             // the gas's heading raised by its rise so far (MixinFlamerGas: gasStep(t) / v in all), so it moves up gasStep(t)
             p = p.add(hx * v, hy * v + (f.risingGas() ? FireFlight.gasStep(t, f.speed()) : 0), hz * v);
-            hy -= f.risingGas() ? 0 : f.gravity();
+            if (ntm == BulletMotion.HEADING && !f.risingGas()) hy -= f.gravity();
             at[t + 1] = p;
         }
         return at;
     }
 
     @Test void theLineIsTheBulletsArcAtEachTickAndStraightBetween() {
-        for (FireFlight f : new FireFlight[] {NAPALM, GAS}) {
+        for (BulletMotion ntm : BulletMotion.values()) for (FireFlight f : new FireFlight[] {NAPALM, GAS}) {
             Vec3d heading = new Vec3d(0.3, 0.2, 1).normalize();
             int n = (int) Math.round(f.life() * 20);
-            Vec3d[] at = ticks(f, heading, n);
+            Vec3d[] at = ticks(ntm, f, heading, n);
             for (int t = 0; t <= n; t++) {
-                Vec3d line = f.at(Vec3d.ZERO, heading.scale(f.speed()), t / 20.0);
+                Vec3d line = f.at(ntm, Vec3d.ZERO, heading.scale(f.speed()), t / 20.0);
                 assertEquals(0, line.distanceTo(at[t]), 1e-9, "tick " + t);
             }
             for (int t = 0; t < n; t++) {
-                Vec3d mid = f.at(Vec3d.ZERO, heading.scale(f.speed()), (t + 0.5) / 20.0);
+                Vec3d mid = f.at(ntm, Vec3d.ZERO, heading.scale(f.speed()), (t + 0.5) / 20.0);
                 assertEquals(0, mid.distanceTo(at[t].lerp(at[t + 1], 0.5)), 1e-9, "between " + t);
             }
         }

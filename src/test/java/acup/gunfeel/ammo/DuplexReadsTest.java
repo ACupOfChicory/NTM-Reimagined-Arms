@@ -54,7 +54,8 @@ class DuplexReadsTest {
     @Test void writeKeepsSettersFieldsAndArgumentsInOrder() throws Exception {
         List<String> expected = new ArrayList<>(List.of("25:1", "192:com/hbm/entity/projectile/BulletBaseMK4Entity", "58:16"));
         String owner = "182:com/hbm/entity/projectile/BulletBaseMK4Entity.";
-        add(expected, owner + "setDeltaMovement(DDD)V", "24:2", "24:4", "24:6");
+        add(expected, "184:acup/gunfeel/BulletWay.heading(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/Vec3;)V",
+                "187:net/minecraft/world/phys/Vec3", "89", "24:2", "24:4", "24:6", "183:net/minecraft/world/phys/Vec3.<init>(DDD)V");
         add(expected, owner + "setYRot(F)V", "23:8");
         add(expected, "181:yRotO:F", "23:8");
         add(expected, owner + "setXRot(F)V", "23:9");

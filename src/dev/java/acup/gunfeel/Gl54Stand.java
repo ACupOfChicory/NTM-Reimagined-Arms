@@ -830,7 +830,7 @@ final class Gl54Stand {
     }
 
     private static String memState(com.hbm.blockentity.processing.AmmoPressBlockEntity be) {
-        return ((acup.gunfeel.gl54.PressMemory) be).gunfeel$layouts().size() + " " + ((acup.gunfeel.gl54.PressMemory) be).gunfeel$layouts() + " selected=" + be.selectedRecipe;
+        return ((acup.gunfeel.gl54.PressMemory) (Object) be).gunfeel$layouts().size() + " " + ((acup.gunfeel.gl54.PressMemory) (Object) be).gunfeel$layouts() + " selected=" + be.selectedRecipe;
     }
 
     private static void memoryLoad() {
@@ -864,7 +864,7 @@ final class Gl54Stand {
     // the window with the selector (a few ticks after the press was placed, so the client has the press)
     private static void memoryOpen() {
         onServer(() -> {
-            com.hbm.inventory.IGUIProvider.openBlockMenu(player(), memPress(Minecraft.getInstance().getSingleplayerServer().overworld()), MEM);
+            com.hbm.inventory.BlockMenus.open(player(), memPress(Minecraft.getInstance().getSingleplayerServer().overworld()));
             return null;
         });
     }
@@ -894,7 +894,7 @@ final class Gl54Stand {
             var extras = (acup.gunfeel.gl54.PressScreenExtras) field(sc, "gunfeel$extras");
             var recipes = (java.util.List<?>) field(sc, "recipes");
             line("memory screen", "entries", extras.shown(), "recipes listed", recipes.size(), "pages", field(sc, "size"), "client press layouts",
-                    ((acup.gunfeel.gl54.PressMemory) ((com.hbm.inventory.container.AmmoPressMenu) sc.getMenu()).blockEntity()).gunfeel$layouts().size());
+                    ((acup.gunfeel.gl54.PressMemory) (Object) ((com.hbm.inventory.container.AmmoPressMenu) sc.getMenu()).blockEntity()).gunfeel$layouts().size());
             // the last page, where the entries are
             var idx = sc.getClass().getDeclaredField("index");
             idx.setAccessible(true);
@@ -947,15 +947,13 @@ final class Gl54Stand {
         onServer(() -> {
             ServerLevel level = Minecraft.getInstance().getSingleplayerServer().overworld();
             var be = memPress(level);
-            var mem = (acup.gunfeel.gl54.PressMemory) be;
+            var mem = (acup.gunfeel.gl54.PressMemory) (Object) be;
             line("memory", "after the shift-click (the first entry deleted)", memState(be));
             player().closeContainer();
             // select the first stored layout
             var layouts = mem.gunfeel$layouts();
             var want = layouts.get(0);
-            var tag = new net.minecraft.nbt.CompoundTag();
-            tag.putInt("selection", acup.gunfeel.gl54.PressSync.recipes());
-            be.receiveControl(tag);
+            be.selectRecipe(acup.gunfeel.gl54.PressSync.recipes());
             line("memory", "selected the first stored", want, memState(be));
             String[] kinds = want.toArray(new String[0]);
             java.util.function.Function<String, ItemStack> g = k -> new ItemStack(Gl54Items.GRENADES.get(k).get());
@@ -1217,13 +1215,11 @@ final class Gl54Stand {
             be.setItem(9, ItemStack.EMPTY);
             be.setItem(1, g.apply("he"));
             be.setItem(8, new ItemStack(Gl54Items.MAG_EMPTY.get(), 1));
-            var tag = new net.minecraft.nbt.CompoundTag();
-            tag.putInt("selection", 0);
-            be.receiveControl(tag);
+            be.selectRecipe(0);
             be.tickServer();
             line("press", "recipe 0 chosen", state.get());
             line("press", "canPlace chosen recipe: grenade@0", be.canPlaceItem(0, g.apply("he")), "mag@8", be.canPlaceItem(8, new ItemStack(Gl54Items.MAG_EMPTY.get())));
-            be.receiveControl(tag);
+            be.selectRecipe(0);
             line("press", "recipe unchosen", "selected", be.selectedRecipe);
             // every GL-54 recipe of the press loads and makes its output when fed what the selector shows as its ingredients
             var all = com.hbm.inventory.recipes.AmmoPressRecipes.INSTANCE.recipes();
@@ -1235,9 +1231,7 @@ final class Gl54Stand {
                 if (!key.getNamespace().equals("ntmgunfeel")) continue;
                 found++;
                 for (int i = 0; i < 10; i++) be.setItem(i, ItemStack.EMPTY);
-                var sel = new net.minecraft.nbt.CompoundTag();
-                sel.putInt("selection", ri);
-                be.receiveControl(sel);
+                be.selectRecipe(ri);
                 boolean placed = true;
                 var input = recipe.input();
                 for (int i = 0; i < 9; i++) {
@@ -1251,7 +1245,7 @@ final class Gl54Stand {
                 ItemStack res = be.getItem(9);
                 line("press recipe", key.getPath(), "index", ri, "inputs accepted", placed, "made", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(res.getItem()).getPath() + "x" + res.getCount(),
                         res.getItem() == Gl54Items.MAG.get() ? String.valueOf(acup.gunfeel.gl54.MagItem.contents(res).rounds()) : "");
-                be.receiveControl(sel); // unselect
+                be.selectRecipe(ri); // unselect
             }
             line("press recipe", "GL-54 recipes in the press", found, "of", all.size());
             line("press", "canPlace none: grenade@0", be.canPlaceItem(0, g.apply("he")), "stone@0", be.canPlaceItem(0, new ItemStack(net.minecraft.world.item.Items.STONE)),

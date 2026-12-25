@@ -124,6 +124,8 @@ public final class GpuModelHits {
                     double ox=p.x()-p.position().x,oy=p.y()-p.position().y,oz=p.z()-p.position().z;
                     String path=walk.paths().get(index);
                     long revision=shadow.gunfeel$revision();
+                    // суставы глифида сгибает шейдер NTM: его матрица одна на все части
+                    if(instance instanceof JointedPose bent) { matrix=bent.gunfeel$bent(matrix); path=GlyphidParts.name(path); }
                     var cached=MobBenchMetrics.LEGACY?null:PARTS.get(instance);
                     if(cached!=null && cached.model()==model && cached.revision()==revision && cached.generation()==generation
                             && cached.name().equals(path) && cached.x()==ox && cached.y()==oy && cached.z()==oz) {

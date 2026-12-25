@@ -13,7 +13,7 @@ import acup.gunfeel.water.WaterClass;
 import acup.gunfeel.water.WaterClasses;
 import acup.gunfeel.water.WaterPath;
 
-// Both sides: what an NTM bullet keeps of water between ticks (WaterBullet). Its speed is NTM's motionMult × f, so the
+// Both sides: what an NTM bullet keeps of water between ticks (WaterBullet). Its speed is NTM's × f (BulletWay), so the
 // server, the client's bullet and the tracer move it alike; the path in water is worked out in MixinThrowableHit
 // (WaterTick).
 @Mixin(value = BulletBaseMK4Entity.class, remap = false)
@@ -43,7 +43,11 @@ public abstract class MixinWaterBullet implements WaterBullet, acup.gunfeel.wate
 
     // modified, not set: a cancelling inject would end the method before the others (bulletSpeed, MixinBulletServer),
     // and this one is applied after it, so it multiplies the fast bullets' speed too
-    @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "motionMult", at = @At("RETURN"))
+    //? if >=26 {
+    @com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "flightSpeed", at = @At("RETURN"))
+    //?} else {
+    /*@com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "motionMult", at = @At("RETURN"))
+    *///?}
     private double gunfeel$waterSpeed(double mult) {
         // a stopped explosive sinking: its motion is its path a tick (WaterTick.sink)
         if (gunfeel$stopped) return 1.0;
@@ -51,11 +55,15 @@ public abstract class MixinWaterBullet implements WaterBullet, acup.gunfeel.wate
     }
 
     @Override public double gunfeel$waterF() { return gunfeel$f; }
-    @Override public void gunfeel$waterF(double f) { gunfeel$f = f; }
+    @Override public void gunfeel$waterF(double f) {
+        if (f != gunfeel$f) acup.gunfeel.BulletWay.change((BulletBaseMK4Entity) (Object) this, () -> gunfeel$f = f);
+    }
     @Override public int gunfeel$waterSkips() { return gunfeel$skips; }
     @Override public void gunfeel$waterSkips(int skips) { gunfeel$skips = skips; }
     @Override public boolean gunfeel$waterStopped() { return gunfeel$stopped; }
-    @Override public void gunfeel$waterStopped(boolean stopped) { gunfeel$stopped = stopped; }
+    @Override public void gunfeel$waterStopped(boolean stopped) {
+        if (stopped != gunfeel$stopped) acup.gunfeel.BulletWay.change((BulletBaseMK4Entity) (Object) this, () -> gunfeel$stopped = stopped);
+    }
     @Override public acup.gunfeel.water.LiquidPath.@Nullable Result gunfeel$waterTick() { return gunfeel$tick; }
     @Override public void gunfeel$waterTick(acup.gunfeel.water.LiquidPath.@Nullable Result tick) { gunfeel$tick = tick; }
     @Override public double gunfeel$waterOpened() { return gunfeel$opened; }

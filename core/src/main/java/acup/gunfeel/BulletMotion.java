@@ -65,6 +65,11 @@ public enum BulletMotion {
      * off it, in the same unit. From there on a flight is the same under both: move, take the fall off, move.
      */
     public double nextMove(double up, double fall) {
-        return this == SPEED ? up - fall : up;
+        return up - fallsBefore() * fall;
+    }
+
+    /** the falls a bullet has behind it on its first move */
+    public int fallsBefore() {
+        return this == SPEED ? 1 : 0;
     }
 }

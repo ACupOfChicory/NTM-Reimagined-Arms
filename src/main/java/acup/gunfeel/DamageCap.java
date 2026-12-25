@@ -145,7 +145,13 @@ public final class DamageCap extends DamageCapBase {
         @Override public boolean removed(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).isRemoved(); }
         @Override public double gravity(Object bullet) {
             var b = (com.hbm.entity.projectile.BulletBaseMK4Entity) bullet;
-            return b.config == null ? 0 : b.getGravityVelocity();
+            return b.config == null ? 0
+                    //? if >=26 {
+                    // the fall of one that sinks, a block a tick its speed: NTM's own is off for it (MixinBulletServer)
+                    : b.config.gravity;
+                    //?} else {
+                    /*: b.getGravityVelocity();
+                    *///?}
         }
         @Override public double motionY(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getDeltaMovement().y; }
         @Override public void move(Object bullet, double x, double y, double z) {

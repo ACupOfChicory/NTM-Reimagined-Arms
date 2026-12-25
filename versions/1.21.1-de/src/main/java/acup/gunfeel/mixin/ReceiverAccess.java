@@ -4,7 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import com.hbm.items.weapon.sedna.Receiver;
-import com.hbm.items.weapon.sedna.mags.Magazine;
+import com.hbm.items.weapon.sedna.mags.IMagazine;
 
 // a receiver's numbers the balance's gun lines change and turn back (BalanceGuns.sync)
 @Mixin(value = Receiver.class, remap = false)
@@ -28,5 +28,5 @@ public interface ReceiverAccess {
     void gunfeel$setDamage(float v);
 
     @Accessor("magazine_DNA")
-    Magazine<?> gunfeel$magazine();
+    IMagazine<?> gunfeel$magazine();
 }

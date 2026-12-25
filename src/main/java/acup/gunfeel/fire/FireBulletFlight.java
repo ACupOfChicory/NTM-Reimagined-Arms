@@ -1,5 +1,6 @@
 package acup.gunfeel.fire;
 
+import acup.gunfeel.BulletMotion;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
@@ -34,6 +35,7 @@ public final class FireBulletFlight {
         int tick = bullet.tickCount - 1;
         if (tick < 0) return;
         double speed = mult * 20, previous = tick == 0 ? 0 : FireFlight.gasStep(tick - 1, speed);
-        bullet.setDeltaMovement(bullet.getDeltaMovement().add(0, (FireFlight.gasStep(tick, speed) - previous) / mult, 0));
+        double rise = FireFlight.gasStep(tick, speed) - previous;
+        bullet.setDeltaMovement(bullet.getDeltaMovement().add(0, BulletMotion.ntm() == BulletMotion.SPEED ? rise : rise / mult, 0));
     }
 }

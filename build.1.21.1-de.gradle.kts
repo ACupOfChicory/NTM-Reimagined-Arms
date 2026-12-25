@@ -215,7 +215,8 @@ sourceSets.main { resources.srcDir(itemModels) }
 // 26.2's data (src/main/resources/data: the recipes, tags, the poisoned biome) as 1.21.1 and DE read it, turned here
 // rather than kept twice. What differs: a custom ingredient's type is "type" on 1.21.1, "neoforge:ingredient_type" on
 // 26.2; 26.2's components ingredient may ask for a component missing ("!hbm:fluid_content": {}, the empty gas tank),
-// 1.21.1's cannot: it is no components at all and strict, as DE's own t51_plate has it; a biome's colours are numbers,
+// 1.21.1's cannot: it is no components at all and strict, as DE's own t51_plate has it; NTM's "a gun with nothing on
+// it" (hbm:matchers) is the gun itself, DE's input_state below says the rest; a biome's colours are numbers,
 // its sky in effects, not in 26.2's attributes, its fog and water fog said (vanilla's), carvers a map. Strings for
 // items and tags, results by "id", the conditions, the tags: the same on both. Anything else of 26.2's it does not know
 // (another attribute, a components ingredient both with and without components) fails the build, not the game.
@@ -238,13 +239,18 @@ val data1211 = tasks.register("data1211") {
             val name = Regex("(?:hbm/recipe|ntmgunfeel/recipe/ntm)/([^/]+\\.json)").matchEntire(rel)?.groupValues?.get(1) ?: return recipe
             val entry = deJar.getEntry("data/hbm/recipe/$name") ?: return recipe
             val theirs = deJar.getInputStream(entry).use { groovy.json.JsonSlurper().parse(it) } as Map<*, *>
+            // NTM's own recipe under our condition: DE's here, which may differ from 26.2's (the T-51 of a worn titanium part)
+            if (rel.startsWith("ntmgunfeel/")) return linkedMapOf("neoforge:conditions" to (recipe as Map<*, *>)["neoforge:conditions"]) + theirs
             val state = theirs["input_state"] as Map<*, *>? ?: return recipe
             recipe as Map<*, *>
             for (k in state.keys) check((recipe["key"] as Map<*, *>)[k] == (theirs["key"] as Map<*, *>)[k]) { "$rel: $k is not what DE's recipe has there, its input_state does not fit" }
             return recipe + ("input_state" to state)
         }
         fun ingredients(where: String, o: Any?): Any? = when (o) {
-            is Map<*, *> -> {
+            is Map<*, *> -> if (o["neoforge:ingredient_type"] == "hbm:matchers") {
+                check((o["predicates"] as Map<*, *>).keys == setOf("hbm:unmodified_gun")) { "$where: a matchers ingredient DE has no counterpart for: ${o["predicates"]}" }
+                o["base"]
+            } else {
                 val m = linkedMapOf<String, Any?>()
                 for ((k, v) in o) {
                     k as String

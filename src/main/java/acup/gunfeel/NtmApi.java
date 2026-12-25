@@ -19,6 +19,9 @@ import com.hbm.particle.casing.Casing;
 import com.hbm.particle.casing.CasingShape;
 
 import acup.gunfeel.water.AmmoModels;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -178,6 +181,52 @@ public final class NtmApi {
         return mag.getAmmoStateForHud(gun, player);
         //?} else {
         /*return mag.reportAmmoStateForHUD(gun, player);
+        *///?}
+    }
+
+    /** a gun's key pressed or let go, as from the player's own keyboard */
+    public static void key(GunBaseNTItem gun, ServerPlayer player, ItemStack stack, KeybindType key, boolean down) {
+        //? if >=26 {
+        gun.handleKeybind(player, player.getInventory(), stack, key, down);
+        //?} else {
+        /*gun.handleKeybind(player, stack, key, down);
+        *///?}
+    }
+
+    /** the rounds in an ammo bag, null for any other item */
+    public static Container ammoBag(ItemStack stack) {
+        //? if >=26 {
+        return com.hbm.items.tool.AmmoBagItem.heldContents(stack);
+        //?} else {
+        /*return Magazine.ammoBag(stack);
+        *///?}
+    }
+
+    public static boolean infiniteBag(ItemStack stack) {
+        //? if >=26 {
+        return com.hbm.items.tool.AmmoBagItem.isInfinite(stack);
+        //?} else {
+        /*return Magazine.isInfiniteBag(stack);
+        *///?}
+    }
+
+    /** the category NTM's armour takes a hurt by (EXPL, FIRE, PHYS, EN), or null for none */
+    public static String damageCategory(DamageSource source) {
+        //? if >=26 {
+        var category = com.hbm.handler.resistance.DamageCategory.of(source);
+        return category == null ? null : category.name();
+        //?} else {
+        /*return com.hbm.util.DamageResistanceHandler.typeToCategory(source);
+        *///?}
+    }
+
+    /** a grenade's filling, "frag" for NTM's own, "mod:name" for another mod's */
+    public static String filling(com.hbm.entity.grenade.GrenadeUniversalEntity grenade) {
+        //? if >=26 {
+        var id = grenade.getFilling().id();
+        return id.getNamespace().equals("hbm") ? id.getPath() : id.toString();
+        //?} else {
+        /*return grenade.getFilling().name().toLowerCase(java.util.Locale.ROOT);
         *///?}
     }
 }

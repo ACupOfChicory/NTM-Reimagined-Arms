@@ -253,21 +253,21 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public boolean explosion(Object source) { return ((DamageSource) source).is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION); }
         @Override public int entityId(Object entity) { return ((Entity) entity).getId(); }
         @Override public boolean rawClient(Object entity) { return ((Entity) entity).level().isClientSide(); }
-        @Override public String grenadeFilling(Object grenade) { return ((com.hbm.entity.grenade.GrenadeUniversalEntity) grenade).getFilling().name().toLowerCase(java.util.Locale.ROOT); }
+        @Override public String grenadeFilling(Object grenade) { return NtmApi.filling((com.hbm.entity.grenade.GrenadeUniversalEntity) grenade); }
         @Override public Object boundBullet(Object blast) { return ExplosiveDamage.bulletOf((ExplosiveDamage.Blast) blast); }
         @Override public Object projectileOwner(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getOwner(); }
         @Override public Object currentImpact() { return ExplosiveDamage.current(); }
-        @Override public Object exploder(Object explosion) { return ((com.hbm.explosion.vanillant.ComposableExplosion) explosion).exploder; }
+        @Override public Object exploder(Object explosion) { return NtmBlast.source((com.hbm.explosion.vanillant.ComposableExplosion) explosion); }
         @Override public boolean playerEntity(Object entity) { return entity instanceof Player; }
         @Override public double boxDistance(acup.gunfeel.host.Body target, Object value) {
-            var explosion = (com.hbm.explosion.vanillant.ComposableExplosion) value;
+            var center = NtmBlast.at((com.hbm.explosion.vanillant.ComposableExplosion) value);
             var box = living(target).getBoundingBox();
-            double dx = Math.max(Math.max(box.minX - explosion.posX, 0), explosion.posX - box.maxX);
-            double dy = Math.max(Math.max(box.minY - explosion.posY, 0), explosion.posY - box.maxY);
-            double dz = Math.max(Math.max(box.minZ - explosion.posZ, 0), explosion.posZ - box.maxZ);
+            double dx = Math.max(Math.max(box.minX - center.x, 0), center.x - box.maxX);
+            double dy = Math.max(Math.max(box.minY - center.y, 0), center.y - box.maxY);
+            double dz = Math.max(Math.max(box.minZ - center.z, 0), center.z - box.maxZ);
             return Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
-        @Override public double blastSize(Object explosion) { return ((com.hbm.explosion.vanillant.ComposableExplosion) explosion).size; }
+        @Override public double blastSize(Object explosion) { return NtmBlast.size((com.hbm.explosion.vanillant.ComposableExplosion) explosion); }
         @Override public Object ownAttribute(acup.gunfeel.host.Body target, int which) { return living(target).getAttribute(which == 0 ? net.minecraft.world.entity.ai.attributes.Attributes.ARMOR : net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS); }
         @Override public Object ownModifier(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getModifier(BalanceKit.FBI_ARMOR); }
         @Override public double attributeBase(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getBaseValue(); }

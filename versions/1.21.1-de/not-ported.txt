@@ -31,3 +31,8 @@ mixin/AnimationSequenceAccess.java	delta	NTM NEXT 1.0.5 keeps an animation's key
 mixin/MistCloudAccess.java	alpha	NTM NEXT 1.0.5 keeps what a mist does in a record of its own; DE's mist has a method for it (the node's own MistAccess)
 mixin/MixinArmorSets.java	alpha	NTM NEXT 1.0.5 no longer tells which armour is of a set; DE's getSetResistanceContaining does
 gas/ArmorSets.java	alpha	as MixinArmorSets
+mixin/MixinFlamerBurnTick.java	alpha	NTM NEXT 1.0.5 burns in EntityEffectHandler.Burn.tick; DE in handleTemperature (MixinFlamerBurn)
+mixin/mc/MixinBalanceKnockLift.java	delta	1.21.1's DE limits the throw itself (0.2 x multiplier)
+mixin/MixinGlyphidInstance.java	bravo	NTM NEXT 1.0.5 bends a glyphid in its shader; DE gives every part its own matrix
+mixin/MixinReceiver.java	bravo	NTM NEXT 1.0.5's receivers cannot be written to; DE's can (ReceiverAccess)
+ReceiverAccess.java	bravo	MixinReceiver's; 1.21.1 has mixin/ReceiverAccess

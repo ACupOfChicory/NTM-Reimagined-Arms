@@ -23,6 +23,17 @@ public final class LegacyBullets {
     private LegacyBullets() {
     }
 
+    //? if >=26 {
+    /** the old bullet's way through a tick, asked in place of NTM's trace (MixinThrowableHit) */
+    public interface Way {
+        /** the creatures it meets, the nearest first */
+        java.util.List<EntityHitResult> gunfeel$creatures(Vec3 from, Vec3 end, java.util.function.Predicate<Entity> matching);
+
+        /** the block that stops it, null for none */
+        @Nullable BlockHitResult gunfeel$block(Vec3 from, Vec3 to);
+    }
+    //?}
+
     public static boolean on() {
         return ReaimTimes.flag("npcShots", true);
     }

@@ -129,7 +129,7 @@ public final class AmmoLock {
         }
 
         @Override public void beltType(Object mag, Object stack, Object player) { ((MagazineBelt) mag).getType((ItemStack) stack, ((ServerPlayer) player).getInventory()); }
-        @Override public Object icon(Object mag, Object stack, Object player) { return ((Magazine<?>) mag).getIconForHUD((ItemStack) stack, (ServerPlayer) player); }
+        @Override public Object icon(Object mag, Object stack, Object player) { return NtmApi.hudIcon((Magazine<?>) mag, (ItemStack) stack, (ServerPlayer) player); }
         @Override public void lock(Object stack, boolean on) { GunBaseNTItem.setValueInt((ItemStack) stack, KEY, on ? 1 : 0); }
 
         @Override
@@ -146,7 +146,7 @@ public final class AmmoLock {
             *///?}
         }
 
-        @Override public void reload(Object gun, Object player, Object stack, boolean down) { ((GunBaseNTItem) gun).handleKeybind((ServerPlayer) player, (ItemStack) stack, KeybindType.RELOAD, down); }
+        @Override public void reload(Object gun, Object player, Object stack, boolean down) { NtmApi.key((GunBaseNTItem) gun, (ServerPlayer) player, (ItemStack) stack, KeybindType.RELOAD, down); }
     }
 
     // rounds back as items: none while an infinite bag holds that ammo; taken from a bag: into the bags holding it
@@ -197,8 +197,8 @@ public final class AmmoLock {
         @Override public void removeItem(Object container, int i, int n) { ((Container) container).removeItem(i, n); }
         @Override public boolean isEmpty(Object stack) { return ((ItemStack) stack).isEmpty(); }
         @Override public int getCount(Object stack) { return ((ItemStack) stack).getCount(); }
-        @Override public Object ammoBag(Object stack) { return Magazine.ammoBag((ItemStack) stack); }
-        @Override public boolean isInfiniteBag(Object stack) { return Magazine.isInfiniteBag((ItemStack) stack); }
+        @Override public Object ammoBag(Object stack) { return NtmApi.ammoBag((ItemStack) stack); }
+        @Override public boolean isInfiniteBag(Object stack) { return NtmApi.infiniteBag((ItemStack) stack); }
         @Override public Object ammoStack(Object round) { return ((BulletConfig) round).ammoStack(); }
         @Override public Object copyWithCount(Object stack, int n) { return ((ItemStack) stack).copyWithCount(n); }
         @Override public void shrink(Object stack, int n) { ((ItemStack) stack).shrink(n); }

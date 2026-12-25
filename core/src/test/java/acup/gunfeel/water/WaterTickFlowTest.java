@@ -328,4 +328,29 @@ class WaterTickFlowTest {
         assertEquals(1F, WaterTickBase.kAt("not a bullet", new P(0, 0, 0), ws));
         assertEquals(List.of(), calls);
     }
+
+    // an explosive water stopped goes down the same on both NTMs: one step slower than SINK, never past it. On the one
+    // that falls before it moves its own gravity is off meanwhile (MixinBulletServer), and nothing is added to SINK
+    @Test
+    void sinksAlikeOnBothNtms() {
+        for (double g : new double[] {0, 0.004, 0.02, 0.035}) {
+            double[] vy = new double[2], y = new double[2];
+            for (int t = 0; t < 12; t++) {
+                for (var ntm : acup.gunfeel.BulletMotion.values()) {
+                    int i = ntm.ordinal();
+                    y[i] += vy[i];
+                    if (ntm == acup.gunfeel.BulletMotion.HEADING) vy[i] -= g;
+                    answer("gravity", a -> g);
+                    answer("motionY", a -> vy[i]);
+                    answer("move", a -> {
+                        vy[i] = (double) a[2];
+                        return null;
+                    });
+                    WaterTickBase.sinkOf(new Bullet(), b, ntm);
+                    assertTrue(vy[i] < 0 && vy[i] >= -WaterTickBase.SINK, ntm + " " + vy[i]);
+                }
+                assertEquals(y[0], y[1], 1e-12, "gravity " + g + ", tick " + t);
+            }
+        }
+    }
 }

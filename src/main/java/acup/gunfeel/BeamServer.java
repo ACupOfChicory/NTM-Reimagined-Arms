@@ -91,7 +91,7 @@ public final class BeamServer {
         public boolean alive(Entity e) { return e.isAlive(); }
         public boolean coin(Entity e) { return e instanceof CoinEntity; }
         public boolean pickable(Entity e) { return e.isPickable(); }
-        public boolean thrower(BulletBeamBaseEntity b, Entity e) { return e == b.thrower; }
+        public boolean thrower(BulletBeamBaseEntity b, Entity e) { return e == b.getThrower(); }
         public Vec3 entityClip(Entity e, Vec3 from, Vec3 to) { return e.getBoundingBox().inflate(0.3).clip(from,to).orElse(null); }
     });
 
