@@ -18,9 +18,17 @@ public final class ClientHitRules {
         return Math.clamp((int) Math.ceil(latency / 50.0) + 5, 5, 20);
     }
 
-    /** the farthest the bullet can be from its start: its speed a tick for its life, and a margin */
+    /**
+     * The farthest the bullet can be from its start: its speed, blocks a tick ({@link BulletMotion#perTick}: NTM's
+     * motion may already be that), for its life, and a margin.
+     */
+    public static double reach(double perTick, int expires) {
+        return perTick * Math.max(1.0, (double) expires) * 2 + 16;
+    }
+
+    /** the same of an NTM whose bullets' motion is a heading ({@code speed} long, {@code motion} times that a tick) */
     public static double reach(double speed, double motion, int expires) {
-        return speed * motion * Math.max(1.0, (double) expires) * 2 + 16;
+        return reach(speed * motion, expires);
     }
 
     /** a reported age wrong for a bullet of this life */
