@@ -11,10 +11,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 
 /**
- * 1.21.1: the depths by which the ribbons (RibbonPasses) and the fire (fire.FireDraw) find their place among water,
+ * 1.21.1: the depths by which the ribbons (RibbonPasses) and NTM's clouds (CloudsOver) find their place among water,
  * glass and clouds (CoverOrder): the frame's before the first of these is drawn, and the near edge of NTM's clouds,
  * which NtmClouds keeps out of the frame and which their own pass writes here ({@link #cloudFront}). Kept in a frame
- * with ribbons or fire only.
+ * with ribbons or clouds only.
  */
 public final class CoverDepths {
     private static final int FRAMEBUFFER = GL30.GL_FRAMEBUFFER, TEXTURE = GL11.GL_TEXTURE_2D;
@@ -79,7 +79,7 @@ public final class CoverDepths {
     }
 
     /**
-     * After NTM's clouds and the fire: the depth as it is then, by which is told what is drawn over the clouds later. Once
+     * After NTM's clouds: the depth as it is then, by which is told what is drawn over the clouds later. Once
      * more before the smoke, when that is done with: the ribbons read it while they write the frame's.
      */
     static void after() {
@@ -152,20 +152,6 @@ public final class CoverDepths {
     /** the clouds' near edge; without a cloud the depth {@code none}, by which CoverOrder takes it for none */
     public static int cloudTexture(int none) {
         return clouds ? CLOUD.texture : none;
-    }
-
-    /** the main frame's colour, tested against its depth as it was at {@link #before}; to be let go of with {@link #leaveBefore} */
-    public static void bindBefore() {
-        GlStateManager._glBindFramebuffer(FRAMEBUFFER, BEFORE.buffer);
-        GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
-        colourOf(Minecraft.getInstance().getMainRenderTarget().getColorTextureId());
-    }
-
-    /** the main frame bound again */
-    public static void leaveBefore() {
-        GlStateManager._glBindFramebuffer(FRAMEBUFFER, BEFORE.buffer);
-        GlStateManager._glFramebufferTexture2D(FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, TEXTURE, 0, 0);
-        Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
     }
 
     // each time: the main target's texture is another after a resize, and may have the old one's number

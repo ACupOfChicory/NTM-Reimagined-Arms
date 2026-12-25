@@ -44,7 +44,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * depth they read is copied here turned round ({@code 1 - depth}, into a float texture), and the projection they get is
  * turned round with it (z negated), so the projection finds the same distance from it; the shaders are not changed.</li>
  * <li>The copies of the frame are blits, the alpha is cleared and put back by a masked clear ({@link FrameCover}, which
- * the fire reads too); between them the default blend adds the cover up in it.</li>
+ * NTM's clouds read too); between them the default blend adds the cover up in it.</li>
  * <li>With Fabulous the smoke goes as the root's with a chain a pack changed (COMPOSITE_CHAIN_*): the fold of the chain's
  * layers is not ported (its shader compares the layers' own depths, which are not turned round).</li>
  * <li>What GL state it changes it puts back: the program (the game skips glUseProgram for the shader it thinks is
@@ -249,35 +249,6 @@ public final class SmokeRender {
         } finally {
             saved.restore();
             SmokeStats.add(SmokeStats.COPY, System.nanoTime() - t0);
-        }
-    }
-
-    /**
-     * The fire is drawn over the water, the glass and the clouds behind it (FireDraw.late); {@code before}: the frame
-     * without it. The cubes left no cover of theirs, so the composite takes them for a surface with all of the world
-     * behind it seen: that world is then the frame behind the cubes, not the one without water.
-     */
-    public static void fireDrawn(int before) {
-        if (!alphaCleared || !programs()) return;
-        State saved = State.save();
-        try {
-            RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, OPAQUE_COLOR.fbo);
-            GlStateManager._viewport(0, 0, main.width, main.height);
-            scissor();
-            GlStateManager._disableBlend();
-            GlStateManager._disableDepthTest();
-            GlStateManager._depthMask(false);
-            GlStateManager._colorMask(true, true, true, true);
-            GlStateManager._glBindVertexArray(vao);
-            use(BEHIND_FIRE);
-            bind(BEHIND_FIRE, "Behind", 0, before);
-            bind(BEHIND_FIRE, "Frame", 1, main.getColorTextureId());
-            bind(BEHIND_FIRE, "Now", 2, main.getDepthTextureId());
-            bind(BEHIND_FIRE, "Before", 3, acup.gunfeel.CoverDepths.beforeTexture());
-            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
-        } finally {
-            saved.restore();
         }
     }
 
@@ -521,16 +492,15 @@ public final class SmokeRender {
         }
     }
 
-    private static final String SCREEN = "screen", BLIT = "blit", FLIP_FSH = "flip", BEHIND_FIRE_FSH = "behind fire";
+    private static final String SCREEN = "screen", BLIT = "blit", FLIP_FSH = "flip";
     private static final Program MARCH = new Program("smoke_march", "core/smoke_march.vsh", "core/smoke_march.fsh", null),
             MARCH_FRONT = new Program("smoke_march_front", "core/smoke_march.vsh", "core/smoke_march.fsh", "FRONT"),
             COMPOSITE_GLASS = new Program("smoke_composite_glass", SCREEN, "core/smoke_composite.fsh", null),
             COMPOSITE_CHAIN_MAIN = new Program("smoke_composite_chain_main", SCREEN, "core/smoke_composite.fsh", "CHAIN_MAIN"),
             COMPOSITE_CHAIN_GLASS = new Program("smoke_composite_chain_glass", SCREEN, "core/smoke_composite.fsh", "CHAIN_GLASS"),
             COMPOSITE = new Program("smoke_composite", SCREEN, BLIT, null),
-            DEPTH_FLIP = new Program("smoke_depth_flip", SCREEN, FLIP_FSH, null),
-            BEHIND_FIRE = new Program("smoke_behind_fire", SCREEN, BEHIND_FIRE_FSH, null);
-    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE, DEPTH_FLIP, BEHIND_FIRE};
+            DEPTH_FLIP = new Program("smoke_depth_flip", SCREEN, FLIP_FSH, null);
+    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE, DEPTH_FLIP};
     private static int vao;
 
     // all of them, or none (a failure throws: the slices stand in, see fail)
@@ -539,8 +509,7 @@ public final class SmokeRender {
         try {
             for (Program p : PROGRAMS) {
                 String v = SCREEN.equals(p.vsh) ? SCREEN_VSH : source(p.vsh, p.define);
-                String fr = BLIT.equals(p.fsh) ? BLIT_FSH : FLIP_FSH.equals(p.fsh) ? FLIP_SRC
-                        : BEHIND_FIRE_FSH.equals(p.fsh) ? BEHIND_FIRE_SRC : source(p.fsh, p.define);
+                String fr = BLIT.equals(p.fsh) ? BLIT_FSH : FLIP_FSH.equals(p.fsh) ? FLIP_SRC : source(p.fsh, p.define);
                 p.id = link(p.name, v, fr);
                 int block = GL31.glGetUniformBlockIndex(p.id, "SmokeInfo");
                 if (block != GL31.GL_INVALID_INDEX) GL31.glUniformBlockBinding(p.id, block, BINDING);
@@ -652,20 +621,6 @@ public final class SmokeRender {
             }
             """;
     // 26.2's blit_screen
-    // where a fire's cube stands nearest: a depth the opaque world has not, and no cover
-    private static final String BEHIND_FIRE_SRC = """
-            #version 330
-            uniform sampler2D Behind;
-            uniform sampler2D Frame;
-            uniform sampler2D Now;
-            uniform sampler2D Before;
-            out vec4 fragColor;
-            void main() {
-                ivec2 at = ivec2(gl_FragCoord.xy);
-                if (texelFetch(Frame, at, 0).a > 0.0 || texelFetch(Now, at, 0).r >= texelFetch(Before, at, 0).r) discard;
-                fragColor = vec4(texelFetch(Behind, at, 0).rgb, 1.0);
-            }
-            """;
     private static final String BLIT_FSH = """
             #version 330
             uniform sampler2D InSampler;

@@ -7,11 +7,13 @@ import net.minecraft.client.Minecraft;
  * order-independent transparency, right after the block entities, and lays them over the frame with their depth written:
  * all that comes after, glass, water, the fire and the tracers, is cut out behind the faintest edge of a cloud. With the
  * depth merely not written the glass and water behind a thin cloud would lie over it. So the clouds wait and are laid
- * once, after water and glass and before the fire that waits for these too (MixinFireStage, CloudsOver).
+ * once, after water and glass (MixinFireStage, CloudsOver).
  *
- * Where the fire does not wait (FireDraw.atOnce) or the program did not load: after the fire and before the translucent
- * terrain, only their dense parts writing depth. Left where Flywheel has them, depth and all: under Fabulous, where they
- * go to a target of their own that the game sorts by that depth, and under a shader pack.
+ * Left where Flywheel has them, depth and all: under Fabulous, where they go to a target of their own that the game sorts
+ * by that depth, under a shader pack, and in a frame with NTM's fire as cubes. Those stand in the frame before the water,
+ * with their depth and no cover: laid later, a cloud behind a half gone cube would be hidden whole, or lie over it. In the
+ * first frame with fire, not foreseen, and when the program did not load: after the fire and before the translucent
+ * terrain, only their dense parts writing depth.
  */
 public final class NtmClouds {
     /** Flywheel's draw manager (MixinNtmCloudsIndirect, MixinNtmCloudsInstancing) */
@@ -28,9 +30,9 @@ public final class NtmClouds {
     private NtmClouds() {
     }
 
-    /** the level begins to be drawn; outside of it (a level in a screen) nothing waits, nobody would draw it */
-    public static void begin() {
-        open(Config.ntmRenderFixes && !broken && !Minecraft.useShaderTransparency() && !RenderPort1211.irisPack());
+    /** the level begins to be drawn, with fire in it or without; outside of it (a level in a screen) nothing waits, nobody would draw it */
+    public static void begin(boolean fire) {
+        open(!fire && Config.ntmRenderFixes && !broken && !Minecraft.useShaderTransparency() && !RenderPort1211.irisPack());
     }
 
     static void open(boolean on) {
@@ -68,11 +70,11 @@ public final class NtmClouds {
         return true;
     }
 
-    /** the fire is drawn or waits, the translucent terrain is next */
-    public static void beforeWater() {
+    /** the fire, if there is any, is drawn, the translucent terrain is next */
+    public static void beforeWater(boolean fire) {
         open = false;
         if (waiting == null) return;
-        if (!acup.gunfeel.fire.FireDraw.atOnce() && CloudsOver.ready()) {
+        if (!fire && CloudsOver.ready()) {
             try {
                 CoverDepths.before();
                 FrameCover.share();
@@ -85,15 +87,11 @@ public final class NtmClouds {
         draw();
     }
 
-    /** water and glass are drawn, the fire that waits for them is next */
+    /** water and glass are drawn, the particles are next */
     public static void afterWater() {
         if (!late) return;
         draw();
         late = false;
-    }
-
-    /** the fire is drawn, the particles are next */
-    public static void afterFire() {
         if (!laid) return;
         try {
             CoverDepths.after();

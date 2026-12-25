@@ -123,7 +123,6 @@ public final class GunFeel {
             CoverDepths.leave();
             NtmClouds.leave();
             FrameCover.leave();
-            acup.gunfeel.fire.FireDraw.leave();
             ArmorInstances.leave();
             acup.gunfeel.compat.CompatClient.leave();
         });

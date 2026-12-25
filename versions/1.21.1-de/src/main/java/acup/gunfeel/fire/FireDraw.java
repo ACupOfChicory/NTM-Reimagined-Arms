@@ -20,11 +20,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
-import acup.gunfeel.CoverDepths;
-import acup.gunfeel.FrameCover;
-import acup.gunfeel.GunFeel;
-import acup.gunfeel.NtmClouds;
-import acup.gunfeel.smoke.client.SmokeRender;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -39,29 +34,14 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
  * source's alpha), black fire's laid over the frame by their alpha, the frame's own alpha left as it is (the smoke reads
  * the cover of what is drawn after its copy from there: SmokeRender). Then the cubes' own depth ({@link #standNoDepth}
  * leaves it out), no colour. 26.2's reversed depth (GREATER_THAN_OR_EQUAL) is LEQUAL here.
- *
- * All of it after NTM's clouds, water and glass ({@link #defer}, {@link #late}), not before them as 26.2's: the cubes' depth
- * would keep what is behind a half gone cube out of the frame, and without the depth what is behind would come over the
- * cubes. A cube nearer than all of these is laid down whole, one behind them in the part they let through (CoverOrder.share).
- * Still two draws of the cubes in all. The particles, the sky's clouds and the rain come after, by the cubes' depth, as
- * ever. Under Fabulous, a shader pack, with the smoke in slices (no depth of theirs) or without the program: at once, as
- * 26.2's.
  */
-public final class FireDraw {
+final class FireDraw {
     /** The instance: its centre from the camera (3 floats), its colour (RGBA8); bound by name to fire_cubes' inputs. */
     static final VertexFormat FORMAT = VertexFormat.builder().add("Center", VertexFormatElement.POSITION).add("Color", VertexFormatElement.COLOR).build();
 
     private static final int[] FACES = {0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6};
 
-    private static ShaderInstance colour, depth, over;
-    // a frame's cubes waiting for the water, the glass and the clouds, and the matrices they are drawn with
-    private static FireCubeSim.Batch waiting;
-    private static final Matrix4f VIEW = new Matrix4f(), PROJECTION = new Matrix4f();
-    private static boolean broken;
-    // this frame's cubes did not wait
-    private static boolean atOnce;
-    // the frame before the fire, its alpha the cover of all that is see-through so far
-    private static final FrameCover.Copy FRAME = new FrameCover.Copy();
+    private static ShaderInstance colour, depth;
     // the instances' vertex array (the index buffer its own) and its index buffer
     private static int vao, indices;
 
@@ -82,85 +62,7 @@ public final class FireDraw {
             } catch (IOException x) {
                 throw new UncheckedIOException(x);
             }
-            try {
-                e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("ntmgunfeel", "fire_cubes_over"), FORMAT),
-                        s -> over = s);
-            } catch (Exception x) {
-                over = null;
-                GunFeel.LOGGER.warn("[fire] fire_cubes_over did not load, the fire is drawn before the water: {}", x.toString());
-            }
         });
-    }
-
-    /** the level begins to be drawn */
-    public static void begin() {
-        waiting = null;
-        atOnce = false;
-    }
-
-    /**
-     * Before NTM's clouds and the translucent terrain: whether the cubes wait for {@link #late}; if not, they are to be
-     * drawn now. The stand's fire without depth does not wait: it shows what the depth is for.
-     */
-    static boolean defer(FireCubeSim.Batch b, Matrix4f view) {
-        if (b.total() == 0 || colour == null || depth == null || over == null || broken || standNoDepth || !CoverDepths.on() || SmokeRender.slicesWanted())
-            return false;
-        try {
-            CoverDepths.before();
-            FrameCover.share();
-        } catch (RuntimeException | LinkageError x) {
-            fail(x);
-            return false;
-        }
-        VIEW.set(view);
-        PROJECTION.set(RenderSystem.getProjectionMatrix());
-        waiting = b;
-        return true;
-    }
-
-    static boolean waits() {
-        return waiting != null;
-    }
-
-    /** whether this frame's cubes are in the frame already, with their depth, before water and glass */
-    public static boolean atOnce() {
-        return atOnce;
-    }
-
-    /** After water and glass, before the particles. */
-    static void late() {
-        FireCubeSim.Batch b = waiting;
-        waiting = null;
-        if (b == null) return;
-        try {
-            FRAME.take();
-            over.setSampler("Now", main().getDepthTextureId());
-            over.setSampler("Cloud", CoverDepths.cloudTexture(main().getDepthTextureId()));
-            over.setSampler("Cover", FRAME.texture());
-            over.setSampler("Glass", NtmClouds.laid() ? NtmClouds.glass() : FRAME.texture());
-            over.setSampler("First", FrameCover.first(FRAME.texture()));
-            over.safeGetUniform("Clouds").set(NtmClouds.laid() ? 1F : 0F, FrameCover.hasFirst() ? 1F : 0F);
-            draw(b, VIEW, PROJECTION, over);
-            if (!FrameCover.own()) SmokeRender.fireDrawn(FRAME.texture());
-        } catch (RuntimeException | LinkageError x) {
-            fail(x);
-        }
-    }
-
-    private static RenderTarget main() {
-        return Minecraft.getInstance().getMainRenderTarget();
-    }
-
-    private static void fail(Throwable x) {
-        broken = true;
-        waiting = null;
-        GunFeel.LOGGER.error("[fire] could not be drawn after the water, from now on it is drawn before it", x);
-        main().bindWrite(false);
-    }
-
-    /** the level is left */
-    public static void leave() {
-        FRAME.close();
     }
 
     /** As 26.2's: a cube's 36 corners as indices into its first eight, the same 12 triangles in the same order. */
@@ -196,20 +98,12 @@ public final class FireDraw {
 
     static void draw(FireCubeSim.Batch b, Matrix4f view) {
         if (b.total() == 0 || colour == null || depth == null) return;
-        atOnce = true;
-        draw(b, view, RenderSystem.getProjectionMatrix(), colour);
-    }
-
-    // the colour with program {@code colour}: fire_cubes into the frame as it is, or fire_cubes_over ({@link #late})
-    private static void draw(FireCubeSim.Batch b, Matrix4f view, Matrix4f projection, ShaderInstance colour) {
         RenderSystem.assertOnRenderThread();
-        boolean late = colour == over;
-        RenderTarget main = main();
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         int before = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        Matrix4f projection = RenderSystem.getProjectionMatrix();
         arrays();
-        // late: hidden by the opaque world only, whose depth is no more the frame's
-        if (late) CoverDepths.bindBefore();
-        else main.bindWrite(false);
+        main.bindWrite(false);
         GlStateManager._glBindVertexArray(vao);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
@@ -219,7 +113,6 @@ public final class FireDraw {
         RenderSystem.colorMask(true, true, true, false);
         try {
             colour.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, projection, Minecraft.getInstance().getWindow());
-            if (late) over.safeGetUniform("Times").set(1F);
             colour.apply();
             if (b.glow() > 0) {
                 RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
@@ -227,22 +120,14 @@ public final class FireDraw {
                 cubes(b.buffer(), b.glowAt(), b.glow());
             }
             if (b.dark() > 0) {
-                // its colour is not yet times its alpha: the blend does it, the share is in the alpha alone
-                if (late) {
-                    over.safeGetUniform("Times").set(0F);
-                    colour.apply();
-                }
                 RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                         GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
                 cubes(b.buffer(), b.darkAt(), b.dark());
             }
             colour.clear();
-            if (late) CoverDepths.leaveBefore();
             if (!standNoDepth) {
                 RenderSystem.disableBlend();
-                // late: the cover behind the cubes is behind them for whoever reads it next (the smoke): none, as when what is
-                // behind them was not drawn at all
-                RenderSystem.colorMask(false, false, false, late);
+                RenderSystem.colorMask(false, false, false, false);
                 RenderSystem.depthMask(true);
                 depth.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, projection, Minecraft.getInstance().getWindow());
                 depth.apply();

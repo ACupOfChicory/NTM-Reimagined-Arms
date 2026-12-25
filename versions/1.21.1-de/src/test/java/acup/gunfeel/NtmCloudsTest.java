@@ -31,7 +31,7 @@ class NtmCloudsTest {
     @Test
     void outsideALevelNothingWaits() {
         assertFalse(NtmClouds.waits(layer("a")));
-        NtmClouds.beforeWater();
+        NtmClouds.beforeWater(false);
         assertEquals(List.of(), drawn);
     }
 
@@ -44,8 +44,8 @@ class NtmCloudsTest {
         assertTrue(NtmClouds.waits(a));
         assertFalse(NtmClouds.waits(layer("b")), "one layer waits, another is drawn in its place");
         assertEquals(List.of(), drawn);
-        NtmClouds.beforeWater();
-        NtmClouds.beforeWater();
+        NtmClouds.beforeWater(false);
+        NtmClouds.beforeWater(false);
         assertEquals(List.of("a without depth"), drawn);
         assertFalse(NtmClouds.drawing());
         assertFalse(NtmClouds.waits(a), "nobody would draw it after that");
@@ -56,7 +56,7 @@ class NtmCloudsTest {
     void withoutTheProgramTheyAreNotLaidLate() {
         NtmClouds.open(true);
         NtmClouds.waits(() -> drawn.add("late: " + NtmClouds.late() + ", depth " + NtmClouds.depth(7)));
-        NtmClouds.beforeWater();
+        NtmClouds.beforeWater(false);
         NtmClouds.afterWater();
         assertEquals(List.of("late: false, depth 7"), drawn);
         assertFalse(NtmClouds.laid());
@@ -109,23 +109,12 @@ class NtmCloudsTest {
         assertEquals(1, ClientClasses.calls("acup/gunfeel/NtmClouds").stream().filter(c -> c.contains("FrameCover.share(")).count());
     }
 
-    // the cover of the clouds and of the glass, told apart again by the fire that is drawn after both
-    @Test
-    void theFireTellsTheirCoverFromTheGlasss() {
-        for (float first : new float[] {0F, 0.3F}) for (float glass : new float[] {0F, 0.5F}) for (float cloud : new float[] {0F, 0.4F, 0.9F}) {
-            float withGlass = 1F - (1F - first) * (1F - glass), all = 1F - (1F - withGlass) * (1F - cloud);
-            assertEquals(1F - glass, CoverOrder.share(0.6F, 0.5F, 2F, withGlass, first), 1e-5F);
-            assertEquals(1F, CoverOrder.share(0.4F, 0.5F, 2F, withGlass, first), 1e-5F);
-            assertEquals(1F - cloud, CoverOrder.share(1F, 0F, 2F, all, withGlass), 1e-5F);
-        }
-    }
-
     @Test
     void aFrameThatNeverGotThereLeavesNothing() {
         NtmClouds.open(true);
         NtmClouds.waits(layer("a"));
         NtmClouds.open(true);
-        NtmClouds.beforeWater();
+        NtmClouds.beforeWater(false);
         assertEquals(List.of(), drawn);
     }
 
@@ -139,9 +128,28 @@ class NtmCloudsTest {
         for (var m : n.methods) for (var i : m.instructions) if (i instanceof MethodInsnNode c && c.owner.startsWith("acup/")) calls.add(c.name);
         assertTrue(calls.contains("begin"), calls.toString());
         assertTrue(calls.indexOf("afterFeatures") >= 0 && calls.indexOf("afterFeatures") < calls.indexOf("beforeWater"), calls.toString());
-        // those that wait for the water are laid before the fire that waits for it; what comes over them is told from the
-        // fire by the depth after it, and the alpha they both read is given back last
-        List<String> late = List.of("afterWater", "late", "afterFire", "finish");
+        assertFalse(calls.contains("late"), "the fire does not wait");
+        // drawn while the alpha is still being added up, given back last
+        List<String> late = List.of("afterWater", "finish");
         assertEquals(late, calls.stream().filter(late::contains).toList(), calls.toString());
+        // in both of the game's ways after the translucent terrain and before the particles
+        List<String> marks = new ArrayList<>();
+        for (var m : n.methods) if (m.visibleAnnotations != null) for (var an : m.visibleAnnotations) marks.add(m.name + " " + flat(an));
+        assertTrue(marks.stream().anyMatch(m -> m.startsWith("gunfeel$cloudsLate") && m.contains("ldc=particles")), marks.toString());
+    }
+
+    private static String flat(Object o) {
+        if (o instanceof org.objectweb.asm.tree.AnnotationNode an) return flat(an.values);
+        if (o instanceof List<?> l) return l.stream().map(NtmCloudsTest::flat).toList().toString();
+        return String.valueOf(o);
+    }
+
+    // with fire in the frame Flywheel draws them in their own place, with their depth
+    @Test
+    void inAFrameWithFireNothingWaits() {
+        NtmClouds.begin(true);
+        assertFalse(NtmClouds.waits(layer("a")));
+        NtmClouds.beforeWater(true);
+        assertEquals(List.of(), drawn);
     }
 }

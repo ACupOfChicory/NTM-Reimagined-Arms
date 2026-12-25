@@ -11,13 +11,13 @@ import net.minecraft.client.Minecraft;
 /**
  * 1.21.1: how much of the opaque world water, glass, clouds and particles hide, kept in the main frame's alpha: cleared
  * to 0 before them, added up by each as it is drawn (BlendCover), 1 again when it is read. The smoke reads it after the
- * rain (SmokeRender); NTM's clouds (CloudsOver) and the fire (fire.FireDraw) after water and glass. The smoke, when there
- * is any, clears it first and puts it back; without it the other two do ({@link #share}, {@link #finish}). Not under
+ * rain (SmokeRender); NTM's clouds (CloudsOver) after water and glass. The smoke, when there
+ * is any, clears it first and puts it back; without it the clouds do ({@link #share}, {@link #finish}). Not under
  * Fabulous: the layers have targets of their own there.
  */
 public final class FrameCover {
     private static boolean on;
-    // cleared for the clouds and the fire alone, no smoke reads it later; what was in it already when they came is copied
+    // cleared for the clouds alone, no smoke reads it later; what was in it already when they came is copied
     private static boolean own, firsts;
     private static final Copy FIRST = new Copy();
 
@@ -78,7 +78,7 @@ public final class FrameCover {
     }
 
     /**
-     * Right before water and glass, by whoever is drawn after them: their cover will be in the frame's alpha, what is in
+     * Right before water and glass, for what is drawn after them: their cover will be in the frame's alpha, what is in
      * it already is kept apart ({@link #first}), and so is the picture without them: what is behind them hides only that.
      */
     public static void share() {
@@ -89,7 +89,7 @@ public final class FrameCover {
         }
     }
 
-    /** the last of those is drawn: the alpha is left to the smoke, or is as the game has it */
+    /** the clouds are drawn: the alpha is left to the smoke, or is as the game has it */
     public static void finish() {
         if (own) end();
     }
@@ -97,11 +97,6 @@ public final class FrameCover {
     /** whether the alpha is being added up: after {@link #finish}, whether a smoke will read it */
     public static boolean on() {
         return on;
-    }
-
-    /** whether no smoke reads the alpha later */
-    public static boolean own() {
-        return own;
     }
 
     /** whether {@link #first} holds anything: if not, nothing was in the alpha before water and glass */
