@@ -56,6 +56,8 @@
   the pump.
 - The left arm no longer jerks at the bottom of the screen as a reload of the Henry rifles
   begins: it was drawn upside down for a tenth of a second on its way to the first round.
+- The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
+  not through it, in the reload and as the gun is looked over.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
