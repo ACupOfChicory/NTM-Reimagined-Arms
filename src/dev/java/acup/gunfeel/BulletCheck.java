@@ -92,10 +92,16 @@ public final class BulletCheck {
         BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
         round = pick();
         if (round == null) {
-            fail("no plain NTM bullet to fire");
+            var named = com.hbm.items.weapon.sedna.factory.XFactory357.m357_bp;
+            fail("the stand's round " + ROUND + " is no ordinary bullet: " + (named == null ? "none" : notPlain(named)));
             return false;
         }
-        lines.add("     round " + round.id + ": velocity " + round.velocity + ", gravity " + round.gravity);
+        // the check itself: it tells the rounds that would deceive the stand
+        check("the stand's round: a beam is told from it", "a beam", String.valueOf(notPlain(com.hbm.items.weapon.sedna.factory.XFactoryEnergy.energy_las)));
+        check("the stand's round: a mob's laser bullet is told from it", "a laser", String.valueOf(notPlain(com.hbm.items.weapon.sedna.factory.XFactoryNPC.worm_laser)));
+        lines.add("     round " + ROUND + " (" + round.id + " in NTM's list), " + round.pType + ", threshold negation "
+                + round.armorThresholdNegation + ", armour piercing " + round.armorPiercingPercent + ", ricochetAngle " + round.ricochetAngle
+                + ", velocity " + round.velocity + ", gravity " + round.gravity);
 
         // Точная поверхность многоблочной машины должна заменять даже сплошную грубую сетку.
         // Здесь формы машин подложены проверкой: пакет форм из jar (ShapePack) их бы перекрыл.
@@ -1736,15 +1742,26 @@ public final class BulletCheck {
         return BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).toString();
     }
 
-    // a plain, single, fast NTM bullet without an impact effect: the one with the least gravity and spread
+    // the round of the stands, by its name: NTM's list of rounds changes its order from version to version (on 1.1.0 the
+    // grenades' fragment and laser are its first), so none is looked for in it. Null when it is no ordinary bullet
+    static final String ROUND = "XFactory357.m357_bp";
+
     static BulletConfig pick() {
-        BulletConfig best = null;
-        for (BulletConfig c : BulletConfig.configs) {
-            if (c == null || c.velocity < 5F || c.onImpact != null || c.doesPenetrate || c.projectilesMax > 1
-                    || c.onRicochet != BulletConfig.LAMBDA_STANDARD_RICOCHET) continue;
-            if (best == null || c.gravity + c.spread < best.gravity + best.spread) best = c;
-        }
-        return best;
+        BulletConfig c = com.hbm.items.weapon.sedna.factory.XFactory357.m357_bp;
+        return c != null && notPlain(c) == null ? c : null;
+    }
+
+    // what makes it no ordinary bullet; null: nothing
+    static String notPlain(BulletConfig c) {
+        if (c.pType == BulletConfig.ProjectileType.BEAM) return "a beam";
+        if (BeamLasers.laser(c)) return "a laser";
+        // a grenade's fragment (90) bounces straight back off the wall that should stop it
+        if (c.ricochetAngle >= 45F) return "a fragment, ricochetAngle " + c.ricochetAngle;
+        if (c.armorThresholdNegation != 0F || c.armorPiercingPercent != 0F)
+            return "piercing " + c.armorThresholdNegation + ", " + c.armorPiercingPercent;
+        if (c.velocity < 5F || c.onImpact != null || c.doesPenetrate || c.projectilesMax > 1
+                || c.onRicochet != BulletConfig.LAMBDA_STANDARD_RICOCHET) return "slow, buckshot or with an effect of its own";
+        return null;
     }
 
     // the next lane: four blocks apart along x, sixteen in a row, rows four blocks apart up: no bullet meets another
