@@ -12,7 +12,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 // NTM's thermal outlines: the box of each entity handed to the outline renderer as a shape that gives its 12 edges at
-// once (BoxEdges), the same edges in the same order. Should NTM change, nothing here applies.
+// once (BoxEdges), the same edges in the same order. require = 0: only a shortcut, without it NTM draws the same outline.
 @Mixin(value = ArmorOverheadRenderer.class, remap = false)
 public abstract class MixinThermalEdges {
     @org.spongepowered.asm.mixin.Unique

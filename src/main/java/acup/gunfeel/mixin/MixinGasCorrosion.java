@@ -15,7 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
 // acid has put on the wearer, (1 - K) of them are left. The armour itself is not touched.
 @Mixin(value = DamageResistanceHandler.class, remap = false)
 public abstract class MixinGasCorrosion {
-    @Inject(method = "getDTDR", at = @At("RETURN"), require = 0)
+    @Inject(method = "getDTDR", at = @At("RETURN"))
     private static void gunfeel$corrode(LivingEntity entity, DamageSource damage, float amount, float pierceDT, float pierce, CallbackInfoReturnable<float[]> cir) {
         float k = GasServer.corrosion(entity);
         if (k <= 0F) return;

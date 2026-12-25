@@ -38,7 +38,7 @@ import static acup.gunfeel.compat.MixinProbe.value;
  * Checks the compiled mixins against the jars they will be applied to, without starting the game:
  * the things Mixin would otherwise only report by crashing at launch. Whether the targets are there is
  * acup.gunfeel.compat.MixinProbe, the same check the game runs on an untested NTM; this adds the rest.
- * Every *.mixins.json is read; a config with a plugin (the mixins into NTM) is checked as require = 1.
+ * Every *.mixins.json is read and must have defaultRequire 1: a point that may miss says require = 0 itself.
  *
  * usage: java -cp <asm jars> tools/MixinCheck.java <compiled classes dir> <class path jars, ':'-separated>
  *
@@ -147,8 +147,7 @@ public class MixinCheck {
             }
         }
 
-        // package -> config; a config with a plugin (the mixins into NTM) loads them all with require = 0 so its
-        // plugin decides, but against the NTM it is built for every one of them must fit, as if require were 1
+        // package -> config
         Map<String, String> configOf = new HashMap<>();
         Map<String, Integer> requireOf = new HashMap<>();
         Map<String, Set<String>> listedOf = new HashMap<>();
@@ -160,7 +159,7 @@ public class MixinCheck {
             int require = 1;
             Matcher req = Pattern.compile("\"defaultRequire\"\\s*:\\s*(\\d+)").matcher(json);
             if (req.find()) require = Integer.parseInt(req.group(1));
-            if (json.contains("\"plugin\"")) require = 1;
+            if (require < 1) errors.add(cfg + ": defaultRequire is " + require + ", an injector that finds nothing would be silent (mark that one require = 0)");
             configOf.merge(pkg, cfg, (a, b) -> a + ", " + b);
             Set<String> listed = listedOf.computeIfAbsent(pkg, k -> new LinkedHashSet<>()), own = new LinkedHashSet<>();
             for (String key : List.of("mixins", "client", "server")) {

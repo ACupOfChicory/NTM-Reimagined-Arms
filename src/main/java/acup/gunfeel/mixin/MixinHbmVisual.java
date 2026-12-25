@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
  */
 @Mixin(value = HbmBlockEntityVisual.class, remap = false)
 public abstract class MixinHbmVisual {
-    @Inject(method = "hasVisual", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "hasVisual", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$noVisualWhileRead(BlockEntity be, CallbackInfoReturnable<Boolean> cir) {
         if (RenderedMesh.capturingHere()) cir.setReturnValue(false);
     }
