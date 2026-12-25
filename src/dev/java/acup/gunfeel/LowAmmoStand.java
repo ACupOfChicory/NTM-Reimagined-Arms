@@ -346,7 +346,7 @@ final class LowAmmoStand {
         run(() -> server.submit(() -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             player.getInventory().setItem(0, new ItemStack(g3));
-            player.getInventory().setItem(9, com.hbm.items.weapon.sedna.factory.XFactory762mm.r762_sp.ammoStack().copyWithCount(64));
+            player.getInventory().setItem(9, com.hbm.items.weapon.sedna.factory.XFactory556mm.r556_sp.ammoStack().copyWithCount(64));
         }).join());
         TODO.add(() -> mc.player.getMainHandItem().getItem() == g3 && !RadialMenu.choices().isEmpty());
         // drawn, the crosshair's gap at rest
