@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.LeastBytes;
 import acup.gunfeel.gas.GasKind;
 
 // P10b: 26.2's SmokeClouds as it was (main 1b55105, word for word but its @Hook lines, its tick with its timings, the
@@ -763,26 +764,15 @@ class SmokeCloudsSameTest {
     // both): new nowhere more
     @Test
     void allocatesNoMore() throws Exception {
-        String java = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(java, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] old = line[line.length - 2].split(" "), now = line[line.length - 1].split(" ");
-        System.out.println("SmokeCloudsSameTest: bytes interpreted (spawn, feed, stir): old " + String.join(" ", old) + ", new " + String.join(" ", now));
-        for (int i = 0; i < old.length; i++) assertTrue(Long.parseLong(now[i]) <= Long.parseLong(old[i]), "stage " + i + ": " + old[i] + " -> " + now[i]);
+        LeastBytes.noMore(Alloc.class, "spawn, feed, stir");
     }
 
     static final class Alloc {
-        public static void main(String[] args) {
-            run(0);
-            run(1);
-            System.out.println(run(0));
-            System.out.println(run(1));
+        public static void main(String[] args) throws Exception {
+            LeastBytes.count(() -> new long[][] {run(0), run(1)});
         }
 
-        static String run(int side) {
+        static long[] run(int side) {
             var bean = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
             long tid = Thread.currentThread().getId();
             SplittableRandom r = new SplittableRandom(5);
@@ -826,7 +816,7 @@ class SmokeCloudsSameTest {
             }
             if (side == 0) Old.forget(level);
             else Now.forget(level);
-            return bytes[0] + " " + bytes[1] + " " + bytes[2];
+            return bytes;
         }
     }
 }

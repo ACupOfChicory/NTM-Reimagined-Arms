@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.LeastBytes;
 import acup.gunfeel.ServerSettings;
 
 // P10e: 26.2's OverheatServer before (Old) and after (Now, over core's OverheatTicks, worn, ownDelay and muzzle*) word
@@ -939,28 +940,15 @@ class OverheatServerSameTest {
     // stand-ins' logs alike on both): new nowhere more
     @Test
     void allocatesNoMore() throws Exception {
-        String java = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(java, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] old = line[line.length - 2].split(" "), now = line[line.length - 1].split(" ");
-        System.out.println("OverheatServerSameTest: bytes interpreted (shot, wear, spread, tick, lastShot, muzzle; steps left out): old " + String.join(" ", old) + ", new " + String.join(" ", now));
-        // the last number: the steps left out (ReaimTimes looked at its file in them), at most 1 % of the 20000 or the
-        // count has too wide a hole
-        assertTrue(Long.parseLong(old[old.length - 1]) <= 200, "steps left out " + old[old.length - 1]);
-        for (int i = 0; i < old.length - 1; i++) assertTrue(Long.parseLong(now[i]) <= Long.parseLong(old[i]), "call " + i + ": " + old[i] + " -> " + now[i]);
+        LeastBytes.noMore(Alloc.class, "shot, wear, spread, tick, lastShot, muzzle");
     }
 
     static final class Alloc {
         static final com.sun.management.ThreadMXBean BEAN = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
 
         public static void main(String[] args) throws Exception {
-            run();
-            String[] out = run();
-            System.out.println(out[0]);
-            System.out.println(out[1]);
+            // ReaimTimes looked at its file in the steps left out: at most 1 % of them, or the count has too wide a hole
+            LeastBytes.countSteps(6, 20000, 200, Alloc::run);
         }
 
         static long at() {
@@ -1055,15 +1043,14 @@ class OverheatServerSameTest {
         }
 
         // the same steps on two worlds, old and new by turns, step by step
-        static String[] run() {
+        static void run(LeastBytes.Steps to) {
             Overheat.ON = true;
             ServerSettings.useRemote(null);
-            long[] old = new long[6], now = new long[6], so = new long[6], sn = new long[6];
+            long[] so = new long[6], sn = new long[6];
             Side mo = measured(OLD, so), mn = measured(NOW, sn);
             World wo = new World(), wn = new World();
             Random r = new Random(17);
             OverheatServerSameTest t = new OverheatServerSameTest();
-            int left = 0;
             for (int step = 0; step < 20000; step++) {
                 Op op = t.op(r, step);
                 java.util.Arrays.fill(so, 0);
@@ -1075,23 +1062,10 @@ class OverheatServerSameTest {
                 LOG = new ArrayList<>();
                 stale();
                 OverheatServerSameTest.run(op, wn, mn);
-                if (poll() != p0) {
-                    left++;
-                    continue;
-                }
-                for (int i = 0; i < 6; i++) {
-                    old[i] += so[i];
-                    now[i] += sn[i];
-                }
+                if (poll() != p0) to.leave(step);
+                else to.add(step, so, sn);
             }
             ServerSettings.useRemote(null);
-            return new String[] {line(old) + " " + left, line(now) + " " + left};
-        }
-
-        static String line(long[] bytes) {
-            StringBuilder sb = new StringBuilder();
-            for (long v : bytes) sb.append(sb.length() == 0 ? "" : " ").append(v);
-            return sb.toString();
         }
     }
 

@@ -16,6 +16,7 @@ import java.util.WeakHashMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.LeastBytes;
 import acup.gunfeel.ServerSettings;
 
 // P10c: 26.2's ShockServer before (Old) and after (Now, over core's ShockStates) word for word, but for hit() and zap()
@@ -736,27 +737,16 @@ class ShockServerSameTest {
     // clear; the stand-ins' logs alike on both): new nowhere more
     @Test
     void allocatesNoMore() throws Exception {
-        String java = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(java, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] old = line[line.length - 2].split(" "), now = line[line.length - 1].split(" ");
-        System.out.println("ShockServerSameTest: bytes interpreted (shock, tick, questions, clear): old " + String.join(" ", old) + ", new " + String.join(" ", now));
-        for (int i = 0; i < old.length; i++) assertTrue(Long.parseLong(now[i]) <= Long.parseLong(old[i]), "stage " + i + ": " + old[i] + " -> " + now[i]);
+        LeastBytes.noMore(Alloc.class, "shock, tick, questions, clear");
     }
 
     static final class Alloc {
-        public static void main(String[] args) {
+        public static void main(String[] args) throws Exception {
             settings(true, 2F, 3F, 0.12F);
-            run(OLD);
-            run(NOW);
-            System.out.println(run(OLD));
-            System.out.println(run(NOW));
+            LeastBytes.count(() -> new long[][] {run(OLD), run(NOW)});
         }
 
-        static String run(Side side) {
+        static long[] run(Side side) {
             var bean = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
             long tid = Thread.currentThread().getId();
             Random r = new Random(5);
@@ -788,7 +778,7 @@ class ShockServerSameTest {
                 o.level.time += 1 + r.nextInt(4);
             }
             side.clear();
-            return bytes[0] + " " + bytes[1] + " " + bytes[2] + " " + bytes[3];
+            return bytes;
         }
     }
 }

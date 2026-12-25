@@ -358,7 +358,8 @@ final class LowAmmoStand {
         run(() -> {
             RadialMenu.close();
             int[] c = crosshair(p[0], p[1]);
-            ClientSmoke.check(c[0] > 0 && c[1] == c[0], "прицел G3: точек " + c[0] + ", при меню " + c[1]);
+            // the lowest tick's tip lies under the ring
+            ClientSmoke.check(c[0] > 0 && c[1] <= c[0] && c[1] >= c[0] * .9, "прицел G3: точек " + c[0] + ", при меню " + c[1]);
             write("menu-g3", p[1], width / 2 - 260, 0, 520, height);
         });
     }

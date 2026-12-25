@@ -49,32 +49,25 @@ class WoodBoxesSameTest {
     // compiler's own bytes under load (160 in charlie-72)
     @Test
     void madeOnce() throws Exception {
-        String jvm = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(jvm, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        assertEquals(0L, Long.parseLong(line[line.length - 1].trim()), "bytes made by 128 000 cells calls: " + out);
+        LeastBytes.noMore(Alloc.class, "128 000 cells calls, against none");
     }
 
     static final class Alloc {
-        public static void main(String[] args) {
+        public static void main(String[] args) throws Exception {
             com.sun.management.ThreadMXBean bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
             long[][] first = new long[128][];
             for (int i = 0; i < 128; i++) first[i] = WoodBoxesBase.cells(i / 32, i % 32);
             long id = Thread.currentThread().threadId();
-            // the least of five rounds (as SmokeMarchAllocTest); a copy per call would be 128 000 of them every round
-            long made = Long.MAX_VALUE;
-            for (int w = 0; w < 5 && made > 0; w++) {
+            // a copy per call would be 128 000 of them every round
+            LeastBytes.count(() -> {
                 long before = bean.getThreadAllocatedBytes(id);
                 int sum = 0;
                 for (int r = 0; r < 1000; r++) for (int i = 0; i < 128; i++) sum += WoodBoxesBase.cells(i / 32, i % 32).length;
-                made = Math.min(made, bean.getThreadAllocatedBytes(id) - before);
+                long made = bean.getThreadAllocatedBytes(id) - before;
                 if (sum != 128 * 1000 * 65) throw new AssertionError("sum " + sum);
-            }
-            for (int i = 0; i < 128; i++) if (first[i] != WoodBoxesBase.cells(i / 32, i % 32)) throw new AssertionError("cells " + i + " made again");
-            System.out.println(made);
+                for (int i = 0; i < 128; i++) if (first[i] != WoodBoxesBase.cells(i / 32, i % 32)) throw new AssertionError("cells " + i + " made again");
+                return new long[][] {{0L}, {made}};
+            });
         }
     }
 }

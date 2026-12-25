@@ -471,6 +471,9 @@
 - Bots see the crater of a big nuke (the fallout's changes, too) as it is, instead of
   walking and hiding by the blocks that stood there, and fire no longer hangs in the air
   where such a blast took the ground away.
+- Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
+  fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
+  is smoke behind the window. What is inside the smoke or behind it is hidden as before.
 
 ## X2775
 
