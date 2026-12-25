@@ -53,9 +53,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -91,6 +93,7 @@ public final class SchemeCheck {
     private static ServerLevel level;
     private static FakePlayer target, shooter;
     private static boolean ok = true;
+    private static int now;
     private static float health;
     // the player's age after its last tick here; whether it is to be raining
     private static int age;
@@ -136,6 +139,7 @@ public final class SchemeCheck {
                     drying[0] = 0;
                     // one that fails to run takes none of the others with it
                     try {
+                        now = at[0];
                         if (CASES.get(at[0]).tick()) at[0]++;
                     } catch (Exception x) {
                         ok = false;
@@ -244,13 +248,16 @@ public final class SchemeCheck {
     }
 
     private static void mobs() {
-        LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits");
+        LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits\ttimes it was to be hurt\tthe round that did");
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, LivingIncomingDamageEvent.class, e -> {
+            if (CASES.get(now) instanceof MobHit c && c.mob == e.getEntity()) c.tried(e.getSource());
+        });
         // a set's name with a dash: its plate and boots alone; the sets with a pool of ours are on a soldier of our AI's, whom
         // alone of the mobs the pools save
         for (String set : new String[] {"none", "t51-", "t51", "hev", "security", "dns", "fau", "euphemium"}) {
             CASES.add(new MobHit("sentry", "9 mm SP", XFactory9mm.p9_sp, set, 4));
             CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, set, 4));
-            CASES.add(new MobHit("sentry_damaged", "9 mm SP", XFactory9mm.p9_sp, set, 4));
+            CASES.add(new MobHit("sentry_damaged", "9 mm FMJ", XFactory9mm.p9_fmj, set, 4));
             CASES.add(new MobHit("friendly", "5.56 AP", XFactory556mm.r556_ap, set, 5));
             CASES.add(new MobHit("chekhov", ".50 SP", XFactory50.bmg50_sp, set, 5));
             CASES.add(new MobHit("chekhov", ".50 AP", XFactory50.bmg50_ap, set, 5));
@@ -389,6 +396,8 @@ public final class SchemeCheck {
         private Mob mob;
         private Vec3 at;
         private double burnt;
+        private int tries;
+        private String by = "-";
 
         MobHit(String id, String ammo, BulletConfig round, String set, double dist) {
             this.what = id + " " + ammo + " on a mob, " + set;
@@ -397,6 +406,19 @@ public final class SchemeCheck {
             this.round = round;
             this.set = set;
             this.dist = dist;
+        }
+
+        /** what it deals is by chance: hits enough for the least and the most of them to come */
+        private boolean chance() {
+            return id.startsWith("howard") || id.equals("tauon");
+        }
+
+        // about to be hurt, whatever comes of it (a set may stop the round whole)
+        private void tried(DamageSource source) {
+            tries++;
+            if (round == null || !(source.getDirectEntity() instanceof BulletBaseMK4Entity bullet)) return;
+            if (bullet.config != round) throw new IllegalStateException(what + ": hit by another round");
+            by = ammo;
         }
 
         private boolean shells() {
@@ -443,6 +465,8 @@ public final class SchemeCheck {
             if (!mob.isAlive()) throw new IllegalStateException(what + ": dead");
             mob.setHealth(mob.getMaxHealth());
             mob.setDeltaMovement(Vec3.ZERO);
+            // it shoots faster than a mob is hurt again: of a hit in between only what it has over the last one is dealt
+            if (id.equals("tauon")) mob.invulnerableTime = 0;
             Game.move(mob, at.x, at.y, at.z, 180, 0);
             step();
             target.setHealth(health = target.getMaxHealth());
@@ -452,15 +476,15 @@ public final class SchemeCheck {
             burnt += lost;
             boolean fire = id.equals("fritz");
             // (a set may stop a round whole, or the pool did)
-            if (fire ? t < 320 : hits.size() < 9 && t < (pooled() && hits.isEmpty() ? 1500 : 4000)) {
+            if (fire ? t < 320 : hits.size() < (chance() ? 200 : 9) && !(hits.isEmpty() && tries >= 150) && t < 6000) {
                 fire();
                 return false;
             }
-            if (hits.size() < 3 && !pooled()) throw new IllegalStateException(what + ": " + hits.size() + " hits");
+            if (hits.size() < 3 && tries < 9) throw new IllegalStateException(what + ": " + hits.size() + " hits of " + tries);
             if (hits.isEmpty()) hits.add(0F);
             List<Float> sorted = new ArrayList<>(hits);
             sorted.sort(null);
-            LINES.add("MOB\t" + what + "\t" + f(fire ? burnt : sorted.get(sorted.size() / 2)) + "\t" + f(sorted.get(0)) + "\t" + f(sorted.get(sorted.size() - 1)) + "\t" + hits.size());
+            LINES.add("MOB\t" + what + "\t" + f(fire ? burnt : sorted.get(sorted.size() / 2)) + "\t" + f(sorted.get(0)) + "\t" + f(sorted.get(sorted.size() - 1)) + "\t" + hits.size() + "\t" + tries + "\t" + by);
             clear();
             return true;
         }
@@ -479,8 +503,9 @@ public final class SchemeCheck {
                     level.addFreshEntity(shell);
                 } else {
                     ArtilleryRocketEntity rocket = new ArtilleryRocketEntity(ModEntities.HIMARS.get(), level);
-                    Game.move(rocket, over.x, over.y, over.z, 0, 0);
-                    rocket.setThrowableHeading(0, -1, 0, 2F, 0F);
+                    // aslant: NTM's steering has no course for one that flies straight down
+                    Game.move(rocket, over.x + 2, over.y, over.z + 2, 0, 0);
+                    rocket.setThrowableHeading(-2, at.y - over.y, -2, 2F, 0F);
                     rocket.setTarget(over.x, at.y, over.z);
                     rocket.setType(0);
                     level.addFreshEntity(rocket);

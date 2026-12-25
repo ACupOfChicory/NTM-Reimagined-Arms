@@ -597,6 +597,11 @@ public class BalanceFinalBase {
         return target != null && (SHELL_NOW.get() || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow())) && !target.player();
     }
 
+    /** the points the game reads off a wearer whose own are {@code left} and whose set's {@code back} are given back: whole, 30 at most */
+    static int armorWhole(double left, double back) {
+        return (int) Math.floor(Math.max(0, Math.min(30, left + back)));
+    }
+
     /** {@code source}'s hurt is not a player's: a mob takes a turret's shot by NTM's numbers */
     static void turretNotPlayer(Object source) {
         if (!TURRET_HITS.isEmpty()) TURRET_HITS.remove(source);
