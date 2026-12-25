@@ -79,7 +79,7 @@ public final class Hud {
             int n = 0;
             for (int c = gun.getConfigCount() - 1; c >= 0; c--) {
                 GunConfig config = gun.getConfig(stack, c);
-                Receiver[] receivers = config.getReceivers(stack);
+                Receiver[] receivers = NtmApi.receivers(config, stack);
                 if (receivers == null) continue;
                 for (int r = receivers.length - 1; r >= 0; r--) {
                     Magazine<?> mag = receivers[r].getMagazine(stack);

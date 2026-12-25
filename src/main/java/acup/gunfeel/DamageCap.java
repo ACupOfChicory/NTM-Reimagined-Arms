@@ -9,7 +9,6 @@ import acup.gunfeel.host.NtmGuns;
 
 import com.hbm.entity.projectile.BulletBeamBaseEntity;
 import com.hbm.entity.projectile.ProjectileEntity;
-import com.hbm.extprop.PlayerState;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
@@ -172,7 +171,7 @@ public final class DamageCap extends DamageCapBase {
             for (int i = 0; i < gun.getConfigCount(); i++) {
                 GunConfig config = gun.getConfig(stack, i);
                 if (config == null) continue;
-                for (Receiver r : config.getReceivers(stack)) out = Math.max(out, r.getDelayAfterFire(stack));
+                for (Receiver r : NtmApi.receivers(config, stack)) out = Math.max(out, r.getDelayAfterFire(stack));
             }
             return out;
         }
@@ -189,9 +188,9 @@ public final class DamageCap extends DamageCapBase {
         @Override public Object entity(Body target) { return EntityBody.entity(target); }
         @Override public boolean client(Body target) { return EntityBody.entity(target).level().isClientSide(); }
         @Override public long time(Body target) { return EntityBody.entity(target).level().getGameTime(); }
-        @Override public float shield(Body target) { return PlayerState.getData((Player) EntityBody.entity(target)).shield; }
+        @Override public float shield(Body target) { return NtmApi.player((Player) EntityBody.entity(target)).shield; }
         @Override public <T> T withShield(Body target, ShieldUse<T> use) {
-            var props = PlayerState.getData((Player) EntityBody.entity(target));
+            var props = NtmApi.player((Player) EntityBody.entity(target));
             var back = use.take(props, props.shield);
             if (back.give()) props.shield += back.amount();
             return back.value();

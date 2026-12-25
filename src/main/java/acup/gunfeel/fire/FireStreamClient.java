@@ -1,5 +1,6 @@
 package acup.gunfeel.fire;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
 
@@ -133,7 +134,7 @@ final class FireStreamClient {
         var stack = shooter.getMainHandItem();
         if (!(stack.getItem() instanceof GunBaseNTItem gun)) return eye;
         try {
-            var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
+            var receiver = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0];
             Vec3 off = GunBaseNTItem.getIsAiming(stack) ? receiver.getProjectileOffsetScoped(stack) : receiver.getProjectileOffset(stack);
             if (off == null) return eye;
             return eye.add(new Vec3(off.z, off.y, off.x).xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD));

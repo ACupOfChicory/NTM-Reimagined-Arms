@@ -1,5 +1,7 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.NtmApi;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -127,7 +129,7 @@ final class AiCheckFolly {
             return;
         }
         ItemStack stack = new ItemStack(item);
-        var rec = gun.getConfig(stack, 0).getReceivers(stack)[0];
+        var rec = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0];
         SoundEvent sound = rec.getFireSound(stack).get();
         long t0 = System.nanoTime();
         level.playSound(null, CX, y + 1.5, CZ, sound, SoundSource.PLAYERS, rec.getFireVolume(stack), 1F);

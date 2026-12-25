@@ -1,5 +1,7 @@
 package acup.gunfeel.gl54;
 
+import acup.gunfeel.NtmApi;
+
 import java.util.function.BiConsumer;
 
 import com.hbm.items.weapon.sedna.Crosshair;
@@ -62,7 +64,7 @@ public final class Gl54Gun {
 
     // was the gun empty, barrel and all, as its last reload began: it is cocked at the end then
     static boolean wasEmpty(ItemStack stack) {
-        return ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmountBeforeReload(stack) <= 0;
+        return NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0].getMagazine(stack).getAmountBeforeReload(stack) <= 0;
     }
 
     static final BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> RECOIL = (stack, ctx) -> GunBaseNTItem.setupRecoil(

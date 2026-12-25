@@ -36,7 +36,7 @@ public final class GunDump {
             ItemStack stack = new ItemStack(item);
             for (int c = 0; c < gun.getConfigCount(); c++) {
                 GunConfig cfg = gun.getConfig(stack, c);
-                Receiver[] recs = cfg.getReceivers(stack);
+                Receiver[] recs = NtmApi.receivers(cfg, stack);
                 for (int r = 0; r < recs.length; r++) {
                     Receiver rec = recs[r];
                     for (BulletConfig b : AmmoLock.accepted(rec.getMagazine(stack))) {

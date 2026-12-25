@@ -1,5 +1,7 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.NtmApi;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -80,7 +82,7 @@ final class AiCheckRecoil {
                 ItemStack stack = new ItemStack(item);
                 try {
                     GunConfig cfg = gun.getConfig(stack, 0);
-                    Receiver[] recs = cfg.getReceivers(stack);
+                    Receiver[] recs = NtmApi.receivers(cfg, stack);
                     BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> recoil = recs.length == 0 ? null : recs[0].getRecoil(stack);
                     if (recoil == null) {
                         none++;

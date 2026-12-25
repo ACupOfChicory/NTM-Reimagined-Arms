@@ -6,6 +6,7 @@ import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +47,7 @@ public final class AiGrenadier extends AiGrenadierBase {
     static @Nullable BulletConfig shell(ItemStack stack) {
         if (!(stack.getItem() instanceof GunBaseNTItem gun)) return null;
         try {
-            Magazine mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+            Magazine mag = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
             if (mag == null || !(mag.getType(stack, null) instanceof BulletConfig b)) return null;
             return b instanceof acup.gunfeel.gl54.GrenadeType || acup.gunfeel.ExplosiveAmmo.heavy(b) && !acup.gunfeel.ExplosiveAmmo.rocket(b) ? b : null;
         } catch (RuntimeException e) {

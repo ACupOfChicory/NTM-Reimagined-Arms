@@ -5,6 +5,7 @@ import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.Spread;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -21,7 +22,7 @@ public final class CrosshairSpread {
     public static float spread(LocalPlayer player, ItemStack stack, boolean aim) {
         if (!(stack.getItem() instanceof GunBaseNTItem gun)) return Float.NaN;
         var config = gun.getConfig(stack, 0);
-        Receiver[] receivers = config.getReceivers(stack);
+        Receiver[] receivers = NtmApi.receivers(config, stack);
         if (receivers == null || receivers.length == 0 || receivers[0].getMagazine(stack) == null) return Float.NaN;
         Receiver r = receivers[0];
         if (!(r.getMagazine(stack).getType(stack, player.getInventory()) instanceof BulletConfig bullet)) return Float.NaN;

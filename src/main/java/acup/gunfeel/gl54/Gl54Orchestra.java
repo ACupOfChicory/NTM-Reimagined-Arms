@@ -1,5 +1,7 @@
 package acup.gunfeel.gl54;
 
+import acup.gunfeel.NtmApi;
+
 import java.util.function.BiConsumer;
 
 import com.hbm.handler.threading.TargetPoint;
@@ -52,7 +54,7 @@ public final class Gl54Orchestra {
 
     static void eject(ItemStack stack, GunBaseNTItem.LambdaContext ctx, Gl54Casing c) {
         LivingEntity entity = ctx.entity();
-        Magazine<?> mag = ctx.config().getReceivers(stack)[0].getMagazine(stack);
+        Magazine<?> mag = NtmApi.receivers(ctx.config(), stack)[0].getMagazine(stack);
         Casing spent = mag.getCasing(stack, ctx.inventory());
         if (spent == null) return;
         boolean aiming = GunBaseNTItem.getIsAiming(stack);

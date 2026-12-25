@@ -110,7 +110,7 @@ final class GameScenario {
     }
 
     private static Magazine<?> magazine(ItemStack stack) {
-        var receivers = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack);
+        var receivers = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack);
         return receivers == null || receivers.length == 0 ? null : receivers[0].getMagazine(stack);
     }
 
@@ -168,7 +168,7 @@ final class GameScenario {
         now = null;
         var all = new ArrayList<>(List.of(Part.values()));
         Magazine<?> mag = magazine(stack);
-        var receiver = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+        var receiver = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0];
         // one round at a time: a single one is another way through the animations than many
         boolean single = mag != null && receiver.getReloadCycleDuration(stack) > 0;
         if (!single || mag.getCapacity(stack) < 3) all.remove(Part.ONE);

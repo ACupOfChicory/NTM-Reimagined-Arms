@@ -325,7 +325,7 @@ public final class ClientSmoke {
                 }
                 ItemStack stack = new ItemStack(com.hbm.items.ModItems.GUN_UZI.get());
                 GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-                var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+                var magazine = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
                 magazine.setType(stack, XFactory9mm.p9_ap);
                 magazine.setAmount(stack, 30);
                 GunBaseNTItem.setIsDrawn(stack, true);
@@ -356,7 +356,7 @@ public final class ClientSmoke {
             ItemStack stack = p.getMainHandItem();
             GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
             var config = gun.getConfig(stack, 0);
-            config.getReceivers(stack)[0].getOnFire(stack).accept(stack,
+            NtmApi.receivers(config, stack)[0].getOnFire(stack).accept(stack,
                     new GunBaseNTItem.LambdaContext(config, p, p.getInventory(), 0));
             remaining--;
         } catch (Throwable t) {

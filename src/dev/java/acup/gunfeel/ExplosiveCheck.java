@@ -8,7 +8,6 @@ import java.util.Map;
 
 import com.hbm.entity.effect.FireLingeringEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
-import com.hbm.extprop.LivingHazards;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.water.WaterBlast;
@@ -526,12 +525,12 @@ public final class ExplosiveCheck {
             level.addFreshEntity(g);
             g.tick();
             g.setPos(feet.x, feet.y, feet.z);
-            LivingHazards.getData(g).phosphorus = 0;
+            NtmApi.hazards(g).phosphorus = 0;
             float before = g.getHealth();
             BulletBaseMK4Entity b = bullet(run == 2 ? plain : c, feet.add(-1.2, 1.2, 0), new Vec3(1, 0, 0));
             fly(b, 10);
             took[run] = before - g.getHealth();
-            if (run < 2) got[run] = LivingHazards.getData(g).phosphorus;
+            if (run < 2) got[run] = NtmApi.hazards(g).phosphorus;
             g.discard();
         }
         rowFlag("g: g12_phosphorus on a golem in water: not alight", "ammo_standard_g12_phosphorus", WaterClasses.of(c), "phosphorus 0",
@@ -565,10 +564,10 @@ public final class ExplosiveCheck {
             level.addFreshEntity(g);
             g.tick();
             g.setPos(feet.x, feet.y, feet.z);
-            LivingHazards.getData(g).phosphorus = 0;
+            NtmApi.hazards(g).phosphorus = 0;
             BulletBaseMK4Entity b = bullet(c, feet.add(-1.2, 1.2, 0), new Vec3(1, 0, 0));
             fly(b, 10);
-            got[wet] = LivingHazards.getData(g).phosphorus;
+            got[wet] = NtmApi.hazards(g).phosphorus;
             g.discard();
         }
         rowFlag("g: r556_inc on a golem in water: not alight", "r556_inc_fmj", WaterClasses.of(c), "phosphorus 0", "phosphorus " + got[1], got[1] == 0,

@@ -296,7 +296,7 @@ public final class BalanceFinal extends BalanceFinalBase {
         if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return null;
         try {
             for (int c = 0; c < gun.getConfigCount(); c++)
-                for (var rec : gun.getConfig(stack, c).getReceivers(stack))
+                for (var rec : NtmApi.receivers(gun.getConfig(stack, c), stack))
                     if (rec.getMagazine(stack).getType(stack, null) instanceof com.hbm.items.weapon.sedna.BulletConfig b) return BalanceGuns.ammoName(b);
         } catch (RuntimeException e) {
             return null;

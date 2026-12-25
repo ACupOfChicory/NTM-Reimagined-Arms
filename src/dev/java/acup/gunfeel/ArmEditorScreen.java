@@ -78,7 +78,7 @@ public final class ArmEditorScreen extends Screen {
             // it, and one empty when that one differs
             ItemStack loaded = stack.copy(), empty = stack.copy();
             try {
-                var mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+                var mag = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
                 mag.setAmount(loaded, Math.max(1, mag.getCapacity(loaded)));
                 mag.setAmount(empty, 0);
             } catch (RuntimeException e) {

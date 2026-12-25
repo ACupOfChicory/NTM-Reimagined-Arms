@@ -31,8 +31,8 @@ public final class ClickAim {
         if (!on()) return;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || !Keybinds.isGunHeld()) return;
-        PlayerState props = PlayerState.getData(player);
-        if (props.getKeyPressed(KeybindType.GUN_PRIMARY) || props.getKeyPressed(KeybindType.GUN_SECONDARY)) send(player);
+        PlayerState props = NtmApi.player(player);
+        if (NtmApi.held(props, KeybindType.GUN_PRIMARY) || NtmApi.held(props, KeybindType.GUN_SECONDARY)) send(player);
     }
 
     static boolean on() {

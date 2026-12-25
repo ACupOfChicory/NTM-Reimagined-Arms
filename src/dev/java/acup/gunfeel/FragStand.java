@@ -12,7 +12,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-import com.hbm.extprop.LivingHazards;
 import com.hbm.items.ModItems;
 import com.hbm.util.EntityDamageUtil;
 
@@ -332,7 +331,7 @@ final class FragStand {
             }));
             TODO.add(() -> {
                 if (gameTime(mc) - t0 < 4) return false;
-                var props = LivingHazards.getData(burning);
+                var props = NtmApi.hazards(burning);
                 double r = Math.hypot(pl[0], pl[1]);
                 line("6 patch", "husk centre from the fire (dx, dz)", pl[0] + ", " + pl[1], "distance", r, "lit", props.fire > 0 || burning.getRemainingFireTicks() > 0,
                         "ntm fire", props.fire, "vanilla ticks", burning.getRemainingFireTicks());

@@ -1,5 +1,7 @@
 package acup.gunfeel.ai;
 
+import acup.gunfeel.NtmApi;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -84,7 +86,7 @@ final class AiCheckHeard {
         var item = BuiltInRegistries.ITEM.getValue(RIFLE);
         if (!(item instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return;
         ItemStack stack = new ItemStack(item);
-        var rec = gun.getConfig(stack, 0).getReceivers(stack)[0];
+        var rec = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0];
         SoundEvent sound = rec.getFireSound(stack).get();
         level.playSound(null, NICHE_X + 0.5, y + 1.5, NICHE_Z + 0.5, sound, SoundSource.PLAYERS, rec.getFireVolume(stack), 1F);
     }

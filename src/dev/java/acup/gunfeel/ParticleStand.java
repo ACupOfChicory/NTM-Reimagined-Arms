@@ -949,7 +949,7 @@ public final class ParticleStand {
         w.snapTo(0.5 + WALK_R * Math.cos(a), Y, 18.5 + WALK_R * Math.sin(a), yaw, 0F);
         w.setYBodyRot(yaw);
         w.setYHeadRot(yaw);
-        com.hbm.extprop.LivingHazards.getData(w).fire = 600;
+        NtmApi.hazards(w).fire = 600;
     }
 
     private static void stream(ServerLevel level) {
@@ -1109,7 +1109,7 @@ public final class ParticleStand {
                     net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("hbm:gun_autoshotgun"))));
             level.addFreshEntity(mob);
             STAND_MOBS.add(mob);
-            if (k < 12 && k % 2 == 0 && !walk) com.hbm.extprop.LivingHazards.getData(mob).fire = 100000;
+            if (k < 12 && k % 2 == 0 && !walk) NtmApi.hazards(mob).fire = 100000;
         }
         double cx = BASE[0] + 15 * fx, cz = BASE[2] + 15 * fz, cy = ground(level, cx, cz);
         acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(cx - 4 * fz, cy + 0.5, cz + 4 * fx), new Vec3(0, 0.2, 0).add(-fx, 0, -fz).normalize(),
@@ -1484,7 +1484,7 @@ public final class ParticleStand {
         // the hung husk's NTM fire, each tick: grown again (a fire or a lump set it) after it was put there
         LivingEntity hung = luOutHusk;
         if (hung != null) {
-            var props = com.hbm.extprop.LivingHazards.getData(hung);
+            var props = NtmApi.hazards(hung);
             int f = Math.max(props.fire, props.balefire);
             if (f > luHuskLast) luHuskRaised++;
             luHuskLast = f;
@@ -1599,7 +1599,7 @@ public final class ParticleStand {
             StringBuilder b = new StringBuilder();
             for (LivingEntity h : LU_HUSKS) b.append(' ').append(acup.gunfeel.fire.StickyFuel.count(h));
             LivingEntity lone = luLoneHusk;
-            return "on_husks" + b + " lone_husk " + (lone == null ? "none" : "fire " + com.hbm.extprop.LivingHazards.getData(lone).fire + " burning " + lone.isOnFire());
+            return "on_husks" + b + " lone_husk " + (lone == null ? "none" : "fire " + NtmApi.hazards(lone).fire + " burning " + lone.isOnFire());
         }).join();
         double ms = luTicks == 0 ? 0 : luTickNs / 1e6 / luTicks, lumpMs = luTicks == 0 ? 0 : luLumpNs / 1e6 / luTicks;
         GunFeel.LOGGER.info(String.format(Locale.ROOT,
@@ -1614,7 +1614,7 @@ public final class ParticleStand {
                     int stuck = 0;
                     for (LivingEntity h : LU_HUSKS) if (acup.gunfeel.fire.StickyFuel.count(h) > 0) stuck++;
                     LivingEntity lone = luLoneHusk;
-                    return new int[] {stuck, lone == null ? -1 : Math.max(com.hbm.extprop.LivingHazards.getData(lone).fire, lone.isOnFire() ? 1 : 0)};
+                    return new int[] {stuck, lone == null ? -1 : Math.max(NtmApi.hazards(lone).fire, lone.isOnFire() ? 1 : 0)};
                 }).join();
                 streamCheck(r, "lumps_stuck_on_husks", m[0], m[0] > 0);
                 streamCheck(r, "lump_sets_husk_on_fire", m[1], m[1] > 0);
@@ -1806,7 +1806,7 @@ public final class ParticleStand {
                 husk.setSilent(true);
                 level.addFreshEntity(husk);
                 STAND_MOBS.add(husk);
-                com.hbm.extprop.LivingHazards.getData(husk).fire = 600;
+                NtmApi.hazards(husk).fire = 600;
                 walker = husk;
                 walked = 0;
                 walkTicks = "fire-runn".equals(s.name) ? RUN_TICKS : WALK_TICKS;
@@ -1835,7 +1835,7 @@ public final class ParticleStand {
                 husk.setPersistenceRequired();
                 level.addFreshEntity(husk);
                 STAND_MOBS.add(husk);
-                com.hbm.extprop.LivingHazards.getData(husk).fire = 600;
+                NtmApi.hazards(husk).fire = 600;
             }
             case "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn" -> {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
@@ -1883,7 +1883,7 @@ public final class ParticleStand {
                     }
                     level.addFreshEntity(mob);
                     STAND_MOBS.add(mob);
-                    if (k < 12 && k % 2 == 0) com.hbm.extprop.LivingHazards.getData(mob).fire = 100000;
+                    if (k < 12 && k % 2 == 0) NtmApi.hazards(mob).fire = 100000;
                 }
                 acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(-6.5, Y + 0.5, 20.0), new Vec3(0, 0.2, -1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
                 acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(7.5, Y + 0.5, 26.0), new Vec3(0, 0.2, 1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
@@ -1970,7 +1970,7 @@ public final class ParticleStand {
                         husk.setRemainingFireTicks(20 * 600);
                         continue;
                     }
-                    var props = com.hbm.extprop.LivingHazards.getData(husk);
+                    var props = NtmApi.hazards(husk);
                     switch (i) {
                         case 0, 1 -> props.fire = 600;
                         case 2, 3 -> props.phosphorus = 600;
@@ -1997,7 +1997,7 @@ public final class ParticleStand {
                     m.setPersistenceRequired();
                     level.addFreshEntity(m);
                     STAND_MOBS.add(m);
-                    com.hbm.extprop.LivingHazards.getData(m).fire = 600;
+                    NtmApi.hazards(m).fire = 600;
                     x += k.getWidth() + 1.2;
                 }
             }

@@ -217,7 +217,7 @@ final class TraceScenario {
 
     // the gun loaded with the n-th ammo its magazine takes
     private static void load(ItemStack stack, int n) {
-        var magazine = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        var magazine = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0].getMagazine(stack);
         if (magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m && n < m.acceptedBullets.size()) {
             m.setType(stack, m.acceptedBullets.get(n));
             int k = rounds.get(gun);
@@ -399,7 +399,7 @@ final class TraceScenario {
     // the frames between two shots of the held gun by its own delay (ticks)
     private static int gap(net.minecraft.client.player.LocalPlayer player) {
         ItemStack stack = player.getMainHandItem();
-        var receivers = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack);
+        var receivers = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack);
         int ticks = receivers == null || receivers.length == 0 ? 1 : Math.max(1, receivers[0].getDelayAfterFire(stack));
         return ticks * (int) (50L / FixedStep.STEP_MS);
     }

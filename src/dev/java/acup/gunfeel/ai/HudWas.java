@@ -10,6 +10,7 @@ import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.AmmoLock;
 import acup.gunfeel.HudColors;
 import net.minecraft.util.Mth;
@@ -40,7 +41,7 @@ final class HudWas {
         boolean gunDrawn = false;
         for (int c = gun.getConfigCount() - 1; c >= 0; c--) {
             GunConfig config = gun.getConfig(stack, c);
-            Receiver[] receivers = config.getReceivers(stack);
+            Receiver[] receivers = NtmApi.receivers(config, stack);
             if (receivers == null) continue;
             for (int r = receivers.length - 1; r >= 0; r--) {
                 Magazine<?> mag = receivers[r].getMagazine(stack);

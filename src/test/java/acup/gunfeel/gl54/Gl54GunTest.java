@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import acup.gunfeel.NtmApi;
+
 import org.junit.jupiter.api.Test;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
@@ -23,7 +25,7 @@ class Gl54GunTest {
         GunConfig c = config();
         assertEquals(800F, c.getDurability(null));
         assertEquals(7, c.getDrawDuration(null));
-        Receiver r = c.getReceivers(null)[0];
+        Receiver r = NtmApi.receivers(c, null)[0];
         assertEquals(14, r.getDelayAfterFire(null));
         assertFalse(r.getRefireOnHold(null), "semi-automatic");
         assertEquals(45F, r.getBaseDamage(null));
@@ -31,7 +33,7 @@ class Gl54GunTest {
 
     @Test
     void reloadIsFortyTicksAndFiftyWhenEmpty() {
-        Receiver r = config().getReceivers(null)[0];
+        Receiver r = NtmApi.receivers(config(), null)[0];
         // the swap is where begin ends; then end; an empty gun is cocked after it (post)
         assertEquals(28, r.getReloadBeginDuration(null));
         assertEquals(12, r.getReloadEndDuration(null));
@@ -43,7 +45,7 @@ class Gl54GunTest {
 
     @Test
     void magazineOfEightTakingTheGrenade() {
-        Receiver r = config().getReceivers(null)[0];
+        Receiver r = NtmApi.receivers(config(), null)[0];
         Magazine<?> mag = r.getMagazine(null);
         assertEquals(8, mag.getCapacity(null));
         assertEquals(8, Gl54Ammo.CAPACITY);

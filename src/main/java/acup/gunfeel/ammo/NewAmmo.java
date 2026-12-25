@@ -16,6 +16,7 @@ import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 import com.hbm.registration.Registrar;
 import com.hbm.registration.RegistryHandle;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.ModRegistrar;
 import acup.gunfeel.host.AmmoCatalog;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,7 +60,7 @@ public final class NewAmmo extends NewAmmoBase {
             // no stack: the gun's own configs (stacks cannot be made yet at the common setup)
             ItemStack stack = null;
             for (int c = 0; c < g.getConfigCount(); c++) {
-                for (Receiver rec : g.getConfig(stack, c).getReceivers(stack)) {
+                for (Receiver rec : NtmApi.receivers(g.getConfig(stack, c), stack)) {
                     Magazine<?> mag = rec.getMagazine(stack);
                     // a single type's magazine or a belt (the miniguns'): both keep their list of rounds
                     List<BulletConfig> acc = mag instanceof MagazineSingleTypeBase s ? s.acceptedBullets

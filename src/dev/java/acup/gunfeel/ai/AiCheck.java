@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.GameRandoms;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
@@ -552,7 +553,7 @@ public final class AiCheck {
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             if (!(item instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) continue;
             net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
-            com.hbm.items.weapon.sedna.Receiver[] recs = gun.getConfig(stack, 0).getReceivers(stack);
+            com.hbm.items.weapon.sedna.Receiver[] recs = NtmApi.receivers(gun.getConfig(stack, 0), stack);
             if (recs == null || recs.length == 0 || recs[0].getFireSound(stack) == null) continue;
             net.minecraft.sounds.SoundEvent fire = recs[0].getFireSound(stack).get();
             if (fire == null) continue;
@@ -574,7 +575,7 @@ public final class AiCheck {
                 check("a gun of " + shot[0], false);
                 continue;
             }
-            var rec = ((com.hbm.items.weapon.sedna.GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+            var rec = NtmApi.receivers(((com.hbm.items.weapon.sedna.GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0];
             bot.memory.update(now += 4000);
             double z = Double.parseDouble(shot[1]);
             level.playSound(null, 22.5, Y + 1.5, z, rec.getFireSound(stack).get(), net.minecraft.sounds.SoundSource.PLAYERS, rec.getFireVolume(stack), 1F);

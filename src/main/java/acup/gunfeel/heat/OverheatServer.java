@@ -1,5 +1,7 @@
 package acup.gunfeel.heat;
 
+import acup.gunfeel.NtmApi;
+
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
@@ -37,7 +39,7 @@ public final class OverheatServer {
         float scale = Overheat.scale();
         if (scale <= 0F) return;
         long now = level.getGameTime();
-        Receiver[] recs = ctx.config().getReceivers(stack);
+        Receiver[] recs = NtmApi.receivers(ctx.config(), stack);
         int delay = Overheat.ownDelay(recs) ? gun.delay : recs[0].getDelayAfterFire(stack);
         float h = Overheat.afterShot(Overheat.heat(stack, now), gun, scale, delay);
         Overheat.set(stack, h, now);
@@ -67,7 +69,7 @@ public final class OverheatServer {
         if (GunBaseNTItem.getValueInt(stack, Overheat.KEY_JAM) == 0) return false;
         GunBaseNTItem.setValueInt(stack, Overheat.KEY_JAM, 0);
         if (ctx == null || ctx.entity() == null || !Overheat.on() || Overheat.gun(stack) == null) return false;
-        Receiver rec = ctx.config().getReceivers(stack)[recIndex];
+        Receiver rec = NtmApi.receivers(ctx.config(), stack)[recIndex];
         int time = rec.getJamDuration(stack);
         if (time <= 0) return false;
         GunBaseNTItem.setState(stack, gunIndex, GunBaseNTItem.GunState.JAMMED);
@@ -169,7 +171,7 @@ public final class OverheatServer {
     private static void cookFire(ItemStack stack, LivingEntity living) {
         if (!(stack.getItem() instanceof GunBaseNTItem gun)) return;
         GunConfig cfg = gun.getConfig(stack, 0);
-        Receiver rec = cfg.getReceivers(stack)[0];
+        Receiver rec = NtmApi.receivers(cfg, stack)[0];
         Player player = living instanceof Player p ? p : null;
         GunBaseNTItem.LambdaContext ctx = new GunBaseNTItem.LambdaContext(cfg, living, player != null ? player.getInventory() : null, 0);
         if (!rec.getCanFire(stack).apply(stack, ctx)) return;

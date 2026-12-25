@@ -10,6 +10,7 @@ import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.heat.Overheat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -234,7 +235,7 @@ final class AiCheckOverheat {
         if (b != null) b.gunner.loadFree();
         if (cookTry < 0) {
             // the spread at the top and cold, NTM's calcSpread with the mod's on top
-            Receiver r = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+            Receiver r = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0];
             var ctx = new GunBaseNTItem.LambdaContext(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), cooker, null, 0);
             Overheat.set(stack, 0F, now);
             float cold = Lego.calcSpread(ctx, stack, r, XFactory50.bmg50_fmj, true, 0, true);

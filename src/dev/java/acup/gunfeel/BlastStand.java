@@ -901,7 +901,7 @@ final class BlastStand {
         if (mkConfig == null) {
             ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "gun_mk108")));
             GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-            var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
+            var receiver = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0];
             mkConfig = (BulletConfig) receiver.getMagazine(stack).getType(stack, null);
             mkDamage = receiver.getBaseDamage(stack) * mkConfig.damageMult;
             ROWS.add(String.format(Locale.ROOT, "# MK108: патрон %s, урон %.1f", mkConfig.id, mkDamage));

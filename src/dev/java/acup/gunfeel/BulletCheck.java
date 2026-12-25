@@ -1528,7 +1528,7 @@ public final class BulletCheck {
         for (int i = 1; i <= n && wall != null; i++) whole &= level.getBlockState(at.north(i).above()).equals(water ? net.minecraft.world.level.block.Blocks.WATER.defaultBlockState() : state(wall));
         BulletServer.wearBack(wear);
         float took = before - z.getHealth();
-        float fire = com.hbm.extprop.LivingHazards.getData(z).fire;
+        float fire = NtmApi.hazards(z).fire;
         z.discard();
         // air, not removeBlock: that leaves water where water was
         for (int i = 1; i <= n; i++) level.setBlock(at.north(i).above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);

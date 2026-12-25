@@ -14,6 +14,7 @@ import com.hbm.particle.casing.Casing;
 import com.hbm.registration.Registrar;
 import com.hbm.registration.RegistryHandle;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.DebugLog;
 import acup.gunfeel.ModRegistrar;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -95,7 +96,7 @@ public final class ShockAmmo {
         // is NTM's own, made from these)
         ItemStack stack = null;
         for (int c = 0; c < gun.getConfigCount(); c++) {
-            for (Receiver rec : gun.getConfig(stack, c).getReceivers(stack)) {
+            for (Receiver rec : NtmApi.receivers(gun.getConfig(stack, c), stack)) {
                 Magazine<?> mag = rec.getMagazine(stack);
                 if (mag instanceof MagazineSingleTypeBase s && takes(s.acceptedBullets) && !s.acceptedBullets.contains(config)) {
                     s.acceptedBullets.add(config);

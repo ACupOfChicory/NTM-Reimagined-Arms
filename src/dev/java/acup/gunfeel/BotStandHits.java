@@ -397,7 +397,7 @@ final class BotStandHits {
     static Round carbine() {
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(hbm("gun_carbine")));
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-        var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
+        var receiver = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0];
         BulletConfig config = (BulletConfig) receiver.getMagazine(stack).getType(stack, null);
         return new Round(config, receiver.getBaseDamage(stack) * config.damageMult);
     }

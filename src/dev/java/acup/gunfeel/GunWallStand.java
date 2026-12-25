@@ -534,7 +534,7 @@ final class GunWallStand {
     private static ItemStack loaded(String id) {
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-        var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        var magazine = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
         if (magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m) {
             magazine.setType(stack, m.acceptedBullets.get(0));
             magazine.setAmount(stack, m.capacity);

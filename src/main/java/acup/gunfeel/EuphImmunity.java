@@ -123,7 +123,7 @@ public final class EuphImmunity extends EuphImmunityBase {
         if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return 0;
         int most = 0;
         for (int c = 0; c < gun.getConfigCount(); c++) {
-            com.hbm.items.weapon.sedna.Receiver[] recs = gun.getConfig(stack, c).getReceivers(stack);
+            com.hbm.items.weapon.sedna.Receiver[] recs = NtmApi.receivers(gun.getConfig(stack, c), stack);
             if (recs.length == 0) continue;
             com.hbm.items.weapon.sedna.Receiver rec = recs[0];
             com.hbm.items.weapon.sedna.mags.Magazine<?> mag = rec.getMagazine(stack);

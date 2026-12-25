@@ -46,7 +46,7 @@ public final class AmmoLock {
     // the magazine the menu and the choice are about: the first one of the gun
     public static Magazine<?> primary(ItemStack stack) {
         if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() == 0) return null;
-        Receiver[] receivers = gun.getConfig(stack, 0).getReceivers(stack);
+        Receiver[] receivers = NtmApi.receivers(gun.getConfig(stack, 0), stack);
         return receivers == null || receivers.length == 0 ? null : receivers[0].getMagazine(stack);
     }
 
@@ -118,7 +118,7 @@ public final class AmmoLock {
         @Override
         public List<?> magazines(Object stack, int config) {
             ItemStack s = (ItemStack) stack;
-            Receiver[] receivers = ((GunBaseNTItem) s.getItem()).getConfig(s, config).getReceivers(s);
+            Receiver[] receivers = NtmApi.receivers(((GunBaseNTItem) s.getItem()).getConfig(s, config), s);
             if (receivers == null) return List.of();
             List<Magazine<?>> out = new java.util.ArrayList<>(receivers.length);
             for (Receiver r : receivers) {
@@ -256,7 +256,7 @@ public final class AmmoLock {
             if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() == 0) return false;
             try {
                 GunConfig cfg = gun.getConfig(stack, 0);
-                Receiver rec = cfg.getReceivers(stack)[0];
+                Receiver rec = NtmApi.receivers(cfg, stack)[0];
                 out[acup.gunfeel.host.NtmGunHud.C_WEAR] = GunBaseNTItem.getWear(stack, 0);
                 out[acup.gunfeel.host.NtmGunHud.C_DURABILITY] = cfg.getDurability(stack);
                 out[acup.gunfeel.host.NtmGunHud.C_BASE_DAMAGE] = rec.getBaseDamage(stack);

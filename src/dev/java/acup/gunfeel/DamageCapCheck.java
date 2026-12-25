@@ -15,7 +15,6 @@ import acup.gunfeel.host.NtmGuns;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.entity.projectile.BulletBeamBaseEntity;
 import com.hbm.entity.projectile.ProjectileEntity;
-import com.hbm.extprop.PlayerState;
 import com.hbm.handler.KeybindType;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ModArmorItem;
@@ -401,7 +400,7 @@ public final class DamageCapCheck {
         for (int i = 0; i < gun.getConfigCount(); i++) {
             GunConfig config = gun.getConfig(stack, i);
             if (config == null) continue;
-            for (Receiver r : config.getReceivers(stack)) out = Math.max(out, r.getDelayAfterFire(stack));
+            for (Receiver r : NtmApi.receivers(config, stack)) out = Math.max(out, r.getDelayAfterFire(stack));
         }
         return out;
     }
@@ -415,7 +414,7 @@ public final class DamageCapCheck {
         STEPS.add(() -> fire(gun.get(), ammo, key, false));
         wait(40);
         STEPS.add(() -> {
-            float shieldLost = shieldStart - PlayerState.getData(target).shield;
+            float shieldLost = shieldStart - NtmApi.player(target).shield;
             boolean capped = DamageCap.on();
             String why = row(shieldLost);
             if (capped) {
@@ -542,7 +541,7 @@ public final class DamageCapCheck {
         target.setAbsorptionAmount(0);
         target.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5 + DIST, 180F, 0F);
         target.setDeltaMovement(Vec3.ZERO);
-        var props = PlayerState.getData(target);
+        var props = NtmApi.player(target);
         props.maxShield = Math.max(props.maxShield, shield);
         props.shield = shield;
         shieldStart = shield;
@@ -565,7 +564,7 @@ public final class DamageCapCheck {
         ItemStack stack = new ItemStack(item);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         for (int i = 0; i < gun.getConfigCount(); i++) {
-            for (var r : gun.getConfig(stack, i).getReceivers(stack)) {
+            for (var r : NtmApi.receivers(gun.getConfig(stack, i), stack)) {
                 com.hbm.items.weapon.sedna.mags.Magazine magazine = r.getMagazine(stack);
                 magazine.setType(stack, ammo);
                 magazine.setAmount(stack, magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m ? m.capacity : 30);

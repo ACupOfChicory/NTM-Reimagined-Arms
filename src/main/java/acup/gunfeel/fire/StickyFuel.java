@@ -12,6 +12,7 @@ import com.hbm.extprop.LivingHazards;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.compat.Feature;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -232,7 +233,7 @@ public final class StickyFuel {
     private static void keep(LivingEntity e, List<StickyLumps.Lump> lumps) {
         int b = StickyLumps.burning(lumps);
         boolean napalm = (b & 1) != 0, bale = (b & 2) != 0;
-        LivingHazards props = LivingHazards.getData(e);
+        LivingHazards props = NtmApi.hazards(e);
         if (napalm && props.fire < KEEP) props.fire = KEEP;
         if (bale && props.balefire < KEEP) props.balefire = KEEP;
         // like ones once: lumps of one stream mostly

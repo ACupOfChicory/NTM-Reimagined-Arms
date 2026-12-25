@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
@@ -135,7 +136,7 @@ public final class FightLook {
         ItemStack stack = e.getMainHandItem();
         if (stack.getItem() instanceof GunBaseNTItem gun) {
             try {
-                Magazine mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+                Magazine mag = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
                 if (mag != null) {
                     v.capacity = mag.getCapacity(stack);
                     v.loaded = mag.getAmount(stack, null);

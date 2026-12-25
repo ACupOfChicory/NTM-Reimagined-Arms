@@ -11,6 +11,7 @@ import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.GunStateDecider;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.SprintFire;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,7 +23,7 @@ public abstract class MixinSprintFireDecider {
     private static void gunfeel$sprint(ItemStack stack, GunBaseNTItem.LambdaContext ctx, GunBaseNTItem.GunState lastState, int recIndex,
             int gunIndex, BooleanSupplier refireCondition, CallbackInfo ci) {
         if (lastState != GunBaseNTItem.GunState.COOLDOWN || ctx == null || ctx.entity() == null) return;
-        Receiver rec = ctx.config().getReceivers(stack)[recIndex];
+        Receiver rec = NtmApi.receivers(ctx.config(), stack)[recIndex];
         if (!rec.getRefireOnHold(stack) || !refireCondition.getAsBoolean()) return;
         if (!SprintFire.allowRefire(stack, ctx)) ci.cancel();
     }

@@ -354,8 +354,8 @@ public final class BalanceCheck {
                 if (e.getEntity() == L.victim && L.victim != null) {
                     L.incoming += e.getAmount();
                     if (L.incomingNote.isEmpty()) L.incomingNote = e.getSource().getMsgId() + " " + f(e.getAmount())
-                            + (L.victim instanceof net.minecraft.world.entity.player.Player p ? ", щит " + f(com.hbm.extprop.PlayerState.getData(p).shield) + "/"
-                                    + f(com.hbm.extprop.PlayerState.getData(p).getEffectiveMaxShield(p)) : "");
+                            + (L.victim instanceof net.minecraft.world.entity.player.Player p ? ", щит " + f(NtmApi.player(p).shield) + "/"
+                                    + f(NtmApi.player(p).getEffectiveMaxShield(p)) : "");
                 }
             } finally {
                 L = was;
@@ -734,7 +734,7 @@ public final class BalanceCheck {
         v.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
         v.setHealth(v.getMaxHealth());
         v.clearFire();
-        com.hbm.extprop.LivingHazards.getData(v).fire = 0;
+        NtmApi.hazards(v).fire = 0;
         return v;
     }
 
@@ -874,7 +874,7 @@ public final class BalanceCheck {
                         STEPS.add(() -> {
                             String gun = HOT_GUNS[gi];
                             float took = hp[0] - Math.max(0F, v[0].getHealth());
-                            int fire = com.hbm.extprop.LivingHazards.getData(v[0]).fire;
+                            int fire = NtmApi.hazards(v[0]).fire;
                             String what = gun + " ×6 по " + who + (set.isEmpty() ? " без брони" : " в " + set);
                             line("#\thot\t" + mode[0] + "\t" + what + "\tснято " + f(took) + (v[0].isAlive() ? "" : " (умер)") + ", огонь NTM " + fire
                                     + ", горит " + v[0].getRemainingFireTicks() + ", входящих " + f(L.incoming) + " (" + L.incomingNote + "), ваниль " + v[0].getArmorValue());
@@ -1207,7 +1207,7 @@ public final class BalanceCheck {
         /** Sample fire before it is decremented again (26.2: flCase and impact observers). */
         static void sample(FlRun run, LivingEntity target) {
             try {
-                Object props = com.hbm.extprop.LivingHazards.getData(target);
+                Object props = NtmApi.hazards(target);
                 run.fire = Math.max(run.fire, field(props, "fire").getInt(props));
                 run.balefire = Math.max(run.balefire, field(props, "balefire").getInt(props));
                 run.radiation = Math.max(run.radiation, field(props, "radiation").getDouble(props));
@@ -1250,7 +1250,7 @@ public final class BalanceCheck {
                 } else {
                     var gun = (GunBaseNTItem) item(run.cell.gun());
                     run.stack = new ItemStack(gun);
-                    var magazine = gun.getConfig(run.stack, 0).getReceivers(run.stack)[0].getMagazine(run.stack);
+                    var magazine = NtmApi.receivers(gun.getConfig(run.stack, 0), run.stack)[0].getMagazine(run.stack);
                     if (run.cell.gun().equals("gun_chemthrower")) {
                         ((com.hbm.items.weapon.sedna.mags.Magazine) magazine).setType(run.stack,
                                 BuiltInRegistries.FLUID.getValue(Identifier.fromNamespaceAndPath("hbm", run.cell.fuel())));
@@ -1290,7 +1290,7 @@ public final class BalanceCheck {
                     return;
                 }
                 var gun = (GunBaseNTItem) run.stack.getItem();
-                var magazine = gun.getConfig(run.stack, 0).getReceivers(run.stack)[0].getMagazine(run.stack);
+                var magazine = NtmApi.receivers(gun.getConfig(run.stack, 0), run.stack)[0].getMagazine(run.stack);
                 boolean chem = run.cell.gun().equals("gun_chemthrower");
                 if (chem && magazine.getAmount(run.stack, run.supply) < 3) {
                     magazine.setAmount(run.stack, magazine.getCapacity(run.stack));
@@ -1332,7 +1332,7 @@ public final class BalanceCheck {
         if (!(item instanceof GunBaseNTItem gun)) return null;
         ItemStack stack = new ItemStack(item);
         for (int c = 0; c < gun.getConfigCount(); c++)
-            for (com.hbm.items.weapon.sedna.Receiver rec : gun.getConfig(stack, c).getReceivers(stack))
+            for (com.hbm.items.weapon.sedna.Receiver rec : NtmApi.receivers(gun.getConfig(stack, c), stack))
                 for (BulletConfig b : AmmoLock.accepted(rec.getMagazine(stack))) if (BalanceGuns.ammoName(b).equals(name)) return b;
         return null;
     }
@@ -2215,7 +2215,7 @@ public final class BalanceCheck {
                 BalanceAim.press(gun, L.shooter, inv, stack, true);
                 boolean aimed = GunBaseNTItem.getIsAiming(stack);
                 var config = gun.getConfig(stack, 0);
-                var r = config.getReceivers(stack)[0];
+                var r = NtmApi.receivers(config, stack)[0];
                 // NTM's spread as Lego.calcSpread works it out (no wear); not calcSpread itself, which is the system SPREAD's
                 float[] sp = BalanceAim.spread(r, stack, ammo);
                 float base = sp[0], hip = sp[1];
@@ -2482,7 +2482,7 @@ public final class BalanceCheck {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
                 // NTM's shield of a full set: the scheme counts none, as the model
-                if (L.victim instanceof net.minecraft.world.entity.player.Player p) com.hbm.extprop.PlayerState.getData(p).shield = 0F;
+                if (L.victim instanceof net.minecraft.world.entity.player.Player p) NtmApi.player(p).shield = 0F;
                 L.victim.setDeltaMovement(Vec3.ZERO);
                 L.victim.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + BOT_DIST, 180F, 0F);
                 fireAimed(L.shooter, gun, ammo);
@@ -3126,7 +3126,7 @@ public final class BalanceCheck {
         L.target.setForcedPose(null);
         for (EquipmentSlot slot : SLOTS) L.target.setItemSlot(slot, ItemStack.EMPTY);
         if (!set.isEmpty()) dress(L.target, set, true);
-        var props = com.hbm.extprop.PlayerState.getData(L.target);
+        var props = NtmApi.player(L.target);
         props.maxShield = 0F;
         props.shield = 0F;
         Vec3 t = spot3();
@@ -3186,7 +3186,7 @@ public final class BalanceCheck {
     /** a launcher's round's damage: its receiver's base damage times the round's multiplier (Lego.calcDamage, new gun) */
     private static float roundDamage(Blast3 b) {
         ItemStack stack = loaded(b.gun().get(), b.ammo().get());
-        var receiver = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+        var receiver = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0];
         float d = receiver.getBaseDamage(stack) * b.ammo().get().damageMult;
         SHOT_DAMAGE.put(b.boom().name(), d);
         return d;
@@ -3558,7 +3558,7 @@ public final class BalanceCheck {
                 L.target.removeAllEffects();
                 for (EquipmentSlot slot : SLOTS) L.target.setItemSlot(slot, ItemStack.EMPTY);
                 if (!set.isEmpty()) dress(L.target, set, true);
-                var props = com.hbm.extprop.PlayerState.getData(L.target);
+                var props = NtmApi.player(L.target);
                 props.maxShield = 0F;
                 props.shield = 0F;
                 L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + 2, 180F, 0F);
@@ -3647,7 +3647,7 @@ public final class BalanceCheck {
                         begin(L.target);
                         L.target.removeAllEffects();
                         dress(L.target, "security", true);
-                        var props = com.hbm.extprop.PlayerState.getData(L.target);
+                        var props = NtmApi.player(L.target);
                         props.maxShield = 0F;
                         props.shield = 0F;
                         L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
@@ -3735,7 +3735,7 @@ public final class BalanceCheck {
             keys("balance.shield.cap", "16", "balanceGuns", "false");
             eachLane(() -> {
                 L.target.removeAllEffects();
-                var props = com.hbm.extprop.PlayerState.getData(L.target);
+                var props = NtmApi.player(L.target);
                 props.maxShield = 0F;
                 props.shield = 0F;
             });
@@ -3748,7 +3748,7 @@ public final class BalanceCheck {
             begin(L.target);
             L.target.removeAllEffects();
             dress(L.target, p.set(), true);
-            var props = com.hbm.extprop.PlayerState.getData(L.target);
+            var props = NtmApi.player(L.target);
             props.maxShield = 0F;
             props.shield = 0F;
             if (kit) {
@@ -3853,7 +3853,7 @@ public final class BalanceCheck {
             kitKeys(true);
             for (EquipmentSlot slot : SLOTS) L.target.setItemSlot(slot, ItemStack.EMPTY);
             L.target.removeAllEffects();
-            var props = com.hbm.extprop.PlayerState.getData(L.target);
+            var props = NtmApi.player(L.target);
             props.maxShield = 0F;
             props.shield = 0F;
         });
@@ -3861,7 +3861,7 @@ public final class BalanceCheck {
     }
 
     private static void shield2(boolean on, String m) {
-        var props = com.hbm.extprop.PlayerState.getData(L.target);
+        var props = NtmApi.player(L.target);
         dress(L.target, "hev", true);
         ItemStack chest = L.target.getItemBySlot(EquipmentSlot.CHEST);
         com.hbm.handler.ArmorModHandler.applyMod(chest, hbm("australium_iii"));
@@ -3980,7 +3980,7 @@ public final class BalanceCheck {
             begin(L.target);
             L.target.removeAllEffects();
             dress(L.target, "hev", true);
-            var props = com.hbm.extprop.PlayerState.getData(L.target);
+            var props = NtmApi.player(L.target);
             props.maxShield = 0F;
             props.shield = 0F;
             if (kit) {
@@ -3999,7 +3999,7 @@ public final class BalanceCheck {
         // an insert takes the chestplate's socket 6, the shield mod's too: a kit has one of them, here the mod
         clicks(L.shooter, ModItems.GUN_STAR_F::get, XFactory22lr.p22_jhp, KeybindType.GUN_PRIMARY);
         STEPS.add(() -> {
-            String what = kind == 0 ? "hev" : "hev + Med-X + щит " + f(com.hbm.extprop.PlayerState.getData(L.target).getEffectiveMaxShield(L.target));
+            String what = kind == 0 ? "hev" : "hev + Med-X + щит " + f(NtmApi.player(L.target).getEffectiveMaxShield(L.target));
             String r = row(m, what, "star_f · p22_jhp");
             if (!kit) {
                 kitBase = L.deathClick;
@@ -4241,7 +4241,7 @@ public final class BalanceCheck {
             for (var e : L.target.getActiveEffects()) got.put(BuiltInRegistries.MOB_EFFECT.getKey(e.getEffect().value()).getPath(), e.getAmplifier() + 1);
             StringBuilder s = new StringBuilder();
             got.forEach((k, v) -> s.append(s.isEmpty() ? "" : ", ").append(k).append(' ').append(v));
-            int dashes = com.hbm.extprop.PlayerState.getData(L.target).dashCount;
+            int dashes = NtmApi.player(L.target).dashCount;
             String want = on ? a.balance() : a.ntm();
             int wantDashes = on ? a.dashes() : a.dashesNtm();
             check(s.toString().equals(want) && dashes == wantDashes && (bonus != null || a.ntm().isEmpty()),
@@ -4617,15 +4617,15 @@ public final class BalanceCheck {
 
     private static int delay(Item item) {
         ItemStack stack = new ItemStack(item);
-        return ((GunBaseNTItem) item).getConfig(stack, 0).getReceivers(stack)[0].getDelayAfterFire(stack);
+        return NtmApi.receivers(((GunBaseNTItem) item).getConfig(stack, 0), stack)[0].getDelayAfterFire(stack);
     }
 
     /** the gun lines' receivers: changed with the setting on, NTM's with it off */
     private static void receivers(String mode, boolean on) {
         ItemStack h = new ItemStack(ModItems.GUN_AUTOSHOTGUN_HERETIC.get()), a = new ItemStack(ModItems.GUN_AM180.get()), g = new ItemStack(ModItems.GUN_LASER_PISTOL_MORNING_GLORY.get());
-        var hr = ((GunBaseNTItem) h.getItem()).getConfig(h, 0).getReceivers(h)[0];
-        var ar = ((GunBaseNTItem) a.getItem()).getConfig(a, 0).getReceivers(a)[0];
-        var gr = ((GunBaseNTItem) g.getItem()).getConfig(g, 0).getReceivers(g)[0];
+        var hr = NtmApi.receivers(((GunBaseNTItem) h.getItem()).getConfig(h, 0), h)[0];
+        var ar = NtmApi.receivers(((GunBaseNTItem) a.getItem()).getConfig(a, 0), a)[0];
+        var gr = NtmApi.receivers(((GunBaseNTItem) g.getItem()).getConfig(g, 0), g)[0];
         int hm = ((com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) hr.getMagazine(h)).capacity;
         int am = ((com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) ar.getMagazine(a)).capacity;
         String seen = "Heretic пауза " + hr.getDelayAfterFire(h) + ", авто " + hr.getRefireOnHold(h) + ", магазин " + hm + "; AM180 пауза "
@@ -4655,7 +4655,7 @@ public final class BalanceCheck {
         StringBuilder out = new StringBuilder();
         for (int c = 0; c < gun.getConfigCount(); c++) {
             if (c > 0) out.append(' ');
-            out.append(gun.getConfig(stack, c).getReceivers(stack)[0].getMagazine(stack).getCapacity(stack));
+            out.append(NtmApi.receivers(gun.getConfig(stack, c), stack)[0].getMagazine(stack).getCapacity(stack));
         }
         return out.toString();
     }
@@ -4818,7 +4818,7 @@ public final class BalanceCheck {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
                 // the model counts no shield: NTM's shield of a full set takes its share before the armour
-                if (L.noShield && L.victim instanceof net.minecraft.world.entity.player.Player p) com.hbm.extprop.PlayerState.getData(p).shield = 0F;
+                if (L.noShield && L.victim instanceof net.minecraft.world.entity.player.Player p) NtmApi.player(p).shield = 0F;
                 fire(from, gun.get(), ammo, key);
                 L.clicks++;
             });
@@ -4880,7 +4880,7 @@ public final class BalanceCheck {
         ItemStack stack = new ItemStack(item);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         for (int i = 0; i < gun.getConfigCount(); i++) {
-            for (var r : gun.getConfig(stack, i).getReceivers(stack)) {
+            for (var r : NtmApi.receivers(gun.getConfig(stack, i), stack)) {
                 com.hbm.items.weapon.sedna.mags.Magazine magazine = r.getMagazine(stack);
                 magazine.setType(stack, ammo);
                 magazine.setAmount(stack, magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m ? m.capacity : 30);

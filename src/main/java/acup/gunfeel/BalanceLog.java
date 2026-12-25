@@ -53,7 +53,7 @@ public final class BalanceLog extends BalanceLogBase {
             var stack = player.getMainHandItem().getItem() == gunItem ? player.getMainHandItem() : player.getOffhandItem();
             if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return -1;
             try {
-                return gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, player.getInventory());
+                return NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack).getAmount(stack, player.getInventory());
             } catch (RuntimeException e) {
                 return -1;
             }

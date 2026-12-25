@@ -474,7 +474,7 @@ public final class SchemeCheck {
                 if (t > 200) throw new IllegalStateException(what + ": no hit");
                 LivingEntity on = blow ? mob : target;
                 if (t % 5 == 0) shot(shooter, gun, fuel, on.getBoundingBox().getCenter());
-                var props = LivingHazards.getData(on);
+                var props = NtmApi.hazards(on);
                 if (props.fire > 0 || props.balefire > 0) {
                     level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(O).inflate(64)).forEach(Entity::discard);
                     if (blow) {
@@ -566,7 +566,7 @@ public final class SchemeCheck {
             if (t >= 10 && hit < 0) {
                 if (t > 200) throw new IllegalStateException("no hit");
                 if (t % 5 == 0) shot(shooter, "flamer", "napalm", target.getBoundingBox().getCenter());
-                if (LivingHazards.getData(target).fire > 0) {
+                if (NtmApi.hazards(target).fire > 0) {
                     level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(O).inflate(64)).forEach(Entity::discard);
                     hit = t;
                 }
@@ -806,7 +806,7 @@ public final class SchemeCheck {
         from.setYBodyRot(yaw);
         ItemStack stack = new ItemStack(Game.item("gun_" + gun));
         GunBaseNTItem item = (GunBaseNTItem) stack.getItem();
-        for (var r : item.getConfig(stack, 0).getReceivers(stack)) {
+        for (var r : NtmApi.receivers(item.getConfig(stack, 0), stack)) {
             Magazine magazine = r.getMagazine(stack);
             BulletConfig round = ammo;
             if (round == null) for (BulletConfig b : ((MagazineSingleTypeBase) magazine).acceptedBullets)

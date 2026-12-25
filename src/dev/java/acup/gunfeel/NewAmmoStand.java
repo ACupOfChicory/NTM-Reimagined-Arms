@@ -201,7 +201,7 @@ final class NewAmmoStand {
                 c.setChanged();
                 ItemStack gun = gun(p, "gun_amat", NuclearBmg.config(), 0);
                 GunBaseNTItem g = (GunBaseNTItem) gun.getItem();
-                var mag = g.getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
+                var mag = NtmApi.receivers(g.getConfig(gun, 0), gun)[0].getMagazine(gun);
                 boolean can = mag.canReload(gun, p.getInventory());
                 mag.reloadAction(gun, p.getInventory());
                 int left = com.hbm.items.tool.AmmoBagItem.contents(p.getOffhandItem()).getItem(0).getCount();
@@ -237,7 +237,7 @@ final class NewAmmoStand {
             c.setItem(0, nuke.ammoStack().copyWithCount(64));
             c.setChanged();
             ItemStack gun = drawn(gun(p, "gun_amat", nuke, 0));
-            var mag = ((GunBaseNTItem) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
+            var mag = NtmApi.receivers(((GunBaseNTItem) gun.getItem()).getConfig(gun, 0), gun)[0].getMagazine(gun);
             mag.reloadAction(gun, p.getInventory());
             int rounds = mag.getAmount(gun, p.getInventory());
             BulletConfig other = null;
@@ -251,7 +251,7 @@ final class NewAmmoStand {
             p.getInventory().clearContent();
             dropped(p, nukeItem, true);
             gun = drawn(gun(p, "gun_amat", nuke, 7));
-            mag = ((GunBaseNTItem) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
+            mag = NtmApi.receivers(((GunBaseNTItem) gun.getItem()).getConfig(gun, 0), gun)[0].getMagazine(gun);
             for (int i = 0; i < 36; i++)
                 if (p.getInventory().getItem(i).isEmpty()) p.getInventory().setItem(i, new ItemStack(net.minecraft.world.item.Items.STONE, 64));
             p.getInventory().setItem(9, other.ammoStack().copyWithCount(16));
@@ -315,7 +315,7 @@ final class NewAmmoStand {
         if (item instanceof GunBaseNTItem g) {
             ItemStack s = new ItemStack(g);
             for (int k = 0; k < g.getConfigCount(); k++)
-                for (Receiver r : g.getConfig(s, k).getReceivers(s)) has |= AmmoLock.accepted(r.getMagazine(s)).contains(c);
+                for (Receiver r : NtmApi.receivers(g.getConfig(s, k), s)) has |= AmmoLock.accepted(r.getMagazine(s)).contains(c);
         } else {
             check(false, gun + ": нет такой пушки");
             return;
@@ -593,7 +593,7 @@ final class NewAmmoStand {
             ItemStack stack = p.getMainHandItem();
             GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
             var ctx = new GunBaseNTItem.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
-            Receiver r = ctx.config().getReceivers(stack)[0];
+            Receiver r = NtmApi.receivers(ctx.config(), stack)[0];
             float part = Lego.getStandardWearSpread(stack, ctx.config(), 0) * r.getDurabilitySpread(stack);
             StringBuilder out = new StringBuilder().append(part);
             for (boolean aim : new boolean[] {true, false})
@@ -626,7 +626,7 @@ final class NewAmmoStand {
                 ItemStack stack = p.getMainHandItem();
                 GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
                 var ctx = new GunBaseNTItem.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
-                Receiver r = ctx.config().getReceivers(stack)[0];
+                Receiver r = NtmApi.receivers(ctx.config(), stack)[0];
                 @SuppressWarnings({"unchecked", "rawtypes"})
                 com.hbm.items.weapon.sedna.mags.Magazine<BulletConfig> m = (com.hbm.items.weapon.sedna.mags.Magazine) r.getMagazine(stack);
                 boolean nuke = r.getCanFire(stack).apply(stack, ctx);
@@ -641,7 +641,7 @@ final class NewAmmoStand {
                 ItemStack stack = p.getMainHandItem();
                 GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
                 var ctx = new GunBaseNTItem.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
-                var mag = ctx.config().getReceivers(stack)[0].getMagazine(stack);
+                var mag = NtmApi.receivers(ctx.config(), stack)[0].getMagazine(stack);
                 GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
                 int had = mag.getAmount(stack, p.getInventory());
                 List<BulletBaseMK4Entity> before = bullets((ServerLevel) p.level(), p);
@@ -747,7 +747,7 @@ final class NewAmmoStand {
     private static ItemStack gun(ServerPlayer p, String id, BulletConfig c, int n) {
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", id)));
         GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
-        var mag = g.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        var mag = NtmApi.receivers(g.getConfig(stack, 0), stack)[0].getMagazine(stack);
         @SuppressWarnings({"unchecked", "rawtypes"})
         com.hbm.items.weapon.sedna.mags.Magazine<BulletConfig> m = (com.hbm.items.weapon.sedna.mags.Magazine) mag;
         m.setType(stack, c);

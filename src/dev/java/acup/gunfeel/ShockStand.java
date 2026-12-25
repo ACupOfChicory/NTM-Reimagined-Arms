@@ -287,7 +287,7 @@ final class ShockStand {
         check(c != null, "конфиг патрона есть");
         for (var gun : List.of(ModItems.GUN_MARESLEG.get(), ModItems.GUN_SPAS12.get(), ModItems.GUN_AUTOSHOTGUN.get(), ModItems.GUN_AUTOSHOTGUN_SHREDDER.get())) {
             ItemStack s = new ItemStack(gun);
-            var list = AmmoLock.accepted(gun.getConfig(s, 0).getReceivers(s)[0].getMagazine(s));
+            var list = AmmoLock.accepted(NtmApi.receivers(gun.getConfig(s, 0), s)[0].getMagazine(s));
             boolean takes = list.contains(c);
             boolean want = list.contains(XFactory12ga.g12);
             log("{}: патронов {}, шоковый {}", BuiltInRegistries.ITEM.getKey(gun), list.size(), takes);
@@ -591,7 +591,7 @@ final class ShockStand {
         ItemStack stack = holder.getMainHandItem();
         if (!(stack.getItem() instanceof GunBaseNTItem gun)) return -1F;
         var config = gun.getConfig(stack, 0);
-        Receiver r = config.getReceivers(stack)[0];
+        Receiver r = NtmApi.receivers(config, stack)[0];
         var inv = who instanceof ServerPlayer sp ? sp.getInventory() : null;
         var ctx = new GunBaseNTItem.LambdaContext(config, who, inv, 0);
         return Lego.calcSpread(ctx, stack, r, XFactory12ga.g12_slug, false, 0, true);

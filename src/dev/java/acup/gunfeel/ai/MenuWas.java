@@ -7,6 +7,7 @@ import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.AmmoLock;
 import acup.gunfeel.AmmoStats;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +47,7 @@ final class MenuWas {
         if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() == 0) return out;
         try {
             var cfg = gun.getConfig(stack, 0);
-            var rec = cfg.getReceivers(stack)[0];
+            var rec = NtmApi.receivers(cfg, stack)[0];
             float wear = AmmoStats.wear(GunBaseNTItem.getWear(stack, 0), cfg.getDurability(stack));
             float base = rec.getBaseDamage(stack), split = rec.getSplitProjectiles(stack);
             for (int i = 0; i < out.length; i++) {

@@ -12,6 +12,7 @@ import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineBelt;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.AmmoLock;
 import acup.gunfeel.AmmoStats;
 import acup.gunfeel.BalanceFinal;
@@ -635,7 +636,7 @@ final class AiCheckKit {
         // loadFree: NtmGuns.fill
         com.hbm.items.weapon.sedna.mags.Magazine m;
         try {
-            m = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+            m = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0].getMagazine(stack);
         } catch (RuntimeException e) {
             m = null;
         }

@@ -116,7 +116,7 @@ final class HoleBenchmark {
                     for(int x=-6;x<=6;x++) for(int y=100;y<=106;y++) level.setBlock(at(x,y,12),Blocks.STONE.defaultBlockState(),3);
                 }
                 ItemStack stack=new ItemStack(com.hbm.items.ModItems.GUN_AUTOSHOTGUN_HERETIC.get());
-                var gun=(GunBaseNTItem)stack.getItem(); var receiver=gun.getConfig(stack,0).getReceivers(stack)[0];
+                var gun=(GunBaseNTItem)stack.getItem(); var receiver=NtmApi.receivers(gun.getConfig(stack,0), stack)[0];
                 var magazine=receiver.getMagazine(stack);
                 magazine.setType(stack,phase.mode()==0?XFactory10ga.g10:XFactory10ga.g10_explosive); magazine.setAmount(stack,250);
                 GunBaseNTItem.setIsDrawn(stack,true); GunBaseNTItem.setIsEquipped(stack,true);
@@ -150,7 +150,7 @@ final class HoleBenchmark {
             if(player.getMainHandItem()!=gunStack) player.setItemInHand(InteractionHand.MAIN_HAND,gunStack);
             player.setYRot(0); player.setXRot(0);
             var stack=player.getMainHandItem(); var gun=(GunBaseNTItem)stack.getItem(); var config=gun.getConfig(stack,0);
-            config.getReceivers(stack)[0].getOnFire(stack).accept(stack,new GunBaseNTItem.LambdaContext(config,player,player.getInventory(),0));
+            NtmApi.receivers(config, stack)[0].getOnFire(stack).accept(stack,new GunBaseNTItem.LambdaContext(config,player,player.getInventory(),0));
             fired++; lastShot=System.nanoTime();
             if(HoleBenchMetrics.CHECK_MOTION && fired==SHELLS && PLAN.get(at).repeat()>=0)
                 player.teleportTo(player.level(),OX+.5,OY,OZ+8.5,Set.of(),0,0,false);

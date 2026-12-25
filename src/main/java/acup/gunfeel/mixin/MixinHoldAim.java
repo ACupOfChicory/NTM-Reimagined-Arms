@@ -1,6 +1,7 @@
 package acup.gunfeel.mixin;
 
 import com.hbm.handler.KeybindType;
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.ReaimTimes;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
@@ -70,7 +71,7 @@ public abstract class MixinHoldAim {
         GunAnimation last = GunBaseNTItem.getLastAnim(stack, 0);
         if (state == GunBaseNTItem.GunState.DRAWING) return last == GunAnimation.RELOAD_END;
         if (state != GunBaseNTItem.GunState.RELOADING || last != GunAnimation.RELOAD) return false;
-        Receiver rec = ((GunBaseNTItem) (Object) this).getConfig(stack, 0).getReceivers(stack)[0];
+        Receiver rec = NtmApi.receivers(((GunBaseNTItem) (Object) this).getConfig(stack, 0), stack)[0];
         return rec.getMagazine(stack) instanceof MagazineFullReload && rec.getReloadEndDuration(stack) == 0;
     }
 

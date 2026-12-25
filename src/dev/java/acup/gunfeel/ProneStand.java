@@ -116,7 +116,7 @@ final class ProneStand {
     private static void gun(ServerPlayer p) {
         ItemStack stack = new ItemStack(ModItems.GUN_UZI.get());
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-        var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        var magazine = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
         magazine.setType(stack, XFactory9mm.p9_fmj);
         magazine.setAmount(stack, 30);
         GunBaseNTItem.setIsDrawn(stack, true);

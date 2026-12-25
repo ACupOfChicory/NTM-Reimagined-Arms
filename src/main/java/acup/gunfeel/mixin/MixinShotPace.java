@@ -14,6 +14,7 @@ import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.BalanceGunsBase;
 import acup.gunfeel.PacedAnimation;
 import acup.gunfeel.ShotPace;
@@ -24,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = GunConfig.class, remap = false, priority = 1100)
 public abstract class MixinShotPace {
     private float gunfeel$pace(ItemStack stack) {
-        Receiver[] receivers = stack == null ? null : ((GunConfig) (Object) this).getReceivers(stack);
+        Receiver[] receivers = stack == null ? null : NtmApi.receivers(((GunConfig) (Object) this), stack);
         return receivers == null || receivers.length == 0 ? 1F : BalanceGunsBase.pace(receivers[0]);
     }
 

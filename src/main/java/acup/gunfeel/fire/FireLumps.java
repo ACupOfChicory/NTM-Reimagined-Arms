@@ -9,6 +9,7 @@ import com.hbm.entity.effect.FireLingeringEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.extprop.LivingHazards;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.ParticleStandHooks;
 import acup.gunfeel.compat.Feature;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -144,7 +145,7 @@ public final class FireLumps {
             }
             public void burn(AABB box, int fire, int balefire, String pair, int shooter) {
                 for (LivingEntity e : mobs(box, -1)) {
-                    LivingHazards props = LivingHazards.getData(e);
+                    LivingHazards props = NtmApi.hazards(e);
                     props.fire = Math.max(props.fire, fire);
                     props.balefire = Math.max(props.balefire, balefire);
                     FlamerHits.stand(e, pair, shooter, Math.max(fire, balefire));

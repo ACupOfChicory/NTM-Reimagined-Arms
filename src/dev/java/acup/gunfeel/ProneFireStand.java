@@ -141,7 +141,7 @@ final class ProneFireStand {
     private static ItemStack loaded(net.minecraft.world.item.Item item) {
         ItemStack stack = new ItemStack(item);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-        com.hbm.items.weapon.sedna.mags.Magazine magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        com.hbm.items.weapon.sedna.mags.Magazine magazine = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
         if (item == ModItems.GUN_UZI.get()) {
             magazine.setType(stack, XFactory9mm.p9_fmj);
             magazine.setAmount(stack, 30);
@@ -222,7 +222,7 @@ final class ProneFireStand {
     private static int ammo(LivingEntity e) {
         ItemStack stack = e.getMainHandItem();
         if (!(stack.getItem() instanceof GunBaseNTItem gun)) return -1;
-        return gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, new SimpleContainer(1));
+        return NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack).getAmount(stack, new SimpleContainer(1));
     }
 
     private static String serverState() {

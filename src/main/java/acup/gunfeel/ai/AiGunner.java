@@ -9,6 +9,7 @@ import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.NtmGrenades;
 import acup.gunfeel.host.NtmGuns;
@@ -244,7 +245,7 @@ public final class AiGunner extends AiGunnerBase {
         }
 
         private static Receiver receiver(ItemStack stack) {
-            return ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+            return NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0];
         }
 
         // AiGunner.magazine as it was: null with no gun, and where NTM threw on the way
@@ -252,7 +253,7 @@ public final class AiGunner extends AiGunnerBase {
         private static Magazine magazine(ItemStack stack) {
             if (!(stack.getItem() instanceof GunBaseNTItem gun)) return null;
             try {
-                return gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+                return NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
             } catch (RuntimeException e) {
                 return null;
             }

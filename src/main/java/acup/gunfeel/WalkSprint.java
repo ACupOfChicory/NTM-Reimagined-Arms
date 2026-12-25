@@ -210,9 +210,9 @@ public final class WalkSprint {
     public static Matrix4f moved(Item item) { return FRAME.moved(item); }
 
     private static boolean firing(LocalPlayer player) {
-        var props = com.hbm.extprop.PlayerState.getData(player);
-        return props.getKeyPressed(com.hbm.handler.KeybindType.GUN_PRIMARY)
-                || props.getKeyPressed(com.hbm.handler.KeybindType.GUN_SECONDARY);
+        var props = NtmApi.player(player);
+        return NtmApi.held(props, com.hbm.handler.KeybindType.GUN_PRIMARY)
+                || NtmApi.held(props, com.hbm.handler.KeybindType.GUN_SECONDARY);
     }
 
     // a pose's turn around the gun's middle (PIVOT): roll, then yaw, then pitch, outermost first

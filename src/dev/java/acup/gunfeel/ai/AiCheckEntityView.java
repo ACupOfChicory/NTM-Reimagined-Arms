@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
 
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.LevelEntities;
 import acup.gunfeel.Prone;
@@ -1728,7 +1729,7 @@ final class AiCheckEntityView {
     @SuppressWarnings("rawtypes")
     private static boolean oldBase(com.hbm.items.weapon.sedna.GunBaseNTItem gun, net.minecraft.world.item.ItemStack stack) {
         try {
-            com.hbm.items.weapon.sedna.Receiver rec = gun.getConfig(stack, 0).getReceivers(stack)[0];
+            com.hbm.items.weapon.sedna.Receiver rec = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0];
             com.hbm.items.weapon.sedna.mags.Magazine mag = rec.getMagazine(stack);
             if (mag == null || !rec.getRefireOnHold(stack) || rec.getDelayAfterFire(stack) > 4) return false;
             if (!(mag.getType(stack, null) instanceof com.hbm.items.weapon.sedna.BulletConfig b) || b.velocity < 5F

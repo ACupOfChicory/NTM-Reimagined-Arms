@@ -89,7 +89,7 @@ public final class BalanceGuns extends BalanceGunsBase {
             ItemStack stack = (ItemStack) rawStack;
             for (int c = 0; c < gun.getConfigCount(); c++) {
                 GunConfig config = gun.getConfig(stack, c);
-                for (Receiver rec : config.getReceivers(stack)) {
+                for (Receiver rec : NtmApi.receivers(config, stack)) {
                     for (BulletConfig b : AmmoLock.accepted(rec.getMagazine(stack))) {
                         if (!visit.begin(b, out, click)) continue;
                         float damage = visit.damage(b, rec.getBaseDamage(stack), this);
@@ -126,7 +126,7 @@ public final class BalanceGuns extends BalanceGunsBase {
         }
         @Override public int configCount(Object gun) { return ((GunBaseNTItem) gun).getConfigCount(); }
         @Override public Object[] receivers(Object gun, Object stack, int index) {
-            return ((GunBaseNTItem) gun).getConfig((ItemStack) stack, index).getReceivers((ItemStack) stack);
+            return NtmApi.receivers(((GunBaseNTItem) gun).getConfig((ItemStack) stack, index), (ItemStack) stack);
         }
         @Override public Object magazine(Object receiver) { return ((ReceiverAccess) receiver).gunfeel$magazine(); }
         @Override public boolean singleMagazine(Object magazine) { return magazine instanceof MagazineSingleTypeBase; }

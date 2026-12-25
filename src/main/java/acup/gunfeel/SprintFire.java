@@ -130,7 +130,7 @@ public final class SprintFire {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof GunBaseNTItem) || !on(stack.getItem())) return false;
         if (GunBaseNTItem.getIsAiming(stack)) return true;
-        PlayerState props = PlayerState.getData(player);
-        return props.getKeyPressed(KeybindType.GUN_PRIMARY) || props.getKeyPressed(KeybindType.GUN_SECONDARY);
+        PlayerState props = NtmApi.player(player);
+        return NtmApi.held(props, KeybindType.GUN_PRIMARY) || NtmApi.held(props, KeybindType.GUN_SECONDARY);
     }
 }

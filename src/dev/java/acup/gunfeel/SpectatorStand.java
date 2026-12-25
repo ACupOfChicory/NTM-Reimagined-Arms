@@ -206,7 +206,7 @@ final class SpectatorStand {
                         ItemStack stack = new ItemStack(c.how == How.MELEE ? ModItems.GUN_PA_MELEE.get() : ModItems.GUN_UZI.get());
                         if (c.how != How.MELEE) {
                             GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-                            var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+                            var magazine = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
                             magazine.setType(stack, XFactory9mm.p9_ap);
                             magazine.setAmount(stack, c.how == How.RELOAD ? 10 : 30);
                         }
@@ -265,7 +265,7 @@ final class SpectatorStand {
                         server.submit(() -> {
                             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                             ItemStack stack = p.getMainHandItem();
-                            ammoBefore = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
+                            ammoBefore = NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
                             p.setGameMode(GameType.SPECTATOR);
                             bullets = 0;
                         }).join();
@@ -442,7 +442,7 @@ final class SpectatorStand {
 
     private static com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase magazine(ItemStack stack) {
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-        return (com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        return (com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
     }
 
     private static void before(net.minecraft.client.server.IntegratedServer server) {
@@ -450,7 +450,7 @@ final class SpectatorStand {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             ItemStack stack = p.getMainHandItem();
             GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-            ammoBefore = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
+            ammoBefore = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
             healthBefore = zombie.getHealth();
         }).join();
     }
@@ -471,7 +471,7 @@ final class SpectatorStand {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             ItemStack stack = p.getMainHandItem();
             GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-            ammo[0] = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
+            ammo[0] = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
             health[0] = zombie.getHealth();
             ServerLevel level = server.overworld();
             for (int x = -2; x <= 2; x++) for (int y = 0; y <= 4; y++)
