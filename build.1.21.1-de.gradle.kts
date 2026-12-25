@@ -1,3 +1,4 @@
+import java.time.Duration
 import java.nio.file.FileSystems
 import java.nio.file.Paths
 import java.util.zip.ZipFile
@@ -339,6 +340,24 @@ val resourceCheck = tasks.register<JavaExec>("resourceCheck") {
 }
 tasks.check { dependsOn(resourceCheck) }
 
+// ---- src/dev on this node: the client's stands (runCheckClient), never in the jar ----
+// Most of the shared src/dev is written for 26.2 alone, so a list says what is built here (the opposite of the pending
+// lists): dev-files.txt, one path under src/dev/java/acup/gunfeel/ a line, # comments. The //? comments and renames
+// work in them as in src/main (Stonecutter turns every source set). A file of the node's own goes under
+// versions/1.21.1-de/src/dev/java, at the shared one's path when it replaces it, and needs no line.
+val dev: SourceSet = sourceSets.create("dev") {
+    val ownDev: File = projectDir.resolve("src/dev")
+    val listed: Set<String> = projectDir.resolve("dev-files.txt").readLines()
+        .map { it.substringBefore('\t').trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+        .map { "acup/gunfeel/$it" }
+        .toSet()
+    java.exclude { !it.isDirectory && !it.file.startsWith(ownDev) && it.relativePath.pathString !in listed }
+    resources.exclude { !it.isDirectory && !it.file.startsWith(ownDev) }
+}
+dev.compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+dev.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
+
 // the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
 // once (:core:test)
 sourceSets.test {
@@ -409,6 +428,7 @@ neoForge {
     mods {
         register(property("mod.id") as String) {
             sourceSet(sourceSets.main.get())
+            sourceSet(dev)
         }
     }
     runs {
@@ -420,6 +440,23 @@ neoForge {
             providers.gradleProperty("quickPlay").orNull?.let { programArgument("--quickPlayMultiplayer"); programArgument(it) }
             // -PquickWorld=<save>: straight into that world of run-1.21.1-de/saves (one process: lighter than a server and a client)
             providers.gradleProperty("quickWorld").orNull?.let { programArgument("--quickPlaySingleplayer"); programArgument(it) }
+        }
+        // the stands' client (ClientSmoke of versions/1.21.1-de/src/dev), its game folder apart from 26.2's: both may run at once
+        register("checkClient") {
+            client()
+            gameDirectory = root.resolve("run-client-check-1.21.1-de")
+            systemProperty("ntmgunfeel.checkClient", layout.buildDirectory.file("clientcheck/result.txt").get().asFile.absolutePath)
+            // the mod's own defaults, as 26.2's stands have them: nothing of a player's settings
+            jvmArgument("-Xmx3G")
+            programArgument("--width"); programArgument(providers.gradleProperty("standWidth").getOrElse("1280"))
+            programArgument("--height"); programArgument(providers.gradleProperty("standHeight").getOrElse("720"))
+            // the names 26.2's runs have them under (build.gradle.kts, configureEach): one command for both versions
+            for (key in listOf("trace", "traceScenario", "seed", "scenario", "scenarioGuns", "scenarioArmor"))
+                providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            if (providers.gradleProperty("traceHex").isPresent) systemProperty("ntmgunfeel.traceHex", "true")
+            // -Pframes=<folder>: FrameStand's pictures; -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<name>
+            for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
+                providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
         }
         register("server") {
             server()
@@ -437,4 +474,22 @@ neoForge {
 // it inside, jarJar); ModDevGradle makes this configuration with neoForge { } above
 dependencies {
     "additionalRuntimeClasspath"("org.tukaani:xz:1.10")
+}
+
+// The stands' client: a clean game folder but for its world, which ClientSmoke makes itself when there is none
+tasks.matching { it.name == "runCheckClient" }.configureEach {
+    val dir = root.resolve("run-client-check-1.21.1-de")
+    val result = layout.buildDirectory.file("clientcheck/result.txt").get().asFile
+    val fps = providers.gradleProperty("standMaxFps").getOrElse("60")
+    timeout.set(Duration.ofHours(if (providers.gradleProperty("scenario").isPresent) 2 else 1))
+    doFirst {
+        dir.resolve("config").mkdirs()
+        dir.resolve("config/fml.toml").writeText("earlyWindowControl = false\n")
+        dir.resolve("options.txt").writeText("pauseOnLostFocus:false\nenableVsync:false\nguiScale:2\nrenderDistance:${if (providers.gradleProperty("frames").isPresent) 10 else 8}\n" +
+            "simulationDistance:5\nmaxFps:$fps\ntutorialStep:none\nonboardAccessibility:false\nskipMultiplayerWarning:true\n")
+        result.delete()
+    }
+    doLast {
+        check(result.exists() && result.readLines().lastOrNull() == "PASS клиентская проверка") { "Клиентская проверка не прошла: ${result.path}" }
+    }
 }
