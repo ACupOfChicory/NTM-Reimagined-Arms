@@ -173,9 +173,16 @@ final class TraceScenario {
         options.keyJump.setDown(jump);
     }
 
+    // NTM's own clocks, for the end
+    private static java.util.function.LongSupplier ntmNow, ntmMillis;
+
     // the timer's first fixed frame has run: the trace's, the mod's and NTM's clocks from it on
     private static void clocks() {
         origin = FixedStep.now();
+        if (ntmNow == null) {
+            ntmNow = com.hbm.util.GameTime.CLIENT_NOW;
+            ntmMillis = com.hbm.util.GameTime.CLIENT_MILLIS;
+        }
         Trace.client(() -> (FixedStep.now() - origin) / 50L, () -> (FixedStep.now() - origin) % 50L / 50.0);
         // NTM's animations run on the same frames: its clock (com.hbm.util.GameTime) from the fixed one, going on from
         // where it was; its tick clock on the ticks' frames
@@ -477,7 +484,11 @@ final class TraceScenario {
         if (HOLD) keys(false, false, false, false);
         FixedStep.stop();
         GunClock.use(null);
-        com.hbm.client.ClientGameTime.install();
+        // put back by hand: NTM's own install() is for once a game, Crankshaft throws at a second
+        if (ntmNow != null) {
+            com.hbm.util.GameTime.CLIENT_NOW = ntmNow;
+            com.hbm.util.GameTime.CLIENT_MILLIS = ntmMillis;
+        }
         ClientSmoke.check(!guns.isEmpty(), "сценарий " + NAME + ": пушек сыграно " + guns.size());
         ClientSmoke.finish();
     }
