@@ -140,16 +140,12 @@ final class CasingFrameStand {
     private static int lay(int n, int mixed) {
         Minecraft mc = Minecraft.getInstance();
         mc.particleEngine.clearParticles();
-        var kinds = new ArrayList<>(com.hbm.particle.casing.Casing.casingMap.values());
-        kinds.sort(java.util.Comparator.comparing(com.hbm.particle.casing.Casing::getName));
+        var kinds = StandNtm.casingKinds();
         for (int i = 0; i < n + mixed; i++) {
             var config = i < n ? kinds.get(0) : kinds.get(((i - n) * 7) % kinds.size());
             int row = i / 13, col = i % 13;
             double x = -1.0 + col * 0.25 + (row % 2) * 0.12, z = 1.0 + row * 0.3;
-            var c = new com.hbm.particle.CasingParticle(mc.level, x, Y + 0.05, z, 0, 0, 0, 0F, 0F, config, false, 0, 0, 0);
-            c.rotationYaw = c.prevRotationYaw = i * 37F;
-            c.rotationPitch = c.prevRotationPitch = i * 23F;
-            mc.particleEngine.add(c);
+            mc.particleEngine.add(StandNtm.casing(mc.level, x, Y + 0.05, z, 0, i * 37F, i * 23F, config, false, i));
         }
         return n + mixed;
     }

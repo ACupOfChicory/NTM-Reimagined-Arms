@@ -19,7 +19,6 @@ import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
-import com.hbm.render.anim.HbmAnimations;
 import com.hbm.util.GameTime;
 
 import acup.gunfeel.gl54.Gl54Ammo;
@@ -229,7 +228,7 @@ final class Gl54Stand {
         run(() -> acup.gunfeel.gl54.ItemRenderGl54.aimY = AIM_Y);
         sleep(20);
         run(() -> {
-            line("aiming progress", GunBaseNTItem.aimingProgress, "stack aims", GunBaseNTItem.getIsAiming(mc.player.getMainHandItem()));
+            line("aiming progress", NtmClient.aim(), "stack aims", GunBaseNTItem.getIsAiming(mc.player.getMainHandItem()));
             probe("aim");
             Config.arms = true;
             shot("aimed-full.png");
@@ -262,11 +261,10 @@ final class Gl54Stand {
             fireReal(mc);
             blast = null;
         });
-        TODO.add(() -> HbmAnimations.getRelevantAnim(0) != null);
+        TODO.add(NtmClient::playing);
         run(() -> {
-            var a = HbmAnimations.getRelevantAnim(0);
-            line("animation", "started", "key", a.key, "ms", GameTime.now() - a.startMillis);
-            a.startMillis = GameTime.now() - 110;
+            line("animation", "started", "key", StandNtm.playedItem(), "ms", GameTime.now() - NtmClient.startMillis());
+            StandNtm.playedFor(110);
         });
         TODO.add(() -> {
             // the frame after the one that set the time: the bolt is back

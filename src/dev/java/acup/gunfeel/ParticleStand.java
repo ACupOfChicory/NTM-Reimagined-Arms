@@ -866,7 +866,7 @@ public final class ParticleStand {
             field(level);
             server.getPlayerList().getPlayers().getFirst().setGameMode(GameType.SPECTATOR);
             chlorine = BuiltInRegistries.FLUID.getValue(Identifier.fromNamespaceAndPath("hbm", "chlorine"));
-            casing = XFactory556mm.r556_fmj.casing.getName();
+            casing = XFactory556mm.r556_fmj.casing.name();
         }).join();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Pre.class, e -> {
             if (e.getLevel() instanceof ServerLevel level && level == level.getServer().overworld()) {
@@ -2053,7 +2053,7 @@ public final class ParticleStand {
                             tnt.discard();
                         }
                         // NTM's C4 charge (charge_c4) as its detonator sets it off
-                        case C4_CHARGE -> ModBlocks.CHARGE_C4.get().explode(level, BlockPos.containing(x, Y, z), null);
+                        case C4_CHARGE -> ModBlocks.CHARGE_C4.get().trigger(level, BlockPos.containing(x, Y, z), null);
                         case ARTY -> {
                             ArtilleryShellEntity shell = new ArtilleryShellEntity(ModEntities.ARTILLERY_SHELL.get(), level);
                             shell.setPos(x, Y + 0.5, z);

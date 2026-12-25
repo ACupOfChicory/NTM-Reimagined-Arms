@@ -15,6 +15,13 @@ import acup.gunfeel.ParticleStandHooks;
 @Pseudo
 @Mixin(targets = "dev.engine_room.flywheel.impl.visualization.VisualizationManagerImpl", remap = false)
 public abstract class MixinParticleStandFlywheel {
+    // CrankShaft has two of the name, the one calling the other: this is the inner, through which every call goes. By the
+    // name alone a pass begun inside a pass would be timed twice
+    @Unique
+    private static final String gunfeel$OIT = "renderOit(Ldev/engine_room/flywheel/api/backend/RenderContext;"
+            + "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Ldev/engine_room/flywheel/backend/engine/BerTranslucentCapture;"
+            + "Ldev/engine_room/flywheel/backend/engine/FabulousCaptures;Ldev/engine_room/flywheel/backend/engine/SodiumTerrainOitReplay;)Z";
+
     @Unique
     private long gunfeel$standFrameAt, gunfeel$standRenderAt;
 
@@ -43,14 +50,14 @@ public abstract class MixinParticleStandFlywheel {
         acup.gunfeel.Wiring.checks().particles().flywheelRender(System.nanoTime() - gunfeel$standRenderAt);
     }
 
-    @Inject(method = "renderOit", at = @At("HEAD"), require = 0)
+    @Inject(method = gunfeel$OIT, at = @At("HEAD"), require = 0)
     private void gunfeel$standOit(CallbackInfoReturnable<Boolean> cir) {
         if (!ParticleStandHooks.ON) return;
         gunfeel$standRenderAt = System.nanoTime();
         acup.gunfeel.Wiring.checks().particles().gpuBegin(ParticleStandHooks.Probe.GPU_FLYWHEEL);
     }
 
-    @Inject(method = "renderOit", at = @At("RETURN"), require = 0)
+    @Inject(method = gunfeel$OIT, at = @At("RETURN"), require = 0)
     private void gunfeel$standOitDone(CallbackInfoReturnable<Boolean> cir) {
         if (!ParticleStandHooks.ON) return;
         acup.gunfeel.Wiring.checks().particles().gpuEnd(ParticleStandHooks.Probe.GPU_FLYWHEEL);
