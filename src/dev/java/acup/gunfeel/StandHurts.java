@@ -7,7 +7,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
-/** What the stands ask of NTM's armour, shield and Tesla arc, where the two versions name it differently */
+/** What the stands ask of NTM's armour, shield, damage sources and Tesla arc, where the two versions name it differently */
 final class StandHurts {
     private StandHurts() {
     }
@@ -55,6 +55,25 @@ final class StandHurts {
         //?} else {
         /*beam.thrower = shooter;
         *///?}
+    }
+
+    /** the source of a blast of NTM's EXPLOSIVE class that nobody set off, before what it pierces */
+    static DamageSource explosive(ServerLevel level) {
+        //? if >=26 {
+        return level.damageSources().source(com.hbm.lib.ModDamageTypes.EXPLOSIVE);
+        //?} else {
+        /*return level.damageSources().source(com.hbm.lib.ModDamageTypes.forClass(com.hbm.util.DamageClass.EXPLOSIVE));
+        *///?}
+    }
+
+    /** the source of a shaped charge's own hit after its blast */
+    static DamageSource explosive(com.hbm.entity.projectile.BulletBaseMK4Entity bullet) {
+        //? if >=26 {
+        var kind = com.hbm.lib.ModDamageTypes.EXPLOSIVE;
+        //?} else {
+        /*var kind = com.hbm.util.DamageClass.EXPLOSIVE;
+        *///?}
+        return com.hbm.items.weapon.sedna.BulletConfig.getDamage(bullet, bullet.getThrower(), kind);
     }
 
     static double radiation(LivingEntity of) {

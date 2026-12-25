@@ -102,7 +102,7 @@ public final class ExplosiveCheck {
             lines.add("FAIL\twaterBallistics or waterFuze is off");
         }
         lines.add("#\tsurface\t" + fmt(surface) + "\tfuze skip " + WaterSettings.fuzeSkipAngle() + "\tblast radius " + WaterSettings.blastRadius());
-        WaterBlast.watch = e -> BLASTS.add(new double[] {e.posX, e.posY, e.posZ, e.size});
+        WaterBlast.watch = e -> BLASTS.add(new double[] {NtmBlast.x(e), NtmBlast.y(e), NtmBlast.z(e), NtmBlast.size(e)});
         Map<String, BulletConfig> all = projectiles();
         for (var e : all.entrySet()) {
             String ammo = e.getKey();

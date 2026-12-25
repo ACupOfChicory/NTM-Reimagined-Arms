@@ -8,9 +8,6 @@ import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.*;
 import com.hbm.explosion.vanillant.ComposableExplosion;
 import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
-import com.hbm.lib.ModDamageTypes;
-import com.hbm.util.DamageClass;
-import com.hbm.util.EntityDamageUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.*;
 import net.minecraft.world.entity.Entity;
@@ -63,10 +60,26 @@ final class ExplosiveSmoke {
         final LivingEntity target;
         boolean reached;
         float amount, multiplier=1;
-        Sample(LivingEntity target,boolean tiny){super(tiny?.5:1,10);this.target=target;setKnockback(0);}
-        @Override public void attackEntity(Entity entity,ComposableExplosion source,float raw) {
+        Sample(LivingEntity target,boolean tiny) {
+            super(tiny?.5:1,10);this.target=target;
+            //? if >=26 {
+            knockback(0);
+            //?} else {
+            /*setKnockback(0);
+            *///?}
+        }
+        private void take(Entity entity,float raw) {
             if(entity==target){reached=true;amount=raw;multiplier=BlastParts.multiplier(entity);}
         }
+        //? if >=26 {
+        @Override public void attack(Entity entity,ComposableExplosion source,float raw){take(entity,raw);}
+        void run(ComposableExplosion explosion){sweep(explosion);}
+        //?} else {
+        /*@Override public void attackEntity(Entity entity,ComposableExplosion source,float raw){take(entity,raw);}
+        void run(ComposableExplosion explosion) {
+            process(explosion,explosion.world,explosion.posX,explosion.posY,explosion.posZ,explosion.size);
+        }
+        *///?}
     }
     private static float expected(ServerLevel level,LivingEntity target,BulletConfig config,HitResult hit,Runnable ready) throws Exception {
         reset(target,ready);
@@ -83,7 +96,7 @@ final class ExplosiveSmoke {
         }
         var explosion=new ComposableExplosion(level,centre.x,centre.y,centre.z,radius,null);
         var sample=new Sample(target,tiny);
-        sample.process(explosion,level,centre.x,centre.y,centre.z,radius);
+        sample.run(explosion);
         reset(target,ready);float before=target.getHealth();
         var bullet=new Probe(level,config);bullet.setPos(hit.getLocation().subtract(0,0,.1));
         var guard=suppression();boolean previous=guard.get();guard.set(true);
@@ -93,24 +106,24 @@ final class ExplosiveSmoke {
                     float area=sample.amount*BLAST_SHARE,m=sample.multiplier;
                     float raw=area+(direct?10*CONTACT_SHARE:0);
                     float multiplier=direct && raw>area && raw>0?(area*m+raw-area)/raw:m;
-                    var source=level.damageSources().source(ModDamageTypes.forClass(DamageClass.EXPLOSIVE),explosion.exploder);
+                    var source=StandHurts.explosive(level);
                     float dt=demo?0:config.armorThresholdNegation,dr=demo?0:config.armorPiercingPercent;
                     var blast=new ExplosiveDamage.Blast(ExplosiveDamage.current(),10,explosion);
                     BalanceFinal.blastAt(explosion,blast,target,direct,true,()->
                             BalanceArmor.withBlastPower(ExplosiveAmmo.heavy(config),ExplosiveAmmo.rocket(config)&&direct,true,raw,()->
                                     HeadDamage.attack(target,raw,multiplier,d->
-                                            EntityDamageUtil.attackEntityFromNT(target,source,d,true,false,0,dt,dr))));
+                                            NtmHurt.attack(target,source,d,false,0,dt,dr))));
                 } else if(direct) {
                     // ExplosiveDamage.finish: the visible point was outside the blast's entity box.
                     float raw=10*CONTACT_SHARE;
-                    EntityDamageUtil.attackEntityFromNT(target,BulletConfig.getDamage(bullet,bullet.getThrower(),config.dmgClass),
-                            raw,true,true,0,config.armorThresholdNegation,config.armorPiercingPercent);
+                    NtmHurt.attack(target,BulletConfig.getDamage(bullet,bullet.getThrower(),config.dmgClass),
+                            raw,true,0,config.armorThresholdNegation,config.armorPiercingPercent);
                 }
                 // XFactory* HEAT: the blast first, then a separate penetrating contact hurt.
                 if(heat && direct) {
                     boolean rocket=ExplosiveAmmo.rocket(config);
-                    EntityDamageUtil.attackEntityFromNT(target,BulletConfig.getDamage(bullet,bullet.getThrower(),DamageClass.EXPLOSIVE),
-                            30,true,true,.5,rocket?5:3,rocket?.2F:.15F);
+                    NtmHurt.attack(target,StandHurts.explosive(bullet),
+                            30,true,.5,rocket?5:3,rocket?.2F:.15F);
                 }
             },bullet,hit,false);
             return before-target.getHealth();
@@ -127,8 +140,7 @@ final class ExplosiveSmoke {
             for(boolean parts:new boolean[]{false,true}) {
                 reset(target,ready);float before=target.getHealth();BlastParts.stand=parts;
                 var plain=new ComposableExplosion(level,body.x,body.y,body.z,3,null);
-                plain.setEntityProcessor(new WeaponExplosionEntityProcessor(.5,10));
-                plain.setPlayerProcessor(new com.hbm.explosion.vanillant.standard.PlayerProcessorStandard());plain.explode();
+                NtmBlast.hurt(plain,new WeaponExplosionEntityProcessor(.5,10)).explode();
                 float loss=before-target.getHealth();
                 check.accept(parts?loss>=8.5F && loss<=11.5F:Math.abs(loss-10)<.15F,
                         "обычный взрыв мира не ослаблен (эталон zombie, части "+parts+"): "+loss);
