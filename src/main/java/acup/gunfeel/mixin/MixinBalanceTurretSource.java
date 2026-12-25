@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.util.DamageClass;
 
 import acup.gunfeel.BalanceFinal;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,7 +17,13 @@ import net.minecraft.world.entity.LivingEntity;
 @Mixin(value = BulletConfig.class, remap = false)
 public abstract class MixinBalanceTurretSource {
     @Inject(method = "getDamage", at = @At("RETURN"))
-    private static void gunfeel$source(Entity projectile, LivingEntity shooter, DamageClass kind, CallbackInfoReturnable<DamageSource> cir) {
+    private static void gunfeel$source(Entity projectile, LivingEntity shooter,
+            //? if >=26 {
+            net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> kind,
+            //?} else {
+            /*com.hbm.util.DamageClass kind,
+            *///?}
+            CallbackInfoReturnable<DamageSource> cir) {
         if (shooter == null) BalanceFinal.hitSource(projectile, cir.getReturnValue());
     }
 }

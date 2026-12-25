@@ -571,6 +571,16 @@ public class BalanceFinalBase {
         if (source != null && share < 1F) BEAM_LEFT.put(source, Math.max(0F, share));
     }
 
+    /**
+     * How fast a hit of NTM's knockback {@code multiplier} throws a body on the ground up: {@code lift} is half its own
+     * speed up and the hit's 0.4 x multiplier, {@code limited} what the game makes of it (0.4 at the most). The balance
+     * keeps the limit its numbers were made with, 0.2 x multiplier past 0.2. NaN: a hit without NTM's knockback.
+     */
+    public static double knockLift(double lift, double limited, double multiplier) {
+        if (Double.isNaN(multiplier) || !on()) return limited;
+        return lift > 0.2 ? 0.2 * multiplier : lift;
+    }
+
     /** NTM hurts by {@code to}, made of {@code from}: what is known of a turret's hit goes with it, the same hit still */
     static void turretCarry(Object from, Object to) {
         if (from == null || to == null || from == to) return;

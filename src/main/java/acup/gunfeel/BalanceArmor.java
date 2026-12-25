@@ -1,7 +1,6 @@
 package acup.gunfeel;
 
 import com.hbm.lib.ModDamageTypes;
-import com.hbm.handler.resistance.DamageResistanceHandler;
 
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -86,7 +85,7 @@ public final class BalanceArmor extends BalanceArmorBase {
         }
 
         static String ntmCategory(DamageSource source) {
-            return DamageResistanceHandler.typeToCategory(source);
+            return NtmApi.damageCategory(source);
         }
     }
 

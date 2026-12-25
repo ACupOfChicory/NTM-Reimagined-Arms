@@ -148,14 +148,25 @@ public final class EuphImmunity extends EuphImmunityBase {
         private Reads() {
         }
 
-        /** NTM's piercing of the current hit, DT or DR */
-        static float pierce(LivingEntity e, int which) {
+        /** NTM's piercing of the hit, DT or DR */
+        //? if >=26 {
+        static float pierce(DamageSource source, int which) {
+            var made = source instanceof com.hbm.lib.ModifiedDamageSource m ? m : null;
+            return switch (which) {
+                case acup.gunfeel.host.HurtNow.PIERCE_DT -> made == null ? 0F : made.pierceDT;
+                case acup.gunfeel.host.HurtNow.PIERCE_DR -> made == null ? 0F : made.pierceDR;
+                default -> throw new IllegalArgumentException("no pierce " + which);
+            };
+        }
+        //?} else {
+        /*static float pierce(LivingEntity e, int which) {
             return switch (which) {
                 case acup.gunfeel.host.HurtNow.PIERCE_DT -> ((com.hbm.interfaces.NtmDamageContext) e).hbm$pierceDT();
                 case acup.gunfeel.host.HurtNow.PIERCE_DR -> ((com.hbm.interfaces.NtmDamageContext) e).hbm$pierceDR();
                 default -> throw new IllegalArgumentException("no pierce " + which);
             };
         }
+        *///?}
 
         /** NTM's own check of the full set of a suit (ArmorSuits.DNS, DIGAMMA, EUPHEMIUM), the pieces' charge with it */
         static boolean fullSet(LivingEntity e, int suit) {

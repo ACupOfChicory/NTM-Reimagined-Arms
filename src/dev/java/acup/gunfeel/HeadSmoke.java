@@ -120,7 +120,7 @@ final class HeadSmoke {
             var beam=new com.hbm.entity.projectile.BulletBeamBaseEntity(level,config,1);beam.damage=10;
             // Дракон ранится только от игрока или взрыва (EnderDragon.hurt), как в игре: стрелок — игрок.
             if(target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) {
-                var shooter=net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);bullet.setThrower(shooter);beam.setOwner(shooter);
+                var shooter=net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);bullet.setThrower(shooter);StandHurts.shooter(beam,shooter);
             }
             // Множитель NTM-пули и луча идёт после брони (DT/DR NTM, ванильная) и правил вида (дракон: d/4+min(d,1) по
             // телу): попадание в голову (конечность) снимает урон тела ×1,75 (×0,5). Перед каждым выстрелом цель — как

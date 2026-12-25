@@ -355,7 +355,7 @@ public final class BalanceCheck {
                     L.incoming += e.getAmount();
                     if (L.incomingNote.isEmpty()) L.incomingNote = e.getSource().getMsgId() + " " + f(e.getAmount())
                             + (L.victim instanceof net.minecraft.world.entity.player.Player p ? ", щит " + f(NtmApi.player(p).shield) + "/"
-                                    + f(NtmApi.player(p).getEffectiveMaxShield(p)) : "");
+                                    + f(StandHurts.maxShield(NtmApi.player(p), p)) : "");
                 }
             } finally {
                 L = was;
@@ -3294,9 +3294,7 @@ public final class BalanceCheck {
     private static void plainBlast(float r, float damage) {
         Vec3 t = spot3();
         var v = new com.hbm.explosion.vanillant.ComposableExplosion(level, t.x + r, t.y + 0.15, t.z, 5F, L.shooter);
-        v.setEntityProcessor(new com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor(1, damage));
-        v.setPlayerProcessor(new com.hbm.explosion.vanillant.standard.PlayerProcessorStandard());
-        v.explode();
+        NtmBlast.hurt(v, new com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor(1, damage)).explode();
     }
 
     private static float took() {
@@ -3337,8 +3335,7 @@ public final class BalanceCheck {
                 "потолок 60 % на EXPLOSIVE: граната HE в 1 бл, без брони (сырой ~23,8): снято " + f(took()) + " (ждали 12)"));
         // the head's cap: a blast's hurt through HeadDamage with the head's multiplier, as MixinExplosiveProcessor does it
         for (float m : new float[] {1.75F, 1F}) rule3("", () -> HeadDamage.attack(L.target, 30F, m,
-                d -> com.hbm.util.EntityDamageUtil.attackEntityFromNT(L.target, level.damageSources().source(com.hbm.lib.ModDamageTypes.EXPLOSIVE, L.shooter), d, true,
-                        false, 0, 0, 0)),
+                d -> NtmHurt.attack(L.target, level.damageSources().source(com.hbm.lib.ModDamageTypes.EXPLOSIVE, L.shooter), d, false, 0, 0, 0)),
                 3, () -> {
                     float want = m > 1F ? 16F : 12F;
                     check(Math.abs(took() - want) < 0.05F, "потолок на EXPLOSIVE" + (m > 1F ? " в голову 80 %" : " в тело 60 %") + ": удар взрыва 30 × " + f(m)
@@ -3360,9 +3357,9 @@ public final class BalanceCheck {
         rule3("hev", () -> plainBlast(1F, 70F), 3, () -> check(took() > 12.5F && L.seen.in > 60F && L.seen.out < 60F,
                 "сырой урон > 60 мимо потолка: взрыв 70 в 1 бл, HEV: сырой " + f(L.seen.in) + ", после брони " + f(L.seen.out) + ", снято "
                         + f(took()) + " (ждали больше 12)"));
-        // nuclear: NTM's ExplosionNukeGeneric.dealDamage (NUCLEAR_BLAST, no shooter), and a nuclear hit from the mannequin
-        rule3("", () -> com.hbm.explosion.ExplosionNukeGeneric.dealDamage(level, spot3().x + 1, spot3().y, spot3().z, 6), 3,
-                () -> check(took() > 12.5F, "ядерный взрыв (ExplosionNukeGeneric.dealDamage, 1 бл): снято " + f(took()) + " (ждали больше 12)"));
+        // nuclear: NTM's shockwave (NUCLEAR_BLAST, no shooter), and a nuclear hit from the mannequin
+        rule3("", () -> StandHurts.shockwave(level, spot3().x + 1, spot3().y, spot3().z, 6), 3,
+                () -> check(took() > 12.5F, "ядерный взрыв (волна NTM, 1 бл): снято " + f(took()) + " (ждали больше 12)"));
         rule3("", () -> L.target.hurtServer(level, level.damageSources().source(com.hbm.lib.ModDamageTypes.NUCLEAR_BLAST, L.shooter), 30F), 3,
                 () -> check(took() > 12.5F, "ядерный удар 30 от стрелка мимо потолка: снято " + f(took()) + " (ждали больше 12)"));
         // standing, lying, behind a wall: HE at 2 blocks on HEV (no cap in the way)
@@ -3764,7 +3761,7 @@ public final class BalanceCheck {
                 if (BalanceKit.healLeft(L.target) <= 0F || !L.target.hasEffect(net.minecraft.world.effect.MobEffects.RESISTANCE))
                     throw new IllegalStateException("the kit did not take: heal " + BalanceKit.healLeft(L.target));
                 L.target.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                props.shield = props.getEffectiveMaxShield(L.target);
+                props.shield = StandHurts.maxShield(props, L.target);
                 L.healing = true;
             }
             L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
@@ -3866,9 +3863,9 @@ public final class BalanceCheck {
         ItemStack chest = L.target.getItemBySlot(EquipmentSlot.CHEST);
         com.hbm.handler.ArmorModHandler.applyMod(chest, hbm("australium_iii"));
         props.maxShield = 0F;
-        float mod = props.getEffectiveMaxShield(L.target);
+        float mod = StandHurts.maxShield(props, L.target);
         props.maxShield = 100F;
-        float all = props.getEffectiveMaxShield(L.target);
+        float all = StandHurts.maxShield(props, L.target);
         check(on ? near(mod, 10F) && near(all, 16F) : near(mod, 25F) && near(all, 125F),
                 "2: " + m + ": щит: мод " + f(mod) + ", мод и 20 фляг " + f(all) + (on ? " (ждали 10 и потолок 16)" : " (NTM: 25 и 125)"));
         // the shield comes back: 150 and 200 ticks after a hit, the mod alone
@@ -3891,7 +3888,7 @@ public final class BalanceCheck {
         ItemStack flask = hbm("flask_infusion_shield");
         L.target.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, flask);
         flask.getItem().finishUsingItem(flask, level, L.target);
-        float max = props.getEffectiveMaxShield(L.target), top = props.shield;
+        float max = StandHurts.maxShield(props, L.target), top = props.shield;
         ItemStack again = hbm("flask_infusion_shield");
         L.target.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, again);
         var use = again.getItem().use(level, L.target, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -3992,14 +3989,14 @@ public final class BalanceCheck {
                 L.target.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, medx);
                 medx.getItem().use(level, L.target, net.minecraft.world.InteractionHand.MAIN_HAND);
                 L.target.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                props.shield = props.getEffectiveMaxShield(L.target);
+                props.shield = StandHurts.maxShield(props, L.target);
             }
             L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
         });
         // an insert takes the chestplate's socket 6, the shield mod's too: a kit has one of them, here the mod
         clicks(L.shooter, ModItems.GUN_STAR_F::get, XFactory22lr.p22_jhp, KeybindType.GUN_PRIMARY);
         STEPS.add(() -> {
-            String what = kind == 0 ? "hev" : "hev + Med-X + щит " + f(NtmApi.player(L.target).getEffectiveMaxShield(L.target));
+            String what = kind == 0 ? "hev" : "hev + Med-X + щит " + f(StandHurts.maxShield(NtmApi.player(L.target), L.target));
             String r = row(m, what, "star_f · p22_jhp");
             if (!kit) {
                 kitBase = L.deathClick;

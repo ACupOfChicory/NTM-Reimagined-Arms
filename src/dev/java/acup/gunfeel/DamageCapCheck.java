@@ -237,7 +237,8 @@ public final class DamageCapCheck {
         BulletsThrown emptyThrown = new BulletsThrown((LivingEntity) null);
         BulletsThrown changedThrown = new BulletsThrown(shooter, gunner);
         BulletsThrown clearedThrown = new BulletsThrown(shooter, null);
-        BulletsThrown fallbackThrown = new BulletsThrown(null, mob);
+        BulletsThrown fallbackThrown = new BulletsThrown((LivingEntity) null);
+        ((Projectile) fallbackThrown).setOwner(mob);
         Arrow arrow = new Arrow(EntityTypes.ARROW, level);
         arrow.setOwner(mob);
         Arrow otherArrow = new Arrow(EntityTypes.ARROW, level);
@@ -319,8 +320,12 @@ public final class DamageCapCheck {
             this.replies = replies;
         }
 
-        // NTM's getThrower asks it, and cannot be replaced itself
+        // NTM's getThrower is the owner on 26.2, and final
+        //? if >=26 {
         @Override public Entity getOwner() {
+        //?} else {
+        /*@Override public LivingEntity getThrower() {
+        *///?}
             return replies[Math.min(at++, replies.length - 1)];
         }
     }
@@ -341,7 +346,7 @@ public final class DamageCapCheck {
             return reply;
         }
 
-        // The shooter is asked of a beam by getThrower alone: this available owner must never be consulted.
+        // Beams have no MC owner; this available owner must never be consulted.
         public Entity getOwner() {
             ownerReads++;
             return shooter;

@@ -30,11 +30,23 @@ final class HurtNowPort implements HurtNow {
         return BalanceGuns.extra(BalanceArmor.floorShot((DamageSource) hurt, blast));
     }
 
+    //? if >=26 {
     @Override
+    public float ntmPierce(Body b, int which) {
+        throw new UnsupportedOperationException("NTM keeps a hit's piercing by its source");
+    }
+
+    @Override
+    public float ntmPierce(Body b, Object hurt, int which) {
+        return EuphImmunity.Reads.pierce((DamageSource) hurt, which);
+    }
+    //?} else {
+    /*@Override
     public float ntmPierce(Body b, int which) {
         if (which != PIERCE_DT && which != PIERCE_DR) throw new IllegalArgumentException("no pierce " + which);
         return EuphImmunity.Reads.pierce((LivingEntity) ((EntityBody) b).entity(), which);
     }
+    *///?}
     @Override public float headMultiplier() { return BalanceFinal.Reads.headMultiplier(); }
     @Override public float floorOf(Object direct, int tier) {
         return BalanceGuns.floorOf((net.minecraft.world.entity.Entity) direct, tier);

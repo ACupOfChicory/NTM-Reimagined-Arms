@@ -14,8 +14,13 @@ import acup.gunfeel.fire.FlamerHits;
 // (FlamerScheme), NTM's own timer set as before
 @Mixin(value = FireLingeringEntity.class, remap = false)
 public abstract class MixinFlamerPuddle {
-    @WrapOperation(method = "tick", at = @At(value = "INVOKE",
+    //? if >=26 {
+    @WrapOperation(method = "scorch", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/extprop/LivingHazards;getOrCreate(Lnet/minecraft/world/entity/LivingEntity;)Lcom/hbm/extprop/LivingHazards;"))
+    //?} else {
+    /*@WrapOperation(method = "tick", at = @At(value = "INVOKE",
             target = "Lcom/hbm/extprop/LivingHazards;getData(Lnet/minecraft/world/entity/LivingEntity;)Lcom/hbm/extprop/LivingHazards;"))
+    *///?}
     private LivingHazards gunfeel$lights(LivingEntity living, Operation<LivingHazards> data) {
         FlamerHits.puddleOn((FireLingeringEntity) (Object) this, living);
         return data.call(living);
