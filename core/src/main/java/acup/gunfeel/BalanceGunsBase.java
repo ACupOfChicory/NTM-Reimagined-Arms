@@ -291,6 +291,14 @@ public class BalanceGunsBase {
         }
     }
 
+    /** ShotPace of a receiver whose pause the balance has made shorter */
+    public static float pace(Object receiver) { return pace(receiver, GunPort.READS); }
+
+    static synchronized float pace(Object receiver, GunBalance reads) {
+        Before before = BEFORE.get(receiver);
+        return before == null ? 1F : ShotPace.of(before.delay(), reads.delay(receiver));
+    }
+
     private static void restore(GunBalance reads) {
         for (Map.Entry<Object, Before> e : BEFORE.entrySet()) {
             Object a = e.getKey();

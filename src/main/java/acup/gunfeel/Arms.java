@@ -296,7 +296,7 @@ public final class Arms {
             Vector3f wrist = ArmScreenMath.wrist(inCamera, axis);
             Vector3f elbow = ArmScreenMath.elbow(inCamera, axis, crop);
             TestLog.c(-1, "arm", "right", right, "anim", playing == null ? "none" : ArmTimeline.ANIM.type(),
-                    "t", playing == null ? -1L : com.hbm.util.GameTime.now() - playing.startMillis, "crop", crop, "slim", slim,
+                    "t", playing == null ? -1L : (long) ArmTimeline.animMillis(), "crop", crop, "slim", slim,
                     "branch", branchName(), "contact", new Vector3f(ArmPoses.pathContact[hand]),
                     "grip", inCamera.transformPosition(grip), "wrist", wrist, "elbow", elbow, "m", inCamera);
             ArmPoses.trace(hand);
