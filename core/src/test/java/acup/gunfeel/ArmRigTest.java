@@ -135,9 +135,9 @@ class ArmRigTest {
         assertEquals("Lever", lever.part);
         lever.contact = 5;
         String written = doc.write();
-        assertTrue(written.contains(" 70:Lever!5@0.625,1.12,-7.25/0.7,0.7,0 "), written);
+        assertTrue(written.contains(" 70:Lever!5@0.625,1.12,-7.25/0.7,0.7,0>0.129,0.415,-0.308 "), written);
         assertEquals(source.replaceFirst(" 70:Lever@", " 70:Lever!5@"), written);
-        assertTrue(written.contains(" release:Magazine@") && written.contains(" release+300:Gun@0,-4.06,-4/0,-1,0>0.65,0,0 "), written);
+        assertTrue(written.contains(" release:Magazine@") && written.contains(" release+300:Gun@0,-4.06,-4/0,-1,0>0.779,0.415,-0.308 "), written);
         assertFalse(written.contains("2710") || written.contains("^"), written);
         // the game reads the rest as before
         var before = ArmRig.pathKeys(source, times).get("RELOAD");
