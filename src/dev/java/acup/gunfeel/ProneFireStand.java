@@ -277,6 +277,20 @@ final class ProneFireStand {
         step = 900;
     }
 
+    // the player back at the place, still, with this gun, and lying once on the ground again (800, 801), then step `next`
+    private static void back(net.minecraft.world.item.Item item, int next) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.submit(() -> {
+            ServerPlayer p = player(server);
+            p.teleportTo(p.level(), EX, O.getY(), EZ, Set.of(), 0F, 0F, false);
+            p.setDeltaMovement(0, 0, 0);
+            p.setHealth(p.getMaxHealth());
+            p.setItemInHand(InteractionHand.MAIN_HAND, loaded(item));
+        }).join();
+        after = next;
+        wait(20, 800);
+    }
+
     private static void wait(int ticks, int next) {
         until = now() + ticks;
         step = next;
@@ -455,11 +469,7 @@ final class ProneFireStand {
                 }
                 // ---- the drill and the charge thrower (tools: their own key false in the mod) work crawling, the
                 // flamer does not
-                case 230 -> {
-                    var item = tools()[tool];
-                    server.submit(() -> player(server).setItemInHand(InteractionHand.MAIN_HAND, loaded(item))).join();
-                    wait(10, 231);
-                }
+                case 230 -> back(tools()[tool], 231);
                 case 231 -> {
                     mc.options.keyUp.setDown(true);
                     wait(8, 232);
@@ -474,11 +484,9 @@ final class ProneFireStand {
                 }
                 // ---- the second trigger, each gun lying still, then crawling
                 case 240 -> {
-                    var item = seconds()[tool / 2];
-                    server.submit(() -> player(server).setItemInHand(InteractionHand.MAIN_HAND, loaded(item))).join();
                     key = 1;
                     second = true;
-                    wait(10, 241);
+                    back(seconds()[tool / 2], 241);
                 }
                 case 241 -> {
                     mc.options.keyUp.setDown(tool % 2 == 1);
@@ -496,7 +504,7 @@ final class ProneFireStand {
                     wait(15, more ? 240 : 24);
                 }
                 case 24 -> { // up, and the mannequin: a bot's shots through NTM's handleKeybind
-                    KeyMapping.click(CrawlKey.CRAWL_KEY.getKey());
+                    if (ProneClient.localLying()) KeyMapping.click(CrawlKey.CRAWL_KEY.getKey());
                     server.submit(() -> {
                         ServerLevel level = server.overworld();
                         dummy = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
@@ -563,6 +571,18 @@ final class ProneFireStand {
                     restore();
                     ClientSmoke.finish();
                     step = 999;
+                }
+                // ---- back to the place and down (see back)
+                case 800 -> {
+                    if (!ProneClient.localLying()) KeyMapping.click(CrawlKey.CRAWL_KEY.getKey());
+                    wait(15, 801);
+                }
+                case 801 -> {
+                    if (!ProneClient.localLying() || !onServer(Prone::serverLying)) {
+                        fail("не лёг: " + mc.player.getPose() + ", " + mc.player.position());
+                        return;
+                    }
+                    step = after;
                 }
                 // ---- a player's click (see click)
                 case 900 -> {
