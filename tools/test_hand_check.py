@@ -110,7 +110,8 @@ class HandCheckTest(unittest.TestCase):
     def test_a_hand_with_the_part_it_holds_is_clean(self):
         bad, r, path = self.check(trace(with_box, with_box, mag=carried))
         self.assertEqual(set(), bad, r)
-        run = subprocess.run([sys.executable, '-I', h.__file__, path, '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t'])
+        run = subprocess.run([sys.executable, '-I', h.__file__, path, '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t',
+                              '--no-rest'])
         self.assertEqual(0, run.returncode)
 
     def test_a_hand_over_the_sights(self):
@@ -165,6 +166,46 @@ class HandCheckTest(unittest.TestCase):
         # under it: clear
         under = lambda t: (2 - 4 * t / 990, -0.3, 0)  # noqa: E731
         self.assertEqual(set(), self.check(trace(under, part='Mag>-'))[0])
+
+    def test_an_arm_through_the_gun_in_real_time(self):
+        """Every row of the scenario game has a clock reading of its own: a frame is known by the order of its rows."""
+        def live(text, without=None):
+            out, n = [], 0
+            for row in text.splitlines():
+                c = row.split('\t')
+                if len(c) > 5 and c[5] == 'segment':
+                    c.append('time=real')
+                elif len(c) > 5:
+                    if c[5] == 'gun_part' and c[6] == 'part=Bar':
+                        out.append('\t'.join(c[:1] + [str(float(c[1]) + 1e-4)] + c[2:5]
+                                             + ['gun_frame', 'body=' + ','.join(map(str, np.eye(4).ravel()))]))
+                    n += 1
+                    c[1] = str(float(c[1]) + 2e-4 + n % 4 * 1e-3)
+                    if c[5] == without:
+                        continue
+                out.append('\t'.join(c))
+            return '\n'.join(out) + '\n'
+
+        def run(text):
+            r = subprocess.run([sys.executable, '-I', h.__file__, self.write(text), '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t',
+                                '--no-rest'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            return r.returncode, r.stdout + r.stderr
+        clean = trace(with_box, mag=carried)
+        sunk = trace(lambda t: (0, 0.1, 0), mag=lambda t: (-2, 0.2, 0))
+        code, out = run(live(clean))
+        self.assertEqual((0, True, True), (code, 'off 0 ' in out, 'through 0\n' in out), out)
+        code, out = run(live(sunk))
+        self.assertEqual((1, True), (code, 'through 100!' in out and 'through Bar: 0-990' in out), out)
+        # nothing to hold the arm against is no arm clear of the gun
+        for kind in 'gun_part', 'arm_target':
+            for text in clean, sunk:
+                code, out = run(live(text, kind))
+                self.assertEqual((2, True), (code, 'gun_part' in out), out)
+        # nor is it with the parts missing here and there
+        rows = live(clean).splitlines()
+        few = [r for k, r in enumerate(rows) if '\tgun_part\t' not in r or k > 60]
+        code, out = run('\n'.join(few) + '\n')
+        self.assertEqual((2, True), (code, 'not measured, no gun_part or arm_target: ' in out and 'NOT MEASURED in every frame' in out), out)
 
     def test_off_a_grip_that_sits_in_the_gun(self):
         # the grip is 0.1 deep in the bar's end; the arm leaves it straight out
@@ -235,10 +276,12 @@ class HandCheckTest(unittest.TestCase):
         def grow(frames, size):
             return h.check_hand(frames, {}, None, h.LIMITS, size=size)['grow']
         in_view, below = (lambda t: (1, 0, 3)), (lambda t: (1, -9, 3))
-        rest = h.size_at_rest(grown(in_view, 1), 70, 16 / 9)
+        rest = h.size_at_rest(grown(in_view, 1))
         self.assertAlmostEqual(0.25, rest)
-        self.assertIsNone(h.size_at_rest(grown(below, 1), 70, 16 / 9))
-        self.assertIsNone(h.size_at_rest([], 70, 16 / 9))
+        # known though nobody sees it there: a hand big all the time it is in view has grown
+        self.assertAlmostEqual(0.25, h.size_at_rest(grown(below, 1)))
+        self.assertAlmostEqual(1.4, grow(grown(in_view, 1.4, 0), h.size_at_rest(grown(below, 1)))[0], 3)
+        self.assertIsNone(h.size_at_rest([]))
         for by, over in (1, False), (1.14, False), (1.5, True):
             value, times = grow(grown(in_view, by), rest)
             self.assertAlmostEqual(by, value, 3)
@@ -252,15 +295,42 @@ class HandCheckTest(unittest.TestCase):
         near = h.check_hand(grown(lambda t: (0.5, 0, 3 if t < 500 else 1.8), 0.68), {}, None, h.LIMITS, rest=on_screen, size=rest)
         self.assertEqual([], near['screen'][1])
         self.assertTrue(near['shrink'][1])
-        # unseen at rest or out of view: nothing to shrink from
+        # not known at rest or out of view: nothing to shrink from
         self.assertEqual((1.0, []), h.check_hand(grown(in_view, 0.5), {}, None, h.LIMITS)['shrink'])
         self.assertEqual((1.0, []), h.check_hand(grown(below, 0.5), {}, None, h.LIMITS, size=rest)['shrink'])
         # nearer the eye is not bigger
         self.assertAlmostEqual(1, grow(grown(lambda t: (0.3, 0, 1), 1), rest)[0], 3)
-        # unseen at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
+        # not known at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
         self.assertAlmostEqual(1, grow(grown(in_view, 2, 0), None)[0], 3)
         self.assertAlmostEqual(2, grow(grown(in_view, 2), None)[0], 3)
         self.assertEqual((1.0, []), grow(grown(below, 2), rest))
+
+    def test_the_size_of_a_hand_unseen_at_rest(self):
+        # its rest is 0.25 thick as ever; in view it is 'by' of that, and the player has a hand of 'beside' to judge by
+        def run(by, beside):
+            frames = h.read_trace(self.write(trace(lambda t: (1, 0, 3))))[0]['hands']['right']
+            for f in frames:
+                f['m'][:3, :3] *= by
+            r = h.check_hand(frames, {}, None, h.LIMITS, size=0.25, beside=beside)
+            return bool(r['grow'][1]), bool(r['shrink'][1]), r.get('sizes')
+        self.assertEqual((True, False, None), run(1.5, None))
+        # as big as the hand in view, or no other than at its rest: right
+        for by, beside in (1.5, 0.375), (1, 0.15), (1, 0.5), (0.7, 0.175):
+            self.assertEqual((False, False), run(by, beside)[:2], (by, beside))
+        self.assertEqual((True, False), run(2, 0.375)[:2])
+        self.assertEqual((False, True), run(0.6, 0.2)[:2])
+        for want, got in zip((2, 2, 4 / 3, 4 / 3), run(2, 0.375)[2]):
+            self.assertAlmostEqual(want, got, 3)
+
+        def hand(at):
+            return h.read_trace(self.write(trace(lambda t: at)))[0]['hands']['right']
+        seen, below = hand((1, 0, 3)), hand((1, -9, 3))
+        self.assertIsNone(h.size_in_view('hbm:gun_t', seen, below, 70, 16 / 9))
+        self.assertIsNone(h.size_in_view('hbm:gun_t', [], seen, 70, 16 / 9))
+        self.assertAlmostEqual(0.25, h.size_in_view('hbm:gun_t', below, seen, 70, 16 / 9))
+        for gun, size in ('hbm:gun_t', h.USUAL_SIZE), ('hbm:gun_lag', h.USUAL_SIZES['hbm:gun_lag']):
+            for other in below, []:
+                self.assertEqual(size, h.size_in_view(gun, below, other, 70, 16 / 9))
 
     def test_the_hand_in_centimetres(self):
         # the carried box is 0.2 wide: at 2 cm a unit is 10 cm, the arm 1/4 of a unit thick, 3 units from the eye
@@ -296,12 +366,12 @@ class HandCheckTest(unittest.TestCase):
     def test_a_held_gun_shows_no_shoulder_end(self):
         def run(at, part='idle', gun='gun_t', aim=None):
             text = trace(lambda t: at, part='Mag>-').replace('part=reload', f'part={part}').replace('hbm:gun_t', 'hbm:' + gun)
-            args = [sys.executable, '-I', h.__file__, self.write(text), '--no-models', *(aim or [])]
+            args = [sys.executable, '-I', h.__file__, self.write(text), '--no-models', '--no-rest', *(aim or [])]
             r = subprocess.run(args, stdout=subprocess.PIPE, text=True)
             return r.returncode, r.stdout
         # the arm hangs down from the hand by 0.75; the screen's edge is 0.7 of the depth below its middle
         inside, below = (0.1, 0.3, 1.25), (0.1, -0.4, 1.25)
-        for part in sorted(h.HELD):
+        for part in sorted(h.HELD | h.FIRED):
             code, out = run(inside, part)
             self.assertEqual((1, True), (code, 'cut 100!' in out), out)
             code, out = run(below, part)
@@ -332,7 +402,7 @@ class HandCheckTest(unittest.TestCase):
             path = os.path.join(self.dir.name, 'trace.tsv')
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(jump.replace('hbm:gun_t', 'hbm:' + gun))
-            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models'], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
             self.assertEqual(code, run.returncode, run.stdout)
             self.assertIn('jerk: 500', run.stdout)
 
@@ -341,10 +411,24 @@ class HandCheckTest(unittest.TestCase):
         path = self.write(trace(lambda t: (2 - 4 * t / 990, 0.5, 0), part='Mag>-'))
         model = '--assets', self.dir.name, '--mesh', 'hbm:gun_t=t'
         for args, code in ((), 2), (('--no-models',), 0), (model, 1), (('--jerk', '-1'), 1):
-            run = subprocess.run([sys.executable, '-I', h.__file__, path, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-rest', *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             self.assertEqual(code, run.returncode, (args, run.stdout, run.stderr))
             self.assertEqual(args != model, 'not measured, no model: off, through' in run.stdout, args)
             self.assertEqual(args != model, 'NOT MEASURED, no model: hbm:gun_t' in run.stderr, args)
+
+    def test_a_size_with_no_rest_to_judge_by_is_told(self):
+        # far smaller than a usual hand: too small only if it is not so at rest, and only the part idle says that
+        far = trace(lambda t: (1, -5.2, 8), part='Mag>-')
+        idle = far.replace('part=reload', 'part=idle')
+        told = 'the size of 1 NOT CHECKED: no part idle'
+        real = far.replace('part=reload', 'part=reload\ttime=real')
+        for text, args, code, out in ((far, (), 2, True), (far, ('--no-rest',), 0, True), (far, ('--jerk', '-1'), 1, True),
+                                      (idle + far, (), 0, False), (real, (), 0, False)):
+            path = self.write(text)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models', *args], stdout=subprocess.PIPE, text=True)
+            self.assertEqual((code, out), (run.returncode, told in run.stdout), (args, run.stdout))
+            self.assertEqual(out, 'size not checked' in run.stdout)
+            self.assertEqual(not out, 'screen ' in run.stdout)
 
     def test_a_gun_with_no_arms_is_not_clean(self):
         # beside a clean gun: one whose arms the game did not draw
@@ -352,7 +436,7 @@ class HandCheckTest(unittest.TestCase):
         none = '\n'.join(x for x in clean.split('\n') if '\tarm' not in x)
         for gun, code in ('gun_henry_counter', 2), ('gun_uzi_akimbo', 0):
             path = self.write(clean + none.replace('hbm:gun_t', 'hbm:' + gun))
-            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models', '--no-rest'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             self.assertEqual(code, run.returncode, run.stdout)
             self.assertIn(f'hbm:{gun} reload: ', run.stdout)
             self.assertEqual(code == 2, gun in run.stderr)
@@ -363,7 +447,7 @@ class HandCheckTest(unittest.TestCase):
             near = trace(lambda t: (1, -1.7, 3), part='Mag>-').replace('part=reload', 'part=idle')
             far = trace(lambda t: (1, -1.7, 3 / size), part='Mag>-').replace('part=reload', f'part={part}')
             path = self.write((near + far).replace('hbm:gun_t', gun).replace('right=true', 'right=false'))
-            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models'], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, path, '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
             self.assertIn(f'{gun} {part} left', run.stdout)
             return run.returncode
         stg = 'hbm:gun_stg77'
@@ -371,6 +455,23 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(1, code(stg, 'inspect', 0.6))
         self.assertEqual(1, code(stg, 'reload', 0.7))
         self.assertEqual(1, code('hbm:gun_t', 'inspect', 0.7))
+
+    def test_frames_left_as_they_are(self):
+        # the shoulder end on screen up to the given ms, below its edge from then on
+        def run(until, gun='gun_laser_pistol', part='aimshot', right='false'):
+            text = trace(lambda t: (0.1, 0.3 if t <= until else -0.4, 1.25), part='Mag>-').replace('part=reload', f'part={part}')
+            path = self.write(text.replace('hbm:gun_t', 'hbm:' + gun).replace('right=true', 'right=' + right))
+            args = [sys.executable, '-I', h.__file__, path, '--no-models', '--no-rest', '--step', '9', '--jerk', '9', '--jump', '9']
+            r = subprocess.run(args, stdout=subprocess.PIPE, text=True)
+            return r.returncode, r.stdout
+        code, out = run(50)
+        self.assertEqual((0, True, False), (code, 'left, cut: 0-50 (' in out, '    cut: ' in out), out)
+        # a frame past the stretch counts, and only that one is listed
+        code, out = run(60)
+        self.assertEqual((1, True, True), (code, 'left, cut: 0-50 (' in out, '    cut: 60\n' in out), out)
+        for other in {'gun': 'gun_t'}, {'part': 'aimdry'}, {'right': 'true'}:
+            code, out = run(50, **other)
+            self.assertEqual((1, False), (code, 'left, cut' in out), out)
 
     def test_a_jump_and_a_hard_stop(self):
         bad, r, _ = self.check(trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-'))
@@ -381,15 +482,15 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual([210.0], r['jerk'][1])
 
     def test_a_jump_where_the_animation_changes(self):
-        def cut(way, last='none', gun=None, part='reload', name='hbm:gun_t', real=False):
-            # the reload till 500 ms, then `last`; gun(t): where the gun is, if the trace tells
+        def cut(way, last='none', gun=None, part='reload', name='hbm:gun_t', real=False, size=1):
+            # the reload till 500 ms, then `last`; gun(t): where the gun is, if the trace tells, drawn at `size`
             rows = []
             for r in trace(way, part='Mag>-').splitlines():
                 if '\tarm\t' in r:
                     c = r.split('\t')
                     t = round((float(c[0]) + float(c[1])) * 50)
                     if gun:
-                        m = np.eye(4)
+                        m = np.diag((size, size, size, 1.0))
                         m[:3, 3] = gun(t)
                         rows.append('\t'.join(c[:5]) + '\tgun_frame\tbody=' + ','.join(map(str, m.T.ravel())))
                     if t >= 500:
@@ -408,6 +509,13 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(set(), self.check(cut(lambda t: (1 + 0.003 * t, -0.3, 0)))[0])
         # a gun that goes at once and takes the hand along
         self.assertNotIn('jump', self.check(cut(jump, gun=lambda t: jump(t)))[0])
+        # it slips on such a gun by 0.05 to the eye, however small the model is drawn; by 0.2 it is a jump
+        for slip, bad in (0.05, False), (0.2, True):
+            def goes(t):
+                return (2 if t < 500 else 2.5 + slip, -0.3, 0)
+            text = cut(goes, gun=lambda t: (0 if t < 500 else 0.5, 0, 0), size=0.25)
+            self.assertEqual(bad, 'jump' in self.check(text)[0])
+            self.assertAlmostEqual(slip, self.check(text)[1]['jump'][0], 3)
         # in real time the rows of one frame are a little apart
         def apart(text):
             rows = [x.split('\t') for x in text.splitlines()]
@@ -416,11 +524,11 @@ class HandCheckTest(unittest.TestCase):
                     c[1] = repr(float(c[1]) + 0.004)
             return '\n'.join('\t'.join(c) for c in rows) + '\n'
         for gun, code in (lambda t: jump(t), 0), (lambda t: (0, 0, 0), 1), (None, 1):
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(apart(cut(jump, gun=gun, real=True))), '--no-models'], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(apart(cut(jump, gun=gun, real=True))), '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 1), (run.returncode, 'jump: 500' in run.stdout), run.stdout)
         # the finger on the trigger at once: told of, no failure; a gun accepted by eye is not let off a jump
         for last, name, code in ('CYCLE', 'hbm:gun_t', 0), ('INSPECT', 'hbm:gun_t', 1), ('INSPECT', 'hbm:gun_g3', 1):
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name)), '--no-models'], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(jump, last, name=name)), '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 0), (run.returncode, 'into a shot: 0.3 at 500' in run.stdout), run.stdout)
         # the frame before hung, its clock (t) did not: told of, no failure; a clock that went on with it lets nothing off
         for clock, code in (490, 0), (780, 1):
@@ -434,12 +542,32 @@ class HandCheckTest(unittest.TestCase):
                     if t == 490:
                         c = [f't={clock}' if x.startswith('t=') else x for x in c]
                 rows.append('\t'.join(c))
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write('\n'.join(rows) + '\n'), '--no-models'], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write('\n'.join(rows) + '\n'), '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, code == 0), (run.returncode, 'after a frozen frame: 0.3 at 800' in run.stdout), run.stdout)
         # in real time a frame may be long: only the jump is looked at
         for way, code in (jump, 1), (lambda t: (2 if t < 300 else 2.3, -0.3, 0), 0):
-            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True)), '--no-models'], stdout=subprocess.PIPE, text=True)
+            run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True)), '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, False), (run.returncode, 'jerk' in run.stdout), run.stdout)
+
+    def test_a_steady_way_in_a_slow_game_is_no_jump(self):
+        # frames of 90 and of 130 ms by turns, the animation changes in a short one; the hand goes on, or is put 0.4 off
+        def run(off):
+            steps, at = [], 0
+            while at < 990:
+                steps.append(at)
+                at += 90 if len(steps) % 2 else 130
+            change = steps[5]
+            text = trace(lambda t: (1 + 0.002 * t + (off if t >= change else 0), -0.3, 0), part='Mag>-')
+            keep = {round(s / 10) * 10 for s in steps}
+            rows = []
+            for row in text.splitlines():
+                c = row.split('\t')
+                t = round((float(c[0]) + float(c[1])) * 50) if len(c) > 5 and c[5] != 'segment' else None
+                if t is None or t in keep:
+                    rows.append(row.replace('anim=RELOAD', 'anim=none') if t is not None and t >= change else row)
+            return 'jump' in self.check('\n'.join(rows) + '\n')[0]
+        self.assertFalse(run(0))
+        self.assertTrue(run(0.4))
 
     def test_a_dart_aside_off_the_grip(self):
         def off_at(way, start):

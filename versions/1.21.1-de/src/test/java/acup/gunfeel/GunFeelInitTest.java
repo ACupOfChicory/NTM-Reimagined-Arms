@@ -27,6 +27,8 @@ class GunFeelInitTest {
             "ArmorInstances.draw", "CasingInstances.draw", "ModelHitDebug.captureTerrain",
             // no Punchy Moves for 1.21.1 to try it with (not-ported.txt)
             "PunchyMovesCompat.install",
+            // the node's JoinedRounds calls it, a tick after the round joined
+            "WaterFx.joined",
             // only a line in the log: how many sounds played
             "SoundNoWait.leaving", "SoundNoWait.played", "PlaySoundEvent.class");
 
