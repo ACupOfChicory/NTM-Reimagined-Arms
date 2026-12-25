@@ -189,6 +189,8 @@ neoForge {
             systemProperty("ntmgunfeel.massStand",providers.gradleProperty("massStand").isPresent.toString())
             // -PproneFireStand: no shot while crawling, for a player and a mannequin (ProneFireStand)
             systemProperty("ntmgunfeel.proneFireStand",providers.gradleProperty("proneFireStand").isPresent.toString())
+            // -PheldKeysStand: a gun key held as the player comes back to a gun (HeldKeysStand)
+            systemProperty("ntmgunfeel.heldKeysStand",providers.gradleProperty("heldKeysStand").isPresent.toString())
             // -PshapesStand=<file>: every NTM machine taken in turn, the jar's table of their shapes written there (ShapesStand)
             systemProperty("ntmgunfeel.shapesStand",providers.gradleProperty("shapesStand").orElse("").get())
             // -PshapesFallback: a machine in the jar's table of shapes is met from there, one left out of it is taken in

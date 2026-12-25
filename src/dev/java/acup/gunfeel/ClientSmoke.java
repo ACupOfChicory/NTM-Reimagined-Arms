@@ -161,6 +161,7 @@ public final class ClientSmoke {
                 if(ProneStand.ENABLED) { phase=61; mc.gui.setScreen(null); ProneStand.start(); return; }
                 if(GasStand.ENABLED) { phase=65; mc.gui.setScreen(null); GasStand.start(); return; }
                 if(ProneFireStand.ENABLED) { phase=62; mc.gui.setScreen(null); ProneFireStand.start(); return; }
+                if(HeldKeysStand.ENABLED) { phase=93; mc.gui.setScreen(null); HeldKeysStand.start(); return; }
                 if(SuppressionStand.ENABLED) { phase=72; mc.gui.setScreen(null); SuppressionStand.start(); return; }
                 if(ShockStand.ENABLED) { phase=73; mc.gui.setScreen(null); ShockStand.start(); return; }
                 if(GunWallStand.ENABLED) { phase=79; mc.gui.setScreen(null); GunWallStand.start(); return; }
@@ -271,6 +272,7 @@ public final class ClientSmoke {
             if (phase == 20) LevelLeakStand.frame();
             if (phase == 61) ProneStand.frame();
             if (phase == 62) ProneFireStand.frame();
+            if (phase == 93) HeldKeysStand.frame();
             if (phase == 72) SuppressionStand.frame();
             if (phase == 73) ShockStand.frame();
             if (phase == 77) NewAmmoStand.frame();

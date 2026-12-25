@@ -155,7 +155,7 @@ final class ProneFireStand {
     // a gun drawn and idle, its magazine full: the Uzi with 30 FMJ, the charge thrower with a mortar (its hook would
     // pull the player), the drill with gasoline, others with their first ammo
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static ItemStack loaded(net.minecraft.world.item.Item item) {
+    static ItemStack loaded(net.minecraft.world.item.Item item) {
         ItemStack stack = new ItemStack(item);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         com.hbm.items.weapon.sedna.mags.Magazine magazine = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);

@@ -38,3 +38,5 @@ mixin/MistCloudAccess.java	alpha	NTM NEXT 1.0.5 keeps what a mist does in a reco
 mixin/MixinArmorSets.java	alpha	NTM NEXT 1.0.5 no longer tells which armour is of a set; DE's getSetResistanceContaining does
 gas/ArmorSets.java	alpha	as MixinArmorSets
 mixin/MixinMassHit.java	bravo	MASS is a mob of NTM NEXT 1.1.0; DE has none
+mixin/MixinHeldGunKeys.java	delta	NTM NEXT 1.1.0 wants a new press of a held gun key; DE still takes the held one
+HeldGunKeys.java	delta	as MixinHeldGunKeys
