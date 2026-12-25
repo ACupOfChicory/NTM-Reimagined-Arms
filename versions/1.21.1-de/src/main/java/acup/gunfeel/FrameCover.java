@@ -79,13 +79,11 @@ public final class FrameCover {
 
     /**
      * Right before water and glass, by whoever is drawn after them: their cover will be in the frame's alpha, what is in
-     * it already is kept apart ({@link #first}).
-     *
-     * @param world the picture without water and glass is asked for too: kept even when nothing is in the alpha
+     * it already is kept apart ({@link #first}), and so is the picture without them: what is behind them hides only that.
      */
-    public static void share(boolean world) {
+    public static void share() {
         if (begin()) own = true;
-        if ((world || !own) && !firsts) {
+        if (!firsts) {
             FIRST.take();
             firsts = true;
         }

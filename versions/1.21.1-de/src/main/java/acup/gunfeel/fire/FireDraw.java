@@ -107,7 +107,7 @@ public final class FireDraw {
             return false;
         try {
             CoverDepths.before();
-            FrameCover.share(false);
+            FrameCover.share();
         } catch (RuntimeException | LinkageError x) {
             fail(x);
             return false;

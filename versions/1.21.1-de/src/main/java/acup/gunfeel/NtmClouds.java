@@ -75,7 +75,7 @@ public final class NtmClouds {
         if (!acup.gunfeel.fire.FireDraw.atOnce() && CloudsOver.ready()) {
             try {
                 CoverDepths.before();
-                FrameCover.share(true);
+                FrameCover.share();
                 late = true;
                 return;
             } catch (RuntimeException | LinkageError e) {

@@ -81,8 +81,24 @@ class FireStageTest {
         try (InputStream in = FireStageTest.class.getClassLoader().getResourceAsStream("assets/ntmgunfeel/shaders/core/fire_cubes_over.fsh")) {
             String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             assertTrue(text.contains(acup.gunfeel.CoverOrder.SHARE_GLSL), "CoverOrder.SHARE_GLSL word for word");
-            assertTrue(text.contains("vertexColor * vec4(vec3(mix(1.0, seen, Times)), seen)"));
+            assertTrue(text.contains("vec3 before = max(frame - seen * behind, 0.0);"));
+            assertTrue(text.contains("fragColor = vec4(seen * vertexColor.rgb + before * mix(1.0, vertexColor.a, Times), vertexColor.a);"));
             assertTrue(!text.contains("discard;") && !text.contains("gl_FragDepth"), "the early depth test");
+        }
+    }
+
+    // the program's sum, cube upon cube as the blend lays them: the same as the glass laid over the fire, however many cubes
+    @Test
+    void behindAPaneItIsTheFireSeenThroughIt() {
+        double world = 0.3, pane = 0.55, cover = 0.4, seen = 1 - cover;
+        for (int cubes : new int[] {1, 3, 40}) for (double alpha : new double[] {0.2, 0.7, 1}) for (boolean glowing : new boolean[] {true, false}) {
+            double colour = 0.9, bare = world, frame = pane * cover + world * seen, before = Math.max(frame - seen * world, 0);
+            for (int k = 0; k < cubes; k++) {
+                double times = glowing ? alpha : 1, blend = glowing ? 1 : alpha;
+                bare = bare * (1 - alpha) + blend * colour;
+                frame = frame * (1 - alpha) + blend * (seen * colour + before * times);
+            }
+            assertEquals(pane * cover + bare * seen, frame, 1e-9, cubes + " cubes of " + alpha);
         }
     }
 
