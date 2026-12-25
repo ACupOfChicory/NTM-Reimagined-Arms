@@ -11,7 +11,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Every block of a loaded chunk about to change (MixinAiBlockChange, at its head: the block still the old one, the new
- * one known), for the fire on blocks: the server's lumps of thick fuel lying (FireLumps) and NTM's lingering fires
+ * one known) or, by NTM's nukes, just changed (MixinCarvedBlock), for the fire on blocks: the server's lumps of thick fuel lying (FireLumps) and NTM's lingering fires
  * (FireSupport), the client's fire drawn on the ground and its lumps (VoxelFire). Only a change of the block's shape
  * (none where there was one, one where there was none, another): a furnace lit, fire or a plant where air was, change
  * nothing on it or in it. The mixin looks at {@link #server} and {@link #client} only (no NTM here: the mixin is the
@@ -25,9 +25,9 @@ public final class FireBlockWatch {
     static Hook onServer, onFire;
     static LongConsumer onClient;
 
-    /** A server level's block about to be {@code now}. */
+    /** A server level's block {@code was} is to be {@code now}, or is already (NTM's nukes): the level may hold either. */
     interface Hook {
-        void changing(ServerLevel level, BlockPos pos, BlockState now);
+        void changing(ServerLevel level, BlockPos pos, BlockState was, BlockState now);
     }
 
     private FireBlockWatch() {
@@ -62,8 +62,8 @@ public final class FireBlockWatch {
             if (c != null) c.accept(pos.asLong());
         } else if (level instanceof ServerLevel s) {
             Hook c = onServer, f = onFire;
-            if (c != null) c.changing(s, pos, now);
-            if (f != null) f.changing(s, pos, now);
+            if (c != null) c.changing(s, pos, was, now);
+            if (f != null) f.changing(s, pos, was, now);
         }
     }
 }

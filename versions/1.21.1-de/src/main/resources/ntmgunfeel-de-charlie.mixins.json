@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": ["mc.MixinAiBlockChange", "mc.MixinAiProneSize", "mc.MobGoalsAccess", "mc.TrapDoorAccess", "mc.MixinAiNavigation",
     "mc.MixinPathCount", "mc.MixinPathSearchCount", "mc.MixinAiHoldPush", "mc.MixinAiTurnSync", "MixinAiDummy", "MixinAiFbi", "MixinAiGunClock",
-    "MixinAiLeanShot", "MixinAiRadiation", "MixinAiSmoke", "MixinAmmoPress",
+    "MixinAiLeanShot", "MixinAiRadiation", "MixinCarvedBlock", "MixinAiSmoke", "MixinAmmoPress",
     "MixinGunshotRange", "MixinFbiPath"],
   "client": ["mc.MixinAiProneRender", "mc.MixinBotRenderData", "mc.MixinBotExtract", "mc.MixinBotPose", "MixinBotModel",
     "MixinBotState1211", "MixinBotRender1211", "MixinBotHand1211", "MixinBotArmour1211", "MixinDeGunItems", "MixinDeGunDraw", "MixinAmmoPressScreen",

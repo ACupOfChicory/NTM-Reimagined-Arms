@@ -468,6 +468,9 @@
   own again: it no longer sends those every player has, which could make all of them too
   many to send. If they still are, the server's log says at which blocks the players'
   bullets will differ and what to do.
+- Bots see the crater of a big nuke (the fallout's changes, too) as it is, instead of
+  walking and hiding by the blocks that stood there, and fire no longer hangs in the air
+  where such a blast took the ground away.
 
 ## X2775
 
