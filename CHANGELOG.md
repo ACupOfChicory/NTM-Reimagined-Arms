@@ -199,6 +199,10 @@
   glass and bars stop them too; lasers go through its glass.
 - Fixed: a beam or a bullet that flew through 16 grates, bars or other see-through
   blocks in a row went through every wall behind them.
+- Fixed: on a dedicated server a bullet you saw fly through a metal fence, steel poles, a
+  steel scaffold or a grate could be stopped there by the server. It now meets these
+  blocks as they look, and so it does bars, ladders, lanterns, doors and trapdoors;
+  1.21.1 goes by the looks of its own blocks, not by those of 26.2.
 - Fixed: explosive rounds no longer break glass, beacons and sea lanterns where
   their shooter may not break blocks: in adventure mode, on a claim, in the
   spawn's protected area; nor do those of mobs and turrets with mobGriefing off.

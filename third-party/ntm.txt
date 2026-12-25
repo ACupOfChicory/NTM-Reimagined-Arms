@@ -23,7 +23,8 @@ NTM Reimagined Arms — аддон к NTM: он вызывает код NTM в �
   носика пули с текстуры патрона;
 - выгрузки для тестов (src/test/gundata, src/test/blockfacts) и закреплённые
   по ним результаты (src/test/pinned: ammo, spread, materials) — числа
-  оружия, патронов и блоков NTM.
+  оружия, патронов и блоков NTM; src/test/blockmodels — грани моделей блоков
+  NTM и Minecraft и прозрачность их текстур, без самих текстур.
 
 Изменения и сборка этих файлов — ACupOfChicory, 2026. Эти файлы
 распространяются по GNU LGPL версии 3 (LGPL-3.0-only). Полный текст —
