@@ -43,6 +43,25 @@ public final class ModelHitDebug {
         return level && ModelHitClient.enabled() && ModelHits.hasPose(owner) && targeted(owner);
     }
 
+    // F3+B for an entity Flywheel draws itself: it cancels the entity's LevelRenderer.renderEntity, and with it the
+    // game's F3+B, drawn inside. Drawn here where EntityRenderDispatcher.render would, by the game's own renderHitbox, so
+    // the outline or the plain box come as for any other entity; only with the model hitboxes on (DE stays as it is)
+    public static void skipped(Entity entity, double camX, double camY, double camZ, float partial,
+            com.mojang.blaze3d.vertex.PoseStack stack, net.minecraft.client.renderer.MultiBufferSource buffers) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (!mc.getEntityRenderDispatcher().shouldRenderHitBoxes() || entity.isInvisible() || mc.showOnlyReducedInfo()) return;
+        if (!ModelHitClient.enabled() || !acup.gunfeel.compat.Feature.MODEL_HITBOXES.on()) return;
+        if (!dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(entity.level())
+                || !dev.engine_room.flywheel.lib.visualization.VisualizationHelper.skipVanillaRender(entity)) return;
+        stack.pushPose();
+        stack.translate(net.minecraft.util.Mth.lerp(partial, entity.xOld, entity.getX()) - camX,
+                net.minecraft.util.Mth.lerp(partial, entity.yOld, entity.getY()) - camY,
+                net.minecraft.util.Mth.lerp(partial, entity.zOld, entity.getZ()) - camZ);
+        acup.gunfeel.mixin.mc.EntityRenderDispatcherAccess.gunfeel$renderHitbox(stack,
+                buffers.getBuffer(net.minecraft.client.renderer.RenderType.lines()), entity, partial, 1F, 1F, 1F);
+        stack.popPose();
+    }
+
     private static boolean targeted(Entity entity) {
         for (var target : TARGETS) if (target.entity() == entity) return true;
         return false;
