@@ -9,15 +9,22 @@ import java.util.Set;
 
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.entity.projectile.BulletBeamBaseEntity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
+import com.hbm.lib.ModDamageTypes;
 
+import acup.gunfeel.gl54.frag.FragBurst;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.Mannequin;
@@ -32,7 +39,8 @@ import net.minecraft.world.phys.Vec3;
 //    suppression of X881 neither turns the view nor moves the player);
 //  - a 9 mm round and a laser beam by default: no tilt, not moved, hurt all the same;
 //  - a melee hit by default, alone and a second after a round: the tilt and the knockback as ever;
-//  - a 9 mm round with only the tilt given back: it tilts, not moved.
+//  - a 9 mm round with only the tilt given back: it tilts, not moved;
+//  - a weapon's blast, explosive and electric, by default: the tilt and the throw as ever; a fragment: neither.
 // Lines "[gunhit-stand] ..." in the log, PASS/FAIL in the report.
 final class GunHitStand {
     static final boolean ENABLED = Boolean.getBoolean("ntmgunfeel.gunHitStand");
@@ -103,6 +111,10 @@ final class GunHitStand {
             round();
             later(22, GunHitStand::melee);
         }, true, true));
+        // NTM NEXT 1.1.0 gives its blasts the bullets' own damage source: they must not be taken for a round
+        CASES.add(new Case("взрыв оружия, по умолчанию", new String[0], () -> blast(ModDamageTypes.EXPLOSIVE), true, true));
+        CASES.add(new Case("взрыв Теслы, по умолчанию", new String[0], () -> blast(ModDamageTypes.ELECTRICITY), true, true));
+        CASES.add(new Case("осколок, по умолчанию", new String[0], GunHitStand::fragment, false, false));
         step = 0;
         until = now() + 40;
     }
@@ -123,6 +135,22 @@ final class GunHitStand {
             shooter.snapTo(EX, O.getY(), EZ + 6, 180F, 0F);
             shooter.setYHeadRot(180F);
             ((ServerLevel) p.level()).addFreshEntity(new BulletBeamBaseEntity(shooter, XFactoryEnergy.energy_las, 0.3F, 0F, 0, 0, 0));
+            return null;
+        });
+    }
+
+    // a weapon's blast 2 blocks ahead, of NTM's own code; weak, or the player would not live to be watched
+    private static void blast(ResourceKey<DamageType> type) {
+        onServer(p -> {
+            var v = new ComposableExplosion(p.level(), EX, O.getY() + 0.5, EZ + 2, 4F, shooter);
+            NtmBlast.hurt(v, new WeaponExplosionEntityProcessor(1, 6F).damageType(type)).explode();
+            return null;
+        });
+    }
+
+    private static void fragment() {
+        onServer(p -> {
+            p.hurtServer((ServerLevel) p.level(), (DamageSource) new FragBurst.World().source(p.level(), shooter, shooter), 2F);
             return null;
         });
     }

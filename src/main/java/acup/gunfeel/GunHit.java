@@ -1,5 +1,7 @@
 package acup.gunfeel;
 
+import java.util.function.BooleanSupplier;
+
 import com.hbm.items.weapon.sedna.DamageSourceSedna;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +16,23 @@ import net.neoforged.neoforge.network.PacketDistributor;
 // The server leaves out the knockback (MixinGunHitServer) and tells the player's client which hit was a gun's
 // (GunHitPayload); the client then draws that hit without the tilt (GunHitClient, the game's own preventFlinch).
 public final class GunHit {
+    // a weapon's blast is hurting someone right now. NTM NEXT 1.1.0 gives its blasts the source of its bullets, so the
+    // source alone no longer tells them apart: not by its type (a Tesla's blast is electric, a laser's a laser's) nor by
+    // having no projectile (so do the turrets' rounds)
+    private static final ThreadLocal<Boolean> BLAST = ThreadLocal.withInitial(() -> false);
+
     private GunHit() {
+    }
+
+    // what hurts in here is a weapon's blast (MixinExplosiveProcessor): it throws back and tilts as ever
+    public static boolean blast(BooleanSupplier hurt) {
+        boolean was = BLAST.get();
+        BLAST.set(true);
+        try {
+            return hurt.getAsBoolean();
+        } finally {
+            BLAST.set(was);
+        }
     }
 
     public static boolean knockback() {
@@ -26,7 +44,7 @@ public final class GunHit {
     }
 
     public static boolean gun(DamageSource source) {
-        return source instanceof DamageSourceSedna;
+        return source instanceof DamageSourceSedna && !BLAST.get();
     }
 
     // the server: no knockback and no resent motion for this hit on this one. A flamer pair's burning on anything is

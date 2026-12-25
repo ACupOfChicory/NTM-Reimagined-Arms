@@ -50,13 +50,13 @@ public abstract class MixinExplosiveProcessor implements ExplosiveDamage.Process
         // class (the Tesla Cannon's, electric): squeezed and capped at any raw damage
         boolean bullet=!explosive || gunfeel$blast!=null || ExplosiveDamage.current()!=null;
         // (the ladder's blast has no head nor limb: no parts' multiplier on it)
-        return acup.gunfeel.BalanceFinal.blastAt(gunfeel$explosion,gunfeel$blast,target,struck,explosive,()->
+        return acup.gunfeel.GunHit.blast(()->acup.gunfeel.BalanceFinal.blastAt(gunfeel$explosion,gunfeel$blast,target,struck,explosive,()->
                 acup.gunfeel.BalanceArmor.withBlastPower(weapon,rocketDirect,bullet,total,()->{
             if(m!=1F && total>area && total>0 && !acup.gunfeel.BalanceFinal.blastNow(target))
                 return acup.gunfeel.HeadDamage.attack(target,total,(area*m+total-area)/total,
                         d->ExplosiveDamage.attack(target,source,d,true,false,0,pierceThreshold,pierceResistance));
             // on the body too: a shot's all the same (the hit marker, HitMarkers)
             return acup.gunfeel.HeadDamage.shot(target,()->ExplosiveDamage.attack(target,source,total,true,false,0,pierceThreshold,pierceResistance));
-        }));
+        })));
     }
 }
