@@ -105,7 +105,19 @@ final class MachineGlassCheck {
                 all &= Structures.cells(level, p, level.getBlockState(p)) != null;
         if (!all && waited < 90) return;
         if (step++ < 40) return; // a few more frames: the capture is published whole
-        for (int i = 0; i < CORES.size(); i++) check(level, CORES.get(i), MACHINES[i], WINDOWS[i]);
+        int whole = 0;
+        for (int i = 0; i < CORES.size(); i++) {
+            // without its cells a machine has no windows either: that is no answer about its glass
+            int n = 0, known = 0;
+            for (BlockPos p : com.hbm.blocks.multiblock.MultiblockSurface.rigidStructureBlocks(level, CORES.get(i))) {
+                n++;
+                if (Structures.cells(level, p, level.getBlockState(p)) != null) known++;
+            }
+            ClientSmoke.check(n > 0 && known == n, MACHINES[i] + ": ячейки у " + known + " блоков из " + n);
+            if (n > 0 && known == n) whole++;
+            check(level, CORES.get(i), MACHINES[i], WINDOWS[i]);
+        }
+        ClientSmoke.check(whole == MACHINES.length, "стекло машин: сверено машин " + whole + " из " + MACHINES.length);
         ClientSmoke.finish();
     }
 

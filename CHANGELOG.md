@@ -464,6 +464,10 @@
   graphics nothing changes.
 - The Shredder's beam goes through glass with anthrax shells too, as it does with
   every other shell.
+- Players on a server get the bullet shapes of machines the server has beyond the mod's
+  own again: it no longer sends those every player has, which could make all of them too
+  many to send. If they still are, the server's log says at which blocks the players'
+  bullets will differ and what to do.
 
 ## X2775
 

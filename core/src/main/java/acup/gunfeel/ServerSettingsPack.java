@@ -35,7 +35,7 @@ public final class ServerSettingsPack {
         public String stamp() {
             Path dir = GameDirs.get().config();
             return modified(dir.resolve(BulletRuleText.FILE)) + "|" + modified(dir.resolve(ReaimTimes.FILE)) + "|" + modified(dir.resolve(BalanceGunsBase.FILE)) + "|"
-                    + ShapeTable.localVersion();
+                    + ShapeTable.localVersion() + "|" + ShapePack.ready();
         }
 
         @Override
@@ -69,6 +69,19 @@ public final class ServerSettingsPack {
 
     ServerSettingsPack(Source source) {
         this.source = source;
+    }
+
+    /**
+     * What a player who joins is sent, or null. {@code sameGame}: the player's own game is the server (single player, a
+     * LAN host) and has read the same files, so nothing is made ready for them.
+     */
+    public byte @Nullable [] join(boolean sameGame) {
+        return sameGame ? null : current();
+    }
+
+    /** what the players of other games ({@code guests}: there are any) are to be sent now, or null when they have it all */
+    public byte @Nullable [] news(boolean guests) {
+        return guests ? news() : null;
     }
 
     /** the settings as they are now, for a player who joins; null when nothing could ever be packed */
