@@ -5,6 +5,8 @@ import java.util.List;
 import com.hbm.entity.effect.FireLingeringEntity;
 
 import acup.gunfeel.compat.Feature;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -33,18 +35,27 @@ public final class FireOver {
     }
 
     /**
-     * Of the lingering fires NTM found where a new one goes ({@code at}, {@code width} across; {@code shell}: a
+     * Whether a fire at {@code at} is in the way of one looking for others in {@code box}: by the box of its kind of
+     * entity, not by the ground it burns. NTM NEXT 1.0.5's fires have the box of their ground: a stream would lay its
+     * fires twice as far apart, and burn that much less.
+     */
+    static boolean near(EntityDimensions kind, Vec3 at, AABB box) {
+        return kind.makeBoundingBox(at).intersects(box);
+    }
+
+    /**
+     * Of the lingering fires NTM found in {@code box}, where a new one goes ({@code at}, {@code width} across; {@code shell}: a
      * Daybreaker's), those that keep it from being laid: none, it is laid; else one of its type has burnt on for
      * {@code duration} more ticks.
      */
-    public static List<FireLingeringEntity> blocking(List<FireLingeringEntity> found, boolean shell, Vec3 at, int duration, int type, float width) {
+    public static List<FireLingeringEntity> blocking(List<FireLingeringEntity> found, AABB box, boolean shell, Vec3 at, int duration, int type, float width) {
         if (found.isEmpty() || !Feature.NTM_FIRE.on()) return found;
         int n = 0;
         FireLingeringEntity[] fires = new FireLingeringEntity[found.size()];
         double[] d2 = new double[fires.length];
         float[] w = new float[fires.length];
         for (FireLingeringEntity f : found) {
-            if (f.getFireType() != type || f.isRemoved()) continue;
+            if (f.getFireType() != type || f.isRemoved() || !near(f.getType().getDimensions(), f.position(), box)) continue;
             double dx = f.getX() - at.x, dz = f.getZ() - at.z;
             fires[n] = f;
             d2[n] = dx * dx + dz * dz;

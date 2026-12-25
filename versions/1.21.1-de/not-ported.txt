@@ -28,5 +28,6 @@ mixin/GunChannelAccess.java	echo	NTM NEXT 1.0.5's animation channels; Decentrali
 mixin/MixinGunAim.java	delta	NTM NEXT 1.0.5's guns are placed by a step of their description; Decentralized Edition's by standardAimingTransform (MixinItemRenderWeaponBase)
 mixin/MixinGunAimBy.java	delta	the same step for the guns that move their aim
 mixin/AnimationSequenceAccess.java	delta	NTM NEXT 1.0.5 keeps an animation's keys; Decentralized Edition's are changed in place (MixinPacedAnimation)
-mixin/mc/MixinBalanceHitOn.java	delta	1.21.1's DE hurts through EntityDamageUtil, where MixinBalanceGunHit (the node's own) asks the same
-mixin/MixinMiniNukeShell.java	alpha	NTM NEXT 1.0.5 sends the Fat Man's muke by a method of its own; DE sends every muke as one packet, which 1.21.1's MixinMiniNukeSend takes
+mixin/MistCloudAccess.java	alpha	NTM NEXT 1.0.5 keeps what a mist does in a record of its own; DE's mist has a method for it (the node's own MistAccess)
+mixin/MixinArmorSets.java	alpha	NTM NEXT 1.0.5 no longer tells which armour is of a set; DE's getSetResistanceContaining does
+gas/ArmorSets.java	alpha	as MixinArmorSets
