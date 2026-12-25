@@ -231,7 +231,10 @@ class ForeignMixinsTest {
         boolean needed = selector.contains("(") ? !optional : Type.getArgumentTypes(h.desc).length > 1 && MixinProbe.methodAnn(h, "injection/Redirect;") == null;
         if (!constructor) out.add(change(target, name + " renamed", !optional, n -> n.methods.stream().filter(m -> m.name.equals(name)).forEach(m -> m.name += "New")));
         out.add(change(target, name + " with one more argument", needed,
-                n -> n.methods.stream().filter(m -> m.name.equals(name)).forEach(m -> m.desc = m.desc.replace("(", "(Ljava/util/BitSet;"))));
+                n -> n.methods.stream().filter(m -> m.name.equals(name)).forEach(m -> {
+                    m.desc = m.desc.replace("(", "(Ljava/util/BitSet;");
+                    m.maxLocals++; // a short method has no local to spare for it
+                })));
         for (AnnotationNode at : MixinProbe.ats(a)) if (MixinProbe.value(at, "target") instanceof String point) {
             MixinProbe.Member member = MixinProbe.Member.parse(point);
             out.add(change(target, name + " without its " + member.name(), true, n -> n.methods.stream().filter(m -> m.name.equals(name)).forEach(m -> {

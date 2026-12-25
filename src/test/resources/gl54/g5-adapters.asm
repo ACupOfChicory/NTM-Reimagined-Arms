@@ -464,6 +464,29 @@ acup.gunfeel.mixin.MixinAmmoPress.gunfeel$place(ILnet/minecraft/world/item/ItemS
   call 182 org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable.setReturnValue(Ljava/lang/Object;)V
   RETURN
 acup.gunfeel.mixin.MixinAmmoPress.gunfeel$select(ILorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V
+  var 21 1
+  call 184 acup/gunfeel/gl54/PressRules.forgotten(I)I
+  var 54 3
+  var 21 3
+  IFLT @11
+  var 25 0
+  var 25 0
+  field 180 acup/gunfeel/mixin/MixinAmmoPress.gunfeel$layouts:Ljava/util/List;
+  var 21 3
+  call 184 acup/gunfeel/gl54/PressLayouts.forget(Ljava/util/List;I)Ljava/util/List;
+  call 182 acup/gunfeel/mixin/MixinAmmoPress.gunfeel$store(Ljava/util/List;)V
+  var 21 3
+  IFGE @20
+  var 21 1
+  call 184 acup/gunfeel/gl54/PressSync.recipes()I
+  var 25 0
+  field 180 acup/gunfeel/mixin/MixinAmmoPress.gunfeel$layouts:Ljava/util/List;
+  call 185 java/util/List.size()I
+  call 184 acup/gunfeel/gl54/PressRules.past(III)Z
+  IFEQ @22
+  var 25 2
+  call 182 org/spongepowered/asm/mixin/injection/callback/CallbackInfo.cancel()V
+  RETURN
 acup.gunfeel.mixin.MixinAmmoPress.gunfeel$load(Lnet/minecraft/world/level/storage/ValueInput;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V
   var 25 0
   var 25 1
