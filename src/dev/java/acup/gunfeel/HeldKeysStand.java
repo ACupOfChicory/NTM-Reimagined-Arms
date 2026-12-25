@@ -34,7 +34,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 //    often the Uzi aims again (every time; what the server saw is in the log); let go, it never does. The wheel turns
 //    between two ticks, so the server hears of the slot before the gun key; a number key works in the tick, the slot
 //    goes after;
-//  - the aim held from gun to gun: the second gun does not aim by itself;
+//  - the aim held from gun to gun: the second gun does not aim by itself; over a block to another gun, each of the ways:
+//    counted only, a line to compare the versions by;
+//  - the aim let go in the tick of the way back, and in the middle of the drawing: the gun does not aim;
+//  - the aim held in a minecart, over a block: as on foot; let go over the block, the gun does not aim;
+//  - the aim held as the player dies, and a press still waiting for a gun then: the player come back does not aim;
 //  - the fire key held from the Uzi to the stone and back: no shot out of the drawing, a new click fires;
 //  - the key already down as the window comes back, the gun idle: standing it fires, crawling it does not, out of a
 //    sprint it does after the delay; the Uzi's first key and the double barrel's second;
@@ -54,6 +58,7 @@ final class HeldKeysStand {
     private static boolean letGoWell = true, tracing;
     private static String seen = "";
     private static Field focused;
+    private static ServerPlayer dead;
     private static final List<Integer> BULLETS = Collections.synchronizedList(new ArrayList<>());
 
     private HeldKeysStand() {
@@ -147,6 +152,22 @@ final class HeldKeysStand {
     private static void pick(int slot, boolean number) {
         if (number) KeyMapping.click(Minecraft.getInstance().options.keyHotbarSlots[slot].getKey());
         else slot(slot);
+    }
+
+    private static void command(String c) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.submit(() -> server.getCommands().performPrefixedCommand(player().createCommandSourceStack()
+                .withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), c)).join();
+    }
+
+    // the aim key's packet as the server takes it, whatever the hand holds
+    private static void waitingPress(ServerPlayer p) {
+        com.hbm.packet.action.ServerActions.keybind(p, com.hbm.handler.KeybindType.GUN_TERTIARY, true);
+    }
+
+    // the gun taken back with the aim held is to aim
+    private static void returned(boolean ok, String text) {
+        check(ok, text);
     }
 
     private static void check(boolean ok, String text) {
@@ -245,7 +266,163 @@ final class HeldKeysStand {
                 case 7 -> {
                     check(!aiming() && state().equals("IDLE"), "со ствола на ствол с зажатым прицелом: второй сам не целится, " + state());
                     letGo();
+                    way = 0;
+                    wait(5, 40);
+                }
+                // ---- over a block to another gun
+                case 40 -> {
+                    letGo();
+                    onServer(p -> {
+                        place(p);
+                        return null;
+                    });
                     slot(UZI);
+                    wait(40, 41);
+                }
+                case 41 -> {
+                    button(true).setDown(true);
+                    wait(10, 42);
+                }
+                case 42 -> {
+                    pick(STONE, way >= 2);
+                    wait(10, 43);
+                }
+                case 43 -> {
+                    pick(DOUBLE, way % 2 == 1);
+                    wait(40, 44);
+                }
+                case 44 -> {
+                    GunFeel.LOGGER.info("[heldkeys] ствол, блок и другой ствол с зажатым прицелом ({}): {}, {}", WAYS[way], aiming() ? "целится" : "не целится", state());
+                    letGo();
+                    wait(10, 45);
+                }
+                case 45 -> {
+                    check(!aiming(), "другой ствол после блока, прицел отпущен (" + WAYS[way] + "): не целится");
+                    way++;
+                    if (way == WAYS.length) way = 0;
+                    wait(5, way == 0 ? 50 : 40);
+                }
+                // ---- let go on the way back: way 0 by the wheel, 1 by the number; time 0 at once, 1 in the drawing
+                case 50 -> {
+                    slot(UZI);
+                    wait(40, 51);
+                }
+                case 51 -> {
+                    button(true).setDown(true);
+                    wait(10, 52);
+                }
+                case 52 -> {
+                    slot(STONE);
+                    wait(10, 53);
+                }
+                case 53 -> {
+                    pick(UZI, way == 1);
+                    if (time == 0) letGo();
+                    wait(5, 54);
+                }
+                case 54 -> {
+                    check(state().equals("DRAWING"), "Uzi достаётся, " + state());
+                    letGo();
+                    wait(40, 55);
+                }
+                case 55 -> {
+                    check(!aiming() && state().equals("IDLE"), "прицел отпущен " + (time == 0 ? "сразу при возврате" : "посреди доставания")
+                            + (way == 0 ? " (колесо)" : " (цифра)") + ": Uzi не целится, " + state());
+                    if (++time == 2) {
+                        time = 0;
+                        way++;
+                    }
+                    if (way == 2) way = 0;
+                    wait(5, way == 0 && time == 0 ? 60 : 50);
+                }
+                // ---- in a minecart
+                case 60 -> {
+                    button(true).setDown(true);
+                    wait(10, 61);
+                }
+                case 61 -> {
+                    command("summon minecraft:minecart 8.5 " + O.getY() + " 8.5");
+                    command("ride @p mount @e[type=minecraft:minecart,limit=1,sort=nearest]");
+                    wait(20, 62);
+                }
+                case 62 -> {
+                    check(onServer(p -> p.isPassenger()), "сел в вагонетку");
+                    GunFeel.LOGGER.info("[heldkeys] сел с зажатым прицелом: {}", aiming() ? "целится" : "не целится");
+                    slot(STONE);
+                    wait(10, 63);
+                }
+                case 63 -> {
+                    slot(UZI);
+                    wait(40, 64);
+                }
+                case 64 -> {
+                    returned(onServer(p -> p.isPassenger()) && aiming(), "в вагонетке, ствол, блок и снова ствол с зажатым прицелом: " + (aiming() ? "целится" : "не целится"));
+                    slot(STONE);
+                    wait(10, 65);
+                }
+                case 65 -> {
+                    letGo();
+                    wait(5, 66);
+                }
+                case 66 -> {
+                    slot(UZI);
+                    wait(40, 67);
+                }
+                case 67 -> {
+                    check(!aiming(), "в вагонетке, прицел отпущен над блоком: Uzi не целится");
+                    command("ride @p dismount");
+                    command("kill @e[type=minecraft:minecart]");
+                    wait(20, 68);
+                }
+                case 68 -> {
+                    check(!aiming() && !onServer(p -> p.isPassenger()), "вышел из вагонетки: Uzi не целится");
+                    button(true).setDown(true);
+                    wait(10, 70);
+                }
+                // ---- death with the aim held, the things kept
+                case 70 -> {
+                    check(aiming(), "перед смертью Uzi целится");
+                    command("gamerule minecraft:keep_inventory true");
+                    command("kill @p");
+                    wait(20, 71);
+                }
+                case 71 -> {
+                    check(mc.player.isDeadOrDying(), "игрок умер");
+                    mc.player.respawn();
+                    wait(60, 72);
+                }
+                case 72 -> {
+                    check(!mc.player.isDeadOrDying() && !state().equals("не ствол"), "игрок ожил со стволом в руке, " + state());
+                    boolean down = Keybinds.GUN_SECONDARY.isDown() || Keybinds.GUN_TERTIARY.isDown();
+                    check(!down && !aiming(), "ожил: кнопку игра сама считает отпущенной, Uzi не целится");
+                    letGo();
+                    slot(STONE);
+                    wait(10, 73);
+                }
+                case 73 -> { // the press came over the block, and the player died before the slot did
+                    dead = onServer(p -> {
+                        waitingPress(p);
+                        return p;
+                    });
+                    command("kill @p");
+                    wait(20, 74);
+                }
+                case 74 -> {
+                    mc.player.respawn();
+                    wait(60, 75);
+                }
+                case 75 -> {
+                    check(player() != dead && player().equals(dead), "игрок ожил ещё раз, тем же номером");
+                    slot(UZI);
+                    wait(40, 76);
+                }
+                case 76 -> {
+                    check(!aiming() && state().equals("IDLE"), "нажатие осталось у умершего: Uzi у ожившего не целится, " + state());
+                    dead = null;
+                    onServer(p -> {
+                        place(p);
+                        return null;
+                    });
                     wait(40, 10);
                 }
                 // ---- the fire key, over a block

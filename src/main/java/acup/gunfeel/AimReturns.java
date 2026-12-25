@@ -1,20 +1,26 @@
 package acup.gunfeel;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 
 import com.hbm.items.weapon.sedna.CorruptedWeapons;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.Lego;
+import com.google.common.collect.MapMaker;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 // Each player's AimReturn. Server thread only: NTM handles its key packets there, as it ticks the guns.
 public final class AimReturns {
-    private static final Map<ServerPlayer, AimReturn> PLAYERS = new WeakHashMap<>();
+    private static final Map<ServerPlayer, AimReturn> PLAYERS = perPlayer();
 
     private AimReturns() {
+    }
+
+    // by the object, not equals: a player come back to life equals the dead one (the same id), and a press the dead one
+    // had waiting is not theirs
+    static <K> Map<K, AimReturn> perPlayer() {
+        return new MapMaker().weakKeys().makeMap();
     }
 
     public static void key(ServerPlayer player, boolean down) {
