@@ -121,7 +121,7 @@ public final class ModelHitClient {
 
     public static boolean eligible(LivingEntity entity) {
         var mc = Minecraft.getInstance();
-        return entity.level() == level && entity.isAlive() && mc.player != null
+        return entity.level() == level && entity.isAlive() && mc.player != null && !NtmApi.shapeless(entity)
                 && entity.distanceToSqr(mc.player) <= ModelHits.RANGE * ModelHits.RANGE;
     }
 

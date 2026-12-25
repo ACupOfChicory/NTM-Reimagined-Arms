@@ -185,6 +185,8 @@ neoForge {
             systemProperty("ntmgunfeel.newAmmoStandMode",providers.gradleProperty("newAmmoStand").getOrElse(""))
             // -PgunHitStand: a player hit by an NTM gun, no knockback nor tilt by default (GunHitStand)
             systemProperty("ntmgunfeel.gunHitStand",providers.gradleProperty("gunHitStand").isPresent.toString())
+            // -PmassStand: NTM 1.1.0's sealed brick, MASS and the hunter chopper's bullet as the player sees them (MassStand)
+            systemProperty("ntmgunfeel.massStand",providers.gradleProperty("massStand").isPresent.toString())
             // -PproneFireStand: no shot while crawling, for a player and a mannequin (ProneFireStand)
             systemProperty("ntmgunfeel.proneFireStand",providers.gradleProperty("proneFireStand").isPresent.toString())
             // -PshapesStand=<file>: every NTM machine taken in turn, the jar's table of their shapes written there (ShapesStand)

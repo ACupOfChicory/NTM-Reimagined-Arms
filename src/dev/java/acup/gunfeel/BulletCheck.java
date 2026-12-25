@@ -418,7 +418,65 @@ public final class BulletCheck {
         tagsAnew(server);
         rulesByTicks();
         lines.add(ok ? "ALL OK" : "SOME FAILED");
+        seals();
         return ok;
+    }
+
+    // ---- NTM 1.1.0's sealed brick: a corrupted round opens the shaft under it, whatever the bullet rules say of the brick
+
+    private static int seals;
+
+    private static void seals() throws Exception {
+        BulletConfig rebar = com.hbm.items.weapon.sedna.factory.XFactory44.rebar, pellet = com.hbm.items.weapon.sedna.factory.XFactory762mm.hell_pellet,
+                laser = com.hbm.items.weapon.sedna.factory.XFactoryRocket.laser;
+        Path rules = FMLPaths.CONFIGDIR.get().resolve(BulletRules.FILE), server = FMLPaths.CONFIGDIR.get().resolve(ReaimTimes.FILE);
+        var straight = new net.minecraft.world.phys.Vec3(0, 0, 1);
+        var slanted = new net.minecraft.world.phys.Vec3(1, 0, 1).normalize();
+        for (String own : new String[] {"", "break hbm:brick_red instant pass\nricochet hbm:brick_red no\n"}) {
+            Files.writeString(rules, RULES + own);
+            Thread.sleep(1100);
+            BulletRules.reloadNow();
+            String with = own.isEmpty() ? "" : ", rules that break it";
+            check("seal: a corrupted round (rebar) opens it" + with, true, seal(rebar, .5, straight, 30F));
+            // a few centimetres of brick, less than would stop it
+            check("seal: a corrupted round through its corner opens it" + with, true, seal(rebar, .95, slanted, 300F));
+            check("seal: the slow corrupted round (hell pellet) opens it" + with, true, seal(pellet, .5, straight, 25F));
+            check("seal: a plain round leaves it" + with, false, seal(round, .5, straight, 30F));
+            check("seal: a corrupted beam opens it" + with, true, seal(laser, .5, straight, 30F));
+        }
+        Files.writeString(server, BeamServer.KEY + " = false\n");
+        Thread.sleep(2100);
+        check("seal: a corrupted beam opens it, beamRules off", true, seal(laser, .5, straight, 30F));
+        Files.writeString(server, BeamServer.KEY + " = true\n");
+        Files.writeString(rules, RULES);
+        Thread.sleep(2100);
+        BulletRules.reloadNow();
+    }
+
+    // whether the shaft opened: its pedestal 4 blocks on and 11 down. Each seal in a place of its own, the shaft is 9 × 15 × 9
+    private static boolean seal(BulletConfig cfg, double fx, net.minecraft.world.phys.Vec3 way, float damage) {
+        BlockPos at = new BlockPos(12 + 12 * (seals % 4), 180 + 20 * (seals / 4), 40);
+        seals++;
+        BlockPos pedestal = at.offset(0, -11, 4);
+        // the world is kept between runs: not the last one's
+        level.setBlock(pedestal, state("minecraft:air"), Block.UPDATE_CLIENTS);
+        level.setBlock(at, state("hbm:brick_red[face=7]"), Block.UPDATE_CLIENTS);
+        var from = new net.minecraft.world.phys.Vec3(at.getX() + fx, at.getY() + .5, at.getZ()).subtract(way.scale(1.5));
+        if (cfg == com.hbm.items.weapon.sedna.factory.XFactoryRocket.laser) {
+            var beam = new com.hbm.entity.projectile.BulletBeamBaseEntity(level, cfg, damage);
+            beam.setPos(from);
+            beam.setRotationsFromVector(way);
+            beam.performHitscanExternal(6);
+            beam.discard();
+        } else {
+            BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, cfg, 1F, 0F, 0F, 0F);
+            b.setPos(from);
+            b.setThrowableHeading(way.x, way.y, way.z, cfg.velocity, 0F);
+            b.damage = damage;
+            for (int i = 0; i < 12 && !b.isRemoved(); i++) b.tick();
+            b.discard();
+        }
+        return level.getBlockState(pedestal).is(com.hbm.blocks.ModBlocks.PEDESTAL.get());
     }
 
     // ---- the world's numbers for core (WorldView, BlockTable: core's WorldViewContract, here on the game's own

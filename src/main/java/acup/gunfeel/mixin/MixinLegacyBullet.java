@@ -21,7 +21,10 @@ import acup.gunfeel.HeadDamage;
 import acup.gunfeel.HitOnce;
 import acup.gunfeel.LegacyBullets;
 import acup.gunfeel.ModelHits;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -98,6 +101,22 @@ public abstract class MixinLegacyBullet implements LegacyBullets.Way {
         if (gunfeel$through == null) gunfeel$through = new HitOnce<>();
         gunfeel$through.first(hit.getEntity());
         if (ModelHits.hasPose(hit.getEntity())) gunfeel$point = hit.getLocation();
+    }
+
+    // NTM ends the bullet at any block on the client by itself. The server's may break the glass and fly on, so here it
+    // waits where it met the block, as at a creature, until the server's flies on or is taken away
+    @Inject(method = "onImpact", at = @At("HEAD"), cancellable = true)
+    private void gunfeel$clientBlock(HitResult result, CallbackInfo ci) {
+        if (LegacyBullets.waits(result, ((Entity) (Object) this).level().isClientSide(), LegacyBullets.on())) ci.cancel();
+    }
+
+    // the glass NTM itself breaks: its sound is the client's own, played in what is cancelled above
+    @WrapOperation(method = "onImpact", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerLevel;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
+    private boolean gunfeel$glassSound(ServerLevel level, BlockPos pos, boolean moved, Operation<Boolean> original) {
+        boolean broke = original.call(level, pos, moved);
+        if (broke && LegacyBullets.on()) level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1F, 1F);
+        return broke;
     }
 
     // what of its damage gets past the armour is multiplied by the zone of the place it met (HeadDamage.attack)

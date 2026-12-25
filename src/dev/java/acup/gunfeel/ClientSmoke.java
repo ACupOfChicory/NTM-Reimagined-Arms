@@ -167,6 +167,7 @@ public final class ClientSmoke {
                 if(CrosshairStand.ENABLED) { phase=78; mc.gui.setScreen(null); CrosshairStand.start(); return; }
                 if(NewAmmoStand.ENABLED) { phase=77; mc.gui.setScreen(null); NewAmmoStand.start(); return; }
                 if(LowAmmoStand.ENABLED) { phase=85; mc.gui.setScreen(null); LowAmmoStand.start(); return; }
+                if(MassStand.ENABLED) { phase=92; mc.gui.setScreen(null); MassStand.start(); return; }
                 if(GunHitStand.ENABLED) { phase=74; mc.gui.setScreen(null); GunHitStand.start(); return; }
                 if(FrameStand.ENABLED) { phase=84; mc.gui.setScreen(null); FrameStand.start(); return; }
                 if(HoleFrameStand.ENABLED) { phase=80; mc.gui.setScreen(null); HoleFrameStand.start(); return; }
@@ -276,6 +277,7 @@ public final class ClientSmoke {
             if (phase == 78) CrosshairStand.frame();
             if (phase == 79) GunWallStand.frame();
             if (phase == 74) GunHitStand.frame();
+            if (phase == 92) MassStand.frame();
             if (phase == 85) LowAmmoStand.frame();
             if (phase == 60) SmokeCloudStand.frame();
             if (phase == 84) FrameStand.frame();

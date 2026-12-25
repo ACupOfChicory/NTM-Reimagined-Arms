@@ -36,10 +36,22 @@ public final class HitMarkers {
                 + e.getReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ABSORPTION) > 0F)) return;
         *///?}
         if (!(e.getSource().getEntity() instanceof ServerPlayer shooter) || shooter == target) return;
-        var direct = e.getSource().getDirectEntity();
-        if (!HeadDamage.inAttack(target) && !(direct instanceof BulletBaseMK4Entity) && !(direct instanceof BulletBeamBaseEntity)) return;
+        if (!shot(target, e.getSource())) return;
         sent++;
         PacketDistributor.sendToPlayer(shooter, new HitMarkerPayload(HeadDamage.onHead(target), target.isDeadOrDying() && !totem(target, e.getSource())));
+    }
+
+    /** a mob a hurt took out of the world without any damage told (NTM's MASS): to its shooter that is a kill */
+    public static void vanished(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
+        if (target.level().isClientSide() || !(source.getEntity() instanceof ServerPlayer shooter) || !shot(target, source)) return;
+        sent++;
+        PacketDistributor.sendToPlayer(shooter, new HitMarkerPayload(false, true));
+    }
+
+    // by a gun, not by hand
+    private static boolean shot(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
+        var direct = source.getDirectEntity();
+        return HeadDamage.inAttack(target) || direct instanceof BulletBaseMK4Entity || direct instanceof BulletBeamBaseEntity;
     }
 
     // whether a totem is about to save the target: 1.21.1 tells of the damage before it looks for one
