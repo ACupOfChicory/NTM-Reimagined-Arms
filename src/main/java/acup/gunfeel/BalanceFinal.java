@@ -253,7 +253,7 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public boolean explosion(Object source) { return ((DamageSource) source).is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION); }
         @Override public int entityId(Object entity) { return ((Entity) entity).getId(); }
         @Override public boolean rawClient(Object entity) { return ((Entity) entity).level().isClientSide(); }
-        @Override public String grenadeFilling(Object grenade) { return ((com.hbm.entity.grenade.GrenadeUniversalEntity) grenade).getFilling().name().toLowerCase(java.util.Locale.ROOT); }
+        @Override public String grenadeFilling(Object grenade) { return NtmApi.filling((com.hbm.entity.grenade.GrenadeUniversalEntity) grenade); }
         @Override public Object boundBullet(Object blast) { return ExplosiveDamage.bulletOf((ExplosiveDamage.Blast) blast); }
         @Override public Object projectileOwner(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getOwner(); }
         @Override public Object currentImpact() { return ExplosiveDamage.current(); }

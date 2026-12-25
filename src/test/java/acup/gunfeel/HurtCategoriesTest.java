@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import com.hbm.handler.resistance.DamageCategory;
 
-// core's names of NTM's categories (BalanceArmorBase.CAT_*) are this NTM's (NtmApi.damageCategory gives them by name)
+// core's names of NTM's categories (BalanceArmorBase.CAT_*) are this NTM's
 class HurtCategoriesTest {
     @Test
     void ntms() {

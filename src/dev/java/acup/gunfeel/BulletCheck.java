@@ -515,7 +515,7 @@ public final class BulletCheck {
                 boolean ntmExplosion = s.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
                         && s.typeHolder().unwrapKey().map(k -> k.identifier().getNamespace().equals("hbm")).orElse(false);
                 if (hurts.ntmExplosion(s) != ntmExplosion) wrong.add(at + " ntmExplosion");
-                if (!java.util.Objects.equals(hurts.ntmCategory(s), com.hbm.handler.resistance.DamageResistanceHandler.typeToCategory(s))) wrong.add(at + " ntmCategory");
+                if (!java.util.Objects.equals(hurts.ntmCategory(s), NtmApi.damageCategory(s))) wrong.add(at + " ntmCategory");
                 String name = hurts.typeName(s);
                 if (!holder.key().identifier().toString().equals(name) || name != hurts.typeName(s)) wrong.add(at + " typeName");
                 sources++;
@@ -1625,7 +1625,7 @@ public final class BulletCheck {
         return new float[] {sees, took};
     }
 
-    // the health a golem behind `wall` loses to one Tesla arc (NTM's TeslaCoilBlockEntity.zap from a lane's spot, reach 10;
+    // the health a golem behind `wall` loses to one Tesla arc (StandHurts.arc from a lane's spot, reach 10;
     // coil: from a Tesla coil on the lane, 1.75 over its block, as the coil zaps)
     private static float arc(@org.jspecify.annotations.Nullable String wall, boolean coil) {
         BlockPos at = new BlockPos(2 + 4 * (lane % 16), Y + 4 * (lane / 16), Z);
@@ -1634,7 +1634,7 @@ public final class BulletCheck {
         net.minecraft.world.phys.Vec3 from = new net.minecraft.world.phys.Vec3(at.getX() + .5, at.getY() + (coil ? 1.75 : 1.35), at.getZ() + .5);
         var g = range(at, from, wall);
         float before = g.getHealth();
-        com.hbm.blockentity.machine.TeslaCoilBlockEntity.zap(level, from.x, from.y, from.z, 10.0, null);
+        StandHurts.arc(level, from.x, from.y, from.z);
         float took = before - g.getHealth();
         g.discard();
         return took;

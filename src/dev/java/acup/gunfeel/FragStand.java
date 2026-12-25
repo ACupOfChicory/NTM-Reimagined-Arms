@@ -13,7 +13,6 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import com.hbm.items.ModItems;
-import com.hbm.util.EntityDamageUtil;
 
 import acup.gunfeel.gl54.GrenadeKind;
 import acup.gunfeel.gl54.frag.FragBurst;
@@ -281,9 +280,9 @@ final class FragStand {
             Husk h = husk(level, B.x, O.getY(), B.z + 1.5, false);
             titanium(h);
             DamageSource src = new DamageSource(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                    .getOrThrow(com.hbm.lib.ModDamageTypes.forClass(com.hbm.util.DamageClass.PHYSICAL)));
+                    .getOrThrow(com.hbm.lib.ModDamageTypes.PHYSICAL));
             for (float[] pierce : new float[][] {{0, 0}, {4, 0.1F}}) {
-                float[] v = EntityDamageUtil.getDTDR(h, src, 1.25F, pierce[0], pierce[1]);
+                float[] v = StandHurts.resistance(h, src, 1.25F, pierce[0], pierce[1]);
                 line("5 armour", "titanium set", "threshold", v[0], "resistance", v[1], "pierceDT", pierce[0], "pierce", pierce[1]);
             }
             clearHusks(level);

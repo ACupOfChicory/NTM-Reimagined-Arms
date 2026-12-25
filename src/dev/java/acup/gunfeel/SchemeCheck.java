@@ -435,7 +435,7 @@ public final class SchemeCheck {
             if (fire != null) fire.tickCount = 1;
             step();
             if (fire == null || target.isAlive() && t - in < 6000) return false;
-            LINES.add("#\tpuddle of flamer balefire, none, radiation left on: dead in " + f((t - in) / 20.0) + " s with " + f(LivingHazards.getRadiation(target)) + " RAD");
+            LINES.add("#\tpuddle of flamer balefire, none, radiation left on: dead in " + f((t - in) / 20.0) + " s with " + f(StandHurts.radiation(target)) + " RAD");
             clear();
             return true;
         }

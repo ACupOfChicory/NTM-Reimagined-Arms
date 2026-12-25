@@ -320,7 +320,12 @@ public final class DamageCapCheck {
             this.replies = replies;
         }
 
-        @Override public LivingEntity getThrower() {
+        // NTM's getThrower is the owner on 26.2, and final
+        //? if >=26 {
+        @Override public Entity getOwner() {
+        //?} else {
+        /*@Override public LivingEntity getThrower() {
+        *///?}
             return replies[Math.min(at++, replies.length - 1)];
         }
     }
@@ -443,15 +448,15 @@ public final class DamageCapCheck {
             gunner.getInventory().setSelectedSlot(0);
             gunner.setItemSlot(EquipmentSlot.MAINHAND, held[0]);
             aim(gunner, target, false);
-            ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, true);
+            ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, true);
         });
         for (int i = 0; i < 100; i++) STEPS.add(() -> {
             var gun = (GunBaseNTItem) held[0].getItem();
-            if (target.getHealth() <= 0F && GunBaseNTItem.getPrimary(held[0], 0)) gun.handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, false);
+            if (target.getHealth() <= 0F && GunBaseNTItem.getPrimary(held[0], 0)) gun.handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, false);
             aim(gunner, target, false);
             gun.inventoryTick(held[0], level, gunner, EquipmentSlot.MAINHAND);
         });
-        STEPS.add(() -> ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, false));
+        STEPS.add(() -> ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, false));
         wait(20);
         STEPS.add(() -> {
             String why = row(0F);

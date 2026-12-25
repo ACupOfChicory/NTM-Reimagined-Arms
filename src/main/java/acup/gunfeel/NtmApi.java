@@ -60,4 +60,14 @@ public final class NtmApi {
         /*return com.hbm.util.DamageResistanceHandler.typeToCategory(source);
         *///?}
     }
+
+    /** a grenade's filling, "frag" for NTM's own, "mod:name" for another mod's */
+    public static String filling(com.hbm.entity.grenade.GrenadeUniversalEntity grenade) {
+        //? if >=26 {
+        var id = grenade.getFilling().id();
+        return id.getNamespace().equals("hbm") ? id.getPath() : id.toString();
+        //?} else {
+        /*return grenade.getFilling().name().toLowerCase(java.util.Locale.ROOT);
+        *///?}
+    }
 }
