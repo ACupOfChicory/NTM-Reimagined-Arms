@@ -252,4 +252,22 @@ public final class NtmApi {
         /*return grenade.getFilling().name().toLowerCase(java.util.Locale.ROOT);
         *///?}
     }
+
+    /** the red room's sealed brick, which opens its shaft to a corrupted round (NTM 1.1.0) */
+    public static boolean shaftSeal(net.minecraft.world.level.block.state.BlockState state) {
+        //? if >=26 {
+        return com.hbm.blocks.generic.RedBrickBlock.isShaftSeal(state);
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
+    /** this round opens that brick: NTM does it in the round's onImpact, which nothing of the mod's may take away */
+    public static boolean opensSeal(com.hbm.items.weapon.sedna.BulletConfig round, net.minecraft.world.level.block.state.BlockState state) {
+        //? if >=26 {
+        return round != null && round.corrupted && shaftSeal(state);
+        //?} else {
+        /*return false;
+        *///?}
+    }
 }

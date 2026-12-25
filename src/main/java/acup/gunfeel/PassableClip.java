@@ -206,6 +206,8 @@ public final class PassableClip extends ClipContext {
     public static float pierced(Level level, BlockHitResult in, BlockHitResult out, float damage,
             @Nullable BulletConfig round, Materials.Penetration penetration) {
         BlockPos pos = in.getBlockPos();
+        // through a corner of the sealed brick it would never hit it
+        if (NtmApi.opensSeal(round, level.getBlockState(pos))) return -1F;
         return Pierce.left(Wiring.world(level), pos.getX(), pos.getY(), pos.getZ(), damage, RoundSpecs.fill(round),
                 in instanceof ModelSurface.GlassHit, in.getLocation().distanceTo(out.getLocation()), penetration, new PierceBlock(level, pos));
     }
