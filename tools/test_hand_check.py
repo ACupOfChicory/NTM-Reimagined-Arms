@@ -427,15 +427,15 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual([210.0], r['jerk'][1])
 
     def test_a_jump_where_the_animation_changes(self):
-        def cut(way, last='none', gun=None, part='reload', name='hbm:gun_t', real=False):
-            # the reload till 500 ms, then `last`; gun(t): where the gun is, if the trace tells
+        def cut(way, last='none', gun=None, part='reload', name='hbm:gun_t', real=False, size=1):
+            # the reload till 500 ms, then `last`; gun(t): where the gun is, if the trace tells, drawn at `size`
             rows = []
             for r in trace(way, part='Mag>-').splitlines():
                 if '\tarm\t' in r:
                     c = r.split('\t')
                     t = round((float(c[0]) + float(c[1])) * 50)
                     if gun:
-                        m = np.eye(4)
+                        m = np.diag((size, size, size, 1.0))
                         m[:3, 3] = gun(t)
                         rows.append('\t'.join(c[:5]) + '\tgun_frame\tbody=' + ','.join(map(str, m.T.ravel())))
                     if t >= 500:
@@ -454,6 +454,13 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(set(), self.check(cut(lambda t: (1 + 0.003 * t, -0.3, 0)))[0])
         # a gun that goes at once and takes the hand along
         self.assertNotIn('jump', self.check(cut(jump, gun=lambda t: jump(t)))[0])
+        # it slips on such a gun by 0.05 to the eye, however small the model is drawn; by 0.2 it is a jump
+        for slip, bad in (0.05, False), (0.2, True):
+            def goes(t):
+                return (2 if t < 500 else 2.5 + slip, -0.3, 0)
+            text = cut(goes, gun=lambda t: (0 if t < 500 else 0.5, 0, 0), size=0.25)
+            self.assertEqual(bad, 'jump' in self.check(text)[0])
+            self.assertAlmostEqual(slip, self.check(text)[1]['jump'][0], 3)
         # in real time the rows of one frame are a little apart
         def apart(text):
             rows = [x.split('\t') for x in text.splitlines()]

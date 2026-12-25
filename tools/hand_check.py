@@ -15,7 +15,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   jump      how far the hand goes in the one frame in which the gun's animation changes, over what it goes in the frames
             beside it in as much time, on the gun or on screen, whichever is less: a hand that was where the old animation
             had it and is where the new one has it. Not the right hand's into a shot, which has the finger on the trigger
-            at once: "into a shot", printed only                                                   limit --jump   0.2
+            at once: "into a shot", printed only                                                   limit --jump   0.13
             Nor after a frame that hung for over 100 ms in real time: "after a frozen frame", printed only
   twist     the same for the degrees the arm turns                                               limit --twist  30
   swell     the same for its thickness, as a share of it                                         limit --swell  0.08
@@ -68,7 +68,7 @@ import zipfile
 
 import numpy as np
 
-LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.2, 'twist': 30.0, 'swell': 0.08, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
+LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.13, 'twist': 30.0, 'swell': 0.08, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
           'grow': 1.15, 'shrink': 0.86, 'view': 0.25, 'sight': 0, 'off': 0, 'through': 0, 'cut': 0}
 
 # the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
@@ -515,7 +515,8 @@ def jumps(frames):
             both = [(at[:3], axis)]
             if f['body'] is not None:
                 gun = f['body'][:3, :3]
-                both.append(((np.linalg.inv(f['body']) @ at)[:3], axis @ (gun / np.linalg.norm(gun, axis=0))))
+                # in the eye's units, not the model's: most guns are drawn at a quarter of theirs
+                both.append(((np.linalg.inv(f['body']) @ at)[:3] * float(np.linalg.norm(gun, axis=0).mean()), axis @ (gun / np.linalg.norm(gun, axis=0))))
             seen[i] = both, float(half[2])
         return seen[i]
 
