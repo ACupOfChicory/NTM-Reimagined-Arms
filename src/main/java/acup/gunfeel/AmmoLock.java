@@ -129,7 +129,7 @@ public final class AmmoLock {
         }
 
         @Override public void beltType(Object mag, Object stack, Object player) { ((MagazineBelt) mag).getType((ItemStack) stack, ((ServerPlayer) player).getInventory()); }
-        @Override public Object icon(Object mag, Object stack, Object player) { return NtmApi.icon((Magazine<?>) mag, (ItemStack) stack, (ServerPlayer) player); }
+        @Override public Object icon(Object mag, Object stack, Object player) { return NtmApi.hudIcon((Magazine<?>) mag, (ItemStack) stack, (ServerPlayer) player); }
         @Override public void lock(Object stack, boolean on) { GunBaseNTItem.setValueInt((ItemStack) stack, KEY, on ? 1 : 0); }
 
         @Override

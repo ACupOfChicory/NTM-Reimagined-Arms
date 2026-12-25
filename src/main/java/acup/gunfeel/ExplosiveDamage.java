@@ -41,8 +41,8 @@ public final class ExplosiveDamage extends ExplosiveDamageBase {
     static final class Reads implements acup.gunfeel.host.ExplosiveShots {
         @Override public boolean client(Object bullet){return ((BulletBaseMK4Entity)bullet).level().isClientSide();}
         @Override public Object thrower(Object bullet){return ((BulletBaseMK4Entity)bullet).getThrower();}
-        @Override public Object world(Object explosion){return ((ComposableExplosion)explosion).world;}
-        @Override public Object exploder(Object explosion){return ((ComposableExplosion)explosion).exploder;}
+        @Override public Object world(Object explosion){return NtmBlast.level((ComposableExplosion)explosion);}
+        @Override public Object exploder(Object explosion){return NtmBlast.source((ComposableExplosion)explosion);}
         @Override public Object struck(Object impact){return impact instanceof EntityHitResult hit?hit.getEntity():null;}
         @Override public boolean heavy(Object config){return ExplosiveAmmo.heavy((BulletConfig)config);}
         @Override public boolean rocket(Object config){return ExplosiveAmmo.rocket((BulletConfig)config);}

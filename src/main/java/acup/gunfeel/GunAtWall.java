@@ -139,7 +139,7 @@ public final class GunAtWall {
     static void placed(Item item, Vector3f back, Vector3f front, Vector3f drawnFront, Vector3f frontLocal, float localLength) {
         // only at rest: while an NTM animation moves the gun (drawn, reloaded, inspected, fired) the last measure at rest
         // stands, a gun just drawn has none yet (drawn, it may point at the floor)
-        if (com.hbm.render.anim.HbmAnimations.getRelevantAnim(0) != null) return;
+        if (NtmClient.playing()) return;
         measured = null;
         GunGeometry g = Arms.geometry(item);
         float scale = thirdPersonScale(item);
@@ -156,7 +156,7 @@ public final class GunAtWall {
         // hands' (without it, 70 and the same modifiers)
         Camera camera = camera();
         var gr = (acup.gunfeel.mixin.mc.GameRendererAccess) Minecraft.getInstance().gameRenderer;
-        float pt = com.hbm.render.item.weapon.sedna.WeaponItemRenderer.interp;
+        float pt = NtmClient.partial();
         float k = fovScale((float) gr.gunfeel$fov(camera, pt, true), (float) gr.gunfeel$fov(camera, pt, false));
         *///?}
         Vector3f b = toView(view, back, k).mul(c), f = toView(view, front, k).mul(c);

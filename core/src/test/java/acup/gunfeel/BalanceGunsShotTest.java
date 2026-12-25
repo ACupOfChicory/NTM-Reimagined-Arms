@@ -381,4 +381,16 @@ class BalanceGunsShotTest {
             BEFORE.clear(); MAGS.clear();
         }
     }
+
+    @Test void aHitPiercesByTheAmmosNumbersAndTheShotsOwn() {
+        Object shot = new Object(), other = new Object();
+        map("EXTRA").put(shot, new float[] {2.5F, 0.4F, 1F, 0F, -1F});
+        assertEquals(7.5F, BalanceGunsBase.pierceDT(shot, 5F), 0F);
+        assertEquals(0.5F, BalanceGunsBase.pierceDR(shot, 0.1F), 1e-6F);
+        assertEquals(1F, BalanceGunsBase.pierceDR(shot, 0.9F), 0F, "no more than all of it");
+        for (Object direct : new Object[] {other, null}) {
+            assertEquals(5F, BalanceGunsBase.pierceDT(direct, 5F), 0F);
+            assertEquals(0.9F, BalanceGunsBase.pierceDR(direct, 0.9F), 0F);
+        }
+    }
 }

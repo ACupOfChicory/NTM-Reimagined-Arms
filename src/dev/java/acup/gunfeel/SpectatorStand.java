@@ -14,7 +14,7 @@ import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.packet.PacketWire;
-import com.hbm.packet.toserver.KeybindPayload;
+import com.hbm.packet.layout.KeybindLayout;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -250,7 +250,7 @@ final class SpectatorStand {
                     shotBefore = lastShot(mc);
                     bullets = 0;
                     ClientSmoke.hud = crosshair = hands = 0;
-                    if (c.how == How.PACKET) PacketWire.sendToServer(new KeybindPayload(KeybindType.GUN_PRIMARY, true));
+                    if (c.how == How.PACKET) PacketWire.sendToServer(KeybindLayout.encode(KeybindType.GUN_PRIMARY, true));
                     else press(true);
                     until = now() + (c.how == How.SWITCH ? 6 : 10);
                     step = 3;
@@ -273,7 +273,7 @@ final class SpectatorStand {
                         step = 6;
                         return;
                     }
-                    if (c.how == How.PACKET) PacketWire.sendToServer(new KeybindPayload(KeybindType.GUN_PRIMARY, false));
+                    if (c.how == How.PACKET) PacketWire.sendToServer(KeybindLayout.encode(KeybindType.GUN_PRIMARY, false));
                     else press(false);
                     until = now() + 30;
                     step = 4;
@@ -456,10 +456,8 @@ final class SpectatorStand {
     }
 
     private static long lastShot(Minecraft mc) {
-        if (!(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem gun) || gun.lastShot == null) return 0;
-        long newest = 0;
-        for (long t : gun.lastShot) newest = Math.max(newest, t);
-        return newest;
+        if (!(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem gun)) return 0;
+        return NtmClient.newestShot(gun);
     }
 
     private static void measure(Minecraft mc, Case c) {

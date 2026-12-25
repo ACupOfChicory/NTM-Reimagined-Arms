@@ -6,6 +6,7 @@ import java.util.Map;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.hbm.particle.casing.Casing;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
@@ -18,7 +19,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import acup.gunfeel.mixin.CasingInstanceAccess;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -36,7 +36,7 @@ import net.minecraft.resources.Identifier;
  * fail.
  *
  * <p>The grouping, the blocks of poses and the switch off are core's (CasingBatches, render port step 2); here what is
- * 26.2's and NTM's: the casings taken from NTM's submit (their matrices into core's array), the parts' meshes from
+ * 26.2's and NTM's: the casings taken from NTM's submit (CasingCull.keep; their matrices into core's array), the parts' meshes from
  * NTM's model, the pipeline, the frame's render type, and the place (RenderPort26.afterOpaqueSolid).
  */
 public final class CasingInstances {
@@ -104,19 +104,20 @@ public final class CasingInstances {
 
     /**
      * Takes a casing's body for the instanced draw: false when it is to be drawn NTM's way (off, a shader pack, another
-     * render type than the frame's first, a casing of more parts than kept).
+     * render type than the frame's first, a casing of more parts than kept). shapes: NTM's parts of each kind of case;
+     * the casing's place from the camera, yaw and pitch in poses from at on.
      */
-    public static boolean take(PoseStack stack, RenderType renderType, Object instance) {
+    static boolean take(RenderType renderType, Casing casing, int[][] shapes, float[] poses, int at, int light) {
         try {
-            return takeChecked(stack, renderType, instance);
+            return takeChecked(renderType, casing, shapes, poses, at, light);
         } catch (RuntimeException | LinkageError e) {
             off(e.toString());
             return false;
         }
     }
 
-    private static boolean takeChecked(PoseStack stack, RenderType renderType, Object instance) {
-        if (!on || !Config.casingInstances || CasingBatches.failed() || !(instance instanceof CasingInstanceAccess casing) || SmokeRender_irisPack()) return false;
+    private static boolean takeChecked(RenderType renderType, Casing casing, int[][] shapes, float[] poses, int at, int light) {
+        if (!on || !Config.casingInstances || CasingBatches.failed() || SmokeRender_irisPack()) return false;
         if (type == null) {
             // the shader built (else the draw would be skipped and the casings gone)
             if (!RenderSystem.getDevice().precompilePipeline(PIPELINE).isValid()) {
@@ -125,9 +126,8 @@ public final class CasingInstances {
             }
             type = renderType;
         } else if (type != renderType) return false;
-        var config = casing.gunfeel$config();
-        int[] parts = config.getType().partIds(), cs = config.getColors();
-        if (parts.length > MAX_PARTS || cs.length < parts.length) return false;
+        int[] parts = shapes[casing.shape().ordinal()], tints = casing.tints();
+        if (parts.length > MAX_PARTS || tints.length < parts.length) return false;
         // each part's mesh made now: a part with none (the model not loaded, mid-reload) is drawn NTM's way
         try {
             var model = com.hbm.main.ResourceManager.casings;
@@ -141,16 +141,23 @@ public final class CasingInstances {
             return false;
         }
         if (CasingBatches.failed()) return false;
-        float[] poses = CasingBatches.poses();
-        var pose = stack.last();
-        Matrix4f m = pose.pose();
-        Matrix3f n = pose.normal();
-        int k = CasingBatches.count() * 25;
-        m.get(poses, k);
-        n.get(poses, k + 16);
-        CasingBatches.add(casing.gunfeel$light(), parts, cs);
+        float[] out = CasingBatches.poses();
+        POSE.pushPose();
+        try {
+            CasingCull.place(POSE, casing, poses, at);
+            Matrix4f m = POSE.last().pose();
+            Matrix3f n = POSE.last().normal();
+            int k = CasingBatches.count() * 25;
+            m.get(out, k);
+            n.get(out, k + 16);
+        } finally {
+            POSE.popPose();
+        }
+        CasingBatches.add(light, parts, tints);
         return true;
     }
+
+    private static final PoseStack POSE = new PoseStack();
 
     private static boolean SmokeRender_irisPack() {
         return acup.gunfeel.smoke.client.SmokeRender.irisPack();

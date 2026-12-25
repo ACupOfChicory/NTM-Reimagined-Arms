@@ -47,11 +47,32 @@ public final class CasingLimits<I> {
                 if (d <= FAR * FAR && w.inView(x, y, z)) d2[n++] = d;
             }
         }
+        set(n, max, instances.size());
+        return true;
+    }
+
+    /**
+     * The same for casings NTM keeps in arrays, not one object each: their places three floats a casing, all of them
+     * readable (Staff.known, x, y, z are not asked)
+     */
+    public void begin(float[] places, int size, int max) {
+        int n = 0;
+        if (d2.length < size) d2 = new double[size * 2];
+        if (max >= 0 && size > max) {
+            for (int i = 0; i < size; i++) {
+                float x = places[i * 3], y = places[i * 3 + 1], z = places[i * 3 + 2];
+                double d = distance2(x, y, z);
+                if (d <= FAR * FAR && w.inView(x, y, z)) d2[n++] = d;
+            }
+        }
+        set(n, max, size);
+    }
+
+    private void set(int n, int max, int size) {
         limit2 = Math.min(FAR * FAR, nearest(d2, n, max));
         left = max < 0 ? Integer.MAX_VALUE : max;
-        alive = instances.size();
+        alive = size;
         drawn = 0;
-        return true;
     }
 
     /** whether a casing's body at this place is drawn (counted when it is) */

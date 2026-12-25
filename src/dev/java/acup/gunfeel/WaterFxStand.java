@@ -730,8 +730,8 @@ final class WaterFxStand {
             if (m == null) continue;
             var k = c.casing;
             out.putIfAbsent(a, String.format(java.util.Locale.ROOT, "%s len %.4f d %.4f %s", a, m.length, 2 * m.radius,
-                    k == null ? "no casing" : (m.byCasing ? "casing " : "casing not sized ") + k.getType() + " " + k.getScaleX() + "/"
-                            + k.getScaleY() + "/" + k.getScaleZ()));
+                    k == null ? "no casing" : (m.byCasing ? "casing " : "casing not sized ") + k.shape() + " " + k.scaleX() + "/"
+                            + k.scaleY() + "/" + k.scaleZ()));
         }
         line("sizes: " + out.size() + " rounds, by casing " + out.values().stream().filter(v -> v.contains(" casing ") && !v.contains("not sized")).count());
         for (String v : out.values()) line("size " + v);

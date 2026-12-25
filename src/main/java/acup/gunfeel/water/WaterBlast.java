@@ -3,6 +3,7 @@ package acup.gunfeel.water;
 import org.jspecify.annotations.Nullable;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.explosion.vanillant.ComposableExplosion;
+import acup.gunfeel.NtmBlast;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
 import acup.gunfeel.host.WaterShots;
@@ -130,17 +131,16 @@ public final class WaterBlast extends WaterBlastBase {
             if (w != null) w.accept((ComposableExplosion) explosion);
         }
         @Override public Object origin(Object explosion) {
-            var e = (ComposableExplosion) explosion;
-            return new Vec3(e.posX, e.posY, e.posZ);
+            return NtmBlast.at((ComposableExplosion) explosion);
         }
         @Override public boolean incendiary(Object bullet) { return WaterClasses.incendiary(((BulletBaseMK4Entity) bullet).config); }
         @Override public void send(Object explosion, Object world, Object point, Found place, boolean incendiary) {
-            var e = (ComposableExplosion) explosion;
+            float size = NtmBlast.size((ComposableExplosion) explosion);
             var level = (ServerLevel) world;
             var at = (Vec3) point;
             var p = (Place) place;
-            var packet = new WaterBlastPayload(at, e.size, incendiary, p.inWater(), p.surface(), p.liquid());
-            PacketDistributor.sendToPlayersNear(level, null, at.x, at.y, at.z, 128 + e.size * 2, packet);
+            var packet = new WaterBlastPayload(at, size, incendiary, p.inWater(), p.surface(), p.liquid());
+            PacketDistributor.sendToPlayersNear(level, null, at.x, at.y, at.z, 128 + size * 2, packet);
         }
     }
 }

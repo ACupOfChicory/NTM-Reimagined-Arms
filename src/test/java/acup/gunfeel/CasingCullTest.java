@@ -1,16 +1,20 @@
 package acup.gunfeel;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 
+import com.hbm.particle.casing.Casing;
+import com.hbm.particle.casing.CasingShape;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 
-import acup.gunfeel.mixin.CasingInstanceAccess;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
 
@@ -54,88 +58,132 @@ class CasingCullTest {
         assertEquals(4, CasingLimits.nearest(d2, 3, 2));
     }
 
-    private record Casing(double relX, double relY, double relZ, float heightQuarter, float scaleLift, float yaw, float pitch)
-            implements CasingInstanceAccess {
-        public double gunfeel$relX() { return relX; }
-        public double gunfeel$relY() { return relY; }
-        public double gunfeel$relZ() { return relZ; }
-        public float gunfeel$heightQuarter() { return heightQuarter; }
-        public float gunfeel$scaleLift() { return scaleLift; }
-        public com.hbm.particle.casing.Casing gunfeel$config() { return null; }
-        public int gunfeel$light() { return 0; }
+    // a frame of casings as NTM's CasingParticleGroup.Frame has it: five floats each (the place, the yaw, the pitch)
+    private static final class Frame {
+        final Casing[] casings;
+        final float[] poses;
+        final int[] lights;
+        final int count;
+        final List<float[]> places = new ArrayList<>();
 
-        // the pose NTM's State.submit gives the body: translate, scale, the two turns, the casing's scale
-        PoseStack pose() {
-            PoseStack s = new PoseStack();
-            s.translate(relX, relY - heightQuarter + scaleLift, relZ);
-            s.scale(0.05F, 0.05F, 0.05F);
-            s.mulPose(Axis.YP.rotationDegrees(180F - yaw));
-            s.mulPose(Axis.XP.rotationDegrees(-pitch));
-            s.scale(1.3F, 0.7F, 1.1F);
-            return s;
+        // more room than casings, as NTM's arrays have
+        Frame(int count, float reach, long seed) {
+            Random r = new Random(seed);
+            this.count = count;
+            casings = new Casing[count + 7];
+            poses = new float[(count + 7) * 5];
+            lights = new int[count + 7];
+            for (int i = 0; i < count; i++) {
+                casings[i] = new Casing("c" + i, CasingShape.STRAIGHT, 1.3F, r.nextFloat() * 9, 1.1F, new int[] {i}, 1F, 1F, 240);
+                poses[i * 5] = (r.nextFloat() - 0.5F) * reach;
+                poses[i * 5 + 1] = r.nextFloat() * 4 - 2;
+                poses[i * 5 + 2] = (r.nextFloat() - 0.5F) * reach;
+                poses[i * 5 + 3] = r.nextFloat() * 360;
+                poses[i * 5 + 4] = r.nextFloat() * 360;
+                lights[i] = i * 16;
+                places.add(java.util.Arrays.copyOfRange(poses, i * 5, i * 5 + 5));
+            }
         }
 
-        double d2() {
-            float x = (float) relX, y = (float) (relY - heightQuarter + scaleLift), z = (float) relZ;
+        double d2(int i) {
+            float[] p = places.get(i);
+            float x = p[0], y = p[1] + lift(i), z = p[2];
             return (double) x * x + (double) y * y + (double) z * z;
         }
-    }
 
-    // the casings drawn in one frame, NTM's own call each (no frustum: a camera state without one)
-    private static List<Casing> drawn(List<Casing> all, int max) {
-        int before = Config.casingMax;
-        try {
-            Config.casingMax = max;
-            CameraRenderState cam = new CameraRenderState();
-            cam.pos = Vec3.ZERO;
-            cam.cullFrustum = null;
-            CasingCull.begin(all, cam);
-            List<Casing> out = new ArrayList<>();
-            for (Casing c : all) if (CasingCull.body(c.pose())) out.add(c);
-            return out;
-        } finally {
-            Config.casingMax = before;
+        private float lift(int i) {
+            return all[i].meshLift();
         }
-    }
 
-    private static List<Casing> casings(int n, long seed) {
-        Random r = new Random(seed);
-        List<Casing> all = new ArrayList<>();
-        for (int i = 0; i < n; i++)
-            all.add(new Casing((r.nextDouble() - 0.5) * 120, r.nextDouble() * 4 - 2, (r.nextDouble() - 0.5) * 120, r.nextFloat() * 0.05F,
-                    r.nextFloat() * 0.01F, r.nextFloat() * 360, r.nextFloat() * 360));
-        return all;
+        Casing[] all;
+
+        // the casings left to NTM, by their place in the frame at first
+        List<Integer> keep(int max, IntPredicate taken) {
+            int before = Config.casingMax;
+            all = casings.clone();
+            try {
+                Config.casingMax = max;
+                CameraRenderState cam = new CameraRenderState();
+                cam.pos = Vec3.ZERO;
+                cam.cullFrustum = null;
+                int kept = CasingCull.keep(casings, poses, lights, count, cam, taken);
+                List<Integer> out = new ArrayList<>();
+                for (int k = 0; k < kept; k++) {
+                    int i = casings[k].tint(0);
+                    out.add(i);
+                    assertEquals(i * 16, lights[k], "its light goes with it");
+                    assertArrayEquals(places.get(i), java.util.Arrays.copyOfRange(poses, k * 5, k * 5 + 5), "its pose goes with it");
+                }
+                for (int k = kept; k < casings.length; k++) assertNull(casings[k], "NTM clears only what it counts");
+                assertEquals(out.stream().sorted().toList(), out, "in NTM's order");
+                return out;
+            } finally {
+                Config.casingMax = before;
+            }
+        }
+
+        long near() {
+            all = casings.clone();
+            return IntStream.range(0, count).filter(i -> d2(i) <= CasingCull.FAR * CasingCull.FAR).count();
+        }
     }
 
     @Test
     void theFrameDrawsTheNearestMaxWithinFarOnly() {
-        List<Casing> all = casings(400, 3);
-        long near = all.stream().filter(c -> c.d2() <= CasingCull.FAR * CasingCull.FAR).count();
-        assertTrue(near > 120, "the test needs more than 96 within reach: " + near);
-        List<Casing> got = drawn(all, 96);
+        Frame f = new Frame(400, 120, 3);
+        assertTrue(f.near() > 120, "the test needs more than 96 within reach: " + f.near());
+        List<Integer> got = f.keep(96, i -> false);
         assertEquals(96, got.size());
-        double farthest = got.stream().mapToDouble(Casing::d2).max().orElseThrow();
-        for (Casing c : all) if (!got.contains(c)) assertTrue(c.d2() >= farthest, "a nearer casing left out");
+        assertEquals(96, CasingCull.drawn());
+        assertEquals(400, CasingCull.alive());
+        double farthest = got.stream().mapToDouble(f::d2).max().orElseThrow();
+        for (int i = 0; i < f.count; i++) if (!got.contains(i)) assertTrue(f.d2(i) >= farthest, "a nearer casing left out");
     }
 
     @Test
     void noLimitStillLeavesOutThoseTooFar() {
-        List<Casing> all = casings(400, 4);
-        List<Casing> got = drawn(all, -1);
-        long near = all.stream().filter(c -> c.d2() <= CasingCull.FAR * CasingCull.FAR).count();
-        assertEquals(near, got.size());
-        assertTrue(got.size() < all.size());
+        Frame f = new Frame(400, 120, 4);
+        long near = f.near();
+        assertEquals(near, f.keep(-1, i -> false).size());
+        assertTrue(near < f.count);
     }
 
     @Test
     void zeroDrawsNone() {
-        assertEquals(0, drawn(casings(50, 5), 0).size());
+        assertEquals(0, new Frame(50, 20, 5).keep(0, i -> false).size());
     }
 
     @Test
     void fewerThanTheLimitAreAllDrawnWhenNear() {
-        List<Casing> all = new ArrayList<>();
-        for (int i = 0; i < 10; i++) all.add(new Casing(i, 0.5, -i, 0.02F, 0.005F, i * 30, i * 20));
-        assertEquals(10, drawn(all, 96).size());
+        assertEquals(10, new Frame(10, 20, 6).keep(96, i -> false).size());
+    }
+
+    // those the GPU takes are gone from NTM's arrays, and only those in view are offered to it
+    @Test
+    void theGpusAreNotNtms() {
+        Frame f = new Frame(300, 160, 7);
+        long near = f.near();
+        List<Integer> offered = new ArrayList<>();
+        List<Integer> left = f.keep(-1, i -> {
+            offered.add(i);
+            return i % 3 != 0;
+        });
+        assertEquals(near, offered.size());
+        assertEquals(offered.stream().filter(i -> i % 3 == 0).toList(), left);
+    }
+
+    @Test
+    void theModelStandsWhereTheLimitMeasures() {
+        Frame f = new Frame(20, 60, 8);
+        for (int i = 0; i < f.count; i++) {
+            PoseStack s = new PoseStack();
+            CasingCull.place(s, f.casings[i], f.poses, i * 5);
+            var m = s.last().pose();
+            assertEquals(f.poses[i * 5], m.m30());
+            assertEquals(f.poses[i * 5 + 1] + f.casings[i].meshLift(), m.m31());
+            assertEquals(f.poses[i * 5 + 2], m.m32());
+            // a case's length goes along its scale: a unit along the model's y is 0.05 of the scale long
+            assertEquals(0.05F * f.casings[i].scaleY(), m.transformDirection(new org.joml.Vector3f(0, 1, 0)).length(), 1e-5F);
+        }
     }
 }

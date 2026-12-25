@@ -221,6 +221,18 @@ public class BalanceGunsBase {
         return direct == null ? null : EXTRA.get(direct);
     }
 
+    /** {@code dt}, the armour threshold a hit of {@code direct} negates by NTM, with the shot's own addition */
+    public static float pierceDT(Object direct, float dt) {
+        float[] e = extra(direct);
+        return e == null ? dt : dt + e[0];
+    }
+
+    /** {@code dr}, the share of resistance a hit of {@code direct} pierces by NTM, with the shot's own addition */
+    public static float pierceDR(Object direct, float dr) {
+        float[] e = extra(direct);
+        return e == null ? dr : Math.min(1F, dr + e[1]);
+    }
+
     public static float floorOf(Object direct, int tier) {
         return floorOf(extra(direct), tier);
     }

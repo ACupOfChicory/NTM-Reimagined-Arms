@@ -2,7 +2,11 @@ package acup.gunfeel;
 
 import com.hbm.items.weapon.sedna.AkimboGhost;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
-import com.hbm.packet.toclient.HbmAnimationPayload;
+//? if >=26 {
+import com.hbm.client.ClientPacketEvents;
+//?} else {
+/*import com.hbm.packet.toclient.HbmAnimationPayload;
+*///?}
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 
 import net.minecraft.client.player.LocalPlayer;
@@ -16,7 +20,7 @@ public final class InstantSwitch {
     private InstantSwitch() {
     }
 
-    // HbmAnimationPayload.handleClient is running: the animation comes from the server
+    // NTM's packet handler is running (MixinHbmAnimationPayload): the animation comes from the server
     public static boolean serverPacket;
     private static int lastSlot = -1;
     private static Item lastItem;
@@ -53,7 +57,13 @@ public final class InstantSwitch {
         GunBaseNTItem gun = (GunBaseNTItem) item;
         int n = gun.getConfigCount();
         try {
-            for (int i = 0; i < n; i++) HbmAnimationPayload.handleSedna(player, stack, slot, GunAnimation.EQUIP, 0, i);
+            for (int i = 0; i < n; i++) {
+                //? if >=26 {
+                ClientPacketEvents.sednaAnimation(player, stack, slot, GunAnimation.EQUIP, 0, i);
+                //?} else {
+                /*HbmAnimationPayload.handleSedna(player, stack, slot, GunAnimation.EQUIP, 0, i);
+                *///?}
+            }
         } catch (RuntimeException e) {
             GunFeel.LOGGER.debug("Could not start the draw animation", e);
             return;

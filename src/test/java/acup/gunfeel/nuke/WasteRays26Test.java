@@ -9,13 +9,14 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-// The wasteland pass's rays in the game (WasteRays.allocate): WasteRaysBase.waste, whose chunks are the ones that are
+// The wasteland pass's rays in the game (WasteRays.select): WasteRaysBase.waste, whose chunks are the ones that are
 // there now (ChunkSource.getChunkNow loads none, makes none and waits for none). WasteEdgeTest: what it reads and lays
 class WasteRays26Test {
     @Test
@@ -24,11 +25,11 @@ class WasteRays26Test {
         try (var in = WasteRays.class.getResourceAsStream("WasteRays.class")) {
             new ClassReader(in).accept(n, 0);
         }
-        MethodNode allocate = n.methods.stream().filter(m -> m.name.equals("allocate") && m.desc.endsWith("Ljava/util/HashSet;")).findFirst().orElseThrow();
-        Set<String> calls = calls(n, allocate, new HashSet<>());
+        MethodNode select = n.methods.stream().filter(m -> m.name.equals("select") && m.desc.endsWith("Ljava/util/Set;") && (m.access & Opcodes.ACC_BRIDGE) == 0).findFirst().orElseThrow();
+        Set<String> calls = calls(n, select, new HashSet<>());
         assertTrue(calls.contains("WasteRaysBase.waste"), calls::toString);
         assertTrue(calls.contains("ChunkSource.getChunkNow"), calls::toString);
-        for (String other : List.of("WasteRaysBase.rays", "WasteRays.inWorld", "ChunkSource.getChunk", "Level.getChunk", "Level.hasChunk")) assertTrue(!calls.contains(other), other);
+        for (String other : List.of("WasteRaysBase.rays", "ChunkSource.getChunk", "Level.getChunk", "Level.hasChunk")) assertTrue(!calls.contains(other), other);
         assertEquals(1, n.methods.stream().filter(m -> m.name.equals("<init>")).count(), "no pass without its edge");
     }
 
