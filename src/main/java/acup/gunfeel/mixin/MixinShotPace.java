@@ -1,0 +1,65 @@
+package acup.gunfeel.mixin;
+
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.hbm.items.weapon.sedna.GunConfig;
+import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.Receiver;
+import com.hbm.render.anim.AnimationEnums.GunAnimation;
+import com.hbm.render.anim.BusAnimation;
+
+import acup.gunfeel.BalanceGunsBase;
+import acup.gunfeel.PacedAnimation;
+import acup.gunfeel.ShotPace;
+
+import net.minecraft.world.item.ItemStack;
+
+// ShotPace: the animation of a shot, its sounds and its case. After the mixins that put in animations of their own.
+@Mixin(value = GunConfig.class, remap = false, priority = 1100)
+public abstract class MixinShotPace {
+    private float gunfeel$pace(ItemStack stack) {
+        Receiver[] receivers = stack == null ? null : ((GunConfig) (Object) this).getReceivers(stack);
+        return receivers == null || receivers.length == 0 ? 1F : BalanceGunsBase.pace(receivers[0]);
+    }
+
+    @Inject(method = "getAnims", at = @At("RETURN"), cancellable = true)
+    private void gunfeel$pacedShot(ItemStack stack, CallbackInfoReturnable<BiFunction<ItemStack, GunAnimation, BusAnimation>> cir) {
+        BiFunction<ItemStack, GunAnimation, BusAnimation> ntm = cir.getReturnValue();
+        float pace = ntm == null ? 1F : gunfeel$pace(stack);
+        if (pace == 1F) return;
+        cir.setReturnValue((held, type) -> {
+            BusAnimation animation = ntm.apply(held, type);
+            if (type == GunAnimation.CYCLE && (Object) animation instanceof PacedAnimation paced) paced.gunfeel$pace(pace);
+            return animation;
+        });
+    }
+
+    @Inject(method = "getOrchestra", at = @At("RETURN"), cancellable = true)
+    private void gunfeel$pacedSounds(ItemStack stack, CallbackInfoReturnable<BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext>> cir) {
+        BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext> ntm = cir.getReturnValue();
+        float pace = ntm == null ? 1F : gunfeel$pace(stack);
+        if (pace == 1F) return;
+        cir.setReturnValue((held, ctx) -> {
+            int i = ctx.configIndex();
+            if (ctx.entity().level().isClientSide() || ItemGunBaseNT.getLastAnim(held, i) != GunAnimation.CYCLE) {
+                ntm.accept(held, ctx);
+                return;
+            }
+            int timer = ItemGunBaseNT.getAnimTimer(held, i), end = ShotPace.first(timer + 1, pace);
+            try {
+                for (int t = ShotPace.first(timer, pace); t < end; t++) {
+                    ItemGunBaseNT.setAnimTimer(held, i, t);
+                    ntm.accept(held, ctx);
+                }
+            } finally {
+                ItemGunBaseNT.setAnimTimer(held, i, timer);
+            }
+        });
+    }
+}
