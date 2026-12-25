@@ -40,4 +40,28 @@ class ShotPaceTest {
             assertTrue(at < g[1]);
         }
     }
+
+    @Test
+    void theKickKeepsItsTime() {
+        assertEquals(1F, ShotPace.bus("RECOIL", 0.6F));
+        assertEquals(0.6F, ShotPace.bus("BOLT_PULL", 0.6F));
+    }
+
+    @Test
+    void everyKeyEndsAtItsTimeInPace() {
+        int[] keys = {0, 250, 33, 33, 33, 0, 33, 33, 350, 1, 200};
+        for (float pace : new float[] {0.3F, 0.6F, 0.68F, 0.96F, 1F}) {
+            int[] paced = ShotPace.lengths(keys, pace);
+            int ntm = 0, end = 0;
+            for (int i = 0; i < keys.length; i++) {
+                ntm += keys[i];
+                end += paced[i];
+                assertEquals(ntm * pace, end, 0.501F, "pace " + pace + ", key " + i);
+                assertTrue(paced[i] >= 0);
+                if (keys[i] == 0) assertEquals(0, paced[i], "a step stays a step");
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertArrayEquals(keys, ShotPace.lengths(keys, 1F));
+        assertEquals(0, ShotPace.lengths(new int[0], 0.6F).length);
+    }
 }
