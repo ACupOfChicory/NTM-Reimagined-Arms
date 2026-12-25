@@ -193,6 +193,8 @@
   seconds and then come all at once.
 - Fixed: the game no longer crashes when you shoot at a foundry mould after
   changing the language or a resource pack.
+- Fixed: bullets no longer stop in the air at a block of one of NTM's big machines until
+  a restart, when the first of them came just as the machine's shape was being read.
 - Fixed: 1.21.1: bullets, beams, tracers, shrapnel and flames stop at the blocks
   of Sable's moving builds (Aeronautics' ships); they flew through the hull and
   hurt those behind it. Shots do not pierce a build or leave holes on it, and its
