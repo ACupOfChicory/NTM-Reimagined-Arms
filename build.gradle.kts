@@ -187,6 +187,8 @@ neoForge {
             systemProperty("ntmgunfeel.gunHitStand",providers.gradleProperty("gunHitStand").isPresent.toString())
             // -PmassStand: NTM 1.1.0's sealed brick, MASS and the hunter chopper's bullet as the player sees them (MassStand)
             systemProperty("ntmgunfeel.massStand",providers.gradleProperty("massStand").isPresent.toString())
+            // -PpressHead: a press's head in the shape bullets meet, moving with the press (PressHeadCheck)
+            systemProperty("ntmgunfeel.pressHead",providers.gradleProperty("pressHead").isPresent.toString())
             // -PproneFireStand: no shot while crawling, for a player and a mannequin (ProneFireStand)
             systemProperty("ntmgunfeel.proneFireStand",providers.gradleProperty("proneFireStand").isPresent.toString())
             // -PheldKeysStand: a gun key held as the player comes back to a gun (HeldKeysStand)
