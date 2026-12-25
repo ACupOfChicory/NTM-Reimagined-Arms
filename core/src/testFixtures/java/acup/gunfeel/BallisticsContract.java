@@ -9,7 +9,7 @@ public abstract class BallisticsContract {
     protected abstract void oldHit(ClientLevel level, BlockHitResult hit, Vec3 dir, boolean explosive);
     protected abstract Object oldDust(ClientLevel level, BlockState state, double x, double y, double z, double vx, double vy, double vz);
     protected abstract double[] oldBeam(List<double[]> spans, boolean on, double length, double fade, double t);
-    protected abstract boolean oldHead(EntityBulletBaseMK4 bullet, Entity target, Vec3 at);
+    protected abstract boolean oldHead(ShotBullet bullet, Entity target, Vec3 at);
     protected abstract String oldWear(Entity owner);
     protected BeamWaterBase beam(List<double[]> spans,boolean on,double length,double fade) {
         return BeamWaterBase.of(spans,new BeamWaterBase.Settings(on,length,fade));
@@ -202,29 +202,29 @@ public abstract class BallisticsContract {
         public ItemStack getMainHandItem(){log("mainHand");return new ItemStack();}
     }
     public static final class ItemStack {
-        public Object getItem(){log("item");return scene.hasConfig?new ItemGunBaseNT():null;}
+        public Object getItem(){log("item");return scene.hasConfig?new HeldGun():null;}
     }
-    public static final class ItemGunBaseNT {
-        public ItemGunBaseNT getConfig(ItemStack s,int i){log("gun.config",i);return this;}
+    public static final class HeldGun {
+        public HeldGun getConfig(ItemStack s,int i){log("gun.config",i);return this;}
         public float getDurability(ItemStack s){log("durability");return scene.multiplier*100;}
         public static float getWear(ItemStack s,int i){log("wear",i);return scene.multiplier*90;}
     }
     public static final class BulletConfig { public float headshotMult; }
-    public static final class EntityBulletBaseMK4 {
+    public static final class ShotBullet {
         public BulletConfig config;
-        public EntityBulletBaseMK4(){if(scene.hasConfig){config=new BulletConfig();config.headshotMult=scene.multiplier;}}
+        public ShotBullet(){if(scene.hasConfig){config=new BulletConfig();config.headshotMult=scene.multiplier;}}
     }
     public static final class HeadDamage {
         public record Result(boolean applied,boolean head){}
-        public static Result last(EntityBulletBaseMK4 b,Entity t,Vec3 p){log("precise");return new Result(scene.applied,scene.head);}
+        public static Result last(ShotBullet b,Entity t,Vec3 p){log("precise");return new Result(scene.applied,scene.head);}
     }
     public static final class HeadStaff implements HeadHeight.Staff {
         boolean head;
         public boolean living(Object target){return target instanceof LivingEntity;}
-        public Object config(Object bullet){return ((EntityBulletBaseMK4)bullet).config;}
+        public Object config(Object bullet){return ((ShotBullet)bullet).config;}
         public float multiplier(Object config){return ((BulletConfig)config).headshotMult;}
         public boolean preciseApplied(Object bullet,Object target,Object at){
-            var precise=HeadDamage.last((EntityBulletBaseMK4)bullet,(Entity)target,(Vec3)at);
+            var precise=HeadDamage.last((ShotBullet)bullet,(Entity)target,(Vec3)at);
             if(!precise.applied())return false;head=precise.head();return true;
         }
         public boolean preciseHead(){return head;}
@@ -423,13 +423,13 @@ public abstract class BallisticsContract {
         for(int i=0;i<2400;i++){
             Scene s=new Scene(i,r);setup(s);
             Entity target=s.living?new LivingEntity():new Entity();
-            EntityBulletBaseMK4 bullet=new EntityBulletBaseMK4();Vec3 at=i%11==0?null:s.hit.p;
+            ShotBullet bullet=new ShotBullet();Vec3 at=i%11==0?null:s.hit.p;
             boolean expected=oldHead(bullet,target,at);String wear=oldWear(target);List<String> reads=List.copyOf(s.log);s.log.clear();
             sawHead|=expected;sawBody|=!expected;
             assertEquals(expected,HeadHeight.head(staff,bullet,target,at));
             String actual="-";
-            if(target instanceof LivingEntity le&&le.getMainHandItem().getItem() instanceof ItemGunBaseNT gun){
-                ItemStack stack=le.getMainHandItem();float dura=gun.getConfig(stack,0).getDurability(stack),worn=ItemGunBaseNT.getWear(stack,0);
+            if(target instanceof LivingEntity le&&le.getMainHandItem().getItem() instanceof HeldGun gun){
+                ItemStack stack=le.getMainHandItem();float dura=gun.getConfig(stack,0).getDurability(stack),worn=HeldGun.getWear(stack,0);
                 actual=AmmoStats.wearText(worn,dura);
             }
             assertEquals(wear,actual);assertEquals(reads,s.log,"head/wear "+i);
