@@ -46,7 +46,8 @@ class ArmPathAimedTest {
                 assertFalse((right ? Config.armRightPath : Config.armLeftPath).isEmpty(), gun);
                 if (!aimed) off.add(gun + (right ? " right" : " left"));
             }
-            assertTrue(off.containsAll(java.util.List.of("hbm:gun_mas36 right", "hbm:gun_star_f left", "hbm:gun_uzi left")), off.toString());
+            assertTrue(off.containsAll(java.util.List.of("hbm:gun_mas36 right", "hbm:gun_g3 left",
+                    "hbm:gun_star_f left", "hbm:gun_uzi left")), off.toString());
             Config.select("gunfeel:no_such_gun");
             assertTrue(Config.armRightPathAimed && Config.armLeftPathAimed, "on by default");
         } finally {

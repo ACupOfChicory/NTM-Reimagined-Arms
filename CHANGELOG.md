@@ -6,10 +6,12 @@
   after every shot and after a dry one: it swings down with the lever, back up, and is
   at the grip before the next shot. It works the lever when a round jams too, as it
   does the bolt of the anti-materiel rifles.
-- A hand cocks the gun after a dry shot, and works the same handle when a round jams: the
-  left hand on the StG 77, the .22 Submachine Gun, the Uzi and the Aberrator, the right
-  hand on the Carbine and the Grease Gun. Aimed with the Uzi the left hand stays where it
-  holds the gun, off the sights.
+- A hand cocks the gun after a dry shot: the left hand on the Assault Rifle, the Zebra
+  Rifle, the StG 77, the .22 Submachine Gun, the Uzi and the Aberrator, the right hand on
+  the Carbine and the Grease Gun. When a round jams, the same hand works the same handle
+  on the Assault Rifle, the Zebra Rifle, the .22 Submachine Gun, the Uzi and the Grease
+  Gun. Aimed with the Assault Rifle or the Uzi the left hand stays where it holds the
+  gun, off the sights.
 - When a round jams, the left hand does what it does in a reload: it opens the lid of the
   Hangman and of the MK108, takes out the Auto Shotgun's and the Shredder's magazine and
   the Hangman's, swings out the Heavy Revolver's cylinder, closes the Break-Action
@@ -123,6 +125,8 @@
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of
   the game's. The mustard gas still shuts the healing of a full hunger bar there.
+- Fixed: 1.21.1: the game no longer crashes by NTM's big Soyuz launch pad as the ground
+  around it is drawn. NTM looked for the pad's middle in chunks that were not there.
 - Fixed: 26.2: an electric shock turns the view without a frame's delay.
 - Fixed: a dedicated server no longer crashes when napalm or balefire from a
   flamethrower drips or falls.
@@ -240,6 +244,11 @@
   behind rain and behind particles over glass, and so is the HUD in shock.
 - Fixed: 1.21.1: the foot of a wall by a fire no longer goes black in daylight.
 - Fixed: 1.21.1: the hands on a gun are as bright as on 26.2, not a third darker.
+- Fixed: 1.21.1: the mobs it draws otherwise than 26.2 have their heads and limbs where
+  they are seen: shots in the head and in the legs count as on 26.2.
+- Fixed: 1.21.1: a grenade or a rocket shot under water shows its bubble of gas.
+- Fixed: 1.21.1: armour on a slim arm sits on the arm, not half a pixel below it.
+- Fixed: 1.21.1: F3+B shows the hitboxes of glyphids and the other mobs Flywheel draws.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all
   flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
   fireball no longer jumps.
@@ -375,6 +384,10 @@
 - Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
   `*` is passed through without stopping, and the part `Rest` is the gun's place
   with no animation, for a hand that waits in the air.
+- Minecraft 26.2: water, ice, slime, glass and clouds behind a tracer, a laser beam,
+  the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
+  Seen through water or glass they look as before. With a shader pack or Fabulous
+  graphics nothing changes.
 
 ## X2775
 
