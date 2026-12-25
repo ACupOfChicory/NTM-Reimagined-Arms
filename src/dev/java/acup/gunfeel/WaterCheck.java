@@ -203,7 +203,7 @@ public final class WaterCheck {
         if (depth <= 0.3) return; // stops before a golem under 0.3 of water would be in the second tick
         var type = net.minecraft.world.entity.EntityTypes.IRON_GOLEM;
         var probe = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        double top = probe.getBbHeight() + 0.3; // NTM inflates the hitbox by 0.3
+        double top = probe.getBbHeight() + margin(c);
         probe.discard();
         double feet = surface - depth - top;
         double air = bodyTook(type, c, feet, DAMAGE, false, above);
@@ -211,6 +211,16 @@ public final class WaterCheck {
         double share = air > 0 ? wet / air : Double.NaN;
         row("b2: golem share at depth " + fmt(depth) + " in the 2nd tick", wc, ammo, Math.exp(-2 * WaterPath.drag(wc.length, ex, depth)), share, .01,
                 "air=" + fmt(air) + " wet=" + fmt(wet));
+    }
+
+    // How far past its box a mob is met. NTM's own was 0.3 until 1.0.4, since then it is Minecraft's: nothing in a
+    // bullet's first two ticks, which is all these shots last. The golem stands with that edge at the row's depth: stood for
+    // 0.3, it was met 0.3 deeper and rightly took less than the row wanted.
+    private static double margin(BulletConfig c) {
+        BulletBaseMK4Entity b = bullet(c, new Vec3(CX, surface + 3, CZ), new Vec3(0, -1, 0));
+        double margin = net.minecraft.world.entity.projectile.ProjectileUtil.computeMargin(b);
+        b.discard();
+        return margin;
     }
 
     private static double f(BulletBaseMK4Entity b) {
@@ -233,7 +243,7 @@ public final class WaterCheck {
     private static void golem(WaterClass wc, BulletConfig c, String ammo, double depth) {
         var type = net.minecraft.world.entity.EntityTypes.IRON_GOLEM;
         var probe = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        double top = probe.getBbHeight() + 0.3; // NTM inflates the hitbox by 0.3
+        double top = probe.getBbHeight() + margin(c);
         probe.discard();
         double feet = surface - depth - top;
         double air = bodyTook(type, c, feet, DAMAGE, false, 3);
