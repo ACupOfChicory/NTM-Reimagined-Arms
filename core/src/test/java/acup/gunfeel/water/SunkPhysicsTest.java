@@ -34,6 +34,23 @@ class SunkPhysicsTest {
         for (int i = 0, n = (int) Math.round(sec * 60); i < n; i++) p.step(W, 1.0 / 60);
     }
 
+    /**
+     * A step's ms: the least of {@code series} of 50 steps each, on the very bodies there are. A busy machine takes the
+     * processor away for longer than a series lasts, which only adds; a slow step is in every series, as is one slow in
+     * up to fifty.
+     */
+    private static double stepMs(SunkPhysics p, int series) {
+        int bodies = p.bodies().size();
+        double least = Double.MAX_VALUE;
+        for (int s = 0; s < series; s++) {
+            long t0 = System.nanoTime();
+            for (int i = 0; i < 50; i++) p.step(W, 1.0 / 60);
+            least = Math.min(least, (System.nanoTime() - t0) * 1e-6 / 50);
+        }
+        assertEquals(bodies, p.bodies().size(), "none went off meanwhile");
+        return least;
+    }
+
     private static double lowest(Body b) {
         double[] e = new double[6];
         SunkPhysics.ends(b, e);
@@ -120,10 +137,8 @@ class SunkPhysicsTest {
         double frac = asleep / (double) bs.size();
         double awakeMs = p.lastMs();
         for (Body q : bs) { q.asleep = true; q.vx = q.vy = q.vz = q.wx = q.wy = q.wz = 0; }
-        int reps = 200;
-        long t0 = System.nanoTime();
-        for (int i = 0; i < reps; i++) p.step(W, 1.0 / 60);
-        double ms = (System.nanoTime() - t0) * 1e-6 / reps;
+        // 20 s of their 30 are gone: 500 steps more are 8
+        double ms = stepMs(p, 10);
         System.out.printf("pile: bodies %d, max penetration %.5f (limit %.5f), below floor %.5f, asleep %.1f%%, %.4f ms/step with all asleep (%.3f ms/step while settling)%n",
                 bs.size(), pen, 0.25 * minR, below, frac * 100, ms, awakeMs);
         assertTrue(pen < 0.25 * minR);
@@ -263,10 +278,7 @@ class SunkPhysicsTest {
         // the few still rocking are put to sleep, so the frame below is the sleeping cost alone
         for (Body q : p.bodies()) { q.asleep = true; q.vx = q.vy = q.vz = q.wx = q.wy = q.wz = 0; }
         for (int i = 0; i < 600; i++) p.step(W, 1.0 / 60);
-        long t0 = System.nanoTime();
-        int n = 3000;
-        for (int i = 0; i < n; i++) p.step(W, 1.0 / 60);
-        double ms = (System.nanoTime() - t0) * 1e-6 / n;
+        double ms = stepMs(p, 60);
         System.out.printf("sleeping cost: %d of %d asleep, %.4f ms per frame%n", asleep, p.bodies().size(), ms);
         assertTrue(asleep >= 360, "asleep " + asleep);
         assertEquals(400, p.bodies().stream().filter(b -> b.asleep).count(), "no one woke");
