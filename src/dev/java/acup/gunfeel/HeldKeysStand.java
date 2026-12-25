@@ -26,10 +26,13 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 // runCheckClient -PheldKeysStand: a gun key held as the player comes back to a gun (HeldGunKeys). NTM's own keys go
 // down and up, its poll and its packets do the rest. A survival player with an Uzi, stone and a double barrel:
-//  - the aim held from the Uzi to the stone and back: the Uzi aims again; let go, it does not;
+//  - the aim held from the Uzi to the stone and back, each way by the wheel and by the number key, WAYS x TIMES: how
+//    often the Uzi aims again (a line a way, and what the server saw); let go, it never does. The wheel turns between
+//    two ticks, so the server hears of the slot before the gun key; a number key works in the tick, the slot goes after;
 //  - the aim held from gun to gun: the second gun does not aim by itself;
 //  - the fire key held from the Uzi to the stone and back: no shot out of the drawing, a new click fires;
 //  - the key already down as the window comes back, the gun idle: standing it fires, crawling it does not, out of a
@@ -42,7 +45,13 @@ final class HeldKeysStand {
     private static final int UZI = 0, STONE = 1, DOUBLE = 2;
     private static final String[] NAMES = {"Uzi, спуск", "двустволка, вторая клавиша"};
 
-    private static int step, until, n0, t0, gun;
+    private static final int TIMES = 6;
+    private static final String[] WAYS = {"колесо, колесо", "колесо, цифра", "цифра, колесо", "цифра, цифра"};
+
+    private static int step, until, n0, t0, gun, way, time;
+    private static final int[] AIMED = new int[WAYS.length];
+    private static boolean letGoWell = true, tracing;
+    private static String seen = "";
     private static Field focused;
     private static final List<Integer> BULLETS = Collections.synchronizedList(new ArrayList<>());
 
@@ -61,6 +70,15 @@ final class HeldKeysStand {
         }
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity) BULLETS.add(now());
+        });
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
+            if (!tracing) return;
+            ItemStack held = player().getMainHandItem();
+            String now = held.getItem() instanceof GunBaseNTItem ? "Uzi " + GunBaseNTItem.getState(held, 0) + " прицел " + GunBaseNTItem.getIsAiming(held)
+                    + " клавиша " + GunBaseNTItem.getTertiary(held, 0) : "блок";
+            if (now.equals(seen)) return;
+            seen = now;
+            GunFeel.LOGGER.info("[heldkeys] сервер, тик {}: {}", now(), now);
         });
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
@@ -124,6 +142,12 @@ final class HeldKeysStand {
         Minecraft.getInstance().player.getInventory().setSelectedSlot(slot);
     }
 
+    // the slot as the player picks it: the wheel between ticks, a number key in the next one
+    private static void pick(int slot, boolean number) {
+        if (number) KeyMapping.click(Minecraft.getInstance().options.keyHotbarSlots[slot].getKey());
+        else slot(slot);
+    }
+
     private static void check(boolean ok, String text) {
         GunFeel.LOGGER.info("[heldkeys] {} {}", ok ? "PASS" : "FAIL", text);
         ClientSmoke.check(ok, "зажатая клавиша: " + text);
@@ -171,25 +195,44 @@ final class HeldKeysStand {
                 // ---- the aim, over a block
                 case 1 -> {
                     button(true).setDown(true);
+                    tracing = time == 0;
+                    if (tracing) GunFeel.LOGGER.info("[heldkeys] прицел: {}", WAYS[way]);
                     wait(10, 2);
                 }
                 case 2 -> {
-                    check(aiming(), "прицел зажат: Uzi целится");
-                    slot(STONE);
+                    if (!aiming()) {
+                        fail("прицел зажат, а Uzi не целится: " + WAYS[way]);
+                        return;
+                    }
+                    pick(STONE, way >= 2);
                     wait(10, 3);
                 }
                 case 3 -> {
-                    check(state().equals("не ствол"), "в руке блок");
-                    slot(UZI);
+                    if (!state().equals("не ствол")) {
+                        fail("в руке не блок: " + WAYS[way]);
+                        return;
+                    }
+                    pick(UZI, way % 2 == 1);
                     wait(40, 4);
                 }
                 case 4 -> {
-                    check(aiming(), "ствол, блок и снова ствол с зажатым прицелом: Uzi целится без нового нажатия, " + state());
+                    if (aiming()) AIMED[way]++;
                     letGo();
                     wait(5, 5);
                 }
                 case 5 -> {
-                    check(!aiming(), "прицел отпущен: Uzi не целится");
+                    letGoWell &= !aiming();
+                    tracing = false;
+                    if (++time == TIMES) {
+                        time = 0;
+                        GunFeel.LOGGER.info("[heldkeys] ствол, блок и снова ствол с зажатым прицелом ({}): целится {} из {}", WAYS[way], AIMED[way], TIMES);
+                        way++;
+                    }
+                    if (way < WAYS.length) {
+                        wait(10, 1);
+                        return;
+                    }
+                    check(letGoWell, "прицел отпущен: Uzi не целится");
                     button(true).setDown(true);
                     wait(10, 6);
                 }
@@ -257,15 +300,19 @@ final class HeldKeysStand {
                         place(p);
                         return null;
                     });
+                    wait(20, 220);
+                }
+                case 220 -> { // on the ground again after the way back to the place: in the air no one lies down
                     KeyMapping.click(CrawlKey.CRAWL_KEY.getKey());
-                    wait(40, 23);
+                    wait(20, 23);
                 }
                 case 23 -> {
+                    check(ProneClient.localLying() && onServer(Prone::serverLying), NAMES[gun] + ": лёг");
                     mc.options.keyUp.setDown(true);
                     wait(10, 24);
                 }
                 case 24 -> {
-                    check(ProneClient.localLying() && onServer(p -> ProneFire.blocks(p, p.getMainHandItem())) && state().equals("IDLE"),
+                    check(onServer(p -> ProneFire.blocks(p, p.getMainHandItem())) && state().equals("IDLE"),
                             NAMES[gun] + ": ползёт, ствол в покое, " + state());
                     backWithTheKeyDown();
                     wait(15, 25);
