@@ -4,13 +4,17 @@ import java.util.Map;
 
 import com.hbm.config.VersatileConfig;
 import com.hbm.explosion.vanillant.ComposableExplosion;
-import com.hbm.explosion.vanillant.ExplosionBlockTransform;
-import com.hbm.explosion.vanillant.standard.BlockProcessorNoDamage;
+import com.hbm.explosion.vanillant.ExplosionBlockSelector;
+import com.hbm.explosion.vanillant.interfaces.ExplosionBlockProcessor;
+import com.hbm.explosion.vanillant.standard.AttenuatedRayBlockSelector;
+
+import acup.gunfeel.NtmBlast;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -26,7 +30,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Use: {@link #apply(ComposableExplosion)} on the blast before {@code explode()}. The table and the edge are core's
  * (MiniWasteMutatorBase); here the blast's blocks.
  */
-public final class MiniWasteMutator extends MiniWasteMutatorBase implements ExplosionBlockTransform {
+public final class MiniWasteMutator extends MiniWasteMutatorBase implements ExplosionBlockProcessor {
 
     /** sets the blast's block allocator and a processor that breaks nothing but lays this waste */
     public static ComposableExplosion apply(ComposableExplosion vnt) {
@@ -40,9 +44,14 @@ public final class MiniWasteMutator extends MiniWasteMutatorBase implements Expl
     public static ComposableExplosion apply(ComposableExplosion vnt, double inner, double outer) {
         // NTM's rays, cheaper (WasteRays: the same blocks out to the edge); the stand's -Dntmgunfeel.standNtmRays=true:
         // NTM's own
-        vnt.setBlockAllocator(STAND_NTM ? new com.hbm.explosion.vanillant.standard.AttenuatedRayBlockSelector(RESOLUTION) : new WasteRays(RESOLUTION, outer));
-        vnt.setBlockProcessor((STAND_NTM ? new BlockProcessorNoDamage() : new Processor()).withBlockEffect(new MiniWasteMutator(inner, outer)));
+        ExplosionBlockSelector rays = STAND_NTM ? new AttenuatedRayBlockSelector(RESOLUTION) : new WasteRays(RESOLUTION, outer);
+        //? if >=26 {
+        return vnt.blockSelector(rays).blockProcessor(new MiniWasteMutator(inner, outer));
+        //?} else {
+        /*vnt.setBlockAllocator(rays);
+        vnt.setBlockProcessor(new MiniWasteMutator(inner, outer));
         return vnt;
+        *///?}
     }
 
     private final double inner, outer;
@@ -58,13 +67,24 @@ public final class MiniWasteMutator extends MiniWasteMutatorBase implements Expl
         this.outer = outer;
     }
 
+    // breaks nothing: lays the waste on each block the rays reached and leaves none to the blast
     @Override
-    public void mutatePre(ComposableExplosion vnt, BlockState state, BlockPos pos) {
-        Level level = vnt.world;
-        if (level == null || level.isClientSide()) return;
+    //? if >=26 {
+    public void process(ComposableExplosion blast, ServerLevel level, double x, double y, double z, java.util.Set<BlockPos> affected) {
+    //?} else {
+    /*public void process(ComposableExplosion blast, Level level, double x, double y, double z, java.util.HashSet<BlockPos> affected) {
+    *///?}
+        if (!level.isClientSide()) for (BlockPos pos : affected) {
+            BlockState state = level.getBlockState(pos);
+            if (!state.isAir()) turn(level, NtmBlast.x(blast), NtmBlast.z(blast), state, pos);
+        }
+        affected.clear();
+    }
+
+    private void turn(Level level, double x, double z, BlockState state, BlockPos pos) {
         if (outer < Double.MAX_VALUE) {
-            long seed = seed(vnt.posX, vnt.posZ);
-            if (!laid(pos.getX() + 0.5 - vnt.posX, pos.getZ() + 0.5 - vnt.posZ, inner, outer, seed)) return;
+            long seed = seed(x, z);
+            if (!laid(pos.getX() + 0.5 - x, pos.getZ() + 0.5 - z, inner, outer, seed)) return;
         }
         java.util.Optional<Block> known = STAND_NTM ? null : sure.get(state.getBlock());
         if (known != null) {
@@ -85,28 +105,5 @@ public final class MiniWasteMutator extends MiniWasteMutatorBase implements Expl
         if (to == null) return null;
         Block b = to.equals(AIR) ? Blocks.AIR : acup.gunfeel.McApi.value(BuiltInRegistries.BLOCK, Identifier.parse(to));
         return b == Blocks.AIR && !to.equals(AIR) ? null : b;
-    }
-
-    @Override
-    public void mutatePost(ComposableExplosion vnt, BlockPos pos) {
-    }
-
-    /**
-     * NTM's BlockProcessorNoDamage but for its second round over the blocks, which looks every one up again (the air
-     * too, most of a blast's) to hand the air ones to mutatePost, which here does nothing
-     */
-    static final class Processor extends BlockProcessorNoDamage {
-        @Override
-        public void process(ComposableExplosion explosion, Level world, double x, double y, double z, java.util.HashSet<BlockPos> affected) {
-            if (!(convert instanceof MiniWasteMutator)) {
-                super.process(explosion, world, x, y, z, affected);
-                return;
-            }
-            for (BlockPos pos : affected) {
-                BlockState state = world.getBlockState(pos);
-                if (!state.isAir()) convert.mutatePre(explosion, state, pos);
-            }
-            affected.clear();
-        }
     }
 }
