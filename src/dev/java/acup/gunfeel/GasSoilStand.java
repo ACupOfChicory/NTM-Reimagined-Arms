@@ -283,7 +283,9 @@ final class GasSoilStand {
         // growth: a sapling, grass on dirt and bone meal there and out of it
         var random = level.getRandom();
         String[] where = {"poisoned", "clean"};
-        BlockPos[] at = {new BlockPos(0, Y, 0), new BlockPos(24, Y, 24)};
+        // all of it inside one biome cell (4 by 4): the cells beside the middle one may be clean, bone meal took there and
+        // their grass came over onto the poisoned dirt
+        BlockPos[] at = {new BlockPos(1, Y, 1), new BlockPos(25, Y, 25)};
         for (int k = 0; k < 2; k++) {
             BlockPos p = at[k];
             level.setBlock(p.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
@@ -313,6 +315,12 @@ final class GasSoilStand {
             line(String.format(Locale.ROOT, "growth %s poisoned: sapling %s, grass %s, dirt %s, meal %s", where[k],
                     acup.gunfeel.gas.GasPoison.poisoned(level, p), acup.gunfeel.gas.GasPoison.poisoned(level, grass),
                     acup.gunfeel.gas.GasPoison.poisoned(level, dirt), acup.gunfeel.gas.GasPoison.poisoned(level, meal)));
+            int foul = 0, all = 0;
+            for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -2, -1), p.offset(2, 0, 1))) {
+                all++;
+                if (GasPoison.poisoned(level, q)) foul++;
+            }
+            ClientSmoke.check(foul == (k == 0 ? all : 0), "почва: проверка роста целиком " + (k == 0 ? "на отравленной земле " : "вне яда ") + foul + "/" + all);
             if (k == 0) {
                 ClientSmoke.check(!level.getBlockState(p).is(Blocks.OAK_SAPLING) && !level.getBlockState(p).is(Blocks.OAK_LOG), "почва: саженец погиб, не вырос");
                 ClientSmoke.check(level.getBlockState(dirt).is(Blocks.DIRT), "почва: трава не расползлась");
@@ -320,6 +328,7 @@ final class GasSoilStand {
             } else {
                 ClientSmoke.check(level.getBlockState(p).is(Blocks.OAK_LOG), "почва: вне яда саженец вырос");
                 ClientSmoke.check(level.getBlockState(dirt).is(Blocks.GRASS_BLOCK), "почва: вне яда трава расползлась");
+                ClientSmoke.check(took, "почва: вне яда костная мука берёт");
             }
         }
         // the plants (counted on the client's thread through the server again)
