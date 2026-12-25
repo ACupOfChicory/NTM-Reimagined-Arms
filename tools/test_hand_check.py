@@ -235,10 +235,12 @@ class HandCheckTest(unittest.TestCase):
         def grow(frames, size):
             return h.check_hand(frames, {}, None, h.LIMITS, size=size)['grow']
         in_view, below = (lambda t: (1, 0, 3)), (lambda t: (1, -9, 3))
-        rest = h.size_at_rest(grown(in_view, 1), 70, 16 / 9)
+        rest = h.size_at_rest(grown(in_view, 1))
         self.assertAlmostEqual(0.25, rest)
-        self.assertIsNone(h.size_at_rest(grown(below, 1), 70, 16 / 9))
-        self.assertIsNone(h.size_at_rest([], 70, 16 / 9))
+        # known though nobody sees it there: a hand big all the time it is in view has grown
+        self.assertAlmostEqual(0.25, h.size_at_rest(grown(below, 1)))
+        self.assertAlmostEqual(1.4, grow(grown(in_view, 1.4, 0), h.size_at_rest(grown(below, 1)))[0], 3)
+        self.assertIsNone(h.size_at_rest([]))
         for by, over in (1, False), (1.14, False), (1.5, True):
             value, times = grow(grown(in_view, by), rest)
             self.assertAlmostEqual(by, value, 3)
@@ -252,15 +254,42 @@ class HandCheckTest(unittest.TestCase):
         near = h.check_hand(grown(lambda t: (0.5, 0, 3 if t < 500 else 1.8), 0.68), {}, None, h.LIMITS, rest=on_screen, size=rest)
         self.assertEqual([], near['screen'][1])
         self.assertTrue(near['shrink'][1])
-        # unseen at rest or out of view: nothing to shrink from
+        # not known at rest or out of view: nothing to shrink from
         self.assertEqual((1.0, []), h.check_hand(grown(in_view, 0.5), {}, None, h.LIMITS)['shrink'])
         self.assertEqual((1.0, []), h.check_hand(grown(below, 0.5), {}, None, h.LIMITS, size=rest)['shrink'])
         # nearer the eye is not bigger
         self.assertAlmostEqual(1, grow(grown(lambda t: (0.3, 0, 1), 1), rest)[0], 3)
-        # unseen at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
+        # not known at rest: big all the time in view is no growth, growing in view is; out of view nobody sees it
         self.assertAlmostEqual(1, grow(grown(in_view, 2, 0), None)[0], 3)
         self.assertAlmostEqual(2, grow(grown(in_view, 2), None)[0], 3)
         self.assertEqual((1.0, []), grow(grown(below, 2), rest))
+
+    def test_the_size_of_a_hand_unseen_at_rest(self):
+        # its rest is 0.25 thick as ever; in view it is 'by' of that, and the player has a hand of 'beside' to judge by
+        def run(by, beside):
+            frames = h.read_trace(self.write(trace(lambda t: (1, 0, 3))))[0]['hands']['right']
+            for f in frames:
+                f['m'][:3, :3] *= by
+            r = h.check_hand(frames, {}, None, h.LIMITS, size=0.25, beside=beside)
+            return bool(r['grow'][1]), bool(r['shrink'][1]), r.get('sizes')
+        self.assertEqual((True, False, None), run(1.5, None))
+        # as big as the hand in view, or no other than at its rest: right
+        for by, beside in (1.5, 0.375), (1, 0.15), (1, 0.5), (0.7, 0.175):
+            self.assertEqual((False, False), run(by, beside)[:2], (by, beside))
+        self.assertEqual((True, False), run(2, 0.375)[:2])
+        self.assertEqual((False, True), run(0.6, 0.2)[:2])
+        for want, got in zip((2, 2, 4 / 3, 4 / 3), run(2, 0.375)[2]):
+            self.assertAlmostEqual(want, got, 3)
+
+        def hand(at):
+            return h.read_trace(self.write(trace(lambda t: at)))[0]['hands']['right']
+        seen, below = hand((1, 0, 3)), hand((1, -9, 3))
+        self.assertIsNone(h.size_in_view('hbm:gun_t', seen, below, 70, 16 / 9))
+        self.assertIsNone(h.size_in_view('hbm:gun_t', [], seen, 70, 16 / 9))
+        self.assertAlmostEqual(0.25, h.size_in_view('hbm:gun_t', below, seen, 70, 16 / 9))
+        for gun, size in ('hbm:gun_t', h.USUAL_SIZE), ('hbm:gun_lag', h.USUAL_SIZES['hbm:gun_lag']):
+            for other in below, []:
+                self.assertEqual(size, h.size_in_view(gun, below, other, 70, 16 / 9))
 
     def test_the_hand_in_centimetres(self):
         # the carried box is 0.2 wide: at 2 cm a unit is 10 cm, the arm 1/4 of a unit thick, 3 units from the eye
@@ -301,7 +330,7 @@ class HandCheckTest(unittest.TestCase):
             return r.returncode, r.stdout
         # the arm hangs down from the hand by 0.75; the screen's edge is 0.7 of the depth below its middle
         inside, below = (0.1, 0.3, 1.25), (0.1, -0.4, 1.25)
-        for part in sorted(h.HELD):
+        for part in sorted(h.HELD | h.FIRED):
             code, out = run(inside, part)
             self.assertEqual((1, True), (code, 'cut 100!' in out), out)
             code, out = run(below, part)
@@ -372,6 +401,23 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(1, code(stg, 'reload', 0.7))
         self.assertEqual(1, code('hbm:gun_t', 'inspect', 0.7))
 
+    def test_frames_left_as_they_are(self):
+        # the shoulder end on screen up to the given ms, below its edge from then on
+        def run(until, gun='gun_laser_pistol', part='aimshot', right='false'):
+            text = trace(lambda t: (0.1, 0.3 if t <= until else -0.4, 1.25), part='Mag>-').replace('part=reload', f'part={part}')
+            path = self.write(text.replace('hbm:gun_t', 'hbm:' + gun).replace('right=true', 'right=' + right))
+            args = [sys.executable, '-I', h.__file__, path, '--no-models', '--step', '9', '--jerk', '9', '--jump', '9']
+            r = subprocess.run(args, stdout=subprocess.PIPE, text=True)
+            return r.returncode, r.stdout
+        code, out = run(50)
+        self.assertEqual((0, True, False), (code, 'left, cut: 0-50 (' in out, '    cut: ' in out), out)
+        # a frame past the stretch counts, and only that one is listed
+        code, out = run(60)
+        self.assertEqual((1, True, True), (code, 'left, cut: 0-50 (' in out, '    cut: 60\n' in out), out)
+        for other in {'gun': 'gun_t'}, {'part': 'aimdry'}, {'right': 'true'}:
+            code, out = run(50, **other)
+            self.assertEqual((1, False), (code, 'left, cut' in out), out)
+
     def test_a_jump_and_a_hard_stop(self):
         bad, r, _ = self.check(trace(lambda t: (2 if t < 500 else 3, -0.3, 0), part='Mag>-'))
         self.assertEqual({'step', 'jerk'}, bad, r)
@@ -381,15 +427,15 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual([210.0], r['jerk'][1])
 
     def test_a_jump_where_the_animation_changes(self):
-        def cut(way, last='none', gun=None, part='reload', name='hbm:gun_t', real=False):
-            # the reload till 500 ms, then `last`; gun(t): where the gun is, if the trace tells
+        def cut(way, last='none', gun=None, part='reload', name='hbm:gun_t', real=False, size=1):
+            # the reload till 500 ms, then `last`; gun(t): where the gun is, if the trace tells, drawn at `size`
             rows = []
             for r in trace(way, part='Mag>-').splitlines():
                 if '\tarm\t' in r:
                     c = r.split('\t')
                     t = round((float(c[0]) + float(c[1])) * 50)
                     if gun:
-                        m = np.eye(4)
+                        m = np.diag((size, size, size, 1.0))
                         m[:3, 3] = gun(t)
                         rows.append('\t'.join(c[:5]) + '\tgun_frame\tbody=' + ','.join(map(str, m.T.ravel())))
                     if t >= 500:
@@ -408,6 +454,13 @@ class HandCheckTest(unittest.TestCase):
         self.assertEqual(set(), self.check(cut(lambda t: (1 + 0.003 * t, -0.3, 0)))[0])
         # a gun that goes at once and takes the hand along
         self.assertNotIn('jump', self.check(cut(jump, gun=lambda t: jump(t)))[0])
+        # it slips on such a gun by 0.05 to the eye, however small the model is drawn; by 0.2 it is a jump
+        for slip, bad in (0.05, False), (0.2, True):
+            def goes(t):
+                return (2 if t < 500 else 2.5 + slip, -0.3, 0)
+            text = cut(goes, gun=lambda t: (0 if t < 500 else 0.5, 0, 0), size=0.25)
+            self.assertEqual(bad, 'jump' in self.check(text)[0])
+            self.assertAlmostEqual(slip, self.check(text)[1]['jump'][0], 3)
         # in real time the rows of one frame are a little apart
         def apart(text):
             rows = [x.split('\t') for x in text.splitlines()]
