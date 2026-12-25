@@ -14,7 +14,8 @@ import net.minecraft.world.entity.LivingEntity;
 // bullet, beam or blast on the full set off while the pool holds; beams and blasts come with ignoreEarlyCancellation
 // and go on to actuallyHurt, so NTM's accepted damage takes them to 0 by the same decision (one drain a hit). The
 // accepted damage's head is before NTM's shield: a called-off hit does not touch the shield either. Players and our AI's
-// soldiers (EuphImmunity.pooled), not other mobs; a soldier's euphemium too (EuphImmunity.kitOf).
+// soldiers (EuphImmunity.pooled), not other mobs; a soldier's euphemium too (EuphImmunity.kitOf). A turret's hit on a
+// soldier takes no pool: NTM's sets call nothing off for a mob.
 //? if >=26 {
 @Mixin(value = com.hbm.items.armor.ArmorDamageHandler.class, remap = false)
 //?} else {

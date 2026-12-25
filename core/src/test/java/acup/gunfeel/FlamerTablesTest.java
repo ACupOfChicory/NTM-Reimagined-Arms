@@ -38,7 +38,7 @@ class FlamerTablesTest {
     }
 
     private static double standing(Body body, String pair, String set) {
-        return BalanceFinalBase.flamerStanding(body, pair, shots(set), BalanceFinalBase::on, NOW);
+        return BalanceFinalBase.flamerStanding(body, pair, 7, shots(set), BalanceFinalBase::on, NOW);
     }
 
     // FlamerHits.burn's hurt: no projectile, NTM's fire, through the balance's armour

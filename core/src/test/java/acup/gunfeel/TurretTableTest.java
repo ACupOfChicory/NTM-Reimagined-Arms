@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.host.Body;
+import acup.gunfeel.host.ExplosiveShots;
+import acup.gunfeel.host.FinalShots;
 
 /**
  * NTM's turrets on players against the whole table of them (turrets.tsv: each turret, ammo and set): a shot from where
@@ -191,18 +193,104 @@ class TurretTableTest {
                 assertEquals(shoot(GUNS.get(at), PLAYER, set, 1F)[0] * 0.4F, shoot(GUNS.get(at), PLAYER, set, 0.4F)[0], 1e-5F, at + " on " + set);
     }
 
+    /** what a mob wears: nothing, the plate and boots of a set alone, all of it */
+    private enum Worn { BARE, PARTLY, WHOLE }
+
+    /** what is left of a hit of {@code amount} on the mob NTM's armour leaves {@code ntm} of, {@code reads} the game's */
+    private static float onMob(Hurt source, String set, Worn worn, float amount, float ntm, FinalShots reads) {
+        return BalanceArmorBase.applyOf(MOB, source, amount, 0F, 0F, ntm, HURTS, reads, NOW, CAP, BalanceFinalBase::on, wears(set, worn));
+    }
+
+    private static java.util.function.BiFunction<Body, Integer, String> wears(String set, Worn worn) {
+        return (b, slot) -> worn == Worn.WHOLE || worn == Worn.PARTLY && slot % 2 == 1 ? set : null;
+    }
+
+    /** {@code then} while {@code bullet}'s impact is under way */
+    private static void during(Object bullet, Runnable then) {
+        ExplosiveShots server = fake(ExplosiveShots.class, (p, m, a) -> switch (m.getName()) {
+            case "client" -> false;
+            default -> throw new AssertionError(m.getName());
+        });
+        ExplosiveDamageBase.impact((b, h) -> then.run(), bullet, null, false, server, null);
+    }
+
     @Test
-    void aMobTakesATurretsShotAsBefore() {
-        for (var e : GUNS.entrySet()) {
-            Gun g = e.getValue();
-            // bare: NTM's; in a set: what the balance's armour made of a shot of nobody's (a blast, a bullet), NTM's (a beam, a flame)
-            for (String set : new String[] {"none", "hev"}) {
-                Hurt nobodys = source(g);
-                float before = health(MOB, set, nobodys, g.raw(), NTM);
-                assertEquals(before, shoot(g, MOB, set, 1F)[0], 1e-6F, e.getKey() + " on a mob, " + set);
+    void aMobTakesNtmsNumberFromEveryTurret() {
+        // NTM's number is what its own code hands the balance: whatever it is, it comes through untouched
+        // (SchemeCheck holds the whole hit against NTM's in the game)
+        for (var e : GUNS.entrySet()) for (String set : new String[] {"steel", "t51", "hev", "security", "bj", "rpa"}) for (Worn worn : Worn.values())
+            for (float ntm : new float[] {0F, 0.37F, 2.55F, 83.3F}) {
+                Gun g = e.getValue();
+                var round = g.round();
+                Shot shot = new Shot(g.raw());
+                Hurt source = source(g);
+                FinalShots reads = shots(set);
+                Runnable hit = () -> {
+                    String at = e.getKey() + " on a mob, " + set + " " + worn;
+                    assertEquals(ntm, onMob(source, set, worn, g.raw(), ntm, reads), 0F, at);
+                    // nor does NTM's early check see an armour of ours, nor the mob lose the armour of its own
+                    assertFalse(BalanceArmorBase.coversOf(MOB, source, HURTS, reads, NOW, BalanceFinalBase::on, wears(set, worn)), at);
+                    assertTrue(BalanceFinalBase.turretOnMob(MOB, source), at);
+                    assertFalse(BalanceFinalBase.turretOnMob(PLAYER, source), at);
+                };
+                if (round.kind() == TurretRule.Kind.BEAM || g.type().equals("hbm:shrapnel")) {
+                    BalanceFinalBase.turretBeamOnMob(source);
+                    hit.run();
+                    continue;
+                }
+                BalanceFinalBase.turretFired(shot, round.pair().gun(), round.pair().ammo(), reads);
+                if (round.kind() == TurretRule.Kind.BLAST) during(shot, hit);
+                else {
+                    BalanceFinalBase.turretSource(shot, source);
+                    BalanceFinalBase.turretNotPlayer(source);
+                    hit.run();
+                }
             }
-        }
+    }
+
+    @Test
+    void aShotOfNoTurretStillMeetsOurArmour() {
+        Hurt nobodys = new Hurt("hbm:physical", "PHYS", false);
+        assertNotEquals(NTM, onMob(nobodys, "t51", Worn.WHOLE, 100F, NTM, shots("t51")), "a like bullet of nobody's");
+        assertTrue(BalanceArmorBase.coversOf(MOB, nobodys, HURTS, shots("t51"), NOW, BalanceFinalBase::on, wears("t51", Worn.WHOLE)));
+        assertEquals(NTM, onMob(nobodys, "t51", Worn.BARE, 100F, NTM, shots("t51")), 0F);
+    }
+
+    @Test
+    void aTurretsRoundOfNoTableIsNtmsOnAMobToo() {
+        // the nuclear shell, a round NTM adds
+        Shot shot = new Shot(100F);
+        Hurt source = new Hurt("hbm:physical", "PHYS", false);
+        BalanceFinalBase.turretFired(shot, TurretRule.JEREMY, "shell_w9", shots("t51"));
+        BalanceFinalBase.turretSource(shot, source);
+        assertEquals(NTM, onMob(source, "t51", Worn.WHOLE, 100F, NTM, shots("t51")), 0F);
+    }
+
+    @Test
+    void whatAnArtilleryShellHurtsIsNtmsWhileItGoesOff() {
+        Hurt blast = new Hurt("minecraft:explosion", "EXPL", false);
+        float before = onMob(blast, "t51", Worn.WHOLE, 60F, NTM, shots("t51"));
+        assertNotEquals(NTM, before);
+        assertThrows(IllegalStateException.class, () -> BalanceFinalBase.turretShell(() -> {
+            // a cluster's shell in its shell
+            BalanceFinalBase.turretShell(() -> { });
+            assertEquals(NTM, onMob(blast, "t51", Worn.WHOLE, 60F, NTM, shots("t51")), 0F);
+            assertFalse(BalanceFinalBase.turretOnMob(PLAYER, blast));
+            throw new IllegalStateException();
+        }));
+        assertEquals(before, onMob(blast, "t51", Worn.WHOLE, 60F, NTM, shots("t51")), 0F, "over with the impact");
+    }
+
+    @Test
+    void theFritzsFireOnAMobIsNtms() {
         assertNull(burn(GUNS.get("Fritz|дизель"), MOB, "hev"));
+        var reads = shots("hev");
+        String puddle = "flamer.flame_diesel";
+        // lit by nobody: the turret's; by a shooter: the hand flamer's
+        assertEquals(0, BalanceFinalBase.flamerStanding(MOB, puddle, -1, reads, BalanceFinalBase::on, NOW));
+        assertTrue(BalanceFinalBase.flamerStanding(MOB, puddle, 7, reads, BalanceFinalBase::on, NOW) > 0);
+        assertEquals(BalanceFinalBase.flamerStanding(PLAYER, puddle, 7, reads, BalanceFinalBase::on, NOW),
+                BalanceFinalBase.flamerStanding(PLAYER, puddle, -1, reads, BalanceFinalBase::on, NOW));
     }
 
     @Test
@@ -264,6 +352,22 @@ class TurretTableTest {
     }
 
     @Test
+    void aSourceMadeOfTheHitsIsNtmsOnAMobToo() {
+        // the Tauon's beam, whose damage type NTM 1.1.0 changed, and a bullet of no round of the table
+        Hurt beam = new Hurt("hbm:subatomic", "EN", false), madeOfBeam = new Hurt("hbm:subatomic", "EN", false);
+        Hurt bullet = new Hurt("hbm:physical", "PHYS", false), madeOfBullet = new Hurt("hbm:physical", "PHYS", false);
+        Shot shot = new Shot(100F);
+        BalanceFinalBase.turretBeamOnMob(beam);
+        BalanceFinalBase.turretFired(shot, TurretRule.JEREMY, "shell_w9", shots("t51"));
+        BalanceFinalBase.turretSource(shot, bullet);
+        for (Hurt[] h : new Hurt[][] {{beam, madeOfBeam}, {bullet, madeOfBullet}}) {
+            assertNotEquals(NTM, onMob(h[1], "t51", Worn.WHOLE, 35F, NTM, shots("t51")), "nothing is known of it yet");
+            BalanceFinalBase.turretCarry(h[0], h[1]);
+            assertEquals(NTM, onMob(h[1], "t51", Worn.WHOLE, 35F, NTM, shots("t51")), 0F);
+        }
+    }
+
+    @Test
     void aSourceMadeOfAnyOtherIsNoTurrets() {
         Hurt from = source(GUNS.get("Sentry|9 мм FMJ")), to = source(GUNS.get("Sentry|9 мм FMJ"));
         float before = health(PLAYER, "hev", to, 4F, NTM);
@@ -271,5 +375,23 @@ class TurretTableTest {
         BalanceFinalBase.turretCarry(null, to);
         BalanceFinalBase.turretCarry(from, null);
         assertEquals(before, health(PLAYER, "hev", to, 4F, NTM), 0F);
+    }
+
+    /** vanilla's armour (CombatRules) on what NTM's threshold and resistance left */
+    private static double vanilla(double damage, double armor) {
+        return damage * (1 - Math.max(armor / 5, Math.min(20, armor - damage / 2)) / 25);
+    }
+
+    /** NTM's own numbers of a run without the mod: a husk (2 points) in T-51's plate and boots (11), rounds of 0.1 and 0.15 */
+    @Test
+    void theRoundsPiercingIsOfTheSetsPointsToo() {
+        int met = BalanceFinalBase.armorWhole(2, 11);
+        assertEquals(13, met);
+        assertEquals(10.1, vanilla(12.5, met * (1 - 0.15)), 1e-4);
+        assertEquals(4.26875, vanilla(6.25, met * (1 - 0.15)), 1e-4);
+        assertEquals(2.448, vanilla(4, met * (1 - 0.1)), 1e-4);
+        assertEquals(6.8, vanilla(10, met), 1e-4);
+        assertEquals(30, BalanceFinalBase.armorWhole(20, 26));
+        assertEquals(4, BalanceFinalBase.armorWhole(2.5, 1.9));
     }
 }
