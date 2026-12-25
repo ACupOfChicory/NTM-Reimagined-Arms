@@ -134,6 +134,10 @@ tasks.withType<Test>().configureEach {
     // core's sources, comments and strings too
     workingDir = root
     inputs.dir(root.resolve("core/src")).withPathSensitivity(PathSensitivity.RELATIVE)
+    // what ShapesAreFreshTest reads besides: a new table or a new way to read the models runs it again
+    inputs.files(root.resolve("src/main/java/acup/gunfeel/MeshShapes.java"), root.resolve("src/test/blockmodels"),
+        root.resolve("versions/1.21.1-de/src/main/resources/ntmgunfeel-bullet-shapes.properties"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("pinUpdate", providers.environmentVariable("PIN_UPDATE").orElse(""))
     testLogging {
         events("failed")

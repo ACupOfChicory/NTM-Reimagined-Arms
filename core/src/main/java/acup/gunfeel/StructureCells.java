@@ -123,7 +123,11 @@ final class StructureCells<L,S,P,V,H,R,B,E,A,I> {
         if (got != null) return got == NONE ? null : got;
         long[] north = a.byKey(key);
         // the jar's pack has the machine but is still reading or unpacking it: asked again later, nothing kept meanwhile
-        if (north == null && a.pending(key)) return null;
+        if (north == null) {
+            if (a.pending(key)) return null;
+            // the pack's thread may have finished between the two questions: what is not there now will not come
+            north = a.byKey(key);
+        }
         R back = a.back(r);
         long[] out = north == null ? NONE : a.rotate(north, back);
         WORLD.put(world, out);
