@@ -119,7 +119,9 @@ final class StructureCells<L,S,P,V,H,R,B,E,A,I> {
         String key = key(coreState, a.x(pos) - a.x(core), a.y(pos) - a.y(core), a.z(pos) - a.z(core));
         R r = a.toNorth(coreState);
         String world = key + "/" + a.ordinal(r);
-        long[] got = WORLD.get(world);
+        // the map of now: an answer found while the shapes change goes to the one thrown away
+        Map<String,long[]> known = worldCells;
+        long[] got = known.get(world);
         if (got != null) return got == NONE ? null : got;
         long[] north = a.byKey(key);
         // the jar's pack has the machine but is still reading or unpacking it: asked again later, nothing kept meanwhile
@@ -130,13 +132,14 @@ final class StructureCells<L,S,P,V,H,R,B,E,A,I> {
         }
         R back = a.back(r);
         long[] out = north == null ? NONE : a.rotate(north, back);
-        WORLD.put(world, out);
+        known.put(world, out);
         return out == NONE ? null : out;
     }
 
-    private final Map<String,long[]> WORLD = new ConcurrentHashMap<>();
+    // replaced whole when the shapes change, never emptied: who looks meanwhile would put an old answer back
+    private volatile Map<String,long[]> worldCells = new ConcurrentHashMap<>();
     private static final long[] NONE = new long[0];
-    void clear() { WORLD.clear(); }
+    void clear() { worldCells = new ConcurrentHashMap<>(); }
 
     // what the bullet meets in this block besides its cells: the elevator's platform (and piston)
     H solid(L level, P pos, S state, V from, V to) {
