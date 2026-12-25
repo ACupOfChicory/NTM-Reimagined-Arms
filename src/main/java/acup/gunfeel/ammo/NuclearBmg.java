@@ -11,7 +11,6 @@ import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactoryCatapult;
-import com.hbm.particle.casing.Casing;
 import com.hbm.registration.RegistryHandle;
 //? if >=26 {
 import com.hbm.saveddata.satellites.RadiationBursts;
@@ -21,6 +20,7 @@ import com.hbm.saveddata.satellites.RadiationBursts;
 import com.hbm.sound.ModSounds;
 
 import acup.gunfeel.DebugLog;
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.NtmBlast;
 import acup.gunfeel.nuke.MiniWasteMutator;
 import net.minecraft.core.Direction;
@@ -70,7 +70,7 @@ public final class NuclearBmg {
                 .setDamage(0F)
                 .setWear(0F)
                 .setOnImpact(NuclearBmg::impact)
-                .setCasing(new Casing(CasingShape.BOTTLENECK).setColor(0x8C3B4F).setScale(1.5F).register("bmg50nuclear"));
+                .setCasing(NtmApi.casing("bmg50nuclear", CasingShape.BOTTLENECK, 1.5F, 0x8C3B4F));
         int mags = NewAmmo.addTo(config, g -> NuclearRule.shots(NewAmmo.gunId(g)) > 0, acc -> acc.contains(XFactory50.bmg50_sp));
         DebugLog.LOGGER.info("The nuclear .50: config {}, in {} magazines", config.id, mags);
     }

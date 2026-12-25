@@ -118,7 +118,7 @@ public final class OldBeamServer {
         double best = Double.POSITIVE_INFINITY;
         for (Entity e : ModelHits.candidates(level, beam, level.getEntities(beam, area), area, x -> true)) {
             if (!e.isAlive()) continue;
-            if (!(e instanceof CoinEntity) && (through || !e.isPickable() || e == beam.thrower)) continue;
+            if (!(e instanceof CoinEntity) && (through || !e.isPickable() || e == beam.getThrower())) continue;
             var at = e.getBoundingBox().inflate(0.3).clip(from, to);
             if (at.isPresent()) best = Math.min(best, from.distanceTo(at.get()));
         }

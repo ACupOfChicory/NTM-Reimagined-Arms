@@ -22,7 +22,7 @@ public interface CasingInstanceAccess {
     float gunfeel$scaleLift();
 
     @Accessor("config")
-    com.hbm.particle.casing.Casing gunfeel$config();
+    com.hbm.particle.SpentCasing gunfeel$config();
 
     @Accessor("light")
     int gunfeel$light();

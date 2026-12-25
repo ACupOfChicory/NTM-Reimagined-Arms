@@ -24,7 +24,7 @@ public final class GunMechanisms {
     // in the order of their tiers: steel and high-speed steel cast in the crucible (tier 2), desh and ferrouranium
     // (tier 4), technetium steel (tier 5)
     static List<com.hbm.inventory.material.Material> materials() {
-        return List.of(com.hbm.inventory.material.Materials.MAT_STEEL, com.hbm.inventory.material.Materials.MAT_DURA, com.hbm.inventory.material.Materials.MAT_DESH, com.hbm.inventory.material.Materials.MAT_FERRO, com.hbm.inventory.material.Materials.MAT_TCALLOY);
+        return NtmApi.mechanismMaterials();
     }
 
     private static boolean added;
@@ -33,7 +33,7 @@ public final class GunMechanisms {
     public static void addShapes() {
         if (added || !acup.gunfeel.compat.Feature.GUN_MECHANISMS.on()) return;
         added = true;
-        for (com.hbm.inventory.material.Material mat : materials()) mat.autogen.add(MaterialShape.MECHANISM);
+        for (com.hbm.inventory.material.Material mat : materials()) NtmApi.addShape(mat, MaterialShape.MECHANISM);
         // after saturnite's, the last of NTM's three
         Identifier anchor = Identifier.fromNamespaceAndPath("hbm", "part_mechanism_saturnite");
         for (com.hbm.inventory.material.Material mat : materials()) CreativeContents.insertAfter(CreativeContents.Tab.PARTS, anchor, () -> new ItemStack(Autogen.require(MaterialShape.MECHANISM, mat)));

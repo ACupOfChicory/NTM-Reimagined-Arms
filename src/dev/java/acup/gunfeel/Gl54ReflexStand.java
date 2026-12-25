@@ -201,7 +201,7 @@ final class Gl54ReflexStand {
                 sleep(12);
             }
         }
-        run(() -> line("aim pose", "aimX", ItemRenderGl54.aimX, "aimY", ItemRenderGl54.aimY, "aimZ", ItemRenderGl54.aimZ, "progress", GunBaseNTItem.aimingProgress));
+        run(() -> line("aim pose", "aimX", ItemRenderGl54.aimX, "aimY", ItemRenderGl54.aimY, "aimZ", ItemRenderGl54.aimZ, "progress", NtmClient.aim()));
 
         // five turns of the view, aimed, nothing measured yet (digits "---")
         for (float[] pose : POSES) {

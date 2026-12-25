@@ -17,10 +17,10 @@ import org.objectweb.asm.tree.TypeInsnNode;
 
 // clickAim: vanilla's turn packet must reach the server before NTM's gun key. Both go down the same connection in the
 // order they are sent, so the turn has to be sent before NTM sends the key: at the head of Keybinds.gunChanged, which
-// sends KeybindPayload, and before anything else NTM does with the key.
+// packs the key (KeybindLayout) and sends it (PacketWire), and before anything else NTM does with the key.
 class ClickAimTest {
     static final String KEYBINDS = "com/hbm/client/Keybinds";
-    static final String KEY_PAYLOAD = "com/hbm/packet/toserver/KeybindPayload";
+    static final String KEY_PACKED = "com/hbm/packet/layout/KeybindLayout.encode";
     static final String ROT = "net/minecraft/network/protocol/game/ServerboundMovePlayerPacket$Rot";
 
     // what a method makes and calls, in order: "new <class>" and "<owner>.<name>"
@@ -45,10 +45,10 @@ class ClickAimTest {
         MethodNode m = method(keybinds, "gunChanged");
         assertNotNull(m, "Keybinds.gunChanged");
         List<String> calls = calls(m);
-        int made = calls.indexOf("new " + KEY_PAYLOAD);
-        assertTrue(made >= 0, "gunChanged makes no KeybindPayload: " + calls);
+        int made = calls.indexOf(KEY_PACKED);
+        assertTrue(made >= 0, "gunChanged packs no key: " + calls);
         assertTrue(calls.subList(made, calls.size()).stream().anyMatch(c -> c.endsWith(".sendToServer")),
-                "gunChanged does not send its KeybindPayload: " + calls);
+                "gunChanged does not send the key it packed: " + calls);
     }
 
     @Test

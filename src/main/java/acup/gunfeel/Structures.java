@@ -45,9 +45,9 @@ public final class Structures {
         public boolean elevator(BlockState state) { return state.getBlock() instanceof CargoElevatorBlock; }
         public net.minecraft.world.level.block.entity.BlockEntity entity(Level level, BlockPos pos) { return level.getBlockEntity(pos); }
         public boolean doorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof DoorBlockEntity; }
-        public int doorState(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((DoorBlockEntity) entity).state; }
+        public int doorState(net.minecraft.world.level.block.entity.BlockEntity entity) { return NtmApi.phase((DoorBlockEntity) entity); }
         public boolean elevatorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof CargoElevatorBlockEntity; }
-        public double extension(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((CargoElevatorBlockEntity) entity).extension; }
+        public double extension(net.minecraft.world.level.block.entity.BlockEntity entity) { return NtmApi.extension((CargoElevatorBlockEntity) entity); }
         public BlockPos core(Level level, BlockPos pos, BlockState state) { return Structures.core(level,pos,state); }
         public BlockState state(Level level, BlockPos pos) { return level.getBlockState(pos); }
         public int x(BlockPos pos) { return pos.getX(); }
@@ -56,9 +56,7 @@ public final class Structures {
         public Rotation toNorth(BlockState state) { return Structures.toNorth(state.getValue(MultiblockCoreBlock.FACING)); }
         public BlockPos rotate(int dx, int dy, int dz, Rotation r) { return new BlockPos(dx,dy,dz).rotate(r); }
         public String northKey(BlockState state) {
-            BlockState north = state.setValue(MultiblockCoreBlock.FACING, Direction.NORTH);
-            if (north.hasProperty(GenericDoorBlock.SKIN)) north = north.setValue(GenericDoorBlock.SKIN, 0);
-            return PassableClip.key(north);
+            return PassableClip.key(NtmApi.firstSkin(state.setValue(MultiblockCoreBlock.FACING, Direction.NORTH)));
         }
         public int ordinal(Rotation r) { return r.ordinal(); }
         public Rotation back(Rotation r) {
@@ -71,7 +69,7 @@ public final class Structures {
         public long[] wood(Level level, BlockPos pos, BlockState state) { return WoodBoxes.cells(level,pos,state); }
         public boolean meshAvailable() { return ElevatorMesh.available(); }
         public BlockHitResult meshHit(BlockPos core, net.minecraft.world.level.block.entity.BlockEntity elevator, BlockPos pos, Vec3 from, Vec3 to) {
-            return ElevatorMesh.hit(core,((CargoElevatorBlockEntity) elevator).extension,pos,from,to);
+            return ElevatorMesh.hit(core,NtmApi.extension((CargoElevatorBlockEntity) elevator),pos,from,to);
         }
         public long[] byKey(String key) { return PassableClip.byKey(key); }
         public boolean pending(String key) { return ShapePack.pending(key); }
@@ -172,8 +170,8 @@ public final class Structures {
     static String debug(Level level, BlockPos pos, BlockState state) {
         BlockPos core = core(level, pos, state);
         if (core == null || !(level.getBlockEntity(core) instanceof CargoElevatorBlockEntity elevator)) return "";
-        return " elevator core=" + core.toShortString() + " extension=" + elevator.extension + " height=" + elevator.height
-                + " platform y=" + (core.getY() + 0.75 + elevator.extension) + ".." + (core.getY() + 1.0 + elevator.extension);
+        return " elevator core=" + core.toShortString() + " extension=" + NtmApi.extension(elevator) + " height=" + NtmApi.height(elevator)
+                + " platform y=" + (core.getY() + 0.75 + NtmApi.extension(elevator)) + ".." + (core.getY() + 1.0 + NtmApi.extension(elevator));
     }
 
     // what the bullet meets in this block besides its cells: the elevator's platform (and piston)

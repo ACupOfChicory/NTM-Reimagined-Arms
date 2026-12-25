@@ -4,42 +4,41 @@ import org.jspecify.annotations.Nullable;
 
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.AnimationSequence;
-import com.hbm.render.anim.HbmAnimations;
+import com.hbm.render.anim.BusAnimation;
 
-/** The gun's animation for core (GunAnimState): NTM's relevant animation in slot 0, the arm editor's preview time. */
+/** The gun's animation for core (GunAnimState): NTM's animation of the held gun, the arm editor's preview time. */
 public final class NtmAnimState implements GunAnimState {
     private static final PlayingName NAME = new PlayingName();
 
     @Override
     public boolean playing() {
-        return HbmAnimations.getRelevantAnim(0) != null;
+        return NtmClient.playing();
     }
 
     @Override
     public @Nullable String type() {
-        GunAnimation type = HbmAnimations.getGunAnimation(0);
+        GunAnimation type = NtmClient.lastAnimation(0);
         String ntm = type == null ? null : type.name();
-        return previewing() ? ntm : NAME.of(HbmAnimations.getRelevantAnim(0), ntm);
+        return previewing() ? ntm : NAME.of(NtmClient.playback(), ntm);
     }
 
     // NTM is about to start an animation of the gun in the hand (MixinHbmAnimations)
     public static void started(@Nullable GunAnimation type) {
-        NAME.started(type == null ? null : type.name(), HbmAnimations.getRelevantAnim(0));
+        NAME.started(type == null ? null : type.name(), NtmClient.playback());
     }
 
     @Override
     public float millis() {
         if (Wiring.checks().armPreview()) return Wiring.checks().armPreviewMillis();
-        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
-        if (anim == null) return 0F;
+        BusAnimation clip = NtmClient.clip();
+        if (clip == null) return 0F;
         // in the time of NTM's own animation, which the hands' keys are written in
-        return (com.hbm.util.GameTime.now() - anim.startMillis) / PacedAnimation.of(anim.animation);
+        return (now() - NtmClient.startMillis()) / (PacedAnimation.of(clip) * NtmClient.timeScale());
     }
 
     @Override
     public long startMillis() {
-        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
-        return anim == null ? 0L : anim.startMillis;
+        return NtmClient.startMillis();
     }
 
     @Override
@@ -60,27 +59,27 @@ public final class NtmAnimState implements GunAnimState {
     @Override
     public int busTime(String bus) {
         AnimationSequence seq = seq(bus);
-        return seq == null ? 0 : Math.round(seq.getTotalTime() / pace(bus));
+        return seq == null ? 0 : Math.round(NtmClient.millis(seq) / pace(bus));
     }
 
     @Override
     public double @Nullable [] busAt(String bus, int ms) {
         AnimationSequence seq = seq(bus);
-        return seq == null ? null : seq.getTransformation(Math.round(ms * pace(bus)));
+        return seq == null ? null : NtmClient.sample(seq, Math.round(ms * pace(bus)));
     }
 
     @Override
     public double @Nullable [] busNow(String bus) {
-        return HbmAnimations.getRelevantTransformation(bus);
+        return NtmClient.bus(bus);
     }
 
     private static float pace(String bus) {
-        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
-        return anim == null ? 1F : PacedAnimation.of(anim.animation, bus);
+        BusAnimation clip = NtmClient.clip();
+        return clip == null ? 1F : PacedAnimation.of(clip, bus);
     }
 
     private static @Nullable AnimationSequence seq(String bus) {
-        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
-        return anim == null ? null : anim.animation.getBus(bus);
+        BusAnimation clip = NtmClient.clip();
+        return clip == null ? null : clip.getBus(bus);
     }
 }

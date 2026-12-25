@@ -413,18 +413,14 @@ final class FireStand {
 
     private static void lay(Minecraft mc, int n) {
         var p = mc.player;
-        var kinds = new java.util.ArrayList<>(com.hbm.particle.casing.Casing.casingMap.values());
-        kinds.sort(java.util.Comparator.comparing(com.hbm.particle.casing.Casing::getName));
+        var kinds = StandNtm.casingKinds();
         double yaw = Math.toRadians(p.getYRot());
         double fx = -Math.sin(yaw), fz = Math.cos(yaw), sx = -fz, sz = fx;
         for (int i = 0; i < n; i++) {
             double d = 1.5 + (i % 4) * 1.0, s = (i / 4 - (n / 4) / 2.0) * 0.4;
             var config = kinds.get((i * 7) % kinds.size());
-            var c = new com.hbm.particle.CasingParticle(mc.level, p.getX() + fx * d + sx * s, p.getY() + 0.05,
-                    p.getZ() + fz * d + sz * s, 0, 0, 0, 0F, 0F, config, false, 0, 0, 0);
-            c.rotationYaw = c.prevRotationYaw = i * 37F;
-            c.rotationPitch = c.prevRotationPitch = i * 23F;
-            mc.particleEngine.add(c);
+            mc.particleEngine.add(StandNtm.casing(mc.level, p.getX() + fx * d + sx * s, p.getY() + 0.05, p.getZ() + fz * d + sz * s, 0, i * 37F, i * 23F,
+                    config, false, i));
         }
     }
 

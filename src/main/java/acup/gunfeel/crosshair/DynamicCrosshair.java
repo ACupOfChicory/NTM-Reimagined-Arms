@@ -116,7 +116,7 @@ public final class DynamicCrosshair {
         //?} else {
         /*float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         *///?}
-        float aim = config.getHideCrosshair(stack) ? GunBaseNTItem.prevAimingProgress + (GunBaseNTItem.aimingProgress - GunBaseNTItem.prevAimingProgress) * pt : 0F;
+        float aim = config.getHideCrosshair(stack) ? acup.gunfeel.NtmClient.aim(pt) : 0F;
         FRAME.drawn = drawn;
         if (!FRAME.lines(aim)) return true;
         drawn = FRAME.drawn;

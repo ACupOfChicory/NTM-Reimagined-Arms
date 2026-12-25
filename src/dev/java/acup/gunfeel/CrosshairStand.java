@@ -133,7 +133,7 @@ final class CrosshairStand {
                 // a kick
                 case 17 -> {
                     settled = DynamicCrosshair.lastGap;
-                    GunBaseNTItem.recoilVertical = 3F;
+                    StandNtm.recoil(3F);
                     peak = 0;
                     step = 18;
                     until = now() + 1;
@@ -181,12 +181,12 @@ final class CrosshairStand {
                     until = now() + 5;
                     drawn0 = d0;
                     SEEN.add(hides ? "hide" : "keep");
-                    log("G3 прицеливание: прогресс {}, NTM прячет прицел {}", f(GunBaseNTItem.aimingProgress), hides);
+                    log("G3 прицеливание: прогресс {}, NTM прячет прицел {}", f(NtmClient.aim()), hides);
                 }
                 case 24 -> {
                     boolean hides = SEEN.getLast().equals("hide");
                     int d = DynamicCrosshair.drawn - drawn0;
-                    check(GunBaseNTItem.aimingProgress >= 1F && (hides ? d == 0 : d > 0),
+                    check(NtmClient.aim() >= 1F && (hides ? d == 0 : d > 0),
                             "прицеливание: прицел " + (hides ? "скрыт" : "остаётся, как у NTM") + " (кадров с линиями " + d + ")");
                     onServer(p -> {
                         GunBaseNTItem.setIsAiming(p.getMainHandItem(), false);
