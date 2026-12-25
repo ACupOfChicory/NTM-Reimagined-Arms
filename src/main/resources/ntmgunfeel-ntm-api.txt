@@ -867,6 +867,7 @@ INSTANT_SWITCH method com/hbm/items/weapon/sedna/ItemGunBaseNT getConfigCount ()
 INSTANT_SWITCH method com/hbm/packet/toclient/HbmAnimationPayload handleSedna (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;ILcom/hbm/render/anim/AnimationEnums$GunAnimation;II)V
 MACHINE_MESH field com/hbm/blocks/multiblock/BlockMultiblockCore FACING Lnet/minecraft/world/level/block/state/properties/EnumProperty;
 MACHINE_MESH method com/hbm/blocks/multiblock/MultiblockSurface rigidStructureBlocks (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;
+MARESLEG class com/hbm/items/weapon/sedna/GunConfig
 MARESLEG class com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext
 MARESLEG class com/hbm/render/anim/AnimationEnums$GunAnimation
 MARESLEG class com/hbm/render/anim/BusAnimation
@@ -882,18 +883,22 @@ MARESLEG field com/hbm/render/anim/AnimationEnums$GunAnimation INSPECT Lcom/hbm/
 MARESLEG field com/hbm/render/anim/BusAnimationKeyframe$IType SIN_DOWN Lcom/hbm/render/anim/BusAnimationKeyframe$IType;
 MARESLEG field com/hbm/render/anim/BusAnimationKeyframe$IType SIN_FULL Lcom/hbm/render/anim/BusAnimationKeyframe$IType;
 MARESLEG field com/hbm/render/anim/BusAnimationKeyframe$IType SIN_UP Lcom/hbm/render/anim/BusAnimationKeyframe$IType;
+MARESLEG method com/hbm/items/weapon/sedna/GunConfig getReceivers (Lnet/minecraft/world/item/ItemStack;)[Lcom/hbm/items/weapon/sedna/Receiver;
 MARESLEG method com/hbm/items/weapon/sedna/ItemGunBaseNT getAnimTimer (Lnet/minecraft/world/item/ItemStack;I)I
 MARESLEG method com/hbm/items/weapon/sedna/ItemGunBaseNT getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z
 MARESLEG method com/hbm/items/weapon/sedna/ItemGunBaseNT getLastAnim (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MARESLEG method com/hbm/items/weapon/sedna/ItemGunBaseNT setAnimTimer (Lnet/minecraft/world/item/ItemStack;II)V
 MARESLEG method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext configIndex ()I
+MARESLEG method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext entity ()Lnet/minecraft/world/entity/LivingEntity;
 MARESLEG method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 MARESLEG method com/hbm/render/anim/BusAnimation <init> ()V
 MARESLEG method com/hbm/render/anim/BusAnimation addBus (Ljava/lang/String;Lcom/hbm/render/anim/BusAnimationSequence;)Lcom/hbm/render/anim/BusAnimation;
 MARESLEG method com/hbm/render/anim/BusAnimationSequence <init> ()V
 MARESLEG method com/hbm/render/anim/BusAnimationSequence addPos (DDDI)Lcom/hbm/render/anim/BusAnimationSequence;
 MARESLEG method com/hbm/render/anim/BusAnimationSequence addPos (DDDILcom/hbm/render/anim/BusAnimationKeyframe$IType;)Lcom/hbm/render/anim/BusAnimationSequence;
+MARESLEG method com/hbm/render/anim/BusAnimationSequence getTotalTime ()I
 MARESLEG method com/hbm/render/anim/BusAnimationSequence hold (I)Lcom/hbm/render/anim/BusAnimationSequence;
+MARESLEG method com/hbm/render/anim/BusAnimationSequence multiplyTime (D)Lcom/hbm/render/anim/BusAnimationSequence;
 MARESLEG method com/hbm/render/anim/BusAnimationSequence setPos (DDD)Lcom/hbm/render/anim/BusAnimationSequence;
 MINI_NUKE_CLOUD class com/hbm/entity/effect/EntityNukeTorex
 MINI_NUKE_CLOUD class com/hbm/entity/effect/EntityNukeTorex$Cloudlet

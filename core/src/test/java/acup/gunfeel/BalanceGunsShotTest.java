@@ -256,6 +256,17 @@ class BalanceGunsShotTest {
         assertEquals(12, f.mags.get(f.m0)); sync(); assertTrue(f.calls.isEmpty());
     }
 
+    @Test void aShorterPauseSetsThePaceOfTheShot() {
+        settings(true, "test\t*\t-\t0\t0\t2\tdelay=9"); sync();
+        // of 7, 9 and 11 ticks: slower, as it was, faster
+        assertEquals(1F, BalanceGunsBase.pace(f.r0, f));
+        assertEquals(1F, BalanceGunsBase.pace(f.r1, f));
+        assertEquals(9F / 11F, BalanceGunsBase.pace(f.r2, f));
+        settings(false, ""); sync();
+        assertEquals(1F, BalanceGunsBase.pace(f.r2, f));
+        f.calls.clear();
+    }
+
     @Test void syncNoChangesMissingGunAndPartialFailures() {
         for (String tail : List.of("", "delay=4", "auto=false", "mag=31", "dmg=0.1234567")) {
             settings(true, "test\t*\t-\t0\t0\t2\t" + tail); sync();
