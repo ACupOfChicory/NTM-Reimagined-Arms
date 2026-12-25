@@ -291,17 +291,24 @@ public final class WaterFx {
 
     // NTM's entity of a round with an impact fuze that starts no tracer here (grenades, rockets, mortar shells:
     // Tracers.traced) has come to this client: shot under water, it makes the gas bubble too. A shot leaves the gun
-    // with a motion of length 1 (its speed is NTM's motionMult); one that comes into sight sinking or lying on the
+    // with a motion of length 1 or of its speed (BulletMotion; a rocket with none yet: looked at again); one that comes into sight sinking or lying on the
     // bottom has next to none (WaterTick.sink; the server sends NTM's bullets' motion as it changes) and is no shot.
     // Its config follows the entity, so the bubble waits for the next tick.
     @Hook(HookPoint.WATER_JOINED)
     public static void joined(Level level, Entity e) {
         if (!on() || !(e instanceof BulletBaseMK4Entity b) || !(level instanceof ClientLevel)) return;
-        Vec3 at = e.position(), dir = e.getDeltaMovement();
-        if (dir.lengthSqr() < 0.25 || !wetAt(level, at)) return;
+        Vec3 at = e.position(), came = e.getDeltaMovement();
+        boolean fast = acup.gunfeel.BulletMotion.ntm() == acup.gunfeel.BulletMotion.SPEED;
+        boolean still = came.lengthSqr() < (fast ? 0.01 : 0.25);
+        if (still && !fast || !wetAt(level, at)) return;
         Minecraft mc = Minecraft.getInstance();
         boolean own = mc.player != null && b.getOwner() == mc.player;
-        later(0.05, () -> {
+        later(still ? 0.15 : 0.05, () -> {
+            Vec3 dir = still ? b.getDeltaMovement() : came;
+            if (fast) {
+                if (dir.lengthSqr() < 0.01) return;
+                dir = dir.normalize();
+            }
             BulletConfig config = b.getBulletConfig();
             if (config == null || acup.gunfeel.Tracers.traced(config) || !WaterClasses.fuze(config).any()) return;
             // a gun's round only: not the NPCs' bolts and rockets, a cluster's bomblets, a pile's debris, a flame

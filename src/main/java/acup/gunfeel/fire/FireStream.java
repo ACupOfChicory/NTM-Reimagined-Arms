@@ -55,7 +55,11 @@ final class FireStream {
         double free = Double.MAX_VALUE;
 
         Shot(BulletBaseMK4Entity e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, FireAim aim) {
-            super(e.getX(), e.getY(), e.getZ(), e.getDeltaMovement().x, e.getDeltaMovement().y, e.getDeltaMovement().z,
+            this(e, fuel, topaz, daybreaker, born, muzzle, aim, acup.gunfeel.BulletWay.heading(e));
+        }
+
+        private Shot(BulletBaseMK4Entity e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, FireAim aim, Vec3 heading) {
+            super(e.getX(), e.getY(), e.getZ(), heading.x, heading.y, heading.z,
                     (e.config == null ? 1F : e.config.velocity) + e.accel, e.config == null ? 0 : e.config.gravity, e.config == null ? PATH : e.config.expires, born);
             this.e = e;
             this.fuel = fuel;
@@ -73,7 +77,8 @@ final class FireStream {
             // the line it is drawn on: its shooter's aim and eyes as the server's were as it fired (their history here,
             // so many ticks back as the server is behind), its spread off that aim not drawn (the owner 11-19: a still
             // gun's stream does not move at all, its spread only the cone's width and the scatter where it hits)
-            double len = Math.sqrt(mx * mx + my * my + mz * mz);
+            // (its heading as it came here, not its next move's: that has a fall in it on an NTM that falls first)
+            double my = heading.y, len = Math.sqrt(mx * mx + my * my + mz * mz);
             if (aim != null && aim.n > 0 && len > 1e-6 && !daybreaker) {
                 aimed = true;
                 double fired = aim.fired(born, mx / len, my / len, mz / len, c == null ? 0F : c.spread);
@@ -229,7 +234,7 @@ final class FireStream {
         net.minecraft.world.entity.LivingEntity shooter = b.getThrower();
         if (shooter != null) return shooter;
         // (no thrower on this side: the living thing whose eyes it is nearest, within its first tick's way and a bit)
-        double reach = 1.5 + b.getDeltaMovement().length() * ((b.config == null ? 1F : b.config.velocity) + b.accel), best = reach * reach;
+        double reach = 1.5 + acup.gunfeel.BulletWay.heading(b).length() * ((b.config == null ? 1F : b.config.velocity) + b.accel), best = reach * reach;
         for (net.minecraft.world.entity.LivingEntity l : b.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(reach))) {
             double d = l.getEyePosition(partial).distanceToSqr(at);
             if (d < best) {

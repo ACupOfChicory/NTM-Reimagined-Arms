@@ -83,9 +83,9 @@ public final class Duplex {
     public static final class Reads implements DuplexShots {
         @Override public boolean duplex(Object e) { return e instanceof BulletBaseMK4Entity b && is(b.config); }
         @Override public Object thrower(Object b) { return ((BulletBaseMK4Entity) b).getThrower(); }
-        @Override public double mx(Object b) { return ((BulletBaseMK4Entity) b).getDeltaMovement().x; }
-        @Override public double my(Object b) { return ((BulletBaseMK4Entity) b).getDeltaMovement().y; }
-        @Override public double mz(Object b) { return ((BulletBaseMK4Entity) b).getDeltaMovement().z; }
+        @Override public double mx(Object b) { return acup.gunfeel.BulletWay.heading((BulletBaseMK4Entity) b).x; }
+        @Override public double my(Object b) { return acup.gunfeel.BulletWay.heading((BulletBaseMK4Entity) b).y; }
+        @Override public double mz(Object b) { return acup.gunfeel.BulletWay.heading((BulletBaseMK4Entity) b).z; }
         @Override public double px(Object b) { return ((BulletBaseMK4Entity) b).position().x; }
         @Override public double py(Object b) { return ((BulletBaseMK4Entity) b).position().y; }
         @Override public double pz(Object b) { return ((BulletBaseMK4Entity) b).position().z; }
@@ -94,7 +94,7 @@ public final class Duplex {
         @Override
         public void write(Object rear, double mx, double my, double mz, float yaw, float pitch, double ax, double ay, double az) {
             BulletBaseMK4Entity b = (BulletBaseMK4Entity) rear;
-            b.setDeltaMovement(mx, my, mz);
+            acup.gunfeel.BulletWay.heading(b, new net.minecraft.world.phys.Vec3(mx, my, mz));
             b.setYRot(yaw);
             b.yRotO = yaw;
             b.setXRot(pitch);

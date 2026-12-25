@@ -197,7 +197,7 @@ public final class FireLumps {
         if (!(bullet.level() instanceof ServerLevel level) || bullet.isRemoved() || !on()) return;
         int kind = StickyFuel.kind(bullet.config);
         if (kind < 0 || StickyFuel.daybreaker(bullet.config)) return;
-        Vec3 v = bullet.getDeltaMovement();
+        Vec3 v = acup.gunfeel.BulletWay.heading(bullet);
         if (bullet.tickCount * v.length() < SHED_AFTER || level.getRandom().nextFloat() >= SHED) return;
         State st = state(level);
         if (st.lumps.size() >= MOST) return;

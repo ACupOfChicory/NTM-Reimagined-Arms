@@ -95,4 +95,39 @@ class FireShotFlightTest {
         assertEquals(4, s.steps);
         assertEquals(4.0, s.px);
     }
+
+    // seen a tick out of the gun, as the client first has it: followed on, it is where the bullet's own ticks take it,
+    // on an NTM that moves and then falls and on one that falls first; so is the line it is drawn on
+    @Test
+    void fliesAsTheBulletOnBothNtms() {
+        double mult = 2, grav = 0.035;
+        FireShotFlight.World open = new FireShotFlight.World() {
+            @Override public FireShotFlight.Block clip(Vec3d a, Vec3d b) { return null; }
+            @Override public boolean water(Vec3d p) { return false; }
+            @Override public Vec3d meet(Vec3d a, Vec3d b, boolean first, int owner, FireShotFlight f) { return null; }
+            @Override public long time() { return 0; }
+        };
+        for (var ntm : acup.gunfeel.BulletMotion.values()) {
+            boolean first = ntm == acup.gunfeel.BulletMotion.SPEED;
+            double h = 0.6, y = 0;
+            // the tick it was fired in
+            if (first) h -= grav;
+            y += h * mult;
+            if (!first) h -= grav;
+            var s = new FireShotFlight(ntm, 0.8 * mult, y, 0, 0.8, h, 0, mult, grav, 40, 0);
+            s.aimed = true;
+            s.hx = 0.8;
+            s.hy = h;
+            for (int t = 1; t <= 30; t++) {
+                if (first) h -= grav;
+                y += h * mult;
+                if (!first) h -= grav;
+                s.at(open, t);
+                assertEquals(0.8 * mult * (t + 1), s.px, 1e-9);
+                assertEquals(y, s.py, 1e-9, ntm + " tick " + t);
+                assertEquals(0, s.cy, 1e-9, ntm + " the line, tick " + t);
+                assertEquals(h - (first ? grav : 0), s.lineVy / mult, 1e-9, ntm + " the line's way, tick " + t);
+            }
+        }
+    }
 }

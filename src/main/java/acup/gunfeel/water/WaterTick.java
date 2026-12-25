@@ -71,10 +71,10 @@ public final class WaterTick extends WaterTickBase {
     @Hook(HookPoint.WATER_BULLET_TICK)
     public static void end(BulletBaseMK4Entity bullet) {
         WaterBullet w = (WaterBullet) bullet;
-        // the level way it goes while it flies (its motion is of length 1, NTM's speed is motionMult): kept for its
+        // the level way it goes while it flies (its heading is of length 1): kept for its
         // model once it sinks (SunkBullets.headingOf). On the client this also holds when the server stopped it and
         // only its motion came here (0, at most 0.05 down, 0)
-        Vec3 d = bullet.getDeltaMovement();
+        Vec3 d = acup.gunfeel.BulletWay.heading(bullet);
         if (d.x * d.x + d.z * d.z > 0.01) w.gunfeel$sunkHeading(flat(d));
         endOf(bullet);
     }

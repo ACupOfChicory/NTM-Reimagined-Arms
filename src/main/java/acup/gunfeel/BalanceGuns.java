@@ -9,7 +9,9 @@ import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
-import acup.gunfeel.mixin.ReceiverAccess;
+//? if <26 {
+/*import acup.gunfeel.mixin.ReceiverAccess;
+*///?}
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;

@@ -27,6 +27,13 @@ public final class BulletRest {
         /** the age and the way the bullet left the block with, as NTM's tick takes them up (it adds one to the age) */
         void gunfeel$again();
 
+        /**
+         * the share of the tick it flies, and with it its speed, went from {@code was} to {@code now}: an NTM whose
+         * motion is the speed ({@link BulletMotion#SPEED}) has it changed as well
+         */
+        default void gunfeel$shared(double was, double now) {
+        }
+
         /** the rest waits for the client's report of it, as a tick does (ClientHitsBase.hold); the age put back */
         boolean gunfeel$waits();
     }
@@ -76,10 +83,10 @@ public final class BulletRest {
         }
         for (int i = 0; i < MOST && pending() && !b.gunfeel$gone(); i++) {
             done = 1 - left;
-            share = left;
+            share(b, left);
             b.gunfeel$again();
             if (b.gunfeel$waits()) {
-                share = 1;
+                share(b, 1);
                 return;
             }
             left = 0;
@@ -89,12 +96,19 @@ public final class BulletRest {
         done = 0;
     }
 
+    private void share(Bullet b, double now) {
+        if (share == now) return;
+        double was = share;
+        share = now;
+        b.gunfeel$shared(was, now);
+    }
+
     private void pass(Bullet b) {
         met = false;
         try {
             b.gunfeel$pass();
         } finally {
-            share = 1;
+            share(b, 1);
         }
         if (met && !b.gunfeel$gone()) b.gunfeel$stretch();
         met = false;

@@ -28,3 +28,6 @@ mixin/MixinGunAimBy.java	delta	the same step for the guns that move their aim
 mixin/AnimationSequenceAccess.java	delta	NTM NEXT 1.0.5 keeps an animation's keys; Decentralized Edition's are changed in place (MixinPacedAnimation)
 mixin/mc/MixinBalanceHitOn.java	delta	1.21.1's DE hurts through EntityDamageUtil, where MixinBalanceGunHit (the node's own) asks the same
 mixin/MixinMiniNukeShell.java	alpha	NTM NEXT 1.0.5 sends the Fat Man's muke by a method of its own; DE sends every muke as one packet, which 1.21.1's MixinMiniNukeSend takes
+mixin/MixinGlyphidInstance.java	bravo	NTM NEXT 1.0.5 bends a glyphid in its shader; DE gives every part its own matrix
+mixin/MixinReceiver.java	bravo	NTM NEXT 1.0.5's receivers cannot be written to; DE's can (ReceiverAccess)
+ReceiverAccess.java	bravo	MixinReceiver's; 1.21.1 has mixin/ReceiverAccess

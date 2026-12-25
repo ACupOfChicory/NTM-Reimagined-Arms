@@ -65,7 +65,7 @@ public final class ClientHits {
         s.shooter = p;
         s.start = Vecs.of(b.position());
         // the farthest it can be: its speed a tick for its life, and a margin
-        s.reach = ClientHitRules.reach(b.getDeltaMovement().length(), motionOf(b), b.config.expires);
+        s.reach = ClientHitRules.reach(BulletWay.perTick(b).length(), b.config.expires);
     }
 
     // ---------------------------------------------------------------- the report comes in
@@ -88,18 +88,9 @@ public final class ClientHits {
 
     /** a mob near this tick's path (NTM's area and a lag's margin) */
     private static boolean near(BulletBaseMK4Entity b) {
-        AABB area = b.getBoundingBox().expandTowards(b.getDeltaMovement().scale(motionOf(b))).inflate(4);
+        AABB area = b.getBoundingBox().expandTowards(BulletWay.perTick(b)).inflate(4);
         LivingEntity thrower = b.getThrower();
         return !b.level().getEntities(b, area, e -> e.isPickable() && e.isAlive() && e != thrower).isEmpty();
-    }
-
-    private static double motionOf(BulletBaseMK4Entity b) {
-        return ((MotionMult) b).gunfeel$motionMult();
-    }
-
-    /** MixinBulletServer: NTM's motionMult with the mod's speed */
-    public interface MotionMult {
-        double gunfeel$motionMult();
     }
 
     /** this tick goes by the client's hits */
@@ -216,7 +207,9 @@ public final class ClientHits {
 
         @Override
         public Vec3d position(BulletBaseMK4Entity b) {
-            return Vecs.of(b.position());
+            // where its tick started: at an impact NTM may have it at the hit already
+            Vec3 start = ((BulletWay.Speed) b).gunfeel$tickStart();
+            return Vecs.of(start == null ? b.position() : start);
         }
 
         @Override
