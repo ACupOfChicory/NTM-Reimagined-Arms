@@ -4055,19 +4055,26 @@ public final class BalanceCheck {
         });
     }
 
-    private static java.lang.reflect.Method activeBonus2, applyEffects2;
+    private static java.lang.reflect.Method activeBonus, applyEffects;
 
-    /** what NTM's tick gives a player in the full set (the effects), as in 1g */
-    private static void suitTick(net.minecraft.server.level.ServerPlayer p) {
+    /** what NTM's tick gives a player in the full set (the effects), as in 1g; false: NTM sees no full set */
+    private static boolean suitTick(net.minecraft.server.level.ServerPlayer p) {
         try {
-            if (activeBonus2 == null) {
-                activeBonus2 = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("activeBonus", net.minecraft.server.level.ServerPlayer.class);
-                applyEffects2 = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("applyEffects", net.minecraft.server.level.ServerPlayer.class, com.hbm.items.armor.ArmorFullSetBonus.class);
-                activeBonus2.setAccessible(true);
-                applyEffects2.setAccessible(true);
+            if (activeBonus == null) {
+                // NTM 1.1.0 asks it of any player
+                //? if >=26 {
+                Class<?> asked = net.minecraft.world.entity.player.Player.class;
+                //?} else {
+                /*Class<?> asked = net.minecraft.server.level.ServerPlayer.class;
+                *///?}
+                activeBonus = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("activeBonus", asked);
+                applyEffects = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("applyEffects", net.minecraft.server.level.ServerPlayer.class, com.hbm.items.armor.ArmorFullSetBonus.class);
+                activeBonus.setAccessible(true);
+                applyEffects.setAccessible(true);
             }
-            Object bonus = activeBonus2.invoke(null, p);
-            if (bonus != null) applyEffects2.invoke(null, p, bonus);
+            Object bonus = activeBonus.invoke(null, p);
+            if (bonus != null) applyEffects.invoke(null, p, bonus);
+            return bonus != null;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -4262,35 +4269,22 @@ public final class BalanceCheck {
         STEPS.add(() -> keys("abilities.mobilityCap", "true", "abilities.strengthCap", "2", "abilities.bismuth", "true"));
     }
 
-    private static java.lang.reflect.Method activeBonus, applyEffects;
-
     private static void abilities(Ab a, boolean on) {
-        try {
-            if (activeBonus == null) {
-                activeBonus = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("activeBonus", net.minecraft.server.level.ServerPlayer.class);
-                applyEffects = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("applyEffects", net.minecraft.server.level.ServerPlayer.class, com.hbm.items.armor.ArmorFullSetBonus.class);
-                activeBonus.setAccessible(true);
-                applyEffects.setAccessible(true);
-            }
-            L.target.removeAllEffects();
-            dress(L.target, a.set(), true);
-            // what NTM's tick does for a player in a full set
-            Object bonus = activeBonus.invoke(null, L.target);
-            if (bonus != null) applyEffects.invoke(null, L.target, bonus);
-            com.hbm.items.armor.ArmorDash.tick(L.target, 0F, 0F);
-            java.util.TreeMap<String, Integer> got = new java.util.TreeMap<>();
-            for (var e : L.target.getActiveEffects()) got.put(BuiltInRegistries.MOB_EFFECT.getKey(e.getEffect().value()).getPath(), e.getAmplifier() + 1);
-            StringBuilder s = new StringBuilder();
-            got.forEach((k, v) -> s.append(s.isEmpty() ? "" : ", ").append(k).append(' ').append(v));
-            int dashes = NtmApi.player(L.target).dashCount;
-            String want = on ? a.balance() : a.ntm();
-            int wantDashes = on ? a.dashes() : a.dashesNtm();
-            check(s.toString().equals(want) && dashes == wantDashes && (bonus != null || a.ntm().isEmpty()),
-                    "1г: " + (on ? "баланс" : "NTM") + " " + a.set() + ": " + (s.isEmpty() ? "нет эффектов" : s) + (dashes > 0 ? ", рывков " + dashes : "")
-                            + (s.toString().equals(want) ? "" : " (ждали " + want + ")") + (dashes == wantDashes ? "" : " (рывков ждали " + wantDashes + ")"));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        L.target.removeAllEffects();
+        dress(L.target, a.set(), true);
+        // what NTM's tick does for a player in a full set
+        boolean full = suitTick(L.target);
+        com.hbm.items.armor.ArmorDash.tick(L.target, 0F, 0F);
+        java.util.TreeMap<String, Integer> got = new java.util.TreeMap<>();
+        for (var e : L.target.getActiveEffects()) got.put(BuiltInRegistries.MOB_EFFECT.getKey(e.getEffect().value()).getPath(), e.getAmplifier() + 1);
+        StringBuilder s = new StringBuilder();
+        got.forEach((k, v) -> s.append(s.isEmpty() ? "" : ", ").append(k).append(' ').append(v));
+        int dashes = NtmApi.player(L.target).dashCount;
+        String want = on ? a.balance() : a.ntm();
+        int wantDashes = on ? a.dashes() : a.dashesNtm();
+        check(s.toString().equals(want) && dashes == wantDashes && (full || a.ntm().isEmpty()),
+                "1г: " + (on ? "баланс" : "NTM") + " " + a.set() + ": " + (s.isEmpty() ? "нет эффектов" : s) + (dashes > 0 ? ", рывков " + dashes : "")
+                        + (s.toString().equals(want) ? "" : " (ждали " + want + ")") + (dashes == wantDashes ? "" : " (рывков ждали " + wantDashes + ")"));
     }
 
     // ---------------------------------------------------------------- stage 1b: the guns' damage

@@ -804,6 +804,9 @@ public final class SchemeCheck {
         Game.move(from, from.getX(), from.getY(), from.getZ(), yaw, pitch);
         from.setYHeadRot(yaw);
         from.setYBodyRot(yaw);
+        // nothing ticks the shooter: it would shoot as one in a jump, and the bullets go past a target without a model
+        // (NTM's margin around it is 0 in a bullet's first ticks)
+        from.setOnGround(true);
         ItemStack stack = new ItemStack(Game.item("gun_" + gun));
         GunBaseNTItem item = (GunBaseNTItem) stack.getItem();
         for (var r : NtmApi.receivers(item.getConfig(stack, 0), stack)) {
