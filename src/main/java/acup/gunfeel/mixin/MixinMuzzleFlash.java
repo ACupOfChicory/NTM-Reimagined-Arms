@@ -36,7 +36,7 @@ public abstract class MixinMuzzleFlash {
         //?} else {
         /*Camera camera = mc.gameRenderer.getMainCamera();
         *///?}
-        if (acup.gunfeel.Arms.measuring) return;
+        if (acup.gunfeel.Arms.aside()) return;
         Vector3f p;
         if (acup.gunfeel.GunFeel.current != null) {
             // the gun in this player's hands (first person): the same point Tracers.muzzle takes, in world axes

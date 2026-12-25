@@ -15,6 +15,7 @@ import acup.gunfeel.BulletRules;
 import acup.gunfeel.BulletServer;
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.ExplosiveDamage;
+import acup.gunfeel.NtmApi;
 import acup.gunfeel.host.Body;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -77,11 +78,7 @@ public final class Gl54Grenade {
 
     // one case for every kind of grenade (registered once under its name)
     private static synchronized Casing casing() {
-        //? if >=26 {
-        if (casing == null) casing = Casing.template(CasingShape.STRAIGHT).tints(Casing.BRASS).register(CASING);
-        //?} else {
-        /*if (casing == null) casing = new Casing(CasingShape.STRAIGHT).setColor(Casing.COLOR_CASE_BRASS).setScale(1F, 1F, 1F).register(CASING);
-        *///?}
+        if (casing == null) casing = NtmApi.casing(CASING, CasingShape.STRAIGHT, 1F, NtmApi.CASE_BRASS);
         return casing;
     }
 

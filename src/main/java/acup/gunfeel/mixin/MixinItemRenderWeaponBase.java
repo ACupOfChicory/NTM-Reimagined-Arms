@@ -86,7 +86,7 @@ public abstract class MixinItemRenderWeaponBase {
         // its own settings, not the defaults
         acup.gunfeel.Config.select(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         // first time in hand, during its draw animation: read its rest pose first (Arms.measuring)
-        if (!Arms.measuring && Config.enabled && Config.arms && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)
+        if (!Arms.aside() && Config.enabled && Config.arms && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)
                 && acup.gunfeel.NtmClient.playing() && Arms.needsMeasure(stack.getItem())) {
             PoseStack copy = new PoseStack();
             //? if >=26 {
@@ -109,15 +109,27 @@ public abstract class MixinItemRenderWeaponBase {
                 Arms.measuring = false;
             }
         }
+        //? if >=26 {
+        if (!Arms.aside() && Config.enabled && Config.arms && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)
+                && Arms.asksStart(stack.getItem())) {
+            PoseStack copy = new PoseStack();
+            copy.last().set(pose.last());
+            try {
+                Arms.start(() -> setupTransformsAndSubmit(frame, player, copy, Arms.NOWHERE, light));
+            } catch (RuntimeException e) {
+                GunFeel.LOGGER.warn("Could not read where the animation of {} begins", stack.getItem(), e);
+            }
+        }
+        //?}
         GunFeel.current = self;
         GunFeel.currentAkimbo = self.isAkimbo(player);
-        if (Config.enabled && !Arms.measuring) GunFeel.checkShot(stack);
+        if (Config.enabled && !Arms.aside()) GunFeel.checkShot(stack);
         Arms.begin(stack);
         // the pose before our sway, WalkSprint and NTM's bob: PistolHold places the gun from the hip before them
         // (WalkSprint.moved, taken at setupFirstPerson)
-        if (Config.enabled && !Arms.measuring) acup.gunfeel.WalkSprint.base(pose);
-        if(Config.enabled && !Arms.measuring) acup.gunfeel.WeaponSway.apply(pose,player,collector instanceof OtherHandCollector);
-        if (Config.enabled && !Arms.measuring && !GunFeel.currentAkimbo && !(collector instanceof OtherHandCollector))
+        if (Config.enabled && !Arms.aside()) acup.gunfeel.WalkSprint.base(pose);
+        if(Config.enabled && !Arms.aside()) acup.gunfeel.WeaponSway.apply(pose,player,collector instanceof OtherHandCollector);
+        if (Config.enabled && !Arms.aside() && !GunFeel.currentAkimbo && !(collector instanceof OtherHandCollector))
             acup.gunfeel.WalkSprint.apply(pose, player, stack);
     }
 
@@ -180,7 +192,7 @@ public abstract class MixinItemRenderWeaponBase {
     //?} else {
     /*private void gunfeel$arms(ItemStack stack, LocalPlayer player, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
     *///?}
-        Arms.end(stack, collector, light, Config.enabled && !Arms.measuring && !GunFeel.currentAkimbo && !(collector instanceof OtherHandCollector));
+        Arms.end(stack, collector, light, Config.enabled && !Arms.aside() && !GunFeel.currentAkimbo && !(collector instanceof OtherHandCollector));
     }
 
     @Inject(method = PART, at = @At("HEAD"))
@@ -197,7 +209,7 @@ public abstract class MixinItemRenderWeaponBase {
     /*private void gunfeel$kick(ItemStack stack, LocalPlayer player, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
     *///?}
         Arms.aimFrame(pose);
-        if (Config.enabled && !Arms.measuring) {
+        if (Config.enabled && !Arms.aside()) {
             Vector3f pivot = new Vector3f();
             float size = Arms.kickFrame(stack.getItem(), pivot);
             if (size > 0F) ModelRecoil.apply(pose, size, pivot);
@@ -211,7 +223,7 @@ public abstract class MixinItemRenderWeaponBase {
     @Inject(method = "renderSmokeNodes", at = @At("HEAD"))
     private static void gunfeel$smoke(SubmitNodeCollector collector, PoseStack pose, java.util.List<SmokeNode> nodes, double scale, int light, CallbackInfo ci) {
         // the muzzle of the gun in the player's hands: the player's own tracers start there
-        if (GunFeel.current != null && !Arms.measuring) acup.gunfeel.Tracers.muzzle(pose);
+        if (GunFeel.current != null && !Arms.aside()) acup.gunfeel.Tracers.muzzle(pose);
         if (!Config.enabled) return;
         try {
             for (SmokeNode node : nodes) if (node.alpha < 0.0) node.alpha = 0.0;
@@ -239,6 +251,7 @@ public abstract class MixinItemRenderWeaponBase {
             acup.gunfeel.PistolHold.placed(stack.getItem());
             return;
         }
+        if (Arms.starting) return;
         acup.gunfeel.WalkSprint.gunPlaced(stack.getItem());
         acup.gunfeel.PistolHold.placed(stack.getItem());
         var held = player.getMainHandItem().getItem();

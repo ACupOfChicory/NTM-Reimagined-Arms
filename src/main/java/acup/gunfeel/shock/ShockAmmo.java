@@ -10,7 +10,6 @@ import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
-import com.hbm.particle.casing.Casing;
 import com.hbm.registration.Registrar;
 import com.hbm.registration.RegistryHandle;
 
@@ -71,7 +70,7 @@ public final class ShockAmmo {
                 .setRicochetAngle(5F)
                 .setKnockback(0F)
                 .setHeadshot(1F)
-                .setCasing(new Casing(CasingShape.SHOTGUN).setColor(0x2F6FD8, Casing.COLOR_CASE_12GA).setScale(0.75F).register("12GA_SHOCK"));
+                .setCasing(NtmApi.casing("12GA_SHOCK", CasingShape.SHOTGUN, 0.75F, 0x2F6FD8, NtmApi.CASE_12GA));
         config.onEntityHit = (bullet, hit) -> {
             // what the target had before NTM's damage: a hit that did no harm (no PvP, a claim, invulnerable) does not shock
             float before = hit instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() instanceof net.minecraft.world.entity.LivingEntity l

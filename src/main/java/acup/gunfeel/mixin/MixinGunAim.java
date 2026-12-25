@@ -1,6 +1,5 @@
 package acup.gunfeel.mixin;
 
-//? if >=26 {
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,4 +26,3 @@ public abstract class MixinGunAim {
         if (HipPlace.placed(d.stack(), d.pose(), restX, restY, restZ, aimX, aimY, aimZ)) ci.cancel();
     }
 }
-//?}

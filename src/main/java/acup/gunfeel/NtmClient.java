@@ -120,11 +120,7 @@ public final class NtmClient {
 
     public static int clipMillis() {
         BusAnimation clip = clip();
-        //? if >=26 {
         return clip == null ? 0 : clip.getDuration();
-        //?} else {
-        /*return clip == null ? 0 : clip.getTotalTime();
-        *///?}
     }
 
     /** A bus of the animation that plays, now: NTM's 15 numbers (moved, turned, scaled, about, the axes' order). */

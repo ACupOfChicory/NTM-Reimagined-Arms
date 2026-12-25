@@ -103,6 +103,36 @@ public final class Arms {
                         return null;
                     });
 
+    // The gun run through its renderer the same way with its animation at the first moment (start): where the hands' own
+    // way begins, for an animation whose first frame came late.
+    public static boolean starting;
+    private static boolean startPlaced;
+
+    /** The gun is only run through its renderer, drawn nowhere: the frame's own pass comes after. */
+    public static boolean aside() {
+        return measuring || starting;
+    }
+
+    /** The frame about to draw this gun is the first of an animation begun before it (ArmPoses.asksStart). */
+    public static boolean asksStart(Item drawn) {
+        var player = Minecraft.getInstance().player;
+        return player != null && player.getMainHandItem().getItem() == drawn && ArmPoses.asksStart(drawn);
+    }
+
+    /** pass: this gun through its renderer (starting). */
+    public static void start(Runnable pass) {
+        ArmPoses.start(slim(), () -> {
+            startPlaced = false;
+            starting = true;
+            try {
+                pass.run();
+            } finally {
+                starting = false;
+            }
+            return startPlaced;
+        });
+    }
+
     // its rest pose not read yet (a few tries per gun: one whose pose cannot be read is not run twice every frame)
     public static boolean needsMeasure(Item held) {
         return F.needsMeasure(held);
@@ -196,7 +226,9 @@ public final class Arms {
 
     @Hook(HookPoint.ARMS_DRAW)
     public static void end(ItemStack stack, SubmitNodeCollector collector, int light, boolean drawArms) {
-        if (F.end(measuring) && drawArms && F.haveCamera && Config.arms) draw(collector, light);
+        if (!F.end(measuring)) return;
+        if (starting) startPlaced = F.haveCamera && place(slim(), false);
+        else if (drawArms && F.haveCamera && Config.arms) draw(collector, light);
     }
 
     public static boolean slim() {
@@ -208,27 +240,29 @@ public final class Arms {
         *///?}
     }
 
+    // the arms' frame: where the gun, its parts and its grips are now
+    private static boolean place(boolean slim, boolean atRest) {
+        GunGeometry geometry = F.geometry;
+        Item held = F.item;
+        return ArmPoses.begin(F.CAMERA, F.AIMED, F.BODY, F.FOLLOW, F.HAVE_FOLLOW, F.FROM_ALIGNED,
+                F.GUN_REST.computeIfAbsent(geometry, k -> new ArmPoses.GunRest()), geometry, geometry.toAligned,
+                h -> F.profiles(held)[h], Arms::partPose, F.grips(held), slim, PistolHold.curve(NtmClient.aim(NtmClient.partial())), atRest,
+                pistolHoldFrame, debugArms);
+    }
+
     private static void draw(SubmitNodeCollector collector, int light) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || player.isInvisible()) return;
-        float aiming = NtmClient.aim(NtmClient.partial());
-        float aimWeight = PistolHold.curve(aiming);
-        float[][] grip = F.grips(F.item);
         //? if >=26 {
         Identifier skin = player.getSkin().body().texturePath();
         //?} else {
         /*Identifier skin = player.getSkin().texture();
         *///?}
         boolean slim = slim();
-        boolean atRest = !NtmClient.playing() && ModelRecoil.idle();
-        GunGeometry geometry = F.geometry;
-        ArmPoses.GunRest gr = F.GUN_REST.computeIfAbsent(geometry, k -> new ArmPoses.GunRest());
-        Item held = F.item;
-        if (!ArmPoses.begin(F.CAMERA, F.AIMED, F.BODY, F.FOLLOW, F.HAVE_FOLLOW, F.FROM_ALIGNED, gr, geometry, geometry.toAligned,
-                h -> F.profiles(held)[h], Arms::partPose, grip, slim, aimWeight, atRest, pistolHoldFrame, debugArms)) return;
+        if (!place(slim, !NtmClient.playing() && ModelRecoil.idle())) return;
         if (TestLog.frames()) F.trace();
-        ArmRest[] rests = ARM_REST.computeIfAbsent(geometry, k -> new ArmRest[] {new ArmRest(), new ArmRest()});
+        ArmRest[] rests = ARM_REST.computeIfAbsent(F.geometry, k -> new ArmRest[] {new ArmRest(), new ArmRest()});
         for (int i = 0; i < 2; i++) {
             boolean right = i == 0;
             ModelPart[] parts = CUT.computeIfAbsent((right ? 1000 : 0) + (slim ? 100 : 0) + 12,
