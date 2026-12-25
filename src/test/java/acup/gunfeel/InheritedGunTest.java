@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 class InheritedGunTest {
     static final String FLAMER = "hbm:gun_flamer", TOPAZ = "hbm:gun_flamer_topaz", DAYBREAKER = "hbm:gun_flamer_daybreaker";
 
-    // the skins of the 1.21.1 NTM: held, reloaded and kicking as the gun whose model they are
+    // skins: held, reloaded and kicking as the gun whose model they are
     @Test
     void skinsTakeTheirGunsSettings() {
         for (var e : java.util.Map.of("hbm:gun_henry_counter", "hbm:gun_henry", "hbm:gun_minigun_hell", "hbm:gun_minigun",
