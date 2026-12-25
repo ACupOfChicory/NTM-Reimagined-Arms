@@ -8,7 +8,11 @@ import com.hbm.handler.threading.TargetPoint;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.packet.PacketWire;
-import com.hbm.packet.toclient.MuzzleFlashPayload;
+//? if >=26 {
+import com.hbm.packet.layout.MuzzleFlashLayout;
+//?} else {
+/*import com.hbm.packet.toclient.MuzzleFlashPayload;
+*///?}
 import com.hbm.particle.casing.Casing;
 import com.hbm.particle.helper.CasingCreator;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
@@ -48,7 +52,11 @@ public final class Gl54Orchestra {
     }
 
     static void muzzleFlash(LivingEntity entity) {
-        PacketWire.sendToAllAround(new MuzzleFlashPayload(entity),
+        //? if >=26 {
+        PacketWire.sendToAllAround(MuzzleFlashLayout.encode(entity.getId()),
+        //?} else {
+        /*PacketWire.sendToAllAround(new MuzzleFlashPayload(entity),
+        *///?}
                 new TargetPoint((ServerLevel) entity.level(), entity.getX(), entity.getY(), entity.getZ(), 100.0));
     }
 
@@ -62,6 +70,11 @@ public final class Gl54Orchestra {
         double[] go = c.launch();
         CasingCreator.composeEffect(entity.level(), entity, at[0], at[1], at[2], go[0], go[1], go[2], 0.003,
                 c.pitch() + (float) entity.getRandom().nextGaussian() * 2F, c.yaw() + (float) entity.getRandom().nextGaussian() * 2F,
-                spent.getName(), true, 60, 0.5, 20);
+                //? if >=26 {
+                spent.name(),
+                //?} else {
+                /*spent.getName(),
+                *///?}
+                true, 60, 0.5, 20);
     }
 }

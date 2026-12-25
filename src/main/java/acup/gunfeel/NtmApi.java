@@ -1,10 +1,13 @@
 package acup.gunfeel;
 
+import org.jspecify.annotations.Nullable;
+
 import com.hbm.extprop.LivingHazards;
 import com.hbm.extprop.PlayerState;
 import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +26,24 @@ public final class NtmApi {
         return config.getReceivers(stack).toArray(new Receiver[0]);
         //?} else {
         /*return config.getReceivers(stack);
+        *///?}
+    }
+
+    /** the magazine's item on the HUD, null for none */
+    public static @Nullable ItemStack hudIcon(Magazine<?> mag, ItemStack gun, Player player) {
+        //? if >=26 {
+        return mag.getIconForHud(gun, player);
+        //?} else {
+        /*return mag.getIconForHUD(gun, player);
+        *///?}
+    }
+
+    /** the rounds in it and its room, as NTM's HUD writes them */
+    public static String hudState(Magazine<?> mag, ItemStack gun, Player player) {
+        //? if >=26 {
+        return mag.getAmmoStateForHud(gun, player);
+        //?} else {
+        /*return mag.reportAmmoStateForHUD(gun, player);
         *///?}
     }
 

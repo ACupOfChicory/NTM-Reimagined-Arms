@@ -63,8 +63,13 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
     }
 
     @Override
-    public void useUpAmmo(ItemStack stack, Container inventory, int amount) {
-        if (!(Magazine.shouldUseUpTrenchie(inventory))) return;
+    //? if >=26 {
+    public void consumeAmmo(ItemStack stack, Container inventory, int amount) {
+        if (!com.hbm.items.armor.ArmorSuitEffects.spendsRound(inventory)) return;
+    //?} else {
+    /*public void useUpAmmo(ItemStack stack, Container inventory, int amount) {
+        if (!Magazine.shouldUseUpTrenchie(inventory)) return;
+    *///?}
         GunMag g = gun(stack);
         for (int i = 0; i < amount; i++) g = g.afterShot();
         set(stack, g);
@@ -78,12 +83,20 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
 
     // the magazine in the gun as an item (the HUD's icon, the lock's message); the one in the gun with nothing left: the empty one
     @Override
-    public ItemStack getIconForHUD(ItemStack stack, Player player) {
+    //? if >=26 {
+    public ItemStack getIconForHud(ItemStack stack, Player player) {
+    //?} else {
+    /*public ItemStack getIconForHUD(ItemStack stack, Player player) {
+    *///?}
         return Gl54Items.magazine(new MagContents(gun(stack).mag()));
     }
 
     @Override
-    public String reportAmmoStateForHUD(ItemStack stack, Player player) {
+    //? if >=26 {
+    public String getAmmoStateForHud(ItemStack stack, Player player) {
+    //?} else {
+    /*public String reportAmmoStateForHUD(ItemStack stack, Player player) {
+    *///?}
         return gun(stack).hudText(getCapacity(stack));
     }
 
@@ -144,8 +157,8 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
         for (int c = 0; c < gun.getConfigCount(); c++) if (com.hbm.items.weapon.sedna.GunBaseNTItem.getState(stack, c) != com.hbm.items.weapon.sedna.GunBaseNTItem.GunState.IDLE) return;
         if (MagLogic.exact(GrenadeType.magazines(player.getInventory()), contents) < 0) return;
         if (grenades.choose(stack, contents)) {
-            gun.handleKeybind(player, stack, com.hbm.handler.KeybindType.RELOAD, true);
-            gun.handleKeybind(player, stack, com.hbm.handler.KeybindType.RELOAD, false);
+            gun.handleKeybind(player, player.getInventory(), stack, com.hbm.handler.KeybindType.RELOAD, true);
+            gun.handleKeybind(player, player.getInventory(), stack, com.hbm.handler.KeybindType.RELOAD, false);
         }
     }
 

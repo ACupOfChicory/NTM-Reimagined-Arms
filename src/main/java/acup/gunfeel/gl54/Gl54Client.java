@@ -109,6 +109,11 @@ public final class Gl54Client {
     static void setup() {
         Gl54Anim.reset();
         WeaponItemRenderer.register(Gl54Items.GUN::get, new ItemRenderGl54());
-        Gl54Items.GUN.get().getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
+        //? if >=26 {
+        com.hbm.client.weapon.GunClientProperties.register(Gl54Items.GUN.get(),
+                java.util.List.of(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO));
+        //?} else {
+        /*Gl54Items.GUN.get().getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
+        *///?}
     }
 }
