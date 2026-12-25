@@ -103,6 +103,8 @@ final class FrameStand {
     }
 
     private static final View GUN = new View("gun", 0.5, Y, 0.5, 0F, 0F);
+    // the same way as GUN with a narrow field of view (look): small things near
+    private static final View ZOOM = new View("zoom", 1, Y, 0.5, 0F, 0F);
     private static final View WALL = new View("wall", 0.5, Y, WALL_Z - 2.5, 0F, 0F);
     private static final View DOWN = new View("down", 0.5, Y + 2, 0.5, 0F, 25F), RIGHT = new View("right", 0.5, Y, 0.5, -50F, 30F);
 
@@ -264,6 +266,7 @@ final class FrameStand {
     // pf, ps, pt, ph, pc a thing before fire, smoke, tracers, holes in glass, a blast cloud; pw a wake under water before
     // smoke; gw, sw fire over water behind glass, in smoke; nt fire at night.
     private static final int[] HOLES = {10, 200}, LATE = {197, 198, 199, 200, 201}, FLASH = {1, 2, 3, 4, 6};
+    private static final int[] ZOOMED = {10, 200, 300};
     private static final int CLOUDS = 192, FAR = 17;
     private static final View LOW = new View("low", 0.5, CLOUDS - 8, 0.5, 0F, 0F);
 
@@ -289,6 +292,20 @@ final class FrameStand {
         all.add(seen("h8-noneD", darkened(before), nothing, () -> { }, HOLES, "noon", GUN));
         all.add(seen("h8-none0D", darkened(far), nothing, () -> { }, HOLES, "noon", GUN));
         all.add(seen("s8-noneD", darkened(far), smokeBefore, () -> { }, HOLES, "noon", GUN));
+        // the holes large in the picture: zn, zf a near and a far window alone, zs smoke behind the near one, zh a haze before
+        // the far one: smoke there would hide a hole whether drawn or not
+        Consumer<ServerLevel> nearPanes = l -> columns(l, 5), farPanes = l -> columns(l, 8);
+        Consumer<ServerLevel> fill = l -> { for (double x : new double[] {-0.6, 2.6}) cloud(l, SmokeKind.SMOKE, x, Y + 1.9, 11); };
+        Consumer<ServerLevel> haze = l -> cloud(l, SmokeKind.WP, ZOOM.x, Y + 1, 4.5);
+        for (String what : List.of("none", "hole", "back")) for (String end : List.of("", "D")) {
+            Consumer<ServerLevel> n = end.isEmpty() ? nearPanes : darkened(nearPanes), f = end.isEmpty() ? farPanes : darkened(farPanes);
+            Runnable near5 = () -> columnHoles(what, 5), far8 = () -> columnHoles(what, 8);
+            all.add(seen("zn-" + what + "0" + end, n, nothing, near5, ZOOMED, "noon", ZOOM));
+            all.add(seen("zf-" + what + "0" + end, f, nothing, far8, ZOOMED, "noon", ZOOM));
+            if (!end.isEmpty() && !what.equals("none")) continue;
+            all.add(seen("zs-" + what + end, n, fill, near5, ZOOMED, "noon", ZOOM));
+            all.add(seen("zh-" + what + end, f, haze, far8, ZOOMED, "noon", ZOOM));
+        }
 
         SmokeKind gas = java.util.Arrays.stream(acup.gunfeel.gl54.GrenadeKind.values()).map(acup.gunfeel.gas.GasGrenades::cloudOf)
                 .filter(k -> k != null && k != SmokeKind.SMOKE && k != SmokeKind.WP && k != SmokeKind.WP_SHELL).findFirst().orElseThrow();
@@ -403,6 +420,28 @@ final class FrameStand {
     }
 
     // from the first block above the floor up: glass, stained glass, a pane, ice, each the room's width
+    // the four panes side by side, down to the floor: smoke must not come out under them
+    private static void columns(ServerLevel level, int z) {
+        BlockState[] of = {Blocks.GLASS.defaultBlockState(), stainedGlass(), pane(), Blocks.ICE.defaultBlockState()};
+        for (int x = -9; x <= 9; x++) for (int y = Y; y < Y + 5; y++) level.setBlock(new BlockPos(x, y, z), of[Math.floorMod(x + 1, 4)], 18);
+    }
+    // two holes in each of the panes ahead of ZOOM, on the side to it or (back) on the far one, in the same place as seen
+    private static void columnHoles(String what, int z) {
+        if (what.equals("none")) return;
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 eye = new Vec3(ZOOM.x, Y + 1.62, ZOOM.z);
+        boolean back = what.equals("back");
+        for (int k = 0; k < 4; k++) for (int r = 0; r < 2; r++) {
+            Vec3 way = new Vec3(k - 0.5, Y + 1.4 + r, z).subtract(eye);
+            Vec3 at = eye.add(way.scale(back ? (z + 1 - eye.z) / way.z : 1));
+            way = back ? new Vec3(0, 0, -1) : way.normalize();
+            Vec3 from = at.subtract(way.scale(0.4));
+            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(from, from.add(way.scale(1.3)), net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) throw new IllegalStateException("дыра вблизи " + k + "/" + r + ": луч мимо стекла");
+            Tracers.standHole(mc.level, hit, XFactory762mm.r762_fmj, way, 910_000 + k * 2 + r);
+        }
+    }
     private static void window(ServerLevel level, int y, int z) {
         BlockState[] of = {Blocks.GLASS.defaultBlockState(), stainedGlass(), pane(), Blocks.ICE.defaultBlockState()};
         for (int k = 0; k < of.length; k++) for (int x = -9; x <= 9; x++) level.setBlock(new BlockPos(x, y + 1 + k, z), of[k], 18);
@@ -610,6 +649,9 @@ final class FrameStand {
         puff(level, kind, y, z, 1F);
     }
 
+    private static void cloud(ServerLevel level, SmokeKind kind, double x, double y, double z) {
+        if (SmokeClouds.spawn(level, new Vec3(x, y, z), new Vec3(0, 0, 1), kind, 1F) < 0) throw new IllegalStateException("облако не пошло: " + kind.name());
+    }
     private static void puff(ServerLevel level, SmokeKind kind, double y, double z, float scale) {
         if (SmokeClouds.spawn(level, new Vec3(0.5, y, z), new Vec3(0, 0, 1), kind, scale) < 0) throw new IllegalStateException("облако не пошло: " + kind.name());
     }
@@ -1440,6 +1482,7 @@ final class FrameStand {
     }
 
     private static boolean look(View v) {
+        Minecraft.getInstance().options.fov().set(v == ZOOM ? 30 : 70);
         view = v;
         onServer(server -> player(server).teleportTo(v.x, v.y, v.z));
         return true;
