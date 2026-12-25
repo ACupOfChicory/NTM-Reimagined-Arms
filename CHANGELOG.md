@@ -459,6 +459,10 @@
   the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
   Seen through water or glass they look as before. With a shader pack or Fabulous
   graphics nothing changes.
+- Players on a server get the bullet shapes of machines the server has beyond the mod's
+  own again: it no longer sends those every player has, which could make all of them too
+  many to send. If they still are, the server's log says at which blocks the players'
+  bullets will differ and what to do.
 
 ## X2775
 

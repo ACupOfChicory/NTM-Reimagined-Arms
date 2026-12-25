@@ -95,8 +95,39 @@ public final class ServerSettings {
     public static byte[] encodeFitting(Snapshot s) throws IOException {
         byte[] all = encode(s);
         if (all.length <= MAX_BYTES || s.shapes().isEmpty()) return all;
-        org.slf4j.LoggerFactory.getLogger("ntm-gunfeel").warn("The server's bullet shapes are too many to send ({} bytes): players go by the mod's own", all.length);
+        // each shape this game makes packs them anew: said again only when other blocks are left out
+        Set<String> blocks = blocks(s.shapes().keySet());
+        if (!blocks.equals(leftOut)) {
+            leftOut = blocks;
+            org.slf4j.LoggerFactory.getLogger("ntm-gunfeel").warn(tooMany(blocks, all.length, ShapePack.madeWith(), acup.gunfeel.host.HostVersions.get().ntm()));
+        }
         return encode(new Snapshot(s.bullets(), s.server(), Map.of(), s.guns()));
+    }
+
+    // the blocks last said to be left out
+    private static volatile Set<String> leftOut = Set.of();
+
+    // the block ids of shape keys ("hbm:cargo_door[facing=north]@1,0,0")
+    static Set<String> blocks(Set<String> keys) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (String k : keys) {
+            int end = k.indexOf('[');
+            if (end < 0) end = k.indexOf('@');
+            out.add(end < 0 ? k : k.substring(0, end));
+        }
+        return out;
+    }
+
+    // what the server's owner is told: what differs, where, and what to do. packNtm: the NTM the jar's machines are made
+    // with ("": none)
+    static String tooMany(Set<String> blocks, int bytes, String packNtm, String ntm) {
+        var some = blocks.stream().limit(12).toList();
+        return "The bullet shapes of " + blocks.size() + " blocks do not fit the packet for the players (" + bytes + " bytes, at most " + MAX_BYTES
+                + ") and are not sent. Hits and damage are the server's as ever, but on the players' screens bullets may stop and leave holes in"
+                + " other places than here at: " + String.join(", ", some) + (blocks.size() > some.size() ? " and " + (blocks.size() - some.size()) + " more" : "") + ". "
+                + (!packNtm.isEmpty() && !packNtm.equals(ntm)
+                        ? "This build has the machines of NTM " + packNtm + ", the game has NTM " + ntm + ": take the build of NTM Reimagined Arms made for NTM " + ntm + "."
+                        : "To go by the mod's own shapes on both sides, stop the server and delete config/" + ShapeTable.FILE + ".");
     }
 
     private static void string(DataOutputStream out, String s) throws IOException {

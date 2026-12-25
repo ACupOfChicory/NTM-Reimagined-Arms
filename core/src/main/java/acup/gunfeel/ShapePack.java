@@ -113,6 +113,22 @@ public final class ShapePack {
         return idx.trusted() && idx.groups().containsKey(name) && !skipped(name) && !OPEN.containsKey(name);
     }
 
+    // the jar's file, made with this game's NTM, has this machine: every game of this build meets it by the file. Nothing
+    // is unpacked
+    static boolean covers(String key) {
+        int at = key.lastIndexOf('@');
+        Index idx = index;
+        if (at < 0 || idx == null || !idx.trusted()) return false;
+        String name = key.substring(0, at);
+        return idx.groups().containsKey(name) && !skipped(name);
+    }
+
+    // this file in the jar's place (for tests)
+    static void use(byte[] file) throws IOException {
+        index = readIndex(file);
+        OPEN.clear();
+    }
+
     // the shape under a key as the jar's file has it, unpacked here, skipped or not (for checks)
     static long @Nullable [] fromFile(String key) {
         int at = key.lastIndexOf('@');
