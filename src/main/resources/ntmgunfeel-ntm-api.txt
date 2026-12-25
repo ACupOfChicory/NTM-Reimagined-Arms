@@ -850,6 +850,9 @@ HOLD_AIM class com/hbm/items/weapon/sedna/GunBaseNTItem
 HOLD_AIM class com/hbm/items/weapon/sedna/GunConfig
 HOLD_AIM class com/hbm/items/weapon/sedna/Receiver
 HOLD_AIM class com/hbm/items/weapon/sedna/mags/MagazineFullReload
+HOLD_AIM field com/hbm/client/Keybinds GUN_PRIMARY Lcom/hbm/client/Keybinds$GameplayKey;
+HOLD_AIM field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
+HOLD_AIM field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
 HOLD_AIM field com/hbm/handler/KeybindType GUN_TERTIARY Lcom/hbm/handler/KeybindType;
 HOLD_AIM field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState DRAWING Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
 HOLD_AIM field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState IDLE Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
@@ -858,6 +861,7 @@ HOLD_AIM field com/hbm/items/weapon/sedna/factory/Lego LAMBDA_TOGGLE_AIM Ljava/u
 HOLD_AIM field com/hbm/render/anim/AnimationEnums$GunAnimation INSPECT Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 HOLD_AIM field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 HOLD_AIM field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD_END Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+HOLD_AIM method com/hbm/client/Keybinds isGunHeld ()Z
 HOLD_AIM method com/hbm/items/weapon/sedna/GunBaseNTItem getAnimTimer (Lnet/minecraft/world/item/ItemStack;I)I
 HOLD_AIM method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
 HOLD_AIM method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
