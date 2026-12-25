@@ -22,3 +22,4 @@ compat/StandIns.java	echo	stands in for the items of systems that are off; on 1.
 mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
 mixin/mc/MixinBalanceHitOn.java	delta	1.21.1's DE hurts through EntityDamageUtil, where MixinBalanceGunHit (the node's own) asks the same
 mixin/MixinFlamerBurnTick.java	alpha	NTM NEXT 1.0.5 burns in EntityEffectHandler.Burn.tick; DE in handleTemperature (MixinFlamerBurn)
+mixin/mc/MixinBalanceKnockLift.java	delta	1.21.1's DE limits the throw itself (0.2 x multiplier)
