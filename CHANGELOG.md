@@ -126,6 +126,8 @@
   the hearts, the food and the item's name.
 - Fixed: in a small window or at a large GUI scale the ammo menu's caption no longer
   lies on the hotbar, the hearts and the food: the menu stands higher there.
+- The GL-54's crosshair is not drawn while its ammo menu is open. It is back as soon as
+  the menu closes; the other guns keep theirs.
 - Fixed: a GL-54 with no magazine in it no longer looks as if it had one.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of

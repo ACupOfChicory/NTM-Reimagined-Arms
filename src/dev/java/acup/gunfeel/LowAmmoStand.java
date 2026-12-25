@@ -41,7 +41,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * scale and set of rows. Four frames of each on a plain grey screen: the line on, the line off, the mod's HUD off, all of
  * the HUD off. The first two differ in the line, the last two in what the game (and NTM) draw: the line's box must hold
  * none of the latter, nor of the rest of the mod's HUD, and all of the line's pixels must be there. Then the gun's ammo
- * menu in survival: its caption on none of the game's bars, and each sector taken by pointing at it.
+ * menu in survival: its caption on none of the game's bars, each sector taken by pointing at it, and the gun's crosshair
+ * away while it is open and back after it, by a slot changed or a screen opened too; another gun's stays.
  */
 final class LowAmmoStand {
     private static final String DIR = System.getProperty("ntmgunfeel.lowAmmoStand", "");
@@ -110,6 +111,10 @@ final class LowAmmoStand {
             menu(w, s, false);
             menu(w, s, true);
         }
+        window(WINDOWS[1], 2);
+        closedBy("другой предмет в руке", () -> slot(1), () -> slot(0));
+        closedBy("открыт экран", () -> screen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player)), () -> screen(null));
+        otherGun();
         run(LowAmmoStand::end);
     }
 
@@ -292,6 +297,93 @@ final class LowAmmoStand {
         });
     }
 
+    // the menu left open, shut by the game's own tick
+    private static void closedBy(String what, Runnable shut, Runnable back) {
+        Minecraft mc = Minecraft.getInstance();
+        int[][] p = new int[3][];
+        sleep(4);
+        grab(q -> p[0] = q);
+        run(() -> RadialMenu.open(mc.player.getMainHandItem()));
+        rest(300);
+        grab(q -> p[1] = q);
+        run(shut);
+        rest(300);
+        run(() -> {
+            ClientSmoke.check(!RadialMenu.isOpen(), "меню патронов закрылось: " + what);
+            back.run();
+        });
+        rest(1000);
+        grab(q -> p[2] = q);
+        run(() -> {
+            int[] open = crosshair(p[0], p[1]), after = crosshair(p[0], p[2]);
+            ClientSmoke.check(open[0] > 0 && open[1] == 0 && after[1] == after[0], "прицел GL-54, " + what + ": точек " + open[0] + ", при меню " + open[1] + ", после " + after[1]);
+        });
+    }
+
+    private static void slot(int i) {
+        //? if >=26 {
+        Minecraft.getInstance().player.getInventory().setSelectedSlot(i);
+        //?} else {
+        /*Minecraft.getInstance().player.getInventory().selected = i;
+        *///?}
+    }
+
+    private static void screen(net.minecraft.client.gui.screens.Screen s) {
+        //? if >=26 {
+        Minecraft.getInstance().gui.setScreen(s);
+        //?} else {
+        /*Minecraft.getInstance().setScreen(s);
+        *///?}
+    }
+
+    // a G3 and its rounds: its crosshair is in the open menu's middle as without it
+    private static void otherGun() {
+        Minecraft mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        int[][] p = new int[2][];
+        var g3 = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .filter(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).toString().equals("hbm:gun_g3")).findFirst().orElseThrow();
+        run(() -> server.submit(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.getInventory().setItem(0, new ItemStack(g3));
+            player.getInventory().setItem(9, com.hbm.items.weapon.sedna.factory.XFactory762mm.r762_sp.ammoStack().copyWithCount(64));
+        }).join());
+        TODO.add(() -> mc.player.getMainHandItem().getItem() == g3 && !RadialMenu.choices().isEmpty());
+        // drawn, the crosshair's gap at rest
+        rest(3000);
+        grab(q -> p[0] = q);
+        run(() -> ClientSmoke.check(RadialMenu.open(mc.player.getMainHandItem()), "меню патронов G3 открылось"));
+        rest(600);
+        grab(q -> p[1] = q);
+        run(() -> {
+            RadialMenu.close();
+            int[] c = crosshair(p[0], p[1]);
+            ClientSmoke.check(c[0] > 0 && c[1] == c[0], "прицел G3: точек " + c[0] + ", при меню " + c[1]);
+            write("menu-g3", p[1], width / 2 - 260, 0, 520, height);
+        });
+    }
+
+    // round the middle, where the plain picture has nothing but the crosshair: how many of its pixels, how many of them
+    // the other one shows just so
+    private static int[] crosshair(int[] plain, int[] p) {
+        int s = (int) Minecraft.getInstance().getWindow().getGuiScale(), all = 0, same = 0;
+        for (int y = height / 2 - 20 * s; y < height / 2 + 28 * s; y++) for (int x = width / 2 - 20 * s; x < width / 2 + 20 * s; x++) {
+            int i = y * width + x;
+            if ((plain[i] & 0xFFFFFF) == GREY) continue;
+            all++;
+            if (((p[i] ^ plain[i]) & 0xFFFFFF) == 0) same++;
+        }
+        return new int[] {all, same};
+    }
+
+    // the picture without its crosshair: what the menu, open, is drawn on
+    private static int[] bare(int[] plain) {
+        int s = (int) Minecraft.getInstance().getWindow().getGuiScale();
+        int[] p = plain.clone();
+        for (int y = height / 2 - 20 * s; y < height / 2 + 28 * s; y++) java.util.Arrays.fill(p, y * width + width / 2 - 20 * s, y * width + width / 2 + 20 * s, 0xFF000000 | GREY);
+        return p;
+    }
+
     private static void rest(long ms) {
         long[] until = {0L};
         run(() -> until[0] = System.nanoTime() + ms * 1_000_000L);
@@ -312,7 +404,9 @@ final class LowAmmoStand {
 
     private static void judge(String what, String file, int[][] shots, int[] hovered, int n, boolean name) {
         int s = (int) Minecraft.getInstance().getWindow().getGuiScale(), high = height / s, wrong = 0, top = height, onBars = 0, cross = 0, caption = height;
-        int[] plain = SHOTS[0];
+        int[] closed = SHOTS[0], plain = bare(closed);
+        int points = crosshair(closed, closed)[0], shown = 0, back = crosshair(closed, shots[n + 1])[1];
+        for (int k = 0; k <= n; k++) shown = Math.max(shown, crosshair(closed, shots[k])[1]);
         float middle = middle(plain, shots[0], s);
         // the same sector is out in both, each against its own picture without the menu: with the name and after it
         float sunk = middle(shots[n + 1], shots[n], s) - middle(plain, shots[n - 1], s);
@@ -326,7 +420,7 @@ final class LowAmmoStand {
             for (int y = 0; y < height; y++) for (int x = Math.max(0, width / 2 - 130 * s); x < Math.min(width, width / 2 + 130 * s); x++) {
                 int i = y * width + x;
                 boolean own = (plain[i] & 0xFFFFFF) != GREY;
-                if (own && Math.abs(x - width / 2) < 20 * s && y >= height / 2 && y < height / 2 + 50 * s) cross = Math.max(cross, y);
+                if ((closed[i] & 0xFFFFFF) != GREY && Math.abs(x - width / 2) < 20 * s && y >= height / 2 && y < height / 2 + 50 * s) cross = Math.max(cross, y);
                 if (((shots[k][i] ^ plain[i]) & 0xFFFFFF) == 0) continue;
                 top = Math.min(top, y);
                 if (own && y >= height - 62 * s) onBars++;
@@ -340,8 +434,10 @@ final class LowAmmoStand {
                 + ", после имени сдвиг " + sunk / s + ", прицел до " + cross / s + ", подпись с " + caption / s;
         TABLE.add("menu\t" + line);
         ClientSmoke.check(good, line);
+        ClientSmoke.check(points > 0 && shown == 0 && back == points, "прицел GL-54, " + what + ": точек " + points + ", при меню " + shown + ", после него " + back);
         int w = Math.min(width, 260 * s);
         write("menu-" + file, shots[0], (width - w) / 2, 0, w, height);
+        if (!name) write("menu-closed-" + file, shots[n + 1], (width - w) / 2, 0, w, height);
     }
 
     // the menu's middle row, by what is drawn at its left and right ends

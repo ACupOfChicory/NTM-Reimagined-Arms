@@ -40,6 +40,13 @@ public final class RadialMenu {
         return types != null;
     }
 
+    /** the GL-54's crosshair, the mod's or NTM's, is not drawn now (MixinClientRegistry); the other guns keep theirs */
+    public static boolean hidesCrosshair() {
+        var player = Minecraft.getInstance().player;
+        var gl54 = acup.gunfeel.gl54.Gl54Items.GUN;
+        return acup.gunfeel.gl54.Gl54Hud.hidesCrosshair(isOpen(), player != null && gl54 != null && player.getMainHandItem().getItem() == gl54.get());
+    }
+
     // the choices' RoundTable numbers (AmmoChoices), what choices() last read
     private static final int[] CHOICES = new int[MAX];
     private static int chosen;
