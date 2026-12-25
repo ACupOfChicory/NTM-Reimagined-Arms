@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-import com.hbm.blockentity.machine.BlockEntityTesla;
+import com.hbm.blockentity.machine.TeslaCoilBlockEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -19,12 +19,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-// a Tesla arc (the coil, the Tesla and taint crabs, the Tesla armor: BlockEntityTesla.zap) reaches a creature where
+// a Tesla arc (the coil, the Tesla and taint crabs, the Tesla armor: TeslaCoilBlockEntity.zap) reaches a creature where
 // it gets through the blocks by the bullet rules with its damage, and hurts it with what is left (BeamTurrets)
-@Mixin(value = BlockEntityTesla.class, remap = false)
+@Mixin(value = TeslaCoilBlockEntity.class, remap = false)
 public abstract class MixinBeamTesla {
     @WrapOperation(method = "zap", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/blockentity/machine/BlockEntityTesla;isObstructed(Lnet/minecraft/server/level/ServerLevel;DDDDDD)Z"))
+            target = "Lcom/hbm/blockentity/machine/TeslaCoilBlockEntity;isObstructed(Lnet/minecraft/server/level/ServerLevel;DDDDDD)Z"))
     private static boolean gunfeel$sight(ServerLevel level, double x, double y, double z, double ex, double ey, double ez, Operation<Boolean> original,
             @Local LivingEntity e, @Local(ordinal = 1) List<?> found) {
         if (!BeamServer.on()) return original.call(level, x, y, z, ex, ey, ez);

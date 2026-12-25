@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.hbm.client.particle.ParticleFlamethrower;
+import com.hbm.client.particle.FlamethrowerParticle;
 
 import acup.gunfeel.fire.VoxelFire;
 import dev.engine_room.flywheel.api.visual.EffectVisual;
@@ -28,7 +28,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 // NTM's flame particle with NTM's fire as cubes (VoxelFire): one the server put into a burning living thing is not
 // drawn (the thing burns with cubes) and goes at once, as one off a flamethrower's bullet (FireStream draws the stream).
 // Not drawn: an empty Flywheel visual (it still owns its visual) and no vanilla quad when Flywheel is not there
-@Mixin(value = ParticleFlamethrower.class, remap = false)
+@Mixin(value = FlamethrowerParticle.class, remap = false)
 public abstract class MixinFireFlame extends SingleQuadParticle {
     @Shadow
     @Final
@@ -53,7 +53,7 @@ public abstract class MixinFireFlame extends SingleQuadParticle {
 
     @Inject(method = "visualize", at = @At("HEAD"), cancellable = true)
     private void gunfeel$fireNoVisual(VisualizationContext context, float partialTick, CallbackInfoReturnable<EffectVisual<?>> cir) {
-        if (gunfeel$hidden) cir.setReturnValue(new EffectVisual<ParticleFlamethrower>() {
+        if (gunfeel$hidden) cir.setReturnValue(new EffectVisual<FlamethrowerParticle>() {
             @Override
             public void update(float partial) {
             }

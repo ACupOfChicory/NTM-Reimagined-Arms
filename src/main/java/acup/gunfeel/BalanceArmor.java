@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
 import com.hbm.lib.ModDamageTypes;
-import com.hbm.util.DamageResistanceHandler;
+import com.hbm.handler.resistance.DamageResistanceHandler;
 
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,7 +82,7 @@ public final class BalanceArmor extends BalanceArmorBase {
         static int directKind(DamageSource source) {
             var direct = source.getDirectEntity();
             return (direct instanceof LivingEntity ? acup.gunfeel.host.Hurts.LIVING : 0)
-                    | (direct instanceof com.hbm.entity.projectile.EntityBulletBeamBase ? acup.gunfeel.host.Hurts.NTM_BEAM : 0);
+                    | (direct instanceof com.hbm.entity.projectile.BulletBeamBaseEntity ? acup.gunfeel.host.Hurts.NTM_BEAM : 0);
         }
 
         static String ntmCategory(DamageSource source) {

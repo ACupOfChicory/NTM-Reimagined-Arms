@@ -3,11 +3,11 @@ package acup.gunfeel.gl54;
 import java.util.function.BiConsumer;
 
 import com.hbm.handler.threading.TargetPoint;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.packet.PacketWire;
 import com.hbm.packet.toclient.MuzzleFlashPayload;
-import com.hbm.particle.SpentCasing;
+import com.hbm.particle.casing.Casing;
 import com.hbm.particle.helper.CasingCreator;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.sound.EntitySounds;
@@ -24,11 +24,11 @@ public final class Gl54Orchestra {
     private Gl54Orchestra() {
     }
 
-    static final BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext> ORCHESTRA = (stack, ctx) -> {
+    static final BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> ORCHESTRA = (stack, ctx) -> {
         LivingEntity entity = ctx.entity();
         if (entity.level().isClientSide()) return;
-        GunAnimation type = ItemGunBaseNT.getLastAnim(stack, ctx.configIndex());
-        int timer = ItemGunBaseNT.getAnimTimer(stack, ctx.configIndex());
+        GunAnimation type = GunBaseNTItem.getLastAnim(stack, ctx.configIndex());
+        int timer = GunBaseNTItem.getAnimTimer(stack, ctx.configIndex());
         Gl54Casing casing = Gl54Casing.get();
         boolean end = type == GunAnimation.RELOAD_END || type == GunAnimation.JAMMED;
         // what this tick asks for: core's (Gl54Casing.cues)
@@ -50,12 +50,12 @@ public final class Gl54Orchestra {
                 new TargetPoint((ServerLevel) entity.level(), entity.getX(), entity.getY(), entity.getZ(), 100.0));
     }
 
-    static void eject(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, Gl54Casing c) {
+    static void eject(ItemStack stack, GunBaseNTItem.LambdaContext ctx, Gl54Casing c) {
         LivingEntity entity = ctx.entity();
-        IMagazine<?> mag = ctx.config().getReceivers(stack)[0].getMagazine(stack);
-        SpentCasing spent = mag.getCasing(stack, ctx.inventory());
+        Magazine<?> mag = ctx.config().getReceivers(stack)[0].getMagazine(stack);
+        Casing spent = mag.getCasing(stack, ctx.inventory());
         if (spent == null) return;
-        boolean aiming = ItemGunBaseNT.getIsAiming(stack);
+        boolean aiming = GunBaseNTItem.getIsAiming(stack);
         double[] at = c.eyeOffset(aiming);
         double[] go = c.launch();
         CasingCreator.composeEffect(entity.level(), entity, at[0], at[1], at[2], go[0], go[1], go[2], 0.003,

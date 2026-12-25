@@ -13,7 +13,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.core.Direction;
 
 /**
- * The bots' model: vanilla's biped (HumanoidModel.createMesh, a 64 x 32 skin, as NTM's RenderHumanoidMob bakes it for
+ * The bots' model: vanilla's biped (HumanoidModel.createMesh, a 64 x 32 skin, as NTM's HumanoidMobRenderer bakes it for
  * the FBI agent and the test dummy) with each arm and leg of two boxes. The upper arm and the thigh are the vanilla
  * part cut at half its length (arm 4 x 6 x 4 above the elbow, leg 4 x 6 x 4 above the knee); the forearm and the shin
  * hang from them as children ({@link #FOREARM}, {@link #SHIN}), hinged on the limb's middle line, so a straight limb

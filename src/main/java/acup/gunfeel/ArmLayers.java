@@ -9,7 +9,7 @@ import java.util.Map;
 
 import org.joml.Matrix4f;
 
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -90,7 +90,7 @@ public final class ArmLayers {
         if (player == null) return false;
         try {
             AvatarRenderer<AbstractClientPlayer> r = Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
-            AvatarRenderState s = r.createRenderState(player, ItemRenderWeaponBase.interp);
+            AvatarRenderState s = r.createRenderState(player, WeaponItemRenderer.interp);
             // the layers are drawn in the hand's frame: no outline (glowing), and none for a spectator (as AvatarRenderer)
             s.outlineColor = 0;
             if (s.isSpectator) return false;

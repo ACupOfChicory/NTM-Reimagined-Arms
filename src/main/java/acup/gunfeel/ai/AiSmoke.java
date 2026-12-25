@@ -1,11 +1,11 @@
 package acup.gunfeel.ai;
 
 import acup.gunfeel.McApi;
-import com.hbm.entity.grenade.EntityGrenadeUniversal;
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
-import com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
-import com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
-import com.hbm.items.weapon.grenade.ItemGrenadeUniversal;
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 
 import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeKind;
@@ -62,9 +62,9 @@ public final class AiSmoke {
     /** smoke grenades may be thrown: MixinAiSmoke is on NTM's grenade, and its explode() is there to go into */
     static boolean ready() {
         if (ready == null) {
-            boolean r = Burst.class.isAssignableFrom(EntityGrenadeUniversal.class);
+            boolean r = Burst.class.isAssignableFrom(GrenadeUniversalEntity.class);
             try {
-                r &= EntityGrenadeUniversal.class.getMethod("explode").getReturnType() == void.class;
+                r &= GrenadeUniversalEntity.class.getMethod("explode").getReturnType() == void.class;
             } catch (NoSuchMethodException e) {
                 r = false;
             }
@@ -78,7 +78,7 @@ public final class AiSmoke {
      * fuze; powder, should the mark ever be lost
      */
     static ItemStack item(float yaw) {
-        ItemStack s = ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.POWDER, EnumGrenadeFuze.IMPACT);
+        ItemStack s = GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.POWDER, EnumGrenadeFuze.IMPACT);
         double g = Math.toRadians(-yaw);
         CustomData.update(DataComponents.CUSTOM_DATA, s, t -> {
             t.putBoolean(MARK, true);
@@ -90,7 +90,7 @@ public final class AiSmoke {
 
     /** a smoke grenade (the mark on its item) */
     static boolean smoke(Entity e) {
-        return e instanceof EntityGrenadeUniversal g && g.getGrenadeItem().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(MARK);
+        return e instanceof GrenadeUniversalEntity g && g.getGrenadeItem().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(MARK);
     }
 
     /** thrown by the mob with this turn, FORCE hard */
@@ -113,7 +113,7 @@ public final class AiSmoke {
      * NTM's grenade going off (MixinAiSmoke): a smoke grenade lets its cloud out (on the server), fanned on the way it
      * was thrown, and is gone. Whether it was one.
      */
-    public static boolean burst(EntityGrenadeUniversal g) {
+    public static boolean burst(GrenadeUniversalEntity g) {
         if (!smoke(g)) return false;
         g.discard();
         if (g.level() instanceof ServerLevel level) {

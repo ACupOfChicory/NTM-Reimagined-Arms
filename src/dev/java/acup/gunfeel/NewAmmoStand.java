@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
@@ -189,9 +189,9 @@ final class NewAmmoStand {
                 p.getInventory().clearContent();
                 // NTM opens a bag's contents only held (ItemStackContainer): in the off hand, the gun in the main one
                 p.setItemInHand(InteractionHand.OFF_HAND, bag);
-                var c = new com.hbm.inventory.ItemStackContainer(p, bag, com.hbm.items.tool.ItemAmmoBag.LAYOUT.slots());
-                var menu = new com.hbm.inventory.container.MenuItemBox(com.hbm.inventory.container.ModMenus.AMMO_BAG.get(), 0, p.getInventory(),
-                        com.hbm.items.tool.ItemAmmoBag.LAYOUT, c);
+                var c = new com.hbm.inventory.ItemStackContainer(p, bag, com.hbm.items.tool.AmmoBagItem.LAYOUT.slots());
+                var menu = new com.hbm.inventory.container.ItemBoxMenu(com.hbm.inventory.container.ModMenus.AMMO_BAG.get(), 0, p.getInventory(),
+                        com.hbm.items.tool.AmmoBagItem.LAYOUT, c);
                 StringBuilder out = new StringBuilder();
                 for (String id : new String[] {"ammo_g12_rubber_slug", "ammo_g12_shock", "ammo_r556_duplex", "ammo_r762_duplex", "ammo_bmg50_nuclear"})
                     out.append(menu.getSlot(0).mayPlace(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ntmgunfeel", id))))).append(' ');
@@ -200,11 +200,11 @@ final class NewAmmoStand {
                 c.setItem(0, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ntmgunfeel", "ammo_bmg50_nuclear")), 4));
                 c.setChanged();
                 ItemStack gun = gun(p, "gun_amat", NuclearBmg.config(), 0);
-                ItemGunBaseNT g = (ItemGunBaseNT) gun.getItem();
+                GunBaseNTItem g = (GunBaseNTItem) gun.getItem();
                 var mag = g.getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
                 boolean can = mag.canReload(gun, p.getInventory());
                 mag.reloadAction(gun, p.getInventory());
-                int left = com.hbm.items.tool.ItemAmmoBag.contents(p.getOffhandItem()).getItem(0).getCount();
+                int left = com.hbm.items.tool.AmmoBagItem.contents(p.getOffhandItem()).getItem(0).getCount();
                 out.append(can).append(' ').append(mag.getAmount(gun, p.getInventory())).append(' ').append(left);
                 p.getInventory().clearContent();
                 return out.toString();
@@ -232,12 +232,12 @@ final class NewAmmoStand {
             p.getInventory().clearContent();
             ItemStack bag = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "ammo_bag")));
             p.setItemInHand(InteractionHand.OFF_HAND, bag);
-            var c = new com.hbm.inventory.ItemStackContainer(p, bag, com.hbm.items.tool.ItemAmmoBag.LAYOUT.slots());
+            var c = new com.hbm.inventory.ItemStackContainer(p, bag, com.hbm.items.tool.AmmoBagItem.LAYOUT.slots());
             // more than the magazine takes: the bag still holds that round after the reload (only such a bag is one to unload into)
             c.setItem(0, nuke.ammoStack().copyWithCount(64));
             c.setChanged();
             ItemStack gun = drawn(gun(p, "gun_amat", nuke, 0));
-            var mag = ((ItemGunBaseNT) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
+            var mag = ((GunBaseNTItem) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
             mag.reloadAction(gun, p.getInventory());
             int rounds = mag.getAmount(gun, p.getInventory());
             BulletConfig other = null;
@@ -251,7 +251,7 @@ final class NewAmmoStand {
             p.getInventory().clearContent();
             dropped(p, nukeItem, true);
             gun = drawn(gun(p, "gun_amat", nuke, 7));
-            mag = ((ItemGunBaseNT) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
+            mag = ((GunBaseNTItem) gun.getItem()).getConfig(gun, 0).getReceivers(gun)[0].getMagazine(gun);
             for (int i = 0; i < 36; i++)
                 if (p.getInventory().getItem(i).isEmpty()) p.getInventory().setItem(i, new ItemStack(net.minecraft.world.item.Items.STONE, 64));
             p.getInventory().setItem(9, other.ammoStack().copyWithCount(16));
@@ -274,13 +274,13 @@ final class NewAmmoStand {
 
     // a new gun's state is DRAWING (0 in its tag) until it ticks in the hand; select takes only an idle one
     private static ItemStack drawn(ItemStack gun) {
-        for (int c = 0; c < ((ItemGunBaseNT) gun.getItem()).getConfigCount(); c++) ItemGunBaseNT.setState(gun, c, ItemGunBaseNT.GunState.IDLE);
+        for (int c = 0; c < ((GunBaseNTItem) gun.getItem()).getConfigCount(); c++) GunBaseNTItem.setState(gun, c, GunBaseNTItem.GunState.IDLE);
         return gun;
     }
 
     // the plain bag's slot 0 in the off hand
     private static int bagCount(ServerPlayer p) {
-        return com.hbm.items.tool.ItemAmmoBag.contents(p.getOffhandItem()).getItem(0).getCount();
+        return com.hbm.items.tool.AmmoBagItem.contents(p.getOffhandItem()).getItem(0).getCount();
     }
 
     // that item in the inventory and in the ammo bags there
@@ -290,8 +290,8 @@ final class NewAmmoStand {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
             if (s.is(item)) n += s.getCount();
-            if (s.getItem() instanceof com.hbm.items.tool.ItemAmmoBag) {
-                var in = com.hbm.items.tool.ItemAmmoBag.contents(s);
+            if (s.getItem() instanceof com.hbm.items.tool.AmmoBagItem) {
+                var in = com.hbm.items.tool.AmmoBagItem.contents(s);
                 for (int j = 0; j < in.getContainerSize(); j++) if (in.getItem(j).is(item)) n += in.getItem(j).getCount();
             }
         }
@@ -312,7 +312,7 @@ final class NewAmmoStand {
     private static void takes(String gun, BulletConfig c, boolean want) {
         Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", gun));
         boolean has = false;
-        if (item instanceof ItemGunBaseNT g) {
+        if (item instanceof GunBaseNTItem g) {
             ItemStack s = new ItemStack(g);
             for (int k = 0; k < g.getConfigCount(); k++)
                 for (Receiver r : g.getConfig(s, k).getReceivers(s)) has |= AmmoLock.accepted(r.getMagazine(s)).contains(c);
@@ -333,14 +333,14 @@ final class NewAmmoStand {
             int pairs = 0, bad = 0;
             double sum = 0, most = 0, gapMin = 9, gapMax = 0;
             for (int i = 0; i < 20; i++) {
-                List<EntityBulletBaseMK4> before = bullets(level, p);
+                List<BulletBaseMK4Entity> before = bullets(level, p);
                 fire(p, stack);
-                List<EntityBulletBaseMK4> made = bullets(level, p);
+                List<BulletBaseMK4Entity> made = bullets(level, p);
                 made.removeAll(before);
                 if (made.size() != 2) {
                     bad++;
                 } else {
-                    EntityBulletBaseMK4 a = made.get(0), b = made.get(1);
+                    BulletBaseMK4Entity a = made.get(0), b = made.get(1);
                     double ang = DuplexRule.angle(v(a.getDeltaMovement()), v(b.getDeltaMovement()));
                     double gap = a.position().distanceTo(b.position());
                     sum += ang;
@@ -349,7 +349,7 @@ final class NewAmmoStand {
                     gapMax = Math.max(gapMax, gap);
                     pairs++;
                 }
-                for (EntityBulletBaseMK4 m : made) m.discard();
+                for (BulletBaseMK4Entity m : made) m.discard();
             }
             return pairs + " " + bad + " " + sum / Math.max(1, pairs) + " " + most + " " + gapMin + " " + gapMax;
         });
@@ -388,7 +388,7 @@ final class NewAmmoStand {
             target.invulnerableTime = 0;
             ServerLevel level = (ServerLevel) p.level();
             double y = O.getY() + 1.62, ty = target.getY() + target.getBbHeight() * 0.6;
-            EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, p, c, 10F * c.damageMult, -c.spread, EX, y, EZ, target.getX() - EX, ty - y, target.getZ() - EZ);
+            BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, p, c, 10F * c.damageMult, -c.spread, EX, y, EZ, target.getX() - EX, ty - y, target.getZ() - EZ);
             level.addFreshEntity(b);
             return target.getHealth();
         });
@@ -465,7 +465,7 @@ final class NewAmmoStand {
             target.invulnerableTime = 0;
             ServerLevel level = (ServerLevel) p.level();
             double y = O.getY() + 1.62, ty = target.getY() + target.getBbHeight() * 0.6;
-            level.addFreshEntity(new EntityBulletBaseMK4(level, p, c, 10F * c.damageMult, -c.spread, EX, y, EZ, target.getX() - EX, ty - y, target.getZ() - EZ));
+            level.addFreshEntity(new BulletBaseMK4Entity(level, p, c, 10F * c.damageMult, -c.spread, EX, y, EZ, target.getX() - EX, ty - y, target.getZ() - EZ));
             return null;
         });
         waitTicks(10);
@@ -482,7 +482,7 @@ final class NewAmmoStand {
         onServer(p -> {
             ServerLevel level = (ServerLevel) p.level();
             double y = O.getY() + 1.62, ty = cow.getY() + cow.getBbHeight() * 0.6;
-            level.addFreshEntity(new EntityBulletBaseMK4(level, p, RubberSlug.config(), 2F, 0F, EX, y, EZ, cow.getX() - EX, ty - y, cow.getZ() - EZ));
+            level.addFreshEntity(new BulletBaseMK4Entity(level, p, RubberSlug.config(), 2F, 0F, EX, y, EZ, cow.getX() - EX, ty - y, cow.getZ() - EZ));
             return null;
         });
         wait(30, 35);
@@ -508,7 +508,7 @@ final class NewAmmoStand {
             shooter.snapTo(EX, O.getY(), EZ - 10, 0F, 0F);
             shooter.setNoGravity(true);
             level.addFreshEntity(shooter);
-            level.addFreshEntity(new EntityBulletBaseMK4(level, shooter, RubberSlug.config(), 2F, 0F, EX, O.getY() + 1.0, EZ - 9, 0, 0, 1));
+            level.addFreshEntity(new BulletBaseMK4Entity(level, shooter, RubberSlug.config(), 2F, 0F, EX, O.getY() + 1.0, EZ - 9, 0, 0, 1));
             return null;
         });
         wait(6, 41);
@@ -591,8 +591,8 @@ final class NewAmmoStand {
         // same wear (the full wear spread), and NTM's wear part alone
         String sp = onServer(p -> {
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT g = (ItemGunBaseNT) stack.getItem();
-            var ctx = new ItemGunBaseNT.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
+            GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
+            var ctx = new GunBaseNTItem.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
             Receiver r = ctx.config().getReceivers(stack)[0];
             float part = Lego.getStandardWearSpread(stack, ctx.config(), 0) * r.getDurabilitySpread(stack);
             StringBuilder out = new StringBuilder().append(part);
@@ -614,9 +614,9 @@ final class NewAmmoStand {
         float wear = onServer(p -> {
             ItemStack stack = p.getMainHandItem();
             fire(p, stack);
-            return ItemGunBaseNT.getWear(stack, 0);
+            return GunBaseNTItem.getWear(stack, 0);
         });
-        float dura = onServer(p -> ((ItemGunBaseNT) p.getMainHandItem().getItem()).getConfig(p.getMainHandItem(), 0).getDurability(p.getMainHandItem()));
+        float dura = onServer(p -> ((GunBaseNTItem) p.getMainHandItem().getItem()).getConfig(p.getMainHandItem(), 0).getDurability(p.getMainHandItem()));
         log("ядерный: выстрел {}, износ {} из {}", n + 1, f(wear), f(dura));
         if (n < 2) check(wear < dura, "ядерный: после " + (n + 1) + "-го выстрела AMAT ещё не изношена");
         else check(wear == dura, "ядерный: после 3-го выстрела AMAT изношена полностью");
@@ -624,11 +624,11 @@ final class NewAmmoStand {
             // worn out: no nuclear round fires, an SP does
             boolean[] can = onServer(p -> {
                 ItemStack stack = p.getMainHandItem();
-                ItemGunBaseNT g = (ItemGunBaseNT) stack.getItem();
-                var ctx = new ItemGunBaseNT.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
+                GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
+                var ctx = new GunBaseNTItem.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
                 Receiver r = ctx.config().getReceivers(stack)[0];
                 @SuppressWarnings({"unchecked", "rawtypes"})
-                com.hbm.items.weapon.sedna.mags.IMagazine<BulletConfig> m = (com.hbm.items.weapon.sedna.mags.IMagazine) r.getMagazine(stack);
+                com.hbm.items.weapon.sedna.mags.Magazine<BulletConfig> m = (com.hbm.items.weapon.sedna.mags.Magazine) r.getMagazine(stack);
                 boolean nuke = r.getCanFire(stack).apply(stack, ctx);
                 m.setType(stack, com.hbm.items.weapon.sedna.factory.XFactory50.bmg50_sp);
                 boolean plain = r.getCanFire(stack).apply(stack, ctx);
@@ -639,14 +639,14 @@ final class NewAmmoStand {
             // a click as NTM takes it (Lego.clickReceiver, the gun idle): no bullet, no round used
             String click = onServer(p -> {
                 ItemStack stack = p.getMainHandItem();
-                ItemGunBaseNT g = (ItemGunBaseNT) stack.getItem();
-                var ctx = new ItemGunBaseNT.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
+                GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
+                var ctx = new GunBaseNTItem.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
                 var mag = ctx.config().getReceivers(stack)[0].getMagazine(stack);
-                ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
+                GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
                 int had = mag.getAmount(stack, p.getInventory());
-                List<EntityBulletBaseMK4> before = bullets((ServerLevel) p.level(), p);
+                List<BulletBaseMK4Entity> before = bullets((ServerLevel) p.level(), p);
                 Lego.clickReceiver(stack, ctx, 0);
-                List<EntityBulletBaseMK4> made = bullets((ServerLevel) p.level(), p);
+                List<BulletBaseMK4Entity> made = bullets((ServerLevel) p.level(), p);
                 made.removeAll(before);
                 return had + " " + mag.getAmount(stack, p.getInventory()) + " " + made.size();
             });
@@ -730,7 +730,7 @@ final class NewAmmoStand {
     }
 
     private static double rad(Mob m) {
-        return com.hbm.extprop.HbmLivingProps.getRadiation(m);
+        return com.hbm.extprop.LivingHazards.getRadiation(m);
     }
 
     private static int wall() {
@@ -746,10 +746,10 @@ final class NewAmmoStand {
 
     private static ItemStack gun(ServerPlayer p, String id, BulletConfig c, int n) {
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", id)));
-        ItemGunBaseNT g = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
         var mag = g.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         @SuppressWarnings({"unchecked", "rawtypes"})
-        com.hbm.items.weapon.sedna.mags.IMagazine<BulletConfig> m = (com.hbm.items.weapon.sedna.mags.IMagazine) mag;
+        com.hbm.items.weapon.sedna.mags.Magazine<BulletConfig> m = (com.hbm.items.weapon.sedna.mags.Magazine) mag;
         m.setType(stack, c);
         m.setAmount(stack, n);
         p.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -758,13 +758,13 @@ final class NewAmmoStand {
 
     // NTM's standard fire of the gun in the player's hand, its first receiver
     private static void fire(ServerPlayer p, ItemStack stack) {
-        ItemGunBaseNT g = (ItemGunBaseNT) stack.getItem();
-        var ctx = new ItemGunBaseNT.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
+        GunBaseNTItem g = (GunBaseNTItem) stack.getItem();
+        var ctx = new GunBaseNTItem.LambdaContext(g.getConfig(stack, 0), p, p.getInventory(), 0);
         Lego.doStandardFire(stack, ctx, null, 0, true);
     }
 
-    private static List<EntityBulletBaseMK4> bullets(ServerLevel level, ServerPlayer p) {
-        return new ArrayList<>(level.getEntitiesOfClass(EntityBulletBaseMK4.class, new AABB(p.blockPosition()).inflate(6)));
+    private static List<BulletBaseMK4Entity> bullets(ServerLevel level, ServerPlayer p) {
+        return new ArrayList<>(level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(p.blockPosition()).inflate(6)));
     }
 
     private static <T extends Mob> T mob(ServerPlayer p, EntityType<T> type, double x, double z, boolean still, double health) {

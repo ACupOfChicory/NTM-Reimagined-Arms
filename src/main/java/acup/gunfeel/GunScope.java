@@ -1,6 +1,6 @@
 package acup.gunfeel;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -14,6 +14,6 @@ public final class GunScope {
     }
 
     public static boolean scoped(ItemStack stack) {
-        return stack.getItem() instanceof ItemGunBaseNT gun && gun.getConfig(stack, 0).getScopeTexture(stack) != null;
+        return stack.getItem() instanceof GunBaseNTItem gun && gun.getConfig(stack, 0).getScopeTexture(stack) != null;
     }
 }

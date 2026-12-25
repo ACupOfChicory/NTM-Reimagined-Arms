@@ -339,7 +339,7 @@ final class AiCheckBypass {
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
         for (var e : level.getEntitiesOfClass(Entity.class, new AABB(X0 - 10, floor() - 2, Z0 - PZ - 2, X0 + PX + 2, y + 30, Z0 + PZ + 2),
-                e -> e instanceof com.hbm.entity.grenade.EntityGrenadeUniversal || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
+                e -> e instanceof com.hbm.entity.grenade.GrenadeUniversalEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
     }
 
     private boolean finish() {

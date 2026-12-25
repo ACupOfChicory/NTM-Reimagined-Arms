@@ -2,9 +2,7 @@ package acup.gunfeel;
 
 import java.util.List;
 
-import com.hbm.inventory.material.MaterialShapes;
-import com.hbm.inventory.material.Mats;
-import com.hbm.inventory.material.NTMMaterial;
+import com.hbm.inventory.material.MaterialShape;
 import com.hbm.items.CreativeContents;
 import com.hbm.items.special.Autogen;
 
@@ -25,8 +23,8 @@ public final class GunMechanisms {
 
     // in the order of their tiers: steel and high-speed steel cast in the crucible (tier 2), desh and ferrouranium
     // (tier 4), technetium steel (tier 5)
-    static List<NTMMaterial> materials() {
-        return List.of(Mats.MAT_STEEL, Mats.MAT_DURA, Mats.MAT_DESH, Mats.MAT_FERRO, Mats.MAT_TCALLOY);
+    static List<com.hbm.inventory.material.Material> materials() {
+        return List.of(com.hbm.inventory.material.Materials.MAT_STEEL, com.hbm.inventory.material.Materials.MAT_DURA, com.hbm.inventory.material.Materials.MAT_DESH, com.hbm.inventory.material.Materials.MAT_FERRO, com.hbm.inventory.material.Materials.MAT_TCALLOY);
     }
 
     private static boolean added;
@@ -35,9 +33,9 @@ public final class GunMechanisms {
     public static void addShapes() {
         if (added || !acup.gunfeel.compat.Feature.GUN_MECHANISMS.on()) return;
         added = true;
-        for (NTMMaterial mat : materials()) mat.autogen.add(MaterialShapes.MECHANISM);
+        for (com.hbm.inventory.material.Material mat : materials()) mat.autogen.add(MaterialShape.MECHANISM);
         // after saturnite's, the last of NTM's three
         Identifier anchor = Identifier.fromNamespaceAndPath("hbm", "part_mechanism_saturnite");
-        for (NTMMaterial mat : materials()) CreativeContents.insertAfter(CreativeContents.Tab.PARTS, anchor, () -> new ItemStack(Autogen.require(MaterialShapes.MECHANISM, mat)));
+        for (com.hbm.inventory.material.Material mat : materials()) CreativeContents.insertAfter(CreativeContents.Tab.PARTS, anchor, () -> new ItemStack(Autogen.require(MaterialShape.MECHANISM, mat)));
     }
 }

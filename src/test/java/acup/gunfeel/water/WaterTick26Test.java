@@ -11,7 +11,7 @@ import org.objectweb.asm.tree.*;
 // through the ports (NtmBullets: DamageCap.Reads, WaterShots: WaterBlast.Reads)
 class WaterTick26Test {
     static final String B = "acup/gunfeel/water/WaterTickBase.", T = "acup/gunfeel/water/WaterTick.",
-            R = "acup/gunfeel/water/LiquidPath$Result.", M = "com/hbm/entity/projectile/EntityBulletBaseMK4.",
+            R = "acup/gunfeel/water/LiquidPath$Result.", M = "com/hbm/entity/projectile/BulletBaseMK4Entity.",
             V = "net/minecraft/world/phys/Vec3.";
 
     @Test void extendsTheBase() {
@@ -73,7 +73,7 @@ class WaterTick26Test {
     static String same(String owner, String what) {
         // the receiver's static type is the bullet's, the hit's, the bullet's water state's: the same virtual call
         String o = switch (owner) {
-            case "net/minecraft/world/entity/Entity", "com/hbm/entity/projectile/EntityBulletBaseMK4" -> "E";
+            case "net/minecraft/world/entity/Entity", "com/hbm/entity/projectile/BulletBaseMK4Entity" -> "E";
             case "net/minecraft/world/phys/HitResult", "net/minecraft/world/phys/BlockHitResult" -> "H";
             case "acup/gunfeel/water/WaterBullet", "acup/gunfeel/water/LiquidBullet" -> "W";
             case BASE, TICK -> "B";
@@ -166,9 +166,9 @@ class WaterTick26Test {
     }
 
     static final Map<String, String> PINS = new TreeMap<>(Map.ofEntries(
-            Map.entry("WaterTick.blocks(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/phys/BlockHitResult;",
+            Map.entry("WaterTick.blocks(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/phys/BlockHitResult;",
                     "6022a4f984ada15e81763e1813db4de540121a534e06e4e940159511a209ebf9"),
-            Map.entry("WaterTick.end(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;)V",
+            Map.entry("WaterTick.end(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;)V",
                     "e135bc9684b51b9e3928ec8209a9267a00c57ec7d998e959bd8e9aad32f405c8"),
             Map.entry("WaterTick.flat(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
                     "6a49e3d3a68aeac5a1e42731f827b175b1dea13ea61b7942a5b1f6d690db2796"),
@@ -176,9 +176,9 @@ class WaterTick26Test {
                     "b53c85817e9573e8afaed6ef16ae90e06f854cb7ccbecfc174448e155e6ae162"),
             Map.entry("WaterTick.mobsTo(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
                     "34fe8cae7360b5b11d5848f8d5c560d9f088a3b62deb9532374627de5951043e"),
-            Map.entry("WaterTick.path(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
+            Map.entry("WaterTick.path(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
                     "bb7679327eeaaf6513d0f3e06a74f22b7e76b853c8636f36cedc2ca1e2d6716e"),
-            Map.entry("WaterTick.sinks(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;)Z",
+            Map.entry("WaterTick.sinks(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;)Z",
                     "925d7820c08ddf4e1359cdff28cd9bdecbd8eb8d3108aa551ef111d692f26111"),
             Map.entry("WaterTick.surfaceHit(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/HitResult;)Z",
                     "3947aff74f78dee11519dea0535bf1eb9853c4813fb0444e9c7bf37c8c57cc2e"),
@@ -241,8 +241,8 @@ class WaterTick26Test {
                     && Arrays.equals(new String[] {"Lacup/gunfeel/host/HookPoint;", "WATER_BULLET_TICK"}, (String[]) a.values.get(1))), m);
         Map<String, String> desc = new TreeMap<>();
         for (MethodNode m : n.methods) desc.put(m.name, m.desc);
-        assertEquals("(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;", desc.get("path"));
+        assertEquals("(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;", desc.get("path"));
         assertEquals("(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;)F", desc.get("k"));
-        assertEquals("(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;)V", desc.get("end"));
+        assertEquals("(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;)V", desc.get("end"));
     }
 }

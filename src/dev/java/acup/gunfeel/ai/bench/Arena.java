@@ -35,7 +35,7 @@ public final class Arena {
     static final int[][] BOOMS = {{64, 18}, {64, 64}, {64, 110}};
     static final float BOOM_POWER = 16F;
     static final int BOOM_REACH = 20; // the cube the blocks are counted in, around a spot
-    // the crater phase: NTM's bombs (ExplosionVNT of this size with NTM's standard block breaking), the first where
+    // the crater phase: NTM's bombs (ComposableExplosion of this size with NTM's standard block breaking), the first where
     // the west side comes in, the second between the sides; and a trench dug across the west side's way, two deep,
     // a block wide, a column a tick from TRENCH_Z on, TRENCH_LENGTH columns
     static final int[][] CRATERS = {{36, 40}, {64, 64}};
@@ -332,12 +332,12 @@ public final class Arena {
     // the crater phase: NTM bomb j goes off on the ground
     void crater(int j) {
         int[] s = CRATERS[j];
-        var bomb = new com.hbm.explosion.vanillant.ExplosionVNT(level, s[0] + .5, ground + .5, s[1] + .5, CRATER_SIZE);
+        var bomb = new com.hbm.explosion.vanillant.ComposableExplosion(level, s[0] + .5, ground + .5, s[1] + .5, CRATER_SIZE);
         try {
             // by name: the stand alone uses it, and the mod's list of what it needs of NTM (NtmApiTest) stays as it is
             bomb.getClass().getMethod("makeStandard").invoke(bomb);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("NTM's ExplosionVNT has no makeStandard", e);
+            throw new IllegalStateException("NTM's ComposableExplosion has no makeStandard", e);
         }
         bomb.explode();
     }

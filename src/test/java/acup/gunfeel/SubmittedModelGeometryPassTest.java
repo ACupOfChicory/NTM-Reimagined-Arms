@@ -2,7 +2,7 @@ package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.hbm.interfaces.injected.IBufferBuilderExtension;
+import com.hbm.interfaces.injected.BufferBuilderExtension;
 import com.hbm.render.loader.GroupObject;
 import com.hbm.render.util.Vertices;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -32,7 +32,7 @@ class SubmittedModelGeometryPassTest {
     }
     /** a BufferBuilder as NTM makes it: its own ways take the vertices (or decline them, as a full buffer would), and
      *  every call with all it was given is written down */
-    static final class Fast extends Plain implements IBufferBuilderExtension {
+    static final class Fast extends Plain implements BufferBuilderExtension {
         final boolean takes;
         int bulk, blocks, ends;
         final List<String> calls=new ArrayList<>();
@@ -159,7 +159,7 @@ class SubmittedModelGeometryPassTest {
 
         var colour=new Fast();
         var e=SubmittedModelGeometry.of(colour); var f=SubmittedModelGeometry.of(new Plain());
-        var block=(IBufferBuilderExtension)e;
+        var block=(BufferBuilderExtension)e;
         assertTrue(block.hbm$beginColorBlock(32));
         for(int i=0;i<32;i++) {
             float x=random.nextFloat(),y=random.nextFloat(),z=random.nextFloat();
@@ -186,10 +186,10 @@ class SubmittedModelGeometryPassTest {
     }
 
     @Test void theFastWaysAreNtmsBuffersOnly() {
-        assertFalse(SubmittedModelGeometry.of(new Plain()) instanceof IBufferBuilderExtension,
+        assertFalse(SubmittedModelGeometry.of(new Plain()) instanceof BufferBuilderExtension,
                 "in front of another buffer NTM sees a plain one and takes its slow way, as before");
         var fast=new Fast();
-        var ribbon=(IBufferBuilderExtension)SubmittedModelGeometry.of(fast);
+        var ribbon=(BufferBuilderExtension)SubmittedModelGeometry.of(fast);
         ribbon.hbm$ribbon(1,2,3,4,5,6,7,8,9,10,11);
         var direct=new Fast(); direct.hbm$ribbon(1,2,3,4,5,6,7,8,9,10,11);
         assertEquals(direct.calls,fast.calls,"a tracer's ribbon is the buffer's own");

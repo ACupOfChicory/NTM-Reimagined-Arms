@@ -1,6 +1,6 @@
 package acup.gunfeel.ammo;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import acup.gunfeel.WorldLog;
 import acup.gunfeel.host.RubberActors;
@@ -55,13 +55,13 @@ public final class RubberServer extends RubberServerBase {
 
     // after every change of the damage (armour, the head, the cap): the slug takes no one below the floor
     private static void floor(LivingDamageEvent.Pre e) {
-        if (!(e.getSource().getDirectEntity() instanceof EntityBulletBaseMK4 b) || !RubberSlug.is(b.config)) return;
+        if (!(e.getSource().getDirectEntity() instanceof BulletBaseMK4Entity b) || !RubberSlug.is(b.config)) return;
         LivingEntity target = e.getEntity();
         float d = RubberRule.floored(e.getNewDamage(), target.getHealth());
         if (d < e.getNewDamage()) e.setNewDamage(d);
     }
 
-    static void hit(EntityBulletBaseMK4 bullet, LivingEntity target) { RubberServerBase.hit(bullet, target); }
+    static void hit(BulletBaseMK4Entity bullet, LivingEntity target) { RubberServerBase.hit(bullet, target); }
     public static float[] drift(LivingEntity bot) { return RubberServerBase.drift(bot); }
     public static boolean afraid(LivingEntity e) { return RubberServerBase.afraid(e); }
     public static void tick() { RubberServerBase.tick(); }
@@ -82,7 +82,7 @@ public final class RubberServer extends RubberServerBase {
         @Override public boolean player(Object e) { return e instanceof Player; }
         @Override public boolean spectator(Object e) { return ((Player) e).isSpectator(); }
         @Override public boolean creative(Object e) { return ((Player) e).isCreative(); }
-        @Override public Object thrower(Object b) { return ((EntityBulletBaseMK4) b).getThrower(); }
+        @Override public Object thrower(Object b) { return ((BulletBaseMK4Entity) b).getThrower(); }
         @Override public boolean mayHarm(Object shooter, Object target) { return ((Player) shooter).canHarmPlayer((Player) target); }
         @Override public long gameTime(Object level) { return ((net.minecraft.world.level.Level) level).getGameTime(); }
         @Override public boolean bot(Object e) { return AiBots.get((LivingEntity) e) != null; }
@@ -106,7 +106,7 @@ public final class RubberServer extends RubberServerBase {
         // back along the shot, LivingEntity.knockback (its resistance counts; a player's motion is sent to it)
         @Override
         public void push(Object rawBullet, Object rawTarget, Object rawShooter) {
-            EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) rawBullet;
+            BulletBaseMK4Entity bullet = (BulletBaseMK4Entity) rawBullet;
             LivingEntity target = (LivingEntity) rawTarget, shooter = (LivingEntity) rawShooter;
             Vec3 v = bullet.getDeltaMovement();
             if (v.horizontalDistanceSqr() < 1e-8) return;

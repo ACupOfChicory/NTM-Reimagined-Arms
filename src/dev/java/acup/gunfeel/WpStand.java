@@ -11,17 +11,17 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
 import com.hbm.entity.ModEntities;
-import com.hbm.entity.grenade.EntityGrenadeUniversal;
-import com.hbm.entity.projectile.EntityArtilleryRocket;
-import com.hbm.entity.projectile.EntityArtilleryShell;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.items.weapon.ItemAmmoArty;
-import com.hbm.items.weapon.ItemAmmoHIMARS;
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling;
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
-import com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
-import com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
-import com.hbm.items.weapon.grenade.ItemGrenadeUniversal;
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.entity.projectile.ArtilleryRocketEntity;
+import com.hbm.entity.projectile.ArtilleryShellEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.items.weapon.AmmoArtyItem;
+import com.hbm.items.weapon.AmmoHIMARSItem;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 import com.hbm.items.weapon.sedna.factory.XFactory40mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 
@@ -47,7 +47,7 @@ import net.minecraft.world.phys.Vec3;
 // runCheckClient -PwpStand=<dir>: NTM's white phosphorus through NTM's own code, each scene twice in one run: A as NTM
 // has it (WpSmoke.forced false: the grenade's hazes, the shells' mushroom, the 40 mm and the rocket no smoke), B with the
 // mod's white cloud. Scenes on a flat field at clear noon, high smoke quality, the HUD hidden, vsync and the frame limit
-// off: one hand grenade (ItemGrenadeFilling.explode) seen from 22 blocks, from 10 blocks at a man's eye height, the camera
+// off: one hand grenade (GrenadeFillingItem.explode) seen from 22 blocks, from 10 blocks at a man's eye height, the camera
 // inside it, three grenades 8 blocks apart seen from 22 blocks and from inside the middle one; six 40 mm rounds 0.2 s
 // apart (a grenade launcher's burst),
 // a rocket, an artillery shell, ten artillery shells about (a cluster's) and a HIMARS rocket, all of them seen from 22
@@ -201,15 +201,15 @@ final class WpStand {
                 BlockHitResult ground = new BlockHitResult(new Vec3(x, Y, z), Direction.UP, BlockPos.containing(x, Y - 1, z), false);
                 switch (r.scene.what) {
                     case GRENADE -> {
-                        EntityGrenadeUniversal g = new EntityGrenadeUniversal(level,
-                                ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, EnumGrenadeFuze.S3));
+                        GrenadeUniversalEntity g = new GrenadeUniversalEntity(level,
+                                GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, EnumGrenadeFuze.S3));
                         g.setPos(x, Y + 0.1, z);
                         g.setDeltaMovement(Vec3.ZERO);
-                        ItemGrenadeFilling.explode(g);
+                        GrenadeFillingItem.explode(g);
                         g.discard();
                     }
                     case G40, ROCKET -> {
-                        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(ModEntities.BULLET_MK4.get(), level);
+                        BulletBaseMK4Entity b = new BulletBaseMK4Entity(ModEntities.BULLET_MK4.get(), level);
                         boolean g40 = r.scene.what == What.G40;
                         b.config = g40 ? XFactory40mm.g40_phosphorus : XFactoryRocket.rocket_rpzb[4];
                         b.setPos(x, Y + 0.5, z);
@@ -218,17 +218,17 @@ final class WpStand {
                         b.discard();
                     }
                     case ARTY -> {
-                        EntityArtilleryShell shell = new EntityArtilleryShell(ModEntities.ARTILLERY_SHELL.get(), level);
+                        ArtilleryShellEntity shell = new ArtilleryShellEntity(ModEntities.ARTILLERY_SHELL.get(), level);
                         shell.setPos(x, Y + 0.5, z);
                         shell.setDeltaMovement(new Vec3(0, -2, 0));
-                        ItemAmmoArty.ArtilleryShellType.PHOSPHORUS.onImpact(shell, ground);
+                        AmmoArtyItem.ArtilleryShellType.PHOSPHORUS.onImpact(shell, ground);
                         shell.discard();
                     }
                     case HIMARS -> {
-                        EntityArtilleryRocket rocket = new EntityArtilleryRocket(ModEntities.HIMARS.get(), level);
+                        ArtilleryRocketEntity rocket = new ArtilleryRocketEntity(ModEntities.HIMARS.get(), level);
                         rocket.setPos(x, Y + 0.5, z);
                         rocket.setDeltaMovement(new Vec3(0, -2, 0));
-                        ItemAmmoHIMARS.HIMARSRocketType.SMALL_WP.onImpact(rocket, ground);
+                        AmmoHIMARSItem.HIMARSRocketType.SMALL_WP.onImpact(rocket, ground);
                         rocket.discard();
                     }
                 }

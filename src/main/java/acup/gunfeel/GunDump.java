@@ -9,7 +9,7 @@ import java.util.List;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,7 +31,7 @@ public final class GunDump {
     static void write(Path file) throws IOException {
         List<String> lines = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ItemGunBaseNT gun)) continue;
+            if (!(item instanceof GunBaseNTItem gun)) continue;
             String id = BuiltInRegistries.ITEM.getKey(item).toString();
             ItemStack stack = new ItemStack(item);
             for (int c = 0; c < gun.getConfigCount(); c++) {

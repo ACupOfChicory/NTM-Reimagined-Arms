@@ -10,11 +10,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.factory.Orchestras;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.factory.GunAnimationActions;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.render.anim.BusAnimationKeyframe.IType;
-import com.hbm.render.anim.BusAnimationSequence;
+import com.hbm.render.anim.AnimationSequence;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
 
@@ -25,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = GunConfig.class, remap = false)
 public abstract class MixinGunConfigAnims {
     private static final BiFunction<ItemStack, GunAnimation, BusAnimation> SAWN_OFF = (stack, type) ->
-            (type == GunAnimation.CYCLE || type == GunAnimation.CYCLE_DRY) && ItemGunBaseNT.getIsAiming(stack)
+            (type == GunAnimation.CYCLE || type == GunAnimation.CYCLE_DRY) && GunBaseNTItem.getIsAiming(stack)
                     ? XFactory12ga.LAMBDA_MARESLEG_ANIMS.apply(stack, type)
                     : XFactory12ga.LAMBDA_MARESLEG_SHORT_ANIMS.apply(stack, type);
 
@@ -39,7 +39,7 @@ public abstract class MixinGunConfigAnims {
         if (type != GunAnimation.INSPECT) return XFactory12ga.LAMBDA_SEXY_ANIMS.apply(stack, type);
         int w = SEXY_BOTTLE_WAIT_MS;
         return new BusAnimation()
-                .addBus("BOTTLE", new BusAnimationSequence()
+                .addBus("BOTTLE", new AnimationSequence()
                         .setPos(8.0, -11.0, -2.0)
                         .hold(w)
                         .addPos(6.0, -4.0, -2.0, 500, IType.SIN_DOWN)
@@ -48,7 +48,7 @@ public abstract class MixinGunConfigAnims {
                         .addPos(4.0, -6.0, -2.0, 750, IType.SIN_FULL)
                         .addPos(6.0, -11.0, -2.0, 500, IType.SIN_UP)
                         .hold(SEXY_HAND_BACK_MS))
-                .addBus("SIP", new BusAnimationSequence()
+                .addBus("SIP", new AnimationSequence()
                         .setPos(25.0, 0.0, 0.0)
                         .hold(500 + w)
                         .addPos(-90.0, 0.0, 0.0, 500, IType.SIN_FULL)
@@ -56,25 +56,25 @@ public abstract class MixinGunConfigAnims {
                         .addPos(25.0, 0.0, 0.0, 750, IType.SIN_FULL));
     };
 
-    private static final BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext> SEXY_ORCHESTRA = (stack, ctx) -> {
+    private static final BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> SEXY_ORCHESTRA = (stack, ctx) -> {
         int i = ctx.configIndex();
-        if (ItemGunBaseNT.getLastAnim(stack, i) != GunAnimation.INSPECT) {
-            Orchestras.ORCHESTRA_SHREDDER_SEXY.accept(stack, ctx);
+        if (GunBaseNTItem.getLastAnim(stack, i) != GunAnimation.INSPECT) {
+            GunAnimationActions.ORCHESTRA_SHREDDER_SEXY.accept(stack, ctx);
             return;
         }
-        int timer = ItemGunBaseNT.getAnimTimer(stack, i);
+        int timer = GunBaseNTItem.getAnimTimer(stack, i);
         if (timer < SEXY_BOTTLE_WAIT_TICKS) return;
-        ItemGunBaseNT.setAnimTimer(stack, i, timer - SEXY_BOTTLE_WAIT_TICKS);
+        GunBaseNTItem.setAnimTimer(stack, i, timer - SEXY_BOTTLE_WAIT_TICKS);
         try {
-            Orchestras.ORCHESTRA_SHREDDER_SEXY.accept(stack, ctx);
+            GunAnimationActions.ORCHESTRA_SHREDDER_SEXY.accept(stack, ctx);
         } finally {
-            ItemGunBaseNT.setAnimTimer(stack, i, timer);
+            GunBaseNTItem.setAnimTimer(stack, i, timer);
         }
     };
 
     @Inject(method = "getOrchestra", at = @At("RETURN"), cancellable = true)
-    private void gunfeel$sexyOrchestra(ItemStack stack, CallbackInfoReturnable<BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext>> cir) {
-        if (cir.getReturnValue() == Orchestras.ORCHESTRA_SHREDDER_SEXY) cir.setReturnValue(SEXY_ORCHESTRA);
+    private void gunfeel$sexyOrchestra(ItemStack stack, CallbackInfoReturnable<BiConsumer<ItemStack, GunBaseNTItem.LambdaContext>> cir) {
+        if (cir.getReturnValue() == GunAnimationActions.ORCHESTRA_SHREDDER_SEXY) cir.setReturnValue(SEXY_ORCHESTRA);
     }
 
     @Inject(method = "getAnims", at = @At("RETURN"), cancellable = true)

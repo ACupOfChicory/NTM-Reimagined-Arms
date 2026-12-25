@@ -1,6 +1,6 @@
 package acup.gunfeel.shock;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.WorldLog;
@@ -83,7 +83,7 @@ public final class ShockServer extends ShockServerBase {
         float k = strength(shooter);
         if (k <= 0F) return 0F;
         float s = spread() * k;
-        // a beam's spread is in degrees (EntityBulletBeamBase), a bullet's in NTM's heading units
+        // a beam's spread is in degrees (BulletBeamBaseEntity), a bullet's in NTM's heading units
         return config != null && config.pType == BulletConfig.ProjectileType.BEAM ? (float) Math.toDegrees(s) : s;
     }
 
@@ -92,7 +92,7 @@ public final class ShockServer extends ShockServerBase {
      * absorption before that damage. A hit that took nothing off shocks no one; with {@code shock} off the shell only
      * does its damage.
      */
-    static void hit(EntityBulletBaseMK4 bullet, HitResult hit, float before) {
+    static void hit(BulletBaseMK4Entity bullet, HitResult hit, float before) {
         if (!on() || !(hit instanceof EntityHitResult eh) || !(eh.getEntity() instanceof LivingEntity target)) return;
         if (!(target.level() instanceof ServerLevel level)) return;
         if (!(target.getHealth() + target.getAbsorptionAmount() < before)) return;

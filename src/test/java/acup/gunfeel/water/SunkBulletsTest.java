@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import net.minecraft.world.phys.Vec3;
 
 // The model of a sunk round with an impact fuze lies along NTM's heading of it: NTM sets yaw = atan2(dX, dZ) in degrees
-// (EntityBulletBaseMK4.tick), and the heading has to give that course back on every side, ±X included.
+// (BulletBaseMK4Entity.tick), and the heading has to give that course back on every side, ±X included.
 class SunkBulletsTest {
     @Test
     void headingIsTheCourseNtmTookTheYawFrom() {

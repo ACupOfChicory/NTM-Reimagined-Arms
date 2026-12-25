@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-import com.hbm.extprop.HbmLivingProps;
+import com.hbm.extprop.LivingHazards;
 import com.hbm.items.ModItems;
 import com.hbm.util.EntityDamageUtil;
 
@@ -200,7 +200,7 @@ final class FragStand {
 
     private static void clearHusks(ServerLevel level) {
         for (var e : level.getEntitiesOfClass(Husk.class, new AABB(O).inflate(60))) e.discard();
-        for (var e : level.getEntitiesOfClass(com.hbm.entity.effect.EntityFireLingering.class, new AABB(O).inflate(60))) e.discard();
+        for (var e : level.getEntitiesOfClass(com.hbm.entity.effect.FireLingeringEntity.class, new AABB(O).inflate(60))) e.discard();
     }
 
     // ---------------------------------------------------------------- the cases
@@ -332,7 +332,7 @@ final class FragStand {
             }));
             TODO.add(() -> {
                 if (gameTime(mc) - t0 < 4) return false;
-                var props = HbmLivingProps.getData(burning);
+                var props = LivingHazards.getData(burning);
                 double r = Math.hypot(pl[0], pl[1]);
                 line("6 patch", "husk centre from the fire (dx, dz)", pl[0] + ", " + pl[1], "distance", r, "lit", props.fire > 0 || burning.getRemainingFireTicks() > 0,
                         "ntm fire", props.fire, "vanilla ticks", burning.getRemainingFireTicks());
@@ -356,9 +356,9 @@ final class FragStand {
         }));
         TODO.add(() -> {
             ServerLevel level = mc.getSingleplayerServer().overworld();
-            var fire = level.getEntitiesOfClass(com.hbm.entity.effect.EntityFireLingering.class, new AABB(O).inflate(60));
+            var fire = level.getEntitiesOfClass(com.hbm.entity.effect.FireLingeringEntity.class, new AABB(O).inflate(60));
             if (!fire.isEmpty() && gameTime(mc) - t0 < 400) return false;
-            line("6 patch", "ticks the fire entity lasted", gameTime(mc) - t0, "seconds", (gameTime(mc) - t0) / 20.0, "width", com.hbm.entity.effect.EntityFireLingering.class.getSimpleName());
+            line("6 patch", "ticks the fire entity lasted", gameTime(mc) - t0, "seconds", (gameTime(mc) - t0) / 20.0, "width", com.hbm.entity.effect.FireLingeringEntity.class.getSimpleName());
             return true;
         });
         run(() -> onServer(mc, () -> {

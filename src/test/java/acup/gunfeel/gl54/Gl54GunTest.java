@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 
 // The GL-54's numbers as they stand in design.md: they are read back out of the real GunConfig the item is made with.
 class Gl54GunTest {
@@ -44,7 +44,7 @@ class Gl54GunTest {
     @Test
     void magazineOfEightTakingTheGrenade() {
         Receiver r = config().getReceivers(null)[0];
-        IMagazine<?> mag = r.getMagazine(null);
+        Magazine<?> mag = r.getMagazine(null);
         assertEquals(8, mag.getCapacity(null));
         assertEquals(8, Gl54Ammo.CAPACITY);
         BulletConfig he = Gl54Ammo.he();

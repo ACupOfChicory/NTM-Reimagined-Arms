@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.blockentity.machine.BlockEntityMachineAmmoPress;
+import com.hbm.blockentity.processing.AmmoPressBlockEntity;
 import com.hbm.packet.PacketWire;
 import com.hbm.packet.toserver.NbtControlPayload;
 
@@ -20,7 +20,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
 // Client: the layouts an ammo press remembers, as entries of NTM's recipe selector after its own recipes (PressSelector:
-// which, where, what a click does, what is drawn; ScreenMachineAmmoPress, MixinAmmoPressScreen calls this). An entry's index
+// which, where, what a click does, what is drawn; AmmoPressScreen, MixinAmmoPressScreen calls this). An entry's index
 // in the press's selection is NTM's recipe count plus the layout's place, so NTM's own toggle and sync work on it as they do
 // on a recipe. Here the game's side: the stacks and the tooltip's text, made once per list (and per language), the click's
 // packet and sound.
@@ -31,18 +31,18 @@ public final class PressScreenExtras implements PressSelector.Host {
     private final PressSelector selector = new PressSelector();
     private @Nullable Language language;
     // the press drawn now (slotEmpty reads it)
-    private @Nullable BlockEntityMachineAmmoPress press;
+    private @Nullable AmmoPressBlockEntity press;
 
     public int shown() {
         return selector.shown();
     }
 
-    public boolean changed(BlockEntityMachineAmmoPress press) {
+    public boolean changed(AmmoPressBlockEntity press) {
         return selector.changed(((PressMemory) press).gunfeel$layouts());
     }
 
     // the entries the search term lets through (the same match as NTM's: the output's name)
-    public void search(BlockEntityMachineAmmoPress press, String term, int recipes) {
+    public void search(AmmoPressBlockEntity press, String term, int recipes) {
         language();
         selector.search(((PressMemory) press).gunfeel$layouts(), term, this);
     }
@@ -53,7 +53,7 @@ public final class PressScreenExtras implements PressSelector.Host {
 
     // a click: NOT_HIT when it is not on an entry, else the screen's selection after it (a plain click selects or, on the
     // selected one, deselects; Shift+click asks the press to forget the layout and keeps the selection)
-    public int click(BlockEntityMachineAmmoPress press, int left, int top, int mx, int my, int index, int recipes, boolean shift, int selection) {
+    public int click(AmmoPressBlockEntity press, int left, int top, int mx, int my, int index, int recipes, boolean shift, int selection) {
         int next = selector.click(left, top, mx, my, index, recipes, shift, selection, PressSync.recipes());
         if (next == NOT_HIT) return NOT_HIT;
         CompoundTag data = new CompoundTag();
@@ -65,7 +65,7 @@ public final class PressScreenExtras implements PressSelector.Host {
     }
 
     // the labels' layer (the window's own corner is the origin)
-    public void draw(GuiGraphicsExtractor g, BlockEntityMachineAmmoPress press, int index, int recipes, int selection) {
+    public void draw(GuiGraphicsExtractor g, AmmoPressBlockEntity press, int index, int recipes, int selection) {
         language();
         List<List<String>> layouts = ((PressMemory) press).gunfeel$layouts();
         int recipeCount = PressSync.recipes();

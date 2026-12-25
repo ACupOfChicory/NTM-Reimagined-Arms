@@ -8,8 +8,8 @@ import java.util.Locale;
 import java.util.Set;
 
 import com.hbm.entity.ModEntities;
-import com.hbm.entity.mob.EntityCreeperPhosgene;
-import com.hbm.entity.projectile.EntityChemical;
+import com.hbm.entity.mob.CreeperPhosgeneEntity;
+import com.hbm.entity.projectile.ChemicalEntity;
 
 import acup.gunfeel.gas.GasServer;
 import acup.gunfeel.gas.GasState;
@@ -113,7 +113,7 @@ final class ChemStand {
     private static void fire(ServerLevel level) {
         if (THROWERS.isEmpty() || fired >= STREAM_TICKS) return;
         for (int i = 0; i < THROWERS.size(); i++) {
-            EntityChemical chem = new EntityChemical(ModEntities.CHEMICAL.get(), level, THROWERS.get(i), 0, 0, 0);
+            ChemicalEntity chem = new ChemicalEntity(ModEntities.CHEMICAL.get(), level, THROWERS.get(i), 0, 0, 0);
             chem.setFluid(FLUIDS.get(i));
             level.addFreshEntity(chem);
         }
@@ -125,7 +125,7 @@ final class ChemStand {
         server.submit(() -> {
             ServerLevel level = server.overworld();
             if (s.creeper) {
-                EntityCreeperPhosgene creeper = ModEntities.CREEPER_PHOSGENE.get().create(level, EntitySpawnReason.COMMAND);
+                CreeperPhosgeneEntity creeper = ModEntities.CREEPER_PHOSGENE.get().create(level, EntitySpawnReason.COMMAND);
                 creeper.setNoAi(true);
                 creeper.setPos(0.5, Y, 22.5);
                 level.addFreshEntity(creeper);

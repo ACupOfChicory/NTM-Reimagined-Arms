@@ -5,7 +5,7 @@ package acup.gunfeel;
  * stand (BalanceCheck's pass expl) puts its numbers against.
  *
  * <ul>
- * <li>NTM's falloff (EntityProcessorCross): {@code 1 − d/(2·size)}, {@code d} from the blast to the near side of the
+ * <li>NTM's falloff (MultiPointExplosionEntityProcessor): {@code 1 − d/(2·size)}, {@code d} from the blast to the near side of the
  * target's box (a player's half width 0.3: {@code r − 0.3} for a blast {@code r} blocks from its middle line; 10.3 had
  * {@code 1 − r/size}, half the range and from the middle);</li>
  * <li>a hand grenade at {@code r} blocks: one hit of {@code D} times the falloff;</li>

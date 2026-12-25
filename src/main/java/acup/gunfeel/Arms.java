@@ -9,10 +9,10 @@ import java.util.Map;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.loader.HFRWavefrontObject;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Minecraft;
@@ -213,8 +213,8 @@ public final class Arms {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || player.isInvisible()) return;
-        float aiming = ItemGunBaseNT.prevAimingProgress + (ItemGunBaseNT.aimingProgress - ItemGunBaseNT.prevAimingProgress)
-                * ItemRenderWeaponBase.interp;
+        float aiming = GunBaseNTItem.prevAimingProgress + (GunBaseNTItem.aimingProgress - GunBaseNTItem.prevAimingProgress)
+                * WeaponItemRenderer.interp;
         float aimWeight = PistolHold.curve(aiming);
         float[][] grip = F.grips(F.item);
         //? if >=26 {
@@ -274,7 +274,7 @@ public final class Arms {
 
     private static String onScreen(Matrix4f m, int crop, boolean right, boolean slim) {
         var mc = Minecraft.getInstance();
-        float fov = com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase.adjustHudFov(70F);
+        float fov = com.hbm.render.item.weapon.sedna.WeaponItemRenderer.adjustHudFov(70F);
         float aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
         return ArmScreenMath.onScreen(m, crop, right, slim, fov, aspect, com.mojang.blaze3d.systems.RenderSystem.getModelViewStack());
     }

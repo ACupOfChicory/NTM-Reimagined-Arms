@@ -3,7 +3,7 @@ package acup.gunfeel;
 import org.jspecify.annotations.Nullable;
 
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
-import com.hbm.render.anim.BusAnimationSequence;
+import com.hbm.render.anim.AnimationSequence;
 import com.hbm.render.anim.HbmAnimations;
 
 /** The gun's animation for core (GunAnimState): NTM's relevant animation in slot 0, the arm editor's preview time. */
@@ -59,13 +59,13 @@ public final class NtmAnimState implements GunAnimState {
 
     @Override
     public int busTime(String bus) {
-        BusAnimationSequence seq = seq(bus);
+        AnimationSequence seq = seq(bus);
         return seq == null ? 0 : Math.round(seq.getTotalTime() / pace(bus));
     }
 
     @Override
     public double @Nullable [] busAt(String bus, int ms) {
-        BusAnimationSequence seq = seq(bus);
+        AnimationSequence seq = seq(bus);
         return seq == null ? null : seq.getTransformation(Math.round(ms * pace(bus)));
     }
 
@@ -79,7 +79,7 @@ public final class NtmAnimState implements GunAnimState {
         return anim == null ? 1F : PacedAnimation.of(anim.animation, bus);
     }
 
-    private static @Nullable BusAnimationSequence seq(String bus) {
+    private static @Nullable AnimationSequence seq(String bus) {
         HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
         return anim == null ? null : anim.animation.getBus(bus);
     }

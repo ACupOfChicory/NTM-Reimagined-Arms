@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
@@ -26,21 +26,21 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = Lego.class, remap = false, priority = 1100)
 public abstract class MixinOverheat {
     @Inject(method = "doStandardFire", at = @At("RETURN"), require = 1)
-    private static void gunfeel$heatShot(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, GunAnimation anim, int receiver, boolean calcWear,
+    private static void gunfeel$heatShot(ItemStack stack, GunBaseNTItem.LambdaContext ctx, GunAnimation anim, int receiver, boolean calcWear,
             CallbackInfo ci) {
         OverheatServer.shot(stack, ctx);
     }
 
     @WrapOperation(method = "doStandardFire", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/items/weapon/sedna/ItemGunBaseNT;setWear(Lnet/minecraft/world/item/ItemStack;IF)V"), require = 1)
+            target = "Lcom/hbm/items/weapon/sedna/GunBaseNTItem;setWear(Lnet/minecraft/world/item/ItemStack;IF)V"), require = 1)
     private static void gunfeel$heatWear(ItemStack stack, int index, float wear, Operation<Void> op,
-            @Local(argsOnly = true) ItemGunBaseNT.LambdaContext ctx) {
+            @Local(argsOnly = true) GunBaseNTItem.LambdaContext ctx) {
         if (ctx != null && ctx.config() != null) wear = Math.min(OverheatServer.wear(stack, index, wear, ctx.entity()), ctx.config().getDurability(stack));
         op.call(stack, index, wear);
     }
 
     @ModifyReturnValue(method = "calcSpread", at = @At("RETURN"), require = 1)
-    private static float gunfeel$heatSpread(float spread, ItemGunBaseNT.LambdaContext ctx, ItemStack stack, Receiver primary, BulletConfig config,
+    private static float gunfeel$heatSpread(float spread, GunBaseNTItem.LambdaContext ctx, ItemStack stack, Receiver primary, BulletConfig config,
             boolean calcWear, int index, boolean aim) {
         if (ctx == null) return spread;
         return spread + OverheatServer.spread(stack, primary, ctx.entity());

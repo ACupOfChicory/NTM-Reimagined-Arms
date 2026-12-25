@@ -2,7 +2,7 @@ package acup.gunfeel.gl54;
 
 import com.hbm.client.ClientRegistry;
 import com.hbm.items.weapon.sedna.factory.LegoClient;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -91,7 +91,7 @@ public final class Gl54Client {
         /*if (Gl54Items.GUN == null || mc.player == null || mc.screen != null) return;
         *///?}
         var stack = mc.player.getMainHandItem();
-        if (stack.getItem() != Gl54Items.GUN.get() || !com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(stack)) return;
+        if (stack.getItem() != Gl54Items.GUN.get() || !com.hbm.items.weapon.sedna.GunBaseNTItem.getIsAiming(stack)) return;
         double dy = e.getScrollDeltaY();
         if (dy == 0.0) return;
         e.setCanceled(true);
@@ -108,7 +108,7 @@ public final class Gl54Client {
 
     static void setup() {
         Gl54Anim.reset();
-        ItemRenderWeaponBase.register(Gl54Items.GUN::get, new ItemRenderGl54());
+        WeaponItemRenderer.register(Gl54Items.GUN::get, new ItemRenderGl54());
         Gl54Items.GUN.get().getConfig(null, 0).hud(LegoClient.HUD_COMPONENT_DURABILITY, LegoClient.HUD_COMPONENT_AMMO);
     }
 }

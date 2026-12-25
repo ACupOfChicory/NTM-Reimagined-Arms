@@ -8,7 +8,7 @@
 // mod's LocalPlayerCrawl kept in ProneClient; the key is X, not C (NTM's jetpack switch is on C).
 package acup.gunfeel.tacz;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import acup.gunfeel.AmmoLockKey;
@@ -47,7 +47,7 @@ public class CrawlKey {
             return false;
         }
         boolean holdToCrawl = Config.proneHold;
-        boolean gun = player.getMainHandItem().getItem() instanceof ItemGunBaseNT;
+        boolean gun = player.getMainHandItem().getItem() instanceof GunBaseNTItem;
         boolean inputEnabled = isInGame() && Prone.enabled();
         boolean playerAllowed = inputEnabled && !player.isSpectator() && !player.isPassenger();
         boolean crawlAllowed = playerAllowed && (gun || Prone.withoutGun());

@@ -237,7 +237,7 @@ public final class SuitBend {
             rings[i] = s.last();
         }
         // NTM's own block of vertices when the buffer has it
-        com.hbm.interfaces.injected.IBufferBuilderExtension block = buffer instanceof com.hbm.interfaces.injected.IBufferBuilderExtension fast
+        com.hbm.interfaces.injected.BufferBuilderExtension block = buffer instanceof com.hbm.interfaces.injected.BufferBuilderExtension fast
                 && fast.hbm$beginBlock(edges * SEGMENTS * 4) ? fast : null;
         for (int e = 0; e < seam.length; e += 2 * STRIDE) {
             if (!opens(bend, seam, e, p)) continue;
@@ -253,7 +253,7 @@ public final class SuitBend {
         if (block != null) block.hbm$endBlock();
     }
 
-    private static void vertex(VertexConsumer buffer, com.hbm.interfaces.injected.@Nullable IBufferBuilderExtension block, PoseStack.Pose pose, float[] d, int i,
+    private static void vertex(VertexConsumer buffer, com.hbm.interfaces.injected.@Nullable BufferBuilderExtension block, PoseStack.Pose pose, float[] d, int i,
             int color, int light, Vector3f p, Vector3f n) {
         pose.pose().transformPosition(d[i], d[i + 1], d[i + 2], p);
         pose.transformNormal(d[i + 5], d[i + 6], d[i + 7], n);

@@ -29,7 +29,7 @@ import net.minecraft.world.entity.player.Player;
  * the reload does not close the window or give the pool back (DNS 1000-4800 s, euphemium never, before);
  * <li>{@code balance.immune.recover} (60 s): after the window the pool fills back from 0 over this time, the set
  * invulnerable meanwhile; then it is full and the round starts again.
- * <li>the tomb's radon gas (BlockGasRadonTomb) takes the invulnerability off entirely while the wearer is in it, with
+ * <li>the tomb's radon gas (TombRadonGasBlock) takes the invulnerability off entirely while the wearer is in it, with
  * the Regeneration and Resistance: its radiation then counts (NTM: 0.5 RAD a tick inside, 1000 RAD hurt for 1000).
  * </ul>
  * The state is kept by the player's id for the server's run (a relog does not refill the pool); with
@@ -120,13 +120,13 @@ public final class EuphImmunity extends EuphImmunityBase {
 
     /** the same of a gun's stack (0: not an NTM gun); NtmGunsPort.reach reads it so (NTM's reads stay in this class) */
     static int reachOf(net.minecraft.world.item.ItemStack stack) {
-        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return 0;
+        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return 0;
         int most = 0;
         for (int c = 0; c < gun.getConfigCount(); c++) {
             com.hbm.items.weapon.sedna.Receiver[] recs = gun.getConfig(stack, c).getReceivers(stack);
             if (recs.length == 0) continue;
             com.hbm.items.weapon.sedna.Receiver rec = recs[0];
-            com.hbm.items.weapon.sedna.mags.IMagazine<?> mag = rec.getMagazine(stack);
+            com.hbm.items.weapon.sedna.mags.Magazine<?> mag = rec.getMagazine(stack);
             int cycles = mag instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleReload ? Math.max(0, mag.getCapacity(stack) - 1) : 0;
             int t = rec.getDelayAfterFire(stack) + rec.getReloadCockOnEmptyPre(stack) + rec.getReloadBeginDuration(stack)
                     + cycles * rec.getReloadCycleDuration(stack) + rec.getReloadEndDuration(stack) + rec.getReloadCockOnEmptyPost(stack);

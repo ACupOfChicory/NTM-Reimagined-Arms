@@ -1,8 +1,8 @@
 package acup.gunfeel;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 
@@ -26,14 +26,14 @@ final class BalanceAim {
      * rest; owner 2026-11-13) and for a gun whose third key is nothing (the SPAS-12: its second key fires)
      */
     static Key key(ItemStack stack) {
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun) || gun.getConfigCount() > 1) return Key.NONE;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() > 1) return Key.NONE;
         var pt = gun.getConfig(stack, 0).getPressTertiary(stack);
         return pt == null ? Key.NONE : pt == Lego.LAMBDA_TOGGLE_AIM ? Key.TOGGLE : Key.OWN;
     }
 
     /** the aim key (GUN_TERTIARY) pressed or let go, as a player's */
-    static void press(ItemGunBaseNT gun, LivingEntity who, Container inv, ItemStack stack, boolean down) {
-        gun.handleKeybind(who, inv, stack, EnumKeybind.GUN_TERTIARY, down);
+    static void press(GunBaseNTItem gun, LivingEntity who, Container inv, ItemStack stack, boolean down) {
+        gun.handleKeybind(who, inv, stack, KeybindType.GUN_TERTIARY, down);
     }
 
     /** NTM's spread as Lego.calcSpread works it out with no wear: aimed (the gun's and the round's) and from the hip */

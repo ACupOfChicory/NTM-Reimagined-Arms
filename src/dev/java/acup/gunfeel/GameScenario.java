@@ -1,10 +1,10 @@
 package acup.gunfeel;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.render.anim.HbmAnimations;
 import java.util.ArrayList;
 import java.util.List;
@@ -106,48 +106,48 @@ final class GameScenario {
     }
 
     private static GunState state(ItemStack stack) {
-        return stack.getItem() instanceof ItemGunBaseNT ? ItemGunBaseNT.getState(stack, 0) : GunState.IDLE;
+        return stack.getItem() instanceof GunBaseNTItem ? GunBaseNTItem.getState(stack, 0) : GunState.IDLE;
     }
 
-    private static IMagazine<?> magazine(ItemStack stack) {
-        var receivers = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack);
+    private static Magazine<?> magazine(ItemStack stack) {
+        var receivers = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack);
         return receivers == null || receivers.length == 0 ? null : receivers[0].getMagazine(stack);
     }
 
-    private static void press(ServerPlayer p, ItemStack stack, EnumKeybind key, boolean down) {
-        ((ItemGunBaseNT) stack.getItem()).handleKeybind(p, stack, key, down);
+    private static void press(ServerPlayer p, ItemStack stack, KeybindType key, boolean down) {
+        ((GunBaseNTItem) stack.getItem()).handleKeybind(p, stack, key, down);
     }
 
     // t: ticks since the part's first key
     private static void keys(ServerPlayer p, ItemStack stack, Part now, int t) {
         switch (now) {
             case RELOAD, EMPTY, ONE, JAM, INSPECT -> {
-                if (t == 0) press(p, stack, EnumKeybind.RELOAD, true);
-                if (t == 2) press(p, stack, EnumKeybind.RELOAD, false);
+                if (t == 0) press(p, stack, KeybindType.RELOAD, true);
+                if (t == 2) press(p, stack, KeybindType.RELOAD, false);
             }
             // a shot the very tick the reload lets one, or as if by a player who does not wait: halfway
             case CUT, MID, INSPECT_CUT -> {
-                if (t == 0) press(p, stack, EnumKeybind.RELOAD, true);
-                if (t == 2) press(p, stack, EnumKeybind.RELOAD, false);
+                if (t == 0) press(p, stack, KeybindType.RELOAD, true);
+                if (t == 2) press(p, stack, KeybindType.RELOAD, false);
                 boolean due = now == Part.CUT ? t > 2 && state(stack) == GunState.IDLE : t >= (now == Part.MID ? 24 : 8);
                 if (due && !fired) {
-                    press(p, stack, EnumKeybind.GUN_PRIMARY, true);
+                    press(p, stack, KeybindType.GUN_PRIMARY, true);
                     if (state(stack) == GunState.COOLDOWN) fired = true;
-                    else press(p, stack, EnumKeybind.GUN_PRIMARY, false);
-                } else press(p, stack, EnumKeybind.GUN_PRIMARY, false);
+                    else press(p, stack, KeybindType.GUN_PRIMARY, false);
+                } else press(p, stack, KeybindType.GUN_PRIMARY, false);
             }
             // the trigger held; pulled anew where the gun fires once a pull
             case BURST, AIMED -> {
                 int from = now == Part.AIMED ? 14 : 0;
-                if (now == Part.AIMED && t == 0) press(p, stack, EnumKeybind.GUN_TERTIARY, true);
-                if (now == Part.AIMED && t == 2) press(p, stack, EnumKeybind.GUN_TERTIARY, false);
+                if (now == Part.AIMED && t == 0) press(p, stack, KeybindType.GUN_TERTIARY, true);
+                if (now == Part.AIMED && t == 2) press(p, stack, KeybindType.GUN_TERTIARY, false);
                 boolean pull = t >= from && t < 60;
-                if (pull && state(stack) == GunState.IDLE) press(p, stack, EnumKeybind.GUN_PRIMARY, false);
-                press(p, stack, EnumKeybind.GUN_PRIMARY, pull);
+                if (pull && state(stack) == GunState.IDLE) press(p, stack, KeybindType.GUN_PRIMARY, false);
+                press(p, stack, KeybindType.GUN_PRIMARY, pull);
             }
             case DRY -> {
-                if (t == 0) press(p, stack, EnumKeybind.GUN_PRIMARY, true);
-                if (t == 4) press(p, stack, EnumKeybind.GUN_PRIMARY, false);
+                if (t == 0) press(p, stack, KeybindType.GUN_PRIMARY, true);
+                if (t == 4) press(p, stack, KeybindType.GUN_PRIMARY, false);
             }
             case DRAW -> {
                 if (t == 0) slot = 1;
@@ -160,21 +160,21 @@ final class GameScenario {
         p.getInventory().clearContent();
         ItemStack stack = new ItemStack(guns.get(gun));
         //? if <26 {
-        /*if (stack.getItem() instanceof ItemGunBaseNT g && g.isInert(stack)) ItemGunBaseNT.setCorruptedMeta(stack);
+        /*if (stack.getItem() instanceof GunBaseNTItem g && g.isInert(stack)) GunBaseNTItem.setCorruptedMeta(stack);
         *///?}
         p.getInventory().setItem(0, stack);
         part = -1;
         tick = quiet = 0;
         now = null;
         var all = new ArrayList<>(List.of(Part.values()));
-        IMagazine<?> mag = magazine(stack);
-        var receiver = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+        Magazine<?> mag = magazine(stack);
+        var receiver = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
         // one round at a time: a single one is another way through the animations than many
         boolean single = mag != null && receiver.getReloadCycleDuration(stack) > 0;
         if (!single || mag.getCapacity(stack) < 3) all.remove(Part.ONE);
         if (!single) all.remove(Part.MID);
         if (mag == null || mag.getCapacity(stack) < 2) all.remove(Part.RELOAD);
-        if (!AimButton.aims((ItemGunBaseNT) stack.getItem(), stack)) {
+        if (!AimButton.aims((GunBaseNTItem) stack.getItem(), stack)) {
             all.remove(Part.AIMED);
             GunFeel.LOGGER.info("сценарий game: {} {} пропущено: does not aim", id(), Part.AIMED);
         }
@@ -194,12 +194,12 @@ final class GameScenario {
         }
         Part next = parts.get(part);
         ItemStack stack = p.getInventory().getItem(0);
-        press(p, stack, EnumKeybind.GUN_PRIMARY, false);
-        ItemGunBaseNT.setIsAiming(stack, false);
-        var config = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0);
-        ItemGunBaseNT.setWear(stack, 0, next == Part.JAM ? config.getDurability(stack) : 0F);
+        press(p, stack, KeybindType.GUN_PRIMARY, false);
+        GunBaseNTItem.setIsAiming(stack, false);
+        var config = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0);
+        GunBaseNTItem.setWear(stack, 0, next == Part.JAM ? config.getDurability(stack) : 0F);
         for (int i = 1; i < 9; i++) p.getInventory().setItem(i, ItemStack.EMPTY);
-        IMagazine<?> mag = magazine(stack);
+        Magazine<?> mag = magazine(stack);
         if (mag != null) {
             int cap = mag.getCapacity(stack);
             mag.setAmount(stack, switch (next) {

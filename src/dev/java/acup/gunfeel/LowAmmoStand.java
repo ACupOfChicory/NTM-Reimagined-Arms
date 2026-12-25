@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.blaze3d.platform.NativeImage;
 
 import acup.gunfeel.gl54.Gl54Hud;
@@ -174,10 +174,10 @@ final class LowAmmoStand {
             ItemStack stack = new ItemStack(Gl54Items.GUN.get());
             stack.set(Gl54Items.GUN_MAG.get(), new GunMag(Collections.nCopies(1, "he"), "he", List.of(), true, false));
             if (!name.isEmpty()) stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
-            ItemGunBaseNT.setIsDrawn(stack, true);
-            ItemGunBaseNT.setIsEquipped(stack, true);
-            ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-            ItemGunBaseNT.setTimer(stack, 0, 0);
+            GunBaseNTItem.setIsDrawn(stack, true);
+            GunBaseNTItem.setIsEquipped(stack, true);
+            GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, 0, 0);
             //? if >=26 {
             p.getInventory().setSelectedSlot(0);
             //?} else {

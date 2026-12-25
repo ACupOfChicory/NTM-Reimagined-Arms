@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Set;
 
 import com.hbm.client.Keybinds;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.ModItems;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 
 import acup.gunfeel.tacz.CrawlKey;
@@ -93,7 +93,7 @@ final class ProneFireStand {
             return;
         }
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
-            if (!e.getLevel().isClientSide() && e.getEntity() instanceof EntityBulletBaseMK4) BULLETS.add(now());
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity) BULLETS.add(now());
         });
         // the mannequin crawls along by a step a tick, before it ticks: its known speed is that step
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, e -> {
@@ -119,8 +119,8 @@ final class ProneFireStand {
         return new net.minecraft.world.item.Item[] {ModItems.GUN_DRILL.get(), ModItems.GUN_CHARGE_THROWER.get(), ModItems.GUN_FLAMER.get()};
     }
 
-    private static ItemGunBaseNT uzi() {
-        return (ItemGunBaseNT) ModItems.GUN_UZI.get();
+    private static GunBaseNTItem uzi() {
+        return (GunBaseNTItem) ModItems.GUN_UZI.get();
     }
 
     private static String uziKey() {
@@ -140,8 +140,8 @@ final class ProneFireStand {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ItemStack loaded(net.minecraft.world.item.Item item) {
         ItemStack stack = new ItemStack(item);
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
-        com.hbm.items.weapon.sedna.mags.IMagazine magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
+        com.hbm.items.weapon.sedna.mags.Magazine magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         if (item == ModItems.GUN_UZI.get()) {
             magazine.setType(stack, XFactory9mm.p9_fmj);
             magazine.setAmount(stack, 30);
@@ -152,10 +152,10 @@ final class ProneFireStand {
             magazine.setType(stack, m.accepted()[0]);
             magazine.setAmount(stack, m.getCapacity(stack));
         }
-        ItemGunBaseNT.setIsDrawn(stack, true);
-        ItemGunBaseNT.setIsEquipped(stack, true);
-        ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-        ItemGunBaseNT.setTimer(stack, 0, 0);
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
+        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+        GunBaseNTItem.setTimer(stack, 0, 0);
         return stack;
     }
 
@@ -221,12 +221,12 @@ final class ProneFireStand {
 
     private static int ammo(LivingEntity e) {
         ItemStack stack = e.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return -1;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return -1;
         return gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, new SimpleContainer(1));
     }
 
     private static String serverState() {
-        return onServer(p -> ItemGunBaseNT.getState(p.getMainHandItem(), 0).name() + " " + ItemGunBaseNT.getTimer(p.getMainHandItem(), 0));
+        return onServer(p -> GunBaseNTItem.getState(p.getMainHandItem(), 0).name() + " " + GunBaseNTItem.getTimer(p.getMainHandItem(), 0));
     }
 
     private static double knownSpeed() {
@@ -271,7 +271,7 @@ final class ProneFireStand {
         try {
             // NTM's CYCLE reached the client: the held gun's last shot moved (another gun in hand: only noted)
             var held = mc.player.getMainHandItem().getItem();
-            long shot = held instanceof ItemGunBaseNT g ? g.lastShot[0] : lastShotSeen;
+            long shot = held instanceof GunBaseNTItem g ? g.lastShot[0] : lastShotSeen;
             if (held != lastHeld) {
                 lastHeld = held;
                 lastShotSeen = shot;
@@ -283,7 +283,7 @@ final class ProneFireStand {
             if (step != 900 && now() < until) return;
             switch (step) {
                 case 0 -> {
-                    if (!(mc.player.getMainHandItem().getItem() instanceof ItemGunBaseNT) || !mc.player.onGround()) return;
+                    if (!(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem) || !mc.player.onGround()) return;
                     mc.player.setYRot(0F);
                     mc.player.setXRot(0F);
                     click("стоя", 1);
@@ -379,7 +379,7 @@ final class ProneFireStand {
                     if (now() == tick) return;
                     tick = now();
                     TRACE.append(' ').append(tick - tCrawl).append(":").append(ProneFireStand.<String>onServer(p -> f(((acup.gunfeel.mixin.mc.EntityAccess) p).gunfeel$lastKnownSpeed().horizontalDistance() * 20)
-                            + (ProneFire.blocks(p, p.getMainHandItem()) ? "x" : "-") + ItemGunBaseNT.getState(p.getMainHandItem(), 0).name().charAt(0)
+                            + (ProneFire.blocks(p, p.getMainHandItem()) ? "x" : "-") + GunBaseNTItem.getState(p.getMainHandItem(), 0).name().charAt(0)
                             + (Prone.lying(p) ? "L" : "S"))).append('/').append(f(Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 20));
                     if (tick - tCrawl >= 25) {
                         GunFeel.LOGGER.info("[pronefire] ход очереди (тик: сервер видит блока/с, x = нельзя, состояние, L = лёжа / шаг клиента):{}", TRACE);
@@ -517,13 +517,13 @@ final class ProneFireStand {
                     server.submit(() -> {
                         b0 = BULLETS.size();
                         a0 = ammo(dummy);
-                        uzi().handleKeybind(dummy, new SimpleContainer(1), dummy.getMainHandItem(), EnumKeybind.GUN_PRIMARY, true);
+                        uzi().handleKeybind(dummy, new SimpleContainer(1), dummy.getMainHandItem(), KeybindType.GUN_PRIMARY, true);
                     }).join();
                     wait(1, 950);
                 }
                 case 950 -> {
                     server.submit(() -> {
-                        uzi().handleKeybind(dummy, new SimpleContainer(1), dummy.getMainHandItem(), EnumKeybind.GUN_PRIMARY, false);
+                        uzi().handleKeybind(dummy, new SimpleContainer(1), dummy.getMainHandItem(), KeybindType.GUN_PRIMARY, false);
                     }).join();
                     wait(10, 951);
                 }

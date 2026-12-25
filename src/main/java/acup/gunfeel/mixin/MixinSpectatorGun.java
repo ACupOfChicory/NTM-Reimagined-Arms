@@ -3,8 +3,8 @@ package acup.gunfeel.mixin;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
@@ -19,10 +19,10 @@ import net.minecraft.world.item.ItemStack;
 
 // Server: a spectator's gun keys do nothing (spectatorNoGuns, see SpectatorGuns). The whole method is wrapped, so the
 // mod's own hooks in it (MixinHoldAim, MixinSprintFireGun) do not run either.
-@Mixin(value = ItemGunBaseNT.class, remap = false)
+@Mixin(value = GunBaseNTItem.class, remap = false)
 public abstract class MixinSpectatorGun {
-    @WrapMethod(method = "handleKeybind(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/HbmKeybinds$EnumKeybind;Z)V")
-    private void gunfeel$spectatorKeys(LivingEntity entity, Container inv, ItemStack stack, EnumKeybind key, boolean down, Operation<Void> original) {
+    @WrapMethod(method = "handleKeybind(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/KeybindType;Z)V")
+    private void gunfeel$spectatorKeys(LivingEntity entity, Container inv, ItemStack stack, KeybindType key, boolean down, Operation<Void> original) {
         if (SpectatorGuns.blocks(entity)) {
             if (TestLog.server) TestLog.s(-1, "spectator", "key", key.name(), "down", down);
             return;
@@ -38,13 +38,13 @@ public abstract class MixinSpectatorGun {
     @WrapMethod(method = "inventoryTick")
     private void gunfeel$spectatorHeld(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot, Operation<Void> original) {
         if (slot == EquipmentSlot.MAINHAND && SpectatorGuns.blocks(entity)) {
-            int configs = ((ItemGunBaseNT) (Object) this).getConfigCount();
+            int configs = ((GunBaseNTItem) (Object) this).getConfigCount();
             boolean let = false;
             for (int i = 0; i < configs; i++) {
-                if (ItemGunBaseNT.getPrimary(stack, i)) { ItemGunBaseNT.setPrimary(stack, i, false); let = true; }
-                if (ItemGunBaseNT.getSecondary(stack, i)) { ItemGunBaseNT.setSecondary(stack, i, false); let = true; }
-                if (ItemGunBaseNT.getTertiary(stack, i)) { ItemGunBaseNT.setTertiary(stack, i, false); let = true; }
-                if (ItemGunBaseNT.getReloadKey(stack, i)) { ItemGunBaseNT.setReloadKey(stack, i, false); let = true; }
+                if (GunBaseNTItem.getPrimary(stack, i)) { GunBaseNTItem.setPrimary(stack, i, false); let = true; }
+                if (GunBaseNTItem.getSecondary(stack, i)) { GunBaseNTItem.setSecondary(stack, i, false); let = true; }
+                if (GunBaseNTItem.getTertiary(stack, i)) { GunBaseNTItem.setTertiary(stack, i, false); let = true; }
+                if (GunBaseNTItem.getReloadKey(stack, i)) { GunBaseNTItem.setReloadKey(stack, i, false); let = true; }
             }
             if (let && TestLog.server) TestLog.s(-1, "spectator", "letGo", true);
             slot = null;

@@ -4,11 +4,11 @@ import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.blockentity.machine.BlockEntityTesla;
-import com.hbm.blockentity.turret.BlockEntityTurretBaseNT;
-import com.hbm.blockentity.turret.BlockEntityTurretMaxwell;
-import com.hbm.blockentity.turret.BlockEntityTurretTauon;
-import com.hbm.blocks.multiblock.BlockMultiblockCell;
+import com.hbm.blockentity.machine.TeslaCoilBlockEntity;
+import com.hbm.blockentity.turret.TurretBaseNTBlockEntity;
+import com.hbm.blockentity.turret.TurretMaxwellBlockEntity;
+import com.hbm.blockentity.turret.TurretTauonBlockEntity;
+import com.hbm.blocks.multiblock.MultiblockCellBlock;
 import com.hbm.blocks.multiblock.MultiblockSurface;
 
 import net.minecraft.core.BlockPos;
@@ -30,31 +30,31 @@ public final class BeamTurrets {
     private BeamTurrets() {
     }
 
-    public static boolean beam(BlockEntityTurretBaseNT turret) {
-        return turret instanceof BlockEntityTurretTauon || turret instanceof BlockEntityTurretMaxwell;
+    public static boolean beam(TurretBaseNTBlockEntity turret) {
+        return turret instanceof TurretTauonBlockEntity || turret instanceof TurretMaxwellBlockEntity;
     }
 
     // NTM's damage of a Tauon's shot is 30 to 40; whether a target is in sight is judged by the least
     static final float TAUON_LEAST = BeamTurretMath.TAUON_LEAST;
 
     // the damage the turret's beam has: a Maxwell's by its upgrades (NTM's updateFiringTick)
-    public static float damage(BlockEntityTurretBaseNT turret, int red, int black) {
+    public static float damage(TurretBaseNTBlockEntity turret, int red, int black) {
         return MATH.damage(turret, red, black);
     }
 
     // NTM's isObstructedOpaque(target's middle, pivot) for a beam turret: true when the beam does not get there
-    public static boolean blocked(BlockEntityTurretBaseNT turret, Vec3 target, Vec3 pivot, float damage) {
+    public static boolean blocked(TurretBaseNTBlockEntity turret, Vec3 target, Vec3 pivot, float damage) {
         Level level = turret.getLevel();
         return level == null || BeamServer.reach(level, null, pivot, target, damage, round(turret), false, own(turret), laser(turret)) < 0F;
     }
 
     // the zone's multiplier of the place the last shot met on the model (1: none), for HeadDamage.attack: after the armour
-    private static final BeamTurretMath<Level,BlockEntityTurretBaseNT,Entity,Vec3,HeadDamage.Hurt> MATH =
+    private static final BeamTurretMath<Level,TurretBaseNTBlockEntity,Entity,Vec3,HeadDamage.Hurt> MATH =
             new BeamTurretMath<>(new BeamTurretMath.Access<>() {
-        public boolean maxwell(BlockEntityTurretBaseNT t) { return t instanceof BlockEntityTurretMaxwell; }
-        public Level level(BlockEntityTurretBaseNT t) { return t.getLevel(); }
-        public Vec3 pivot(BlockEntityTurretBaseNT t) { return t.getTurretPos(); }
-        public Vec3 middle(BlockEntityTurretBaseNT t, Entity e) { return t.getEntityPos(e); }
+        public boolean maxwell(TurretBaseNTBlockEntity t) { return t instanceof TurretMaxwellBlockEntity; }
+        public Level level(TurretBaseNTBlockEntity t) { return t.getLevel(); }
+        public Vec3 pivot(TurretBaseNTBlockEntity t) { return t.getTurretPos(); }
+        public Vec3 middle(TurretBaseNTBlockEntity t, Entity e) { return t.getEntityPos(e); }
         public Vec3 subtract(Vec3 a, Vec3 b) { return a.subtract(b); }
         public Vec3 normalize(Vec3 v) { return v.normalize(); }
         public Vec3 scale(Vec3 v, double k) { return v.scale(k); }
@@ -62,7 +62,7 @@ public final class BeamTurrets {
         public float width(Entity e) { return e.getBbWidth(); }
         public float height(Entity e) { return e.getBbHeight(); }
         public java.util.Optional<Vec3> met(Entity e, Vec3 from, Vec3 to) { return ModelHits.clip(e,from,to,e.getBoundingBox()); }
-        public float reach(BlockEntityTurretBaseNT t, Level l, Vec3 from, Vec3 to, float damage) {
+        public float reach(TurretBaseNTBlockEntity t, Level l, Vec3 from, Vec3 to, float damage) {
             return BeamServer.reach(l,null,from,to,damage,round(t),true,own(t),laser(t));
         }
         public boolean living(Entity e) { return e instanceof LivingEntity; }
@@ -72,7 +72,7 @@ public final class BeamTurrets {
     });
 
     // the turret's shot at its target: the damage that gets there, or -1 when blocks stop it; then {@link #hurt}
-    public static float hit(BlockEntityTurretBaseNT turret, Entity target, float damage) {
+    public static float hit(TurretBaseNTBlockEntity turret, Entity target, float damage) {
         return MATH.hit(turret, target, damage);
     }
 
@@ -82,17 +82,17 @@ public final class BeamTurrets {
     }
 
     // a Maxwell's maser is a laser (BeamLasers): through glass; a Tauon's tau is not
-    static boolean laser(BlockEntityTurretBaseNT turret) {
-        return turret instanceof BlockEntityTurretMaxwell;
+    static boolean laser(TurretBaseNTBlockEntity turret) {
+        return turret instanceof TurretMaxwellBlockEntity;
     }
 
     // the round a Tauon fires (its threshold negation and armour piercing go into the piercing), a Maxwell none
-    private static com.hbm.items.weapon.sedna.@Nullable BulletConfig round(BlockEntityTurretBaseNT turret) {
-        return turret instanceof BlockEntityTurretTauon ? turret.getFirstConfigLoaded() : null;
+    private static com.hbm.items.weapon.sedna.@Nullable BulletConfig round(TurretBaseNTBlockEntity turret) {
+        return turret instanceof TurretTauonBlockEntity ? turret.getFirstConfigLoaded() : null;
     }
 
     // the turret's own blocks: its core and the cells that belong to it
-    private static Predicate<BlockPos> own(BlockEntityTurretBaseNT turret) {
+    private static Predicate<BlockPos> own(TurretBaseNTBlockEntity turret) {
         Level level = turret.getLevel();
         BlockPos core = turret.getBlockPos();
         return pos -> pos.equals(core) || core.equals(coreOf(level, pos));
@@ -100,7 +100,7 @@ public final class BeamTurrets {
 
     private static @Nullable BlockPos coreOf(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof BlockMultiblockCell)) return null;
+        if (!(state.getBlock() instanceof MultiblockCellBlock)) return null;
         try {
             return MultiblockSurface.coreOfAny(level, pos, state);
         } catch (RuntimeException e) {
@@ -108,12 +108,12 @@ public final class BeamTurrets {
         }
     }
 
-    // NTM's damage of an arc to `e` when `count` creatures are in reach (BlockEntityTesla.zap)
+    // NTM's damage of an arc to `e` when `count` creatures are in reach (TeslaCoilBlockEntity.zap)
     public static float arc(LivingEntity e, int count) {
         return BeamTurretMath.arc(e.getMaxHealth(), count);
     }
 
-    // NTM's isObstructed(from, to) in BlockEntityTesla.zap: true when the arc does not get there
+    // NTM's isObstructed(from, to) in TeslaCoilBlockEntity.zap: true when the arc does not get there
     public static boolean arcBlocked(Level level, Vec3 from, Vec3 to, float damage) {
         return BeamServer.reach(level, null, from, to, damage, null, false, coil(level, from)) < 0F;
     }
@@ -127,7 +127,7 @@ public final class BeamTurrets {
     // the coil the arc comes from (NTM: 1.75 over the coil's block), gone through as air
     private static @Nullable Predicate<BlockPos> coil(Level level, Vec3 from) {
         BlockPos below = BlockPos.containing(from.x, from.y - 1.75, from.z);
-        if (!(level.getBlockEntity(below) instanceof BlockEntityTesla)) return null;
+        if (!(level.getBlockEntity(below) instanceof TeslaCoilBlockEntity)) return null;
         return below::equals;
     }
 }

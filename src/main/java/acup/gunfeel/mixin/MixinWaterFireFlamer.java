@@ -2,7 +2,7 @@ package acup.gunfeel.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -16,7 +16,7 @@ import net.minecraft.world.phys.HitResult;
 @Mixin(value = XFactoryFlamer.class, remap = false)
 public abstract class MixinWaterFireFlamer {
     @WrapMethod(method = "spawnFire")
-    private static void gunfeel$water(EntityBulletBaseMK4 bullet, HitResult hit, float width, float height, int duration, int type,
+    private static void gunfeel$water(BulletBaseMK4Entity bullet, HitResult hit, float width, float height, int duration, int type,
             Operation<Void> original) {
         if (!WaterImpact.noFire(bullet, hit)) original.call(bullet, hit, width, height, duration, type);
         else if (hit instanceof BlockHitResult) bullet.discard();

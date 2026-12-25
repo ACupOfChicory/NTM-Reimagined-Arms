@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.host.Body;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
@@ -58,7 +58,7 @@ public final class BulletServer {
         BLOCKS.wearBack(was);
     }
 
-    // NTM's old bullet (EntityBullet: the hunter chopper's, the cyber crab's) hit this block, as blockHit; it has no
+    // NTM's old bullet (BulletEntity: the hunter chopper's, the cyber crab's) hit this block, as blockHit; it has no
     // BulletConfig and no water: its damage and who fired it are given (LegacyBullets)
     public static int blockHit(Entity bullet, @Nullable Entity owner, float damage, BlockHitResult hit) {
         return blockHit(bullet.level(), bullet.getId(), owner, damage, hit);
@@ -74,7 +74,7 @@ public final class BulletServer {
 
     // the bullet hit this block: 0 = nothing happened, 1 = it broke and the bullet stops, 2 = it broke and the bullet
     // flies on
-    public static int blockHit(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
+    public static int blockHit(BulletBaseMK4Entity bullet, BlockHitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level) || PassableClip.moving(hit)) return 0;
         BlockPos pos = hit.getBlockPos().immutable();
         return BLOCKS.blockHit(level, acup.gunfeel.host.Worlds.of(level), pos, pos.getX(), pos.getY(), pos.getZ(),
@@ -82,7 +82,7 @@ public final class BulletServer {
     }
 
     // an explosive bullet breaks the glass it hits, where its shooter may
-    public static void shatter(EntityBulletBaseMK4 bullet, BlockPos at) {
+    public static void shatter(BulletBaseMK4Entity bullet, BlockPos at) {
         if (!(bullet.level() instanceof ServerLevel level)) return;
         BlockPos pos = at.immutable();
         BLOCKS.shatter(level, acup.gunfeel.host.Worlds.of(level), bullet, pos, pos.getX(), pos.getY(), pos.getZ());
@@ -111,7 +111,7 @@ public final class BulletServer {
     }
 
     // the bullet flew through a block it always flies through ("through"): counts as a hit on it
-    public static void passed(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
+    public static void passed(BulletBaseMK4Entity bullet, BlockHitResult hit) {
         // a flamethrower's stream wears no block (StickyFuel.stream)
         if (!(bullet.level() instanceof ServerLevel level) || acup.gunfeel.fire.StickyFuel.stream(bullet.config)) return;
         BlockPos pos = hit.getBlockPos().immutable();
@@ -124,7 +124,7 @@ public final class BulletServer {
     // pierced (one it ended a tick inside of is not paid for again). The first block that stops it, else a miss at `to`.
     // A creature NTM finds on the path before a pierced block gets the damage from before that block (PierceSteps).
     // The walk's decisions are core's (PierceWalk); here the blocks (Way) and the bullet (Shot) as the game has them.
-    public static BlockHitResult clip(EntityBulletBaseMK4 bullet, Level level, Vec3 from, Vec3 to, PaidBlocks paid) {
+    public static BlockHitResult clip(BulletBaseMK4Entity bullet, Level level, Vec3 from, Vec3 to, PaidBlocks paid) {
         java.util.function.Consumer<BlockHitResult> through = hit -> passed(bullet, hit);
         PierceSteps steps = PierceSteps.of(bullet);
         steps.start(from);
@@ -137,7 +137,7 @@ public final class BulletServer {
     }
 
     // the blocks on the bullet's way this tick (PierceWalk.Way): BeamLasers' and PassableClip's
-    private record Way(EntityBulletBaseMK4 bullet, Level level, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> through)
+    private record Way(BulletBaseMK4Entity bullet, Level level, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> through)
             implements PierceWalk.Way<BlockHitResult> {
         @Override
         public BlockHitResult first(double ax, double ay, double az, double tx, double ty, double tz) {
@@ -199,7 +199,7 @@ public final class BulletServer {
     }
 
     // the bullet on its way (PierceWalk.Shot): its damage, its tick's blocks (PierceSteps), the wear and the test log
-    private record Shot(EntityBulletBaseMK4 bullet, Level level, PierceSteps steps) implements PierceWalk.Shot<BlockHitResult> {
+    private record Shot(BulletBaseMK4Entity bullet, Level level, PierceSteps steps) implements PierceWalk.Shot<BlockHitResult> {
         @Override
         public float damage() {
             return bullet.damage;
@@ -237,7 +237,7 @@ public final class BulletServer {
     }
 
     // the test log: the bullet stops at this block (NTM's onImpact takes it from here: a ricochet, a break rule)
-    private static BlockHitResult stop(EntityBulletBaseMK4 bullet, Level level, BlockHitResult hit, String why, float path) {
+    private static BlockHitResult stop(BulletBaseMK4Entity bullet, Level level, BlockHitResult hit, String why, float path) {
         if (!TestLog.server || level.isClientSide() || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return hit;
         BlockPos pos = hit.getBlockPos();
         TestLog.s(bullet.getId(), "block", "block", level.getBlockState(pos), "pos", pos, "at", hit.getLocation(), "material", WorldLog.material(level, hit),
@@ -247,7 +247,7 @@ public final class BulletServer {
     }
 
     // Used by Shot.pierce until the path moves to core too.
-    private static boolean wear(ServerLevel level, EntityBulletBaseMK4 bullet, BlockPos pos, BlockState state, BulletRuleText.Break rule, float k) {
+    private static boolean wear(ServerLevel level, BulletBaseMK4Entity bullet, BlockPos pos, BlockState state, BulletRuleText.Break rule, float k) {
         return BLOCKS.wearShot(level, acup.gunfeel.host.Worlds.of(level), bullet, pos,
                 pos.getX(), pos.getY(), pos.getZ(), BlockStates.number(state), rule, k);
     }
@@ -264,16 +264,16 @@ public final class BulletServer {
 
         @Override public BulletRuleText.@Nullable Break rule(int state) { return BulletRules.breakRule(BlockStates.state(state)); }
         @Override public float water(Object bullet, Object hit) {
-            return acup.gunfeel.water.WaterTick.k((EntityBulletBaseMK4) bullet, ((BlockHitResult) hit).getLocation());
+            return acup.gunfeel.water.WaterTick.k((BulletBaseMK4Entity) bullet, ((BlockHitResult) hit).getLocation());
         }
         @Override public BulletServerBase.Shooter shooter(Object shot) {
-            EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) shot;
+            BulletBaseMK4Entity bullet = (BulletBaseMK4Entity) shot;
             int id = bullet.getId();
             Entity owner = bullet.getOwner();
             float damage = bullet.damage;
             return new BulletServerBase.Shooter(id, body(owner), damage);
         }
-        @Override public int shotId(Object bullet) { return ((EntityBulletBaseMK4) bullet).getId(); }
+        @Override public int shotId(Object bullet) { return ((BulletBaseMK4Entity) bullet).getId(); }
         @Override public Object location(Object hit) { return ((BlockHitResult) hit).getLocation(); }
 
         /** The machine's rule state (26.2: Cells.ruleState, then BlockStates.number). */
@@ -287,7 +287,7 @@ public final class BulletServer {
         @Override public @Nullable Object particle(String name, int hitState) {
             return BulletServer.particle(name, hitState < 0 ? null : BlockStates.state(hitState));
         }
-        @Override public @Nullable Body owner(Object bullet) { return Reads.body(((EntityBulletBaseMK4) bullet).getOwner()); }
+        @Override public @Nullable Body owner(Object bullet) { return Reads.body(((BulletBaseMK4Entity) bullet).getOwner()); }
         /** Emit particles (26.2: ServerLevel.sendParticles). */
         @Override public void particles(Object level, Object particle, double x, double y, double z, int count) {
             ((ServerLevel) level).sendParticles((ParticleOptions) particle, x, y, z, count, 0.1, 0.1, 0.1, 0.05);
@@ -400,7 +400,7 @@ public final class BulletServer {
     // a bullet hit a creature (alive before the hit): its "entity" or, when it died, "kill" effect
     // `damage` and `health`: the bullet's damage and the creature's health before the hit (NaN: not a living one), for
     // the test log: what it took, and whether NTM counted it in the head (x headshotMult)
-    public static void entityHit(EntityBulletBaseMK4 bullet, Entity target, Vec3 at, boolean wasAlive, float damage, float health) {
+    public static void entityHit(BulletBaseMK4Entity bullet, Entity target, Vec3 at, boolean wasAlive, float damage, float health) {
         if (TestLog.server) {
             float now = target instanceof LivingEntity l ? l.getHealth() : Float.NaN;
             TestLog.s(bullet.getId(), "end", "by", "entity", "entity", BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()), "at", at,
@@ -416,17 +416,17 @@ public final class BulletServer {
     }
 
     // NTM's headshot test (BulletConfig.LAMBDA_STANDARD_ENTITY_HIT): the hit point in the top two head heights
-    private static boolean head(EntityBulletBaseMK4 bullet, Entity target, @org.jspecify.annotations.Nullable Vec3 at) {
+    private static boolean head(BulletBaseMK4Entity bullet, Entity target, @org.jspecify.annotations.Nullable Vec3 at) {
         return HeadHeight.head(HEAD, bullet, target, at);
     }
 
     private static final HeadHeight.Staff HEAD = new HeadHeight.Staff() {
         private boolean head;
         public boolean living(Object target) { return target instanceof LivingEntity; }
-        public Object config(Object bullet) { return ((EntityBulletBaseMK4) bullet).config; }
+        public Object config(Object bullet) { return ((BulletBaseMK4Entity) bullet).config; }
         public float multiplier(Object config) { return ((com.hbm.items.weapon.sedna.BulletConfig) config).headshotMult; }
         public boolean preciseApplied(Object bullet, Object target, Object at) {
-            var precise = HeadDamage.last((EntityBulletBaseMK4) bullet, (Entity) target, (Vec3) at);
+            var precise = HeadDamage.last((BulletBaseMK4Entity) bullet, (Entity) target, (Vec3) at);
             if (!precise.applied()) return false;
             head = precise.head();
             return true;
@@ -440,9 +440,9 @@ public final class BulletServer {
 
     // the test log: how worn the shooter's gun is (worn / durability) and NTM's factor on its damage by that
     public static String wearText(@org.jspecify.annotations.Nullable Entity owner) {
-        if (!(owner instanceof LivingEntity le) || !(le.getMainHandItem().getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return "-";
+        if (!(owner instanceof LivingEntity le) || !(le.getMainHandItem().getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return "-";
         net.minecraft.world.item.ItemStack stack = le.getMainHandItem();
-        float dura = gun.getConfig(stack, 0).getDurability(stack), worn = com.hbm.items.weapon.sedna.ItemGunBaseNT.getWear(stack, 0);
+        float dura = gun.getConfig(stack, 0).getDurability(stack), worn = com.hbm.items.weapon.sedna.GunBaseNTItem.getWear(stack, 0);
         return AmmoStats.wearText(worn, dura);
     }
 

@@ -5,9 +5,9 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.hbm.entity.effect.EntityFireLingering;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.extprop.HbmLivingProps;
+import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.extprop.LivingHazards;
 
 import acup.gunfeel.ParticleStandHooks;
 import acup.gunfeel.compat.Feature;
@@ -71,7 +71,7 @@ public final class FireLumps {
         int life, age;
         // lying: the block it lies on (against), the block it is in, its chunk, the face (out of the block it lies on)
         long on, in, chunk;
-        EntityFireLingering fire;
+        FireLingeringEntity fire;
         boolean hadFire;
         // the one whose stream shed it (a drop falls past them)
         int owner = -1;
@@ -117,7 +117,7 @@ public final class FireLumps {
         BlockHitResult clip(Vec3 from, Vec3 to);
         boolean wet(Vec3 at, boolean rain);
         List<LivingEntity> mobs(AABB box, int owner);
-        EntityFireLingering fire(Lump l);
+        FireLingeringEntity fire(Lump l);
         void burn(AABB box, int fire, int balefire);
         /** the same by a lump of the pair {@code pair}, {@code shooter}'s (its id): the pair's burning (FlamerHits.stand) */
         default void burn(AABB box, int fire, int balefire, String pair, int shooter) {
@@ -138,13 +138,13 @@ public final class FireLumps {
             public List<LivingEntity> mobs(AABB box, int owner) {
                 return level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !e.isSpectator() && e.getId() != owner);
             }
-            public EntityFireLingering fire(Lump l) { return fireOver(level, l); }
+            public FireLingeringEntity fire(Lump l) { return fireOver(level, l); }
             public void burn(AABB box, int fire, int balefire) {
                 burn(box, fire, balefire, null, -1);
             }
             public void burn(AABB box, int fire, int balefire, String pair, int shooter) {
                 for (LivingEntity e : mobs(box, -1)) {
-                    HbmLivingProps props = HbmLivingProps.getData(e);
+                    LivingHazards props = LivingHazards.getData(e);
                     props.fire = Math.max(props.fire, fire);
                     props.balefire = Math.max(props.balefire, balefire);
                     FlamerHits.stand(e, pair, shooter, Math.max(fire, balefire));
@@ -173,7 +173,7 @@ public final class FireLumps {
     }
 
     /** The server: a bullet of the stream of thick fuel hit a block (before NTM's own onImpact): its lumps lie there. */
-    public static void impact(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
+    public static void impact(BulletBaseMK4Entity bullet, BlockHitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level) || hit.getType() != HitResult.Type.BLOCK || !on()) return;
         if (acup.gunfeel.PassableClip.moving(hit)) return; // off a ship: it would stay behind in the air
         int kind = StickyFuel.kind(bullet.config);
@@ -192,7 +192,7 @@ public final class FireLumps {
     }
 
     /** The server: a bullet of the stream of thick fuel flew a tick: a drop may break off it. */
-    public static void flight(EntityBulletBaseMK4 bullet) {
+    public static void flight(BulletBaseMK4Entity bullet) {
         if (!(bullet.level() instanceof ServerLevel level) || bullet.isRemoved() || !on()) return;
         int kind = StickyFuel.kind(bullet.config);
         if (kind < 0 || StickyFuel.daybreaker(bullet.config)) return;
@@ -474,10 +474,10 @@ public final class FireLumps {
     }
 
     // the lingering fire of NTM's of the lump's fuel it lies in (the most time left), or null
-    private static EntityFireLingering fireOver(ServerLevel level, Lump l) {
-        int type = l.kind == StickyFuel.BALEFIRE ? EntityFireLingering.TYPE_BALEFIRE : EntityFireLingering.TYPE_DIESEL;
-        EntityFireLingering best = null;
-        for (EntityFireLingering f : level.getEntitiesOfClass(EntityFireLingering.class, new AABB(l.x - 4, l.y - 2, l.z - 4, l.x + 4, l.y + 2, l.z + 4))) {
+    private static FireLingeringEntity fireOver(ServerLevel level, Lump l) {
+        int type = l.kind == StickyFuel.BALEFIRE ? FireLingeringEntity.TYPE_BALEFIRE : FireLingeringEntity.TYPE_DIESEL;
+        FireLingeringEntity best = null;
+        for (FireLingeringEntity f : level.getEntitiesOfClass(FireLingeringEntity.class, new AABB(l.x - 4, l.y - 2, l.z - 4, l.x + 4, l.y + 2, l.z + 4))) {
             if (f.isRemoved() || f.getFireType() != type) continue;
             float w = f.getEntityData().get(acup.gunfeel.mixin.FireLingerAccess.gunfeel$width()), h = f.getEntityData().get(acup.gunfeel.mixin.FireLingerAccess.gunfeel$height());
             double r = w / 2.0 + 0.25;

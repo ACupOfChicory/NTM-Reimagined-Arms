@@ -3,7 +3,7 @@ package acup.gunfeel;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import com.hbm.client.render.RenderTextures;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.hbm.render.util.Vertices;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 // render/color and line/beam/corner bodies are verbatim; only the external inputs are replaced.
 final class OldGl54Laser4 {
     record ItemStack(boolean aiming) {}
-    static final class ItemGunBaseNT {
+    static final class GunBaseNTItem {
         static boolean getIsAiming(ItemStack stack) { return stack.aiming(); }
     }
     record Gl54Reflex(boolean present, double[] laser) {
@@ -48,7 +48,7 @@ static final class Gl54Laser {
     // The beam in the pose of the model; the length in model units is the blocks over what a unit comes to in the pose.
     public static void render(SubmitNodeCollector collector, PoseStack pose, ItemStack stack) {
         Gl54Reflex r = Gl54Reflex.get();
-        if (!ON || !r.present() || !ItemGunBaseNT.getIsAiming(stack)) return;
+        if (!ON || !r.present() || !GunBaseNTItem.getIsAiming(stack)) return;
         float scale = pose.last().pose().transformDirection(new Vector3f(0, 0, 1)).length();
         if (!(scale > 1e-6F)) return;
         float length = (float) (LENGTH_BLOCKS / scale), half = (float) (WIDTH_BLOCKS / scale / 2.0);
@@ -58,22 +58,22 @@ static final class Gl54Laser {
                 float z0 = (float) e[2] + length * i / SEGMENTS, z1 = (float) e[2] + length * (i + 1) / SEGMENTS;
                 int c0 = color(1.0 - (double) i / SEGMENTS), c1 = color(1.0 - (double) (i + 1) / SEGMENTS);
                 // a flat ribbon and an upright one, each seen from both sides
-                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z1, c1, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
-                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z0, c0, 0F, 0F, ItemRenderWeaponBase.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] + half, (float) e[1], z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0] - half, (float) e[1], z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z1, c1, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] + half, z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
+                Vertices.emit(vc, p, (float) e[0], (float) e[1] - half, z0, c0, 0F, 0F, WeaponItemRenderer.FULL_BRIGHT, 0F, 1F, 0F);
             }
         });
     }

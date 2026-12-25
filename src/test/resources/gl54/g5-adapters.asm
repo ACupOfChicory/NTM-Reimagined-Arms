@@ -412,8 +412,8 @@ acup.gunfeel.mixin.MixinAmmoPress.gunfeel$store(Ljava/util/List;)V
   CHECKCAST net/minecraft/world/level/block/entity/BlockEntity
   call 182 net/minecraft/world/level/block/entity/BlockEntity.setChanged()V
   var 25 0
-  CHECKCAST com/hbm/blockentity/machine/BlockEntityMachineAmmoPress
-  call 184 acup/gunfeel/gl54/PressSync.broadcast(Lcom/hbm/blockentity/machine/BlockEntityMachineAmmoPress;)V
+  CHECKCAST com/hbm/blockentity/processing/AmmoPressBlockEntity
+  call 184 acup/gunfeel/gl54/PressSync.broadcast(Lcom/hbm/blockentity/processing/AmmoPressBlockEntity;)V
   RETURN
 acup.gunfeel.mixin.MixinAmmoPress.gunfeel$place(ILnet/minecraft/world/item/ItemStack;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V
   var 25 0
@@ -521,9 +521,9 @@ acup.gunfeel.mixin.MixinAmmoPressScreen.gunfeel$search(Ljava/lang/String;Lorg/sp
   var 25 0
   call 182 acup/gunfeel/mixin/MixinAmmoPressScreen.gunfeel$self()Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;
   call 182 net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.getMenu()Lnet/minecraft/world/inventory/AbstractContainerMenu;
-  CHECKCAST com/hbm/inventory/container/MenuMachineAmmoPress
-  call 182 com/hbm/inventory/container/MenuMachineAmmoPress.blockEntity()Lnet/minecraft/world/level/block/entity/BlockEntity;
-  CHECKCAST com/hbm/blockentity/machine/BlockEntityMachineAmmoPress
+  CHECKCAST com/hbm/inventory/container/AmmoPressMenu
+  call 182 com/hbm/inventory/container/AmmoPressMenu.blockEntity()Lnet/minecraft/world/level/block/entity/BlockEntity;
+  CHECKCAST com/hbm/blockentity/processing/AmmoPressBlockEntity
   var 58 3
   var 25 0
   field 180 acup/gunfeel/mixin/MixinAmmoPressScreen.gunfeel$extras:Lacup/gunfeel/gl54/PressScreenExtras;
@@ -532,7 +532,7 @@ acup.gunfeel.mixin.MixinAmmoPressScreen.gunfeel$search(Ljava/lang/String;Lorg/sp
   var 25 0
   field 180 acup/gunfeel/mixin/MixinAmmoPressScreen.recipes:Ljava/util/List;
   call 185 java/util/List.size()I
-  call 182 acup/gunfeel/gl54/PressScreenExtras.search(Lcom/hbm/blockentity/machine/BlockEntityMachineAmmoPress;Ljava/lang/String;I)V
+  call 182 acup/gunfeel/gl54/PressScreenExtras.search(Lcom/hbm/blockentity/processing/AmmoPressBlockEntity;Ljava/lang/String;I)V
   var 25 0
   var 25 0
   field 180 acup/gunfeel/mixin/MixinAmmoPressScreen.recipes:Ljava/util/List;
@@ -547,14 +547,14 @@ acup.gunfeel.mixin.MixinAmmoPressScreen.gunfeel$refresh(Lnet/minecraft/client/gu
   var 25 0
   call 182 acup/gunfeel/mixin/MixinAmmoPressScreen.gunfeel$self()Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;
   call 182 net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.getMenu()Lnet/minecraft/world/inventory/AbstractContainerMenu;
-  CHECKCAST com/hbm/inventory/container/MenuMachineAmmoPress
-  call 182 com/hbm/inventory/container/MenuMachineAmmoPress.blockEntity()Lnet/minecraft/world/level/block/entity/BlockEntity;
-  CHECKCAST com/hbm/blockentity/machine/BlockEntityMachineAmmoPress
+  CHECKCAST com/hbm/inventory/container/AmmoPressMenu
+  call 182 com/hbm/inventory/container/AmmoPressMenu.blockEntity()Lnet/minecraft/world/level/block/entity/BlockEntity;
+  CHECKCAST com/hbm/blockentity/processing/AmmoPressBlockEntity
   var 58 6
   var 25 0
   field 180 acup/gunfeel/mixin/MixinAmmoPressScreen.gunfeel$extras:Lacup/gunfeel/gl54/PressScreenExtras;
   var 25 6
-  call 182 acup/gunfeel/gl54/PressScreenExtras.changed(Lcom/hbm/blockentity/machine/BlockEntityMachineAmmoPress;)Z
+  call 182 acup/gunfeel/gl54/PressScreenExtras.changed(Lcom/hbm/blockentity/processing/AmmoPressBlockEntity;)Z
   IFEQ @47
   var 25 0
   field 180 acup/gunfeel/mixin/MixinAmmoPressScreen.gunfeel$extras:Lacup/gunfeel/gl54/PressScreenExtras;
@@ -570,7 +570,7 @@ acup.gunfeel.mixin.MixinAmmoPressScreen.gunfeel$refresh(Lnet/minecraft/client/gu
   var 25 0
   field 180 acup/gunfeel/mixin/MixinAmmoPressScreen.recipes:Ljava/util/List;
   call 185 java/util/List.size()I
-  call 182 acup/gunfeel/gl54/PressScreenExtras.search(Lcom/hbm/blockentity/machine/BlockEntityMachineAmmoPress;Ljava/lang/String;I)V
+  call 182 acup/gunfeel/gl54/PressScreenExtras.search(Lcom/hbm/blockentity/processing/AmmoPressBlockEntity;Ljava/lang/String;I)V
   var 25 0
   var 25 0
   field 180 acup/gunfeel/mixin/MixinAmmoPressScreen.recipes:Ljava/util/List;
@@ -589,6 +589,6 @@ acup.gunfeel.mixin.MixinAmmoPressScreen.gunfeel$refresh(Lnet/minecraft/client/gu
   field 181 acup/gunfeel/mixin/MixinAmmoPressScreen.index:I
   var 25 0
   var 25 6
-  field 180 com/hbm/blockentity/machine/BlockEntityMachineAmmoPress.selectedRecipe:I
+  field 180 com/hbm/blockentity/processing/AmmoPressBlockEntity.selectedRecipe:I
   field 181 acup/gunfeel/mixin/MixinAmmoPressScreen.selection:I
   RETURN

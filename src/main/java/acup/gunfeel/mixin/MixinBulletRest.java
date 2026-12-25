@@ -4,7 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-import com.hbm.entity.projectile.EntityThrowableNT;
+import com.hbm.entity.projectile.ProjectileEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -18,13 +18,13 @@ import net.minecraft.world.phys.Vec3;
 // block put it. NTM's tick adds the motion it worked out before the hit to the bullet's place after it: 16 blocks more
 // the way it came, into the floor it bounced off or through what stands behind the glass, nothing on them looked at.
 // The rest of the tick is flown from there on the bullet's new way (BulletRest, MixinBulletServer)
-@Mixin(value = EntityThrowableNT.class, remap = false)
+@Mixin(value = ProjectileEntity.class, remap = false)
 public abstract class MixinBulletRest {
     @Shadow protected boolean inGround;
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/entity/projectile/EntityThrowableNT;onImpact(Lnet/minecraft/world/phys/HitResult;)V"))
-    private void gunfeel$livesOn(EntityThrowableNT self, HitResult mop, Operation<Void> original) {
+            target = "Lcom/hbm/entity/projectile/ProjectileEntity;onImpact(Lnet/minecraft/world/phys/HitResult;)V"))
+    private void gunfeel$livesOn(ProjectileEntity self, HitResult mop, Operation<Void> original) {
         if (self.level().isClientSide() || !(self instanceof RestingBullet bullet)) {
             original.call(self, mop);
             return;
@@ -41,8 +41,8 @@ public abstract class MixinBulletRest {
     }
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/entity/projectile/EntityThrowableNT;setPos(DDD)V"))
-    private void gunfeel$stays(EntityThrowableNT self, double x, double y, double z, Operation<Void> original) {
+            target = "Lcom/hbm/entity/projectile/ProjectileEntity;setPos(DDD)V"))
+    private void gunfeel$stays(ProjectileEntity self, double x, double y, double z, Operation<Void> original) {
         if (self instanceof RestingBullet bullet && bullet.gunfeel$rest().stays()) return;
         original.call(self, x, y, z);
     }

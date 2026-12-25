@@ -121,7 +121,7 @@ final class AiCheckFolly {
 
     private void shoot() {
         var item = BuiltInRegistries.ITEM.getValue(GUNS[round]);
-        if (!(item instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) {
+        if (!(item instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) {
             check.check("the loudest shot: a gun " + GUNS[round], false);
             shots = SHOTS[round];
             return;

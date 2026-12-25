@@ -8,7 +8,7 @@
 // added.
 package acup.gunfeel.tacz;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.Prone;
 import acup.gunfeel.mixin.mc.LivingEntityAccess;
@@ -59,7 +59,7 @@ public class LivingEntityCrawl {
         }
         // 玩家可以从未持过枪，也可能刚切换物品，以实际主手物品为准。
         ItemStack gunItem = shooter instanceof Player ? shooter.getMainHandItem() : ItemStack.EMPTY;
-        if (gunItem.getItem() instanceof ItemGunBaseNT) {
+        if (gunItem.getItem() instanceof GunBaseNTItem) {
             return true;
         }
         return shooter instanceof Player && Prone.withoutGun();

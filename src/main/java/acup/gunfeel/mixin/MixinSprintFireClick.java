@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.Lego;
 
 import acup.gunfeel.SprintFire;
@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = Lego.class, remap = false)
 public abstract class MixinSprintFireClick {
     @Inject(method = "clickReceiver", at = @At("HEAD"), cancellable = true)
-    private static void gunfeel$sprint(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, int receiver, CallbackInfo ci) {
+    private static void gunfeel$sprint(ItemStack stack, GunBaseNTItem.LambdaContext ctx, int receiver, CallbackInfo ci) {
         if (ctx == null || ctx.entity() == null) return;
-        if (ItemGunBaseNT.getState(stack, ctx.configIndex()) != ItemGunBaseNT.GunState.IDLE) return;
+        if (GunBaseNTItem.getState(stack, ctx.configIndex()) != GunBaseNTItem.GunState.IDLE) return;
         if (!SprintFire.allowClick(stack, ctx, receiver)) ci.cancel();
     }
 }

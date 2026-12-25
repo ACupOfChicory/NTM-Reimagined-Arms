@@ -82,7 +82,7 @@ class AmmoModelsTest {
         }
     }
 
-    // NTM 1.0.3's casing of each calibre (XFactory*: the base SpentCasing every round of the calibre clones);
+    // NTM 1.0.3's casing of each calibre (XFactory*: the base Casing every round of the calibre clones);
     // the .357 has none, stones neither
     static final Map<String, AmmoModels.Casing> NTM = Map.of(
             "p22", new AmmoModels.Casing("STRAIGHT", 0.5F, 0.5F, 0.5F),

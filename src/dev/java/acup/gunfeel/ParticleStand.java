@@ -15,20 +15,20 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.blocks.bomb.BlockLandmineFat;
+import com.hbm.blocks.bomb.FatLandmineBlock;
 import com.hbm.client.particle.VisualParticle;
 import com.hbm.entity.ModEntities;
-import com.hbm.entity.effect.EntityNukeTorex;
-import com.hbm.entity.grenade.EntityGrenadeUniversal;
-import com.hbm.entity.item.EntityTntNtm;
-import com.hbm.entity.projectile.EntityArtilleryShell;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.entity.projectile.EntityChemical;
-import com.hbm.items.weapon.ItemAmmoArty;
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
-import com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
-import com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
-import com.hbm.items.weapon.grenade.ItemGrenadeUniversal;
+import com.hbm.entity.effect.NukeTorexEntity;
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.entity.item.TntNtmEntity;
+import com.hbm.entity.projectile.ArtilleryShellEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.entity.projectile.ChemicalEntity;
+import com.hbm.items.weapon.AmmoArtyItem;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import com.hbm.particle.helper.CasingCreator;
@@ -653,7 +653,7 @@ public final class ParticleStand {
             }
             BASE_SIZE.keySet().removeIf(p -> !p.isAlive());
             for (ParticleGroup<?> g : groups.values()) for (Particle p : queue(g)) {
-                if (!(p instanceof com.hbm.client.particle.ParticleFlamethrower f) || !p.isAlive()) continue;
+                if (!(p instanceof com.hbm.client.particle.FlamethrowerParticle f) || !p.isAlive()) continue;
                 Float base = BASE_SIZE.get(p);
                 if (base == null) BASE_SIZE.put(p, base = quadSize.getFloat(f));
                 double d = cam.distanceTo(p.getBoundingBox().getCenter());
@@ -949,7 +949,7 @@ public final class ParticleStand {
         w.snapTo(0.5 + WALK_R * Math.cos(a), Y, 18.5 + WALK_R * Math.sin(a), yaw, 0F);
         w.setYBodyRot(yaw);
         w.setYHeadRot(yaw);
-        com.hbm.extprop.HbmLivingProps.getData(w).fire = 600;
+        com.hbm.extprop.LivingHazards.getData(w).fire = 600;
     }
 
     private static void stream(ServerLevel level) {
@@ -987,21 +987,21 @@ public final class ParticleStand {
                     int n = own && streamConfig == XFactoryFlamer.flame_topaz_napalm ? 2 : 1;
                     float spread = own ? streamConfig.spread : 0.05F;
                     for (int k = 0; k < n; k++) {
-                        var bullet = FP ? new EntityBulletBaseMK4(t, streamConfig, 10F, spread, -0.25, -0.0625, 0.75)
-                                : new EntityBulletBaseMK4(t, streamConfig, 10F, spread, 0, -0.25, 0.5);
+                        var bullet = FP ? new BulletBaseMK4Entity(t, streamConfig, 10F, spread, -0.25, -0.0625, 0.75)
+                                : new BulletBaseMK4Entity(t, streamConfig, 10F, spread, 0, -0.25, 0.5);
                         // Both looks start at the demo's muzzle, including NTM's server-owned impacts.
                         if (demo(streamName)) bullet.setPos(demoPoint(-2.15, 1.2, 0));
                         level.addFreshEntity(bullet);
                     }
                 }
                 case CHEM -> {
-                    EntityChemical chem = new EntityChemical(ModEntities.CHEMICAL.get(), level, t, 0, 0, 0);
+                    ChemicalEntity chem = new ChemicalEntity(ModEntities.CHEMICAL.get(), level, t, 0, 0, 0);
                     chem.setFluid(chlorine);
                     level.addFreshEntity(chem);
                 }
                 case GUNFIRE -> {
                     if (tick % 2 != 0) continue;
-                    level.addFreshEntity(new EntityBulletBaseMK4(t, XFactory556mm.r556_fmj, 8F, 0.02F, 0, -0.1, 0.5));
+                    level.addFreshEntity(new BulletBaseMK4Entity(t, XFactory556mm.r556_fmj, 8F, 0.02F, 0, -0.1, 0.5));
                     CasingCreator.composeEffect(level, t.getX() + 0.12, t.getEyeY() - 0.125, t.getZ() + 0.5, 0F, 0F, 0.0, 0.18, -0.12, 0.01,
                             (float) level.getRandom().nextGaussian() * 5F, 12.5F + level.getRandom().nextFloat() * 5F, casing, false, 0, 0, 0);
                 }
@@ -1088,7 +1088,7 @@ public final class ParticleStand {
         java.util.Random at = new java.util.Random(0x6A5E);
         for (int k = 0; k < fires; k++) {
             double[] q = sector(at, fx, fz);
-            var f = new com.hbm.entity.effect.EntityFireLingering(level).setArea(1.5F, 1F).setDuration(400).setType(0);
+            var f = new com.hbm.entity.effect.FireLingeringEntity(level).setArea(1.5F, 1F).setDuration(400).setType(0);
             f.setPos(q[0], ground(level, q[0], q[1]), q[1]);
             level.addFreshEntity(f);
         }
@@ -1109,7 +1109,7 @@ public final class ParticleStand {
                     net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("hbm:gun_autoshotgun"))));
             level.addFreshEntity(mob);
             STAND_MOBS.add(mob);
-            if (k < 12 && k % 2 == 0 && !walk) com.hbm.extprop.HbmLivingProps.getData(mob).fire = 100000;
+            if (k < 12 && k % 2 == 0 && !walk) com.hbm.extprop.LivingHazards.getData(mob).fire = 100000;
         }
         double cx = BASE[0] + 15 * fx, cz = BASE[2] + 15 * fz, cy = ground(level, cx, cz);
         acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(cx - 4 * fz, cy + 0.5, cz + 4 * fx), new Vec3(0, 0.2, 0).add(-fx, 0, -fz).normalize(),
@@ -1158,7 +1158,7 @@ public final class ParticleStand {
     }
 
     private static void lingering(ServerLevel level, double x, double z, float w, float h, int type) {
-        var f = new com.hbm.entity.effect.EntityFireLingering(level).setArea(w, h).setDuration(400).setType(type);
+        var f = new com.hbm.entity.effect.FireLingeringEntity(level).setArea(w, h).setDuration(400).setType(type);
         f.setPos(x, Y, z);
         level.addFreshEntity(f);
     }
@@ -1198,7 +1198,7 @@ public final class ParticleStand {
             level.addFreshEntity(stand);
             STAND_MOBS.add(stand);
             var c = name.charAt(8) == 'b' ? XFactoryFlamer.flame_daybreaker_balefire : XFactoryFlamer.flame_daybreaker_napalm;
-            level.addFreshEntity(new EntityBulletBaseMK4(stand, c, 10F, 0F, 0, 0, 0));
+            level.addFreshEntity(new BulletBaseMK4Entity(stand, c, 10F, 0F, 0, 0, 0));
         });
     }
 
@@ -1214,7 +1214,7 @@ public final class ParticleStand {
             StringBuilder b = new StringBuilder();
             int[] n = new int[5];
             for (Entity e : server.overworld().getEntities(ModEntities.FIRE_LINGERING.get(), e -> true)) {
-                var f = (com.hbm.entity.effect.EntityFireLingering) e;
+                var f = (com.hbm.entity.effect.FireLingeringEntity) e;
                 n[Math.max(0, Math.min(4, f.getFireType()))]++;
                 b.append(String.format(Locale.ROOT, " (%d %.1f %.1f %d)", f.getFireType(), f.getX(), f.getZ(), f.maxAge - f.tickCount));
             }
@@ -1312,7 +1312,7 @@ public final class ParticleStand {
         var c = dShell(r.scene.name);
         var server = Minecraft.getInstance().getSingleplayerServer();
         server.submit(() -> {
-            var b = new EntityBulletBaseMK4(server.getPlayerList().getPlayers().getFirst(), c, 10F, c.spread, -0.25, -0.0625, 0.75);
+            var b = new BulletBaseMK4Entity(server.getPlayerList().getPlayers().getFirst(), c, 10F, c.spread, -0.25, -0.0625, 0.75);
             server.overworld().addFreshEntity(b);
             D_IDS[k] = b.getId();
         });
@@ -1335,7 +1335,7 @@ public final class ParticleStand {
             double hx = hit == null ? GX - 1 : hit[0], hz = hit == null ? GZ - 12 + D_FAR : hit[2];
             int n = 0, spot = 0, fresh = 0, longer = 0;
             for (Entity e : server.overworld().getEntities(ModEntities.FIRE_LINGERING.get(), e -> true)) {
-                var f = (com.hbm.entity.effect.EntityFireLingering) e;
+                var f = (com.hbm.entity.effect.FireLingeringEntity) e;
                 if (f.getFireType() != type) continue;
                 n++;
                 double dx = f.getX() - hx, dz = f.getZ() - hz;
@@ -1422,7 +1422,7 @@ public final class ParticleStand {
     private static LivingEntity luLoneHusk;
     private static final List<LivingEntity> LU_HUSKS = new ArrayList<>();
     // fire-lu-floor, -wall: NTM's fires over the broken blocks before and after, put out (the server's FireSupport); a
-    // husk hung (no gravity) where the last one put out was, its NTM fire (HbmLivingProps) after: how often it grew,
+    // husk hung (no gravity) where the last one put out was, its NTM fire (LivingHazards) after: how often it grew,
     // the most, the fires whose squares still meet it
     private static volatile int luFiresBefore = -1, luFiresAfter = -1, luOut, luHuskRaised, luHuskMost, luHuskIn = -1;
     private static volatile LivingEntity luOutHusk;
@@ -1484,7 +1484,7 @@ public final class ParticleStand {
         // the hung husk's NTM fire, each tick: grown again (a fire or a lump set it) after it was put there
         LivingEntity hung = luOutHusk;
         if (hung != null) {
-            var props = com.hbm.extprop.HbmLivingProps.getData(hung);
+            var props = com.hbm.extprop.LivingHazards.getData(hung);
             int f = Math.max(props.fire, props.balefire);
             if (f > luHuskLast) luHuskRaised++;
             luHuskLast = f;
@@ -1599,7 +1599,7 @@ public final class ParticleStand {
             StringBuilder b = new StringBuilder();
             for (LivingEntity h : LU_HUSKS) b.append(' ').append(acup.gunfeel.fire.StickyFuel.count(h));
             LivingEntity lone = luLoneHusk;
-            return "on_husks" + b + " lone_husk " + (lone == null ? "none" : "fire " + com.hbm.extprop.HbmLivingProps.getData(lone).fire + " burning " + lone.isOnFire());
+            return "on_husks" + b + " lone_husk " + (lone == null ? "none" : "fire " + com.hbm.extprop.LivingHazards.getData(lone).fire + " burning " + lone.isOnFire());
         }).join();
         double ms = luTicks == 0 ? 0 : luTickNs / 1e6 / luTicks, lumpMs = luTicks == 0 ? 0 : luLumpNs / 1e6 / luTicks;
         GunFeel.LOGGER.info(String.format(Locale.ROOT,
@@ -1614,7 +1614,7 @@ public final class ParticleStand {
                     int stuck = 0;
                     for (LivingEntity h : LU_HUSKS) if (acup.gunfeel.fire.StickyFuel.count(h) > 0) stuck++;
                     LivingEntity lone = luLoneHusk;
-                    return new int[] {stuck, lone == null ? -1 : Math.max(com.hbm.extprop.HbmLivingProps.getData(lone).fire, lone.isOnFire() ? 1 : 0)};
+                    return new int[] {stuck, lone == null ? -1 : Math.max(com.hbm.extprop.LivingHazards.getData(lone).fire, lone.isOnFire() ? 1 : 0)};
                 }).join();
                 streamCheck(r, "lumps_stuck_on_husks", m[0], m[0] > 0);
                 streamCheck(r, "lump_sets_husk_on_fire", m[1], m[1] > 0);
@@ -1662,7 +1662,7 @@ public final class ParticleStand {
     private static void bulletArcs(ServerLevel level) {
         if (luScene != null || !streamName.startsWith("fire-")) return;
         for (Entity e : level.getEntities(ModEntities.BULLET_MK4.get(), e -> true)) {
-            if (!(e instanceof EntityBulletBaseMK4 b) || b.config == null || b.config != streamConfig) continue;
+            if (!(e instanceof BulletBaseMK4Entity b) || b.config == null || b.config != streamConfig) continue;
             Vec3[] at = ARC.get(b.getId());
             if (b.tickCount == 0) {
                 if (at == null && b.getDeltaMovement().lengthSqr() > 1e-12) {
@@ -1684,7 +1684,7 @@ public final class ParticleStand {
                 GAS_RISE[1] += b.position().y - (at[0].y + at[1].y * seconds * flight.speed());
             }
         }
-        ARC.keySet().removeIf(id -> !(level.getEntity(id) instanceof EntityBulletBaseMK4 b) || b.isRemoved());
+        ARC.keySet().removeIf(id -> !(level.getEntity(id) instanceof BulletBaseMK4Entity b) || b.isRemoved());
     }
 
     private static void gasPast(ServerLevel level) {
@@ -1806,7 +1806,7 @@ public final class ParticleStand {
                 husk.setSilent(true);
                 level.addFreshEntity(husk);
                 STAND_MOBS.add(husk);
-                com.hbm.extprop.HbmLivingProps.getData(husk).fire = 600;
+                com.hbm.extprop.LivingHazards.getData(husk).fire = 600;
                 walker = husk;
                 walked = 0;
                 walkTicks = "fire-runn".equals(s.name) ? RUN_TICKS : WALK_TICKS;
@@ -1835,7 +1835,7 @@ public final class ParticleStand {
                 husk.setPersistenceRequired();
                 level.addFreshEntity(husk);
                 STAND_MOBS.add(husk);
-                com.hbm.extprop.HbmLivingProps.getData(husk).fire = 600;
+                com.hbm.extprop.LivingHazards.getData(husk).fire = 600;
             }
             case "fire-boom", "fire-boomn", "fire-boomh", "fire-boomhn" -> {
                 lingering(level, 0.5, 18.5, 3F, 1F, 0);
@@ -1883,7 +1883,7 @@ public final class ParticleStand {
                     }
                     level.addFreshEntity(mob);
                     STAND_MOBS.add(mob);
-                    if (k < 12 && k % 2 == 0) com.hbm.extprop.HbmLivingProps.getData(mob).fire = 100000;
+                    if (k < 12 && k % 2 == 0) com.hbm.extprop.LivingHazards.getData(mob).fire = 100000;
                 }
                 acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(-6.5, Y + 0.5, 20.0), new Vec3(0, 0.2, -1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
                 acup.gunfeel.smoke.SmokeClouds.spawn(level, new Vec3(7.5, Y + 0.5, 26.0), new Vec3(0, 0.2, 1).normalize(), acup.gunfeel.smoke.SmokeKind.SMOKE, 1F);
@@ -1970,7 +1970,7 @@ public final class ParticleStand {
                         husk.setRemainingFireTicks(20 * 600);
                         continue;
                     }
-                    var props = com.hbm.extprop.HbmLivingProps.getData(husk);
+                    var props = com.hbm.extprop.LivingHazards.getData(husk);
                     switch (i) {
                         case 0, 1 -> props.fire = 600;
                         case 2, 3 -> props.phosphorus = 600;
@@ -1997,7 +1997,7 @@ public final class ParticleStand {
                     m.setPersistenceRequired();
                     level.addFreshEntity(m);
                     STAND_MOBS.add(m);
-                    com.hbm.extprop.HbmLivingProps.getData(m).fire = 600;
+                    com.hbm.extprop.LivingHazards.getData(m).fire = 600;
                     x += k.getWidth() + 1.2;
                 }
             }
@@ -2040,29 +2040,29 @@ public final class ParticleStand {
                 try {
                     switch (s.what) {
                         case HE, WP -> {
-                            EntityGrenadeUniversal g = new EntityGrenadeUniversal(level, ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG,
+                            GrenadeUniversalEntity g = new GrenadeUniversalEntity(level, GrenadeUniversalItem.make(EnumGrenadeShell.FRAG,
                                     s.what == What.HE ? EnumGrenadeFilling.HE : EnumGrenadeFilling.WP, EnumGrenadeFuze.S3));
                             g.setPos(x, Y + 0.1, z);
                             g.setDeltaMovement(Vec3.ZERO);
                             g.explode();
                         }
-                        // NTM's block of C4 (block_c4, as block_semtex: ExplosionVNT 20, makeStandard) set off as its primed charge
+                        // NTM's block of C4 (block_c4, as block_semtex: ComposableExplosion 20, makeStandard) set off as its primed charge
                         case C4_BLOCK -> {
-                            EntityTntNtm tnt = new EntityTntNtm(ModEntities.TNT_NTM.get(), level, x, Y, z, null, ModBlocks.BLOCK_C4.get().defaultBlockState());
+                            TntNtmEntity tnt = new TntNtmEntity(ModEntities.TNT_NTM.get(), level, x, Y, z, null, ModBlocks.BLOCK_C4.get().defaultBlockState());
                             tnt.explode();
                             tnt.discard();
                         }
                         // NTM's C4 charge (charge_c4) as its detonator sets it off
                         case C4_CHARGE -> ModBlocks.CHARGE_C4.get().explode(level, BlockPos.containing(x, Y, z), null);
                         case ARTY -> {
-                            EntityArtilleryShell shell = new EntityArtilleryShell(ModEntities.ARTILLERY_SHELL.get(), level);
+                            ArtilleryShellEntity shell = new ArtilleryShellEntity(ModEntities.ARTILLERY_SHELL.get(), level);
                             shell.setPos(x, Y + 0.5, z);
                             shell.setDeltaMovement(new Vec3(0, -2, 0));
-                            ItemAmmoArty.ArtilleryShellType.EXPLOSIVE.onImpact(shell, ground);
+                            AmmoArtyItem.ArtilleryShellType.EXPLOSIVE.onImpact(shell, ground);
                             shell.discard();
                         }
                         case NUKE -> {
-                            Method m = BlockLandmineFat.class.getDeclaredMethod("explodeVariant", net.minecraft.world.level.Level.class, BlockPos.class);
+                            Method m = FatLandmineBlock.class.getDeclaredMethod("explodeVariant", net.minecraft.world.level.Level.class, BlockPos.class);
                             m.setAccessible(true);
                             m.invoke(ModBlocks.MINE_FAT.get(), level, BlockPos.containing(x, Y, z));
                         }
@@ -2584,7 +2584,7 @@ public final class ParticleStand {
             LYING.clear();
             int asleep = 0;
             for (ParticleGroup<?> g : groups()) for (Particle p : queue(g)) {
-                if (!(p instanceof com.hbm.particle.ParticleSpentCasing) || !p.isAlive()) continue;
+                if (!(p instanceof com.hbm.particle.CasingParticle) || !p.isAlive()) continue;
                 Vec3 c = p.getBoundingBox().getCenter();
                 if (Math.abs(c.x - GX) > 6 || c.z < GZ - 13 || c.z > GZ - 6 || c.y > Y + 0.2) continue;
                 LYING.put(p, p.getBoundingBox().minY);
@@ -2969,8 +2969,8 @@ public final class ParticleStand {
         }
         var level = Minecraft.getInstance().level;
         int puffs = 0;
-        if (level != null) for (Entity e : level.entitiesForRendering()) if (e instanceof EntityNukeTorex tx) puffs += tx.cloudlets.size();
-        if (puffs > 0) by.put("(entity) com.hbm.entity.effect.EntityNukeTorex cloudlets", new int[] {puffs, 0, 0});
+        if (level != null) for (Entity e : level.entitiesForRendering()) if (e instanceof NukeTorexEntity tx) puffs += tx.cloudlets.size();
+        if (puffs > 0) by.put("(entity) com.hbm.entity.effect.NukeTorexEntity cloudlets", new int[] {puffs, 0, 0});
         for (var e : by.entrySet())
             LIVE.add(String.format(Locale.ROOT, "%s\t%.0f\t%s\t%d\t%d\t%d", r.label(), at, e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2]));
     }

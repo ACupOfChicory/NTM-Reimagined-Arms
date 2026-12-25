@@ -7,8 +7,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-import com.hbm.blockentity.BlockEntityDoorGeneric;
-import com.hbm.blockentity.machine.BlockEntityBlastDoor;
+import com.hbm.blockentity.door.DoorBlockEntity;
+import com.hbm.blockentity.door.BlastDoorBlockEntity;
 import com.mojang.authlib.GameProfile;
 
 import acup.gunfeel.smoke.SmokeGrid;
@@ -151,10 +151,10 @@ public final class DoorSmokeCheck {
     private static void setOpen(ServerLevel level, Lane l, boolean open) {
         for (BlockPos p : l.blocks) {
             BlockEntity be = level.getBlockEntity(p);
-            if (be instanceof BlockEntityDoorGeneric d) {
+            if (be instanceof DoorBlockEntity d) {
                 if (open) d.open();
                 else d.close();
-            } else if (be instanceof BlockEntityBlastDoor b) {
+            } else if (be instanceof BlastDoorBlockEntity b) {
                 if (open) b.open();
                 else b.close();
             }

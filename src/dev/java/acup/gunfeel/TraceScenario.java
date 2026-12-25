@@ -3,7 +3,7 @@ package acup.gunfeel;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.HbmAnimations;
 
@@ -84,7 +84,7 @@ final class TraceScenario {
         String list = System.getProperty("ntmgunfeel.scenarioGuns", GUNS).trim();
         if (list.equals("all")) {
             BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("hbm") || k.getNamespace().equals("ntmgunfeel")).sorted()
-                    .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof ItemGunBaseNT).forEach(i -> {
+                    .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof GunBaseNTItem).forEach(i -> {
                         guns.add(i);
                         ammo.add(-1);
                         rounds.add(0);
@@ -93,7 +93,7 @@ final class TraceScenario {
             for (String id : list.split(",")) {
                 String[] named = id.trim().split("#");
                 var item = BuiltInRegistries.ITEM.get(Identifier.parse(named[0]));
-                if (item.isPresent() && item.get().value() instanceof ItemGunBaseNT) {
+                if (item.isPresent() && item.get().value() instanceof GunBaseNTItem) {
                     guns.add(item.get().value());
                     String[] load = named.length > 1 ? named[1].split("\\*") : new String[] {"-1"};
                     ammo.add(Integer.parseInt(load[0]));
@@ -200,12 +200,12 @@ final class TraceScenario {
             //? if <26 {
             /*// 1.21.1: a corrupted gun without its mark is inert: NTM plays its animations but draws nothing, so the trace
             // had no arms and no parts, and passed
-            if (stack.getItem() instanceof ItemGunBaseNT g && g.isInert(stack)) ItemGunBaseNT.setCorruptedMeta(stack);
+            if (stack.getItem() instanceof GunBaseNTItem g && g.isInert(stack)) GunBaseNTItem.setCorruptedMeta(stack);
             *///?}
-            ItemGunBaseNT.setIsDrawn(stack, true);
-            ItemGunBaseNT.setIsEquipped(stack, true);
-            ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-            ItemGunBaseNT.setTimer(stack, 0, 0);
+            GunBaseNTItem.setIsDrawn(stack, true);
+            GunBaseNTItem.setIsEquipped(stack, true);
+            GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, 0, 0);
             if (ammo.get(gun) >= 0) load(stack, ammo.get(gun));
             p.getInventory().setSelectedSlot(0);
             p.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -217,7 +217,7 @@ final class TraceScenario {
 
     // the gun loaded with the n-th ammo its magazine takes
     private static void load(ItemStack stack, int n) {
-        var magazine = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        var magazine = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         if (magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m && n < m.acceptedBullets.size()) {
             m.setType(stack, m.acceptedBullets.get(n));
             int k = rounds.get(gun);
@@ -280,7 +280,7 @@ final class TraceScenario {
     // the first part from p on that the held gun has, -1 = none; the trace and the log name each one left out
     private static int from(net.minecraft.client.player.LocalPlayer player, int p) {
         ItemStack stack = player.getMainHandItem();
-        ItemGunBaseNT item = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem item = (GunBaseNTItem) stack.getItem();
         for (; p < PARTS.length; p++) {
             String why = AIMED.contains(PARTS[p]) && !AimButton.aims(item, stack) ? "does not aim"
                     : PARTS[p].equals("double") && !twoAtOnce(item, stack) ? "no two shots at once" : null;
@@ -294,7 +294,7 @@ final class TraceScenario {
     }
 
     // the second key fires twice in one tick (the SPAS-12, the double barrels)
-    private static boolean twoAtOnce(ItemGunBaseNT item, ItemStack stack) {
+    private static boolean twoAtOnce(GunBaseNTItem item, ItemStack stack) {
         var second = item.getConfig(stack, 0).getPressSecondary(stack);
         return second != null && (second == com.hbm.items.weapon.sedna.factory.XFactory12ga.LAMBDA_SPAS_SECONDARY
                 || second == com.hbm.items.weapon.sedna.factory.XFactory10ga.LAMBDA_DOUBLE_SECONDARY);
@@ -371,7 +371,7 @@ final class TraceScenario {
             case "aimshot", "aimdry" -> {
                 aim(1F);
                 // the gun's own mark too: its animation asks that. The last parts of a gun, the next one comes without it
-                ItemGunBaseNT.setIsAiming(player.getMainHandItem(), true);
+                GunBaseNTItem.setIsAiming(player.getMainHandItem(), true);
                 if (f == 0) sedna(player, PARTS[part].equals("aimshot") ? GunAnimation.CYCLE : GunAnimation.CYCLE_DRY, 0);
             }
             default -> { }
@@ -399,7 +399,7 @@ final class TraceScenario {
     // the frames between two shots of the held gun by its own delay (ticks)
     private static int gap(net.minecraft.client.player.LocalPlayer player) {
         ItemStack stack = player.getMainHandItem();
-        var receivers = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack);
+        var receivers = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack);
         int ticks = receivers == null || receivers.length == 0 ? 1 : Math.max(1, receivers[0].getDelayAfterFire(stack));
         return ticks * (int) (50L / FixedStep.STEP_MS);
     }
@@ -419,7 +419,7 @@ final class TraceScenario {
         player.level().getRandom().setSeed(seed);
         // a gun without animations (the fire extinguisher): NTM sends it none, its packet handler would fail
         ItemStack stack = player.getMainHandItem();
-        if (((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getAnims(stack) == null) {
+        if (((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getAnims(stack) == null) {
             TestLog.c(-1, "anim", "type", type, "none", true);
             return;
         }
@@ -473,7 +473,7 @@ final class TraceScenario {
     }
 
     private static void aim(float k) {
-        ItemGunBaseNT.prevAimingProgress = ItemGunBaseNT.aimingProgress = k;
+        GunBaseNTItem.prevAimingProgress = GunBaseNTItem.aimingProgress = k;
     }
 
     private static String id() {

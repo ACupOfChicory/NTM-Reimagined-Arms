@@ -8,22 +8,22 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-import com.hbm.blockentity.turret.BlockEntityTurretBaseNT;
-import com.hbm.blockentity.turret.BlockEntityTurretFritz;
-import com.hbm.entity.effect.EntityFireLingering;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.extprop.HbmLivingProps;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.blockentity.turret.TurretBaseNTBlockEntity;
+import com.hbm.blockentity.turret.TurretFritzBlockEntity;
+import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.extprop.LivingHazards;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import com.hbm.items.weapon.sedna.factory.XFactoryTurret;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 import com.mojang.authlib.GameProfile;
 
@@ -259,7 +259,7 @@ public final class SchemeCheck {
         final BulletConfig ammo;
         final double dist, hitTable, secondsTable;
         final int times;
-        BlockEntityTurretBaseNT turret;
+        TurretBaseNTBlockEntity turret;
         int done, first = -1, hits, lastTick;
         float last;
         double sum, seconds;
@@ -295,7 +295,7 @@ public final class SchemeCheck {
             turret.isOn = true;
             turret.setPower(turret.getMaxPower());
             if (ammo != null) turret.setItem(1, ammo.ammoStack().copyWithCount(64));
-            if (turret instanceof BlockEntityTurretFritz fritz) {
+            if (turret instanceof TurretFritzBlockEntity fritz) {
                 fritz.tank.setTankType(Game.fluid(what.contains("balefire") ? "balefire_fuel" : "diesel"));
                 fritz.tank.setFill(fritz.tank.getMaxFill());
             }
@@ -303,7 +303,7 @@ public final class SchemeCheck {
                 turret.target = target;
                 turret.tickServer();
             }
-            HbmLivingProps.setRadiation(target, 0);
+            LivingHazards.setRadiation(target, 0);
             float lost = step();
             if (lost > 0) {
                 if (first < 0) first = t;
@@ -340,7 +340,7 @@ public final class SchemeCheck {
         final String what, gun, fuel, set;
         final By by;
         final double rate, seconds;
-        EntityFireLingering fire;
+        FireLingeringEntity fire;
         Mob mob;
         int in, lastTick, shots;
         double sum, whole;
@@ -377,18 +377,18 @@ public final class SchemeCheck {
                         shot(shooter, gun, fuel, mob.getBoundingBox().getCenter());
                         shots++;
                     } else {
-                        for (EntityFireLingering x : fires()) if (Math.abs(x.getX() - at.x) < 1e-3 && Math.abs(x.getZ() - at.z) < 1e-3) fire = x;
+                        for (FireLingeringEntity x : fires()) if (Math.abs(x.getX() - at.x) < 1e-3 && Math.abs(x.getZ() - at.z) < 1e-3) fire = x;
                         if (fire == null) throw new IllegalStateException(what + ": dead of " + shots + " shots and no fire where it stood, " + fires().size() + " about");
                         note = "dead of " + shots + " shots, on tick " + t;
                     }
                 } else {
                     shot(by == By.MOB ? mob : shooter, gun, fuel, at);
-                    for (EntityFireLingering x : fires()) if (x.position().distanceTo(at) < 1.5) fire = x;
+                    for (FireLingeringEntity x : fires()) if (x.position().distanceTo(at) < 1.5) fire = x;
                 }
                 if (fire != null) {
                     if (mob != null) mob.discard();
-                    for (EntityFireLingering x : fires()) if (x != fire) x.discard();
-                    level.getEntitiesOfClass(EntityBulletBaseMK4.class, new AABB(O).inflate(64)).forEach(Entity::discard);
+                    for (FireLingeringEntity x : fires()) if (x != fire) x.discard();
+                    level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(O).inflate(64)).forEach(Entity::discard);
                     in = t + 5;
                 }
             } else if (t == in) pin = fire.position();
@@ -399,7 +399,7 @@ public final class SchemeCheck {
         @Override
         boolean tick() throws Exception {
             boolean burns = lit();
-            HbmLivingProps.setRadiation(target, 0);
+            LivingHazards.setRadiation(target, 0);
             float hp = step();
             if (!burns) {
                 health = target.getHealth();
@@ -421,7 +421,7 @@ public final class SchemeCheck {
     /** Balefire's radiation as it is, in the puddle of a player with no suit: what the table leaves out. */
     private static final class Radiation extends Case {
         private int in;
-        private EntityFireLingering fire;
+        private FireLingeringEntity fire;
 
         @Override
         boolean tick() {
@@ -429,13 +429,13 @@ public final class SchemeCheck {
             if (t++ == 0) fresh("none", new Vec3(8.5, O.getY(), -8.5));
             if (fire == null) {
                 shot(shooter, "flamer", "balefire", at);
-                for (EntityFireLingering x : fires()) if (x.position().distanceTo(at) < 1.5) fire = x;
+                for (FireLingeringEntity x : fires()) if (x.position().distanceTo(at) < 1.5) fire = x;
                 if (fire != null) in = t + 5;
             } else if (t == in) pin = fire.position();
             if (fire != null) fire.tickCount = 1;
             step();
             if (fire == null || target.isAlive() && t - in < 6000) return false;
-            LINES.add("#\tpuddle of flamer balefire, none, radiation left on: dead in " + f((t - in) / 20.0) + " s with " + f(HbmLivingProps.getRadiation(target)) + " RAD");
+            LINES.add("#\tpuddle of flamer balefire, none, radiation left on: dead in " + f((t - in) / 20.0) + " s with " + f(LivingHazards.getRadiation(target)) + " RAD");
             clear();
             return true;
         }
@@ -474,9 +474,9 @@ public final class SchemeCheck {
                 if (t > 200) throw new IllegalStateException(what + ": no hit");
                 LivingEntity on = blow ? mob : target;
                 if (t % 5 == 0) shot(shooter, gun, fuel, on.getBoundingBox().getCenter());
-                var props = HbmLivingProps.getData(on);
+                var props = LivingHazards.getData(on);
                 if (props.fire > 0 || props.balefire > 0) {
-                    level.getEntitiesOfClass(EntityBulletBaseMK4.class, new AABB(O).inflate(64)).forEach(Entity::discard);
+                    level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(O).inflate(64)).forEach(Entity::discard);
                     if (blow) {
                         Vec3 p = target.position();
                         Game.move(mob, p.x - 1, p.y, p.z, -90, 0);
@@ -487,7 +487,7 @@ public final class SchemeCheck {
                     hit = t;
                 }
             }
-            HbmLivingProps.setRadiation(target, 0);
+            LivingHazards.setRadiation(target, 0);
             float hp = step();
             if (hit < 0) return false;
             // two seconds for the shot's own burning to give way, then six
@@ -514,7 +514,7 @@ public final class SchemeCheck {
         @Override
         boolean tick() throws Exception {
             boolean burns = lit();
-            HbmLivingProps.setRadiation(target, 0);
+            LivingHazards.setRadiation(target, 0);
             float hp = step();
             // NTM's balefire would kill it before the end
             target.setHealth(health = target.getMaxHealth());
@@ -566,8 +566,8 @@ public final class SchemeCheck {
             if (t >= 10 && hit < 0) {
                 if (t > 200) throw new IllegalStateException("no hit");
                 if (t % 5 == 0) shot(shooter, "flamer", "napalm", target.getBoundingBox().getCenter());
-                if (HbmLivingProps.getData(target).fire > 0) {
-                    level.getEntitiesOfClass(EntityBulletBaseMK4.class, new AABB(O).inflate(64)).forEach(Entity::discard);
+                if (LivingHazards.getData(target).fire > 0) {
+                    level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(O).inflate(64)).forEach(Entity::discard);
                     hit = t;
                 }
             }
@@ -765,8 +765,8 @@ public final class SchemeCheck {
         return lost > 1e-5F ? lost : 0;
     }
 
-    private static List<EntityFireLingering> fires() {
-        return level.getEntitiesOfClass(EntityFireLingering.class, new AABB(O).inflate(64));
+    private static List<FireLingeringEntity> fires() {
+        return level.getEntitiesOfClass(FireLingeringEntity.class, new AABB(O).inflate(64));
     }
 
     private static Mob husk(Vec3 at) {
@@ -777,10 +777,10 @@ public final class SchemeCheck {
         return mob;
     }
 
-    private static BlockEntityTurretBaseNT block(String id) throws ReflectiveOperationException {
+    private static TurretBaseNTBlockEntity block(String id) throws ReflectiveOperationException {
         Block block = Game.block("turret_" + id);
         String name = "com.hbm.blockentity.turret.BlockEntityTurret" + Character.toUpperCase(id.charAt(0)) + id.substring(1);
-        var turret = (BlockEntityTurretBaseNT) Class.forName(name).getConstructor(BlockPos.class, BlockState.class).newInstance(O, block.defaultBlockState());
+        var turret = (TurretBaseNTBlockEntity) Class.forName(name).getConstructor(BlockPos.class, BlockState.class).newInstance(O, block.defaultBlockState());
         turret.setLevel(level);
         return turret;
     }
@@ -805,9 +805,9 @@ public final class SchemeCheck {
         from.setYHeadRot(yaw);
         from.setYBodyRot(yaw);
         ItemStack stack = new ItemStack(Game.item("gun_" + gun));
-        ItemGunBaseNT item = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem item = (GunBaseNTItem) stack.getItem();
         for (var r : item.getConfig(stack, 0).getReceivers(stack)) {
-            IMagazine magazine = r.getMagazine(stack);
+            Magazine magazine = r.getMagazine(stack);
             BulletConfig round = ammo;
             if (round == null) for (BulletConfig b : ((MagazineSingleTypeBase) magazine).acceptedBullets)
                 if (BuiltInRegistries.ITEM.getKey(b.ammoStack().getItem()).getPath().endsWith(name)) round = b;
@@ -815,14 +815,14 @@ public final class SchemeCheck {
             magazine.setType(stack, round);
             magazine.setAmount(stack, magazine instanceof MagazineSingleTypeBase m ? m.capacity : 30);
         }
-        ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-        ItemGunBaseNT.setTimer(stack, 0, 0);
-        ItemGunBaseNT.setIsDrawn(stack, true);
-        ItemGunBaseNT.setIsEquipped(stack, true);
-        if (name != null) ItemGunBaseNT.setIsAiming(stack, true);
+        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+        GunBaseNTItem.setTimer(stack, 0, 0);
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
+        if (name != null) GunBaseNTItem.setIsAiming(stack, true);
         from.setItemSlot(EquipmentSlot.MAINHAND, stack);
-        item.handleKeybind(from, new SimpleContainer(1), stack, EnumKeybind.GUN_PRIMARY, true);
-        item.handleKeybind(from, new SimpleContainer(1), stack, EnumKeybind.GUN_PRIMARY, false);
+        item.handleKeybind(from, new SimpleContainer(1), stack, KeybindType.GUN_PRIMARY, true);
+        item.handleKeybind(from, new SimpleContainer(1), stack, KeybindType.GUN_PRIMARY, false);
     }
 
     // ---------------------------------------------------------------- the version's

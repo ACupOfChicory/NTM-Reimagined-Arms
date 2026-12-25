@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.entity.mob.EntityFBI;
+import com.hbm.entity.mob.FBIEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -20,14 +20,14 @@ import net.minecraft.world.entity.LivingEntity;
 // straight at them. One the mob AI drives knows only what it sees and hears: that step is skipped for it.
 // NTM's FBI agent takes no shot of another FBI agent's; an AI mob's shot at an AI mob of another team (AiTeams) it
 // does take.
-@Mixin(value = EntityFBI.class, remap = false)
+@Mixin(value = FBIEntity.class, remap = false)
 public abstract class MixinAiFbi {
     @Inject(method = "customServerAiStep", at = @At("HEAD"), cancellable = true)
     private void gunfeel$aiBot(ServerLevel level, CallbackInfo ci) {
         if (AiBots.get((Entity) (Object) this) != null) ci.cancel();
     }
 
-    @WrapOperation(method = "hurtServer", constant = @Constant(classValue = EntityFBI.class))
+    @WrapOperation(method = "hurtServer", constant = @Constant(classValue = FBIEntity.class))
     private boolean gunfeel$enemyFbi(Object shooter, Operation<Boolean> original) {
         boolean fbi = original.call(shooter);
         if (fbi && shooter instanceof LivingEntity s && AiBots.get(s) != null && AiTeams.enemy(s, (LivingEntity) (Object) this)) return false;

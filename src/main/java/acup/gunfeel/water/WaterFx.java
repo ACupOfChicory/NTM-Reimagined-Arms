@@ -4,7 +4,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.Config;
@@ -142,7 +142,7 @@ public final class WaterFx {
     }
 
     static @Nullable BulletConfig config(@Nullable Entity bullet) {
-        return bullet instanceof EntityBulletBaseMK4 b ? b.config : null;
+        return bullet instanceof BulletBaseMK4Entity b ? b.config : null;
     }
 
     // the round of an event: its bullet's, or the tracer's that handed it over
@@ -182,7 +182,7 @@ public final class WaterFx {
     // ---- the events ----
     private static void on(Level level, WaterEvents.Event e) {
         if (tracedBullet(e.bullet())) return;
-        if (e.type() == WaterEvents.Type.ENTER && e.bullet() instanceof EntityBulletBaseMK4 b && WaterClasses.fuze(b.config).any()
+        if (e.type() == WaterEvents.Type.ENTER && e.bullet() instanceof BulletBaseMK4Entity b && WaterClasses.fuze(b.config).any()
                 && WaterSettings.fuze() && !quiet(b.config)) return;
         handle(level, e, hit(e));
     }
@@ -296,7 +296,7 @@ public final class WaterFx {
     // Its config follows the entity, so the bubble waits for the next tick.
     @Hook(HookPoint.WATER_JOINED)
     public static void joined(Level level, Entity e) {
-        if (!on() || !(e instanceof EntityBulletBaseMK4 b) || !(level instanceof ClientLevel)) return;
+        if (!on() || !(e instanceof BulletBaseMK4Entity b) || !(level instanceof ClientLevel)) return;
         Vec3 at = e.position(), dir = e.getDeltaMovement();
         if (dir.lengthSqr() < 0.25 || !wetAt(level, at)) return;
         Minecraft mc = Minecraft.getInstance();

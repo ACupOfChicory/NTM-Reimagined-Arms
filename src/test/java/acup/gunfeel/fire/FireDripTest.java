@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import acup.gunfeel.ParticleStandHooks;
-import com.hbm.entity.effect.EntityFireLingering;
+import com.hbm.entity.effect.FireLingeringEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
@@ -357,7 +357,7 @@ class FireDripTest {
         }
         public boolean wet(Vec3 at, boolean rain) { return false; }
         public List<LivingEntity> mobs(AABB box, int owner) { return List.of(); }
-        public EntityFireLingering fire(FireLumps.Lump lump) { return null; }
+        public FireLingeringEntity fire(FireLumps.Lump lump) { return null; }
         public void burn(AABB box, int fire, int balefire, String pair, int shooter) {
             lit = pair + " " + shooter;
             burn(box, fire, balefire);

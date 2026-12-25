@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.client.TorexClientFX;
-import com.hbm.entity.effect.EntityNukeTorex;
+import com.hbm.entity.effect.NukeTorexEntity;
 
 import acup.gunfeel.nuke.MiniNukeCloud;
 
@@ -15,13 +15,13 @@ import acup.gunfeel.nuke.MiniNukeCloud;
 // bomb's flash, sound and shake with each small blast.
 @Mixin(value = TorexClientFX.class, remap = false)
 public abstract class MixinMiniNukeFx {
-    @Inject(method = "hudFlash(Lcom/hbm/entity/effect/EntityNukeTorex;)V", at = @At("HEAD"), cancellable = true)
-    private static void gunfeel$flash(EntityNukeTorex torex, CallbackInfo ci) {
+    @Inject(method = "hudFlash(Lcom/hbm/entity/effect/NukeTorexEntity;)V", at = @At("HEAD"), cancellable = true)
+    private static void gunfeel$flash(NukeTorexEntity torex, CallbackInfo ci) {
         if (MiniNukeCloud.mini(torex)) ci.cancel();
     }
 
-    @Inject(method = "shockwaveArrival(Lcom/hbm/entity/effect/EntityNukeTorex;)V", at = @At("HEAD"), cancellable = true)
-    private static void gunfeel$arrival(EntityNukeTorex torex, CallbackInfo ci) {
+    @Inject(method = "shockwaveArrival(Lcom/hbm/entity/effect/NukeTorexEntity;)V", at = @At("HEAD"), cancellable = true)
+    private static void gunfeel$arrival(NukeTorexEntity torex, CallbackInfo ci) {
         if (MiniNukeCloud.mini(torex)) ci.cancel();
     }
 }

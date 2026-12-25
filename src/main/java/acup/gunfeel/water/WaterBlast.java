@@ -1,8 +1,8 @@
 package acup.gunfeel.water;
 
 import org.jspecify.annotations.Nullable;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.explosion.vanillant.ExplosionVNT;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
 import acup.gunfeel.host.WaterShots;
@@ -42,7 +42,7 @@ public final class WaterBlast extends WaterBlastBase {
     public static @Nullable Place place(Level level, Vec3 p) { return place(WaterPath.of(level), p); }
 
     @Hook(HookPoint.WATER_BLAST)
-    public static void begin(ExplosionVNT e, Level world, double x, double y, double z) { WaterBlastBase.begin(world, x, y, z); }
+    public static void begin(ComposableExplosion e, Level world, double x, double y, double z) { WaterBlastBase.begin(world, x, y, z); }
     @Hook(HookPoint.WATER_BLAST)
     public static void end() { WaterBlastBase.end(); }
     @Hook(HookPoint.WATER_BLAST)
@@ -60,13 +60,13 @@ public final class WaterBlast extends WaterBlastBase {
 
     // The same core ThreadLocal, typed for the unchanged WaterImpact call sites; no second context is created.
     @SuppressWarnings("unchecked")
-    static final ThreadLocal<@Nullable EntityBulletBaseMK4> BULLET = (ThreadLocal<@Nullable EntityBulletBaseMK4>) (ThreadLocal<?>) WaterBlastBase.BULLET;
+    static final ThreadLocal<@Nullable BulletBaseMK4Entity> BULLET = (ThreadLocal<@Nullable BulletBaseMK4Entity>) (ThreadLocal<?>) WaterBlastBase.BULLET;
 
     // the stand's (ExplosiveCheck): every NTM explosion as it starts
-    public static volatile java.util.function.@Nullable Consumer<ExplosionVNT> watch;
+    public static volatile java.util.function.@Nullable Consumer<ComposableExplosion> watch;
 
     @Hook(HookPoint.WATER_BLAST)
-    public static void announce(ExplosionVNT e) { WaterBlastBase.announce(e); }
+    public static void announce(ComposableExplosion e) { WaterBlastBase.announce(e); }
 
     /** The version's live access; registered by Wiring at integration. */
     public static final class Reads implements WaterShots {
@@ -76,16 +76,16 @@ public final class WaterBlast extends WaterBlastBase {
         @Override public boolean met(Object bullet) { return WaterBullet.met((Entity) bullet); }
         @Override public WaterClass.Fuze fuze(Object config) { return WaterClasses.fuze((BulletConfig) config); }
         @Override public boolean incendiaryConfig(Object savedConfig) { return WaterClasses.incendiary((BulletConfig) savedConfig); }
-        @Override public Object position(Object bullet) { return ((EntityBulletBaseMK4) bullet).position(); }
-        @Override public boolean surfaceHit(Object bullet, Object hit) { return WaterTick.surfaceHit((EntityBulletBaseMK4) bullet, (HitResult) hit); }
+        @Override public Object position(Object bullet) { return ((BulletBaseMK4Entity) bullet).position(); }
+        @Override public boolean surfaceHit(Object bullet, Object hit) { return WaterTick.surfaceHit((BulletBaseMK4Entity) bullet, (HitResult) hit); }
         @Override public Object touchArea(Object from, Object to) { return new AABB((Vec3) from, (Vec3) to).inflate(1.0); }
         @Override public List<?> candidates(Object level, Object bullet, Object area) {
-            var b = (EntityBulletBaseMK4) bullet;
-            return ((Level) level).getEntitiesOfClass(EntityBulletBaseMK4.class, (AABB) area,
+            var b = (BulletBaseMK4Entity) bullet;
+            return ((Level) level).getEntitiesOfClass(BulletBaseMK4Entity.class, (AABB) area,
                     o -> o != b && o.isAlive() && o.config != null && WaterBullet.met(o));
         }
         @Override public @Nullable Object touchPoint(Object other, Object start, Object end) {
-            var o = (EntityBulletBaseMK4) other;
+            var o = (BulletBaseMK4Entity) other;
             var from = (Vec3) start;
             var to = (Vec3) end;
             AABB box = o.getBoundingBox().inflate(WaterImpact.TOUCH);
@@ -95,15 +95,15 @@ public final class WaterBlast extends WaterBlastBase {
         @Override public void touchImpact(Object bullet, Object other, Object point) {
             ((WaterImpact.Hits) bullet).gunfeel$impact(new EntityHitResult((Entity) other, (Vec3) point));
         }
-        @Override public void weakBlast(Object bullet, Object hit) { WaterImpact.weakBlast((EntityBulletBaseMK4) bullet, (HitResult) hit); }
+        @Override public void weakBlast(Object bullet, Object hit) { WaterImpact.weakBlast((BulletBaseMK4Entity) bullet, (HitResult) hit); }
         @Override public void logWeak(Object bullet, Object hit) {
-            TestLog.s(((EntityBulletBaseMK4) bullet).getId(), "water", "weak", "at", ((HitResult) hit).getLocation());
+            TestLog.s(((BulletBaseMK4Entity) bullet).getId(), "water", "weak", "at", ((HitResult) hit).getLocation());
         }
         @Override public void logDoused(Object bullet, Object hit) {
-            TestLog.s(((EntityBulletBaseMK4) bullet).getId(), "water", "doused", "at", ((HitResult) hit).getLocation());
+            TestLog.s(((BulletBaseMK4Entity) bullet).getId(), "water", "doused", "at", ((HitResult) hit).getLocation());
         }
         @Override public void logTouch(Object bullet, Object other, Object point, boolean mine, boolean theirs) {
-            TestLog.s(((EntityBulletBaseMK4) bullet).getId(), "water", "touch", "other", ((EntityBulletBaseMK4) other).getId(),
+            TestLog.s(((BulletBaseMK4Entity) bullet).getId(), "water", "touch", "other", ((BulletBaseMK4Entity) other).getId(),
                     "at", point, "mine", mine, "theirs", theirs);
         }
         @Override public boolean clientLevel(Object level) { return ((Level) level).isClientSide(); }
@@ -127,15 +127,15 @@ public final class WaterBlast extends WaterBlastBase {
         @Override public @Nullable Place place(Object level, Object point) { return WaterBlast.place((Level) level, (Vec3) point); }
         @Override public void watch(Object explosion) {
             var w = watch;
-            if (w != null) w.accept((ExplosionVNT) explosion);
+            if (w != null) w.accept((ComposableExplosion) explosion);
         }
         @Override public Object origin(Object explosion) {
-            var e = (ExplosionVNT) explosion;
+            var e = (ComposableExplosion) explosion;
             return new Vec3(e.posX, e.posY, e.posZ);
         }
-        @Override public boolean incendiary(Object bullet) { return WaterClasses.incendiary(((EntityBulletBaseMK4) bullet).config); }
+        @Override public boolean incendiary(Object bullet) { return WaterClasses.incendiary(((BulletBaseMK4Entity) bullet).config); }
         @Override public void send(Object explosion, Object world, Object point, Found place, boolean incendiary) {
-            var e = (ExplosionVNT) explosion;
+            var e = (ComposableExplosion) explosion;
             var level = (ServerLevel) world;
             var at = (Vec3) point;
             var p = (Place) place;

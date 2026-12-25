@@ -1,6 +1,6 @@
 package acup.gunfeel.compat;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.Config;
 import acup.gunfeel.GunFeel;
@@ -38,6 +38,6 @@ public final class PunchyMovesCompat {
     }
 
     private static boolean isGun(ItemStack stack) {
-        return stack.getItem() instanceof ItemGunBaseNT;
+        return stack.getItem() instanceof GunBaseNTItem;
     }
 }

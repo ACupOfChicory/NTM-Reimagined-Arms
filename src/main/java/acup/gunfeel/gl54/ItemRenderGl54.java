@@ -1,12 +1,12 @@
 package acup.gunfeel.gl54;
 
 import com.hbm.client.model.Meshes;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.main.ResourceManager;
-import com.hbm.particle.SpentCasing;
+import com.hbm.particle.casing.Casing;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.HbmAnimations;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.hbm.render.item.weapon.sedna.RestBody;
 import com.hbm.render.loader.HFRWavefrontObject;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
 // The GL-54 in the hand: every part of the model (models/weapons/gl54.hbm_mesh) drawn on its own bus, the bus named as the
 // part (HbmAnimations.applyRelevantTransformation: nothing for a part with no animation), so a new model with other parts
 // or other moving ones needs no change here. The placing is Congo Lake's with the sights lined up.
-public final class ItemRenderGl54 extends ItemRenderWeaponBase {
+public final class ItemRenderGl54 extends WeaponItemRenderer {
     public static final Identifier MESH = Identifier.fromNamespaceAndPath("ntmgunfeel", "models/weapons/gl54.obj");
     public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("ntmgunfeel", "textures/models/weapons/gl54.png");
     // the part that gives the muzzle (its far end); without it the whole model's
@@ -45,7 +45,7 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
     // of the magazine (GRENADE_AT, in the model) from where it lies in its own model (SHELL_AT)
     private static final float[] SHELL_AT = {0F, 1.7459F, 1.365F}, GRENADE_AT = {0F, 0.47F, -1.92F};
     private static final float GRENADE_SCALE = 0.92F;
-    private static final int CASE_COLOR = 0xFF000000 | SpentCasing.COLOR_CASE_BRASS;
+    private static final int CASE_COLOR = 0xFF000000 | Casing.COLOR_CASE_BRASS;
     private final RenderType casings = RenderTypes.entityCutout(ResourceManager.casings_tex);
     private final int shell = group(ResourceManager.congolake, "Shell"), shellFore = group(ResourceManager.congolake, "ShellFore");
     // the muzzle in the model
@@ -80,7 +80,7 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
 
     @Override
     public void renderFirstPerson(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         pose.scale(0.5F, 0.5F, 0.5F);
         HbmAnimations.applyRelevantTransformation(pose, "Gun");
         acup.gunfeel.Wiring.checks().gl54Drawn(pose, mesh, names);
@@ -135,7 +135,7 @@ public final class ItemRenderGl54 extends ItemRenderWeaponBase {
     @Override
     public void submitRestBody(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
         super.submitRestBody(stack, pose, collector, light);
-        if (!ItemGunBaseNT.getIsAiming(stack)) return;
+        if (!GunBaseNTItem.getIsAiming(stack)) return;
         float offset = 0.8F;
         pose.pushPose();
         pose.mulPose(restSetup(0.875F, hipX * offset, hipY * offset, hipZ * offset).scale(0.5F));

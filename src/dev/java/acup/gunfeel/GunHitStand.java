@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.entity.projectile.EntityBulletBeamBase;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 
@@ -113,7 +113,7 @@ final class GunHitStand {
         onServer(p -> {
             ServerLevel level = (ServerLevel) p.level();
             var r = XFactory9mm.p9_fmj;
-            level.addFreshEntity(new EntityBulletBaseMK4(level, shooter, r, 1F, -r.spread, EX, O.getY() + 1.2, EZ + 4, 0, 0, -1));
+            level.addFreshEntity(new BulletBaseMK4Entity(level, shooter, r, 1F, -r.spread, EX, O.getY() + 1.2, EZ + 4, 0, 0, -1));
             return null;
         });
     }
@@ -122,7 +122,7 @@ final class GunHitStand {
         onServer(p -> {
             shooter.snapTo(EX, O.getY(), EZ + 6, 180F, 0F);
             shooter.setYHeadRot(180F);
-            ((ServerLevel) p.level()).addFreshEntity(new EntityBulletBeamBase(shooter, XFactoryEnergy.energy_las, 0.3F, 0F, 0, 0, 0));
+            ((ServerLevel) p.level()).addFreshEntity(new BulletBeamBaseEntity(shooter, XFactoryEnergy.energy_las, 0.3F, 0F, 0, 0, 0));
             return null;
         });
     }

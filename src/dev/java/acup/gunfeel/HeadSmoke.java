@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
 import java.util.*;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -108,16 +108,16 @@ final class HeadSmoke {
         double max=healthAttribute==null?20:healthAttribute.getBaseValue();
         boolean invulnerable=target.isInvulnerable();float health=target.getHealth();
         // Старший (Quackos) у NTM бессмертен при любом флаге: isInvulnerableTo всегда true, setHealth ставит максимум.
-        if(target instanceof com.hbm.entity.mob.EntityQuackos) { check.accept(true,"голова: урон не проверяется, NTM делает цель бессмертной");return; }
+        if(target instanceof com.hbm.entity.mob.QuackosEntity) { check.accept(true,"голова: урон не проверяется, NTM делает цель бессмертной");return; }
         if(healthAttribute!=null) healthAttribute.setBaseValue(1000);
         target.setInvulnerable(false);
         try {
             var reason=unhurt(target);if(reason!=null) { unhurt(level,target,head,body,limb,check,reason);return; }
             var config=new BulletConfig().setDamage(10).setHeadshot(0);
             config.damageFalloffByPen=false;
-            var bullet=new EntityBulletBaseMK4(level,config,1,0,0,0);
+            var bullet=new BulletBaseMK4Entity(level,config,1,0,0,0);
             bullet.damage=10;
-            var beam=new com.hbm.entity.projectile.EntityBulletBeamBase(level,config,1);beam.damage=10;
+            var beam=new com.hbm.entity.projectile.BulletBeamBaseEntity(level,config,1);beam.damage=10;
             // Дракон ранится только от игрока или взрыва (EnderDragon.hurt), как в игре: стрелок — игрок.
             if(target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) {
                 var shooter=net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);bullet.setThrower(shooter);beam.thrower=shooter;
@@ -212,13 +212,13 @@ final class HeadSmoke {
     private static String unhurt(LivingEntity target) {
         if(target instanceof net.minecraft.world.entity.monster.EnderMan) return "эндермен снарядом не ранится (EnderMan.hurtServer: телепорт), ванилла";
         if(target instanceof net.minecraft.world.entity.decoration.ArmorStand) return "стойка для брони снарядом не ранится и здоровья не теряет, ванилла";
-        if(target instanceof com.hbm.entity.mob.EntityGhost) return "призрак NTM неуязвим (isInvulnerableTo всегда true)";
-        if(target instanceof com.hbm.entity.mob.EntityPlasticBag) return "пакет NTM от любого удара лопается (hurtServer: discard)";
+        if(target instanceof com.hbm.entity.mob.GhostEntity) return "призрак NTM неуязвим (isInvulnerableTo всегда true)";
+        if(target instanceof com.hbm.entity.mob.PlasticBagEntity) return "пакет NTM от любого удара лопается (hurtServer: discard)";
         return null;
     }
     private static void unhurt(ServerLevel level,LivingEntity target,Vec3 head,Vec3 body,Vec3 limb,java.util.function.BiConsumer<Boolean,String> check,String reason) {
         String why=" (без удара: "+reason+")";
-        var bullet=new EntityBulletBaseMK4(level,new BulletConfig().setDamage(10).setHeadshot(0),1,0,0,0);bullet.damage=10;
+        var bullet=new BulletBaseMK4Entity(level,new BulletConfig().setDamage(10).setHeadshot(0),1,0,0,0);bullet.damage=10;
         try {
             float bodyDamage=HeadDamage.base(bullet,target,new EntityHitResult(target,body),10)*HeadDamage.multiplier(bullet,target);
             check.accept(bodyDamage==10 && !HeadDamage.last(bullet,target,body).head(),"голова: NTM-пуля по телу ×1, урон="+bodyDamage+why);
@@ -248,12 +248,12 @@ final class HeadSmoke {
     @SuppressWarnings("unchecked")
     private static Runnable ready(LivingEntity target) {
         try {
-            if(target instanceof com.hbm.entity.mob.glyphid.EntityGlyphid glyphid) {
-                var field=com.hbm.entity.mob.glyphid.EntityGlyphid.class.getDeclaredField("DW_ARMOR");field.setAccessible(true);
+            if(target instanceof com.hbm.entity.mob.glyphid.GlyphidEntity glyphid) {
+                var field=com.hbm.entity.mob.glyphid.GlyphidEntity.class.getDeclaredField("DW_ARMOR");field.setAccessible(true);
                 var key=(net.minecraft.network.syncher.EntityDataAccessor<Byte>)field.get(null);byte armor=glyphid.getEntityData().get(key);
                 return ()->glyphid.getEntityData().set(key,armor);
             }
-            if(target instanceof com.hbm.entity.mob.EntityUFO ufo) return ()->ufo.hurtCooldown=0;
+            if(target instanceof com.hbm.entity.mob.UFOEntity ufo) return ()->ufo.hurtCooldown=0;
         } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
         return ()->{};
     }

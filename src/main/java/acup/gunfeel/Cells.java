@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
-import com.hbm.blocks.multiblock.BlockMultiblockCell;
-import com.hbm.blocks.multiblock.BlockMultiblockCore;
+import com.hbm.blocks.multiblock.MultiblockCellBlock;
+import com.hbm.blocks.multiblock.MultiblockCoreBlock;
 import com.hbm.blocks.multiblock.MultiblockSurface;
 
 import net.minecraft.core.BlockPos;
@@ -16,12 +16,12 @@ public final class Cells {
 
     // Тип многоблочной машины не зависит от материала и коллизии отдельной её части.
     public static boolean machine(BlockState state) {
-        return state.getBlock() instanceof BlockMultiblockCore || state.getBlock() instanceof BlockMultiblockCell;
+        return state.getBlock() instanceof MultiblockCoreBlock || state.getBlock() instanceof MultiblockCellBlock;
     }
 
     // the block whose rules apply at pos: a cell's machine, else the block itself (also when no machine is known)
     public static BlockState ruleState(Level level, BlockPos pos, BlockState state) {
-        if (!(state.getBlock() instanceof BlockMultiblockCell)) return state;
+        if (!(state.getBlock() instanceof MultiblockCellBlock)) return state;
         try {
             BlockPos core = level.isClientSide() ? MultiblockSurface.clientCoreOf(level, pos) : MultiblockSurface.coreOfAny(level, pos, state);
             if (core != null) {

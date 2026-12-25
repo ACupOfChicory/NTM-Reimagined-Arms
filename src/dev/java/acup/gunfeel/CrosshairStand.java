@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.crosshair.CrosshairStyle;
 import acup.gunfeel.crosshair.DynamicCrosshair;
@@ -133,7 +133,7 @@ final class CrosshairStand {
                 // a kick
                 case 17 -> {
                     settled = DynamicCrosshair.lastGap;
-                    ItemGunBaseNT.recoilVertical = 3F;
+                    GunBaseNTItem.recoilVertical = 3F;
                     peak = 0;
                     step = 18;
                     until = now() + 1;
@@ -166,30 +166,30 @@ final class CrosshairStand {
                 }
                 case 22 -> {
                     onServer(p -> {
-                        ItemGunBaseNT.setIsAiming(p.getMainHandItem(), true);
+                        GunBaseNTItem.setIsAiming(p.getMainHandItem(), true);
                         return null;
                     });
-                    ItemGunBaseNT.setIsAiming(mc.player.getMainHandItem(), true);
+                    GunBaseNTItem.setIsAiming(mc.player.getMainHandItem(), true);
                     wait(30, 23);
                 }
                 case 23 -> {
                     var stack = mc.player.getMainHandItem();
-                    var gun = (ItemGunBaseNT) stack.getItem();
+                    var gun = (GunBaseNTItem) stack.getItem();
                     boolean hides = gun.getConfig(stack, 0).getHideCrosshair(stack);
                     int d0 = DynamicCrosshair.drawn;
                     step = 24;
                     until = now() + 5;
                     drawn0 = d0;
                     SEEN.add(hides ? "hide" : "keep");
-                    log("G3 прицеливание: прогресс {}, NTM прячет прицел {}", f(ItemGunBaseNT.aimingProgress), hides);
+                    log("G3 прицеливание: прогресс {}, NTM прячет прицел {}", f(GunBaseNTItem.aimingProgress), hides);
                 }
                 case 24 -> {
                     boolean hides = SEEN.getLast().equals("hide");
                     int d = DynamicCrosshair.drawn - drawn0;
-                    check(ItemGunBaseNT.aimingProgress >= 1F && (hides ? d == 0 : d > 0),
+                    check(GunBaseNTItem.aimingProgress >= 1F && (hides ? d == 0 : d > 0),
                             "прицеливание: прицел " + (hides ? "скрыт" : "остаётся, как у NTM") + " (кадров с линиями " + d + ")");
                     onServer(p -> {
-                        ItemGunBaseNT.setIsAiming(p.getMainHandItem(), false);
+                        GunBaseNTItem.setIsAiming(p.getMainHandItem(), false);
                         return null;
                     });
                     mc.options.cloudStatus().set(clouds);

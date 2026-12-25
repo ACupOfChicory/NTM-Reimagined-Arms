@@ -2,7 +2,7 @@ package acup.gunfeel.ammo;
 
 import java.util.function.BiConsumer;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory762mm;
@@ -58,7 +58,7 @@ public final class Duplex {
     // the SP round with its item, two bullets, each hit SHARE of the SP's
     private static BulletConfig make(BulletConfig sp, RegistryHandle<Item> item) {
         BulletConfig c = sp.clone().setItem(() -> item.get()).setProjectiles(2);
-        BiConsumer<EntityBulletBaseMK4, HitResult> hit = sp.onEntityHit;
+        BiConsumer<BulletBaseMK4Entity, HitResult> hit = sp.onEntityHit;
         c.onEntityHit = (bullet, mop) -> {
             bullet.damage *= BalanceFinal.shareOf(bullet, bullet.getThrower(), c, sp, DuplexRule.SHARE);
             if (hit != null) hit.accept(bullet, mop);
@@ -81,19 +81,19 @@ public final class Duplex {
 
     /** 26.2's live bullets for the Duplex pair. */
     public static final class Reads implements DuplexShots {
-        @Override public boolean duplex(Object e) { return e instanceof EntityBulletBaseMK4 b && is(b.config); }
-        @Override public Object thrower(Object b) { return ((EntityBulletBaseMK4) b).getThrower(); }
-        @Override public double mx(Object b) { return ((EntityBulletBaseMK4) b).getDeltaMovement().x; }
-        @Override public double my(Object b) { return ((EntityBulletBaseMK4) b).getDeltaMovement().y; }
-        @Override public double mz(Object b) { return ((EntityBulletBaseMK4) b).getDeltaMovement().z; }
-        @Override public double px(Object b) { return ((EntityBulletBaseMK4) b).position().x; }
-        @Override public double py(Object b) { return ((EntityBulletBaseMK4) b).position().y; }
-        @Override public double pz(Object b) { return ((EntityBulletBaseMK4) b).position().z; }
-        @Override public double gaussian(Object b) { return ((EntityBulletBaseMK4) b).getRandom().nextGaussian(); }
+        @Override public boolean duplex(Object e) { return e instanceof BulletBaseMK4Entity b && is(b.config); }
+        @Override public Object thrower(Object b) { return ((BulletBaseMK4Entity) b).getThrower(); }
+        @Override public double mx(Object b) { return ((BulletBaseMK4Entity) b).getDeltaMovement().x; }
+        @Override public double my(Object b) { return ((BulletBaseMK4Entity) b).getDeltaMovement().y; }
+        @Override public double mz(Object b) { return ((BulletBaseMK4Entity) b).getDeltaMovement().z; }
+        @Override public double px(Object b) { return ((BulletBaseMK4Entity) b).position().x; }
+        @Override public double py(Object b) { return ((BulletBaseMK4Entity) b).position().y; }
+        @Override public double pz(Object b) { return ((BulletBaseMK4Entity) b).position().z; }
+        @Override public double gaussian(Object b) { return ((BulletBaseMK4Entity) b).getRandom().nextGaussian(); }
 
         @Override
         public void write(Object rear, double mx, double my, double mz, float yaw, float pitch, double ax, double ay, double az) {
-            EntityBulletBaseMK4 b = (EntityBulletBaseMK4) rear;
+            BulletBaseMK4Entity b = (BulletBaseMK4Entity) rear;
             b.setDeltaMovement(mx, my, mz);
             b.setYRot(yaw);
             b.yRotO = yaw;

@@ -7,14 +7,14 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 import com.hbm.render.anim.BusAnimation;
-import com.hbm.render.anim.BusAnimationSequence;
+import com.hbm.render.anim.AnimationSequence;
 
 import acup.gunfeel.PacedAnimation;
 
 @Mixin(value = BusAnimation.class, remap = false)
 public abstract class MixinPacedAnimation implements PacedAnimation {
     @Shadow
-    private HashMap<String, BusAnimationSequence> animationBuses;
+    private HashMap<String, AnimationSequence> animationBuses;
     @Shadow
     private int totalTime;
     @Unique

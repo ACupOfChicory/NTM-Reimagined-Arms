@@ -95,7 +95,7 @@ public class BulletEffects26Test {
         rejects(entity.instructions.get(server), false, Opcodes.RETURN);
         rejects(entity.instructions.get(alive), false, Opcodes.RETURN);
         assertTrue(world < callIndex(entity, "acup/gunfeel/EntityBody", "of"));
-        assertEquals(0, calls(code(BulletServer.class), "entityHit", "com/hbm/entity/projectile/EntityBulletBaseMK4", "getOwner"));
+        assertEquals(0, calls(code(BulletServer.class), "entityHit", "com/hbm/entity/projectile/BulletBaseMK4Entity", "getOwner"));
     }
 
     @Test void ruleListenerInitHasNoGenerationLookupOrMonitor() throws Exception {
@@ -118,10 +118,10 @@ public class BulletEffects26Test {
 
     @Test void ownerAdapterReadsTheProjectileOnceThenWrapsIt() throws Exception {
         ClassNode reads = code(BulletServer.Reads.class);
-        assertEquals(1, calls(reads, "owner", "com/hbm/entity/projectile/EntityBulletBaseMK4", "getOwner"));
+        assertEquals(1, calls(reads, "owner", "com/hbm/entity/projectile/BulletBaseMK4Entity", "getOwner"));
         assertEquals(1, calls(reads, "owner", "acup/gunfeel/BulletServer$Reads", "body"));
         MethodNode owner = method(BulletServer.Reads.class, "owner");
-        assertTrue(callIndex(owner, "com/hbm/entity/projectile/EntityBulletBaseMK4", "getOwner")
+        assertTrue(callIndex(owner, "com/hbm/entity/projectile/BulletBaseMK4Entity", "getOwner")
                 < callIndex(owner, "acup/gunfeel/BulletServer$Reads", "body"));
     }
 

@@ -3,11 +3,11 @@ package acup.gunfeel;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.*;
-import com.hbm.explosion.vanillant.ExplosionVNT;
-import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import com.hbm.lib.ModDamageTypes;
 import com.hbm.util.DamageClass;
 import com.hbm.util.EntityDamageUtil;
@@ -36,14 +36,14 @@ final class ExplosiveSmoke {
     private static volatile boolean worldChecked;
     private static boolean reported;
     private ExplosiveSmoke() {}
-    private static final class Probe extends EntityBulletBaseMK4 implements CollisionProbe {
+    private static final class Probe extends BulletBaseMK4Entity implements CollisionProbe {
         Probe(ServerLevel level,BulletConfig config){super(level,config,1,0,0,0);damage=10;tickCount=20;setDeltaMovement(0,0,1);}
         void impact(HitResult hit){onImpact(hit);}
     }
     private static void reset(LivingEntity target,Runnable ready) {
         ready.run();target.setHealth(1000);target.invulnerableTime=0;target.setDeltaMovement(Vec3.ZERO);
         // The plate count affects HEAT's second hurt. Plate identity does not affect DT.
-        if(target instanceof com.hbm.entity.mob.glyphid.EntityGlyphid)target.getRandom().setSeed(71294L);
+        if(target instanceof com.hbm.entity.mob.glyphid.GlyphidEntity)target.getRandom().setSeed(71294L);
     }
     @SuppressWarnings("unchecked")
     private static ThreadLocal<Boolean> suppression() throws ReflectiveOperationException {
@@ -59,12 +59,12 @@ final class ExplosiveSmoke {
         finally{guard.set(previous);bullet.discard();target.setDeltaMovement(Vec3.ZERO);}
     }
     // Run NTM's geometry without hurting anyone; keep the raw amount before defence.
-    private static final class Sample extends EntityProcessorCrossSmooth {
+    private static final class Sample extends WeaponExplosionEntityProcessor {
         final LivingEntity target;
         boolean reached;
         float amount, multiplier=1;
         Sample(LivingEntity target,boolean tiny){super(tiny?.5:1,10);this.target=target;setKnockback(0);}
-        @Override public void attackEntity(Entity entity,ExplosionVNT source,float raw) {
+        @Override public void attackEntity(Entity entity,ComposableExplosion source,float raw) {
             if(entity==target){reached=true;amount=raw;multiplier=BlastParts.multiplier(entity);}
         }
     }
@@ -81,7 +81,7 @@ final class ExplosiveSmoke {
             Direction dir=hit instanceof BlockHitResult block?block.getDirection():Direction.UP;
             centre=centre.add(dir.getStepX()*.25,dir.getStepY()*.25,dir.getStepZ()*.25);
         }
-        var explosion=new ExplosionVNT(level,centre.x,centre.y,centre.z,radius,null);
+        var explosion=new ComposableExplosion(level,centre.x,centre.y,centre.z,radius,null);
         var sample=new Sample(target,tiny);
         sample.process(explosion,level,centre.x,centre.y,centre.z,radius);
         reset(target,ready);float before=target.getHealth();
@@ -126,8 +126,8 @@ final class ExplosiveSmoke {
         try {
             for(boolean parts:new boolean[]{false,true}) {
                 reset(target,ready);float before=target.getHealth();BlastParts.stand=parts;
-                var plain=new ExplosionVNT(level,body.x,body.y,body.z,3,null);
-                plain.setEntityProcessor(new EntityProcessorCrossSmooth(.5,10));
+                var plain=new ComposableExplosion(level,body.x,body.y,body.z,3,null);
+                plain.setEntityProcessor(new WeaponExplosionEntityProcessor(.5,10));
                 plain.setPlayerProcessor(new com.hbm.explosion.vanillant.standard.PlayerProcessorStandard());plain.explode();
                 float loss=before-target.getHealth();
                 check.accept(parts?loss>=8.5F && loss<=11.5F:Math.abs(loss-10)<.15F,

@@ -2,7 +2,7 @@ package acup.gunfeel.ai;
 
 /**
  * Whether NTM's FBI agents put their last path back in rather than search every tick ({@link FbiPathBase},
- * MixinFbiPath): yes, unless another mod's mixin is in EntityFBI (then NTM's way, and one line says so).
+ * MixinFbiPath): yes, unless another mod's mixin is in FBIEntity (then NTM's way, and one line says so).
  */
 public final class FbiPath {
     /**
@@ -26,7 +26,7 @@ public final class FbiPath {
 
     private static boolean alone() {
         try {
-            var info = org.spongepowered.asm.mixin.transformer.ClassInfo.forName("com/hbm/entity/mob/EntityFBI");
+            var info = org.spongepowered.asm.mixin.transformer.ClassInfo.forName("com/hbm/entity/mob/FBIEntity");
             if (info != null) for (var m : info.getAppliedMixins()) {
                 if (m.getClassName().startsWith("acup.gunfeel.")) continue;
                 acup.gunfeel.DebugLog.LOGGER.info("[ai] NTM's FBI agent is changed by {} as well: its path left to NTM", m.getClassName());

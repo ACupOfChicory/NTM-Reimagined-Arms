@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.client.ClientRegistry;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.Config;
 import acup.gunfeel.Hud;
@@ -24,7 +24,7 @@ public abstract class MixinClientRegistry {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return;
         Hud.render(graphics, player, stack, gun);
         ci.cancel();
     }

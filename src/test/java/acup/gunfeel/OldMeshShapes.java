@@ -239,7 +239,7 @@ public final class OldMeshShapes {
         final StringBuilder frameLog=new StringBuilder();
         Capture(BlockState state,BlockPos core) {
             this.core=core.immutable();this.state=state;rendered=Structures.rendered(state);
-            rotation=Structures.toNorth(state.getValue(com.hbm.blocks.multiblock.BlockMultiblockCore.FACING));
+            rotation=Structures.toNorth(state.getValue(com.hbm.blocks.multiblock.MultiblockCoreBlock.FACING));
         }
         // works on until `deadline` (GunClock); true: done, `out` holds its cells
         boolean step(ClientLevel level,long deadline) throws Exception {

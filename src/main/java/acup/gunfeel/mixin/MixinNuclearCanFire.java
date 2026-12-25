@@ -5,7 +5,7 @@ import java.util.function.BiFunction;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = Receiver.class, remap = false)
 public abstract class MixinNuclearCanFire {
     @ModifyReturnValue(method = "getCanFire", at = @At("RETURN"), require = 1)
-    private BiFunction<ItemStack, ItemGunBaseNT.LambdaContext, Boolean> gunfeel$nuclearWornOut(
-            BiFunction<ItemStack, ItemGunBaseNT.LambdaContext, Boolean> can) {
+    private BiFunction<ItemStack, GunBaseNTItem.LambdaContext, Boolean> gunfeel$nuclearWornOut(
+            BiFunction<ItemStack, GunBaseNTItem.LambdaContext, Boolean> can) {
         if (can == null) return null;
         Receiver rec = (Receiver) (Object) this;
         return (stack, ctx) -> can.apply(stack, ctx) && !NuclearBmg.blocked(stack, ctx, rec);

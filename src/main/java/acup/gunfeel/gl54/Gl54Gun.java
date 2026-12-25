@@ -4,8 +4,8 @@ import java.util.function.BiConsumer;
 
 import com.hbm.items.weapon.sedna.Crosshair;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.items.weapon.sedna.factory.XFactory40mm;
@@ -62,10 +62,10 @@ public final class Gl54Gun {
 
     // was the gun empty, barrel and all, as its last reload began: it is cocked at the end then
     static boolean wasEmpty(ItemStack stack) {
-        return ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmountBeforeReload(stack) <= 0;
+        return ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmountBeforeReload(stack) <= 0;
     }
 
-    static final BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext> RECOIL = (stack, ctx) -> ItemGunBaseNT.setupRecoil(
+    static final BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> RECOIL = (stack, ctx) -> GunBaseNTItem.setupRecoil(
             KICK_UP + (float) ctx.getPlayer().getRandom().nextGaussian() * KICK_UP_SPREAD,
             (float) ctx.getPlayer().getRandom().nextGaussian() * KICK_SIDE_SPREAD);
 

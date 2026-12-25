@@ -1,6 +1,6 @@
 package acup.gunfeel.gl54;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 //? if >=26 {
 import acup.gunfeel.RenderPort26;
 //?} else {
@@ -67,7 +67,7 @@ public final class Gl54LaserWorld {
         for (AbstractClientPlayer p : players) {
             if (p == mc.player && firstPerson) continue;
             ItemStack stack = p.getMainHandItem();
-            if (stack.getItem() != gun || !ItemGunBaseNT.getIsAiming(stack)) continue;
+            if (stack.getItem() != gun || !GunBaseNTItem.getIsAiming(stack)) continue;
             if (!Gl54LaserGeometry.inRange(p.distanceToSqr(cam))) continue;
             beam(event, p, partial, cam);
         }

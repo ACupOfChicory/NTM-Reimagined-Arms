@@ -44,7 +44,7 @@ public final class CameraRecoil {
         if (holder != null && !Wiring.checks().editorReplaying()) LAST.put(holder.getMainHandItem().getItem(), new float[] {vertical, horizontal});
         CameraKick.makeRoom();
         float min = ReaimTimes.number("cameraScaleMin", 0F);
-        boolean aiming = holder != null && com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(holder.getMainHandItem());
+        boolean aiming = holder != null && com.hbm.items.weapon.sedna.GunBaseNTItem.getIsAiming(holder.getMainHandItem());
         float armor = Prone.cameraRecoil(holder);
         if (TestLog.client && armor != 1F) TestLog.c(-1, "power_armor", "camera", armor, "model", Prone.recoil(holder), "armor", PowerArmor.recoil(holder), "lying", Prone.lying(holder));
         LocalPlayer pl = Minecraft.getInstance().player;

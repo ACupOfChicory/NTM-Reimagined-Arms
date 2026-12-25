@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.entity.projectile.EntityBullet;
+import com.hbm.entity.projectile.BulletEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 // Its tick meets the creatures by their boxes (model boxes, ModelAABB) and then hits the nearest at its middle: here
 // the point where the model was met is kept for the damage. A block on its path goes by the bullet rules, and where it
 // stops a hole is sent. A "critical" one (the crab's) flies through blocks in NTM and still does.
-@Mixin(value = EntityBullet.class, remap = false)
+@Mixin(value = BulletEntity.class, remap = false)
 public abstract class MixinLegacyBullet {
     @Shadow public double damage;
     @Shadow public Entity shootingEntity;
@@ -183,6 +183,6 @@ public abstract class MixinLegacyBullet {
     private void gunfeel$hole(CallbackInfo ci) {
         BlockHitResult stuck = gunfeel$stuck;
         gunfeel$stuck = null;
-        if (stuck != null) LegacyBullets.stuck((EntityBullet) (Object) this, stuck);
+        if (stuck != null) LegacyBullets.stuck((BulletEntity) (Object) this, stuck);
     }
 }

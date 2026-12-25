@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -21,9 +21,9 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = Lego.class, remap = false)
 public abstract class MixinNuclearWear {
     @WrapOperation(method = "doStandardFire", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/items/weapon/sedna/ItemGunBaseNT;setWear(Lnet/minecraft/world/item/ItemStack;IF)V"), require = 1)
+            target = "Lcom/hbm/items/weapon/sedna/GunBaseNTItem;setWear(Lnet/minecraft/world/item/ItemStack;IF)V"), require = 1)
     private static void gunfeel$nuclearWear(ItemStack stack, int index, float wear, Operation<Void> op, @Local BulletConfig config,
-            @Local(argsOnly = true) ItemGunBaseNT.LambdaContext ctx) {
+            @Local(argsOnly = true) GunBaseNTItem.LambdaContext ctx) {
         if (NuclearBmg.is(config) && ctx != null && ctx.config() != null) wear = NuclearBmg.wearAfter(stack, ctx.config(), index);
         op.call(stack, index, wear);
     }

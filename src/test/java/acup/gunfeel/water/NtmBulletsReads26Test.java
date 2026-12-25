@@ -13,7 +13,7 @@ import acup.gunfeel.host.NtmBullets;
 // The bullet entity's own operations on 26.2 (DamageCap.Reads): each one the same game call it was in the port it came
 // from (WaterTick, ExplosiveDamage.Reads, PierceSteps.Reads, WaterBlast.Reads, Duplex.Reads), on NTM's bullet
 class NtmBulletsReads26Test {
-    static final String M = "com/hbm/entity/projectile/EntityBulletBaseMK4.";
+    static final String M = "com/hbm/entity/projectile/BulletBaseMK4Entity.";
 
     @Test void eachOperationIsItsOneGameCall() throws Exception {
         Class<?> reads = CoreServices.root().port(NtmBullets.class).getClass();
@@ -36,7 +36,7 @@ class NtmBulletsReads26Test {
         for (String m : expected.keySet()) actual.put(m, accesses(method(n, m)));
         assertEquals(expected, actual);
         // and the opcodes that make them what they are: no other branch, constant or arithmetic
-        assertTrue(instructions(method(n, "removed")).endsWith(";182:com/hbm/entity/projectile/EntityBulletBaseMK4.isRemoved()Z:false;172"),
+        assertTrue(instructions(method(n, "removed")).endsWith(";182:com/hbm/entity/projectile/BulletBaseMK4Entity.isRemoved()Z:false;172"),
                 instructions(method(n, "removed")));
     }
 }

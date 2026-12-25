@@ -3,7 +3,7 @@ package acup.gunfeel;
 import java.util.List;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -44,20 +44,20 @@ public final class ClientHits {
     static final java.util.Map<Integer, Set<net.minecraft.core.BlockPos>> STAND_BLOCKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** the stand: a block this tick's path went through, kept if it lies before what the bullet hit this tick */
-    public static void standPierced(EntityBulletBaseMK4 b, net.minecraft.core.BlockPos pos, Vec3 from) {
+    public static void standPierced(BulletBaseMK4Entity b, net.minecraft.core.BlockPos pos, Vec3 from) {
         if (b instanceof Holder && state(b).client) state(b).standPierced.put(pos.immutable(), from.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(pos)));
     }
 
-    public static void standBlock(EntityBulletBaseMK4 b, net.minecraft.core.BlockPos pos) {
+    public static void standBlock(BulletBaseMK4Entity b, net.minecraft.core.BlockPos pos) {
         if (b instanceof Holder && state(b).client) STAND_BLOCKS.computeIfAbsent(b.getId(), k -> java.util.concurrent.ConcurrentHashMap.newKeySet()).add(pos.immutable());
     }
 
-    static ClientHitsBase.State state(EntityBulletBaseMK4 b) {
+    static ClientHitsBase.State state(BulletBaseMK4Entity b) {
         return ((Holder) b).gunfeel$hits();
     }
 
     /** the bullet was just announced: a player's fast bullet is the client's to decide while the switch is on */
-    public static void announced(EntityBulletBaseMK4 b) {
+    public static void announced(BulletBaseMK4Entity b) {
         ClientHitsBase.State s = state(b);
         if (!(b.getOwner() instanceof ServerPlayer p) || p instanceof net.neoforged.neoforge.common.util.FakePlayer || b instanceof CollisionProbe
                 || !on()) return;
@@ -75,25 +75,25 @@ public final class ClientHits {
     }
 
     /** a mob, a player or a part of one (the dragon's) by its id */
-    private static Entity entity(EntityBulletBaseMK4 b, int id) {
+    private static Entity entity(BulletBaseMK4Entity b, int id) {
         return b.level() instanceof net.minecraft.server.level.ServerLevel level ? level.getEntityOrPart(id) : b.level().getEntity(id);
     }
 
     // ---------------------------------------------------------------- the bullet's tick
 
     /** at the start of the bullet's tick: true holds it there this tick, its report to come */
-    public static boolean hold(EntityBulletBaseMK4 b) {
+    public static boolean hold(BulletBaseMK4Entity b) {
         return ClientHitsBase.hold(GAME, b);
     }
 
     /** a mob near this tick's path (NTM's area and a lag's margin) */
-    private static boolean near(EntityBulletBaseMK4 b) {
+    private static boolean near(BulletBaseMK4Entity b) {
         AABB area = b.getBoundingBox().expandTowards(b.getDeltaMovement().scale(motionOf(b))).inflate(4);
         LivingEntity thrower = b.getThrower();
         return !b.level().getEntities(b, area, e -> e.isPickable() && e.isAlive() && e != thrower).isEmpty();
     }
 
-    private static double motionOf(EntityBulletBaseMK4 b) {
+    private static double motionOf(BulletBaseMK4Entity b) {
         return ((MotionMult) b).gunfeel$motionMult();
     }
 
@@ -104,55 +104,55 @@ public final class ClientHits {
 
     /** this tick goes by the client's hits */
     public static boolean decides(Object bullet) {
-        return bullet instanceof EntityBulletBaseMK4 b && bullet instanceof Holder && state(b).decides;
+        return bullet instanceof BulletBaseMK4Entity b && bullet instanceof Holder && state(b).decides;
     }
 
     /** the mobs the client hit by this tick and not taken yet, added to NTM's list (a mob a ping on from where it was seen) */
-    public static List<Entity> candidates(EntityBulletBaseMK4 b, List<Entity> list) {
+    public static List<Entity> candidates(BulletBaseMK4Entity b, List<Entity> list) {
         return ClientHitsBase.candidates(GAME, b, list);
     }
 
     /** where the client saw this tick's path meet {@code target}: its reported point; none: no hit */
-    public static java.util.Optional<Vec3> clip(EntityBulletBaseMK4 b, Entity target) {
+    public static java.util.Optional<Vec3> clip(BulletBaseMK4Entity b, Entity target) {
         var c = ClientHitsBase.claim(state(b), target.getId(), b.ticksInAir);
         return c == null ? java.util.Optional.empty() : java.util.Optional.of(Vecs.mc(c.point()));
     }
 
     /** the impact on {@code target} begins: the hit it is (its part), and the mob is hit */
-    public static void impact(EntityBulletBaseMK4 b, Entity target) {
+    public static void impact(BulletBaseMK4Entity b, Entity target) {
         if (b instanceof Holder) ClientHitsBase.impact(GAME, b, target);
     }
 
     /** the tick is over: an impact from outside it is not the client's */
-    public static void tickEnd(EntityBulletBaseMK4 b) {
+    public static void tickEnd(BulletBaseMK4Entity b) {
         if (b instanceof Holder) ClientHitsBase.tickEnd(GAME, b);
     }
 
-    public static void impactEnd(EntityBulletBaseMK4 b) {
+    public static void impactEnd(BulletBaseMK4Entity b) {
         if (b instanceof Holder) state(b).current = null;
     }
 
     /** the part the client saw the bullet under way hit on {@code target}, or null: the server's poses decide */
-    public static ModelHeads.Hit part(EntityBulletBaseMK4 b, Entity target) {
+    public static ModelHeads.Hit part(BulletBaseMK4Entity b, Entity target) {
         if (!(b instanceof Holder) || !ModelHits.enabled()) return null;
         return ClientHitsBase.part(state(b), target.getId());
     }
 
     /** the game for ClientHitsBase: the reads ClientHits had inline */
-    static final ClientHitsBase.Game<EntityBulletBaseMK4, Entity, ServerPlayer> GAME = new ClientHitsBase.Game<>() {
+    static final ClientHitsBase.Game<BulletBaseMK4Entity, Entity, ServerPlayer> GAME = new ClientHitsBase.Game<>() {
         @Override
-        public EntityBulletBaseMK4 bullet(ServerPlayer player, int id) {
+        public BulletBaseMK4Entity bullet(ServerPlayer player, int id) {
             Entity found = player.level().getEntity(id);
-            return found instanceof EntityBulletBaseMK4 b && b.getOwner() == player && b instanceof Holder ? b : null;
+            return found instanceof BulletBaseMK4Entity b && b.getOwner() == player && b instanceof Holder ? b : null;
         }
 
         @Override
-        public ClientHitsBase.State state(EntityBulletBaseMK4 b) {
+        public ClientHitsBase.State state(BulletBaseMK4Entity b) {
             return ClientHits.state(b);
         }
 
         @Override
-        public Entity entity(EntityBulletBaseMK4 b, int id) {
+        public Entity entity(BulletBaseMK4Entity b, int id) {
             return ClientHits.entity(b, id);
         }
 
@@ -162,7 +162,7 @@ public final class ClientHits {
         }
 
         @Override
-        public int bulletId(EntityBulletBaseMK4 b) {
+        public int bulletId(BulletBaseMK4Entity b) {
             return b.getId();
         }
 
@@ -172,22 +172,22 @@ public final class ClientHits {
         }
 
         @Override
-        public boolean sameLevel(Entity e, EntityBulletBaseMK4 b) {
+        public boolean sameLevel(Entity e, BulletBaseMK4Entity b) {
             return e.level() == b.level();
         }
 
         @Override
-        public int expires(EntityBulletBaseMK4 b) {
+        public int expires(BulletBaseMK4Entity b) {
             return b.config.expires;
         }
 
         @Override
-        public int selfDamageDelay(EntityBulletBaseMK4 b) {
+        public int selfDamageDelay(BulletBaseMK4Entity b) {
             return b.config.selfDamageDelay;
         }
 
         @Override
-        public int ticksInAir(EntityBulletBaseMK4 b) {
+        public int ticksInAir(BulletBaseMK4Entity b) {
             return b.ticksInAir;
         }
 
@@ -199,7 +199,7 @@ public final class ClientHits {
         }
 
         @Override
-        public boolean shooterGone(EntityBulletBaseMK4 b, Object shooter) {
+        public boolean shooterGone(BulletBaseMK4Entity b, Object shooter) {
             ServerPlayer p = (ServerPlayer) shooter;
             return p.isRemoved() || p.level() != b.level();
         }
@@ -210,12 +210,12 @@ public final class ClientHits {
         }
 
         @Override
-        public boolean near(EntityBulletBaseMK4 b) {
+        public boolean near(BulletBaseMK4Entity b) {
             return ClientHits.near(b);
         }
 
         @Override
-        public Vec3d position(EntityBulletBaseMK4 b) {
+        public Vec3d position(BulletBaseMK4Entity b) {
             return Vecs.of(b.position());
         }
 
@@ -225,17 +225,17 @@ public final class ClientHits {
         }
 
         @Override
-        public void standBlock(EntityBulletBaseMK4 b, Object pos) {
+        public void standBlock(BulletBaseMK4Entity b, Object pos) {
             ClientHits.standBlock(b, (net.minecraft.core.BlockPos) pos);
         }
 
         @Override
-        public void refusedTarget(EntityBulletBaseMK4 b, HitReport.Claim c, Entity e) {
+        public void refusedTarget(BulletBaseMK4Entity b, HitReport.Claim c, Entity e) {
             DebugLog.LOGGER.info("[client-hits] refused target {} on {}: {}", c, b.getId(), e == null ? "none" : e + " alive " + e.isAlive());
         }
 
         @Override
-        public void timedOutLog(EntityBulletBaseMK4 b, ClientHitsBase.State s) {
+        public void timedOutLog(BulletBaseMK4Entity b, ClientHitsBase.State s) {
             DebugLog.LOGGER.info("[client-hits] timeout bullet {} tick {} tested {} game {}", b.getId(), b.ticksInAir, s.tested, b.level().getGameTime());
         }
     };

@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.entity.mob.EntityFBI;
+import com.hbm.entity.mob.FBIEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -21,8 +21,8 @@ import net.minecraft.world.level.pathfinder.Path;
 // Server: NTM's FBI agent searches a path 16 blocks towards its target every tick, and its goals put their own in
 // before the navigation ticks on it. Its last path goes back in instead while its point stays within FbiPathBase.RADIUS
 // and for at most FbiPathBase.MAX_AGE ticks: the navigation as busy as with a new one, for no search. Left to NTM
-// with another mod's mixin in EntityFBI (FbiPath.on).
-@Mixin(value = EntityFBI.class, remap = false)
+// with another mod's mixin in FBIEntity (FbiPath.on).
+@Mixin(value = FBIEntity.class, remap = false)
 public abstract class MixinFbiPath {
     @Unique private @Nullable Path gunfeel$path;
     @Unique private boolean gunfeel$had;

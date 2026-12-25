@@ -26,7 +26,7 @@ import net.minecraft.world.entity.HumanoidArm;
 // The bots' model of ten parts: straight, each limb is vanilla's box with vanilla's skin on it; the hitbox has ten
 // parts; the item is held at the end of the forearm.
 class BotModelTest {
-    /** NTM's RenderHumanoidMob bakes this for the FBI agent and the test dummy */
+    /** NTM's HumanoidMobRenderer bakes this for the FBI agent and the test dummy */
     static ModelPart vanilla() {
         return LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0F), 64, 32).bakeRoot();
     }

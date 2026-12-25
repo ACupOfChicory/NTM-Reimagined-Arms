@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.handler.ArmorUtil;
 import com.hbm.lib.ModDamageTypes;
-import com.hbm.util.DamageResistanceHandler;
+import com.hbm.handler.resistance.DamageResistanceHandler;
 
 import acup.gunfeel.gas.GasAttach;
 import acup.gunfeel.gas.GasGrenades;
@@ -454,7 +454,7 @@ final class GasStand {
     private static void setup(MinecraftServer server, ServerLevel level) {
         endAll(level);
         for (var e : level.getEntitiesOfClass(Mob.class, new AABB(-90, Y - 2, -40, 90, Y + 12, 60))) e.discard();
-        for (var e : level.getEntitiesOfClass(EntityBulletBaseMK4.class, new AABB(-90, Y - 2, -40, 90, Y + 12, 60))) e.discard();
+        for (var e : level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(-90, Y - 2, -40, 90, Y + 12, 60))) e.discard();
         SUBS.clear();
         ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
         for (EquipmentSlot s : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) p.setItemSlot(s, ItemStack.EMPTY);
@@ -492,7 +492,7 @@ final class GasStand {
         ServerPlayer p = (ServerPlayer) SUBS.get(0).e;
         Vec3 from = new Vec3(0.5, Y + 1.5, -9.0);
         Vec3 dir = new Vec3(0, 0.0, 1);
-        var bullet = new EntityBulletBaseMK4(level, p, Gl54Ammo.type(sc.gas.key), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z);
+        var bullet = new BulletBaseMK4Entity(level, p, Gl54Ammo.type(sc.gas.key), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z);
         level.addFreshEntity(bullet);
     }
 

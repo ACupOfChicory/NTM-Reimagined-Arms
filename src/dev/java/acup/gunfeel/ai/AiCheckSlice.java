@@ -266,7 +266,7 @@ final class AiCheckSlice {
         for (Mob m : squad) m.discard();
         for (Mob m : held) m.discard();
         for (var e : level.getEntitiesOfClass(Entity.class, new AABB(X0 - 4, y - 2, Z0 - 10, X0 + 40, y + 20, Z0 + 34),
-                e -> e instanceof com.hbm.entity.grenade.EntityGrenadeUniversal || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
+                e -> e instanceof com.hbm.entity.grenade.GrenadeUniversalEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
     }
 
     static final String[] NAMES = {"slicing on, a grenade each", "slicing off, a grenade each", "slicing on, no grenade", "slicing off, no grenade"};

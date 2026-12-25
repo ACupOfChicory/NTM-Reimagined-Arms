@@ -2,7 +2,7 @@ package acup.gunfeel;
 
 import java.lang.ref.WeakReference;
 import java.util.UUID;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.HitResult;
 
@@ -17,7 +17,7 @@ import net.minecraft.world.phys.HitResult;
  * threshold taken off it and a head's 1.75 kept it all: an FBI agent took one shot or more than five.
  */
 public final class HeadDamage {
-    private record Last(WeakReference<EntityBulletBaseMK4> bullet,UUID target,ModelHeads.Hit hit) {}
+    private record Last(WeakReference<BulletBaseMK4Entity> bullet,UUID target,ModelHeads.Hit hit) {}
     private static final ThreadLocal<Last> LAST=new ThreadLocal<>();
     private record Pending(LivingEntity target,float multiplier) {}
     private static final ThreadLocal<Pending> PENDING=new ThreadLocal<>();
@@ -72,13 +72,13 @@ public final class HeadDamage {
     /** the hurt under way on {@code target} is a hit on its head (through {@link #attack}) */
     public static boolean onHead(LivingEntity target) { return HEAD.get()==target; }
     /** an MK4 bullet's damage on {@code target} before the armour; its part's multiplier: {@link #multiplier} */
-    public static float base(EntityBulletBaseMK4 bullet,LivingEntity target,HitResult impact,float original) {
+    public static float base(BulletBaseMK4Entity bullet,LivingEntity target,HitResult impact,float original) {
         // a player's bullet: the part its client saw it hit (ClientHits)
         var hit=ClientHits.part(bullet,target);if(hit==null)hit=hit(target,impact);LAST.set(new Last(new WeakReference<>(bullet),target.getUUID(),hit));
         return hit.applied()?bullet.damage:original;
     }
     /** the multiplier of the part the last {@link #base} or {@link #beamMultiplier} found */
-    public static float multiplier(EntityBulletBaseMK4 bullet,LivingEntity target) {
+    public static float multiplier(BulletBaseMK4Entity bullet,LivingEntity target) {
         var last=LAST.get();
         if(last==null || last.bullet().get()!=bullet || !last.target().equals(target.getUUID()) || !last.hit().applied()) return 1F;
         return ModelHeads.multiplier(last.hit().head(),last.hit().source().equals("limbs"));
@@ -93,7 +93,7 @@ public final class HeadDamage {
             return new ModelHeads.Hit(true,false,"limbs","проверенная конечность выше высотной догадки головы",1F);
         return hit;
     }
-    public static ModelHeads.Hit last(EntityBulletBaseMK4 bullet,net.minecraft.world.entity.Entity target,net.minecraft.world.phys.Vec3 point) {
+    public static ModelHeads.Hit last(BulletBaseMK4Entity bullet,net.minecraft.world.entity.Entity target,net.minecraft.world.phys.Vec3 point) {
         var last=LAST.get();if(last!=null && last.bullet().get()==bullet && last.target().equals(target.getUUID())) return last.hit();
         return ModelHits.head(target,point);
     }

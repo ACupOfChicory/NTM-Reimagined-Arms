@@ -3,7 +3,7 @@ package acup.gunfeel;
 import static acup.gunfeel.ArmEditorPanel.*;
 
 import java.util.*;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
 import net.minecraft.client.Minecraft;
@@ -70,7 +70,7 @@ public final class ArmEditorScreen extends Screen {
 
         GameClips() {
             var player = Minecraft.getInstance().player;
-            if (player == null || !(player.getMainHandItem().getItem() instanceof ItemGunBaseNT gun)) return;
+            if (player == null || !(player.getMainHandItem().getItem() instanceof GunBaseNTItem gun)) return;
             var stack = player.getMainHandItem().copy();
             var factory = gun.getConfig(stack, 0).getAnims(stack);
             if (factory == null) return;

@@ -1,6 +1,6 @@
 package acup.gunfeel.mixin;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -13,11 +13,11 @@ import acup.gunfeel.fire.FlamerHits;
 
 // a flamer pair's bullet (a hand flamer's stream, the Daybreaker's) hits a living thing (the server, before NTM's ignition and hurt): where on the stream it
 // was, the pair's burning left on it (FlamerHits)
-@Mixin(value = EntityBulletBaseMK4.class, remap = false)
+@Mixin(value = BulletBaseMK4Entity.class, remap = false)
 public abstract class MixinFlamerImpact {
     @Inject(method = "onImpact", at = @At("HEAD"))
     private void gunfeel$streamHit(HitResult hit, CallbackInfo ci) {
-        EntityBulletBaseMK4 self = (EntityBulletBaseMK4) (Object) this;
+        BulletBaseMK4Entity self = (BulletBaseMK4Entity) (Object) this;
         if (self.level().isClientSide() || !(hit instanceof EntityHitResult e) || !(e.getEntity() instanceof LivingEntity living)) return;
         if (FlamerHits.pairs(self)) FlamerHits.impact(self, living);
     }

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-import com.hbm.blockentity.machine.BlockEntityMachineAmmoPress;
+import com.hbm.blockentity.processing.AmmoPressBlockEntity;
 
 import acup.gunfeel.gl54.Gl54Items;
 import acup.gunfeel.gl54.MagContents;
@@ -73,7 +73,7 @@ final class PressScreenShots {
             p.setDeltaMovement(0, 0, 0);
             p.getInventory().clearContent();
             level.setBlock(PRESS, BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("hbm", "machine_ammo_press")).defaultBlockState(), 3);
-            var be = (BlockEntityMachineAmmoPress) level.getBlockEntity(PRESS);
+            var be = (AmmoPressBlockEntity) level.getBlockEntity(PRESS);
             // five remembered layouts, the second selected; the grenade slots empty, so its ghosts show
             load(be, "he", "ap", "inc");
             load(be, "smoke", "he");
@@ -92,7 +92,7 @@ final class PressScreenShots {
         }
     }
 
-    private static void load(BlockEntityMachineAmmoPress be, String... kinds) {
+    private static void load(AmmoPressBlockEntity be, String... kinds) {
         for (int i = 0; i < 10; i++) be.setItem(i, ItemStack.EMPTY);
         for (int i = 0; i < kinds.length; i++) be.setItem(i, new ItemStack(Gl54Items.GRENADES.get(kinds[i]).get()));
         be.setItem(8, new ItemStack(Gl54Items.MAG_EMPTY.get()));
@@ -131,16 +131,16 @@ final class PressScreenShots {
             server.submit(() -> {
                 ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                 p.closeContainer();
-                com.hbm.inventory.IGUIProvider.openBlockMenu(p, (BlockEntityMachineAmmoPress) server.overworld().getBlockEntity(PRESS), PRESS);
+                com.hbm.inventory.IGUIProvider.openBlockMenu(p, (AmmoPressBlockEntity) server.overworld().getBlockEntity(PRESS), PRESS);
             }).join();
             return true;
         });
-        TODO.add(() -> mc.gui.screen() instanceof com.hbm.client.gui.ScreenMachineAmmoPress && mc.getWindow().getGuiScale() == scale);
+        TODO.add(() -> mc.gui.screen() instanceof com.hbm.client.gui.AmmoPressScreen && mc.getWindow().getGuiScale() == scale);
         sleep(40);
         // the last page, where the remembered layouts are
         TODO.add(() -> {
             try {
-                var sc = (com.hbm.client.gui.ScreenMachineAmmoPress) mc.gui.screen();
+                var sc = (com.hbm.client.gui.AmmoPressScreen) mc.gui.screen();
                 var idx = sc.getClass().getDeclaredField("index");
                 idx.setAccessible(true);
                 idx.setInt(sc, (Integer) field(sc, "size"));
@@ -156,7 +156,7 @@ final class PressScreenShots {
         // the mouse on the second remembered entry: its tooltip
         TODO.add(() -> {
             try {
-                var sc = (com.hbm.client.gui.ScreenMachineAmmoPress) mc.gui.screen();
+                var sc = (com.hbm.client.gui.AmmoPressScreen) mc.gui.screen();
                 int index = (Integer) field(sc, "index"), recipes = ((List<?>) field(sc, "recipes")).size();
                 int ind = recipes + 1 - index * 3;
                 double x = sc.getGuiLeft() + 16 + 18 * (ind / 3) + 9, y = sc.getGuiTop() + 17 + 18 * (ind % 3) + 9;

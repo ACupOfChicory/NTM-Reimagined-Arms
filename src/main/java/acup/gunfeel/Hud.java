@@ -7,9 +7,9 @@ import org.joml.Matrix3x2fStack;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
 import acup.gunfeel.gl54.LowAmmoPlace;
@@ -38,7 +38,7 @@ public final class Hud {
     private Hud() {
     }
 
-    public static void render(GuiGraphicsExtractor g, LocalPlayer player, ItemStack stack, ItemGunBaseNT gun) {
+    public static void render(GuiGraphicsExtractor g, LocalPlayer player, ItemStack stack, GunBaseNTItem gun) {
         Wiring.checks().hudDrawn();
         Font font = Minecraft.getInstance().font;
         int right = HudPainter.edge(g.guiWidth());
@@ -74,7 +74,7 @@ public final class Hud {
         static int hudBlocks(acup.gunfeel.host.Body holder, int hand, int[] ints, float[] floats, Object[] objects, String[] texts) {
             if (!(EntityBody.entity(holder) instanceof net.minecraft.world.entity.player.Player player)) return 0;
             ItemStack stack = hand == acup.gunfeel.host.Body.MAIN_HAND ? player.getMainHandItem() : player.getOffhandItem();
-            if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return 0;
+            if (!(stack.getItem() instanceof GunBaseNTItem gun)) return 0;
             Inventory inv = player.getInventory();
             int n = 0;
             for (int c = gun.getConfigCount() - 1; c >= 0; c--) {
@@ -82,10 +82,10 @@ public final class Hud {
                 Receiver[] receivers = config.getReceivers(stack);
                 if (receivers == null) continue;
                 for (int r = receivers.length - 1; r >= 0; r--) {
-                    IMagazine<?> mag = receivers[r].getMagazine(stack);
+                    Magazine<?> mag = receivers[r].getMagazine(stack);
                     if (mag == null) continue;
                     if (n < texts.length) {
-                        floats[n * H_FLOATS + H_WEAR] = ItemGunBaseNT.getWear(stack, c);
+                        floats[n * H_FLOATS + H_WEAR] = GunBaseNTItem.getWear(stack, c);
                         floats[n * H_FLOATS + H_DURABILITY] = config.getDurability(stack);
                         block(player, inv, stack, mag, n, ints, objects, texts);
                     }
@@ -95,7 +95,7 @@ public final class Hud {
             return n;
         }
 
-        private static void block(net.minecraft.world.entity.player.Player player, Inventory inv, ItemStack stack, IMagazine<?> mag, int n, int[] ints,
+        private static void block(net.minecraft.world.entity.player.Player player, Inventory inv, ItemStack stack, Magazine<?> mag, int n, int[] ints,
                 Object[] objects, String[] texts) {
             int k = n * H_INTS, o = n * H_OBJECTS;
             ItemStack icon = mag.getIconForHUD(stack, player);
@@ -132,7 +132,7 @@ public final class Hud {
             var gun = acup.gunfeel.gl54.GrenadeMagazine.gun(stack);
             int reserve = acup.gunfeel.gl54.MagLogic.reserve(acup.gunfeel.gl54.GrenadeType.magazines(inv), acup.gunfeel.gl54.GrenadeType.counts(inv), mag.wanted(stack, inv));
             float frac = acup.gunfeel.gl54.Gl54Gun.reloadFrac(com.hbm.render.anim.HbmAnimations.getGunAnimation(0),
-                    com.hbm.render.anim.HbmAnimations.getGunAnimationTimer(0), ItemGunBaseNT.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
+                    com.hbm.render.anim.HbmAnimations.getGunAnimationTimer(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
             return acup.gunfeel.gl54.Gl54Hud.model(gun, reserve, frac);
         }
 

@@ -107,7 +107,7 @@ final class FireShotFlightOld {
     }
 
     /**
-     * A tick of its flight as NTM's EntityThrowableNT.tick flies it on the server: a clip of the tick's way through
+     * A tick of its flight as NTM's ProjectileEntity.tick flies it on the server: a clip of the tick's way through
      * the blocks' collision shapes (no fluids), the step, then its fall (no drag in the air: MK4's 1). Into water it
      * ends (a flame).
      */

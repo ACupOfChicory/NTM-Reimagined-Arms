@@ -7,11 +7,11 @@ import acup.gunfeel.host.CapNow;
 import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.NtmGuns;
 
-import com.hbm.entity.projectile.EntityBulletBeamBase;
-import com.hbm.entity.projectile.EntityThrowableNT;
-import com.hbm.extprop.HbmPlayerProps;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
+import com.hbm.entity.projectile.ProjectileEntity;
+import com.hbm.extprop.PlayerState;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.lib.ModDamageTypes;
 
@@ -122,11 +122,11 @@ public final class DamageCap extends DamageCapBase {
         @Override public @Nullable Body shooter(@Nullable Object e) {
             if (e == null) return null;
             if (e instanceof LivingEntity living) return EntityBody.of(living);
-            if (e instanceof EntityBulletBeamBase beam) {
+            if (e instanceof BulletBeamBaseEntity beam) {
                 Entity by = beam.getThrower();
                 return by == null ? null : EntityBody.of(by);
             }
-            if (e instanceof EntityThrowableNT thrown && thrown.getThrower() != null) {
+            if (e instanceof ProjectileEntity thrown && thrown.getThrower() != null) {
                 Entity by = thrown.getThrower();
                 return by == null ? null : EntityBody.of(by);
             }
@@ -135,40 +135,40 @@ public final class DamageCap extends DamageCapBase {
         }
 
         @Override public boolean capProjectile(Object e) {
-            return e instanceof Projectile || e instanceof EntityBulletBeamBase;
+            return e instanceof Projectile || e instanceof BulletBeamBaseEntity;
         }
 
         // the bullet entity's own operations (NtmBullets: the water, the explosive damage, the pierce, the Duplex pair):
         // on NTM's bullet, as their own ports read it
-        @Override public int id(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getId(); }
-        @Override public @Nullable Object config(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).config; }
-        @Override public Object level(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).level(); }
-        @Override public boolean removed(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).isRemoved(); }
+        @Override public int id(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getId(); }
+        @Override public @Nullable Object config(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).config; }
+        @Override public Object level(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).level(); }
+        @Override public boolean removed(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).isRemoved(); }
         @Override public double gravity(Object bullet) {
-            var b = (com.hbm.entity.projectile.EntityBulletBaseMK4) bullet;
+            var b = (com.hbm.entity.projectile.BulletBaseMK4Entity) bullet;
             return b.config == null ? 0 : b.getGravityVelocity();
         }
-        @Override public double motionY(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getDeltaMovement().y; }
+        @Override public double motionY(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getDeltaMovement().y; }
         @Override public void move(Object bullet, double x, double y, double z) {
-            ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).setDeltaMovement(x, y, z);
+            ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).setDeltaMovement(x, y, z);
         }
-        @Override public void setPos(Object bullet, double x, double y, double z) { ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).setPos(x, y, z); }
+        @Override public void setPos(Object bullet, double x, double y, double z) { ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).setPos(x, y, z); }
         @Override public void stopMotion(Object bullet) {
-            ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         }
-        @Override public double speed(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getDeltaMovement().length(); }
-        @Override public void scaleDamage(Object bullet, float m) { ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).damage *= m; }
-        @Override public void discard(Object bullet) { ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).discard(); }
+        @Override public double speed(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getDeltaMovement().length(); }
+        @Override public void scaleDamage(Object bullet, float m) { ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).damage *= m; }
+        @Override public void discard(Object bullet) { ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).discard(); }
 
         @Override public boolean pellet(Object entity) {
-            com.hbm.items.weapon.sedna.BulletConfig c = entity instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b ? b.config
-                    : entity instanceof EntityBulletBeamBase beam ? beam.config : null;
+            com.hbm.items.weapon.sedna.BulletConfig c = entity instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b ? b.config
+                    : entity instanceof BulletBeamBaseEntity beam ? beam.config : null;
             return c != null && c.projectilesMax > 1;
         }
 
         static int maxDelay(ItemStack stack) {
             int out = 0;
-            if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return 0;
+            if (!(stack.getItem() instanceof GunBaseNTItem gun)) return 0;
             for (int i = 0; i < gun.getConfigCount(); i++) {
                 GunConfig config = gun.getConfig(stack, i);
                 if (config == null) continue;
@@ -189,9 +189,9 @@ public final class DamageCap extends DamageCapBase {
         @Override public Object entity(Body target) { return EntityBody.entity(target); }
         @Override public boolean client(Body target) { return EntityBody.entity(target).level().isClientSide(); }
         @Override public long time(Body target) { return EntityBody.entity(target).level().getGameTime(); }
-        @Override public float shield(Body target) { return HbmPlayerProps.getData((Player) EntityBody.entity(target)).shield; }
+        @Override public float shield(Body target) { return PlayerState.getData((Player) EntityBody.entity(target)).shield; }
         @Override public <T> T withShield(Body target, ShieldUse<T> use) {
-            var props = HbmPlayerProps.getData((Player) EntityBody.entity(target));
+            var props = PlayerState.getData((Player) EntityBody.entity(target));
             var back = use.take(props, props.shield);
             if (back.give()) props.shield += back.amount();
             return back.value();

@@ -99,7 +99,7 @@ final class HoleFrameStand {
             rules.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, server);
             var p = server.getPlayerList().getPlayers().getFirst();
             p.setGameMode(GameType.CREATIVE);
-            com.hbm.blocks.multiblock.BlockMultiblockCore.withoutTeardown(() -> {
+            com.hbm.blocks.multiblock.MultiblockCoreBlock.withoutTeardown(() -> {
                 for (int x = -40; x <= 40; x++) for (int z = -12; z <= 22; z++) {
                     level.setBlock(new BlockPos(x, Y - 1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
                     for (int y = Y; y <= Y + 12; y++) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);

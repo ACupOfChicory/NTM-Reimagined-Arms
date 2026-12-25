@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 
 // The GL-54's ammunition: a kind of grenade (GrenadeType) per GrenadeKind, made once in the wheel's order, and the magazine of the gun that takes them (GrenadeMagazine). Only HE has a flight of its own so far.
 public final class Gl54Ammo {
@@ -39,7 +39,7 @@ public final class Gl54Ammo {
         return type(GrenadeKind.HE.key);
     }
 
-    public static IMagazine<BulletConfig> magazine() {
+    public static Magazine<BulletConfig> magazine() {
         GrenadeMagazine mag = new GrenadeMagazine();
         mag.addConfigs(types().values().toArray(new BulletConfig[0]));
         return mag;

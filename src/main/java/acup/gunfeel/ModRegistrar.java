@@ -1,6 +1,6 @@
 package acup.gunfeel;
 
-import com.hbm.registration.NeoForgeRegistrar;
+import com.hbm.registration.Registrar;
 
 import net.neoforged.bus.api.IEventBus;
 
@@ -18,6 +18,6 @@ public final class ModRegistrar {
     public static synchronized void subscribe(IEventBus modBus) {
         if (subscribed) return;
         subscribed = true;
-        NeoForgeRegistrar.subscribe(NAMESPACE, modBus);
+        Registrar.subscribe(NAMESPACE, modBus);
     }
 }

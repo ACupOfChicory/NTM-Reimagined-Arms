@@ -2,8 +2,8 @@ package acup.gunfeel;
 
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.entity.projectile.EntityBulletBeamBase;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import net.minecraft.client.Minecraft;
@@ -878,7 +878,7 @@ public final class MobSmoke {
                 +", box="+target.getBoundingBox().getClass().getSimpleName()));
     }
 
-    private static final class ProbeBullet extends EntityBulletBaseMK4 implements CollisionProbe {
+    private static final class ProbeBullet extends BulletBaseMK4Entity implements CollisionProbe {
         private final Entity target;
         private boolean hit;
         ProbeBullet(ServerLevel level,Entity target) { this(level,target,true); }
@@ -902,7 +902,7 @@ public final class MobSmoke {
             if(result.getEntity().is(target)) hit=true;
         }
     }
-    private static final class ProbeBeam extends EntityBulletBeamBase {
+    private static final class ProbeBeam extends BulletBeamBaseEntity {
         private final Entity target;
         private boolean hit;
         private String impact="нет";

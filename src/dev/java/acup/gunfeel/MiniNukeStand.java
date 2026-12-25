@@ -10,9 +10,9 @@ import java.util.Locale;
 import java.util.Set;
 
 import com.hbm.blocks.ModBlocks;
-import com.hbm.blocks.bomb.BlockLandmineFat;
-import com.hbm.entity.effect.EntityNukeTorex;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.blocks.bomb.FatLandmineBlock;
+import com.hbm.entity.effect.NukeTorexEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.explosion.ExplosionNukeSmall;
 import com.hbm.handler.threading.TargetPoint;
 import com.hbm.items.weapon.sedna.BulletConfig;
@@ -251,22 +251,22 @@ final class MiniNukeStand {
     }
 
     private static void fatMine(ServerLevel level, BlockPos pos) throws Exception {
-        BlockLandmineFat mine = ModBlocks.MINE_FAT.get();
-        Method m = BlockLandmineFat.class.getDeclaredMethod("explodeVariant", net.minecraft.world.level.Level.class, BlockPos.class);
+        FatLandmineBlock mine = ModBlocks.MINE_FAT.get();
+        Method m = FatLandmineBlock.class.getDeclaredMethod("explodeVariant", net.minecraft.world.level.Level.class, BlockPos.class);
         m.setAccessible(true);
         m.invoke(mine, level, pos);
     }
 
-    private static void catapult(ServerLevel level, BulletConfig config, java.util.function.BiConsumer<EntityBulletBaseMK4, net.minecraft.world.phys.HitResult> impact,
+    private static void catapult(ServerLevel level, BulletConfig config, java.util.function.BiConsumer<BulletBaseMK4Entity, net.minecraft.world.phys.HitResult> impact,
             double x, double y, double z) {
-        EntityBulletBaseMK4 bullet = new EntityBulletBaseMK4(level, config, 100F, 0F, 0F, 90F);
+        BulletBaseMK4Entity bullet = new BulletBaseMK4Entity(level, config, 100F, 0F, 0F, 90F);
         bullet.setPos(x, y + 0.2, z);
         impact.accept(bullet, new BlockHitResult(new Vec3(x, y, z), Direction.UP, BlockPos.containing(x, y - 1, z), false));
     }
 
     private static int torexes(Minecraft mc) {
         int n = 0;
-        if (mc.level != null) for (Entity e : mc.level.entitiesForRendering()) if (e instanceof EntityNukeTorex) n++;
+        if (mc.level != null) for (Entity e : mc.level.entitiesForRendering()) if (e instanceof NukeTorexEntity) n++;
         return n;
     }
 
@@ -274,13 +274,13 @@ final class MiniNukeStand {
         if (mc.level == null) return;
         int seen = 0, all = 0;
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (!(e instanceof EntityNukeTorex t)) continue;
+            if (!(e instanceof NukeTorexEntity t)) continue;
             seen++;
             if (!MiniNukeCloud.mini(t)) wrongType++;
             scale = Math.max(scale, t.getScaleVal());
             all += t.cloudlets.size();
-            for (EntityNukeTorex.Cloudlet c : t.cloudlets) {
-                if (c.type == EntityNukeTorex.TorexType.SHOCK) ring = Math.max(ring, Math.hypot(c.posX - t.getX(), c.posZ - t.getZ()));
+            for (NukeTorexEntity.Cloudlet c : t.cloudlets) {
+                if (c.type == NukeTorexEntity.TorexType.SHOCK) ring = Math.max(ring, Math.hypot(c.posX - t.getX(), c.posZ - t.getZ()));
                 else top = Math.max(top, c.posY + c.getScale() - Y);
             }
         }
@@ -328,9 +328,9 @@ final class MiniNukeStand {
         double r = 0;
         int n = 0;
         if (mc.level != null) for (Entity e : mc.level.entitiesForRendering()) {
-            if (!(e instanceof EntityNukeTorex t)) continue;
-            for (EntityNukeTorex.Cloudlet c : t.cloudlets) {
-                if (c.type != EntityNukeTorex.TorexType.SHOCK || !MiniNukeCloud.ringPuff(c)) continue;
+            if (!(e instanceof NukeTorexEntity t)) continue;
+            for (NukeTorexEntity.Cloudlet c : t.cloudlets) {
+                if (c.type != NukeTorexEntity.TorexType.SHOCK || !MiniNukeCloud.ringPuff(c)) continue;
                 r = Math.max(r, Math.hypot(c.posX - t.getX(), c.posZ - t.getZ()));
                 n++;
             }
@@ -339,13 +339,13 @@ final class MiniNukeStand {
         RING_N[at] = n;
         int smoke = 0;
         if (mc.level != null) for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof EntityNukeTorex t) for (EntityNukeTorex.Cloudlet c : t.cloudlets)
-                if (c.type == EntityNukeTorex.TorexType.SHOCK && !MiniNukeCloud.ringPuff(c)) smoke++;
+            if (e instanceof NukeTorexEntity t) for (NukeTorexEntity.Cloudlet c : t.cloudlets)
+                if (c.type == NukeTorexEntity.TorexType.SHOCK && !MiniNukeCloud.ringPuff(c)) smoke++;
         SMOKE_N[at] = smoke;
         java.util.List<Double> ds = new java.util.ArrayList<>();
         if (mc.level != null) for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof EntityNukeTorex t) for (EntityNukeTorex.Cloudlet c : t.cloudlets)
-                if (c.type == EntityNukeTorex.TorexType.SHOCK && MiniNukeCloud.ringPuff(c)) ds.add(Math.hypot(c.posX - t.getX(), c.posZ - t.getZ()));
+            if (e instanceof NukeTorexEntity t) for (NukeTorexEntity.Cloudlet c : t.cloudlets)
+                if (c.type == NukeTorexEntity.TorexType.SHOCK && MiniNukeCloud.ringPuff(c)) ds.add(Math.hypot(c.posX - t.getX(), c.posZ - t.getZ()));
         java.util.Collections.sort(ds);
         double mid = ds.isEmpty() ? Double.NaN : ds.get(ds.size() / 2);
         long in = ds.stream().filter(d -> Math.abs(d - mid) <= 2).count();
@@ -358,10 +358,10 @@ final class MiniNukeStand {
         double heat = Double.NaN, r = 0, g = 0, b = 0;
         int n = 0;
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (!(e instanceof EntityNukeTorex t)) continue;
+            if (!(e instanceof NukeTorexEntity t)) continue;
             heat = t.heat;
-            for (EntityNukeTorex.Cloudlet c : t.cloudlets) {
-                if (c.type == EntityNukeTorex.TorexType.SHOCK) continue;
+            for (NukeTorexEntity.Cloudlet c : t.cloudlets) {
+                if (c.type == NukeTorexEntity.TorexType.SHOCK) continue;
                 r += c.colorR;
                 g += c.colorG;
                 b += c.colorB;

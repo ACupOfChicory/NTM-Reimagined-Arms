@@ -1,6 +1,6 @@
 package acup.gunfeel.gas;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import acup.gunfeel.gl54.GrenadeKind;
 import acup.gunfeel.gl54.GrenadeType;
@@ -23,7 +23,7 @@ public final class GasGrenades extends GasGrenadesBase {
      * An armed grenade burst at {@code hit}: a smoke or gas grenade lets its cloud out. Returns whether it was one
      * (the grenade is then spent); false leaves the burst to the other kinds.
      */
-    public static boolean burst(ServerLevel level, EntityBulletBaseMK4 bullet, HitResult hit) {
+    public static boolean burst(ServerLevel level, BulletBaseMK4Entity bullet, HitResult hit) {
         GrenadeKind kind = bullet.config instanceof GrenadeType t ? t.grenade() : null;
         SmokeKind cloud = cloudOf(kind);
         if (cloud == null) return false;

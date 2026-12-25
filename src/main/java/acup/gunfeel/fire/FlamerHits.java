@@ -2,9 +2,9 @@ package acup.gunfeel.fire;
 
 import acup.gunfeel.BalanceFinal;
 import acup.gunfeel.FlamerScheme;
-import com.hbm.entity.effect.EntityFireLingering;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.extprop.HbmLivingProps;
+import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.extprop.LivingHazards;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import java.util.Map;
@@ -49,18 +49,18 @@ public final class FlamerHits {
 
     /** A stream's bullet: it flies on the aim and hits by the stream's touch. */
     public static boolean stream(Object e) {
-        return e instanceof EntityBulletBaseMK4 b && fuel(b.config) >= 0;
+        return e instanceof BulletBaseMK4Entity b && fuel(b.config) >= 0;
     }
 
     /** The Daybreaker's bullet: its blast is the scheme's on what it struck, its burning and puddles the pair's. */
     public static boolean daybreaker(Object e) {
-        return e instanceof EntityBulletBaseMK4 b && (b.config == XFactoryFlamer.flame_daybreaker_diesel || b.config == XFactoryFlamer.flame_daybreaker_gas
+        return e instanceof BulletBaseMK4Entity b && (b.config == XFactoryFlamer.flame_daybreaker_diesel || b.config == XFactoryFlamer.flame_daybreaker_gas
                 || b.config == XFactoryFlamer.flame_daybreaker_napalm || b.config == XFactoryFlamer.flame_daybreaker_balefire);
     }
 
     /** The Fritz turret's flame: on a player its hit and burning are the scheme's (TurretRule), its puddle the hand flamer's. */
     public static boolean fritz(Object e) {
-        return e instanceof EntityBulletBaseMK4 b && (b.config == XFactoryFlamer.flame_nograv || b.config == XFactoryFlamer.flame_nograv_bf);
+        return e instanceof BulletBaseMK4Entity b && (b.config == XFactoryFlamer.flame_nograv || b.config == XFactoryFlamer.flame_nograv_bf);
     }
 
     /** A flamer pair's bullet: a hand flamer's stream, the Daybreaker's or the Fritz's. */
@@ -73,22 +73,22 @@ public final class FlamerHits {
         Vec3 start, from, to;
     }
 
-    private static final Map<EntityBulletBaseMK4, Way> WAYS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<BulletBaseMK4Entity, Way> WAYS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    private static Way way(EntityBulletBaseMK4 b, Vec3 from) {
+    private static Way way(BulletBaseMK4Entity b, Vec3 from) {
         Way w = WAYS.computeIfAbsent(b, k -> new Way());
         if (w.start == null) w.start = from;
         return w;
     }
 
     // the stream's half axes about the middle of this tick's way
-    private static double[] radius(EntityBulletBaseMK4 b, Way w, Vec3 from, Vec3 to) {
+    private static double[] radius(BulletBaseMK4Entity b, Way w, Vec3 from, Vec3 to) {
         double d = w.start.distanceTo(from.add(to).scale(0.5));
         return FireTube.radius(fuel(b.config), topaz(b.config), d);
     }
 
     /** How much wider than NTM's box (1 block about its way) the mobs are looked for this tick: the stream's widest. */
-    public static double reach(EntityBulletBaseMK4 b, Vec3 from, Vec3 to) {
+    public static double reach(BulletBaseMK4Entity b, Vec3 from, Vec3 to) {
         Way w = way(b, from);
         double[] r = radius(b, w, from, to);
         return Math.max(0, Math.max(r[0], r[1]) - 1.0);
@@ -98,7 +98,7 @@ public final class FlamerHits {
      * NTM's test of a mob's box against this tick's way ({@code from}→{@code to}, cut by the blocks already): the
      * stream's touch of the mob's own box instead, not through a block; the point on the box it touches.
      */
-    public static Optional<Vec3> clip(EntityBulletBaseMK4 b, AABB box, Vec3 from, Vec3 to) {
+    public static Optional<Vec3> clip(BulletBaseMK4Entity b, AABB box, Vec3 from, Vec3 to) {
         Way w = way(b, from);
         w.from = from;
         w.to = to;
@@ -113,13 +113,13 @@ public final class FlamerHits {
         return Optional.of(on);
     }
 
-    private static FireTube.Touch touch(EntityBulletBaseMK4 b, Way w, AABB box) {
+    private static FireTube.Touch touch(BulletBaseMK4Entity b, Way w, AABB box) {
         double[] r = radius(b, w, w.from, w.to);
         return FireTube.touch(acup.gunfeel.Vecs.of(w.from), acup.gunfeel.Vecs.of(w.to), r[0], r[1], box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
     /** The server: a stream's bullet hit a living thing (before NTM's onImpact): where on the stream, its burning left. */
-    public static void impact(EntityBulletBaseMK4 b, LivingEntity living) {
+    public static void impact(BulletBaseMK4Entity b, LivingEntity living) {
         if (!(living.level() instanceof ServerLevel level)) return;
         // where on the stream: its touch of this tick, tested again on the mob hit
         Way w = WAYS.get(b);
@@ -139,7 +139,7 @@ public final class FlamerHits {
     }
 
     /** Whose the fires of a bullet are, or null: NTM's (of no pair). */
-    static Owner ownerOf(EntityBulletBaseMK4 b) {
+    static Owner ownerOf(BulletBaseMK4Entity b) {
         String pair = b == null || !pairs(b) ? null : BalanceFinal.puddlePairOf(b);
         return pair == null ? null : new Owner(pair, b.getOwner() == null ? -1 : b.getOwner().getId());
     }
@@ -147,18 +147,18 @@ public final class FlamerHits {
     private static final Map<Entity, Owner> PUDDLES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** NTM's lingering fire a flamer's bullet let out (XFactoryFlamer.spawnFire): its pair's. */
-    public static void puddle(Entity fire, EntityBulletBaseMK4 b) {
+    public static void puddle(Entity fire, BulletBaseMK4Entity b) {
         puddle(fire, ownerOf(b));
     }
 
     static void puddle(Entity fire, Owner o) {
-        if (o != null && fire instanceof EntityFireLingering) PUDDLES.put(fire, o);
+        if (o != null && fire instanceof FireLingeringEntity) PUDDLES.put(fire, o);
     }
 
     /** NTM's lingering fire lights {@code living}: a pair's puddle burns it by the scheme, as long as NTM's sets it alight. */
-    public static void puddleOn(EntityFireLingering fire, LivingEntity living) {
+    public static void puddleOn(FireLingeringEntity fire, LivingEntity living) {
         Owner o = PUDDLES.get(fire);
-        if (o != null) stand(living, o.pair(), o.shooter(), fire.getFireType() == EntityFireLingering.TYPE_BALEFIRE ? 100 : 60);
+        if (o != null) stand(living, o.pair(), o.shooter(), fire.getFireType() == FireLingeringEntity.TYPE_BALEFIRE ? 100 : 60);
     }
 
     /**
@@ -182,7 +182,7 @@ public final class FlamerHits {
     }
 
     /** NTM's burning's tick of {@code living} is over: a pair's burning on it dealt by the scheme. */
-    public static void burn(LivingEntity living, HbmLivingProps props) {
+    public static void burn(LivingEntity living, LivingHazards props) {
         if (!ours(living) || !(living.level() instanceof ServerLevel level)) return;
         long now = level.getGameTime();
         // what puts NTM's fires out: water and rain all but balefire

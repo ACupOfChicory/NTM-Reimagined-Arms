@@ -30,7 +30,7 @@ import static acup.gunfeel.HoleShade.hiddenBy;
 import static acup.gunfeel.HoleShade.oneSidedFaces;
 import static acup.gunfeel.HoleShade.shade;
 
-import com.hbm.client.render.RenderBulletMK4;
+import com.hbm.client.render.BulletMK4Renderer;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -411,7 +411,7 @@ public final class Tracers {
     private static float fov(boolean world) {
         Minecraft mc = Minecraft.getInstance();
         var gr = (acup.gunfeel.mixin.mc.GameRendererAccess) mc.gameRenderer;
-        return (float) gr.gunfeel$fov(mc.gameRenderer.getMainCamera(), com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase.interp, world);
+        return (float) gr.gunfeel$fov(mc.gameRenderer.getMainCamera(), com.hbm.render.item.weapon.sedna.WeaponItemRenderer.interp, world);
     }
     *///?}
 
@@ -481,16 +481,16 @@ public final class Tracers {
         if (c != null) return c;
         c = NONE;
         try {
-            Field f = RenderBulletMK4.class.getDeclaredField("RENDERERS");
+            Field f = BulletMK4Renderer.class.getDeclaredField("RENDERERS");
             f.setAccessible(true);
-            Map<BulletConfig, RenderBulletMK4.Tracer> renderers = (Map<BulletConfig, RenderBulletMK4.Tracer>) f.get(null);
-            RenderBulletMK4.Tracer tracer = renderers.get(config);
+            Map<BulletConfig, BulletMK4Renderer.Tracer> renderers = (Map<BulletConfig, BulletMK4Renderer.Tracer>) f.get(null);
+            BulletMK4Renderer.Tracer tracer = renderers.get(config);
             // a round of the mod's (a config NTM did not make, so none of its own): its lookalike's, NTM's too (drawn by
             // NTM with ours off)
             BulletConfig like = acup.gunfeel.ammo.NewAmmo.lookalike(config);
-            if (tracer == null && like != config && (tracer = renderers.get(like)) != null) RenderBulletMK4.setRenderer(config, tracer);
+            if (tracer == null && like != config && (tracer = renderers.get(like)) != null) BulletMK4Renderer.setRenderer(config, tracer);
             if (tracer != null) {
-                RenderBulletMK4.State state = new RenderBulletMK4.State();
+                BulletMK4Renderer.State state = new BulletMK4Renderer.State();
                 state.config = config;
                 state.length = 1.0;
                 probed = null;

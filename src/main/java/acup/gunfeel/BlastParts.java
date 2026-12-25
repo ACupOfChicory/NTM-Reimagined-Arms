@@ -14,8 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A blast's damage by the parts of the body (MixinWaterBlastProcessor for NTM's EntityProcessorCross and CrossSmooth,
- * MixinBlastPartsStandard for EntityProcessorStandard). NTM takes one distance (to the mob's box, Standard: to its
+ * A blast's damage by the parts of the body (MixinWaterBlastProcessor for NTM's MultiPointExplosionEntityProcessor and CrossSmooth,
+ * MixinBlastPartsStandard for SinglePointExplosionEntityProcessor). NTM takes one distance (to the mob's box, Standard: to its
  * feet) and one visibility (rays from its whole box) for the whole mob. Here each part of the posed model the hits go
  * by (ModelHits) gets its own: the distance from the blast to the part's nearest point, the rays from its own points
  * (blocks cut them), NTM's falloff with them, and its share of the damage by its surface (Cauchy: a convex body's mean
@@ -32,10 +32,10 @@ public final class BlastParts extends BlastPartsBase {
 
     /** where NTM's nuclear blasts go off: their mobs take NTM's damage (Fat Man's shells, the nuclear grenades and mine) */
     static final Set<String> NUCLEAR = Set.of("com.hbm.items.weapon.sedna.factory.XFactoryCatapult",
-            "com.hbm.blocks.bomb.BlockLandmineFat", "com.hbm.entity.mob.glyphid.EntityGlyphidNuclear",
-            "com.hbm.items.weapon.grenade.ItemGrenadeFilling.explodeNuclear",
-            "com.hbm.items.weapon.grenade.ItemGrenadeFilling.explodeNuclearDemo",
-            "com.hbm.items.weapon.grenade.ItemGrenadeFilling.explodeSchrabidium");
+            "com.hbm.blocks.bomb.FatLandmineBlock", "com.hbm.entity.mob.glyphid.GlyphidNuclearEntity",
+            "com.hbm.items.weapon.grenade.GrenadeFillingItem.explodeNuclear",
+            "com.hbm.items.weapon.grenade.GrenadeFillingItem.explodeNuclearDemo",
+            "com.hbm.items.weapon.grenade.GrenadeFillingItem.explodeSchrabidium");
 
     /** blastParts: the server's switch */
     public static boolean enabled() {

@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.client.render.RenderHumanoidMob;
 import com.hbm.main.ResourceManager;
 import com.llamalad7.mixinextras.sugar.Local;
 
@@ -36,7 +35,7 @@ import net.minecraft.world.entity.Mob;
 // what they wear (an agent: SECURITY, or a glass block and PAA) was not drawn: they get vanilla's, its models cut as the
 // body (a sleeve bends at the elbow). The glass on the head is drawn by the head layer HumanoidMobRenderer has. The
 // renderer is made once, when the game loads its renderers.
-@Mixin(value = RenderHumanoidMob.class, remap = false)
+@Mixin(value = com.hbm.client.render.HumanoidMobRenderer.class, remap = false)
 //? if >=26 {
 public abstract class MixinBotModel extends HumanoidMobRenderer<Mob, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
 //?} else {

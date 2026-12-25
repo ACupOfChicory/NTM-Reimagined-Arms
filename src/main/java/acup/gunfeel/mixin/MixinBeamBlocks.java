@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.entity.projectile.EntityBulletBeamBase;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 // NTM's beam through blocks by the bullet rules (BeamServer): its one look at the blocks in performHitscan, and the
 // damage each hit on its way gets (less what the blocks before it took)
-@Mixin(value = EntityBulletBeamBase.class, remap = false)
+@Mixin(value = BulletBeamBaseEntity.class, remap = false)
 public abstract class MixinBeamBlocks implements BeamServer.Holder {
     @Unique private BeamServer.@Nullable Path gunfeel$path;
 
@@ -44,7 +44,7 @@ public abstract class MixinBeamBlocks implements BeamServer.Holder {
             target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"))
     private BlockHitResult gunfeel$blocks(Level level, ClipContext context, Operation<BlockHitResult> original) {
         if (level.isClientSide() || !BeamServer.on()) return original.call(level, context);
-        return BeamServer.clip((EntityBulletBeamBase) (Object) this, level, context.getFrom(), context.getTo());
+        return BeamServer.clip((BulletBeamBaseEntity) (Object) this, level, context.getFrom(), context.getTo());
     }
     //?} else {
     /*// 1.21.1: DE's performHitscan meets the blocks by HitscanUtil.hitscanBullet (its own ClipContext and level.clip)
@@ -53,23 +53,23 @@ public abstract class MixinBeamBlocks implements BeamServer.Holder {
     private BlockHitResult gunfeel$blocks(Level level, Vec3 from, Vec3 to, net.minecraft.world.entity.Entity self, Operation<BlockHitResult> original) {
         if (level.isClientSide() || !BeamServer.on()) return original.call(level, from, to, self);
         // null for no block met, as DE's: it takes anything else for an impact
-        return acup.gunfeel.BlockMet.orNull(BeamServer.clip((EntityBulletBeamBase) (Object) this, level, from, to));
+        return acup.gunfeel.BlockMet.orNull(BeamServer.clip((BulletBeamBaseEntity) (Object) this, level, from, to));
     }
     *///?}
 
     // the beam a coin sends on gets x1.25 of what this one has at the coin, not of its whole damage (NTM sets it where
     // the coin is: the one setPos in performHitscan)
     @WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/entity/projectile/EntityBulletBeamBase;setPos(Lnet/minecraft/world/phys/Vec3;)V"))
-    private void gunfeel$coin(EntityBulletBeamBase next, Vec3 coin, Operation<Void> original) {
+            target = "Lcom/hbm/entity/projectile/BulletBeamBaseEntity;setPos(Lnet/minecraft/world/phys/Vec3;)V"))
+    private void gunfeel$coin(BulletBeamBaseEntity next, Vec3 coin, Operation<Void> original) {
         original.call(next, coin);
-        if (gunfeel$path != null && next != (Object) this) BeamServer.reflected((EntityBulletBeamBase) (Object) this, next, coin);
+        if (gunfeel$path != null && next != (Object) this) BeamServer.reflected((BulletBeamBaseEntity) (Object) this, next, coin);
     }
 
     // each hit with the damage the beam has there; its own damage back after. Where it went out in water: no hit
     @WrapOperation(method = "performHitscan", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/entity/projectile/EntityBulletBeamBase;onImpact(Lnet/minecraft/world/phys/HitResult;)V"))
-    private void gunfeel$impact(EntityBulletBeamBase self, HitResult mop, Operation<Void> original) {
+            target = "Lcom/hbm/entity/projectile/BulletBeamBaseEntity;onImpact(Lnet/minecraft/world/phys/HitResult;)V"))
+    private void gunfeel$impact(BulletBeamBaseEntity self, HitResult mop, Operation<Void> original) {
         if (gunfeel$path == null) {
             original.call(self, mop);
             return;

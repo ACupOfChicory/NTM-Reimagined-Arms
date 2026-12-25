@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-import com.hbm.blocks.multiblock.BlockMultiblockCore;
+import com.hbm.blocks.multiblock.MultiblockCoreBlock;
 import com.hbm.blocks.multiblock.MultiblockSurface;
 
 import net.minecraft.client.Minecraft;
@@ -115,7 +115,7 @@ final class ShapesStand {
                 /*rules.getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, server);
                 rules.getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, server);
                 *///?}
-                BlockMultiblockCore.withoutTeardown(() -> {
+                MultiblockCoreBlock.withoutTeardown(() -> {
                     BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
                     for (int x = X - CLEAR; x <= X + CLEAR; x++) for (int z = Z - CLEAR; z <= Z + CLEAR; z++) for (int y = FLOOR; y <= FLOOR + HEIGHT; y++) {
                         p.set(x, y, z);
@@ -198,7 +198,7 @@ final class ShapesStand {
             try {
                 ServerLevel level = server.overworld();
                 ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-                if (away != null) BlockMultiblockCore.withoutTeardown(() -> {
+                if (away != null) MultiblockCoreBlock.withoutTeardown(() -> {
                     for (BlockPos p : BlockPos.betweenClosed((int) Math.floor(away.minX), Math.max(FLOOR + 1, (int) Math.floor(away.minY)),
                             (int) Math.floor(away.minZ), (int) Math.ceil(away.maxX) - 1, (int) Math.ceil(away.maxY) - 1, (int) Math.ceil(away.maxZ) - 1))
                         if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
@@ -223,9 +223,9 @@ final class ShapesStand {
                 if (got == null) {
                     BlockPos at = floor.above();
                     BlockState s = block.defaultBlockState();
-                    if (s.hasProperty(BlockMultiblockCore.FACING)) s = s.setValue(BlockMultiblockCore.FACING, Direction.NORTH);
+                    if (s.hasProperty(MultiblockCoreBlock.FACING)) s = s.setValue(MultiblockCoreBlock.FACING, Direction.NORTH);
                     BlockState set = s;
-                    BlockMultiblockCore.withoutTeardown(() -> level.setBlock(at, set, 3));
+                    MultiblockCoreBlock.withoutTeardown(() -> level.setBlock(at, set, 3));
                     if (level.getBlockState(at).getBlock() == block) got = at;
                 }
                 if (got == null) problem = "ни предмет, ни ядро не поставились";

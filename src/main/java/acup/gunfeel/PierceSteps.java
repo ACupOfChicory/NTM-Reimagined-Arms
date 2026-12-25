@@ -1,6 +1,6 @@
 package acup.gunfeel;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -24,7 +24,7 @@ public final class PierceSteps extends PierceStepsBase {
         from = Vec3.ZERO;
     }
 
-    public static PierceSteps of(EntityBulletBaseMK4 bullet) {
+    public static PierceSteps of(BulletBaseMK4Entity bullet) {
         return ((Holder) bullet).gunfeel$steps();
     }
 
@@ -56,12 +56,12 @@ public final class PierceSteps extends PierceStepsBase {
     }
 
     // a creature is hit at `at`: the bullet's damage as it is there
-    public void enter(EntityBulletBaseMK4 bullet, Vec3 at) {
+    public void enter(BulletBaseMK4Entity bullet, Vec3 at) {
         enterOf(bullet, at);
     }
 
     // the tick is over: what is still owed is paid by the damage the bullet has now
-    public void finish(EntityBulletBaseMK4 bullet) {
+    public void finish(BulletBaseMK4Entity bullet) {
         finishOf(bullet);
     }
 
@@ -69,24 +69,24 @@ public final class PierceSteps extends PierceStepsBase {
     static final class Reads implements acup.gunfeel.host.PierceShots {
         @Override public Object location(Object hit) { return ((BlockHitResult) hit).getLocation(); }
         @Override public double distance(Object point, Object from) { return ((Vec3) point).distanceTo((Vec3) from); }
-        @Override public float water(Object bullet, Object in) { return acup.gunfeel.water.WaterTick.k((EntityBulletBaseMK4) bullet, ((BlockHitResult) in).getLocation()); }
-        @Override public float damage(Object bullet) { return ((EntityBulletBaseMK4) bullet).damage; }
-        @Override public void damage(Object bullet, float value) { ((EntityBulletBaseMK4) bullet).damage = value; }
+        @Override public float water(Object bullet, Object in) { return acup.gunfeel.water.WaterTick.k((BulletBaseMK4Entity) bullet, ((BlockHitResult) in).getLocation()); }
+        @Override public float damage(Object bullet) { return ((BulletBaseMK4Entity) bullet).damage; }
+        @Override public void damage(Object bullet, float value) { ((BulletBaseMK4Entity) bullet).damage = value; }
         @Override public float pierced(Object level, Object in, Object out, float damage, Object bullet, Materials.Penetration penetration) {
             return PassableClip.pierced((Level) level, (BlockHitResult) in, (BlockHitResult) out, damage,
-                    ((EntityBulletBaseMK4) bullet).config, penetration);
+                    ((BulletBaseMK4Entity) bullet).config, penetration);
         }
         @Override public void stopAt(Object bullet, Object in) {
             Vec3 p = ((BlockHitResult) in).getLocation();
-            ((EntityBulletBaseMK4) bullet).setPos(p.x, p.y, p.z);
-            ((EntityBulletBaseMK4) bullet).discard();
+            ((BulletBaseMK4Entity) bullet).setPos(p.x, p.y, p.z);
+            ((BulletBaseMK4Entity) bullet).discard();
         }
         @Override public void logLater(int id, int blocks, Object raw) {
-            EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) raw;
+            BulletBaseMK4Entity bullet = (BulletBaseMK4Entity) raw;
             TestLog.s(id, "pierce_later", "blocks", blocks, "damage", bullet.damage);
         }
         @Override public void logBlock(Object raw, Object world, Object hit, float left) {
-            EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) raw;
+            BulletBaseMK4Entity bullet = (BulletBaseMK4Entity) raw;
             Level level = (Level) world;
             BlockHitResult in = (BlockHitResult) hit;
             TestLog.s(bullet.getId(), "block", "block", level.getBlockState(in.getBlockPos()), "pos", in.getBlockPos(),

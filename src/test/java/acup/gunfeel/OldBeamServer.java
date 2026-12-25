@@ -5,8 +5,8 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.projectile.EntityBulletBeamBase;
-import com.hbm.entity.projectile.EntityCoin;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
+import com.hbm.entity.projectile.CoinEntity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import net.minecraft.core.BlockPos;
@@ -17,7 +17,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-// NTM's beams (EntityBulletBeamBase: the laser guns, the Tesla Cannon, Lacunae, Tau, the N.I.4.N.I., the Aberrator,
+// NTM's beams (BulletBeamBaseEntity: the laser guns, the Tesla Cannon, Lacunae, Tau, the N.I.4.N.I., the Aberrator,
 // shredder shells, the laser grenade; not the spectral ones, Folly and Tau's charged shot, which NTM sends through
 // blocks) on the server go through blocks as a bullet of the same damage would (MixinBeamBlocks): what a bullet flies
 // through (a fence's gap, a machine's empty cell) the beam does, what it pierces (glass, thin wood) the beam pierces
@@ -90,7 +90,7 @@ public final class OldBeamServer {
     // The way ends at the first creature or coin NTM will give the beam to (its own search after this one, the same
     // boxes): what lies behind it is not worn, broken or paid for. Gone in water before anything: a stop there (NTM
     // ends the beam and looks for creatures no further), with no impact (Path.gone)
-    public static BlockHitResult clip(EntityBulletBeamBase beam, Level level, Vec3 from, Vec3 to) {
+    public static BlockHitResult clip(BulletBeamBaseEntity beam, Level level, Vec3 from, Vec3 to) {
         double length = from.distanceTo(to), met = met(beam, level, from, to);
         // the water up to the creature or coin that takes it: none past it counts
         BeamWater water = BeamWater.along(level, from, met < length ? from.add(to.subtract(from).normalize().scale(met)) : to);
@@ -110,7 +110,7 @@ public final class OldBeamServer {
 
     // how far the beam goes to the first creature or coin that takes it (NTM's search in performHitscan: the coin
     // always, a creature when the beam does not go through creatures), else infinity
-    private static double met(EntityBulletBeamBase beam, Level level, Vec3 from, Vec3 to) {
+    private static double met(BulletBeamBaseEntity beam, Level level, Vec3 from, Vec3 to) {
         if (!beam.doesImpactEntities()) return Double.POSITIVE_INFINITY;
         Vec3 h = to.subtract(from);
         AABB area = beam.getBoundingBox().expandTowards(h.x, h.y, h.z).inflate(1.0);
@@ -118,14 +118,14 @@ public final class OldBeamServer {
         double best = Double.POSITIVE_INFINITY;
         for (Entity e : ModelHits.candidates(level, beam, level.getEntities(beam, area), area, x -> true)) {
             if (!e.isAlive()) continue;
-            if (!(e instanceof EntityCoin) && (through || !e.isPickable() || e == beam.thrower)) continue;
+            if (!(e instanceof CoinEntity) && (through || !e.isPickable() || e == beam.thrower)) continue;
             var at = e.getBoundingBox().inflate(0.3).clip(from, to);
             if (at.isPresent()) best = Math.min(best, from.distanceTo(at.get()));
         }
         return best;
     }
 
-    private static BlockHitResult blocks(EntityBulletBeamBase beam, Level level, Vec3 from, Vec3 to, Path path) {
+    private static BlockHitResult blocks(BulletBeamBaseEntity beam, Level level, Vec3 from, Vec3 to, Path path) {
         boolean laser = OldBeamLasers.throughGlass(beam.config);
         if (!plain(beam.config)) {
             // it wears and breaks the block as a bullet would, and still goes off there (an explosive bullet); a laser
@@ -235,13 +235,13 @@ public final class OldBeamServer {
     }
 
     // the beam a coin sends on (NTM: x1.25 of this one's damage): x1.25 of what this one has at the coin
-    public static void reflected(EntityBulletBeamBase beam, EntityBulletBeamBase next, Vec3 coin) {
+    public static void reflected(BulletBeamBaseEntity beam, BulletBeamBaseEntity next, Vec3 coin) {
         Path path = ((Holder) beam).gunfeel$path();
         if (path != null) next.damage = path.at(coin) * 1.25F;
     }
 
     // the damage the beam has where it meets `at`, else its own (no way kept: NTM's beam)
-    public static float damageAt(EntityBulletBeamBase beam, Vec3 at) {
+    public static float damageAt(BulletBeamBaseEntity beam, Vec3 at) {
         Path path = ((Holder) beam).gunfeel$path();
         return path == null ? beam.damage : path.at(at);
     }

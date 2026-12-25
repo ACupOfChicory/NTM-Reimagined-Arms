@@ -21,7 +21,7 @@ class MiniNukeCloudTest {
 
     @Test
     void scaledAsNtmScalesABombByItsYield() {
-        // NTM: EntityNukeTorex.statFac(yield) -> yield * 0.01; the Fat Man bomb's 175 -> 1.75
+        // NTM: NukeTorexEntity.statFac(yield) -> yield * 0.01; the Fat Man bomb's 175 -> 1.75
         assertEquals(1.75F, MiniNukeCloud.scale(175F), 1e-6);
         assertEquals(0.1F, MiniNukeCloud.scale(10F), 1e-6);
         assertEquals(0.08F, MiniNukeCloud.scale(8F), 1e-6);
@@ -46,7 +46,7 @@ class MiniNukeCloudTest {
         assertEquals(MiniNukeCloud.heat(1, 30, 90) * s * s, MiniNukeCloud.heat(s, 30, 90), 1e-9);
     }
 
-    // EntityNukeTorex.simulateTick's walk of the height the puffs are born at (lastSpawnY) against its core (coreHeight,
+    // NukeTorexEntity.simulateTick's walk of the height the puffs are born at (lastSpawnY) against its core (coreHeight,
     // 0.15 a tick more from 2 * scale), the cloud's whole life: how far over the core they are born at most
     private static double fedOverCore(int surface, double y, float size, boolean fixed) {
         double s = MiniNukeCloud.scale(size), from = y - 3, core = 2 * s, most = Double.NEGATIVE_INFINITY;

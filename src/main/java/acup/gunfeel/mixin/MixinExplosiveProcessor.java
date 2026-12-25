@@ -1,7 +1,7 @@
 package acup.gunfeel.mixin;
 
-import com.hbm.explosion.vanillant.ExplosionVNT;
-import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import acup.gunfeel.ExplosiveDamage;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.damagesource.DamageSource;
@@ -11,14 +11,14 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(value=EntityProcessorCrossSmooth.class,remap=false)
+@Mixin(value=WeaponExplosionEntityProcessor.class,remap=false)
 public abstract class MixinExplosiveProcessor implements ExplosiveDamage.Processor {
     @Shadow protected float fixedDamage;
     @Shadow protected com.hbm.util.DamageClass clazz;
     @Override public boolean gunfeel$explosive(){return clazz==com.hbm.util.DamageClass.EXPLOSIVE;}
     @Unique private ExplosiveDamage.Blast gunfeel$blast;
-    @Unique private ExplosionVNT gunfeel$explosion;
-    @Override public void gunfeel$bind(ExplosionVNT explosion){gunfeel$explosion=explosion;gunfeel$blast=ExplosiveDamage.bind(explosion,fixedDamage);}
+    @Unique private ComposableExplosion gunfeel$explosion;
+    @Override public void gunfeel$bind(ComposableExplosion explosion){gunfeel$explosion=explosion;gunfeel$blast=ExplosiveDamage.bind(explosion,fixedDamage);}
     @Override public ExplosiveDamage.Blast gunfeel$blast(){return gunfeel$blast;}
     @Redirect(method="attackEntity",at=@At(value="INVOKE",target="Lcom/hbm/util/EntityDamageUtil;attackEntityFromNT(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FZZDFF)Z"),require=1)
     private boolean gunfeel$damage(LivingEntity target,DamageSource source,float amount,boolean first,boolean second,double knockback,float threshold,float piercing){

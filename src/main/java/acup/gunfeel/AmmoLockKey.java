@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -87,7 +87,7 @@ public final class AmmoLockKey {
         var player = mc.player;
         ItemStack stack = player == null ? ItemStack.EMPTY : player.getMainHandItem();
         // no ammo wheel for a spectator, who may not use the gun (spectatorNoGuns)
-        boolean gun = stack.getItem() instanceof ItemGunBaseNT && !SpectatorGuns.blocks(player);
+        boolean gun = stack.getItem() instanceof GunBaseNTItem && !SpectatorGuns.blocks(player);
         //? if >=26 {
         boolean down = KEY.isDown() && mc.gui.screen() == null;
         //?} else {

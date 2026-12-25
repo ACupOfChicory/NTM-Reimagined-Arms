@@ -37,7 +37,7 @@ final class AiCheckTrench {
     static final double NEAR_THROW = 6, AWAY = 1.5;
     private int[][] cells = NARROW;
     /** the grenade set down by the one holding it alone; when; its burst's: {rounds, unhurt, behind a block from it, hurt, down}, how far it got in all */
-    private com.hbm.entity.grenade.EntityGrenadeUniversal set;
+    private com.hbm.entity.grenade.GrenadeUniversalEntity set;
     private Vec3 setAt, heldEnd;
     private final int[][] alone = new int[2][5];
     private final double[] aloneGain = new double[2];
@@ -150,7 +150,7 @@ final class AiCheckTrench {
         // the grenades in the air: where each was last before it went off, and how near the nearest of the two holding it
         net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(X0, y - 2, Z0, X0 + SIZE, y + 40, Z0 + SIZE);
         java.util.Set<Integer> now = new java.util.HashSet<>();
-        for (var g : level.getEntitiesOfClass(com.hbm.entity.grenade.EntityGrenadeUniversal.class, box)) {
+        for (var g : level.getEntitiesOfClass(com.hbm.entity.grenade.GrenadeUniversalEntity.class, box)) {
             // the squad's, told by its thrower when first seen (a thrower down later leaves it with none)
             if (!flying.containsKey(g.getId()) && !(g.getOwner() instanceof Mob o && squad.contains(o))) {
                 if (seenOther.add(g.getId())) check.out(String.format(Locale.ROOT, "     trench, round %d, tick %d: a grenade not the squad's at %.1f %.1f %.1f, thrown by %s",
@@ -289,9 +289,9 @@ final class AiCheckTrench {
         Mob m = held.get(0);
         if (ticks == 20) {
             boolean north = (round - DODGE) % 2 == 0;
-            set = new com.hbm.entity.grenade.EntityGrenadeUniversal(level, com.hbm.items.weapon.grenade.ItemGrenadeUniversal.make(
-                    com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell.FRAG, com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling.HE,
-                    com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze.S3));
+            set = new com.hbm.entity.grenade.GrenadeUniversalEntity(level, com.hbm.items.weapon.grenade.GrenadeUniversalItem.make(
+                    com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell.FRAG, com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling.HE,
+                    com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze.S3));
             set.setPos(m.getX(), y + 0.1, m.getZ() + (north ? -1.5 : 1.5));
             set.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(set);

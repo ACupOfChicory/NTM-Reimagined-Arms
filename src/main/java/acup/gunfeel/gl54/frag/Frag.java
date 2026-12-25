@@ -2,7 +2,7 @@ package acup.gunfeel.gl54.frag;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import acup.gunfeel.gl54.GrenadeKind;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +17,7 @@ public final class Frag {
     }
 
     // the armed grenade `bullet` hit something: if it is a fragment kind it goes off here (and is gone), true; else false
-    public static boolean onImpact(EntityBulletBaseMK4 bullet, HitResult hit) {
+    public static boolean onImpact(BulletBaseMK4Entity bullet, HitResult hit) {
         return FragBursts.onImpact(bullet, hit);
     }
 

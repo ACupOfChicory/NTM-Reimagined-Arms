@@ -2,7 +2,7 @@ package acup.gunfeel.water;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
@@ -22,12 +22,12 @@ public final class WaterTick extends WaterTickBase {
 
     // the tick's path: the point to test blocks up to (the stop or the skip, else `to`)
     @Hook(HookPoint.WATER_BULLET_TICK)
-    public static Vec3 path(EntityBulletBaseMK4 bullet, Level level, Vec3 from, Vec3 to) {
+    public static Vec3 path(BulletBaseMK4Entity bullet, Level level, Vec3 from, Vec3 to) {
         return (Vec3) pathOf(bullet, level, from, to);
     }
 
     // a stopped bullet that sinks rather than goes: one with an impact fuze
-    public static boolean sinks(EntityBulletBaseMK4 bullet) {
+    public static boolean sinks(BulletBaseMK4Entity bullet) {
         return sinksOf(bullet);
     }
 
@@ -40,7 +40,7 @@ public final class WaterTick extends WaterTickBase {
     // the block NTM's path test found (or a miss): a hit under the liquid's surface is the bottom of shallow water. An
     // impact fuze coming from the air goes off on the surface (waterFuze): the hit NTM gets is the surface's
     @Hook(HookPoint.WATER_BULLET_TICK)
-    public static BlockHitResult blocks(EntityBulletBaseMK4 bullet, BlockHitResult hit) {
+    public static BlockHitResult blocks(BulletBaseMK4Entity bullet, BlockHitResult hit) {
         return (BlockHitResult) blocksOf(bullet, hit);
     }
 
@@ -69,7 +69,7 @@ public final class WaterTick extends WaterTickBase {
 
     // the end of the tick (after NTM moved the bullet and hit what it hit)
     @Hook(HookPoint.WATER_BULLET_TICK)
-    public static void end(EntityBulletBaseMK4 bullet) {
+    public static void end(BulletBaseMK4Entity bullet) {
         WaterBullet w = (WaterBullet) bullet;
         // the level way it goes while it flies (its motion is of length 1, NTM's speed is motionMult): kept for its
         // model once it sinks (SunkBullets.headingOf). On the client this also holds when the server stopped it and

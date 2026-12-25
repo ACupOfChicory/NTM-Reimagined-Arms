@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
 import com.mojang.blaze3d.PrimitiveTopology;
-import com.hbm.interfaces.injected.IBufferBuilderExtension;
+import com.hbm.interfaces.injected.BufferBuilderExtension;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Arrays;
@@ -14,7 +14,7 @@ import org.joml.Vector3f;
 // игра, не вызывая рендер или анимацию второй раз. Названия модов не нужны.
 //
 // The game's buffer behind it keeps its own fast ways: the eleven-number vertex goes to it whole, and NTM's bulk
-// writes (IBufferBuilderExtension: a group's whole mesh in one call, a block of vertices) go to it when it is NTM's
+// writes (BufferBuilderExtension: a group's whole mesh in one call, a block of vertices) go to it when it is NTM's
 // buffer (Fast). Hidden behind a plain VertexConsumer, every vertex of an NTM suit went through six calls here and six
 // there: with ten bots in a suit that was most of what the hitboxes cost a frame. What is read off is what was before,
 // to the bit: the place and the texture point of each vertex as NTM works them out for its slow way. In front of any
@@ -40,7 +40,7 @@ class SubmittedModelGeometry implements VertexConsumer {
     SubmittedModelGeometry(VertexConsumer delegate) { this.delegate=delegate; }
     /** the buffer to read a draw off: one with NTM's fast ways in front of NTM's buffer, a plain one in front of any other */
     static SubmittedModelGeometry of(VertexConsumer delegate) {
-        return delegate instanceof IBufferBuilderExtension fast?new Fast(delegate,fast):new SubmittedModelGeometry(delegate);
+        return delegate instanceof BufferBuilderExtension fast?new Fast(delegate,fast):new SubmittedModelGeometry(delegate);
     }
     static void clear() { CACHE.clear(); }
     void ignore() { ignored=true; count=0; }
@@ -80,10 +80,10 @@ class SubmittedModelGeometry implements VertexConsumer {
     //?}
 
     /** in front of NTM's buffer: NTM's bulk writes go on to it, and what they write is read off as the slow way reads it */
-    static final class Fast extends SubmittedModelGeometry implements IBufferBuilderExtension {
-        private final IBufferBuilderExtension fast;
+    static final class Fast extends SubmittedModelGeometry implements BufferBuilderExtension {
+        private final BufferBuilderExtension fast;
         private final Vector3f scratch=new Vector3f();
-        Fast(VertexConsumer delegate,IBufferBuilderExtension fast) { super(delegate); this.fast=fast; }
+        Fast(VertexConsumer delegate,BufferBuilderExtension fast) { super(delegate); this.fast=fast; }
         // false (the buffer declined) sends NTM its slow way, through the calls above
         @Override public boolean hbm$putPart(float[] src,int stride,int vertexCount,PoseStack.Pose pose,int color,int overlay,int light,
                 float uScale,float vScale,float uOff,float vOff) {

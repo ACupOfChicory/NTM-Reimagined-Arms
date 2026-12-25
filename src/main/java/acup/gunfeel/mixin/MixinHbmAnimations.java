@@ -46,7 +46,7 @@ public abstract class MixinHbmAnimations {
     private static void gunfeel$recoilBus(String bus, int index, CallbackInfoReturnable<double[]> cir) {
         if (!Config.enabled || GunFeel.current == null || !"RECOIL".equals(bus)) return;
         var player = net.minecraft.client.Minecraft.getInstance().player;
-        boolean aiming = player != null && com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(player.getMainHandItem());
+        boolean aiming = player != null && com.hbm.items.weapon.sedna.GunBaseNTItem.getIsAiming(player.getMainHandItem());
         float strength = Config.ntmRecoilAnim * (aiming ? Config.adsRecoil : 1F) * acup.gunfeel.Prone.recoil(player);
         if (strength == 1F) return;
         double[] t = cir.getReturnValue();

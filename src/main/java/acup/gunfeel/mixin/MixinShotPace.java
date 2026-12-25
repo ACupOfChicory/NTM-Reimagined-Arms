@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
@@ -41,24 +41,24 @@ public abstract class MixinShotPace {
     }
 
     @Inject(method = "getOrchestra", at = @At("RETURN"), cancellable = true)
-    private void gunfeel$pacedSounds(ItemStack stack, CallbackInfoReturnable<BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext>> cir) {
-        BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext> ntm = cir.getReturnValue();
+    private void gunfeel$pacedSounds(ItemStack stack, CallbackInfoReturnable<BiConsumer<ItemStack, GunBaseNTItem.LambdaContext>> cir) {
+        BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> ntm = cir.getReturnValue();
         float pace = ntm == null ? 1F : gunfeel$pace(stack);
         if (pace == 1F) return;
         cir.setReturnValue((held, ctx) -> {
             int i = ctx.configIndex();
-            if (ctx.entity().level().isClientSide() || ItemGunBaseNT.getLastAnim(held, i) != GunAnimation.CYCLE) {
+            if (ctx.entity().level().isClientSide() || GunBaseNTItem.getLastAnim(held, i) != GunAnimation.CYCLE) {
                 ntm.accept(held, ctx);
                 return;
             }
-            int timer = ItemGunBaseNT.getAnimTimer(held, i), end = ShotPace.first(timer + 1, pace);
+            int timer = GunBaseNTItem.getAnimTimer(held, i), end = ShotPace.first(timer + 1, pace);
             try {
                 for (int t = ShotPace.first(timer, pace); t < end; t++) {
-                    ItemGunBaseNT.setAnimTimer(held, i, t);
+                    GunBaseNTItem.setAnimTimer(held, i, t);
                     ntm.accept(held, ctx);
                 }
             } finally {
-                ItemGunBaseNT.setAnimTimer(held, i, timer);
+                GunBaseNTItem.setAnimTimer(held, i, timer);
             }
         });
     }

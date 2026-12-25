@@ -8,11 +8,11 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory10ga;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.factory.XFactory22lr;
@@ -354,8 +354,8 @@ public final class BalanceCheck {
                 if (e.getEntity() == L.victim && L.victim != null) {
                     L.incoming += e.getAmount();
                     if (L.incomingNote.isEmpty()) L.incomingNote = e.getSource().getMsgId() + " " + f(e.getAmount())
-                            + (L.victim instanceof net.minecraft.world.entity.player.Player p ? ", щит " + f(com.hbm.extprop.HbmPlayerProps.getData(p).shield) + "/"
-                                    + f(com.hbm.extprop.HbmPlayerProps.getData(p).getEffectiveMaxShield(p)) : "");
+                            + (L.victim instanceof net.minecraft.world.entity.player.Player p ? ", щит " + f(com.hbm.extprop.PlayerState.getData(p).shield) + "/"
+                                    + f(com.hbm.extprop.PlayerState.getData(p).getEffectiveMaxShield(p)) : "");
                 }
             } finally {
                 L = was;
@@ -693,7 +693,7 @@ public final class BalanceCheck {
             dress(L.target, c[2], true);
             L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST + (rocket ? 2 : 0), 180F, 0F);
         });
-        clicks(L.shooter, () -> item, ammo, EnumKeybind.GUN_PRIMARY);
+        clicks(L.shooter, () -> item, ammo, KeybindType.GUN_PRIMARY);
         STEPS.add(() -> {
             row(mode, c[2], c[0] + " · " + c[1]);
             int n = L.seen.hits;
@@ -734,7 +734,7 @@ public final class BalanceCheck {
         v.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
         v.setHealth(v.getMaxHealth());
         v.clearFire();
-        com.hbm.extprop.HbmLivingProps.getData(v).fire = 0;
+        com.hbm.extprop.LivingHazards.getData(v).fire = 0;
         return v;
     }
 
@@ -861,11 +861,11 @@ public final class BalanceCheck {
                                 if (v[0] != L.target) v[0].snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
                                 v[0].setDeltaMovement(Vec3.ZERO);
                                 switch (gi) {
-                                    case 0 -> fire(L.shooter, ModItems.GUN_FLAMER.get(), com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_diesel, EnumKeybind.GUN_PRIMARY);
-                                    case 1 -> fire(L.shooter, ModItems.GUN_FLAMER_TOPAZ.get(), com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_topaz_diesel, EnumKeybind.GUN_PRIMARY);
-                                    case 2 -> fire(L.shooter, ModItems.GUN_FLAMER_DAYBREAKER.get(), com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_daybreaker_diesel, EnumKeybind.GUN_PRIMARY);
-                                    case 3 -> fire(L.shooter, ModItems.GUN_LASER_PISTOL.get(), XFactoryEnergy.energy_las, EnumKeybind.GUN_PRIMARY);
-                                    default -> fire(L.shooter, ModItems.GUN_HENRY.get(), XFactory44.m44_express, EnumKeybind.GUN_PRIMARY);
+                                    case 0 -> fire(L.shooter, ModItems.GUN_FLAMER.get(), com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_diesel, KeybindType.GUN_PRIMARY);
+                                    case 1 -> fire(L.shooter, ModItems.GUN_FLAMER_TOPAZ.get(), com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_topaz_diesel, KeybindType.GUN_PRIMARY);
+                                    case 2 -> fire(L.shooter, ModItems.GUN_FLAMER_DAYBREAKER.get(), com.hbm.items.weapon.sedna.factory.XFactoryFlamer.flame_daybreaker_diesel, KeybindType.GUN_PRIMARY);
+                                    case 3 -> fire(L.shooter, ModItems.GUN_LASER_PISTOL.get(), XFactoryEnergy.energy_las, KeybindType.GUN_PRIMARY);
+                                    default -> fire(L.shooter, ModItems.GUN_HENRY.get(), XFactory44.m44_express, KeybindType.GUN_PRIMARY);
                                 }
                             });
                             wait(4);
@@ -874,7 +874,7 @@ public final class BalanceCheck {
                         STEPS.add(() -> {
                             String gun = HOT_GUNS[gi];
                             float took = hp[0] - Math.max(0F, v[0].getHealth());
-                            int fire = com.hbm.extprop.HbmLivingProps.getData(v[0]).fire;
+                            int fire = com.hbm.extprop.LivingHazards.getData(v[0]).fire;
                             String what = gun + " ×6 по " + who + (set.isEmpty() ? " без брони" : " в " + set);
                             line("#\thot\t" + mode[0] + "\t" + what + "\tснято " + f(took) + (v[0].isAlive() ? "" : " (умер)") + ", огонь NTM " + fire
                                     + ", горит " + v[0].getRemainingFireTicks() + ", входящих " + f(L.incoming) + " (" + L.incomingNote + "), ваниль " + v[0].getArmorValue());
@@ -994,7 +994,7 @@ public final class BalanceCheck {
     }
 
     private static int flPlanned, flFinished, flKilled;
-    private static final java.util.Map<BulletConfig, java.util.function.BiConsumer<com.hbm.entity.projectile.EntityBulletBaseMK4,
+    private static final java.util.Map<BulletConfig, java.util.function.BiConsumer<com.hbm.entity.projectile.BulletBaseMK4Entity,
             net.minecraft.world.phys.HitResult>> FL_IMPACTS = new java.util.IdentityHashMap<>();
 
     /** The complete fire matrix (26.2: plan selects fl by balanceOnly, with both balance switch values). */
@@ -1147,9 +1147,9 @@ public final class BalanceCheck {
                     || Math.abs(entity.getX() - lane.o.getX()) > 24 || Math.abs(entity.getZ() - lane.o.getZ()) > 24) continue;
             run.spawned.add(entity);
             String kind = entity.getClass().getSimpleName();
-            if (!kind.equals("EntityBulletBaseMK4") && !kind.equals("EntityChemical")) return;
+            if (!kind.equals("BulletBaseMK4Entity") && !kind.equals("ChemicalEntity")) return;
             run.projectiles.add(entity.getId());
-            if (entity instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 bullet) Reads.observe(bullet.config);
+            if (entity instanceof com.hbm.entity.projectile.BulletBaseMK4Entity bullet) Reads.observe(bullet.config);
             return;
         }
     }
@@ -1207,7 +1207,7 @@ public final class BalanceCheck {
         /** Sample fire before it is decremented again (26.2: flCase and impact observers). */
         static void sample(FlRun run, LivingEntity target) {
             try {
-                Object props = com.hbm.extprop.HbmLivingProps.getData(target);
+                Object props = com.hbm.extprop.LivingHazards.getData(target);
                 run.fire = Math.max(run.fire, field(props, "fire").getInt(props));
                 run.balefire = Math.max(run.balefire, field(props, "balefire").getInt(props));
                 run.radiation = Math.max(run.radiation, field(props, "radiation").getDouble(props));
@@ -1237,7 +1237,7 @@ public final class BalanceCheck {
             try {
                 if (run.cell.gun().equals("turret_fritz")) {
                     var state = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("hbm", "turret_fritz")).defaultBlockState();
-                    Class<?> type = Class.forName("com.hbm.blockentity.turret.BlockEntityTurretFritz");
+                    Class<?> type = Class.forName("com.hbm.blockentity.turret.TurretFritzBlockEntity");
                     run.turret = type.getConstructor(BlockPos.class, net.minecraft.world.level.block.state.BlockState.class).newInstance(L.o, state);
                     ((net.minecraft.world.level.block.entity.BlockEntity) run.turret).setLevel(level);
                     Vec3 pivot = (Vec3) call(run.turret, "getTurretPos", new Class<?>[0]);
@@ -1248,11 +1248,11 @@ public final class BalanceCheck {
                     call(tank, "setFill", new Class<?>[] {int.class}, 16000);
                     field(run.turret, "target").set(run.turret, L.target);
                 } else {
-                    var gun = (ItemGunBaseNT) item(run.cell.gun());
+                    var gun = (GunBaseNTItem) item(run.cell.gun());
                     run.stack = new ItemStack(gun);
                     var magazine = gun.getConfig(run.stack, 0).getReceivers(run.stack)[0].getMagazine(run.stack);
                     if (run.cell.gun().equals("gun_chemthrower")) {
-                        ((com.hbm.items.weapon.sedna.mags.IMagazine) magazine).setType(run.stack,
+                        ((com.hbm.items.weapon.sedna.mags.Magazine) magazine).setType(run.stack,
                                 BuiltInRegistries.FLUID.getValue(Identifier.fromNamespaceAndPath("hbm", run.cell.fuel())));
                     } else {
                         BulletConfig ammo = ammoNamed(gun, run.cell.fuel().substring("ammo_standard_".length()));
@@ -1261,10 +1261,10 @@ public final class BalanceCheck {
                         run.supply.setItem(1, ammo.ammoStack().copyWithCount(64));
                     }
                     magazine.setAmount(run.stack, magazine.getCapacity(run.stack));
-                    ItemGunBaseNT.setState(run.stack, 0, ItemGunBaseNT.GunState.IDLE);
-                    ItemGunBaseNT.setTimer(run.stack, 0, 0);
-                    ItemGunBaseNT.setIsDrawn(run.stack, true);
-                    ItemGunBaseNT.setIsEquipped(run.stack, true);
+                    GunBaseNTItem.setState(run.stack, 0, GunBaseNTItem.GunState.IDLE);
+                    GunBaseNTItem.setTimer(run.stack, 0, 0);
+                    GunBaseNTItem.setIsDrawn(run.stack, true);
+                    GunBaseNTItem.setIsEquipped(run.stack, true);
                     run.shooter.setItemSlot(EquipmentSlot.MAINHAND, run.stack);
                 }
             } catch (ReflectiveOperationException e) {
@@ -1289,7 +1289,7 @@ public final class BalanceCheck {
                     run.triggers++;
                     return;
                 }
-                var gun = (ItemGunBaseNT) run.stack.getItem();
+                var gun = (GunBaseNTItem) run.stack.getItem();
                 var magazine = gun.getConfig(run.stack, 0).getReceivers(run.stack)[0].getMagazine(run.stack);
                 boolean chem = run.cell.gun().equals("gun_chemthrower");
                 if (chem && magazine.getAmount(run.stack, run.supply) < 3) {
@@ -1299,17 +1299,17 @@ public final class BalanceCheck {
                 aim(run.shooter, L.target);
                 // FakePlayer.tick is empty: the held stack advances exactly once here.
                 int before = run.projectiles.size();
-                if (!pressed) gun.handleKeybind(run.shooter, run.supply, run.stack, EnumKeybind.GUN_PRIMARY, false);
+                if (!pressed) gun.handleKeybind(run.shooter, run.supply, run.stack, KeybindType.GUN_PRIMARY, false);
                 int rounds = magazine.getAmount(run.stack, run.supply);
                 gun.inventoryTick(run.stack, level, run.shooter, EquipmentSlot.MAINHAND);
                 if (magazine.getAmount(run.stack, run.supply) > rounds) run.refills++;
                 // NTM ends a reload in IDLE; a held key needs a fresh press there.
                 if (pressed && magazine.getAmount(run.stack, run.supply) > 0
-                        && ((Enum<?>) ItemGunBaseNT.class.getMethod("getState", ItemStack.class, int.class).invoke(null, run.stack, 0)).name().equals("IDLE"))
-                    gun.handleKeybind(run.shooter, run.supply, run.stack, EnumKeybind.GUN_PRIMARY, false);
-                gun.handleKeybind(run.shooter, run.supply, run.stack, EnumKeybind.GUN_PRIMARY, pressed);
+                        && ((Enum<?>) GunBaseNTItem.class.getMethod("getState", ItemStack.class, int.class).invoke(null, run.stack, 0)).name().equals("IDLE"))
+                    gun.handleKeybind(run.shooter, run.supply, run.stack, KeybindType.GUN_PRIMARY, false);
+                gun.handleKeybind(run.shooter, run.supply, run.stack, KeybindType.GUN_PRIMARY, pressed);
                 if (!chem && magazine.getAmount(run.stack, run.supply) == 0) {
-                    var reloadKey = Enum.valueOf(EnumKeybind.class, "RELOAD");
+                    var reloadKey = Enum.valueOf(KeybindType.class, "RELOAD");
                     gun.handleKeybind(run.shooter, run.supply, run.stack, reloadKey, true);
                     gun.handleKeybind(run.shooter, run.supply, run.stack, reloadKey, false);
                     if (!run.supply.getItem(1).isEmpty()) run.supply.getItem(1).setCount(64);
@@ -1329,7 +1329,7 @@ public final class BalanceCheck {
 
     /** the gun's ammo of that name, from every receiver's magazine */
     private static BulletConfig ammoNamed(Item item, String name) {
-        if (!(item instanceof ItemGunBaseNT gun)) return null;
+        if (!(item instanceof GunBaseNTItem gun)) return null;
         ItemStack stack = new ItemStack(item);
         for (int c = 0; c < gun.getConfigCount(); c++)
             for (com.hbm.items.weapon.sedna.Receiver rec : gun.getConfig(stack, c).getReceivers(stack))
@@ -1538,7 +1538,7 @@ public final class BalanceCheck {
                 homePool();
                 hp[0] = L.target.getHealth();
                 seen[0] = L.seen.hits;
-                fire(L.shooter, gun, ammo, EnumKeybind.GUN_PRIMARY);
+                fire(L.shooter, gun, ammo, KeybindType.GUN_PRIMARY);
             });
             wait(SPACING + 10);
             STEPS.add(() -> {
@@ -1687,7 +1687,7 @@ public final class BalanceCheck {
                         mag[i] = c.mag();
                         if (c.reload() > 0) continue;
                     }
-                    fire(who[0].get(i), gun, ammo, EnumKeybind.GUN_PRIMARY);
+                    fire(who[0].get(i), gun, ammo, KeybindType.GUN_PRIMARY);
                     clicks[0]++;
                     mag[i]--;
                     next[i] = tick + c.iv();
@@ -1730,7 +1730,7 @@ public final class BalanceCheck {
                 STEPS.add(() -> {
                     L.target.setHealth(L.target.getMaxHealth());
                     homePool();
-                    fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, EnumKeybind.GUN_PRIMARY);
+                    fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, KeybindType.GUN_PRIMARY);
                 });
                 wait(SPACING + 10);
             }
@@ -1742,7 +1742,7 @@ public final class BalanceCheck {
                 L.target.setHealth(L.target.getMaxHealth());
                 homePool();
                 lost[0] = L.target.getHealth();
-                fire(L.shooter, ModItems.GUN_LIGHT_REVOLVER.get(), XFactory357.m357_express, EnumKeybind.GUN_PRIMARY);
+                fire(L.shooter, ModItems.GUN_LIGHT_REVOLVER.get(), XFactory357.m357_express, KeybindType.GUN_PRIMARY);
             });
             wait(SPACING + 10);
             STEPS.add(() -> {
@@ -1805,7 +1805,7 @@ public final class BalanceCheck {
 
     // the incendiary's burning patches and the target's fire out, so the next case starts clean
     private static void fragFireOff() {
-        for (var e : level.getEntitiesOfClass(com.hbm.entity.effect.EntityFireLingering.class, new net.minecraft.world.phys.AABB(L.o).inflate(16))) e.discard();
+        for (var e : level.getEntitiesOfClass(com.hbm.entity.effect.FireLingeringEntity.class, new net.minecraft.world.phys.AABB(L.o).inflate(16))) e.discard();
         L.target.clearFire();
     }
 
@@ -1904,9 +1904,9 @@ public final class BalanceCheck {
     private static void bxBoom(Bx x, float r, LivingEntity thrower) {
         Vec3 t = spot3();
         if (!x.b().boom().launched()) {
-            var grenade = new com.hbm.entity.grenade.EntityGrenadeUniversal(level, com.hbm.items.weapon.grenade.ItemGrenadeUniversal.make(
-                    com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell.STICK, x.b().filling(),
-                    com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze.IMPACT));
+            var grenade = new com.hbm.entity.grenade.GrenadeUniversalEntity(level, com.hbm.items.weapon.grenade.GrenadeUniversalItem.make(
+                    com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell.STICK, x.b().filling(),
+                    com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze.IMPACT));
             grenade.setThrower(thrower);
             grenade.setPos(t.x + r, t.y + 0.15, t.z);
             grenade.explode();
@@ -1915,16 +1915,16 @@ public final class BalanceCheck {
         BulletConfig c = x.b().ammo().get();
         boolean gl54 = x.pair().startsWith("gl54.");
         float dmg = gl54 ? acup.gunfeel.gl54.Gl54Grenade.BASE_DAMAGE : roundDamage(x.b());
-        com.hbm.entity.projectile.EntityBulletBaseMK4 round;
+        com.hbm.entity.projectile.BulletBaseMK4Entity round;
         if (r < 0F) {
             double dist = 15, drop = c.velocity > 0 ? c.gravity * Math.pow(dist / c.velocity, 2) / 2 : 0;
             Vec3 from = new Vec3(t.x, t.y + 1.2, t.z - dist), d = new Vec3(t.x, t.y + 1.0 + drop, t.z).subtract(from).normalize();
-            round = new com.hbm.entity.projectile.EntityBulletBaseMK4(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
+            round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
         } else if (gl54) {
             // the GL-54's grenade arms after 3 blocks of flight: from 15 blocks back onto the ground beside the target
             Vec3 from = new Vec3(t.x + r, t.y + 1.2, t.z - 15), d = new Vec3(t.x + r, t.y - 0.05, t.z).subtract(from).normalize();
-            round = new com.hbm.entity.projectile.EntityBulletBaseMK4(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
-        } else round = new com.hbm.entity.projectile.EntityBulletBaseMK4(level, L.shooter, c, dmg, -c.spread, t.x + r, t.y + 1.2, t.z, 0, -1, 0);
+            round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
+        } else round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, t.x + r, t.y + 1.2, t.z, 0, -1, 0);
         BalanceFinal.fired(round, L.shooter, x.b().gun().get(), c);
         level.addFreshEntity(round);
     }
@@ -2043,7 +2043,7 @@ public final class BalanceCheck {
                 L.target.invulnerableTime = 0;
                 float hp = L.target.getHealth();
                 Vec3 chest = new Vec3(L.target.getX(), L.target.getY() + 1.2, L.target.getZ());
-                var proj = new com.hbm.entity.projectile.EntityBulletBaseMK4(level, L.shooter, type, 45F, 0F, chest.x, chest.y, chest.z - d - 1, 0, 0, 1);
+                var proj = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, type, 45F, 0F, chest.x, chest.y, chest.z - d - 1, 0, 0, 1);
                 BalanceFinal.fired(proj, L.shooter, acup.gunfeel.gl54.Gl54Items.GUN.get(), type);
                 acup.gunfeel.gl54.frag.FragBurst.burst(spec, level, L.shooter, proj, chest.add(0, 0, -d), new Vec3(0, 0, 1), 0xB0A5_0000L + i * 7919L);
                 sum += hp - L.target.getHealth();
@@ -2210,10 +2210,10 @@ public final class BalanceCheck {
                 }
                 ItemStack stack = loaded(item, ammo);
                 L.shooter.setItemSlot(EquipmentSlot.MAINHAND, stack);
-                var gun = (ItemGunBaseNT) stack.getItem();
+                var gun = (GunBaseNTItem) stack.getItem();
                 SimpleContainer inv = new SimpleContainer(1);
                 BalanceAim.press(gun, L.shooter, inv, stack, true);
-                boolean aimed = ItemGunBaseNT.getIsAiming(stack);
+                boolean aimed = GunBaseNTItem.getIsAiming(stack);
                 var config = gun.getConfig(stack, 0);
                 var r = config.getReceivers(stack)[0];
                 // NTM's spread as Lego.calcSpread works it out (no wear); not calcSpread itself, which is the system SPREAD's
@@ -2482,7 +2482,7 @@ public final class BalanceCheck {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
                 // NTM's shield of a full set: the scheme counts none, as the model
-                if (L.victim instanceof net.minecraft.world.entity.player.Player p) com.hbm.extprop.HbmPlayerProps.getData(p).shield = 0F;
+                if (L.victim instanceof net.minecraft.world.entity.player.Player p) com.hbm.extprop.PlayerState.getData(p).shield = 0F;
                 L.victim.setDeltaMovement(Vec3.ZERO);
                 L.victim.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + BOT_DIST, 180F, 0F);
                 fireAimed(L.shooter, gun, ammo);
@@ -2971,7 +2971,7 @@ public final class BalanceCheck {
             });
             STEPS.add(() -> {
                 if (logVictim.getHealth() > 0F && t[0] < 600) {
-                    if (t[0] % 3 == 0) fire(L.gunner, g3, ammo, EnumKeybind.GUN_PRIMARY);
+                    if (t[0] % 3 == 0) fire(L.gunner, g3, ammo, KeybindType.GUN_PRIMARY);
                     if (logVictim.invulnerableTime > 0) logVictim.invulnerableTime--; // a FakePlayer does not tick
                     t[0]++;
                     L.hold = true;
@@ -3050,7 +3050,7 @@ public final class BalanceCheck {
                 STEPS.add(() -> {
                     if (L.deathClick > 0 || L.target.getHealth() <= 0F) return;
                     hp[0] = L.target.getHealth();
-                    fire(L.shooter, ModItems.GUN_PEPPERBOX.get(), pepAmmo(a), EnumKeybind.GUN_PRIMARY);
+                    fire(L.shooter, ModItems.GUN_PEPPERBOX.get(), pepAmmo(a), KeybindType.GUN_PRIMARY);
                     L.clicks++;
                 });
                 for (int t = 0; t < SPACING; t++) STEPS.add(() -> {
@@ -3090,14 +3090,14 @@ public final class BalanceCheck {
     // ---------------------------------------------------------------- stage 3: NTM's blasts on the ladder
 
     /** an explosive of stage 3: the model's numbers, and the hand grenade's filling or the launcher and its round */
-    private record Blast3(BalanceBlasts.Boom boom, com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling filling, Supplier<Item> gun,
+    private record Blast3(BalanceBlasts.Boom boom, com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling filling, Supplier<Item> gun,
             Supplier<BulletConfig> ammo) {
     }
 
     private static final List<Blast3> BLASTS = List.of(
-            new Blast3(new BalanceBlasts.Boom("граната порох", false, 10, 5, 5, 0), com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling.POWDER, null, null),
-            new Blast3(new BalanceBlasts.Boom("граната HE", false, 25, 7.5F, 10, 0.1F), com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling.HE, null, null),
-            new Blast3(new BalanceBlasts.Boom("граната DEMO", false, 10, 5, 0, 0), com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling.DEMO, null, null),
+            new Blast3(new BalanceBlasts.Boom("граната порох", false, 10, 5, 5, 0), com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling.POWDER, null, null),
+            new Blast3(new BalanceBlasts.Boom("граната HE", false, 25, 7.5F, 10, 0.1F), com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling.HE, null, null),
+            new Blast3(new BalanceBlasts.Boom("граната DEMO", false, 10, 5, 0, 0), com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling.DEMO, null, null),
             new Blast3(new BalanceBlasts.Boom("40 мм HE Congo Lake", true, 20, 5, 0, 0), null, ModItems.GUN_CONGOLAKE::get,
                     () -> com.hbm.items.weapon.sedna.factory.XFactory40mm.g40_he),
             new Blast3(new BalanceBlasts.Boom("40 мм HE MK108", true, 25, 5, 0, 0), null, ModItems.GUN_MK108::get,
@@ -3126,7 +3126,7 @@ public final class BalanceCheck {
         L.target.setForcedPose(null);
         for (EquipmentSlot slot : SLOTS) L.target.setItemSlot(slot, ItemStack.EMPTY);
         if (!set.isEmpty()) dress(L.target, set, true);
-        var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+        var props = com.hbm.extprop.PlayerState.getData(L.target);
         props.maxShield = 0F;
         props.shield = 0F;
         Vec3 t = spot3();
@@ -3174,19 +3174,19 @@ public final class BalanceCheck {
         // (Stinger's lock-on), so the round is the stand's, its path the game's.
         BulletConfig c = b.ammo().get();
         float dmg = roundDamage(b);
-        com.hbm.entity.projectile.EntityBulletBaseMK4 round;
+        com.hbm.entity.projectile.BulletBaseMK4Entity round;
         if (r < 0F) {
             double dist = 15, drop = c.velocity > 0 ? c.gravity * Math.pow(dist / c.velocity, 2) / 2 : 0;
             Vec3 from = new Vec3(t.x, t.y + 1.2, t.z - dist), d = new Vec3(t.x, t.y + 1.0 + drop, t.z).subtract(from).normalize();
-            round = new com.hbm.entity.projectile.EntityBulletBaseMK4(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
-        } else round = new com.hbm.entity.projectile.EntityBulletBaseMK4(level, L.shooter, c, dmg, -c.spread, t.x + r, t.y + 1.2, t.z, 0, -1, 0);
+            round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
+        } else round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, t.x + r, t.y + 1.2, t.z, 0, -1, 0);
         level.addFreshEntity(round);
     }
 
     /** a launcher's round's damage: its receiver's base damage times the round's multiplier (Lego.calcDamage, new gun) */
     private static float roundDamage(Blast3 b) {
         ItemStack stack = loaded(b.gun().get(), b.ammo().get());
-        var receiver = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+        var receiver = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
         float d = receiver.getBaseDamage(stack) * b.ammo().get().damageMult;
         SHOT_DAMAGE.put(b.boom().name(), d);
         return d;
@@ -3293,8 +3293,8 @@ public final class BalanceCheck {
     /** a blast of NTM's EXPLOSIVE class from the mannequin at {@code r} blocks to the target's side, of {@code damage} */
     private static void plainBlast(float r, float damage) {
         Vec3 t = spot3();
-        var v = new com.hbm.explosion.vanillant.ExplosionVNT(level, t.x + r, t.y + 0.15, t.z, 5F, L.shooter);
-        v.setEntityProcessor(new com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth(1, damage));
+        var v = new com.hbm.explosion.vanillant.ComposableExplosion(level, t.x + r, t.y + 0.15, t.z, 5F, L.shooter);
+        v.setEntityProcessor(new com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor(1, damage));
         v.setPlayerProcessor(new com.hbm.explosion.vanillant.standard.PlayerProcessorStandard());
         v.explode();
     }
@@ -3321,8 +3321,8 @@ public final class BalanceCheck {
 
     /** a hand grenade of {@code b} gone off on the ground at x, z, the mannequin its thrower */
     private static void grenadeAt(Blast3 b, double x, double z) {
-        var grenade = new com.hbm.entity.grenade.EntityGrenadeUniversal(level, com.hbm.items.weapon.grenade.ItemGrenadeUniversal.make(
-                com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell.STICK, b.filling(), com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze.IMPACT));
+        var grenade = new com.hbm.entity.grenade.GrenadeUniversalEntity(level, com.hbm.items.weapon.grenade.GrenadeUniversalItem.make(
+                com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell.STICK, b.filling(), com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze.IMPACT));
         grenade.setThrower(L.shooter);
         grenade.setPos(x, spot3().y + 0.15, z);
         grenade.explode();
@@ -3475,7 +3475,7 @@ public final class BalanceCheck {
                     "ESP: FAU и DNS среди наборов с термо, ступень 8");
             for (EquipmentSlot slot : SLOTS) L.gunner.setItemSlot(slot, ItemStack.EMPTY);
             ItemStack penance = new ItemStack(ModItems.GUN_AMAT_PENANCE.get());
-            var gun = (ItemGunBaseNT) penance.getItem();
+            var gun = (GunBaseNTItem) penance.getItem();
             boolean sights = false;
             for (int i = 0; i < gun.getConfigCount(); i++) sights |= gun.getConfig(penance, i).hasThermalSights(penance);
             check(sights, "ESP: у AMAT Penance тепловой прицел (hasThermalSights)");
@@ -3532,16 +3532,16 @@ public final class BalanceCheck {
 
     // ---------------------------------------------------------------- big mults on weak ammo against low armour
 
-    private record High(String gunName, Supplier<Item> gun, Supplier<BulletConfig> ammo, EnumKeybind key) {
+    private record High(String gunName, Supplier<Item> gun, Supplier<BulletConfig> ammo, KeybindType key) {
     }
 
     // table v4: weak ammo raised x3 and more; one click on a player in lower armour must leave it alive (the cap 60 %)
     private static final List<High> HIGH = List.of(
-            new High("double_barrel_sacred_dragon · g10 ×10,3, 1 ствол", ModItems.GUN_DOUBLE_BARREL_SACRED_DRAGON::get, () -> XFactory10ga.g10, EnumKeybind.GUN_SECONDARY),
-            new High("double_barrel_sacred_dragon · g10_shrapnel ×10,3, 2 ствола", ModItems.GUN_DOUBLE_BARREL_SACRED_DRAGON::get, () -> XFactory10ga.g10_shrapnel, EnumKeybind.GUN_PRIMARY),
-            new High("pepperbox · stone_shot ×2,5", ModItems.GUN_PEPPERBOX::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryBlackPowder.shot, EnumKeybind.GUN_PRIMARY),
-            new High("maresleg · g12_bp ×4,17", ModItems.GUN_MARESLEG::get, () -> XFactory12ga.g12_bp, EnumKeybind.GUN_PRIMARY),
-            new High("light_revolver_atlas · m357_bp ×3,32", ModItems.GUN_LIGHT_REVOLVER_ATLAS::get, () -> XFactory357.m357_bp, EnumKeybind.GUN_PRIMARY));
+            new High("double_barrel_sacred_dragon · g10 ×10,3, 1 ствол", ModItems.GUN_DOUBLE_BARREL_SACRED_DRAGON::get, () -> XFactory10ga.g10, KeybindType.GUN_SECONDARY),
+            new High("double_barrel_sacred_dragon · g10_shrapnel ×10,3, 2 ствола", ModItems.GUN_DOUBLE_BARREL_SACRED_DRAGON::get, () -> XFactory10ga.g10_shrapnel, KeybindType.GUN_PRIMARY),
+            new High("pepperbox · stone_shot ×2,5", ModItems.GUN_PEPPERBOX::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryBlackPowder.shot, KeybindType.GUN_PRIMARY),
+            new High("maresleg · g12_bp ×4,17", ModItems.GUN_MARESLEG::get, () -> XFactory12ga.g12_bp, KeybindType.GUN_PRIMARY),
+            new High("light_revolver_atlas · m357_bp ×3,32", ModItems.GUN_LIGHT_REVOLVER_ATLAS::get, () -> XFactory357.m357_bp, KeybindType.GUN_PRIMARY));
 
 
     private static void planHigh() {
@@ -3558,7 +3558,7 @@ public final class BalanceCheck {
                 L.target.removeAllEffects();
                 for (EquipmentSlot slot : SLOTS) L.target.setItemSlot(slot, ItemStack.EMPTY);
                 if (!set.isEmpty()) dress(L.target, set, true);
-                var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+                var props = com.hbm.extprop.PlayerState.getData(L.target);
                 props.maxShield = 0F;
                 props.shield = 0F;
                 L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + 2, 180F, 0F);
@@ -3625,11 +3625,11 @@ public final class BalanceCheck {
             });
             wait(60);
             List<Runnable> cases = new ArrayList<>();
-            for (String a : DB_AMMO) for (EnumKeybind key : new EnumKeybind[] {EnumKeybind.GUN_PRIMARY, EnumKeybind.GUN_SECONDARY}) for (int kind = 0; kind < 3; kind++) {
+            for (String a : DB_AMMO) for (KeybindType key : new KeybindType[] {KeybindType.GUN_PRIMARY, KeybindType.GUN_SECONDARY}) for (int kind = 0; kind < 3; kind++) {
                 // NTM's primary fires both barrels (rounds 2), the secondary one; 0: the player, 1: the agent, 2: the agent at the head (shrapnel only: the owner's "one heart")
                 if (kind == 2 && !a.equals("g10_shrapnel")) continue;
                 boolean agent = kind > 0, head = kind == 2;
-                String barrels = (key == EnumKeybind.GUN_PRIMARY ? "2 ствола" : "1 ствол") + (head ? ", в голову" : "");
+                String barrels = (key == KeybindType.GUN_PRIMARY ? "2 ствола" : "1 ствол") + (head ? ", в голову" : "");
                 cases.add(() -> {
                 STEPS.add(() -> {
                     L.aimHead = head;
@@ -3647,7 +3647,7 @@ public final class BalanceCheck {
                         begin(L.target);
                         L.target.removeAllEffects();
                         dress(L.target, "security", true);
-                        var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+                        var props = com.hbm.extprop.PlayerState.getData(L.target);
                         props.maxShield = 0F;
                         props.shield = 0F;
                         L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
@@ -3735,7 +3735,7 @@ public final class BalanceCheck {
             keys("balance.shield.cap", "16", "balanceGuns", "false");
             eachLane(() -> {
                 L.target.removeAllEffects();
-                var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+                var props = com.hbm.extprop.PlayerState.getData(L.target);
                 props.maxShield = 0F;
                 props.shield = 0F;
             });
@@ -3748,7 +3748,7 @@ public final class BalanceCheck {
             begin(L.target);
             L.target.removeAllEffects();
             dress(L.target, p.set(), true);
-            var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+            var props = com.hbm.extprop.PlayerState.getData(L.target);
             props.maxShield = 0F;
             props.shield = 0F;
             if (kit) {
@@ -3774,7 +3774,7 @@ public final class BalanceCheck {
         for (int i = 0; i < 60; i++) {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
-                fire(L.shooter, p.gun().get(), p.ammo().get(), EnumKeybind.GUN_PRIMARY);
+                fire(L.shooter, p.gun().get(), p.ammo().get(), KeybindType.GUN_PRIMARY);
                 L.clicks++;
             });
             // a click every {@code every} ticks: the click's step, the empty ones, the check
@@ -3853,7 +3853,7 @@ public final class BalanceCheck {
             kitKeys(true);
             for (EquipmentSlot slot : SLOTS) L.target.setItemSlot(slot, ItemStack.EMPTY);
             L.target.removeAllEffects();
-            var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+            var props = com.hbm.extprop.PlayerState.getData(L.target);
             props.maxShield = 0F;
             props.shield = 0F;
         });
@@ -3861,7 +3861,7 @@ public final class BalanceCheck {
     }
 
     private static void shield2(boolean on, String m) {
-        var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+        var props = com.hbm.extprop.PlayerState.getData(L.target);
         dress(L.target, "hev", true);
         ItemStack chest = L.target.getItemBySlot(EquipmentSlot.CHEST);
         com.hbm.handler.ArmorModHandler.applyMod(chest, hbm("australium_iii"));
@@ -3980,7 +3980,7 @@ public final class BalanceCheck {
             begin(L.target);
             L.target.removeAllEffects();
             dress(L.target, "hev", true);
-            var props = com.hbm.extprop.HbmPlayerProps.getData(L.target);
+            var props = com.hbm.extprop.PlayerState.getData(L.target);
             props.maxShield = 0F;
             props.shield = 0F;
             if (kit) {
@@ -3997,9 +3997,9 @@ public final class BalanceCheck {
             L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
         });
         // an insert takes the chestplate's socket 6, the shield mod's too: a kit has one of them, here the mod
-        clicks(L.shooter, ModItems.GUN_STAR_F::get, XFactory22lr.p22_jhp, EnumKeybind.GUN_PRIMARY);
+        clicks(L.shooter, ModItems.GUN_STAR_F::get, XFactory22lr.p22_jhp, KeybindType.GUN_PRIMARY);
         STEPS.add(() -> {
-            String what = kind == 0 ? "hev" : "hev + Med-X + щит " + f(com.hbm.extprop.HbmPlayerProps.getData(L.target).getEffectiveMaxShield(L.target));
+            String what = kind == 0 ? "hev" : "hev + Med-X + щит " + f(com.hbm.extprop.PlayerState.getData(L.target).getEffectiveMaxShield(L.target));
             String r = row(m, what, "star_f · p22_jhp");
             if (!kit) {
                 kitBase = L.deathClick;
@@ -4056,7 +4056,7 @@ public final class BalanceCheck {
             pendingHp = L.target.getHealth();
             pendingPhase = phase;
             pendingTag = tag;
-            fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, EnumKeybind.GUN_PRIMARY);
+            fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, KeybindType.GUN_PRIMARY);
             L.clicks++;
         });
         wait(SPACING - 1);
@@ -4164,7 +4164,7 @@ public final class BalanceCheck {
             float hp = L.target.getHealth();
             var gas = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("hbm", "gas_radon_tomb")).defaultBlockState();
             gas.entityInside(level, L.target.blockPosition(), L.target, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, false);
-            fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, EnumKeybind.GUN_PRIMARY);
+            fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, KeybindType.GUN_PRIMARY);
             pendingHp = hp;
         });
         // the bullet flies a tick or two: keep the mark on meanwhile
@@ -4241,7 +4241,7 @@ public final class BalanceCheck {
             for (var e : L.target.getActiveEffects()) got.put(BuiltInRegistries.MOB_EFFECT.getKey(e.getEffect().value()).getPath(), e.getAmplifier() + 1);
             StringBuilder s = new StringBuilder();
             got.forEach((k, v) -> s.append(s.isEmpty() ? "" : ", ").append(k).append(' ').append(v));
-            int dashes = com.hbm.extprop.HbmPlayerProps.getData(L.target).dashCount;
+            int dashes = com.hbm.extprop.PlayerState.getData(L.target).dashCount;
             String want = on ? a.balance() : a.ntm();
             int wantDashes = on ? a.dashes() : a.dashesNtm();
             check(s.toString().equals(want) && dashes == wantDashes && (bonus != null || a.ntm().isEmpty()),
@@ -4382,7 +4382,7 @@ public final class BalanceCheck {
                             homePool();
                             float p = poolNow(kit);
                             L.poolBefore = Float.isNaN(p) ? full : p;
-                            fire(L.shooter, g.gun().get(), g.ammo().get(), EnumKeybind.GUN_PRIMARY);
+                            fire(L.shooter, g.gun().get(), g.ammo().get(), KeybindType.GUN_PRIMARY);
                             L.clicks++;
                         });
                         wait(SPACING + 10);
@@ -4493,7 +4493,7 @@ public final class BalanceCheck {
                 pendingHp = L.victim.getHealth();
                 pendingPhase = phase;
                 pendingTag = "клик";
-                fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, EnumKeybind.GUN_PRIMARY);
+                fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, KeybindType.GUN_PRIMARY);
             });
             wait(SPACING - 1);
             STEPS.add(() -> {
@@ -4564,7 +4564,7 @@ public final class BalanceCheck {
             STEPS.add(() -> {
                 L.victim.setHealth(L.victim.getMaxHealth());
                 pendingHp = L.victim.getHealth();
-                fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, EnumKeybind.GUN_PRIMARY);
+                fire(L.shooter, ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, KeybindType.GUN_PRIMARY);
             });
             wait(SPACING - 1);
             STEPS.add(() -> euphLostPool += Math.max(0F, pendingHp - L.victim.getHealth()));
@@ -4617,15 +4617,15 @@ public final class BalanceCheck {
 
     private static int delay(Item item) {
         ItemStack stack = new ItemStack(item);
-        return ((ItemGunBaseNT) item).getConfig(stack, 0).getReceivers(stack)[0].getDelayAfterFire(stack);
+        return ((GunBaseNTItem) item).getConfig(stack, 0).getReceivers(stack)[0].getDelayAfterFire(stack);
     }
 
     /** the gun lines' receivers: changed with the setting on, NTM's with it off */
     private static void receivers(String mode, boolean on) {
         ItemStack h = new ItemStack(ModItems.GUN_AUTOSHOTGUN_HERETIC.get()), a = new ItemStack(ModItems.GUN_AM180.get()), g = new ItemStack(ModItems.GUN_LASER_PISTOL_MORNING_GLORY.get());
-        var hr = ((ItemGunBaseNT) h.getItem()).getConfig(h, 0).getReceivers(h)[0];
-        var ar = ((ItemGunBaseNT) a.getItem()).getConfig(a, 0).getReceivers(a)[0];
-        var gr = ((ItemGunBaseNT) g.getItem()).getConfig(g, 0).getReceivers(g)[0];
+        var hr = ((GunBaseNTItem) h.getItem()).getConfig(h, 0).getReceivers(h)[0];
+        var ar = ((GunBaseNTItem) a.getItem()).getConfig(a, 0).getReceivers(a)[0];
+        var gr = ((GunBaseNTItem) g.getItem()).getConfig(g, 0).getReceivers(g)[0];
         int hm = ((com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) hr.getMagazine(h)).capacity;
         int am = ((com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) ar.getMagazine(a)).capacity;
         String seen = "Heretic пауза " + hr.getDelayAfterFire(h) + ", авто " + hr.getRefireOnHold(h) + ", магазин " + hm + "; AM180 пауза "
@@ -4651,7 +4651,7 @@ public final class BalanceCheck {
     /** the magazines of a gun's configs (akimbo: both), by spaces */
     private static String mags(Item item) {
         ItemStack stack = new ItemStack(item);
-        ItemGunBaseNT gun = (ItemGunBaseNT) item;
+        GunBaseNTItem gun = (GunBaseNTItem) item;
         StringBuilder out = new StringBuilder();
         for (int c = 0; c < gun.getConfigCount(); c++) {
             if (c > 0) out.append(' ');
@@ -4720,7 +4720,7 @@ public final class BalanceCheck {
         for (int i = 0; i < MAX_CLICKS + 25; i++) {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
-                fire(L.fbiShooter != null ? L.fbiShooter : L.shooter, p.gun().get(), p.ammo().get(), EnumKeybind.GUN_PRIMARY);
+                fire(L.fbiShooter != null ? L.fbiShooter : L.shooter, p.gun().get(), p.ammo().get(), KeybindType.GUN_PRIMARY);
                 L.clicks++;
             });
             for (int t = 0; t < SPACING; t++) STEPS.add(() -> {
@@ -4747,7 +4747,7 @@ public final class BalanceCheck {
             DamageCap.last = "";
             L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST, 180F, 0F);
         });
-        clicks(L.shooter, p.gun(), p.ammo(), EnumKeybind.GUN_PRIMARY);
+        clicks(L.shooter, p.gun(), p.ammo(), KeybindType.GUN_PRIMARY);
         STEPS.add(() -> {
             String r = row(mode, p.set(), p.gunName()) + "\t" + f(p.modelHit()) + " / " + p.modelClicks();
             if (mode.equals("NTM")) return;
@@ -4784,7 +4784,7 @@ public final class BalanceCheck {
             L.fbi.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             begin(L.fbi);
         });
-        clicks(L.gunner, ModItems.GUN_HEAVY_REVOLVER::get, XFactory44.m44_express, EnumKeybind.GUN_PRIMARY);
+        clicks(L.gunner, ModItems.GUN_HEAVY_REVOLVER::get, XFactory44.m44_express, KeybindType.GUN_PRIMARY);
         STEPS.add(() -> {
             float vanilla = (float) L.fbi.getAttributeValue(Attributes.ARMOR);
             line("#\tFBI: " + f(L.fbi.getMaxHealth()) + " HP, броня ванили " + f(vanilla));
@@ -4807,18 +4807,18 @@ public final class BalanceCheck {
             dress(L.target, "security", !L.noShield);
             L.target.snapTo(L.o.getX() + 0.5, L.o.getY(), L.o.getZ() + 0.5 + DIST + 2, 180F, 0F);
         });
-        clicks(L.shooter, ModItems.GUN_PANZERSCHRECK::get, XFactoryRocket.rocket_rpzb[0], EnumKeybind.GUN_PRIMARY);
+        clicks(L.shooter, ModItems.GUN_PANZERSCHRECK::get, XFactoryRocket.rocket_rpzb[0], KeybindType.GUN_PRIMARY);
         STEPS.add(() -> row(mode, "security", "panzerschreck · rocket_rpzb HE, прямое, 6 бл"));
     }
 
     /** clicks every SPACING ticks until the victim dies, MAX_CLICKS at most */
-    private static void clicks(LivingEntity from, Supplier<Item> gun, BulletConfig ammo, EnumKeybind key) {
+    private static void clicks(LivingEntity from, Supplier<Item> gun, BulletConfig ammo, KeybindType key) {
         int[] end = {0};
         for (int i = 0; i < MAX_CLICKS; i++) {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
                 // the model counts no shield: NTM's shield of a full set takes its share before the armour
-                if (L.noShield && L.victim instanceof net.minecraft.world.entity.player.Player p) com.hbm.extprop.HbmPlayerProps.getData(p).shield = 0F;
+                if (L.noShield && L.victim instanceof net.minecraft.world.entity.player.Player p) com.hbm.extprop.PlayerState.getData(p).shield = 0F;
                 fire(from, gun.get(), ammo, key);
                 L.clicks++;
             });
@@ -4878,26 +4878,26 @@ public final class BalanceCheck {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ItemStack loaded(Item item, BulletConfig ammo) {
         ItemStack stack = new ItemStack(item);
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         for (int i = 0; i < gun.getConfigCount(); i++) {
             for (var r : gun.getConfig(stack, i).getReceivers(stack)) {
-                com.hbm.items.weapon.sedna.mags.IMagazine magazine = r.getMagazine(stack);
+                com.hbm.items.weapon.sedna.mags.Magazine magazine = r.getMagazine(stack);
                 magazine.setType(stack, ammo);
                 magazine.setAmount(stack, magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m ? m.capacity : 30);
             }
-            ItemGunBaseNT.setState(stack, i, ItemGunBaseNT.GunState.IDLE);
-            ItemGunBaseNT.setTimer(stack, i, 0);
+            GunBaseNTItem.setState(stack, i, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, i, 0);
         }
-        ItemGunBaseNT.setIsDrawn(stack, true);
-        ItemGunBaseNT.setIsEquipped(stack, true);
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
         return stack;
     }
 
-    private static void fire(LivingEntity from, Item item, BulletConfig ammo, EnumKeybind key) {
+    private static void fire(LivingEntity from, Item item, BulletConfig ammo, KeybindType key) {
         ItemStack stack = loaded(item, ammo);
         from.setItemSlot(EquipmentSlot.MAINHAND, stack);
         aim(from, L.victim);
-        var gun = (ItemGunBaseNT) stack.getItem();
+        var gun = (GunBaseNTItem) stack.getItem();
         // a belt-fed gun (the Tau, Lacunae) takes its rounds from the inventory
         SimpleContainer inv = new SimpleContainer(1);
         if (ammo.ammoItem != null) inv.setItem(0, new ItemStack(ammo.ammoItem.get(), 64));
@@ -4923,16 +4923,16 @@ public final class BalanceCheck {
     private static void fireKeys(LivingEntity from, Item item, BulletConfig ammo, boolean aimed, boolean both) {
         ItemStack stack = loaded(item, ammo);
         // a gun with no aim key (an akimbo, the SPAS-12) fires from the hip, as in the game (owner 2026-11-13)
-        if (aimed && BalanceAim.key(stack) != BalanceAim.Key.NONE) ItemGunBaseNT.setIsAiming(stack, true);
+        if (aimed && BalanceAim.key(stack) != BalanceAim.Key.NONE) GunBaseNTItem.setIsAiming(stack, true);
         from.setItemSlot(EquipmentSlot.MAINHAND, stack);
         aim(from, L.victim);
-        var gun = (ItemGunBaseNT) stack.getItem();
+        var gun = (GunBaseNTItem) stack.getItem();
         SimpleContainer inv = new SimpleContainer(1);
         if (ammo.ammoItem != null) inv.setItem(0, new ItemStack(ammo.ammoItem.get(), 64));
-        gun.handleKeybind(from, inv, stack, EnumKeybind.GUN_PRIMARY, true);
-        if (both) gun.handleKeybind(from, inv, stack, EnumKeybind.GUN_SECONDARY, true);
-        gun.handleKeybind(from, inv, stack, EnumKeybind.GUN_PRIMARY, false);
-        if (both) gun.handleKeybind(from, inv, stack, EnumKeybind.GUN_SECONDARY, false);
+        gun.handleKeybind(from, inv, stack, KeybindType.GUN_PRIMARY, true);
+        if (both) gun.handleKeybind(from, inv, stack, KeybindType.GUN_SECONDARY, true);
+        gun.handleKeybind(from, inv, stack, KeybindType.GUN_PRIMARY, false);
+        if (both) gun.handleKeybind(from, inv, stack, KeybindType.GUN_SECONDARY, false);
     }
 
     private static void aim(LivingEntity from, LivingEntity at) {

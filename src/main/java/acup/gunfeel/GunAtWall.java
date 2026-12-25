@@ -156,7 +156,7 @@ public final class GunAtWall {
         // hands' (without it, 70 and the same modifiers)
         Camera camera = camera();
         var gr = (acup.gunfeel.mixin.mc.GameRendererAccess) Minecraft.getInstance().gameRenderer;
-        float pt = com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase.interp;
+        float pt = com.hbm.render.item.weapon.sedna.WeaponItemRenderer.interp;
         float k = fovScale((float) gr.gunfeel$fov(camera, pt, true), (float) gr.gunfeel$fov(camera, pt, false));
         *///?}
         Vector3f b = toView(view, back, k).mul(c), f = toView(view, front, k).mul(c);

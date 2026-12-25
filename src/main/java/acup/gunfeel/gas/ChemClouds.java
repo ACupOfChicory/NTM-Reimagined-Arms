@@ -5,12 +5,12 @@ import java.util.WeakHashMap;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.effect.EntityMist;
-import com.hbm.entity.projectile.EntityChemical;
+import com.hbm.entity.effect.MistEntity;
+import com.hbm.entity.projectile.ChemicalEntity;
 import com.hbm.handler.radiation.RadiationSystemNT;
 import com.hbm.inventory.fluid.NTMFluidProperties;
 import com.hbm.inventory.fluid.NTMFluidProperty;
-import com.hbm.inventory.fluid.trait.FT_VentRadiation;
+import com.hbm.inventory.fluid.trait.RadiationReleaseTrait;
 
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.host.Body;
@@ -61,7 +61,7 @@ public final class ChemClouds extends ChemCloudsBase {
 
     /** The cloud kind a fluid's gas blob leaves, or null (not a gas this mod makes clouds of). */
     public static SmokeKind kindOf(Fluid fluid) {
-        if (fluid == null || EntityChemical.getStyleFromType(fluid) != EntityChemical.ChemicalStyle.GAS) return null;
+        if (fluid == null || ChemicalEntity.getStyleFromType(fluid) != ChemicalEntity.ChemicalStyle.GAS) return null;
         Identifier id = BuiltInRegistries.FLUID.getKey(fluid);
         if (!"hbm".equals(id.getNamespace())) return null;
         return switch (id.getPath()) {
@@ -76,7 +76,7 @@ public final class ChemClouds extends ChemCloudsBase {
     }
 
     /** A chemical thrower's blob is about to go (its age is up, or it hit a block at {@code hit}, null for its own place). */
-    public static void blobEnded(EntityChemical chem, Vec3 hit) {
+    public static void blobEnded(ChemicalEntity chem, Vec3 hit) {
         if (chem.isRemoved() || !(chem.level() instanceof ServerLevel level) || !on()) return;
         SmokeKind kind = kindOf(chem.getChemType());
         if (kind == null) return;
@@ -111,7 +111,7 @@ public final class ChemClouds extends ChemCloudsBase {
     /** The game's side of {@link ChemCloudsBase}: each method one thing the old ChemClouds did in the game. */
     public static final class Reads implements ChemShots {
         // one of NTM's mists of each gas a level, never in the world: what its tick does to one in it is the rule
-        private static final Map<ServerLevel, EntityMist[]> MISTS = new WeakHashMap<>();
+        private static final Map<ServerLevel, MistEntity[]> MISTS = new WeakHashMap<>();
 
         @Override public boolean on() {
             // NTM's gas switch is core's (ChemCloudsBase)
@@ -130,8 +130,8 @@ public final class ChemClouds extends ChemCloudsBase {
 
         @Override public float radPerMB(Object props) {
             NTMFluidProperty prop = (NTMFluidProperty) props;
-            if (!prop.hasTrait(FT_VentRadiation.class)) return Float.NaN;
-            return ((FT_VentRadiation) prop.getTrait(FT_VentRadiation.class)).getRadPerMB();
+            if (!prop.hasTrait(RadiationReleaseTrait.class)) return Float.NaN;
+            return ((RadiationReleaseTrait) prop.getTrait(RadiationReleaseTrait.class)).getRadPerMB();
         }
 
         @Override public void contaminate(Object level, int x, int y, int z, float amount) {
@@ -140,7 +140,7 @@ public final class ChemClouds extends ChemCloudsBase {
 
         @Override public void mistAffect(Object level, NtmGas gas, Object props, Body b, float intensity) {
             LivingEntity e = (LivingEntity) EntityBody.entity(b);
-            EntityMist mist = MISTS.get(level)[gas.ordinal()];
+            MistEntity mist = MISTS.get(level)[gas.ordinal()];
             mist.setPos(e.getX(), e.getY(), e.getZ());
             ((MistAccess) mist).gunfeel$affect((ServerLevel) level, e, (NTMFluidProperty) props, intensity);
         }
@@ -158,12 +158,12 @@ public final class ChemClouds extends ChemCloudsBase {
             return BuiltInRegistries.FLUID.getOptional(Identifier.fromNamespaceAndPath("hbm", gas.fluid)).orElse(null);
         }
 
-        private static EntityMist mist(ServerLevel level, NtmGas gas) {
-            EntityMist[] m = MISTS.computeIfAbsent(level, l -> new EntityMist[NtmGas.values().length]);
+        private static MistEntity mist(ServerLevel level, NtmGas gas) {
+            MistEntity[] m = MISTS.computeIfAbsent(level, l -> new MistEntity[NtmGas.values().length]);
             if (m[gas.ordinal()] == null) {
                 Fluid f = fluid(gas);
                 if (f == null) return null;
-                m[gas.ordinal()] = new EntityMist(level).setType(f);
+                m[gas.ordinal()] = new MistEntity(level).setType(f);
             }
             return m[gas.ordinal()];
         }

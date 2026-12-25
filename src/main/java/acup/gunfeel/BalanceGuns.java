@@ -5,7 +5,7 @@ import java.util.Map;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
@@ -82,10 +82,10 @@ public final class BalanceGuns extends BalanceGunsBase {
         @Override public Object stackId(Object stack) { return BuiltInRegistries.ITEM.getKey(((ItemStack) stack).getItem()); }
         @Override public String namespace(Object id) { return ((Identifier) id).getNamespace(); }
         @Override public String path(Object id) { return ((Identifier) id).getPath(); }
-        @Override public boolean isGun(Object item) { return item instanceof ItemGunBaseNT; }
+        @Override public boolean isGun(Object item) { return item instanceof GunBaseNTItem; }
         @Override public Object freshStack(Object item) { return new ItemStack((Item) item); }
         @Override public void walk(Object item, Object rawStack, Walk visit, List<Object> out, Map<Object, Float> click) {
-            ItemGunBaseNT gun = (ItemGunBaseNT) item;
+            GunBaseNTItem gun = (GunBaseNTItem) item;
             ItemStack stack = (ItemStack) rawStack;
             for (int c = 0; c < gun.getConfigCount(); c++) {
                 GunConfig config = gun.getConfig(stack, c);
@@ -124,9 +124,9 @@ public final class BalanceGuns extends BalanceGunsBase {
             /*return ((Item) item).builtInRegistryHolder().isBound(); // 1.21.1: an item's components are its own from the start
             *///?}
         }
-        @Override public int configCount(Object gun) { return ((ItemGunBaseNT) gun).getConfigCount(); }
+        @Override public int configCount(Object gun) { return ((GunBaseNTItem) gun).getConfigCount(); }
         @Override public Object[] receivers(Object gun, Object stack, int index) {
-            return ((ItemGunBaseNT) gun).getConfig((ItemStack) stack, index).getReceivers((ItemStack) stack);
+            return ((GunBaseNTItem) gun).getConfig((ItemStack) stack, index).getReceivers((ItemStack) stack);
         }
         @Override public Object magazine(Object receiver) { return ((ReceiverAccess) receiver).gunfeel$magazine(); }
         @Override public boolean singleMagazine(Object magazine) { return magazine instanceof MagazineSingleTypeBase; }

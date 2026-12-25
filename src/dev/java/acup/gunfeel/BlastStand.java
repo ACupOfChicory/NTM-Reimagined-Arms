@@ -10,13 +10,13 @@ import java.util.Random;
 import java.util.Set;
 import java.util.function.Consumer;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.explosion.vanillant.ExplosionVNT;
-import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
-import com.hbm.explosion.vanillant.standard.EntityProcessorStandard;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
+import com.hbm.explosion.vanillant.standard.SinglePointExplosionEntityProcessor;
 import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.ai.AiPose;
 import net.minecraft.client.InactivityFpsLimit;
@@ -41,9 +41,9 @@ import net.minecraft.world.phys.Vec3;
  * The blast stand (-PblastStandLabel, runBlastStand), in numbers: NTM's blasts by the body's parts (BlastParts) against
  * NTM's own, on an FBI agent and the test dummy.
  * <ol>
- * <li>A hand grenade's HE filling (NTM's ItemGrenadeFilling.standardExplode: CrossSmooth, range 7.5, 25 damage, DT 10
+ * <li>A hand grenade's HE filling (NTM's GrenadeFillingItem.standardExplode: CrossSmooth, range 7.5, 25 damage, DT 10
  * off, DR 10 % off) lying on flat ground at 1, 2 and 3 blocks, the mob standing, crouching, lying with its head toward it
- * and lying with its feet toward it; and a dynamite charge (EntityProcessorStandard, size 4) at 2 blocks. Standing and
+ * and lying with its feet toward it; and a dynamite charge (SinglePointExplosionEntityProcessor, size 4) at 2 blocks. Standing and
  * crouching the distance is from the mob's middle line; lying, from the end of its body on that side (its head, its
  * feet). Each blast twice, NTM's and by the parts: the health taken, and each part's distance over the range, the share
  * of its rays clear, its share and NTM's damage for it.</li>
@@ -567,7 +567,7 @@ final class BlastStand {
                 if (aim == null) continue;
                 if (j == HIT_PARTS.length) aim = aim.add(0.75, 0, 0);
                 Vec3 d = aim.add(shift).subtract(eye).normalize();
-                var b = new EntityBulletBaseMK4(level, p, round.config(), round.damage(), -round.config().spread, eye.x, eye.y, eye.z, d.x, d.y, d.z);
+                var b = new BulletBaseMK4Entity(level, p, round.config(), round.damage(), -round.config().spread, eye.x, eye.y, eye.z, d.x, d.y, d.z);
                 level.addFreshEntity(b);
                 FIRED.add(b.getId());
             }
@@ -747,18 +747,18 @@ final class BlastStand {
         }
     }
 
-    /** NTM's hand grenade's HE filling (ItemGrenadeFilling.standardExplode(grenade, 7.5, 25, 10, 0.1)), thrown by no one */
+    /** NTM's hand grenade's HE filling (GrenadeFillingItem.standardExplode(grenade, 7.5, 25, 10, 0.1)), thrown by no one */
     private static void grenade(Vec3 g) {
-        var v = new ExplosionVNT(level(), g.x, g.y, g.z, 7.5F);
-        v.setEntityProcessor(new EntityProcessorCrossSmooth(1, 25F).setupPiercing(10F, 0.1F));
+        var v = new ComposableExplosion(level(), g.x, g.y, g.z, 7.5F);
+        v.setEntityProcessor(new WeaponExplosionEntityProcessor(1, 25F).setupPiercing(10F, 0.1F));
         v.setPlayerProcessor(new PlayerProcessorStandard());
         v.explode();
     }
 
-    /** NTM's dynamite charge's blast (BlockChargeDynamite: size 4, EntityProcessorStandard), no blocks broken */
+    /** NTM's dynamite charge's blast (BlockChargeDynamite: size 4, SinglePointExplosionEntityProcessor), no blocks broken */
     private static void dynamite(Vec3 g) {
-        var v = new ExplosionVNT(level(), g.x, g.y, g.z, 4F);
-        v.setEntityProcessor(new EntityProcessorStandard());
+        var v = new ComposableExplosion(level(), g.x, g.y, g.z, 4F);
+        v.setEntityProcessor(new SinglePointExplosionEntityProcessor());
         v.setPlayerProcessor(new PlayerProcessorStandard());
         v.explode();
     }
@@ -900,13 +900,13 @@ final class BlastStand {
     private static void shell(ServerLevel level, Vec3 g) {
         if (mkConfig == null) {
             ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "gun_mk108")));
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
             var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
             mkConfig = (BulletConfig) receiver.getMagazine(stack).getType(stack, null);
             mkDamage = receiver.getBaseDamage(stack) * mkConfig.damageMult;
             ROWS.add(String.format(Locale.ROOT, "# MK108: патрон %s, урон %.1f", mkConfig.id, mkDamage));
         }
-        var bullet = new EntityBulletBaseMK4(level, mkConfig, mkDamage, 0, 0, 0);
+        var bullet = new BulletBaseMK4Entity(level, mkConfig, mkDamage, 0, 0, 0);
         bullet.damage = mkDamage;
         bullet.setPos(g.x, g.y + 0.5, g.z);
         try {

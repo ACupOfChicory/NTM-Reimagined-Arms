@@ -108,7 +108,7 @@ class NtmApiTest {
         MixinProbe.Classes ntm = CompatTest.classes();
         Set<String> out = new TreeSet<>();
         // Body now reads these through the host; retain the existing inherited API pins.
-        String bouncy = "com/hbm/entity/grenade/EntityGrenadeBouncyGeneric";
+        String bouncy = "com/hbm/entity/grenade/GrenadeBouncyGenericEntity";
         out.add("CORE field " + bouncy + " tickCount I");
         for (String name : List.of("getX", "getY", "getZ")) out.add("CORE method " + bouncy + " " + name + " ()D");
         out.add("CORE method " + bouncy + " position ()Lnet/minecraft/world/phys/Vec3;");

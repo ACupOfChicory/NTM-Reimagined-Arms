@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.Set;
 
 import com.hbm.client.Keybinds;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.ModItems;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 
 import acup.gunfeel.tacz.CrawlKey;
@@ -82,7 +82,7 @@ final class ProneStand {
             return;
         }
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
-            if (!e.getLevel().isClientSide() && e.getEntity() instanceof EntityBulletBaseMK4) bullets++;
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity) bullets++;
         });
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
@@ -115,14 +115,14 @@ final class ProneStand {
 
     private static void gun(ServerPlayer p) {
         ItemStack stack = new ItemStack(ModItems.GUN_UZI.get());
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         magazine.setType(stack, XFactory9mm.p9_fmj);
         magazine.setAmount(stack, 30);
-        ItemGunBaseNT.setIsDrawn(stack, true);
-        ItemGunBaseNT.setIsEquipped(stack, true);
-        ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-        ItemGunBaseNT.setTimer(stack, 0, 0);
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
+        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+        GunBaseNTItem.setTimer(stack, 0, 0);
         p.getInventory().setSelectedSlot(0);
         p.setItemInHand(InteractionHand.MAIN_HAND, stack);
     }
@@ -212,7 +212,7 @@ final class ProneStand {
             switch (step) {
                 case 0 -> {
                     if (now() < until) return;
-                    if (!(mc.player.getMainHandItem().getItem() instanceof ItemGunBaseNT) || !mc.player.onGround()) return;
+                    if (!(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem) || !mc.player.onGround()) return;
                     mc.player.setYRot(0F);
                     mc.player.setXRot(0F);
                     String c = clientPose(), s = serverPose();

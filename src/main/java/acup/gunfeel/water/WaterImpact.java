@@ -1,8 +1,8 @@
 package acup.gunfeel.water;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.explosion.vanillant.ExplosionVNT;
-import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import com.hbm.explosion.vanillant.standard.ExplosionEffectTiny;
 import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
 
@@ -37,7 +37,7 @@ public final class WaterImpact extends WaterImpactBase {
 
     // NTM's onImpact (MixinWaterImpact): `original` runs it as it is; what water changes is its onImpact lambda (lambda)
     @Hook(HookPoint.WATER_IMPACT)
-    public static void impact(EntityBulletBaseMK4 bullet, HitResult hit, Runnable original) {
+    public static void impact(BulletBaseMK4Entity bullet, HitResult hit, Runnable original) {
         WaterImpactBase.impact(bullet, hit, original);
     }
 
@@ -46,12 +46,12 @@ public final class WaterImpact extends WaterImpactBase {
     // plain bullet). The lambda to call instead, or null for NTM's own. Inside NTM's onImpact, so the mod's own steps
     // around it (the damage × f² where the creature is, the piercing, the block rules) count these too.
     @Hook(HookPoint.WATER_IMPACT)
-    public static java.util.function.@org.jspecify.annotations.Nullable BiConsumer<Object, Object> lambda(EntityBulletBaseMK4 bullet, HitResult hit) {
+    public static java.util.function.@org.jspecify.annotations.Nullable BiConsumer<Object, Object> lambda(BulletBaseMK4Entity bullet, HitResult hit) {
         return WaterImpactBase.lambda(bullet, hit);
     }
 
     // the point hit is in water or on its surface (or the surface fuze's own hit)
-    public static boolean wet(EntityBulletBaseMK4 bullet, HitResult hit) {
+    public static boolean wet(BulletBaseMK4Entity bullet, HitResult hit) {
         return WaterImpactBase.wetHit(bullet, hit);
     }
 
@@ -59,10 +59,10 @@ public final class WaterImpact extends WaterImpactBase {
         return WaterImpactBase.wetPlace(WaterBlast.place(e.level(), at));
     }
 
-    static void weakBlast(EntityBulletBaseMK4 bullet, HitResult hit) {
+    static void weakBlast(BulletBaseMK4Entity bullet, HitResult hit) {
         Vec3 at = hit.getLocation();
-        ExplosionVNT vnt = new ExplosionVNT(bullet.level(), at.x, at.y, at.z, WEAK_RANGE, bullet.getThrower());
-        vnt.setEntityProcessor(new EntityProcessorCrossSmooth(1.0, bullet.damage * WEAK_DAMAGE)
+        ComposableExplosion vnt = new ComposableExplosion(bullet.level(), at.x, at.y, at.z, WEAK_RANGE, bullet.getThrower());
+        vnt.setEntityProcessor(new WeaponExplosionEntityProcessor(1.0, bullet.damage * WEAK_DAMAGE)
                 .setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).setKnockback(WEAK_PUSH));
         vnt.setPlayerProcessor(new PlayerProcessorStandard());
         vnt.setSFX(new ExplosionEffectTiny());
@@ -70,13 +70,13 @@ public final class WaterImpact extends WaterImpactBase {
     }
 
     // does this bullet go off at a touch where it is now: an explosive one always, b75_inc in water
-    static boolean goesOff(EntityBulletBaseMK4 b) {
+    static boolean goesOff(BulletBaseMK4Entity b) {
         return WaterImpactBase.goesOff(b);
     }
 
     // pellets of one shot: the same shooter, the same config, made the same tick (WaterBullet.gunfeel$shot). Not the
     // ticks they lived: one pellet's touch runs after its own tick and before the next one's, a tick apart
-    public static boolean sameShot(EntityBulletBaseMK4 a, EntityBulletBaseMK4 b) {
+    public static boolean sameShot(BulletBaseMK4Entity a, BulletBaseMK4Entity b) {
         return WaterImpactBase.sameShot(a, b);
     }
 
@@ -84,20 +84,20 @@ public final class WaterImpact extends WaterImpactBase {
     // either an explosive. Only bullets that have met water touch: in the air NTM's bullets pass each other, and the
     // search is not made
     @Hook(HookPoint.WATER_IMPACT)
-    public static void touch(EntityBulletBaseMK4 b, Vec3 from) {
+    public static void touch(BulletBaseMK4Entity b, Vec3 from) {
         WaterImpactBase.touch(b, from);
     }
 
     // a fire grenade's or rocket's fire (XFactory40mm / XFactoryRocket.spawnFire, MixinWaterFire / MixinWaterFireRocket):
     // in water only its blast, no lingering fire and no fire blocks; the Daybreaker's (XFactoryFlamer.spawnFire,
     // MixinWaterFireFlamer): no lingering fire
-    public static boolean noFire(EntityBulletBaseMK4 bullet, HitResult hit) {
+    public static boolean noFire(BulletBaseMK4Entity bullet, HitResult hit) {
         return !bullet.level().isClientSide() && WaterSettings.ballistics() && wet(bullet, hit);
     }
 
     // NTM's own guard in the first 3 ticks: the grenade's (XFactory40mm) spares only its shooter, the rocket's
     // (XFactoryRocket, anyMob) any mob it hits
-    public static void fireBlast(EntityBulletBaseMK4 bullet, HitResult hit, boolean anyMob) {
+    public static void fireBlast(BulletBaseMK4Entity bullet, HitResult hit, boolean anyMob) {
         if (hit instanceof EntityHitResult e && bullet.tickCount < 3 && (anyMob || e.getEntity() == bullet.getThrower())) return;
         if (TestLog.server) TestLog.s(bullet.getId(), "water", "nofire", "at", hit.getLocation());
         com.hbm.items.weapon.sedna.factory.Lego.standardExplode(bullet, hit, 3.0F);

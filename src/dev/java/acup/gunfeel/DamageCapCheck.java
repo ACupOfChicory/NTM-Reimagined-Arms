@@ -12,16 +12,16 @@ import acup.gunfeel.host.Body;
 import acup.gunfeel.host.NtmBullets;
 import acup.gunfeel.host.NtmGuns;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.entity.projectile.EntityBulletBeamBase;
-import com.hbm.entity.projectile.EntityThrowableNT;
-import com.hbm.extprop.HbmPlayerProps;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
+import com.hbm.entity.projectile.ProjectileEntity;
+import com.hbm.extprop.PlayerState;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.XFactory10ga;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
@@ -133,7 +133,7 @@ public final class DamageCapCheck {
             });
         });
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
-            if (!(e.getEntity() instanceof EntityBulletBaseMK4 b) || e.getLevel().isClientSide()) return;
+            if (!(e.getEntity() instanceof BulletBaseMK4Entity b) || e.getLevel().isClientSide()) return;
             if (b.getThrower() == shooter || b.getThrower() == gunner || (player != null && b.getThrower() == player)) bullets++;
             if (player != null && b.getThrower() == player && b instanceof ClientHits.Holder && husk != null) {
                 // what a client's report would give: the hit on the husk's head, the path tested far ahead
@@ -202,7 +202,7 @@ public final class DamageCapCheck {
         spas("SPAS-12 slug ПКМ, HEV", true, XFactory12ga.g12_slug, 0F);
         spas("SPAS-12 slug ПКМ, HEV, щит 10", true, XFactory12ga.g12_slug, 10F);
         spas("SPAS-12 explosive ПКМ, HEV", true, XFactory12ga.g12_explosive, 0F);
-        oneClick("двустволка DU, 2 ствола, HEV", true, ModItems.GUN_DOUBLE_BARREL::get, XFactory10ga.g10_du, EnumKeybind.GUN_PRIMARY, 0F);
+        oneClick("двустволка DU, 2 ствола, HEV", true, ModItems.GUN_DOUBLE_BARREL::get, XFactory10ga.g10_du, KeybindType.GUN_PRIMARY, 0F);
         minigun("миниган DU, без брони", false);
         minigun("миниган DU, HEV", true);
         amat("AMAT SM в голову, без брони", false, true);
@@ -215,7 +215,7 @@ public final class DamageCapCheck {
         wait(30);
         spas("без потолка: SPAS-12 slug ПКМ, HEV", true, XFactory12ga.g12_slug, 0F);
         spas("без потолка: SPAS-12 explosive ПКМ, HEV", true, XFactory12ga.g12_explosive, 0F);
-        oneClick("без потолка: двустволка DU, 2 ствола, HEV", true, ModItems.GUN_DOUBLE_BARREL::get, XFactory10ga.g10_du, EnumKeybind.GUN_PRIMARY, 0F);
+        oneClick("без потолка: двустволка DU, 2 ствола, HEV", true, ModItems.GUN_DOUBLE_BARREL::get, XFactory10ga.g10_du, KeybindType.GUN_PRIMARY, 0F);
         minigun("без потолка: миниган DU, без брони", false);
         amat("без потолка: AMAT SM в тело, без брони", false, false);
         STEPS.add(() -> keys("damageCap", "true"));
@@ -230,8 +230,8 @@ public final class DamageCapCheck {
         List<String> differences = new ArrayList<>();
         Entity other = EntityTypes.MARKER.create(level, EntitySpawnReason.COMMAND);
         Mob mob = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
-        EntityBulletBaseMK4 owned = new EntityBulletBaseMK4(shooter, XFactory12ga.g12_slug, 0F, 0F, 0D, 0D, 0D);
-        EntityBulletBaseMK4 unowned = new EntityBulletBaseMK4(level, XFactory12ga.g12_slug, 0F, 0F, 0F, 0F);
+        BulletBaseMK4Entity owned = new BulletBaseMK4Entity(shooter, XFactory12ga.g12_slug, 0F, 0F, 0D, 0D, 0D);
+        BulletBaseMK4Entity unowned = new BulletBaseMK4Entity(level, XFactory12ga.g12_slug, 0F, 0F, 0F, 0F);
         BulletsBeam beam = new BulletsBeam(shooter);
         BulletsBeam emptyBeam = new BulletsBeam(null);
         BulletsThrown thrown = new BulletsThrown(shooter, shooter);
@@ -312,7 +312,7 @@ public final class DamageCapCheck {
     }
 
     // Real NTM entities with repeatable reads; none are added to the world.
-    private static final class BulletsThrown extends EntityBulletBaseMK4 {
+    private static final class BulletsThrown extends BulletBaseMK4Entity {
         private final LivingEntity[] replies;
         private int at;
 
@@ -326,7 +326,7 @@ public final class DamageCapCheck {
         }
     }
 
-    static final class BulletsBeam extends EntityBulletBeamBase {
+    static final class BulletsBeam extends BulletBeamBaseEntity {
         private final LivingEntity reply;
         private int throwerReads, ownerReads;
 
@@ -352,20 +352,20 @@ public final class DamageCapCheck {
     private static LivingEntity oldShooter(Entity e) {
         if (e == null) return null;
         if (e instanceof LivingEntity living) return living;
-        if (e instanceof EntityBulletBeamBase beam) return beam.getThrower();
-        if (e instanceof EntityThrowableNT thrown && thrown.getThrower() != null) return thrown.getThrower();
+        if (e instanceof BulletBeamBaseEntity beam) return beam.getThrower();
+        if (e instanceof ProjectileEntity thrown && thrown.getThrower() != null) return thrown.getThrower();
         if (e instanceof Projectile p && p.getOwner() instanceof LivingEntity owner) return owner;
         return null;
     }
 
     private static boolean oldPellet(Entity entity) {
-        com.hbm.items.weapon.sedna.BulletConfig c = entity instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b ? b.config
-                : entity instanceof EntityBulletBeamBase beam ? beam.config : null;
+        com.hbm.items.weapon.sedna.BulletConfig c = entity instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b ? b.config
+                : entity instanceof BulletBeamBaseEntity beam ? beam.config : null;
         return c != null && c.projectilesMax > 1;
     }
 
     private static boolean oldCapProjectile(Entity entity) {
-        return entity instanceof Projectile || entity instanceof EntityBulletBeamBase;
+        return entity instanceof Projectile || entity instanceof BulletBeamBaseEntity;
     }
 
     private static void maxDelay() {
@@ -374,7 +374,7 @@ public final class DamageCapCheck {
         int count = 0, mismatches = 0;
         try {
             for (Item item : BuiltInRegistries.ITEM) {
-                if (!(item instanceof ItemGunBaseNT)) continue;
+                if (!(item instanceof GunBaseNTItem)) continue;
                 count++;
                 shooter.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
                 String why = null;
@@ -397,7 +397,7 @@ public final class DamageCapCheck {
     private static int oldGunDelay(LivingEntity shooter) {
         int out = 0;
         ItemStack stack = shooter.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return 0;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return 0;
         for (int i = 0; i < gun.getConfigCount(); i++) {
             GunConfig config = gun.getConfig(stack, i);
             if (config == null) continue;
@@ -407,15 +407,15 @@ public final class DamageCapCheck {
     }
 
     private static void spas(String n, boolean hev, BulletConfig ammo, float shield) {
-        oneClick(n, hev, ModItems.GUN_SPAS12::get, ammo, EnumKeybind.GUN_SECONDARY, shield);
+        oneClick(n, hev, ModItems.GUN_SPAS12::get, ammo, KeybindType.GUN_SECONDARY, shield);
     }
 
-    private static void oneClick(String n, boolean hev, Supplier<Item> gun, BulletConfig ammo, EnumKeybind key, float shield) {
+    private static void oneClick(String n, boolean hev, Supplier<Item> gun, BulletConfig ammo, KeybindType key, float shield) {
         STEPS.add(() -> begin(n, hev, shield));
         STEPS.add(() -> fire(gun.get(), ammo, key, false));
         wait(40);
         STEPS.add(() -> {
-            float shieldLost = shieldStart - HbmPlayerProps.getData(target).shield;
+            float shieldLost = shieldStart - PlayerState.getData(target).shield;
             boolean capped = DamageCap.on();
             String why = row(shieldLost);
             if (capped) {
@@ -444,15 +444,15 @@ public final class DamageCapCheck {
             gunner.getInventory().setSelectedSlot(0);
             gunner.setItemSlot(EquipmentSlot.MAINHAND, held[0]);
             aim(gunner, target, false);
-            ((ItemGunBaseNT) held[0].getItem()).handleKeybind(gunner, held[0], EnumKeybind.GUN_PRIMARY, true);
+            ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, true);
         });
         for (int i = 0; i < 100; i++) STEPS.add(() -> {
-            var gun = (ItemGunBaseNT) held[0].getItem();
-            if (target.getHealth() <= 0F && ItemGunBaseNT.getPrimary(held[0], 0)) gun.handleKeybind(gunner, held[0], EnumKeybind.GUN_PRIMARY, false);
+            var gun = (GunBaseNTItem) held[0].getItem();
+            if (target.getHealth() <= 0F && GunBaseNTItem.getPrimary(held[0], 0)) gun.handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, false);
             aim(gunner, target, false);
             gun.inventoryTick(held[0], level, gunner, EquipmentSlot.MAINHAND);
         });
-        STEPS.add(() -> ((ItemGunBaseNT) held[0].getItem()).handleKeybind(gunner, held[0], EnumKeybind.GUN_PRIMARY, false));
+        STEPS.add(() -> ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, held[0], KeybindType.GUN_PRIMARY, false));
         wait(20);
         STEPS.add(() -> {
             String why = row(0F);
@@ -464,12 +464,12 @@ public final class DamageCapCheck {
 
     private static void amat(String n, boolean hev, boolean head) {
         STEPS.add(() -> begin(n, hev, 0F));
-        STEPS.add(() -> fire(ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, EnumKeybind.GUN_PRIMARY, head));
+        STEPS.add(() -> fire(ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, KeybindType.GUN_PRIMARY, head));
         wait(30);
         float[] afterOne = new float[1];
         STEPS.add(() -> afterOne[0] = target.getHealth());
         STEPS.add(() -> {
-            if (target.getHealth() > 0F) fire(ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, EnumKeybind.GUN_PRIMARY, head);
+            if (target.getHealth() > 0F) fire(ModItems.GUN_AMAT.get(), XFactory50.bmg50_sm, KeybindType.GUN_PRIMARY, head);
         });
         wait(30);
         STEPS.add(() -> {
@@ -509,8 +509,8 @@ public final class DamageCapCheck {
             ItemStack stack = loaded(ModItems.GUN_SPAS12.get(), XFactory12ga.g12_slug);
             player.setItemSlot(EquipmentSlot.MAINHAND, stack);
             aim(player, husk, true);
-            ((ItemGunBaseNT) stack.getItem()).handleKeybind(player, new SimpleContainer(1), stack, EnumKeybind.GUN_SECONDARY, true);
-            ((ItemGunBaseNT) stack.getItem()).handleKeybind(player, new SimpleContainer(1), stack, EnumKeybind.GUN_SECONDARY, false);
+            ((GunBaseNTItem) stack.getItem()).handleKeybind(player, new SimpleContainer(1), stack, KeybindType.GUN_SECONDARY, true);
+            ((GunBaseNTItem) stack.getItem()).handleKeybind(player, new SimpleContainer(1), stack, KeybindType.GUN_SECONDARY, false);
         });
         wait(30);
         STEPS.add(() -> {
@@ -542,7 +542,7 @@ public final class DamageCapCheck {
         target.setAbsorptionAmount(0);
         target.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5 + DIST, 180F, 0F);
         target.setDeltaMovement(Vec3.ZERO);
-        var props = HbmPlayerProps.getData(target);
+        var props = PlayerState.getData(target);
         props.maxShield = Math.max(props.maxShield, shield);
         props.shield = shield;
         shieldStart = shield;
@@ -563,27 +563,27 @@ public final class DamageCapCheck {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ItemStack loaded(Item item, BulletConfig ammo) {
         ItemStack stack = new ItemStack(item);
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         for (int i = 0; i < gun.getConfigCount(); i++) {
             for (var r : gun.getConfig(stack, i).getReceivers(stack)) {
-                com.hbm.items.weapon.sedna.mags.IMagazine magazine = r.getMagazine(stack);
+                com.hbm.items.weapon.sedna.mags.Magazine magazine = r.getMagazine(stack);
                 magazine.setType(stack, ammo);
                 magazine.setAmount(stack, magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m ? m.capacity : 30);
             }
-            ItemGunBaseNT.setState(stack, i, ItemGunBaseNT.GunState.IDLE);
-            ItemGunBaseNT.setTimer(stack, i, 0);
+            GunBaseNTItem.setState(stack, i, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, i, 0);
         }
-        ItemGunBaseNT.setIsDrawn(stack, true);
-        ItemGunBaseNT.setIsEquipped(stack, true);
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
         return stack;
     }
 
     /** the mannequin: a fresh loaded gun, aimed at the target's head or its chest, one click */
-    private static void fire(Item item, BulletConfig ammo, EnumKeybind key, boolean head) {
+    private static void fire(Item item, BulletConfig ammo, KeybindType key, boolean head) {
         ItemStack stack = loaded(item, ammo);
         shooter.setItemSlot(EquipmentSlot.MAINHAND, stack);
         aim(shooter, target, head);
-        var gun = (ItemGunBaseNT) stack.getItem();
+        var gun = (GunBaseNTItem) stack.getItem();
         gun.handleKeybind(shooter, new SimpleContainer(1), stack, key, true);
         gun.handleKeybind(shooter, new SimpleContainer(1), stack, key, false);
     }

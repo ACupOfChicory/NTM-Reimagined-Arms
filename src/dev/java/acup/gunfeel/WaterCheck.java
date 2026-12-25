@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.water.WaterBullet;
@@ -171,8 +171,8 @@ public final class WaterCheck {
         return "id" + c.id;
     }
 
-    private static EntityBulletBaseMK4 bullet(BulletConfig c, Vec3 at, Vec3 dir) {
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, c, 1F, 0F, 0F, 0F);
+    private static BulletBaseMK4Entity bullet(BulletConfig c, Vec3 at, Vec3 dir) {
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, c, 1F, 0F, 0F, 0F);
         b.setPos(at.x, at.y, at.z);
         // a unit heading, as NTM fires it: the step a tick is motionMult's (the config's velocity × bulletSpeed), so
         // the shots below run over several ticks and carry f, the stop and the damage scale from tick to tick (with
@@ -183,7 +183,7 @@ public final class WaterCheck {
     }
 
     // ticks until the bullet is gone (at most 40): how many it took
-    private static int tickAll(EntityBulletBaseMK4 b) {
+    private static int tickAll(BulletBaseMK4Entity b) {
         int i = 0;
         while (i < 40 && !b.isRemoved()) {
             b.tick();
@@ -195,7 +195,7 @@ public final class WaterCheck {
     // how far the bullet goes in one tick in the air
     private static double step(BulletConfig c) {
         Vec3 from = new Vec3(1.5, surface + 30, CZ);
-        EntityBulletBaseMK4 b = bullet(c, from, new Vec3(1, 0, 0));
+        BulletBaseMK4Entity b = bullet(c, from, new Vec3(1, 0, 0));
         b.tick();
         double d = b.position().distanceTo(from);
         b.discard();
@@ -208,7 +208,7 @@ public final class WaterCheck {
     private static void twoTicks(WaterClass wc, BulletConfig c, String ammo, boolean golem) {
         double above = step(c) - 0.3;
         var ex = WaterClass.Expansion.of(ammo);
-        EntityBulletBaseMK4 b = bullet(c, new Vec3(CX, surface + above, CZ), new Vec3(0, -1, 0));
+        BulletBaseMK4Entity b = bullet(c, new Vec3(CX, surface + above, CZ), new Vec3(0, -1, 0));
         int ticks = tickAll(b);
         double got = b.isRemoved() ? surface - b.getY() : Double.NaN;
         double want = stopDepth(wc, ex);
@@ -229,7 +229,7 @@ public final class WaterCheck {
                 "air=" + fmt(air) + " wet=" + fmt(wet));
     }
 
-    private static double f(EntityBulletBaseMK4 b) {
+    private static double f(BulletBaseMK4Entity b) {
         return ((WaterBullet) b).gunfeel$waterF();
     }
 
@@ -239,7 +239,7 @@ public final class WaterCheck {
 
     // a shot straight down from 3 blocks over the surface: the depth where the bullet is gone
     private static void downStop(WaterClass wc, BulletConfig c, String ammo) {
-        EntityBulletBaseMK4 b = bullet(c, new Vec3(CX, surface + 3, CZ), new Vec3(0, -1, 0));
+        BulletBaseMK4Entity b = bullet(c, new Vec3(CX, surface + 3, CZ), new Vec3(0, -1, 0));
         tickAll(b);
         double got = surface - b.getY();
         row("a: shot down, stop depth", wc, ammo, stopDepth(wc, WaterClass.Expansion.of(ammo)), b.isRemoved() ? got : Double.NaN, .1, "removed=" + b.isRemoved());
@@ -270,7 +270,7 @@ public final class WaterCheck {
         if (g instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
         g.setNoGravity(true);
         boolean added = level.addFreshEntity(g);
-        EntityBulletBaseMK4 b = bullet(c, new Vec3(gx, surface + above, CZ), new Vec3(0, -1, 0));
+        BulletBaseMK4Entity b = bullet(c, new Vec3(gx, surface + above, CZ), new Vec3(0, -1, 0));
         b.damage = damage;
         String where = "added=" + added + " found=" + (level.getEntity(g.getUUID()) != null) + " box=" + g.getBoundingBox();
         float before = g.getHealth();
@@ -289,7 +289,7 @@ public final class WaterCheck {
         // the next cell just under the surface (as the ports)
         double r = Math.toRadians(deg), run = 10, x = CX + 0.5;
         Vec3 dir = new Vec3(Math.cos(r), -Math.sin(r), 0);
-        EntityBulletBaseMK4 b = bullet(c, new Vec3(x - run, surface + run * Math.tan(r), CZ + 0.5), dir);
+        BulletBaseMK4Entity b = bullet(c, new Vec3(x - run, surface + run * Math.tan(r), CZ + 0.5), dir);
         WaterBullet w = (WaterBullet) b;
         // up to the tick that meets the water: a slow bullet takes more than one to the 10 blocks
         for (int i = 0; i < 10 && !b.isRemoved() && w.gunfeel$waterSkips() == 0 && b.getY() >= surface; i++) b.tick();
@@ -316,12 +316,12 @@ public final class WaterCheck {
     // from under the water: along 4 deep to the stop, and up from 1 deep out of the water
     private static void below(WaterClass wc, BulletConfig c, String ammo) {
         double x0 = MIN + 2;
-        EntityBulletBaseMK4 b = bullet(c, new Vec3(x0, surface - 4, CZ), new Vec3(1, 0, 0));
+        BulletBaseMK4Entity b = bullet(c, new Vec3(x0, surface - 4, CZ), new Vec3(1, 0, 0));
         tickAll(b);
         row("d: from depth 4 along, stop distance", wc, ammo, stopDepth(wc, WaterClass.Expansion.of(ammo)), b.isRemoved() ? b.getX() - x0 : Double.NaN, .1,
                 "removed=" + b.isRemoved() + " y=" + fmt(b.getY() - surface));
 
-        EntityBulletBaseMK4 u = bullet(c, new Vec3(CX, surface - 1, CZ), new Vec3(0, 1, 0));
+        BulletBaseMK4Entity u = bullet(c, new Vec3(CX, surface - 1, CZ), new Vec3(0, 1, 0));
         u.tick();
         if (stopDepth(wc, WaterClass.Expansion.of(ammo)) < 1) {
             rowFlag("d: from depth 1 up, stopped in the water", wc, ammo, "removed", "removed=" + u.isRemoved(), u.isRemoved(),

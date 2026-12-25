@@ -1,7 +1,7 @@
 package acup.gunfeel.gl54;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.registration.NeoForgeRegistrar;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.registration.Registrar;
 import com.hbm.registration.RegistryHandle;
 
 import net.minecraft.core.component.DataComponentType;
@@ -15,10 +15,10 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 // The mod's items of its own: the GL-54 grenade launcher and its 20 mm magazines, and the data components of them. They are
-// registered the way NTM registers its own (NeoForgeRegistrar), in the mod's namespace, in the mod's constructor.
+// registered the way NTM registers its own (Registrar), in the mod's namespace, in the mod's constructor.
 public final class Gl54Items {
     public static final String NAMESPACE = "ntmgunfeel";
-    public static RegistryHandle<ItemGunBaseNT> GUN;
+    public static RegistryHandle<GunBaseNTItem> GUN;
     // the magazine with its grenades (stack 1) and the empty one (stack 16): the ammunition of the GL-54
     public static RegistryHandle<Item> MAG, MAG_EMPTY;
     // the grenades, one item per kind (stack 64), by the kind's key
@@ -39,20 +39,20 @@ public final class Gl54Items {
 
     public static void register(IEventBus modBus) {
         acup.gunfeel.ModRegistrar.subscribe(modBus);
-        MAG_CONTENTS = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.MAG, Gl54Components.mag());
-        GUN_MAG = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.GUN, Gl54Components.gun());
-        RANGE = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.RANGE, Gl54Components.range());
-        OFFSET = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.OFFSET, Gl54Components.offset());
-        TARGET = NeoForgeRegistrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.TARGET, Gl54Components.target());
-        MAG = NeoForgeRegistrar.registerItem(NAMESPACE + ":gl54_mag", props -> new MagItem(props, false), () -> new Item.Properties().stacksTo(4));
-        MAG_EMPTY = NeoForgeRegistrar.registerItem(NAMESPACE + ":gl54_mag_empty", props -> new MagItem(props, true), () -> new Item.Properties().stacksTo(4));
-        MAG_MENU = NeoForgeRegistrar.registerMenu(NAMESPACE + ":gl54_mag_window", MagMenu::new);
+        MAG_CONTENTS = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.MAG, Gl54Components.mag());
+        GUN_MAG = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.GUN, Gl54Components.gun());
+        RANGE = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.RANGE, Gl54Components.range());
+        OFFSET = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.OFFSET, Gl54Components.offset());
+        TARGET = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.TARGET, Gl54Components.target());
+        MAG = Registrar.registerItem(NAMESPACE + ":gl54_mag", props -> new MagItem(props, false), () -> new Item.Properties().stacksTo(4));
+        MAG_EMPTY = Registrar.registerItem(NAMESPACE + ":gl54_mag_empty", props -> new MagItem(props, true), () -> new Item.Properties().stacksTo(4));
+        MAG_MENU = Registrar.registerMenu(NAMESPACE + ":gl54_mag_window", MagMenu::new);
         for (GrenadeKind k : GrenadeKind.values()) {
-            GRENADES.put(k.key, NeoForgeRegistrar.registerItem(NAMESPACE + ":gl54_grenade_" + k.key,
+            GRENADES.put(k.key, Registrar.registerItem(NAMESPACE + ":gl54_grenade_" + k.key,
                     props -> new GrenadeItem(props, k.key), () -> new Item.Properties().stacksTo(64)));
         }
-        GUN = NeoForgeRegistrar.registerItem(NAMESPACE + ":gun_gl54",
-                props -> new ItemGunBaseNT(ItemGunBaseNT.WeaponQuality.A_SIDE, props, Gl54Gun.config()), Item.Properties::new);
+        GUN = Registrar.registerItem(NAMESPACE + ":gun_gl54",
+                props -> new GunBaseNTItem(GunBaseNTItem.WeaponQuality.A_SIDE, props, Gl54Gun.config()), Item.Properties::new);
         // the gun and the magazines in NTM's weapons tab: the empty one, a full one of each kind and, for trying, a mixed one
         ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath("hbm", "weapons"));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {

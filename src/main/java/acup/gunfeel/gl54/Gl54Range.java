@@ -2,7 +2,7 @@ package acup.gunfeel.gl54;
 
 import java.util.OptionalDouble;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -84,15 +84,15 @@ public final class Gl54Range {
     // the wheel while aimed (server): shifts the burst of the stored range by `delta`, within the limit; nothing without a range
     public static void shift(net.minecraft.server.level.ServerPlayer player, int delta) {
         ItemStack stack = player.getMainHandItem();
-        if (Gl54Items.GUN == null || stack.getItem() != Gl54Items.GUN.get() || !Gl54Server.enabled() || !ItemGunBaseNT.getIsAiming(stack)) return;
+        if (Gl54Items.GUN == null || stack.getItem() != Gl54Items.GUN.get() || !Gl54Server.enabled() || !GunBaseNTItem.getIsAiming(stack)) return;
         if (Float.isNaN(get(stack))) return;
         stack.set(Gl54Items.OFFSET.get(), clamp(offset(stack) + Integer.signum(delta)));
     }
 
     // the gun's second key went down (server): measures if the gun is aimed, does nothing otherwise
-    static void onKey(ItemStack stack, ItemGunBaseNT.LambdaContext ctx) {
+    static void onKey(ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
         Player player = ctx.getPlayer();
-        if (player == null || player.level().isClientSide() || !Gl54Server.enabled() || !ItemGunBaseNT.getIsAiming(stack)) return;
+        if (player == null || player.level().isClientSide() || !Gl54Server.enabled() || !GunBaseNTItem.getIsAiming(stack)) return;
         Hit hit = measure(player.level(), player);
         // thick smoke on the ray (gl54.rangeSmoke; Fable №2, 2.5): the laser ends where it goes in, the range stays as it was
         if (hit != null && smoked(player.level(), player.getEyePosition(), hit.point())) return;

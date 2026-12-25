@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-// Server side of suppression: a blast (NTM's ExplosionVNT, MixinSuppressionBlast; vanilla's, ExplosionEvent.Detonate)
+// Server side of suppression: a blast (NTM's ComposableExplosion, MixinSuppressionBlast; vanilla's, ExplosionEvent.Detonate)
 // is told to the players near enough to feel it, not to the one who set it off (their own shot or grenade) nor to
 // spectators. Bullets are not sent: each client sees them past and hitting by the tracers it flies (Suppression).
 public final class SuppressionServer extends SuppressionSettings {
@@ -18,7 +18,7 @@ public final class SuppressionServer extends SuppressionSettings {
 
     // ---- blasts
 
-    // size: how far it hurts (NTM's ExplosionVNT size)
+    // size: how far it hurts (NTM's ComposableExplosion size)
     public static void blast(ServerLevel level, Vec3 at, float size, @Nullable LivingEntity by) {
         // the AI mobs near feel it too, by their own setting (aiSuppression)
         acup.gunfeel.ai.AiUnderFire.blast(level, at, size, by);

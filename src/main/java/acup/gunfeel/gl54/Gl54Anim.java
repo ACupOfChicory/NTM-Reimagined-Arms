@@ -8,8 +8,8 @@ import com.hbm.render.anim.AnimationLoader;
 import com.hbm.render.anim.BusAnimation;
 import com.hbm.render.anim.BusAnimationKeyframe;
 import com.hbm.render.anim.BusAnimationKeyframe.IType;
-import com.hbm.render.anim.BusAnimationSequence;
-import com.hbm.render.anim.BusAnimationSequence.Dimension;
+import com.hbm.render.anim.AnimationSequence;
+import com.hbm.render.anim.AnimationSequence.Dimension;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -60,7 +60,7 @@ public final class Gl54Anim {
     static BusAnimation bus(List<Gl54Reload.Track> tracks) {
         BusAnimation out = new BusAnimation();
         for (Gl54Reload.Track track : tracks) {
-            BusAnimationSequence seq = new BusAnimationSequence();
+            AnimationSequence seq = new AnimationSequence();
             for (int i = 0; i < AXES.length; i++) {
                 // the first axis always, so that a part held still keeps the animation's length
                 if (i > 0 && !track.moves(i)) continue;
@@ -77,7 +77,7 @@ public final class Gl54Anim {
 
     // the gun comes up from below, muzzle first, in the 7 ticks of the draw
     static BusAnimation equip() {
-        BusAnimationSequence seq = new BusAnimationSequence();
+        AnimationSequence seq = new AnimationSequence();
         seq.addKeyframe(Dimension.TY, new BusAnimationKeyframe(-2.5, 0, IType.LINEAR));
         seq.addKeyframe(Dimension.TY, new BusAnimationKeyframe(0, 350, IType.SIN_DOWN));
         seq.addKeyframe(Dimension.TZ, new BusAnimationKeyframe(-1.5, 0, IType.LINEAR));

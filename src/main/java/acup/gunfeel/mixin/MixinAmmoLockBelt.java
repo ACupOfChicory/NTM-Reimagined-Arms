@@ -26,7 +26,7 @@ public abstract class MixinAmmoLockBelt {
         BulletConfig next = AmmoLock.chosen(stack);
         if (next == null || !((MagazineBelt) (Object) this).acceptedBullets.contains(next)) return;
         if (AmmoLock.count(next, inventory) != 0) cir.setReturnValue(next);
-        else com.hbm.items.weapon.sedna.ItemGunBaseNT.setValueInt(stack, AmmoLock.NEXT, 0);
+        else com.hbm.items.weapon.sedna.GunBaseNTItem.setValueInt(stack, AmmoLock.NEXT, 0);
     }
 
     @Redirect(method = "getFirstConfig", at = @At(value = "FIELD", opcode = 180 /* GETFIELD */,

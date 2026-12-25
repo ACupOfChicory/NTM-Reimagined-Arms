@@ -1,7 +1,7 @@
 package acup.gunfeel.heat;
 
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.sound.EntitySounds;
@@ -29,7 +29,7 @@ public final class OverheatServer {
     }
 
     /** a shot has been fired (server): its heat added, a stoppage maybe set for the next */
-    public static void shot(ItemStack stack, ItemGunBaseNT.LambdaContext ctx) {
+    public static void shot(ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
         LivingEntity shooter = ctx == null ? null : ctx.entity();
         if (shooter == null || ctx.config() == null || !(shooter.level() instanceof ServerLevel level) || !Overheat.on()) return;
         Overheat.Gun gun = Overheat.gun(stack);
@@ -41,14 +41,14 @@ public final class OverheatServer {
         int delay = Overheat.ownDelay(recs) ? gun.delay : recs[0].getDelayAfterFire(stack);
         float h = Overheat.afterShot(Overheat.heat(stack, now), gun, scale, delay);
         Overheat.set(stack, h, now);
-        ItemGunBaseNT.setValueInt(stack, Overheat.KEY_SHOT, Overheat.low(now));
-        if (shooter.getRandom().nextFloat() < Overheat.jamChance(gun, h)) ItemGunBaseNT.setValueInt(stack, Overheat.KEY_JAM, 1);
+        GunBaseNTItem.setValueInt(stack, Overheat.KEY_SHOT, Overheat.low(now));
+        if (shooter.getRandom().nextFloat() < Overheat.jamChance(gun, h)) GunBaseNTItem.setValueInt(stack, Overheat.KEY_JAM, 1);
     }
 
     /** a shot's wear (NTM's: the gun's worn so far plus the round's) as the heat has it: the part the shot adds, times */
     public static float wear(ItemStack stack, int index, float wear, LivingEntity shooter) {
         if (shooter == null || shooter.level().isClientSide() || Overheat.gun(stack) == null) return wear;
-        float before = ItemGunBaseNT.getWear(stack, index);
+        float before = GunBaseNTItem.getWear(stack, index);
         float mult = Overheat.wearMult(Overheat.heat(stack, shooter.level().getGameTime()));
         return Overheat.worn(before, wear, mult);
     }
@@ -63,16 +63,16 @@ public final class OverheatServer {
      * NTM's decider about to fire again after a shot's cooldown: a stoppage set by that shot instead (NTM's jam: its
      * animation, its time, then ready for a new pull). True: the decider is not to go on.
      */
-    public static boolean jam(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, int recIndex, int gunIndex) {
-        if (ItemGunBaseNT.getValueInt(stack, Overheat.KEY_JAM) == 0) return false;
-        ItemGunBaseNT.setValueInt(stack, Overheat.KEY_JAM, 0);
+    public static boolean jam(ItemStack stack, GunBaseNTItem.LambdaContext ctx, int recIndex, int gunIndex) {
+        if (GunBaseNTItem.getValueInt(stack, Overheat.KEY_JAM) == 0) return false;
+        GunBaseNTItem.setValueInt(stack, Overheat.KEY_JAM, 0);
         if (ctx == null || ctx.entity() == null || !Overheat.on() || Overheat.gun(stack) == null) return false;
         Receiver rec = ctx.config().getReceivers(stack)[recIndex];
         int time = rec.getJamDuration(stack);
         if (time <= 0) return false;
-        ItemGunBaseNT.setState(stack, gunIndex, ItemGunBaseNT.GunState.JAMMED);
-        ItemGunBaseNT.setTimer(stack, gunIndex, time);
-        ItemGunBaseNT.playAnimation(ctx.getPlayer(), stack, GunAnimation.JAMMED, gunIndex);
+        GunBaseNTItem.setState(stack, gunIndex, GunBaseNTItem.GunState.JAMMED);
+        GunBaseNTItem.setTimer(stack, gunIndex, time);
+        GunBaseNTItem.playAnimation(ctx.getPlayer(), stack, GunAnimation.JAMMED, gunIndex);
         return true;
     }
 
@@ -80,17 +80,17 @@ public final class OverheatServer {
     private static final OverheatTicks<ItemStack, LivingEntity, ServerLevel> TICKS = new OverheatTicks<>() {
         @Override
         protected int value(ItemStack stack, String key) {
-            return ItemGunBaseNT.getValueInt(stack, key);
+            return GunBaseNTItem.getValueInt(stack, key);
         }
 
         @Override
         protected void value(ItemStack stack, String key, int v) {
-            ItemGunBaseNT.setValueInt(stack, key, v);
+            GunBaseNTItem.setValueInt(stack, key, v);
         }
 
         @Override
         protected float stored(ItemStack stack) {
-            return ItemGunBaseNT.getValueFloat(stack, Overheat.KEY_HEAT);
+            return GunBaseNTItem.getValueFloat(stack, Overheat.KEY_HEAT);
         }
 
         @Override
@@ -133,12 +133,12 @@ public final class OverheatServer {
 
         @Override
         protected boolean idleState(ItemStack stack) {
-            return ItemGunBaseNT.getState(stack, 0) == ItemGunBaseNT.GunState.IDLE;
+            return GunBaseNTItem.getState(stack, 0) == GunBaseNTItem.GunState.IDLE;
         }
 
         @Override
         protected boolean primary(ItemStack stack) {
-            return ItemGunBaseNT.getPrimary(stack, 0);
+            return GunBaseNTItem.getPrimary(stack, 0);
         }
 
         @Override
@@ -167,24 +167,24 @@ public final class OverheatServer {
 
     /** the M2's round cooking off: fired as NTM's receiver fires it, its stop's own (no second roll for it) */
     private static void cookFire(ItemStack stack, LivingEntity living) {
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return;
         GunConfig cfg = gun.getConfig(stack, 0);
         Receiver rec = cfg.getReceivers(stack)[0];
         Player player = living instanceof Player p ? p : null;
-        ItemGunBaseNT.LambdaContext ctx = new ItemGunBaseNT.LambdaContext(cfg, living, player != null ? player.getInventory() : null, 0);
+        GunBaseNTItem.LambdaContext ctx = new GunBaseNTItem.LambdaContext(cfg, living, player != null ? player.getInventory() : null, 0);
         if (!rec.getCanFire(stack).apply(stack, ctx)) return;
         rec.getOnFire(stack).accept(stack, ctx);
         if (rec.getFireSound(stack) != null) EntitySounds.play(living, living.getX(), living.getY(), living.getZ(), rec.getFireSound(stack).get(),
                 SoundSource.PLAYERS, rec.getFireVolume(stack), rec.getFirePitch(stack));
-        ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.COOLDOWN);
-        ItemGunBaseNT.setTimer(stack, 0, rec.getDelayAfterFire(stack));
+        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.COOLDOWN);
+        GunBaseNTItem.setTimer(stack, 0, rec.getDelayAfterFire(stack));
         // this shot is its stop's own: no second roll for it
-        ItemGunBaseNT.setValueInt(stack, Overheat.KEY_ROLLED, ItemGunBaseNT.getValueInt(stack, Overheat.KEY_SHOT));
+        GunBaseNTItem.setValueInt(stack, Overheat.KEY_ROLLED, GunBaseNTItem.getValueInt(stack, Overheat.KEY_SHOT));
     }
 
     /** the stands: the gun's last shot at this tick (a trigger just let go) */
     public static void lastShot(ItemStack stack, long tick) {
-        ItemGunBaseNT.setValueInt(stack, Overheat.KEY_SHOT, Overheat.low(tick));
+        GunBaseNTItem.setValueInt(stack, Overheat.KEY_SHOT, Overheat.low(tick));
     }
 
     /** about where the muzzle is: along the look from the eyes, a little down and to the right */

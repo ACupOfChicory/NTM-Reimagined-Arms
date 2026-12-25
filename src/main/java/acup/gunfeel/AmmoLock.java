@@ -2,12 +2,12 @@ package acup.gunfeel;
 
 import java.util.List;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineBelt;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
@@ -35,22 +35,22 @@ public final class AmmoLock {
 
     public static boolean locked(ItemStack stack) {
         // only a gun with a magazine: NTM's power armour melee controller is a "gun" with none
-        return stack != null && stack.getItem() instanceof ItemGunBaseNT && ItemGunBaseNT.getValueInt(stack, KEY) != 0 && primary(stack) != null;
+        return stack != null && stack.getItem() instanceof GunBaseNTItem && GunBaseNTItem.getValueInt(stack, KEY) != 0 && primary(stack) != null;
     }
 
     public static BulletConfig chosen(ItemStack stack) {
-        int id = ItemGunBaseNT.getValueInt(stack, NEXT) - 1;
+        int id = GunBaseNTItem.getValueInt(stack, NEXT) - 1;
         return id >= 0 && id < BulletConfig.configs.size() ? BulletConfig.configs.get(id) : null;
     }
 
     // the magazine the menu and the choice are about: the first one of the gun
-    public static IMagazine<?> primary(ItemStack stack) {
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun) || gun.getConfigCount() == 0) return null;
+    public static Magazine<?> primary(ItemStack stack) {
+        if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() == 0) return null;
         Receiver[] receivers = gun.getConfig(stack, 0).getReceivers(stack);
         return receivers == null || receivers.length == 0 ? null : receivers[0].getMagazine(stack);
     }
 
-    public static List<BulletConfig> accepted(IMagazine<?> mag) {
+    public static List<BulletConfig> accepted(Magazine<?> mag) {
         if (mag instanceof MagazineSingleTypeBase s) return s.acceptedBullets;
         if (mag instanceof MagazineBelt b) return b.acceptedBullets;
         return List.of();
@@ -93,15 +93,15 @@ public final class AmmoLock {
 
     private static final class Selection implements AmmoLockBase.Toggle {
         @Override public Object mainHand(Object player) { return ((ServerPlayer) player).getMainHandItem(); }
-        @Override public Object gun(Object stack) { return ((ItemStack) stack).getItem() instanceof ItemGunBaseNT gun ? gun : null; }
+        @Override public Object gun(Object stack) { return ((ItemStack) stack).getItem() instanceof GunBaseNTItem gun ? gun : null; }
         @Override public int roundCount() { return BulletConfig.configs.size(); }
-        @Override public int configCount(Object gun) { return ((ItemGunBaseNT) gun).getConfigCount(); }
-        @Override public boolean idle(Object stack, int config) { return ItemGunBaseNT.getState((ItemStack) stack, config) == ItemGunBaseNT.GunState.IDLE; }
+        @Override public int configCount(Object gun) { return ((GunBaseNTItem) gun).getConfigCount(); }
+        @Override public boolean idle(Object stack, int config) { return GunBaseNTItem.getState((ItemStack) stack, config) == GunBaseNTItem.GunState.IDLE; }
         @Override public Object primary(Object stack) { return AmmoLock.primary((ItemStack) stack); }
         @Override public Object round(int id) { return BulletConfig.configs.get(id); }
-        @Override public List<?> accepted(Object mag) { return AmmoLock.accepted((IMagazine<?>) mag); }
+        @Override public List<?> accepted(Object mag) { return AmmoLock.accepted((Magazine<?>) mag); }
         @Override public int count(Object target, Object player) { return AmmoLock.count((BulletConfig) target, ((ServerPlayer) player).getInventory()); }
-        @Override public void next(Object stack, int id) { ItemGunBaseNT.setValueInt((ItemStack) stack, NEXT, id); }
+        @Override public void next(Object stack, int id) { GunBaseNTItem.setValueInt((ItemStack) stack, NEXT, id); }
         @Override public boolean grenades(Object mag) { return mag instanceof acup.gunfeel.gl54.GrenadeMagazine; }
         @Override public boolean belt(Object mag) { return mag instanceof MagazineBelt; }
         @Override public void beltType(Object stack, int id) { MagazineBelt.setMagType((ItemStack) stack, id); }
@@ -109,7 +109,7 @@ public final class AmmoLock {
         @Override public Object type(Object single, Object stack) { return ((MagazineSingleTypeBase) single).getType((ItemStack) stack, null); }
         @Override public int amount(Object single, Object stack) { return ((MagazineSingleTypeBase) single).getAmount((ItemStack) stack, null); }
         @Override public int capacity(Object single, Object stack) { return ((MagazineSingleTypeBase) single).getCapacity((ItemStack) stack); }
-        @Override public boolean fromBag(Object stack, Object single) { return ItemGunBaseNT.getValueInt((ItemStack) stack, FROM_BAG + ((MagazineSingleTypeBase) single).index) != 0; }
+        @Override public boolean fromBag(Object stack, Object single) { return GunBaseNTItem.getValueInt((ItemStack) stack, FROM_BAG + ((MagazineSingleTypeBase) single).index) != 0; }
         @Override public void unload(Object player, Object current, int rounds, boolean fromBag) { AmmoLock.unload((ServerPlayer) player, (BulletConfig) current, rounds, fromBag); }
         @Override public void amount(Object single, Object stack, int rounds) { ((MagazineSingleTypeBase) single).setAmount((ItemStack) stack, rounds); }
         @Override public void type(Object single, Object stack, Object target) { ((MagazineSingleTypeBase) single).setType((ItemStack) stack, (BulletConfig) target); }
@@ -118,19 +118,19 @@ public final class AmmoLock {
         @Override
         public List<?> magazines(Object stack, int config) {
             ItemStack s = (ItemStack) stack;
-            Receiver[] receivers = ((ItemGunBaseNT) s.getItem()).getConfig(s, config).getReceivers(s);
+            Receiver[] receivers = ((GunBaseNTItem) s.getItem()).getConfig(s, config).getReceivers(s);
             if (receivers == null) return List.of();
-            List<IMagazine<?>> out = new java.util.ArrayList<>(receivers.length);
+            List<Magazine<?>> out = new java.util.ArrayList<>(receivers.length);
             for (Receiver r : receivers) {
-                IMagazine<?> mag = r.getMagazine(s);
+                Magazine<?> mag = r.getMagazine(s);
                 if (mag != null) out.add(mag);
             }
             return out;
         }
 
         @Override public void beltType(Object mag, Object stack, Object player) { ((MagazineBelt) mag).getType((ItemStack) stack, ((ServerPlayer) player).getInventory()); }
-        @Override public Object icon(Object mag, Object stack, Object player) { return ((IMagazine<?>) mag).getIconForHUD((ItemStack) stack, (ServerPlayer) player); }
-        @Override public void lock(Object stack, boolean on) { ItemGunBaseNT.setValueInt((ItemStack) stack, KEY, on ? 1 : 0); }
+        @Override public Object icon(Object mag, Object stack, Object player) { return ((Magazine<?>) mag).getIconForHUD((ItemStack) stack, (ServerPlayer) player); }
+        @Override public void lock(Object stack, boolean on) { GunBaseNTItem.setValueInt((ItemStack) stack, KEY, on ? 1 : 0); }
 
         @Override
         public void tell(Object player, boolean on, Object icon) {
@@ -146,7 +146,7 @@ public final class AmmoLock {
             *///?}
         }
 
-        @Override public void reload(Object gun, Object player, Object stack, boolean down) { ((ItemGunBaseNT) gun).handleKeybind((ServerPlayer) player, (ItemStack) stack, EnumKeybind.RELOAD, down); }
+        @Override public void reload(Object gun, Object player, Object stack, boolean down) { ((GunBaseNTItem) gun).handleKeybind((ServerPlayer) player, (ItemStack) stack, KeybindType.RELOAD, down); }
     }
 
     // rounds back as items: none while an infinite bag holds that ammo; taken from a bag: into the bags holding it
@@ -159,16 +159,16 @@ public final class AmmoLock {
     public static final class Shelf implements acup.gunfeel.host.AmmoShelf {
         @Override public boolean locked(Object gun) { return AmmoLock.locked((ItemStack) gun); }
         @Override public Object chosen(Object gun) { return AmmoLock.chosen((ItemStack) gun); }
-        @Override public void unchoose(Object gun) { ItemGunBaseNT.setValueInt((ItemStack) gun, NEXT, 0); }
+        @Override public void unchoose(Object gun) { GunBaseNTItem.setValueInt((ItemStack) gun, NEXT, 0); }
 
         @Override
         public boolean fromBag(Object gun, Object mag) {
-            return ItemGunBaseNT.getValueInt((ItemStack) gun, FROM_BAG + ((MagazineSingleTypeBase) mag).index) != 0;
+            return GunBaseNTItem.getValueInt((ItemStack) gun, FROM_BAG + ((MagazineSingleTypeBase) mag).index) != 0;
         }
 
         @Override
         public void setFromBag(Object gun, Object mag, boolean on) {
-            ItemGunBaseNT.setValueInt((ItemStack) gun, FROM_BAG + ((MagazineSingleTypeBase) mag).index, on ? 1 : 0);
+            GunBaseNTItem.setValueInt((ItemStack) gun, FROM_BAG + ((MagazineSingleTypeBase) mag).index, on ? 1 : 0);
         }
 
         @Override
@@ -177,7 +177,7 @@ public final class AmmoLock {
             return id >= 0 && id < BulletConfig.configs.size() ? BulletConfig.configs.get(id) : null;
         }
 
-        @Override public List<?> accepted(Object mag) { return AmmoLock.accepted((IMagazine<?>) mag); }
+        @Override public List<?> accepted(Object mag) { return AmmoLock.accepted((Magazine<?>) mag); }
         @Override public int getAmount(Object mag, Object gun) { return ((MagazineSingleTypeBase) mag).getAmount((ItemStack) gun, null); }
         @Override public void setAmount(Object mag, Object gun, int n) { ((MagazineSingleTypeBase) mag).setAmount((ItemStack) gun, n); }
         @Override public Object getType(Object mag, Object gun) { return ((MagazineSingleTypeBase) mag).getType((ItemStack) gun, null); }
@@ -197,8 +197,8 @@ public final class AmmoLock {
         @Override public void removeItem(Object container, int i, int n) { ((Container) container).removeItem(i, n); }
         @Override public boolean isEmpty(Object stack) { return ((ItemStack) stack).isEmpty(); }
         @Override public int getCount(Object stack) { return ((ItemStack) stack).getCount(); }
-        @Override public Object ammoBag(Object stack) { return IMagazine.ammoBag((ItemStack) stack); }
-        @Override public boolean isInfiniteBag(Object stack) { return IMagazine.isInfiniteBag((ItemStack) stack); }
+        @Override public Object ammoBag(Object stack) { return Magazine.ammoBag((ItemStack) stack); }
+        @Override public boolean isInfiniteBag(Object stack) { return Magazine.isInfiniteBag((ItemStack) stack); }
         @Override public Object ammoStack(Object round) { return ((BulletConfig) round).ammoStack(); }
         @Override public Object copyWithCount(Object stack, int n) { return ((ItemStack) stack).copyWithCount(n); }
         @Override public void shrink(Object stack, int n) { ((ItemStack) stack).shrink(n); }
@@ -227,7 +227,7 @@ public final class AmmoLock {
 
         // RadialMenu.choices' magazine and its rounds
         public static int menuRounds(acup.gunfeel.host.Body holder, int hand, int[] out) {
-            IMagazine<?> mag = primary(stack(holder, hand));
+            Magazine<?> mag = primary(stack(holder, hand));
             if (mag == null) return -1;
             if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine) return acup.gunfeel.host.NtmGunHud.ROUNDS_GL54;
             List<BulletConfig> accepted = accepted(mag);
@@ -245,7 +245,7 @@ public final class AmmoLock {
         // RadialMenu.open's type: what the first magazine has with the holder's inventory
         public static int loadedRound(acup.gunfeel.host.Body holder, int hand) {
             ItemStack stack = stack(holder, hand);
-            IMagazine<?> mag = primary(stack);
+            Magazine<?> mag = primary(stack);
             Object t = mag == null ? null : mag.getType(stack, inventory(holder));
             return t instanceof BulletConfig b ? RoundNumbers.number(b) : 0;
         }
@@ -253,11 +253,11 @@ public final class AmmoLock {
         // RadialMenu.statsFor's reads of the gun, in its order, under its catch
         public static boolean choiceStats(acup.gunfeel.host.Body holder, int hand, float[] out) {
             ItemStack stack = stack(holder, hand);
-            if (!(stack.getItem() instanceof ItemGunBaseNT gun) || gun.getConfigCount() == 0) return false;
+            if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() == 0) return false;
             try {
                 GunConfig cfg = gun.getConfig(stack, 0);
                 Receiver rec = cfg.getReceivers(stack)[0];
-                out[acup.gunfeel.host.NtmGunHud.C_WEAR] = ItemGunBaseNT.getWear(stack, 0);
+                out[acup.gunfeel.host.NtmGunHud.C_WEAR] = GunBaseNTItem.getWear(stack, 0);
                 out[acup.gunfeel.host.NtmGunHud.C_DURABILITY] = cfg.getDurability(stack);
                 out[acup.gunfeel.host.NtmGunHud.C_BASE_DAMAGE] = rec.getBaseDamage(stack);
                 out[acup.gunfeel.host.NtmGunHud.C_SPLIT] = rec.getSplitProjectiles(stack);

@@ -338,7 +338,7 @@ public final class MeshShapes extends CaptureSteps {
         private QuadsCost quadsCost;
         MachineCapture(BlockState state,BlockPos core) {
             this.core=core.immutable();this.state=state;rendered=Structures.rendered(state);
-            rotation=Structures.toNorth(state.getValue(com.hbm.blocks.multiblock.BlockMultiblockCore.FACING));
+            rotation=Structures.toNorth(state.getValue(com.hbm.blocks.multiblock.MultiblockCoreBlock.FACING));
         }
         public boolean rendered(){return rendered;}
         public void blocks(Object world){

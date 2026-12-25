@@ -10,7 +10,7 @@ import java.util.List;
 import acup.gunfeel.host.RubberActors;
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.Wiring;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
@@ -59,7 +59,7 @@ public class RubberServer26Test {
     @Test void typedFacadesBelongToSubclassAndNeverTakeItsMonitor() throws Exception {
         assertEquals(RubberServerBase.class, RubberServer.class.getSuperclass());
         assertTrue(Modifier.isFinal(RubberServer.class.getModifiers()));
-        RubberServer.class.getDeclaredMethod("hit", EntityBulletBaseMK4.class, LivingEntity.class);
+        RubberServer.class.getDeclaredMethod("hit", BulletBaseMK4Entity.class, LivingEntity.class);
         assertEquals(float[].class, RubberServer.class.getDeclaredMethod("drift", LivingEntity.class).getReturnType());
         assertEquals(boolean.class, RubberServer.class.getDeclaredMethod("afraid", LivingEntity.class).getReturnType());
         assertEquals(boolean.class, RubberServer.class.getDeclaredMethod("undead", LivingEntity.class).getReturnType());
@@ -101,7 +101,7 @@ public class RubberServer26Test {
     @Test void pushKeepsOldReadsCallsBranchesAndConstants() throws Exception {
         MethodNode m = method(RubberServer.Reads.class, "push");
         assertEquals(List.of(
-                "com/hbm/entity/projectile/EntityBulletBaseMK4.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
+                "com/hbm/entity/projectile/BulletBaseMK4Entity.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
                 "net/minecraft/world/phys/Vec3.horizontalDistanceSqr()D",
                 "net/minecraft/world/entity/LivingEntity.distanceTo(Lnet/minecraft/world/entity/Entity;)F",
                 "acup/gunfeel/ammo/RubberRule.knock(D)F",

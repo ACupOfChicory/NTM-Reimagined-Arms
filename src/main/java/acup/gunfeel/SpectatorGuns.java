@@ -6,7 +6,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * spectatorNoGuns (server, ntm-gunfeel-server.properties, on by default): a player in spectator mode does not use an
- * NTM gun. NTM's bug: its server takes the gun keys of any player (KeybindPayload.handleServer, ItemGunBaseNT
+ * NTM gun. NTM's bug: its server takes the gun keys of any player (KeybindPayload.handleServer, GunBaseNTItem
  * .handleKeybind) and its client draws the gun's crosshair, ammo counter and scope whatever the game mode, so a
  * spectator fired and hurt mobs (only the blocks were safe, where the mod's bullets ask Player.mayBuild).
  *

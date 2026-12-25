@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -105,7 +105,7 @@ public final class ClientSmoke {
             float pitch=phase==36?0:10,yaw=phase==36?0:phase==32||phase==34?-220:phase==33||phase==35?220:20;
             mc.player.setXRot(pitch);mc.player.xRotO=pitch;mc.player.xBobO=mc.player.xBob=0;
             mc.player.setYRot(yaw);mc.player.yRotO=yaw;mc.player.yBobO=mc.player.yBob=0;
-            ItemGunBaseNT.prevAimingProgress=ItemGunBaseNT.aimingProgress=phase==31||phase==34||phase==35?1:0;
+            GunBaseNTItem.prevAimingProgress=GunBaseNTItem.aimingProgress=phase==31||phase==34||phase==35?1:0;
         }
         try {
             // warnings only (Sodium and Iris on a stand: their deprecated logoFile) are passed on every stand
@@ -324,14 +324,14 @@ public final class ClientSmoke {
                                 (z == 16 ? Blocks.GLASS : z == 32 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
                 }
                 ItemStack stack = new ItemStack(com.hbm.items.ModItems.GUN_UZI.get());
-                ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+                GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
                 var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
                 magazine.setType(stack, XFactory9mm.p9_ap);
                 magazine.setAmount(stack, 30);
-                ItemGunBaseNT.setIsDrawn(stack, true);
-                ItemGunBaseNT.setIsEquipped(stack, true);
-                ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-                ItemGunBaseNT.setTimer(stack, 0, 0);
+                GunBaseNTItem.setIsDrawn(stack, true);
+                GunBaseNTItem.setIsEquipped(stack, true);
+                GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+                GunBaseNTItem.setTimer(stack, 0, 0);
                 p.getInventory().setSelectedSlot(0);
                 p.setItemInHand(InteractionHand.MAIN_HAND, stack);
                 server.tickRateManager().setTickRate(rate);
@@ -354,10 +354,10 @@ public final class ClientSmoke {
             p.setYRot(0);
             p.setXRot(0);
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
             var config = gun.getConfig(stack, 0);
             config.getReceivers(stack)[0].getOnFire(stack).accept(stack,
-                    new ItemGunBaseNT.LambdaContext(config, p, p.getInventory(), 0));
+                    new GunBaseNTItem.LambdaContext(config, p, p.getInventory(), 0));
             remaining--;
         } catch (Throwable t) {
             remaining = 0;

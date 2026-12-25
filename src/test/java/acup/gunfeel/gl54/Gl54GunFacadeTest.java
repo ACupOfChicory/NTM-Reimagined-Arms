@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 
 // G1: Gl54Gun.reloadFrac (now Gl54Hud.reloadFrac in core after the phase) against the copy of e9f4c44's, on every cue and

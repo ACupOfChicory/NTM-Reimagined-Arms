@@ -8,7 +8,7 @@ import java.util.Set;
 
 import org.joml.Vector3d;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import net.minecraft.client.Minecraft;
@@ -52,7 +52,7 @@ final class MachineGlassCheck {
                 var level = server.overworld();
                 var player = server.getPlayerList().getPlayers().getFirst();
                 player.setGameMode(GameType.CREATIVE);
-                com.hbm.blocks.multiblock.BlockMultiblockCore.withoutTeardown(() -> {
+                com.hbm.blocks.multiblock.MultiblockCoreBlock.withoutTeardown(() -> {
                     for (int x = -8; x <= 28; x++) for (int z = -8; z <= 24; z++) for (int y = 99; y <= 112; y++)
                         level.setBlock(new BlockPos(x, y, z), (y == 99 ? Blocks.BEDROCK : Blocks.AIR).defaultBlockState(), 3);
                 });
@@ -213,7 +213,7 @@ final class MachineGlassCheck {
         Vec3 dir = at.subtract(from).normalize();
         var done = server.submit(() -> {
             BulletConfig round = BulletCheck.pick();
-            EntityBulletBaseMK4 b = new EntityBulletBaseMK4(server.overworld(), round, 1F, 0F, 0F, 0F);
+            BulletBaseMK4Entity b = new BulletBaseMK4Entity(server.overworld(), round, 1F, 0F, 0F, 0F);
             Vec3 start = at.subtract(dir.scale(1.5));
             b.setPos(start.x, start.y, start.z);
             b.setThrowableHeading(dir.x, dir.y, dir.z, round.velocity, 0F);

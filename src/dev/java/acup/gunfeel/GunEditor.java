@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -74,7 +74,7 @@ public final class GunEditor extends Screen {
             while (KEY.consumeClick()) {
                 if (mc.gui.screen() != null || mc.player == null) continue;
                 ItemStack held = mc.player.getMainHandItem();
-                if (held.getItem() instanceof ItemGunBaseNT) mc.gui.setScreen(new GunEditor(held.getItem()));
+                if (held.getItem() instanceof GunBaseNTItem) mc.gui.setScreen(new GunEditor(held.getItem()));
                 else mc.player.sendOverlayMessage(Component.literal("Возьми пушку NTM в основную руку"));
             }
         });
@@ -287,7 +287,7 @@ public final class GunEditor extends Screen {
             replaying = false;
         }
         var player = Minecraft.getInstance().player;
-        ModelRecoil.shot(player != null && ItemGunBaseNT.getIsAiming(player.getMainHandItem()));
+        ModelRecoil.shot(player != null && GunBaseNTItem.getIsAiming(player.getMainHandItem()));
     }
 
     private static String missing() {

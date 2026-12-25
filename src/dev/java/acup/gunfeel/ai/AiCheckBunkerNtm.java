@@ -408,9 +408,9 @@ final class AiCheckBunkerNtm {
         downs = 0;
         firstDown = -1;
         for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(X0 - REACH, level.getMinY(), Z0 - REACH, X0 + REACH, TOP + 20, Z0 + REACH),
-                e -> e instanceof com.hbm.entity.grenade.EntityGrenadeUniversal || e instanceof net.minecraft.world.entity.item.ItemEntity
+                e -> e instanceof com.hbm.entity.grenade.GrenadeUniversalEntity || e instanceof net.minecraft.world.entity.item.ItemEntity
                         // (bullets still in flight from the round's last shots: one would hit the next round's squad put at the hub)
-                        || e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4
+                        || e instanceof com.hbm.entity.projectile.BulletBaseMK4Entity
                         || e instanceof net.minecraft.world.entity.projectile.Projectile)) e.discard();
         BlockPos h = BlockPos.of(hatch).above();
         BlockState hs = level.getBlockState(h);

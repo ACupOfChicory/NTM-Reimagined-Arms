@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.mojang.authlib.GameProfile;
 
@@ -71,37 +71,37 @@ final class AiCheckRecoil {
     static int sample(ServerLevel level, Map<String, AiRecoil.Kick> out, List<String> failed) {
         ServerPlayer p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
                 new GameProfile(UUID.fromString("6a1b2c3d-0000-4000-8000-b2b2b2b2b2b2"), "armsai_recoil"));
-        float v0 = ItemGunBaseNT.recoilVertical, h0 = ItemGunBaseNT.recoilHorizontal, d0 = ItemGunBaseNT.recoilDecay, r0 = ItemGunBaseNT.recoilRebound;
+        float v0 = GunBaseNTItem.recoilVertical, h0 = GunBaseNTItem.recoilHorizontal, d0 = GunBaseNTItem.recoilDecay, r0 = GunBaseNTItem.recoilRebound;
         int none = 0;
         try {
             for (Item item : BuiltInRegistries.ITEM) {
-                if (!(item instanceof ItemGunBaseNT gun)) continue;
+                if (!(item instanceof GunBaseNTItem gun)) continue;
                 String id = BuiltInRegistries.ITEM.getKey(item).toString();
                 ItemStack stack = new ItemStack(item);
                 try {
                     GunConfig cfg = gun.getConfig(stack, 0);
                     Receiver[] recs = cfg.getReceivers(stack);
-                    BiConsumer<ItemStack, ItemGunBaseNT.LambdaContext> recoil = recs.length == 0 ? null : recs[0].getRecoil(stack);
+                    BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> recoil = recs.length == 0 ? null : recs[0].getRecoil(stack);
                     if (recoil == null) {
                         none++;
                         continue;
                     }
                     p.setItemSlot(EquipmentSlot.MAINHAND, stack);
-                    ItemGunBaseNT.LambdaContext ctx = new ItemGunBaseNT.LambdaContext(cfg, p, p.getInventory(), 0);
+                    GunBaseNTItem.LambdaContext ctx = new GunBaseNTItem.LambdaContext(cfg, p, p.getInventory(), 0);
                     p.getRandom().setSeed(id.hashCode());
                     double up = 0, upSq = 0, side = 0, sideSq = 0;
                     float decay = 0.75F, rebound = 0.25F;
                     for (int i = 0; i < SAMPLES; i++) {
-                        ItemGunBaseNT.recoilVertical = 0F;
-                        ItemGunBaseNT.recoilHorizontal = 0F;
+                        GunBaseNTItem.recoilVertical = 0F;
+                        GunBaseNTItem.recoilHorizontal = 0F;
                         recoil.accept(stack, ctx);
-                        double v = ItemGunBaseNT.recoilVertical, h = ItemGunBaseNT.recoilHorizontal;
+                        double v = GunBaseNTItem.recoilVertical, h = GunBaseNTItem.recoilHorizontal;
                         up += v;
                         upSq += v * v;
                         side += h;
                         sideSq += h * h;
-                        decay = ItemGunBaseNT.recoilDecay;
-                        rebound = ItemGunBaseNT.recoilRebound;
+                        decay = GunBaseNTItem.recoilDecay;
+                        rebound = GunBaseNTItem.recoilRebound;
                     }
                     up /= SAMPLES;
                     side /= SAMPLES;
@@ -117,10 +117,10 @@ final class AiCheckRecoil {
             }
         } finally {
             p.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-            ItemGunBaseNT.recoilVertical = v0;
-            ItemGunBaseNT.recoilHorizontal = h0;
-            ItemGunBaseNT.recoilDecay = d0;
-            ItemGunBaseNT.recoilRebound = r0;
+            GunBaseNTItem.recoilVertical = v0;
+            GunBaseNTItem.recoilHorizontal = h0;
+            GunBaseNTItem.recoilDecay = d0;
+            GunBaseNTItem.recoilRebound = r0;
         }
         return none;
     }

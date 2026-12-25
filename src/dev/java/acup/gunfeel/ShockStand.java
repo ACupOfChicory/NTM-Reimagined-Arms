@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
@@ -543,11 +543,11 @@ final class ShockStand {
             p.setHealth(p.getMaxHealth());
             if (agent != null) agent.setHealth(agent.getMaxHealth());
             BulletConfig c = ShockAmmo.config();
-            EntityBulletBaseMK4 b;
+            BulletBaseMK4Entity b;
             if (byPlayer) {
                 double dx = agent.getX() - EX, dz = agent.getZ() - EZ;
-                b = new EntityBulletBaseMK4(level, p, c, 16F * c.damageMult, -c.spread, EX, O.getY() + 1.62, EZ, dx, agent.getY() + 1.0 - (O.getY() + 1.62), dz);
-            } else b = new EntityBulletBaseMK4(level, shooter, c, 16F * c.damageMult, -c.spread, EX, O.getY() + 1.0, EZ - 19, 0, 0, 1);
+                b = new BulletBaseMK4Entity(level, p, c, 16F * c.damageMult, -c.spread, EX, O.getY() + 1.62, EZ, dx, agent.getY() + 1.0 - (O.getY() + 1.62), dz);
+            } else b = new BulletBaseMK4Entity(level, shooter, c, 16F * c.damageMult, -c.spread, EX, O.getY() + 1.0, EZ - 19, 0, 0, 1);
             level.addFreshEntity(b);
             return null;
         });
@@ -566,7 +566,7 @@ final class ShockStand {
             }
             agent.setHealth(agent.getMaxHealth());
             double x = agent.getX(), z = agent.getZ() - 1.2;
-            level.addFreshEntity(new EntityBulletBaseMK4(level, p, acup.gunfeel.gl54.Gl54Ammo.he(), acup.gunfeel.gl54.Gl54Grenade.BASE_DAMAGE, 0F,
+            level.addFreshEntity(new BulletBaseMK4Entity(level, p, acup.gunfeel.gl54.Gl54Ammo.he(), acup.gunfeel.gl54.Gl54Grenade.BASE_DAMAGE, 0F,
                     x, O.getY() + 5.0, z, 0, -1, 0));
             return null;
         });
@@ -581,7 +581,7 @@ final class ShockStand {
             BulletConfig c = new BulletConfig().setDamage(4F).setHeadshot(2F);
             double y = head ? agent.getY() + agent.getBbHeight() - 0.12 : agent.getY() + agent.getBbHeight() * 0.45;
             double sy = O.getY() + 1.62, dx = agent.getX() - EX, dy = y - sy, dz = agent.getZ() - EZ;
-            level.addFreshEntity(new EntityBulletBaseMK4(level, p, c, 4F, 0F, EX, sy, EZ, dx, dy, dz));
+            level.addFreshEntity(new BulletBaseMK4Entity(level, p, c, 4F, 0F, EX, sy, EZ, dx, dy, dz));
             return null;
         });
     }
@@ -589,11 +589,11 @@ final class ShockStand {
     // the spread NTM works out for a shot of `who` with the Maresleg's slug, `who` holding it
     private static float spreadOn(LivingEntity who, LivingEntity holder) {
         ItemStack stack = holder.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return -1F;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return -1F;
         var config = gun.getConfig(stack, 0);
         Receiver r = config.getReceivers(stack)[0];
         var inv = who instanceof ServerPlayer sp ? sp.getInventory() : null;
-        var ctx = new ItemGunBaseNT.LambdaContext(config, who, inv, 0);
+        var ctx = new GunBaseNTItem.LambdaContext(config, who, inv, 0);
         return Lego.calcSpread(ctx, stack, r, XFactory12ga.g12_slug, false, 0, true);
     }
 

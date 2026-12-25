@@ -1,8 +1,8 @@
 package acup.gunfeel;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.HbmAnimations;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -72,7 +72,7 @@ public final class WalkSprint {
     public static boolean handBobOff() {
         if (!bobOff()) return false;
         var mc = net.minecraft.client.Minecraft.getInstance();
-        return mc.player != null && mc.player.getMainHandItem().getItem() instanceof ItemGunBaseNT;
+        return mc.player != null && mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem;
     }
 
     /** Once a client tick: run / walk / idle for the player, by its sprint and movement keys (tacz.MoveState). */
@@ -113,8 +113,8 @@ public final class WalkSprint {
     public static void apply(PoseStack pose, LocalPlayer player, ItemStack stack) {
         Item item = stack.getItem();
         float dt = FRAMES.next(WALL);
-        float partial = ItemRenderWeaponBase.interp;
-        float aiming = Mth.lerp(partial, ItemGunBaseNT.prevAimingProgress, ItemGunBaseNT.aimingProgress);
+        float partial = WeaponItemRenderer.interp;
+        float aiming = Mth.lerp(partial, GunBaseNTItem.prevAimingProgress, GunBaseNTItem.aimingProgress);
         boolean busy = HbmAnimations.getRelevantAnim(0) != null;
         boolean ground = player.onGround();
         boolean moving = state == MoveState.WALK;
@@ -210,9 +210,9 @@ public final class WalkSprint {
     public static Matrix4f moved(Item item) { return FRAME.moved(item); }
 
     private static boolean firing(LocalPlayer player) {
-        var props = com.hbm.extprop.HbmPlayerProps.getData(player);
-        return props.getKeyPressed(com.hbm.handler.HbmKeybinds.EnumKeybind.GUN_PRIMARY)
-                || props.getKeyPressed(com.hbm.handler.HbmKeybinds.EnumKeybind.GUN_SECONDARY);
+        var props = com.hbm.extprop.PlayerState.getData(player);
+        return props.getKeyPressed(com.hbm.handler.KeybindType.GUN_PRIMARY)
+                || props.getKeyPressed(com.hbm.handler.KeybindType.GUN_SECONDARY);
     }
 
     // a pose's turn around the gun's middle (PIVOT): roll, then yaw, then pitch, outermost first

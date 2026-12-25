@@ -5,13 +5,13 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.extprop.HbmLivingProps;
+import com.hbm.extprop.LivingHazards;
 import com.hbm.handler.ArmorUtil;
 import com.hbm.handler.EquipmentProtections;
-import com.hbm.hazard.HazardClass;
+import com.hbm.hazard.Exposure;
 import com.hbm.lib.ModDamageTypes;
 import com.hbm.util.ArmorRegistry;
-import com.hbm.util.DamageResistanceHandler;
+import com.hbm.handler.resistance.DamageResistanceHandler;
 
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.ReaimTimes;
@@ -144,10 +144,10 @@ public final class GasServer extends GasServerBase {
     }
 
     /** NTM's hazard class of a gas's protection. */
-    static HazardClass hazard(GasProtection p) {
+    static Exposure hazard(GasProtection p) {
         return switch (p) {
-            case GAS_LUNG -> HazardClass.GAS_LUNG;
-            case GAS_BLISTERING -> HazardClass.GAS_BLISTERING;
+            case GAS_LUNG -> Exposure.GAS_LUNG;
+            case GAS_BLISTERING -> Exposure.GAS_BLISTERING;
         };
     }
 
@@ -242,7 +242,7 @@ public final class GasServer extends GasServerBase {
             if (now == null || now.getDuration() < 60) e.addEffect(new MobEffectInstance(which, 100, 0, false, false, false));
         }
 
-        @Override public void blackLung(Body b, int n) { HbmLivingProps.incrementBlackLung(living(b), n); }
+        @Override public void blackLung(Body b, int n) { LivingHazards.incrementBlackLung(living(b), n); }
         @Override public boolean serverPlayer(Body b) { return EntityBody.entity(b) instanceof ServerPlayer; }
 
         @Override

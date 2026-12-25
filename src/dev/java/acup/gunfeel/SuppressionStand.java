@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.entity.projectile.EntityBulletBeamBase;
-import com.hbm.explosion.vanillant.ExplosionVNT;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
@@ -139,7 +139,7 @@ final class SuppressionStand {
                 LivingEntity by = own ? p : shooter;
                 ServerLevel level = (ServerLevel) p.level();
                 double y = O.getY() + 1.62;
-                var b = new EntityBulletBaseMK4(level, by, round, 1F, -round.spread, EX + side, y, EZ - 20 + 0.01 * k, 0, 0, 1);
+                var b = new BulletBaseMK4Entity(level, by, round, 1F, -round.spread, EX + side, y, EZ - 20 + 0.01 * k, 0, 0, 1);
                 level.addFreshEntity(b);
                 return null;
             }));
@@ -152,7 +152,7 @@ final class SuppressionStand {
             later(2 * i, () -> onServer(p -> {
                 ServerLevel level = (ServerLevel) p.level();
                 var round = XFactory9mm.p9_fmj;
-                var b = new EntityBulletBaseMK4(level, shooter, round, 1F, -round.spread, EX - 20, O.getY() + 1.62, EZ + 0.4 * k - 0.6, 1, 0, 0);
+                var b = new BulletBaseMK4Entity(level, shooter, round, 1F, -round.spread, EX - 20, O.getY() + 1.62, EZ + 0.4 * k - 0.6, 1, 0, 0);
                 level.addFreshEntity(b);
                 return null;
             }));
@@ -161,7 +161,7 @@ final class SuppressionStand {
 
     private static void grenade(double ahead, boolean own) {
         onServer(p -> {
-            new ExplosionVNT(p.level(), EX, O.getY() + 0.5, EZ + ahead, 7.5F, own ? p : null).explode();
+            new ComposableExplosion(p.level(), EX, O.getY() + 0.5, EZ + ahead, 7.5F, own ? p : null).explode();
             return null;
         });
     }
@@ -178,7 +178,7 @@ final class SuppressionStand {
             ServerLevel level = (ServerLevel) p.level();
             shooter.snapTo(EX + 2, O.getY(), EZ - 20, 0F, 0F);
             shooter.setYHeadRot(0F);
-            var b = new EntityBulletBeamBase(shooter, XFactoryEnergy.energy_las, 1F);
+            var b = new BulletBeamBaseEntity(shooter, XFactoryEnergy.energy_las, 1F);
             level.addFreshEntity(b);
             shooter.snapTo(EX + 20, O.getY(), EZ - 20, 0F, 0F);
             return null;

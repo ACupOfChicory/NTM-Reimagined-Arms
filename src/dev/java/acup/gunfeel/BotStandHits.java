@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -396,7 +396,7 @@ final class BotStandHits {
 
     static Round carbine() {
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(hbm("gun_carbine")));
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
         BulletConfig config = (BulletConfig) receiver.getMagazine(stack).getType(stack, null);
         return new Round(config, receiver.getBaseDamage(stack) * config.damageMult);
@@ -412,7 +412,7 @@ final class BotStandHits {
 
     /** one shot of the round at {@code at}: the health it takes from an agent at 1000 */
     static float shot(ServerLevel level, LivingEntity target, Round round, Vec3 at) {
-        var bullet = new EntityBulletBaseMK4(level, round.config(), round.damage(), 0, 0, 0);
+        var bullet = new BulletBaseMK4Entity(level, round.config(), round.damage(), 0, 0, 0);
         bullet.damage = round.damage();
         try {
             target.setHealth(1000);
@@ -427,10 +427,10 @@ final class BotStandHits {
 
     /** NTM's threshold and resistance of the target against the round (DamageResistanceHandler.getDTDR), "DT/DR" */
     static String dtdr(LivingEntity target, Round round) {
-        var bullet = new EntityBulletBaseMK4((ServerLevel) target.level(), round.config(), round.damage(), 0, 0, 0);
+        var bullet = new BulletBaseMK4Entity((ServerLevel) target.level(), round.config(), round.damage(), 0, 0, 0);
         try {
             var source = BulletConfig.getDamage(bullet, null, round.config().dmgClass);
-            float[] v = com.hbm.util.DamageResistanceHandler.getDTDR(target, source, round.damage(), round.config().armorThresholdNegation,
+            float[] v = com.hbm.handler.resistance.DamageResistanceHandler.getDTDR(target, source, round.damage(), round.config().armorThresholdNegation,
                     round.config().armorPiercingPercent);
             return String.format(Locale.ROOT, "%.2f/%.0f%%", v[0], v[1] * 100);
         } finally {

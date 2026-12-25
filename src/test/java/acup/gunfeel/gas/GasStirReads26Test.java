@@ -35,7 +35,7 @@ class GasStirReads26Test {
             MethodNode x = method(stir, m.substring(0, m.indexOf('(')), m.substring(m.indexOf('(')));
             assertTrue((x.access & Opcodes.ACC_PUBLIC) != 0 && (x.access & Opcodes.ACC_STATIC) != 0, m);
         }
-        for (String m : List.of("burst(" + SL + "Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/HitResult;)Z",
+        for (String m : List.of("burst(" + SL + "Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;)Z",
                 "spawn(" + SL + "Lacup/gunfeel/smoke/SmokeKind;" + V + V + ")I")) {
             MethodNode x = method(grenades, m.substring(0, m.indexOf('(')), m.substring(m.indexOf('(')));
             assertTrue((x.access & Opcodes.ACC_PUBLIC) != 0 && (x.access & Opcodes.ACC_STATIC) != 0, m);
@@ -100,11 +100,11 @@ class GasStirReads26Test {
     // face read once (it was three times, a pure read) and the motion before the face's steps
     @Test
     void theBurstIsReadAsBefore() throws Exception {
-        assertEquals(List.of("com/hbm/entity/projectile/EntityBulletBaseMK4.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
+        assertEquals(List.of("com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
                 "acup/gunfeel/gl54/GrenadeType.grenade()Lacup/gunfeel/gl54/GrenadeKind;",
                 "acup/gunfeel/gas/GasGrenades.cloudOf(Lacup/gunfeel/gl54/GrenadeKind;)Lacup/gunfeel/smoke/SmokeKind;",
                 "net/minecraft/world/phys/HitResult.getLocation()" + V, "net/minecraft/world/phys/BlockHitResult.getDirection()Lnet/minecraft/core/Direction;",
-                "com/hbm/entity/projectile/EntityBulletBaseMK4.getDeltaMovement()" + V,
+                "com/hbm/entity/projectile/BulletBaseMK4Entity.getDeltaMovement()" + V,
                 "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D",
                 "net/minecraft/core/Direction.getStepX()I", "net/minecraft/core/Direction.getStepY()I", "net/minecraft/core/Direction.getStepZ()I",
                 "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D",
@@ -112,7 +112,7 @@ class GasStirReads26Test {
                 "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D",
                 "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D",
                 "acup/gunfeel/gas/GasGrenades.burst(Ljava/lang/Object;Lacup/gunfeel/smoke/SmokeKind;DDDZIIIDDD)V"),
-                accesses(method(node(GasGrenades.class), "burst", "(" + SL + "Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/HitResult;)Z")));
+                accesses(method(node(GasGrenades.class), "burst", "(" + SL + "Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;)Z")));
     }
 
     // the facades hand core the point as it is: x, y, z in that order (and the bullet's from before its to)
@@ -124,7 +124,7 @@ class GasStirReads26Test {
         assertEquals(List.of(X, Y, Z, X, Y, Z, "acup/gunfeel/gas/GasStir.bullet(Ljava/lang/Object;DDDDDD)V"), accesses(method(n, "bullet", "(" + SL + V + V + ")V")));
         // the facade's burst: true and the face's steps for a block hit, false and 0, 0, 0 (no step) for any other; with
         // return true and return false that is iconst_1 twice and iconst_0 five times
-        MethodNode b = method(node(GasGrenades.class), "burst", "(" + SL + "Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/HitResult;)Z");
+        MethodNode b = method(node(GasGrenades.class), "burst", "(" + SL + "Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;)Z");
         int zeros = 0, ones = 0;
         for (AbstractInsnNode i : b.instructions) {
             if (i.getOpcode() == Opcodes.ICONST_0) zeros++;

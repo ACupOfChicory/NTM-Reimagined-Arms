@@ -8,10 +8,10 @@ import java.util.Set;
 
 import com.hbm.client.ClientRegistry;
 import com.hbm.client.Keybinds;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.ModItems;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.packet.PacketWire;
 import com.hbm.packet.toserver.KeybindPayload;
@@ -107,7 +107,7 @@ final class SpectatorStand {
             return;
         }
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
-            if (!e.getLevel().isClientSide() && e.getEntity() instanceof EntityBulletBaseMK4) bullets++;
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity) bullets++;
         });
         NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, e -> {
             if (e.getHand() == InteractionHand.MAIN_HAND) hands++;
@@ -176,7 +176,7 @@ final class SpectatorStand {
             }
             Case c = CASES.get(index);
             if (step >= 3 && step <= 5) {
-                if (mc.player.getMainHandItem().getItem() instanceof ItemGunBaseNT && ClientRegistry.replacesCrosshair()) crosshair++;
+                if (mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem && ClientRegistry.replacesCrosshair()) crosshair++;
             }
             switch (step) {
                 case 0 -> { // the case's rule, mode, gun, target
@@ -205,15 +205,15 @@ final class SpectatorStand {
                                 : c.how == How.AMMO ? XFactory9mm.p9_fmj.ammoStack().copyWithCount(64) : ItemStack.EMPTY);
                         ItemStack stack = new ItemStack(c.how == How.MELEE ? ModItems.GUN_PA_MELEE.get() : ModItems.GUN_UZI.get());
                         if (c.how != How.MELEE) {
-                            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+                            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
                             var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
                             magazine.setType(stack, XFactory9mm.p9_ap);
                             magazine.setAmount(stack, c.how == How.RELOAD ? 10 : 30);
                         }
-                        ItemGunBaseNT.setIsDrawn(stack, true);
-                        ItemGunBaseNT.setIsEquipped(stack, true);
-                        ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-                        ItemGunBaseNT.setTimer(stack, 0, 0);
+                        GunBaseNTItem.setIsDrawn(stack, true);
+                        GunBaseNTItem.setIsEquipped(stack, true);
+                        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+                        GunBaseNTItem.setTimer(stack, 0, 0);
                         p.getInventory().setSelectedSlot(0);
                         p.setItemInHand(InteractionHand.MAIN_HAND, stack);
                     }).join();
@@ -223,7 +223,7 @@ final class SpectatorStand {
                 case 1 -> { // the client has the mode, the turn and the gun, and the file is read
                     if (now() < until) return;
                     boolean mode = mc.player.isSpectator() == (c.mode == GameType.SPECTATOR);
-                    if (!mode || !(mc.player.getMainHandItem().getItem() instanceof ItemGunBaseNT)) return;
+                    if (!mode || !(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem)) return;
                     if (ReaimTimes.flag(SpectatorGuns.KEY, true) != c.rule) return;
                     // the server has the rule too, and the gun is in the hand and drawn (but for a spectator under the
                     // rule, whose gun is put away): a gun put away while the rule was on is drawn again once it is off
@@ -231,8 +231,8 @@ final class SpectatorStand {
                     server.submit(() -> {
                         ItemStack stack = server.getPlayerList().getPlayers().getFirst().getMainHandItem();
                         boolean away = c.mode == GameType.SPECTATOR && c.rule;
-                        ready[0] = ReaimTimes.flag(SpectatorGuns.KEY, true) == c.rule && (away || ItemGunBaseNT.getIsEquipped(stack)
-                                && ItemGunBaseNT.getState(stack, 0) == ItemGunBaseNT.GunState.IDLE);
+                        ready[0] = ReaimTimes.flag(SpectatorGuns.KEY, true) == c.rule && (away || GunBaseNTItem.getIsEquipped(stack)
+                                && GunBaseNTItem.getState(stack, 0) == GunBaseNTItem.GunState.IDLE);
                     }).join();
                     if (!ready[0]) return;
                     mc.player.setYRot(c.mob ? 0F : 180F);
@@ -250,7 +250,7 @@ final class SpectatorStand {
                     shotBefore = lastShot(mc);
                     bullets = 0;
                     ClientSmoke.hud = crosshair = hands = 0;
-                    if (c.how == How.PACKET) PacketWire.sendToServer(new KeybindPayload(EnumKeybind.GUN_PRIMARY, true));
+                    if (c.how == How.PACKET) PacketWire.sendToServer(new KeybindPayload(KeybindType.GUN_PRIMARY, true));
                     else press(true);
                     until = now() + (c.how == How.SWITCH ? 6 : 10);
                     step = 3;
@@ -265,7 +265,7 @@ final class SpectatorStand {
                         server.submit(() -> {
                             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                             ItemStack stack = p.getMainHandItem();
-                            ammoBefore = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
+                            ammoBefore = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
                             p.setGameMode(GameType.SPECTATOR);
                             bullets = 0;
                         }).join();
@@ -273,7 +273,7 @@ final class SpectatorStand {
                         step = 6;
                         return;
                     }
-                    if (c.how == How.PACKET) PacketWire.sendToServer(new KeybindPayload(EnumKeybind.GUN_PRIMARY, false));
+                    if (c.how == How.PACKET) PacketWire.sendToServer(new KeybindPayload(KeybindType.GUN_PRIMARY, false));
                     else press(false);
                     until = now() + 30;
                     step = 4;
@@ -331,9 +331,9 @@ final class SpectatorStand {
                 server.submit(() -> {
                     ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                     ItemStack stack = p.getMainHandItem();
-                    ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+                    GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
                     healthBefore = zombie.getHealth();
-                    EnumKeybind key = c.how == How.RELOAD ? EnumKeybind.RELOAD : EnumKeybind.GUN_PRIMARY;
+                    KeybindType key = c.how == How.RELOAD ? KeybindType.RELOAD : KeybindType.GUN_PRIMARY;
                     gun.handleKeybind(p, p.getInventory(), stack, key, true);
                     gun.handleKeybind(p, p.getInventory(), stack, key, false);
                 }).join();
@@ -348,8 +348,8 @@ final class SpectatorStand {
                     if (c.how == How.RELOAD) {
                         if (now() < until) return;
                         ready[0] = true;
-                        var state = ItemGunBaseNT.getState(stack, 0);
-                        ClientSmoke.check(state == ItemGunBaseNT.GunState.RELOADING, name + "перезарядка началась (" + state + ")");
+                        var state = GunBaseNTItem.getState(stack, 0);
+                        ClientSmoke.check(state == GunBaseNTItem.GunState.RELOADING, name + "перезарядка началась (" + state + ")");
                         magBefore = magazine(stack).getAmount(stack, null);
                         invBefore = AmmoLock.count(XFactory9mm.p9_ap, p.getInventory());
                     } else {
@@ -441,7 +441,7 @@ final class SpectatorStand {
     }
 
     private static com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase magazine(ItemStack stack) {
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         return (com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
     }
 
@@ -449,14 +449,14 @@ final class SpectatorStand {
         server.submit(() -> {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
             ammoBefore = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
             healthBefore = zombie.getHealth();
         }).join();
     }
 
     private static long lastShot(Minecraft mc) {
-        if (!(mc.player.getMainHandItem().getItem() instanceof ItemGunBaseNT gun) || gun.lastShot == null) return 0;
+        if (!(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem gun) || gun.lastShot == null) return 0;
         long newest = 0;
         for (long t : gun.lastShot) newest = Math.max(newest, t);
         return newest;
@@ -470,7 +470,7 @@ final class SpectatorStand {
         server.submit(() -> {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
             ammo[0] = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, p.getInventory());
             health[0] = zombie.getHealth();
             ServerLevel level = server.overworld();

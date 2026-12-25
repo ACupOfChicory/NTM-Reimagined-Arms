@@ -14,7 +14,7 @@ public final class NuclearFx {
     private NuclearFx() {
     }
 
-    /** the cloud of a mini nuke's blast of ExplosionVNT size {@code size} at x, y, z; balefire as the Fat Mine's */
+    /** the cloud of a mini nuke's blast of ComposableExplosion size {@code size} at x, y, z; balefire as the Fat Mine's */
     public static void miniNuke(ServerLevel level, double x, double y, double z, float size) {
         MiniNukeCloud.spawn(level, x, y, z, size, Polaroid.isBalefireDay() || level.getRandom().nextInt(100) == 0);
     }

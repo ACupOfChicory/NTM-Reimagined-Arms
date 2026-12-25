@@ -4,11 +4,11 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.Lego;
-import com.hbm.particle.SpentCasing;
-import com.hbm.particle.SpentCasing.CasingType;
+import com.hbm.particle.casing.Casing;
+import com.hbm.particle.casing.CasingShape;
 
 import acup.gunfeel.BlockStates;
 import acup.gunfeel.BulletRules;
@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 // the fall-off of the whole 45, so it breaks out to 2.3 blocks (hp 10); armed after 3 blocks of flight: nearer it is a dud that hits for 4 and goes out. Leaves are no business of
 // its own: the bullet rules (ntmgunfeel-bullets.txt) fly every bullet through them. The speed is the owner's (4.7 blocks a tick), the drop Earth's.
 public final class Gl54Grenade {
-    // the blast's reach in blocks; NTM's ExplosionVNT size is half of it (the entity processor doubles it)
+    // the blast's reach in blocks; NTM's ComposableExplosion size is half of it (the entity processor doubles it)
     public static final float RADIUS = Gl54Flight.RADIUS;
     // the bullet's damage; a direct armed hit does about 31
     public static final float BASE_DAMAGE = Gl54Flight.BASE_DAMAGE;
@@ -58,7 +58,7 @@ public final class Gl54Grenade {
     private Gl54Grenade() {
     }
 
-    // NTM's blast: the straight fall-off from the middle to the edge (EntityProcessorCrossSmooth.calculateDamage) of the bullet's
+    // NTM's blast: the straight fall-off from the middle to the edge (WeaponExplosionEntityProcessor.calculateDamage) of the bullet's
     // damage: what the glass takes
     public static float damageAt(double distance) {
         return Gl54Flight.damageAt(distance);
@@ -73,11 +73,11 @@ public final class Gl54Grenade {
         return Gl54Flight.armed(flown);
     }
 
-    private static SpentCasing casing;
+    private static Casing casing;
 
     // one case for every kind of grenade (registered once under its name)
-    private static synchronized SpentCasing casing() {
-        if (casing == null) casing = new SpentCasing(CasingType.STRAIGHT).setColor(SpentCasing.COLOR_CASE_BRASS).setScale(1F, 1F, 1F).register(CASING);
+    private static synchronized Casing casing() {
+        if (casing == null) casing = new Casing(CasingShape.STRAIGHT).setColor(Casing.COLOR_CASE_BRASS).setScale(1F, 1F, 1F).register(CASING);
         return casing;
     }
 
@@ -97,13 +97,13 @@ public final class Gl54Grenade {
         Gl54Grenades.update(entity);
     }
 
-    static void impact(EntityBulletBaseMK4 bullet, HitResult hit) {
+    static void impact(BulletBaseMK4Entity bullet, HitResult hit) {
         Gl54Grenades.impact(bullet, hit);
     }
 
     // before NTM's impact of any bullet (MixinWaterImpact): a grenade whose range fuse lies nearer than what it hit bursts there
     // instead, as from its update: nothing was struck. True: no impact
-    public static boolean burstBefore(EntityBulletBaseMK4 bullet, HitResult hit) {
+    public static boolean burstBefore(BulletBaseMK4Entity bullet, HitResult hit) {
         if (!(bullet.config instanceof GrenadeType)) return false;
         boolean[] burst = new boolean[1];
         ExplosiveDamage.update(b -> burst[0] = Gl54Grenades.burstBefore(b, hit), bullet);
@@ -117,7 +117,7 @@ public final class Gl54Grenade {
             Entity e = (Entity) entity;
             return new Vec3(e.xo, e.yo, e.zo);
         }
-        @Override public boolean bullet(Object entity) { return entity instanceof EntityBulletBaseMK4; }
+        @Override public boolean bullet(Object entity) { return entity instanceof BulletBaseMK4Entity; }
         @Override public double px(Object point) { return ((Vec3) point).x; }
         @Override public double py(Object point) { return ((Vec3) point).y; }
         @Override public double pz(Object point) { return ((Vec3) point).z; }
@@ -129,7 +129,7 @@ public final class Gl54Grenade {
         @Override public double z(Object entity) { return ((Entity) entity).getZ(); }
         @Override public boolean removed(Object entity) { return ((Entity) entity).isRemoved(); }
         @Override public @Nullable Object hand(Object bullet) {
-            return ((EntityBulletBaseMK4) bullet).getThrower() instanceof LivingEntity s ? s.getMainHandItem() : null;
+            return ((BulletBaseMK4Entity) bullet).getThrower() instanceof LivingEntity s ? s.getMainHandItem() : null;
         }
         @Override public @Nullable Object target(Object stack) { return Gl54Range.target((ItemStack) stack); }
         @Override public float range(Object stack) { return Gl54Range.get((ItemStack) stack); }
@@ -153,13 +153,13 @@ public final class Gl54Grenade {
             if (watching != null) watching.accept(new Object[] {((HitResult) hit).getLocation(), flown, armed, start});
         }
         @Override public boolean entityHit(Object hit) { return hit instanceof EntityHitResult; }
-        @Override public void dud(Object bullet, float damage) { ((EntityBulletBaseMK4) bullet).damage = damage; }
+        @Override public void dud(Object bullet, float damage) { ((BulletBaseMK4Entity) bullet).damage = damage; }
         @Override public void discard(Object entity) { ((Entity) entity).discard(); }
         @Override public boolean gas(Object level, Object bullet, Object hit) {
-            return acup.gunfeel.gas.GasGrenades.burst((ServerLevel) level, (EntityBulletBaseMK4) bullet, (HitResult) hit);
+            return acup.gunfeel.gas.GasGrenades.burst((ServerLevel) level, (BulletBaseMK4Entity) bullet, (HitResult) hit);
         }
         @Override public void explode(Object bullet, Object hit, float size) {
-            Lego.standardExplode((EntityBulletBaseMK4) bullet, (HitResult) hit, size);
+            Lego.standardExplode((BulletBaseMK4Entity) bullet, (HitResult) hit, size);
         }
         @Override public boolean glassNamed(int state) {
             BlockState s = BlockStates.state(state);
@@ -170,7 +170,7 @@ public final class Gl54Grenade {
                     || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().contains("glass");
         }
         @Override public void glassHit(Object bullet, int x, int y, int z, float damage) {
-            EntityBulletBaseMK4 b = (EntityBulletBaseMK4) bullet;
+            BulletBaseMK4Entity b = (BulletBaseMK4Entity) bullet;
             BlockPos pos = new BlockPos(x, y, z);
             BulletServer.blockHit(b, b.getOwner(), damage, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
         }

@@ -1,16 +1,17 @@
 package acup.gunfeel.shock;
 
+import com.hbm.particle.casing.CasingShape;
 import java.util.List;
 
-import com.hbm.items.EnumCasingType;
+import com.hbm.items.variant.CasingType;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
-import com.hbm.particle.SpentCasing;
-import com.hbm.registration.NeoForgeRegistrar;
+import com.hbm.particle.casing.Casing;
+import com.hbm.registration.Registrar;
 import com.hbm.registration.RegistryHandle;
 
 import acup.gunfeel.DebugLog;
@@ -42,7 +43,7 @@ public final class ShockAmmo {
 
     public static void register(IEventBus modBus) {
         ModRegistrar.subscribe(modBus);
-        ITEM = NeoForgeRegistrar.registerItem(ModRegistrar.NAMESPACE + ":ammo_g12_shock", Item::new, () -> new Item.Properties().stacksTo(64));
+        ITEM = Registrar.registerItem(ModRegistrar.NAMESPACE + ":ammo_g12_shock", Item::new, () -> new Item.Properties().stacksTo(64));
         ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath("hbm", "weapons"));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
             if (e.getTabKey().equals(weapons)) e.accept(new ItemStack(ITEM.get()));
@@ -63,13 +64,13 @@ public final class ShockAmmo {
         if (config != null) return;
         config = new BulletConfig()
                 .setItem(() -> ITEM.get())
-                .setCasing(EnumCasingType.BUCKSHOT_ADVANCED, 6)
+                .setCasing(CasingType.BUCKSHOT_ADVANCED, 6)
                 .setDamage(DAMAGE_MULT)
                 .setSpread(0.01F)
                 .setRicochetAngle(5F)
                 .setKnockback(0F)
                 .setHeadshot(1F)
-                .setCasing(new SpentCasing(SpentCasing.CasingType.SHOTGUN).setColor(0x2F6FD8, SpentCasing.COLOR_CASE_12GA).setScale(0.75F).register("12GA_SHOCK"));
+                .setCasing(new Casing(CasingShape.SHOTGUN).setColor(0x2F6FD8, Casing.COLOR_CASE_12GA).setScale(0.75F).register("12GA_SHOCK"));
         config.onEntityHit = (bullet, hit) -> {
             // what the target had before NTM's damage: a hit that did no harm (no PvP, a claim, invulnerable) does not shock
             float before = hit instanceof net.minecraft.world.phys.EntityHitResult eh && eh.getEntity() instanceof net.minecraft.world.entity.LivingEntity l
@@ -82,20 +83,20 @@ public final class ShockAmmo {
         };
         int mags = 0;
         for (Item item : BuiltInRegistries.ITEM) {
-            if (item instanceof ItemGunBaseNT gun) mags += add(gun);
+            if (item instanceof GunBaseNTItem gun) mags += add(gun);
         }
         DebugLog.LOGGER.info("The 12 gauge shock shell: config {}, in {} magazines", config.id, mags);
     }
 
     // into each magazine of the gun that takes NTM's 12 gauge buckshot; how many it went into
-    private static int add(ItemGunBaseNT gun) {
+    private static int add(GunBaseNTItem gun) {
         int n = 0;
         // no stack: the gun's own configs (stacks cannot be made yet at the common setup; a weapon mod's magazine
         // is NTM's own, made from these)
         ItemStack stack = null;
         for (int c = 0; c < gun.getConfigCount(); c++) {
             for (Receiver rec : gun.getConfig(stack, c).getReceivers(stack)) {
-                IMagazine<?> mag = rec.getMagazine(stack);
+                Magazine<?> mag = rec.getMagazine(stack);
                 if (mag instanceof MagazineSingleTypeBase s && takes(s.acceptedBullets) && !s.acceptedBullets.contains(config)) {
                     s.acceptedBullets.add(config);
                     n++;

@@ -235,7 +235,7 @@ final class AiCheckFought {
         for (Mob m : held) m.discard();
         if (villager != null) villager.discard();
         for (var e : level.getEntitiesOfClass(Entity.class, new AABB(X0 - 4 + ox(), y - 2, Z0 - 10, X0 + 40 + ox(), y + 20, Z0 + 34),
-                e -> e instanceof com.hbm.entity.grenade.EntityGrenadeUniversal || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
+                e -> e instanceof com.hbm.entity.grenade.GrenadeUniversalEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
     }
 
     /** a squad going through a house after the known one is in it this long after it fell at most, ticks */

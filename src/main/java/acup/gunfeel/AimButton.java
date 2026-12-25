@@ -1,6 +1,6 @@
 package acup.gunfeel;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,13 +30,13 @@ public final class AimButton {
     static boolean swapFor(Player player) {
         if (player == null || !acup.gunfeel.compat.Feature.HOLD_AIM.on()) return false;
         ItemStack held = player.getMainHandItem();
-        if (held.isEmpty() || !(held.getItem() instanceof ItemGunBaseNT gun)) return false;
+        if (held.isEmpty() || !(held.getItem() instanceof GunBaseNTItem gun)) return false;
         Config.select(BuiltInRegistries.ITEM.getKey(held.getItem()).toString());
         return Config.enabled && Config.aimOnRightButton && aims(gun, held);
     }
 
     // the gun aims: one of its configs has something on the third key (NTM puts only the aim there)
-    static boolean aims(ItemGunBaseNT gun, ItemStack stack) {
+    static boolean aims(GunBaseNTItem gun, ItemStack stack) {
         for (int i = 0; i < gun.getConfigCount(); i++)
             if (gun.getConfig(stack, i).getPressTertiary(stack) != null) return true;
         return false;

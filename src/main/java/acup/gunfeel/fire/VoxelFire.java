@@ -160,7 +160,7 @@ public final class VoxelFire {
     public static int streaming;
 
     /** A client tick of NTM's bullet (MixinFireBullet): true if it is a flamethrower's (FireStream knows it then). */
-    public static boolean bulletTick(com.hbm.entity.projectile.EntityBulletBaseMK4 b) {
+    public static boolean bulletTick(com.hbm.entity.projectile.BulletBaseMK4Entity b) {
         return replacing() && FireStream.tick(b);
     }
 
@@ -202,7 +202,7 @@ public final class VoxelFire {
         if (acup.gunfeel.ParticleStandHooks.ON) FireStreamClient.standBulletsAtMuzzle = at;
     }
 
-    /** The stand makes its stream scenes' bullets itself, at this offset (EntityBulletBaseMK4's: aside, up, on). */
+    /** The stand makes its stream scenes' bullets itself, at this offset (BulletBaseMK4Entity's: aside, up, on). */
     public static void standBulletOffset(Vec3 offset) {
         if (acup.gunfeel.ParticleStandHooks.ON) FireStreamClient.standOffset = offset;
     }
@@ -771,7 +771,7 @@ public final class VoxelFire {
     static int sweep;
 
     /** A client tick of NTM's lingering fire: its own (MixinFireLinger) or, out of sight, ours (unseen). */
-    public static void linger(com.hbm.entity.effect.EntityFireLingering e) {
+    public static void linger(com.hbm.entity.effect.FireLingeringEntity e) {
         KNOWN.putIfAbsent(e.getId(), e);
         puddle(e, e.getEntityData().get(acup.gunfeel.mixin.FireLingerAccess.gunfeel$width()), e.getEntityData().get(acup.gunfeel.mixin.FireLingerAccess.gunfeel$height()),
                 e.getFireType());
@@ -782,7 +782,7 @@ public final class VoxelFire {
     private static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
         if (!e.getLevel().isClientSide() || !replacing()) return;
         Entity en = e.getEntity();
-        if (en instanceof com.hbm.entity.effect.EntityFireLingering || en instanceof com.hbm.entity.projectile.EntityBulletBaseMK4) KNOWN.put(en.getId(), en);
+        if (en instanceof com.hbm.entity.effect.FireLingeringEntity || en instanceof com.hbm.entity.projectile.BulletBaseMK4Entity) KNOWN.put(en.getId(), en);
     }
 
     // the client tick's end: those of KNOWN whose own tick did not run since the last sweep (out of sight)
@@ -791,16 +791,16 @@ public final class VoxelFire {
             Entity e = it.next();
             // A spawn and its removal can arrive before the first client tick (a close flame hit). The stream
             // still needs that flight; forgetting it here left the nozzle empty for gas within one server step.
-            if (e.isRemoved() && e.level() == level && e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b && !FireStream.ticked(b))
+            if (e.isRemoved() && e.level() == level && e instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b && !FireStream.ticked(b))
                 FireStream.tick(b);
             if (e.isRemoved() || e.level() != level) {
                 it.remove();
                 continue;
             }
-            if (e instanceof com.hbm.entity.effect.EntityFireLingering f) {
+            if (e instanceof com.hbm.entity.effect.FireLingeringEntity f) {
                 Puddle p = PUDDLES.get(e.getId());
                 if (p == null || p.swept != sweep) linger(f);
-            } else if (e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b && !FireStream.ticked(b)) {
+            } else if (e instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b && !FireStream.ticked(b)) {
                 // not a flame bullet (its kind known): not followed
                 if (!FireStream.tick(b) && b.config != null) it.remove();
             }
@@ -1391,7 +1391,7 @@ public final class VoxelFire {
                 putOut(p);
                 continue;
             }
-            if (KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.EntityFireLingering e && !e.isRemoved()) {
+            if (KNOWN.get(en.getIntKey()) instanceof com.hbm.entity.effect.FireLingeringEntity e && !e.isRemoved()) {
                 p.broken = true;
                 lay(p, e, level, p.w, p.h, false);
                 p.laid = ticks;

@@ -20,7 +20,7 @@ import acup.gunfeel.gl54.Gl54Reflex;
 /** Execute the compiled 26.2 adapter unchanged; only NTM's registry-backed aim input is substituted. */
 class Gl54LaserAdapterTest {
     private static final String LASER = "acup.gunfeel.gl54.Gl54Laser";
-    private static final String AIM = "com.hbm.items.weapon.sedna.ItemGunBaseNT";
+    private static final String AIM = "com.hbm.items.weapon.sedna.GunBaseNTItem";
 
     private static final class Adapter implements AutoCloseable {
         final Method render, beginFrame;

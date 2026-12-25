@@ -103,7 +103,7 @@ class CompatTest {
 
     @Test
     void coreTakesAll() {
-        Compat.Result r = Compat.resolve(Map.of(), Map.of(Feature.CORE, List.of("ItemGunBaseNT")));
+        Compat.Result r = Compat.resolve(Map.of(), Map.of(Feature.CORE, List.of("GunBaseNTItem")));
         assertEquals(Feature.values().length, r.off().size());
         Set<String> all = new HashSet<>();
         for (Feature f : Feature.values()) all.addAll(f.mixins);

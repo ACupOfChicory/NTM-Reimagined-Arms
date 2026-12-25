@@ -117,11 +117,11 @@ public final class BalanceFinal extends BalanceFinalBase {
 
     // ---------------------------------------------------------------- blasts (balance.final.blast; Fable 11.2, 12.3)
 
-    public static void grenade(com.hbm.entity.grenade.EntityGrenadeUniversal grenade, Runnable explode) {
+    public static void grenade(com.hbm.entity.grenade.GrenadeUniversalEntity grenade, Runnable explode) {
         BalanceFinalBase.grenade(grenade, explode, ShotsPort.READS, BalanceFinalBase::on);
     }
 
-    public static boolean blastAt(com.hbm.explosion.vanillant.ExplosionVNT explosion, ExplosiveDamage.Blast blast, LivingEntity target, boolean struck,
+    public static boolean blastAt(com.hbm.explosion.vanillant.ComposableExplosion explosion, ExplosiveDamage.Blast blast, LivingEntity target, boolean struck,
             boolean explosive, java.util.function.Supplier<Boolean> hurt) {
         return BalanceFinalBase.blastAt(explosion, blast, target == null ? null : EntityBody.of(target), struck, explosive, hurt,
                 ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
@@ -159,8 +159,8 @@ public final class BalanceFinal extends BalanceFinalBase {
     // ---------------------------------------------------------------- the turrets (TurretRule)
 
     /** NTM's turret fired {@code bullet} */
-    public static void turretFired(com.hbm.blockentity.turret.BlockEntityTurretBaseNT turret, Entity bullet) {
-        if (!(bullet instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b) || b.level().isClientSide()) return;
+    public static void turretFired(com.hbm.blockentity.turret.TurretBaseNTBlockEntity turret, Entity bullet) {
+        if (!(bullet instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b) || b.level().isClientSide()) return;
         turretFired(b, turretName(turret), ammoName(b.config), ShotsPort.READS);
     }
 
@@ -179,7 +179,7 @@ public final class BalanceFinal extends BalanceFinalBase {
      * scheme's, each of its shots counted (NTM's cooldown after a hit would take a like one for a repeat: the shots of
      * the scheme are all alike)
      */
-    public static void turretBeam(com.hbm.blockentity.turret.BlockEntityTurretBaseNT turret, Entity target, DamageSource source) {
+    public static void turretBeam(com.hbm.blockentity.turret.TurretBaseNTBlockEntity turret, Entity target, DamageSource source) {
         if (!(target instanceof Player) || target.level().isClientSide() || !on()) return;
         String name = turretName(turret);
         turretBeam(turret instanceof acup.gunfeel.mixin.TurretMaxwellAccess maxwell ? TurretRule.maxwell(maxwell.gunfeel$red(), maxwell.gunfeel$black())
@@ -193,18 +193,18 @@ public final class BalanceFinal extends BalanceFinalBase {
     }
 
     // TurretRule's name of a turret (the damaged ones first: they are the whole ones' subclasses), "" for another
-    private static String turretName(com.hbm.blockentity.turret.BlockEntityTurretBaseNT t) {
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretSentryDamaged) return TurretRule.SENTRY_DAMAGED;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretSentry) return TurretRule.SENTRY;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretFriendly) return TurretRule.FRIENDLY;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretChekhov) return TurretRule.CHEKHOV;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretJeremy) return TurretRule.JEREMY;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretHowardDamaged) return TurretRule.HOWARD_DAMAGED;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretHoward) return TurretRule.HOWARD;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretRichard) return TurretRule.RICHARD;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretFritz) return TurretRule.FRITZ;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretTauon) return TurretRule.TAUON;
-        if (t instanceof com.hbm.blockentity.turret.BlockEntityTurretMaxwell) return TurretRule.MAXWELL;
+    private static String turretName(com.hbm.blockentity.turret.TurretBaseNTBlockEntity t) {
+        if (t instanceof com.hbm.blockentity.turret.TurretSentryDamagedBlockEntity) return TurretRule.SENTRY_DAMAGED;
+        if (t instanceof com.hbm.blockentity.turret.TurretSentryBlockEntity) return TurretRule.SENTRY;
+        if (t instanceof com.hbm.blockentity.turret.TurretFriendlyBlockEntity) return TurretRule.FRIENDLY;
+        if (t instanceof com.hbm.blockentity.turret.TurretChekhovBlockEntity) return TurretRule.CHEKHOV;
+        if (t instanceof com.hbm.blockentity.turret.TurretJeremyBlockEntity) return TurretRule.JEREMY;
+        if (t instanceof com.hbm.blockentity.turret.TurretHowardDamagedBlockEntity) return TurretRule.HOWARD_DAMAGED;
+        if (t instanceof com.hbm.blockentity.turret.TurretHowardBlockEntity) return TurretRule.HOWARD;
+        if (t instanceof com.hbm.blockentity.turret.TurretRichardBlockEntity) return TurretRule.RICHARD;
+        if (t instanceof com.hbm.blockentity.turret.TurretFritzBlockEntity) return TurretRule.FRITZ;
+        if (t instanceof com.hbm.blockentity.turret.TurretTauonBlockEntity) return TurretRule.TAUON;
+        if (t instanceof com.hbm.blockentity.turret.TurretMaxwellBlockEntity) return TurretRule.MAXWELL;
         return "";
     }
 
@@ -248,33 +248,33 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public boolean explosion(Object source) { return ((DamageSource) source).is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION); }
         @Override public int entityId(Object entity) { return ((Entity) entity).getId(); }
         @Override public boolean rawClient(Object entity) { return ((Entity) entity).level().isClientSide(); }
-        @Override public String grenadeFilling(Object grenade) { return ((com.hbm.entity.grenade.EntityGrenadeUniversal) grenade).getFilling().name().toLowerCase(java.util.Locale.ROOT); }
+        @Override public String grenadeFilling(Object grenade) { return ((com.hbm.entity.grenade.GrenadeUniversalEntity) grenade).getFilling().name().toLowerCase(java.util.Locale.ROOT); }
         @Override public Object boundBullet(Object blast) { return ExplosiveDamage.bulletOf((ExplosiveDamage.Blast) blast); }
-        @Override public Object projectileOwner(Object bullet) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) bullet).getOwner(); }
+        @Override public Object projectileOwner(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getOwner(); }
         @Override public Object currentImpact() { return ExplosiveDamage.current(); }
-        @Override public Object exploder(Object explosion) { return ((com.hbm.explosion.vanillant.ExplosionVNT) explosion).exploder; }
+        @Override public Object exploder(Object explosion) { return ((com.hbm.explosion.vanillant.ComposableExplosion) explosion).exploder; }
         @Override public boolean playerEntity(Object entity) { return entity instanceof Player; }
         @Override public double boxDistance(acup.gunfeel.host.Body target, Object value) {
-            var explosion = (com.hbm.explosion.vanillant.ExplosionVNT) value;
+            var explosion = (com.hbm.explosion.vanillant.ComposableExplosion) value;
             var box = living(target).getBoundingBox();
             double dx = Math.max(Math.max(box.minX - explosion.posX, 0), explosion.posX - box.maxX);
             double dy = Math.max(Math.max(box.minY - explosion.posY, 0), explosion.posY - box.maxY);
             double dz = Math.max(Math.max(box.minZ - explosion.posZ, 0), explosion.posZ - box.maxZ);
             return Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
-        @Override public double blastSize(Object explosion) { return ((com.hbm.explosion.vanillant.ExplosionVNT) explosion).size; }
+        @Override public double blastSize(Object explosion) { return ((com.hbm.explosion.vanillant.ComposableExplosion) explosion).size; }
         @Override public Object ownAttribute(acup.gunfeel.host.Body target, int which) { return living(target).getAttribute(which == 0 ? net.minecraft.world.entity.ai.attributes.Attributes.ARMOR : net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS); }
         @Override public Object ownModifier(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getModifier(BalanceKit.FBI_ARMOR); }
         @Override public double attributeBase(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getBaseValue(); }
         @Override public double modifierAmount(Object modifier) { return ((net.minecraft.world.entity.ai.attributes.AttributeModifier) modifier).amount(); }
         @Override public void logBlastHit(acup.gunfeel.host.Body b, Object source, Object projectile, String id, double tier, boolean head) { BalanceLog.hit(living(b), (DamageSource) source, (Entity) projectile, id, tier, head); }
         @Override public float shotDamage(Object projectile) {
-            return projectile instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b ? b.damage
-                    : projectile instanceof com.hbm.entity.projectile.EntityBulletBeamBase b ? b.damage : Float.NaN;
+            return projectile instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b ? b.damage
+                    : projectile instanceof com.hbm.entity.projectile.BulletBeamBaseEntity b ? b.damage : Float.NaN;
         }
         @Override public double radResistance(acup.gunfeel.host.Body b) { return com.hbm.handler.HazmatRegistry.getResistance(living(b)); }
         @Override public boolean struckHead(acup.gunfeel.host.Body b) {
-            if (!(ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult hit) || !(ExplosiveDamageBase.bulletNow() instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 bullet)) return false;
+            if (!(ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult hit) || !(ExplosiveDamageBase.bulletNow() instanceof com.hbm.entity.projectile.BulletBaseMK4Entity bullet)) return false;
             var h = HeadDamage.last(bullet, living(b), hit.getLocation());
             return h != null && h.applied() && h.head();
         }
@@ -293,7 +293,7 @@ public final class BalanceFinal extends BalanceFinalBase {
     }
     private static String loadedAmmo0(LivingEntity shooter, net.minecraft.world.item.Item gunItem) {
         var stack = shooter.getMainHandItem().getItem() == gunItem ? shooter.getMainHandItem() : shooter.getOffhandItem();
-        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return null;
+        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return null;
         try {
             for (int c = 0; c < gun.getConfigCount(); c++)
                 for (var rec : gun.getConfig(stack, c).getReceivers(stack))

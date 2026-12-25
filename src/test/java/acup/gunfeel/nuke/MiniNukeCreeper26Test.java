@@ -38,7 +38,7 @@ class MiniNukeCreeper26Test {
 
     @Test
     void theWholeBlastIsAskedAbout() throws IOException {
-        ClassNode ntm = node("com/hbm/entity/mob/EntityCreeperNuclear"), mixin = node("acup/gunfeel/mixin/MixinMiniNukeCreeper");
+        ClassNode ntm = node("com/hbm/entity/mob/CreeperNuclearEntity"), mixin = node("acup/gunfeel/mixin/MixinMiniNukeCreeper");
         MethodNode detonate = ntm.methods.stream().filter(m -> (m.name + m.desc).equals(DETONATE)).findFirst().orElseThrow();
         assertTrue(calls(detonate).contains(GRIEF), "NTM's own blast asks the griefing");
         List<MethodNode> wraps = mixin.methods.stream().filter(m -> wrapped(m).equals(DETONATE)).toList();

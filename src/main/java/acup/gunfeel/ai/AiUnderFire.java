@@ -30,9 +30,9 @@ public final class AiUnderFire extends AiUnderFireBase {
 
     public static void init() {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.EntityTickEvent.Post.class, e -> {
-            if (!(e.getEntity() instanceof Projectile p) || p instanceof com.hbm.entity.projectile.EntityBulletBaseMK4
+            if (!(e.getEntity() instanceof Projectile p) || p instanceof com.hbm.entity.projectile.BulletBaseMK4Entity
                     || !(p.level() instanceof ServerLevel level)) return;
-            if (p instanceof com.hbm.entity.grenade.EntityGrenadeUniversal || p instanceof com.hbm.entity.grenade.EntityGrenadeBouncyGeneric) return;
+            if (p instanceof com.hbm.entity.grenade.GrenadeUniversalEntity || p instanceof com.hbm.entity.grenade.GrenadeBouncyGenericEntity) return;
             if (AiBots.count(level) == 0) return;
             Vec3 a = new Vec3(p.xo, p.yo, p.zo), b = p.position();
             double speed = a.distanceTo(b);
@@ -46,7 +46,7 @@ public final class AiUnderFire extends AiUnderFireBase {
      * NTM's bullet after its tick: `step` is what it flies a tick, `from` where the tick began. Gone, it stopped where
      * it hit something this tick (`impact`).
      */
-    public static void bullet(ServerLevel level, com.hbm.entity.projectile.EntityBulletBaseMK4 bullet, Vec3 from, Vec3 step, @Nullable Vec3 impact,
+    public static void bullet(ServerLevel level, com.hbm.entity.projectile.BulletBaseMK4Entity bullet, Vec3 from, Vec3 step, @Nullable Vec3 impact,
             boolean explosive) {
         if (AiBots.count(level) == 0) return;
         // gone with no hit (its time over, out of the world): it stopped nowhere

@@ -13,7 +13,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-import com.hbm.interfaces.injected.IBufferBuilderExtension;
+import com.hbm.interfaces.injected.BufferBuilderExtension;
 import com.hbm.render.loader.GroupObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -92,7 +92,7 @@ class SuitBendSameTest {
     }
 
     /** NTM's buffer (its BufferBuilder's extension): a part taken whole with its pose, a block of vertices */
-    static class BlockTape extends Tape implements IBufferBuilderExtension {
+    static class BlockTape extends Tape implements BufferBuilderExtension {
         int blocks;
 
         @Override

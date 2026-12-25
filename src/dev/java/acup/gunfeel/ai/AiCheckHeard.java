@@ -82,7 +82,7 @@ final class AiCheckHeard {
     /** a rifle's shot from in the niche: its sound alone, as AiCheckFolly's */
     private void noise() {
         var item = BuiltInRegistries.ITEM.getValue(RIFLE);
-        if (!(item instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return;
+        if (!(item instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return;
         ItemStack stack = new ItemStack(item);
         var rec = gun.getConfig(stack, 0).getReceivers(stack)[0];
         SoundEvent sound = rec.getFireSound(stack).get();

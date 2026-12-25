@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.hbm.entity.grenade.EntityGrenadeUniversal;
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
-import com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
-import com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
-import com.hbm.items.weapon.grenade.ItemGrenadeUniversal;
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -67,17 +67,17 @@ final class AiCheckGrenade {
     private int round = -1, ticks;
     private Mob soldier, foe, dodger;
     /** the soldier's grenades in the air, with where each was last */
-    private final List<EntityGrenadeUniversal> live = new ArrayList<>();
+    private final List<GrenadeUniversalEntity> live = new ArrayList<>();
     private final List<Vec3> lastAt = new ArrayList<>();
     private final List<Vec3> plannedAt = new ArrayList<>();
     /** the grenade set down by the runner, where it was last, where the runner was then */
-    private EntityGrenadeUniversal set;
+    private GrenadeUniversalEntity set;
     private Vec3 setAt, dodgerAt;
     /** this round: thrown, blast hits on the foe, on the soldier, damage to the runner */
     private int thrown, blastFoe, blastSoldier;
     private float dodgeDamage, ownDamage;
     /** two grenades: its own, where it was */
-    private EntityGrenadeUniversal ownSet;
+    private GrenadeUniversalEntity ownSet;
     private Vec3 ownAt;
     /** two grenades: the last place it ran to before the first burst (Long.MIN_VALUE: none) */
     private long lastCell = Long.MIN_VALUE;
@@ -121,7 +121,7 @@ final class AiCheckGrenade {
                 });
                 NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
                     AiCheckGrenade c = counting;
-                    if (c == null || c.soldier == null || !(e.getEntity() instanceof EntityGrenadeUniversal g) || g.getOwner() != c.soldier) return;
+                    if (c == null || c.soldier == null || !(e.getEntity() instanceof GrenadeUniversalEntity g) || g.getOwner() != c.soldier) return;
                     c.live.add(g);
                     c.lastAt.add(g.position());
                     AiBot b = AiBots.get(c.soldier);
@@ -160,7 +160,7 @@ final class AiCheckGrenade {
                     ticks != 30 ? "-" : t == null ? "none" : String.format(Locale.ROOT, "to %.2f %.2f %.2f", t.burst().x, t.burst().y, t.burst().z), AiProne.may(soldier), sb.grenades));
         }
         for (int i = live.size() - 1; i >= 0; i--) {
-            EntityGrenadeUniversal g = live.get(i);
+            GrenadeUniversalEntity g = live.get(i);
             if (!g.isRemoved()) {
                 lastAt.set(i, g.position());
                 continue;
@@ -179,7 +179,7 @@ final class AiCheckGrenade {
         foe.discard();
         soldier = foe = null;
         // one still in the air bursts in no later round
-        for (EntityGrenadeUniversal g : live) g.discard();
+        for (GrenadeUniversalEntity g : live) g.discard();
         live.clear();
         lastAt.clear();
         plannedAt.clear();
@@ -202,11 +202,11 @@ final class AiCheckGrenade {
             float yaw = (float) Math.toDegrees(Math.atan2(-(feet.x - player.getX()), feet.z - player.getZ()));
             float bestPitch = 0;
             double best = Double.MAX_VALUE;
-            var stack = ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3);
+            var stack = GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3);
             for (float p = -60; p <= 30; p += 0.5F) {
                 player.snapTo(player.getX(), player.getY(), player.getZ(), yaw, p);
                 player.setYHeadRot(yaw);
-                EntityGrenadeUniversal g = new EntityGrenadeUniversal(level, player, stack);
+                GrenadeUniversalEntity g = new GrenadeUniversalEntity(level, player, stack);
                 Vec3 v = g.getDeltaMovement();
                 Vec3 b = AiGrenades.burst(AiBots.voxels(level), g.getX(), g.getY(), g.getZ(), v.x, v.y, v.z, AiGrenades.FUSE, -1, EnumGrenadeShell.FRAG.getBounce(),
                         level.getMinY());
@@ -217,7 +217,7 @@ final class AiCheckGrenade {
             }
             player.snapTo(player.getX(), player.getY(), player.getZ(), yaw, bestPitch);
             player.setYHeadRot(yaw);
-            set = new EntityGrenadeUniversal(level, player, stack);
+            set = new GrenadeUniversalEntity(level, player, stack);
             level.addFreshEntity(set);
             aimOff = best;
             setAt = set.position();
@@ -226,8 +226,8 @@ final class AiCheckGrenade {
             // no one's a block and a half from it, its own OWN_OFF off the other way (west and east, then north and south)
             int k = round - THROW_ROUNDS - DODGE_ROUNDS - PLAYER_ROUNDS;
             double ax = k % 2 == 0 ? 1 : 0, az = 1 - ax;
-            var stack = ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3);
-            set = new EntityGrenadeUniversal(level, stack);
+            var stack = GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3);
+            set = new GrenadeUniversalEntity(level, stack);
             set.setPos(dodger.getX() - ax * 1.5, y + 0.1, dodger.getZ() - az * 1.5);
             set.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(set);
@@ -242,7 +242,7 @@ final class AiCheckGrenade {
         } else if (ticks == 5) {
             // set down a block and a half from it, still, no one's; a different side each round
             double a = Math.PI * 2 * (round - THROW_ROUNDS) / 3;
-            set = new EntityGrenadeUniversal(level, ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3));
+            set = new GrenadeUniversalEntity(level, GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3));
             set.setPos(dodger.getX() + Math.cos(a) * 1.5, y + 0.1, dodger.getZ() + Math.sin(a) * 1.5);
             set.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(set);
@@ -294,7 +294,7 @@ final class AiCheckGrenade {
 
     /** two grenades: its own, still, here */
     private void placeOwn(Vec3 at) {
-        ownSet = new EntityGrenadeUniversal(level, dodger, ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3));
+        ownSet = new GrenadeUniversalEntity(level, dodger, GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3));
         ownSet.setPos(at.x, at.y, at.z);
         ownSet.setDeltaMovement(Vec3.ZERO);
         level.addFreshEntity(ownSet);
@@ -421,7 +421,7 @@ final class AiCheckGrenade {
         AiGrenades.dodgeOn = true;
         counting = null;
         for (Mob m : new Mob[] {soldier, foe, dodger}) if (m != null) m.discard();
-        for (EntityGrenadeUniversal g : new EntityGrenadeUniversal[] {set, ownSet}) if (g != null && !g.isRemoved()) g.discard();
+        for (GrenadeUniversalEntity g : new GrenadeUniversalEntity[] {set, ownSet}) if (g != null && !g.isRemoved()) g.discard();
         if (player != null) player.discard();
         boolean offNone = true, eachThrew = true, finite = true;
         int foeHits = 0, soldierHits = 0;

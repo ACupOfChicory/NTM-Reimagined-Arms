@@ -1,7 +1,7 @@
 package acup.gunfeel.crosshair;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 
@@ -19,15 +19,15 @@ public final class CrosshairSpread {
 
     /** NTM's spread, or NaN when the gun has no round to tell it by */
     public static float spread(LocalPlayer player, ItemStack stack, boolean aim) {
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return Float.NaN;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return Float.NaN;
         var config = gun.getConfig(stack, 0);
         Receiver[] receivers = config.getReceivers(stack);
         if (receivers == null || receivers.length == 0 || receivers[0].getMagazine(stack) == null) return Float.NaN;
         Receiver r = receivers[0];
         if (!(r.getMagazine(stack).getType(stack, player.getInventory()) instanceof BulletConfig bullet)) return Float.NaN;
-        var ctx = new ItemGunBaseNT.LambdaContext(config, player, player.getInventory(), 0);
+        var ctx = new GunBaseNTItem.LambdaContext(config, player, player.getInventory(), 0);
         float s = Spread.quietly(() -> Lego.calcSpread(ctx, stack, r, bullet, true, 0, aim));
-        // a beam's spread is in degrees (EntityBulletBeamBase)
+        // a beam's spread is in degrees (BulletBeamBaseEntity)
         return bullet.pType == BulletConfig.ProjectileType.BEAM ? (float) Math.toRadians(s) : s;
     }
 }

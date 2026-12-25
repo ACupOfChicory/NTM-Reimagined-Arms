@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.hbm.entity.effect.EntityFireLingering;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.extprop.HbmLivingProps;
+import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.extprop.LivingHazards;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.water.WaterBlast;
@@ -132,7 +132,7 @@ public final class ExplosiveCheck {
 
     // NTM's projectiles with an impact fuze, one per ammo (or per field, for those its ammo does not tell); no nukes
     // (they would take the basin and the chunks with them), nor the UFO's rocket and a pile's debris: their blasts are
-    // not NTM's ExplosionVNT, which the stand counts
+    // not NTM's ComposableExplosion, which the stand counts
     private static Map<String, BulletConfig> projectiles() {
         Map<String, BulletConfig> out = new LinkedHashMap<>();
         for (BulletConfig c : BulletConfig.configs) {
@@ -168,9 +168,9 @@ public final class ExplosiveCheck {
     private static void clear() {
         AABB box = new AABB(MIN - 8, FLOOR - 4, MIN - 8, DRY_X + 10, FLOOR + 24, MIN + SIZE + 8);
         for (var e : level.getEntitiesOfClass(ItemEntity.class, box, x -> true)) e.discard();
-        for (var e : level.getEntitiesOfClass(EntityFireLingering.class, box, x -> true)) e.discard();
+        for (var e : level.getEntitiesOfClass(FireLingeringEntity.class, box, x -> true)) e.discard();
         for (var e : level.getEntitiesOfClass(IronGolem.class, box, x -> true)) e.discard();
-        for (var e : level.getEntitiesOfClass(EntityBulletBaseMK4.class, box, x -> true)) e.discard();
+        for (var e : level.getEntitiesOfClass(BulletBaseMK4Entity.class, box, x -> true)) e.discard();
     }
 
     private static String ammoName(BulletConfig c) {
@@ -190,8 +190,8 @@ public final class ExplosiveCheck {
     }
 
     // as NTM fires it: the heading at 1, the speed is motionMult's
-    private static EntityBulletBaseMK4 bullet(BulletConfig c, Vec3 at, Vec3 dir) {
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, c, 1F, 0F, 0F, 0F);
+    private static BulletBaseMK4Entity bullet(BulletConfig c, Vec3 at, Vec3 dir) {
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, c, 1F, 0F, 0F, 0F);
         b.setPos(at.x, at.y, at.z);
         b.setThrowableHeading(dir.x, dir.y, dir.z, 1F, 0F);
         b.damage = DAMAGE;
@@ -206,7 +206,7 @@ public final class ExplosiveCheck {
     }
 
     // ticks it till it is gone; the first blast, or null
-    private static double[] fly(EntityBulletBaseMK4 b, int ticks) {
+    private static double[] fly(BulletBaseMK4Entity b, int ticks) {
         BLASTS.clear();
         for (int i = 0; i < ticks && !b.isRemoved(); i++) b.tick();
         return BLASTS.isEmpty() ? null : BLASTS.get(0);
@@ -222,7 +222,7 @@ public final class ExplosiveCheck {
         // after a skip its next touch: a wall further on
         if (deg < 20) for (int y = FLOOR + 1; y <= FLOOR + DEPTH + 8; y++) for (int z = (int) CZ - 4; z <= CZ + 4; z++)
             level.setBlock(new BlockPos(MIN + 30, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        EntityBulletBaseMK4 b = bullet(c, aim.subtract(dir.scale(run)), dir);
+        BulletBaseMK4Entity b = bullet(c, aim.subtract(dir.scale(run)), dir);
         BLASTS.clear();
         double angle = Double.NaN, firstTouchX = Double.NaN;
         int skips = 0;
@@ -274,7 +274,7 @@ public final class ExplosiveCheck {
             basin();
             double r = Math.toRadians(30);
             Vec3 on = new Vec3(MIN + 14, surface, CZ);
-            EntityBulletBaseMK4 b = bullet(c, on, new Vec3(Math.cos(r), -Math.sin(r), 0));
+            BulletBaseMK4Entity b = bullet(c, on, new Vec3(Math.cos(r), -Math.sin(r), 0));
             double[] blast = fly(b, TICKS);
             rowFlag("a: from right on the surface at 30°: goes off there", ammo, WaterClasses.of(c), "blast y " + fmt(surface) + "..+0.3",
                     blast == null ? "none" : fmt(blast[1]), blast != null && blast[1] >= surface - 0.05 && blast[1] <= surface + 0.35,
@@ -290,7 +290,7 @@ public final class ExplosiveCheck {
         int wx = (int) Math.floor(x0 + d);
         for (int y = FLOOR + 1; y <= FLOOR + DEPTH; y++) for (int z = (int) CZ - 3; z <= CZ + 3; z++)
             level.setBlock(new BlockPos(wx, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        EntityBulletBaseMK4 b = bullet(c, new Vec3(x0, surface - 3, CZ), new Vec3(1, 0, 0));
+        BulletBaseMK4Entity b = bullet(c, new Vec3(x0, surface - 3, CZ), new Vec3(1, 0, 0));
         BLASTS.clear();
         double stopX = Double.NaN;
         for (int i = 0; i < TICKS && !b.isRemoved(); i++) {
@@ -319,7 +319,7 @@ public final class ExplosiveCheck {
     private static void stopped(String ammo, BulletConfig c, WaterClass wc) {
         basin();
         double x0 = MIN + 3.5;
-        EntityBulletBaseMK4 b = bullet(c, new Vec3(x0, surface - 5, CZ), new Vec3(1, 0, 0));
+        BulletBaseMK4Entity b = bullet(c, new Vec3(x0, surface - 5, CZ), new Vec3(1, 0, 0));
         BLASTS.clear();
         double fastest = 0, stopX = Double.NaN, path = 0;
         int sinkTicks = 0;
@@ -356,7 +356,7 @@ public final class ExplosiveCheck {
         g.tick();
         g.setPos(golemFeet.x, golemFeet.y, golemFeet.z);
         float before = g.getHealth();
-        EntityBulletBaseMK4 b = bullet(c, at, new Vec3(0, -1, 0));
+        BulletBaseMK4Entity b = bullet(c, at, new Vec3(0, -1, 0));
         BlockPos under = BlockPos.containing(at.x, at.y - 0.5, at.z);
         BLASTS.clear();
         ((WaterImpact.Hits) b).gunfeel$impact(new BlockHitResult(at, Direction.UP, under, false));
@@ -430,7 +430,7 @@ public final class ExplosiveCheck {
                 "inc=" + fmt(tInc) + " size=" + fmt(a[3]) + " exp=" + fmt(tExp) + " size=" + fmt(b[3]));
         // and in the air it is NTM's: no blast
         basin();
-        EntityBulletBaseMK4 k = bullet(inc, new Vec3(DRY_X, FLOOR + 3, CZ), new Vec3(0, -1, 0));
+        BulletBaseMK4Entity k = bullet(inc, new Vec3(DRY_X, FLOOR + 3, CZ), new Vec3(0, -1, 0));
         BLASTS.clear();
         ((WaterImpact.Hits) k).gunfeel$impact(new BlockHitResult(new Vec3(DRY_X, FLOOR + 1, CZ), Direction.UP, new BlockPos((int) DRY_X, FLOOR, (int) CZ), false));
         rowFlag("e: b75_inc in the air: no blast", "ammo_standard_b75_inc", WaterClasses.of(inc), "0 blasts", BLASTS.size() + " blasts", BLASTS.isEmpty(), "");
@@ -448,12 +448,12 @@ public final class ExplosiveCheck {
             for (int wet = 0; wet < 2; wet++) {
                 basin();
                 Vec3 at = wet == 1 ? new Vec3(CX, surface - 3, CZ) : new Vec3(DRY_X, FLOOR + 1, CZ);
-                EntityBulletBaseMK4 b = bullet(c, at.add(0, 1, 0), new Vec3(0, -1, 0));
+                BulletBaseMK4Entity b = bullet(c, at.add(0, 1, 0), new Vec3(0, -1, 0));
                 b.tickCount = 10;
                 BLASTS.clear();
                 ((WaterImpact.Hits) b).gunfeel$impact(new BlockHitResult(at, Direction.UP, BlockPos.containing(at.x, at.y - 0.5, at.z), false));
                 blasts[wet] = BLASTS.size();
-                fires[wet] = level.getEntitiesOfClass(EntityFireLingering.class, new AABB(at, at).inflate(8), x -> true).size();
+                fires[wet] = level.getEntitiesOfClass(FireLingeringEntity.class, new AABB(at, at).inflate(8), x -> true).size();
             }
             rowFlag("f: fire in water: blast, no fire", name, WaterClasses.of(c), "blast 1, fire 0", "blast " + blasts[1] + ", fire " + fires[1],
                     blasts[1] == 1 && fires[1] == 0, "in the air: blast " + blasts[0] + ", fire " + fires[0]);
@@ -466,7 +466,7 @@ public final class ExplosiveCheck {
             g.setNoAi(true);
             g.setNoGravity(true);
             level.addFreshEntity(g);
-            EntityBulletBaseMK4 b = bullet(c, new Vec3(CX - 1.5, surface - 3, CZ), new Vec3(1, 0, 0));
+            BulletBaseMK4Entity b = bullet(c, new Vec3(CX - 1.5, surface - 3, CZ), new Vec3(1, 0, 0));
             b.tickCount = 1;
             BLASTS.clear();
             ((WaterImpact.Hits) b).gunfeel$impact(new EntityHitResult(g, new Vec3(CX - 0.7, surface - 3, CZ)));
@@ -488,11 +488,11 @@ public final class ExplosiveCheck {
             for (int wet = 0; wet < 2; wet++) {
                 basin();
                 Vec3 at = wet == 1 ? new Vec3(CX, surface - 3, CZ) : new Vec3(DRY_X, FLOOR + 1, CZ);
-                EntityBulletBaseMK4 b = bullet(c, at.add(0, 1, 0), new Vec3(0, -1, 0));
+                BulletBaseMK4Entity b = bullet(c, at.add(0, 1, 0), new Vec3(0, -1, 0));
                 BLASTS.clear();
                 ((WaterImpact.Hits) b).gunfeel$impact(new BlockHitResult(at, Direction.UP, BlockPos.containing(at.x, at.y - 0.5, at.z), false));
                 blasts[wet] = BLASTS.size();
-                fires[wet] = level.getEntitiesOfClass(EntityFireLingering.class, new AABB(at, at).inflate(8), x -> true).size();
+                fires[wet] = level.getEntitiesOfClass(FireLingeringEntity.class, new AABB(at, at).inflate(8), x -> true).size();
             }
             rowFlag("f: fire in water: blast, no fire", name, WaterClasses.of(c), "blast 1, fire 0", "blast " + blasts[1] + ", fire " + fires[1],
                     blasts[1] == 1 && fires[1] == 0, "in the air: blast " + blasts[0] + ", fire " + fires[0]);
@@ -526,12 +526,12 @@ public final class ExplosiveCheck {
             level.addFreshEntity(g);
             g.tick();
             g.setPos(feet.x, feet.y, feet.z);
-            HbmLivingProps.getData(g).phosphorus = 0;
+            LivingHazards.getData(g).phosphorus = 0;
             float before = g.getHealth();
-            EntityBulletBaseMK4 b = bullet(run == 2 ? plain : c, feet.add(-1.2, 1.2, 0), new Vec3(1, 0, 0));
+            BulletBaseMK4Entity b = bullet(run == 2 ? plain : c, feet.add(-1.2, 1.2, 0), new Vec3(1, 0, 0));
             fly(b, 10);
             took[run] = before - g.getHealth();
-            if (run < 2) got[run] = HbmLivingProps.getData(g).phosphorus;
+            if (run < 2) got[run] = LivingHazards.getData(g).phosphorus;
             g.discard();
         }
         rowFlag("g: g12_phosphorus on a golem in water: not alight", "ammo_standard_g12_phosphorus", WaterClasses.of(c), "phosphorus 0",
@@ -565,10 +565,10 @@ public final class ExplosiveCheck {
             level.addFreshEntity(g);
             g.tick();
             g.setPos(feet.x, feet.y, feet.z);
-            HbmLivingProps.getData(g).phosphorus = 0;
-            EntityBulletBaseMK4 b = bullet(c, feet.add(-1.2, 1.2, 0), new Vec3(1, 0, 0));
+            LivingHazards.getData(g).phosphorus = 0;
+            BulletBaseMK4Entity b = bullet(c, feet.add(-1.2, 1.2, 0), new Vec3(1, 0, 0));
             fly(b, 10);
-            got[wet] = HbmLivingProps.getData(g).phosphorus;
+            got[wet] = LivingHazards.getData(g).phosphorus;
             g.discard();
         }
         rowFlag("g: r556_inc on a golem in water: not alight", "r556_inc_fmj", WaterClasses.of(c), "phosphorus 0", "phosphorus " + got[1], got[1] == 0,
@@ -587,13 +587,13 @@ public final class ExplosiveCheck {
         }
         basin();
         double x0 = MIN + 3.5;
-        EntityBulletBaseMK4 h = bullet(he, new Vec3(x0, surface - 4, CZ), new Vec3(1, 0, 0));
+        BulletBaseMK4Entity h = bullet(he, new Vec3(x0, surface - 4, CZ), new Vec3(1, 0, 0));
         for (int i = 0; i < 40 && !WaterBullet.stopped(h) && !h.isRemoved(); i++) h.tick();
         h.tick();
         boolean sinking = WaterBullet.stopped(h) && !h.isRemoved();
         level.addFreshEntity(h);
         Vec3 at = h.position();
-        EntityBulletBaseMK4 p = bullet(plain, new Vec3(at.x - 1.0, at.y, at.z), new Vec3(1, 0, 0));
+        BulletBaseMK4Entity p = bullet(plain, new Vec3(at.x - 1.0, at.y, at.z), new Vec3(1, 0, 0));
         BLASTS.clear();
         for (int i = 0; i < 6 && !p.isRemoved() && BLASTS.isEmpty(); i++) p.tick();
         double[] blast = BLASTS.isEmpty() ? null : BLASTS.get(0);
@@ -613,7 +613,7 @@ public final class ExplosiveCheck {
             return;
         }
         basin();
-        EntityBulletBaseMK4 h = bullet(he, new Vec3(MIN + 3.5, surface - 1.5, CZ), new Vec3(1, 0, 0));
+        BulletBaseMK4Entity h = bullet(he, new Vec3(MIN + 3.5, surface - 1.5, CZ), new Vec3(1, 0, 0));
         for (int i = 0; i < 40 && !WaterBullet.stopped(h) && !h.isRemoved(); i++) h.tick();
         h.tick();
         boolean sinking = WaterBullet.stopped(h) && !h.isRemoved();
@@ -623,7 +623,7 @@ public final class ExplosiveCheck {
         double r = Math.toRadians(60), depth = surface - s.y;
         Vec3 dir = new Vec3(Math.cos(r), -Math.sin(r), 0);
         Vec3 aim = new Vec3(s.x - depth / Math.tan(r), surface, s.z);
-        EntityBulletBaseMK4 p = bullet(he, aim.subtract(dir.scale(1.0)), dir);
+        BulletBaseMK4Entity p = bullet(he, aim.subtract(dir.scale(1.0)), dir);
         // another shot: the stand makes both in one game tick, with no shooter, which WaterImpact.sameShot leaves alone
         ((WaterBullet) p).gunfeel$shot(((WaterBullet) p).gunfeel$shot() + 1);
         BLASTS.clear();
@@ -665,7 +665,7 @@ public final class ExplosiveCheck {
                 ArmorStand g = shooter(feet, 0F);
                 int s0 = WaterImpact.searches, t0 = WaterImpact.touches, m0 = WaterImpact.sameShots;
                 BLASTS.clear();
-                List<EntityBulletBaseMK4> shot = shoot(g, c, n, spread);
+                List<BulletBaseMK4Entity> shot = shoot(g, c, n, spread);
                 int ticks = ticks(shot, k == 0 ? 6 : TICKS, false);
                 int searches = WaterImpact.searches - s0, touches = WaterImpact.touches - t0, blasts = BLASTS.size();
                 // in water the pellets of the shot did meet (pairs left alone), so 0 touches is the rule, not a miss
@@ -683,14 +683,14 @@ public final class ExplosiveCheck {
             // another shot into the sinking pellets of the first, both without spread so they meet
             basin();
             ArmorStand g = shooter(new Vec3(MIN + 3.5, FLOOR + 1, CZ), 0F);
-            List<EntityBulletBaseMK4> first = shoot(g, c, n, 0F);
+            List<BulletBaseMK4Entity> first = shoot(g, c, n, 0F);
             ticks(first, 40, true);
             boolean sinking = first.stream().anyMatch(b -> WaterBullet.stopped(b) && !b.isRemoved());
             int t0 = WaterImpact.touches;
             BLASTS.clear();
-            List<EntityBulletBaseMK4> second = shoot(g, c, n, 0F);
+            List<BulletBaseMK4Entity> second = shoot(g, c, n, 0F);
             for (var b : second) ((WaterBullet) b).gunfeel$shot(((WaterBullet) b).gunfeel$shot() + 1);
-            List<EntityBulletBaseMK4> both = new ArrayList<>(second);
+            List<BulletBaseMK4Entity> both = new ArrayList<>(second);
             both.addAll(first);
             ticks(both, 10, false);
             int touches = WaterImpact.touches - t0;
@@ -702,7 +702,7 @@ public final class ExplosiveCheck {
     }
 
     // NTM's life of a round (BulletConfig.expires): NTM removes a round older than that without a blast
-    // (EntityBulletBaseMK4.tick), in water as in the air; it has no timed fuze for bullets. Ticked as the world ticks
+    // (BulletBaseMK4Entity.tick), in water as in the air; it has no timed fuze for bullets. Ticked as the world ticks
     // (tickCount up, then the tick), from its first tick: stopped high in the basin, a round with a short life is gone
     // on the way down, one with a long life reaches the floor; stopped near the floor, any goes off there.
     private static void life(Map<String, BulletConfig> all) {
@@ -719,7 +719,7 @@ public final class ExplosiveCheck {
             WaterClass wc = WaterClasses.of(c);
             for (boolean high : new boolean[] {true, false}) {
                 basin();
-                EntityBulletBaseMK4 b = bullet(c, new Vec3(MIN + 3.5, high ? surface - 1 : FLOOR + 1.6, CZ), new Vec3(1, 0, 0));
+                BulletBaseMK4Entity b = bullet(c, new Vec3(MIN + 3.5, high ? surface - 1 : FLOOR + 1.6, CZ), new Vec3(1, 0, 0));
                 b.tickCount = 0;
                 BLASTS.clear();
                 double stopY = Double.NaN, lastY = Double.NaN;
@@ -770,13 +770,13 @@ public final class ExplosiveCheck {
             ArmorStand g = shooter(feet, 90F);
             AABB box = g.getBoundingBox();
             BLASTS.clear();
-            List<EntityBulletBaseMK4> shot = shoot(g, c, n, c.spread);
+            List<BulletBaseMK4Entity> shot = shoot(g, c, n, c.spread);
             int inBox = 0, silentEarly = 0, goneLo = Integer.MAX_VALUE, goneHi = -1;
             boolean[] seen = new boolean[n];
             for (int t = 0; t < c.expires + 20; t++) {
                 boolean any = false;
                 for (int i = 0; i < n; i++) {
-                    EntityBulletBaseMK4 b = shot.get(i);
+                    BulletBaseMK4Entity b = shot.get(i);
                     if (b.isRemoved()) continue;
                     any = true;
                     int blasts = BLASTS.size();
@@ -826,11 +826,11 @@ public final class ExplosiveCheck {
         return g;
     }
 
-    // the pellets of one shot, made as a gun makes them (EntityBulletBaseMK4 from the shooter, in a loop)
-    private static List<EntityBulletBaseMK4> shoot(ArmorStand g, BulletConfig c, int n, float spread) {
-        List<EntityBulletBaseMK4> out = new ArrayList<>();
+    // the pellets of one shot, made as a gun makes them (BulletBaseMK4Entity from the shooter, in a loop)
+    private static List<BulletBaseMK4Entity> shoot(ArmorStand g, BulletConfig c, int n, float spread) {
+        List<BulletBaseMK4Entity> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            EntityBulletBaseMK4 b = new EntityBulletBaseMK4(g, c, DAMAGE, spread, 0, 0, 0);
+            BulletBaseMK4Entity b = new BulletBaseMK4Entity(g, c, DAMAGE, spread, 0, 0, 0);
             level.addFreshEntity(b);
             out.add(b);
         }
@@ -839,7 +839,7 @@ public final class ExplosiveCheck {
 
     // the world's order: each one's tickCount up, then its tick; till all are gone or `ticks` pass (or, `stopped`, till
     // water stopped them all); the ticks it took
-    private static int ticks(List<EntityBulletBaseMK4> bullets, int ticks, boolean stopped) {
+    private static int ticks(List<BulletBaseMK4Entity> bullets, int ticks, boolean stopped) {
         for (int i = 0; i < ticks; i++) {
             boolean any = false, moving = false;
             for (var b : bullets) {

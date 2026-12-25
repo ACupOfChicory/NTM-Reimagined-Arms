@@ -1,10 +1,11 @@
 package acup.gunfeel.ammo;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.items.EnumCasingType;
+import com.hbm.particle.casing.CasingShape;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.items.variant.CasingType;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
-import com.hbm.particle.SpentCasing;
+import com.hbm.particle.casing.Casing;
 import com.hbm.registration.RegistryHandle;
 
 import acup.gunfeel.DebugLog;
@@ -48,13 +49,13 @@ public final class RubberSlug {
         if (config != null) return;
         config = new BulletConfig()
                 .setItem(() -> ITEM.get())
-                .setCasing(EnumCasingType.SHOTSHELL, 6)
+                .setCasing(CasingType.SHOTSHELL, 6)
                 .setDamage(DAMAGE_MULT)
                 .setSpread(0.0F)
                 .setRicochetAngle(25F)
                 .setKnockback(0F)
                 .setHeadshot(1F)
-                .setCasing(new SpentCasing(SpentCasing.CasingType.SHOTGUN).setColor(0xD9D6CF, SpentCasing.COLOR_CASE_12GA).setScale(0.75F)
+                .setCasing(new Casing(CasingShape.SHOTGUN).setColor(0xD9D6CF, Casing.COLOR_CASE_12GA).setScale(0.75F)
                         .register("12GA_RUBBER"));
         config.onEntityHit = (bullet, hit) -> {
             LivingEntity target = hit instanceof EntityHitResult eh && eh.getEntity() instanceof LivingEntity l ? l : null;

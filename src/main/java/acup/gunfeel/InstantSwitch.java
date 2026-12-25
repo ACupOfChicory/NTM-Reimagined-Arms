@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
 import com.hbm.items.weapon.sedna.AkimboGhost;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.packet.toclient.HbmAnimationPayload;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 
@@ -28,7 +28,7 @@ public final class InstantSwitch {
     private static final long WAIT_MS = 10000L; // real time: a slow server (tickrate 2) still counts
 
     public static boolean isGun(ItemStack stack) {
-        return stack.getItem() instanceof ItemGunBaseNT && !AkimboGhost.isGhost(stack);
+        return stack.getItem() instanceof GunBaseNTItem && !AkimboGhost.isGhost(stack);
     }
 
     // each frame, before anything is drawn
@@ -50,7 +50,7 @@ public final class InstantSwitch {
         lastItem = item;
         predictedSlot = -1;
         if (!Config.instantSwitch || !isGun(stack) || slot < 0 || slot > 8) return;
-        ItemGunBaseNT gun = (ItemGunBaseNT) item;
+        GunBaseNTItem gun = (GunBaseNTItem) item;
         int n = gun.getConfigCount();
         try {
             for (int i = 0; i < n; i++) HbmAnimationPayload.handleSedna(player, stack, slot, GunAnimation.EQUIP, 0, i);

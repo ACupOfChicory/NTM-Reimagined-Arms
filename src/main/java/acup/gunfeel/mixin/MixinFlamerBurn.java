@@ -1,6 +1,6 @@
 package acup.gunfeel.mixin;
 
-import com.hbm.extprop.HbmLivingProps;
+import com.hbm.extprop.LivingHazards;
 import com.hbm.handler.EntityEffectHandler;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -45,7 +45,7 @@ public abstract class MixinFlamerBurn {
     *///?}
 
     @Inject(method = "handleTemperature", at = @At("RETURN"))
-    private static void gunfeel$burn(LivingEntity e, HbmLivingProps props, CallbackInfo ci) {
+    private static void gunfeel$burn(LivingEntity e, LivingHazards props, CallbackInfo ci) {
         FlamerHits.burn(e, props);
     }
 }

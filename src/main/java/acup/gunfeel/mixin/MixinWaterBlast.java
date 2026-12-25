@@ -5,16 +5,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.explosion.vanillant.ExplosionVNT;
+import com.hbm.explosion.vanillant.ComposableExplosion;
 
 import acup.gunfeel.water.WaterBlast;
 
 // Server: an NTM explosion at water tells the players near (WaterBlastPayload), for the plume and the bubble
-@Mixin(value = ExplosionVNT.class, remap = false)
+@Mixin(value = ComposableExplosion.class, remap = false)
 public abstract class MixinWaterBlast {
     @Inject(method = "explode", at = @At("HEAD"), require = 1)
     private void gunfeel$water(CallbackInfo ci) {
-        ExplosionVNT e = (ExplosionVNT) (Object) this;
+        ComposableExplosion e = (ComposableExplosion) (Object) this;
         if (!acup.gunfeel.nuke.WastePass.is(e)) WaterBlast.announce(e);
     }
 }

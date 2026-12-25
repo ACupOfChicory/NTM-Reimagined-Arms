@@ -1,7 +1,7 @@
 package acup.gunfeel.nuke;
 
 /**
- * The wasteland pass's blast (MiniNukeCloud.lay) while it goes off: an ExplosionVNT that breaks and hurts nothing, after
+ * The wasteland pass's blast (MiniNukeCloud.lay) while it goes off: an ComposableExplosion that breaks and hurts nothing, after
  * the real blast. The hooks on an NTM blast going off (suppression, the water's plume, the gas and the smoke blown
  * away) leave it out, so a nuke is felt once, at its own size. Server thread only.
  */

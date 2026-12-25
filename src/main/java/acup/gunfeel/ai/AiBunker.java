@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
 
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.ReaimTimes;

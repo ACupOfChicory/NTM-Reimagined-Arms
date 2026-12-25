@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 // runCheckClient -PcasingFrames=<dir>: NTM's spent casings' frames, the same in every run, for the render port step 2
 // (notes/ports-base/render-step2.md): a frame on the base and on the branch must be the same pixel for pixel.
-// The casings are NTM's, laid as FireStand.lay lays them (NTM's ParticleSpentCasing at a point, no speed, no spin, a
+// The casings are NTM's, laid as FireStand.lay lays them (NTM's CasingParticle at a point, no speed, no spin, a
 // turn of its own), on a floor before the camera; each scene laid anew, then 3 s for them to land and sleep:
 //   0    none (where the scene itself differs run to run, as with the owner's mods: the mask of the comparison)
 //   64   64 of one kind: its parts' draws one full block of 64 each
@@ -140,13 +140,13 @@ final class CasingFrameStand {
     private static int lay(int n, int mixed) {
         Minecraft mc = Minecraft.getInstance();
         mc.particleEngine.clearParticles();
-        var kinds = new ArrayList<>(com.hbm.particle.SpentCasing.casingMap.values());
-        kinds.sort(java.util.Comparator.comparing(com.hbm.particle.SpentCasing::getName));
+        var kinds = new ArrayList<>(com.hbm.particle.casing.Casing.casingMap.values());
+        kinds.sort(java.util.Comparator.comparing(com.hbm.particle.casing.Casing::getName));
         for (int i = 0; i < n + mixed; i++) {
             var config = i < n ? kinds.get(0) : kinds.get(((i - n) * 7) % kinds.size());
             int row = i / 13, col = i % 13;
             double x = -1.0 + col * 0.25 + (row % 2) * 0.12, z = 1.0 + row * 0.3;
-            var c = new com.hbm.particle.ParticleSpentCasing(mc.level, x, Y + 0.05, z, 0, 0, 0, 0F, 0F, config, false, 0, 0, 0);
+            var c = new com.hbm.particle.CasingParticle(mc.level, x, Y + 0.05, z, 0, 0, 0, 0F, 0F, config, false, 0, 0, 0);
             c.rotationYaw = c.prevRotationYaw = i * 37F;
             c.rotationPitch = c.prevRotationPitch = i * 23F;
             mc.particleEngine.add(c);

@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import com.hbm.entity.effect.EntityFireLingering;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.extprop.HbmLivingProps;
+import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.extprop.LivingHazards;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 
@@ -86,7 +86,7 @@ public final class StickyFuel {
             if (n == 0 || left <= 0) continue;
             // a lump half a block wide, a body's worth (a zombie's five) some two and a half
             float width = Math.max(1F, Math.min(3.5F, 1F + 0.3F * n));
-            linger(level, at, width, 1F, left, kind == BALEFIRE ? EntityFireLingering.TYPE_BALEFIRE : EntityFireLingering.TYPE_DIESEL, whose);
+            linger(level, at, width, 1F, left, kind == BALEFIRE ? FireLingeringEntity.TYPE_BALEFIRE : FireLingeringEntity.TYPE_DIESEL, whose);
         }
         send(e, List.of());
     }
@@ -95,7 +95,7 @@ public final class StickyFuel {
      * The server: NTM's lingering fire of a bullet (XFactoryFlamer.spawnFire, MixinDaybreakerFire) for a hit on a living
      * thing, which NTM's leaves out (only blocks): the Daybreaker's at the thing's feet. True when it was put there.
      */
-    public static boolean entityFire(EntityBulletBaseMK4 bullet, net.minecraft.world.phys.HitResult hit, float width, float height, int duration, int type) {
+    public static boolean entityFire(BulletBaseMK4Entity bullet, net.minecraft.world.phys.HitResult hit, float width, float height, int duration, int type) {
         // the Daybreaker's only: NTM's lingering fuels' fires (their ricochets) are for blocks and stay so
         if (!Feature.STICKY_FUEL.on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)
                 || !daybreaker(bullet.config)) return false;
@@ -114,8 +114,8 @@ public final class StickyFuel {
     // a lingering fire as NTM's spawnFire puts one (a shell's: laid over burning ones as FireOver has it), {@code whose} fuel
     private static void linger(ServerLevel level, Vec3 at, float width, float height, int duration, int type, FlamerHits.Owner whose) {
         AABB near = new AABB(at, at).inflate(width / 2 + 0.5, height / 2 + 0.5, width / 2 + 0.5);
-        if (!FireOver.blocking(level.getEntitiesOfClass(EntityFireLingering.class, near), true, at, duration, type, width).isEmpty()) return;
-        EntityFireLingering fire = new EntityFireLingering(level).setArea(width, height).setDuration(duration).setType(type);
+        if (!FireOver.blocking(level.getEntitiesOfClass(FireLingeringEntity.class, near), true, at, duration, type, width).isEmpty()) return;
+        FireLingeringEntity fire = new FireLingeringEntity(level).setArea(width, height).setDuration(duration).setType(type);
         fire.setPos(at.x, at.y, at.z);
         FlamerHits.puddle(fire, whose);
         level.addFreshEntity(fire);
@@ -159,14 +159,14 @@ public final class StickyFuel {
     public static final java.util.Map<Integer, double[]> STAND_IMPACTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The stand's: a bullet's hit on the server (MixinStickyFuelHit, only with the particle stand on). */
-    public static void standImpact(EntityBulletBaseMK4 bullet, net.minecraft.world.phys.HitResult hit) {
+    public static void standImpact(BulletBaseMK4Entity bullet, net.minecraft.world.phys.HitResult hit) {
         if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || STAND_IMPACTS.size() >= 4000) return;
         Vec3 at = hit.getLocation();
         STAND_IMPACTS.putIfAbsent(bullet.getId(), new double[] {at.x, at.y, at.z, hit instanceof EntityHitResult ? 1 : 0});
     }
 
     /** The server: a bullet hit a thing (MixinStickyFuelHit, before NTM's own onImpact). */
-    public static void hit(EntityBulletBaseMK4 bullet, EntityHitResult hit) {
+    public static void hit(BulletBaseMK4Entity bullet, EntityHitResult hit) {
         if (!Feature.STICKY_FUEL.on() || !(hit.getEntity() instanceof LivingEntity living) || !(living.level() instanceof ServerLevel)) return;
         int kind = kind(bullet.config);
         if (kind < 0 || !takes(living, kind)) return;
@@ -197,7 +197,7 @@ public final class StickyFuel {
 
     // where on the body the bullet hit: its path through the model (the box without a pose), else the box's nearest
     // point to it
-    private static Vec3 where(EntityBulletBaseMK4 bullet, LivingEntity living) {
+    private static Vec3 where(BulletBaseMK4Entity bullet, LivingEntity living) {
         AABB box = living.getBoundingBox();
         Vec3 v = bullet.getDeltaMovement(), p = bullet.position();
         Vec3 hit = acup.gunfeel.ModelHits.clip(living, p.subtract(v.scale(2)), p.add(v.scale(2)), box).orElse(null);
@@ -232,7 +232,7 @@ public final class StickyFuel {
     private static void keep(LivingEntity e, List<StickyLumps.Lump> lumps) {
         int b = StickyLumps.burning(lumps);
         boolean napalm = (b & 1) != 0, bale = (b & 2) != 0;
-        HbmLivingProps props = HbmLivingProps.getData(e);
+        LivingHazards props = LivingHazards.getData(e);
         if (napalm && props.fire < KEEP) props.fire = KEEP;
         if (bale && props.balefire < KEEP) props.balefire = KEEP;
         // like ones once: lumps of one stream mostly

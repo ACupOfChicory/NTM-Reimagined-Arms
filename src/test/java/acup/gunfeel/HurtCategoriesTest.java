@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import com.hbm.util.DamageResistanceHandler;
+import com.hbm.handler.resistance.DamageResistanceHandler;
 
 // core's names of NTM's categories (BalanceArmorBase.CAT_*) are this NTM's (compile-time constants, written into the
 // mod's code by javac as they were before core had them)

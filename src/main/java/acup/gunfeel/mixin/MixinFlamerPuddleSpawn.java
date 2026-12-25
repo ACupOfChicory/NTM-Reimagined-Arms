@@ -1,6 +1,6 @@
 package acup.gunfeel.mixin;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -16,7 +16,7 @@ import acup.gunfeel.fire.FlamerHits;
 public abstract class MixinFlamerPuddleSpawn {
     @WrapOperation(method = "spawnFire", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z"))
-    private static boolean gunfeel$puddle(Level level, Entity fire, Operation<Boolean> add, EntityBulletBaseMK4 bullet) {
+    private static boolean gunfeel$puddle(Level level, Entity fire, Operation<Boolean> add, BulletBaseMK4Entity bullet) {
         FlamerHits.puddle(fire, bullet);
         return add.call(level, fire);
     }

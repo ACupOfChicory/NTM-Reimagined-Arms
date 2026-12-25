@@ -8,8 +8,8 @@ import java.util.TreeMap;
 
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineBelt;
 
 import acup.gunfeel.AmmoLock;
@@ -319,7 +319,7 @@ final class AiCheckKit {
     private boolean belt() {
         List<String> guns = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ItemGunBaseNT)) continue;
+            if (!(item instanceof GunBaseNTItem)) continue;
             ItemStack stack = new ItemStack(item);
             java.util.Set<String> rounds = AiKitCommand.rounds(stack);
             if (!(AmmoLock.primary(stack) instanceof MagazineBelt) || rounds.size() < 2) continue;
@@ -371,8 +371,8 @@ final class AiCheckKit {
     /** the round its gun's first magazine holds, by the balance's name */
     private static String round(Mob m) {
         ItemStack stack = m.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT)) return "-";
-        IMagazine<?> mag = AmmoLock.primary(stack);
+        if (!(stack.getItem() instanceof GunBaseNTItem)) return "-";
+        Magazine<?> mag = AmmoLock.primary(stack);
         return mag != null && mag.getType(stack, null) instanceof BulletConfig b ? BalanceGuns.ammoName(b) : "-";
     }
 
@@ -385,7 +385,7 @@ final class AiCheckKit {
         int guns = 0, cases = 0, loaded = 0;
         List<String> differ = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ItemGunBaseNT)) continue;
+            if (!(item instanceof GunBaseNTItem)) continue;
             guns++;
             String id = BuiltInRegistries.ITEM.getKey(item).toString();
             List<String> tries = new ArrayList<>(oldRounds(new ItemStack(item)).keySet());
@@ -422,7 +422,7 @@ final class AiCheckKit {
         int guns = 0, cases = 0, entries = 0, typed = 0, most = 0;
         List<String> differ = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ItemGunBaseNT)) continue;
+            if (!(item instanceof GunBaseNTItem)) continue;
             guns++;
             String id = BuiltInRegistries.ITEM.getKey(item).toString();
             Map<String, BulletConfig> takes = oldRounds(new ItemStack(item));
@@ -496,7 +496,7 @@ final class AiCheckKit {
         String mostGun = "";
         List<String> differ = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ItemGunBaseNT gun)) continue;
+            if (!(item instanceof GunBaseNTItem gun)) continue;
             // the GL-54's HUD reads NTM's animation (HbmAnimations), a class a server cannot load (it reads the client's
             // player): its gun left to the client, its arithmetic to core's HudBaseTest
             if (AmmoLock.primary(new ItemStack(item)) instanceof acup.gunfeel.gl54.GrenadeMagazine) {
@@ -591,8 +591,8 @@ final class AiCheckKit {
     // load's bot.gunner.loadFree() as NtmGuns.fill did it then (AiGunner.Guns.fill)
     private static Map<String, BulletConfig> oldRounds(ItemStack gun) {
         Map<String, BulletConfig> out = new java.util.LinkedHashMap<>();
-        if (!(gun.getItem() instanceof ItemGunBaseNT)) return out;
-        com.hbm.items.weapon.sedna.mags.IMagazine<?> mag;
+        if (!(gun.getItem() instanceof GunBaseNTItem)) return out;
+        com.hbm.items.weapon.sedna.mags.Magazine<?> mag;
         try {
             mag = AmmoLock.primary(gun);
         } catch (RuntimeException e) {
@@ -611,7 +611,7 @@ final class AiCheckKit {
 
     private static String oldCannotLoad(ItemStack gun, String round) {
         String name = BuiltInRegistries.ITEM.getKey(gun.getItem()).toString();
-        if (!(gun.getItem() instanceof ItemGunBaseNT)) return (gun.isEmpty() ? "an empty hand" : name) + " is no NTM gun: no round to choose";
+        if (!(gun.getItem() instanceof GunBaseNTItem)) return (gun.isEmpty() ? "an empty hand" : name) + " is no NTM gun: no round to choose";
         Map<String, BulletConfig> rounds = oldRounds(gun);
         if (rounds.isEmpty()) return name + " has no rounds to choose from";
         if (!rounds.containsKey(oldRoundName(round))) return name + " does not take " + round + "; it takes: " + String.join(", ", rounds.keySet());
@@ -623,19 +623,19 @@ final class AiCheckKit {
         String why = oldCannotLoad(stack, round);
         if (why != null) return why;
         BulletConfig type = oldRounds(stack).get(oldRoundName(round));
-        com.hbm.items.weapon.sedna.mags.IMagazine mag = AmmoLock.primary(stack);
+        com.hbm.items.weapon.sedna.mags.Magazine mag = AmmoLock.primary(stack);
         int id = BulletConfig.configs.indexOf(type);
         if (id < 0) return BuiltInRegistries.ITEM.getKey(stack.getItem()) + " cannot be told to load " + round + " (NTM does not list the round)";
         if (mag instanceof MagazineBelt) {
             MagazineBelt.setMagType(stack, id);
-            ItemGunBaseNT.setValueInt(stack, AmmoLock.KEY, 1);
+            GunBaseNTItem.setValueInt(stack, AmmoLock.KEY, 1);
         } else if (mag instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) {
             mag.setType(stack, type);
         } else return BuiltInRegistries.ITEM.getKey(stack.getItem()) + " has no rounds to choose from";
         // loadFree: NtmGuns.fill
-        com.hbm.items.weapon.sedna.mags.IMagazine m;
+        com.hbm.items.weapon.sedna.mags.Magazine m;
         try {
-            m = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+            m = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         } catch (RuntimeException e) {
             m = null;
         }

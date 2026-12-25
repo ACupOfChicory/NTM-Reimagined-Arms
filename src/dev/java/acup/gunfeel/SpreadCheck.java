@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 
@@ -149,7 +149,7 @@ public final class SpreadCheck {
                 STEPS.add(() -> {
                     String gun = "hbm:" + gc[0];
                     ItemStack stack = new ItemStack(item(gun));
-                    var g = (ItemGunBaseNT) stack.getItem();
+                    var g = (GunBaseNTItem) stack.getItem();
                     BulletConfig ammo = null;
                     for (Receiver r : g.getConfig(stack, 0).getReceivers(stack))
                         for (BulletConfig b : AmmoLock.accepted(r.getMagazine(stack))) if (BalanceGuns.ammoName(b).equals(gc[1])) ammo = b;
@@ -159,7 +159,7 @@ public final class SpreadCheck {
                     }
                     Receiver r = g.getConfig(stack, 0).getReceivers(stack)[0];
                     @SuppressWarnings({"unchecked", "rawtypes"})
-                    com.hbm.items.weapon.sedna.mags.IMagazine mag = r.getMagazine(stack);
+                    com.hbm.items.weapon.sedna.mags.Magazine mag = r.getMagazine(stack);
                     mag.setType(stack, ammo);
                     mag.setAmount(stack, 1);
                     boolean aim = c.endsWith("aim"), canAim = BalanceAim.key(stack) != BalanceAim.Key.NONE, effAim = aim && canAim;
@@ -212,7 +212,7 @@ public final class SpreadCheck {
             Key k = new Key(setting, gun, set, c);
             ItemStack stack = new ItemStack(item(gun));
             int shots = c.startsWith("burst") ? BURST : 1;
-            int every = Math.max(1, ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getDelayAfterFire(stack));
+            int every = Math.max(1, ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0].getDelayAfterFire(stack));
             for (int i = 0; i < shots; i++) {
                 STEPS.add(() -> shot(p, stack, k));
                 if (i < shots - 1) wait(every - 1);
@@ -254,10 +254,10 @@ public final class SpreadCheck {
         p.setKnownMovement(new Vec3(0, 0, speed));
         p.setDeltaMovement(new Vec3(0, 0, speed));
         p.setOnGround(!c.equals("jump"));
-        var gun = (ItemGunBaseNT) stack.getItem();
+        var gun = (GunBaseNTItem) stack.getItem();
         var config = gun.getConfig(stack, 0);
         Receiver r = config.getReceivers(stack)[0];
-        var ctx = new ItemGunBaseNT.LambdaContext(config, p, p.getInventory(), 0);
+        var ctx = new GunBaseNTItem.LambdaContext(config, p, p.getInventory(), 0);
         BulletConfig bullet = (BulletConfig) r.getMagazine(stack).getType(stack, p.getInventory());
         float s = Lego.calcSpread(ctx, stack, r, bullet, false, 0, c.endsWith("aim"));
         SPREAD.put(k, s); // a burst keeps its last shot

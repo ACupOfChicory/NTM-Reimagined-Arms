@@ -3,7 +3,7 @@ package acup.gunfeel.fire;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 
@@ -29,7 +29,7 @@ final class FireStream {
     private static final float[] OFF = new float[4];
 
     static final class Shot extends FireShotFlight {
-        final EntityBulletBaseMK4 e;
+        final BulletBaseMK4Entity e;
         final int fuel;
         final boolean topaz, daybreaker;
         // where it was first seen (a tick out of the gun on the server), where it was last frame, its age (s) last frame
@@ -54,7 +54,7 @@ final class FireStream {
         // blocks free ahead of where it is drawn, along its line (this frame's): the cubes off it fly no further
         double free = Double.MAX_VALUE;
 
-        Shot(EntityBulletBaseMK4 e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, FireAim aim) {
+        Shot(BulletBaseMK4Entity e, int fuel, boolean topaz, boolean daybreaker, long born, Vec3 muzzle, FireAim aim) {
             super(e.getX(), e.getY(), e.getZ(), e.getDeltaMovement().x, e.getDeltaMovement().y, e.getDeltaMovement().z,
                     (e.config == null ? 1F : e.config.velocity) + e.accel, e.config == null ? 0 : e.config.gravity, e.config == null ? PATH : e.config.expires, born);
             this.e = e;
@@ -173,7 +173,7 @@ final class FireStream {
     }
 
     /** A client tick of an NTM bullet (MixinFireBullet): a flame bullet is known from its first; true if it is one. */
-    static boolean tick(EntityBulletBaseMK4 b) {
+    static boolean tick(BulletBaseMK4Entity b) {
         if (b.config == null) b.config = b.getBulletConfig();
         if (fuel(b.config) < 0) return false;
         if (!daybreaker(b.config)) return FireStreamClient.tick(b);
@@ -208,7 +208,7 @@ final class FireStream {
     }
 
     /** Whether a flame bullet's own client tick ran since the last sweep (VoxelFire.unseen). */
-    static boolean ticked(EntityBulletBaseMK4 b) {
+    static boolean ticked(BulletBaseMK4Entity b) {
         Shot s = SHOTS.get(b.getId());
         return s != null && s.swept == VoxelFire.sweep || FireStreamClient.ticked(b);
     }
@@ -218,13 +218,13 @@ final class FireStream {
      * (GunAtWall's, its hands' field of view taken in), else about where a held gun's is (a little down and right of the
      * eyes, as OverheatServer.muzzle has it). The shooter: the living thing whose eyes the bullet came out of.
      */
-    static Vec3 muzzle(EntityBulletBaseMK4 b, float partial) {
+    static Vec3 muzzle(BulletBaseMK4Entity b, float partial) {
         net.minecraft.world.entity.LivingEntity shooter = shooter(b, partial);
         return shooter == null ? null : muzzleOf(shooter, partial, net.minecraft.client.Minecraft.getInstance());
     }
 
     /** Who fired a flame bullet: its thrower, else the living thing whose eyes it is nearest (none: null). */
-    static net.minecraft.world.entity.LivingEntity shooter(EntityBulletBaseMK4 b, float partial) {
+    static net.minecraft.world.entity.LivingEntity shooter(BulletBaseMK4Entity b, float partial) {
         Vec3 at = new Vec3(b.getX(), b.getY(), b.getZ());
         net.minecraft.world.entity.LivingEntity shooter = b.getThrower();
         if (shooter != null) return shooter;
@@ -254,7 +254,7 @@ final class FireStream {
     // a flame bullet's flight's end: where it hit (its flight's block, at its end), its fuel stuck, splashed or a
     // fireball; in the air (its life out, or it hit a living thing: the server's word) a puff
     private static void gone(Shot s, ClientLevel level, boolean atHit) {
-        EntityBulletBaseMK4 b = s.e;
+        BulletBaseMK4Entity b = s.e;
         // where it is drawn (on its line): its end in the air there; a hit's is the server's bullet's
         Vec3 p = new Vec3(s.px + s.cx, s.py + s.cy, s.pz + s.cz);
         double vx = s.vx, vy = s.vy, vz = s.vz;
@@ -424,7 +424,7 @@ final class FireStream {
         // NTM's fire hurts a thing not living and flies on (its bullet not removed); a Daybreaker's shell goes in its onImpact
         java.util.function.Predicate<Entity> filter = e -> e.isPickable() && e.isAlive() && e.getId() != owner && e != s.e
                 && (s.daybreaker || e instanceof net.minecraft.world.entity.LivingEntity)
-                && !(e instanceof net.minecraft.world.entity.projectile.Projectile) && !(e instanceof EntityBulletBaseMK4);
+                && !(e instanceof net.minecraft.world.entity.projectile.Projectile) && !(e instanceof BulletBaseMK4Entity);
         List<Entity> near = level.getEntities((Entity) null, area, filter);
         if (near.isEmpty()) return null;
         Vec3 best = null;

@@ -5,11 +5,11 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.blockentity.BlockEntityDoorGeneric;
-import com.hbm.blockentity.machine.BlockEntityCargoElevator;
-import com.hbm.blocks.generic.BlockDoorGeneric;
-import com.hbm.blocks.machine.BlockCargoElevator;
-import com.hbm.blocks.multiblock.BlockMultiblockCore;
+import com.hbm.blockentity.door.DoorBlockEntity;
+import com.hbm.blockentity.machine.CargoElevatorBlockEntity;
+import com.hbm.blocks.generic.GenericDoorBlock;
+import com.hbm.blocks.machine.CargoElevatorBlock;
+import com.hbm.blocks.multiblock.MultiblockCoreBlock;
 import com.hbm.blocks.multiblock.MultiblockSurface;
 
 import net.minecraft.core.BlockPos;
@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 // meets in each of their blocks, made by the client from what it draws (MeshShapes.structures) and kept like block
 // shapes, under the core's state (facing turned to north) and the block's place from the core, turned the same way:
 // "hbm:cargo_door[facing=north,open=false,skin=0]@1,2,0". One capture serves every facing.
-// Every NTM multiblock core (BlockMultiblockCore with a facing) and whatever "structures" in
+// Every NTM multiblock core (MultiblockCoreBlock with a facing) and whatever "structures" in
 // ntmgunfeel-bullet-shapes.properties adds. A block of one with no cells known yet, or a door on the move, keeps NTM's
 // hitbox.
 public final class Structures {
@@ -41,23 +41,23 @@ public final class Structures {
         public Identifier identifier(String id) { return Identifier.tryParse(id); }
         public Block resolve(Identifier id) { return BuiltInRegistries.BLOCK.getOptional(id).orElse(null); }
         public void listedFailed(Exception failure) { DebugLog.LOGGER.warn("Could not read the bullet structure list", failure); }
-        public boolean door(BlockState state) { return state.getBlock() instanceof BlockDoorGeneric; }
-        public boolean elevator(BlockState state) { return state.getBlock() instanceof BlockCargoElevator; }
+        public boolean door(BlockState state) { return state.getBlock() instanceof GenericDoorBlock; }
+        public boolean elevator(BlockState state) { return state.getBlock() instanceof CargoElevatorBlock; }
         public net.minecraft.world.level.block.entity.BlockEntity entity(Level level, BlockPos pos) { return level.getBlockEntity(pos); }
-        public boolean doorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof BlockEntityDoorGeneric; }
-        public int doorState(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((BlockEntityDoorGeneric) entity).state; }
-        public boolean elevatorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof BlockEntityCargoElevator; }
-        public double extension(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((BlockEntityCargoElevator) entity).extension; }
+        public boolean doorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof DoorBlockEntity; }
+        public int doorState(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((DoorBlockEntity) entity).state; }
+        public boolean elevatorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof CargoElevatorBlockEntity; }
+        public double extension(net.minecraft.world.level.block.entity.BlockEntity entity) { return ((CargoElevatorBlockEntity) entity).extension; }
         public BlockPos core(Level level, BlockPos pos, BlockState state) { return Structures.core(level,pos,state); }
         public BlockState state(Level level, BlockPos pos) { return level.getBlockState(pos); }
         public int x(BlockPos pos) { return pos.getX(); }
         public int y(BlockPos pos) { return pos.getY(); }
         public int z(BlockPos pos) { return pos.getZ(); }
-        public Rotation toNorth(BlockState state) { return Structures.toNorth(state.getValue(BlockMultiblockCore.FACING)); }
+        public Rotation toNorth(BlockState state) { return Structures.toNorth(state.getValue(MultiblockCoreBlock.FACING)); }
         public BlockPos rotate(int dx, int dy, int dz, Rotation r) { return new BlockPos(dx,dy,dz).rotate(r); }
         public String northKey(BlockState state) {
-            BlockState north = state.setValue(BlockMultiblockCore.FACING, Direction.NORTH);
-            if (north.hasProperty(BlockDoorGeneric.SKIN)) north = north.setValue(BlockDoorGeneric.SKIN, 0);
+            BlockState north = state.setValue(MultiblockCoreBlock.FACING, Direction.NORTH);
+            if (north.hasProperty(GenericDoorBlock.SKIN)) north = north.setValue(GenericDoorBlock.SKIN, 0);
             return PassableClip.key(north);
         }
         public int ordinal(Rotation r) { return r.ordinal(); }
@@ -71,7 +71,7 @@ public final class Structures {
         public long[] wood(Level level, BlockPos pos, BlockState state) { return WoodBoxes.cells(level,pos,state); }
         public boolean meshAvailable() { return ElevatorMesh.available(); }
         public BlockHitResult meshHit(BlockPos core, net.minecraft.world.level.block.entity.BlockEntity elevator, BlockPos pos, Vec3 from, Vec3 to) {
-            return ElevatorMesh.hit(core,((BlockEntityCargoElevator) elevator).extension,pos,from,to);
+            return ElevatorMesh.hit(core,((CargoElevatorBlockEntity) elevator).extension,pos,from,to);
         }
         public long[] byKey(String key) { return PassableClip.byKey(key); }
         public boolean pending(String key) { return ShapePack.pending(key); }
@@ -96,8 +96,8 @@ public final class Structures {
 
     // a core whose cells are read from what is drawn: any NTM multiblock core with a facing, or a listed block
     public static boolean taken(BlockState coreState) {
-        return coreState.hasProperty(BlockMultiblockCore.FACING)
-                && (coreState.getBlock() instanceof BlockMultiblockCore || listed().contains(coreState.getBlock()));
+        return coreState.hasProperty(MultiblockCoreBlock.FACING)
+                && (coreState.getBlock() instanceof MultiblockCoreBlock || listed().contains(coreState.getBlock()));
     }
 
     // the core of the multiblock this block belongs to, if its cells are read from what is drawn, or null
@@ -126,7 +126,7 @@ public final class Structures {
 
     // the renderer's model counts (a door's leaves); not the elevator's: its platform moves, NTM's box stays for it
     public static boolean rendered(BlockState coreState) {
-        return !(coreState.getBlock() instanceof BlockCargoElevator);
+        return !(coreState.getBlock() instanceof CargoElevatorBlock);
     }
 
     // turns the core's facing to north
@@ -171,7 +171,7 @@ public final class Structures {
     // /gunfeel holedebug: the elevator's platform as this side has it
     static String debug(Level level, BlockPos pos, BlockState state) {
         BlockPos core = core(level, pos, state);
-        if (core == null || !(level.getBlockEntity(core) instanceof BlockEntityCargoElevator elevator)) return "";
+        if (core == null || !(level.getBlockEntity(core) instanceof CargoElevatorBlockEntity elevator)) return "";
         return " elevator core=" + core.toShortString() + " extension=" + elevator.extension + " height=" + elevator.height
                 + " platform y=" + (core.getY() + 0.75 + elevator.extension) + ".." + (core.getY() + 1.0 + elevator.extension);
     }

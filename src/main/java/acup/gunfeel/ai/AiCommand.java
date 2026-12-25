@@ -149,7 +149,7 @@ public final class AiCommand {
     private static java.util.List<Identifier> guns() {
         java.util.List<Identifier> out = new java.util.ArrayList<>();
         for (var item : BuiltInRegistries.ITEM)
-            if (item instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT) out.add(BuiltInRegistries.ITEM.getKey(item));
+            if (item instanceof com.hbm.items.weapon.sedna.GunBaseNTItem) out.add(BuiltInRegistries.ITEM.getKey(item));
         return out;
     }
 

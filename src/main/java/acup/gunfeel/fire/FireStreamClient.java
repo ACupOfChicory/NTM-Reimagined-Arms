@@ -3,9 +3,9 @@ package acup.gunfeel.fire;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.PassableClip;
 import acup.gunfeel.ParticleStandHooks;
@@ -36,17 +36,17 @@ final class FireStreamClient {
     private static final Int2ObjectOpenHashMap<Packet> PACKETS = new Int2ObjectOpenHashMap<>();
 
     private static final class Packet {
-        final EntityBulletBaseMK4 bullet;
+        final BulletBaseMK4Entity bullet;
         final int owner;
         int sweep;
-        Packet(EntityBulletBaseMK4 bullet, int owner) {
+        Packet(BulletBaseMK4Entity bullet, int owner) {
             this.bullet = bullet;
             this.owner = owner;
         }
     }
 
     /** A flame bullet's client tick (not the Daybreaker's): it tells who fires and with what; true. */
-    static boolean tick(EntityBulletBaseMK4 b) {
+    static boolean tick(BulletBaseMK4Entity b) {
         Packet p = PACKETS.get(b.getId());
         if (p == null) {
             LivingEntity shooter = FireStream.shooter(b, 1F);
@@ -69,7 +69,7 @@ final class FireStreamClient {
         return true;
     }
 
-    static boolean ticked(EntityBulletBaseMK4 b) {
+    static boolean ticked(BulletBaseMK4Entity b) {
         Packet p = PACKETS.get(b.getId());
         return p != null && p.sweep == VoxelFire.sweep;
     }
@@ -102,7 +102,7 @@ final class FireStreamClient {
             var mag = acup.gunfeel.AmmoLock.primary(stack);
             // only while NTM would fire it: not while it is drawn (just taken in hand), reloaded or jammed (a stream
             // let out on the key then is one no bullet follows)
-            if (mag != null && mag.getAmount(stack, mc.player.getInventory()) > 0 && FireBulletFlight.gunReady(ItemGunBaseNT.getState(stack, 0))
+            if (mag != null && mag.getAmount(stack, mc.player.getInventory()) > 0 && FireBulletFlight.gunReady(GunBaseNTItem.getState(stack, 0))
                     && mag.getType(stack, mc.player.getInventory()) instanceof BulletConfig c && FireStream.fuel(c) >= 0 && !FireStream.daybreaker(c)) config = c;
         }
         var e = SIM.emitters.get(owner);
@@ -123,7 +123,7 @@ final class FireStreamClient {
     }
 
     /**
-     * Where NTM lets a shooter's bullets out (EntityBulletBaseMK4: its eye and its gun's projectile offset, scoped or
+     * Where NTM lets a shooter's bullets out (BulletBaseMK4Entity: its eye and its gun's projectile offset, scoped or
      * not, turned by its yaw and pitch); its eye with no NTM gun in hand.
      */
     static Vec3 spawnOf(LivingEntity shooter, float partial) {
@@ -131,10 +131,10 @@ final class FireStreamClient {
         float yaw = yawOf(shooter, partial), pitch = pitchOf(shooter, partial);
         if (ParticleStandHooks.ON && standOffset != null) return eye.add(standOffset.xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD));
         var stack = shooter.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return eye;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return eye;
         try {
             var receiver = gun.getConfig(stack, 0).getReceivers(stack)[0];
-            Vec3 off = ItemGunBaseNT.getIsAiming(stack) ? receiver.getProjectileOffsetScoped(stack) : receiver.getProjectileOffset(stack);
+            Vec3 off = GunBaseNTItem.getIsAiming(stack) ? receiver.getProjectileOffsetScoped(stack) : receiver.getProjectileOffset(stack);
             if (off == null) return eye;
             return eye.add(new Vec3(off.z, off.y, off.x).xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD));
         } catch (RuntimeException e) {
@@ -462,7 +462,7 @@ final class FireStreamClient {
     }
 
     // a shooter's turn its bullets go by: the player's own as it is drawn; another's as NTM reads it (its body's yaw, not
-    // its head's: EntityBulletBaseMK4 takes getYRot and getXRot), between its last two ticks
+    // its head's: BulletBaseMK4Entity takes getYRot and getXRot), between its last two ticks
     private static float yawOf(LivingEntity shooter, float partial) {
         return shooter == Minecraft.getInstance().player ? shooter.getViewYRot(partial) : Mth.rotLerp(partial, shooter.yRotO, shooter.getYRot());
     }

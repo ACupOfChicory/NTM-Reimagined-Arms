@@ -41,7 +41,7 @@ public final class AiSoldier extends AiSoldierBase<AiBot, Vec3> implements AiBra
      * A grenade thrown into a room before it goes in (AiEntry): counted and timed as any of its throws. Its arm goes
      * over as it steps back (the mover walks on while it stands for the throw).
      */
-    Entity threwInto(AiBot bot, ServerLevel level, AiGrenades.Throw t, com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling filling, long tick) {
+    Entity threwInto(AiBot bot, ServerLevel level, AiGrenades.Throw t, com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling filling, long tick) {
         planned = t.burst();
         var g = AiGrenades.tossStick(level, bot.mob, t, filling);
         bot.grenades--;

@@ -1,9 +1,9 @@
 package acup.gunfeel;
 
-import com.hbm.extprop.HbmPlayerProps;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.extprop.PlayerState;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.Lego;
 
 import acup.gunfeel.compat.Feature;
@@ -25,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 public final class SprintFire {
     public static final float DEFAULT_TIME = SprintHold.DEFAULT_TIME;
 
-    private static final SprintHold<Item, EnumKeybind> HOLD = new SprintHold<>();
+    private static final SprintHold<Item, KeybindType> HOLD = new SprintHold<>();
 
     private SprintFire() {
     }
@@ -53,11 +53,11 @@ public final class SprintFire {
 
     // ---- server
 
-    /** Once a tick for the gun in the main hand, before NTM's state machine (ItemGunBaseNT.inventoryTick). */
+    /** Once a tick for the gun in the main hand, before NTM's state machine (GunBaseNTItem.inventoryTick). */
     public static void tick(ItemStack stack, LivingEntity entity) {
         if (!(entity instanceof Player player) || entity.level().isClientSide()) return;
         Item gun = stack.getItem();
-        SprintHold.State<Item, EnumKeybind> s = HOLD.tick(player.getUUID());
+        SprintHold.State<Item, KeybindType> s = HOLD.tick(player.getUUID());
         int now = player.tickCount;
         if (!s.next(now)) return;
         if (!on(gun)) {
@@ -76,25 +76,25 @@ public final class SprintFire {
 
     private static final Retry RETRY = new Retry();
 
-    private static final class Retry implements SprintHold.Retry<Item, EnumKeybind, ItemStack, Player> {
+    private static final class Retry implements SprintHold.Retry<Item, KeybindType, ItemStack, Player> {
         public Item gun(ItemStack stack) { return stack.getItem(); }
         public Item validGun(ItemStack stack) {
-            return stack.getItem() instanceof ItemGunBaseNT gun ? gun : null;
+            return stack.getItem() instanceof GunBaseNTItem gun ? gun : null;
         }
-        public boolean held(ItemStack stack, int index, EnumKeybind key) { return SprintFire.held(stack, index, key); }
-        public boolean idle(ItemStack stack, int index) { return ItemGunBaseNT.getState(stack, index) == ItemGunBaseNT.GunState.IDLE; }
-        public void fire(ItemStack stack, Player player, Item gun, int index, int receiver, SprintHold.State<Item, EnumKeybind> state) {
-            GunConfig config = ((ItemGunBaseNT) gun).getConfig(stack, index);
+        public boolean held(ItemStack stack, int index, KeybindType key) { return SprintFire.held(stack, index, key); }
+        public boolean idle(ItemStack stack, int index) { return GunBaseNTItem.getState(stack, index) == GunBaseNTItem.GunState.IDLE; }
+        public void fire(ItemStack stack, Player player, Item gun, int index, int receiver, SprintHold.State<Item, KeybindType> state) {
+            GunConfig config = ((GunBaseNTItem) gun).getConfig(stack, index);
             if (TestLog.server) TestLog.s(-1, "sprintFire", "retry", state.time);
-            Lego.clickReceiver(stack, new ItemGunBaseNT.LambdaContext(config, player, player.getInventory(), index), receiver);
+            Lego.clickReceiver(stack, new GunBaseNTItem.LambdaContext(config, player, player.getInventory(), index), receiver);
         }
     }
 
-    private static boolean held(ItemStack stack, int index, EnumKeybind key) {
-        return key == EnumKeybind.GUN_SECONDARY ? ItemGunBaseNT.getSecondary(stack, index) : ItemGunBaseNT.getPrimary(stack, index);
+    private static boolean held(ItemStack stack, int index, KeybindType key) {
+        return key == KeybindType.GUN_SECONDARY ? GunBaseNTItem.getSecondary(stack, index) : GunBaseNTItem.getPrimary(stack, index);
     }
 
-    public static void pressing(EnumKeybind key) {
+    public static void pressing(KeybindType key) {
         HOLD.pressing(key);
     }
 
@@ -104,12 +104,12 @@ public final class SprintFire {
     }
 
     /** Lego.clickReceiver on an idle gun: false = no shot now (the click is kept while its key is held). */
-    public static boolean allowClick(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, int receiver) {
+    public static boolean allowClick(ItemStack stack, GunBaseNTItem.LambdaContext ctx, int receiver) {
         // only a click from a key press: NTM calls clickReceiver from nothing else, but a mod might
-        if (!HOLD.pressed(EnumKeybind.GUN_PRIMARY, EnumKeybind.GUN_SECONDARY)) return true;
+        if (!HOLD.pressed(KeybindType.GUN_PRIMARY, KeybindType.GUN_SECONDARY)) return true;
         LivingEntity entity = ctx.entity();
         if (!blocked(entity, stack)) return true;
-        SprintHold.State<Item, EnumKeybind> s = HOLD.state(entity.getUUID());
+        SprintHold.State<Item, KeybindType> s = HOLD.state(entity.getUUID());
         HOLD.gun(s, stack.getItem());
         HOLD.index(s, ctx.configIndex());
         HOLD.allowClick(s, receiver);
@@ -118,7 +118,7 @@ public final class SprintFire {
     }
 
     /** NTM's held burst (GunStateDecider.deciderAutoRefire after a cooldown): false = wait a tick in the cooldown. */
-    public static boolean allowRefire(ItemStack stack, ItemGunBaseNT.LambdaContext ctx) {
+    public static boolean allowRefire(ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
         return !blocked(ctx.entity(), stack);
     }
 
@@ -128,9 +128,9 @@ public final class SprintFire {
     public static boolean stopsSprint(Player player) {
         // the server's rule, not the player's settings: kept with the mod's own effects switched off too
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT) || !on(stack.getItem())) return false;
-        if (ItemGunBaseNT.getIsAiming(stack)) return true;
-        HbmPlayerProps props = HbmPlayerProps.getData(player);
-        return props.getKeyPressed(EnumKeybind.GUN_PRIMARY) || props.getKeyPressed(EnumKeybind.GUN_SECONDARY);
+        if (!(stack.getItem() instanceof GunBaseNTItem) || !on(stack.getItem())) return false;
+        if (GunBaseNTItem.getIsAiming(stack)) return true;
+        PlayerState props = PlayerState.getData(player);
+        return props.getKeyPressed(KeybindType.GUN_PRIMARY) || props.getKeyPressed(KeybindType.GUN_SECONDARY);
     }
 }

@@ -1,6 +1,6 @@
 package acup.gunfeel;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -71,7 +71,7 @@ public final class GripSetCommand {
 
     private static Identifier held(CommandContext<CommandSourceStack> c) {
         var player = Minecraft.getInstance().player;
-        if (player == null || !(player.getMainHandItem().getItem() instanceof ItemGunBaseNT)) {
+        if (player == null || !(player.getMainHandItem().getItem() instanceof GunBaseNTItem)) {
             c.getSource().sendFailure(Component.literal("Возьми пушку NTM в основную руку"));
             return null;
         }

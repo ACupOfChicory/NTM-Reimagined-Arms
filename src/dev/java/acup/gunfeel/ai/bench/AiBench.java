@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
@@ -132,7 +132,7 @@ public final class AiBench {
         });
         // NTM's bullets that come into the level while a phase is measured
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
-            if (step == Step.MEASURE && !e.getLevel().isClientSide() && e.getEntity() instanceof EntityBulletBaseMK4) bullets++;
+            if (step == Step.MEASURE && !e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity) bullets++;
         });
         // the stand's mobs take no damage (from each other's punches, the explosions, cramming), so none dies mid-phase
         NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, e -> {

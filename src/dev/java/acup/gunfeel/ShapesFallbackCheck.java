@@ -47,7 +47,7 @@ final class ShapesFallbackCheck {
                 var level = server.overworld();
                 var player = server.getPlayerList().getPlayers().getFirst();
                 player.setGameMode(GameType.CREATIVE);
-                com.hbm.blocks.multiblock.BlockMultiblockCore.withoutTeardown(() -> {
+                com.hbm.blocks.multiblock.MultiblockCoreBlock.withoutTeardown(() -> {
                     for (int x = -8; x <= 28; x++) for (int z = -8; z <= 24; z++) for (int y = 99; y <= 112; y++)
                         level.setBlock(new BlockPos(x, y, z), (y == 99 ? Blocks.BEDROCK : Blocks.AIR).defaultBlockState(), 3);
                 });

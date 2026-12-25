@@ -6,7 +6,7 @@ import java.util.Map;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 //? if >=26 {
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -91,7 +91,7 @@ public final class ReflexDraw {
         /*Matrix4f m = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
         *///?}
         ReflexMarks.Hints hints = null;
-        if (ItemGunBaseNT.getIsAiming(stack) && ItemGunBaseNT.aimingProgress >= ReflexMarks.SETTLED) {
+        if (GunBaseNTItem.getIsAiming(stack) && GunBaseNTItem.aimingProgress >= ReflexMarks.SETTLED) {
             //? if >=26 {
             net.minecraft.world.phys.Vec3 eye = camera.position();
             //?} else {

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.hbm.blockentity.machine.BlockEntityMachineAmmoPress;
+import com.hbm.blockentity.processing.AmmoPressBlockEntity;
 
 import acup.gunfeel.gl54.GrenadeItem;
 import acup.gunfeel.gl54.Gl54Items;
@@ -31,7 +31,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 // into an empty magazine, and remembers a layout that is not a preset (PressLayouts, saved with the press and gone with it);
 // the recipe selector lists the remembered ones after NTM's recipes (MixinAmmoPressScreen), and selecting one works like a
 // preset. With one of NTM's recipes chosen nothing here acts.
-@Mixin(value = BlockEntityMachineAmmoPress.class, remap = false)
+@Mixin(value = AmmoPressBlockEntity.class, remap = false)
 public abstract class MixinAmmoPress implements PressMemory {
     private static final String SAVED = "gunfeel_layouts";
 
@@ -74,7 +74,7 @@ public abstract class MixinAmmoPress implements PressMemory {
             hbm$syncSet$BlockEntityMachineAmmoPress$selectedRecipe(PressRules.follow(next, sel, PressSync::recipes));
         }
         ((net.minecraft.world.level.block.entity.BlockEntity) (Object) this).setChanged();
-        PressSync.broadcast((BlockEntityMachineAmmoPress) (Object) this);
+        PressSync.broadcast((AmmoPressBlockEntity) (Object) this);
     }
 
     @Inject(method = "saveAdditional", at = @At("TAIL"))
@@ -114,7 +114,7 @@ public abstract class MixinAmmoPress implements PressMemory {
     // a window opening gets the press's layouts
     @Inject(method = "createMenu", at = @At("RETURN"))
     private void gunfeel$open(int id, net.minecraft.world.entity.player.Inventory inv, Player player, CallbackInfoReturnable<net.minecraft.world.inventory.AbstractContainerMenu> cir) {
-        if (player instanceof ServerPlayer sp) PressSync.send((BlockEntityMachineAmmoPress) (Object) this, sp);
+        if (player instanceof ServerPlayer sp) PressSync.send((AmmoPressBlockEntity) (Object) this, sp);
     }
 
     // the screen's controls: "gunfeelForget" deletes a stored layout (Shift+click); a selection past the stored ones is ignored

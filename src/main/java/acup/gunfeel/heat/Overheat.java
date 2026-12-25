@@ -1,6 +1,6 @@
 package acup.gunfeel.heat;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.compat.Feature;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,7 +15,7 @@ public final class Overheat extends OverheatBase {
     private static final net.minecraft.world.item.Item[] ITEMS = new net.minecraft.world.item.Item[Gun.values().length];
 
     public static Gun gun(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof ItemGunBaseNT)) return null;
+        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof GunBaseNTItem)) return null;
         for (Gun g : Gun.values()) {
             if (ITEMS[g.ordinal()] == null) ITEMS[g.ordinal()] = acup.gunfeel.McApi.value(BuiltInRegistries.ITEM, net.minecraft.resources.Identifier.parse(g.id));
             if (ITEMS[g.ordinal()] == stack.getItem()) return g;
@@ -32,7 +32,7 @@ public final class Overheat extends OverheatBase {
     /** the heat now (the game's tick now: the server's, or the client's copy of it) */
     public static float heat(ItemStack stack, long now) {
         if (!on() || gun(stack) == null) return 0F;
-        float h = ItemGunBaseNT.getValueFloat(stack, KEY_HEAT);
+        float h = GunBaseNTItem.getValueFloat(stack, KEY_HEAT);
         if (h <= 0F) return 0F;
         return cooled(h, now - tick(stack, now), TAU);
     }
@@ -41,11 +41,11 @@ public final class Overheat extends OverheatBase {
     public static long tick(ItemStack stack, long now) {
         // kept as the low 31 bits of the game's tick, put back as the one nearest now (a year and more of game ticks each
         // way); a client a tick or two behind the server sees its last shot a little ahead, as now
-        return unwrap(ItemGunBaseNT.getValueInt(stack, KEY_TICK), now);
+        return unwrap(GunBaseNTItem.getValueInt(stack, KEY_TICK), now);
     }
 
     public static void set(ItemStack stack, float h, long now) {
-        ItemGunBaseNT.setValueFloat(stack, KEY_HEAT, h < 1e-3F ? 0F : h);
-        ItemGunBaseNT.setValueInt(stack, KEY_TICK, (int) (now & 0x7FFFFFFFL));
+        GunBaseNTItem.setValueFloat(stack, KEY_HEAT, h < 1e-3F ? 0F : h);
+        GunBaseNTItem.setValueInt(stack, KEY_TICK, (int) (now & 0x7FFFFFFFL));
     }
 }

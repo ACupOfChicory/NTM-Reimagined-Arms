@@ -7,7 +7,7 @@
 // server's ProneStandPayload: up without telling the server back).
 package acup.gunfeel.tacz;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.Prone;
 import acup.gunfeel.ProneClient;
@@ -85,7 +85,7 @@ public class LocalPlayerCrawl {
             return false;
         }
         ItemStack mainHandItem = player.getMainHandItem();
-        if (mainHandItem.getItem() instanceof ItemGunBaseNT) {
+        if (mainHandItem.getItem() instanceof GunBaseNTItem) {
             return true;
         }
         return Prone.withoutGun();

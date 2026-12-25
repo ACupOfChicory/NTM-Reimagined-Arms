@@ -3,9 +3,9 @@ package acup.gunfeel.gl54;
 import java.util.List;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
-import com.hbm.particle.SpentCasing;
+import com.hbm.particle.casing.Casing;
 
 import acup.gunfeel.AmmoLock;
 import net.minecraft.world.Container;
@@ -64,14 +64,14 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
 
     @Override
     public void useUpAmmo(ItemStack stack, Container inventory, int amount) {
-        if (!(IMagazine.shouldUseUpTrenchie(inventory))) return;
+        if (!(Magazine.shouldUseUpTrenchie(inventory))) return;
         GunMag g = gun(stack);
         for (int i = 0; i < amount; i++) g = g.afterShot();
         set(stack, g);
     }
 
     @Override
-    public SpentCasing getCasing(ItemStack stack, Container inventory) {
+    public Casing getCasing(ItemStack stack, Container inventory) {
         BulletConfig t = getType(stack, inventory);
         return (t != null ? t : Gl54Ammo.he()).casing;
     }
@@ -138,14 +138,14 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
     // the server: the wheel chose these contents for the held gun (a magazine with exactly them has to be in the inventory)
     public static void select(net.minecraft.server.level.ServerPlayer player, List<String> contents) {
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun) || !MagLogic.selectable(contents)) return;
+        if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun) || !MagLogic.selectable(contents)) return;
         var mag = AmmoLock.primary(stack);
         if (!(mag instanceof GrenadeMagazine grenades)) return;
-        for (int c = 0; c < gun.getConfigCount(); c++) if (com.hbm.items.weapon.sedna.ItemGunBaseNT.getState(stack, c) != com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.IDLE) return;
+        for (int c = 0; c < gun.getConfigCount(); c++) if (com.hbm.items.weapon.sedna.GunBaseNTItem.getState(stack, c) != com.hbm.items.weapon.sedna.GunBaseNTItem.GunState.IDLE) return;
         if (MagLogic.exact(GrenadeType.magazines(player.getInventory()), contents) < 0) return;
         if (grenades.choose(stack, contents)) {
-            gun.handleKeybind(player, stack, com.hbm.handler.HbmKeybinds.EnumKeybind.RELOAD, true);
-            gun.handleKeybind(player, stack, com.hbm.handler.HbmKeybinds.EnumKeybind.RELOAD, false);
+            gun.handleKeybind(player, stack, com.hbm.handler.KeybindType.RELOAD, true);
+            gun.handleKeybind(player, stack, com.hbm.handler.KeybindType.RELOAD, false);
         }
     }
 

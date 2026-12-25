@@ -223,7 +223,7 @@ public final class NtmMeshHits {
         PREPARED.put(entity.getUUID(), new Prepared(entity, yaw, List.copyOf(boxes),new Vec3(origin.x,origin.y,origin.z)));
     }
 
-    // SubmittedModelGeometry is NTM's buffer as well (IBufferBuilderExtension): not loaded with the hitboxes off for NTM
+    // SubmittedModelGeometry is NTM's buffer as well (BufferBuilderExtension): not loaded with the hitboxes off for NTM
     public static void clear() {
         SUBMIT.remove(); DRAW.remove(); PENDING.clear(); PREPARED.clear(); MODELS.clear(); BLOCKS.clear();
         if(acup.gunfeel.compat.Feature.MODEL_HITBOXES.on()) SubmittedModelGeometry.clear();

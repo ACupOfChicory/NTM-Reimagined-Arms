@@ -6,8 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 
 import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeKind;
@@ -115,8 +115,8 @@ final class ScopeSmokeStand {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return;
         var g = Arms.standGun();
-        float interp = ItemRenderWeaponBase.interp;
-        float aiming = ItemGunBaseNT.prevAimingProgress + (ItemGunBaseNT.aimingProgress - ItemGunBaseNT.prevAimingProgress) * interp;
+        float interp = WeaponItemRenderer.interp;
+        float aiming = GunBaseNTItem.prevAimingProgress + (GunBaseNTItem.aimingProgress - GunBaseNTItem.prevAimingProgress) * interp;
         FRAMES.add(new Frame(gun, kase, cycle, aim, System.nanoTime(), now(), interp, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), aiming,
                 g[0].x, g[0].y, g[0].z, g[1].x, g[1].y, g[1].z, SmokeRender.drawnLast()[0], mc.player.hurtTime, ScopeStandHooks.hudFov));
     }
@@ -124,8 +124,8 @@ final class ScopeSmokeStand {
     private static void setAim(boolean on) {
         aim = on;
         var mc = Minecraft.getInstance();
-        ItemGunBaseNT.setIsAiming(mc.player.getMainHandItem(), on);
-        server().submit(() -> ItemGunBaseNT.setIsAiming(server().getPlayerList().getPlayers().getFirst().getMainHandItem(), on)).join();
+        GunBaseNTItem.setIsAiming(mc.player.getMainHandItem(), on);
+        server().submit(() -> GunBaseNTItem.setIsAiming(server().getPlayerList().getPlayers().getFirst().getMainHandItem(), on)).join();
     }
 
     private static void hold(String id) {

@@ -11,11 +11,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.blockentity.BlockEntityDoorGeneric;
-import com.hbm.blockentity.machine.BlockEntityCargoElevator;
-import com.hbm.blocks.generic.BlockDoorGeneric;
-import com.hbm.blocks.machine.BlockCargoElevator;
-import com.hbm.blocks.multiblock.BlockMultiblockCore;
+import com.hbm.blockentity.door.DoorBlockEntity;
+import com.hbm.blockentity.machine.CargoElevatorBlockEntity;
+import com.hbm.blocks.generic.GenericDoorBlock;
+import com.hbm.blocks.machine.CargoElevatorBlock;
+import com.hbm.blocks.multiblock.MultiblockCoreBlock;
 import com.hbm.blocks.multiblock.MultiblockSurface;
 
 import net.minecraft.core.BlockPos;
@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 // meets in each of their blocks, made by the client from what it draws (MeshShapes.structures) and kept like block
 // shapes, under the core's state (facing turned to north) and the block's place from the core, turned the same way:
 // "hbm:cargo_door[facing=north,open=false,skin=0]@1,2,0". One capture serves every facing.
-// Every NTM multiblock core (BlockMultiblockCore with a facing) and whatever "structures" in
+// Every NTM multiblock core (MultiblockCoreBlock with a facing) and whatever "structures" in
 // ntmgunfeel-bullet-shapes.properties adds. A block of one with no cells known yet, or a door on the move, keeps NTM's
 // hitbox.
 public final class OldStructures {
@@ -63,8 +63,8 @@ public final class OldStructures {
 
     // a core whose cells are read from what is drawn: any NTM multiblock core with a facing, or a listed block
     public static boolean taken(BlockState coreState) {
-        return coreState.hasProperty(BlockMultiblockCore.FACING)
-                && (coreState.getBlock() instanceof BlockMultiblockCore || listed().contains(coreState.getBlock()));
+        return coreState.hasProperty(MultiblockCoreBlock.FACING)
+                && (coreState.getBlock() instanceof MultiblockCoreBlock || listed().contains(coreState.getBlock()));
     }
 
     // the core of the multiblock this block belongs to, if its cells are read from what is drawn, or null
@@ -83,20 +83,20 @@ public final class OldStructures {
 
     // its model stands still: a door shut or open, not on its way (its cells are then NTM's)
     public static boolean atRest(Level level, BlockPos core, BlockState coreState) {
-        if (coreState.getBlock() instanceof BlockDoorGeneric) {
-            return level.getBlockEntity(core) instanceof BlockEntityDoorGeneric door && (door.state == 0 || door.state == 1);
+        if (coreState.getBlock() instanceof GenericDoorBlock) {
+            return level.getBlockEntity(core) instanceof DoorBlockEntity door && (door.state == 0 || door.state == 1);
         }
         return true;
     }
 
     // the elevator's sections above its base are all alike: one layer stands for them
     public static int layer(BlockState coreState, int dy) {
-        return coreState.getBlock() instanceof BlockCargoElevator ? Math.min(dy, 1) : dy;
+        return coreState.getBlock() instanceof CargoElevatorBlock ? Math.min(dy, 1) : dy;
     }
 
     // the renderer's model counts (a door's leaves); not the elevator's: its platform moves, NTM's box stays for it
     public static boolean rendered(BlockState coreState) {
-        return !(coreState.getBlock() instanceof BlockCargoElevator);
+        return !(coreState.getBlock() instanceof CargoElevatorBlock);
     }
 
     // turns the core's facing to north
@@ -111,11 +111,11 @@ public final class OldStructures {
 
     // the key of the block at (dx, dy, dz) from the core (in the world)
     public static String key(BlockState coreState, int dx, int dy, int dz) {
-        Rotation r = toNorth(coreState.getValue(BlockMultiblockCore.FACING));
+        Rotation r = toNorth(coreState.getValue(MultiblockCoreBlock.FACING));
         BlockPos o = new BlockPos(dx, layer(coreState, dy), dz).rotate(r);
-        BlockState north = coreState.setValue(BlockMultiblockCore.FACING, Direction.NORTH);
+        BlockState north = coreState.setValue(MultiblockCoreBlock.FACING, Direction.NORTH);
         // a door's skins are one model with other colours: skin 0 stands for all
-        if (north.hasProperty(BlockDoorGeneric.SKIN)) north = north.setValue(BlockDoorGeneric.SKIN, 0);
+        if (north.hasProperty(GenericDoorBlock.SKIN)) north = north.setValue(GenericDoorBlock.SKIN, 0);
         return OldPassableClip.key(north) + "@" + o.getX() + "," + o.getY() + "," + o.getZ();
     }
 
@@ -140,9 +140,9 @@ public final class OldStructures {
         if (!atRest(level, core, coreState)) return null;
         // the elevator's base layer: its cells too when the platform is known as drawn (it lies over the base at the
         // bottom; OldStructures.solid meets it there), else NTM's hitbox
-        if (coreState.getBlock() instanceof BlockCargoElevator && pos.getY() == core.getY() && !ElevatorMesh.available()) return null;
+        if (coreState.getBlock() instanceof CargoElevatorBlock && pos.getY() == core.getY() && !ElevatorMesh.available()) return null;
         String key = key(coreState, pos.getX() - core.getX(), pos.getY() - core.getY(), pos.getZ() - core.getZ());
-        Rotation r = toNorth(coreState.getValue(BlockMultiblockCore.FACING));
+        Rotation r = toNorth(coreState.getValue(MultiblockCoreBlock.FACING));
         String world = key + "/" + r.ordinal();
         long[] got = WORLD.get(world);
         if (got != null) return got == NONE ? null : got;
@@ -169,7 +169,7 @@ public final class OldStructures {
     // /gunfeel holedebug: the elevator's platform as this side has it
     static String debug(Level level, BlockPos pos, BlockState state) {
         BlockPos core = core(level, pos, state);
-        if (core == null || !(level.getBlockEntity(core) instanceof BlockEntityCargoElevator elevator)) return "";
+        if (core == null || !(level.getBlockEntity(core) instanceof CargoElevatorBlockEntity elevator)) return "";
         return " elevator core=" + core.toShortString() + " extension=" + elevator.extension + " height=" + elevator.height
                 + " platform y=" + (core.getY() + 0.75 + elevator.extension) + ".." + (core.getY() + 1.0 + elevator.extension);
     }
@@ -177,10 +177,10 @@ public final class OldStructures {
     // what the bullet meets in this block besides its cells: the elevator's platform (and piston)
     public static @Nullable BlockHitResult solid(Level level, BlockPos pos, BlockState state, Vec3 from, Vec3 to) {
         BlockPos core = core(level, pos, state);
-        if (core == null || !(level.getBlockEntity(core) instanceof BlockEntityCargoElevator elevator)) return null;
+        if (core == null || !(level.getBlockEntity(core) instanceof CargoElevatorBlockEntity elevator)) return null;
         // the platform and piston as drawn: only their shown pixels
         if (ElevatorMesh.available()) return ElevatorMesh.hit(core, elevator.extension, pos, from, to);
-        // BlockEntityCargoElevator.shape(): the platform, from the core
+        // CargoElevatorBlockEntity.shape(): the platform, from the core
         AABB platform = new AABB(-1.0, 0.75 + elevator.extension, -1.0, 2.0, 1.0 + elevator.extension, 2.0)
                 .move(core.getX() - pos.getX(), core.getY() - pos.getY(), core.getZ() - pos.getZ());
         // not in this block: checked before intersect(), whose new AABB swaps min and max of boxes that miss each

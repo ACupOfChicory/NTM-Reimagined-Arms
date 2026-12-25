@@ -14,9 +14,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.HbmAnimations;
@@ -229,7 +229,7 @@ final class Gl54Stand {
         run(() -> acup.gunfeel.gl54.ItemRenderGl54.aimY = AIM_Y);
         sleep(20);
         run(() -> {
-            line("aiming progress", ItemGunBaseNT.aimingProgress, "stack aims", ItemGunBaseNT.getIsAiming(mc.player.getMainHandItem()));
+            line("aiming progress", GunBaseNTItem.aimingProgress, "stack aims", GunBaseNTItem.getIsAiming(mc.player.getMainHandItem()));
             probe("aim");
             Config.arms = true;
             shot("aimed-full.png");
@@ -368,10 +368,10 @@ final class Gl54Stand {
             p.getInventory().clearContent();
             ItemStack stack = new ItemStack(Gl54Items.GUN.get());
             stack.set(Gl54Items.GUN_MAG.get(), gun);
-            ItemGunBaseNT.setIsDrawn(stack, true);
-            ItemGunBaseNT.setIsEquipped(stack, true);
-            ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-            ItemGunBaseNT.setTimer(stack, 0, 0);
+            GunBaseNTItem.setIsDrawn(stack, true);
+            GunBaseNTItem.setIsEquipped(stack, true);
+            GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, 0, 0);
             p.getInventory().setSelectedSlot(0);
             p.setItemInHand(InteractionHand.MAIN_HAND, stack);
             int slot = 9;
@@ -401,7 +401,7 @@ final class Gl54Stand {
                 } else if (s.getItem() == Gl54Items.MAG_EMPTY.get()) inv.append(i).append("=EMPTYx").append(s.getCount()).append(' ');
             }
             return "mag=" + gm.mag().size() + " chamber=" + gm.chamber() + " count=" + gm.count() + " kind=" + gm.kind() + " want=" + gm.want()
-                    + " next=" + gm.next() + " state=" + ItemGunBaseNT.getState(g, 0) + " | " + inv;
+                    + " next=" + gm.next() + " state=" + GunBaseNTItem.getState(g, 0) + " | " + inv;
         });
         line("mag", tag, text);
     }
@@ -420,11 +420,11 @@ final class Gl54Stand {
         });
     }
 
-    private static void key(EnumKeybind k) {
+    private static void key(KeybindType k) {
         onServer(() -> {
             ServerPlayer p = player();
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
             gun.handleKeybind(p, p.getInventory(), stack, k, true);
             gun.handleKeybind(p, p.getInventory(), stack, k, false);
             return null;
@@ -436,7 +436,7 @@ final class Gl54Stand {
     }
 
     private static boolean idle() {
-        return onServer(() -> ItemGunBaseNT.getState(player().getMainHandItem(), 0) == ItemGunBaseNT.GunState.IDLE);
+        return onServer(() -> GunBaseNTItem.getState(player().getMainHandItem(), 0) == GunBaseNTItem.GunState.IDLE);
     }
 
     // R, then the ticks to the swap (the gun's count or magazine changes) and to idle again, one line
@@ -446,7 +446,7 @@ final class Gl54Stand {
         run(() -> {
             before[0] = String.valueOf(onServer(() -> acup.gunfeel.gl54.GrenadeMagazine.gun(player().getMainHandItem())));
             t[0] = serverTick();
-            key(EnumKeybind.RELOAD);
+            key(KeybindType.RELOAD);
         });
         TODO.add(() -> {
             if (t[1] == 0 && !String.valueOf(onServer(() -> acup.gunfeel.gl54.GrenadeMagazine.gun(player().getMainHandItem()))).equals(before[0])) t[1] = serverTick();
@@ -539,7 +539,7 @@ final class Gl54Stand {
         run(() -> snap("before cut"));
         String[] uncut = new String[1];
         run(() -> uncut[0] = holds());
-        run(() -> key(EnumKeybind.RELOAD));
+        run(() -> key(KeybindType.RELOAD));
         sleep(8);
         run(() -> onServer(() -> {
             player().getInventory().setSelectedSlot(1);
@@ -606,7 +606,7 @@ final class Gl54Stand {
         // 10. a reload in progress: the bar, a frame at about a third and at the end phase
         run(() -> loadout(new acup.gunfeel.gl54.GunMag(java.util.Collections.nCopies(3, "he"), "he", java.util.List.of(), true, false), MOCK_STOCK));
         sleep(20);
-        run(() -> key(EnumKeybind.RELOAD));
+        run(() -> key(KeybindType.RELOAD));
         sleep(14);
         hudShot("hud-reload-a");
         sleep(10);
@@ -820,18 +820,18 @@ final class Gl54Stand {
     // the press remembers the layouts it loaded freely (PressLayouts): a second press so the first one's state stays
     private static final BlockPos MEM = O.offset(-4, 0, 4);
 
-    private static com.hbm.blockentity.machine.BlockEntityMachineAmmoPress memPress(ServerLevel level) {
-        return (com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) level.getBlockEntity(MEM);
+    private static com.hbm.blockentity.processing.AmmoPressBlockEntity memPress(ServerLevel level) {
+        return (com.hbm.blockentity.processing.AmmoPressBlockEntity) level.getBlockEntity(MEM);
     }
 
-    private static void memLoad(com.hbm.blockentity.machine.BlockEntityMachineAmmoPress be, String... kinds) {
+    private static void memLoad(com.hbm.blockentity.processing.AmmoPressBlockEntity be, String... kinds) {
         for (int i = 0; i < 10; i++) be.setItem(i, ItemStack.EMPTY);
         for (int i = 0; i < kinds.length; i++) be.setItem(i, new ItemStack(Gl54Items.GRENADES.get(kinds[i]).get()));
         be.setItem(8, new ItemStack(Gl54Items.MAG_EMPTY.get()));
         be.tickServer();
     }
 
-    private static String memState(com.hbm.blockentity.machine.BlockEntityMachineAmmoPress be) {
+    private static String memState(com.hbm.blockentity.processing.AmmoPressBlockEntity be) {
         return ((acup.gunfeel.gl54.PressMemory) be).gunfeel$layouts().size() + " " + ((acup.gunfeel.gl54.PressMemory) be).gunfeel$layouts() + " selected=" + be.selectedRecipe;
     }
 
@@ -889,14 +889,14 @@ final class Gl54Stand {
         try {
             Minecraft mc = Minecraft.getInstance();
             var screen = mc.gui.screen();
-            if (!(screen instanceof com.hbm.client.gui.ScreenMachineAmmoPress sc)) {
+            if (!(screen instanceof com.hbm.client.gui.AmmoPressScreen sc)) {
                 line("memory screen", "NO SCREEN", String.valueOf(screen));
                 return;
             }
             var extras = (acup.gunfeel.gl54.PressScreenExtras) field(sc, "gunfeel$extras");
             var recipes = (java.util.List<?>) field(sc, "recipes");
             line("memory screen", "entries", extras.shown(), "recipes listed", recipes.size(), "pages", field(sc, "size"), "client press layouts",
-                    ((acup.gunfeel.gl54.PressMemory) ((com.hbm.inventory.container.MenuMachineAmmoPress) sc.getMenu()).blockEntity()).gunfeel$layouts().size());
+                    ((acup.gunfeel.gl54.PressMemory) ((com.hbm.inventory.container.AmmoPressMenu) sc.getMenu()).blockEntity()).gunfeel$layouts().size());
             // the last page, where the entries are
             var idx = sc.getClass().getDeclaredField("index");
             idx.setAccessible(true);
@@ -909,7 +909,7 @@ final class Gl54Stand {
 
     // a click on the stored entry j of the selector (the last page)
     @SuppressWarnings("removal")
-    private static void clickEntry(com.hbm.client.gui.ScreenMachineAmmoPress sc, int j, boolean shift) throws ReflectiveOperationException {
+    private static void clickEntry(com.hbm.client.gui.AmmoPressScreen sc, int j, boolean shift) throws ReflectiveOperationException {
         int index = (Integer) field(sc, "index");
         int recipes = ((java.util.List<?>) field(sc, "recipes")).size();
         int ind = recipes + j - index * 3;
@@ -928,8 +928,8 @@ final class Gl54Stand {
             return null;
         });
         try {
-            if (Minecraft.getInstance().gui.screen() instanceof com.hbm.client.gui.ScreenMachineAmmoPress sc) {
-                line("memory screen", "client press selected", ((com.hbm.inventory.container.MenuMachineAmmoPress) sc.getMenu()).blockEntity() instanceof com.hbm.blockentity.machine.BlockEntityMachineAmmoPress b ? b.selectedRecipe : -2);
+            if (Minecraft.getInstance().gui.screen() instanceof com.hbm.client.gui.AmmoPressScreen sc) {
+                line("memory screen", "client press selected", ((com.hbm.inventory.container.AmmoPressMenu) sc.getMenu()).blockEntity() instanceof com.hbm.blockentity.processing.AmmoPressBlockEntity b ? b.selectedRecipe : -2);
                 clickEntry(sc, 0, true);
             }
         } catch (ReflectiveOperationException e) {
@@ -939,7 +939,7 @@ final class Gl54Stand {
 
     private static void memoryAfter() {
         try {
-            if (Minecraft.getInstance().gui.screen() instanceof com.hbm.client.gui.ScreenMachineAmmoPress sc) {
+            if (Minecraft.getInstance().gui.screen() instanceof com.hbm.client.gui.AmmoPressScreen sc) {
                 var extras = (acup.gunfeel.gl54.PressScreenExtras) field(sc, "gunfeel$extras");
                 line("memory screen", "after shift-click entries", extras.shown(), "screen selection", field(sc, "selection"));
             }
@@ -976,7 +976,7 @@ final class Gl54Stand {
             // saved with the press and read back
             var saved = be.saveWithFullMetadata(level.registryAccess());
             var again = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(MEM, level.getBlockState(MEM), saved, level.registryAccess());
-            line("memory", "saved and read back", memState((com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) again));
+            line("memory", "saved and read back", memState((com.hbm.blockentity.processing.AmmoPressBlockEntity) again));
             // the dropped block item carries nothing
             line("memory", "saved tag keys", saved.keySet());
             // broken and put again: forgotten
@@ -1178,7 +1178,7 @@ final class Gl54Stand {
             BlockPos at = O.offset(4, 0, 4);
             level.setBlock(at, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
                     net.minecraft.resources.Identifier.fromNamespaceAndPath("hbm", "machine_ammo_press")).defaultBlockState(), 3);
-            var be = (com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) level.getBlockEntity(at);
+            var be = (com.hbm.blockentity.processing.AmmoPressBlockEntity) level.getBlockEntity(at);
             if (be == null) {
                 line("press", "no block entity");
                 return null;
@@ -1297,8 +1297,8 @@ final class Gl54Stand {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             p.getInventory().clearContent();
             ItemStack stack = new ItemStack(com.hbm.items.ModItems.GUN_CONGOLAKE.get());
-            ItemGunBaseNT.setIsDrawn(stack, true);
-            ItemGunBaseNT.setIsEquipped(stack, true);
+            GunBaseNTItem.setIsDrawn(stack, true);
+            GunBaseNTItem.setIsEquipped(stack, true);
             p.getInventory().setSelectedSlot(0);
             p.setItemInHand(InteractionHand.MAIN_HAND, stack);
         }).join();
@@ -1317,10 +1317,10 @@ final class Gl54Stand {
             if (!empty) {
                 ItemStack stack = new ItemStack(Gl54Items.GUN.get());
                 stack.set(Gl54Items.GUN_MAG.get(), new acup.gunfeel.gl54.GunMag(java.util.Collections.nCopies(7, "he"), "he", java.util.List.of(), true, false));
-                ItemGunBaseNT.setIsDrawn(stack, true);
-                ItemGunBaseNT.setIsEquipped(stack, true);
-                ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-                ItemGunBaseNT.setTimer(stack, 0, 0);
+                GunBaseNTItem.setIsDrawn(stack, true);
+                GunBaseNTItem.setIsEquipped(stack, true);
+                GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+                GunBaseNTItem.setTimer(stack, 0, 0);
                 p.getInventory().setSelectedSlot(0);
                 p.setItemInHand(InteractionHand.MAIN_HAND, stack);
             }
@@ -1350,7 +1350,7 @@ final class Gl54Stand {
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-            ItemGunBaseNT.setIsAiming(p.getMainHandItem(), on);
+            GunBaseNTItem.setIsAiming(p.getMainHandItem(), on);
         }).join();
     }
 
@@ -1367,9 +1367,9 @@ final class Gl54Stand {
         server.submit(() -> {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
-            gun.handleKeybind(p, p.getInventory(), stack, EnumKeybind.GUN_PRIMARY, true);
-            gun.handleKeybind(p, p.getInventory(), stack, EnumKeybind.GUN_PRIMARY, false);
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
+            gun.handleKeybind(p, p.getInventory(), stack, KeybindType.GUN_PRIMARY, true);
+            gun.handleKeybind(p, p.getInventory(), stack, KeybindType.GUN_PRIMARY, false);
         }).join();
     }
 
@@ -1459,7 +1459,7 @@ final class Gl54Stand {
     private static void walk(Object o, int depth, List<Object> out, Map<Object, Boolean> seen) {
         if (o == null || depth > 6 || seen.put(o, true) != null) return;
         String n = o.getClass().getName();
-        if (n.endsWith("ParticleSpentCasing")) {
+        if (n.endsWith("CasingParticle")) {
             out.add(o);
             return;
         }
@@ -1498,7 +1498,7 @@ final class Gl54Stand {
             ServerLevel level = server.overworld();
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             Vec3 dir = new Vec3(0, Math.sin(Math.toRadians(pitchUp)), Math.cos(Math.toRadians(pitchUp)));
-            var bullet = new EntityBulletBaseMK4(level, p, Gl54Ammo.he(), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z);
+            var bullet = new BulletBaseMK4Entity(level, p, Gl54Ammo.he(), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z);
             level.addFreshEntity(bullet);
         }).join();
     }
@@ -1508,7 +1508,7 @@ final class Gl54Stand {
         server.submit(() -> {
             ServerLevel level = server.overworld();
             for (var e : level.getEntitiesOfClass(Husk.class, new AABB(O).inflate(R))) e.discard();
-            for (var e : level.getEntitiesOfClass(EntityBulletBaseMK4.class, new AABB(O).inflate(R * 2))) e.discard();
+            for (var e : level.getEntitiesOfClass(BulletBaseMK4Entity.class, new AABB(O).inflate(R * 2))) e.discard();
             for (int x = -R + 1; x < R; x++) for (int z = -R + 1; z < R; z++) for (int y = 0; y < 6; y++)
                 level.setBlock(O.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
             BLASTS.clear();

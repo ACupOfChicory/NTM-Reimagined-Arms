@@ -3,8 +3,8 @@ package acup.gunfeel.gl54;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.blockentity.machine.BlockEntityMachineAmmoPress;
-import com.hbm.inventory.container.MenuMachineAmmoPress;
+import com.hbm.blockentity.processing.AmmoPressBlockEntity;
+import com.hbm.inventory.container.AmmoPressMenu;
 import com.hbm.inventory.recipes.AmmoPressRecipes;
 
 import net.minecraft.client.Minecraft;
@@ -33,21 +33,21 @@ public final class PressSync {
     }
 
     // the server: to one player (a window opening) ...
-    public static void send(BlockEntityMachineAmmoPress press, ServerPlayer player) {
+    public static void send(AmmoPressBlockEntity press, ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new PressLayoutsPayload(press.getBlockPos(), ((PressMemory) press).gunfeel$layouts(), press.selectedRecipe));
     }
 
     // ... and to everyone with this press's window open (a layout stored, moved, deleted)
-    public static void broadcast(BlockEntityMachineAmmoPress press) {
+    public static void broadcast(AmmoPressBlockEntity press) {
         if (press.getLevel() == null || press.getLevel().isClientSide()) return;
         for (Player p : press.getLevel().players())
-            if (p instanceof ServerPlayer sp && sp.containerMenu instanceof MenuMachineAmmoPress m && m.blockEntity() == press) send(press, sp);
+            if (p instanceof ServerPlayer sp && sp.containerMenu instanceof AmmoPressMenu m && m.blockEntity() == press) send(press, sp);
     }
 
     // the client: the press's list and selection as the server has them
     public static void receive(PressLayoutsPayload p) {
         var level = Minecraft.getInstance().level;
-        if (level == null || !(level.getBlockEntity(p.pos()) instanceof BlockEntityMachineAmmoPress press)) return;
+        if (level == null || !(level.getBlockEntity(p.pos()) instanceof AmmoPressBlockEntity press)) return;
         press.selectedRecipe = p.selected();
         ((PressMemory) press).gunfeel$layouts(List.copyOf(p.layouts()));
     }

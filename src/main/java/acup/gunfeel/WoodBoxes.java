@@ -2,8 +2,8 @@ package acup.gunfeel;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.blocks.generic.BlockWoodBarrier;
-import com.hbm.blocks.generic.BlockWoodStructure;
+import com.hbm.blocks.generic.WoodBarrierBlock;
+import com.hbm.blocks.generic.WoodStructureBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,16 +20,16 @@ public final class WoodBoxes {
     public static long @Nullable [] cells(BlockGetter level, BlockPos pos, BlockState state) {
         int kind;
         int key;
-        if (state.getBlock() instanceof BlockWoodBarrier) {
+        if (state.getBlock() instanceof WoodBarrierBlock) {
             kind = WoodBoxesBase.BARRIER;
-            key = WoodBoxesBase.barrierKey(BlockWoodBarrier.panel(state, Direction.WEST), BlockWoodBarrier.panel(state, Direction.EAST),
-                    BlockWoodBarrier.panel(state, Direction.NORTH), BlockWoodBarrier.panel(state, Direction.SOUTH),
+            key = WoodBoxesBase.barrierKey(WoodBarrierBlock.panel(state, Direction.WEST), WoodBarrierBlock.panel(state, Direction.EAST),
+                    WoodBarrierBlock.panel(state, Direction.NORTH), WoodBarrierBlock.panel(state, Direction.SOUTH),
                     //? if >=26 {
                     level.getBlockState(pos.above()).isSolidRender());
                     //?} else {
                     /*level.getBlockState(pos.above()).isSolidRender(level, pos.above()));
                     *///?}
-        } else if (state.getBlock() instanceof BlockWoodStructure w) {
+        } else if (state.getBlock() instanceof WoodStructureBlock w) {
             switch (w.kind) {
                 case ROOF -> {
                     kind = WoodBoxesBase.ROOF;

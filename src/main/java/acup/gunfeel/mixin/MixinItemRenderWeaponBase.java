@@ -7,9 +7,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.client.render.OtherHandCollector;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.loader.HFRWavefrontObject;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import acup.gunfeel.Arms;
@@ -21,16 +21,16 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.item.ItemStack;
 
-@Mixin(value = ItemRenderWeaponBase.class, remap = false)
+@Mixin(value = WeaponItemRenderer.class, remap = false)
 public abstract class MixinItemRenderWeaponBase {
     // 1.21.1: DE's collector is its own backport of 26.2's (the names in the descriptors are not renamed)
     //? if >=26 {
-    private static final String RENDER = "Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;renderFirstPerson"
+    private static final String RENDER = "Lcom/hbm/render/item/weapon/sedna/WeaponItemRenderer;renderFirstPerson"
             + "(Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V";
     private static final String PART = "submitPart(Lnet/minecraft/client/renderer/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;"
             + "Lnet/minecraft/client/renderer/rendertype/RenderType;Lcom/hbm/render/loader/HFRWavefrontObject;III)V";
     //?} else {
-    /*private static final String RENDER = "Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;renderFirstPerson"
+    /*private static final String RENDER = "Lcom/hbm/render/item/weapon/sedna/WeaponItemRenderer;renderFirstPerson"
             + "(Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/hbm/backport/client/core/SubmitNodeCollector;I)V";
     private static final String PART = "submitPart(Lcom/hbm/backport/client/core/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;"
             + "Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/render/loader/HFRWavefrontObject;III)V";
@@ -49,11 +49,11 @@ public abstract class MixinItemRenderWeaponBase {
         if (acup.gunfeel.ScopeStandHooks.oldHudFov) return;
         var mc = net.minecraft.client.Minecraft.getInstance();
         //? if >=26 {
-        ItemRenderWeaponBase.interp = mc.gameRenderer.mainCamera().getCameraEntityPartialTicks(mc.getDeltaTracker());
+        WeaponItemRenderer.interp = mc.gameRenderer.mainCamera().getCameraEntityPartialTicks(mc.getDeltaTracker());
         //?} else {
         /*// 1.21.1: as DE's submitFirstPerson sets it
         var e = mc.gameRenderer.getMainCamera().getEntity();
-        ItemRenderWeaponBase.interp = mc.level != null && e != null && mc.level.tickRateManager().isEntityFrozen(e) ? 1F
+        WeaponItemRenderer.interp = mc.level != null && e != null && mc.level.tickRateManager().isEntityFrozen(e) ? 1F
                 : mc.getTimer().getGameTimeDeltaPartialTick(true);
         *///?}
     }
@@ -66,7 +66,7 @@ public abstract class MixinItemRenderWeaponBase {
 
     @Inject(method = "setupTransformsAndSubmit", at = @At("HEAD"))
     private void gunfeel$begin(ItemStack stack, LocalPlayer player, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-        ItemRenderWeaponBase self = (ItemRenderWeaponBase) (Object) this;
+        WeaponItemRenderer self = (WeaponItemRenderer) (Object) this;
         // the gun drawn may not be the one in hand (switching slots: the old one is lowered, the new one raised):
         // its own settings, not the defaults
         acup.gunfeel.Config.select(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
@@ -134,7 +134,7 @@ public abstract class MixinItemRenderWeaponBase {
         return Config.enabled ? 0F : original;
     }
 
-    private static final String SETUP = "Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;setupFirstPerson"
+    private static final String SETUP = "Lcom/hbm/render/item/weapon/sedna/WeaponItemRenderer;setupFirstPerson"
             + "(Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;)V";
 
     @Inject(method = "setupTransformsAndSubmit", at = @At(value = "INVOKE", target = SETUP))
@@ -170,12 +170,12 @@ public abstract class MixinItemRenderWeaponBase {
     // slightly negative, and a negative alpha turns into a nearly opaque colour (the widest, oldest smoke at the top
     // flashes white, spreading downward). Clamp it at zero.
     @Inject(method = "renderSmokeNodes", at = @At("HEAD"))
-    private static void gunfeel$smoke(SubmitNodeCollector collector, PoseStack pose, java.util.List<ItemGunBaseNT.SmokeNode> nodes, double scale, int light, CallbackInfo ci) {
+    private static void gunfeel$smoke(SubmitNodeCollector collector, PoseStack pose, java.util.List<GunBaseNTItem.SmokeNode> nodes, double scale, int light, CallbackInfo ci) {
         // the muzzle of the gun in the player's hands: the player's own tracers start there
         if (GunFeel.current != null && !Arms.measuring) acup.gunfeel.Tracers.muzzle(pose);
         if (!Config.enabled) return;
         try {
-            for (ItemGunBaseNT.SmokeNode node : nodes) if (node.alpha < 0.0) node.alpha = 0.0;
+            for (GunBaseNTItem.SmokeNode node : nodes) if (node.alpha < 0.0) node.alpha = 0.0;
         } catch (java.util.ConcurrentModificationException e) {
             // the list changed under us (game tick); next frame clamps the rest
         }
@@ -198,7 +198,7 @@ public abstract class MixinItemRenderWeaponBase {
         acup.gunfeel.WalkSprint.gunPlaced(stack.getItem());
         acup.gunfeel.PistolHold.placed(stack.getItem());
         var held = player.getMainHandItem().getItem();
-        Config.select(held instanceof ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
+        Config.select(held instanceof GunBaseNTItem ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
     }
 
     // Hip-fire position, moved toward the centre of the screen; the aimed position is NTM's but for a pistol in aimHold.
@@ -227,7 +227,7 @@ public abstract class MixinItemRenderWeaponBase {
             aZ = a.z;
         }
         if (!hold && !aimHold && Config.hipX == 1F && Config.hipY == 1F && Config.hipZ == 1F && tilt == null) return;
-        float p = ItemGunBaseNT.prevAimingProgress + (ItemGunBaseNT.aimingProgress - ItemGunBaseNT.prevAimingProgress) * ItemRenderWeaponBase.interp;
+        float p = GunBaseNTItem.prevAimingProgress + (GunBaseNTItem.aimingProgress - GunBaseNTItem.prevAimingProgress) * WeaponItemRenderer.interp;
         double hx = sX * Config.hipX, hy = sY * Config.hipY;
         double hz = sZ > 0 ? sZ * Config.hipZ : sZ;
         if (pistol) {

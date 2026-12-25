@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-// The flight walked tick by tick as EntityThrowableNT does it (Gl54Ballistics), and the holdover solved from it.
+// The flight walked tick by tick as ProjectileEntity does it (Gl54Ballistics), and the holdover solved from it.
 class Gl54BallisticsTest {
     static final double V = Gl54Grenade.SPEED, G = Gl54Grenade.GRAVITY;
 

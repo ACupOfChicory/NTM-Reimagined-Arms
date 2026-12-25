@@ -4,7 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = Lego.class, remap = false)
 public abstract class MixinLegoSpread {
     @ModifyReturnValue(method = "calcSpread", at = @At("RETURN"))
-    private static float gunfeel$state(float spread, ItemGunBaseNT.LambdaContext ctx, ItemStack stack, Receiver primary, BulletConfig config,
+    private static float gunfeel$state(float spread, GunBaseNTItem.LambdaContext ctx, ItemStack stack, Receiver primary, BulletConfig config,
             boolean calcWear, int index, boolean aim) {
         if (ctx == null || ctx.entity() == null) return spread;
         // a shot of an AI mob's, whatever its gun's magazine (AiShots)

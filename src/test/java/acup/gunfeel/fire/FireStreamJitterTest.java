@@ -476,8 +476,8 @@ class FireStreamJitterTest {
 
     @Test void noStreamBeforeTheGunWouldFire() {
         // the owner on X2212: a stream let out on the key while the flamethrower was still being taken in hand
-        for (var state : com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.values()) {
-            boolean ready = state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.IDLE || state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.COOLDOWN;
+        for (var state : com.hbm.items.weapon.sedna.GunBaseNTItem.GunState.values()) {
+            boolean ready = state == com.hbm.items.weapon.sedna.GunBaseNTItem.GunState.IDLE || state == com.hbm.items.weapon.sedna.GunBaseNTItem.GunState.COOLDOWN;
             assertEquals(ready, FireBulletFlight.gunReady(state), "a stream while the gun is " + state);
         }
     }

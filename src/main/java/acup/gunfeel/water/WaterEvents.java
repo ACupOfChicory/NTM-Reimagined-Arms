@@ -38,7 +38,7 @@ public final class WaterEvents extends LiquidEvents {
 
     // an NTM explosion whose centre is in a liquid or within a block over its surface, on the client (the server sends
     // WaterBlastPayload to the players near; in single player the integrated server sends it to this client too).
-    // at = the centre; size = NTM's ExplosionVNT size (the blast's range in blocks is about twice that); incendiary =
+    // at = the centre; size = NTM's ComposableExplosion size (the blast's range in blocks is about twice that); incendiary =
     // the charge sets alight in air (phosphorus, napalm, b75_inc): under water it gives a flash and no fire; inWater =
     // the centre is in the liquid (else it is just above the surface); surface = the point of the surface over the
     // centre (null when no surface is within 8 blocks over it); liquid = the liquid at the centre or under it

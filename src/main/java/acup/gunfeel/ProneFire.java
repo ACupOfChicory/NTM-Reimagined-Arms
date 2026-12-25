@@ -2,7 +2,7 @@ package acup.gunfeel;
 
 import java.util.function.BiConsumer;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory10ga;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
@@ -66,8 +66,8 @@ public final class ProneFire {
     }
 
     /** Lego.clickReceiver on an idle gun: true = no shot (and no dry fire). */
-    public static boolean blocksClick(ItemStack stack, ItemGunBaseNT.LambdaContext ctx) {
-        if (ctx == null || ItemGunBaseNT.getState(stack, ctx.configIndex()) != ItemGunBaseNT.GunState.IDLE) return false;
+    public static boolean blocksClick(ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
+        if (ctx == null || GunBaseNTItem.getState(stack, ctx.configIndex()) != GunBaseNTItem.GunState.IDLE) return false;
         boolean no = blocks(ctx.entity(), stack);
         if (no && TestLog.server) TestLog.s(-1, "proneFire", "click", true);
         return no;
@@ -75,18 +75,18 @@ public final class ProneFire {
 
     /** NTM's held burst about to fire again while crawling (blocks): it stops, the gun goes idle. */
     public static void stopBurst(ItemStack stack, int gunIndex) {
-        ItemGunBaseNT.setState(stack, gunIndex, ItemGunBaseNT.GunState.IDLE);
-        ItemGunBaseNT.setTimer(stack, gunIndex, 0);
+        GunBaseNTItem.setState(stack, gunIndex, GunBaseNTItem.GunState.IDLE);
+        GunBaseNTItem.setTimer(stack, gunIndex, 0);
         if (TestLog.server) TestLog.s(-1, "proneFire", "burst", true);
     }
 
     /** A gun's own press or release action that fires by itself (not through clickReceiver): true = it is skipped. */
-    public static boolean blocksAction(BiConsumer<?, ?> action, ItemStack stack, ItemGunBaseNT.LambdaContext ctx) {
+    public static boolean blocksAction(BiConsumer<?, ?> action, ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
         if (ctx == null || !firing(action, stack, ctx.configIndex()) || !blocks(ctx.entity(), stack)) return false;
         if (action == XFactoryAccelerator.LAMBDA_TAU_SECONDARY_RELEASE
-                && ItemGunBaseNT.getLastAnim(stack, ctx.configIndex()) == GunAnimation.SPINUP) {
+                && GunBaseNTItem.getLastAnim(stack, ctx.configIndex()) == GunAnimation.SPINUP) {
             // NTM's own end of a charge too short to fire: the spin-up stops, a later release fires nothing
-            ItemGunBaseNT.playAnimation(ctx.getPlayer(), stack, GunAnimation.CYCLE_DRY, ctx.configIndex());
+            GunBaseNTItem.playAnimation(ctx.getPlayer(), stack, GunAnimation.CYCLE_DRY, ctx.configIndex());
         }
         if (TestLog.server) TestLog.s(-1, "proneFire", "action", true);
         return true;
@@ -96,7 +96,7 @@ public final class ProneFire {
         if (action == null) return false;
         // the second trigger fires only on an idle gun; while reloading it cancels the reload, which is left alone
         if (action == XFactory10ga.LAMBDA_DOUBLE_SECONDARY || action == XFactory12ga.LAMBDA_SPAS_SECONDARY)
-            return ItemGunBaseNT.getState(stack, index) == ItemGunBaseNT.GunState.IDLE;
+            return GunBaseNTItem.getState(stack, index) == GunBaseNTItem.GunState.IDLE;
         return action == XFactoryAccelerator.LAMBDA_TAU_SECONDARY_PRESS || action == XFactoryAccelerator.LAMBDA_TAU_SECONDARY_RELEASE
                 || action == XFactoryPA.LAMBDA_CLICK_RANGED_PRIMARY || action == XFactoryPA.LAMBDA_CLICK_RANGED_SENONDARY;
     }

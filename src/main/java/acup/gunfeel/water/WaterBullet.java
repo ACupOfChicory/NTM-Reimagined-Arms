@@ -2,7 +2,7 @@ package acup.gunfeel.water;
 
 import net.minecraft.world.entity.Entity;
 
-// What an NTM bullet (EntityBulletBaseMK4) keeps of water between ticks: its speed fraction f (1 in the air, NTM's
+// What an NTM bullet (BulletBaseMK4Entity) keeps of water between ticks: its speed fraction f (1 in the air, NTM's
 // motionMult is multiplied by it, so the tracer, the client and the server agree), how many times it skipped, and
 // whether water stopped it, whether it has met water at all, and the shot it was fired in. Mixed into the bullet
 // (MixinWaterBullet). Its water state between ticks is core's (LiquidBullet); here what is in the game's types.

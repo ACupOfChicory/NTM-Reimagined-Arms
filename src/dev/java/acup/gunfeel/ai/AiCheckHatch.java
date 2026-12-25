@@ -299,7 +299,7 @@ final class AiCheckHatch {
         for (Mob m : squad) m.discard();
         below.discard();
         for (var e : level.getEntitiesOfClass(Entity.class, new AABB(X0 - 8, floor() - 2, Z0 - 24, X0 + 40, y + 30, Z0 + 24),
-                e -> e instanceof com.hbm.entity.grenade.EntityGrenadeUniversal || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
+                e -> e instanceof com.hbm.entity.grenade.GrenadeUniversalEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) e.discard();
     }
 
     private boolean finish() {

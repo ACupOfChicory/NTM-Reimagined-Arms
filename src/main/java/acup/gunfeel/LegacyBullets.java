@@ -2,7 +2,7 @@ package acup.gunfeel;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.projectile.EntityBullet;
+import com.hbm.entity.projectile.BulletEntity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory762mm;
 
@@ -14,7 +14,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-// NTM's old bullet, EntityBullet: the hunter chopper's and the cyber crab's; no gun of a player fires it. NTM counts
+// NTM's old bullet, BulletEntity: the hunter chopper's and the cyber crab's; no gun of a player fires it. NTM counts
 // its hit at the creature's middle, leaves no hole and breaks only vanilla glass. With npcShots (server, on by
 // default; MixinLegacyBullet) it is counted where it met the model (head x1.75, limbs x0.5, as an NTM bullet), follows
 // the bullet rules for blocks ("break", "pass"; not "pierce": it has no BulletConfig to pierce with) and leaves a hole
@@ -45,7 +45,7 @@ public final class LegacyBullets {
     }
 
     // it stopped in this block: its hole on the players' screens around
-    public static void stuck(EntityBullet bullet, BlockHitResult hit) {
+    public static void stuck(BulletEntity bullet, BlockHitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level)) return;
         Vec3 dir = bullet.getDeltaMovement();
         if (dir.lengthSqr() < 1e-12) dir = new Vec3(-hit.getDirection().getStepX(), -hit.getDirection().getStepY(), -hit.getDirection().getStepZ());

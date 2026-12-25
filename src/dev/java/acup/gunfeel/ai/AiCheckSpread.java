@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.authlib.GameProfile;
 
 import acup.gunfeel.Spread;
@@ -151,15 +151,15 @@ final class AiCheckSpread {
 
     private void aim() {
         ItemStack stack = mob.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) {
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) {
             check.check("the dummy holds an NTM gun to aim", false);
             phase = Phase.DONE;
             return;
         }
-        gun.handleKeybind(mob, null, stack, EnumKeybind.GUN_TERTIARY, true);
-        boolean on = ItemGunBaseNT.getIsAiming(stack);
-        gun.handleKeybind(mob, null, stack, EnumKeybind.GUN_TERTIARY, false);
-        boolean off = !ItemGunBaseNT.getIsAiming(stack);
+        gun.handleKeybind(mob, null, stack, KeybindType.GUN_TERTIARY, true);
+        boolean on = GunBaseNTItem.getIsAiming(stack);
+        gun.handleKeybind(mob, null, stack, KeybindType.GUN_TERTIARY, false);
+        boolean off = !GunBaseNTItem.getIsAiming(stack);
         check.check("NTM's aim key aims an AI mob's gun as a player's (and lets go)", on && off);
         mob.discard();
         phase = Phase.DONE;

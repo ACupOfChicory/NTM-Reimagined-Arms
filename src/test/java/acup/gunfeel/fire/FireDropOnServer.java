@@ -3,7 +3,7 @@ package acup.gunfeel.fire;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.entity.effect.EntityFireLingering;
+import com.hbm.entity.effect.FireLingeringEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,7 +35,7 @@ public final class FireDropOnServer {
             }
             @Override public boolean wet(Vec3 at, boolean rain) { return false; }
             @Override public List<LivingEntity> mobs(AABB box, int owner) { return List.of(); }
-            @Override public EntityFireLingering fire(FireLumps.Lump l) { return null; }
+            @Override public FireLingeringEntity fire(FireLumps.Lump l) { return null; }
             @Override public void burn(AABB box, int fire, int balefire) { }
         };
         FireLumps.State state = new FireLumps.State();

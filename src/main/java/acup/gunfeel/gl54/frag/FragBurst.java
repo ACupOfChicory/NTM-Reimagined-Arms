@@ -5,8 +5,8 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.effect.EntityFireLingering;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.DamageSourceSedna;
 import com.hbm.lib.ModDamageTypes;
 import com.hbm.util.DamageClass;
@@ -130,7 +130,7 @@ public final class FragBurst {
 
         @Override
         public void lingering(Object level, double x, double y, double z, float width, float height, int ticks) {
-            EntityFireLingering fire = new EntityFireLingering((ServerLevel) level).setArea(width, height).setDuration(ticks).setType(0);
+            FireLingeringEntity fire = new FireLingeringEntity((ServerLevel) level).setArea(width, height).setDuration(ticks).setType(0);
             fire.setPos(x, y, z);
             ((ServerLevel) level).addFreshEntity(fire);
         }
@@ -162,7 +162,7 @@ public final class FragBurst {
 
         @Override
         public @Nullable GrenadeKind kind(Object bullet) {
-            return ((EntityBulletBaseMK4) bullet).config instanceof GrenadeType t ? t.grenade() : null;
+            return ((BulletBaseMK4Entity) bullet).config instanceof GrenadeType t ? t.grenade() : null;
         }
 
         @Override
@@ -193,7 +193,7 @@ public final class FragBurst {
 
         @Override
         public @Nullable Object owner(Object entity) {
-            return entity instanceof EntityBulletBaseMK4 b ? b.getOwner() : null;
+            return entity instanceof BulletBaseMK4Entity b ? b.getOwner() : null;
         }
 
         @Override

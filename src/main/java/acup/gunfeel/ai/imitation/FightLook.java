@@ -8,8 +8,8 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 
 import acup.gunfeel.Prone;
 import acup.gunfeel.ai.AiBot;
@@ -133,9 +133,9 @@ public final class FightLook {
         v.health = e.getMaxHealth() > 0 ? e.getHealth() / e.getMaxHealth() : 1;
         if (e.getLastHurtByMobTimestamp() > 0) v.hurtAgo = Math.max(0, e.tickCount - e.getLastHurtByMobTimestamp());
         ItemStack stack = e.getMainHandItem();
-        if (stack.getItem() instanceof ItemGunBaseNT gun) {
+        if (stack.getItem() instanceof GunBaseNTItem gun) {
             try {
-                IMagazine mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+                Magazine mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
                 if (mag != null) {
                     v.capacity = mag.getCapacity(stack);
                     v.loaded = mag.getAmount(stack, null);
@@ -143,7 +143,7 @@ public final class FightLook {
             } catch (RuntimeException ex) {
                 // a magazine that wants an inventory: rounds not counted
             }
-            v.reloading = ItemGunBaseNT.getState(stack, 0) == ItemGunBaseNT.GunState.RELOADING;
+            v.reloading = GunBaseNTItem.getState(stack, 0) == GunBaseNTItem.GunState.RELOADING;
         }
         v.prone = Prone.lying(e);
         v.crouching = e.isCrouching();

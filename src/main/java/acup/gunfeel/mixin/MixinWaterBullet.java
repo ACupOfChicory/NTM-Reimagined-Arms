@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
 import acup.gunfeel.water.WaterBullet;
 import acup.gunfeel.water.WaterClass;
@@ -16,7 +16,7 @@ import acup.gunfeel.water.WaterPath;
 // Both sides: what an NTM bullet keeps of water between ticks (WaterBullet). Its speed is NTM's motionMult × f, so the
 // server, the client's bullet and the tracer move it alike; the path in water is worked out in MixinThrowableHit
 // (WaterTick).
-@Mixin(value = EntityBulletBaseMK4.class, remap = false)
+@Mixin(value = BulletBaseMK4Entity.class, remap = false)
 public abstract class MixinWaterBullet implements WaterBullet, acup.gunfeel.water.WaterImpact.Hits {
     @org.spongepowered.asm.mixin.Shadow protected abstract void onImpact(net.minecraft.world.phys.HitResult mop);
 
@@ -78,7 +78,7 @@ public abstract class MixinWaterBullet implements WaterBullet, acup.gunfeel.wate
     @Override
     public WaterClass gunfeel$waterClass() {
         if (gunfeel$class != null) return gunfeel$class;
-        var config = ((EntityBulletBaseMK4) (Object) this).config;
+        var config = ((BulletBaseMK4Entity) (Object) this).config;
         // NTM sets the config on the first tick
         if (config == null) return WaterClass.PISTOL;
         gunfeel$expansion = WaterClasses.expansion(config);

@@ -2,7 +2,7 @@ package acup.gunfeel.gl54;
 
 import org.joml.Vector3f;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -37,7 +37,7 @@ public final class Gl54Laser {
     // The version keeps the aim, lens and model pose; core writes into the same deferred queue.
     public static void render(SubmitNodeCollector collector, PoseStack pose, ItemStack stack) {
         Gl54Reflex r = Gl54Reflex.get();
-        if (!ON || !r.present() || !ItemGunBaseNT.getIsAiming(stack)) return;
+        if (!ON || !r.present() || !GunBaseNTItem.getIsAiming(stack)) return;
         float scale = pose.last().pose().transformDirection(new Vector3f(0, 0, 1)).length();
         if (!Gl54LaserGeometry.visibleScale(scale)) return;
         double[] e = r.laser();

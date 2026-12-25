@@ -10,7 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import org.jspecify.annotations.Nullable;
 
 import com.hbm.items.armor.ModArmorItem;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -222,7 +222,7 @@ public final class AiKitCommand {
 
     /** why the gun cannot load the round, in words, or null when it can (AiKitBase's words, on this stack) */
     static @Nullable String cannotLoad(ItemStack gun, String round) {
-        boolean ntmGun = gun.getItem() instanceof ItemGunBaseNT;
+        boolean ntmGun = gun.getItem() instanceof GunBaseNTItem;
         return AiKitBase.cannotLoad(BuiltInRegistries.ITEM.getKey(gun.getItem()).toString(), gun.isEmpty(), ntmGun,
                 ntmGun ? named(gun) : Map.of(), round);
     }

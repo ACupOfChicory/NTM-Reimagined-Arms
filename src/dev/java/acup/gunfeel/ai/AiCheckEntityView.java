@@ -1691,7 +1691,7 @@ final class AiCheckEntityView {
         net.minecraft.world.item.ItemStack before = dummy.getMainHandItem();
         Body db = EntityBody.of(dummy);
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
-            if (!(item instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) continue;
+            if (!(item instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) continue;
             net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
             dummy.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, stack);
             AiRole now = AiRoles.by(db, stack);
@@ -1726,10 +1726,10 @@ final class AiCheckEntityView {
 
     // AiRole.byFire as it was before NtmGuns.fireTraits (2026-11-20), the stand's "before"
     @SuppressWarnings("rawtypes")
-    private static boolean oldBase(com.hbm.items.weapon.sedna.ItemGunBaseNT gun, net.minecraft.world.item.ItemStack stack) {
+    private static boolean oldBase(com.hbm.items.weapon.sedna.GunBaseNTItem gun, net.minecraft.world.item.ItemStack stack) {
         try {
             com.hbm.items.weapon.sedna.Receiver rec = gun.getConfig(stack, 0).getReceivers(stack)[0];
-            com.hbm.items.weapon.sedna.mags.IMagazine mag = rec.getMagazine(stack);
+            com.hbm.items.weapon.sedna.mags.Magazine mag = rec.getMagazine(stack);
             if (mag == null || !rec.getRefireOnHold(stack) || rec.getDelayAfterFire(stack) > 4) return false;
             if (!(mag.getType(stack, null) instanceof com.hbm.items.weapon.sedna.BulletConfig b) || b.velocity < 5F
                     || acup.gunfeel.BeamLasers.laser(b)) return false;

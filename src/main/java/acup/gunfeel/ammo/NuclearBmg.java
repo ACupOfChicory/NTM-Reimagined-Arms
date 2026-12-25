@@ -1,17 +1,18 @@
 package acup.gunfeel.ammo;
 
+import com.hbm.particle.casing.CasingShape;
 import com.hbm.data.ExplosionData;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.explosion.vanillant.ExplosionVNT;
-import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
-import com.hbm.items.EnumCasingType;
+import com.hbm.items.variant.CasingType;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactoryCatapult;
-import com.hbm.particle.SpentCasing;
+import com.hbm.particle.casing.Casing;
 import com.hbm.registration.RegistryHandle;
 import com.hbm.saveddata.satellites.SatelliteDetector;
 import com.hbm.sound.ModSounds;
@@ -61,17 +62,17 @@ public final class NuclearBmg {
         if (config != null) return;
         config = new BulletConfig()
                 .setItem(() -> ITEM.get())
-                .setCasing(EnumCasingType.LARGE_STEEL, 1)
+                .setCasing(CasingType.LARGE_STEEL, 1)
                 .setDamage(0F)
                 .setWear(0F)
                 .setOnImpact(NuclearBmg::impact)
-                .setCasing(new SpentCasing(SpentCasing.CasingType.BOTTLENECK).setColor(0x8C3B4F).setScale(1.5F).register("bmg50nuclear"));
+                .setCasing(new Casing(CasingShape.BOTTLENECK).setColor(0x8C3B4F).setScale(1.5F).register("bmg50nuclear"));
         int mags = NewAmmo.addTo(config, g -> NuclearRule.shots(NewAmmo.gunId(g)) > 0, acc -> acc.contains(XFactory50.bmg50_sp));
         DebugLog.LOGGER.info("The nuclear .50: config {}, in {} magazines", config.id, mags);
     }
 
     // where it hits: the blast, a little off the face it hit (out of the block); not the shooter it leaves (NTM's own guard)
-    private static void impact(EntityBulletBaseMK4 bullet, HitResult mop) {
+    private static void impact(BulletBaseMK4Entity bullet, HitResult mop) {
         if (mop instanceof EntityHitResult eh && bullet.tickCount < 3 && eh.getEntity() == bullet.getThrower()) return;
         if (bullet.isRemoved() || !(bullet.level() instanceof ServerLevel level)) return;
         bullet.discard();
@@ -80,13 +81,13 @@ public final class NuclearBmg {
         blast(level, hit.x + dir.getStepX() * 0.25, hit.y + dir.getStepY() * 0.25, hit.z + dir.getStepZ() * 0.25);
     }
 
-    /** the Fat Mine's blast (BlockLandmineFat.explodeVariant) times SCALE, no blocks broken, a nuke's waste laid */
+    /** the Fat Mine's blast (FatLandmineBlock.explodeVariant) times SCALE, no blocks broken, a nuke's waste laid */
     public static void blast(ServerLevel level, double x, double y, double z) {
         float damage = NuclearRule.damage(ExplosionData.MINE_NUKE_DAMAGE.get());
-        ExplosionVNT vnt = new ExplosionVNT(level, x, y, z, NuclearRule.size());
+        ComposableExplosion vnt = new ComposableExplosion(level, x, y, z, NuclearRule.size());
         // the blast breaks nothing, but what its rays reach dies as under a nuke (MiniWasteMutator)
         MiniWasteMutator.apply(vnt);
-        vnt.setEntityProcessor(new EntityProcessorCrossSmooth(NuclearRule.MINE_NODE, damage).withRangeMod(NuclearRule.MINE_RANGE_MOD));
+        vnt.setEntityProcessor(new WeaponExplosionEntityProcessor(NuclearRule.MINE_NODE, damage).withRangeMod(NuclearRule.MINE_RANGE_MOD));
         vnt.setPlayerProcessor(new PlayerProcessorStandard());
         vnt.explode();
         XFactoryCatapult.incrementRad(level, x, y, z, NuclearRule.rad());
@@ -99,16 +100,16 @@ public final class NuclearBmg {
 
     /** the wear a shot of the round leaves on {@code stack}'s config {@code index} (MixinNuclearWear) */
     public static float wearAfter(ItemStack stack, GunConfig gun, int index) {
-        return NuclearRule.wear(ItemGunBaseNT.getWear(stack, index), gun.getDurability(stack), NuclearRule.shots(NewAmmo.gunId(stack.getItem())));
+        return NuclearRule.wear(GunBaseNTItem.getWear(stack, index), gun.getDurability(stack), NuclearRule.shots(NewAmmo.gunId(stack.getItem())));
     }
 
     /**
      * whether the receiver would fire a nuclear round from a worn out gun (owner 2026-11-17: not that; the gun's other
      * rounds fire as NTM has it)
      */
-    public static boolean blocked(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, com.hbm.items.weapon.sedna.Receiver rec) {
+    public static boolean blocked(ItemStack stack, GunBaseNTItem.LambdaContext ctx, com.hbm.items.weapon.sedna.Receiver rec) {
         if (config == null || stack == null || ctx == null || ctx.config() == null || rec == null) return false;
         if (!is(rec.getMagazine(stack).getType(stack, ctx.inventory()) instanceof BulletConfig c ? c : null)) return false;
-        return NuclearRule.wornOut(ItemGunBaseNT.getWear(stack, ctx.configIndex()), ctx.config().getDurability(stack));
+        return NuclearRule.wornOut(GunBaseNTItem.getWear(stack, ctx.configIndex()), ctx.config().getDurability(stack));
     }
 }

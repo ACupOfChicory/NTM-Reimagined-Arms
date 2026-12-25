@@ -4,7 +4,7 @@ import java.util.List;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import acup.gunfeel.ModelHits;
-import com.hbm.entity.projectile.EntityBulletBeamBase;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(value = EntityBulletBeamBase.class, remap = false)
+@Mixin(value = BulletBeamBaseEntity.class, remap = false)
 public abstract class MixinBeamModelQuery {
     @WrapMethod(method="performHitscan")
     private void gunfeel$view(Operation<Void> original) {
-        var previous=ModelHits.beginShot(((EntityBulletBeamBase)(Object)this).thrower);
+        var previous=ModelHits.beginShot(((BulletBeamBaseEntity)(Object)this).thrower);
         try{original.call();}finally{ModelHits.endShot(previous);}
     }
     @Redirect(method = "performHitscan", at = @At(value = "INVOKE",

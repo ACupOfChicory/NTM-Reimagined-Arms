@@ -550,7 +550,7 @@ public final class AiCheck {
         java.util.Map<Float, java.util.List<String>> byRange = new java.util.TreeMap<>();
         java.util.Map<String, net.minecraft.world.item.ItemStack> bySound = new java.util.HashMap<>();
         for (net.minecraft.world.item.Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
-            if (!(item instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) continue;
+            if (!(item instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) continue;
             net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
             com.hbm.items.weapon.sedna.Receiver[] recs = gun.getConfig(stack, 0).getReceivers(stack);
             if (recs == null || recs.length == 0 || recs[0].getFireSound(stack) == null) continue;
@@ -574,7 +574,7 @@ public final class AiCheck {
                 check("a gun of " + shot[0], false);
                 continue;
             }
-            var rec = ((com.hbm.items.weapon.sedna.ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+            var rec = ((com.hbm.items.weapon.sedna.GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
             bot.memory.update(now += 4000);
             double z = Double.parseDouble(shot[1]);
             level.playSound(null, 22.5, Y + 1.5, z, rec.getFireSound(stack).get(), net.minecraft.sounds.SoundSource.PLAYERS, rec.getFireVolume(stack), 1F);

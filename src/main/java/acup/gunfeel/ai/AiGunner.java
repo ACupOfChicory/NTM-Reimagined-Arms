@@ -2,11 +2,11 @@ package acup.gunfeel.ai;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
 import acup.gunfeel.host.Body;
@@ -93,8 +93,8 @@ public final class AiGunner extends AiGunnerBase {
         wantReload = true;
     }
 
-    public @Nullable ItemGunBaseNT gun() {
-        return mob.getMainHandItem().getItem() instanceof ItemGunBaseNT g ? g : null;
+    public @Nullable GunBaseNTItem gun() {
+        return mob.getMainHandItem().getItem() instanceof GunBaseNTItem g ? g : null;
     }
 
     @Override
@@ -223,7 +223,7 @@ public final class AiGunner extends AiGunnerBase {
         }
 
         private static int[] states() {
-            ItemGunBaseNT.GunState[] all = ItemGunBaseNT.GunState.values();
+            GunBaseNTItem.GunState[] all = GunBaseNTItem.GunState.values();
             int[] out = new int[all.length];
             for (int i = 0; i < all.length; i++) {
                 out[i] = switch (all[i].name()) {
@@ -244,13 +244,13 @@ public final class AiGunner extends AiGunnerBase {
         }
 
         private static Receiver receiver(ItemStack stack) {
-            return ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+            return ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
         }
 
         // AiGunner.magazine as it was: null with no gun, and where NTM threw on the way
         @SuppressWarnings("rawtypes")
-        private static IMagazine magazine(ItemStack stack) {
-            if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return null;
+        private static Magazine magazine(ItemStack stack) {
+            if (!(stack.getItem() instanceof GunBaseNTItem gun)) return null;
             try {
                 return gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
             } catch (RuntimeException e) {
@@ -260,14 +260,14 @@ public final class AiGunner extends AiGunnerBase {
 
         @Override
         public boolean isGun(Body holder, int hand) {
-            return stack(holder, hand).getItem() instanceof ItemGunBaseNT;
+            return stack(holder, hand).getItem() instanceof GunBaseNTItem;
         }
 
         @Override
         @SuppressWarnings("rawtypes")
         public int loaded(Body holder, int hand) {
             ItemStack stack = stack(holder, hand);
-            IMagazine mag = magazine(stack);
+            Magazine mag = magazine(stack);
             return mag instanceof MagazineSingleTypeBase ? mag.getAmount(stack, null) : -1;
         }
 
@@ -275,7 +275,7 @@ public final class AiGunner extends AiGunnerBase {
         @SuppressWarnings({"rawtypes", "unchecked"})
         public int settle(Body holder, int hand, java.util.function.IntUnaryOperator settle) {
             ItemStack stack = stack(holder, hand);
-            IMagazine mag = magazine(stack);
+            Magazine mag = magazine(stack);
             if (!(mag instanceof MagazineSingleTypeBase)) return NO_ROUNDS;
             int now = mag.getAmount(stack, null);
             int keep = settle.applyAsInt(now);
@@ -287,15 +287,15 @@ public final class AiGunner extends AiGunnerBase {
         @SuppressWarnings("rawtypes")
         public int capacity(Body holder, int hand) {
             ItemStack stack = stack(holder, hand);
-            IMagazine mag = magazine(stack);
+            Magazine mag = magazine(stack);
             return mag == null ? 0 : mag.getCapacity(stack);
         }
 
         @Override
         public int state(Body holder, int hand) {
             ItemStack stack = stack(holder, hand);
-            if (!(stack.getItem() instanceof ItemGunBaseNT)) return -1;
-            ItemGunBaseNT.GunState s = ItemGunBaseNT.getState(stack, 0);
+            if (!(stack.getItem() instanceof GunBaseNTItem)) return -1;
+            GunBaseNTItem.GunState s = GunBaseNTItem.getState(stack, 0);
             return s == null ? -1 : States.OF[s.ordinal()];
         }
 
@@ -303,7 +303,7 @@ public final class AiGunner extends AiGunnerBase {
         @SuppressWarnings("rawtypes")
         public boolean bullet(Body holder, int hand, float[] out) {
             ItemStack stack = stack(holder, hand);
-            IMagazine mag = magazine(stack);
+            Magazine mag = magazine(stack);
             if (mag == null || !(mag.getType(stack, null) instanceof BulletConfig b)) return false;
             out[B_VELOCITY] = b.velocity;
             out[B_SPREAD] = b.spread;
@@ -338,8 +338,8 @@ public final class AiGunner extends AiGunnerBase {
          * as it was, its magazine found once (AmmoLock.primary), caught as it caught
          */
         static int rounds(ItemStack stack, int[] out) {
-            if (!(stack.getItem() instanceof ItemGunBaseNT)) return -1;
-            IMagazine<?> mag;
+            if (!(stack.getItem() instanceof GunBaseNTItem)) return -1;
+            Magazine<?> mag;
             try {
                 mag = acup.gunfeel.AmmoLock.primary(stack);
             } catch (RuntimeException e) {
@@ -358,13 +358,13 @@ public final class AiGunner extends AiGunnerBase {
         public int loadRound(Body holder, int hand, int round) {
             ItemStack stack = stack(holder, hand);
             BulletConfig type = acup.gunfeel.RoundNumbers.round(round);
-            IMagazine mag = acup.gunfeel.AmmoLock.primary(stack);
+            Magazine mag = acup.gunfeel.AmmoLock.primary(stack);
             int id = BulletConfig.configs.indexOf(type);
             if (id < 0) return LOAD_UNLISTED;
             if (mag instanceof com.hbm.items.weapon.sedna.mags.MagazineBelt) {
                 // a belt feeds its first type from nothing; locked, the type it has alone (MixinAmmoLockBelt)
                 com.hbm.items.weapon.sedna.mags.MagazineBelt.setMagType(stack, id);
-                ItemGunBaseNT.setValueInt(stack, acup.gunfeel.AmmoLock.KEY, 1);
+                GunBaseNTItem.setValueInt(stack, acup.gunfeel.AmmoLock.KEY, 1);
                 return LOAD_BELT;
             } else if (mag instanceof MagazineSingleTypeBase) {
                 mag.setType(stack, type);
@@ -380,7 +380,7 @@ public final class AiGunner extends AiGunnerBase {
             ItemStack stack = stack(holder, hand);
             try {
                 Receiver rec = receiver(stack);
-                IMagazine mag = rec.getMagazine(stack);
+                Magazine mag = rec.getMagazine(stack);
                 if (mag == null) return NO_ROUNDS;
                 out[T_REFIRE] = rec.getRefireOnHold(stack) ? 1F : 0F;
                 out[T_DELAY] = rec.getDelayAfterFire(stack);
@@ -418,29 +418,29 @@ public final class AiGunner extends AiGunnerBase {
         @Override
         public void letGo(Body holder, int hand) {
             ItemStack stack = stack(holder, hand);
-            int configs = ((ItemGunBaseNT) stack.getItem()).getConfigCount();
+            int configs = ((GunBaseNTItem) stack.getItem()).getConfigCount();
             for (int i = 0; i < configs; i++) {
-                if (ItemGunBaseNT.getPrimary(stack, i)) ItemGunBaseNT.setPrimary(stack, i, false);
-                if (ItemGunBaseNT.getReloadKey(stack, i)) ItemGunBaseNT.setReloadKey(stack, i, false);
+                if (GunBaseNTItem.getPrimary(stack, i)) GunBaseNTItem.setPrimary(stack, i, false);
+                if (GunBaseNTItem.getReloadKey(stack, i)) GunBaseNTItem.setReloadKey(stack, i, false);
             }
         }
 
         @Override
         public void key(Body holder, int hand, int key, boolean down) {
             ItemStack stack = stack(holder, hand);
-            EnumKeybind k = switch (key) {
-                case PRIMARY -> EnumKeybind.GUN_PRIMARY;
-                case RELOAD -> EnumKeybind.RELOAD;
+            KeybindType k = switch (key) {
+                case PRIMARY -> KeybindType.GUN_PRIMARY;
+                case RELOAD -> KeybindType.RELOAD;
                 default -> throw new IllegalArgumentException("key " + key);
             };
-            ((ItemGunBaseNT) stack.getItem()).handleKeybind((LivingEntity) ((acup.gunfeel.EntityBody) holder).entity(), null, stack, k, down);
+            ((GunBaseNTItem) stack.getItem()).handleKeybind((LivingEntity) ((acup.gunfeel.EntityBody) holder).entity(), null, stack, k, down);
         }
 
         @Override
         @SuppressWarnings({"rawtypes", "unchecked"})
         public int fill(Body holder, int hand) {
             ItemStack stack = stack(holder, hand);
-            IMagazine mag = magazine(stack);
+            Magazine mag = magazine(stack);
             if (mag == null) return NO_ROUNDS;
             mag.reloadAction(stack, null);
             return mag instanceof MagazineSingleTypeBase ? mag.getAmount(stack, null) : -1;
@@ -448,7 +448,7 @@ public final class AiGunner extends AiGunnerBase {
 
         @Override
         public boolean aiming(Body holder, int hand) {
-            return ItemGunBaseNT.getIsAiming(stack(holder, hand));
+            return GunBaseNTItem.getIsAiming(stack(holder, hand));
         }
 
         @Override

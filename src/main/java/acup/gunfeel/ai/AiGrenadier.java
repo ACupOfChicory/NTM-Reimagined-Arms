@@ -3,8 +3,8 @@ package acup.gunfeel.ai;
 import org.jspecify.annotations.Nullable;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.Vecs;
@@ -44,9 +44,9 @@ public final class AiGrenadier extends AiGrenadierBase {
     /** the round in this gun's magazine, if it is a 40 mm grenade (not a rocket: those fly straight) */
     @SuppressWarnings("rawtypes")
     static @Nullable BulletConfig shell(ItemStack stack) {
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return null;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return null;
         try {
-            IMagazine mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+            Magazine mag = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
             if (mag == null || !(mag.getType(stack, null) instanceof BulletConfig b)) return null;
             return b instanceof acup.gunfeel.gl54.GrenadeType || acup.gunfeel.ExplosiveAmmo.heavy(b) && !acup.gunfeel.ExplosiveAmmo.rocket(b) ? b : null;
         } catch (RuntimeException e) {

@@ -31,7 +31,7 @@ public final class FlamerGravity {
         if (fritz) return;
         // the turret's classes now, so MixinFritzArc is applied (a failed mixin turns the system off) before a flame falls
         try {
-            Class.forName("com.hbm.blockentity.turret.BlockEntityTurretFritz", false, FlamerGravity.class.getClassLoader());
+            Class.forName("com.hbm.blockentity.turret.TurretFritzBlockEntity", false, FlamerGravity.class.getClassLoader());
         } catch (Throwable t) {
             DebugLog.LOGGER.warn("Flamer gravity: NTM's Fritz turret not loaded, flames left as NTM's", t);
             return;

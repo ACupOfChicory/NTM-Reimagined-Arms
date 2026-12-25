@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.*;
 import acup.gunfeel.host.ExplosiveShots;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.explosion.vanillant.ExplosionVNT;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.damagesource.DamageSource;
@@ -33,7 +33,7 @@ class ExplosiveDamage26Test {
 
     @Test void processorStaysTypedAndBlastIsInherited() throws Exception {
         assertEquals(ExplosiveDamage.class,ExplosiveDamage.Processor.class.getDeclaringClass());
-        assertEquals(void.class,ExplosiveDamage.Processor.class.getDeclaredMethod("gunfeel$bind",ExplosionVNT.class).getReturnType());
+        assertEquals(void.class,ExplosiveDamage.Processor.class.getDeclaredMethod("gunfeel$bind",ComposableExplosion.class).getReturnType());
         assertEquals(ExplosiveDamageBase.Blast.class,ExplosiveDamage.Processor.class.getDeclaredMethod("gunfeel$blast").getReturnType());
         assertEquals(boolean.class,ExplosiveDamage.Processor.class.getDeclaredMethod("gunfeel$explosive").getReturnType());
         assertSame(ExplosiveDamageBase.Blast.class,ExplosiveDamage.Blast.class);
@@ -45,10 +45,10 @@ class ExplosiveDamage26Test {
         Class<?> type=ExplosiveDamage.class,blast=ExplosiveDamageBase.Blast.class;
         assertEquals(Entity.class,type.getDeclaredMethod("bulletNow").getReturnType());
         assertEquals(Entity.class,type.getDeclaredMethod("struckNow").getReturnType());
-        assertEquals(EntityBulletBaseMK4.class,type.getDeclaredMethod("bulletOf",blast).getReturnType());
-        assertEquals(boolean.class,type.getDeclaredMethod("impact",java.util.function.BiConsumer.class,EntityBulletBaseMK4.class,HitResult.class,boolean.class).getReturnType());
-        assertEquals(void.class,type.getDeclaredMethod("update",java.util.function.Consumer.class,EntityBulletBaseMK4.class).getReturnType());
-        assertEquals(blast,type.getDeclaredMethod("bind",ExplosionVNT.class,float.class).getReturnType());
+        assertEquals(BulletBaseMK4Entity.class,type.getDeclaredMethod("bulletOf",blast).getReturnType());
+        assertEquals(boolean.class,type.getDeclaredMethod("impact",java.util.function.BiConsumer.class,BulletBaseMK4Entity.class,HitResult.class,boolean.class).getReturnType());
+        assertEquals(void.class,type.getDeclaredMethod("update",java.util.function.Consumer.class,BulletBaseMK4Entity.class).getReturnType());
+        assertEquals(blast,type.getDeclaredMethod("bind",ComposableExplosion.class,float.class).getReturnType());
         assertEquals(boolean.class,type.getDeclaredMethod("struck",blast,Entity.class).getReturnType());
         assertEquals(float.class,type.getDeclaredMethod("damage",blast,Entity.class,float.class).getReturnType());
         assertEquals(boolean.class,type.getDeclaredMethod("rocketDirect",blast,Entity.class).getReturnType());
@@ -78,13 +78,13 @@ class ExplosiveDamage26Test {
 
     @Test void contactRetainsDamageSourceAndConfigReadOrder() throws Exception {
         assertEquals(List.of(
-                "com/hbm/entity/projectile/EntityBulletBaseMK4.getThrower()Lnet/minecraft/world/entity/LivingEntity;",
-                "com/hbm/entity/projectile/EntityBulletBaseMK4.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
+                "com/hbm/entity/projectile/BulletBaseMK4Entity.getThrower()Lnet/minecraft/world/entity/LivingEntity;",
+                "com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
                 "com/hbm/items/weapon/sedna/BulletConfig.dmgClass:Lcom/hbm/util/DamageClass;",
                 "com/hbm/items/weapon/sedna/BulletConfig.getDamage(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/util/DamageClass;)Lnet/minecraft/world/damagesource/DamageSource;",
-                "com/hbm/entity/projectile/EntityBulletBaseMK4.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
+                "com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
                 "com/hbm/items/weapon/sedna/BulletConfig.armorThresholdNegation:F",
-                "com/hbm/entity/projectile/EntityBulletBaseMK4.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
+                "com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
                 "com/hbm/items/weapon/sedna/BulletConfig.armorPiercingPercent:F",
                 "acup/gunfeel/ExplosiveDamage.attack(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FZZDFF)Z"),accesses("contact"));
     }
@@ -93,7 +93,7 @@ class ExplosiveDamage26Test {
         List<String> calls=accesses("hole");
         String water="acup/gunfeel/water/WaterTick.surfaceHit(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/HitResult;)Z";
         String type="net/minecraft/world/phys/BlockHitResult.getType()Lnet/minecraft/world/phys/HitResult$Type;";
-        String level="com/hbm/entity/projectile/EntityBulletBaseMK4.level()Lnet/minecraft/world/level/Level;";
+        String level="com/hbm/entity/projectile/BulletBaseMK4Entity.level()Lnet/minecraft/world/level/Level;";
         assertTrue(calls.indexOf(water)>=0 && calls.indexOf(water)<calls.indexOf(type) && calls.indexOf(type)<calls.indexOf(level));
         assertEquals(1,calls.stream().filter(water::equals).count());assertEquals(1,calls.stream().filter(level::equals).count());
         assertEquals(3,calls.stream().filter("net/minecraft/world/phys/HitResult.getLocation()Lnet/minecraft/world/phys/Vec3;"::equals).count());

@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 
 import acup.gunfeel.AmmoLock;
 import acup.gunfeel.AmmoStats;
@@ -26,7 +26,7 @@ final class MenuWas {
 
     static List<BulletConfig> choices(ItemStack stack, net.minecraft.world.entity.player.Player player) {
         List<BulletConfig> out = new ArrayList<>();
-        IMagazine<?> mag = AmmoLock.primary(stack);
+        Magazine<?> mag = AmmoLock.primary(stack);
         if (mag == null || player == null) return out;
         if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine) {
             var inv = player.getInventory();
@@ -43,11 +43,11 @@ final class MenuWas {
 
     static AmmoStats[] statsFor(ItemStack stack, List<BulletConfig> list) {
         AmmoStats[] out = new AmmoStats[list.size()];
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun) || gun.getConfigCount() == 0) return out;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() == 0) return out;
         try {
             var cfg = gun.getConfig(stack, 0);
             var rec = cfg.getReceivers(stack)[0];
-            float wear = AmmoStats.wear(ItemGunBaseNT.getWear(stack, 0), cfg.getDurability(stack));
+            float wear = AmmoStats.wear(GunBaseNTItem.getWear(stack, 0), cfg.getDurability(stack));
             float base = rec.getBaseDamage(stack), split = rec.getSplitProjectiles(stack);
             for (int i = 0; i < out.length; i++) {
                 BulletConfig b = list.get(i);
@@ -62,7 +62,7 @@ final class MenuWas {
     }
 
     static Object type(ItemStack stack, net.minecraft.world.entity.player.Player player) {
-        IMagazine<?> mag = AmmoLock.primary(stack);
+        Magazine<?> mag = AmmoLock.primary(stack);
         Object t = mag == null ? null : mag.getType(stack, player.getInventory());
         if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine grenades) {
             var gm = acup.gunfeel.gl54.GrenadeMagazine.gun(stack);

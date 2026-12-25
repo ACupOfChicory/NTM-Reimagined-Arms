@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -277,8 +277,8 @@ final class AiCheckAim {
         s.setHealth(s.getMaxHealth());
         // down the sights, both
         ItemStack stack = s.getMainHandItem();
-        if (stack.getItem() instanceof ItemGunBaseNT gun && !ItemGunBaseNT.getIsAiming(stack))
-            gun.handleKeybind(s, null, stack, EnumKeybind.GUN_TERTIARY, true);
+        if (stack.getItem() instanceof GunBaseNTItem gun && !GunBaseNTItem.getIsAiming(stack))
+            gun.handleKeybind(s, null, stack, KeybindType.GUN_TERTIARY, true);
         AiGunner g = bot.gunner;
         double chest = t.getBbHeight() * 0.6;
         if (perfect(lane)) {

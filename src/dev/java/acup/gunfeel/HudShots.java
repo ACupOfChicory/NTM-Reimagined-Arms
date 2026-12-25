@@ -12,8 +12,8 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
 import net.minecraft.client.Minecraft;
@@ -140,7 +140,7 @@ final class HudShots {
             return true;
         });
         // the gun is in the hand, drawn, and its silhouette is made (it is, after the first frame in first person)
-        TODO.add(() -> mc.player.getMainHandItem().getItem() instanceof ItemGunBaseNT
+        TODO.add(() -> mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem
                 && Silhouette.get(mc.player.getMainHandItem().getItem()) != null
                 && mc.getWindow().getGuiScale() == (s.scale == 0 ? autoScale(mc) : s.scale));
         sleep(150); // the draw animation is over
@@ -231,8 +231,8 @@ final class HudShots {
             p.getInventory().clearContent();
             var item = BuiltInRegistries.ITEM.get(Identifier.parse(s.gun)).orElseThrow().value();
             ItemStack stack = new ItemStack(item);
-            ItemGunBaseNT gun = (ItemGunBaseNT) item;
-            IMagazine<?> mag = AmmoLock.primary(stack);
+            GunBaseNTItem gun = (GunBaseNTItem) item;
+            Magazine<?> mag = AmmoLock.primary(stack);
             var types = AmmoLock.accepted(mag);
             StringBuilder ids = new StringBuilder();
             for (int i = 0; i < types.size(); i++) {
@@ -245,11 +245,11 @@ final class HudShots {
                 single.setType(stack, types.get(0));
                 single.setAmount(stack, s.amount >= 0 ? s.amount : single.getCapacity(stack));
             }
-            if (s.lock) ItemGunBaseNT.setValueInt(stack, AmmoLock.KEY, 1);
-            ItemGunBaseNT.setIsDrawn(stack, true);
-            ItemGunBaseNT.setIsEquipped(stack, true);
-            ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-            ItemGunBaseNT.setTimer(stack, 0, 0);
+            if (s.lock) GunBaseNTItem.setValueInt(stack, AmmoLock.KEY, 1);
+            GunBaseNTItem.setIsDrawn(stack, true);
+            GunBaseNTItem.setIsEquipped(stack, true);
+            GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, 0, 0);
             p.getInventory().setSelectedSlot(0);
             p.setItemInHand(InteractionHand.MAIN_HAND, stack);
         }).join();
@@ -258,7 +258,7 @@ final class HudShots {
     private static void meta(Shot s) {
         var mc = Minecraft.getInstance();
         ItemStack stack = mc.player.getMainHandItem();
-        IMagazine<?> mag = AmmoLock.primary(stack);
+        Magazine<?> mag = AmmoLock.primary(stack);
         int amount = mag.getAmount(stack, mc.player.getInventory());
         int cap = mag instanceof MagazineSingleTypeBase single ? single.getCapacity(stack) : -1;
         META.add(String.join("\t", s.name, s.gun, "window", mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight(),

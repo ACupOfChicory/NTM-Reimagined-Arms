@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.entity.projectile.EntityThrowableNT;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.entity.projectile.ProjectileEntity;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 // already contains the start of the bullet's path is never hit (AABB.clip misses a segment starting inside).
 // On the bullet's first tick its path starts at the shooter's eyes (blocks and mobs in between count), and a
 // path starting inside a mob's hitbox hits it.
-@Mixin(value = EntityThrowableNT.class, remap = false)
+@Mixin(value = ProjectileEntity.class, remap = false)
 public abstract class MixinThrowableHit {
     @org.spongepowered.asm.mixin.Shadow protected abstract double motionMult();
     // a trace (-Dntmgunfeel.trace): NTM's spread draws from the new bullet's own random, a fresh one each time; seeded
@@ -51,8 +51,8 @@ public abstract class MixinThrowableHit {
 
     @Unique
     private @org.jspecify.annotations.Nullable LivingEntity gunfeel$inShooter() {
-        if (gunfeel$outOfShooter || !((Object) this instanceof EntityBulletBaseMK4 b) || !acup.gunfeel.water.WaterBullet.stopped(b)) return null;
-        return ((EntityThrowableNT) (Object) this).getThrower();
+        if (gunfeel$outOfShooter || !((Object) this instanceof BulletBaseMK4Entity b) || !acup.gunfeel.water.WaterBullet.stopped(b)) return null;
+        return ((ProjectileEntity) (Object) this).getThrower();
     }
 
     @Unique
@@ -62,7 +62,7 @@ public abstract class MixinThrowableHit {
 
     @WrapMethod(method="tick")
     private void gunfeel$view(Operation<Void> original) {
-        var self=(EntityThrowableNT)(Object)this;
+        var self=(ProjectileEntity)(Object)this;
         if(!gunfeel$outOfShooter){
             LivingEntity shooter=self.getThrower();
             if(shooter==null || !shooter.getBoundingBox().inflate(0.3).contains(self.position())) gunfeel$outOfShooter=true;
@@ -73,7 +73,7 @@ public abstract class MixinThrowableHit {
             original.call();
             // water: the bullet's new f, a stop or a skip, the tick's events (WaterTick); an explosive touching another
             // bullet (WaterImpact)
-            if(self instanceof EntityBulletBaseMK4 bullet){
+            if(self instanceof BulletBaseMK4Entity bullet){
                 acup.gunfeel.water.WaterTick.end(bullet);
                 acup.gunfeel.water.WaterImpact.touch(bullet,before);
             }
@@ -84,7 +84,7 @@ public abstract class MixinThrowableHit {
     @Redirect(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
     private void gunfeel$ntmBubbles(Level level, net.minecraft.core.particles.ParticleOptions particle, double x, double y, double z, double vx, double vy, double vz) {
-        if (!acup.gunfeel.water.WaterEvents.ntmBubbles && (Object) this instanceof EntityBulletBaseMK4) return;
+        if (!acup.gunfeel.water.WaterEvents.ntmBubbles && (Object) this instanceof BulletBaseMK4Entity) return;
         level.addParticle(particle, x, y, z, vx, vy, vz);
     }
     @Redirect(method = "tick", at = @At(value = "INVOKE",
@@ -92,13 +92,13 @@ public abstract class MixinThrowableHit {
     private java.util.List<net.minecraft.world.entity.Entity> gunfeel$modelCandidates(Level level, net.minecraft.world.entity.Entity except, AABB area) {
         // a flamethrower's stream: the mobs as far off its way as it is wide
         if (acup.gunfeel.fire.FlamerHits.stream(this)) {
-            var self = (EntityThrowableNT) (Object) this;
+            var self = (ProjectileEntity) (Object) this;
             Vec3 at = self.position();
-            area = area.inflate(acup.gunfeel.fire.FlamerHits.reach((EntityBulletBaseMK4) (Object) this, at, at.add(self.getDeltaMovement().scale(motionMult()))));
+            area = area.inflate(acup.gunfeel.fire.FlamerHits.reach((BulletBaseMK4Entity) (Object) this, at, at.add(self.getDeltaMovement().scale(motionMult()))));
         }
         var list = level.getEntities(except, area);
         // a player's bullet: the mobs its client hit too, wherever they are here (ClientHits)
-        if (acup.gunfeel.ClientHits.decides(this)) list = acup.gunfeel.ClientHits.candidates((EntityBulletBaseMK4) (Object) this, list);
+        if (acup.gunfeel.ClientHits.decides(this)) list = acup.gunfeel.ClientHits.candidates((BulletBaseMK4Entity) (Object) this, list);
         LivingEntity shooter = gunfeel$inShooter();
         if (shooter == null) return acup.gunfeel.ModelHits.candidates(level, except, list, area, e -> true);
         list = new java.util.ArrayList<>(list);
@@ -109,16 +109,16 @@ public abstract class MixinThrowableHit {
     @Redirect(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/phys/AABB;clip(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Ljava/util/Optional;"))
     private Optional<Vec3> gunfeel$clip(AABB box, Vec3 from, Vec3 to) {
-        if (!((Object) this instanceof EntityBulletBaseMK4)) return box.clip(from, to);
+        if (!((Object) this instanceof BulletBaseMK4Entity)) return box.clip(from, to);
         // a player's bullet meets a mob or player where its client saw it do so, and no other (ClientHits)
         if (box instanceof acup.gunfeel.ModelAABB model && acup.gunfeel.ClientHits.decides(this))
-            return acup.gunfeel.ClientHits.clip((EntityBulletBaseMK4) (Object) this, model.entity());
+            return acup.gunfeel.ClientHits.clip((BulletBaseMK4Entity) (Object) this, model.entity());
         // not past where water stopped or turned the bullet
-        to = acup.gunfeel.water.WaterTick.mobsTo((EntityBulletBaseMK4) (Object) this, to);
+        to = acup.gunfeel.water.WaterTick.mobsTo((BulletBaseMK4Entity) (Object) this, to);
         Vec3 start = gunfeel$start(from);
         // a flamethrower's stream: where it touches the mob's own box (NTM's is 0.3 wider), not through a block
         if (acup.gunfeel.fire.FlamerHits.stream(this))
-            return acup.gunfeel.fire.FlamerHits.clip((EntityBulletBaseMK4) (Object) this, box instanceof acup.gunfeel.ModelAABB model ? model.entity().getBoundingBox() : box.deflate(0.3), start, to);
+            return acup.gunfeel.fire.FlamerHits.clip((BulletBaseMK4Entity) (Object) this, box instanceof acup.gunfeel.ModelAABB model ? model.entity().getBoundingBox() : box.deflate(0.3), start, to);
         if (box.contains(start)) return Optional.of(start);
         return box.clip(start, to);
     }
@@ -128,31 +128,31 @@ public abstract class MixinThrowableHit {
             target = "Lnet/minecraft/world/level/ClipContext;<init>(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/ClipContext$Block;Lnet/minecraft/world/level/ClipContext$Fluid;Lnet/minecraft/world/entity/Entity;)V"),
             index = 0)
     private Vec3 gunfeel$blockFrom(Vec3 from) {
-        return (Object) this instanceof EntityBulletBaseMK4 ? gunfeel$start(from) : from;
+        return (Object) this instanceof BulletBaseMK4Entity ? gunfeel$start(from) : from;
     }
 
     // bullets fly through blocks tagged ntmgunfeel:bullet_passable (PassableClip)
     @Redirect(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;clip(Lnet/minecraft/world/level/ClipContext;)Lnet/minecraft/world/phys/BlockHitResult;"))
     private BlockHitResult gunfeel$blocks(Level level, ClipContext context) {
-        if (!((Object) this instanceof EntityBulletBaseMK4 bullet)) return level.clip(context);
+        if (!((Object) this instanceof BulletBaseMK4Entity bullet)) return level.clip(context);
         return gunfeel$blocksOf(bullet, level, context.getFrom(), context.getTo());
     }
     //?} else {
-    /*// 1.21.1: DE's tick asks doHitscan(from, to), which a bullet's (EntityBulletBaseMK4) answers by
+    /*// 1.21.1: DE's tick asks doHitscan(from, to), which a bullet's (BulletBaseMK4Entity) answers by
     // HitscanUtil.hitscanBullet: a level.clip of its own ClipContext. The bullet's start and its blocks are taken
     // here instead, as 26.2's ClipContext and clip in tick are; any other throwable keeps NTM's
     @Redirect(method = "tick", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/entity/projectile/EntityThrowableNT;doHitscan(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/HitResult;"))
-    private net.minecraft.world.phys.HitResult gunfeel$blocks(EntityThrowableNT self, Vec3 from, Vec3 to) {
-        if (!((Object) this instanceof EntityBulletBaseMK4 bullet)) return self.doHitscan(from, to);
+            target = "Lcom/hbm/entity/projectile/ProjectileEntity;doHitscan(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/HitResult;"))
+    private net.minecraft.world.phys.HitResult gunfeel$blocks(ProjectileEntity self, Vec3 from, Vec3 to) {
+        if (!((Object) this instanceof BulletBaseMK4Entity bullet)) return self.doHitscan(from, to);
         // null for no block met, as DE's: it takes anything else for an impact
         return acup.gunfeel.BlockMet.orNull(gunfeel$blocksOf(bullet, self.level(), gunfeel$start(from), to));
     }
     *///?}
 
     @Unique
-    private BlockHitResult gunfeel$blocksOf(EntityBulletBaseMK4 bullet, Level level, Vec3 start, Vec3 end) {
+    private BlockHitResult gunfeel$blocksOf(BulletBaseMK4Entity bullet, Level level, Vec3 start, Vec3 end) {
         // water first: blocks past where it stops or skips the bullet are not met (WaterTick)
         Vec3 to = acup.gunfeel.water.WaterTick.path(bullet, level, start, end);
         BlockHitResult hit;
@@ -176,7 +176,7 @@ public abstract class MixinThrowableHit {
     @Unique
     private Vec3 gunfeel$start(Vec3 from) {
         if ((Object) this instanceof acup.gunfeel.RestingBullet b && b.gunfeel$rest().goesOn()) return from; // from a block, not from the gun
-        EntityThrowableNT self = (EntityThrowableNT) (Object) this;
+        ProjectileEntity self = (ProjectileEntity) (Object) this;
         if (self.ticksInAir != 1) return from;
         LivingEntity shooter = self.getThrower();
         if (shooter == null) return from;

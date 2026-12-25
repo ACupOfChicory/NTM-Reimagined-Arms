@@ -41,10 +41,10 @@ public final class OldBeamLasers {
             {"com.hbm.items.weapon.sedna.factory.XFactoryEnergy", "energy_las", "energy_las_overcharge", "energy_las_ir", "energy_emerald",
                     "energy_emerald_overcharge", "energy_emerald_ir"},
             {"com.hbm.items.weapon.sedna.factory.XFactory762mm", "energy_lacunae", "energy_lacunae_overcharge", "energy_lacunae_ir"},
-            {"com.hbm.items.weapon.grenade.ItemGrenadeFilling", "laser"},
+            {"com.hbm.items.weapon.grenade.GrenadeFillingItem", "laser"},
             {"com.hbm.items.weapon.sedna.factory.XFactory12ga", "g12_shredder", "g12_shredder_slug", "g12_shredder_flechette", "g12_shredder_magnum",
                     "g12_shredder_explosive", "g12_shredder_phosphorus"},
-            // the mobs' laser shots: bullets (EntityBulletBaseMK4), NTM's laser damage
+            // the mobs' laser shots: bullets (BulletBaseMK4Entity), NTM's laser damage
             {"com.hbm.items.weapon.sedna.factory.XFactoryNPC", "maskman_bolt", "maskman_tracer", "maskman_orb", "worm_bolt", "worm_laser"}};
 
     private static volatile @Nullable Set<BulletConfig> lasers;

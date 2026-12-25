@@ -3,7 +3,7 @@ package acup.gunfeel.crosshair;
 import org.jspecify.annotations.Nullable;
 
 import com.hbm.items.weapon.sedna.Crosshair;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.Config;
 import net.minecraft.client.Minecraft;
@@ -91,7 +91,7 @@ public final class DynamicCrosshair {
         LocalPlayer player = mc.player;
         if (player == null) return false;
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun) || gun instanceof com.hbm.items.weapon.sedna.impl.ItemGunStinger) return false;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun instanceof com.hbm.items.weapon.sedna.impl.GunStingerItem) return false;
         CrosshairStyle style = style(stack);
         if (style == null) return false;
         var config = gun.getConfig(stack, 0);
@@ -102,7 +102,7 @@ public final class DynamicCrosshair {
             FRAME.start(stack.getItem(), now);
         }
         double dt = FRAME.elapsed(now);
-        boolean aiming = ItemGunBaseNT.getIsAiming(stack);
+        boolean aiming = GunBaseNTItem.getIsAiming(stack);
         float spread = CrosshairSpread.spread(player, stack, aiming);
         int gap = FRAME.step(style, spread, dt);
         lastGap = gap;
@@ -116,7 +116,7 @@ public final class DynamicCrosshair {
         //?} else {
         /*float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         *///?}
-        float aim = config.getHideCrosshair(stack) ? ItemGunBaseNT.prevAimingProgress + (ItemGunBaseNT.aimingProgress - ItemGunBaseNT.prevAimingProgress) * pt : 0F;
+        float aim = config.getHideCrosshair(stack) ? GunBaseNTItem.prevAimingProgress + (GunBaseNTItem.aimingProgress - GunBaseNTItem.prevAimingProgress) * pt : 0F;
         FRAME.drawn = drawn;
         if (!FRAME.lines(aim)) return true;
         drawn = FRAME.drawn;

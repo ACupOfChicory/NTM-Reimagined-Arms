@@ -23,9 +23,9 @@ public final class WaterClasses {
     public static WaterClass of(@Nullable BulletConfig c) {
         if (c == null) return WaterClass.PISTOL;
         // a grenade's fragments and bomblets: no ammo of their own, they slow like buckshot
-        if (c.ammoItem == null && (c == com.hbm.items.weapon.grenade.ItemGrenadeFilling.fragmentation
-                || c == com.hbm.items.weapon.grenade.ItemGrenadeFilling.pellets
-                || c == com.hbm.items.weapon.grenade.ItemGrenadeFilling.pellets_heavy)) return WaterClass.SHOT;
+        if (c.ammoItem == null && (c == com.hbm.items.weapon.grenade.GrenadeFillingItem.fragmentation
+                || c == com.hbm.items.weapon.grenade.GrenadeFillingItem.pellets
+                || c == com.hbm.items.weapon.grenade.GrenadeFillingItem.pellets_heavy)) return WaterClass.SHOT;
         return WaterClass.of(ammoName(c), c.pType == BulletConfig.ProjectileType.BEAM, c.projectilesMax, c.armorThresholdNegation,
                 c.armorPiercingPercent, c.velocity, c.onImpact != null);
     }
@@ -44,9 +44,9 @@ public final class WaterClasses {
     }
 
     private static Fuze find(BulletConfig c) {
-        // a cluster grenade's bomblets blow up where they land (ItemGrenadeFilling.pellets)
-        if (c.ammoItem == null && (c == com.hbm.items.weapon.grenade.ItemGrenadeFilling.pellets
-                || c == com.hbm.items.weapon.grenade.ItemGrenadeFilling.pellets_heavy)) return Fuze.IMPACT;
+        // a cluster grenade's bomblets blow up where they land (GrenadeFillingItem.pellets)
+        if (c.ammoItem == null && (c == com.hbm.items.weapon.grenade.GrenadeFillingItem.pellets
+                || c == com.hbm.items.weapon.grenade.GrenadeFillingItem.pellets_heavy)) return Fuze.IMPACT;
         if (fuzeField(c) != null) return Fuze.IMPACT;
         return Fuze.of(ammoName(c));
     }

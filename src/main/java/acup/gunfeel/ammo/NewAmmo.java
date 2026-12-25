@@ -4,16 +4,16 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory762mm;
-import com.hbm.items.weapon.sedna.mags.IMagazine;
+import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineBelt;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
-import com.hbm.registration.NeoForgeRegistrar;
+import com.hbm.registration.Registrar;
 import com.hbm.registration.RegistryHandle;
 
 import acup.gunfeel.ModRegistrar;
@@ -40,7 +40,7 @@ public final class NewAmmo extends NewAmmoBase {
     /** an item of the mod's, {@code ntmgunfeel:<name>}, a stack of 64, in NTM's weapons tab */
     static RegistryHandle<Item> item(IEventBus modBus, String name) {
         ModRegistrar.subscribe(modBus);
-        RegistryHandle<Item> h = NeoForgeRegistrar.registerItem(ModRegistrar.NAMESPACE + ":" + name, Item::new, () -> new Item.Properties().stacksTo(64));
+        RegistryHandle<Item> h = Registrar.registerItem(ModRegistrar.NAMESPACE + ":" + name, Item::new, () -> new Item.Properties().stacksTo(64));
         ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath("hbm", "weapons"));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
             if (e.getTabKey().equals(weapons)) e.accept(new ItemStack(h.get()));
@@ -52,15 +52,15 @@ public final class NewAmmo extends NewAmmoBase {
      * {@code config} into every magazine (of a single type) of the guns {@code gun} picks whose ammo {@code takes}
      * accepts; how many magazines
      */
-    static int addTo(BulletConfig config, Predicate<ItemGunBaseNT> gun, Predicate<List<BulletConfig>> takes) {
+    static int addTo(BulletConfig config, Predicate<GunBaseNTItem> gun, Predicate<List<BulletConfig>> takes) {
         int n = 0;
         for (Item item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ItemGunBaseNT g) || !gun.test(g)) continue;
+            if (!(item instanceof GunBaseNTItem g) || !gun.test(g)) continue;
             // no stack: the gun's own configs (stacks cannot be made yet at the common setup)
             ItemStack stack = null;
             for (int c = 0; c < g.getConfigCount(); c++) {
                 for (Receiver rec : g.getConfig(stack, c).getReceivers(stack)) {
-                    IMagazine<?> mag = rec.getMagazine(stack);
+                    Magazine<?> mag = rec.getMagazine(stack);
                     // a single type's magazine or a belt (the miniguns'): both keep their list of rounds
                     List<BulletConfig> acc = mag instanceof MagazineSingleTypeBase s ? s.acceptedBullets
                             : mag instanceof MagazineBelt b ? b.acceptedBullets : null;
@@ -76,7 +76,7 @@ public final class NewAmmo extends NewAmmoBase {
 
     /**
      * NTM's round one of the mod's looks like where a thing is found by the round itself (NTM's tracer for it,
-     * RenderBulletMK4's by its config): a Duplex round its calibre's SP, the rubber slug and the shock shell (one shot
+     * BulletMK4Renderer's by its config): a Duplex round its calibre's SP, the rubber slug and the shock shell (one shot
      * each) the 12 gauge slug, the nuclear .50 the .50 SP; any other round (or null) itself
      */
     public static BulletConfig lookalike(BulletConfig c) {

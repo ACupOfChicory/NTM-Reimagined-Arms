@@ -1,7 +1,7 @@
 package acup.gunfeel.hitmarker;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.entity.projectile.EntityBulletBeamBase;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.entity.projectile.BulletBeamBaseEntity;
 
 import acup.gunfeel.HeadDamage;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,7 +37,7 @@ public final class HitMarkers {
         *///?}
         if (!(e.getSource().getEntity() instanceof ServerPlayer shooter) || shooter == target) return;
         var direct = e.getSource().getDirectEntity();
-        if (!HeadDamage.inAttack(target) && !(direct instanceof EntityBulletBaseMK4) && !(direct instanceof EntityBulletBeamBase)) return;
+        if (!HeadDamage.inAttack(target) && !(direct instanceof BulletBaseMK4Entity) && !(direct instanceof BulletBeamBaseEntity)) return;
         sent++;
         PacketDistributor.sendToPlayer(shooter, new HitMarkerPayload(HeadDamage.onHead(target), target.isDeadOrDying() && !totem(target, e.getSource())));
     }

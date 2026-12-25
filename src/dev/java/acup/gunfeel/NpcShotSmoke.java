@@ -4,8 +4,8 @@ import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BiConsumer;
 import com.hbm.entity.ModEntities;
-import com.hbm.entity.projectile.EntityBullet;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.*;
 import net.minecraft.core.BlockPos;
@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Турели и стреляющие NPC NTM (notes/turrets-npc, -PcheckNpcShots): пуля каждого стрелка такая, как он её
- * создаёт (турель — MK4 без стрелка, моб — MK4 со стрелком-мобом, вертолёт — старая EntityBullet), и летит
+ * создаёт (турель — MK4 без стрелка, моб — MK4 со стрелком-мобом, вертолёт — старая BulletEntity), и летит
  * настоящими тиками сервера: по мобу (тело, голова, конечность, за стеклом) и по полосам блоков (стекло, решётка,
  * бетон). Та же пуля у игрока (FakePlayer) — рядом, числа сравниваются. Дырки считает клиент по блоку.
  */
@@ -52,7 +52,7 @@ final class NpcShotSmoke {
                 new Shooter("Jeremy shell_ap",XFactoryTurret.shell_ap,50,Kind.TURRET),new Shooter("игрок shell_ap",XFactoryTurret.shell_ap,50,Kind.PLAYER),
                 new Shooter("маскмен r762_fmj",XFactory762mm.r762_fmj,5,Kind.MOB),new Shooter("игрок r762_fmj 5",XFactory762mm.r762_fmj,5,Kind.PLAYER),
                 new Shooter("заражённый краб r762_fmj",XFactory762mm.r762_fmj,10,Kind.MOB),new Shooter("игрок r762_fmj 10",XFactory762mm.r762_fmj,10,Kind.PLAYER),
-                new Shooter("вертолёт EntityBullet",null,40,Kind.MOB));
+                new Shooter("вертолёт BulletEntity",null,40,Kind.MOB));
         return shooters;
     }
 
@@ -61,12 +61,12 @@ final class NpcShotSmoke {
         Entity owner=s.kind()==Kind.MOB?mob:s.kind()==Kind.PLAYER?player:null;
         if(s.legacy()) {
             // как вертолёт: 3 × 1,5 блока за тик, «chopper», не критическая
-            var b=new EntityBullet((EntityType<? extends EntityBullet>)ModEntities.BULLET.get(),level,from.x,from.y,from.z);
+            var b=new BulletEntity((EntityType<? extends BulletEntity>)ModEntities.BULLET.get(),level,from.x,from.y,from.z);
             b.damage=damage;b.shootingEntity=owner;b.setChopper(true);b.setDeltaMovement(way.scale(4.5));
             return b;
         }
-        // как spawnBullet турели: new EntityBulletBaseMK4(level, cfg, base, spread, yaw, pitch) у среза ствола
-        var b=new EntityBulletBaseMK4(level,s.config(),s.base(),0,0,0);
+        // как spawnBullet турели: new BulletBaseMK4Entity(level, cfg, base, spread, yaw, pitch) у среза ствола
+        var b=new BulletBaseMK4Entity(level,s.config(),s.base(),0,0,0);
         if(owner instanceof LivingEntity living) b.setThrower(living);
         b.damage=damage;b.setPos(from);b.setThrowableHeading(way.x,way.y,way.z,1F,0F);
         return b;

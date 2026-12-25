@@ -286,11 +286,11 @@ public final class ModelHits {
         @Override protected Turn computeValue(Class<?> type) { return turn(type); }
     };
     static Turn turn(Class<?> type) {
-        if(com.hbm.entity.mob.botprime.EntityWormBaseNT.class.isAssignableFrom(type)) return Turn.WORM;
-        if(com.hbm.entity.mob.EntityPlasticBag.class.isAssignableFrom(type)) return Turn.YAW_BACK;
-        if(com.hbm.entity.mob.EntityFBIDrone.class.isAssignableFrom(type)) return Turn.FIXED;
-        if(com.hbm.entity.mob.EntityUFO.class.isAssignableFrom(type)) return Turn.SPIN;
-        if(com.hbm.entity.mob.EntityHunterChopper.class.isAssignableFrom(type)) return Turn.YAW;
+        if(com.hbm.entity.mob.botprime.WormBaseNTEntity.class.isAssignableFrom(type)) return Turn.WORM;
+        if(com.hbm.entity.mob.PlasticBagEntity.class.isAssignableFrom(type)) return Turn.YAW_BACK;
+        if(com.hbm.entity.mob.FBIDroneEntity.class.isAssignableFrom(type)) return Turn.FIXED;
+        if(com.hbm.entity.mob.UFOEntity.class.isAssignableFrom(type)) return Turn.SPIN;
+        if(com.hbm.entity.mob.HunterChopperEntity.class.isAssignableFrom(type)) return Turn.YAW;
         return Turn.BODY;
     }
     // yaw: the turn the pose was drawn at (the client's body; the drawn yRot for YAW, YAW_BACK, takenYaw); bodyYaw, yRot,

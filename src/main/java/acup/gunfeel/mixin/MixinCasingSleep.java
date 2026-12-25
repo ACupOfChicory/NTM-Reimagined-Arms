@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-import com.hbm.particle.ParticleSpentCasing;
+import com.hbm.particle.CasingParticle;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -24,7 +24,7 @@ import net.minecraft.world.phys.AABB;
 // ground, its fall bounced back, its pitch spin damped. It wakes, and moves as NTM's, when one of those blocks changes,
 // and every CHECK ticks moves as NTM's to see it still lies. Its smoke and its spin go on as NTM's. Should NTM change,
 // nothing here applies.
-@Mixin(value = ParticleSpentCasing.class, remap = false)
+@Mixin(value = CasingParticle.class, remap = false)
 public abstract class MixinCasingSleep extends Particle implements SleepingCasing {
     @Unique
     private static final int SETTLE = 4, CHECK = 20;
@@ -85,8 +85,8 @@ public abstract class MixinCasingSleep extends Particle implements SleepingCasin
         return level.getBlockState(gunfeel$pos.set(BlockPos.getX(p), BlockPos.getY(p), BlockPos.getZ(p)));
     }
 
-    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lcom/hbm/particle/ParticleSpentCasing;move(DDD)V"))
-    private void gunfeel$sleep(ParticleSpentCasing self, double dx, double dy, double dz, Operation<Void> move) {
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lcom/hbm/particle/CasingParticle;move(DDD)V"))
+    private void gunfeel$sleep(CasingParticle self, double dx, double dy, double dz, Operation<Void> move) {
         if (gunfeel$under > 0 && ++gunfeel$slept % CHECK != 0 && gunfeel$same()) {
             // NTM's move on a casing lying still: it hits the ground, its fall bounces back, its pitch spin damps
             onGround = true;

@@ -2,7 +2,7 @@ package acup.gunfeel.fire;
 
 import java.util.List;
 
-import com.hbm.entity.effect.EntityFireLingering;
+import com.hbm.entity.effect.FireLingeringEntity;
 
 import acup.gunfeel.compat.Feature;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +28,7 @@ public final class FireOver {
     }
 
     /** A Daybreaker's shell. */
-    public static boolean shell(com.hbm.entity.projectile.EntityBulletBaseMK4 bullet) {
+    public static boolean shell(com.hbm.entity.projectile.BulletBaseMK4Entity bullet) {
         return StickyFuel.daybreaker(bullet.config);
     }
 
@@ -37,13 +37,13 @@ public final class FireOver {
      * Daybreaker's), those that keep it from being laid: none, it is laid; else one of its type has burnt on for
      * {@code duration} more ticks.
      */
-    public static List<EntityFireLingering> blocking(List<EntityFireLingering> found, boolean shell, Vec3 at, int duration, int type, float width) {
+    public static List<FireLingeringEntity> blocking(List<FireLingeringEntity> found, boolean shell, Vec3 at, int duration, int type, float width) {
         if (found.isEmpty() || !Feature.NTM_FIRE.on()) return found;
         int n = 0;
-        EntityFireLingering[] fires = new EntityFireLingering[found.size()];
+        FireLingeringEntity[] fires = new FireLingeringEntity[found.size()];
         double[] d2 = new double[fires.length];
         float[] w = new float[fires.length];
-        for (EntityFireLingering f : found) {
+        for (FireLingeringEntity f : found) {
             if (f.getFireType() != type || f.isRemoved()) continue;
             double dx = f.getX() - at.x, dz = f.getZ() - at.z;
             fires[n] = f;

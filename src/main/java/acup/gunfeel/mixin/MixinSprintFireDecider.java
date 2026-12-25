@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.GunStateDecider;
 
@@ -19,9 +19,9 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = GunStateDecider.class, remap = false)
 public abstract class MixinSprintFireDecider {
     @Inject(method = "deciderAutoRefire", at = @At("HEAD"), cancellable = true)
-    private static void gunfeel$sprint(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, ItemGunBaseNT.GunState lastState, int recIndex,
+    private static void gunfeel$sprint(ItemStack stack, GunBaseNTItem.LambdaContext ctx, GunBaseNTItem.GunState lastState, int recIndex,
             int gunIndex, BooleanSupplier refireCondition, CallbackInfo ci) {
-        if (lastState != ItemGunBaseNT.GunState.COOLDOWN || ctx == null || ctx.entity() == null) return;
+        if (lastState != GunBaseNTItem.GunState.COOLDOWN || ctx == null || ctx.entity() == null) return;
         Receiver rec = ctx.config().getReceivers(stack)[recIndex];
         if (!rec.getRefireOnHold(stack) || !refireCondition.getAsBoolean()) return;
         if (!SprintFire.allowRefire(stack, ctx)) ci.cancel();

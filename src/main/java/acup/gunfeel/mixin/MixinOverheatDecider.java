@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.GunStateDecider;
 
 import acup.gunfeel.heat.OverheatServer;
@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = GunStateDecider.class, remap = false)
 public abstract class MixinOverheatDecider {
     @Inject(method = "deciderAutoRefire", at = @At("HEAD"), cancellable = true, require = 1)
-    private static void gunfeel$heatJam(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, ItemGunBaseNT.GunState lastState, int recIndex, int gunIndex,
+    private static void gunfeel$heatJam(ItemStack stack, GunBaseNTItem.LambdaContext ctx, GunBaseNTItem.GunState lastState, int recIndex, int gunIndex,
             BooleanSupplier refireCondition, CallbackInfo ci) {
-        if (lastState == ItemGunBaseNT.GunState.COOLDOWN && OverheatServer.jam(stack, ctx, recIndex, gunIndex)) ci.cancel();
+        if (lastState == GunBaseNTItem.GunState.COOLDOWN && OverheatServer.jam(stack, ctx, recIndex, gunIndex)) ci.cancel();
     }
 }

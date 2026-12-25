@@ -3,7 +3,7 @@ package acup.gunfeel.compat;
 import java.lang.reflect.Method;
 import java.util.function.Predicate;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.Config;
 import acup.gunfeel.DebugLog;
@@ -33,8 +33,8 @@ public final class PunchyCompat {
     }
 
     private static boolean isGun(Object value) {
-        if (value instanceof ItemStack stack) return stack.getItem() instanceof ItemGunBaseNT;
-        if (value instanceof Item item) return item instanceof ItemGunBaseNT;
+        if (value instanceof ItemStack stack) return stack.getItem() instanceof GunBaseNTItem;
+        if (value instanceof Item item) return item instanceof GunBaseNTItem;
         return false;
     }
 }

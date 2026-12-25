@@ -1,6 +1,6 @@
 package acup.gunfeel.fire;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 
@@ -21,12 +21,12 @@ public final class FireBulletFlight {
      * Whether NTM fires a gun in this state when its key is held: idle, or between two shots (its cooldown); not while
      * it is being drawn, reloaded or is jammed (Lego fires from IDLE, and a held automatic goes IDLE again on its own).
      */
-    static boolean gunReady(com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState state) {
-        return state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.IDLE || state == com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState.COOLDOWN;
+    static boolean gunReady(com.hbm.items.weapon.sedna.GunBaseNTItem.GunState state) {
+        return state == com.hbm.items.weapon.sedna.GunBaseNTItem.GunState.IDLE || state == com.hbm.items.weapon.sedna.GunBaseNTItem.GunState.COOLDOWN;
     }
 
     /** Change the swept segment BEFORE NTM tests collisions, not the position after an impact. */
-    public static void gasTick(EntityBulletBaseMK4 bullet) {
+    public static void gasTick(BulletBaseMK4Entity bullet) {
         if (!risingGas(bullet.config)) return;
         double mult = bullet.config.velocity + bullet.accel;
         if (mult <= 0) return;

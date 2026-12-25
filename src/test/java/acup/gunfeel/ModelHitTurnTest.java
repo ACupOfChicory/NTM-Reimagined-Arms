@@ -30,11 +30,11 @@ class ModelHitTurnTest {
 
     // the numbers the stand measured: a pose kept 1.5 s while the server turned the mob by 40 degrees
     @Test void keptPoseTurnsTheWayItsRendererTurnsTheMob() {
-        assertEquals(ModelTurns.Turn.WORM, ModelHits.turn(com.hbm.entity.mob.botprime.EntityBOTPrimeHead.class));
-        assertEquals(ModelTurns.Turn.WORM, ModelHits.turn(com.hbm.entity.mob.botprime.EntityBOTPrimeBody.class));
-        assertEquals(ModelTurns.Turn.YAW_BACK, ModelHits.turn(com.hbm.entity.mob.EntityPlasticBag.class));
-        assertEquals(ModelTurns.Turn.FIXED, ModelHits.turn(com.hbm.entity.mob.EntityFBIDrone.class));
-        assertEquals(ModelTurns.Turn.SPIN, ModelHits.turn(com.hbm.entity.mob.EntityUFO.class));
+        assertEquals(ModelTurns.Turn.WORM, ModelHits.turn(com.hbm.entity.mob.botprime.BOTPrimeHeadEntity.class));
+        assertEquals(ModelTurns.Turn.WORM, ModelHits.turn(com.hbm.entity.mob.botprime.BOTPrimeBodyEntity.class));
+        assertEquals(ModelTurns.Turn.YAW_BACK, ModelHits.turn(com.hbm.entity.mob.PlasticBagEntity.class));
+        assertEquals(ModelTurns.Turn.FIXED, ModelHits.turn(com.hbm.entity.mob.FBIDroneEntity.class));
+        assertEquals(ModelTurns.Turn.SPIN, ModelHits.turn(com.hbm.entity.mob.UFOEntity.class));
         // the worm's head: body 90 to 130, yRot set back to 0 by its motion; drawn by yRot, it has not turned
         assertEquals(0, ModelTurns.turnAngle(ModelTurns.Turn.WORM, false, 130, 0, 100, 61.65F, 90, 0, 70), 1e-9);
         // a worm's piece that turned with yRot from 90 to 130: the model turns the other way
@@ -54,7 +54,7 @@ class ModelHitTurnTest {
     // RenderHunterChopper turns the model by yRot (YP(yRot - 90) under XP(180)); aimAt turns yRot 10 degrees a tick and
     // the body follows yRot only while the chopper moves
     @Test void keptChopperPoseTurnsByItsYRot() {
-        assertEquals(ModelTurns.Turn.YAW, ModelHits.turn(com.hbm.entity.mob.EntityHunterChopper.class));
+        assertEquals(ModelTurns.Turn.YAW, ModelHits.turn(com.hbm.entity.mob.HunterChopperEntity.class));
         // hanging in place: the body stays at 90, yRot 90 to 130; the model turned by +40, the body rule says 0
         assertEquals(Math.toRadians(40), ModelTurns.turnAngle(ModelTurns.Turn.YAW, false, 90, 130, 100, 90, 90, 90, 70), 1e-6);
         assertEquals(Math.toRadians(40), ModelTurns.turnAngle(ModelTurns.Turn.YAW, true, 90, 130, 100, 90, 90, 90, 70), 1e-6);
@@ -79,10 +79,10 @@ class ModelHitTurnTest {
 
     // the mobs whose body rule was right before stay on it: vanilla's, glyphids, Mask Man, the crabs, the ghost
     @Test void mobsTurnedByTheirBodyKeepTheBodyRule() {
-        for(var type:java.util.List.of(net.minecraft.world.entity.LivingEntity.class,com.hbm.entity.mob.glyphid.EntityGlyphid.class,
-                com.hbm.entity.mob.EntityMaskMan.class,com.hbm.entity.mob.EntityTeslaCrab.class,
-                com.hbm.entity.mob.EntityTaintCrab.class,com.hbm.entity.mob.EntityGhost.class,com.hbm.entity.mob.EntityBlockSpider.class,
-                com.hbm.entity.mob.EntityCyberCrab.class,com.hbm.entity.mob.EntityDummy.class,com.hbm.entity.mob.EntityPigeon.class))
+        for(var type:java.util.List.of(net.minecraft.world.entity.LivingEntity.class,com.hbm.entity.mob.glyphid.GlyphidEntity.class,
+                com.hbm.entity.mob.MaskManEntity.class,com.hbm.entity.mob.TeslaCrabEntity.class,
+                com.hbm.entity.mob.TaintCrabEntity.class,com.hbm.entity.mob.GhostEntity.class,com.hbm.entity.mob.BlockSpiderEntity.class,
+                com.hbm.entity.mob.CyberCrabEntity.class,com.hbm.entity.mob.DummyEntity.class,com.hbm.entity.mob.PigeonEntity.class))
             assertEquals(ModelTurns.Turn.BODY, ModelHits.turn(type), type.getSimpleName());
         assertEquals(ModelTurns.turnAngle(false, 130, 239.5F, 90),
                 ModelTurns.turnAngle(ModelTurns.Turn.BODY, false, 130, 130, 100, 239.5F, 90, 90, 70), 1e-12);

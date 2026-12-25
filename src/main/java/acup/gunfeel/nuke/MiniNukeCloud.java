@@ -1,7 +1,7 @@
 package acup.gunfeel.nuke;
 
 import com.hbm.entity.ModEntities;
-import com.hbm.entity.effect.EntityNukeTorex;
+import com.hbm.entity.effect.NukeTorexEntity;
 import com.hbm.packet.toclient.MukePayload;
 import com.hbm.handler.threading.TargetPoint;
 import com.hbm.packet.PacketWire;
@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
 // NTM's small nuclear blasts (the Fat Mine, the Fat Man's shells, the artillery mini nuke, the nuclear creeper and the
-// rest: every MukePayload NTM sends) drawn with the cloud of NTM's bombs (EntityNukeTorex) instead of the muke
+// rest: every MukePayload NTM sends) drawn with the cloud of NTM's bombs (NukeTorexEntity) instead of the muke
 // particles, sized to the blast the way NTM sizes a bomb's cloud to its yield (scale = radius / 100). The cloud is
 // NTM's synced entity, so a client needs nothing new. Its palettes MINI and MINI_BALE colour it as NTM's bomb and
 // balefire bomb do and mark it small for the client: no bomb sound, no screen flash, no shake, a shorter shock ring
@@ -83,14 +83,14 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     }
 
     private static void cloud(ServerLevel level, double x, double y, double z, float size, boolean balefire) {
-        EntityNukeTorex torex = new EntityNukeTorex(ModEntities.NUKE_TOREX.get(), level);
+        NukeTorexEntity torex = new NukeTorexEntity(ModEntities.NUKE_TOREX.get(), level);
         torex.setScale(scale(size));
         torex.setTorexType(balefire ? MINI_BALE : MINI);
         torex.setPos(x, y, z);
         level.addFreshEntity(torex);
     }
 
-    public static boolean mini(EntityNukeTorex torex) {
+    public static boolean mini(NukeTorexEntity torex) {
         byte type = torex.getTorexType();
         return type == MINI || type == MINI_BALE;
     }
@@ -99,11 +99,11 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     // a blast of this radius's ground laid waste (MiniWasteMutator, one more pass of NTM's rays, no harm and no sound):
     // whole out to WASTE_WHOLE times it, dying away in patches to wasteRadius
     public static void lay(ServerLevel level, double x, double y, double z, float size) {
-        // (the pass is an ExplosionVNT too: the blast's radius it would leave for the cloud's size kept as it was)
+        // (the pass is an ComposableExplosion too: the blast's radius it would leave for the cloud's size kept as it was)
         Mark kept = hint();
         long start = System.nanoTime();
         try {
-            var pass = MiniWasteMutator.apply(new com.hbm.explosion.vanillant.ExplosionVNT(level, x, y, z, wasteRadius(size)), size * WASTE_WHOLE, wasteRadius(size));
+            var pass = MiniWasteMutator.apply(new com.hbm.explosion.vanillant.ComposableExplosion(level, x, y, z, wasteRadius(size)), size * WASTE_WHOLE, wasteRadius(size));
             // not a blast of its own: the hooks on a blast going off leave it out (WastePass)
             WastePass.run(pass, pass::explode);
         } finally {
@@ -124,19 +124,19 @@ public final class MiniNukeCloud extends MiniNukeCloudBase {
     }
 
     // a puff of the ring's (the stand): its short life
-    public static boolean ringPuff(EntityNukeTorex.Cloudlet c) {
+    public static boolean ringPuff(NukeTorexEntity.Cloudlet c) {
         return c.cloudletLife == SHOCK_LIFE;
     }
 
-    // client: the colours of NTM's types 0 and 1 (EntityNukeTorex.Cloudlet.updateColor) under the mod's two types
+    // client: the colours of NTM's types 0 and 1 (NukeTorexEntity.Cloudlet.updateColor) under the mod's two types
     public static void registerPalettes() {
         try {
-            EntityNukeTorex.registerPalette(MINI, (c, col) -> {
+            NukeTorexEntity.registerPalette(MINI, (c, col) -> {
                 c.colorR = red(false, col);
                 c.colorG = green(false, col);
                 c.colorB = blue(false, col);
             });
-            EntityNukeTorex.registerPalette(MINI_BALE, (c, col) -> {
+            NukeTorexEntity.registerPalette(MINI_BALE, (c, col) -> {
                 c.colorR = red(true, col);
                 c.colorG = green(true, col);
                 c.colorB = blue(true, col);

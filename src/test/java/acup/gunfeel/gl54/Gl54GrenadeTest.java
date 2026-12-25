@@ -38,7 +38,7 @@ class Gl54GrenadeTest {
     @Test
     void blastRadiusIsThreeBlocksAndNtmsSizeHalfOfIt() {
         assertEquals(3F, Gl54Grenade.RADIUS);
-        // EntityProcessorCross doubles the size it is given: 1.5 reaches 3 blocks
+        // MultiPointExplosionEntityProcessor doubles the size it is given: 1.5 reaches 3 blocks
         assertEquals(3F, 2 * (Gl54Grenade.RADIUS / 2F));
     }
 

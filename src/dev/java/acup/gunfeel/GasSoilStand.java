@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import acup.gunfeel.gas.GasKind;
@@ -378,7 +378,7 @@ final class GasSoilStand {
                 BulletConfig c = rifle();
                 server().submit(() -> {
                     ServerPlayer sp = server().getPlayerList().getPlayers().getFirst();
-                    var b = new EntityBulletBaseMK4(level(), sp, c, 1F, 0F, STIRRED.x - 14, Y + 1.0, STIRRED.z, 1, 0, 0);
+                    var b = new BulletBaseMK4Entity(level(), sp, c, 1F, 0F, STIRRED.x - 14, Y + 1.0, STIRRED.z, 1, 0, 0);
                     level().addFreshEntity(b);
                 }).join();
                 if (++bullets >= 10) {
@@ -397,7 +397,7 @@ final class GasSoilStand {
                     ServerPlayer sp = server().getPlayerList().getPlayers().getFirst();
                     Vec3 from = new Vec3(STIRRED.x, Y + 4.0, STIRRED.z - 4.0);
                     Vec3 dir = new Vec3(0, -1, 1).normalize();
-                    level().addFreshEntity(new EntityBulletBaseMK4(level(), sp, Gl54Ammo.he(), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z));
+                    level().addFreshEntity(new BulletBaseMK4Entity(level(), sp, Gl54Ammo.he(), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z));
                 }).join();
                 sStep++;
                 sTick = 0;
@@ -484,7 +484,7 @@ final class GasSoilStand {
                 BulletConfig c = rifle();
                 server().submit(() -> {
                     ServerPlayer sp = server().getPlayerList().getPlayers().getFirst();
-                    level().addFreshEntity(new EntityBulletBaseMK4(level(), sp, c, 1F, 0F, HOLED.x - 14, Y + 1.0, HOLED.z, 1, 0, 0));
+                    level().addFreshEntity(new BulletBaseMK4Entity(level(), sp, c, 1F, 0F, HOLED.x - 14, Y + 1.0, HOLED.z, 1, 0, 0));
                 }).join();
                 if (++hShots >= 10) {
                     hStep++;
@@ -504,7 +504,7 @@ final class GasSoilStand {
                 server().submit(() -> {
                     ServerPlayer sp = server().getPlayerList().getPlayers().getFirst();
                     Vec3 from = new Vec3(HOLED.x, Y + 4.0, HOLED.z - 4.0), dir = new Vec3(0, -1, 1).normalize();
-                    level().addFreshEntity(new EntityBulletBaseMK4(level(), sp, Gl54Ammo.he(), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z));
+                    level().addFreshEntity(new BulletBaseMK4Entity(level(), sp, Gl54Ammo.he(), Gl54Grenade.BASE_DAMAGE, 0F, from.x, from.y, from.z, dir.x, dir.y, dir.z));
                 }).join();
                 hStep++;
                 hTick = 0;

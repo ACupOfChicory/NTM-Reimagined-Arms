@@ -46,14 +46,14 @@ class DuplexReadsTest {
     }
 
     @Test void gaussianUsesTheArgumentBulletsRandomDirectly() throws Exception {
-        assertEquals(List.of("25:1", "192:com/hbm/entity/projectile/EntityBulletBaseMK4",
-                "182:com/hbm/entity/projectile/EntityBulletBaseMK4.getRandom()Lnet/minecraft/util/RandomSource;",
+        assertEquals(List.of("25:1", "192:com/hbm/entity/projectile/BulletBaseMK4Entity",
+                "182:com/hbm/entity/projectile/BulletBaseMK4Entity.getRandom()Lnet/minecraft/util/RandomSource;",
                 "185:net/minecraft/util/RandomSource.nextGaussian()D", "175"), instructions(method(Duplex.Reads.class, "gaussian")));
     }
 
     @Test void writeKeepsSettersFieldsAndArgumentsInOrder() throws Exception {
-        List<String> expected = new ArrayList<>(List.of("25:1", "192:com/hbm/entity/projectile/EntityBulletBaseMK4", "58:16"));
-        String owner = "182:com/hbm/entity/projectile/EntityBulletBaseMK4.";
+        List<String> expected = new ArrayList<>(List.of("25:1", "192:com/hbm/entity/projectile/BulletBaseMK4Entity", "58:16"));
+        String owner = "182:com/hbm/entity/projectile/BulletBaseMK4Entity.";
         add(expected, owner + "setDeltaMovement(DDD)V", "24:2", "24:4", "24:6");
         add(expected, owner + "setYRot(F)V", "23:8");
         add(expected, "181:yRotO:F", "23:8");
@@ -85,7 +85,7 @@ class DuplexReadsTest {
     @Test void classificationChecksTypeBeforeConfig() throws Exception {
         MethodNode m = method(Duplex.Reads.class, "duplex");
         List<String> ops = instructions(m);
-        int type = ops.indexOf("193:com/hbm/entity/projectile/EntityBulletBaseMK4");
+        int type = ops.indexOf("193:com/hbm/entity/projectile/BulletBaseMK4Entity");
         int config = ops.indexOf("180:config:Lcom/hbm/items/weapon/sedna/BulletConfig;");
         assertTrue(type >= 0 && config > type);
         AbstractInsnNode check = m.instructions.getFirst();

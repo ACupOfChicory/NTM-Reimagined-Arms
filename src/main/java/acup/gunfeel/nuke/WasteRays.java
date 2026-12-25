@@ -2,9 +2,9 @@ package acup.gunfeel.nuke;
 
 import java.util.HashSet;
 
-import com.hbm.explosion.vanillant.ExplosionVNT;
-import com.hbm.explosion.vanillant.interfaces.IBlockAllocator;
-import com.hbm.explosion.vanillant.standard.BlockAllocatorStandard;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.ExplosionBlockSelector;
+import com.hbm.explosion.vanillant.standard.AttenuatedRayBlockSelector;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.core.BlockPos;
@@ -14,12 +14,12 @@ import net.minecraft.world.level.chunk.ChunkSource;
 
 /**
  * NTM's blast rays for the mini nuke's wasteland pass ({@link MiniWasteMutator}) and NTM's own big blasts (the mini
- * nukes, at resolution {@link #NTM_FROM}: MixinNukeRays): NTM's {@link BlockAllocatorStandard} worked out cheaper
+ * nukes, at resolution {@link #NTM_FROM}: MixinNukeRays): NTM's {@link AttenuatedRayBlockSelector} worked out cheaper
  * ({@link WasteRaysBase}: its blocks the same and in the same order), the world asked and the set made here. The pass's
  * rays end at the edge of its waste and leave the chunks that are not loaded alone ({@link WasteRaysBase#waste}). A
  * blast with an exploder (whose rules may hang on the power left) or beside a build of Sable's goes to NTM's own.
  */
-public final class WasteRays implements IBlockAllocator {
+public final class WasteRays implements ExplosionBlockSelector {
     private final int resolution;
     private final double outer;
 
@@ -30,8 +30,8 @@ public final class WasteRays implements IBlockAllocator {
     }
 
     @Override
-    public HashSet<BlockPos> allocate(ExplosionVNT explosion, Level world, double x, double y, double z, float size) {
-        if (explosion.exploder != null || besideBuilt(world, x, y, z, size)) return new BlockAllocatorStandard(resolution).allocate(explosion, world, x, y, z, size);
+    public HashSet<BlockPos> allocate(ComposableExplosion explosion, Level world, double x, double y, double z, float size) {
+        if (explosion.exploder != null || besideBuilt(world, x, y, z, size)) return new AttenuatedRayBlockSelector(resolution).allocate(explosion, world, x, y, z, size);
         ChunkSource chunks = world.getChunkSource();
         // (getChunkNow: a chunk that is still being made is not waited for either)
         return set(WasteRaysBase.waste(resolution, size, x, y, z, outer, () -> world.getRandom().nextFloat(), (cx, cz) -> chunks.getChunkNow(cx, cz) != null,
@@ -61,8 +61,8 @@ public final class WasteRays implements IBlockAllocator {
      * may hang on the power left), {@link #NTM_FROM} or finer, and no other mod's mixin in that class (then NTM's rays
      * are left as they are, and one line says so)
      */
-    public static boolean forNtm(Object allocator, ExplosionVNT explosion, int resolution) {
-        if (STAND_NTM || resolution < NTM_FROM || explosion.exploder != null || allocator.getClass() != BlockAllocatorStandard.class) return false;
+    public static boolean forNtm(Object allocator, ComposableExplosion explosion, int resolution) {
+        if (STAND_NTM || resolution < NTM_FROM || explosion.exploder != null || allocator.getClass() != AttenuatedRayBlockSelector.class) return false;
         Boolean a = alone;
         if (a == null) alone = a = alone();
         return a;
@@ -70,7 +70,7 @@ public final class WasteRays implements IBlockAllocator {
 
     private static boolean alone() {
         try {
-            var info = org.spongepowered.asm.mixin.transformer.ClassInfo.forName("com/hbm/explosion/vanillant/standard/BlockAllocatorStandard");
+            var info = org.spongepowered.asm.mixin.transformer.ClassInfo.forName("com/hbm/explosion/vanillant/standard/AttenuatedRayBlockSelector");
             if (info != null) for (var m : info.getAppliedMixins()) {
                 if (m.getClassName().startsWith("acup.gunfeel.")) continue;
                 acup.gunfeel.DebugLog.LOGGER.info("[nuke] NTM's blast rays are changed by {} as well: left to NTM", m.getClassName());
@@ -84,11 +84,11 @@ public final class WasteRays implements IBlockAllocator {
     }
 
     /** NTM's rays in {@code world}, as its allocator would give them (no exploder) */
-    public static HashSet<BlockPos> inWorld(ExplosionVNT explosion, Level world, double x, double y, double z, float size, int resolution) {
+    public static HashSet<BlockPos> inWorld(ComposableExplosion explosion, Level world, double x, double y, double z, float size, int resolution) {
         return rays(resolution, size, x, y, z, () -> world.getRandom().nextFloat(), pos -> resistance(explosion, world, pos));
     }
 
-    private static float resistance(ExplosionVNT explosion, Level world, BlockPos pos) {
+    private static float resistance(ComposableExplosion explosion, Level world, BlockPos pos) {
         BlockState state = world.getBlockState(pos);
         return state.isAir() ? AIR : explosion.blockResistance(world, pos, state);
     }

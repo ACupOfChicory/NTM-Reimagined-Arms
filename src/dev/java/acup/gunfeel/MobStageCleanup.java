@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
-import com.hbm.entity.mob.EntityQuackos;
-import com.hbm.items.tool.ItemPeas;
+import com.hbm.entity.mob.QuackosEntity;
+import com.hbm.items.tool.PeasItem;
 import java.util.ArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -16,8 +16,8 @@ final class MobStageCleanup {
     static int clear(ServerLevel level,ServerPlayer player) {
         var old=new ArrayList<Entity>(); level.getAllEntities().forEach(old::add);
         int special=0;
-        for(var entity:old) if(entity instanceof EntityQuackos && !entity.isRemoved()) {
-            var peas=BuiltInRegistries.ITEM.stream().filter(item -> item instanceof ItemPeas).findFirst().orElseThrow();
+        for(var entity:old) if(entity instanceof QuackosEntity && !entity.isRemoved()) {
+            var peas=BuiltInRegistries.ITEM.stream().filter(item -> item instanceof PeasItem).findFirst().orElseThrow();
             var held=player.getItemInHand(InteractionHand.MAIN_HAND);
             var position=player.position(); float yaw=player.getYRot(),pitch=player.getXRot();
             player.stopRiding();

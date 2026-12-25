@@ -10,7 +10,7 @@ import org.objectweb.asm.*;
 import org.objectweb.asm.tree.*;
 import acup.gunfeel.*;
 import acup.gunfeel.host.*;
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.*;
 
@@ -88,19 +88,19 @@ class WaterImpact26Test {
         assertEquals(WaterImpactBase.class,WaterImpact.class.getSuperclass());
         assertTrue(java.lang.reflect.Modifier.isFinal(WaterImpact.class.getModifiers()));
         Map<String,Class<?>[]> methods=new LinkedHashMap<>();
-        methods.put("impact",new Class<?>[]{EntityBulletBaseMK4.class,HitResult.class,Runnable.class});
-        methods.put("lambda",new Class<?>[]{EntityBulletBaseMK4.class,HitResult.class});
-        methods.put("touch",new Class<?>[]{EntityBulletBaseMK4.class,Vec3.class});
+        methods.put("impact",new Class<?>[]{BulletBaseMK4Entity.class,HitResult.class,Runnable.class});
+        methods.put("lambda",new Class<?>[]{BulletBaseMK4Entity.class,HitResult.class});
+        methods.put("touch",new Class<?>[]{BulletBaseMK4Entity.class,Vec3.class});
         for(var e:methods.entrySet()) {
             WaterImpact.class.getDeclaredMethod(e.getKey(),e.getValue());
             MethodNode m=method(node(WaterImpact.class),e.getKey());
             assertTrue(m.invisibleAnnotations.stream().anyMatch(a->a.desc.equals("Lacup/gunfeel/host/Hook;")
                     && Arrays.equals(new String[]{"Lacup/gunfeel/host/HookPoint;","WATER_IMPACT"},(String[])a.values.get(1))));
         }
-        assertEquals(boolean.class,WaterImpact.class.getDeclaredMethod("wet",EntityBulletBaseMK4.class,HitResult.class).getReturnType());
+        assertEquals(boolean.class,WaterImpact.class.getDeclaredMethod("wet",BulletBaseMK4Entity.class,HitResult.class).getReturnType());
         assertEquals(boolean.class,WaterImpact.class.getDeclaredMethod("wet",Entity.class,Vec3.class).getReturnType());
-        assertEquals(boolean.class,WaterImpact.class.getDeclaredMethod("sameShot",EntityBulletBaseMK4.class,EntityBulletBaseMK4.class).getReturnType());
-        assertEquals(boolean.class,WaterImpact.class.getDeclaredMethod("goesOff",EntityBulletBaseMK4.class).getReturnType());
+        assertEquals(boolean.class,WaterImpact.class.getDeclaredMethod("sameShot",BulletBaseMK4Entity.class,BulletBaseMK4Entity.class).getReturnType());
+        assertEquals(boolean.class,WaterImpact.class.getDeclaredMethod("goesOff",BulletBaseMK4Entity.class).getReturnType());
         assertEquals(void.class,WaterImpact.Hits.class.getDeclaredMethod("gunfeel$impact",HitResult.class).getReturnType());
         for(String field:List.of("searches","sameShots","touches"))
             assertEquals(WaterImpactBase.class,WaterImpact.class.getField(field).getDeclaringClass());
@@ -112,8 +112,8 @@ class WaterImpact26Test {
         MethodNode predicate=n.methods.stream().filter(m->m.name.startsWith("lambda$candidates$")).findFirst().orElseThrow();
         List<String> p=accesses(predicate);
         assertEquals(List.of(
-            "com/hbm/entity/projectile/EntityBulletBaseMK4.isAlive()Z",
-            "com/hbm/entity/projectile/EntityBulletBaseMK4.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
+            "com/hbm/entity/projectile/BulletBaseMK4Entity.isAlive()Z",
+            "com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
             "acup/gunfeel/water/WaterBullet.met(Lnet/minecraft/world/entity/Entity;)Z"),p);
         List<Integer> ops=new ArrayList<>();
         for(AbstractInsnNode i:predicate.instructions)if(i.getOpcode()>=0)ops.add(i.getOpcode());
@@ -123,7 +123,7 @@ class WaterImpact26Test {
         assertTrue(selection.getFirst().startsWith("net/minecraft/world/level/Level.getEntitiesOfClass"));
         List<String> geometry=accesses(method(n,"touchPoint"));
         assertEquals(List.of(
-            "com/hbm/entity/projectile/EntityBulletBaseMK4.getBoundingBox()Lnet/minecraft/world/phys/AABB;",
+            "com/hbm/entity/projectile/BulletBaseMK4Entity.getBoundingBox()Lnet/minecraft/world/phys/AABB;",
             "net/minecraft/world/phys/AABB.inflate(D)Lnet/minecraft/world/phys/AABB;",
             "net/minecraft/world/phys/AABB.contains(Lnet/minecraft/world/phys/Vec3;)Z",
             "net/minecraft/world/phys/AABB.clip(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Ljava/util/Optional;",
@@ -148,12 +148,12 @@ class WaterImpact26Test {
         AABB expected=new AABB(from,to).inflate(1.0);
         assertEquals(expected,reads.touchArea(from,to));
         ClassNode n=node(WaterBlast.Reads.class);
-        assertEquals(List.of("com/hbm/entity/projectile/EntityBulletBaseMK4.position()Lnet/minecraft/world/phys/Vec3;"),accesses(method(n,"position")));
+        assertEquals(List.of("com/hbm/entity/projectile/BulletBaseMK4Entity.position()Lnet/minecraft/world/phys/Vec3;"),accesses(method(n,"position")));
         // discard is the bullet's own operation since the clean-up: NtmBullets (DamageCap.Reads), the same call
         Class<?> bullets=CoreServices.root().port(acup.gunfeel.host.NtmBullets.class).getClass();
         assertEquals("acup.gunfeel.DamageCap$Reads",bullets.getName());
-        assertEquals(List.of("com/hbm/entity/projectile/EntityBulletBaseMK4.discard()V"),accesses(method(node(bullets),"discard")));
-        assertEquals(List.of("acup/gunfeel/water/WaterImpact.weakBlast(Lcom/hbm/entity/projectile/EntityBulletBaseMK4;Lnet/minecraft/world/phys/HitResult;)V"),accesses(method(n,"weakBlast")));
+        assertEquals(List.of("com/hbm/entity/projectile/BulletBaseMK4Entity.discard()V"),accesses(method(node(bullets),"discard")));
+        assertEquals(List.of("acup/gunfeel/water/WaterImpact.weakBlast(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;)V"),accesses(method(n,"weakBlast")));
         assertEquals(List.of("acup/gunfeel/water/WaterTick.surfaceHit(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/HitResult;)Z"),accesses(method(n,"surfaceHit")));
         for(String name:List.of("logWeak","logDoused","logTouch")) {
             List<String> a=accesses(method(n,name));

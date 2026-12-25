@@ -2,7 +2,7 @@ package acup.gunfeel;
 
 import java.nio.file.*;
 import java.util.*;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory10ga;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -101,7 +101,7 @@ final class HoleBenchmark {
                 else for(var entity:level.getAllEntities()) if(entity instanceof net.minecraft.world.entity.item.ItemEntity) entity.discard();
                 player.setGameMode(GameType.CREATIVE);
                 player.teleportTo(level,OX+.5,OY,OZ+.5,Set.of(),0,0,false);
-                com.hbm.blocks.multiblock.BlockMultiblockCore.withoutTeardown(() -> {
+                com.hbm.blocks.multiblock.MultiblockCoreBlock.withoutTeardown(() -> {
                     for(int x=-6;x<=6;x++) for(int z=-2;z<=22;z++) for(int y=99;y<=111;y++)
                         level.setBlock(at(x,y,z),(y==99?Blocks.BEDROCK:Blocks.AIR).defaultBlockState(),3);
                 });
@@ -116,11 +116,11 @@ final class HoleBenchmark {
                     for(int x=-6;x<=6;x++) for(int y=100;y<=106;y++) level.setBlock(at(x,y,12),Blocks.STONE.defaultBlockState(),3);
                 }
                 ItemStack stack=new ItemStack(com.hbm.items.ModItems.GUN_AUTOSHOTGUN_HERETIC.get());
-                var gun=(ItemGunBaseNT)stack.getItem(); var receiver=gun.getConfig(stack,0).getReceivers(stack)[0];
+                var gun=(GunBaseNTItem)stack.getItem(); var receiver=gun.getConfig(stack,0).getReceivers(stack)[0];
                 var magazine=receiver.getMagazine(stack);
                 magazine.setType(stack,phase.mode()==0?XFactory10ga.g10:XFactory10ga.g10_explosive); magazine.setAmount(stack,250);
-                ItemGunBaseNT.setIsDrawn(stack,true); ItemGunBaseNT.setIsEquipped(stack,true);
-                ItemGunBaseNT.setState(stack,0,ItemGunBaseNT.GunState.IDLE); ItemGunBaseNT.setTimer(stack,0,0);
+                GunBaseNTItem.setIsDrawn(stack,true); GunBaseNTItem.setIsEquipped(stack,true);
+                GunBaseNTItem.setState(stack,0,GunBaseNTItem.GunState.IDLE); GunBaseNTItem.setTimer(stack,0,0);
                 player.getInventory().setSelectedSlot(0); player.setItemInHand(InteractionHand.MAIN_HAND,stack);
                 gunStack=stack;
                 player.getRandom().setSeed(71294);
@@ -139,7 +139,7 @@ final class HoleBenchmark {
             double age=(System.nanoTime()-lastShot)/1e9;
             if(!opened && age>.5 && probeSettled(at) || opened && !closed && age>8) {
                 var level=Minecraft.getInstance().getSingleplayerServer().overworld();
-                if(level.getBlockEntity(at(0,100,12)) instanceof com.hbm.blockentity.BlockEntityDoorGeneric door) door.tryToggle(null);
+                if(level.getBlockEntity(at(0,100,12)) instanceof com.hbm.blockentity.door.DoorBlockEntity door) door.tryToggle(null);
                 if(!opened) opened=true; else closed=true;
             }
         }
@@ -149,8 +149,8 @@ final class HoleBenchmark {
             player.getInventory().setSelectedSlot(0);
             if(player.getMainHandItem()!=gunStack) player.setItemInHand(InteractionHand.MAIN_HAND,gunStack);
             player.setYRot(0); player.setXRot(0);
-            var stack=player.getMainHandItem(); var gun=(ItemGunBaseNT)stack.getItem(); var config=gun.getConfig(stack,0);
-            config.getReceivers(stack)[0].getOnFire(stack).accept(stack,new ItemGunBaseNT.LambdaContext(config,player,player.getInventory(),0));
+            var stack=player.getMainHandItem(); var gun=(GunBaseNTItem)stack.getItem(); var config=gun.getConfig(stack,0);
+            config.getReceivers(stack)[0].getOnFire(stack).accept(stack,new GunBaseNTItem.LambdaContext(config,player,player.getInventory(),0));
             fired++; lastShot=System.nanoTime();
             if(HoleBenchMetrics.CHECK_MOTION && fired==SHELLS && PLAN.get(at).repeat()>=0)
                 player.teleportTo(player.level(),OX+.5,OY,OZ+8.5,Set.of(),0,0,false);

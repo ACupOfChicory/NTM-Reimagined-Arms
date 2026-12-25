@@ -51,7 +51,7 @@ public final class BalanceLog extends BalanceLogBase {
 
         private static int ammo0(Player player, net.minecraft.world.item.Item gunItem) {
             var stack = player.getMainHandItem().getItem() == gunItem ? player.getMainHandItem() : player.getOffhandItem();
-            if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return -1;
+            if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return -1;
             try {
                 return gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack).getAmount(stack, player.getInventory());
             } catch (RuntimeException e) {

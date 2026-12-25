@@ -16,7 +16,7 @@ import java.util.TreeMap;
 import org.joml.Vector3d;
 import org.lwjgl.glfw.GLFW;
 
-import com.hbm.blocks.multiblock.BlockMultiblockCore;
+import com.hbm.blocks.multiblock.MultiblockCoreBlock;
 import com.hbm.blocks.multiblock.MultiblockSurface;
 
 import net.minecraft.client.Minecraft;
@@ -281,7 +281,7 @@ final class GlassStand {
     private static void clearRow(ServerLevel level, int rowZ) {
         BlockState floor = Blocks.SMOOTH_STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState(), path = Blocks.POLISHED_ANDESITE.defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        BlockMultiblockCore.withoutTeardown(() -> {
+        MultiblockCoreBlock.withoutTeardown(() -> {
             for (int x = -12; x <= WIDTH + 48; x++) for (int z = rowZ - (rowZ == 0 ? 14 : ROW_GAP - 2); z <= rowZ + DEPTH; z++) {
                 p.set(x, FLOOR, z);
                 level.setBlock(p, z < rowZ - 1 ? path : floor, 2);
@@ -338,9 +338,9 @@ final class GlassStand {
         // no item, or it would not go: the core alone
         BlockPos at = floor.above();
         BlockState s = block.defaultBlockState();
-        if (s.hasProperty(BlockMultiblockCore.FACING)) s = s.setValue(BlockMultiblockCore.FACING, Direction.NORTH);
+        if (s.hasProperty(MultiblockCoreBlock.FACING)) s = s.setValue(MultiblockCoreBlock.FACING, Direction.NORTH);
         BlockState set = s;
-        BlockMultiblockCore.withoutTeardown(() -> level.setBlock(at, set, 3));
+        MultiblockCoreBlock.withoutTeardown(() -> level.setBlock(at, set, 3));
         return level.getBlockState(at).getBlock() == block ? at : null;
     }
 
@@ -355,7 +355,7 @@ final class GlassStand {
     }
 
     private static void remove(ServerLevel level, AABB box) {
-        BlockMultiblockCore.withoutTeardown(() -> {
+        MultiblockCoreBlock.withoutTeardown(() -> {
             for (BlockPos p : BlockPos.betweenClosed((int) Math.floor(box.minX), (int) Math.floor(box.minY), (int) Math.floor(box.minZ),
                     (int) Math.ceil(box.maxX) - 1, (int) Math.ceil(box.maxY) - 1, (int) Math.ceil(box.maxZ) - 1))
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);

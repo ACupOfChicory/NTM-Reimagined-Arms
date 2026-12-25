@@ -21,7 +21,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 // NTM's spent casings: their bodies in the frame and near only, at most Config.casingMax (CasingCull), drawn by the
 // GPU in one draw a part (CasingInstances); their smoke as NTM draws it. Should NTM change, nothing here applies and the casings are NTM's.
-@Mixin(targets = "com.hbm.particle.CasingParticleGroup$State", remap = false)
+@Mixin(targets = "com.hbm.particle.CasingParticleGroup$Frame", remap = false)
 public abstract class MixinCasingDraw {
     @Shadow
     @Final

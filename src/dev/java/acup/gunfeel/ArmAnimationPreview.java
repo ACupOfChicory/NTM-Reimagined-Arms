@@ -1,6 +1,6 @@
 package acup.gunfeel;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.HbmAnimations;
 import net.minecraft.client.Minecraft;
@@ -22,7 +22,7 @@ public final class ArmAnimationPreview {
     static void start(GunAnimation cue, com.hbm.render.anim.BusAnimation buses) {
         clear();
         var player = Minecraft.getInstance().player;
-        if (buses == null || player == null || !(player.getMainHandItem().getItem() instanceof ItemGunBaseNT gun)) return;
+        if (buses == null || player == null || !(player.getMainHandItem().getItem() instanceof GunBaseNTItem gun)) return;
         var stack = player.getMainHandItem();
         item = gun; type = cue;
         animation = new HbmAnimations.Animation(stack.getItem().getDescriptionId(), com.hbm.util.GameTime.now(), buses, true);

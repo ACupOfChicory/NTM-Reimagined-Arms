@@ -1,8 +1,8 @@
 package acup.gunfeel;
 
 import com.hbm.client.Keybinds;
-import com.hbm.extprop.HbmPlayerProps;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.extprop.PlayerState;
+import com.hbm.handler.KeybindType;
 
 import acup.gunfeel.compat.Feature;
 import acup.gunfeel.mixin.mc.LocalPlayerAccess;
@@ -31,8 +31,8 @@ public final class ClickAim {
         if (!on()) return;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || !Keybinds.isGunHeld()) return;
-        HbmPlayerProps props = HbmPlayerProps.getData(player);
-        if (props.getKeyPressed(EnumKeybind.GUN_PRIMARY) || props.getKeyPressed(EnumKeybind.GUN_SECONDARY)) send(player);
+        PlayerState props = PlayerState.getData(player);
+        if (props.getKeyPressed(KeybindType.GUN_PRIMARY) || props.getKeyPressed(KeybindType.GUN_SECONDARY)) send(player);
     }
 
     static boolean on() {

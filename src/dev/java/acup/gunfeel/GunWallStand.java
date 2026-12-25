@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.client.Keybinds;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.HbmAnimations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -101,7 +101,7 @@ final class GunWallStand {
             return;
         }
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
-            if (!e.getLevel().isClientSide() && e.getEntity() instanceof EntityBulletBaseMK4 b) {
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity b) {
                 synchronized (BULLETS) {
                     BULLETS.add(b);
                     bullets++;
@@ -272,7 +272,7 @@ final class GunWallStand {
                     // every gun drawn in the open, one after another, from the G3 held there and settled
                     look(5F, 0F, 0F);
                     ALL.clear();
-                    for (var item : BuiltInRegistries.ITEM) if (item instanceof ItemGunBaseNT && GunAtWall.thirdPersonScale(item) > 0F) ALL.add(item);
+                    for (var item : BuiltInRegistries.ITEM) if (item instanceof GunBaseNTItem && GunAtWall.thirdPersonScale(item) > 0F) ALL.add(item);
                     drawn = 0;
                     RAISED.clear();
                     wait(30, 19);
@@ -469,7 +469,7 @@ final class GunWallStand {
         List<String> none = new ArrayList<>();
         int all = 0;
         for (var item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof ItemGunBaseNT)) continue;
+            if (!(item instanceof GunBaseNTItem)) continue;
             all++;
             if (!(GunAtWall.thirdPersonScale(item) > 0F)) none.add(BuiltInRegistries.ITEM.getKey(item).toString());
         }
@@ -533,16 +533,16 @@ final class GunWallStand {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ItemStack loaded(String id) {
         ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
-        ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         var magazine = gun.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
         if (magazine instanceof com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase m) {
             magazine.setType(stack, m.acceptedBullets.get(0));
             magazine.setAmount(stack, m.capacity);
         }
-        ItemGunBaseNT.setIsDrawn(stack, true);
-        ItemGunBaseNT.setIsEquipped(stack, true);
-        ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-        ItemGunBaseNT.setTimer(stack, 0, 0);
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
+        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+        GunBaseNTItem.setTimer(stack, 0, 0);
         return stack;
     }
 

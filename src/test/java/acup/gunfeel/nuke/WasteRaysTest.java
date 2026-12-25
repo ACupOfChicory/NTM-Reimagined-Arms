@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 
-// WasteRays against NTM's BlockAllocatorStandard.allocate as it steps (its loop, with the world's block and resistance
+// WasteRays against NTM's AttenuatedRayBlockSelector.allocate as it steps (its loop, with the world's block and resistance
 // lookups and its random as functions): the same blocks, gone round in the same order
 class WasteRaysTest {
     // NTM's loop, every step looked up and put in the set

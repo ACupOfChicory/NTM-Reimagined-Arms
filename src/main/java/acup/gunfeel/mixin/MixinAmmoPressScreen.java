@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.hbm.client.gui.ScreenMachineAmmoPress;
+import com.hbm.client.gui.AmmoPressScreen;
 
 import acup.gunfeel.gl54.PressScreenExtras;
 import acup.gunfeel.gl54.PressSelector;
@@ -18,7 +18,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 
 // Client: the ammo press's recipe selector lists the layouts the press remembers (PressLayouts) after NTM's recipes, paged
 // with the same arrows (PressScreenExtras draws them, answers the click and the tooltip). The screen's own list is untouched.
-@Mixin(value = ScreenMachineAmmoPress.class, remap = false)
+@Mixin(value = AmmoPressScreen.class, remap = false)
 public abstract class MixinAmmoPressScreen {
     @Shadow
     private int index;
@@ -36,21 +36,21 @@ public abstract class MixinAmmoPressScreen {
 
     @SuppressWarnings("unchecked")
     @Unique
-    private AbstractContainerScreen<com.hbm.inventory.container.MenuMachineAmmoPress> gunfeel$self() {
-        return (AbstractContainerScreen<com.hbm.inventory.container.MenuMachineAmmoPress>) (Object) this;
+    private AbstractContainerScreen<com.hbm.inventory.container.AmmoPressMenu> gunfeel$self() {
+        return (AbstractContainerScreen<com.hbm.inventory.container.AmmoPressMenu>) (Object) this;
     }
 
     // the page count counts the remembered layouts too
     @Inject(method = "search", at = @At("TAIL"))
     private void gunfeel$search(String term, CallbackInfo ci) {
-        var press = (com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) gunfeel$self().getMenu().blockEntity();
+        var press = (com.hbm.blockentity.processing.AmmoPressBlockEntity) gunfeel$self().getMenu().blockEntity();
         gunfeel$extras.search(press, term, recipes.size());
         size = PressSelector.pages(recipes.size(), gunfeel$extras.shown());
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void gunfeel$refresh(GuiGraphicsExtractor g, int mx, int my, float pt, CallbackInfo ci) {
-        var press = (com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) gunfeel$self().getMenu().blockEntity();
+        var press = (com.hbm.blockentity.processing.AmmoPressBlockEntity) gunfeel$self().getMenu().blockEntity();
         if (gunfeel$extras.changed(press)) {
             // the server sent the layouts again (one stored, moved, deleted): the list and the selection as it has them
             gunfeel$extras.search(press, search == null ? "" : search.getValue(), recipes.size());
@@ -63,7 +63,7 @@ public abstract class MixinAmmoPressScreen {
     @SuppressWarnings("removal")
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void gunfeel$click(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        var press = (com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) gunfeel$self().getMenu().blockEntity();
+        var press = (com.hbm.blockentity.processing.AmmoPressBlockEntity) gunfeel$self().getMenu().blockEntity();
         int next = gunfeel$extras.click(press, gunfeel$self().getGuiLeft(), gunfeel$self().getGuiTop(), (int) event.x(), (int) event.y(), index, recipes.size(), event.hasShiftDown(), selection);
         if (next != PressScreenExtras.NOT_HIT) {
             selection = next;
@@ -73,7 +73,7 @@ public abstract class MixinAmmoPressScreen {
 
     @Inject(method = "extractLabels", at = @At("TAIL"))
     private void gunfeel$labels(GuiGraphicsExtractor g, int mx, int my, CallbackInfo ci) {
-        var press = (com.hbm.blockentity.machine.BlockEntityMachineAmmoPress) gunfeel$self().getMenu().blockEntity();
+        var press = (com.hbm.blockentity.processing.AmmoPressBlockEntity) gunfeel$self().getMenu().blockEntity();
         gunfeel$extras.draw(g, press, index, recipes.size(), selection);
     }
 

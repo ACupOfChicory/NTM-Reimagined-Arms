@@ -15,8 +15,8 @@ import java.util.function.BooleanSupplier;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.gl54.Gl54Aim;
 import acup.gunfeel.gl54.Gl54Ballistics;
@@ -177,7 +177,7 @@ final class Gl54ReflexStand {
 
         // the key outside the sight measures nothing
         run(() -> {
-            key(EnumKeybind.GUN_SECONDARY);
+            key(KeybindType.GUN_SECONDARY);
             float stored = onServer(() -> Gl54Range.get(player().getMainHandItem()));
             line("key outside the sight", "stored", stored);
             ClientSmoke.check(Float.isNaN(stored), "gl54 reflex: клавиша вне прицела что-то измерила: " + stored);
@@ -201,7 +201,7 @@ final class Gl54ReflexStand {
                 sleep(12);
             }
         }
-        run(() -> line("aim pose", "aimX", ItemRenderGl54.aimX, "aimY", ItemRenderGl54.aimY, "aimZ", ItemRenderGl54.aimZ, "progress", ItemGunBaseNT.aimingProgress));
+        run(() -> line("aim pose", "aimX", ItemRenderGl54.aimX, "aimY", ItemRenderGl54.aimY, "aimZ", ItemRenderGl54.aimZ, "progress", GunBaseNTItem.aimingProgress));
 
         // five turns of the view, aimed, nothing measured yet (digits "---")
         for (float[] pose : POSES) {
@@ -223,7 +223,7 @@ final class Gl54ReflexStand {
 
         // the measurement: the wall
         run(() -> {
-            key(EnumKeybind.GUN_SECONDARY);
+            key(KeybindType.GUN_SECONDARY);
             float stored = onServer(() -> Gl54Range.get(player().getMainHandItem()));
             // the eye at the middle of the player's block, the wall's near face WALL blocks from the block's near face
             double expected = O.getZ() + WALL - (O.getZ() + 0.5);
@@ -247,14 +247,14 @@ final class Gl54ReflexStand {
         });
         sleep(10);
         run(() -> {
-            key(EnumKeybind.GUN_SECONDARY);
+            key(KeybindType.GUN_SECONDARY);
             float stored = onServer(() -> Gl54Range.get(player().getMainHandItem()));
             line("measure at the sky", "stored", stored);
             ClientSmoke.check(Float.isNaN(stored), "gl54 reflex: замер в небо оставил " + stored);
         });
         run(() -> turn(mc, 0, 0));
         sleep(10);
-        run(() -> key(EnumKeybind.GUN_SECONDARY));
+        run(() -> key(KeybindType.GUN_SECONDARY));
         sleep(10);
 
         // the glow: the same marks at noon and at midnight with the lights out (the wall, then the sky above it), for the
@@ -347,7 +347,7 @@ final class Gl54ReflexStand {
             turn(mc, 0, 0);
         });
         sleep(80);
-        run(() -> key(EnumKeybind.GUN_SECONDARY));
+        run(() -> key(KeybindType.GUN_SECONDARY));
         sleep(30);
         run(() -> {
             Vec3 point = onServer(() -> Gl54Range.target(player().getMainHandItem()));
@@ -360,12 +360,12 @@ final class Gl54ReflexStand {
             Gl54Range.noiseOn = true;
             double worst = 0;
             for (int i = 0; i < 12; i++) {
-                key(EnumKeybind.GUN_SECONDARY);
+                key(KeybindType.GUN_SECONDARY);
                 Vec3 q = onServer(() -> Gl54Range.target(player().getMainHandItem()));
                 worst = Math.max(worst, q.distanceTo(point));
             }
             Gl54Range.noiseOn = false;
-            key(EnumKeybind.GUN_SECONDARY);
+            key(KeybindType.GUN_SECONDARY);
             line("noise", "worst distance of 12 noisy points from the exact one", worst);
             ClientSmoke.check(worst <= Gl54Range.NOISE + 1e-6, "gl54 reflex: шум точки больше полублока: " + worst);
         });
@@ -386,7 +386,7 @@ final class Gl54ReflexStand {
             String tag = "marker-turned-" + (int) pose[0] + "-" + (int) pose[1];
             run(() -> turn(mc, pose[0], pose[1]));
             sleep(40);
-            run(() -> key(EnumKeybind.GUN_SECONDARY));
+            run(() -> key(KeybindType.GUN_SECONDARY));
             sleep(30);
             run(() -> markerLine(mc, tag, pose[0], pose[1]));
             run(() -> shot(tag + ".png"));
@@ -397,7 +397,7 @@ final class Gl54ReflexStand {
             turn(mc, 0, 0);
         });
         sleep(30);
-        run(() -> key(EnumKeybind.GUN_SECONDARY));
+        run(() -> key(KeybindType.GUN_SECONDARY));
         sleep(30);
         run(() -> alignOnMarker(mc, "aligned"));
         sleep(40);
@@ -479,7 +479,7 @@ final class Gl54ReflexStand {
             turn(mc, 0, 0);
         });
         sleep(60);
-        run(() -> key(EnumKeybind.GUN_SECONDARY));
+        run(() -> key(KeybindType.GUN_SECONDARY));
         sleep(10);
         run(() -> {
             float stored = onServer(() -> Gl54Range.get(player().getMainHandItem()));
@@ -641,9 +641,9 @@ final class Gl54ReflexStand {
         onServer(() -> {
             ServerPlayer p = player();
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
-            gun.handleKeybind(p, p.getInventory(), stack, EnumKeybind.GUN_PRIMARY, true);
-            gun.handleKeybind(p, p.getInventory(), stack, EnumKeybind.GUN_PRIMARY, false);
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
+            gun.handleKeybind(p, p.getInventory(), stack, KeybindType.GUN_PRIMARY, true);
+            gun.handleKeybind(p, p.getInventory(), stack, KeybindType.GUN_PRIMARY, false);
             return null;
         });
     }
@@ -685,7 +685,7 @@ final class Gl54ReflexStand {
 
     private static void sample() {
         onServer(() -> {
-            for (var e : player().level().getEntitiesOfClass(com.hbm.entity.projectile.EntityBulletBaseMK4.class, new net.minecraft.world.phys.AABB(O).inflate(80))) {
+            for (var e : player().level().getEntitiesOfClass(com.hbm.entity.projectile.BulletBaseMK4Entity.class, new net.minecraft.world.phys.AABB(O).inflate(80))) {
                 if (e.tickCount == lastTick) continue;
                 lastTick = e.tickCount;
                 line("path", "tick", e.tickCount, "x", e.getX(), "y", e.getY(), "z", e.getZ(), "motion", e.getDeltaMovement().x, e.getDeltaMovement().y, e.getDeltaMovement().z);
@@ -805,11 +805,11 @@ final class Gl54ReflexStand {
         return Minecraft.getInstance().getSingleplayerServer().getPlayerList().getPlayers().getFirst();
     }
 
-    private static void key(EnumKeybind k) {
+    private static void key(KeybindType k) {
         onServer(() -> {
             ServerPlayer p = player();
             ItemStack stack = p.getMainHandItem();
-            ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+            GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
             gun.handleKeybind(p, p.getInventory(), stack, k, true);
             gun.handleKeybind(p, p.getInventory(), stack, k, false);
             return null;
@@ -876,10 +876,10 @@ final class Gl54ReflexStand {
             }
             ItemStack stack = new ItemStack(Gl54Items.GUN.get());
             stack.set(Gl54Items.GUN_MAG.get(), new acup.gunfeel.gl54.GunMag(java.util.Collections.nCopies(7, "he"), "he", java.util.List.of(), true, false));
-            ItemGunBaseNT.setIsDrawn(stack, true);
-            ItemGunBaseNT.setIsEquipped(stack, true);
-            ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-            ItemGunBaseNT.setTimer(stack, 0, 0);
+            GunBaseNTItem.setIsDrawn(stack, true);
+            GunBaseNTItem.setIsEquipped(stack, true);
+            GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, 0, 0);
             p.getInventory().setSelectedSlot(0);
             p.setItemInHand(InteractionHand.MAIN_HAND, stack);
             p.setDeltaMovement(0, 0, 0);
@@ -888,7 +888,7 @@ final class Gl54ReflexStand {
 
     private static void aim(Minecraft mc, boolean on) {
         var server = mc.getSingleplayerServer();
-        server.submit(() -> ItemGunBaseNT.setIsAiming(server.getPlayerList().getPlayers().getFirst().getMainHandItem(), on)).join();
+        server.submit(() -> GunBaseNTItem.setIsAiming(server.getPlayerList().getPlayers().getFirst().getMainHandItem(), on)).join();
     }
 
     private static boolean done() {

@@ -5,13 +5,13 @@ import java.util.function.BiConsumer;
 import acup.gunfeel.Grips;
 import acup.gunfeel.MagazineInspect;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.factory.Orchestras;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.factory.GunAnimationActions;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
 import com.hbm.render.anim.BusAnimationKeyframe.IType;
-import com.hbm.render.anim.BusAnimationSequence;
+import com.hbm.render.anim.AnimationSequence;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,7 +32,7 @@ public abstract class MixinG3Inspect {
         if(!Float.isFinite(value) || value<0)return animation;
         int r=MagazineInspect.release(value), pull=(r-MagazineInspect.PREPARE)/2;
         return animation
-                .addBus("MAG",new BusAnimationSequence().hold(MagazineInspect.PREPARE)
+                .addBus("MAG",new AnimationSequence().hold(MagazineInspect.PREPARE)
                         .addPos(0,-1,0,pull)
                         .addPos(2,-1,0,r-MagazineInspect.PREPARE-pull)
                         .addPos(2,8,0,350,IType.SIN_DOWN)
@@ -40,26 +40,26 @@ public abstract class MixinG3Inspect {
                         .addPos(2,-1,0,50).hold(100)
                         .addPos(0,-1,0,150,IType.SIN_FULL)
                         .addPos(0,0,0,150,IType.SIN_UP).hold(200))
-                .addBus("SPEEN",new BusAnimationSequence().hold(r).addPos(0,360,360,700))
-                .addBus("LIFT",new BusAnimationSequence().hold(r+1150)
+                .addBus("SPEEN",new AnimationSequence().hold(r).addPos(0,360,360,700))
+                .addBus("LIFT",new AnimationSequence().hold(r+1150)
                         .addPos(-2,0,0,100,IType.SIN_DOWN).addPos(0,0,0,100,IType.SIN_FULL));
     };
-    private static final BiConsumer<ItemStack,ItemGunBaseNT.LambdaContext> SOUNDS=(stack,ctx)->{
+    private static final BiConsumer<ItemStack,GunBaseNTItem.LambdaContext> SOUNDS=(stack,ctx)->{
         int index=ctx.configIndex();float value=gunfeel$release(stack);
-        if(ItemGunBaseNT.getLastAnim(stack,index)!=GunAnimation.INSPECT || !Float.isFinite(value) || value<0){
-            Orchestras.ORCHESTRA_G3.accept(stack,ctx);return;
+        if(GunBaseNTItem.getLastAnim(stack,index)!=GunAnimation.INSPECT || !Float.isFinite(value) || value<0){
+            GunAnimationActions.ORCHESTRA_G3.accept(stack,ctx);return;
         }
-        int timer=ItemGunBaseNT.getAnimTimer(stack,index), r=MagazineInspect.release(value);
+        int timer=GunBaseNTItem.getAnimTimer(stack,index), r=MagazineInspect.release(value);
         int original=timer==(MagazineInspect.PREPARE+(r-MagazineInspect.PREPARE)/3+25)/50?2:
                 timer==(r+1100+25)/50?28:-1;
         if(original<0)return;
-        ItemGunBaseNT.setAnimTimer(stack,index,original);
-        try{Orchestras.ORCHESTRA_G3.accept(stack,ctx);}
-        finally{ItemGunBaseNT.setAnimTimer(stack,index,timer);}
+        GunBaseNTItem.setAnimTimer(stack,index,original);
+        try{GunAnimationActions.ORCHESTRA_G3.accept(stack,ctx);}
+        finally{GunBaseNTItem.setAnimTimer(stack,index,timer);}
     };
     @Inject(method="getOrchestra",at=@At("RETURN"),cancellable=true)
-    private void gunfeel$inspectSounds(ItemStack stack,CallbackInfoReturnable<BiConsumer<ItemStack,ItemGunBaseNT.LambdaContext>> cir){
-        if(cir.getReturnValue()==Orchestras.ORCHESTRA_G3)cir.setReturnValue(SOUNDS);
+    private void gunfeel$inspectSounds(ItemStack stack,CallbackInfoReturnable<BiConsumer<ItemStack,GunBaseNTItem.LambdaContext>> cir){
+        if(cir.getReturnValue()==GunAnimationActions.ORCHESTRA_G3)cir.setReturnValue(SOUNDS);
     }
     @Inject(method="getAnims",at=@At("RETURN"),cancellable=true)
     private void gunfeel$inspect(ItemStack stack,CallbackInfoReturnable<BiFunction<ItemStack,GunAnimation,BusAnimation>> cir){

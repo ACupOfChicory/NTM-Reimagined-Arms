@@ -3,7 +3,7 @@ package acup.gunfeel;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -127,7 +127,7 @@ final class FenceAirCheck {
 
     // a real NTM bullet along the ray, one tick (it goes 16 blocks or more): what it has left, NaN when it stopped
     static float fire(ServerLevel level, BulletConfig round, Ray r) {
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, round, 1F, 0F, 0F, 0F);
         b.setPos(r.from.x, r.from.y, r.from.z);
         b.setThrowableHeading(r.way.x, r.way.y, r.way.z, round.velocity, 0F);
         b.damage = DAMAGE;

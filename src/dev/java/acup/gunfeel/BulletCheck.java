@@ -6,7 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -29,7 +29,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 // Bullets on real blocks, checked on a dedicated server with a small flat world and no client (a dev run only:
 // ./gradlew runCheckBullets -PnoAssets). -Dntmgunfeel.checkBullets=<file>: once the world is up, the server puts
 // fences, gates, walls, planks, concrete and glass high in the air, each in a lane of its own, and fires a real NTM
-// bullet (EntityBulletBaseMK4, no shooter) along the lane at a spot of the block. The bullet is ticked by hand on the
+// bullet (BulletBaseMK4Entity, no shooter) along the lane at a spot of the block. The bullet is ticked by hand on the
 // server thread, so the mod's mixins and BulletServer run as in a game, and nothing depends on players or chunk
 // ticking. Then: is the bullet still flying, with how much damage, and is the block still there. One line per check
 // goes to the file and the server stops (exit 1 if a check failed). Without the property nothing is registered.
@@ -490,7 +490,7 @@ public final class BulletCheck {
         var hurts = acup.gunfeel.CoreServices.load(acup.gunfeel.host.Hurts.class, acup.gunfeel.host.Hurts.MISSING);
         var types = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE);
         var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        var beam = new com.hbm.entity.projectile.EntityBulletBeamBase(level, new com.hbm.items.weapon.sedna.BulletConfig().setBeam(), 1);
+        var beam = new com.hbm.entity.projectile.BulletBeamBaseEntity(level, new com.hbm.items.weapon.sedna.BulletConfig().setBeam(), 1);
         java.util.List<String> wrong = new java.util.ArrayList<>();
         int sources = 0;
         int[] yes = new int[9];
@@ -508,14 +508,14 @@ public final class BulletCheck {
                     if (game[q]) yes[q]++;
                 }
                 int kind = (direct instanceof net.minecraft.world.entity.LivingEntity ? acup.gunfeel.host.Hurts.LIVING : 0)
-                        | (direct instanceof com.hbm.entity.projectile.EntityBulletBeamBase ? acup.gunfeel.host.Hurts.NTM_BEAM : 0);
+                        | (direct instanceof com.hbm.entity.projectile.BulletBeamBaseEntity ? acup.gunfeel.host.Hurts.NTM_BEAM : 0);
                 if (hurts.directKind(s) != kind) wrong.add(at + " directKind");
                 if (hurts.direct(s) != (direct == null ? null : EntityBody.of(direct))) wrong.add(at + " direct");
                 if (hurts.cause(s) != (cause == null ? null : EntityBody.of(cause))) wrong.add(at + " cause");
                 boolean ntmExplosion = s.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
                         && s.typeHolder().unwrapKey().map(k -> k.identifier().getNamespace().equals("hbm")).orElse(false);
                 if (hurts.ntmExplosion(s) != ntmExplosion) wrong.add(at + " ntmExplosion");
-                if (!java.util.Objects.equals(hurts.ntmCategory(s), com.hbm.util.DamageResistanceHandler.typeToCategory(s))) wrong.add(at + " ntmCategory");
+                if (!java.util.Objects.equals(hurts.ntmCategory(s), com.hbm.handler.resistance.DamageResistanceHandler.typeToCategory(s))) wrong.add(at + " ntmCategory");
                 String name = hurts.typeName(s);
                 if (!holder.key().identifier().toString().equals(name) || name != hurts.typeName(s)) wrong.add(at + " typeName");
                 sources++;
@@ -584,7 +584,7 @@ public final class BulletCheck {
         for (String floor : new String[] {"minecraft:cobblestone", "minecraft:dirt"}) {
             BlockPos at = ownLane(0);
             for (int i = -1; i < FLOOR; i++) level.setBlock(at.south(i), state(floor), Block.UPDATE_CLIENTS);
-            EntityBulletBaseMK4 b = grazing(at, rad);
+            BulletBaseMK4Entity b = grazing(at, rad);
             double off = 0;
             for (int i = 1; i <= 2 && !b.isRemoved(); i++) {
                 b.tick();
@@ -615,8 +615,8 @@ public final class BulletCheck {
 
     // a bullet just over the floor at `at`, `rad` down along +z, at the speed a gun gives it. Below 1 of damage it pierces
     // nothing (Pierce): the block holds it and NTM's onImpact takes it, to bounce or stop
-    private static EntityBulletBaseMK4 grazing(BlockPos at, double rad) {
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
+    private static BulletBaseMK4Entity grazing(BlockPos at, double rad) {
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, round, 1F, 0F, 0F, 0F);
         b.setPos(at.getX() + .5, at.getY() + 1 + 0.05, at.getZ() + .2);
         b.setThrowableHeading(0, -Math.sin(rad), Math.cos(rad), 1F, 0F);
         b.damage = 0.5F;
@@ -642,11 +642,11 @@ public final class BulletCheck {
             var z = still(net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
                     behind.getX() + .5, behind.getY(), behind.getZ() + (wall ? 1.5 : .5));
             float before = z.getHealth();
-            EntityBulletBaseMK4 b = null;
+            BulletBaseMK4Entity b = null;
             int shots = 0, ticks = 0;
             while (shots < 80 && after(at.above()).equals(pane)) {
                 shots++;
-                b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
+                b = new BulletBaseMK4Entity(level, round, 1F, 0F, 0F, 0F);
                 b.setPos(at.getX() + .5, at.getY() + 1.2, at.getZ() - 2.5);
                 b.setThrowableHeading(0, 0, 1, 1F, 0F);
                 b.damage = 10F;
@@ -710,7 +710,7 @@ public final class BulletCheck {
         BlockPos at = ownLane(8);
         level.setBlock(at, state(block), Block.UPDATE_CLIENTS);
         BulletConfig shell = com.hbm.items.weapon.sedna.factory.XFactory12ga.g12_explosive;
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, shell, 1F, 0F, 0F, 0F);
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, shell, 1F, 0F, 0F, 0F);
         b.setThrower(by);
         b.setPos(at.getX() + .5, at.getY() + .5, at.getZ() - 1.5);
         b.setThrowableHeading(0, 0, 1, 1F, 0F);
@@ -730,7 +730,7 @@ public final class BulletCheck {
             var g = still(net.minecraft.world.entity.EntityTypes.IRON_GOLEM.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND),
                     at.getX() + .5, at.getY(), at.getZ() + .5);
             float before = g.getHealth();
-            EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, bolt, 1F, 0F, 0F, 0F);
+            BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, bolt, 1F, 0F, 0F, 0F);
             b.setPos(at.getX() + .5, at.getY() + 1.2, at.getZ() - 3 + phase / 16.0);
             b.setThrowableHeading(0, 0, 1, 1F, 0F);
             b.damage = 4F;
@@ -1122,9 +1122,9 @@ public final class BulletCheck {
 
     private static void richterBulletSpeed() {
         var config = com.hbm.items.weapon.sedna.factory.XFactory9mm.p9_ap;
-        var bullet = new EntityBulletBaseMK4(level, config, 1F,0F,0F,0F);
+        var bullet = new BulletBaseMK4Entity(level, config, 1F,0F,0F,0F);
         bullet.setPos(90,200,90);
-        // ItemGunBaseNT задаёт единичную начальную скорость; реальное смещение даёт motionMult.
+        // GunBaseNTItem задаёт единичную начальную скорость; реальное смещение даёт motionMult.
         bullet.setThrowableHeading(0,0,1,1F,0F);
         var start = bullet.position();
         bullet.tick();
@@ -1203,7 +1203,7 @@ public final class BulletCheck {
         }
         for (int i = 0; i < 2; i++) {
             var start = i == 0 ? gap : leg;
-            var bullet = new EntityBulletBaseMK4(level, du, 1F, 0F, 0F, 0F);
+            var bullet = new BulletBaseMK4Entity(level, du, 1F, 0F, 0F, 0F);
             bullet.setPos(start);
             bullet.setThrowableHeading(0, 0, 1, du.velocity, 0F);
             bullet.damage = 10;
@@ -1216,7 +1216,7 @@ public final class BulletCheck {
         var beamConfig = new BulletConfig().setBeam().setDamage(10).setOnBeamImpact(BulletConfig.LAMBDA_STANDARD_BEAM_HIT);
         for (int i = 0; i < 2; i++) {
             var start = i == 0 ? gap : leg;
-            var beam = new com.hbm.entity.projectile.EntityBulletBeamBase(level, beamConfig, 10);
+            var beam = new com.hbm.entity.projectile.BulletBeamBaseEntity(level, beamConfig, 10);
             beam.setPos(start);
             beam.setRotationsFromVector(new net.minecraft.world.phys.Vec3(0, 0, 1));
             g.invulnerableTime = 0;
@@ -1286,7 +1286,7 @@ public final class BulletCheck {
             arrow.tick();
             check("mesh: real arrow " + (i == 0 ? "misses empty corner" : "hits real surface"), i != 0, target.getHealth() < before);
             arrow.discard();
-            var beam = new com.hbm.entity.projectile.EntityBulletBeamBase(level, config, 10);
+            var beam = new com.hbm.entity.projectile.BulletBeamBaseEntity(level, config, 10);
             beam.setPos(start); beam.setRotationsFromVector(new net.minecraft.world.phys.Vec3(0,0,1));
             target.invulnerableTime = 0; before = target.getHealth();
             beam.performHitscanExternal(6);
@@ -1477,7 +1477,7 @@ public final class BulletCheck {
         if (beamRound == null) beamRound = new BulletConfig().setBeam().setOnBeamImpact(BulletConfig.LAMBDA_STANDARD_BEAM_HIT);
         beamRound.armorThresholdNegation = round.armorThresholdNegation;
         beamRound.armorPiercingPercent = round.armorPiercingPercent;
-        var beam = new com.hbm.entity.projectile.EntityBulletBeamBase(level, beamRound, damage);
+        var beam = new com.hbm.entity.projectile.BulletBeamBaseEntity(level, beamRound, damage);
         net.minecraft.world.phys.Vec3 start = new net.minecraft.world.phys.Vec3(at.getX() + fx, at.getY() + fy, at.getZ() - 1.5);
         beam.setPos(start);
         beam.setRotationsFromVector(new net.minecraft.world.phys.Vec3(0, 0, 1));
@@ -1490,7 +1490,7 @@ public final class BulletCheck {
 
     // a bullet from 1.5 blocks before the block, straight along +z at (fx, fy) of it, ticked till it stops (or 3 ticks)
     private static Shot shoot(BlockPos at, double fx, double fy, float damage) {
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, round, 1F, 0F, 0F, 0F);
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, round, 1F, 0F, 0F, 0F);
         b.setPos(at.getX() + fx, at.getY() + fy, at.getZ() - 1.5);
         b.setThrowableHeading(0, 0, 1, round.velocity, 0F);
         b.damage = damage;
@@ -1499,8 +1499,8 @@ public final class BulletCheck {
     }
 
     // a beam of NTM's round `cfg` from 1.5 blocks before the block along +z at (fx, fy) of it, `length` blocks long
-    private static com.hbm.entity.projectile.EntityBulletBeamBase beamAt(BulletConfig cfg, BlockPos at, double fx, double fy, float damage, double length) {
-        var beam = new com.hbm.entity.projectile.EntityBulletBeamBase(level, cfg, damage);
+    private static com.hbm.entity.projectile.BulletBeamBaseEntity beamAt(BulletConfig cfg, BlockPos at, double fx, double fy, float damage, double length) {
+        var beam = new com.hbm.entity.projectile.BulletBeamBaseEntity(level, cfg, damage);
         beam.setPos(new net.minecraft.world.phys.Vec3(at.getX() + fx, at.getY() + fy, at.getZ() - 1.5));
         beam.setRotationsFromVector(new net.minecraft.world.phys.Vec3(0, 0, 1));
         beam.performHitscanExternal(length);
@@ -1528,7 +1528,7 @@ public final class BulletCheck {
         for (int i = 1; i <= n && wall != null; i++) whole &= level.getBlockState(at.north(i).above()).equals(water ? net.minecraft.world.level.block.Blocks.WATER.defaultBlockState() : state(wall));
         BulletServer.wearBack(wear);
         float took = before - z.getHealth();
-        float fire = com.hbm.extprop.HbmLivingProps.getData(z).fire;
+        float fire = com.hbm.extprop.LivingHazards.getData(z).fire;
         z.discard();
         // air, not removeBlock: that leaves water where water was
         for (int i = 1; i <= n; i++) level.setBlock(at.north(i).above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1548,7 +1548,7 @@ public final class BulletCheck {
         level.addFreshEntity(z);
         float before = z.getHealth();
         Object wear = BulletServer.wearNow();
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, cfg, 1F, 0F, 0F, 0F);
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, cfg, 1F, 0F, 0F, 0F);
         b.setPos(at.getX() + .5, at.getY() + 1.2, at.getZ() - 2.5);
         b.setThrowableHeading(0, 0, 1, Math.max(cfg.velocity, 1F), 0F);
         b.damage = damage;
@@ -1610,7 +1610,7 @@ public final class BulletCheck {
         BlockPos at = new BlockPos(2 + 4 * (lane % 16), Y + 4 * (lane / 16), Z);
         lane++;
         level.setBlock(at, state(id), Block.UPDATE_CLIENTS);
-        var t = (com.hbm.blockentity.turret.BlockEntityTurretBaseNT) level.getBlockEntity(at);
+        var t = (com.hbm.blockentity.turret.TurretBaseNTBlockEntity) level.getBlockEntity(at);
         t.isOn = true;
         t.setPower(Long.MAX_VALUE / 4);
         t.setItem(1, com.hbm.items.weapon.sedna.factory.XFactoryAccelerator.tau_uranium.ammoStack().copyWithCount(64));
@@ -1625,7 +1625,7 @@ public final class BulletCheck {
         return new float[] {sees, took};
     }
 
-    // the health a golem behind `wall` loses to one Tesla arc (NTM's BlockEntityTesla.zap from a lane's spot, reach 10;
+    // the health a golem behind `wall` loses to one Tesla arc (NTM's TeslaCoilBlockEntity.zap from a lane's spot, reach 10;
     // coil: from a Tesla coil on the lane, 1.75 over its block, as the coil zaps)
     private static float arc(@org.jspecify.annotations.Nullable String wall, boolean coil) {
         BlockPos at = new BlockPos(2 + 4 * (lane % 16), Y + 4 * (lane / 16), Z);
@@ -1634,7 +1634,7 @@ public final class BulletCheck {
         net.minecraft.world.phys.Vec3 from = new net.minecraft.world.phys.Vec3(at.getX() + .5, at.getY() + (coil ? 1.75 : 1.35), at.getZ() + .5);
         var g = range(at, from, wall);
         float before = g.getHealth();
-        com.hbm.blockentity.machine.BlockEntityTesla.zap(level, from.x, from.y, from.z, 10.0, null);
+        com.hbm.blockentity.machine.TeslaCoilBlockEntity.zap(level, from.x, from.y, from.z, 10.0, null);
         float took = before - g.getHealth();
         g.discard();
         return took;
@@ -1697,7 +1697,7 @@ public final class BulletCheck {
         g.setNoGravity(true);
         level.addFreshEntity(g);
         BulletConfig du = com.hbm.items.weapon.sedna.factory.XFactory50.bmg50_du;
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, du, 1F, 0F, 0F, 0F);
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, du, 1F, 0F, 0F, 0F);
         b.setPos(at.getX() + .5, at.getY() + fy, at.getZ() - 3);
         b.setThrowableHeading(0, 0, 1, du.velocity, 0F);
         b.damage = damage;
@@ -1720,7 +1720,7 @@ public final class BulletCheck {
         g.setNoGravity(true);
         level.addFreshEntity(g);
         BulletConfig du = com.hbm.items.weapon.sedna.factory.XFactory50.bmg50_du;
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, du, 1F, 0F, 0F, 0F);
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, du, 1F, 0F, 0F, 0F);
         // into the hitbox (z from -0.2) at 2.4 high, down to the floor's top 2.4 further on
         b.setPos(at.getX() + .5, at.getY() + 4.4, at.getZ() - 2.2);
         b.setThrowableHeading(0, -1, 1, du.velocity, 0F);

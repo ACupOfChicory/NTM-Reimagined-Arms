@@ -5,11 +5,11 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.entity.grenade.EntityGrenadeUniversal;
-import com.hbm.items.weapon.grenade.ItemGrenadeFilling.EnumGrenadeFilling;
-import com.hbm.items.weapon.grenade.ItemGrenadeFuze.EnumGrenadeFuze;
-import com.hbm.items.weapon.grenade.ItemGrenadeShell.EnumGrenadeShell;
-import com.hbm.items.weapon.grenade.ItemGrenadeUniversal;
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 
 import acup.gunfeel.CoreServices;
 import acup.gunfeel.EntityBody;
@@ -212,8 +212,8 @@ public final class AiGrenades extends AiGrenadesBase {
     }
 
     /** NTM's frag with HE and a three seconds' fuze, thrown by the mob with this turn (core's throw) */
-    static EntityGrenadeUniversal toss(ServerLevel level, Mob m, AiGrenadesBase.Throw<Vec3> t) {
-        EntityGrenadeUniversal g = launch(level, m, t.yaw(), t.pitch(), ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3), t.share());
+    static GrenadeUniversalEntity toss(ServerLevel level, Mob m, AiGrenadesBase.Throw<Vec3> t) {
+        GrenadeUniversalEntity g = launch(level, m, t.yaw(), t.pitch(), GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3), t.share());
         AiGrenadesBase.tossed(STAFF, GUNS, level, EntityBody.of(m), EntityBody.of(g), t.yaw(), t.pitch(), t.share());
         return g;
     }
@@ -229,8 +229,8 @@ public final class AiGrenades extends AiGrenadesBase {
     }
 
     /** NTM's frag with glue and a three seconds' fuze, of this filling, thrown by the mob with this turn */
-    static EntityGrenadeUniversal tossStick(ServerLevel level, Mob m, Throw t, EnumGrenadeFilling filling) {
-        return launch(level, m, t, ItemGrenadeUniversal.make(EnumGrenadeShell.FRAG, filling, EnumGrenadeFuze.S3, com.hbm.items.weapon.grenade.ItemGrenadeExtra.EnumGrenadeExtra.GLUE), t.share());
+    static GrenadeUniversalEntity tossStick(ServerLevel level, Mob m, Throw t, EnumGrenadeFilling filling) {
+        return launch(level, m, t, GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, filling, EnumGrenadeFuze.S3, com.hbm.items.weapon.grenade.GrenadeExtraItem.EnumGrenadeExtra.GLUE), t.share());
     }
 
     /**
@@ -254,16 +254,16 @@ public final class AiGrenades extends AiGrenadesBase {
     private static @Nullable Vec3 vector(Live live) { return (Vec3) live.burstRef; }
 
     /** this grenade (a frag's shell: its flight) thrown by the mob with this turn, this share of a frag's force */
-    static EntityGrenadeUniversal launch(ServerLevel level, Mob m, Throw t, net.minecraft.world.item.ItemStack item, double force) {
+    static GrenadeUniversalEntity launch(ServerLevel level, Mob m, Throw t, net.minecraft.world.item.ItemStack item, double force) {
         return launch(level, m, t.yaw(), t.pitch(), item, force);
     }
 
-    private static EntityGrenadeUniversal launch(ServerLevel level, Mob m, float yaw, float pitch, net.minecraft.world.item.ItemStack item, double force) {
+    private static GrenadeUniversalEntity launch(ServerLevel level, Mob m, float yaw, float pitch, net.minecraft.world.item.ItemStack item, double force) {
         m.setYRot(yaw);
         m.setYHeadRot(yaw);
         m.setYBodyRot(yaw);
         m.setXRot(pitch);
-        EntityGrenadeUniversal g = new EntityGrenadeUniversal(level, m, item);
+        GrenadeUniversalEntity g = new GrenadeUniversalEntity(level, m, item);
         if (force != 1) g.setDeltaMovement(g.getDeltaMovement().scale(force));
         level.addFreshEntity(g);
         return g;
@@ -275,8 +275,8 @@ public final class AiGrenades extends AiGrenadesBase {
      * a nuke's: no running from that; not the AI's smoke grenade (AiSmoke).
      */
     public static boolean threat(net.minecraft.world.entity.Entity e) {
-        return e instanceof EntityGrenadeUniversal && !AiSmoke.smoke(e) || e instanceof com.hbm.entity.grenade.EntityGrenadeBouncyGeneric
-                || e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b
+        return e instanceof GrenadeUniversalEntity && !AiSmoke.smoke(e) || e instanceof com.hbm.entity.grenade.GrenadeBouncyGenericEntity
+                || e instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b
                         && (b.config instanceof acup.gunfeel.gl54.GrenadeType || acup.gunfeel.ExplosiveAmmo.heavy(b.config));
     }
 
@@ -319,23 +319,23 @@ public final class AiGrenades extends AiGrenadesBase {
     /** API reads stay in the AI's category. */
     public static int liveKind(Body p) {
         var e = EntityBody.entity(p);
-        if (e instanceof com.hbm.entity.grenade.EntityGrenadeBouncyGeneric) return NtmGrenades.BOUNCY;
-        if (e instanceof com.hbm.entity.projectile.EntityBulletBaseMK4) return NtmGrenades.MK4;
-        return e instanceof EntityGrenadeUniversal ? NtmGrenades.UNIVERSAL : NtmGrenades.OTHER;
+        if (e instanceof com.hbm.entity.grenade.GrenadeBouncyGenericEntity) return NtmGrenades.BOUNCY;
+        if (e instanceof com.hbm.entity.projectile.BulletBaseMK4Entity) return NtmGrenades.MK4;
+        return e instanceof GrenadeUniversalEntity ? NtmGrenades.UNIVERSAL : NtmGrenades.OTHER;
     }
 
     public static int grenadeMaxTimer(Body p) {
-        return ((com.hbm.entity.grenade.EntityGrenadeBouncyGeneric) EntityBody.entity(p)).getGrenade().getMaxTimer();
+        return ((com.hbm.entity.grenade.GrenadeBouncyGenericEntity) EntityBody.entity(p)).getGrenade().getMaxTimer();
     }
 
     public static double grenadeBounce(Body p) {
         var e = EntityBody.entity(p);
-        return e instanceof com.hbm.entity.grenade.EntityGrenadeBouncyGeneric b ? b.getGrenade().getBounceMod()
-                : ((EntityGrenadeUniversal) e).getShell().getBounce();
+        return e instanceof com.hbm.entity.grenade.GrenadeBouncyGenericEntity b ? b.getGrenade().getBounceMod()
+                : ((GrenadeUniversalEntity) e).getShell().getBounce();
     }
 
     public static int grenadeFuze(Body p) {
-        return switch (((EntityGrenadeUniversal) EntityBody.entity(p)).getFuze()) {
+        return switch (((GrenadeUniversalEntity) EntityBody.entity(p)).getFuze()) {
             case S3 -> NtmGrenades.FUZE_S3;
             case S7 -> NtmGrenades.FUZE_S7;
             case S15 -> NtmGrenades.FUZE_S15;
@@ -344,19 +344,19 @@ public final class AiGrenades extends AiGrenadesBase {
         };
     }
 
-    public static int grenadeTimer(Body p) { return ((EntityGrenadeUniversal) EntityBody.entity(p)).getTimer(); }
+    public static int grenadeTimer(Body p) { return ((GrenadeUniversalEntity) EntityBody.entity(p)).getTimer(); }
     public static boolean grenadeGlue(Body p) {
-        return ((EntityGrenadeUniversal) EntityBody.entity(p)).getExtra() == com.hbm.items.weapon.grenade.ItemGrenadeExtra.EnumGrenadeExtra.GLUE;
+        return ((GrenadeUniversalEntity) EntityBody.entity(p)).getExtra() == com.hbm.items.weapon.grenade.GrenadeExtraItem.EnumGrenadeExtra.GLUE;
     }
     public static boolean mk4Config(Body p, acup.gunfeel.host.Shell into) {
-        var config = ((com.hbm.entity.projectile.EntityBulletBaseMK4) EntityBody.entity(p)).config;
+        var config = ((com.hbm.entity.projectile.BulletBaseMK4Entity) EntityBody.entity(p)).config;
         if (config == null) return false;
         into.velocity = config.velocity;
         into.gravity = config.gravity;
         into.expires = config.expires;
         return true;
     }
-    public static double mk4Accel(Body p) { return ((com.hbm.entity.projectile.EntityBulletBaseMK4) EntityBody.entity(p)).accel; }
+    public static double mk4Accel(Body p) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) EntityBody.entity(p)).accel; }
 
     /** a burst to run from, how far off it is out of its reach, and whether it is its own side's (no harm at all) */
     record Danger(Vec3 burst, double clear, boolean own) {

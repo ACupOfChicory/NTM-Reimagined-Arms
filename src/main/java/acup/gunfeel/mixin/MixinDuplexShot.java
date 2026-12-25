@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -22,14 +22,14 @@ import net.minecraft.world.level.Level;
 @Mixin(value = Lego.class, remap = false)
 public abstract class MixinDuplexShot {
     @Inject(method = "doStandardFire", at = @At("HEAD"), require = 1)
-    private static void gunfeel$duplexStart(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, GunAnimation anim, int receiver, boolean calcWear,
+    private static void gunfeel$duplexStart(ItemStack stack, GunBaseNTItem.LambdaContext ctx, GunAnimation anim, int receiver, boolean calcWear,
             CallbackInfo ci) {
         Duplex.shotStart();
     }
 
     // and none held after it (a bullet left unpaired is not kept)
     @Inject(method = "doStandardFire", at = @At("RETURN"), require = 1)
-    private static void gunfeel$duplexEnd(ItemStack stack, ItemGunBaseNT.LambdaContext ctx, GunAnimation anim, int receiver, boolean calcWear,
+    private static void gunfeel$duplexEnd(ItemStack stack, GunBaseNTItem.LambdaContext ctx, GunAnimation anim, int receiver, boolean calcWear,
             CallbackInfo ci) {
         Duplex.shotStart();
     }

@@ -3,9 +3,9 @@ package acup.gunfeel.ai;
 import java.util.List;
 import java.util.Locale;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
@@ -127,7 +127,7 @@ final class AiCheckOverheat {
         AiBots.refreshTargets(level);
         if (counting == null) NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
             AiCheckOverheat c = counting;
-            if (c != null && e.getEntity() instanceof EntityBulletBaseMK4 b) c.bullet(b);
+            if (c != null && e.getEntity() instanceof BulletBaseMK4Entity b) c.bullet(b);
         });
         counting = this;
     }
@@ -156,7 +156,7 @@ final class AiCheckOverheat {
         m.setHealth(m.getMaxHealth());
     }
 
-    private void bullet(EntityBulletBaseMK4 b) {
+    private void bullet(BulletBaseMK4Entity b) {
         long now = level.getGameTime();
         if (b.getOwner() == bot) {
             float h = Overheat.heat(bot.getMainHandItem(), now);
@@ -205,18 +205,18 @@ final class AiCheckOverheat {
     private void jamLane(long now) {
         if (ticks > JAM_TICKS) return;
         ItemStack stack = jammer.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return;
         AiBot b = AiBots.get(jammer);
-        if (b != null && ItemGunBaseNT.getState(stack, 0) == ItemGunBaseNT.GunState.IDLE) b.gunner.loadFree();
+        if (b != null && GunBaseNTItem.getState(stack, 0) == GunBaseNTItem.GunState.IDLE) b.gunner.loadFree();
         Overheat.set(stack, 1F, now);
-        ItemGunBaseNT.GunState state = ItemGunBaseNT.getState(stack, 0);
-        boolean jammed = state == ItemGunBaseNT.GunState.JAMMED;
+        GunBaseNTItem.GunState state = GunBaseNTItem.getState(stack, 0);
+        boolean jammed = state == GunBaseNTItem.GunState.JAMMED;
         if (jammed && !wasJammed) jams++;
         wasJammed = jammed;
         // ready: let go and pull again (a jam ends ready for a new pull)
-        if (state == ItemGunBaseNT.GunState.IDLE) {
-            gun.handleKeybind(jammer, null, stack, EnumKeybind.GUN_PRIMARY, false);
-            gun.handleKeybind(jammer, null, stack, EnumKeybind.GUN_PRIMARY, true);
+        if (state == GunBaseNTItem.GunState.IDLE) {
+            gun.handleKeybind(jammer, null, stack, KeybindType.GUN_PRIMARY, false);
+            gun.handleKeybind(jammer, null, stack, KeybindType.GUN_PRIMARY, true);
         }
     }
 
@@ -224,18 +224,18 @@ final class AiCheckOverheat {
     private void cookLane(long now) {
         if (wearPending) {
             wearPending = false;
-            wearHot = ItemGunBaseNT.getWear(cooker.getMainHandItem(), 0) - wearBefore;
+            wearHot = GunBaseNTItem.getWear(cooker.getMainHandItem(), 0) - wearBefore;
         }
         int t = ticks - 1;
         if (t % COOK_EACH != 0 || t / COOK_EACH >= COOK_TRIES) return;
         ItemStack stack = cooker.getMainHandItem();
-        if (!(stack.getItem() instanceof ItemGunBaseNT)) return;
+        if (!(stack.getItem() instanceof GunBaseNTItem)) return;
         AiBot b = AiBots.get(cooker);
         if (b != null) b.gunner.loadFree();
         if (cookTry < 0) {
             // the spread at the top and cold, NTM's calcSpread with the mod's on top
-            Receiver r = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
-            var ctx = new ItemGunBaseNT.LambdaContext(((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0), cooker, null, 0);
+            Receiver r = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getReceivers(stack)[0];
+            var ctx = new GunBaseNTItem.LambdaContext(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), cooker, null, 0);
             Overheat.set(stack, 0F, now);
             float cold = Lego.calcSpread(ctx, stack, r, XFactory50.bmg50_fmj, true, 0, true);
             Overheat.set(stack, 1F, now);
@@ -248,9 +248,9 @@ final class AiCheckOverheat {
         cookTry++;
         cookedThisTry = false;
         cookTryAt = now;
-        wearBefore = ItemGunBaseNT.getWear(stack, 0);
-        ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
-        ItemGunBaseNT.setPrimary(stack, 0, false);
+        wearBefore = GunBaseNTItem.getWear(stack, 0);
+        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+        GunBaseNTItem.setPrimary(stack, 0, false);
         // just let go: its last shot a tick ago at the top
         Overheat.set(stack, 1F, now - 1);
         acup.gunfeel.heat.OverheatServer.lastShot(stack, now - 1);

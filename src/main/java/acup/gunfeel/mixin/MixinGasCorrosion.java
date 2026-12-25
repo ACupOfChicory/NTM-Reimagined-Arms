@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.hbm.util.DamageResistanceHandler;
+import com.hbm.handler.resistance.DamageResistanceHandler;
 
 import acup.gunfeel.gas.GasServer;
 import net.minecraft.world.damagesource.DamageSource;

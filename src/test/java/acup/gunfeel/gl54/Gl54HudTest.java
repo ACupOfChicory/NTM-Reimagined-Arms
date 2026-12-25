@@ -9,7 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 
 // The numbers of the GL-54's HUD (Gl54Hud): the number and its colour, LOW AMMO, the reserve, the dots, the reload bar.

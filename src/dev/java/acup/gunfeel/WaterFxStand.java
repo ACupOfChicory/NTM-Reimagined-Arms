@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.render.item.weapon.sedna.MuzzleFlash;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -310,7 +310,7 @@ final class WaterFxStand {
                     }
                     if (shots == 1 && elapsed() > 0.1) {
                         shots = 2;
-                        EntityBulletBaseMK4 b = sent;
+                        BulletBaseMK4Entity b = sent;
                         server.execute(() -> {
                             if (b != null && !b.isRemoved()) b.discard();
                         });
@@ -770,7 +770,7 @@ final class WaterFxStand {
         });
     }
 
-    private static @org.jspecify.annotations.Nullable EntityBulletBaseMK4 sent;
+    private static @org.jspecify.annotations.Nullable BulletBaseMK4Entity sent;
     private static double stoppedAt = -1;
     private static @org.jspecify.annotations.Nullable Vec3 seenAt;
     private static boolean clientStopped;
@@ -815,7 +815,7 @@ final class WaterFxStand {
             since = System.nanoTime();
             return false;
         }
-        EntityBulletBaseMK4 s = sent;
+        BulletBaseMK4Entity s = sent;
         var e = s == null ? null : mc.level.getEntity(s.getId());
         if (e != null) seenAt = e.position();
         if (stoppedAt < 0 && e != null && WaterFx.wetAt(mc.level, e.position()) && SunkBullets.sinking(e)) {
@@ -843,8 +843,8 @@ final class WaterFxStand {
     }
 
     // a round as NTM's gun shoots it: a motion of length 1, the speed NTM's motionMult
-    private static EntityBulletBaseMK4 ntmShot(ServerLevel level, BulletConfig c, Vec3 from, Vec3 dir) {
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, c, 10F, 0F, 0F, 0F);
+    private static BulletBaseMK4Entity ntmShot(ServerLevel level, BulletConfig c, Vec3 from, Vec3 dir) {
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, c, 10F, 0F, 0F, 0F);
         var player = level.getServer().getPlayerList().getPlayers().getFirst();
         b.setThrower(player);
         b.setOwner(player);
@@ -855,7 +855,7 @@ final class WaterFxStand {
     }
 
     private static void spawn(ServerLevel level, BulletConfig c, Vec3 from, Vec3 dir) {
-        EntityBulletBaseMK4 b = new EntityBulletBaseMK4(level, c, 10F, 0F, 0F, 0F);
+        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, c, 10F, 0F, 0F, 0F);
         // shot by the player, as from a gun: the pellets of one shot do not meet each other
         var player = level.getServer().getPlayerList().getPlayers().getFirst();
         b.setThrower(player);

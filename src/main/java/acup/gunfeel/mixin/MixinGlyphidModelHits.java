@@ -4,7 +4,7 @@ import acup.gunfeel.MeshModelPose;
 import acup.gunfeel.ModelBox;
 import acup.gunfeel.ModelHitClient;
 import acup.gunfeel.NtmMeshHits;
-import com.hbm.entity.mob.glyphid.EntityGlyphid;
+import com.hbm.entity.mob.glyphid.GlyphidEntity;
 import java.util.ArrayList;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
@@ -30,7 +30,7 @@ public abstract class MixinGlyphidModelHits {
         if (!shown || !ModelHitClient.enabled() || !acup.gunfeel.compat.Feature.MODEL_HITBOXES.on()) return;
         if(acup.gunfeel.GpuModelHits.available(this)) return;
         var entity = acup.gunfeel.VisualEntity.of(this);
-        if (!(entity instanceof EntityGlyphid glyphid)) return;
+        if (!(entity instanceof GlyphidEntity glyphid)) return;
         var mesh = GlyphidGeometryAccess.gunfeel$mesh();
         int[] ids = GlyphidGeometryAccess.gunfeel$ids(), armor = GlyphidGeometryAccess.gunfeel$armor();
         if (poses.length != ids.length || armor.length != ids.length) return;

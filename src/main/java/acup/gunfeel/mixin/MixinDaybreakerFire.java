@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 
 import acup.gunfeel.fire.StickyFuel;
@@ -16,7 +16,7 @@ import net.minecraft.world.phys.HitResult;
 @Mixin(value = XFactoryFlamer.class, remap = false)
 public abstract class MixinDaybreakerFire {
     @Inject(method = "spawnFire", at = @At("HEAD"), cancellable = true)
-    private static void gunfeel$onMob(EntityBulletBaseMK4 bullet, HitResult hit, float width, float height, int duration, int type, CallbackInfo ci) {
+    private static void gunfeel$onMob(BulletBaseMK4Entity bullet, HitResult hit, float width, float height, int duration, int type, CallbackInfo ci) {
         if (StickyFuel.entityFire(bullet, hit, width, height, duration, type)) ci.cancel();
     }
 }

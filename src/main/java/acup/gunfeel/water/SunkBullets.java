@@ -143,7 +143,7 @@ public final class SunkBullets {
     public static AmmoModels.@Nullable Model model(@Nullable BulletConfig config) {
         String ammo = WaterFx.ammo(config);
         if (ammo == null || config == null) return null;
-        com.hbm.particle.SpentCasing c = config.casing;
+        com.hbm.particle.casing.Casing c = config.casing;
         AmmoModels.Casing casing = c == null || c.getType() == null ? null
                 : new AmmoModels.Casing(c.getType().name(), c.getScaleX(), c.getScaleY(), c.getScaleZ());
         return AmmoModels.of("ammo_standard_" + ammo, casing, Config.waterBodyScale);
@@ -267,7 +267,7 @@ public final class SunkBullets {
         /*float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         *///?}
         for (Entity en : cl.entitiesForRendering()) {
-            if (!(en instanceof com.hbm.entity.projectile.EntityBulletBaseMK4 b) || !WaterClasses.fuze(b.config).any()) continue;
+            if (!(en instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b) || !WaterClasses.fuze(b.config).any()) continue;
             if (en.distanceToSqr(cam) > 48 * 48 || !sinking(en)) continue;
             Vec3 at = en.getPosition(pt);
             if (!WaterFx.wetAt(level, at)) continue;
@@ -294,7 +294,7 @@ public final class SunkBullets {
     }
 
     // the heading of NTM's round from its yaw, when water did not keep the way it flew (WaterBullet.sunkHeading): NTM
-    // sets yaw = atan2(dX, dZ) in flight (EntityBulletBaseMK4.tick), so the heading is (sin, cos), not a player's
+    // sets yaw = atan2(dX, dZ) in flight (BulletBaseMK4Entity.tick), so the heading is (sin, cos), not a player's
     // (-sin, cos)
     static Vec3 heading(float yawDegrees) {
         double yaw = Math.toRadians(yawDegrees);

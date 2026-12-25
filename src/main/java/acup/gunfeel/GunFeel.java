@@ -2,8 +2,8 @@ package acup.gunfeel;
 
 import org.slf4j.Logger;
 
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,7 +25,7 @@ public final class GunFeel {
     public static final Logger LOGGER = DebugLog.LOGGER;
 
     // Renderer drawing the first-person gun right now (null outside of it).
-    public static ItemRenderWeaponBase current;
+    public static WeaponItemRenderer current;
     public static boolean currentAkimbo;
     private static final ShotWatch<Item> SHOTS = new ShotWatch<>();
 
@@ -44,8 +44,8 @@ public final class GunFeel {
             Config.poll();
             LocalPlayer player = Minecraft.getInstance().player;
             Item held = player == null ? null : player.getMainHandItem().getItem();
-            Config.select(held instanceof ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
-            if (held instanceof ItemGunBaseNT gun) SHOTS.frame(gun, newest(gun), GunClock.nanos());
+            Config.select(held instanceof GunBaseNTItem ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
+            if (held instanceof GunBaseNTItem gun) SHOTS.frame(gun, newest(gun), GunClock.nanos());
             if (Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(player);
         });
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> ClickAim.frame());
@@ -138,8 +138,8 @@ public final class GunFeel {
         if (!Config.enabled || !Config.hideOffhand || event.getHand() != InteractionHand.OFF_HAND || !Feature.ARMS.on()) return;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
-        if (ItemRenderWeaponBase.get(player.getMainHandItem()) == null) return;
-        if (ItemRenderWeaponBase.get(event.getItemStack()) != null) return; // dual wielding guns
+        if (WeaponItemRenderer.get(player.getMainHandItem()) == null) return;
+        if (WeaponItemRenderer.get(event.getItemStack()) != null) return; // dual wielding guns
         event.setCanceled(true);
     }
 
@@ -147,15 +147,15 @@ public final class GunFeel {
     // the stamps are watched every frame (ShotWatch), so a shot of third person is as old here as it is.
     public static void checkShot(ItemStack stack) {
         ModelRecoil.gun(stack.getItem());
-        if (!(stack.getItem() instanceof ItemGunBaseNT gun)) return;
+        if (!(stack.getItem() instanceof GunBaseNTItem gun)) return;
         long age = SHOTS.age(gun, newest(gun), GunClock.nanos());
         if (age < 0L) return;
-        ModelRecoil.shot(ItemGunBaseNT.getIsAiming(stack), age);
+        ModelRecoil.shot(GunBaseNTItem.getIsAiming(stack), age);
         WalkSprint.onShot(age);
     }
 
     // the gun's newest shot, NTM's stamp
-    private static long newest(ItemGunBaseNT gun) {
+    private static long newest(GunBaseNTItem gun) {
         long newest = 0;
         if (gun.lastShot != null) for (long t : gun.lastShot) newest = Math.max(newest, t);
         return newest;

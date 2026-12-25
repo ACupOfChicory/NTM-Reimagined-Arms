@@ -6,26 +6,26 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.config.GunVisualConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.CameraRecoil;
 import acup.gunfeel.Config;
 
-@Mixin(value = ItemGunBaseNT.class, remap = false)
+@Mixin(value = GunBaseNTItem.class, remap = false)
 public abstract class MixinItemGunBaseNT {
     // Take over NTM's 20 Hz camera recoil: hand the new impulse to CameraRecoil, which applies it per frame.
     @Inject(method = "clientRecoilTick", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$recoilTick(CallbackInfo ci) {
         // the dynamic crosshair jumps out with the kick, NTM's camera recoil or the mod's alike
-        if (Config.enabled) acup.gunfeel.crosshair.DynamicCrosshair.kick(ItemGunBaseNT.recoilVertical);
+        if (Config.enabled) acup.gunfeel.crosshair.DynamicCrosshair.kick(GunBaseNTItem.recoilVertical);
         if (!Config.enabled || !GunVisualConfig.visualRecoil) return;
-        if (ItemGunBaseNT.recoilVertical != 0F || ItemGunBaseNT.recoilHorizontal != 0F) {
-            CameraRecoil.addImpulse(ItemGunBaseNT.recoilVertical, ItemGunBaseNT.recoilHorizontal);
+        if (GunBaseNTItem.recoilVertical != 0F || GunBaseNTItem.recoilHorizontal != 0F) {
+            CameraRecoil.addImpulse(GunBaseNTItem.recoilVertical, GunBaseNTItem.recoilHorizontal);
         }
-        ItemGunBaseNT.recoilVertical = 0F;
-        ItemGunBaseNT.recoilHorizontal = 0F;
-        ItemGunBaseNT.offsetVertical = 0F;
-        ItemGunBaseNT.offsetHorizontal = 0F;
+        GunBaseNTItem.recoilVertical = 0F;
+        GunBaseNTItem.recoilHorizontal = 0F;
+        GunBaseNTItem.offsetVertical = 0F;
+        GunBaseNTItem.offsetHorizontal = 0F;
         ci.cancel();
     }
 
@@ -36,7 +36,7 @@ public abstract class MixinItemGunBaseNT {
     private static void gunfeel$staleShot(CallbackInfo ci) {
         if (!Config.enabled) return;
         var player = net.minecraft.client.Minecraft.getInstance().player;
-        if (player == null || !(player.getMainHandItem().getItem() instanceof ItemGunBaseNT gun) || gun.lastShot == null) return;
+        if (player == null || !(player.getMainHandItem().getItem() instanceof GunBaseNTItem gun) || gun.lastShot == null) return;
         long now = com.hbm.util.GameTime.millis(player.level());
         // a second's slack: the client's clock may run a little behind the shot's
         for (int i = 0; i < gun.lastShot.length; i++) if (gun.lastShot[i] > now + 1000L) gun.lastShot[i] = 0L;

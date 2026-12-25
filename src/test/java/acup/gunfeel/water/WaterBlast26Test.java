@@ -11,7 +11,7 @@ import org.objectweb.asm.*;
 import org.objectweb.asm.tree.*;
 import acup.gunfeel.*;
 import acup.gunfeel.host.*;
-import com.hbm.explosion.vanillant.ExplosionVNT;
+import com.hbm.explosion.vanillant.ComposableExplosion;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -39,13 +39,13 @@ class WaterBlast26Test {
     @Test void typedSignaturesAndAllOriginalHooksStayDeclared() throws Exception {
         assertEquals(WaterBlastBase.class,WaterBlast.class.getSuperclass());
         Map<String,Class<?>[]> methods=new LinkedHashMap<>();
-        methods.put("begin",new Class<?>[]{ExplosionVNT.class,Level.class,double.class,double.class,double.class});
+        methods.put("begin",new Class<?>[]{ComposableExplosion.class,Level.class,double.class,double.class,double.class});
         methods.put("end",new Class<?>[]{});
         methods.put("size",new Class<?>[]{float.class});
         methods.put("distance",new Class<?>[]{double.class,Entity.class});
         methods.put("knockback",new Class<?>[]{double.class,Entity.class});
         methods.put("damage",new Class<?>[]{float.class,double.class,Entity.class,WaterBlast.Damage.class});
-        methods.put("announce",new Class<?>[]{ExplosionVNT.class});
+        methods.put("announce",new Class<?>[]{ComposableExplosion.class});
         for(var e:methods.entrySet()) {
             WaterBlast.class.getDeclaredMethod(e.getKey(),e.getValue());
             MethodNode m=method(WaterBlast.class,e.getKey());
@@ -74,13 +74,13 @@ class WaterBlast26Test {
         var watch=accesses(reads,"watch");
         assertEquals(1,watch.stream().filter(x->x.equals("acup/gunfeel/water/WaterBlast.watch:Ljava/util/function/Consumer;")).count());
         assertEquals(1,watch.stream().filter(x->x.startsWith("java/util/function/Consumer.accept")).count());
-        assertEquals(List.of("com/hbm/explosion/vanillant/ExplosionVNT.posX:D","com/hbm/explosion/vanillant/ExplosionVNT.posY:D",
-                "com/hbm/explosion/vanillant/ExplosionVNT.posZ:D","net/minecraft/world/phys/Vec3.<init>(DDD)V"),accesses(reads,"origin"));
-        assertEquals(List.of("com/hbm/entity/projectile/EntityBulletBaseMK4.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
+        assertEquals(List.of("com/hbm/explosion/vanillant/ComposableExplosion.posX:D","com/hbm/explosion/vanillant/ComposableExplosion.posY:D",
+                "com/hbm/explosion/vanillant/ComposableExplosion.posZ:D","net/minecraft/world/phys/Vec3.<init>(DDD)V"),accesses(reads,"origin"));
+        assertEquals(List.of("com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
                 "acup/gunfeel/water/WaterClasses.incendiary(Lcom/hbm/items/weapon/sedna/BulletConfig;)Z"),accesses(reads,"incendiary"));
         var send=accesses(reads,"send");
         var sizes=new ArrayList<Integer>();
-        for(int i=0;i<send.size();i++)if(send.get(i).equals("com/hbm/explosion/vanillant/ExplosionVNT.size:F"))sizes.add(i);
+        for(int i=0;i<send.size();i++)if(send.get(i).equals("com/hbm/explosion/vanillant/ComposableExplosion.size:F"))sizes.add(i);
         assertEquals(2,sizes.size());
         int payload=-1,near=-1;
         for(int i=0;i<send.size();i++) {
@@ -128,12 +128,12 @@ class WaterBlast26Test {
             assertEquals(17F,WaterBlast.damage(1,2,null,(s,k)->{count[0]++;return 17F;}));
             assertEquals(1,count[0]);
             assertThrows(NullPointerException.class,()->WaterBlast.inWater((Entity)null));
-            var e=new ExplosionVNT(null,-0.0,-1.02,3.5,7F,null);
+            var e=new ComposableExplosion(null,-0.0,-1.02,3.5,7F,null);
             var at=(Vec3)reads.origin(e);
             assertEquals(Double.doubleToRawLongBits(-0.0),Double.doubleToRawLongBits(at.x));
             assertEquals(-1.02,at.y);assertEquals(3.5,at.z);
             assertEquals(new Vec3(1,2,3),reads.point(1,2,3));
-            Consumer<ExplosionVNT> replacement=x->{throw new AssertionError("watch reread");};
+            Consumer<ComposableExplosion> replacement=x->{throw new AssertionError("watch reread");};
             try {
                 WaterBlast.watch=x->{assertSame(e,x);count[0]++;WaterBlast.watch=replacement;};
                 WaterBlast.announce(e);

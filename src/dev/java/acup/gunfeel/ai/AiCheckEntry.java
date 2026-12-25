@@ -74,7 +74,7 @@ final class AiCheckEntry {
 
     private void traceTick() {
         var box = new net.minecraft.world.phys.AABB(X0, y - 4, Z0, X0 + SIZE, y + 12, Z0 + SIZE);
-        for (var g : level.getEntitiesOfClass(com.hbm.entity.grenade.EntityGrenadeUniversal.class, box)) {
+        for (var g : level.getEntitiesOfClass(com.hbm.entity.grenade.GrenadeUniversalEntity.class, box)) {
             Vec3 b = AiGrenades.predicted(level, g);
             String now = String.format(Locale.ROOT, "last seen round tick %d, age %d, at %.2f %.2f %.2f moving %.2f %.2f %.2f, to burst at %s", ticks, ((net.minecraft.world.entity.Entity) g).tickCount, g.getX(), g.getY() - y,
                     g.getZ(), g.getDeltaMovement().x, g.getDeltaMovement().y, g.getDeltaMovement().z, b == null ? "?" : String.format(Locale.ROOT, "%.2f %.2f %.2f", b.x, b.y - y, b.z));

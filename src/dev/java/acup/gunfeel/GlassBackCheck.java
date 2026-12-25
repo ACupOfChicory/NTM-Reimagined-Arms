@@ -71,7 +71,7 @@ final class GlassBackCheck {
     private static int[] underBoth, underOnly, paneOnly, none;
 
     // NTM's explosion cloud (a Flywheel visual on DE) at a sixth of its life, kept there
-    private static final class Frozen extends com.hbm.particle.ParticleExplosionSmall {
+    private static final class Frozen extends com.hbm.particle.ExplosionSmallParticle {
         Frozen(net.minecraft.client.multiplayer.ClientLevel level, double x, double y, double z) {
             super(level, x, y, z, 1.5F, 0F);
             this.lifetime = 30;

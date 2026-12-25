@@ -1,7 +1,7 @@
 package acup.gunfeel.ai;
 
 import acup.gunfeel.McApi;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.GameRandoms;
 import acup.gunfeel.host.Body;
@@ -40,7 +40,7 @@ public final class AiRoles {
         }
         @Override public AiRole role(AiBot b) { return b.role; }
         @Override public void role(AiBot b, AiRole role) { b.role = role; }
-        @Override public boolean isGun(Object hand) { return ((ItemStack) hand).getItem() instanceof ItemGunBaseNT; }
+        @Override public boolean isGun(Object hand) { return ((ItemStack) hand).getItem() instanceof GunBaseNTItem; }
         @Override public boolean base(Body body) { return AiRoleBase.base(body); }
         @Override public boolean shell(Object hand) { return AiGrenadier.shell((ItemStack) hand) != null; }
         @Override public boolean scoped(Object hand) { return acup.gunfeel.GunScope.scoped((ItemStack) hand); }
