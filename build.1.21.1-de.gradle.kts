@@ -489,6 +489,8 @@ neoForge {
             // -Pframes=<folder>: FrameStand's pictures; -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<name>
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -PheldKeysStand: the aim key held on the way back to a gun (HeldKeysStand)
+            if (providers.gradleProperty("heldKeysStand").isPresent) systemProperty("ntmgunfeel.heldKeysStand", "true")
         }
         register("server") {
             server()
