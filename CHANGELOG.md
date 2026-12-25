@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The right arm no longer rises beside the grip as a new cylinder goes into the Light
+  Revolver and the Atlas: the hand is seen on the grip and the arm goes down from it.
 - The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
   after every shot and after a dry one: it swings down with the lever, back up, and is
   at the grip before the next shot. It works the lever when a round jams too, as it
