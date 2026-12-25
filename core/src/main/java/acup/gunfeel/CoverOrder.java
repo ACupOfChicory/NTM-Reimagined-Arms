@@ -28,6 +28,13 @@ public final class CoverOrder {
             }
             """;
 
+    /** {@link #leads} for a fragment shader */
+    public static final String LEADS_GLSL = """
+            bool leads(float mine, float cover) {
+                return mine * 2.0 + 0.004 >= cover;
+            }
+            """;
+
     private CoverOrder() {
     }
 
@@ -61,5 +68,19 @@ public final class CoverOrder {
         // behind the thick of a cloud nothing is known of the rest
         float rest = through > 0.004F ? Math.min(1F, (1F - cover) / through) : 1F;
         return (mine < cloud ? 1F : through) * (mine < now ? 1F : rest);
+    }
+
+    /**
+     * Whether a pixel's one depth is to be that of the nearest see-through thing, for whoever lays smoke by it: over
+     * what is nearer than the depth, and under all of the pixel's cover behind it. Smoke between a faint streak and the
+     * water beyond it would be hidden by the water too; without the streak's depth it lies over the streak instead. So
+     * the depth is the streak's where the most of the cover is its own: the lesser of the two faults everywhere, and
+     * where they are equal no edge is seen between them.
+     *
+     * @param mine  how much the nearest hides of what is behind it, 0 to 1
+     * @param cover how much all of the see-through things hide together; the 0.004 is an alpha's last bit
+     */
+    public static boolean leads(float mine, float cover) {
+        return mine * 2F + 0.004F >= cover;
     }
 }

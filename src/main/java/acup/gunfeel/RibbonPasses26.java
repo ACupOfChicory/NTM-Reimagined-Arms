@@ -183,6 +183,7 @@ public final class RibbonPasses26 {
             pass.setIndexBuffer(index, indices.type());
             pass.drawIndexed(count, 1, 0, 0, 0);
         }
+        SmokeFront.ribbons(vertices.slice(0, size), transforms, count);
     }
 
     private static void fail(RuntimeException x) {

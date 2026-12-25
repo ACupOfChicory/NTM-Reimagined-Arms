@@ -432,6 +432,9 @@
   the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
   Seen through water or glass they look as before. With a shader pack or Fabulous
   graphics nothing changes.
+- Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
+  fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
+  is smoke behind the window. What is inside the smoke or behind it is hidden as before.
 
 ## X2775
 
