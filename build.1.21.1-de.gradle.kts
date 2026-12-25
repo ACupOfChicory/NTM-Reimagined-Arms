@@ -42,6 +42,15 @@ tasks.processResources {
     val props = mapOf("mod_version" to version.toString(), "mod_display_version" to displayVersion)
     inputs.properties(props)
     filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
+    // the list of what the code calls in NTM, turned as the code is (Stonecutter leaves .txt files alone)
+    val list = projectDir.resolve("renames.txt")
+    inputs.file(list)
+    filesMatching("ntmgunfeel-ntm-api.txt") {
+        val names = list.readLines().map { it.trim().removePrefix("= ") }.filter { it.startsWith("com.hbm.") }
+            .associate { it.replace('.', '/').split(" -> ").let { (from, to) -> from to to } }
+        val any = Regex("(?<![a-z0-9_./])(" + names.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")(?![A-Za-z0-9_])")
+        filter { any.replace(it) { m -> names.getValue(m.value) } }
+    }
 }
 
 // 26.2's names that 1.21.1 has under others, turned in one place for all the shared src (the plan, §1), not by //? in
@@ -57,8 +66,10 @@ stonecutter {
         // the client's packets to the server: PacketDistributor.sendToServer on 1.21.1, the same call
         regex(true) { replace("(?<![A-Za-z0-9_.])(?:net\\.neoforged\\.neoforge\\.client\\.network\\.)?ClientPacketDistributor(?![A-Za-z0-9_])", "net.neoforged.neoforge.network.PacketDistributor", "net\\.neoforged\\.neoforge\\.network\\.PacketDistributor", "ClientPacketDistributor") }
          // the classes of renames.txt: full names first, then the simple names that differ (a word, not a part of one)
-        val renames = file("renames.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
-            .map { it.split(" -> ").let { (from, to) -> from to to } }
+        val lines = file("renames.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+        fun pair(line: String) = line.removePrefix("= ").split(" -> ").let { (from, to) -> from to to }
+        val (ntmLines, gameLines) = lines.partition { it.removePrefix("= ").startsWith("com.hbm.") }
+        val renames = gameLines.map(::pair)
         for ((from, to) in renames) regex(true) {
             replace("(?<![A-Za-z0-9_.])" + Regex.escape(from) + "(?![A-Za-z0-9_])", to,
                 "(?<![A-Za-z0-9_.])" + Regex.escape(to) + "(?![A-Za-z0-9_])", from)
@@ -67,6 +78,23 @@ stonecutter {
             val a = from.substringAfterLast('.')
             val b = to.substringAfterLast('.')
             if (a != b) regex(true) { replace("(?<![A-Za-z0-9_.])$a(?![A-Za-z0-9_])", b, "(?<![A-Za-z0-9_.])$b(?![A-Za-z0-9_])", a) }
+        }
+        // NTM's own classes: the full name in code and in strings (com.hbm.a.B, com/hbm/a/B of an @At; a nested one is
+        // Outer.Inner in code and Outer$Inner in a string), then the simple name, not in quotes ("Magazine" is a mesh's
+        // part) and not where the line says "= ". Stonecutter looks for all of them in the text as it was, the earlier
+        // and longer match wins, so no name is turned twice. The name stands first and what may not be before it is
+        // looked at after: Java then skips along the text (Boyer-Moore) and does not stop at every letter
+        fun turn(a: String, b: String, before: String) = regex(true) {
+            fun word(s: String) = Regex.escape(s).let { "$it(?<!$before$it)(?![A-Za-z0-9_])" }
+            replace(word(a), b, word(b), a)
+        }
+        for (line in ntmLines) {
+            val (from, to) = pair(line)
+            turn(from.replace('.', '/'), to.replace('.', '/'), "[a-z0-9_./]")
+            if ('$' in to) turn("\"" + from, "\"" + to, "[A-Za-z0-9_.]")
+            turn(from.replace('$', '.'), to.replace('$', '.'), "[A-Za-z0-9_.]")
+            val (a, b) = listOf(from, to).map { it.substringAfterLast('.').substringAfterLast('$') }
+            if (a != b && !line.startsWith("= ")) turn(a, b, "[A-Za-z0-9_.\$/\"]")
         }
     }
 }
@@ -354,7 +382,7 @@ tasks.test {
     systemProperty("ntmgunfeel.de", root.resolve(project.property("deps.ntm") as String).path)
     inputs.file(root.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
     inputs.file(projectDir.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
-    inputs.files(fileTree(projectDir) { include("pending-*.txt", "not-ported.txt") })
+    inputs.files(fileTree(projectDir) { include("pending-*.txt", "not-ported.txt", "renames.txt") })
 }
 
 repositories {
