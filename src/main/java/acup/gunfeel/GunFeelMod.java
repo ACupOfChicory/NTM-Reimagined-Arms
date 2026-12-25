@@ -58,6 +58,9 @@ public final class GunFeelMod {
         GunWeight.register();
         acup.gunfeel.ai.AiPose.register(modBus);
         BalanceRecipes.register(modBus);
+        //? if >=26 {
+        if (Feature.BALANCE.on()) BalanceGuns.followData(modBus);
+        //?}
         GunMechanismRecipes.register(modBus);
         acup.gunfeel.compat.SystemCondition.register(modBus);
         // the items of the systems that are off: they stay in the world, doing nothing
@@ -80,6 +83,7 @@ public final class GunFeelMod {
             GunFeel.init();
             HoleRender.register(modBus);
             RibbonPasses26.register(modBus);
+            SmokeFront.register(modBus);
             CasingInstances.register(modBus);
             ArmorInstances.register(modBus);
             ModelDebugRender.register(modBus);

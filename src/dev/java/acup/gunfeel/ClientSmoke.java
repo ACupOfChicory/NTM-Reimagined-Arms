@@ -8,9 +8,12 @@ import java.util.List;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -31,11 +34,13 @@ public final class ClientSmoke {
     private static int frames, holdUntil, packets, zeroFrames, zeroExpired, traces, particles, holes;
     private static double held = Double.NaN, pausedClock;
     private static long since;
+    private static long steadyFrom, steadyAt;
+    private static int steadyFrames, steadySeconds, shotFrames;
     private static long screenLogAt;
     private static volatile boolean ready, pending, broken;
     private static volatile int remaining;
     private static int serverTick;
-    private static boolean passed = true, finished;
+    private static boolean passed = true, unfit, finished;
     private static final boolean WEAPON_SWAY=Boolean.getBoolean("ntmgunfeel.weaponSwaySelfTest");
     private static WeaponSwayMath.Turn observedTurn;
     private static int suppressedLag;
@@ -118,6 +123,8 @@ public final class ClientSmoke {
                 GunFeel.LOGGER.info("[clientcheck] продолжаем после предупреждений NeoForge без ошибок загрузки");
                 ((Runnable)next.get(screen)).run(); return;
             }
+            if(phase==0 && mc.gui.screen() instanceof ConfirmScreen warning
+                    && warning.getClass().getName().equals("acup.gunfeel.compat.CompatClient$Warning")) { passWarning(warning); return; }
             if(HoleBenchMetrics.ENABLED && phase<2 && System.currentTimeMillis()>screenLogAt) {
                 screenLogAt=System.currentTimeMillis()+5000;
                 GunFeel.LOGGER.info("[holebench] запуск phase={} screen={} world={}",phase,
@@ -161,12 +168,15 @@ public final class ClientSmoke {
                 if(ProneStand.ENABLED) { phase=61; mc.gui.setScreen(null); ProneStand.start(); return; }
                 if(GasStand.ENABLED) { phase=65; mc.gui.setScreen(null); GasStand.start(); return; }
                 if(ProneFireStand.ENABLED) { phase=62; mc.gui.setScreen(null); ProneFireStand.start(); return; }
+                if(HeldKeysStand.ENABLED) { phase=93; mc.gui.setScreen(null); HeldKeysStand.start(); return; }
                 if(SuppressionStand.ENABLED) { phase=72; mc.gui.setScreen(null); SuppressionStand.start(); return; }
                 if(ShockStand.ENABLED) { phase=73; mc.gui.setScreen(null); ShockStand.start(); return; }
                 if(GunWallStand.ENABLED) { phase=79; mc.gui.setScreen(null); GunWallStand.start(); return; }
                 if(CrosshairStand.ENABLED) { phase=78; mc.gui.setScreen(null); CrosshairStand.start(); return; }
                 if(NewAmmoStand.ENABLED) { phase=77; mc.gui.setScreen(null); NewAmmoStand.start(); return; }
                 if(LowAmmoStand.ENABLED) { phase=85; mc.gui.setScreen(null); LowAmmoStand.start(); return; }
+                if(MassStand.ENABLED) { phase=92; mc.gui.setScreen(null); MassStand.start(); return; }
+                if(PressHeadCheck.ENABLED) { phase=94; mc.gui.setScreen(null); return; }
                 if(GunHitStand.ENABLED) { phase=74; mc.gui.setScreen(null); GunHitStand.start(); return; }
                 if(FrameStand.ENABLED) { phase=84; mc.gui.setScreen(null); FrameStand.start(); return; }
                 if(HoleFrameStand.ENABLED) { phase=80; mc.gui.setScreen(null); HoleFrameStand.start(); return; }
@@ -201,7 +211,14 @@ public final class ClientSmoke {
                 if (EDITORS) {
                     phase=44;since=System.nanoTime();return;
                 }
-                mc.gui.setScreen(null);
+                if (steadyAt == 0) {
+                    acup.gunfeel.ai.AiCheckRecoil.run(mc.level, Path.of(FILE).resolveSibling("ntmgunfeel-ai-recoil.tsv"), ClientSmoke::check);
+                    mc.gui.setScreen(null);
+                    steadyFrom = steadyAt = System.nanoTime();
+                    steadyFrames = frames;
+                    return;
+                }
+                if (!steady()) return;
                 reset();
                 remaining = 5;
                 phase = 3;
@@ -269,12 +286,15 @@ public final class ClientSmoke {
             if (phase == 20) LevelLeakStand.frame();
             if (phase == 61) ProneStand.frame();
             if (phase == 62) ProneFireStand.frame();
+            if (phase == 93) HeldKeysStand.frame();
             if (phase == 72) SuppressionStand.frame();
             if (phase == 73) ShockStand.frame();
             if (phase == 77) NewAmmoStand.frame();
             if (phase == 78) CrosshairStand.frame();
             if (phase == 79) GunWallStand.frame();
             if (phase == 74) GunHitStand.frame();
+            if (phase == 92) MassStand.frame();
+            if (phase == 94) PressHeadCheck.frame();
             if (phase == 85) LowAmmoStand.frame();
             if (phase == 60) SmokeCloudStand.frame();
             if (phase == 84) FrameStand.frame();
@@ -307,7 +327,37 @@ public final class ClientSmoke {
         }
     }
 
+    // the mod's own warning that this NTM is not a tested version stands before the title screen: passed as a player does,
+    // by its button "continue" (the other one would hide it in the run's config, and no later run would meet it)
+    private static void passWarning(ConfirmScreen warning) {
+        for (var child : warning.children()) {
+            if (child instanceof Button b && b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("ntmgunfeel.compat.continue")) {
+                GunFeel.LOGGER.info("[clientcheck] предупреждение «NTM {} не из списка проверенных» закрыто кнопкой «{}»; выключено систем: {}",
+                        acup.gunfeel.compat.Compat.hbmVersion(), b.getMessage().getString(), acup.gunfeel.compat.Compat.off().size());
+                b.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+                return;
+            }
+        }
+        check(false, "у предупреждения о версии NTM нет кнопки «продолжить»");
+        finish();
+    }
+
     private static double elapsed() { return (System.nanoTime() - since) / 1e9; }
+
+    // The shots wait for the frames: at the few a second of a world just entered a bullet flies its whole way between two
+    // of them, and its tracer is not drawn though nothing is wrong. Three seconds running of 30 frames or more; a machine
+    // that has not got there in a minute goes on, and inspect() says whether what it drew counts
+    private static boolean steady() {
+        long now = System.nanoTime();
+        if (now - steadyAt < 1_000_000_000L) return false;
+        double fps = (frames - steadyFrames) * 1e9 / (now - steadyAt);
+        steadyAt = now;
+        steadyFrames = frames;
+        steadySeconds = fps >= 30 ? steadySeconds + 1 : 0;
+        if (steadySeconds < 3 && now - steadyFrom < 60_000_000_000L) return false;
+        GunFeel.LOGGER.info("[clientcheck] выстрелы через {} с ожидания ровных кадров, сейчас {} в секунду", (now - steadyFrom) / 1_000_000_000L, Math.round(fps));
+        return true;
+    }
 
     @SuppressWarnings("unchecked")
     private static void prepare(float rate) {
@@ -371,12 +421,16 @@ public final class ClientSmoke {
         Tracers.clearHoles();
         packets = zeroFrames = zeroExpired = traces = particles = holes = 0;
         serverTick = 0;
+        shotFrames = frames;
     }
 
     private static void inspect(String label) {
         check(packets >= 5, label + ": пакеты выстрелов=" + packets);
         check(zeroFrames > 0 && zeroExpired == 0, label + ": нулевые кадры=" + zeroFrames + ", удалено=" + zeroExpired);
-        check(traces > 0, label + ": отрисованные трассеры=" + traces);
+        double fps = (frames - shotFrames) / elapsed();
+        String drawn = label + ": отрисованные трассеры=" + traces + ", кадров в секунду=" + Math.round(fps);
+        if (fps < 20) unfit(drawn); // neither a pass nor a fail: see steady()
+        else check(traces > 0, drawn);
         check(particles > 0, label + ": частицы попадания добавлены в движок=" + particles);
         check(holes > 0, label + ": вызовы рисования дырок=" + holes);
         pending = true;
@@ -399,10 +453,18 @@ public final class ClientSmoke {
         GunFeel.LOGGER.info("[clientcheck] {}", line);
     }
 
+    // what was seen says nothing, for the machine and not the mod: the run is no pass, and is to be repeated
+    private static void unfit(String text) {
+        unfit = true;
+        String line = "НЕГОДЕН, повторить: " + text;
+        REPORT.add(line);
+        GunFeel.LOGGER.info("[clientcheck] {}", line);
+    }
+
     static void finish() {
         if (finished) return;
         finished = true;
-        REPORT.add(passed ? "PASS клиентская проверка" : "FAIL клиентская проверка");
+        REPORT.add(!passed ? "FAIL клиентская проверка" : unfit ? "НЕГОДЕН, повторить: клиентская проверка" : "PASS клиентская проверка");
         try {
             Path file = Path.of(FILE);
             Files.createDirectories(file.getParent());

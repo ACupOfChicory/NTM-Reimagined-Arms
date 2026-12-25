@@ -4,6 +4,9 @@
 # 26.2's mixins: each part lists its ported ones in its own ntmgunfeel-de-<part>.mixins.json
 ntmgunfeel.mixins.json
 ntmgunfeel-hbm.mixins.json
+# what 26.2's code calls in NTM: read by the plugin of the config above alone, which turns systems off by it. No system
+# goes off here, and a part of the names is not in DE under any name
+ntmgunfeel-ntm-api.txt
 # 26.2's ports (acup.gunfeel.Wiring), until 1.21.1's Wiring is there
 # 26.2's shaders the node does not read. 1.21.1's own (bullet_hole, casing_instances, fire_cubes*) are under
 # versions/1.21.1-de/src/main/resources (bravo, alpha) and taken over these; the smoke's (core/smoke_march.*,
@@ -11,4 +14,4 @@ ntmgunfeel-hbm.mixins.json
 # read from the resources as they are, so they are not here (they were, under shaders/**: the jar had none of them)
 assets/ntmgunfeel/shaders/core/{bullet_hole,casing_instances,fire_cubes,fire_cubes_depth}.*
 assets/ntmgunfeel/shaders/core/model_hit_*
-assets/ntmgunfeel/shaders/core/{ribbons_over,smoke_alpha,smoke_fold}.fsh
+assets/ntmgunfeel/shaders/core/{ribbons_over,smoke_alpha,smoke_fold,smoke_front}.fsh

@@ -31,7 +31,7 @@ import org.objectweb.asm.ClassReader;
 class NtmNamesTest {
     private static final Pattern NAME = Pattern.compile("(?<![a-z0-9_./])com[./]hbm((?:[./$][A-Za-z_0-9]+)+)");
     private static final Set<String> TEXT = Set.of("json", "txt", "toml", "properties", "cfg");
-    private static final Path RENAMES = Path.of("versions/1.21.1-de/renames.txt");
+    private static final Path RENAMES = Path.of(System.getProperty("ntmgunfeel.root", "")).resolve("versions/1.21.1-de/renames.txt");
 
     @Test
     void everyNameIsInTheNtmBuiltAgainst() throws Exception {
@@ -43,13 +43,16 @@ class NtmNamesTest {
             if (!f.toString().endsWith(".class")) continue;
             for (String s : strings(Files.readAllBytes(f))) seen[0] += look(ntm, s, classes.relativize(f).toString(), missing);
         }
-        Path resources = root("ntmgunfeel-ntm-api.txt");
+        Path resources = root("ntmgunfeel-recoil.properties");
+        // the list of NTM's names is in the build whose plugin reads it, 26.2's
+        boolean list = Files.exists(resources.resolve("ntmgunfeel-ntm-api.txt"));
+        assertEquals(Files.exists(resources.resolve("ntmgunfeel-hbm.mixins.json")), list, "the list of NTM's names");
         for (Path f : files(resources)) {
             String name = f.getFileName().toString();
             if (!TEXT.contains(name.substring(name.lastIndexOf('.') + 1))) continue;
             seen[1] += look(ntm, Files.readString(f), resources.relativize(f).toString(), missing);
         }
-        assertTrue(seen[0] > 1000 && seen[1] > 1000, "names read: " + seen[0] + " in classes, " + seen[1] + " in files");
+        assertTrue(seen[0] > 1000 && (seen[1] > 1000 || !list), "names read: " + seen[0] + " in classes, " + seen[1] + " in files");
         StringBuilder out = new StringBuilder();
         missing.forEach((n, where) -> out.append(n).append("  in ").append(where).append('\n'));
         assertEquals("", out.toString(), missing.size() + " names " + ntm.name + " does not have");

@@ -10,6 +10,7 @@ import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.LeastBytes;
 import acup.gunfeel.gas.GasKind;
 
 // P10a: 26.2's SmokeFog as it was (main e37bd6f, word for word but its @Hook lines, on stand-ins of the game's types
@@ -447,25 +448,13 @@ class SmokeFogSameTest {
     // layer (drawn); new nowhere more
     @Test
     void allocatesNoMore() throws Exception {
-        String java = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(java, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        String[] line = out.trim().split("\n");
-        String[] old = line[line.length - 2].split(" "), now = line[line.length - 1].split(" ");
-        System.out.println("SmokeFogSameTest: bytes for 1000 frames interpreted (clear, in smoke, fog, colour, layer): old "
-                + String.join(" ", old) + ", new " + String.join(" ", now));
-        for (int i = 0; i < old.length; i++) assertTrue(Long.parseLong(now[i]) <= Long.parseLong(old[i]), "stage " + i + ": " + old[i] + " -> " + now[i]);
+        LeastBytes.noMore(Alloc.class, "1000 frames: clear, in smoke, fog, colour, layer");
     }
 
     static final class Alloc {
-        public static void main(String[] args) {
+        public static void main(String[] args) throws Exception {
             Scene a = new Scene();
-            a.stages(0);
-            a.stages(1);
-            System.out.println(a.stages(0));
-            System.out.println(a.stages(1));
+            LeastBytes.count(() -> new long[][] {a.stages(0), a.stages(1)});
         }
     }
 
@@ -554,12 +543,12 @@ class SmokeFogSameTest {
             }
         }
 
-        String stages(int side) {
+        long[] stages(int side) {
             var bean = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
             long tid = Thread.currentThread().getId();
             // the eased density up first, so that fog, colour and the layer all do their work
             for (int k = 0; k < 200; k++) frame(side, k);
-            StringBuilder out = new StringBuilder();
+            long[] bytes = new long[5];
             for (int stage = 0; stage < 5; stage++) {
                 SmokeClient.current = stage == 0 ? null : all;
                 long b0 = bean.getThreadAllocatedBytes(tid);
@@ -579,10 +568,10 @@ class SmokeFogSameTest {
                         else Now.layer(g, delta);
                     }
                 }
-                out.append(stage == 0 ? "" : " ").append(bean.getThreadAllocatedBytes(tid) - b0);
+                bytes[stage] = bean.getThreadAllocatedBytes(tid) - b0;
             }
             if (g.fills == 0) throw new IllegalStateException("no layer drawn");
-            return out.toString();
+            return bytes;
         }
     }
 }

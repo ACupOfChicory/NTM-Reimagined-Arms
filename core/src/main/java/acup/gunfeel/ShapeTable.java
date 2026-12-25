@@ -57,21 +57,25 @@ public final class ShapeTable {
         return localVersion;
     }
 
-    // this game's shapes that the jar has not (or has other cells for), packed: what the server sends its players
+    // this game's shapes that the jar has not (or has other cells for), packed: what the server sends its players. A
+    // machine of the jar's pack is met by the pack on both sides (byKey): with the megabytes of those the rest would not
+    // fit the packet
     public static Map<String, String> extra() {
         Map<String, long[]> mine = local();
         Map<String, String> out = new java.util.TreeMap<>();
         for (Map.Entry<String, long[]> e : mine.entrySet()) {
+            if (ShapePack.covers(e.getKey())) continue;
             if (!java.util.Arrays.equals(jar.get(e.getKey()), e.getValue())) out.put(e.getKey(), ShapePacking.SHARED.pack(e.getValue()));
         }
         return out;
     }
 
     // the cells under a key (block shapes and the cells of big models: see Structures), as bullets meet them; a machine
-    // the jar's pack has (made with this game's NTM) by the pack: the config's may be from an older mod
+    // the jar's pack has (made with this game's NTM) by the pack alone, a block it has no shape for too: the config's may
+    // be from an older mod, and the server does not send them (extra)
     public static long @Nullable [] byKey(String key) {
         long[] packed = ShapePack.get(key);
-        return packed != null ? packed : shapes().get(key);
+        return packed != null || ShapePack.covers(key) ? packed : shapes().get(key);
     }
 
     // the cells under a key that this game knows (not the server's)

@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
-import com.hbm.render.anim.HbmAnimations;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,7 +19,7 @@ import net.minecraft.world.level.GameType;
 // server, then played on the client alone, frame by frame with the timer fixed (FixedStep): draw, rest, a turn of the
 // view, aiming in and out, one shot, three (no faster than the gun fires), reload and inspect; a gun that
 // does not aim is not aimed. NTM plays each animation as from the
-// server's packet (HbmAnimationPayload.handleSedna, which also runs the gun's recoil); the mod draws arms, kick and
+// server's packet (StandNtm.animation, which also runs the gun's recoil); the mod draws arms, kick and
 // camera as in a game. Only the client's lines while a part plays go into the trace, with the time since the part
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
 //   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace); draws: the guns taken by the slot (DrawScenario);
@@ -132,6 +131,7 @@ final class TraceScenario {
     // the skin is set on the player's entry in the server's list, which may come a few frames after the player
     static boolean ready() {
         var mc = Minecraft.getInstance();
+        if (!StandNtm.shadersReady()) return false;
         return !WIDE || mc.getConnection() != null && mc.getConnection().getPlayerInfo(mc.player.getUUID()) != null;
     }
 
@@ -173,9 +173,16 @@ final class TraceScenario {
         options.keyJump.setDown(jump);
     }
 
+    // NTM's own clocks, for the end
+    private static java.util.function.LongSupplier ntmNow, ntmMillis;
+
     // the timer's first fixed frame has run: the trace's, the mod's and NTM's clocks from it on
     private static void clocks() {
         origin = FixedStep.now();
+        if (ntmNow == null) {
+            ntmNow = com.hbm.util.GameTime.CLIENT_NOW;
+            ntmMillis = com.hbm.util.GameTime.CLIENT_MILLIS;
+        }
         Trace.client(() -> (FixedStep.now() - origin) / 50L, () -> (FixedStep.now() - origin) % 50L / 50.0);
         // NTM's animations run on the same frames: its clock (com.hbm.util.GameTime) from the fixed one, going on from
         // where it was; its tick clock on the ticks' frames
@@ -196,12 +203,7 @@ final class TraceScenario {
             p.getAbilities().flying = !HOLD;
             p.onUpdateAbilities();
             p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0, false);
-            ItemStack stack = new ItemStack(item);
-            //? if <26 {
-            /*// 1.21.1: a corrupted gun without its mark is inert: NTM plays its animations but draws nothing, so the trace
-            // had no arms and no parts, and passed
-            if (stack.getItem() instanceof GunBaseNTItem g && g.isInert(stack)) GunBaseNTItem.setCorruptedMeta(stack);
-            *///?}
+            ItemStack stack = StandNtm.bound(new ItemStack(item));
             GunBaseNTItem.setIsDrawn(stack, true);
             GunBaseNTItem.setIsEquipped(stack, true);
             GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
@@ -293,11 +295,9 @@ final class TraceScenario {
         return -1;
     }
 
-    // the second key fires twice in one tick (the SPAS-12, the double barrels)
+    // one of its keys fires more than once in a tick (the SPAS-12, the double barrels, the Fliegerfaust)
     private static boolean twoAtOnce(GunBaseNTItem item, ItemStack stack) {
-        var second = item.getConfig(stack, 0).getPressSecondary(stack);
-        return second != null && (second == com.hbm.items.weapon.sedna.factory.XFactory12ga.LAMBDA_SPAS_SECONDARY
-                || second == com.hbm.items.weapon.sedna.factory.XFactory10ga.LAMBDA_DOUBLE_SECONDARY);
+        return KeyShots.secondTrigger(item.getConfig(stack, 0).getPressSecondary(stack));
     }
 
     // a part begins: the view straight, not aiming, the seeds and the trace's time from zero
@@ -406,9 +406,7 @@ final class TraceScenario {
 
     // NTM's animation over, the kick and the camera back
     private static boolean settled() {
-        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
-        boolean over = anim == null || anim.animation == null
-                || com.hbm.util.GameTime.now() - anim.startMillis > anim.animation.getDuration();
+        boolean over = NtmClient.clip() == null || NtmClient.writtenMillis() > NtmClient.clipMillis();
         return over && ModelRecoil.over() && CameraRecoil.idle();
     }
 
@@ -424,7 +422,7 @@ final class TraceScenario {
             return;
         }
         TestLog.c(-1, "anim", "type", type);
-        com.hbm.packet.toclient.HbmAnimationPayload.handleSedna(player, player.getMainHandItem(), player.getInventory().getSelectedSlot(), type, 0, 0);
+        StandNtm.animation(player, type);
     }
 
     private static void flick(net.minecraft.client.player.LocalPlayer player, int f) {
@@ -473,7 +471,7 @@ final class TraceScenario {
     }
 
     private static void aim(float k) {
-        GunBaseNTItem.prevAimingProgress = GunBaseNTItem.aimingProgress = k;
+        NtmClient.setAim(k, k);
     }
 
     private static String id() {
@@ -486,7 +484,11 @@ final class TraceScenario {
         if (HOLD) keys(false, false, false, false);
         FixedStep.stop();
         GunClock.use(null);
-        com.hbm.client.ClientGameTime.install();
+        // put back by hand: NTM's own install() is for once a game, Crankshaft throws at a second
+        if (ntmNow != null) {
+            com.hbm.util.GameTime.CLIENT_NOW = ntmNow;
+            com.hbm.util.GameTime.CLIENT_MILLIS = ntmMillis;
+        }
         ClientSmoke.check(!guns.isEmpty(), "сценарий " + NAME + ": пушек сыграно " + guns.size());
         ClientSmoke.finish();
     }

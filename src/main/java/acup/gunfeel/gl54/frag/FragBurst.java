@@ -9,7 +9,9 @@ import com.hbm.entity.effect.FireLingeringEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.DamageSourceSedna;
 import com.hbm.lib.ModDamageTypes;
-import com.hbm.util.DamageClass;
+//? if <26 {
+/*import com.hbm.util.DamageClass;
+*///?}
 
 import acup.gunfeel.BulletServer;
 import acup.gunfeel.PassableClip;
@@ -75,8 +77,13 @@ public final class FragBurst {
 
         @Override
         public Object source(Object level, @Nullable Object projectile, @Nullable Object owner) {
-            return new DamageSourceSedna(((ServerLevel) level).registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
-                    .getOrThrow(ModDamageTypes.forClass(DamageClass.PHYSICAL)), (Entity) projectile, (Entity) owner);
+            //? if >=26 {
+            var physical = ModDamageTypes.PHYSICAL;
+            //?} else {
+            /*var physical = ModDamageTypes.forClass(DamageClass.PHYSICAL);
+            *///?}
+            return new DamageSourceSedna(((ServerLevel) level).registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(physical),
+                    (Entity) projectile, (Entity) owner);
         }
 
         @Override

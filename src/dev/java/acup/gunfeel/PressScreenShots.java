@@ -83,7 +83,7 @@ final class PressScreenShots {
             for (int i = 0; i < 10; i++) be.setItem(i, ItemStack.EMPTY);
             be.selectedRecipe = PressSync.recipes() + 1;
             be.setChanged();
-            META.add("#layouts " + ((PressMemory) be).gunfeel$layouts() + " selected " + be.selectedRecipe + " recipes " + PressSync.recipes());
+            META.add("#layouts " + ((PressMemory) (Object) be).gunfeel$layouts() + " selected " + be.selectedRecipe + " recipes " + PressSync.recipes());
         }).join();
         try {
             Files.createDirectories(DIR);
@@ -131,7 +131,7 @@ final class PressScreenShots {
             server.submit(() -> {
                 ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                 p.closeContainer();
-                com.hbm.inventory.IGUIProvider.openBlockMenu(p, (AmmoPressBlockEntity) server.overworld().getBlockEntity(PRESS), PRESS);
+                com.hbm.inventory.BlockMenus.open(p, (AmmoPressBlockEntity) server.overworld().getBlockEntity(PRESS));
             }).join();
             return true;
         });

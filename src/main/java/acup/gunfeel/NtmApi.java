@@ -10,6 +10,7 @@ import com.hbm.extprop.LivingHazards;
 import com.hbm.extprop.PlayerState;
 import com.hbm.handler.KeybindType;
 import com.hbm.inventory.material.MaterialShape;
+import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
@@ -19,9 +20,10 @@ import com.hbm.particle.casing.Casing;
 import com.hbm.particle.casing.CasingShape;
 
 import acup.gunfeel.water.AmmoModels;
-
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -43,11 +45,32 @@ public final class NtmApi {
     private NtmApi() {
     }
 
+    /**
+     * What to ask a gun for its own numbers with, nothing fitted to it, while its stacks cannot be made yet (the common
+     * setup): NTM 1.0.5 looks up what is fitted in any stack it is given, Decentralized Edition takes none
+     */
+    public static ItemStack unfitted() {
+        //? if >=26 {
+        return ItemStack.EMPTY;
+        //?} else {
+        /*return null;
+        *///?}
+    }
+
     public static Receiver[] receivers(GunConfig config, ItemStack stack) {
         //? if >=26 {
         return config.getReceivers(stack).toArray(new Receiver[0]);
         //?} else {
         /*return config.getReceivers(stack);
+        *///?}
+    }
+
+    /** the damage source NTM makes for a hit of this round, with no shooter for a turret's */
+    public static DamageSource source(Entity projectile, @Nullable LivingEntity shooter, BulletConfig round) {
+        //? if >=26 {
+        return BulletConfig.getDamage(projectile.level(), projectile, shooter, round.dmgClass);
+        //?} else {
+        /*return BulletConfig.getDamage(projectile, shooter, round.dmgClass);
         *///?}
     }
 
@@ -83,6 +106,22 @@ public final class NtmApi {
         /*return door.state;
         *///?}
     }
+
+    //? if >=26 {
+    /** the blast door's, counted as phase counts it. Its state says open as soon as it starts to move */
+    public static int phase(com.hbm.blockentity.door.BlastDoorBlockEntity door) {
+        return blastPhase(door.phase, door.retracting);
+    }
+
+    // the numbers apart from the block entity: a test cannot load it outside the game
+    static int blastPhase(int phase, boolean retracting) {
+        return switch (phase) {
+            case com.hbm.blockentity.door.BlastDoorBlockEntity.SEALED -> 0;
+            case com.hbm.blockentity.door.BlastDoorBlockEntity.RETRACTED -> 1;
+            default -> retracting ? 3 : 2;
+        };
+    }
+    //?}
 
     /** the blocks the cargo elevator's platform stands above its base */
     public static double extension(CargoElevatorBlockEntity elevator) {
@@ -207,6 +246,53 @@ public final class NtmApi {
         return com.hbm.items.tool.AmmoBagItem.isInfinite(stack);
         //?} else {
         /*return Magazine.isInfiniteBag(stack);
+        *///?}
+    }
+
+    /** the category NTM's armour takes a hurt by (EXPL, FIRE, PHYS, EN), or null for none */
+    public static String damageCategory(DamageSource source) {
+        //? if >=26 {
+        var category = com.hbm.handler.resistance.DamageCategory.of(source);
+        return category == null ? null : category.name();
+        //?} else {
+        /*return com.hbm.util.DamageResistanceHandler.typeToCategory(source);
+        *///?}
+    }
+
+    /** a grenade's filling, "frag" for NTM's own, "mod:name" for another mod's */
+    public static String filling(com.hbm.entity.grenade.GrenadeUniversalEntity grenade) {
+        //? if >=26 {
+        var id = grenade.getFilling().id();
+        return id.getNamespace().equals("hbm") ? id.getPath() : id.toString();
+        //?} else {
+        /*return grenade.getFilling().name().toLowerCase(java.util.Locale.ROOT);
+        *///?}
+    }
+
+    /** the red room's sealed brick, which opens its shaft to a corrupted round (NTM 1.1.0) */
+    public static boolean shaftSeal(net.minecraft.world.level.block.state.BlockState state) {
+        //? if >=26 {
+        return com.hbm.blocks.generic.RedBrickBlock.isShaftSeal(state);
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
+    /** this round opens that brick: NTM does it in the round's onImpact, which nothing of the mod's may take away */
+    public static boolean opensSeal(com.hbm.items.weapon.sedna.BulletConfig round, net.minecraft.world.level.block.state.BlockState state) {
+        //? if >=26 {
+        return round != null && round.corrupted && shaftSeal(state);
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
+    /** a mob with no body to hit by parts: MASS (NTM 1.1.0), 250 loose pieces, other ones on every client, gone at the first hurt */
+    public static boolean shapeless(net.minecraft.world.entity.Entity entity) {
+        //? if >=26 {
+        return entity instanceof com.hbm.entity.mob.MassEntity;
+        //?} else {
+        /*return false;
         *///?}
     }
 }

@@ -35,7 +35,7 @@ public final class GunFeel {
             var player = net.minecraft.client.Minecraft.getInstance().player;
             var held = player == null ? null : player.getMainHandItem().getItem();
             Config.select(held instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
-            if (held instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun) SHOTS.frame(gun, newest(gun), GunClock.nanos());
+            if (held instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun) SHOTS.frame(gun, NtmClient.newestShot(gun), GunClock.nanos());
             // charlie's: a gun drawn at once (InstantSwitch), as the shared init has it
             if (acup.gunfeel.compat.Feature.INSTANT_SWITCH.on()) InstantSwitch.frame(net.minecraft.client.Minecraft.getInstance().player);
             // the camera's recoil: MixinItemGunBaseNT gives it NTM's kick and stops NTM's own
@@ -161,16 +161,9 @@ public final class GunFeel {
     public static void checkShot(net.minecraft.world.item.ItemStack stack) {
         ModelRecoil.gun(stack.getItem());
         if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.ItemGunBaseNT gun)) return;
-        long age = SHOTS.age(gun, newest(gun), GunClock.nanos());
+        long age = SHOTS.age(gun, NtmClient.newestShot(gun), GunClock.nanos());
         if (age < 0L) return;
         ModelRecoil.shot(com.hbm.items.weapon.sedna.ItemGunBaseNT.getIsAiming(stack), age);
         WalkSprint.onShot(age);
-    }
-
-    // the gun's newest shot, NTM's stamp
-    private static long newest(com.hbm.items.weapon.sedna.ItemGunBaseNT gun) {
-        long newest = 0;
-        if (gun.lastShot != null) for (long t : gun.lastShot) newest = Math.max(newest, t);
-        return newest;
     }
 }

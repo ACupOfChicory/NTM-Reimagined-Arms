@@ -152,11 +152,11 @@ public final class DoorSmokeCheck {
         for (BlockPos p : l.blocks) {
             BlockEntity be = level.getBlockEntity(p);
             if (be instanceof DoorBlockEntity d) {
-                if (open) d.open();
-                else d.close();
+                if (open) d.logicOpen();
+                else d.logicClose();
             } else if (be instanceof BlastDoorBlockEntity b) {
-                if (open) b.open();
-                else b.close();
+                if (open) b.beginOpening();
+                else b.beginClosing();
             }
         }
         for (BlockPos p : l.blocks) {

@@ -236,6 +236,10 @@ public final class SmokeRender {
     // only for the stands' old way (standOld): the depth with glass copied instead of read where it is
     private static final Copy POST_DEPTH = new Copy("Smoke depth with glass", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING);
     private static final Copy FRONT = new Copy("Smoke in front", GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING);
+    // the depth now, for SmokeFront, which draws into the frame's
+    private static final Copy DEPTH_NOW = new Copy("Smoke depth before its front", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING);
+    // POST_COLOR is this frame's already (copyNow)
+    private static boolean postCopied;
     // the frame's alpha was cleared in afterOpaque and not yet put back
     private static boolean alphaCleared;
     // the part of the screen this frame's smoke can colour (x, y from the bottom left, width, height), or null: all of
@@ -546,7 +550,7 @@ public final class SmokeRender {
      */
     @Hook(HookPoint.SMOKE_DRAW)
     public static void afterOpaque(RenderLevelStageEvent.AfterOpaqueFeatures e) {
-        copied = false;
+        copied = postCopied = false;
         rect = null;
         VISIBLE.clear();
         if (!wanted() || SmokeAtlas.drawn().isEmpty()) return;
@@ -604,6 +608,7 @@ public final class SmokeRender {
         try {
             marchAndLay(e);
         } finally {
+            postCopied = false;
             // whatever happened, the frame must not leave with the alpha cleared in afterOpaque
             if (alphaCleared) {
                 alphaCleared = false;
@@ -667,6 +672,7 @@ public final class SmokeRender {
                     }
                     case SmokePlan.DEPTH_TARGET -> postDepthView = with.getDepthTextureView();
                     case SmokePlan.COPY_POST -> {
+                        if (postCopied) continue;
                         POST_COLOR.ensure(with.getColorTexture().getFormat(), with.width, with.height);
                         copyPart(with.getColorTexture(), POST_COLOR.tex, with.width, with.height);
                     }
@@ -815,7 +821,42 @@ public final class SmokeRender {
         return SmokeMarch.copyCorner(rect, width, height);
     }
 
-    private static void scissor(RenderPass pass) {
+    /**
+     * Between afterOpaque and afterWeather: whether smoke will be laid over the main target by its depth and its alpha
+     * (not with the vanilla chain), for what gives it a depth first (SmokeFront). It stays so for that frame.
+     */
+    public static boolean waits() {
+        return copied && alphaCleared && !VISIBLE.isEmpty() && SmokeAtlas.view() != null && wanted();
+    }
+
+    /** the depth and the frame as they are now, copied where the smoke may be; only when it {@link #waits} */
+    public static void copyNow() {
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        GpuTexture color = main.getColorTexture();
+        DEPTH_NOW.ensure(depthFormat, depthW, depthH);
+        copyPart(main.getDepthTexture(), DEPTH_NOW.tex, depthW, depthH);
+        POST_COLOR.ensure(color.getFormat(), main.width, main.height);
+        copyPart(color, POST_COLOR.tex, main.width, main.height);
+        postCopied = true;
+    }
+
+    /** the depth before glass and water */
+    public static GpuTextureView opaqueDepth() {
+        return depthView;
+    }
+
+    /** {@link #copyNow}'s */
+    public static GpuTextureView depthNow() {
+        return DEPTH_NOW.view;
+    }
+
+    /** {@link #copyNow}'s; its alpha is the cover of the see-through things */
+    public static GpuTextureView frameNow() {
+        return POST_COLOR.view;
+    }
+
+    /** the pass kept to the part of the screen the smoke can colour, which alone is copied */
+    public static void scissor(RenderPass pass) {
         if (rect != null) pass.enableScissor(rect[0], rect[1], rect[2], rect[3]);
     }
 
@@ -912,6 +953,7 @@ public final class SmokeRender {
         OPAQUE_COLOR.close();
         POST_COLOR.close();
         POST_DEPTH.close();
+        DEPTH_NOW.close();
         NEAR_DEPTH.close();
         NO_LAYER.close();
         FRONT.close();

@@ -11,7 +11,9 @@ import com.hbm.handler.EquipmentProtections;
 import com.hbm.hazard.Exposure;
 import com.hbm.lib.ModDamageTypes;
 import com.hbm.util.ArmorRegistry;
-import com.hbm.handler.resistance.DamageResistanceHandler;
+//? if <26 {
+/*import com.hbm.handler.resistance.DamageResistanceHandler;
+*///?}
 
 import acup.gunfeel.EntityBody;
 import acup.gunfeel.ReaimTimes;
@@ -173,7 +175,11 @@ public final class GasServer extends GasServerBase {
         for (int i = 0; i < 4; i++) {
             ItemStack a = e.getItemBySlot(slots[i]);
             present[i] = !a.isEmpty();
-            power[i] = present[i] && DamageResistanceHandler.getSetResistanceContaining(a.getItem()) != null;
+            //? if >=26 {
+            power[i] = present[i] && ArmorSets.has(a.getItem());
+            //?} else {
+            /*power[i] = present[i] && DamageResistanceHandler.getSetResistanceContaining(a.getItem()) != null;
+            *///?}
         }
         return GasModel.bareSlots(present, power);
     }
@@ -242,7 +248,13 @@ public final class GasServer extends GasServerBase {
             if (now == null || now.getDuration() < 60) e.addEffect(new MobEffectInstance(which, 100, 0, false, false, false));
         }
 
-        @Override public void blackLung(Body b, int n) { LivingHazards.incrementBlackLung(living(b), n); }
+        @Override public void blackLung(Body b, int n) {
+            //? if >=26 {
+            LivingHazards.addBlackLung(living(b), n);
+            //?} else {
+            /*LivingHazards.incrementBlackLung(living(b), n);
+            *///?}
+        }
         @Override public boolean serverPlayer(Body b) { return EntityBody.entity(b) instanceof ServerPlayer; }
 
         @Override

@@ -1252,6 +1252,10 @@ final class FrameStand {
     // the mod's and NTM's clocks from the frames, as TraceScenario has them
     private static void clocks() {
         long origin = FixedStep.now(), ntm = com.hbm.util.GameTime.now() - origin;
+        if (ntmNow == null) {
+            ntmNow = com.hbm.util.GameTime.CLIENT_NOW;
+            ntmMillis = com.hbm.util.GameTime.CLIENT_MILLIS;
+        }
         com.hbm.util.GameTime.CLIENT_NOW = () -> FixedStep.now() + ntm;
         com.hbm.util.GameTime.CLIENT_MILLIS = () -> FixedStep.now() + ntm - Math.floorMod(FixedStep.now() - origin, 50L);
         GunClock.use(() -> FixedStep.now() * 1_000_000L);
@@ -1391,7 +1395,7 @@ final class FrameStand {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static ItemStack gun(Scene s) {
-        ItemStack stack = new ItemStack(item(s.gun));
+        ItemStack stack = StandNtm.bound(new ItemStack(item(s.gun)));
         Magazine mag = AmmoLock.primary(stack);
         // among all the guns there are some without
         if (mag == null && !s.name.startsWith("all-")) throw new IllegalStateException("нет пушки с магазином " + s.gun);
@@ -1638,13 +1642,17 @@ final class FrameStand {
         pending--;
     }
 
+    private static java.util.function.LongSupplier ntmNow, ntmMillis;
+
     private static void end() {
         boolean inStep = step;
         step = false;
         GO.release();
         FixedStep.stop();
         GunClock.use(null);
-        com.hbm.client.ClientGameTime.install();
+        // put back by hand: NTM's own install() is for once a game, CrankShaft throws at a second
+        com.hbm.util.GameTime.CLIENT_NOW = ntmNow;
+        com.hbm.util.GameTime.CLIENT_MILLIS = ntmMillis;
         ClientSmoke.check(inStep, "кадры: сервер шёл шаг в шаг до конца");
         ClientSmoke.check(saved == ROWS.size() - 1 && saved > 0, "кадры: снято " + saved + " из " + (ROWS.size() - 1));
         try {

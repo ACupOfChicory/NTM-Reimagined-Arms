@@ -71,9 +71,9 @@ class WaterImpact26Test {
         ClassNode now=node(WaterImpact.class);
         Path baseline=Path.of(".codex-tmp/WaterImpact.before.class");
         Map<String,String> expected=Map.of(
-                "noFire","8ad25a37acf1871c55397b5541eda298db1b644ed7b0394d24eefef59dae8c87",
-                "fireBlast","577b1e644a7ec80bdebcf20f19fa35edeeda5c019a14411bc14f79a481506174",
-                "weakBlast","8e352ca17c71b649dfdd1ba6a72831dd2ea8a9e0df30eb9d4ada8c22d8973701");
+                "noFire","62014cf14fdc791d3a3cd62a506f70b14c83b344d04ed00236c36102333fe45b",
+                "fireBlast","93fa48eed6ee126178fffc0c89fae56d9b220b1353d73a6691799d8a88901850",
+                "weakBlast","359cab1856cb5689be3b2b24d1a1a2ff5282ec69786133daa3cc191f3925edd3");
         for(var e:expected.entrySet()) {
             String actual=instructions(method(now,e.getKey()));
             if(Files.exists(baseline)) {

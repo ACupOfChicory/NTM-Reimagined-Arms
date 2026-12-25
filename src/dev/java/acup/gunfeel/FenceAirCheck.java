@@ -172,10 +172,17 @@ final class FenceAirCheck {
         return false;
     }
 
+    // another block on the bullet's way past the ray, in the 200 blocks a tick may take it: a stand's own (BulletCheck's
+    // lanes) would stop it there, and it would count as held by these
+    static boolean beyond(ServerLevel level, Ray r) {
+        return net.minecraft.world.level.BlockGetter.traverseBlocks(r.to, r.to.add(r.way.scale(200)), level,
+                (l, p) -> l.isLoaded(p) && !l.getBlockState(p).isAir() ? Boolean.TRUE : null, l -> Boolean.FALSE);
+    }
+
     static void bullets(ServerLevel level, BulletConfig round, List<Ray> rays, Truth truth, Tally tally, int most) {
         for (Ray r : rays) {
             if (tally.bullets >= most) return;
-            if (!clear(truth, r) || player(level, r)) continue;
+            if (!clear(truth, r) || player(level, r) || beyond(level, r)) continue;
             tally.bullets++;
             float left = fire(level, round, r);
             if (left == DAMAGE) continue;

@@ -131,7 +131,8 @@ public final class Hud {
         private static acup.gunfeel.gl54.Gl54Hud.Model glModel(acup.gunfeel.gl54.GrenadeMagazine mag, ItemStack stack, net.minecraft.world.entity.player.Player player, Inventory inv) {
             var gun = acup.gunfeel.gl54.GrenadeMagazine.gun(stack);
             int reserve = acup.gunfeel.gl54.MagLogic.reserve(acup.gunfeel.gl54.GrenadeType.magazines(inv), acup.gunfeel.gl54.GrenadeType.counts(inv), mag.wanted(stack, inv));
-            float frac = acup.gunfeel.gl54.Gl54Gun.reloadFrac(NtmClient.lastAnimation(0),
+            // the reload's bar from the client's animation; a server's check (AiCheckKit) reads the rest
+            float frac = !player.level().isClientSide() ? -1F : acup.gunfeel.gl54.Gl54Gun.reloadFrac(NtmClient.lastAnimation(0),
                     NtmClient.animationAge(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
             return acup.gunfeel.gl54.Gl54Hud.model(gun, reserve, frac);
         }

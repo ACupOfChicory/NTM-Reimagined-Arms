@@ -262,7 +262,11 @@ public final class BulletServer {
             return owner == null ? null : EntityBody.of(owner);
         }
 
-        @Override public BulletRuleText.@Nullable Break rule(int state) { return BulletRules.breakRule(BlockStates.state(state)); }
+        // the sealed brick is no rule's to break: a corrupted round has to find it whole
+        @Override public BulletRuleText.@Nullable Break rule(int state) {
+            BlockState block = BlockStates.state(state);
+            return NtmApi.shaftSeal(block) ? null : BulletRules.breakRule(block);
+        }
         @Override public float water(Object bullet, Object hit) {
             return acup.gunfeel.water.WaterTick.k((BulletBaseMK4Entity) bullet, ((BlockHitResult) hit).getLocation());
         }

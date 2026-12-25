@@ -108,11 +108,11 @@ public final class BalanceFinal extends BalanceFinalBase {
     }
 
     /**
-     * a shot or a beam the scheme leaves to NTM's numbers: a mob's of no pair of the table (owner
-     * 2026-11-12: NTM's damage as it is): NTM's threshold and resistance, then vanilla's armour, no formula C
+     * a shot or a beam left to NTM's numbers (NTM's threshold and resistance, then vanilla's armour, no formula C): a
+     * turret's on anything but a player, a mob's of no pair of the table
      */
     static boolean ntmShot(LivingEntity target, DamageSource source) {
-        return BalanceFinalBase.ntmShot(null, source, ShotsPort.READS, BalanceFinalBase::on);
+        return turretOnMob(EntityBody.of(target), source) || BalanceFinalBase.ntmShot(null, source, ShotsPort.READS, BalanceFinalBase::on);
     }
 
     // ---------------------------------------------------------------- blasts (balance.final.blast; Fable 11.2, 12.3)
@@ -141,8 +141,8 @@ public final class BalanceFinal extends BalanceFinalBase {
     }
 
     /** a fire of the pair {@code id} (a puddle, a lump) on {@code target}: HP a tick, 0 when it is not the scheme's */
-    public static double flamerStanding(LivingEntity target, String id) {
-        return BalanceFinalBase.flamerStanding(EntityBody.of(target), id, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
+    public static double flamerStanding(LivingEntity target, String id, int shooter) {
+        return BalanceFinalBase.flamerStanding(EntityBody.of(target), id, shooter, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
 
     /** the pair whose burning a flamer's bullet leaves on what it hits: a hand flamer's, the Fritz's */
@@ -174,18 +174,28 @@ public final class BalanceFinal extends BalanceFinalBase {
         turretCarry(from, to);
     }
 
+    /** an artillery turret's shell or rocket goes off, or the fire a turret lit burns, in {@code impact} */
+    public static void shell(Runnable impact) {
+        turretShell(impact);
+    }
+
     /** NTM's hurt of {@code target} by {@code source}: a turret's shot is the scheme's on players alone */
     public static void hitOn(LivingEntity target, DamageSource source) {
         if (!(target instanceof Player)) turretNotPlayer(source);
     }
 
     /**
-     * a turret with no projectile (Howard, Tauon, Maxwell) is to hurt {@code target}: on a player its beam is the
-     * scheme's, each of its shots counted (NTM's cooldown after a hit would take a like one for a repeat: the shots of
+     * a turret with no projectile (Howard, Tauon, Maxwell) is to hurt {@code target}: NTM's hit, but on a player its beam
+     * is the scheme's, each of its shots counted (NTM's cooldown after a hit would take a like one for a repeat: the shots of
      * the scheme are all alike)
      */
     public static void turretBeam(com.hbm.blockentity.turret.TurretBaseNTBlockEntity turret, Entity target, DamageSource source) {
-        if (!(target instanceof Player) || target.level().isClientSide() || !on()) return;
+        if (target.level().isClientSide()) return;
+        if (!(target instanceof Player)) {
+            turretBeamOnMob(source);
+            return;
+        }
+        if (!on()) return;
         String name = turretName(turret);
         turretBeam(turret instanceof acup.gunfeel.mixin.TurretMaxwellAccess maxwell ? TurretRule.maxwell(maxwell.gunfeel$red(), maxwell.gunfeel$black())
                 : TurretRule.of(name, name.equals(TurretRule.TAUON) ? "tau_uranium" : name.equals(TurretRule.HOWARD) ? "dgk" : "none"), source);
@@ -253,21 +263,21 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public boolean explosion(Object source) { return ((DamageSource) source).is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION); }
         @Override public int entityId(Object entity) { return ((Entity) entity).getId(); }
         @Override public boolean rawClient(Object entity) { return ((Entity) entity).level().isClientSide(); }
-        @Override public String grenadeFilling(Object grenade) { return ((com.hbm.entity.grenade.GrenadeUniversalEntity) grenade).getFilling().name().toLowerCase(java.util.Locale.ROOT); }
+        @Override public String grenadeFilling(Object grenade) { return NtmApi.filling((com.hbm.entity.grenade.GrenadeUniversalEntity) grenade); }
         @Override public Object boundBullet(Object blast) { return ExplosiveDamage.bulletOf((ExplosiveDamage.Blast) blast); }
         @Override public Object projectileOwner(Object bullet) { return ((com.hbm.entity.projectile.BulletBaseMK4Entity) bullet).getOwner(); }
         @Override public Object currentImpact() { return ExplosiveDamage.current(); }
-        @Override public Object exploder(Object explosion) { return ((com.hbm.explosion.vanillant.ComposableExplosion) explosion).exploder; }
+        @Override public Object exploder(Object explosion) { return NtmBlast.source((com.hbm.explosion.vanillant.ComposableExplosion) explosion); }
         @Override public boolean playerEntity(Object entity) { return entity instanceof Player; }
         @Override public double boxDistance(acup.gunfeel.host.Body target, Object value) {
-            var explosion = (com.hbm.explosion.vanillant.ComposableExplosion) value;
+            var center = NtmBlast.at((com.hbm.explosion.vanillant.ComposableExplosion) value);
             var box = living(target).getBoundingBox();
-            double dx = Math.max(Math.max(box.minX - explosion.posX, 0), explosion.posX - box.maxX);
-            double dy = Math.max(Math.max(box.minY - explosion.posY, 0), explosion.posY - box.maxY);
-            double dz = Math.max(Math.max(box.minZ - explosion.posZ, 0), explosion.posZ - box.maxZ);
+            double dx = Math.max(Math.max(box.minX - center.x, 0), center.x - box.maxX);
+            double dy = Math.max(Math.max(box.minY - center.y, 0), center.y - box.maxY);
+            double dz = Math.max(Math.max(box.minZ - center.z, 0), center.z - box.maxZ);
             return Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
-        @Override public double blastSize(Object explosion) { return ((com.hbm.explosion.vanillant.ComposableExplosion) explosion).size; }
+        @Override public double blastSize(Object explosion) { return NtmBlast.size((com.hbm.explosion.vanillant.ComposableExplosion) explosion); }
         @Override public Object ownAttribute(acup.gunfeel.host.Body target, int which) { return living(target).getAttribute(which == 0 ? net.minecraft.world.entity.ai.attributes.Attributes.ARMOR : net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS); }
         @Override public Object ownModifier(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getModifier(BalanceKit.FBI_ARMOR); }
         @Override public double attributeBase(Object attribute) { return ((net.minecraft.world.entity.ai.attributes.AttributeInstance) attribute).getBaseValue(); }

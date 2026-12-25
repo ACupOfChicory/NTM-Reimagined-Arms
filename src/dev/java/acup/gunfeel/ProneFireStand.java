@@ -47,7 +47,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 //  - crawling with proneCrawlNoFire = false, and with only the Uzi's own key off: it fires;
 //  - crawling with the drill and the charge thrower (tools, their own key false in the mod): they work; the flamer not;
 //  - a mannequin with the Uzi (NTM's handleKeybind, as a bot would) lying still, crawling along, walking: no shot only
-//    crawling.
+//    crawling;
+//  - the second trigger of the guns that have a shot of their own on it (KeyShots: a double barrel, the SPAS-12, the
+//    Fliegerfaust), lying still and crawling: it fires only lying still;
+//  - the same three pressed standing and out of a sprint (SprintFire): after the sprint the shot comes later, once, and
+//    is the same shot, as many rounds as standing.
 // Lines "[pronefire] ..." in the log, PASS/FAIL in the report.
 final class ProneFireStand {
     static final boolean ENABLED = Boolean.getBoolean("ntmgunfeel.proneFireStand");
@@ -61,6 +65,8 @@ final class ProneFireStand {
     private static long lastShotSeen;
     private static net.minecraft.world.item.Item lastHeld;
     private static int tool;
+    private static int key; // the fire key pressed: 0 = the first, 1 = the second
+    private static boolean second; // the held click is a second trigger's (steps 240, 270)
     private static boolean rotate, firstSample;
     private static int tick;
     private static final StringBuilder TRACE = new StringBuilder();
@@ -119,6 +125,17 @@ final class ProneFireStand {
         return new net.minecraft.world.item.Item[] {ModItems.GUN_DRILL.get(), ModItems.GUN_CHARGE_THROWER.get(), ModItems.GUN_FLAMER.get()};
     }
 
+    // the guns with a shot of their own on the second key, and how many rounds it spends
+    private static net.minecraft.world.item.Item[] seconds() {
+        return new net.minecraft.world.item.Item[] {ModItems.GUN_DOUBLE_BARREL.get(), ModItems.GUN_SPAS12.get(), ModItems.GUN_FLIEGERFAUST.get()};
+    }
+
+    private static final int[] SECOND_ROUNDS = {1, 2, 9};
+
+    private static String secondName(String how) {
+        return "вторая клавиша " + BuiltInRegistries.ITEM.getKey(seconds()[tool / 2]) + " " + how;
+    }
+
     private static GunBaseNTItem uzi() {
         return (GunBaseNTItem) ModItems.GUN_UZI.get();
     }
@@ -138,7 +155,7 @@ final class ProneFireStand {
     // a gun drawn and idle, its magazine full: the Uzi with 30 FMJ, the charge thrower with a mortar (its hook would
     // pull the player), the drill with gasoline, others with their first ammo
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static ItemStack loaded(net.minecraft.world.item.Item item) {
+    static ItemStack loaded(net.minecraft.world.item.Item item) {
         ItemStack stack = new ItemStack(item);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         com.hbm.items.weapon.sedna.mags.Magazine magazine = NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack);
@@ -207,7 +224,7 @@ final class ProneFireStand {
     }
 
     private static void press(boolean down) throws Exception {
-        gunChanged.invoke(null, 0, down);
+        gunChanged.invoke(null, key, down);
     }
 
     private static <T> T onServer(java.util.function.Function<ServerPlayer, T> f) {
@@ -451,7 +468,32 @@ final class ProneFireStand {
                 case 233 -> {
                     mc.options.keyUp.setDown(false);
                     tool++;
-                    wait(15, tool < tools().length ? 230 : 24);
+                    boolean more = tool < tools().length;
+                    if (!more) tool = 0;
+                    wait(15, more ? 230 : 240);
+                }
+                // ---- the second trigger, each gun lying still, then crawling
+                case 240 -> {
+                    var item = seconds()[tool / 2];
+                    server.submit(() -> player(server).setItemInHand(InteractionHand.MAIN_HAND, loaded(item))).join();
+                    key = 1;
+                    second = true;
+                    wait(10, 241);
+                }
+                case 241 -> {
+                    mc.options.keyUp.setDown(tool % 2 == 1);
+                    wait(8, 242);
+                }
+                case 242 -> click(secondName(tool % 2 == 1 ? "ползком" : "лёжа"), 243);
+                case 243 -> {
+                    mc.options.keyUp.setDown(false);
+                    tool++;
+                    boolean more = tool < 2 * seconds().length;
+                    if (!more) {
+                        key = 0;
+                        second = false;
+                    }
+                    wait(15, more ? 240 : 24);
                 }
                 case 24 -> { // up, and the mannequin: a bot's shots through NTM's handleKeybind
                     KeyMapping.click(CrawlKey.CRAWL_KEY.getKey());
@@ -474,6 +516,50 @@ final class ProneFireStand {
                 case 27 -> mobClick("манекен стоя на ходу", true, Pose.STANDING, 28);
                 case 28 -> {
                     mobMoving = false;
+                    tool = 0;
+                    key = 1;
+                    step = 270;
+                }
+                // ---- the second trigger standing, then out of a sprint, the key held 12 ticks
+                case 270 -> {
+                    var item = seconds()[tool / 2];
+                    server.submit(() -> {
+                        ServerPlayer p = player(server);
+                        p.teleportTo(EX, O.getY(), EZ);
+                        p.setDeltaMovement(0, 0, 0);
+                        p.setItemInHand(InteractionHand.MAIN_HAND, loaded(item));
+                    }).join();
+                    wait(15, 271);
+                }
+                case 271 -> {
+                    mc.options.keyUp.setDown(tool % 2 == 1);
+                    mc.options.keySprint.setDown(tool % 2 == 1);
+                    wait(12, 272);
+                }
+                case 272 -> {
+                    boolean run = tool % 2 == 1, sprints = onServer(p -> p.isSprinting());
+                    check(sprints == run, secondName(run ? "после бега" : "стоя") + ": игрок на сервере " + (sprints ? "бежит" : "не бежит"));
+                    a0 = onServer(ProneFireStand::ammo);
+                    b0 = BULLETS.size();
+                    t0 = now();
+                    press(true);
+                    wait(12, 273);
+                }
+                case 273 -> {
+                    press(false);
+                    mc.options.keyUp.setDown(false);
+                    mc.options.keySprint.setDown(false);
+                    int spent = a0 - onServer(ProneFireStand::ammo), n = BULLETS.size() - b0, first = n > 0 ? BULLETS.get(b0) - t0 : -1;
+                    int ticks = n > 0 ? BULLETS.getLast() - BULLETS.get(b0) : 0;
+                    boolean run = tool % 2 == 1;
+                    check(n > 0 && spent == SECOND_ROUNDS[tool / 2] && ticks == 0 && (run ? first >= 2 : first <= 1),
+                            secondName(run ? "после бега" : "стоя") + ": выстрел через " + first + " тиков, патронов " + spent + ", пуль " + n
+                                    + " за " + (ticks + 1) + " тик");
+                    tool++;
+                    wait(15, tool < 2 * seconds().length ? 270 : 280);
+                }
+                case 280 -> {
+                    key = 0;
                     restore();
                     ClientSmoke.finish();
                     step = 999;
@@ -498,7 +584,12 @@ final class ProneFireStand {
                     boolean lying = mc.player.getPose() == Pose.SWIMMING;
                     GunFeel.LOGGER.info("[pronefire] {}: пуль {}, патронов ушло {}, выстрелов на клиенте {}, состояние {}, поза {}, сервер видит {} блока/с",
                             name, db, spent, dc, state, mc.player.getPose(), f(knownSpeed()));
-                    if (name.startsWith("ползком, hbm:")) {
+                    if (second) {
+                        boolean crawls = tool % 2 == 1;
+                        int rounds = crawls ? 0 : SECOND_ROUNDS[tool / 2];
+                        check(lying && spent == rounds && (crawls ? db == 0 && dc == 0 : db > 0),
+                                name + (crawls ? " не стреляет" : " стреляет") + ": пуль " + db + ", патронов " + spent + ", " + state);
+                    } else if (name.startsWith("ползком, hbm:")) {
                         boolean works = !name.endsWith("gun_flamer");
                         if (works) check(lying && dc > 0, name + " работает (инструмент): выстрелов на клиенте " + dc + ", патронов " + spent + ", " + state);
                         else check(lying && db == 0 && spent == 0 && dc == 0 && state.startsWith("IDLE"),

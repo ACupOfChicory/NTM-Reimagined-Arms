@@ -55,4 +55,20 @@ class BalanceFinalBaseTest {
         assertTrue(Double.isNaN(BalanceFinalBase.acidTier("nothing", 0.5F)));
         assertFalse(BalanceFinalBase.ACID.isBlank());
     }
+
+    @Test
+    void aHitThrowsUpByTheLimitTheNumbersWereMadeWith() {
+        ServerSettings.Snapshot was = ServerSettings.remote();
+        try {
+            SchemeFakes.balance(true);
+            assertEquals(0.2, BalanceFinalBase.knockLift(0.4, 0.4, 1), 1e-9);
+            assertEquals(0.3, BalanceFinalBase.knockLift(0.6, 0.4, 1.5), 1e-9);
+            assertEquals(0.12, BalanceFinalBase.knockLift(0.12, 0.12, 0.3), 1e-9, "a weak one as it is");
+            assertEquals(0.4, BalanceFinalBase.knockLift(0.6, 0.4, Double.NaN), 1e-9, "not NTM's knockback");
+            SchemeFakes.balance(false);
+            assertEquals(0.4, BalanceFinalBase.knockLift(0.6, 0.4, 1.5), 1e-9, "the balance off: the game's");
+        } finally {
+            ServerSettings.useRemote(was);
+        }
+    }
 }

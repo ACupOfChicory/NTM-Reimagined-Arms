@@ -31,17 +31,23 @@ public final class HoleRender {
     // through its see-through pixels, the far face is not drawn and neither are its holes
     public static final RenderPipeline PIPELINE_CULL = pipeline("pipeline/bullet_hole_cull", true);
 
+    // how far it is drawn before the face it lies on
+    static final float BIAS_SCALE = 1.0F, BIAS_CONSTANT = 10.0F;
+
     private static RenderPipeline pipeline(String location, boolean cull) {
+        return builder(cull).withLocation(Identifier.fromNamespaceAndPath("ntmgunfeel", location)).build();
+    }
+
+    // SmokeFront draws the same with no colour
+    static RenderPipeline.Builder builder(boolean cull) {
         return RenderPipeline.builder(entitySnippet())
-            .withLocation(Identifier.fromNamespaceAndPath("ntmgunfeel", location))
             .withVertexShader(Identifier.fromNamespaceAndPath("ntmgunfeel", "core/bullet_hole"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withShaderDefine("PER_FACE_LIGHTING")
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false, 1.0F, 10.0F))
-            .withCull(cull)
-            .build();
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false, BIAS_SCALE, BIAS_CONSTANT))
+            .withCull(cull);
     }
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     private static final java.util.Set<RenderType> LATE_TYPES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());

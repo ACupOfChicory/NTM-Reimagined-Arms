@@ -92,10 +92,16 @@ public final class BulletCheck {
         BulletRules.reloadNow(); // the rules' file is looked at by the game's ticks, and none goes by here
         round = pick();
         if (round == null) {
-            fail("no plain NTM bullet to fire");
+            var named = com.hbm.items.weapon.sedna.factory.XFactory357.m357_bp;
+            fail("the stand's round " + ROUND + " is no ordinary bullet: " + (named == null ? "none" : notPlain(named)));
             return false;
         }
-        lines.add("     round " + round.id + ": velocity " + round.velocity + ", gravity " + round.gravity);
+        // the check itself: it tells the rounds that would deceive the stand
+        check("the stand's round: a beam is told from it", "a beam", String.valueOf(notPlain(com.hbm.items.weapon.sedna.factory.XFactoryEnergy.energy_las)));
+        check("the stand's round: a mob's laser bullet is told from it", "a laser", String.valueOf(notPlain(com.hbm.items.weapon.sedna.factory.XFactoryNPC.worm_laser)));
+        lines.add("     round " + ROUND + " (" + round.id + " in NTM's list), " + round.pType + ", threshold negation "
+                + round.armorThresholdNegation + ", armour piercing " + round.armorPiercingPercent + ", ricochetAngle " + round.ricochetAngle
+                + ", velocity " + round.velocity + ", gravity " + round.gravity);
 
         // Точная поверхность многоблочной машины должна заменять даже сплошную грубую сетку.
         // Здесь формы машин подложены проверкой: пакет форм из jar (ShapePack) их бы перекрыл.
@@ -313,7 +319,9 @@ public final class BulletCheck {
         beam = beamShot(single("minecraft:glass"), .5, .5, 30F);
         check("beam, beamRules off: NTM's beam stops at the glass", true, beam[0] < .01F && beam[0] > -.01F);
         beam = beamShot(fenceRow("minecraft:oak_fence"), .25, .65, 30F);
-        check("beam, beamRules off: NTM's beam stops at a fence's gap", true, beam[0] < 1F);
+        check("beam, beamRules off: NTM's beam goes through a fence's gap (BulletClipContext)", true, beam[0] > 1F);
+        beam = beamShot(fenceRow("minecraft:oak_fence"), .5, .65, 30F);
+        check("beam, beamRules off: NTM's beam stops at a fence's post", true, beam[0] < 1F);
         float[] tauOff = turret("hbm:turret_tauon", "minecraft:glass");
         check("turret, beamRules off: a Tauon does not see a golem behind glass", 0F, tauOff[0]);
         check("tesla, beamRules off: no arc through glass", 0F, arc("minecraft:glass", false));
@@ -418,7 +426,65 @@ public final class BulletCheck {
         tagsAnew(server);
         rulesByTicks();
         lines.add(ok ? "ALL OK" : "SOME FAILED");
+        seals();
         return ok;
+    }
+
+    // ---- NTM 1.1.0's sealed brick: a corrupted round opens the shaft under it, whatever the bullet rules say of the brick
+
+    private static int seals;
+
+    private static void seals() throws Exception {
+        BulletConfig rebar = com.hbm.items.weapon.sedna.factory.XFactory44.rebar, pellet = com.hbm.items.weapon.sedna.factory.XFactory762mm.hell_pellet,
+                laser = com.hbm.items.weapon.sedna.factory.XFactoryRocket.laser;
+        Path rules = FMLPaths.CONFIGDIR.get().resolve(BulletRules.FILE), server = FMLPaths.CONFIGDIR.get().resolve(ReaimTimes.FILE);
+        var straight = new net.minecraft.world.phys.Vec3(0, 0, 1);
+        var slanted = new net.minecraft.world.phys.Vec3(1, 0, 1).normalize();
+        for (String own : new String[] {"", "break hbm:brick_red instant pass\nricochet hbm:brick_red no\n"}) {
+            Files.writeString(rules, RULES + own);
+            Thread.sleep(1100);
+            BulletRules.reloadNow();
+            String with = own.isEmpty() ? "" : ", rules that break it";
+            check("seal: a corrupted round (rebar) opens it" + with, true, seal(rebar, .5, straight, 30F));
+            // a few centimetres of brick, less than would stop it
+            check("seal: a corrupted round through its corner opens it" + with, true, seal(rebar, .95, slanted, 300F));
+            check("seal: the slow corrupted round (hell pellet) opens it" + with, true, seal(pellet, .5, straight, 25F));
+            check("seal: a plain round leaves it" + with, false, seal(round, .5, straight, 30F));
+            check("seal: a corrupted beam opens it" + with, true, seal(laser, .5, straight, 30F));
+        }
+        Files.writeString(server, BeamServer.KEY + " = false\n");
+        Thread.sleep(2100);
+        check("seal: a corrupted beam opens it, beamRules off", true, seal(laser, .5, straight, 30F));
+        Files.writeString(server, BeamServer.KEY + " = true\n");
+        Files.writeString(rules, RULES);
+        Thread.sleep(2100);
+        BulletRules.reloadNow();
+    }
+
+    // whether the shaft opened: its pedestal 4 blocks on and 11 down. Each seal in a place of its own, the shaft is 9 × 15 × 9
+    private static boolean seal(BulletConfig cfg, double fx, net.minecraft.world.phys.Vec3 way, float damage) {
+        BlockPos at = new BlockPos(12 + 12 * (seals % 4), 180 + 20 * (seals / 4), 40);
+        seals++;
+        BlockPos pedestal = at.offset(0, -11, 4);
+        // the world is kept between runs: not the last one's
+        level.setBlock(pedestal, state("minecraft:air"), Block.UPDATE_CLIENTS);
+        level.setBlock(at, state("hbm:brick_red[face=7]"), Block.UPDATE_CLIENTS);
+        var from = new net.minecraft.world.phys.Vec3(at.getX() + fx, at.getY() + .5, at.getZ()).subtract(way.scale(1.5));
+        if (cfg == com.hbm.items.weapon.sedna.factory.XFactoryRocket.laser) {
+            var beam = new com.hbm.entity.projectile.BulletBeamBaseEntity(level, cfg, damage);
+            beam.setPos(from);
+            beam.setRotationsFromVector(way);
+            beam.performHitscanExternal(6);
+            beam.discard();
+        } else {
+            BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, cfg, 1F, 0F, 0F, 0F);
+            b.setPos(from);
+            b.setThrowableHeading(way.x, way.y, way.z, cfg.velocity, 0F);
+            b.damage = damage;
+            for (int i = 0; i < 12 && !b.isRemoved(); i++) b.tick();
+            b.discard();
+        }
+        return level.getBlockState(pedestal).is(com.hbm.blocks.ModBlocks.PEDESTAL.get());
     }
 
     // ---- the world's numbers for core (WorldView, BlockTable: core's WorldViewContract, here on the game's own
@@ -515,7 +581,7 @@ public final class BulletCheck {
                 boolean ntmExplosion = s.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)
                         && s.typeHolder().unwrapKey().map(k -> k.identifier().getNamespace().equals("hbm")).orElse(false);
                 if (hurts.ntmExplosion(s) != ntmExplosion) wrong.add(at + " ntmExplosion");
-                if (!java.util.Objects.equals(hurts.ntmCategory(s), com.hbm.handler.resistance.DamageResistanceHandler.typeToCategory(s))) wrong.add(at + " ntmCategory");
+                if (!java.util.Objects.equals(hurts.ntmCategory(s), NtmApi.damageCategory(s))) wrong.add(at + " ntmCategory");
                 String name = hurts.typeName(s);
                 if (!holder.key().identifier().toString().equals(name) || name != hurts.typeName(s)) wrong.add(at + " typeName");
                 sources++;
@@ -1625,7 +1691,7 @@ public final class BulletCheck {
         return new float[] {sees, took};
     }
 
-    // the health a golem behind `wall` loses to one Tesla arc (NTM's TeslaCoilBlockEntity.zap from a lane's spot, reach 10;
+    // the health a golem behind `wall` loses to one Tesla arc (StandHurts.arc from a lane's spot, reach 10;
     // coil: from a Tesla coil on the lane, 1.75 over its block, as the coil zaps)
     private static float arc(@org.jspecify.annotations.Nullable String wall, boolean coil) {
         BlockPos at = new BlockPos(2 + 4 * (lane % 16), Y + 4 * (lane / 16), Z);
@@ -1634,7 +1700,7 @@ public final class BulletCheck {
         net.minecraft.world.phys.Vec3 from = new net.minecraft.world.phys.Vec3(at.getX() + .5, at.getY() + (coil ? 1.75 : 1.35), at.getZ() + .5);
         var g = range(at, from, wall);
         float before = g.getHealth();
-        com.hbm.blockentity.machine.TeslaCoilBlockEntity.zap(level, from.x, from.y, from.z, 10.0, null);
+        StandHurts.arc(level, from.x, from.y, from.z);
         float took = before - g.getHealth();
         g.discard();
         return took;
@@ -1736,15 +1802,26 @@ public final class BulletCheck {
         return BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).toString();
     }
 
-    // a plain, single, fast NTM bullet without an impact effect: the one with the least gravity and spread
+    // the round of the stands, by its name: NTM's list of rounds changes its order from version to version (on 1.1.0 the
+    // grenades' fragment and laser are its first), so none is looked for in it. Null when it is no ordinary bullet
+    static final String ROUND = "XFactory357.m357_bp";
+
     static BulletConfig pick() {
-        BulletConfig best = null;
-        for (BulletConfig c : BulletConfig.configs) {
-            if (c == null || c.velocity < 5F || c.onImpact != null || c.doesPenetrate || c.projectilesMax > 1
-                    || c.onRicochet != BulletConfig.LAMBDA_STANDARD_RICOCHET) continue;
-            if (best == null || c.gravity + c.spread < best.gravity + best.spread) best = c;
-        }
-        return best;
+        BulletConfig c = com.hbm.items.weapon.sedna.factory.XFactory357.m357_bp;
+        return c != null && notPlain(c) == null ? c : null;
+    }
+
+    // what makes it no ordinary bullet; null: nothing
+    static String notPlain(BulletConfig c) {
+        if (c.pType == BulletConfig.ProjectileType.BEAM) return "a beam";
+        if (BeamLasers.laser(c)) return "a laser";
+        // a grenade's fragment (90) bounces straight back off the wall that should stop it
+        if (c.ricochetAngle >= 45F) return "a fragment, ricochetAngle " + c.ricochetAngle;
+        if (c.armorThresholdNegation != 0F || c.armorPiercingPercent != 0F)
+            return "piercing " + c.armorThresholdNegation + ", " + c.armorPiercingPercent;
+        if (c.velocity < 5F || c.onImpact != null || c.doesPenetrate || c.projectilesMax > 1
+                || c.onRicochet != BulletConfig.LAMBDA_STANDARD_RICOCHET) return "slow, buckshot or with an effect of its own";
+        return null;
     }
 
     // the next lane: four blocks apart along x, sixteen in a row, rows four blocks apart up: no bullet meets another

@@ -80,8 +80,8 @@ dependencies {
     compileOnly(ntm)
     // XZ for Java (0BSD, third-party/xz.txt): the machines' bullet shapes in the jar (ShapePack), its jar inside the mod's
     jarJar(implementation("org.tukaani:xz:1.10")!!)
-    compileOnly(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar")))
-    testImplementation(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar")))
+    compileOnly(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar")))
+    testImplementation(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar")))
     // NTM loads as a mod in the dev runs (runDumpBlocks); the mod jar never contains it
     runtimeOnly(ntm)
     testImplementation(ntm)
@@ -185,8 +185,14 @@ neoForge {
             systemProperty("ntmgunfeel.newAmmoStandMode",providers.gradleProperty("newAmmoStand").getOrElse(""))
             // -PgunHitStand: a player hit by an NTM gun, no knockback nor tilt by default (GunHitStand)
             systemProperty("ntmgunfeel.gunHitStand",providers.gradleProperty("gunHitStand").isPresent.toString())
+            // -PmassStand: NTM 1.1.0's sealed brick, MASS and the hunter chopper's bullet as the player sees them (MassStand)
+            systemProperty("ntmgunfeel.massStand",providers.gradleProperty("massStand").isPresent.toString())
+            // -PpressHead: a press's head in the shape bullets meet, moving with the press (PressHeadCheck)
+            systemProperty("ntmgunfeel.pressHead",providers.gradleProperty("pressHead").isPresent.toString())
             // -PproneFireStand: no shot while crawling, for a player and a mannequin (ProneFireStand)
             systemProperty("ntmgunfeel.proneFireStand",providers.gradleProperty("proneFireStand").isPresent.toString())
+            // -PheldKeysStand: a gun key held as the player comes back to a gun (HeldKeysStand)
+            systemProperty("ntmgunfeel.heldKeysStand",providers.gradleProperty("heldKeysStand").isPresent.toString())
             // -PshapesStand=<file>: every NTM machine taken in turn, the jar's table of their shapes written there (ShapesStand)
             systemProperty("ntmgunfeel.shapesStand",providers.gradleProperty("shapesStand").orElse("").get())
             // -PshapesFallback: a machine in the jar's table of shapes is met from there, one left out of it is taken in
@@ -587,6 +593,8 @@ neoForge {
             jvmArgument("-Xmx1200M")
             systemProperty("ntmgunfeel.checkScheme", layout.buildDirectory.file("schemecheck/result.txt").get().asFile.path)
             systemProperty("ntmgunfeel.checkScheme.tables", root.resolve("core/src/test/tables").path)
+            // -PschemeMobs: the turrets on mobs alone, to compare with a run of NTM's own
+            if (providers.gradleProperty("schemeMobs").isPresent) systemProperty("ntmgunfeel.checkScheme.mobs", "true")
         }
         // turrets' and bots' hits on a player with the guard and without it, the player's client honest or not
         // (GuardShotsCheck): ./gradlew runCheckGuard -PnoAssets
@@ -800,7 +808,7 @@ val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
     val classes = unpackedJar.map { it.destinationDir.path }
     argumentProviders.add(CommandLineArgumentProvider {
         // Необязательная проверка адаптера к установленному Crankshaft и вложенному Vanillate.
-        val crankshaft = root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar")
+        val crankshaft = root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar")
         val extra=providers.gradleProperty("compatCheckMods").orNull?.let { file(it).listFiles()?.toList() }.orEmpty()
         listOf(classes.get(), (game.files + listOf(crankshaft).filter { it.exists() } + extra)
             .filter { it.name.endsWith(".jar") }.joinToString(":"))
@@ -945,7 +953,7 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         // CrankShaft: the libs' one, or with -PstandInstance the player's own
         (providers.gradleProperty("standInstance").orNull?.let { file(it).canonicalFile.resolve("mods").listFiles()!!
                 .firstOrNull { it.name.startsWith("crankshaft-") && it.name.endsWith(".jar") } }
-            ?: root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar"))
+            ?: root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar"))
             .copyTo(dir.resolve("mods/crankshaft.jar"), overwrite = true)
         // -PstandMods=<dir>: other mods' jars for the stand (Sodium, Iris), copied in (reflink) as stand-<name>; -PstandShader=<zip>:
         // an Iris shader pack, turned on. What a run before brought is taken out first

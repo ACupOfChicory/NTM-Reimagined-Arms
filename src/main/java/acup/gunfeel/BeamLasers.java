@@ -22,7 +22,8 @@ import net.minecraft.world.phys.Vec3;
 // bullets and meet glass as bullets do; they come out where the beam stops), and the Maxwell turret's maser; and the
 // flying laser shots of NTM's mobs (bullets, BulletServer, Tracers): the masked man's bolt, tracer and orb, BOT Prime's
 // and the UFO's bolt and laser (worm_bolt, worm_laser). Not the Tesla Cannon or the Tesla arcs, Tau, the Tauon turret,
-// the N.I.4.N.I., the Aberrator: they meet glass as bullets do.
+// the N.I.4.N.I., the Aberrator, the Laser Gun (XFactoryRocket.laser: its damage is subatomic and it goes off where it
+// hits): they meet glass as bullets do.
 public final class BeamLasers {
     private BeamLasers() {
     }
@@ -41,7 +42,7 @@ public final class BeamLasers {
             {"com.hbm.items.weapon.sedna.factory.XFactory762mm", "energy_lacunae", "energy_lacunae_overcharge", "energy_lacunae_ir"},
             {"com.hbm.items.weapon.grenade.GrenadeFillingItem", "laser"},
             {"com.hbm.items.weapon.sedna.factory.XFactory12ga", "g12_shredder", "g12_shredder_slug", "g12_shredder_flechette", "g12_shredder_magnum",
-                    "g12_shredder_explosive", "g12_shredder_phosphorus"},
+                    "g12_shredder_explosive", "g12_shredder_phosphorus", "g12_shredder_anthrax"},
             // the mobs' laser shots: bullets (BulletBaseMK4Entity), NTM's laser damage
             {"com.hbm.items.weapon.sedna.factory.XFactoryNPC", "maskman_bolt", "maskman_tracer", "maskman_orb", "worm_bolt", "worm_laser"}};
 

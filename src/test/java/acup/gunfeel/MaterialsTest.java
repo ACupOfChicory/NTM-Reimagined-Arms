@@ -132,7 +132,7 @@ class MaterialsTest {
         Map<String, Verdict> v = classified();
         int machines = 0;
         for (BlockFacts f : facts()) {
-            if (!f.namespace().equals("hbm") || f.classes().stream().noneMatch(c -> c.startsWith("BlockMultiblock"))) continue;
+            if (!f.namespace().equals("hbm") || f.classes().stream().noneMatch(c -> c.contains("Multiblock"))) continue;
             Verdict got = v.get(f.id());
             // a rule may say otherwise (the brick-built ones); a block without collision is never hit (the cargo
             // elevator's core: its platform is ElevatorMesh's)

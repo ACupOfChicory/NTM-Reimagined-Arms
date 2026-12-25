@@ -1,6 +1,5 @@
 package acup.gunfeel;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -552,19 +551,7 @@ class ModelHitZonesSameTest {
      */
     @Test
     void allocatesNoMore() throws Exception {
-        String jvm = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(jvm, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] old = line[line.length - 2].split(" "), now = line[line.length - 1].split(" ");
-        System.out.println("ModelHitZonesSameTest: bytes interpreted (surface, armourZone, partAt, names, worn; steps left out): old "
-                + String.join(" ", old) + ", new " + String.join(" ", now));
-        // the last number: the steps left out (ReaimTimes looked at its file in them), at most 1 % of the 20000
-        assertTrue(Long.parseLong(old[old.length - 1]) <= 200, "steps left out " + old[old.length - 1]);
-        for (int i = 0; i < old.length - 1; i++)
-            assertTrue(Long.parseLong(now[i]) <= Long.parseLong(old[i]), "call " + i + ": " + old[i] + " -> " + now[i]);
+        LeastBytes.noMore(Alloc.class, "surface, armourZone, partAt, names, worn");
     }
 
     static final class Alloc {
@@ -585,10 +572,8 @@ class ModelHitZonesSameTest {
         }
 
         public static void main(String[] args) throws Exception {
-            run();
-            String[] out = run();
-            System.out.println(out[0]);
-            System.out.println(out[1]);
+            // ReaimTimes looked at its file in the steps left out; at most 1 % of them
+            LeastBytes.countSteps(5, 20000, 200, Alloc::run);
         }
 
         static long at() {
@@ -605,11 +590,9 @@ class ModelHitZonesSameTest {
             return POLL.getLong(null);
         }
 
-        static String[] run() throws Exception {
+        static void run(LeastBytes.Steps to) throws Exception {
             Random r = new Random(21);
             List<String> parts = parts(r);
-            long[] old = new long[5], now = new long[5];
-            int left = 0;
             flags(true, true);
             for (int k = 0; k < 20000; k++) {
                 int fl = k % 4;
@@ -671,22 +654,10 @@ class ModelHitZonesSameTest {
                     }
                     s[4] += at() - b;
                 }
-                if (poll() != p0) {
-                    left++;
-                    continue;
-                }
-                for (int i = 0; i < 5; i++) {
-                    old[i] += so[i];
-                    now[i] += sn[i];
-                }
+                if (poll() != p0) to.leave(k);
+                else to.add(k, so, sn);
             }
             ServerSettings.useRemote(null);
-            StringBuilder a = new StringBuilder(), b = new StringBuilder();
-            for (int i = 0; i < 5; i++) {
-                a.append(old[i]).append(' ');
-                b.append(now[i]).append(' ');
-            }
-            return new String[] {a.append(left).toString(), b.append(left).toString()};
         }
     }
 }

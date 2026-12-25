@@ -89,4 +89,31 @@ class ServerSettingsPackTest {
         assertSame(joined, pack.news());
         assertNull(pack.news());
     }
+
+    // single player and a LAN host with no guests: the files are not even read
+    @Test
+    void nothingIsMadeReadyForTheGameThatIsTheServer() throws IOException {
+        for (int i = 0; i < 3; i++) {
+            assertNull(pack.join(true));
+            assertNull(pack.news(false));
+            files.stamp++;
+        }
+        assertEquals(0, files.shapesRead);
+        // a guest comes: all of it, as it is now
+        assertEquals(Map.of("block", "cells"), read(pack.join(false)).shapes());
+        assertEquals("gun", read(pack.news(true)).guns());
+        assertEquals(1, files.shapesRead);
+    }
+
+    @Test
+    void theOwnerIsToldWhatDiffersAndWhatToDo() {
+        var blocks = ServerSettings.blocks(java.util.Set.of("hbm:cargo_door[facing=north,open=true,skin=0]@1,0,0", "hbm:cargo_door[facing=north,open=true,skin=0]@2,0,0",
+                "hbm:lift@0,0,0", "hbm:steel_beam"));
+        assertEquals(java.util.Set.of("hbm:cargo_door", "hbm:lift", "hbm:steel_beam"), blocks);
+        String other = ServerSettings.tooMany(blocks, 2_000_000, "1.0.3", "1.1.0");
+        for (String part : new String[] {"hbm:cargo_door, hbm:lift, hbm:steel_beam.", "2000000", "the machines of NTM 1.0.3", "made for NTM 1.1.0"})
+            org.junit.jupiter.api.Assertions.assertTrue(other.contains(part), part + " in: " + other);
+        String same = ServerSettings.tooMany(blocks, 2_000_000, "1.1.0", "1.1.0");
+        org.junit.jupiter.api.Assertions.assertTrue(same.contains("delete config/" + ShapeTable.FILE), same);
+    }
 }

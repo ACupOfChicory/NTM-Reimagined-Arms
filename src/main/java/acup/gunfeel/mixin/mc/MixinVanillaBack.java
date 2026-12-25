@@ -1,5 +1,6 @@
 package acup.gunfeel.mixin.mc;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -18,6 +19,13 @@ import net.minecraft.world.entity.LivingEntity;
 // MixinGasCorrosion). One wrapper for both: the acid takes the armour given back too.
 @Mixin(LivingEntity.class)
 public abstract class MixinVanillaBack {
+    // A turret's hit on a mob: the set's points back where the game reads them, before NTM takes the round's piercing off
+    // them (it does so between here and the wrapper below).
+    @ModifyExpressionValue(method = "getDamageAfterArmorAbsorb", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getArmorValue()I"))
+    private int gunfeel$turretMeets(int armor, DamageSource source, float damage) {
+        return BalanceKit.turretMeets((LivingEntity) (Object) this, source, armor);
+    }
+
     @WrapOperation(method = "getDamageAfterArmorAbsorb", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/damagesource/CombatRules;getDamageAfterAbsorb(Lnet/minecraft/world/entity/LivingEntity;FLnet/minecraft/world/damagesource/DamageSource;FF)F"))
     private float gunfeel$armor(LivingEntity entity, float damage, DamageSource source, float armor, float toughness, Operation<Float> original) {

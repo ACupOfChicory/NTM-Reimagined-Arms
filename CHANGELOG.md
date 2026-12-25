@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A mob in a whole set of armour takes from NTM's turrets just what it takes without the
+  mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
+  blasts, fire and artillery alike; players are hurt by the balance's tables as before.
+  A soldier in DNS, FAU or Euphemium is not saved from a turret by its set's pool either.
+- The second trigger of the double barrels, the SPAS-12 and the Fliegerfaust now waits
+  out the short delay after a sprint like the first one, and the Fliegerfaust's volley
+  can no longer be fired while crawling. Minecraft 26.2 and 1.21.1.
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
   third of the health left a sliver of it by rounding. Now they kill with
   the table's number of shots, never with fewer. Flamethrowers are unchanged.
@@ -483,6 +490,18 @@
   the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
   Seen through water or glass they look as before. With a shader pack or Fabulous
   graphics nothing changes.
+- The Shredder's beam goes through glass with anthrax shells too, as it does with
+  every other shell.
+- Players on a server get the bullet shapes of machines the server has beyond the mod's
+  own again: it no longer sends those every player has, which could make all of them too
+  many to send. If they still are, the server's log says at which blocks the players'
+  bullets will differ and what to do.
+- Bots see the crater of a big nuke (the fallout's changes, too) as it is, instead of
+  walking and hiding by the blocks that stood there, and fire no longer hangs in the air
+  where such a blast took the ground away.
+- Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
+  fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
+  is smoke behind the window. What is inside the smoke or behind it is hidden as before.
 
 ## X2775
 

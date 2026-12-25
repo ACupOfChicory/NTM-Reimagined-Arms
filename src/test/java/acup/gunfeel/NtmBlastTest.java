@@ -17,6 +17,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 
 import acup.gunfeel.gas.GasSetup;
 import net.minecraft.world.level.ServerExplosion;
@@ -52,6 +53,18 @@ public class NtmBlastTest {
         assertFalse(NtmBlast.own(made(ServerExplosion.class)));
         assertFalse(NtmBlast.own(null));
         assertEquals(new Vec3(1.5, -2, 3), NtmBlast.at(blast(1.5, -2, 3)));
+    }
+
+    // the balance's table counts a weapon's blast from this: its own number, less with the distance over the range, none
+    // for one who is an eighth in sight or less
+    @Test
+    void aWeaponsBlastHurtsByItsOwnNumber() throws Exception {
+        var damage = WeaponExplosionEntityProcessor.class.getDeclaredMethod("damage", double.class, float.class, double.class, float.class);
+        damage.setAccessible(true);
+        var weapon = new WeaponExplosionEntityProcessor(1.0, 37F);
+        for (double distance : new double[] {0, 0.1, 0.5, 0.93, 1}) for (float seen : new float[] {0.125F, 0.4F, 1F})
+            assertEquals((float) (37F * (1 - distance)), damage.invoke(weapon, distance, seen, (1 - distance) * seen, 10F));
+        assertEquals(0F, damage.invoke(weapon, 0.1, 0.12F, 0.1, 10F));
     }
 
     @Test

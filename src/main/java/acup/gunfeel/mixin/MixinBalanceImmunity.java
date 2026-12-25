@@ -5,7 +5,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.hbm.util.EntityDamageUtil;
 
 import acup.gunfeel.EuphImmunity;
 import net.minecraft.world.damagesource.DamageSource;
@@ -15,8 +14,13 @@ import net.minecraft.world.entity.LivingEntity;
 // bullet, beam or blast on the full set off while the pool holds; beams and blasts come with ignoreEarlyCancellation
 // and go on to actuallyHurt, so NTM's accepted damage takes them to 0 by the same decision (one drain a hit). The
 // accepted damage's head is before NTM's shield: a called-off hit does not touch the shield either. Players and our AI's
-// soldiers (EuphImmunity.pooled), not other mobs; a soldier's euphemium too (EuphImmunity.kitOf).
-@Mixin(value = EntityDamageUtil.class, remap = false)
+// soldiers (EuphImmunity.pooled), not other mobs; a soldier's euphemium too (EuphImmunity.kitOf). A turret's hit on a
+// soldier takes no pool: NTM's sets call nothing off for a mob.
+//? if >=26 {
+@Mixin(value = com.hbm.items.armor.ArmorDamageHandler.class, remap = false)
+//?} else {
+/*@Mixin(value = com.hbm.util.EntityDamageUtil.class, remap = false)
+*///?}
 public abstract class MixinBalanceImmunity {
     @Inject(method = "allowsAttack", at = @At("HEAD"), cancellable = true, require = 1)
     private static void gunfeel$early(LivingEntity entity, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {

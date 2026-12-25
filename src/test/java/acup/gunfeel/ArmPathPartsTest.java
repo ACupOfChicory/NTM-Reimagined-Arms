@@ -27,7 +27,7 @@ class ArmPathPartsTest {
             Map.entry("hbm:gun_debug", "lilmac"),
             Map.entry("hbm:gun_flamer", "flamethrower"), Map.entry("hbm:gun_flamer_daybreaker", "flamethrower"),
             Map.entry("hbm:gun_flaregun", "flaregun"), Map.entry("hbm:gun_folly", "folly"),
-            Map.entry("hbm:gun_g3", "g3"), Map.entry("hbm:gun_greasegun", "greasegun"),
+            Map.entry("hbm:gun_fliegerfaust", "fliegerfaust"), Map.entry("hbm:gun_g3", "g3"), Map.entry("hbm:gun_greasegun", "greasegun"),
             Map.entry("hbm:gun_hangman", "hangman"), Map.entry("hbm:gun_henry", "henry"), Map.entry("hbm:gun_henry_lincoln", "henry"),
             Map.entry("hbm:gun_heavy_revolver", "lilmac"), Map.entry("hbm:gun_heavy_revolver_lilmac", "lilmac"),
             Map.entry("hbm:gun_heavy_revolver_protege", "lilmac"), Map.entry("hbm:gun_lag", "mike_hawk"),
@@ -40,9 +40,6 @@ class ArmPathPartsTest {
             Map.entry("hbm:gun_quadro", "quadro"), Map.entry("hbm:gun_star_f", "star_f"),
             Map.entry("hbm:gun_stg77", "stg77"),
             Map.entry("hbm:gun_stinger", "stinger+panzerschreck"), Map.entry("hbm:gun_uzi", "uzi"), Map.entry("ntmgunfeel:gun_gl54", "gl54"));
-
-    // guns of 1.21.1's NTM alone: their models are not among 26.2's, so their groups by name
-    private static final Map<String, Set<String>> ONLY_1211 = Map.of("hbm:gun_fliegerfaust", Set.of("Launcher", "Drum"));
 
     private static Properties jar() throws Exception {
         var p = new Properties();
@@ -81,9 +78,8 @@ class ArmPathPartsTest {
             String value = p.getProperty(key).trim();
             if (value.isEmpty()) continue;
             String mesh = MESH.get(gun(key));
-            var parts = ONLY_1211.get(gun(key));
-            assertTrue(mesh != null || parts != null, key + ": a gun with a path needs its model here");
-            if (parts == null) parts = groups(mesh);
+            assertNotNull(mesh, key + ": a gun with a path needs its model here");
+            var parts = groups(mesh);
             String timeSrc = p.getProperty(key.substring(0, key.lastIndexOf('.')) + ".armPathTimes", "");
             var times = ArmRig.pathTimes(timeSrc);
             int written = 0;
@@ -94,7 +90,7 @@ class ArmPathPartsTest {
                     assertTrue(e.valid(), key + ": unreadable " + e.text());
                     var k = e.key(times);
                     assertNotNull(k, key + ": unreadable time " + e.text());
-                    if (k.part() != null && !k.part().equals(ArmsFrame.REST)) assertTrue(parts.contains(k.part()), key + ": no part " + k.part() + " in " + (mesh == null ? "1.21.1's model" : mesh) + " " + parts);
+                    if (k.part() != null && !k.part().equals(ArmsFrame.REST)) assertTrue(parts.contains(k.part()), key + ": no part " + k.part() + " in " + mesh + " " + parts);
                     written++;
                 }
             }

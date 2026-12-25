@@ -43,15 +43,6 @@ tasks.processResources {
     val props = mapOf("mod_version" to version.toString(), "mod_display_version" to displayVersion)
     inputs.properties(props)
     filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
-    // the list of what the code calls in NTM, turned as the code is (Stonecutter leaves .txt files alone)
-    val list = projectDir.resolve("renames.txt")
-    inputs.file(list)
-    filesMatching("ntmgunfeel-ntm-api.txt") {
-        val names = list.readLines().map { it.trim().removePrefix("= ") }.filter { it.startsWith("com.hbm.") }
-            .associate { it.replace('.', '/').split(" -> ").let { (from, to) -> from to to } }
-        val any = Regex("(?<![a-z0-9_./])(" + names.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")(?![A-Za-z0-9_])")
-        filter { any.replace(it) { m -> names.getValue(m.value) } }
-    }
 }
 
 // 26.2's names that 1.21.1 has under others, turned in one place for all the shared src (the plan, §1), not by //? in
@@ -215,7 +206,8 @@ sourceSets.main { resources.srcDir(itemModels) }
 // 26.2's data (src/main/resources/data: the recipes, tags, the poisoned biome) as 1.21.1 and DE read it, turned here
 // rather than kept twice. What differs: a custom ingredient's type is "type" on 1.21.1, "neoforge:ingredient_type" on
 // 26.2; 26.2's components ingredient may ask for a component missing ("!hbm:fluid_content": {}, the empty gas tank),
-// 1.21.1's cannot: it is no components at all and strict, as DE's own t51_plate has it; a biome's colours are numbers,
+// 1.21.1's cannot: it is no components at all and strict, as DE's own t51_plate has it; NTM's "a gun with nothing on
+// it" (hbm:matchers) is the gun itself, DE's input_state below says the rest; a biome's colours are numbers,
 // its sky in effects, not in 26.2's attributes, its fog and water fog said (vanilla's), carvers a map. Strings for
 // items and tags, results by "id", the conditions, the tags: the same on both. Anything else of 26.2's it does not know
 // (another attribute, a components ingredient both with and without components) fails the build, not the game.
@@ -238,13 +230,25 @@ val data1211 = tasks.register("data1211") {
             val name = Regex("(?:hbm/recipe|ntmgunfeel/recipe/ntm)/([^/]+\\.json)").matchEntire(rel)?.groupValues?.get(1) ?: return recipe
             val entry = deJar.getEntry("data/hbm/recipe/$name") ?: return recipe
             val theirs = deJar.getInputStream(entry).use { groovy.json.JsonSlurper().parse(it) } as Map<*, *>
-            val state = theirs["input_state"] as Map<*, *>? ?: return recipe
+            // NTM's own recipe under our condition: DE's here, which may differ from 26.2's (the T-51 of a worn titanium part)
+            if (rel.startsWith("ntmgunfeel/")) return linkedMapOf("neoforge:conditions" to (recipe as Map<*, *>)["neoforge:conditions"]) + theirs
+            // what a 26.2 recipe says of an ingredient's state (input_state) is NTM NEXT's rule: DE's own ingredient in its
+            // place, whole parts alone for the T-51
             recipe as Map<*, *>
-            for (k in state.keys) check((recipe["key"] as Map<*, *>)[k] == (theirs["key"] as Map<*, *>)[k]) { "$rel: $k is not what DE's recipe has there, its input_state does not fit" }
-            return recipe + ("input_state" to state)
+            val key = recipe["key"] as Map<*, *>
+            val theirKey = theirs["key"] as Map<*, *>
+            val next = (recipe["input_state"] as Map<*, *>?)?.keys ?: emptySet<Any?>()
+            for (k in next) check(k in theirKey) { "$rel: DE's recipe has no $k, whose state ours keeps" }
+            val ours = recipe - "input_state" + ("key" to key + next.associateWith { theirKey[it] })
+            val state = theirs["input_state"] as Map<*, *>? ?: return if (next.isEmpty()) recipe else ours
+            for (k in state.keys) check((ours["key"] as Map<*, *>)[k] == theirKey[k]) { "$rel: $k is not what DE's recipe has there, its input_state does not fit" }
+            return ours + ("input_state" to state)
         }
         fun ingredients(where: String, o: Any?): Any? = when (o) {
-            is Map<*, *> -> {
+            is Map<*, *> -> if (o["neoforge:ingredient_type"] == "hbm:matchers") {
+                check((o["predicates"] as Map<*, *>).keys == setOf("hbm:unmodified_gun")) { "$where: a matchers ingredient DE has no counterpart for: ${o["predicates"]}" }
+                o["base"]
+            } else {
                 val m = linkedMapOf<String, Any?>()
                 for ((k, v) in o) {
                     k as String

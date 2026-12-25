@@ -27,6 +27,7 @@ hbm:gun_heavy_revolver	10.000	0.000	0.000	1.529	0.750	0.250
 hbm:gun_heavy_revolver_lilmac	10.000	0.000	0.041	1.448	0.750	0.250
 hbm:gun_heavy_revolver_protege	10.000	0.000	0.000	1.468	0.750	0.250
 hbm:gun_henry	5.000	0.000	0.017	0.998	0.750	0.250
+hbm:gun_henry_counter	5.000	0.000	-0.031	1.015	0.750	0.250
 hbm:gun_henry_lincoln	5.000	0.000	-0.007	0.997	0.750	0.250
 hbm:gun_lag	5.000	0.000	-0.024	1.487	0.750	0.250
 hbm:gun_liberator	5.000	0.000	-0.014	1.451	0.750	0.250
@@ -40,6 +41,7 @@ hbm:gun_maresleg_broken	10.000	0.000	0.015	1.503	0.750	0.250
 hbm:gun_mas36	5.000	0.000	-0.007	0.503	0.750	0.250
 hbm:gun_minigun	-0.019	0.515	-0.010	0.504	0.750	0.250
 hbm:gun_minigun_dual	-0.009	0.503	-0.009	0.502	0.750	0.250
+hbm:gun_minigun_hell	-0.001	0.511	-0.011	0.499	0.750	0.250
 hbm:gun_mk108	1.003	1.006	0.018	1.017	0.750	0.250
 hbm:gun_pepperbox	10.000	0.000	-0.028	1.480	0.750	0.250
 hbm:gun_spas12	10.000	0.000	-0.048	1.528	0.750	0.250

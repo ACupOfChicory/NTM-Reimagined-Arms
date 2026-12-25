@@ -38,6 +38,11 @@ public final class LegacyBullets {
         return ReaimTimes.flag("npcShots", true);
     }
 
+    /** whether the client's bullet stays at what it met and leaves its end to the server's */
+    public static boolean waits(net.minecraft.world.phys.HitResult met, boolean client, boolean on) {
+        return client && on && met instanceof BlockHitResult;
+    }
+
     // the round whose hole it leaves: a plain one (an ImpactHolePayload of a plain round is a hole and the hit's
     // effects, Tracers.impact); the hole's look comes from the block, not the round
     static BulletConfig holeRound() {

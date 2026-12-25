@@ -6,7 +6,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.util.DamageClass;
 
 import acup.gunfeel.BalanceFinal;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,8 +16,17 @@ import net.minecraft.world.entity.LivingEntity;
 // source with its bullet from here (BalanceFinal.hitSource)
 @Mixin(value = BulletConfig.class, remap = false)
 public abstract class MixinBalanceTurretSource {
-    @Inject(method = "getDamage", at = @At("RETURN"))
-    private static void gunfeel$source(Entity projectile, LivingEntity shooter, DamageClass kind, CallbackInfoReturnable<DamageSource> cir) {
-        if (shooter == null) BalanceFinal.hitSource(projectile, cir.getReturnValue());
+    //? if >=26 {
+    // by its whole signature: NTM's other getDamage names no projectile, a blast's
+    @Inject(method = "getDamage(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/damagesource/DamageSource;",
+            at = @At("RETURN"))
+    private static void gunfeel$source(net.minecraft.world.level.Level level, Entity projectile, LivingEntity shooter,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> kind,
+    //?} else {
+    /*@Inject(method = "getDamage", at = @At("RETURN"))
+    private static void gunfeel$source(Entity projectile, LivingEntity shooter, com.hbm.util.DamageClass kind,
+    *///?}
+            CallbackInfoReturnable<DamageSource> cir) {
+        if (shooter == null && projectile != null) BalanceFinal.hitSource(projectile, cir.getReturnValue());
     }
 }

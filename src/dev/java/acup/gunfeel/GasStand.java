@@ -10,7 +10,6 @@ import java.util.Set;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.handler.ArmorUtil;
 import com.hbm.lib.ModDamageTypes;
-import com.hbm.handler.resistance.DamageResistanceHandler;
 
 import acup.gunfeel.gas.GasAttach;
 import acup.gunfeel.gas.GasGrenades;
@@ -505,7 +504,7 @@ final class GasStand {
 
     private static float[] dtdr(ServerLevel level, LivingEntity e) {
         var src = level.damageSources().cactus();
-        return DamageResistanceHandler.getDTDR(e, src, 1.25F, 0F, 0F);
+        return StandHurts.resistance(e, src, 1.25F, 0F, 0F);
     }
 
     private static void observe(ServerLevel level, int t) {

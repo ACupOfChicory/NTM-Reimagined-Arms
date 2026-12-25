@@ -57,6 +57,29 @@ final class StandNtm {
         *///?}
     }
 
+    /** A corrupted gun with NTM's mark on it, as its owner has it: without one it hears no key (the older NTM: draws nothing). */
+    static ItemStack bound(ItemStack stack) {
+        //? if >=26 {
+        if (com.hbm.items.weapon.sedna.CorruptedWeapons.isDormant(stack))
+            stack.set(com.hbm.items.ModDataComponents.GLOB_BOUND.get(), net.minecraft.util.Unit.INSTANCE);
+        //?} else {
+        /*if (stack.getItem() instanceof GunBaseNTItem g && g.isInert(stack)) GunBaseNTItem.setCorruptedMeta(stack);
+        *///?}
+        return stack;
+    }
+
+    private static int warm;
+
+    /** Asked once a frame: Crankshaft has built its shaders (20 frames in a row, one lot may follow another). */
+    static boolean shadersReady() {
+        //? if >=26 {
+        warm = dev.engine_room.flywheel.backend.compile.ShaderWarmup.pending() ? 0 : warm + 1;
+        return warm >= 20;
+        //?} else {
+        /*return true;
+        *///?}
+    }
+
     /** The gun's key as the server has it from a player. */
     static void key(ServerPlayer player, ItemStack stack, KeybindType key, boolean down) {
         //? if >=26 {
@@ -66,18 +89,22 @@ final class StandNtm {
         *///?}
     }
 
+    /** The held gun's animation, as from the server's packet: a shot's kick and its time with it. */
+    static void animation(net.minecraft.world.entity.player.Player player, com.hbm.render.anim.AnimationEnums.GunAnimation type) {
+        //? if >=26 {
+        com.hbm.client.ClientPacketEvents.sednaAnimation(player, player.getMainHandItem(), player.getInventory().getSelectedSlot(), type, 0, 0);
+        //?} else {
+        /*com.hbm.packet.toclient.HbmAnimationPayload.handleSedna(player, player.getMainHandItem(), player.getInventory().selected, type, 0, 0);
+        *///?}
+    }
+
     /** The kick of the view set to this many degrees up, none aside. */
     static void recoil(float up) {
         //? if >=26 {
-        try {
-            for (String name : List.of("recoilVertical", "recoilHorizontal")) {
-                var f = GunBaseNTItem.class.getDeclaredField(name);
-                f.setAccessible(true);
-                f.setFloat(null, name.equals("recoilVertical") ? up : 0F);
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        var recoil = (acup.gunfeel.mixin.GunRecoilAccess) (Object) ((com.hbm.interfaces.injected.GunWielder)
+                net.minecraft.client.Minecraft.getInstance().player).hbm$gunRecoil();
+        recoil.gunfeel$setVertical(up);
+        recoil.gunfeel$setHorizontal(0F);
         //?} else {
         /*GunBaseNTItem.recoilVertical = up;
         GunBaseNTItem.recoilHorizontal = 0F;

@@ -8,8 +8,14 @@ import acup.gunfeel.Vec3d;
  * config): MK4 moves heading * velocity and falls by gravity * velocity a tick, before or after the move by its NTM
  * (BulletMotion); its air drag is 1. The gas's rise is ours
  * (MixinFlamerGas). Speed in blocks a second, life in ticks.
+ *
+ * @param ntm whose flight it is, the NTM's the mod runs on unless given
  */
-public record FireFlight(double speed, double gravity, double spread, int expires, boolean risingGas) {
+public record FireFlight(double speed, double gravity, double spread, int expires, boolean risingGas, BulletMotion ntm) {
+    public FireFlight(double speed, double gravity, double spread, int expires, boolean risingGas) {
+        this(speed, gravity, spread, expires, risingGas, BulletMotion.ntm());
+    }
+
     // MK4 discards AFTER moving when tickCount > expires, so the final sweep is expires + 1.
     double life() { return (expires + 1) / 20.0; }
 
@@ -28,7 +34,7 @@ public record FireFlight(double speed, double gravity, double spread, int expire
 
     /** Linear interpolation of actual tick endpoints, also used between frames at variable FPS. */
     public Vec3d at(Vec3d origin, Vec3d initialVelocity, double seconds) {
-        return at(BulletMotion.ntm(), origin, initialVelocity, seconds);
+        return at(ntm, origin, initialVelocity, seconds);
     }
 
     Vec3d at(BulletMotion ntm, Vec3d origin, Vec3d initialVelocity, double seconds) {
@@ -41,7 +47,7 @@ public record FireFlight(double speed, double gravity, double spread, int expire
     }
 
     Vec3d velocity(Vec3d initialVelocity, double seconds) {
-        return velocity(BulletMotion.ntm(), initialVelocity, seconds);
+        return velocity(ntm, initialVelocity, seconds);
     }
 
     Vec3d velocity(BulletMotion ntm, Vec3d initialVelocity, double seconds) {

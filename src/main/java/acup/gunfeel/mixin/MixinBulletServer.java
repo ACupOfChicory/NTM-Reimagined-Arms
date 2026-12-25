@@ -301,7 +301,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         if (config == null || config.onImpact != null || config.onRicochet != BulletConfig.LAMBDA_STANDARD_RICOCHET || self.level().isClientSide()
                 || !(mop instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
         net.minecraft.world.level.block.state.BlockState state = self.level().getBlockState(hit.getBlockPos());
-        if (state.isAir()) return;
+        if (state.isAir() || acup.gunfeel.NtmApi.opensSeal(config, state)) return;
         // the decision is core's (Ricochet)
         boolean rule = acup.gunfeel.BulletRules.ricochet(acup.gunfeel.Cells.ruleState(self.level(), hit.getBlockPos(), state));
         net.minecraft.core.Direction f = hit.getDirection();

@@ -3,10 +3,7 @@ package acup.gunfeel;
 import java.util.function.BiConsumer;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
-import com.hbm.items.weapon.sedna.factory.XFactory10ga;
-import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
-import com.hbm.items.weapon.sedna.factory.XFactoryPA;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 
 import acup.gunfeel.compat.Feature;
@@ -30,8 +27,7 @@ import net.minecraft.world.item.ItemStack;
  * so, so a shot that does not happen shows nothing and no round is spent. Where NTM fires (MixinProneFire*): a click on
  * an idle gun (Lego.clickReceiver) does nothing, not even a dry fire, and is not kept for later; a held burst stops
  * (GunStateDecider.deciderAutoRefire: the gun goes idle, a new click is needed); and the few guns that fire from their
- * own key actions (the double barrels' and the SPAS's second trigger, the Tau's charged shot, power armour's rockets)
- * skip them. A Tau charge let go while crawling fizzles as one too short.
+ * own key actions (KeyShots) skip them. A Tau charge let go while crawling fizzles as one too short.
  */
 public final class ProneFire {
     public static final String KEY = "proneCrawlNoFire", SPEED = "proneCrawlSpeed";
@@ -80,9 +76,9 @@ public final class ProneFire {
         if (TestLog.server) TestLog.s(-1, "proneFire", "burst", true);
     }
 
-    /** A gun's own press or release action that fires by itself (not through clickReceiver): true = it is skipped. */
-    public static boolean blocksAction(BiConsumer<?, ?> action, ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
-        if (ctx == null || !firing(action, stack, ctx.configIndex()) || !blocks(ctx.entity(), stack)) return false;
+    /** A key's own action about to fire (KeyShots): true = it is skipped. */
+    static boolean blocksAction(BiConsumer<?, ?> action, ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
+        if (!blocks(ctx.entity(), stack)) return false;
         if (action == XFactoryAccelerator.LAMBDA_TAU_SECONDARY_RELEASE
                 && GunBaseNTItem.getLastAnim(stack, ctx.configIndex()) == GunAnimation.SPINUP) {
             // NTM's own end of a charge too short to fire: the spin-up stops, a later release fires nothing
@@ -90,14 +86,5 @@ public final class ProneFire {
         }
         if (TestLog.server) TestLog.s(-1, "proneFire", "action", true);
         return true;
-    }
-
-    private static boolean firing(BiConsumer<?, ?> action, ItemStack stack, int index) {
-        if (action == null) return false;
-        // the second trigger fires only on an idle gun; while reloading it cancels the reload, which is left alone
-        if (action == XFactory10ga.LAMBDA_DOUBLE_SECONDARY || action == XFactory12ga.LAMBDA_SPAS_SECONDARY)
-            return GunBaseNTItem.getState(stack, index) == GunBaseNTItem.GunState.IDLE;
-        return action == XFactoryAccelerator.LAMBDA_TAU_SECONDARY_PRESS || action == XFactoryAccelerator.LAMBDA_TAU_SECONDARY_RELEASE
-                || action == XFactoryPA.LAMBDA_CLICK_RANGED_PRIMARY || action == XFactoryPA.LAMBDA_CLICK_RANGED_SENONDARY;
     }
 }

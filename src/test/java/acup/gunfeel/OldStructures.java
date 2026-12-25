@@ -84,7 +84,7 @@ public final class OldStructures {
     // its model stands still: a door shut or open, not on its way (its cells are then NTM's)
     public static boolean atRest(Level level, BlockPos core, BlockState coreState) {
         if (coreState.getBlock() instanceof GenericDoorBlock) {
-            return level.getBlockEntity(core) instanceof DoorBlockEntity door && (door.state == 0 || door.state == 1);
+            return level.getBlockEntity(core) instanceof DoorBlockEntity door && (NtmApi.phase(door) == 0 || NtmApi.phase(door) == 1);
         }
         return true;
     }
@@ -115,7 +115,7 @@ public final class OldStructures {
         BlockPos o = new BlockPos(dx, layer(coreState, dy), dz).rotate(r);
         BlockState north = coreState.setValue(MultiblockCoreBlock.FACING, Direction.NORTH);
         // a door's skins are one model with other colours: skin 0 stands for all
-        if (north.hasProperty(GenericDoorBlock.SKIN)) north = north.setValue(GenericDoorBlock.SKIN, 0);
+        north = NtmApi.firstSkin(north);
         return OldPassableClip.key(north) + "@" + o.getX() + "," + o.getY() + "," + o.getZ();
     }
 
@@ -170,8 +170,8 @@ public final class OldStructures {
     static String debug(Level level, BlockPos pos, BlockState state) {
         BlockPos core = core(level, pos, state);
         if (core == null || !(level.getBlockEntity(core) instanceof CargoElevatorBlockEntity elevator)) return "";
-        return " elevator core=" + core.toShortString() + " extension=" + elevator.extension + " height=" + elevator.height
-                + " platform y=" + (core.getY() + 0.75 + elevator.extension) + ".." + (core.getY() + 1.0 + elevator.extension);
+        return " elevator core=" + core.toShortString() + " extension=" + NtmApi.extension(elevator) + " height=" + NtmApi.height(elevator)
+                + " platform y=" + (core.getY() + 0.75 + NtmApi.extension(elevator)) + ".." + (core.getY() + 1.0 + NtmApi.extension(elevator));
     }
 
     // what the bullet meets in this block besides its cells: the elevator's platform (and piston)
@@ -179,9 +179,9 @@ public final class OldStructures {
         BlockPos core = core(level, pos, state);
         if (core == null || !(level.getBlockEntity(core) instanceof CargoElevatorBlockEntity elevator)) return null;
         // the platform and piston as drawn: only their shown pixels
-        if (ElevatorMesh.available()) return ElevatorMesh.hit(core, elevator.extension, pos, from, to);
+        if (ElevatorMesh.available()) return ElevatorMesh.hit(core, NtmApi.extension(elevator), pos, from, to);
         // CargoElevatorBlockEntity.shape(): the platform, from the core
-        AABB platform = new AABB(-1.0, 0.75 + elevator.extension, -1.0, 2.0, 1.0 + elevator.extension, 2.0)
+        AABB platform = new AABB(-1.0, 0.75 + NtmApi.extension(elevator), -1.0, 2.0, 1.0 + NtmApi.extension(elevator), 2.0)
                 .move(core.getX() - pos.getX(), core.getY() - pos.getY(), core.getZ() - pos.getZ());
         // not in this block: checked before intersect(), whose new AABB swaps min and max of boxes that miss each
         // other into a box ending on this block's face

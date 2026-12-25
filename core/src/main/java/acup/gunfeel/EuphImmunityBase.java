@@ -54,6 +54,8 @@ public class EuphImmunityBase {
             Worlds.Port worlds, BodyControl control, BooleanSupplier balanceOn) {
         // a soldier is not called off what nothing may be (the void, /kill): a player has its own ways out, it has none
         if (!b.player() && hurts.is(hurt, Hurts.BYPASSES_INVULNERABILITY)) return false;
+        // a turret's hit on a soldier is NTM's, and no set calls anything off for a mob in NTM: it takes nothing of the pool
+        if (BalanceFinalBase.turretOnMob(b, hurt)) return false;
         long tick = worlds.world(b.level()).gameTime();
         if (radonOf(b, tick)) {
             // the set's tick takes them off too, but not before this hit
@@ -407,7 +409,7 @@ public class EuphImmunityBase {
         // the gun table's floor of the shot's pair, as BalanceArmor takes it
         boolean expl = BalanceArmorBase.CAT_EXPLOSION.equals(cat);
         float floor = !expl || BalanceArmorBase.bulletBlastNow() ? BalanceGunsBase.floorOf(now.floorExtra(hurt, expl), tier) : 1F;
-        float drain = Math.min(amount, BalanceArmorRule.full(new BalanceArmorRule.Hit(amount * power, now.ntmPierce(b, PIERCE_DT), now.ntmPierce(b, PIERCE_DR), squeeze), s, st[1],
+        float drain = Math.min(amount, BalanceArmorRule.full(new BalanceArmorRule.Hit(amount * power, now.ntmPierce(b, hurt, PIERCE_DT), now.ntmPierce(b, hurt, PIERCE_DR), squeeze), s, st[1],
                 BalanceArmorRule.Tune.DEFAULT, floor));
         float click = ReaimTimes.number("damageCapClick", 0.6F);
         if (Float.isFinite(click) && click > 0F) drain = Math.min(drain, click * b.maxHealth());

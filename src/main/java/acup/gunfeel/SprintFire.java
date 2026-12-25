@@ -1,5 +1,7 @@
 package acup.gunfeel;
 
+import java.util.function.BiConsumer;
+
 import com.hbm.extprop.PlayerState;
 import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.GunConfig;
@@ -20,7 +22,8 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>The client stops the sprint while a fire key is held or the gun aims (TaCZ does the same), otherwise a sprinting
  * player could never shoot. A click the delay holds back is kept while its key is held and fires once the time runs
- * out; a held burst waits in NTM's cooldown and goes on by itself (MixinSprintFire*).
+ * out; a held burst waits in NTM's cooldown and goes on by itself (MixinSprintFire*). A key's own action that fires
+ * past NTM's click (KeyShots) is held back and done again the same way.
  */
 public final class SprintFire {
     public static final float DEFAULT_TIME = SprintHold.DEFAULT_TIME;
@@ -86,7 +89,15 @@ public final class SprintFire {
         public void fire(ItemStack stack, Player player, Item gun, int index, int receiver, SprintHold.State<Item, KeybindType> state) {
             GunConfig config = ((GunBaseNTItem) gun).getConfig(stack, index);
             if (TestLog.server) TestLog.s(-1, "sprintFire", "retry", state.time);
-            Lego.clickReceiver(stack, new GunBaseNTItem.LambdaContext(config, player, player.getInventory(), index), receiver);
+            GunBaseNTItem.LambdaContext ctx = new GunBaseNTItem.LambdaContext(config, player, player.getInventory(), index);
+            if (state.action == null) {
+                Lego.clickReceiver(stack, ctx, receiver);
+                return;
+            }
+            BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> action = state.action == KeybindType.GUN_SECONDARY
+                    ? config.getPressSecondary(stack) : config.getPressPrimary(stack);
+            // asked again: the player may be crawling by now
+            if (action != null && KeyShots.allows(action, stack, ctx)) action.accept(stack, ctx);
         }
     }
 
@@ -113,6 +124,17 @@ public final class SprintFire {
         HOLD.gun(s, stack.getItem());
         HOLD.index(s, ctx.configIndex());
         HOLD.allowClick(s, receiver);
+        if (TestLog.server) TestLog.s(-1, "sprintFire", "held", s.time);
+        return false;
+    }
+
+    /** A key's own action about to fire (KeyShots): false = no shot now (the press is kept while its key is held). */
+    static boolean allowAction(ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
+        if (!HOLD.pressed(KeybindType.GUN_PRIMARY, KeybindType.GUN_SECONDARY) || !blocked(ctx.entity(), stack)) return true;
+        SprintHold.State<Item, KeybindType> s = HOLD.state(ctx.entity().getUUID());
+        HOLD.gun(s, stack.getItem());
+        HOLD.index(s, ctx.configIndex());
+        HOLD.allowAction(s);
         if (TestLog.server) TestLog.s(-1, "sprintFire", "held", s.time);
         return false;
     }

@@ -728,31 +728,19 @@ class ArmsFrameSameTest {
 
     @Test
     void allocatesNoMore() throws Exception {
-        String java = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(java, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] old = line[line.length - 2].split(" "), now = line[line.length - 1].split(" ");
-        System.out.println("ArmsFrameSameTest: bytes for 1000 frames each interpreted (begin and frames, 60 parts, end drawing, end"
-                + " measuring, the queries): old " + String.join(" ", old) + ", new " + String.join(" ", now));
-        for (int i = 0; i < old.length; i++) assertTrue(Long.parseLong(now[i]) <= Long.parseLong(old[i]), "stage " + i + ": " + old[i] + " -> " + now[i]);
+        LeastBytes.noMore(Alloc.class, "1000 frames: begin and frames, 60 parts, end drawing, end measuring, the queries");
     }
 
     static final class Alloc {
-        public static void main(String[] args) {
+        public static void main(String[] args) throws Exception {
             Old.keepRest = false;
             Now now = new Now();
-            stages(0, now);
-            stages(1, now);
-            System.out.println(stages(0, now));
-            System.out.println(stages(1, now));
+            LeastBytes.count(() -> new long[][] {stages(0, now), stages(1, now)});
         }
     }
 
     // side 0: Arms as it was; 1: core's ArmsFrame (the version's Arms hands it pose.last().pose() as the old one read it)
-    static String stages(int side, Now now) {
+    static long[] stages(int side, Now now) {
         var bean = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         long tid = Thread.currentThread().getId();
         SplittableRandom r = new SplittableRandom(3);
@@ -819,9 +807,7 @@ class ArmsFrameSameTest {
             }
             bytes[4] += bean.getThreadAllocatedBytes(tid) - b3;
         }
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < 5; i++) out.append(i == 0 ? "" : " ").append(bytes[i]);
-        return out.toString();
+        return bytes;
     }
 
     // a part past the model's groups (NTM never sends one): end() as it was indexed partRest by it; core's the same

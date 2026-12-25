@@ -59,7 +59,7 @@ final class HudWas {
     private static Block block(Player player, Inventory inv, ItemStack stack, Magazine<?> mag, float health, boolean drawGun) {
         String big, small = null;
         boolean low;
-        ItemStack icon = mag.getIconForHUD(stack, player);
+        ItemStack icon = NtmApi.hudIcon(mag, stack, player);
         acup.gunfeel.gl54.Gl54Hud.Model gl = null;
         if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine grenades) {
             gl = glModel(grenades, stack, player, inv);
@@ -78,7 +78,7 @@ final class HudWas {
             if (type != null && amount == 0 && type.ammoStack() != null && !type.ammoStack().isEmpty()) icon = type.ammoStack();
         } else {
             big = mag instanceof com.hbm.items.weapon.sedna.mags.MagazineBelt && mag.getAmount(stack, inv) >= 9999 ? "∞"
-                    : mag.reportAmmoStateForHUD(stack, player);
+                    : NtmApi.hudState(mag, stack, player);
             low = false;
         }
         boolean locked = AmmoLock.locked(stack);
@@ -98,8 +98,8 @@ final class HudWas {
     private static acup.gunfeel.gl54.Gl54Hud.Model glModel(acup.gunfeel.gl54.GrenadeMagazine mag, ItemStack stack, Player player, Inventory inv) {
         var gun = acup.gunfeel.gl54.GrenadeMagazine.gun(stack);
         int reserve = acup.gunfeel.gl54.MagLogic.reserve(acup.gunfeel.gl54.GrenadeType.magazines(inv), acup.gunfeel.gl54.GrenadeType.counts(inv), mag.wanted(stack, inv));
-        float frac = acup.gunfeel.gl54.Gl54Gun.reloadFrac(com.hbm.render.anim.HbmAnimations.getGunAnimation(0),
-                com.hbm.render.anim.HbmAnimations.getGunAnimationTimer(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
+        float frac = acup.gunfeel.gl54.Gl54Gun.reloadFrac(acup.gunfeel.NtmClient.lastAnimation(0),
+                acup.gunfeel.NtmClient.animationAge(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
         return acup.gunfeel.gl54.Gl54Hud.model(gun, reserve, frac);
     }
 

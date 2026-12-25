@@ -1,7 +1,7 @@
 package acup.gunfeel.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -15,29 +15,51 @@ import acup.gunfeel.NtmClient;
 
 @Mixin(value = GunBaseNTItem.class, remap = false)
 public abstract class MixinItemGunBaseNT {
-    @Shadow
+    //? if >=26 {
+    // Take over NTM's 20 Hz camera recoil: hand the new impulse to CameraRecoil, which applies it per frame.
+    @Inject(method = "clientRecoilTick", at = @At("HEAD"), cancellable = true)
+    private static void gunfeel$recoilTick(CallbackInfo ci) {
+        // each player has a recoil of its own; NTM's tick is for the client's
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return;
+        GunRecoilAccess recoil = (GunRecoilAccess) (Object) ((com.hbm.interfaces.injected.GunWielder) player).hbm$gunRecoil();
+        if (!gunfeel$take(recoil.gunfeel$vertical(), recoil.gunfeel$horizontal())) return;
+        recoil.gunfeel$setVertical(0F);
+        recoil.gunfeel$setHorizontal(0F);
+        recoil.gunfeel$setOffsetVertical(0F);
+        recoil.gunfeel$setOffsetHorizontal(0F);
+        ci.cancel();
+    }
+    //?} else {
+    /*@org.spongepowered.asm.mixin.Shadow
     private static float recoilVertical;
-    @Shadow
+    @org.spongepowered.asm.mixin.Shadow
     private static float recoilHorizontal;
-    @Shadow
+    @org.spongepowered.asm.mixin.Shadow
     private static float offsetVertical;
-    @Shadow
+    @org.spongepowered.asm.mixin.Shadow
     private static float offsetHorizontal;
 
     // Take over NTM's 20 Hz camera recoil: hand the new impulse to CameraRecoil, which applies it per frame.
     @Inject(method = "clientRecoilTick", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$recoilTick(CallbackInfo ci) {
-        // the dynamic crosshair jumps out with the kick, NTM's camera recoil or the mod's alike
-        if (Config.enabled) acup.gunfeel.crosshair.DynamicCrosshair.kick(recoilVertical);
-        if (!Config.enabled || !GunVisualConfig.visualRecoil) return;
-        if (recoilVertical != 0F || recoilHorizontal != 0F) {
-            CameraRecoil.addImpulse(recoilVertical, recoilHorizontal);
-        }
+        if (!gunfeel$take(recoilVertical, recoilHorizontal)) return;
         recoilVertical = 0F;
         recoilHorizontal = 0F;
         offsetVertical = 0F;
         offsetHorizontal = 0F;
         ci.cancel();
+    }
+    *///?}
+
+    /** This tick's kick, taken from NTM; false: NTM plays it itself. */
+    @Unique
+    private static boolean gunfeel$take(float up, float side) {
+        // the dynamic crosshair jumps out with the kick, NTM's camera recoil or the mod's alike
+        if (Config.enabled) acup.gunfeel.crosshair.DynamicCrosshair.kick(up);
+        if (!Config.enabled || !GunVisualConfig.visualRecoil) return false;
+        if (up != 0F || side != 0F) CameraRecoil.addImpulse(up, side);
+        return true;
     }
 
     // NTM keeps each gun's last shot on the item (one for every stack of it), in the level's game time. In a world

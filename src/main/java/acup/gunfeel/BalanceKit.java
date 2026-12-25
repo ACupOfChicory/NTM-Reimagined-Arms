@@ -161,6 +161,23 @@ public final class BalanceKit extends BalanceKitBase {
     public static float[] vanillaBack(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
         // a shot the final scheme leaves to NTM (no pair of the table) has vanilla's armour back, as NTM's numbers
         if (!vanilla0On() || target.level().isClientSide() || (BalanceArmor.category(source) != null && !BalanceFinal.ntmShot(target, source))) return NO_ARMOR;
+        float[] back = taken(target);
+        // (its points are back already: turretMeets)
+        return back[0] > 0F && BalanceFinalBase.turretOnMob(EntityBody.of(target), source) ? new float[] {0F, back[1]} : back;
+    }
+
+    /**
+     * The armour points a turret's hit on a mob meets, {@code armor} being those the mob has left: with the set's that
+     * balance.vanilla0 took off. NTM's piercing is a share of all of them.
+     */
+    public static int turretMeets(LivingEntity target, net.minecraft.world.damagesource.DamageSource source, int armor) {
+        if (!vanilla0On() || target.level().isClientSide() || !BalanceFinalBase.turretOnMob(EntityBody.of(target), source)) return armor;
+        float back = taken(target)[0];
+        return back > 0F ? BalanceFinalBase.armorWhole(target.getAttributeValue(Attributes.ARMOR), back) : armor;
+    }
+
+    // the armour and toughness balance.vanilla0 took off the pieces worn
+    private static float[] taken(LivingEntity target) {
         double armor = 0, tough = 0;
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = target.getItemBySlot(slot);
