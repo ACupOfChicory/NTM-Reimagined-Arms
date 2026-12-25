@@ -24,6 +24,7 @@ public abstract class MixinSprintStop {
     @Inject(method = "aiStep", at = @At("TAIL"))
     private void gunfeel$stop(CallbackInfo ci) {
         LocalPlayer self = (LocalPlayer) (Object) this;
-        if (self.isSprinting() && SprintFire.stopsSprint(self)) self.setSprinting(false);
+        // a fast swim is a sprint too, and 26.2 asks shouldStopRunSprinting on land alone: firing under water leaves it
+        if (self.isSprinting() && !self.isSwimming() && SprintFire.stopsSprint(self)) self.setSprinting(false);
     }
 }
