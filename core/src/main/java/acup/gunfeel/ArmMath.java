@@ -261,6 +261,8 @@ final class ArmMath {
         float limit = length * (1F + Math.max(0F, Config.armStretch));
         Vector3f hand = handAtGrip;
         if (Config.armSlide && path != null && handAtGrip.distance(shoulder) > limit) {
+            // the surface runs beside the grip, not through it: the slide starts on the grip, or the hand would jump
+            off.add(new Vector3f(handAtGrip).sub(onPath(path, gripF, bodyInCamera, off)));
             float lo = Math.min(Config.armSlideTo, gripF), hi = gripF;
             if (Config.armSlideNearest) {
                 // armSlideNearest (per gun): the first point from the grip on that the arm reaches, stepping along the
