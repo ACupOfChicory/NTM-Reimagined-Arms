@@ -131,10 +131,10 @@ public final class Wiring implements Ports {
         return p == null ? null : type.cast(p);
     }
 
-    /** NTM NEXT on 26.2 has all of it but the motion in blocks a tick. */
+    /** NTM NEXT 1.0.5 on 26.2 has all of it. */
     @Override
     public Set<NtmFeature> ntm() {
-        return EnumSet.complementOf(EnumSet.of(NtmFeature.BULLET_SPEED));
+        return EnumSet.allOf(NtmFeature.class);
     }
 
     // ---- the systems' ports per level or per player, given into their constructors

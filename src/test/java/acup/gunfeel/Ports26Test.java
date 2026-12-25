@@ -45,10 +45,10 @@ class Ports26Test extends PortsContract {
     }
 
     @Test
-    void ntmNextCanDoAllButTheMotionInBlocksATick() {
-        assertEquals(EnumSet.complementOf(EnumSet.of(NtmFeature.BULLET_SPEED)), ports().ntm());
+    void ntmNextCanDoAll() {
+        assertEquals(EnumSet.allOf(NtmFeature.class), ports().ntm());
         assertEquals(ports().ntm(), CoreServices.ntm());
-        assertEquals(BulletMotion.HEADING, BulletMotion.ntm());
+        assertEquals(BulletMotion.SPEED, BulletMotion.ntm());
     }
 
     @Test
