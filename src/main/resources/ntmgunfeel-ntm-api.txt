@@ -215,7 +215,6 @@ BULLETS field com/hbm/items/weapon/sedna/BulletConfig LAMBDA_STANDARD_RICOCHET L
 BULLETS field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/Supplier;
 BULLETS field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
 BULLETS field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
-BULLETS field com/hbm/items/weapon/sedna/BulletConfig dmgClass Lnet/minecraft/resources/ResourceKey;
 BULLETS field com/hbm/items/weapon/sedna/BulletConfig expires I
 BULLETS field com/hbm/items/weapon/sedna/BulletConfig gravity D
 BULLETS field com/hbm/items/weapon/sedna/BulletConfig headshotMult F
@@ -271,7 +270,6 @@ BULLETS method com/hbm/entity/projectile/ProjectileEntity isSpectral ()Z
 BULLETS method com/hbm/entity/projectile/ProjectileEntity level ()Lnet/minecraft/world/level/Level;
 BULLETS method com/hbm/entity/projectile/ProjectileEntity position ()Lnet/minecraft/world/phys/Vec3;
 BULLETS method com/hbm/explosion/vanillant/ComposableExplosion level ()Lnet/minecraft/server/level/ServerLevel;
-BULLETS method com/hbm/items/weapon/sedna/BulletConfig getDamage (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/damagesource/DamageSource;
 BULLETS method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
 BULLETS method com/hbm/items/weapon/sedna/GunBaseNTItem getWear (Lnet/minecraft/world/item/ItemStack;I)F
 BULLETS method com/hbm/items/weapon/sedna/GunConfig getDurability (Lnet/minecraft/world/item/ItemStack;)F
@@ -389,6 +387,7 @@ CORE field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/
 CORE field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
 CORE field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
 CORE field com/hbm/items/weapon/sedna/BulletConfig casing Lcom/hbm/particle/casing/Casing;
+CORE field com/hbm/items/weapon/sedna/BulletConfig dmgClass Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/items/weapon/sedna/BulletConfig expires I
 CORE field com/hbm/items/weapon/sedna/BulletConfig gravity D
 CORE field com/hbm/items/weapon/sedna/BulletConfig onImpact Ljava/util/function/BiConsumer;
@@ -529,6 +528,7 @@ CORE method com/hbm/items/weapon/grenade/GrenadeShellItem$EnumGrenadeShell getYe
 CORE method com/hbm/items/weapon/grenade/GrenadeUniversalItem make (Lcom/hbm/items/weapon/grenade/GrenadeShellItem$EnumGrenadeShell;Lcom/hbm/items/weapon/grenade/GrenadeFillingDefinition;Lcom/hbm/items/weapon/grenade/GrenadeFuzeItem$EnumGrenadeFuze;)Lnet/minecraft/world/item/ItemStack;
 CORE method com/hbm/items/weapon/grenade/GrenadeUniversalItem make (Lcom/hbm/items/weapon/grenade/GrenadeShellItem$EnumGrenadeShell;Lcom/hbm/items/weapon/grenade/GrenadeFillingDefinition;Lcom/hbm/items/weapon/grenade/GrenadeFuzeItem$EnumGrenadeFuze;Lcom/hbm/items/weapon/grenade/GrenadeExtraItem$EnumGrenadeExtra;)Lnet/minecraft/world/item/ItemStack;
 CORE method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
+CORE method com/hbm/items/weapon/sedna/BulletConfig getDamage (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/damagesource/DamageSource;
 CORE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
 CORE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
 CORE method com/hbm/items/weapon/sedna/GunBaseNTItem getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z

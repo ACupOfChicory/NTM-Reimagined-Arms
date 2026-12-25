@@ -429,7 +429,7 @@ final class BotStandHits {
     static String dtdr(LivingEntity target, Round round) {
         var bullet = new BulletBaseMK4Entity((ServerLevel) target.level(), round.config(), round.damage(), 0, 0, 0);
         try {
-            var source = BulletConfig.getDamage(bullet, null, round.config().dmgClass);
+            var source = NtmApi.source(bullet, null, round.config());
             float[] v = StandHurts.resistance(target, source, round.damage(), round.config().armorThresholdNegation,
                     round.config().armorPiercingPercent);
             return String.format(Locale.ROOT, "%.2f/%.0f%%", v[0], v[1] * 100);

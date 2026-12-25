@@ -66,7 +66,7 @@ public final class ExplosiveDamage extends ExplosiveDamageBase {
         }
         @Override public void contact(Object raw,Object target,float damage){
             var bullet=(BulletBaseMK4Entity)raw;
-            ExplosiveDamage.attack((LivingEntity)target,BulletConfig.getDamage(bullet,bullet.getThrower(),bullet.config.dmgClass),damage,true,true,0,
+            ExplosiveDamage.attack((LivingEntity)target,NtmApi.source(bullet,bullet.getThrower(),bullet.config),damage,true,true,0,
                     bullet.config.armorThresholdNegation,bullet.config.armorPiercingPercent);
         }
     }

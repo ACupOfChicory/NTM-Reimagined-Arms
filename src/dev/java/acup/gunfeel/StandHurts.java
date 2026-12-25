@@ -69,11 +69,10 @@ final class StandHurts {
     /** the source of a shaped charge's own hit after its blast */
     static DamageSource explosive(com.hbm.entity.projectile.BulletBaseMK4Entity bullet) {
         //? if >=26 {
-        var kind = com.hbm.lib.ModDamageTypes.EXPLOSIVE;
+        return com.hbm.items.weapon.sedna.BulletConfig.getDamage(bullet.level(), bullet, bullet.getThrower(), com.hbm.lib.ModDamageTypes.EXPLOSIVE);
         //?} else {
-        /*var kind = com.hbm.util.DamageClass.EXPLOSIVE;
+        /*return com.hbm.items.weapon.sedna.BulletConfig.getDamage(bullet, bullet.getThrower(), com.hbm.util.DamageClass.EXPLOSIVE);
         *///?}
-        return com.hbm.items.weapon.sedna.BulletConfig.getDamage(bullet, bullet.getThrower(), kind);
     }
 
     static double radiation(LivingEntity of) {

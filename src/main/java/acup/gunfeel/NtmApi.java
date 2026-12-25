@@ -10,6 +10,7 @@ import com.hbm.extprop.LivingHazards;
 import com.hbm.extprop.PlayerState;
 import com.hbm.handler.KeybindType;
 import com.hbm.inventory.material.MaterialShape;
+import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
@@ -22,6 +23,7 @@ import acup.gunfeel.water.AmmoModels;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +62,15 @@ public final class NtmApi {
         return config.getReceivers(stack).toArray(new Receiver[0]);
         //?} else {
         /*return config.getReceivers(stack);
+        *///?}
+    }
+
+    /** the damage source NTM makes for a hit of this round, with no shooter for a turret's */
+    public static DamageSource source(Entity projectile, @Nullable LivingEntity shooter, BulletConfig round) {
+        //? if >=26 {
+        return BulletConfig.getDamage(projectile.level(), projectile, shooter, round.dmgClass);
+        //?} else {
+        /*return BulletConfig.getDamage(projectile, shooter, round.dmgClass);
         *///?}
     }
 

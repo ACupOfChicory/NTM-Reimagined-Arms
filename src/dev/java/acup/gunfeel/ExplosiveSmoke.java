@@ -116,7 +116,7 @@ final class ExplosiveSmoke {
                 } else if(direct) {
                     // ExplosiveDamage.finish: the visible point was outside the blast's entity box.
                     float raw=10*CONTACT_SHARE;
-                    NtmHurt.attack(target,BulletConfig.getDamage(bullet,bullet.getThrower(),config.dmgClass),
+                    NtmHurt.attack(target,NtmApi.source(bullet,bullet.getThrower(),config),
                             raw,true,0,config.armorThresholdNegation,config.armorPiercingPercent);
                 }
                 // XFactory* HEAT: the blast first, then a separate penetrating contact hurt.

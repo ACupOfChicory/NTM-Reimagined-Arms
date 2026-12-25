@@ -80,8 +80,8 @@ dependencies {
     compileOnly(ntm)
     // XZ for Java (0BSD, third-party/xz.txt): the machines' bullet shapes in the jar (ShapePack), its jar inside the mod's
     jarJar(implementation("org.tukaani:xz:1.10")!!)
-    compileOnly(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar")))
-    testImplementation(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar")))
+    compileOnly(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar")))
+    testImplementation(files(root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar")))
     // NTM loads as a mod in the dev runs (runDumpBlocks); the mod jar never contains it
     runtimeOnly(ntm)
     testImplementation(ntm)
@@ -783,7 +783,7 @@ val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
     val classes = unpackedJar.map { it.destinationDir.path }
     argumentProviders.add(CommandLineArgumentProvider {
         // Необязательная проверка адаптера к установленному Crankshaft и вложенному Vanillate.
-        val crankshaft = root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar")
+        val crankshaft = root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar")
         val extra=providers.gradleProperty("compatCheckMods").orNull?.let { file(it).listFiles()?.toList() }.orEmpty()
         listOf(classes.get(), (game.files + listOf(crankshaft).filter { it.exists() } + extra)
             .filter { it.name.endsWith(".jar") }.joinToString(":"))
@@ -928,7 +928,7 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
         // CrankShaft: the libs' one, or with -PstandInstance the player's own
         (providers.gradleProperty("standInstance").orNull?.let { file(it).canonicalFile.resolve("mods").listFiles()!!
                 .firstOrNull { it.name.startsWith("crankshaft-") && it.name.endsWith(".jar") } }
-            ?: root.resolve("libs/mods/crankshaft-neoforge-1.7.1+mc26.2.jar"))
+            ?: root.resolve("libs/mods/crankshaft-neoforge-1.7.2+mc26.2.jar"))
             .copyTo(dir.resolve("mods/crankshaft.jar"), overwrite = true)
         // -PstandMods=<dir>: other mods' jars for the stand (Sodium, Iris), copied in (reflink) as stand-<name>; -PstandShader=<zip>:
         // an Iris shader pack, turned on. What a run before brought is taken out first
