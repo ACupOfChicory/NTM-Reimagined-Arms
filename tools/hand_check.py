@@ -29,7 +29,7 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
             screen; a hand off the screen at rest goes by --rest 0.142 of the screen's height, or by its own
             thickness there if that is less                                                       limit --screen  0.86
   grow      the thickest the hand itself is while its end is on screen, to the same hand at rest: its own size, not
-            what its distance makes of it; to its thinnest on screen, if the trace has no part idle. A hand off the screen
+            what its distance makes of it. A hand off the screen
             at rest is too big only if it is so to the gun's other hand at rest too, or a usual one (USUAL_SIZES), if that
             is off the screen as well; both are printed ('size')                                  limit --grow  1.15
   shrink    the thinnest the hand itself is while its end is on screen, to the same hand at rest, as in 'grow': a hand
@@ -57,6 +57,8 @@ jumps ('jump', 'twist', 'swell');
 OWN_LIMITS go before the options; the frames of LEFT are named and not counted. A gun drawn with no arm in a whole part has not been checked at all: it is named, and
 the exit is 2; not so for PAIRS. Without its model (--mesh) a gun is not checked for 'off', 'through', 'view' and 'sight':
 said under each hand and at the end, and the exit is 2 unless a limit is passed; --no-models if the caller does without them.
+The same without the part idle in the trace, for 'screen', 'grow' and 'shrink': nobody knows the hand's size at rest;
+--no-rest if the caller does without them.
 The scenario game has no places of the parts in its trace, so there it is only said. Exit 0: all within, 1: not, 2: bad input
 or not all measured.
 """
@@ -81,6 +83,8 @@ BY_FRAME = ('step', 'jerk', 'turn', 'hook', 'shake')
 # and what goes by rows of one time, which there have a clock reading each
 BY_TIME = ('touch',)
 # and what is measured against the gun's model only
+# judged by the hand at rest, the trace's part idle: without it nobody knows how big the hand ought to be
+BY_REST = ('screen', 'grow', 'shrink')
 BY_MODEL = ('off', 'through', 'view', 'sight')
 JUMPS = ('jump', 'twist', 'swell')
 SHOTS = {'CYCLE', 'CYCLE_EMPTY', 'CYCLE_DRY', 'ALT_CYCLE'}
@@ -664,6 +668,7 @@ def main():
     p.add_argument('--assets')
     p.add_argument('--mesh', action='append', default=[])
     p.add_argument('--no-models', action='store_true')
+    p.add_argument('--no-rest', action='store_true')
     p.add_argument('--part', action='append')
     p.add_argument('--list', type=int, default=8)
     p.add_argument('--deep', type=float, default=0.05)
@@ -688,7 +693,7 @@ def main():
     except (OSError, ValueError, KeyError, TypeError, struct.error) as e:
         print(f'hand_check: {e!r}', file=sys.stderr)
         return 2
-    bad = checked = 0
+    bad = checked = unsized = 0
     empty, blind = [], {}
     rest = {(s['gun'], hand): at_rest(frames, a.fov, a.aspect, a.rest)
             for s in segments if s['part'] == 'idle' for hand, frames in s['hands'].items()}
@@ -729,6 +734,11 @@ def main():
                 view[key] = beside(s['gun'], hand, {k: v[:1] for k, v in s['hands'].items()})
             if not held:
                 del own_limits['cut']
+            sized = own.get((s['gun'], hand)) is not None
+            if not sized:
+                own_limits.update(dict.fromkeys(BY_REST, float('inf')))
+                own_limits.update(dict.fromkeys(('screen', 'shrink'), 0.0))
+                unsized += 1
             r = check_hand(frames, s['parts'], mesh, own_limits, a.deep, a.shake_size, a.fov, a.aspect,
                            rest.get((s['gun'], hand), a.rest), own.get((s['gun'], hand)),
                            max(a.aspect, a.cut_aspect) if held else a.aspect, a.sight_spot, view.get((s['gun'], hand)))
@@ -742,8 +752,11 @@ def main():
                     over[k] = [t for t in over[k] if not start <= t <= end]
                     if not over[k]:
                         del over[k]
-            line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items() if k in own_limits and own_limits[k] != float('inf'))
+            line = '  '.join(f'{k} {v[0]:.3g}{"!" if k in over else ""}' for k, v in r.items()
+                             if k in own_limits and own_limits[k] != float('inf') and (sized or k not in BY_REST))
             print(f'{s["gun"]} {s["part"]} {hand}: {line}')
+            if not sized:
+                print(f'    size not checked, no part idle in the trace: {", ".join(BY_REST)}')
             if not mesh:
                 print(f'    not measured, no model: {", ".join(BY_MODEL)}')
                 blind[s['gun']] = blind.get(s['gun'], False) or not s['real']
@@ -775,7 +788,7 @@ def main():
                 bad += bool(count)
             else:
                 bad += bool(over)
-    print(f'{checked} hands checked, {bad} past a limit')
+    print(f'{checked} hands checked, {bad} past a limit' + (f', the size of {unsized} NOT CHECKED: no part idle' if unsized else ''))
     if blind:
         print(f'hand_check: {", ".join(BY_MODEL)} NOT MEASURED, no model: {", ".join(blind)}', file=sys.stderr)
     if empty:
@@ -783,7 +796,7 @@ def main():
         return 2
     if bad:
         return 1
-    return 2 if not checked or any(blind.values()) and not a.no_models else 0
+    return 2 if not checked or any(blind.values()) and not a.no_models or unsized and not a.no_rest else 0
 
 
 if __name__ == '__main__':
