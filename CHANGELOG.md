@@ -54,6 +54,9 @@
 - The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
   magazine or jams: for that moment the forearm turns about the hand, which stays on
   the pump.
+- The left hand changes the Grease Gun's magazine: it pulls the old one down out of sight,
+  brings the new one up into the gun and goes back to its grip before the right hand cocks
+  the gun. It used to stay at the grip while the magazine moved by itself.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
