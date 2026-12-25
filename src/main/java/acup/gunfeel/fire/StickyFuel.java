@@ -115,7 +115,7 @@ public final class StickyFuel {
     // a lingering fire as NTM's spawnFire puts one (a shell's: laid over burning ones as FireOver has it), {@code whose} fuel
     private static void linger(ServerLevel level, Vec3 at, float width, float height, int duration, int type, FlamerHits.Owner whose) {
         AABB near = new AABB(at, at).inflate(width / 2 + 0.5, height / 2 + 0.5, width / 2 + 0.5);
-        if (!FireOver.blocking(level.getEntitiesOfClass(FireLingeringEntity.class, near), near, true, at, duration, type, width).isEmpty()) return;
+        if (!FireOver.blocking(level.getEntitiesOfClass(FireLingeringEntity.class, near, f -> FireOver.near(f.getType().getDimensions(), f.position(), near)), near, true, at, duration, type, width).isEmpty()) return;
         FireLingeringEntity fire = new FireLingeringEntity(level).setArea(width, height).setDuration(duration).setType(type);
         fire.setPos(at.x, at.y, at.z);
         FlamerHits.puddle(fire, whose);

@@ -14,7 +14,6 @@ import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.explosion.vanillant.ComposableExplosion;
 import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import com.hbm.explosion.vanillant.standard.SinglePointExplosionEntityProcessor;
-import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
@@ -750,17 +749,17 @@ final class BlastStand {
     /** NTM's hand grenade's HE filling (GrenadeFillingItem.standardExplode(grenade, 7.5, 25, 10, 0.1)), thrown by no one */
     private static void grenade(Vec3 g) {
         var v = new ComposableExplosion(level(), g.x, g.y, g.z, 7.5F);
-        v.setEntityProcessor(new WeaponExplosionEntityProcessor(1, 25F).setupPiercing(10F, 0.1F));
-        v.setPlayerProcessor(new PlayerProcessorStandard());
-        v.explode();
+        //? if >=26 {
+        NtmBlast.hurt(v, new WeaponExplosionEntityProcessor(1, 25F).piercing(10F, 0.1F)).explode();
+        //?} else {
+        /*NtmBlast.hurt(v, new WeaponExplosionEntityProcessor(1, 25F).setupPiercing(10F, 0.1F)).explode();
+        *///?}
     }
 
     /** NTM's dynamite charge's blast (BlockChargeDynamite: size 4, SinglePointExplosionEntityProcessor), no blocks broken */
     private static void dynamite(Vec3 g) {
         var v = new ComposableExplosion(level(), g.x, g.y, g.z, 4F);
-        v.setEntityProcessor(new SinglePointExplosionEntityProcessor());
-        v.setPlayerProcessor(new PlayerProcessorStandard());
-        v.explode();
+        NtmBlast.hurt(v, new SinglePointExplosionEntityProcessor()).explode();
     }
 
     // ---------------------------------------------------------------- the cost
