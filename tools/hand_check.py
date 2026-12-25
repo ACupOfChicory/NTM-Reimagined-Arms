@@ -121,7 +121,11 @@ OWN_LIMITS = {('hbm:gun_stg77', 'inspect', 'left'): {'screen': 0.65}}
 # {(gun, part, hand, measure): (from, to, why)}: one measure of one hand past its limit in these ms, seen and left so;
 # printed as 'left', any other frame of it fails as ever
 LEFT = {('hbm:gun_laser_pistol', 'aimshot', 'left', 'cut'):
-            (0, 50, 'on its grip as the gun comes up to the eye, only at the edge of a 21:9 screen')}
+            (0, 50, 'on its grip as the gun comes up to the eye, only at the edge of a 21:9 screen'),
+        ('hbm:gun_amat', 'inspect', 'left', 'touch'): (250, 2260, 'it sits in the scope, short of the point named'),
+        ('hbm:gun_amat', 'inspect_cut', 'left', 'touch'): (250, 2260, 'it sits in the scope, short of the point named'),
+        ('hbm:gun_amat', 'inspect', 'left', 'off'):
+            (890, 1010, 'it lags behind the scope thrown up, itself past the edge of the screen')}
 
 # armSwitchMs = 80: the hand goes over into the shot's animation, behind the kick, for that long
 SLIPS = {'hbm:gun_liberator': 0.25, 'hbm:gun_autoshotgun_sexy': 0.21, 'hbm:gun_autoshotgun_heretic': 0.21}
