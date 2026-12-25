@@ -15,8 +15,8 @@ package acup.gunfeel;
  * <li>one near: its blast alone, {@code 0.4·D} times the falloff;</li>
  * <li>each hit through the set by the formula C (BalanceArmorRule, the set's S and tier; a hit of more than the raw
  * limit neither squeezed nor capped), at most the click's cap; no set: the hit itself;</li>
- * <li>Trenchmaster's block of one in three (NTM's filterAttack) stops none of these: NTM's blasts are dealt past that
- * early check ({@code allowSpecialCancel} false), the contact with them (10.3: × 1.5 hits);</li>
+ * <li>Trenchmaster's block of one in three (NTM's filterAttack) is not in these: NTM up to 1.0.3 deals its blasts past
+ * that early check ({@code allowSpecialCancel} false), since 1.0.4 it stops a third of them (× 1.5 hits);</li>
  * <li>the blast power {@code k} (balanceBlastPower): the set's formula takes {@code k·x} (its power and its flesh),
  * at most {@code x}; the raw limit and the cap by {@code x} itself; no set: {@code x}; on tier 4 and below at least
  * {@code balanceBlastLowFloor·S} for its share (rho), the flesh its own (BalanceArmor.blastInto);</li>

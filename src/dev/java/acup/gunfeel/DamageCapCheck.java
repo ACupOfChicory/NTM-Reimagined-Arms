@@ -592,6 +592,8 @@ public final class DamageCapCheck {
     /** the mannequin: a fresh loaded gun, aimed at the target's head or its chest, one click */
     private static void fire(Item item, BulletConfig ammo, KeybindType key, boolean head) {
         ItemStack stack = loaded(item, ammo);
+        // through its sights if it has them: a miss is no word on the cap
+        if (BalanceAim.key(stack) != BalanceAim.Key.NONE) GunBaseNTItem.setIsAiming(stack, true);
         shooter.setItemSlot(EquipmentSlot.MAINHAND, stack);
         aim(shooter, target, head);
         var gun = (GunBaseNTItem) stack.getItem();
@@ -608,6 +610,8 @@ public final class DamageCapCheck {
         from.snapTo(from.getX(), from.getY(), from.getZ(), yaw, pitch);
         from.setYHeadRot(yaw);
         from.setYBodyRot(yaw);
+        // nothing moves the shooters: without this they shoot with the spread of one in a jump
+        from.setOnGround(true);
     }
 
     private static String row(float shieldLost) {
