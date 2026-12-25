@@ -48,7 +48,13 @@ class GunStateRecipesTest {
                         // NTM's own under our condition: DE's, not 26.2's (the T-51 made of a worn titanium part)
                         mine.remove("neoforge:conditions");
                         if (!whole.equals(mine)) wrong.add(folder + "/" + f.getFileName() + ": " + mine + ", DE's " + whole);
-                    } else if (!java.util.Objects.equals(theirs, mine.get("input_state")))
+                        continue;
+                    }
+                    // an ingredient DE asks for by its components (the T-51's whole titanium part) is asked for so by ours
+                    for (var k : whole.has("key") ? whole.getAsJsonObject("key").entrySet() : java.util.Set.<java.util.Map.Entry<String, JsonElement>>of())
+                        if (k.getValue().isJsonObject() && !k.getValue().equals(mine.getAsJsonObject("key").get(k.getKey())))
+                            wrong.add(folder + "/" + f.getFileName() + ": " + k.getKey() + " " + mine.getAsJsonObject("key").get(k.getKey()) + ", DE's " + k.getValue());
+                    if (!java.util.Objects.equals(theirs, mine.get("input_state")))
                         wrong.add(folder + "/" + f.getFileName() + ": input_state " + mine.get("input_state") + ", DE's " + theirs);
                 }
             }
