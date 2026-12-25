@@ -2,6 +2,7 @@ package acup.gunfeel;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import acup.gunfeel.host.ExplosiveShots;
 import acup.gunfeel.host.NtmBullets;
 
@@ -89,11 +90,18 @@ public class ExplosiveDamageBase {
     /** a blast with no bound bullet: none being dealt (a hand grenade), or the bullet now is a launcher's round */
     public static boolean launchedNow(){return launchedNow(ShotsPort.SHOTS,ShotsPort.BULLETS);}
     static boolean launchedNow(ExplosiveShots shots,NtmBullets bullets){var c=CURRENT.get();return c==null || shots.heavy(bullets.config(c.bullet));}
+    /** the blast is a turret's round's and {@code target} no player: NTM's damage whole, nothing split off for the contact */
+    public static boolean ntms(Blast blast,Object target){return ntms(blast,target,PLAYER);}
+    private static final Predicate<Object> PLAYER=target->BalanceFinalBase.ShotsPort.READS.playerEntity(target);
+    static boolean ntms(Blast blast,Object target,Predicate<Object> player){
+        return blast!=null && BalanceFinalBase.ofTurret(blast.context.bullet) && !player.test(target);
+    }
     /** the blast's share of an explosive bullet's damage, out of NTM's {@code original} */
     public static float area(float original){return ExplosiveRule.area(original);}
     public static float damage(Blast blast,Object target,float original){return damage(blast,target,original,ShotsPort.SHOTS);}
-    static float damage(Blast blast,Object target,float original,ExplosiveShots shots){
-        if(blast==null)return original;
+    static float damage(Blast blast,Object target,float original,ExplosiveShots shots){return damage(blast,target,original,shots,PLAYER);}
+    static float damage(Blast blast,Object target,float original,ExplosiveShots shots,Predicate<Object> player){
+        if(blast==null || ntms(blast,target,player))return original;
         Object hit=shots.struck(blast.context.impact);
         boolean direct=hit!=null && hit==target && !blast.contactPaid;
         // a blast hits no part of the body: no head's or limb's multiplier
@@ -110,10 +118,11 @@ public class ExplosiveDamageBase {
         finally{SUPPRESS.set(previous);}
     }
     public static void finish(Blast blast){finish(blast,ShotsPort.SHOTS);}
-    static void finish(Blast blast,ExplosiveShots shots){
+    static void finish(Blast blast,ExplosiveShots shots){finish(blast,shots,PLAYER);}
+    static void finish(Blast blast,ExplosiveShots shots,Predicate<Object> player){
         if(blast==null || blast.contactPaid)return;
         Object target=shots.struck(blast.context.impact);
-        if(target==null || !shots.living(target) || !shots.alive(target))return;
+        if(target==null || !shots.living(target) || !shots.alive(target) || ntms(blast,target,player))return;
         // A large model's visible part can be outside the vanilla blast box.
         blast.contactPaid=true;var bullet=blast.context.bullet;
         float damage=blast.base*ExplosiveRule.CONTACT;

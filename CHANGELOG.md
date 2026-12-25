@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A mob in a whole set of armour takes from NTM's turrets just what it takes without the
+  mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
+  blasts, fire and artillery alike; players are hurt by the balance's tables as before.
+  A soldier in DNS, FAU or Euphemium is not saved from a turret by its set's pool either.
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
   third of the health left a sliver of it by rounding. Now they kill with
   the table's number of shots, never with fewer. Flamethrowers are unchanged.

@@ -122,8 +122,9 @@ public final class BalanceKit extends BalanceKitBase {
     }
 
     /** the formula's hit (or the scheme's), not one it leaves to NTM's numbers */
-    private static boolean formulas(DamageSource source) {
+    private static boolean formulas(EntityLivingBase target, DamageSource source) {
         return BalanceArmor.category(source) != null
+                && !BalanceFinalBase.turretOnMob(EntityBody.of(target), source)
                 && !BalanceFinalBase.ntmShot(null, source, BalanceFinalBase.ShotsPort.READS, BalanceFinalBase::on);
     }
 
@@ -132,7 +133,7 @@ public final class BalanceKit extends BalanceKitBase {
      * anyone): a hit of the formula meets none of the combat sets'.
      */
     public static int points(EntityLivingBase target, DamageSource source, int all) {
-        if (all <= 0 || target.worldObj.isRemote || !vanilla0On() || !formulas(source)) return all;
+        if (all <= 0 || target.worldObj.isRemote || !vanilla0On() || !formulas(target, source)) return all;
         int combat = 0, worn = 0;
         for (int i = 0; i < 4; i++) {
             ItemStack stack = target.getEquipmentInSlot(4 - i);
@@ -165,7 +166,7 @@ public final class BalanceKit extends BalanceKitBase {
      * {@code slot} (0 feet .. 3 head) takes nothing off this hit. It is worn down by it all the same, as on 26.2.
      */
     public static boolean skips(EntityLivingBase target, DamageSource source, ItemStack piece, int slot) {
-        return !target.worldObj.isRemote && combatPiece(piece, 3 - slot) && vanilla0On() && formulas(source);
+        return !target.worldObj.isRemote && combatPiece(piece, 3 - slot) && vanilla0On() && formulas(target, source);
     }
 
     // ---- events

@@ -180,6 +180,27 @@ class ExplosiveDamageBaseTest {
         assertFalse(slot(e.currentKey()).present());assertEquals(new Slot(true,0),slot(e.depthKey()));
     });}
 
+    @Test void aTurretsBlastIsNtmsWholeOnAMobAndOursOnAPlayer(){
+        Engine e=new Engine(false);
+        for(boolean turret:new boolean[]{false,true})for(boolean player:new boolean[]{false,true}){
+            Scene s=Scene.make();
+            // a round of no table of ours: known by the turret alone
+            if(turret)BalanceFinalBase.turretFired(s.bullet,"a turret","a round of NTM's",SchemeFakes.shots("none"));
+            boolean ntms=turret && !player;
+            ExplosiveDamageBase.impact((b,h)->{
+                var blast=ExplosiveDamageBase.bind(s.blast,100,e.shots,e.shots);
+                assertEquals(ntms,ExplosiveDamageBase.ntms(blast,s.target,t->player));
+                float got=ExplosiveDamageBase.damage(blast,s.target,37.5F,e.shots,t->player);
+                if(ntms)assertEquals(37.5F,got);else assertEquals(37.5F*0.4F+100*0.6F,got,1e-3F);
+                // the box missed it: no contact of ours to pay on top
+                var missed=ExplosiveDamageBase.bind(s.blast,100,e.shots,e.shots);
+                int n=e.trace.size();
+                ExplosiveDamageBase.finish(missed,e.shots,t->player);
+                assertEquals(!ntms,e.trace.subList(n,e.trace.size()).stream().anyMatch(l->l.startsWith("contact:")));
+            },s.bullet,s.hit,false,e.shots,e.shots);
+        }
+    }
+
     @Test void bindGuardsShortCircuitAndUseIdentity(){compare(e->{
         Scene s=Scene.make();assertNull(e.bind(s.blast,10));assertTrue(e.trace.isEmpty());
         e.impact((b,h)->{

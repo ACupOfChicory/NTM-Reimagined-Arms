@@ -226,6 +226,28 @@ public final class FlamerScheme {
         return BURNS.size();
     }
 
+    // ---------------------------------------------------------------- a turret's fire on a mob
+
+    // the mobs a turret's flame, puddle or lump set alight, and the tick NTM's burning of it is over by
+    private static final Map<Object, Long> TURRET_LIT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** A turret's fire at {@code now} keeps NTM's burning on {@code body}, no player's, for {@code hold} ticks. */
+    public static void turretLit(Object body, int hold, long now) {
+        TURRET_LIT.merge(body, now + hold, Math::max);
+    }
+
+    /**
+     * Whether NTM's burning on {@code body} is a turret's: NTM's hurts of it name nobody, and it burns for as long as the
+     * last of what lit it says.
+     */
+    public static boolean turretBurns(Object body, long now) {
+        Long until = TURRET_LIT.isEmpty() ? null : TURRET_LIT.get(body);
+        if (until == null) return false;
+        if (now <= until) return true;
+        TURRET_LIT.remove(body);
+        return false;
+    }
+
     // ---------------------------------------------------------------- a burning's hurt under way
 
     private static final ThreadLocal<Object> BURN_NOW = new ThreadLocal<>();
