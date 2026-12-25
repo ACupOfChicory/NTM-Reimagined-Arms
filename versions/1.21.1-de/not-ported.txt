@@ -40,6 +40,4 @@ gas/ArmorSets.java	alpha	as MixinArmorSets
 mixin/MixinMassHit.java	bravo	MASS is a mob of NTM NEXT 1.1.0; DE has none
 mixin/MixinHeldGunKeys.java	delta	NTM NEXT 1.1.0 wants a new press of a held gun key; DE still takes the held one
 HeldGunKeys.java	delta	as MixinHeldGunKeys
-mixin/MixinAimKeyPacket.java	delta	the server's part of MixinHeldGunKeys; DE hears of its keys by another packet
-mixin/MixinAimReturn.java	delta	as MixinAimKeyPacket
-AimReturns.java	delta	as MixinAimKeyPacket
+mixin/MixinAimKeyPacket.java	delta	DE hears of its keys by another packet: the node's own MixinAimKeyPacket

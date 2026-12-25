@@ -2,7 +2,6 @@ package acup.gunfeel;
 
 import java.util.Map;
 
-import com.hbm.items.weapon.sedna.CorruptedWeapons;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.google.common.collect.MapMaker;
@@ -34,8 +33,16 @@ public final class AimReturns {
         AimReturn aim = PLAYERS.get(player);
         if (aim == null || !aim.take()) return;
         // only the plain aim, as in MixinHoldAim; a corrupted gun asleep takes no key at all
-        if (gun.getConfig(stack, 0).getPressTertiary(stack) != Lego.LAMBDA_TOGGLE_AIM || CorruptedWeapons.isDormant(stack)) return;
+        if (gun.getConfig(stack, 0).getPressTertiary(stack) != Lego.LAMBDA_TOGGLE_AIM || asleep(gun, stack)) return;
         GunBaseNTItem.setTertiary(stack, 0, true); // the key is down: the aim comes back after a reload too
         if (GunBaseNTItem.getState(stack, 0) != GunBaseNTItem.GunState.RELOADING) GunBaseNTItem.setIsAiming(stack, true);
+    }
+
+    private static boolean asleep(GunBaseNTItem gun, ItemStack stack) {
+        //? if >=26 {
+        return com.hbm.items.weapon.sedna.CorruptedWeapons.isDormant(stack);
+        //?} else {
+        /*return gun.isInert(stack);
+        *///?}
     }
 }
