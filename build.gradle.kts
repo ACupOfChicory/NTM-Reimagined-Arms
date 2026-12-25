@@ -244,6 +244,8 @@ neoForge {
             systemProperty("ntmgunfeel.gasSoil",providers.gradleProperty("gasSoil").isPresent.toString())
             // -PgunWeight (with -PgasStand): the heavy guns' slowing and their tooltips (GunWeightStand)
             systemProperty("ntmgunfeel.gunWeight",providers.gradleProperty("gunWeight").isPresent.toString())
+            // -PlowAmmoStand=<dir>: the GL-54's LOW AMMO against the game's bars in every window and GUI scale (LowAmmoStand)
+            providers.gradleProperty("lowAmmoStand").orNull?.let { systemProperty("ntmgunfeel.lowAmmoStand", it) }
             // -PscopeSmoke (with -PgasStand): a scoped gun aimed in and out with and without smoke about (ScopeSmokeStand)
             systemProperty("ntmgunfeel.scopeSmoke",providers.gradleProperty("scopeSmoke").isPresent.toString())
             // -PscopeJitter (with -PscopeSmoke): the frame rate jumping frame to frame and a thousand particles about

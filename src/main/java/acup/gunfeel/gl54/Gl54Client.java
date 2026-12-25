@@ -36,6 +36,14 @@ public final class Gl54Client {
         *///?}
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, Gl54Client::tooltip);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent.class, Gl54Client::wheel);
+        // LOW AMMO, once the game's bars and the item's name are drawn
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class,
+                e -> e.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.SELECTED_ITEM_NAME,
+                        //? if >=26 {
+                        Identifier.fromNamespaceAndPath("ntmgunfeel", "gl54_low_ammo"), (g, delta) -> acup.gunfeel.Hud.lowAmmo(g)));
+                        //?} else {
+                        /*Identifier.fromNamespaceAndPath("ntmgunfeel", "gl54_low_ammo"), (g, delta) -> acup.gunfeel.Hud.lowAmmo(com.hbm.backport.client.gui.GuiGraphicsExtractor.of(g))));
+                        *///?}
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.class, e -> e.register(Gl54Items.MAG_MENU.get(), MagScreen::new));
         //? if >=26 {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> e.registerPipeline(ReflexDraw.PIPELINE));

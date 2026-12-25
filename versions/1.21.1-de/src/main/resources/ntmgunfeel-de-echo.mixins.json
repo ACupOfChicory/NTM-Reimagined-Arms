@@ -42,6 +42,7 @@
     "MixinAimButton",
     "MixinSpectatorKeys",
     "mc.KeyMappingAccess",
+    "mc.HudAccess",
     "mc.MixinDeltaTimer",
     "mc.MixinTracePartialTick",
     "mc.MixinFlywheelFrame",

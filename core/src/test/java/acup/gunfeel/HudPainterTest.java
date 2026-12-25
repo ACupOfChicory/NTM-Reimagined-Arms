@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import acup.gunfeel.gl54.Gl54Hud;
+import acup.gunfeel.gl54.LowAmmoPlace;
 import acup.gunfeel.host.NtmGunHud;
 
 class HudPainterTest {
@@ -44,6 +45,8 @@ class HudPainterTest {
         @Override public void nextStratum() { call("stratum"); }
         @Override public long lowClock() { call("clock"); return clock; }
         @Override public String translate(String key) { call("translate", key); return "LOW AMMO"; }
+        LowAmmoPlace.Bars bars;
+        @Override public LowAmmoPlace.Bars bars() { call("bars"); return bars; }
     }
 
     private static HudBase.Block block(int kind, Random random) {
@@ -104,5 +107,40 @@ class HudPainterTest {
         HudPainterOld.render(a, gun, count, 900, 500);
         HudPainter.render(b, gun, count, 900, 500);
         assertEquals(a.calls, b.calls);
+    }
+
+    // a GL-54 with {@code count} rounds as the only block, drawn at 427 x 240: what LOW AMMO's own call draws
+    private static List<Object> low(int count, int skip, long clock, boolean block) {
+        NtmGunHud port = (NtmGunHud) Proxy.newProxyInstance(NtmGunHud.class.getClassLoader(), new Class<?>[] {NtmGunHud.class}, (p, m, a) -> {
+            ((int[]) a[2])[NtmGunHud.H_KIND] = NtmGunHud.HUD_GL54;
+            ((Object[]) a[4])[NtmGunHud.H_GL54] = new Gl54Hud.Model("00" + count, "0021", -1, false, -1F, new int[0], count <= 2);
+            return 1;
+        });
+        Drawing d = new Drawing();
+        d.glyph = 6;
+        d.skip = skip;
+        d.clock = clock;
+        d.bars = new LowAmmoPlace.Bars(427, 240, LowAmmoPlace.HOTBAR, 49, 49, 30, 59);
+        // whatever was left of the frame before
+        HudPainter.lowAmmo(d, 419, 232);
+        int n = HudBase.read(port, null, 0);
+        if (block) HudPainter.render(d, new Object(), n, 419, 232);
+        d.calls.clear();
+        HudPainter.lowAmmo(d, 419, 232);
+        List<Object> first = new ArrayList<>(d.calls);
+        d.calls.clear();
+        HudPainter.lowAmmo(d, 419, 232);
+        assertEquals(List.of(), d.calls, "once a frame");
+        return first;
+    }
+
+    @Test
+    void lowAmmoIsDrawnApartAndOnlyWhenItIsToShow() {
+        List<Object> shown = low(2, 0, 0L, true);
+        // centred on the silhouette, over the food's row (y 201), the block itself where it was
+        int at = shown.indexOf("text");
+        assertEquals(List.of("text", "LOW AMMO", 427 - 120 - 24, 240 - 48, Gl54Hud.LOW_COLOR, true), shown.subList(at, at + 6));
+        for (List<Object> none : List.of(low(3, 0, 0L, true), low(2, 2, 0L, true), low(2, 0, 400L, true), low(2, 0, 0L, false)))
+            assertEquals(-1, none.indexOf("text"));
     }
 }

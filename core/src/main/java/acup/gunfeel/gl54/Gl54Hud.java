@@ -62,6 +62,12 @@ public final class Gl54Hud {
         return out;
     }
 
+    // no crosshair while the ammo menu is open: the menu stands round it and, in a low window, its caption right under it.
+    // By the gun in the hand now, not the one the menu was opened with: another gun taken has its crosshair at once
+    public static boolean hidesCrosshair(boolean menuOpen, boolean inHand) {
+        return menuOpen && inHand;
+    }
+
     // is the blinking LOW AMMO in its shown half at that time
     public static boolean blinkOn(long millis) {
         return Math.floorDiv(millis, BLINK_MS) % 2 == 0;

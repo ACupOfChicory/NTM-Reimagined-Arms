@@ -82,13 +82,20 @@ final class RadialLooks {
 
     // how far from the centre the looks reach: a hovered sector above it, the last line of the lowest caption under it
     private static final float ABOVE = R_OUT + 10, BELOW = R_OUT + 14 + 44 + 10;
+    // the most the menu goes up from the middle: its caption begins where the GL-54's crosshair ends, 24 under the middle
+    private static final float LIFT = R_OUT + 10 - 24;
 
     /**
      * Where the menu's centre is on a screen this high (GUI pixels): the middle, or higher by as much as the caption under
      * it needs in a small window (240 of a 1280 x 720 one). The mouse turns a pointer of the menu's own, so it may move.
      */
     static float centreY(float height) {
-        return Math.min(height / 2F, Math.max(ABOVE, height - BELOW));
+        return centreY(height, 0F);
+    }
+
+    /** the same with {@code bar} pixels at the screen's bottom that the caption is not to be laid over */
+    static float centreY(float height, float bar) {
+        return Math.min(height / 2F, Math.max(Math.max(ABOVE, height / 2F - LIFT), height - bar - BELOW));
     }
 
     static void draw(Frame f, String style, float cx, float cy) {

@@ -30,8 +30,9 @@ public abstract class MixinClientRegistry {
     }
 
     // The dynamic crosshair in place of NTM's (DynamicCrosshair); NTM's own for the Stinger and the guns of no class.
+    // Neither for the GL-54 while its ammo menu is open.
     @Inject(method = "renderGunCrosshair", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$crosshair(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-        if (acup.gunfeel.crosshair.DynamicCrosshair.render(graphics)) ci.cancel();
+        if (acup.gunfeel.RadialMenu.hidesCrosshair() || acup.gunfeel.crosshair.DynamicCrosshair.render(graphics)) ci.cancel();
     }
 }

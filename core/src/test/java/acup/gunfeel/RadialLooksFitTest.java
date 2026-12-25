@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.gl54.GrenadeKind;
+import acup.gunfeel.gl54.LowAmmoPlace;
 import acup.gunfeel.host.render.GuiCanvas;
 import acup.gunfeel.host.render.RadialEntries;
 
@@ -26,6 +27,59 @@ class RadialLooksFitTest {
             assertTrue(r.bottom <= height, at);
             assertTrue(r.top >= 0, at);
         }
+    }
+
+    @Test
+    void theCaptionStaysOffABarAtTheBottom() {
+        for (int height : new int[] {240, 270, 300, 360}) for (String style : STYLES) for (int kind = 0; kind < 3; kind++) for (int hover = 0; hover < 4; hover++) {
+            Reach r = new Reach();
+            draw(r, style, kind, hover, RadialLooks.centreY(height, 22));
+            String at = style + ", caption " + kind + ", sector " + hover + ", " + height + " high: " + r.top + " to " + r.bottom;
+            assertTrue(r.bottom <= height - 22, at);
+            assertTrue(r.top >= 0, at);
+        }
+        assertEquals(180, RadialLooks.centreY(360, 22), "room enough: the middle of the screen");
+    }
+
+    // the game's own bars (Gui, GuiIngameForge): hearts and food, armour over the hearts, the held item's name
+    private static LowAmmoPlace.Bars bars(int height, boolean hearts, boolean armour) {
+        return new LowAmmoPlace.Bars(427, height, LowAmmoPlace.HOTBAR, hearts ? armour ? 59 : 49 : 39, hearts ? 49 : 39, 30, LowAmmoPlace.nameRise(0, hearts));
+    }
+
+    @Test
+    void theCaptionStaysOffTheHeartsAndTheName() {
+        for (int height : new int[] {240, 270, 300, 360}) for (boolean hearts : new boolean[] {false, true}) for (boolean armour : new boolean[] {false, true})
+            for (boolean named : new boolean[] {false, true}) {
+                // 240 has room over the hotbar, the hearts and the food, not over the armour or the name too
+                if (height == 240 && (hearts && armour || named)) continue;
+                int bar = bars(height, hearts, armour).top(named);
+                // 270 has no room between the crosshair and a name over the hearts: the name gives way, the hearts do not
+                float centre = RadialLooks.centreY(height, bar);
+                if (height == 270 && hearts && named) bar = bars(height, true, armour).top(false);
+                for (String style : STYLES) for (int kind = 0; kind < 3; kind++) for (int hover = 0; hover < 4; hover++) {
+                    Reach r = new Reach();
+                    draw(r, style, kind, hover, centre);
+                    String at = style + ", caption " + kind + ", sector " + hover + ", " + height + " high, bars " + bar + ": " + r.top + " to " + r.bottom;
+                    assertTrue(r.bottom <= height - bar, at);
+                    assertTrue(r.top >= 0, at);
+                }
+            }
+    }
+
+    @Test
+    void theCaptionStaysUnderTheCrosshair() {
+        for (int height : new int[] {240, 270, 300, 360}) for (int bar = 0; bar <= 80; bar++)
+            assertTrue(RadialLooks.centreY(height, bar) + RadialDial.R_OUT + 10 >= height / 2F + 24, height + " high, bars " + bar);
+    }
+
+    @Test
+    void theHighestBarShown() {
+        assertEquals(29, bars(240, false, false).top(false));
+        assertEquals(39, bars(240, true, false).top(false));
+        assertEquals(49, bars(240, true, true).top(false));
+        assertEquals(47, bars(240, false, false).top(true));
+        assertEquals(61, bars(240, true, true).top(true));
+        assertEquals(180, RadialLooks.centreY(360, bars(360, true, true).top(false)), "room enough: the middle of the screen");
     }
 
     @Test

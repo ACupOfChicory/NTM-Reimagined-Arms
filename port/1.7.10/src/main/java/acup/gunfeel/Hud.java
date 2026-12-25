@@ -10,6 +10,7 @@ import com.hbm.items.weapon.sedna.mags.IMagazine;
 import com.hbm.items.weapon.sedna.mags.MagazineBelt;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
+import acup.gunfeel.gl54.LowAmmoPlace;
 import acup.gunfeel.heat.Overheat;
 import acup.gunfeel.host.Body;
 import acup.gunfeel.host.NtmGunHud;
@@ -19,6 +20,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.client.GuiIngameForge;
 
 // TaCZ-style ammo HUD in the bottom-right corner, drawn instead of NTM's counter next to the hotbar:
 //   [gun]  | 006  0015
@@ -37,9 +39,13 @@ public final class Hud {
         int n = HudBase.read(EntityBody.of(player), Body.MAIN_HAND);
         DRAW.player = player;
         DRAW.stack = stack;
+        DRAW.width = width;
+        DRAW.height = height;
         GuiDraw.begin();
         try {
             HudPainter.render(DRAW, stack, n, HudPainter.edge(width), HudPainter.edge(height));
+            // the hearts and the food are drawn before the hotbar here: their heights are known already
+            HudPainter.lowAmmo(DRAW, HudPainter.edge(width), HudPainter.edge(height));
         } finally {
             GuiDraw.end();
             // not to keep the player and its world after the frame
@@ -114,6 +120,7 @@ public final class Hud {
     private static final class Drawing implements HudPainter.Draw {
         EntityPlayer player;
         ItemStack stack;
+        int width, height;
 
         @Override public int skip() { return Wiring.checks().hudSkip(); }
         @Override public int width(String text) { return GuiDraw.width(text); }
@@ -137,5 +144,11 @@ public final class Hud {
         @Override public void nextStratum() { }
         @Override public long lowClock() { return Minecraft.getSystemTime(); }
         @Override public String translate(String key) { return I18n.format(key); }
+        // no second hand nor attack indicator; the name's height does not look at the rows
+        @Override public LowAmmoPlace.Bars bars() {
+            boolean hearts = Minecraft.getMinecraft().playerController.shouldDrawHUD();
+            return new LowAmmoPlace.Bars(width, height, LowAmmoPlace.HOTBAR, GuiIngameForge.left_height, GuiIngameForge.right_height,
+                    GuiDraw.width(stack.getDisplayName()), LowAmmoPlace.nameRise(0, hearts));
+        }
     }
 }
