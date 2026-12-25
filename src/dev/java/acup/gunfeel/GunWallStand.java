@@ -8,7 +8,6 @@ import java.util.Set;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.client.Keybinds;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
-import com.hbm.render.anim.HbmAnimations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -446,8 +445,8 @@ final class GunWallStand {
         maxPitch = Math.max(maxPitch, pt);
         maxShare = Math.max(maxShare, s);
         if (s > (1F - WalkSprint.ease(w)) * Config.sprintPose + 0.01F && overShare++ == 0) overText = "бег " + f(s) + " при стене " + f(w);
-        if (HbmAnimations.getRelevantAnim(0) != null) {
-            var type = HbmAnimations.getGunAnimation(0);
+        if (StandNtm.played() != null) {
+            var type = com.hbm.client.weapon.GunClientState.getLastAnimation(0);
             ANIMS.add(String.valueOf(type));
             if (GunAtWall.givesWay(type)) {
                 animFrames++;

@@ -15,6 +15,7 @@ import java.util.function.BooleanSupplier;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
+import com.hbm.client.weapon.GunClientState;
 import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
@@ -201,7 +202,7 @@ final class Gl54ReflexStand {
                 sleep(12);
             }
         }
-        run(() -> line("aim pose", "aimX", ItemRenderGl54.aimX, "aimY", ItemRenderGl54.aimY, "aimZ", ItemRenderGl54.aimZ, "progress", GunBaseNTItem.aimingProgress));
+        run(() -> line("aim pose", "aimX", ItemRenderGl54.aimX, "aimY", ItemRenderGl54.aimY, "aimZ", ItemRenderGl54.aimZ, "progress", GunClientState.getAim()));
 
         // five turns of the view, aimed, nothing measured yet (digits "---")
         for (float[] pose : POSES) {

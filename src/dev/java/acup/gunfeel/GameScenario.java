@@ -5,7 +5,6 @@ import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
 import com.hbm.items.weapon.sedna.mags.Magazine;
-import com.hbm.render.anim.HbmAnimations;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -115,7 +114,7 @@ final class GameScenario {
     }
 
     private static void press(ServerPlayer p, ItemStack stack, KeybindType key, boolean down) {
-        ((GunBaseNTItem) stack.getItem()).handleKeybind(p, stack, key, down);
+        StandNtm.key(p, stack, key, down);
     }
 
     // t: ticks since the part's first key
@@ -234,7 +233,7 @@ final class GameScenario {
         /*mc.player.getInventory().selected = slot;
         *///?}
         held = mc.player.getMainHandItem().getItem();
-        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
+        var anim = StandNtm.played();
         plays = anim != null;
         String is = now;
         if (is != null && !is.equals(written)) {
@@ -245,7 +244,7 @@ final class GameScenario {
             seen++;
         }
         if (is == null) Trace.recording = false;
-        else if (anim != lastAnim) TestLog.c(-1, "played", "anim", anim == null ? "none" : HbmAnimations.getGunAnimation(0));
+        else if (anim != lastAnim) TestLog.c(-1, "played", "anim", anim == null ? "none" : com.hbm.client.weapon.GunClientState.getLastAnimation(0));
         written = is;
         lastAnim = anim;
         if (!over) return;

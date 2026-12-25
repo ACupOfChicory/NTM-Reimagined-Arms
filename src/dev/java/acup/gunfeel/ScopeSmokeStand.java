@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.hbm.client.weapon.GunClientState;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 
@@ -115,8 +116,8 @@ final class ScopeSmokeStand {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return;
         var g = Arms.standGun();
-        float interp = WeaponItemRenderer.interp;
-        float aiming = GunBaseNTItem.prevAimingProgress + (GunBaseNTItem.aimingProgress - GunBaseNTItem.prevAimingProgress) * interp;
+        float interp = com.hbm.render.item.weapon.sedna.GunRenderState.getPartialTick();
+        float aiming = GunClientState.getAim(interp);
         FRAMES.add(new Frame(gun, kase, cycle, aim, System.nanoTime(), now(), interp, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), aiming,
                 g[0].x, g[0].y, g[0].z, g[1].x, g[1].y, g[1].z, SmokeRender.drawnLast()[0], mc.player.hurtTime, ScopeStandHooks.hudFov));
     }
