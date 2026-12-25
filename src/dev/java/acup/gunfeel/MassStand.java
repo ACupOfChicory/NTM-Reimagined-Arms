@@ -45,7 +45,8 @@ import net.minecraft.world.phys.Vec3;
 //  - the sealed brick shot with a corrupted round opens its shaft; what lies on the pedestal is taken, MASS comes: that
 //    one, then one a case, 10 blocks ahead. No model of it is taken nor sent. A round at its middle, one at its edge,
 //    buckshot, a beam and a rocket beside it by the player: gone, and one kill marker. A miss and a mannequin's round:
-//    still there, no marker.
+//    still there, no marker. The miss leaves the player's eyes, as shots do: the mod tests a bullet's first tick from there,
+//    on the client and the server alike, so one put down 2 blocks to the side of its shooter would meet MASS on a slant.
 //  - the old bullet across the view, watched each frame: through glass it breaks it is seen flying on; at a block it
 //    ends; glass it is too weak for breaks with it (NTM's rule); with npcShots off it ends at the glass, as in NTM.
 // Lines "[mass-stand] ..." in the log, PASS/FAIL in the report.
@@ -103,7 +104,9 @@ final class MassStand {
         CASES.clear();
         CASES.add(new Case("MASS из шахты, пуля в середину", true, p -> round(p, p, XFactory9mm.p9_fmj, 0, 1.5)));
         CASES.add(new Case("пуля в край", true, p -> round(p, p, XFactory9mm.p9_fmj, 1.45, 0.2)));
-        CASES.add(new Case("пуля мимо", false, p -> round(p, p, XFactory9mm.p9_fmj, 2.3, 1.5)));
+        // 0.8 of a block clear of its side where it passes MASS's front, more behind
+        CASES.add(new Case("пуля мимо", false, p -> p.level().addFreshEntity(new BulletBaseMK4Entity(p.level(), p, XFactory9mm.p9_fmj, 5F,
+                -XFactory9mm.p9_fmj.spread, EX, O.getY() + 1.5, EZ + 1, 2.3 / (AHEAD - 2.5), 0, 1))));
         CASES.add(new Case("пуля манекена", false, p -> round(p, other, XFactory9mm.p9_fmj, 0, 1.5)));
         CASES.add(new Case("картечь, 8 дробин разом", true, p -> {
             for (int i = 0; i < 8; i++) round(p, p, XFactory12ga.g12, -0.7 + 0.2 * i, 1.5);
@@ -205,7 +208,7 @@ final class MassStand {
                     if (++index < CASES.size()) {
                         spawn();
                         step = 10;
-                        until = now() + 30;
+                        until = now() + 50;
                     } else {
                         index = 0;
                         fly();
@@ -278,12 +281,17 @@ final class MassStand {
         });
     }
 
+    // the settings file as it was, with this one set: looked at every 2 seconds
+    private static void setting(String key, boolean on) throws Exception {
+        String base = (fileBefore == null ? "" : fileBefore).replaceAll("(?m)^" + key + "\\s*=.*\\n?", "");
+        Files.writeString(file(), base + (base.isEmpty() || base.endsWith("\n") ? "" : "\n") + key + " = " + on + "\n");
+        Files.setLastModifiedTime(file(), java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
+    }
+
     // the flight's block and setting, the block seen by the client before the bullet
     private static void fly() throws Exception {
         Flight f = FLIGHTS.get(index);
-        String base = (fileBefore == null ? "" : fileBefore).replaceAll("(?m)^npcShots\\s*=.*\\n?", "");
-        Files.writeString(file(), base + (base.isEmpty() || base.endsWith("\n") ? "" : "\n") + "npcShots = " + f.on + "\n");
-        Files.setLastModifiedTime(file(), java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
+        setting("npcShots", f.on);
         onServer(p -> {
             BulletServer.forgetWear();
             return p.level().setBlock(O.offset(0, 1, 6), f.wall, 3);
