@@ -43,15 +43,6 @@ tasks.processResources {
     val props = mapOf("mod_version" to version.toString(), "mod_display_version" to displayVersion)
     inputs.properties(props)
     filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
-    // the list of what the code calls in NTM, turned as the code is (Stonecutter leaves .txt files alone)
-    val list = projectDir.resolve("renames.txt")
-    inputs.file(list)
-    filesMatching("ntmgunfeel-ntm-api.txt") {
-        val names = list.readLines().map { it.trim().removePrefix("= ") }.filter { it.startsWith("com.hbm.") }
-            .associate { it.replace('.', '/').split(" -> ").let { (from, to) -> from to to } }
-        val any = Regex("(?<![a-z0-9_./])(" + names.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")(?![A-Za-z0-9_])")
-        filter { any.replace(it) { m -> names.getValue(m.value) } }
-    }
 }
 
 // 26.2's names that 1.21.1 has under others, turned in one place for all the shared src (the plan, §1), not by //? in
