@@ -13,6 +13,7 @@ import com.hbm.blockentity.turret.BlockEntityTurretFritz;
 import com.hbm.entity.ModEntities;
 import com.hbm.entity.effect.EntityFireLingering;
 import com.hbm.entity.mob.EntityFBI;
+import com.hbm.entity.mob.EntityTaintCrab;
 import com.hbm.entity.projectile.EntityArtilleryRocket;
 import com.hbm.entity.projectile.EntityArtilleryShell;
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
@@ -30,6 +31,7 @@ import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 import com.hbm.items.weapon.sedna.factory.XFactoryTurret;
 import com.hbm.items.weapon.sedna.mags.IMagazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
+import com.hbm.util.EntityDamageUtil;
 import com.mojang.authlib.GameProfile;
 
 import net.minecraft.core.BlockPos;
@@ -76,6 +78,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>-PschemeMobs: only the turrets on mobs and guns on NTM's agent, each case's hits as a number and nothing to hold it
  * against. A turret's hit on a mob is to be NTM's: the same run with every system of the mod off (compat.Compat) gives
  * NTM's own number, and the two results are compared line by line.
+ *
+ * <p>-PschemeLeft: likewise what else the balance leaves to NTM, on mobs and players: a mob's shot of no pair of the table
+ * and a blow that pierces.
  *
  * <p>Uses nothing of the mod's own code, and what differs from one Minecraft to another is in {@link Game}: another
  * version's check is this file with its own Game.
@@ -215,6 +220,10 @@ public final class SchemeCheck {
             mobs();
             return;
         }
+        if (Boolean.getBoolean(PROPERTY + ".left")) {
+            left();
+            return;
+        }
         LINES.add("# what\tHP a hit (a turret) or a second (a fire): the game, the table\tseconds until dead: the game, the table");
         List<String[]> turrets = table(tables.resolve("turrets.tsv")), fires = table(tables.resolve("flamer-puddles.tsv"));
         for (String set : new String[] {"none", "hev"}) {
@@ -280,6 +289,17 @@ public final class SchemeCheck {
         CASES.add(new MobHit("jeremy", "240 mm APFSDS-T", XFactoryTurret.shell_ap, "agent", 18));
         CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, "agent", 4));
         for (String gun : new String[] {"henry m44_ap", "autoshotgun g12_slug", "stg77 r556_ap"}) CASES.add(new MobHit("a player's", gun, null, "agent", 14));
+    }
+
+    private static void left() {
+        LINES.add("# what\tHP a hit (the middle one of them)\tthe least\tthe most\thits\ttimes it was to be hurt");
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, LivingIncomingDamageEvent.class, e -> {
+            if (CASES.get(now) instanceof LeftHit c && c.victim == e.getEntity()) c.tries++;
+        });
+        for (Left by : Left.values()) {
+            for (String set : new String[] {"none", "t51-", "t51", "hev", "security", "agent"}) CASES.add(new LeftHit(by, set, false));
+            for (String set : new String[] {"none", "t51", "hev", "security"}) CASES.add(new LeftHit(by, set, true));
+        }
     }
 
     private static List<String[]> table(Path file) throws Exception {
@@ -527,6 +547,104 @@ public final class SchemeCheck {
             }
             turret.target = mob;
             turret.tickServer();
+        }
+    }
+
+    /** What the balance leaves to NTM; the last is the player's gun with the same round, which it does not (NTM's number is for reference). */
+    private enum Left {
+        CRAB("a taint crab's r762_fmj"), MOB_GUN("a mob's heavy_revolver p9_ap"), BLOW("a power armour's blow"), PLAYER_GUN("a player's heavy_revolver p9_ap");
+
+        final String what;
+
+        Left(String what) {
+            this.what = what;
+        }
+    }
+
+    /** One of those on a mob or a player: what a hit takes of the health, the health back after each. */
+    private static final class LeftHit extends Case {
+        private final Left by;
+        private final String what, set;
+        private final boolean player;
+        private final List<Float> hits = new ArrayList<>();
+        private LivingEntity victim;
+        private Mob from;
+        private Vec3 at;
+        private int tries;
+
+        LeftHit(Left by, String set, boolean player) {
+            this.by = by;
+            this.set = set;
+            this.player = player;
+            what = by.what + " on a " + (player ? "player, " : "mob, ") + set;
+        }
+
+        @Override
+        boolean tick() {
+            if (t++ == 0) {
+                // past the ten blocks of the crab's own arcs
+                at = new Vec3(0.5, O.getY(), by == Left.CRAB ? 14.5 : 6.5);
+                fresh(player ? set : "none", player ? at : new Vec3(8.5, O.getY(), -8.5));
+                if (player) victim = target;
+                else {
+                    Mob mob = set.equals("agent") ? new EntityFBI(ModEntities.FBI.get(), level) : husk(at);
+                    if (set.equals("agent")) {
+                        mob.setNoAi(true);
+                        Game.move(mob, at.x, at.y, at.z, 180, 0);
+                        level.addFreshEntity(mob);
+                    }
+                    dress(mob, set.equals("agent") ? "security" : set.replace("-", ""));
+                    if (set.endsWith("-")) for (EquipmentSlot off : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.LEGS}) mob.setItemSlot(off, ItemStack.EMPTY);
+                    victim = mob;
+                }
+                victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+                Vec3 stand = new Vec3(0.5, O.getY(), 2.5);
+                if (by == Left.MOB_GUN) from = husk(stand);
+                if (by == Left.CRAB) {
+                    from = new EntityTaintCrab(ModEntities.TAINT_CRAB.get(), level);
+                    from.setNoAi(true);
+                    Game.move(from, stand.x, stand.y, stand.z, 0, 0);
+                    level.addFreshEntity(from);
+                }
+            }
+            step();
+            if (!victim.isAlive()) throw new IllegalStateException(what + ": dead");
+            float lost = t < 20 ? 0 : victim.getMaxHealth() - victim.getHealth();
+            victim.setHealth(victim.getMaxHealth());
+            victim.invulnerableTime = 0;
+            if (!player) {
+                victim.setDeltaMovement(Vec3.ZERO);
+                Game.move(victim, at.x, at.y, at.z, 180, 0);
+            }
+            health = target.getHealth();
+            // the suit on, its attributes with it
+            if (t < 20) return false;
+            if (lost > 1e-4F) hits.add(lost);
+            if (hits.size() < 9 && !(hits.isEmpty() && tries >= 60) && t < 3000) {
+                if (t % 12 == 0) hit(victim.getBoundingBox().getCenter());
+                return false;
+            }
+            if (hits.size() < 3 && tries < 9) throw new IllegalStateException(what + ": " + hits.size() + " hits of " + tries);
+            if (hits.isEmpty()) hits.add(0F);
+            hits.sort(null);
+            LINES.add("MOB\t" + what + "\t" + f(hits.get(hits.size() / 2)) + "\t" + f(hits.get(0)) + "\t" + f(hits.get(hits.size() - 1)) + "\t" + hits.size() + "\t" + tries + "\t-");
+            clear();
+            return true;
+        }
+
+        private void hit(Vec3 center) {
+            switch (by) {
+                case CRAB -> {
+                    Vec3 d = center.subtract(from.getEyePosition());
+                    float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
+                    Game.move(from, from.getX(), from.getY(), from.getZ(), yaw, pitch);
+                    ((EntityTaintCrab) from).performRangedAttack(victim, 1F);
+                }
+                case MOB_GUN -> pull(from, "heavy_revolver", XFactory9mm.p9_ap, "", center);
+                case PLAYER_GUN -> pull(shooter, "heavy_revolver", XFactory9mm.p9_ap, "", center);
+                // as ArmorPAMeleeBase strikes with the heavy hand
+                case BLOW -> EntityDamageUtil.attackEntityFromNT(victim, shooter.damageSources().playerAttack(shooter), 35F, true, false, 0, 15F, 0.25F);
+            }
         }
     }
 
