@@ -59,6 +59,10 @@
 - The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
   magazine or jams: for that moment the forearm turns about the hand, which stays on
   the pump.
+- The left arm no longer jerks at the bottom of the screen as a reload of the Henry rifles
+  begins: it was drawn upside down for a tenth of a second on its way to the first round.
+- The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
+  not through it, in the reload and as the gun is looked over.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
@@ -254,6 +258,8 @@
 - Fixed: 1.21.1: a grenade or a rocket shot under water shows its bubble of gas.
 - Fixed: 1.21.1: armour on a slim arm sits on the arm, not half a pixel below it.
 - Fixed: 1.21.1: F3+B shows the hitboxes of glyphids and the other mobs Flywheel draws.
+- Fixed: 1.21.1: firing or aiming under water no longer stops the fast swim. As on
+  26.2, a gun does not fire during it.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all
   flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
   fireball no longer jumps.
