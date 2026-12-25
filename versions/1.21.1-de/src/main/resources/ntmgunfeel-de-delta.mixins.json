@@ -27,6 +27,7 @@
     "MixinMobObjModelHits",
     "MixinThermalEdges",
     "MixinWholeModelGuns",
+    "mc.EntityRenderDispatcherAccess",
     "mc.MixinBufferTypes",
     "mc.MixinDragonModelHit",
     "mc.MixinEntityMeshHits",

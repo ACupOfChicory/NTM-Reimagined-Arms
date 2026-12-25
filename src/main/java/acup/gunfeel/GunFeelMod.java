@@ -79,6 +79,7 @@ public final class GunFeelMod {
                     });
             GunFeel.init();
             HoleRender.register(modBus);
+            RibbonPasses26.register(modBus);
             CasingInstances.register(modBus);
             ArmorInstances.register(modBus);
             ModelDebugRender.register(modBus);

@@ -108,6 +108,7 @@ public final class Config {
     public static String armLeftCarryReload = "", armRightCarryReload = "";
     public static String armLeftCarryKeys = "";
     public static String armLeftPath = "", armRightPath = "";
+    public static boolean armRightPathAimed = true, armLeftPathAimed = true;
     public static String armLeftAdjustments = "", armRightAdjustments = "";
     public static float armPathMinLength = 0F;
     public static String armPathTimes = "";
@@ -164,6 +165,7 @@ public final class Config {
     public static float armLoadRollLeft = Float.NaN;
     public static boolean armCarryKeepAngle = false;
     public static boolean armPathBlend = false;
+    public static boolean armPathOwnSize = false;
     public static float armSwitchMs = 0F;
     public static boolean armSlideNearest = false;
     public static String armLeftHide = "", armRightHide = "";
@@ -272,6 +274,7 @@ public final class Config {
             armSlideNearest: a hand sliding along the gun (armSlide) stops at the reachable point nearest its grip, stepping along the gun (Henry)
             armSwitchMs: when an animation starts or ends the arm goes from where it was over this many ms (NTM shows an animation ~50 ms in), 0 = off
             armPathBlend: near the grip a hand on its path (armLeftPath/armRightPath) turns smoothly into its usual hold
+            armPathOwnSize: a hand on its path stays the size it has on its grip (times armLoadScaleRight/Left) instead of being sized anew at each point
             armCarryKeepAngle: a carrying hand keeps the arm exactly as it holds the gun and only moves it (Sexy: the bottle)
             smokeWidth: width of the muzzle smoke, 1 = as NTM draws it
             walkSway: the gun bobs in step with the player's steps instead of NTM's own bob, 1 = as measured (the default), 0 = off (NTM's)
@@ -332,6 +335,7 @@ public final class Config {
               turns the arm (Sexy's box: the shoulder end to the left, ">0.65,0,0", so the arm misses the gun)
             armPathMinLength: an arm on its path (armLeftPath) shows at least this many arm pixels (0 = cut wherever
               the reach plane cuts it; a hand right in front of the eye then shows only a pixel or two)
+            armRightPathAimed, armLeftPathAimed: false = in a shot, also a dry one, the hand follows its path from the hip only and stays at its grip while the gun is aimed (a bolt by the eye: the hand on it covers the sights)
             armPathTimes: named times for armLeftPath / armRightPath, "release=2350,grab=1400": a key's ms may then be
               a name or name+ms / name-ms ("release:Magazine@... release+300:Gun@..."), so a moment is set in one place
             instantSwitch: switching to or from an NTM gun shows the new slot at once: the old gun is not drawn up
@@ -438,6 +442,7 @@ public final class Config {
             GLOBAL.clear();
             GLOBAL.putAll(p);
             selected = null;
+            selectedVersion = -1; // with no gun in hand nothing else tells select that it is to apply them
             ModLog.LOGGER.info("Loaded {}", file);
         } catch (IOException | RuntimeException e) {
             ModLog.LOGGER.warn("Could not read {}", file, e);
@@ -619,6 +624,8 @@ public final class Config {
         armLeftCarryKeys = p.getProperty("armLeftCarryKeys", armLeftCarryKeys).trim();
         armLeftPath = p.getProperty("armLeftPath", armLeftPath).trim();
         armRightPath = p.getProperty("armRightPath", armRightPath).trim();
+        armRightPathAimed = bool(p, "armRightPathAimed", armRightPathAimed);
+        armLeftPathAimed = bool(p, "armLeftPathAimed", armLeftPathAimed);
         armLeftAdjustments = p.getProperty("armLeftAdjustments", armLeftAdjustments).trim();
         armRightAdjustments = p.getProperty("armRightAdjustments", armRightAdjustments).trim();
         armPathMinLength = num(p, "armPathMinLength", armPathMinLength);
@@ -651,6 +658,7 @@ public final class Config {
         armLoadRollLeft = num(p, "armLoadRollLeft", armLoadRollLeft);
         armCarryKeepAngle = bool(p, "armCarryKeepAngle", armCarryKeepAngle);
         armPathBlend = bool(p, "armPathBlend", armPathBlend);
+        armPathOwnSize = bool(p, "armPathOwnSize", armPathOwnSize);
         armSwitchMs = num(p, "armSwitchMs", armSwitchMs);
         armSlideNearest = bool(p, "armSlideNearest", armSlideNearest);
         armLeftHide = p.getProperty("armLeftHide", armLeftHide).trim();
@@ -768,6 +776,8 @@ public final class Config {
         p.setProperty("armLeftCarryKeys", armLeftCarryKeys);
         p.setProperty("armLeftPath", armLeftPath);
         p.setProperty("armRightPath", armRightPath);
+        p.setProperty("armRightPathAimed", Boolean.toString(armRightPathAimed));
+        p.setProperty("armLeftPathAimed", Boolean.toString(armLeftPathAimed));
         p.setProperty("armLeftAdjustments", armLeftAdjustments);
         p.setProperty("armRightAdjustments", armRightAdjustments);
         p.setProperty("armPathMinLength", Float.toString(armPathMinLength));
@@ -800,6 +810,7 @@ public final class Config {
         p.setProperty("armLoadRollLeft", Float.toString(armLoadRollLeft));
         p.setProperty("armCarryKeepAngle", Boolean.toString(armCarryKeepAngle));
         p.setProperty("armPathBlend", Boolean.toString(armPathBlend));
+        p.setProperty("armPathOwnSize", Boolean.toString(armPathOwnSize));
         p.setProperty("armSwitchMs", Float.toString(armSwitchMs));
         p.setProperty("armSlideNearest", Boolean.toString(armSlideNearest));
         p.setProperty("armLeftHide", armLeftHide);

@@ -1,5 +1,6 @@
 package acup.gunfeel.mixin.mc;
 
+import acup.gunfeel.ModelHitDebug;
 import acup.gunfeel.NtmMeshHits;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -27,5 +28,6 @@ public abstract class MixinEntityMeshHits {
         } finally {
             NtmMeshHits.end();
         }
+        ModelHitDebug.skipped(entity, camX, camY, camZ, partial, stack, buffers);
     }
 }

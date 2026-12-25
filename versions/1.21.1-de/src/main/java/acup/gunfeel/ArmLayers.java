@@ -171,7 +171,7 @@ public final class ArmLayers {
             setup(model, player);
             armPose = arm.storePose();
             sleevePose = sleeve.storePose();
-            arm.resetPose();
+            rest(arm, right);
             sleeve.copyFrom(arm);
             for (int i = 0; i < others.length; i++) {
                 visible[i] = others[i].visible;
@@ -197,6 +197,15 @@ public final class ArmLayers {
             if (sleevePose != null) sleeve.loadPose(sleevePose);
             arm.visible = armShown;
         }
+    }
+
+    // The arm as the mod's own arm box has it (Arms.submit): hanging at y 2 whatever the skin. The rest pose of 1.21.1's
+    // slim model hangs at y 2.5, and its armour would sit half a pixel below the arm.
+    static void rest(ModelPart arm, boolean right) {
+        arm.resetPose();
+        arm.x = right ? -5F : 5F;
+        arm.y = 2F;
+        arm.z = 0F;
     }
 
     static final int TRIES = ArmLayerFails.TRIES;

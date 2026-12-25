@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+- A hand loads the Quad Rocket Launcher, the Lasrifle and the Missile Launcher, whose
+  rockets and battery used to go in by themselves: the right hand brings the four rockets
+  down to the tubes, the left hand opens the Lasrifle's lever, changes the battery and
+  closes the lever, and the left hand holds the missile by its body and lets go before
+  it slides into the tube. Looking the Missile Launcher over or clearing a jam,
+  the hand no longer has the edge of the opened front sticking out through it.
+- The left hand keeps hold of Folly's shell until it is in the barrel and of the South
+  Star's empty clip until the clip is thrown off. The end of the arm is lower on the
+  screen as the Flare Gun is loaded, and the hand no longer goes through the gun.
+- The right arm no longer rises beside the grip as a new cylinder goes into the Light
+  Revolver and the Atlas: the hand is seen on the grip and the arm goes down from it.
+- The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
+  after every shot and after a dry one: it swings down with the lever, back up, and is
+  at the grip before the next shot. It works the lever when a round jams too, as it
+  does the bolt of the anti-materiel rifles.
+- A hand cocks the gun after a dry shot: the left hand on the Assault Rifle, the Zebra
+  Rifle, the StG 77, the .22 Submachine Gun, the Uzi and the Aberrator, the right hand on
+  the Carbine and the Grease Gun. When a round jams, the same hand works the same handle
+  on the Assault Rifle, the Zebra Rifle, the .22 Submachine Gun, the Uzi and the Grease
+  Gun. Aimed with the Assault Rifle or the Uzi the left hand stays where it holds the
+  gun, off the sights.
+- When a round jams, the left hand does what it does in a reload: it opens the lid of the
+  Hangman and of the MK108, takes out the Auto Shotgun's and the Shredder's magazine and
+  the Hangman's, swings out the Heavy Revolver's cylinder, closes the Break-Action
+  Revolver and the Atlas, pulls the Fat Man's handle, works the Lasrifle's battery and
+  lever and the latch of the Laser Pistol, the Pew Pew and the Morning Glory, holds the
+  Comically Long Pistol's magazine, and draws the slide of the Target Pistol, after a dry
+  shot too.
+- The right hand works the bolt of the South Star and of the anti-materiel rifles
+  (Anti-Materiel Rifle, Subtlety, Penance) after every shot, also the last one and a dry
+  one. Aimed with the South Star it stays at the trigger: the bolt comes back to the
+  eye, and the hand on it covered the sights. In the anti-materiel rifles' reload it
+  works the bolt too, once the magazine is in.
+- The right hand holds the Lever Action Shotgun as it used to: it no longer sits to the
+  side of the stock. It still brings each shell in a reload. The left arm's
+  shoulder end is no longer seen as the gun is fired again and again in the sights.
+- The right hand no longer twitches on the grip as the Break-Action Revolver, the Atlas, the
+  Flare Gun and the Comically Long Pistol are fired: it stays where it holds the gun and goes
+  with the kick. Nor does it jump off the grip as they are reloaded or looked over.
 - The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
   Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
   before the gun was: the rest of the movement was played without the hands' own,
@@ -9,6 +48,8 @@
 - Where an animation is cut off, by a shot in the middle of a reload or by a jam, the
   hands go to their new place in a fifth of a second instead of being there at once. The right hand
   is on the trigger at once as the gun fires.
+- A settings file changed while the game runs, or a setting changed by a command, takes
+  effect with empty hands too: it used to wait until a gun was taken in hand.
 - The right arm's cut-off shoulder end is no longer seen on the pistols and the
   revolvers, held or aimed. It filled the lower middle of the screen in the
   sights. The forearm now comes from the lower right corner with the elbow below
@@ -17,12 +58,26 @@
   Pew, the Morning Glory, the Pepperbox, the Flare Gun and the N I 4 N I. The guns
   and their sights are where they were.
 - The left arm's cut-off shoulder end is no longer seen either, held, aimed or
-  fired, on the Assault Rifle, the Zebra Rifle, the Flamethrower, Mister Topaz, Folly,
-  the SPAS-12 and the Quad Rocket Launcher: the forearm comes steeply from below.
-  On Folly, the Zebra Rifle and the SPAS-12 the left hand holds the same part nearer
-  to you. The right one is not seen in a quick turn with the Quad Rocket Launcher
-  and the MK108 or as the Little Macintosh is drawn, and is seen for less of the
-  time as the Protège is drawn.
+  fired, on the Assault Rifle, the Zebra Rifle, the Flamethrower, Mister Topaz, Folly
+  and the Quad Rocket Launcher: the forearm comes steeply from below. On Folly and
+  the Zebra Rifle the left hand holds the same part nearer to you. The right one is
+  not seen in a quick turn with the Quad Rocket Launcher and the MK108 or as the
+  Little Macintosh is drawn, and is seen for less of the time as the Protège is drawn.
+- The left arm's cut-off shoulder end no longer shows under long fire from the hip on
+  Sexy, The Heretic and the Tesla Cannon: the forearm comes more steeply from below.
+- The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
+  magazine or jams: for that moment the forearm turns about the hand, which stays on
+  the pump.
+- The left hand holds the .22 Submachine Gun's drum by its edge, from below, for the whole
+  reload and the whole inspection. The forearm no longer swings out ahead of the hand, the
+  drum no longer passes through the hand, and the hand no longer slides along it.
+- The left hand changes the Grease Gun's magazine: it pulls the old one down out of sight,
+  brings the new one up into the gun and goes back to its grip before the right hand cocks
+  the gun. It used to stay at the grip while the magazine moved by itself.
+- The left arm no longer jerks at the bottom of the screen as a reload of the Henry rifles
+  begins: it was drawn upside down for a tenth of a second on its way to the first round.
+- The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
+  not through it, in the reload and as the gun is looked over.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
@@ -66,7 +121,8 @@
   Repeater, the Liberator, the SPAS-12, the Fat Man, the Grease Gun, the Little
   Macintosh, the Protège, the Powered Drill, the Pepperbox, An Old Classic, the
   Sacred Dragon, the Lever Action Shotgun, Broken, the Target Pistol, the Quad
-  Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck.
+  Rocket Launcher, Sexy, the Heretic, the N I 4 N I and the Panzerschreck, nor by a
+  third on the Missile Launcher.
 - A player who runs sideways, aslant or backwards is hit where they are drawn: the
   server turned their model by up to 50 degrees, and the bullets of bots, turrets
   and other weapons the server decides could miss a limb they went through.
@@ -98,7 +154,17 @@
   halfway.
 - The left hand brings the Missile Launcher's new missile itself: it holds the
   missile from below the screen on, slides it into the open tube and pushes it
-  home. The missile no longer flies in alone with the hand in a corner.
+  home. The missile no longer flies in alone with the hand in a corner. Looking the
+  launcher over or clearing a jam, the hand opens its front and shuts it.
+- The laser pistols and the Comically Long Pistol are reloaded by the left hand:
+  it takes the battery out of sight, holds it all the way in and shuts the latch;
+  on the long pistol it brings the magazine and pulls the slide. On the Atlas it
+  brings the new drum and seats it.
+- The right hand no longer grows small as the Laser Pistol is held away from you in its
+  reload.
+- New arm setting `armPathOwnSize` ("Size as on the grip" in the arm editor): on
+  its way through a reload the arm stays as big as the one holding the gun. Off
+  by default; on for the pistols above.
 - AI soldiers can step aside, back and crouched each way like people, in place of
   the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
@@ -107,6 +173,8 @@
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of
   the game's. The mustard gas still shuts the healing of a full hunger bar there.
+- Fixed: 1.21.1: the game no longer crashes by NTM's big Soyuz launch pad as the ground
+  around it is drawn. NTM looked for the pad's middle in chunks that were not there.
 - Fixed: 26.2: an electric shock turns the view without a frame's delay.
 - Fixed: a dedicated server no longer crashes when napalm or balefire from a
   flamethrower drips or falls.
@@ -224,6 +292,13 @@
   behind rain and behind particles over glass, and so is the HUD in shock.
 - Fixed: 1.21.1: the foot of a wall by a fire no longer goes black in daylight.
 - Fixed: 1.21.1: the hands on a gun are as bright as on 26.2, not a third darker.
+- Fixed: 1.21.1: the mobs it draws otherwise than 26.2 have their heads and limbs where
+  they are seen: shots in the head and in the legs count as on 26.2.
+- Fixed: 1.21.1: a grenade or a rocket shot under water shows its bubble of gas.
+- Fixed: 1.21.1: armour on a slim arm sits on the arm, not half a pixel below it.
+- Fixed: 1.21.1: F3+B shows the hitboxes of glyphids and the other mobs Flywheel draws.
+- Fixed: 1.21.1: firing or aiming under water no longer stops the fast swim. As on
+  26.2, a gun does not fire during it.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all
   flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
   fireball no longer jumps.
@@ -359,6 +434,10 @@
 - Hand paths (`armLeftPath`, `armRightPath`) have two new things: a key ending in
   `*` is passed through without stopping, and the part `Rest` is the gun's place
   with no animation, for a hand that waits in the air.
+- Minecraft 26.2: water, ice, slime, glass and clouds behind a tracer, a laser beam,
+  the streaks of GL-54 fragments or a bullet's trail in water no longer cover it.
+  Seen through water or glass they look as before. With a shader pack or Fabulous
+  graphics nothing changes.
 
 ## X2775
 
