@@ -600,6 +600,8 @@ public final class SchemeCheck {
         private float had;
         private int shots, missed, elsewhere;
         private double hit, before, took;
+        /** FAU's pool has been hit: until then the game knows none */
+        private boolean opened;
 
         LastHit(boolean mob, String gun, String ammo, String set, int want) {
             this.mob = mob;
@@ -628,22 +630,22 @@ public final class SchemeCheck {
             if (mob) Game.move(husk, at.x, at.y, at.z, 180, 0);
             // the suit on, its attributes with it
             if (t < 20) {
-                on.setHealth(had = on.getMaxHealth());
+                whole(on);
                 return false;
             }
-            took += had - on.getHealth();
-            had = on.getHealth();
+            float has = on.getHealth() + pool(on);
+            took += had - has;
+            had = has;
             if ((t - 20) % pace != 0 && on.isAlive()) return false;
             if (shots > 0 && on.isAlive()) {
-                double one = on.getMaxHealth() / (double) want;
-                // (a pool calls its hits off: they are not told from misses, and count)
-                if (took == 0 && !set.equals("fau")) {
+                double one = one(on);
+                if (took == 0) {
                     shots--;
                     missed++;
-                } else if (took > 0 && !set.equals("fau") && Math.abs(took - one) > one * 0.01 && ++elsewhere < 10 && gunHits()) {
+                } else if (took > 0 && Math.abs(took - one) > one * 0.01 && ++elsewhere < 10 && gunHits()) {
                     // a leg, an arm, the head: from the start
                     shots = 0;
-                    on.setHealth(had = on.getMaxHealth());
+                    whole(on);
                 } else if (took > 0 && hit == 0) hit = took;
             }
             took = 0;
@@ -653,10 +655,44 @@ public final class SchemeCheck {
                 pull(shooter, gun, null, ammo, on.getBoundingBox().getCenter());
                 return false;
             }
-            row(what, hit, set.equals("fau") || !gunHits() ? Double.NaN : on.getMaxHealth() / (double) want, 1e-4, on.isAlive() ? Double.POSITIVE_INFINITY : shots, want, 0,
+            row(what, hit, gunHits() ? one(on) : Double.NaN, 1e-4, on.isAlive() ? Double.POSITIVE_INFINITY : shots, want, 0,
                     "shots, not seconds; " + f(before) + " HP before the last, " + missed + " missed, " + elsewhere + " elsewhere on the body");
             clear();
             return true;
+        }
+
+        private float size() {
+            return set.equals("fau") ? acup.gunfeel.EuphImmunityBase.pool(acup.gunfeel.EuphImmunityBase.Kit.FAU).size() : 0;
+        }
+
+        /** what is left of the set's pool: the shots that empty it are the table's too */
+        private float pool(LivingEntity on) {
+            float left = size() == 0 ? 0 : left(on);
+            opened |= !Float.isNaN(left);
+            return !Float.isNaN(left) ? left : opened ? 0 : size();
+        }
+
+        // (not the mod's own class where this runs as a mod by itself)
+        private static float left(LivingEntity on) {
+            try {
+                var kit = acup.gunfeel.EuphImmunityBase.Kit.class;
+                var pool = acup.gunfeel.EuphImmunity.class.getDeclaredMethod("poolOf", kit, LivingEntity.class);
+                pool.setAccessible(true);
+                return (float) pool.invoke(null, acup.gunfeel.EuphImmunityBase.Kit.FAU, on);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        private void whole(LivingEntity on) {
+            acup.gunfeel.EuphImmunity.forget(on);
+            opened = false;
+            on.setHealth(on.getMaxHealth());
+            had = on.getMaxHealth() + size();
+        }
+
+        private double one(LivingEntity on) {
+            return (on.getMaxHealth() + size()) / (double) want;
         }
 
         // the table's shots are its hits' (a launcher's last one is more than what is left)
