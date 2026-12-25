@@ -63,10 +63,12 @@ public final class GunFeel {
             acup.gunfeel.water.WaterFx.init();
             // a blast at water (WaterBlast, from the server): bubbles and a push under water, a column on the surface
             acup.gunfeel.water.WaterEvents.listenBlasts(acup.gunfeel.water.WaterFx::blastAt);
-            // a grenade or rocket shot under water: its gas bubble
+            // a grenade or rocket shot under water: its gas bubble, a tick later than 26.2 (1.21.1 sends the round's
+            // movement after the round)
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, e -> {
-                if (e.getLevel().isClientSide()) acup.gunfeel.water.WaterFx.joined(e.getLevel(), e.getEntity());
+                if (e.getLevel().isClientSide()) acup.gunfeel.water.JoinedRounds.joined(e.getEntity());
             });
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Pre.class, e -> acup.gunfeel.water.JoinedRounds.tick());
             NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
                 var level = net.minecraft.client.Minecraft.getInstance().level;
                 if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || level == null) return;
@@ -113,6 +115,7 @@ public final class GunFeel {
             if (acup.gunfeel.compat.Feature.TRACERS.on()) {
                 acup.gunfeel.Tracers.clear();
                 acup.gunfeel.water.WaterFx.clear();
+                acup.gunfeel.water.JoinedRounds.leave();
             }
             acup.gunfeel.gl54.frag.FragFx.clear();
             CasingInstances.leave();

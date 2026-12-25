@@ -19,6 +19,13 @@ public abstract class MixinHbmAnimations {
         else if (index == 0 && acup.gunfeel.Wiring.checks().armPreview()) cir.setReturnValue((HbmAnimations.Animation) acup.gunfeel.Wiring.checks().armPreviewAnimation());
     }
 
+    // the name of the animation that plays, for the hands (PlayingName); before NTM puts it in, if the gun has it
+    @Inject(method = "startGunAnimation", at = @At("HEAD"))
+    private static void gunfeel$started(net.minecraft.world.entity.player.Player player, com.hbm.render.anim.AnimationEnums.GunAnimation type, int index,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (index == 0) acup.gunfeel.NtmAnimState.started(type);
+    }
+
     @Inject(method = "getGunAnimation", at = @At("HEAD"), cancellable = true)
     private static void gunfeel$previewCue(int index, CallbackInfoReturnable<com.hbm.render.anim.AnimationEnums.GunAnimation> cir) {
         if (index == 0 && acup.gunfeel.Wiring.checks().armPreview()) cir.setReturnValue((com.hbm.render.anim.AnimationEnums.GunAnimation) acup.gunfeel.Wiring.checks().armPreviewType());

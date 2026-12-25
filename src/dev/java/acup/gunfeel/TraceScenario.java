@@ -18,19 +18,25 @@ import net.minecraft.world.level.GameType;
 
 // A trace scenario on the real client (runCheckClient -Ptrace -Pscenario=arms): each gun is put in hand by the
 // server, then played on the client alone, frame by frame with the timer fixed (FixedStep): draw, rest, a turn of the
-// view, aiming in and out, one shot, a burst of three, reload and inspect. NTM plays each animation as from the
+// view, aiming in and out, one shot, three (no faster than the gun fires), reload and inspect; a gun that
+// does not aim is not aimed. NTM plays each animation as from the
 // server's packet (HbmAnimationPayload.handleSedna, which also runs the gun's recoil); the mod draws arms, kick and
 // camera as in a game. Only the client's lines while a part plays go into the trace, with the time since the part
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
 //   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace); draws: the guns taken by the slot (DrawScenario);
-//                                         ends: only RELOAD_END and JAMMED, which some guns play after RELOAD;
+//                                         ends: only RELOAD_CYCLE, RELOAD_END and JAMMED, which some guns play after RELOAD;
+//                                         work: what is worked by hand after a shot, a dry one and a jam: from the hip and aimed;
 //                                         hold: the gun only held and aimed by a player who moves on the ground (walks,
-//                                         runs, sneaks, jumps, turns the view fast, aims out of a run), for
+//                                         runs, sneaks, jumps, turns the view fast, aims out of a run) and fired for
+//                                         three seconds at its own rate, at the hip and aimed, for
 //                                         tools/hand_check.py's "cut"; the jump's sway goes by the real clock on a
 //                                         thread of its own (JumpingSway), so two runs differ after a jump
-//   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game;
+//                                         game: the keys pressed on the server, all in real time (GameScenario);
+//   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game
+//                                         and the mod's own;
 //                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
 //                                         <id>#<n>*<k>: with k rounds, as many in it as its reload began too (a gun not empty)
+//   -Dntmgunfeel.scenarioSkin=wide        the player has a skin with wide arms (the run's own has narrow ones)
 //   -Dntmgunfeel.scenarioArmor=<set>[:off][:short] the armour stand (ArmLayers, PowerArmor): the player in a set
 //                                         (none; vanilla: dyed leather, a gold trim, a glint; hazmat; trench: NTM's
 //                                         Trenchmaster; t51: power armour), held still at the hip, at a turned camera
@@ -40,11 +46,15 @@ import net.minecraft.world.level.GameType;
 final class TraceScenario {
     private static final String NAME = System.getProperty("ntmgunfeel.scenario");
     static final String GUNS = "hbm:gun_uzi,hbm:gun_g3,hbm:gun_henry,hbm:gun_light_revolver,hbm:gun_spas12,hbm:gun_maresleg";
+    private static final boolean WIDE = "wide".equals(System.getProperty("ntmgunfeel.scenarioSkin"));
     private static final String ARMOR = System.getProperty("ntmgunfeel.scenarioArmor");
     private static final String[] PARTS = ARMOR != null ? new String[] {"equip", "idle", "yawL", "yawR", "ads", "shot"}
-            : "ends".equals(NAME) ? new String[] {"reload_end", "jammed"}
-            : "hold".equals(NAME) ? new String[] {"idle", "walk", "run", "sneak", "jump", "flick", "ads", "adswalk", "adsflick", "runads", "shot", "burst"}
+            : "ends".equals(NAME) ? new String[] {"reload_cycle", "reload_end", "jammed"}
+            : "work".equals(NAME) ? new String[] {"shot", "dry", "jammed", "aimshot", "aimdry"}
+            : "hold".equals(NAME) ? new String[] {"idle", "walk", "run", "sneak", "jump", "flick", "ads", "adswalk", "adsflick", "runads", "shot", "burst", "double", "spray", "adsspray"}
             : new String[] {"equip", "idle", "turn", "ads", "shot", "burst", "reload", "inspect"};
+    // the parts with the gun in the sights: not for a gun that does not aim (NTM gives it no key for it)
+    private static final java.util.Set<String> AIMED = java.util.Set.of("ads", "adswalk", "adsflick", "runads", "adsspray", "aimshot", "aimdry");
     private static final int MAX_FRAMES = 1500, SETTLE_FRAMES = 250;
     // hold: the strip the player walks along (its top at the height every scenario plays at), blocks along z
     private static final int STRIP = 90;
@@ -67,13 +77,13 @@ final class TraceScenario {
 
     // the whole run's limit (ClientSmoke): a gun plays in about 20 s, all 80 or so in half an hour
     static long timeout() {
-        return 900_000_000_000L + 60_000_000_000L * guns.size();
+        return 900_000_000_000L + ("game".equals(NAME) ? 100_000_000_000L : 60_000_000_000L) * guns.size();
     }
 
     static void start() {
         String list = System.getProperty("ntmgunfeel.scenarioGuns", GUNS).trim();
         if (list.equals("all")) {
-            BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("hbm")).sorted()
+            BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("hbm") || k.getNamespace().equals("ntmgunfeel")).sorted()
                     .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof ItemGunBaseNT).forEach(i -> {
                         guns.add(i);
                         ammo.add(-1);
@@ -91,6 +101,10 @@ final class TraceScenario {
                 } else ClientSmoke.check(false, "сценарий: нет пушки " + id);
             }
         }
+        if (NAME.equals("game")) {
+            GameScenario.start(guns);
+            return;
+        }
         if (NAME.equals("draws")) {
             DrawScenario.start(guns);
             return;
@@ -107,11 +121,33 @@ final class TraceScenario {
             ClientSmoke.check(false, "сценарий: не записать настройки " + e);
         }
         if (HOLD) ground();
+        if (WIDE) wideArms();
         Trace.scenario = true;
         Trace.recording = false;
         FixedStep.start();
         gun = 0;
         wait = -2;
+    }
+
+    // the skin is set on the player's entry in the server's list, which may come a few frames after the player
+    static boolean ready() {
+        var mc = Minecraft.getInstance();
+        return !WIDE || mc.getConnection() != null && mc.getConnection().getPlayerInfo(mc.player.getUUID()) != null;
+    }
+
+    private static void wideArms() {
+        Minecraft mc = Minecraft.getInstance();
+        var skin = java.util.stream.LongStream.range(0, 100).mapToObj(i -> net.minecraft.client.resources.DefaultPlayerSkin.get(new java.util.UUID(0, i)))
+                .filter(k -> k.model().name().equals("WIDE")).findFirst().orElseThrow();
+        java.util.function.Supplier<?> now = () -> skin;
+        try {
+            var field = net.minecraft.client.multiplayer.PlayerInfo.class.getDeclaredField("skinLookup");
+            field.setAccessible(true);
+            field.set(mc.getConnection().getPlayerInfo(mc.player.getUUID()), now);
+        } catch (ReflectiveOperationException e) {
+            ClientSmoke.check(false, "сценарий: рука " + e);
+        }
+        ClientSmoke.check(!Arms.slim(), "сценарий: рука широкая");
     }
 
     // hold: ground under the player, and nothing in its way
@@ -161,6 +197,11 @@ final class TraceScenario {
             p.onUpdateAbilities();
             p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0, false);
             ItemStack stack = new ItemStack(item);
+            //? if <26 {
+            /*// 1.21.1: a corrupted gun without its mark is inert: NTM plays its animations but draws nothing, so the trace
+            // had no arms and no parts, and passed
+            if (stack.getItem() instanceof ItemGunBaseNT g && g.isInert(stack)) ItemGunBaseNT.setCorruptedMeta(stack);
+            *///?}
             ItemGunBaseNT.setIsDrawn(stack, true);
             ItemGunBaseNT.setIsEquipped(stack, true);
             ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
@@ -186,6 +227,7 @@ final class TraceScenario {
     }
 
     static void frame() {
+        if (NAME.equals("game")) return; // it looks at the frames itself
         if (NAME.equals("draws")) {
             DrawScenario.frame();
             return;
@@ -214,7 +256,7 @@ final class TraceScenario {
         if (wait != 0) {
             // setting up: nothing is written
             if (wait < 0 && given && player.getMainHandItem().getItem() == guns.get(gun)) wait = SETTLE_FRAMES;
-            if (wait > 0 && --wait == 0) next = 0;
+            if (wait > 0 && --wait == 0) next = from(player, 0);
             return;
         }
         frame++;
@@ -228,10 +270,34 @@ final class TraceScenario {
             Trace.recording = false;
             if (ARMOR != null) GunFeel.LOGGER.info("armbench armor={} armArmor={} gun={} part={} frames={} frameMs={} layersMs={}", ARMOR,
                     Config.armArmor, id(), PARTS[part], frame, frameNanos / 1e6 / frame, layerNanos / 1e6 / frame);
-            if (part + 1 < PARTS.length) next = part + 1;
-            else if (++gun < guns.size()) give();
+            next = from(player, part + 1);
+            if (next >= 0) return;
+            if (++gun < guns.size()) give();
             else end();
         }
+    }
+
+    // the first part from p on that the held gun has, -1 = none; the trace and the log name each one left out
+    private static int from(net.minecraft.client.player.LocalPlayer player, int p) {
+        ItemStack stack = player.getMainHandItem();
+        ItemGunBaseNT item = (ItemGunBaseNT) stack.getItem();
+        for (; p < PARTS.length; p++) {
+            String why = AIMED.contains(PARTS[p]) && !AimButton.aims(item, stack) ? "does not aim"
+                    : PARTS[p].equals("double") && !twoAtOnce(item, stack) ? "no two shots at once" : null;
+            if (why == null) return p;
+            Trace.recording = true;
+            TestLog.c(-1, "skipped", "gun", id(), "part", PARTS[p], "why", why);
+            Trace.recording = false;
+            GunFeel.LOGGER.info("сценарий: {} {} пропущено: {}", id(), PARTS[p], why);
+        }
+        return -1;
+    }
+
+    // the second key fires twice in one tick (the SPAS-12, the double barrels)
+    private static boolean twoAtOnce(ItemGunBaseNT item, ItemStack stack) {
+        var second = item.getConfig(stack, 0).getPressSecondary(stack);
+        return second != null && (second == com.hbm.items.weapon.sedna.factory.XFactory12ga.LAMBDA_SPAS_SECONDARY
+                || second == com.hbm.items.weapon.sedna.factory.XFactory10ga.LAMBDA_DOUBLE_SECONDARY);
     }
 
     // a part begins: the view straight, not aiming, the seeds and the trace's time from zero
@@ -282,11 +348,32 @@ final class TraceScenario {
                 flick(player, f - 20);
             }
             case "shot" -> { if (f == 0) sedna(player, GunAnimation.CYCLE, 0); }
-            case "burst" -> { if (f == 0 || f == 10 || f == 20) sedna(player, GunAnimation.CYCLE, f); }
+            case "burst" -> {
+                int g = Math.max(10, gap(player));
+                if (f <= 2 * g && f % g == 0) sedna(player, GunAnimation.CYCLE, f);
+            }
+            case "double" -> {
+                if (f == 0) for (int k = 0; k < 2; k++) sedna(player, GunAnimation.CYCLE, k);
+            }
+            // the trigger held for three seconds: the kick of many shots adds up past what a burst shows
+            case "spray" -> { if (f < 300 && f % gap(player) == 0) sedna(player, GunAnimation.CYCLE, f); }
+            case "adsspray" -> {
+                aim(f < 20 ? f / 20F : f < 320 ? 1F : Math.max(0F, 1F - (f - 320) / 20F));
+                if (f >= 20 && f < 320 && (f - 20) % gap(player) == 0) sedna(player, GunAnimation.CYCLE, f);
+            }
             case "reload" -> { if (f == 0) sedna(player, GunAnimation.RELOAD, 0); }
             case "inspect" -> { if (f == 0) sedna(player, GunAnimation.INSPECT, 0); }
+            case "reload_cycle" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_CYCLE, 0); }
             case "reload_end" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_END, 0); }
             case "jammed" -> { if (f == 0) sedna(player, GunAnimation.JAMMED, 0); }
+            case "dry" -> { if (f == 0) sedna(player, GunAnimation.CYCLE_DRY, 0); }
+            // NTM moves some bolts less in the sights
+            case "aimshot", "aimdry" -> {
+                aim(1F);
+                // the gun's own mark too: its animation asks that. The last parts of a gun, the next one comes without it
+                ItemGunBaseNT.setIsAiming(player.getMainHandItem(), true);
+                if (f == 0) sedna(player, PARTS[part].equals("aimshot") ? GunAnimation.CYCLE : GunAnimation.CYCLE_DRY, 0);
+            }
             default -> { }
         }
     }
@@ -302,9 +389,19 @@ final class TraceScenario {
             case "run", "runads" -> f >= 300;
             case "jump", "flick" -> f >= 240;
             case "adsflick" -> f >= 280;
-            case "burst" -> f >= 30 && settled();
+            case "burst" -> f >= 2 * Math.max(10, gap(Minecraft.getInstance().player)) + 10 && settled();
+            case "spray" -> f >= 300 && settled();
+            case "adsspray" -> f >= 340 && settled();
             default -> f >= 10 && settled();
         };
+    }
+
+    // the frames between two shots of the held gun by its own delay (ticks)
+    private static int gap(net.minecraft.client.player.LocalPlayer player) {
+        ItemStack stack = player.getMainHandItem();
+        var receivers = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0).getReceivers(stack);
+        int ticks = receivers == null || receivers.length == 0 ? 1 : Math.max(1, receivers[0].getDelayAfterFire(stack));
+        return ticks * (int) (50L / FixedStep.STEP_MS);
     }
 
     // NTM's animation over, the kick and the camera back
