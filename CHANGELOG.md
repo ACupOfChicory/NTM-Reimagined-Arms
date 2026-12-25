@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
-  dimmed by the smoke behind them. Minecraft 26.2.
+  dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
 - The second trigger of the double barrels, the SPAS-12 and the Fliegerfaust now waits
   out the short delay after a sprint like the first one, and the Fliegerfaust's volley
   can no longer be fired while crawling. Minecraft 26.2 and 1.21.1.

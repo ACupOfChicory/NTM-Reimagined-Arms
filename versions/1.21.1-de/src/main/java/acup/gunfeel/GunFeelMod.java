@@ -93,6 +93,7 @@ public final class GunFeelMod {
             CasingInstances.register(modBus);
             RibbonPasses.register(modBus);
             CloudsOver.register(modBus);
+            acup.gunfeel.smoke.client.SmokeLights.register();
             ArmorInstances.register(modBus);
             if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
             if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
