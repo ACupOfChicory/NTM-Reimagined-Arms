@@ -160,6 +160,19 @@
   step aside and back). `old`, as before, is the default.
 - Fixed: a GL-54 with no magazine in it no longer looks as if it had one.
 - Fixed: 26.2: the camera kicks with the shot, no longer one frame after it.
+- Fixed: 1.21.1: NTM's explosion clouds, gas and casing smoke no longer cut out the
+  water, glass and tracers behind them, and water and glass behind them no longer lie
+  over them. The reinforced laminate and its pane are see-through again
+  (`ntmRenderFixes`). Not yet while there is fire in view: then they look as before.
+- Fixed: 1.21.1: tracers, the GL-54's laser and its fragments no longer cut a line
+  out of the water, glass and clouds behind them, nor the fragments and the bullets'
+  trails under water out of the smoke. In front of water, glass, clouds and fire they
+  are seen whole. Known: over water, ice, stained glass and slime a tracer's faint
+  tail is a little brighter than in the open.
+- Known: 1.21.1: fire in front of water, ice, slime or stained glass still cuts them
+  out behind its half gone cubes.
+- Fixed: 1.21.1: spent casings are seen under water and behind glass
+  (`ntmRenderFixes`).
 - Fixed: the game no longer crashes with a mod that puts its own hunger in place of
   the game's. The mustard gas still shuts the healing of a full hunger bar there.
 - Fixed: 1.21.1: the game no longer crashes by NTM's big Soyuz launch pad as the ground

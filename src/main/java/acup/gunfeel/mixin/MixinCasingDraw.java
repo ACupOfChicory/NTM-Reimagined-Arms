@@ -32,6 +32,9 @@ public abstract class MixinCasingDraw {
 
     @Inject(method = "submit", at = @At("HEAD"))
     private void gunfeel$begin(SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+        //? if <26 {
+        /*if (acup.gunfeel.NtmCasings.smokeOnly(this)) return;
+        *///?}
         CasingCull.begin(instances, camera);
         CasingInstances.begin();
     }
@@ -54,15 +57,22 @@ public abstract class MixinCasingDraw {
     *///?}
     private void gunfeel$body(SubmitNodeCollector collector, PoseStack stack, RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer,
             Operation<Void> original) {
+        //? if >=26 {
         if (CasingCull.body(stack) && !CasingInstances.take(stack, type, gunfeel$current)) original.call(collector, stack, type, renderer);
+        //?} else {
+        /*if (acup.gunfeel.NtmCasings.smokeOnly(this) || !CasingCull.body(stack) || CasingInstances.take(stack, type, gunfeel$current)) return;
+        acup.gunfeel.NtmCasings.body(true);
+        original.call(collector, stack, type, renderer);
+        acup.gunfeel.NtmCasings.body(false);
+        *///?}
     }
 
     //? if <26 {
-    /*// 1.21.1: DE draws its particle groups as it submits them (in the translucent particles), so the bodies taken go
-    // to the GPU here, at the end of NTM's loop, where NTM's would have been drawn; the view is the one NTM's draw takes
+    /*// 1.21.1: a particle group is drawn as it is submitted (NtmCasings: the bodies before the water), so the bodies taken
+    // go to the GPU here, at the end of NTM's loop, where NTM's would have been drawn; the view is the one NTM's draw takes
     @Inject(method = "submit", at = @At("TAIL"))
     private void gunfeel$draw(SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
-        CasingInstances.draw(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+        if (!acup.gunfeel.NtmCasings.smokeOnly(this)) CasingInstances.draw(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
     }
     *///?}
 }

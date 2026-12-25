@@ -22,7 +22,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 
 import acup.gunfeel.Config;
-import acup.gunfeel.BlendCover;
+import acup.gunfeel.FrameCover;
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.RenderPort1211;
 import acup.gunfeel.host.Hook;
@@ -43,8 +43,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * <li>The root's shaders take the depth reversed (26.2: near 1, the sky 0). 1.21.1 draws it the usual way round: every
  * depth they read is copied here turned round ({@code 1 - depth}, into a float texture), and the projection they get is
  * turned round with it (z negated), so the projection finds the same distance from it; the shaders are not changed.</li>
- * <li>The copies of the frame are blits, the alpha cleared and put back by a masked clear in the part of the screen;
- * between them the default blend adds the cover up in it ({@link BlendCover}).</li>
+ * <li>The copies of the frame are blits, the alpha is cleared and put back by a masked clear ({@link FrameCover}, which
+ * NTM's clouds read too); between them the default blend adds the cover up in it.</li>
  * <li>With Fabulous the smoke goes as the root's with a chain a pack changed (COMPOSITE_CHAIN_*): the fold of the chain's
  * layers is not ported (its shader compares the layers' own depths, which are not turned round).</li>
  * <li>What GL state it changes it puts back: the program (the game skips glUseProgram for the shader it thinks is
@@ -240,9 +240,8 @@ public final class SmokeRender {
             if (SmokePlan.clearsAlpha(chainTarget() != null)) {
                 // the frame before glass and water, and its alpha at 0: what they draw then leaves their cover in it
                 blit(main.frameBufferId, OPAQUE_COLOR.ensure(main.width, main.height, false), main.width, main.height);
-                clearAlpha(main, 0F);
+                FrameCover.begin();
                 alphaCleared = true;
-                BlendCover.set(true);
             }
             mark(1);
         } catch (RuntimeException ex) {
@@ -260,16 +259,9 @@ public final class SmokeRender {
         try {
             marchAndLay(e);
         } finally {
-            if (BlendCover.on()) BlendCover.set(false);
-            // whatever happened, the frame must not leave with the alpha cleared in afterOpaque
-            if (alphaCleared) {
-                alphaCleared = false;
-                try {
-                    clearAlpha(Minecraft.getInstance().getMainRenderTarget(), 1F);
-                } catch (RuntimeException ex) {
-                    GunFeel.LOGGER.debug("Smoke: the frame's alpha was not put back", ex);
-                }
-            }
+            // whatever happened, the frame must not leave with the alpha cleared (the composite put it back in its part only)
+            alphaCleared = false;
+            FrameCover.end();
             mark(7);
             TIMER.end();
             saved.restore();
@@ -442,18 +434,6 @@ public final class SmokeRender {
         }
         GlStateManager._enableScissorTest();
         GlStateManager._scissorBox(rect[0], rect[1], rect[2], rect[3]);
-    }
-
-    // the frame's alpha alone set in the part of the screen (the root's ALPHA_ZERO and ALPHA_ONE)
-    private static void clearAlpha(RenderTarget main, float a) {
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.frameBufferId);
-        GlStateManager._viewport(0, 0, main.width, main.height);
-        scissor();
-        GlStateManager._colorMask(false, false, false, true);
-        GlStateManager._clearColor(0F, 0F, 0F, a);
-        GlStateManager._clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
-        GlStateManager._colorMask(true, true, true, true);
-        GlStateManager._disableScissorTest();
     }
 
     // a target's colour into a texture of the same size: from the bottom left corner up to the far corner of rect

@@ -55,8 +55,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 //   intent              plain / a shader pack                         Fabulous (the vanilla transparency chain)
 //   AFTER_OPAQUE_SOLID  AFTER_BLOCK_ENTITIES, HIGHEST (afterOpaqueSolid: before the smoke copies the depth)
 //   AFTER_OPAQUE        AFTER_BLOCK_ENTITIES (afterOpaque), before what was queued
-//   QUEUE               queued at submit, drawn at the end of AFTER_BLOCK_ENTITIES (LOWEST): the game's queue on
-//                       26.2 draws what was submitted after AfterOpaqueFeatures
+//   QUEUE               queued at submit, drawn right before the fire (beforeFire, MixinFireStage): after all that is
+//                       not translucent and before NTM's clouds and the translucent terrain, as the game's queue on 26.2
 //   OVER_GLASS          AFTER_WEATHER, a pass of its own               queued, drawn at AFTER_TRANSLUCENT_BLOCKS
 //   AFTER_TERRAIN       queued, drawn at AFTER_PARTICLES: after the translucent terrain in both (26.2: before its
 //                       particles), its material's target the particles' (Fabulous) or the main one
@@ -67,7 +67,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     public static final RenderPort1211 INSTANCE = new RenderPort1211();
 
     private static final int SUBMIT = 1, AFTER_OPAQUE = 2, AFTER_WEATHER = 3, AFTER_OPAQUE_SOLID = 4, LOCAL = 5;
-    // the lists of what was queued: drawn at the end of AFTER_BLOCK_ENTITIES, AFTER_TRANSLUCENT_BLOCKS, AFTER_PARTICLES
+    // the lists of what was queued: drawn before the fire, at AFTER_TRANSLUCENT_BLOCKS, at AFTER_PARTICLES
     private static final int NOW = 0, LATE = 1, TERRAIN = 2;
     private static final int GL_ARRAY_BUFFER = 34962, GL_UNIFORM_BUFFER = 35345, GL_DYNAMIC_DRAW = 35048, GL_TEXTURE_2D = 3553;
     // the uniform buffer binding point the instanced params are bound to
@@ -273,11 +273,15 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public static void stage(RenderLevelStageEvent event) {
             var stage = event.getStage();
-            if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) INSTANCE.drawQueued(NOW);
-            else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) INSTANCE.drawQueued(LATE);
+            if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) INSTANCE.drawQueued(LATE);
             else if (stage == RenderLevelStageEvent.Stage.AFTER_PARTICLES) INSTANCE.drawQueued(TERRAIN);
             else if (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) java.util.Arrays.fill(INSTANCE.queued, 0);
         }
+    }
+
+    /** MixinFireStage: what was queued for the game's queue */
+    public static void beforeFire() {
+        INSTANCE.drawQueued(NOW);
     }
 
     private void at(int where, Vec3 cam, long now, Matrix4f modelView) {
@@ -362,7 +366,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     // the version's render types by the spec's name, as on 26.2 (a native one where 1.21.1 has it)
     static RenderType renderType(MaterialSpec spec) {
         return switch (spec.name()) {
-            case "debug_quads" -> RenderType.debugQuads();
+            case "debug_quads" -> HoleRender.ribbons();
             case "ntmgunfeel_water_ring" -> HoleRender.waterRing(spec);
             // GL-54's laser in the hand: 26.2's RenderTypes.entityTranslucent of NTM's white
             case "ntmgunfeel_gl54_laser_item" -> RenderType.entityTranslucent(com.hbm.client.render.RenderTextures.WHITE);
@@ -682,12 +686,26 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         if (n == 0) return;
         queued[list] = 0;
         int[] material = queuedMaterial[list], part = queuedPart[list];
+        // the ribbons, which write no depth, after all else; in one pass they are the game's own, depth and all
+        RenderType ribbons = HoleRender.ribbons();
+        boolean twice = list == NOW && RibbonPasses.on(), any = false;
         queueWriter.pose = IDENTITY;
         try {
             for (int i = 0; i < n; i++) {
-                queueWriter.vc = queueBuffers.getBuffer(materials.get(material[i]));
+                RenderType type = materials.get(material[i]);
+                if (type == ribbons) {
+                    any = true;
+                    if (twice) continue;
+                    type = RenderType.debugQuads();
+                }
+                queueWriter.vc = queueBuffers.getBuffer(type);
                 parts.get(part[i]).write(queueWriter);
             }
+            queueBuffers.endBatch();
+            if (twice && any) RibbonPasses.draw(mesh -> {
+                queueWriter.vc = mesh;
+                for (int i = 0; i < n; i++) if (materials.get(material[i]) == ribbons) parts.get(part[i]).write(queueWriter);
+            });
         } finally {
             queueWriter.vc = null;
             queueWriter.pose = null;
