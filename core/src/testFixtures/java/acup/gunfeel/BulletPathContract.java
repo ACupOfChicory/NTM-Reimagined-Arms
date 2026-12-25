@@ -658,7 +658,10 @@ long [] cells(Scene level, Pos pos, State state) {
         if (got != null) return got == NONE ? null : got;
         long[] north = a.byKey(key);
         // the jar's pack has the machine but is still reading or unpacking it: asked again later, nothing kept meanwhile
-        if (north == null && a.pending(key)) return null;
+        if (north == null) {
+            if (a.pending(key)) return null;
+            north = a.byKey(key);
+        }
         Turn back = switch (r) {
             case CLOCKWISE_90 -> Turn.COUNTERCLOCKWISE_90;
             case COUNTERCLOCKWISE_90 -> Turn.CLOCKWISE_90;
