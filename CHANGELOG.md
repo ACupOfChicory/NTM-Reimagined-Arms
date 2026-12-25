@@ -246,6 +246,8 @@
   they are seen: shots in the head and in the legs count as on 26.2.
 - Fixed: 1.21.1: a grenade or a rocket shot under water shows its bubble of gas.
 - Fixed: 1.21.1: armour on a slim arm sits on the arm, not half a pixel below it.
+- Fixed: 1.21.1: firing or aiming under water no longer stops the fast swim. As on
+  26.2, a gun does not fire during it.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all
   flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
   fireball no longer jumps.
