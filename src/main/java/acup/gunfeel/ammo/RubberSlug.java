@@ -5,10 +5,10 @@ import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.variant.CasingType;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
-import com.hbm.particle.casing.Casing;
 import com.hbm.registration.RegistryHandle;
 
 import acup.gunfeel.DebugLog;
+import acup.gunfeel.NtmApi;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.EntityHitResult;
@@ -55,8 +55,7 @@ public final class RubberSlug {
                 .setRicochetAngle(25F)
                 .setKnockback(0F)
                 .setHeadshot(1F)
-                .setCasing(new Casing(CasingShape.SHOTGUN).setColor(0xD9D6CF, Casing.COLOR_CASE_12GA).setScale(0.75F)
-                        .register("12GA_RUBBER"));
+                .setCasing(NtmApi.casing("12GA_RUBBER", CasingShape.SHOTGUN, 0.75F, 0xD9D6CF, NtmApi.CASE_12GA));
         config.onEntityHit = (bullet, hit) -> {
             LivingEntity target = hit instanceof EntityHitResult eh && eh.getEntity() instanceof LivingEntity l ? l : null;
             float before = target == null ? Float.NaN : target.getHealth() + target.getAbsorptionAmount();

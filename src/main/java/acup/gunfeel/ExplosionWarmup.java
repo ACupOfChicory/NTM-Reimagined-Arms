@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 // on every reload. Nothing drawn changes.
 final class ExplosionWarmup {
     // NTM's classes of an explosion's effects on the client, by package or class name
-    private static final List<String> HBM = List.of("com.hbm.packet.toclient.", "com.hbm.particle.", "com.hbm.client.particle.",
+    private static final List<String> HBM = List.of("com.hbm.packet.layout.", "com.hbm.client.effect.", "com.hbm.particle.", "com.hbm.client.particle.",
             "com.hbm.entity.effect.", "com.hbm.client.ClientEffects", "com.hbm.client.TorexClientFX", "com.hbm.client.compat.SoundPhysicsOcclusion");
     // the mod's: the crumbs and puffs a blast at machines throws
     private static final List<String> OURS = List.of("acup.gunfeel.BulletFx");
