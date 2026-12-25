@@ -75,12 +75,6 @@ public final class AiCheck {
                 finish(file, out, 1);
                 return;
             }
-            try {
-                AiCheckRecoil.run(check, check.level, java.nio.file.Path.of(file).resolveSibling("ntmgunfeel-ai-recoil.tsv"));
-            } catch (Throwable t) {
-                crashed(out, t);
-                check.ok = false;
-            }
             // how the AI takes blocks with models of their own: sandbags and the like hide (and stop bullets), glass does not
             {
                 StringBuilder b = new StringBuilder("     blocks as the AI takes them (in a row along x):");

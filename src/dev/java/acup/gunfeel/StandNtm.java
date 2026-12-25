@@ -66,6 +66,16 @@ final class StandNtm {
         *///?}
     }
 
+    /** The held gun's animation, as from the server's packet: a shot's kick and its time with it. */
+    static void animation(net.minecraft.world.entity.player.Player player, com.hbm.render.anim.AnimationEnums.GunAnimation type) {
+        int slot = player.getInventory().getSelectedSlot();
+        //? if >=26 {
+        com.hbm.client.ClientPacketEvents.sednaAnimation(player, player.getMainHandItem(), slot, type, 0, 0);
+        //?} else {
+        /*com.hbm.packet.toclient.HbmAnimationPayload.handleSedna(player, player.getMainHandItem(), slot, type, 0, 0);
+        *///?}
+    }
+
     /** The kick of the view set to this many degrees up, none aside. */
     static void recoil(float up) {
         //? if >=26 {
