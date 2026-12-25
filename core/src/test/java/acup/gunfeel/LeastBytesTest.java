@@ -1,7 +1,7 @@
 package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,20 +50,57 @@ class LeastBytesTest {
         }
     }
 
+    // two rounds the same end the count; bytes of the JVM's own in one, or new code that makes more, do not
+    @Test
+    void twoRoundsTheSameAreEnough() throws Exception {
+        assertEquals(2, rounds(new long[][] {{100}, {100}}, new long[][] {{100}, {100}}));
+        // on the old side, where they would hide the new code's 16
+        assertEquals(5, rounds(new long[][] {{828}, {116}}, new long[][] {{100}, {116}}));
+        assertEquals(3, rounds(new long[][] {{100}, {828}}, new long[][] {{100}, {100}}));
+        // once in two rounds
+        assertEquals(5, rounds(new long[][] {{100}, {116}}, new long[][] {{100}, {100}}, new long[][] {{100}, {116}},
+                new long[][] {{100}, {100}}, new long[][] {{100}, {116}}));
+    }
+
+    // rounds run, by what each gives (the last again and again)
+    private static int rounds(long[][]... given) throws Exception {
+        int[] n = {0};
+        long[][] least = LeastBytes.counted(() -> given[Math.min(n[0]++, given.length - 1)]);
+        assertEquals(100, least[0][0]);
+        return n[0];
+    }
+
     // a step left out of one round is out of all: the sums are of the same steps
     @Test
-    void aStepLeftOutOfOneRoundIsOutOfAll() {
+    void aStepLeftOutOfOneRoundIsOutOfAll() throws Exception {
         LeastBytes.Steps all = new LeastBytes.Steps(1, 10);
-        for (all.round = 0; all.round < LeastBytes.ROUNDS; all.round++)
+        // another step left out of every round; the JVM's bytes on the old side in all but the fifth
+        all.counted(to -> {
             for (int step = 0; step < 10; step++) {
-                // the old side's bytes in the round that leaves the big step out
-                if (step == all.round) all.leave(step);
-                else all.add(step, new long[] {100 * step + (all.round == 4 && step == 9 ? 728 : 0)}, new long[] {100 * step});
+                if (step == to.round) to.leave(step);
+                else to.add(step, new long[] {100 * step + (step == 9 ? 728 * (4 - to.round) : 0)}, new long[] {100 * step});
             }
-        long[][] n = all.least();
-        assertArrayEquals(new long[][] {{3500}, {3500}}, n);
-        assertTrue(all.left() == 5);
-        assertDoesNotThrow(() -> LeastBytes.check(n[0], n[1]));
+        });
+        assertEquals(LeastBytes.ROUNDS, all.rounds);
+        assertArrayEquals(new long[][] {{3500}, {3500}}, all.least());
+        assertEquals(5, all.left());
+    }
+
+    @Test
+    void twoRoundsOfTheSameStepsAreEnough() throws Exception {
+        for (int more : new int[] {0, 16}) {
+            LeastBytes.Steps all = new LeastBytes.Steps(1, 10);
+            all.counted(to -> {
+                for (int step = 0; step < 10; step++) {
+                    if (step == to.round) to.leave(step);
+                    else to.add(step, new long[] {100 * step}, new long[] {100 * step + (step == 9 ? more : 0)});
+                }
+            });
+            assertEquals(more == 0 ? 2 : LeastBytes.ROUNDS, all.rounds);
+            // the rounds not run do not count for nothing made
+            assertEquals(more, all.least()[1][0] - all.least()[0][0]);
+            assertTrue(all.least()[0][0] > 0);
+        }
     }
 
     // ---- the JVMs' mains: the new side makes one more array at one call in EVERY (0: never), in the second stage

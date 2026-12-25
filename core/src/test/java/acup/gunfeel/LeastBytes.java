@@ -10,9 +10,11 @@ import java.util.Arrays;
  * test's own, interpreted (-Xint: a JIT's own bytes would be counted too).
  * <p>
  * The JVM still adds some bytes of its own now and then (728 at a time under load, to either side, even in a stage
- * whose code allocates nothing). So each side runs {@link #ROUNDS} times and each stage's least counts: such bytes only
- * ever add, and what the code allocates is there in every round, the rounds being alike (the same seeds). An allocation
- * that comes less often than once a round is not seen.
+ * whose code allocates nothing). So each side runs up to {@link #ROUNDS} times and each stage's least counts: such
+ * bytes only ever add, and what the code allocates is there in every round, the rounds being alike (the same seeds).
+ * Two rounds running of the same bytes in every stage of both sides, the new no more than the old, are enough; one is
+ * not: the JVM's bytes on the old side could hide the new code's own. An allocation that comes less often than once a
+ * round is not seen.
  */
 public final class LeastBytes {
     public static final int ROUNDS = 5;
@@ -35,7 +37,7 @@ public final class LeastBytes {
     /** Runs {@code alloc}'s main, which ends in {@link #count} or {@link #countSteps}; {@code stages} names them. */
     public static void noMore(Class<?> alloc, String stages) throws Exception {
         long[][] n = run(alloc);
-        System.out.println(alloc.getEnclosingClass().getSimpleName() + ": bytes interpreted (" + stages + "), the least of " + ROUNDS
+        System.out.println(alloc.getEnclosingClass().getSimpleName() + ": bytes interpreted (" + stages + "), the least of up to " + ROUNDS
                 + " rounds: old " + line(n[0]) + ", new " + line(n[1]));
         check(n[0], n[1]);
     }
@@ -65,19 +67,34 @@ public final class LeastBytes {
     /** One round uncounted (classes loaded, caches filled), then the counted ones; prints the least, the old's line first. */
     public static void count(Round round) throws Exception {
         round.run();
-        long[][] least = null;
-        for (int k = 0; k < ROUNDS; k++) least = least(least, round.run());
-        print(least);
+        print(counted(round));
+    }
+
+    static long[][] counted(Round round) throws Exception {
+        long[][] least = null, last = null;
+        for (int k = 0; k < ROUNDS; k++) {
+            long[][] now = round.run();
+            least = least(least, now);
+            if (last != null && Arrays.deepEquals(last, now) && noMore(now)) break;
+            last = now;
+        }
+        return least;
+    }
+
+    private static boolean noMore(long[][] n) {
+        for (int i = 0; i < n[0].length; i++) if (n[1][i] > n[0][i]) return false;
+        return true;
     }
 
     /**
      * As {@link #count}, for rounds some of whose steps a clock spoils: a step left out of one round is left out of all,
-     * or the rounds' sums would not be of the same steps. More than {@code most} left out fails.
+     * or the rounds' sums would not be of the same steps. Two rounds are the same when each step left in both is. More
+     * than {@code most} left out fails.
      */
     public static void countSteps(int stages, int steps, int most, StepRound round) throws Exception {
         round.run(new Steps(stages, steps));
         Steps all = new Steps(stages, steps);
-        for (all.round = 0; all.round < ROUNDS; all.round++) round.run(all);
+        all.counted(round);
         int left = all.left();
         System.out.println("steps left out " + left + " of " + steps);
         if (left > most) throw new IllegalStateException("steps left out " + left + ", at most " + most);
@@ -85,10 +102,10 @@ public final class LeastBytes {
     }
 
     public static final class Steps {
-        // by round, side, stage, step
+        // by round, side, stage, step; the first `rounds` of them run
         private final long[][][][] got;
         private final boolean[] out;
-        int round;
+        int round, rounds;
 
         Steps(int stages, int steps) {
             got = new long[ROUNDS][2][stages][steps];
@@ -106,6 +123,21 @@ public final class LeastBytes {
             out[step] = true;
         }
 
+        void counted(StepRound by) throws Exception {
+            for (round = 0; round < ROUNDS; round++) {
+                by.run(this);
+                rounds = round + 1;
+                if (round > 0 && sameAsLast() && noMore(sum(round))) break;
+            }
+        }
+
+        private boolean sameAsLast() {
+            for (int side = 0; side < 2; side++) for (int i = 0; i < got[round][side].length; i++)
+                for (int step = 0; step < out.length; step++)
+                    if (!out[step] && got[round][side][i][step] != got[round - 1][side][i][step]) return false;
+            return true;
+        }
+
         int left() {
             int n = 0;
             for (boolean o : out) if (o) n++;
@@ -114,13 +146,15 @@ public final class LeastBytes {
 
         long[][] least() {
             long[][] least = null;
-            for (long[][][] r : got) {
-                long[][] sum = new long[2][r[0].length];
-                for (int side = 0; side < 2; side++) for (int i = 0; i < sum[side].length; i++)
-                    for (int step = 0; step < out.length; step++) if (!out[step]) sum[side][i] += r[side][i][step];
-                least = LeastBytes.least(least, sum);
-            }
+            for (int k = 0; k < rounds; k++) least = LeastBytes.least(least, sum(k));
             return least;
+        }
+
+        private long[][] sum(int k) {
+            long[][] sum = new long[2][got[k][0].length];
+            for (int side = 0; side < 2; side++) for (int i = 0; i < sum[side].length; i++)
+                for (int step = 0; step < out.length; step++) if (!out[step]) sum[side][i] += got[k][side][i][step];
+            return sum;
         }
     }
 
