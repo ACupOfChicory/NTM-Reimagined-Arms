@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
-import com.hbm.render.anim.HbmAnimations;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,7 +19,7 @@ import net.minecraft.world.level.GameType;
 // server, then played on the client alone, frame by frame with the timer fixed (FixedStep): draw, rest, a turn of the
 // view, aiming in and out, one shot, three (no faster than the gun fires), reload and inspect; a gun that
 // does not aim is not aimed. NTM plays each animation as from the
-// server's packet (HbmAnimationPayload.handleSedna, which also runs the gun's recoil); the mod draws arms, kick and
+// server's packet (StandNtm.animation, which also runs the gun's recoil); the mod draws arms, kick and
 // camera as in a game. Only the client's lines while a part plays go into the trace, with the time since the part
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
 //   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace); draws: the guns taken by the slot (DrawScenario);
@@ -406,9 +405,7 @@ final class TraceScenario {
 
     // NTM's animation over, the kick and the camera back
     private static boolean settled() {
-        HbmAnimations.Animation anim = HbmAnimations.getRelevantAnim(0);
-        boolean over = anim == null || anim.animation == null
-                || com.hbm.util.GameTime.now() - anim.startMillis > anim.animation.getDuration();
+        boolean over = NtmClient.clip() == null || NtmClient.writtenMillis() > NtmClient.clipMillis();
         return over && ModelRecoil.over() && CameraRecoil.idle();
     }
 
@@ -424,7 +421,7 @@ final class TraceScenario {
             return;
         }
         TestLog.c(-1, "anim", "type", type);
-        com.hbm.packet.toclient.HbmAnimationPayload.handleSedna(player, player.getMainHandItem(), player.getInventory().getSelectedSlot(), type, 0, 0);
+        StandNtm.animation(player, type);
     }
 
     private static void flick(net.minecraft.client.player.LocalPlayer player, int f) {
@@ -473,7 +470,7 @@ final class TraceScenario {
     }
 
     private static void aim(float k) {
-        GunBaseNTItem.prevAimingProgress = GunBaseNTItem.aimingProgress = k;
+        NtmClient.setAim(k, k);
     }
 
     private static String id() {

@@ -201,6 +201,7 @@ public final class ClientSmoke {
                 if (EDITORS) {
                     phase=44;since=System.nanoTime();return;
                 }
+                acup.gunfeel.ai.AiCheckRecoil.run(mc.level, Path.of(FILE).resolveSibling("ntmgunfeel-ai-recoil.tsv"), ClientSmoke::check);
                 mc.gui.setScreen(null);
                 reset();
                 remaining = 5;
