@@ -93,11 +93,14 @@ final class ShapesFallbackCheck {
         if (!all && waited < 90) return;
         if (step++ < 40) return;
         ClientSmoke.check(ShapePack.ready() && ShapePack.machines() > 0, "таблица форм: в jar " + ShapePack.machines() + " машин, сняты с NTM " + ShapePack.madeWith());
+        int whole = 0;
         for (int i = 0; i < CORES.size(); i++) {
             BlockPos core = CORES.get(i);
             int n = blocks(level, core), k = known(level, core);
             ClientSmoke.check(n > 0 && k == n, MACHINES[i] + ": ячейки у " + k + " блоков из " + n);
+            if (n > 0 && k == n) whole++;
         }
+        ClientSmoke.check(whole == MACHINES.length, "таблица форм: сверено машин " + whole + " из " + MACHINES.length);
         String plant = Structures.key(level.getBlockState(CORES.get(0)), 0, 0, 0);
         ClientSmoke.check(ShapePack.has(plant), IN_TABLE + ": формы из таблицы jar");
         int taken = MeshShapes.capturesCompleted - capturesBefore;

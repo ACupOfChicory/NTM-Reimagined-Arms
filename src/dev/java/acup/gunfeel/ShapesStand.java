@@ -323,9 +323,10 @@ final class ShapesStand {
             lines.addAll(REPORT);
             for (String m : MISSED) lines.add("# " + m);
             Files.write(Path.of(OUT + ".tsv"), lines, StandardCharsets.UTF_8);
-            ClientSmoke.check(!SHAPES.isEmpty(), "стенд форм: " + REPORT.size() + " машин из " + BLOCKS.size() + ", " + SHAPES.size() + " блоков, "
+            // a machine missed is one the players' bullets meet by NTM's boxes: no table to ship
+            ClientSmoke.check(!SHAPES.isEmpty() && MISSED.isEmpty() && REPORT.size() >= BLOCKS.size(), "стенд форм: " + REPORT.size() + " машин из " + BLOCKS.size() + ", " + SHAPES.size() + " блоков, "
                     + pack.length + " байт, самый длинный кадр " + String.format(java.util.Locale.ROOT, "%.2f", longest) + " мс (" + longestOf + ")");
-            for (String m : MISSED) GunFeel.LOGGER.warn("[shapesstand] {}", m);
+            for (String m : MISSED) ClientSmoke.check(false, "стенд форм: " + m);
         } catch (Throwable t) {
             ClientSmoke.check(false, "стенд форм: запись " + t);
         }
