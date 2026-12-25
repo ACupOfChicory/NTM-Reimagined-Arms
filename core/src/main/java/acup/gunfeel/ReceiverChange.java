@@ -55,6 +55,20 @@ public final class ReceiverChange {
         set(new Numbers(n.delay, n.auto, value == own ? null : value));
     }
 
+    /**
+     * the damage the weapon mods start from where NTM works it out by itself, from its data, outside {@link #values}:
+     * {@code own}, NTM's, unless the balance has one for the receiver
+     */
+    public float damage(float own) {
+        Float now = WORKING.get() != null ? null : numbers().damage;
+        return now == null ? own : now;
+    }
+
+    /** the receiver's own numbers again, whatever they are by now */
+    public void clear() {
+        made = null;
+    }
+
     public Numbers numbers() {
         Made now = made;
         return now == null ? Numbers.NONE : now.numbers;

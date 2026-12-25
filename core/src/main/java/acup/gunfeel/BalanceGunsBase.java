@@ -287,6 +287,30 @@ public class BalanceGunsBase {
         appliedTable = t;
     }
 
+    /**
+     * NTM's numbers are not the ones they were (its data comes with each world, after the table was first looked at):
+     * what was worked out of the old ones is forgotten, the receivers are done anew at the next sync
+     */
+    static synchronized void ntmChanged() {
+        shotsOf = tableGeneration - 1;
+        appliedTable = null;
+    }
+
+    /**
+     * for the server's log, of the guns whose base damage its data has changed ({@code guns}: gunName), what becomes of
+     * it; null when there is none
+     */
+    static String changedByData(java.util.Collection<String> guns) {
+        if (guns.isEmpty()) return null;
+        int ours = 0;
+        if (on()) for (String gun : guns) {
+            BalanceGunsRule.GunLine line = table().guns().get(gun);
+            if (line != null && line.dmg() != null) ours++;
+        }
+        return "This server's data changes the base damage of " + guns.size() + " NTM guns; " + ours
+                + " of them keep the damage the mod's balance gives them" + (on() ? ", the balance's multipliers go on top of the rest" : "");
+    }
+
     private static void change(Object gun, BalanceGunsRule.GunLine line, GunBalance reads) {
         if (line.delay() == null && line.auto() == null && line.mag() == null && line.dmg() == null) return;
         Object stack = reads.freshStack(gun);
@@ -314,6 +338,8 @@ public class BalanceGunsBase {
     private static void restore(GunBalance reads) {
         for (Map.Entry<Object, Before> e : BEFORE.entrySet()) {
             Object a = e.getKey();
+            // not by the numbers kept: NTM's may be others by now (ntmChanged)
+            if (reads.own(a)) continue;
             Before b = e.getValue();
             reads.delay(a, b.delay());
             reads.auto(a, b.auto());

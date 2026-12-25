@@ -2,10 +2,15 @@ package acup.gunfeel.mixin;
 
 import java.util.function.BiFunction;
 
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
+import com.hbm.data.DataGroups;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mods.InstalledWeaponMods;
@@ -17,16 +22,24 @@ import acup.gunfeel.ReceiverAccess;
 import acup.gunfeel.ReceiverChange;
 import net.minecraft.world.item.ItemStack;
 
-// The balance's gun lines on NTM 1.0.5's receivers: their numbers in place of the receiver's own where NTM works out what
+// The balance's gun lines on NTM NEXT's receivers: their numbers in place of the receiver's own where NTM works out what
 // the weapon mods make of them (ReceiverChange).
 @Mixin(value = Receiver.class, remap = false)
 public abstract class MixinReceiver implements ReceiverAccess {
+    @Shadow @Final private DataGroups.@Nullable Param<Float> configuredDamage;
     @Unique private final ReceiverChange gunfeel$change = new ReceiverChange();
 
     @WrapOperation(method = "resolved", at = @At(value = "INVOKE",
             target = "Lcom/hbm/items/weapon/sedna/mods/InstalledWeaponMods;resolved(Ljava/lang/Object;Ljava/util/function/BiFunction;)Ljava/lang/Object;"))
     private Object gunfeel$values(InstalledWeaponMods mods, Object self, BiFunction<Object, InstalledWeaponMods, Object> work, Operation<Object> original) {
         return gunfeel$change.values(mods, () -> original.call(mods, self, work), () -> work.apply(self, mods));
+    }
+
+    // a damage of NTM's data: worked out at each look, not in resolve with the rest
+    @ModifyArg(method = "getBaseDamage", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfFloat;resolve(FLcom/hbm/items/weapon/sedna/mods/InstalledWeaponMods;)F"))
+    private float gunfeel$dataDamage(float own) {
+        return gunfeel$change.damage(own);
     }
 
     @ModifyExpressionValue(method = "resolve", at = @At(value = "FIELD", target = "Lcom/hbm/items/weapon/sedna/Receiver$Values;baseDamage:F"))
@@ -56,6 +69,13 @@ public abstract class MixinReceiver implements ReceiverAccess {
     @Override public void gunfeel$setDelay(int v) { gunfeel$change.delay(ReceiverChange.own(this::gunfeel$delay), v); }
     @Override public void gunfeel$setAuto(boolean v) { gunfeel$change.auto(ReceiverChange.own(this::gunfeel$auto), v); }
     @Override public void gunfeel$setDamage(float v) { gunfeel$change.damage(ReceiverChange.own(this::gunfeel$damage), v); }
+
+    @Override public void gunfeel$own() { gunfeel$change.clear(); }
+
+    @Override
+    public boolean gunfeel$changedByData() {
+        return configuredDamage != null && !configuredDamage.get().equals(configuredDamage.defaultValue());
+    }
 
     @Unique
     private Receiver gunfeel$self() {

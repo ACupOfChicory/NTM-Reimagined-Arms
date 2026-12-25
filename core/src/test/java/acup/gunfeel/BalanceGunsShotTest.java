@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /** 4c5d5a7's shot and receiver decisions against core, including every port call. */
 class BalanceGunsShotTest {
-    static final class Fake extends BalanceGunsWalkTest.Fake {
+    static class Fake extends BalanceGunsWalkTest.Fake {
         record ReceiverState(int delay, boolean auto, float damage) { }
         final Object m0 = new BalanceGunsWalkTest.Token("m0"), m1 = new BalanceGunsWalkTest.Token("m1");
         final Map<Object, ReceiverState> recs = new IdentityHashMap<>();

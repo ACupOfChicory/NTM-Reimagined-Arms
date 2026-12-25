@@ -115,6 +115,7 @@ ARMS method com/hbm/render/loader/GroupObject quads (Z)[F
 ARMS method com/hbm/render/loader/HFRWavefrontObject smoothing ()Z
 ARMS method com/hbm/util/GameTime now ()J
 BALANCE class com/hbm/blockentity/turret/TurretBaseNTBlockEntity
+BALANCE class com/hbm/data/DataGroups$Param
 BALANCE class com/hbm/entity/effect/FireLingeringEntity
 BALANCE class com/hbm/entity/grenade/GrenadeUniversalEntity
 BALANCE class com/hbm/entity/projectile/BulletBaseMK4Entity
@@ -153,6 +154,9 @@ BALANCE field com/hbm/lib/ModDamageTypes ELECTRIC Lnet/minecraft/resources/Resou
 BALANCE field com/hbm/lib/ModDamageTypes FIRE Lnet/minecraft/resources/ResourceKey;
 BALANCE field com/hbm/lib/ModifiedDamageSource pierceDR F
 BALANCE field com/hbm/lib/ModifiedDamageSource pierceDT F
+BALANCE method com/hbm/data/DataGroups addon (Ljava/util/function/Consumer;)V
+BALANCE method com/hbm/data/DataGroups$Param defaultValue ()Ljava/lang/Object;
+BALANCE method com/hbm/data/DataGroups$Param get ()Ljava/lang/Object;
 BALANCE method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
 BALANCE method com/hbm/handler/ArmorModHandler modItem (Lnet/minecraft/world/item/ItemStack;I)Lnet/minecraft/world/item/Item;
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus get (Lcom/hbm/items/armor/ModArmorItem$Suit;)Lcom/hbm/items/armor/ArmorFullSetBonus;
