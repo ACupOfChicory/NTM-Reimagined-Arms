@@ -57,6 +57,9 @@
 - The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
   magazine or jams: for that moment the forearm turns about the hand, which stays on
   the pump.
+- The left hand holds the .22 Submachine Gun's drum by its edge, from below, for the whole
+  reload and the whole inspection. The forearm no longer swings out ahead of the hand, the
+  drum no longer passes through the hand, and the hand no longer slides along it.
 - The left arm no longer jerks at the bottom of the screen as a reload of the Henry rifles
   begins: it was drawn upside down for a tenth of a second on its way to the first round.
 - The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
