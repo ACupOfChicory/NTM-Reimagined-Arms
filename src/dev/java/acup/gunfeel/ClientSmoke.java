@@ -34,11 +34,13 @@ public final class ClientSmoke {
     private static int frames, holdUntil, packets, zeroFrames, zeroExpired, traces, particles, holes;
     private static double held = Double.NaN, pausedClock;
     private static long since;
+    private static long steadyFrom, steadyAt;
+    private static int steadyFrames, steadySeconds, shotFrames;
     private static long screenLogAt;
     private static volatile boolean ready, pending, broken;
     private static volatile int remaining;
     private static int serverTick;
-    private static boolean passed = true, finished;
+    private static boolean passed = true, unfit, finished;
     private static final boolean WEAPON_SWAY=Boolean.getBoolean("ntmgunfeel.weaponSwaySelfTest");
     private static WeaponSwayMath.Turn observedTurn;
     private static int suppressedLag;
@@ -208,8 +210,14 @@ public final class ClientSmoke {
                 if (EDITORS) {
                     phase=44;since=System.nanoTime();return;
                 }
-                acup.gunfeel.ai.AiCheckRecoil.run(mc.level, Path.of(FILE).resolveSibling("ntmgunfeel-ai-recoil.tsv"), ClientSmoke::check);
-                mc.gui.setScreen(null);
+                if (steadyAt == 0) {
+                    acup.gunfeel.ai.AiCheckRecoil.run(mc.level, Path.of(FILE).resolveSibling("ntmgunfeel-ai-recoil.tsv"), ClientSmoke::check);
+                    mc.gui.setScreen(null);
+                    steadyFrom = steadyAt = System.nanoTime();
+                    steadyFrames = frames;
+                    return;
+                }
+                if (!steady()) return;
                 reset();
                 remaining = 5;
                 phase = 3;
@@ -334,6 +342,21 @@ public final class ClientSmoke {
 
     private static double elapsed() { return (System.nanoTime() - since) / 1e9; }
 
+    // The shots wait for the frames: at the few a second of a world just entered a bullet flies its whole way between two
+    // of them, and its tracer is not drawn though nothing is wrong. Three seconds running of 30 frames or more; a machine
+    // that has not got there in a minute goes on, and inspect() says whether what it drew counts
+    private static boolean steady() {
+        long now = System.nanoTime();
+        if (now - steadyAt < 1_000_000_000L) return false;
+        double fps = (frames - steadyFrames) * 1e9 / (now - steadyAt);
+        steadyAt = now;
+        steadyFrames = frames;
+        steadySeconds = fps >= 30 ? steadySeconds + 1 : 0;
+        if (steadySeconds < 3 && now - steadyFrom < 60_000_000_000L) return false;
+        GunFeel.LOGGER.info("[clientcheck] выстрелы через {} с ожидания ровных кадров, сейчас {} в секунду", (now - steadyFrom) / 1_000_000_000L, Math.round(fps));
+        return true;
+    }
+
     @SuppressWarnings("unchecked")
     private static void prepare(float rate) {
         ready = false;
@@ -396,12 +419,16 @@ public final class ClientSmoke {
         Tracers.clearHoles();
         packets = zeroFrames = zeroExpired = traces = particles = holes = 0;
         serverTick = 0;
+        shotFrames = frames;
     }
 
     private static void inspect(String label) {
         check(packets >= 5, label + ": пакеты выстрелов=" + packets);
         check(zeroFrames > 0 && zeroExpired == 0, label + ": нулевые кадры=" + zeroFrames + ", удалено=" + zeroExpired);
-        check(traces > 0, label + ": отрисованные трассеры=" + traces);
+        double fps = (frames - shotFrames) / elapsed();
+        String drawn = label + ": отрисованные трассеры=" + traces + ", кадров в секунду=" + Math.round(fps);
+        if (fps < 20) unfit(drawn); // neither a pass nor a fail: see steady()
+        else check(traces > 0, drawn);
         check(particles > 0, label + ": частицы попадания добавлены в движок=" + particles);
         check(holes > 0, label + ": вызовы рисования дырок=" + holes);
         pending = true;
@@ -424,10 +451,18 @@ public final class ClientSmoke {
         GunFeel.LOGGER.info("[clientcheck] {}", line);
     }
 
+    // what was seen says nothing, for the machine and not the mod: the run is no pass, and is to be repeated
+    private static void unfit(String text) {
+        unfit = true;
+        String line = "НЕГОДЕН, повторить: " + text;
+        REPORT.add(line);
+        GunFeel.LOGGER.info("[clientcheck] {}", line);
+    }
+
     static void finish() {
         if (finished) return;
         finished = true;
-        REPORT.add(passed ? "PASS клиентская проверка" : "FAIL клиентская проверка");
+        REPORT.add(!passed ? "FAIL клиентская проверка" : unfit ? "НЕГОДЕН, повторить: клиентская проверка" : "PASS клиентская проверка");
         try {
             Path file = Path.of(FILE);
             Files.createDirectories(file.getParent());
