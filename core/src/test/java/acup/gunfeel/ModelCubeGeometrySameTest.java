@@ -492,14 +492,7 @@ public static final class MeshModelPose {
 
     @Test
     void allocatesNoMore() throws Exception {
-        String jvm = java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process p = new ProcessBuilder(jvm, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName()).redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes());
-        assertEquals(0, p.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] n = line[line.length - 1].split(" ");
-        System.out.println("ModelCubeGeometrySameTest: bytes interpreted (bake null, masked, append, masks), old new: " + line[line.length - 1]);
-        for (int i = 0; i < n.length; i += 2) assertTrue(Long.parseLong(n[i + 1]) <= Long.parseLong(n[i]), out);
+        LeastBytes.noMore(Alloc.class, "bake null, masked, append, masks");
     }
 
     static final class Alloc {
@@ -509,15 +502,12 @@ public static final class MeshModelPose {
             return BEAN.getThreadAllocatedBytes(Thread.currentThread().getId());
         }
 
-        public static void main(String[] args) {
-            run();
-            StringBuilder s = new StringBuilder();
-            for (long v : run()) s.append(v).append(' ');
-            System.out.println(s.toString().trim());
+        public static void main(String[] args) throws Exception {
+            LeastBytes.count(Alloc::run);
         }
 
-        static long[] run() {
-            long[] n = new long[8];
+        static long[][] run() {
+            long[][] n = new long[2][4];
             Random r = new Random(58);
             Matrix4f m = new Matrix4f();
             for (int k = 0; k < 60; k++) {
@@ -527,32 +517,32 @@ public static final class MeshModelPose {
                 ModelCubes.bake(c, MaskAlpha.alpha(16, 16, px));
                 long s = at();
                 Old.ModelCubeGeometry.bake(c, null);
-                n[0] += at() - s;
+                n[0][0] += at() - s;
                 s = at();
                 ModelCubes.bake(c, null);
-                n[1] += at() - s;
+                n[1][0] += at() - s;
                 var oa = Old.ModelTextureMask.alpha(16, 16, px);
                 var ob = MaskAlpha.alpha(16, 16, px);
                 s = at();
                 var ga = Old.ModelCubeGeometry.bake(c, oa);
-                n[2] += at() - s;
+                n[0][1] += at() - s;
                 s = at();
                 var gb = ModelCubes.bake(c, ob);
-                n[3] += at() - s;
+                n[1][1] += at() - s;
                 List<ModelBox> out = new ArrayList<>(64);
                 s = at();
                 ga.append(out, "x", m, 1, 2, 3);
-                n[4] += at() - s;
+                n[0][2] += at() - s;
                 out.clear();
                 s = at();
                 gb.append(out, "x", m, 1, 2, 3);
-                n[5] += at() - s;
+                n[1][2] += at() - s;
                 s = at();
                 Old.ModelTextureMask.difference(oa, Old.ModelTextureMask.alpha(16, 16, px));
-                n[6] += at() - s;
+                n[0][3] += at() - s;
                 s = at();
                 MaskAlpha.difference(ob, MaskAlpha.alpha(16, 16, px));
-                n[7] += at() - s;
+                n[1][3] += at() - s;
             }
             return n;
         }

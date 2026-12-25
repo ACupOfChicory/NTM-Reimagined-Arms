@@ -294,14 +294,7 @@ class HitFiltersSameTest {
 
     @Test
     void allocatesNoMore() throws Exception {
-        String jvm = java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process p = new ProcessBuilder(jvm, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName()).redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes());
-        assertEquals(0, p.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] n = line[line.length - 1].split(" ");
-        System.out.println("HitFiltersSameTest: bytes interpreted (filter cold, filter warm, flat, small rules), old new: " + line[line.length - 1]);
-        for (int i = 0; i < n.length; i += 2) assertTrue(Long.parseLong(n[i + 1]) <= Long.parseLong(n[i]), out);
+        LeastBytes.noMore(Alloc.class, "filter cold, filter warm, flat, small rules");
     }
 
     static final class Alloc {
@@ -311,17 +304,13 @@ class HitFiltersSameTest {
             return BEAN.getThreadAllocatedBytes(Thread.currentThread().getId());
         }
 
-        public static void main(String[] args) {
-            run();
-            long[] n = run();
-            StringBuilder s = new StringBuilder();
-            for (long v : n) s.append(v).append(' ');
-            System.out.println(s.toString().trim());
+        public static void main(String[] args) throws Exception {
+            LeastBytes.count(Alloc::run);
         }
 
-        static long[] run() {
+        static long[][] run() {
             Random r = new Random(53);
-            long[] n = new long[8];
+            long[][] n = new long[2][4];
             List<ModelMesh> meshes = meshes(r, 40);
             boolean[] off = new boolean[meshes.size()];
             for (int k = 0; k < 1500; k++) {
@@ -333,24 +322,24 @@ class HitFiltersSameTest {
                     long s = at();
                     if (side == 0) Old.filter(2F, 2F, boxes);
                     else HitFilters.filter(2F, 2F, boxes);
-                    n[warm * 2 + side] += at() - s;
+                    n[side][warm] += at() - s;
                 }
                 long s = at();
                 for (ModelBox b : boxes) if (b.mesh() != 0) Old.flat(b);
-                n[4] += at() - s;
+                n[0][2] += at() - s;
                 s = at();
                 for (ModelBox b : boxes) if (b.mesh() != 0) HitFilters.flat(b);
-                n[5] += at() - s;
+                n[1][2] += at() - s;
                 s = at();
                 Old.avatar(id);
                 Old.isWool(boxes.get(0));
                 Old.eligible(1F, 2F);
-                n[6] += at() - s;
+                n[0][3] += at() - s;
                 s = at();
                 HitFilters.avatar(id.namespace(), id.path());
                 HitFilters.isWool(boxes.get(0));
                 HitFilters.limbs(1F, 2F);
-                n[7] += at() - s;
+                n[1][3] += at() - s;
             }
             return n;
         }

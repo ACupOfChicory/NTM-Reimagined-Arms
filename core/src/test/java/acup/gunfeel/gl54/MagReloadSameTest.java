@@ -9,6 +9,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.LeastBytes;
 import acup.gunfeel.host.MagShelf;
 
 // GL-54 G3: MagReload (core) against the 26.2 GrenadeMagazine and GrenadeType it came from (main 91a0558), copied below as
@@ -504,15 +505,7 @@ class MagReloadSameTest {
     // core, interpreted, on a quiet game (no journal): a 41-slot inventory with 6 magazines
     @Test
     void theHudsBytesPerFrame() throws Exception {
-        String java = ProcessHandle.current().info().command().orElseThrow();
-        Process pr = new ProcessBuilder(java, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName())
-                .redirectErrorStream(true).start();
-        String out = new String(pr.getInputStream().readAllBytes());
-        assertEquals(0, pr.waitFor(), out);
-        System.out.println("MagReloadSameTest: HUD bytes per frame interpreted: " + out.trim());
-        String[] w = out.trim().split("\\s+");
-        // "hud old A core B": core allocates no more than the old code
-        assertTrue(Long.parseLong(w[4]) <= Long.parseLong(w[2]), out);
+        LeastBytes.noMore(Alloc.class, "the HUD, 500 frames");
     }
 
     static final class Quiet implements MagShelf {
@@ -544,7 +537,7 @@ class MagReloadSameTest {
     static final class Alloc {
         static volatile Object sink;
 
-        public static void main(String[] args) {
+        public static void main(String[] args) throws Exception {
             Stack[] slots = new Stack[41];
             for (int i = 0; i < slots.length; i++) slots[i] = air();
             List<String> he8 = java.util.Collections.nCopies(8, "he"), mix = List.of("airburst", "he", "he", "ap");
@@ -560,11 +553,9 @@ class MagReloadSameTest {
             Quiet q = new Quiet();
             Old old = new Old(q);
             int n = 500;
-            for (int round = 0; round < 2; round++) {
-                long a = bytes(() -> { for (int i = 0; i < n; i++) sink = MagLogic.reserve(old.magazines(inv), old.counts(inv), old.wanted(gun, inv)); });
-                long b = bytes(() -> { for (int i = 0; i < n; i++) sink = MagLogic.reserve(MagReload.magazines(inv, q), MagReload.counts(inv, q), MagReload.wanted(gun, inv, q)); });
-                if (round == 1) System.out.printf("hud old %d core %d%n", a / n, b / n);
-            }
+            LeastBytes.count(() -> new long[][] {
+                    {bytes(() -> { for (int i = 0; i < n; i++) sink = MagLogic.reserve(old.magazines(inv), old.counts(inv), old.wanted(gun, inv)); })},
+                    {bytes(() -> { for (int i = 0; i < n; i++) sink = MagLogic.reserve(MagReload.magazines(inv, q), MagReload.counts(inv, q), MagReload.wanted(gun, inv, q)); })}});
         }
 
         static long bytes(Runnable r) {
