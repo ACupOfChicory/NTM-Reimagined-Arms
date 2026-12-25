@@ -25,6 +25,7 @@ import net.minecraft.world.level.GameType;
 // began: two runs give the same trace (tools/trace_diff.py), and a port's run the same numbers.
 //   -Dntmgunfeel.scenario=arms            on (with -Dntmgunfeel.trace); draws: the guns taken by the slot (DrawScenario);
 //                                         ends: only RELOAD_CYCLE, RELOAD_END and JAMMED, which some guns play after RELOAD;
+//                                         work: what is worked by hand after a shot, a dry one and a jam: from the hip and aimed;
 //                                         hold: the gun only held and aimed by a player who moves on the ground (walks,
 //                                         runs, sneaks, jumps, turns the view fast, aims out of a run) and fired for
 //                                         three seconds at its own rate, at the hip and aimed, for
@@ -49,6 +50,7 @@ final class TraceScenario {
     private static final String ARMOR = System.getProperty("ntmgunfeel.scenarioArmor");
     private static final String[] PARTS = ARMOR != null ? new String[] {"equip", "idle", "yawL", "yawR", "ads", "shot"}
             : "ends".equals(NAME) ? new String[] {"reload_cycle", "reload_end", "jammed"}
+            : "work".equals(NAME) ? new String[] {"shot", "dry", "jammed", "aimshot", "aimdry"}
             : "hold".equals(NAME) ? new String[] {"idle", "walk", "run", "sneak", "jump", "flick", "ads", "adswalk", "adsflick", "runads", "shot", "burst", "double", "spray", "adsspray"}
             : new String[] {"equip", "idle", "turn", "ads", "shot", "burst", "reload", "inspect"};
     // the parts with the gun in the sights: not for a gun that does not aim (NTM gives it no key for it)
@@ -364,6 +366,14 @@ final class TraceScenario {
             case "reload_cycle" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_CYCLE, 0); }
             case "reload_end" -> { if (f == 0) sedna(player, GunAnimation.RELOAD_END, 0); }
             case "jammed" -> { if (f == 0) sedna(player, GunAnimation.JAMMED, 0); }
+            case "dry" -> { if (f == 0) sedna(player, GunAnimation.CYCLE_DRY, 0); }
+            // NTM moves some bolts less in the sights
+            case "aimshot", "aimdry" -> {
+                aim(1F);
+                // the gun's own mark too: its animation asks that. The last parts of a gun, the next one comes without it
+                ItemGunBaseNT.setIsAiming(player.getMainHandItem(), true);
+                if (f == 0) sedna(player, PARTS[part].equals("aimshot") ? GunAnimation.CYCLE : GunAnimation.CYCLE_DRY, 0);
+            }
             default -> { }
         }
     }

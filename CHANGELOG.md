@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
+  after every shot and after a dry one: it swings down with the lever, back up, and is
+  at the grip before the next shot. It works the lever when a round jams too, as it
+  does the bolt of the anti-materiel rifles.
+- A hand cocks the gun after a dry shot, and works the same handle when a round jams: the
+  left hand on the StG 77, the .22 Submachine Gun, the Uzi and the Aberrator, the right
+  hand on the Carbine and the Grease Gun. Aimed with the Uzi the left hand stays where it
+  holds the gun, off the sights.
+- When a round jams, the left hand does what it does in a reload: it opens the lid of the
+  Hangman and of the MK108, takes out the Auto Shotgun's and the Shredder's magazine and
+  the Hangman's, swings out the Heavy Revolver's cylinder, closes the Break-Action
+  Revolver and the Atlas, pulls the Fat Man's handle, works the Lasrifle's battery and
+  lever and the latch of the Laser Pistol, the Pew Pew and the Morning Glory, holds the
+  Comically Long Pistol's magazine, and draws the slide of the Target Pistol, after a dry
+  shot too.
 - The right hand works the bolt of the South Star and of the anti-materiel rifles
   (Anti-Materiel Rifle, Subtlety, Penance) after every shot, also the last one and a dry
   one. Aimed with the South Star it stays at the trigger: the bolt comes back to the
