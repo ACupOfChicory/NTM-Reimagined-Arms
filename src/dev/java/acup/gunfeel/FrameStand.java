@@ -346,6 +346,24 @@ final class FrameStand {
             if (!room.equals("gw")) acts.add(new Act(0, l -> puff(l, room.equals("sw") ? SmokeKind.SMOKE : gas, Y + 1.5, 6.5)));
             all.add(late(room + "-" + what + end, end.endsWith("D") ? darkened(built) : built, acts, GUN));
         }
+        // tw: tracers flat before a wall of stripes, water, ice, stained glass and slime, each behind one tracer's whole length:
+        // the faint tail, which the row's narrow pieces hardly get behind them, is over each of them. ts: a little smoke
+        // between the two. wb: a sheet of water before NTM's cloud, a case's smoke and gas. White walls and black ones, for
+        // all four pictures: over the one water and glass show best, over the other ice.
+        for (String end : List.of("", "0", "0D", "D")) {
+            Consumer<ServerLevel> walls = l -> walls(l, (end.endsWith("D") ? Blocks.COAL_BLOCK : Blocks.SNOW_BLOCK).defaultBlockState());
+            Consumer<ServerLevel> striped = end.startsWith("0") ? walls : walls.andThen(FrameStand::stripes);
+            Consumer<ServerLevel> sheet = walls.andThen(end.startsWith("0") ? FrameStand::unseenCurtain : FrameStand::curtain);
+            for (String what : List.of("none", "trace")) {
+                List<Act> acts = what.equals("none") ? List.of() : List.of(Act.here(191, () -> across(Y + 1.5, 4.5)));
+                all.add(late("tw-" + what + end, striped, acts, GUN));
+                if (end.startsWith("0")) continue;
+                List<Act> smoky = new ArrayList<>(acts);
+                smoky.add(new Act(0, l -> puff(l, SmokeKind.SMOKE, Y + 3.5, 9, 0.12F)));
+                all.add(late("ts-" + what + end, striped, smoky, GUN));
+            }
+            for (String what : List.of("none", "blast", "trail", "gas")) all.add(late("wb-" + what + end, sheet, bits(what, 12.5, gas), GUN));
+        }
         // at night, to be looked at and laid by another build's: fire before the sky, behind water, behind and before the row
         all.add(over("nt-sky", FrameStand::shelf, l -> fire(l, 0.5, Y + 8, 5.5), FIRE, "midnight", SKY));
         all.add(over("nt-water", FrameStand::tank, l -> fires(l, 9.5, 4), FIRE, "midnight", WET));
@@ -438,6 +456,15 @@ final class FrameStand {
             case "fire" -> List.of(new Act(0, l -> fires(l, z, 2.5)));
             default -> List.of();
         };
+    }
+
+    // two blocks high each, 10.5 from the eye: the tracers of across() at Y + 1.5, 4 from it, are each seen over one's middle
+    private static void stripes(ServerLevel level) {
+        BlockState[] of = {Blocks.WATER.defaultBlockState(), Blocks.ICE.defaultBlockState(), stainedGlass(), Blocks.SLIME_BLOCK.defaultBlockState()};
+        for (int x = -9; x <= 9; x++) for (int y = 0; y < 8; y++) {
+            if (y < 2) for (int z = 10; z <= 12; z += 2) level.setBlock(new BlockPos(x, Y + y, z), Blocks.BARRIER.defaultBlockState(), 18);
+            level.setBlock(new BlockPos(x, Y + y, 11), of[y / 2], 18);
+        }
     }
 
     private static double[] sights(double z) {
@@ -560,8 +587,12 @@ final class FrameStand {
     }
 
     private static void dark(ServerLevel level) {
+        walls(level, Blocks.COAL_BLOCK.defaultBlockState());
+    }
+
+    private static void walls(ServerLevel level, BlockState of) {
         for (int x = -10; x <= 10; x++) for (int z = -6; z <= WALL_Z; z++) for (int y = Y - 1; y <= Y + 12; y++)
-            if (y < Y || x == -10 || x == 10 || z == -6 || z == WALL_Z) level.setBlock(new BlockPos(x, y, z), Blocks.COAL_BLOCK.defaultBlockState(), 18);
+            if (y < Y || x == -10 || x == 10 || z == -6 || z == WALL_Z) level.setBlock(new BlockPos(x, y, z), of, 18);
     }
 
     // the camera's half of the room under water, held by barriers
@@ -576,7 +607,11 @@ final class FrameStand {
     }
 
     private static void puff(ServerLevel level, SmokeKind kind, double y, double z) {
-        if (SmokeClouds.spawn(level, new Vec3(0.5, y, z), new Vec3(0, 0, 1), kind, 1F) < 0) throw new IllegalStateException("облако не пошло: " + kind.name());
+        puff(level, kind, y, z, 1F);
+    }
+
+    private static void puff(ServerLevel level, SmokeKind kind, double y, double z, float scale) {
+        if (SmokeClouds.spawn(level, new Vec3(0.5, y, z), new Vec3(0, 0, 1), kind, scale) < 0) throw new IllegalStateException("облако не пошло: " + kind.name());
     }
 
     // four rounds across the view, one over another, told to the client as the server does: at once, on the scene's own frame
@@ -645,9 +680,20 @@ final class FrameStand {
 
     // water standing the room's width; barriers, not seen, keep it in
     private static void curtain(ServerLevel level) {
+        curtain(level, false);
+    }
+
+    /** The curtain's place without its water: what spreads by blocks (smoke, gas) must go the same way. */
+    private static void unseenCurtain(ServerLevel level) {
+        curtain(level, true);
+    }
+
+    private static void curtain(ServerLevel level, boolean unseen) {
         for (int x = -9; x <= 9; x++) for (int y = Y; y < Y + 5; y++) {
             for (int z = 9; z <= 11; z += 2) level.setBlock(new BlockPos(x, y, z), Blocks.BARRIER.defaultBlockState(), 18);
             level.setBlock(new BlockPos(x, y, 10), Blocks.WATER.defaultBlockState(), 18);
+            BlockPos at = new BlockPos(x, y, 10);
+            if (unseen) level.setBlock(at, (acup.gunfeel.smoke.SmokeMask.closed(level, at) ? Blocks.BARRIER : Blocks.AIR).defaultBlockState(), 18);
         }
     }
 
