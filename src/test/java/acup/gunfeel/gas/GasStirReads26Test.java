@@ -104,7 +104,7 @@ class GasStirReads26Test {
                 "acup/gunfeel/gl54/GrenadeType.grenade()Lacup/gunfeel/gl54/GrenadeKind;",
                 "acup/gunfeel/gas/GasGrenades.cloudOf(Lacup/gunfeel/gl54/GrenadeKind;)Lacup/gunfeel/smoke/SmokeKind;",
                 "net/minecraft/world/phys/HitResult.getLocation()" + V, "net/minecraft/world/phys/BlockHitResult.getDirection()Lnet/minecraft/core/Direction;",
-                "com/hbm/entity/projectile/BulletBaseMK4Entity.getDeltaMovement()" + V,
+                "acup/gunfeel/BulletWay.heading(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;)" + V,
                 "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D",
                 "net/minecraft/core/Direction.getStepX()I", "net/minecraft/core/Direction.getStepY()I", "net/minecraft/core/Direction.getStepZ()I",
                 "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D",
