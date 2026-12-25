@@ -571,6 +571,15 @@ public class BalanceFinalBase {
         if (source != null && share < 1F) BEAM_LEFT.put(source, Math.max(0F, share));
     }
 
+    /** NTM hurts by {@code to}, made of {@code from}: what is known of a turret's hit goes with it, the same hit still */
+    static void turretCarry(Object from, Object to) {
+        if (from == null || to == null || from == to) return;
+        TurretHit hit = turretHit(from);
+        if (hit != null) TURRET_HITS.put(to, hit);
+        Float left = BEAM_LEFT.isEmpty() ? null : BEAM_LEFT.get(from);
+        if (left != null) BEAM_LEFT.put(to, left);
+    }
+
     private static TurretHit turretHit(Object source) {
         return source == null || TURRET_HITS.isEmpty() ? null : TURRET_HITS.get(source);
     }

@@ -242,4 +242,34 @@ class TurretTableTest {
         assertTrue(BalanceFinalBase.drain(PLAYER, source, reads, BalanceFinalBase::on, NOW) > 0);
         assertEquals(0F, BalanceFinalBase.drain(PLAYER, source, reads, BalanceFinalBase::on, NOW), 0F);
     }
+
+    @Test
+    void aSourceMadeOfTheHitsIsTheSameHit() {
+        // NTM 1.0.5 hurts by a new source made of the bullet's, or of the beam's with what is left of it
+        Gun sentry = GUNS.get("Sentry|9 мм FMJ"), maxwell = GUNS.get("Maxwell|без улучшений");
+        var reads = shots("dns");
+        Shot shot = new Shot(sentry.raw());
+        BalanceFinalBase.turretFired(shot, TurretRule.SENTRY, "p9_fmj", reads);
+        Hurt bullet = source(sentry), beam = source(maxwell), madeOfBullet = source(sentry), madeOfBeam = source(maxwell);
+        BalanceFinalBase.turretSource(shot, bullet);
+        BalanceFinalBase.turretBeam(TurretRule.maxwell(0, 0), beam);
+        BalanceFinalBase.beamLeft(beam, 0.5F);
+        assertNotEquals(shoot(sentry, PLAYER, "hev", 1F)[0], health(PLAYER, "hev", madeOfBullet, sentry.raw(), NTM), "nothing is known of it yet");
+        BalanceFinalBase.turretCarry(bullet, madeOfBullet);
+        BalanceFinalBase.turretCarry(beam, madeOfBeam);
+        assertEquals(shoot(sentry, PLAYER, "hev", 1F)[0], health(PLAYER, "hev", madeOfBullet, sentry.raw(), NTM), 0F);
+        assertEquals(shoot(maxwell, PLAYER, "hev", 0.5F)[0], health(PLAYER, "hev", madeOfBeam, maxwell.raw() * 0.5F, NTM), 0F);
+        assertTrue(BalanceFinalBase.drain(PLAYER, beam, reads, BalanceFinalBase::on, NOW) > 0);
+        assertEquals(0F, BalanceFinalBase.drain(PLAYER, madeOfBeam, reads, BalanceFinalBase::on, NOW), 0F, "one hit, one drain");
+    }
+
+    @Test
+    void aSourceMadeOfAnyOtherIsNoTurrets() {
+        Hurt from = source(GUNS.get("Sentry|9 мм FMJ")), to = source(GUNS.get("Sentry|9 мм FMJ"));
+        float before = health(PLAYER, "hev", to, 4F, NTM);
+        BalanceFinalBase.turretCarry(from, to);
+        BalanceFinalBase.turretCarry(null, to);
+        BalanceFinalBase.turretCarry(from, null);
+        assertEquals(before, health(PLAYER, "hev", to, 4F, NTM), 0F);
+    }
 }
