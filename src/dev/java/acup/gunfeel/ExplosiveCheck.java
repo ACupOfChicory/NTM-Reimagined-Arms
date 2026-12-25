@@ -10,6 +10,10 @@ import com.hbm.entity.effect.FireLingeringEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.items.weapon.sedna.BulletConfig;
 
+import acup.gunfeel.gl54.Gl54Ammo;
+import acup.gunfeel.gl54.Gl54Grenade;
+import acup.gunfeel.gl54.GrenadeKind;
+import acup.gunfeel.gl54.GrenadeType;
 import acup.gunfeel.water.WaterBlast;
 import acup.gunfeel.water.WaterBullet;
 import acup.gunfeel.water.WaterClass;
@@ -112,9 +116,12 @@ public final class ExplosiveCheck {
                     + " stop " + fmt(stop(wc)));
             entry(ammo, c, wc, 30);
             entry(ammo, c, wc, 5);
-            for (int d : new int[] {1, 3, 6}) wall(ammo, c, wc, d);
+            boolean armed = !(c instanceof GrenadeType);
+            for (int d : armed ? new int[] {1, 3, 6} : new int[] {6}) wall(ammo, c, wc, d);
             stopped(ammo, c, wc);
-            damage(ammo, c, wc);
+            // the GL-54's fuze is armed by its flight: nearer, and set off where it lies, it is a dud
+            if (armed) damage(ammo, c, wc);
+            else lines.add("#\tskipped\t" + ammo + "\tb: walls 1 and 3 off, d: blast damage: its fuze is armed after " + Gl54Grenade.ARM_DISTANCE + " blocks of flight");
         }
         onSurface(all);
         weak(all);
@@ -136,6 +143,7 @@ public final class ExplosiveCheck {
         Map<String, BulletConfig> out = new LinkedHashMap<>();
         for (BulletConfig c : BulletConfig.configs) {
             if (c == null || !WaterClasses.fuze(c).any()) continue;
+            if (c instanceof GrenadeType) continue; // the mod's own, one item for all of them: below
             String field = WaterClasses.fuzeField(c);
             // a grenade's bomblets have neither: by NTM's own name of them
             String ammo = field != null ? field : c.ammoItem != null ? ammoName(c) : StandRound.name(c);
@@ -144,6 +152,10 @@ public final class ExplosiveCheck {
             // the ammo's own round, not one of another gun's sharing it (the Shredder's)
             BulletConfig own = field == null ? StandRound.ammo(ammo) : null;
             out.put(ammo, own != null ? own : c);
+        }
+        for (GrenadeKind k : GrenadeKind.values()) {
+            if (k.blast()) out.put("gl54_" + k.key, Gl54Ammo.type(k.key));
+            else lines.add("#\tskipped\tgl54_" + k.key + "\tno blast of NTM's: fragments or a cloud");
         }
         return out;
     }
@@ -228,6 +240,8 @@ public final class ExplosiveCheck {
         int skips = 0;
         for (int i = 0; i < TICKS && !b.isRemoved(); i++) {
             Vec3 v = b.getDeltaMovement();
+            // the way it flies this tick: NTM since 1.0.5 lets it fall before it moves
+            if (BulletMotion.ntm() == BulletMotion.SPEED) v = v.subtract(0, b.getGravityVelocity(), 0);
             double a = Math.toDegrees(Math.atan2(-v.y, Math.hypot(v.x, v.z)));
             int before = ((WaterBullet) b).gunfeel$waterSkips();
             Vec3 at = b.position();
@@ -587,9 +601,9 @@ public final class ExplosiveCheck {
         h.discard();
     }
 
-    // an r762_he going off on the surface over a sinking one: NTM moves a bullet the whole tick's way after its impact,
-    // also one gone there, so its path to touch others ends where it hit the water, not under it. The one sinking under
-    // the line it came down along stays.
+    // an r762_he going off on the surface over a sinking one: NTM up to 1.0.3 moves a bullet the whole tick's way after its
+    // impact, also one gone there, so its path to touch others ends where it hit the water, not under it (since 1.0.5 it
+    // is left where it hit). The one sinking under the line it came down along stays.
     private static void deadPath(Map<String, BulletConfig> all) {
         BulletConfig he = byAmmo(all, "ammo_standard_r762_he");
         if (he == null) {
@@ -617,7 +631,7 @@ public final class ExplosiveCheck {
         rowFlag("h: one going off on the surface over a sinking one: that one stays", "ammo_standard_r762_he", WaterClasses.of(he),
                 "1 blast on the surface, the sinking one there", blasts + " blasts, sinking one " + (h.isRemoved() ? "gone" : "there"),
                 sinking && blasts == 1 && !BLASTS.isEmpty() && Math.abs(BLASTS.get(0)[1] - surface) < 0.35 && !h.isRemoved() && p.isRemoved()
-                        && after.y < s.y - 0.5,
+                        && (BulletMotion.ntm() == BulletMotion.SPEED ? Math.abs(after.y - surface) < 0.05 : after.y < s.y - 0.5),
                 "sinking at " + str3(s) + ", the other moved on to " + str3(after) + ", blasts at y " + heights());
         h.discard();
         p.discard();
