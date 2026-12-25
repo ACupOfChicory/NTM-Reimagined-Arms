@@ -171,7 +171,7 @@ class BalanceFinalStep3Test {
             double share = BalanceBlastRule.share(near, where);
             // one's own blast: half
             if (owner == live.raw(target)) share *= 0.5;
-            return new BlastNow(live.raw(target), share * (BalanceFinalRule.HP + armor.pool()), id, tier, projectile);
+            return new BlastNow(live.raw(target), share * (BalanceFinalRule.HP + armor.pool()) * BalanceFinalBase.LAST_HIT, id, tier, projectile);
         }
 
         /** Removes the mob's own base armor and FBI modifier from scheme hits. */

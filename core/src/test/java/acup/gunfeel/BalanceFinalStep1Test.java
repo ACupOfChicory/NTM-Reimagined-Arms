@@ -132,7 +132,11 @@ class BalanceFinalStep1Test {
     }
 
     private record OldHit(Pair pair, Armor armor, double clickDamage) {
-        float projectile() { return (float) (clickDamage / pair.projectiles()); }
+        // (the last hit's hair is the scheme's since, a flame's hit has none)
+        float projectile() {
+            double one = clickDamage / pair.projectiles();
+            return (float) (FlamerRule.flamer(pair.gun()) ? one : one * BalanceFinalBase.LAST_HIT);
+        }
     }
 
     private static String oldDescribe(OldHit h) {

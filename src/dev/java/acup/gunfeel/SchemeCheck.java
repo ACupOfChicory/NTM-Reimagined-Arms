@@ -55,7 +55,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * NTM's turrets and the fires a flamethrower leaves, on a player, against the balance's tables (turrets.tsv,
- * flamer-puddles.tsv: the core tests' fixtures): ./gradlew runCheckScheme -PnoAssets. The game's own work from end to
+ * flamer-puddles.tsv, and last-hits.tsv: guns whose shots add up to exactly a player's or a mob's health; the core
+ * tests' fixtures): ./gradlew runCheckScheme -PnoAssets. The game's own work from end to
  * end: a turret's block entity ticks and fires NTM's bullets, a flamethrower's shot lights the puddle; the settings
  * are the players' (no balance keys). Read is only the player's health, tick by tick: what a hit took, what a second in
  * a fire took, how long until dead.
@@ -224,6 +225,8 @@ public final class SchemeCheck {
         CASES.add(new Radiation());
         for (boolean wet : new boolean[] {false, true}) for (String fuel : new String[] {"diesel", "balefire"}) CASES.add(new Toggle(fires, fuel, wet));
         for (String balance : new String[] {"arms", "ntm"}) CASES.add(new Drenched(fires, balance));
+        List<String[]> kills = table(tables.resolve("last-hits.tsv"));
+        for (String[] k : kills.subList(1, kills.size())) CASES.add(new LastHit(k[0].equals("mob"), k[1], k[2], k[3], Integer.parseInt(k[4])));
     }
 
     private static List<String[]> table(Path file) throws Exception {
@@ -588,6 +591,80 @@ public final class SchemeCheck {
         }
     }
 
+    /** A gun shoots a player or a mob in the body until dead: with the table's last shot, not one before it nor one after. */
+    private static final class LastHit extends Case {
+        private final boolean mob;
+        private final String what, gun, ammo, set;
+        private final int want, pace;
+        private Mob husk;
+        private float had;
+        private int shots, missed, elsewhere;
+        private double hit, before, took;
+
+        LastHit(boolean mob, String gun, String ammo, String set, int want) {
+            this.mob = mob;
+            this.gun = gun;
+            this.ammo = ammo;
+            this.set = set;
+            this.want = want;
+            // a rocket is long on its way
+            pace = gunHits() ? 12 : 60;
+            what = gun + "." + ammo + " on a " + (mob ? "mob" : "player") + ", " + set;
+        }
+
+        @Override
+        boolean tick() {
+            // past a pistol's and an SMG's close range, before any fall-off
+            Vec3 at = new Vec3(0.5, O.getY(), 14.5);
+            if (t++ == 0) {
+                fresh(mob ? "none" : set, mob ? new Vec3(8.5, O.getY(), -8.5) : at);
+                if (mob) {
+                    husk = husk(at);
+                    dress(husk, set);
+                }
+            }
+            step();
+            LivingEntity on = mob ? husk : target;
+            if (mob) Game.move(husk, at.x, at.y, at.z, 180, 0);
+            // the suit on, its attributes with it
+            if (t < 20) {
+                on.setHealth(had = on.getMaxHealth());
+                return false;
+            }
+            took += had - on.getHealth();
+            had = on.getHealth();
+            if ((t - 20) % pace != 0 && on.isAlive()) return false;
+            if (shots > 0 && on.isAlive()) {
+                double one = on.getMaxHealth() / (double) want;
+                // (a pool calls its hits off: they are not told from misses, and count)
+                if (took == 0 && !set.equals("fau")) {
+                    shots--;
+                    missed++;
+                } else if (took > 0 && !set.equals("fau") && Math.abs(took - one) > one * 0.01 && ++elsewhere < 10 && gunHits()) {
+                    // a leg, an arm, the head: from the start
+                    shots = 0;
+                    on.setHealth(had = on.getMaxHealth());
+                } else if (took > 0 && hit == 0) hit = took;
+            }
+            took = 0;
+            if (on.isAlive() && missed < 40 && shots < want + 5) {
+                before = had;
+                shots++;
+                pull(shooter, gun, null, ammo, on.getBoundingBox().getCenter());
+                return false;
+            }
+            row(what, hit, set.equals("fau") || !gunHits() ? Double.NaN : on.getMaxHealth() / (double) want, 1e-4, on.isAlive() ? Double.POSITIVE_INFINITY : shots, want, 0,
+                    "shots, not seconds; " + f(before) + " HP before the last, " + missed + " missed, " + elsewhere + " elsewhere on the body");
+            clear();
+            return true;
+        }
+
+        // the table's shots are its hits' (a launcher's last one is more than what is left)
+        private boolean gunHits() {
+            return !ammo.startsWith("rocket");
+        }
+    }
+
     // ---------------------------------------------------------------- the stage
 
     private static Vec3 pin;
@@ -599,16 +676,20 @@ public final class SchemeCheck {
         shooter.setInvulnerable(true);
         Game.move(shooter, 0.5, O.getY(), 0.5, 0, 0);
         pin = at;
+        dress(target, set);
+        target.setHealth(health = target.getMaxHealth());
+        age = -1;
+    }
+
+    private static void dress(LivingEntity on, String set) {
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         String[] parts = {"_helmet", "_plate", "_legs", "_boots"};
         if (!set.equals("none")) for (int i = 0; i < 4; i++) {
             Item item = Game.item(set + parts[i]);
             ItemStack stack = new ItemStack(item);
             if (item instanceof ModArmorItem armor && armor.isPowered()) armor.setCharge(stack, armor.maxPower(stack));
-            target.setItemSlot(slots[i], stack);
+            on.setItemSlot(slots[i], stack);
         }
-        target.setHealth(health = target.getMaxHealth());
-        age = -1;
     }
 
     private static void clear() {
@@ -661,7 +742,6 @@ public final class SchemeCheck {
     }
 
     /** One pull of the trigger of NTM's gun {@code gun}, loaded with {@code fuel}, at the point {@code at}. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private static void shot(LivingEntity from, String gun, String fuel, Vec3 at) {
         boolean day = gun.endsWith("daybreaker");
         BulletConfig ammo = switch (fuel) {
@@ -669,6 +749,12 @@ public final class SchemeCheck {
             case "napalm" -> day ? XFactoryFlamer.flame_daybreaker_napalm : XFactoryFlamer.flame_napalm;
             default -> day ? XFactoryFlamer.flame_daybreaker_balefire : XFactoryFlamer.flame_balefire;
         };
+        pull(from, gun, ammo, null, at);
+    }
+
+    /** The same with the round {@code ammo}, or, null, the one named {@code name}, and aimed. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void pull(LivingEntity from, String gun, BulletConfig ammo, String name, Vec3 at) {
         Vec3 d = at.subtract(from.getEyePosition());
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
         Game.move(from, from.getX(), from.getY(), from.getZ(), yaw, pitch);
@@ -678,13 +764,18 @@ public final class SchemeCheck {
         ItemGunBaseNT item = (ItemGunBaseNT) stack.getItem();
         for (var r : item.getConfig(stack, 0).getReceivers(stack)) {
             IMagazine magazine = r.getMagazine(stack);
-            magazine.setType(stack, ammo);
+            BulletConfig round = ammo;
+            if (round == null) for (BulletConfig b : ((MagazineSingleTypeBase) magazine).acceptedBullets)
+                if (BuiltInRegistries.ITEM.getKey(b.ammoStack().getItem()).getPath().endsWith(name)) round = b;
+            if (round == null) throw new IllegalStateException(gun + " takes no " + name);
+            magazine.setType(stack, round);
             magazine.setAmount(stack, magazine instanceof MagazineSingleTypeBase m ? m.capacity : 30);
         }
         ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
         ItemGunBaseNT.setTimer(stack, 0, 0);
         ItemGunBaseNT.setIsDrawn(stack, true);
         ItemGunBaseNT.setIsEquipped(stack, true);
+        if (name != null) ItemGunBaseNT.setIsAiming(stack, true);
         from.setItemSlot(EquipmentSlot.MAINHAND, stack);
         item.handleKeybind(from, new SimpleContainer(1), stack, EnumKeybind.GUN_PRIMARY, true);
         item.handleKeybind(from, new SimpleContainer(1), stack, EnumKeybind.GUN_PRIMARY, false);

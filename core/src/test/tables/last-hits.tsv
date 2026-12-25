@@ -1,0 +1,11 @@
+who	gun	ammo	set	shots
+player	heavy_revolver	m44_ap	none	3
+player	maresleg	g12_slug	none	3
+player	star_f	p22_ap	none	6
+player	g3	r556_jhp	none	12
+player	autoshotgun	g12_slug	hev	6
+player	mas36	r762_ap	fau	18
+player	panzerschreck	rocket_heat	hev	2
+mob	henry	m44_ap	steel	3
+mob	autoshotgun	g12_slug	hev	6
+mob	stg77	r556_ap	titanium	12
