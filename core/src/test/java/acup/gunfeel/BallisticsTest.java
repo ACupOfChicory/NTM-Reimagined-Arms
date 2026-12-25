@@ -2,7 +2,7 @@ package acup.gunfeel;
 
 /** Runs the shared K4 contract in this module. */
 public final class BallisticsTest extends BallisticsContract {
-    protected boolean oldHead(EntityBulletBaseMK4 b,Entity e,Vec3 p){return OldBulletServer.head(b,e,p);}
+    protected boolean oldHead(ShotBullet b,Entity e,Vec3 p){return OldBulletServer.head(b,e,p);}
     protected String oldWear(Entity e){return OldBulletServer.wearText(e);}
     protected void oldHit(ClientLevel l,BlockHitResult h,Vec3 d,boolean explosive){OldBulletFx.blockHit(l,h,d,explosive);}
     protected Object oldDust(ClientLevel l,BlockState s,double x,double y,double z,double vx,double vy,double vz){
