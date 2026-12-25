@@ -54,6 +54,9 @@
 - The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
   magazine or jams: for that moment the forearm turns about the hand, which stays on
   the pump.
+- The left hand holds the .22 Submachine Gun's drum by its edge, from below, for the whole
+  reload and the whole inspection. The forearm no longer swings out ahead of the hand, the
+  drum no longer passes through the hand, and the hand no longer slides along it.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
