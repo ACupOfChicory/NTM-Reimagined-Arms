@@ -59,6 +59,8 @@
 - The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
   magazine or jams: for that moment the forearm turns about the hand, which stays on
   the pump.
+- The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
+  not through it, in the reload and as the gun is looked over.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
