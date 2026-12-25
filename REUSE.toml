@@ -99,6 +99,7 @@ path = [
     "src/main/resources/assets/ntmgunfeel/water/ammo.tsv",
     "src/test/gundata/*.tsv",
     "src/test/blockfacts/*.tsv",
+    "src/test/blockmodels/*.tsv",
     "src/test/pinned/ammo.txt",
     "src/test/pinned/spread.txt",
     "src/test/pinned/materials.txt",
