@@ -54,6 +54,8 @@
 - The left arm's cut-off shoulder end no longer shows as the SPAS-12 clicks on an empty
   magazine or jams: for that moment the forearm turns about the hand, which stays on
   the pump.
+- The left arm no longer jerks at the bottom of the screen as a reload of the Henry rifles
+  begins: it was drawn upside down for a tenth of a second on its way to the first round.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
