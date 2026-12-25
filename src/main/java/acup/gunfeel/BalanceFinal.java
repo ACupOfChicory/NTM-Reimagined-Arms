@@ -169,6 +169,11 @@ public final class BalanceFinal extends BalanceFinalBase {
         turretSource(projectile, source);
     }
 
+    /** NTM made {@code to} of {@code from}: a turret's hit is known by its source, which the hurt no longer names */
+    public static void sourceMade(DamageSource from, DamageSource to) {
+        turretCarry(from, to);
+    }
+
     /** NTM's hurt of {@code target} by {@code source}: a turret's shot is the scheme's on players alone */
     public static void hitOn(LivingEntity target, DamageSource source) {
         if (!(target instanceof Player)) turretNotPlayer(source);
