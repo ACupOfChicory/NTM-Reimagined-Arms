@@ -7,6 +7,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.BulletMotion;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.ammo.FlamerArc;
 import net.minecraft.core.Direction;
@@ -16,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * FireStreamDrops in core (Vec3d, a face as an int, FireFlight) flies, draws and ends its drops as it did on 26.2
  * (FireStreamDropsOld): two guns of each pair of fuels swung about, firing and stopping, among a floor, a ceiling, a wall,
  * a mob's box and water, at changing frame rates; every call to the world the same, with the same numbers, every frame.
+ * Both by the flight of the NTM the old copy was written for; the later one's is FireStreamPhysicsTest's.
  */
 class FireStreamDropsCoreTest {
     // the places a drop meets (blocks' faces by Direction's 3D value, -1 a mob): {x, y, z, face}, or null
@@ -158,7 +160,7 @@ class FireStreamDropsCoreTest {
                 boolean firing = (f / (90 + 40 * k)) % 3 != 2 && f < 620;
                 double[] g = fl[k];
                 var fa = new FireBulletFlightOld(g[0], g[1], g[2], (int) g[3], g[4] > 0);
-                var fb = new FireFlight(g[0], g[1], g[2], (int) g[3], g[4] > 0);
+                var fb = new FireFlight(g[0], g[1], g[2], (int) g[3], g[4] > 0, BulletMotion.HEADING);
                 boolean spawn = (f / 70 + k) % 2 == 0;
                 if ((f + k) % 5 != 4) {
                     var ea = a.source(owner, fuels[k], topaz[k], fa, new Vec3(mx, my, mz), new Vec3(dx, dy, dz), firing);
