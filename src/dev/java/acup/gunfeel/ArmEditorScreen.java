@@ -122,7 +122,7 @@ public final class ArmEditorScreen extends Screen {
 
                 public double[] at(String bus, float ms) {
                     var s = a.getBus(bus);
-                    return s == null ? null : s.getTransformation((int) ms);
+                    return s == null ? null : NtmClient.sample(s, (int) ms);
                 }
 
                 public boolean drawn(String part, int nth) {
@@ -193,7 +193,7 @@ public final class ArmEditorScreen extends Screen {
         public int duration() { return animation.getDuration(); }
         public ArmEditorPanel.Bus bus(String name) {
             var bus = animation.getBus(name);
-            return bus == null ? null : bus::getTransformation;
+            return bus == null ? null : ms -> NtmClient.sample(bus, ms);
         }
     }
 

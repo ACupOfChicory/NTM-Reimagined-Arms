@@ -27,7 +27,7 @@ class MagWindows26Test {
         snapshot(actual, Class.forName("acup.gunfeel.gl54.MagMenu$1"), "slot", "containerSlot", "locked", "hasItem", "item", "one", "moveOut", "isEmpty", "shrink", "changed", "key", "remaining", "setCells");
         snapshot(actual, Class.forName("acup.gunfeel.gl54.MagMenu$Held"), "mayPlace", "mayPickup");
         snapshot(actual, Class.forName("acup.gunfeel.gl54.MagMenu$Cell"), "mayPlace", "mayPickup", "getMaxStackSize");
-        snapshot(actual, MixinAmmoPress.class, "gunfeel$store", "gunfeel$place", "gunfeel$control", "gunfeel$load", "gunfeel$save");
+        snapshot(actual, MixinAmmoPress.class, "gunfeel$store", "gunfeel$place", "gunfeel$select", "gunfeel$load", "gunfeel$save");
         snapshot(actual, MixinAmmoPressScreen.class, "gunfeel$search", "gunfeel$refresh");
         String expected = Files.readString(Path.of("src/test/resources/gl54/g5-adapters.asm"));
         if (!expected.equals(actual.toString())) Files.writeString(Files.createDirectories(Path.of("build")).resolve("g5-adapters.actual"), actual);

@@ -271,7 +271,7 @@ final class ProneFireStand {
         try {
             // NTM's CYCLE reached the client: the held gun's last shot moved (another gun in hand: only noted)
             var held = mc.player.getMainHandItem().getItem();
-            long shot = held instanceof GunBaseNTItem g ? g.lastShot[0] : lastShotSeen;
+            long shot = held instanceof GunBaseNTItem g ? NtmClient.lastShot(g, 0) : lastShotSeen;
             if (held != lastHeld) {
                 lastHeld = held;
                 lastShotSeen = shot;

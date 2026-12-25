@@ -91,7 +91,7 @@ public final class ReflexDraw {
         /*Matrix4f m = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
         *///?}
         ReflexMarks.Hints hints = null;
-        if (GunBaseNTItem.getIsAiming(stack) && GunBaseNTItem.aimingProgress >= ReflexMarks.SETTLED) {
+        if (GunBaseNTItem.getIsAiming(stack) && acup.gunfeel.NtmClient.aim() >= ReflexMarks.SETTLED) {
             //? if >=26 {
             net.minecraft.world.phys.Vec3 eye = camera.position();
             //?} else {

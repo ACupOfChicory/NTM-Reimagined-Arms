@@ -5,19 +5,23 @@ import com.hbm.data.ExplosionData;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.explosion.vanillant.ComposableExplosion;
 import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
-import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
 import com.hbm.items.variant.CasingType;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactoryCatapult;
-import com.hbm.particle.casing.Casing;
 import com.hbm.registration.RegistryHandle;
-import com.hbm.saveddata.satellites.SatelliteDetector;
+//? if >=26 {
+import com.hbm.saveddata.satellites.RadiationBursts;
+//?} else {
+/*import com.hbm.saveddata.satellites.SatelliteDetector;
+*///?}
 import com.hbm.sound.ModSounds;
 
 import acup.gunfeel.DebugLog;
+import acup.gunfeel.NtmApi;
+import acup.gunfeel.NtmBlast;
 import acup.gunfeel.nuke.MiniWasteMutator;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -66,7 +70,7 @@ public final class NuclearBmg {
                 .setDamage(0F)
                 .setWear(0F)
                 .setOnImpact(NuclearBmg::impact)
-                .setCasing(new Casing(CasingShape.BOTTLENECK).setColor(0x8C3B4F).setScale(1.5F).register("bmg50nuclear"));
+                .setCasing(NtmApi.casing("bmg50nuclear", CasingShape.BOTTLENECK, 1.5F, 0x8C3B4F));
         int mags = NewAmmo.addTo(config, g -> NuclearRule.shots(NewAmmo.gunId(g)) > 0, acc -> acc.contains(XFactory50.bmg50_sp));
         DebugLog.LOGGER.info("The nuclear .50: config {}, in {} magazines", config.id, mags);
     }
@@ -87,11 +91,18 @@ public final class NuclearBmg {
         ComposableExplosion vnt = new ComposableExplosion(level, x, y, z, NuclearRule.size());
         // the blast breaks nothing, but what its rays reach dies as under a nuke (MiniWasteMutator)
         MiniWasteMutator.apply(vnt);
-        vnt.setEntityProcessor(new WeaponExplosionEntityProcessor(NuclearRule.MINE_NODE, damage).withRangeMod(NuclearRule.MINE_RANGE_MOD));
-        vnt.setPlayerProcessor(new PlayerProcessorStandard());
+        //? if >=26 {
+        NtmBlast.hurt(vnt, new WeaponExplosionEntityProcessor(NuclearRule.MINE_NODE, damage).range(NuclearRule.MINE_RANGE_MOD));
+        //?} else {
+        /*NtmBlast.hurt(vnt, new WeaponExplosionEntityProcessor(NuclearRule.MINE_NODE, damage).withRangeMod(NuclearRule.MINE_RANGE_MOD));
+        *///?}
         vnt.explode();
         XFactoryCatapult.incrementRad(level, x, y, z, NuclearRule.rad());
-        SatelliteDetector.reportEvent(level, 300, SatelliteDetector.BurstIntensity.LOW, x, z);
+        //? if >=26 {
+        RadiationBursts.report(level, 300, RadiationBursts.Intensity.LOW, x, z);
+        //?} else {
+        /*SatelliteDetector.reportEvent(level, 300, SatelliteDetector.BurstIntensity.LOW, x, z);
+        *///?}
         NuclearFx.miniNuke(level, x, y, z, NuclearRule.size());
         level.playSound(null, x, y, z, (SoundEvent) ModSounds.GUN_MINI_NUKE_EXPLOSION.get(), SoundSource.BLOCKS, NuclearRule.MINE_VOLUME, 0.9F);
         // the waste out past the blast, dying away at its edge, as a mini nuke's (MiniNukeCloud.lay)

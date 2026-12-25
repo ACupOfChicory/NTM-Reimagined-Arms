@@ -21,7 +21,7 @@ class ArmCatchTest {
     }
 
     private Matrix4f draw(String playing, long now, float bodyX, Matrix4f arm, boolean grips) {
-        return c.draw(GUN, playing, now, body(bodyX), arm, 12, false, false, grips);
+        return c.draw(GUN, playing, now, now, body(bodyX), arm, null, 12, false, false, grips);
     }
 
     private static float hand(Matrix4f m) {
@@ -76,14 +76,14 @@ class ArmCatchTest {
     void aGunPutUprightAtOnceTakesItsHandAlong() {
         // the draw's first frame: the gun is turned, the hand holds the same place, the arm comes from the same shoulder
         Matrix4f arm = arm(0.02F, 5F, 0.5F);
-        c.draw(GUN, "", 1000, new Matrix4f().rotateZ(1.2F).translate(0F, 0F, 1F), arm(0F, 0F, 0.5F), 12, false, false, false);
+        c.draw(GUN, "", 1000, 1000, new Matrix4f().rotateZ(1.2F).translate(0F, 0F, 1F), arm(0F, 0F, 0.5F), null, 12, false, false, false);
         assertEquals(arm, draw("EQUIP@1010", 1010, 0F, arm, false));
     }
 
     @Test
     void anotherGunOrAHandThatWasAwayStartsAnew() {
         draw("RELOAD@0", 1000, 0F, arm(2F, 0F, 0.5F), false);
-        assertEquals(0F, hand(c.draw(new Object(), "", 1010, body(0F), arm(0F, 0F, 0.5F), 12, false, false, false)), 1e-6F);
+        assertEquals(0F, hand(c.draw(new Object(), "", 1010, 1010, body(0F), arm(0F, 0F, 0.5F), null, 12, false, false, false)), 1e-6F);
         draw("RELOAD@0", 2000, 0F, arm(2F, 0F, 0.5F), false);
         c.lost();
         assertEquals(0F, hand(draw("", 2010, 0F, arm(0F, 0F, 0.5F), false)), 1e-6F);
@@ -98,5 +98,60 @@ class ArmCatchTest {
         float at = hand(draw("", 1110, 0F, arm(0F, 0F, 0.5F), false));
         assertEquals(1F, at, 0.01F);
         assertEquals(at, hand(draw("INSPECT@1120", 1120, 0F, arm(0F, 0F, 0.5F), false)), 1e-5F);
+    }
+
+    // a frame of an animation that began at 1000 with the hand at `first`
+    private Matrix4f begun(long now, float first, Matrix4f arm) {
+        return c.draw(GUN, "RELOAD@1000", now, 1000, body(0F), arm, new ArmCatch.Start(body(0F), arm(first, 0F, 0.5F)), 12, false, false, false);
+    }
+
+    @Test
+    void theWayGoneBeforeTheFirstFrameIsNoJump() {
+        draw("", 990, 0F, arm(0F, 0F, 0.5F), false);
+        // the hand leaves the grip at once and is far by the first frame: it is where its path has it, then and after
+        for (long t = 1045; t < 1300; t += 10) {
+            Matrix4f on = arm((t - 1000) / 100F, 0F, 0.5F);
+            assertEquals(on, begun(t, 0F, on), "at " + t);
+        }
+    }
+
+    @Test
+    void withoutItsStartTheSameWayIsCaughtUp() {
+        draw("", 990, 0F, arm(0F, 0F, 0.5F), false);
+        Matrix4f on = arm(0.45F, 0F, 0.5F);
+        assertTrue(hand(c.draw(GUN, "RELOAD@1000", 1045, 1000, body(0F), on, null, 12, false, false, false)) < 0.1F);
+    }
+
+    @Test
+    void aRealJumpIsTheSameHoweverLateItsFirstFrame() {
+        Matrix4f on = arm(0F, 0F, 0.5F);
+        draw("INSPECT@0", 990, 0F, arm(2F, 0F, 0.5F), false);
+        begun(1000, 0F, on);
+        float inTime = hand(begun(1060, 0F, on));
+        c.lost();
+        draw("INSPECT@0", 990, 0F, arm(2F, 0F, 0.5F), false);
+        float late = hand(begun(1060, 0F, on));
+        assertEquals(inTime, late, 1e-5F);
+        assertTrue(late > 1.5F && late < 2F, "on its way: " + late);
+        assertEquals(0F, hand(begun(1200, 0F, on)), 1e-5F);
+    }
+
+    @Test
+    void anAnimationFoundInTheMiddleHasNoStart() {
+        draw("", 1490, 0F, arm(0F, 0F, 0.5F), false);
+        assertEquals(0F, hand(begun(1500, 0F, arm(2F, 0F, 0.5F))), 1e-5F);
+        assertEquals(1F, hand(begun(1600, 0F, arm(2F, 0F, 0.5F))), 0.01F);
+    }
+
+    @Test
+    void onlyAnArmDrawnJustNowAsksForTheStart() {
+        assertFalse(c.changes(GUN, "RELOAD@1000", 1010), "never drawn");
+        draw("", 990, 0F, arm(0F, 0F, 0.5F), false);
+        assertTrue(c.changes(GUN, "RELOAD@1000", 1010));
+        assertFalse(c.changes(GUN, "", 1010), "nothing new");
+        assertFalse(c.changes(new Object(), "RELOAD@1000", 1010), "another gun");
+        assertFalse(c.changes(GUN, "RELOAD@1000", 990 + ArmCatch.AWAY + 1), "away too long");
+        c.lost();
+        assertFalse(c.changes(GUN, "RELOAD@1000", 1010), "hidden");
     }
 }

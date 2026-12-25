@@ -20,6 +20,13 @@ mixin/mc/MixinPunchyMovesEngine.java	echo	no Punchy Moves for 1.21.1 in libs; br
 ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures of NTM 26.2's effects; DE has its own, check the paths
 compat/StandIns.java	echo	stands in for the items of systems that are off; on 1.21.1 no system goes off (NodeVersions)
 mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
+mixin/MixinGunClientState.java	echo	NTM NEXT 1.0.5's GunClientState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
+mixin/MixinGunRenderState.java	echo	NTM NEXT 1.0.5's GunRenderState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
+mixin/GunChannelAccess.java	echo	NTM NEXT 1.0.5's animation channels; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
+mixin/MixinGunAim.java	delta	NTM NEXT 1.0.5's guns are placed by a step of their description; Decentralized Edition's by standardAimingTransform (MixinItemRenderWeaponBase)
+mixin/MixinGunAimBy.java	delta	the same step for the guns that move their aim
+mixin/AnimationSequenceAccess.java	delta	NTM NEXT 1.0.5 keeps an animation's keys; Decentralized Edition's are changed in place (MixinPacedAnimation)
 mixin/mc/MixinBalanceHitOn.java	delta	1.21.1's DE hurts through EntityDamageUtil, where MixinBalanceGunHit (the node's own) asks the same
 mixin/MixinFlamerBurnTick.java	alpha	NTM NEXT 1.0.5 burns in EntityEffectHandler.Burn.tick; DE in handleTemperature (MixinFlamerBurn)
 mixin/mc/MixinBalanceKnockLift.java	delta	1.21.1's DE limits the throw itself (0.2 x multiplier)
+mixin/MixinMiniNukeShell.java	alpha	NTM NEXT 1.0.5 sends the Fat Man's muke by a method of its own; DE sends every muke as one packet, which 1.21.1's MixinMiniNukeSend takes

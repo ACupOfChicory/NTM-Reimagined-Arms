@@ -6,6 +6,9 @@ import java.util.List;
 import com.hbm.blockentity.processing.AmmoPressBlockEntity;
 import com.hbm.inventory.container.AmmoPressMenu;
 import com.hbm.inventory.recipes.AmmoPressRecipes;
+import com.hbm.packet.PacketWire;
+//? if >=26
+import com.hbm.packet.layout.AmmoPressRecipeLayout;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +37,7 @@ public final class PressSync {
 
     // the server: to one player (a window opening) ...
     public static void send(AmmoPressBlockEntity press, ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new PressLayoutsPayload(press.getBlockPos(), ((PressMemory) press).gunfeel$layouts(), press.selectedRecipe));
+        PacketDistributor.sendToPlayer(player, new PressLayoutsPayload(press.getBlockPos(), ((PressMemory) (Object) press).gunfeel$layouts(), press.selectedRecipe));
     }
 
     // ... and to everyone with this press's window open (a layout stored, moved, deleted)
@@ -44,11 +47,24 @@ public final class PressSync {
             if (p instanceof ServerPlayer sp && sp.containerMenu instanceof AmmoPressMenu m && m.blockEntity() == press) send(press, sp);
     }
 
+    // the client: the open window's selection to the server (-1 none), or PressRules.forgetting(k): forget layout k
+    public static void select(AmmoPressBlockEntity press, int selection) {
+        //? if >=26 {
+        PacketWire.sendToServer(AmmoPressRecipeLayout.encode(Minecraft.getInstance().player.containerMenu.containerId, selection));
+        //?} else {
+        /*var data = new net.minecraft.nbt.CompoundTag();
+        int forgotten = PressRules.forgotten(selection);
+        if (forgotten >= 0) data.putInt("gunfeelForget", forgotten);
+        else data.putInt("selection", selection);
+        PacketWire.sendToServer(new com.hbm.packet.toserver.NbtControlPayload(press.getBlockPos(), data));
+        *///?}
+    }
+
     // the client: the press's list and selection as the server has them
     public static void receive(PressLayoutsPayload p) {
         var level = Minecraft.getInstance().level;
         if (level == null || !(level.getBlockEntity(p.pos()) instanceof AmmoPressBlockEntity press)) return;
         press.selectedRecipe = p.selected();
-        ((PressMemory) press).gunfeel$layouts(List.copyOf(p.layouts()));
+        ((PressMemory) (Object) press).gunfeel$layouts(List.copyOf(p.layouts()));
     }
 }

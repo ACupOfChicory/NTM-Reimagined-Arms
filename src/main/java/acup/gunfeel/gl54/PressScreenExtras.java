@@ -6,14 +6,11 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.hbm.blockentity.processing.AmmoPressBlockEntity;
-import com.hbm.packet.PacketWire;
-import com.hbm.packet.toserver.NbtControlPayload;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -38,13 +35,13 @@ public final class PressScreenExtras implements PressSelector.Host {
     }
 
     public boolean changed(AmmoPressBlockEntity press) {
-        return selector.changed(((PressMemory) press).gunfeel$layouts());
+        return selector.changed(((PressMemory) (Object) press).gunfeel$layouts());
     }
 
     // the entries the search term lets through (the same match as NTM's: the output's name)
     public void search(AmmoPressBlockEntity press, String term, int recipes) {
         language();
-        selector.search(((PressMemory) press).gunfeel$layouts(), term, this);
+        selector.search(((PressMemory) (Object) press).gunfeel$layouts(), term, this);
     }
 
     static ItemStack stack(List<String> layout) {
@@ -56,10 +53,7 @@ public final class PressScreenExtras implements PressSelector.Host {
     public int click(AmmoPressBlockEntity press, int left, int top, int mx, int my, int index, int recipes, boolean shift, int selection) {
         int next = selector.click(left, top, mx, my, index, recipes, shift, selection, PressSync.recipes());
         if (next == NOT_HIT) return NOT_HIT;
-        CompoundTag data = new CompoundTag();
-        if (selector.forget() >= 0) data.putInt("gunfeelForget", selector.forget());
-        else data.putInt("selection", next);
-        PacketWire.sendToServer(new NbtControlPayload(press.getBlockPos(), data));
+        PressSync.select(press, selector.forget() >= 0 ? PressRules.forgetting(selector.forget()) : next);
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         return next;
     }
@@ -67,7 +61,7 @@ public final class PressScreenExtras implements PressSelector.Host {
     // the labels' layer (the window's own corner is the origin)
     public void draw(GuiGraphicsExtractor g, AmmoPressBlockEntity press, int index, int recipes, int selection) {
         language();
-        List<List<String>> layouts = ((PressMemory) press).gunfeel$layouts();
+        List<List<String>> layouts = ((PressMemory) (Object) press).gunfeel$layouts();
         int recipeCount = PressSync.recipes();
         Gl54ScreenCanvas c = Gl54ScreenCanvas.INSTANCE.on(g, Minecraft.getInstance().font);
         this.press = press;

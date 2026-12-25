@@ -13,12 +13,12 @@ import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.bomb.FatLandmineBlock;
 import com.hbm.entity.effect.NukeTorexEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
-import com.hbm.explosion.ExplosionNukeSmall;
+import com.hbm.explosion.MiniNukeExplosion;
 import com.hbm.handler.threading.TargetPoint;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryCatapult;
 import com.hbm.packet.PacketWire;
-import com.hbm.packet.toclient.MukePayload;
+import com.hbm.packet.layout.MukeFullLayout;
 
 import acup.gunfeel.nuke.MiniNukeCloud;
 import net.minecraft.client.Minecraft;
@@ -232,13 +232,13 @@ final class MiniNukeStand {
                         for (int k = 0; k < 8; k++) catapult(level, XFactoryCatapult.nuke_tots, XFactoryCatapult.LAMBDA_NUKE_TINYTOT,
                                 x + rand.nextGaussian() * 4, y, z + rand.nextGaussian() * 4);
                     }
-                    case "arty" -> ExplosionNukeSmall.explode(level, x, y, z, ExplosionNukeSmall.PARAMS_MEDIUM);
+                    case "arty" -> MiniNukeExplosion.MEDIUM.detonate(level, x, y, z);
                     // past the simulation distance (5 chunks from the camera's): NTM's muke in both modes
                     case "far" -> fatMine(level, BlockPos.containing(x, y, 72.5));
                     case "bmg50" -> {
                         // the nuclear .50's call: the cloud (MiniNukeCloud.spawn, size 8); A: NTM's muke as the Fat Mine
                         if (b) MiniNukeCloud.spawn(level, x, y + 0.5, z, 8F, false);
-                        else PacketWire.sendToAllAround(new MukePayload(x, y + 0.5, z, false, false), new TargetPoint(level, x, y, z, 250));
+                        else PacketWire.sendToAllAround(MukeFullLayout.encode(x, y + 0.5, z, false), new TargetPoint(level, x, y, z, 250));
                     }
                     default -> {
                     }

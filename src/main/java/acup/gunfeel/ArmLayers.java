@@ -90,7 +90,7 @@ public final class ArmLayers {
         if (player == null) return false;
         try {
             AvatarRenderer<AbstractClientPlayer> r = Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
-            AvatarRenderState s = r.createRenderState(player, WeaponItemRenderer.interp);
+            AvatarRenderState s = r.createRenderState(player, NtmClient.partial());
             // the layers are drawn in the hand's frame: no outline (glowing), and none for a spectator (as AvatarRenderer)
             s.outlineColor = 0;
             if (s.isSpectator) return false;

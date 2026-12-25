@@ -407,7 +407,7 @@ acup.gunfeel.mixin.MixinAmmoPress.gunfeel$store(Ljava/util/List;)V
   var 25 2
   indy getAsInt [()I, acup/gunfeel/gl54/PressSync.recipes()I (6), ()I]
   call 184 acup/gunfeel/gl54/PressRules.follow(Ljava/util/List;Ljava/util/List;Ljava/util/function/IntSupplier;)I
-  call 182 acup/gunfeel/mixin/MixinAmmoPress.hbm$syncSet$BlockEntityMachineAmmoPress$selectedRecipe(I)V
+  call 182 acup/gunfeel/mixin/MixinAmmoPress.hbm$syncSet$AmmoPressBlockEntity$selectedRecipe(I)V
   var 25 0
   CHECKCAST net/minecraft/world/level/block/entity/BlockEntity
   call 182 net/minecraft/world/level/block/entity/BlockEntity.setChanged()V
@@ -463,36 +463,7 @@ acup.gunfeel.mixin.MixinAmmoPress.gunfeel$place(ILnet/minecraft/world/item/ItemS
   call 184 java/lang/Boolean.valueOf(Z)Ljava/lang/Boolean;
   call 182 org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable.setReturnValue(Ljava/lang/Object;)V
   RETURN
-acup.gunfeel.mixin.MixinAmmoPress.gunfeel$control(Lnet/minecraft/nbt/CompoundTag;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V
-  var 25 1
-  ldc gunfeelForget
-  call 182 net/minecraft/nbt/CompoundTag.contains(Ljava/lang/String;)Z
-  IFEQ @16
-  var 25 0
-  var 25 0
-  field 180 acup/gunfeel/mixin/MixinAmmoPress.gunfeel$layouts:Ljava/util/List;
-  var 25 1
-  ldc gunfeelForget
-  ICONST_M1
-  call 182 net/minecraft/nbt/CompoundTag.getIntOr(Ljava/lang/String;I)I
-  call 184 acup/gunfeel/gl54/PressLayouts.forget(Ljava/util/List;I)Ljava/util/List;
-  call 182 acup/gunfeel/mixin/MixinAmmoPress.gunfeel$store(Ljava/util/List;)V
-  var 25 2
-  call 182 org/spongepowered/asm/mixin/injection/callback/CallbackInfo.cancel()V
-  GOTO @28
-  var 25 1
-  ldc selection
-  ICONST_M1
-  call 182 net/minecraft/nbt/CompoundTag.getIntOr(Ljava/lang/String;I)I
-  call 184 acup/gunfeel/gl54/PressSync.recipes()I
-  var 25 0
-  field 180 acup/gunfeel/mixin/MixinAmmoPress.gunfeel$layouts:Ljava/util/List;
-  call 185 java/util/List.size()I
-  call 184 acup/gunfeel/gl54/PressRules.past(III)Z
-  IFEQ @28
-  var 25 2
-  call 182 org/spongepowered/asm/mixin/injection/callback/CallbackInfo.cancel()V
-  RETURN
+acup.gunfeel.mixin.MixinAmmoPress.gunfeel$select(ILorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V
 acup.gunfeel.mixin.MixinAmmoPress.gunfeel$load(Lnet/minecraft/world/level/storage/ValueInput;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V
   var 25 0
   var 25 1

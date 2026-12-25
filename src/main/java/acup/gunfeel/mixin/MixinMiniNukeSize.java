@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.explosion.vanillant.ComposableExplosion;
 
+import acup.gunfeel.NtmBlast;
 import acup.gunfeel.nuke.MiniNukeCloud;
 
 // Server: a blast's radius where it goes off, for the muke NTM sends there right after (the Fat Mine, the Fat Man's
@@ -16,6 +17,6 @@ public abstract class MixinMiniNukeSize {
     @Inject(method = "<init>*", at = @At("RETURN"))
     private void gunfeel$size(CallbackInfo ci) {
         ComposableExplosion self = (ComposableExplosion) (Object) this;
-        MiniNukeCloud.hint(self.world, self.posX, self.posY, self.posZ, self.size);
+        MiniNukeCloud.hint(NtmBlast.level(self), NtmBlast.x(self), NtmBlast.y(self), NtmBlast.z(self), NtmBlast.size(self));
     }
 }
