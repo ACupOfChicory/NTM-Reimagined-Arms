@@ -93,6 +93,12 @@ class BalanceStage1vTest {
             assertEquals(jar(name), copy, name + ": NTM's recipe as it is");
             assertEquals(jar(name).get("type"), balance.get("type"));
             assertEquals(jar(name).get("result"), balance.get("result"));
+            // the balance changes what a recipe costs, not how it takes a part: the T-51 keeps the titanium part's state
+            assertEquals(jar(name).get("input_state"), balance.get("input_state"), name);
+            for (var e : jar(name).getAsJsonObject("key").entrySet()) {
+                boolean state = e.getValue().isJsonObject() || jar(name).has("input_state") && jar(name).getAsJsonObject("input_state").has(e.getKey());
+                if (state) assertEquals(e.getValue(), balance.getAsJsonObject("key").get(e.getKey()), name + ": " + e.getKey());
+            }
             Set<String> used = new HashSet<>();
             for (JsonElement row : balance.getAsJsonArray("pattern")) for (char c : row.getAsString().toCharArray()) if (c != ' ') used.add(String.valueOf(c));
             assertEquals(balance.getAsJsonObject("key").keySet(), used, name);

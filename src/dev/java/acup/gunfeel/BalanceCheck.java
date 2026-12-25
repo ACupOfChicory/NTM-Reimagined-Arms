@@ -528,7 +528,51 @@ public final class BalanceCheck {
             check(right, "1в: " + r.name() + (on ? " рецепт баланса hbm:" + r.name() : " рецепт NTM ntmgunfeel:" + ntmPath) + ", рецептов предмета " + making
                     + ", берёт " + takes);
         }
+        //? if >=26
+        t51(on);
     }
+
+    //? if >=26 {
+    // the T-51's rows by the balance and by NTM, whose circuit is all that differs; B is the titanium part
+    private static final java.util.Map<String, String[][]> T51 = java.util.Map.of(
+            "boots", new String[][] {{"PCP", "PBP"}, {"P P", "PBP"}},
+            "legs", new String[][] {{"MPM", "PBP", "PCP"}, {"MPM", "PBP", "P P"}},
+            "plate", new String[][] {{"MPM", "TBT", "PCP"}, {"MPM", "TBT", "PPP"}});
+
+    /** a T-51 part crafted of a whole titanium part and of a worn one with an insert: the state goes over, the price holds */
+    private static void t51(boolean on) {
+        T51.forEach((part, rows) -> {
+            ItemStack whole = new ItemStack(item("titanium_" + part)), worn = whole.copy(), insert = new ItemStack(item("cladding_iron"));
+            worn.setDamageValue(7);
+            check(com.hbm.handler.ArmorModHandler.isApplicable(worn, insert), "1в: вставка подходит к titanium_" + part);
+            com.hbm.handler.ArmorModHandler.applyMod(worn, insert);
+            Item made = item("t51_" + part);
+            ItemStack fromWhole = craft(rows[on ? 0 : 1], whole), fromWorn = craft(rows[on ? 0 : 1], worn);
+            check(fromWhole.is(made) && fromWhole.getDamageValue() == 0 && !com.hbm.handler.ArmorModHandler.hasMods(fromWhole),
+                    "1в: из целой части целая t51_" + part + ", баланс " + on + ": " + fromWhole + " износ " + fromWhole.getDamageValue());
+            check(fromWorn.is(made) && fromWorn.getDamageValue() == 7
+                            && com.hbm.handler.ArmorModHandler.modItem(fromWorn, com.hbm.handler.ArmorModHandler.CLADDING) == insert.getItem(),
+                    "1в: износ и вставка переходят на t51_" + part + ", баланс " + on + ": " + fromWorn + " износ " + fromWorn.getDamageValue());
+            ItemStack other = craft(rows[on ? 1 : 0], whole);
+            check(!other.is(made), "1в: цена t51_" + part + ", баланс " + on + ": по чужой раскладке не собрать, вышло " + other);
+        });
+    }
+
+    private static ItemStack craft(String[] rows, ItemStack part) {
+        List<ItemStack> grid = new ArrayList<>();
+        for (String row : rows) for (char c : row.toCharArray()) grid.add(switch (c) {
+            case 'B' -> part.copy();
+            case 'C' -> new ItemStack(item("circuit_basic"));
+            case 'M' -> new ItemStack(item("motor"));
+            case 'P' -> new ItemStack(item("plate_armor_titanium"));
+            case 'T' -> new ItemStack(item("gas_tank"));
+            default -> ItemStack.EMPTY;
+        });
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(rows[0].length(), rows.length, grid);
+        return level.getServer().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level)
+                .map(h -> h.value().assemble(input)).orElse(ItemStack.EMPTY);
+    }
+    //?}
 
     private static Item item(String name) {
         return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", name));

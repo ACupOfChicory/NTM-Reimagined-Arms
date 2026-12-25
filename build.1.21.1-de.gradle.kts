@@ -241,10 +241,17 @@ val data1211 = tasks.register("data1211") {
             val theirs = deJar.getInputStream(entry).use { groovy.json.JsonSlurper().parse(it) } as Map<*, *>
             // NTM's own recipe under our condition: DE's here, which may differ from 26.2's (the T-51 of a worn titanium part)
             if (rel.startsWith("ntmgunfeel/")) return linkedMapOf("neoforge:conditions" to (recipe as Map<*, *>)["neoforge:conditions"]) + theirs
-            val state = theirs["input_state"] as Map<*, *>? ?: return recipe
+            // what a 26.2 recipe says of an ingredient's state (input_state) is NTM NEXT's rule: DE's own ingredient in its
+            // place, whole parts alone for the T-51
             recipe as Map<*, *>
-            for (k in state.keys) check((recipe["key"] as Map<*, *>)[k] == (theirs["key"] as Map<*, *>)[k]) { "$rel: $k is not what DE's recipe has there, its input_state does not fit" }
-            return recipe + ("input_state" to state)
+            val key = recipe["key"] as Map<*, *>
+            val theirKey = theirs["key"] as Map<*, *>
+            val next = (recipe["input_state"] as Map<*, *>?)?.keys ?: emptySet<Any?>()
+            for (k in next) check(k in theirKey) { "$rel: DE's recipe has no $k, whose state ours keeps" }
+            val ours = recipe - "input_state" + ("key" to key + next.associateWith { theirKey[it] })
+            val state = theirs["input_state"] as Map<*, *>? ?: return if (next.isEmpty()) recipe else ours
+            for (k in state.keys) check((ours["key"] as Map<*, *>)[k] == theirKey[k]) { "$rel: $k is not what DE's recipe has there, its input_state does not fit" }
+            return ours + ("input_state" to state)
         }
         fun ingredients(where: String, o: Any?): Any? = when (o) {
             is Map<*, *> -> if (o["neoforge:ingredient_type"] == "hbm:matchers") {
