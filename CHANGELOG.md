@@ -35,6 +35,11 @@
   one. Aimed with the South Star it stays at the trigger: the bolt comes back to the
   eye, and the hand on it covered the sights. In the anti-materiel rifles' reload it
   works the bolt too, once the magazine is in.
+- The South Star, the Subtlety and the Penance work their bolts as fast as they fire.
+  The balance lets them fire sooner than NTM does, and a held trigger cut the bolt off
+  on its way: the hand jumped back to the grip, and the Penance's bolt was never heard
+  to close. The bolt, its sounds, the case and the hand now go as much faster as the gun
+  fires.
 - The right hand holds the Lever Action Shotgun as it used to: it no longer sits to the
   side of the stock. It still brings each shell in a reload. The left arm's
   shoulder end is no longer seen as the gun is fired again and again in the sights.
@@ -73,7 +78,8 @@
   the pump.
 - The left hand holds the .22 Submachine Gun's drum by its edge, from below, for the whole
   reload and the whole inspection. The forearm no longer swings out ahead of the hand, the
-  drum no longer passes through the hand, and the hand no longer slides along it.
+  drum no longer passes through the hand, and the hand no longer slides along it. In the
+  inspection the hand tosses the drum, waits under it and catches it from below.
 - The left hand changes the Grease Gun's magazine: it pulls the old one down out of sight,
   brings the new one up into the gun and goes back to its grip before the right hand cocks
   the gun. It used to stay at the grip while the magazine moved by itself.

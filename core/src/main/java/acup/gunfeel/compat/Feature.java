@@ -26,7 +26,7 @@ public enum Feature {
     CLICK_AIM("click_aim", List.of("MixinClickAim"), List.of("ClickAim")),
     TRACERS("tracers", List.of("MixinLegoClient", "MixinRenderBulletMK4", "MixinMuzzleFlash"), List.of("Tracers", "ShotPayload", "ImpactHolePayload", "ExplosiveAmmo")),
     MACHINE_MESH("machine_mesh", List.of("MixinHbmVisual"), List.of("MeshShapes", "RenderedMesh")),
-    MARESLEG("maresleg", List.of("MixinGunConfigAnims"), List.of()),
+    MARESLEG("maresleg", List.of("MixinGunConfigAnims", "MixinShotPace", "MixinPacedAnimation"), List.of("PacedAnimation")),
     SPRINT_FIRE("sprint_fire", List.of("MixinSprintFireClick", "MixinSprintFireDecider", "MixinSprintFireGun"), List.of("SprintFire")),
     SPECTATOR("spectator", List.of("MixinSpectatorGun", "MixinSpectatorKeys", "MixinSpectatorHud"), List.of("SpectatorGuns", "SpectatorStand")),
     GL54("gl54", List.of("MixinAmmoPress", "MixinAmmoPressScreen", "MixinGasCorrosion", "MixinGasAim"), List.of("PressLoading", "PressSync", "PressScreenExtras", "PressLayoutsPayload", "Gl54Items", "Gl54Gun", "Gl54Ammo", "Gl54Grenade", "FragBurst", "FragFx", "GrenadeType", "GrenadeMagazine", "MagItem", "MagTint", "MagMenu", "MagScreen", "Gl54SelectPayload", "Gl54Hud", "Gl54Anim", "Gl54Orchestra", "Gl54Casing", "Gl54Server", "Gl54Client", "ItemRenderGl54", "Gl54Range", "Gl54Fuse", "Gl54Reflex", "ReflexDraw", "ReflexMarks", "ReflexMath", "Gl54Laser", "Gl54LaserWorld", "Gl54Ballistics", "Gl54OffsetPayload")),
