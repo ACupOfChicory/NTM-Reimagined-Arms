@@ -316,6 +316,7 @@ CORE class com/hbm/entity/grenade/GrenadeBouncyGenericEntity
 CORE class com/hbm/entity/grenade/GrenadeUniversalEntity
 CORE class com/hbm/entity/mob/FBIDroneEntity
 CORE class com/hbm/entity/mob/HunterChopperEntity
+CORE class com/hbm/entity/mob/MassEntity
 CORE class com/hbm/entity/mob/PlasticBagEntity
 CORE class com/hbm/entity/mob/UFOEntity
 CORE class com/hbm/entity/mob/botprime/WormBaseNTEntity
@@ -392,6 +393,7 @@ CORE field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/
 CORE field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
 CORE field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
 CORE field com/hbm/items/weapon/sedna/BulletConfig casing Lcom/hbm/particle/casing/Casing;
+CORE field com/hbm/items/weapon/sedna/BulletConfig corrupted Z
 CORE field com/hbm/items/weapon/sedna/BulletConfig dmgClass Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/items/weapon/sedna/BulletConfig expires I
 CORE field com/hbm/items/weapon/sedna/BulletConfig gravity D
@@ -428,6 +430,7 @@ CORE field com/hbm/lib/ModifiedDamageSource knockbackMultiplier D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity extension ()D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity height ()I
 CORE method com/hbm/blocks/generic/GenericDoorBlock withSkin (Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;
+CORE method com/hbm/blocks/generic/RedBrickBlock isShaftSeal (Lnet/minecraft/world/level/block/state/BlockState;)Z
 CORE method com/hbm/blocks/generic/WoodBarrierBlock panel (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z
 CORE method com/hbm/blocks/generic/WoodStructureBlock$Kind ordinal ()I
 CORE method com/hbm/blocks/generic/WoodStructureBlock$Kind values ()[Lcom/hbm/blocks/generic/WoodStructureBlock$Kind;
@@ -1257,11 +1260,13 @@ PRONE_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext configI
 PRONE_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext entity ()Lnet/minecraft/world/entity/LivingEntity;
 PRONE_FIRE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext getPlayer ()Lnet/minecraft/world/entity/player/Player;
 PRONE_FIRE method com/hbm/items/weapon/sedna/Receiver getRefireOnHold (Lnet/minecraft/world/item/ItemStack;)Z
+RECOIL class com/hbm/interfaces/injected/GunWielder
 RECOIL class com/hbm/items/weapon/sedna/GunBaseNTItem
 RECOIL class com/hbm/render/anim/AnimationPlayback
 RECOIL class com/hbm/render/item/weapon/sedna/GunAnimationChannels$Channel
 RECOIL class com/hbm/render/item/weapon/sedna/WeaponItemRenderer
 RECOIL field com/hbm/config/GunVisualConfig visualRecoil Z
+RECOIL method com/hbm/interfaces/injected/GunWielder hbm$gunRecoil ()Lcom/hbm/items/weapon/sedna/GunBaseNTItem$Recoil;
 RECOIL method com/hbm/items/weapon/sedna/GunBaseNTItem getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z
 RECOIL method com/hbm/render/anim/AnimationPlayback <init> (Lnet/minecraft/world/item/Item;JLcom/hbm/render/anim/BusAnimation;ZD[Lcom/hbm/render/anim/AnimationSequence;)V
 RECOIL method com/hbm/render/anim/AnimationPlayback channels ()[Lcom/hbm/render/anim/AnimationSequence;
