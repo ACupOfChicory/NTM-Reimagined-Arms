@@ -44,16 +44,20 @@ public final class GasSetup {
         // a vanilla blast (TNT, a creeper, a bed) blows the gas away and holes the smoke too; NTM's own go through
         // MixinExplosionContext
         bus.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, e -> {
-            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
-                GasStir.blast(level, e.getExplosion().center(), e.getExplosion().radius() * 2F);
-                acup.gunfeel.smoke.SmokeHole.blast(level, e.getExplosion().center(), e.getExplosion().radius() * 2F);
-            }
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) blast(level, e.getExplosion());
         });
         // bone meal does nothing on poisoned ground
         bus.addListener(net.neoforged.neoforge.event.entity.player.BonemealEvent.class, e -> {
             if (GasPoison.grows(e.getState()) && GasPoison.enabled() && GasPoison.poisoned(e.getLevel(), e.getPos())) e.setCanceled(true);
         });
         if (dist.isClient()) acup.gunfeel.gas.client.GasClient.init(modBus);
+    }
+
+    // a blast of the game's, not NTM's own (MixinExplosionContext has told of it)
+    private static void blast(net.minecraft.server.level.ServerLevel level, net.minecraft.world.level.Explosion e) {
+        if (acup.gunfeel.NtmBlast.own(e)) return;
+        GasStir.blast(level, e.center(), e.radius() * 2F);
+        acup.gunfeel.smoke.SmokeHole.blast(level, e.center(), e.radius() * 2F);
     }
 
     /** The packets (the client side registers its handlers). */

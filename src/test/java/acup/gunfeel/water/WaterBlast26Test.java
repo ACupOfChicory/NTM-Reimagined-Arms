@@ -74,20 +74,19 @@ class WaterBlast26Test {
         var watch=accesses(reads,"watch");
         assertEquals(1,watch.stream().filter(x->x.equals("acup/gunfeel/water/WaterBlast.watch:Ljava/util/function/Consumer;")).count());
         assertEquals(1,watch.stream().filter(x->x.startsWith("java/util/function/Consumer.accept")).count());
-        assertEquals(List.of("com/hbm/explosion/vanillant/ComposableExplosion.posX:D","com/hbm/explosion/vanillant/ComposableExplosion.posY:D",
-                "com/hbm/explosion/vanillant/ComposableExplosion.posZ:D","net/minecraft/world/phys/Vec3.<init>(DDD)V"),accesses(reads,"origin"));
+        assertEquals(List.of("acup/gunfeel/NtmBlast.at(Lcom/hbm/explosion/vanillant/ComposableExplosion;)Lnet/minecraft/world/phys/Vec3;"),accesses(reads,"origin"));
         assertEquals(List.of("com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
                 "acup/gunfeel/water/WaterClasses.incendiary(Lcom/hbm/items/weapon/sedna/BulletConfig;)Z"),accesses(reads,"incendiary"));
         var send=accesses(reads,"send");
         var sizes=new ArrayList<Integer>();
-        for(int i=0;i<send.size();i++)if(send.get(i).equals("com/hbm/explosion/vanillant/ComposableExplosion.size:F"))sizes.add(i);
-        assertEquals(2,sizes.size());
+        for(int i=0;i<send.size();i++)if(send.get(i).equals("acup/gunfeel/NtmBlast.size(Lcom/hbm/explosion/vanillant/ComposableExplosion;)F"))sizes.add(i);
+        assertEquals(1,sizes.size());
         int payload=-1,near=-1;
         for(int i=0;i<send.size();i++) {
             if(send.get(i).startsWith("acup/gunfeel/water/WaterBlastPayload.<init>"))payload=i;
             if(send.get(i).startsWith("net/neoforged/neoforge/network/PacketDistributor.sendToPlayersNear"))near=i;
         }
-        assertTrue(sizes.get(0)<payload && payload<sizes.get(1) && sizes.get(1)<near);
+        assertTrue(sizes.get(0)<payload && payload<near);
         assertEquals(List.of("acup/gunfeel/water/WaterBlast.place(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/phys/Vec3;)Lacup/gunfeel/water/WaterBlast$Place;"),
                 accesses(reads,"place").subList(0,1));
     }
@@ -128,7 +127,7 @@ class WaterBlast26Test {
             assertEquals(17F,WaterBlast.damage(1,2,null,(s,k)->{count[0]++;return 17F;}));
             assertEquals(1,count[0]);
             assertThrows(NullPointerException.class,()->WaterBlast.inWater((Entity)null));
-            var e=new ComposableExplosion(null,-0.0,-1.02,3.5,7F,null);
+            var e=NtmBlastTest.blast(-0.0,-1.02,3.5);
             var at=(Vec3)reads.origin(e);
             assertEquals(Double.doubleToRawLongBits(-0.0),Double.doubleToRawLongBits(at.x));
             assertEquals(-1.02,at.y);assertEquals(3.5,at.z);
