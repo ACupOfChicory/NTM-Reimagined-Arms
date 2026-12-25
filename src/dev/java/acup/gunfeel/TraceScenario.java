@@ -292,11 +292,9 @@ final class TraceScenario {
         return -1;
     }
 
-    // the second key fires twice in one tick (the SPAS-12, the double barrels)
+    // one of its keys fires more than once in a tick (the SPAS-12, the double barrels, the Fliegerfaust)
     private static boolean twoAtOnce(GunBaseNTItem item, ItemStack stack) {
-        var second = item.getConfig(stack, 0).getPressSecondary(stack);
-        return second != null && (second == com.hbm.items.weapon.sedna.factory.XFactory12ga.LAMBDA_SPAS_SECONDARY
-                || second == com.hbm.items.weapon.sedna.factory.XFactory10ga.LAMBDA_DOUBLE_SECONDARY);
+        return KeyShots.secondTrigger(item.getConfig(stack, 0).getPressSecondary(stack));
     }
 
     // a part begins: the view straight, not aiming, the seeds and the trace's time from zero
