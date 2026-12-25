@@ -92,8 +92,13 @@ public final class FireSupport {
         if (map.isEmpty()) BY_CHUNK.remove(level);
     }
 
-    // a block of the level about to be {@code now} (its shape another): the fires it held up, if nothing else does
-    private static void changing(ServerLevel level, BlockPos pos, BlockState now) {
+    /** Whether the change takes the box's last support away; the level may hold the old block or the new one there. */
+    static boolean drops(net.minecraft.world.level.BlockGetter level, AABB box, BlockPos pos, BlockState was, BlockState now) {
+        return FireBlockWatch.touches(level, box, pos, was) && !FireBlockWatch.touches(level, box, pos, now);
+    }
+
+    // a block of the level changes to {@code now} (its shape another): the fires it held up, if nothing else does
+    private static void changing(ServerLevel level, BlockPos pos, BlockState was, BlockState now) {
         var map = BY_CHUNK.get(level);
         if (map == null) return;
         //? if >=26 {
@@ -108,7 +113,7 @@ public final class FireSupport {
             if (f.isRemoved()) continue;
             AABB b = square(f);
             if (!b.intersects(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1)) continue;
-            if (!FireBlockWatch.touches(level, b, null, null) || FireBlockWatch.touches(level, b, pos, now)) continue;
+            if (!drops(level, b, pos, was, now)) continue;
             if (out == null) out = new ArrayList<>(2);
             out.add(f);
         }

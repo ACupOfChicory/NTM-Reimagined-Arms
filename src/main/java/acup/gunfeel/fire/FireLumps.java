@@ -219,7 +219,7 @@ public final class FireLumps {
     }
 
     // a block about to change (FireBlockWatch, while a lump lies on the server): a lump lying on or in it goes
-    private static void changing(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState now) {
+    private static void changing(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState was, net.minecraft.world.level.block.state.BlockState now) {
         State st = STATES.get(level);
         if (st == null) return;
         long at = pos.asLong();
