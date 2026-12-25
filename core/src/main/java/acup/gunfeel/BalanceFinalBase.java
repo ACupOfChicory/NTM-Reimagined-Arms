@@ -253,6 +253,13 @@ public class BalanceFinalBase {
 
     // ---------------------------------------------------------------- the set worn
 
+    /**
+     * The table's hits add up to exactly the health and the pool, the game's floats to a hair less (six hits of 20/6 leave
+     * half a millionth), and that hair was one more shot. A hit takes this much more: above what the floats lose, far below
+     * what would spare a shot. Not a flame's: it kills by its burning too, there are no even hits to it.
+     */
+    static final double LAST_HIT = 1.00002;
+
     /** the scheme's view of one hit: its pair, the set it meets and what is left of the shot here ({@link #left}) */
     record Hit(BalanceFinalRule.Pair pair, BalanceFinalRule.Armor armor, double clickDamage, float left) {
         /** a whole shot's */
@@ -262,7 +269,8 @@ public class BalanceFinalBase {
 
         /** the damage of one projectile on the body (before the part hit's multiplier) */
         float projectile() {
-            return (float) (clickDamage / pair.projectiles());
+            double one = clickDamage / pair.projectiles();
+            return (float) (FlamerRule.flamer(pair.gun()) || TurretRule.FRITZ.equals(pair.gun()) ? one : one * LAST_HIT);
         }
     }
 
@@ -856,7 +864,7 @@ public class BalanceFinalBase {
         double share = BalanceBlastRule.share(near, where);
         // one's own blast: half
         if (owner == reads.raw(target)) share *= 0.5;
-        return new BlastNow(reads.raw(target), share * (BalanceFinalRule.HP + armor.pool()), id, tier, projectile);
+        return new BlastNow(reads.raw(target), share * (BalanceFinalRule.HP + armor.pool()) * LAST_HIT, id, tier, projectile);
     }
 
     // a turret's round's blast on a player: a launcher's of the round's own tier
@@ -865,7 +873,7 @@ public class BalanceFinalBase {
         var r = s.blast();
         double near = s.cache().computeIfAbsent(new CacheKey("blast " + round.id(), armor), k -> (double) TurretRule.near(round, armor, s.params(), r));
         double share = BalanceBlastRule.share(near, BalanceBlastRule.where(struck, reads.boxDistance(target, explosion), 2.0 * reads.blastSize(explosion), r.hits()));
-        return new BlastNow(reads.raw(target), share * (BalanceFinalRule.HP + armor.pool()), round.id(), round.pair().tier(), bullet);
+        return new BlastNow(reads.raw(target), share * (BalanceFinalRule.HP + armor.pool()) * LAST_HIT, round.id(), round.pair().tier(), bullet);
     }
 
     /** Removes the mob's own base armor and FBI modifier from scheme hits. */

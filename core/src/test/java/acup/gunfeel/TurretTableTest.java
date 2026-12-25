@@ -167,7 +167,7 @@ class TurretTableTest {
             // Howard's hits are chance's: the time in the table is by whole shots
             assertEquals(ttk, is[0], flame ? Math.max(0.1, ttk * 0.01) : 0.0051, at + " on " + set);
             // the flame's hit in the table counts a hand flamer's misses and reloads, the turret has none (the time is the table's)
-            if (!flame) assertEquals(hit, is[1], 6e-5, at + " on " + set + ", a hit");
+            if (!flame) assertEquals(hit * BalanceFinalBase.LAST_HIT, is[1], 6e-5, at + " on " + set + ", a hit");
             rows++;
         }
         assertEquals(248, rows);

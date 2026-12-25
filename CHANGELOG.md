@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Many guns needed one shot more to kill than the balance's tables say: three hits of a
+  third of the health left a sliver of it by rounding. Now they kill with
+  the table's number of shots, never with fewer. Flamethrowers are unchanged.
 - A hand loads the Quad Rocket Launcher, the Lasrifle and the Missile Launcher, whose
   rockets and battery used to go in by themselves: the right hand brings the four rockets
   down to the tubes, the left hand opens the Lasrifle's lever, changes the battery and
