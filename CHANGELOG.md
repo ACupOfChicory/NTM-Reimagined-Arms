@@ -46,6 +46,9 @@
 - The right hand no longer twitches on the grip as the Break-Action Revolver, the Atlas, the
   Flare Gun and the Comically Long Pistol are fired: it stays where it holds the gun and goes
   with the kick. Nor does it jump off the grip as they are reloaded or looked over.
+- The hand that loads the Congo Lake no longer follows the grenade into the gun: it lets go at
+  the opening, the grenade goes on in by itself, and the hand comes back to the pump around the
+  gun without a jerk.
 - The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
   Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
   before the gun was: the rest of the movement was played without the hands' own,
@@ -198,12 +201,18 @@
   seconds and then come all at once.
 - Fixed: the game no longer crashes when you shoot at a foundry mould after
   changing the language or a resource pack.
+- Fixed: bullets no longer stop in the air at a block of one of NTM's big machines until
+  a restart, when the first of them came just as the machine's shape was being read.
 - Fixed: 1.21.1: bullets, beams, tracers, shrapnel and flames stop at the blocks
   of Sable's moving builds (Aeronautics' ships); they flew through the hull and
   hurt those behind it. Shots do not pierce a build or leave holes on it, and its
   glass and bars stop them too; lasers go through its glass.
 - Fixed: a beam or a bullet that flew through 16 grates, bars or other see-through
   blocks in a row went through every wall behind them.
+- Fixed: on a dedicated server a bullet you saw fly through a metal fence, steel poles, a
+  steel scaffold or a grate could be stopped there by the server. It now meets these
+  blocks as they look, and so it does bars, ladders, lanterns, doors and trapdoors;
+  1.21.1 goes by the looks of its own blocks, not by those of 26.2.
 - Fixed: explosive rounds no longer break glass, beacons and sea lanterns where
   their shooter may not break blocks: in adventure mode, on a claim, in the
   spawn's protected area; nor do those of mobs and turrets with mobGriefing off.
@@ -278,6 +287,9 @@
 - Fixed: 1.21.1: a grenade or a rocket shot under water shows its bubble of gas.
 - Fixed: 1.21.1: armour on a slim arm sits on the arm, not half a pixel below it.
 - Fixed: 1.21.1: F3+B shows the hitboxes of glyphids and the other mobs Flywheel draws.
+- Fixed: 1.21.1: on a dedicated server bullets meet NTM's big machines as they look, as
+  in single player and on 26.2: they fly through the gaps of a chemical plant or an
+  assembly machine instead of stopping in the air at the edge of a block.
 - Fixed: 1.21.1: firing or aiming under water no longer stops the fast swim. As on
   26.2, a gun does not fire during it.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all

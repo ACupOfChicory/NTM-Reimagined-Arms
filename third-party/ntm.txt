@@ -18,12 +18,13 @@ NTM Reimagined Arms — аддон к NTM: он вызывает код NTM в �
   data/ntmgunfeel/recipe/mechanisms и balance — рецепт Tesla Cannon NTM с
   заменённым механизмом и с изменениями баланса;
 - ntmgunfeel-machine-shapes.pack — формы машин NTM для пуль, снятые с их
-  моделей в игре;
+  моделей в игре (для 1.21.1 — с моделей NTM DE 1.0.0-beta.16);
 - assets/ntmgunfeel/water/ammo.tsv — патроны NTM: что чем стреляет и цвет
   носика пули с текстуры патрона;
 - выгрузки для тестов (src/test/gundata, src/test/blockfacts) и закреплённые
   по ним результаты (src/test/pinned: ammo, spread, materials) — числа
-  оружия, патронов и блоков NTM.
+  оружия, патронов и блоков NTM; src/test/blockmodels — грани моделей блоков
+  NTM и Minecraft и прозрачность их текстур, без самих текстур.
 
 Изменения и сборка этих файлов — ACupOfChicory, 2026. Эти файлы
 распространяются по GNU LGPL версии 3 (LGPL-3.0-only). Полный текст —
