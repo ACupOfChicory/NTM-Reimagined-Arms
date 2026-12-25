@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The left hand keeps hold of Folly's shell until it is in the barrel and of the South
+  Star's empty clip until the clip is thrown off. The end of the arm is lower on the
+  screen as the Flare Gun is loaded.
 - The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
   after every shot and after a dry one: it swings down with the lever, back up, and is
   at the grip before the next shot. It works the lever when a round jams too, as it
