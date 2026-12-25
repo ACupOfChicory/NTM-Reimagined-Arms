@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import com.hbm.blockentity.turret.TurretBaseNTBlockEntity;
@@ -57,6 +58,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -248,9 +250,12 @@ public final class SchemeCheck {
     }
 
     private static void mobs() {
-        LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits\ttimes it was to be hurt\tthe round that did");
+        LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits\ttimes it was to be hurt\tthe rounds shot");
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, LivingIncomingDamageEvent.class, e -> {
-            if (CASES.get(now) instanceof MobHit c && c.mob == e.getEntity()) c.tried(e.getSource());
+            if (CASES.get(now) instanceof MobHit c && c.mob == e.getEntity()) c.tries++;
+        });
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity b && CASES.get(now) instanceof MobHit c) c.flown(b.config);
         });
         // a set's name with a dash: its plate and boots alone; the sets with a pool of ours are on a soldier of our AI's, whom
         // alone of the mobs the pools save
@@ -397,7 +402,9 @@ public final class SchemeCheck {
         private Vec3 at;
         private double burnt;
         private int tries;
-        private String by = "-";
+        // NTM's names of the rounds shot in it
+        private final TreeSet<String> by = new TreeSet<>();
+        private String wrong;
 
         MobHit(String id, String ammo, BulletConfig round, String set, double dist) {
             this.what = id + " " + ammo + " on a mob, " + set;
@@ -413,12 +420,15 @@ public final class SchemeCheck {
             return id.startsWith("howard") || id.equals("tauon");
         }
 
-        // about to be hurt, whatever comes of it (a set may stop the round whole)
-        private void tried(DamageSource source) {
-            tries++;
-            if (round == null || !(source.getDirectEntity() instanceof BulletBaseMK4Entity bullet)) return;
-            if (bullet.config != round) throw new IllegalStateException(what + ": hit by another round");
-            by = ammo;
+        // A round is shot. Not told by the hit: a turret is no shooter, and NTM's source of its hit names no round.
+        private void flown(BulletConfig c) {
+            by.add(StandRound.name(c));
+            if (round != null && c != round) wrong = "shot " + StandRound.name(c) + ", not " + StandRound.name(round);
+        }
+
+        /** the Tauon and the Howard shoot no round, they hurt their target themselves by the one loaded */
+        private boolean straight() {
+            return id.equals("tauon") || id.equals("howard");
         }
 
         private boolean shells() {
@@ -463,6 +473,7 @@ public final class SchemeCheck {
             }
             float lost = t < 20 ? 0 : mob.getMaxHealth() - mob.getHealth();
             if (!mob.isAlive()) throw new IllegalStateException(what + ": dead");
+            if (wrong != null) throw new IllegalStateException(what + ": " + wrong);
             mob.setHealth(mob.getMaxHealth());
             mob.setDeltaMovement(Vec3.ZERO);
             // it shoots faster than a mob is hurt again: of a hit in between only what it has over the last one is dealt
@@ -481,10 +492,11 @@ public final class SchemeCheck {
                 return false;
             }
             if (hits.size() < 3 && tries < 9) throw new IllegalStateException(what + ": " + hits.size() + " hits of " + tries);
+            if (round != null && by.isEmpty()) throw new IllegalStateException(what + ": no round seen");
             if (hits.isEmpty()) hits.add(0F);
             List<Float> sorted = new ArrayList<>(hits);
             sorted.sort(null);
-            LINES.add("MOB\t" + what + "\t" + f(fire ? burnt : sorted.get(sorted.size() / 2)) + "\t" + f(sorted.get(0)) + "\t" + f(sorted.get(sorted.size() - 1)) + "\t" + hits.size() + "\t" + tries + "\t" + by);
+            LINES.add("MOB\t" + what + "\t" + f(fire ? burnt : sorted.get(sorted.size() / 2)) + "\t" + f(sorted.get(0)) + "\t" + f(sorted.get(sorted.size() - 1)) + "\t" + hits.size() + "\t" + tries + "\t" + (by.isEmpty() ? "-" : String.join(", ", by)));
             clear();
             return true;
         }
@@ -525,7 +537,15 @@ public final class SchemeCheck {
                 fritz.tank.setTankType(Game.fluid(ammo.equals("balefire") ? "balefire_fuel" : "diesel"));
                 fritz.tank.setFill(fritz.tank.getMaxFill());
             }
+            if (straight()) {
+                BulletConfig loaded = turret.getFirstConfigLoaded();
+                if (loaded != round) wrong = "loaded with " + StandRound.name(loaded);
+                by.add("loaded " + StandRound.name(loaded));
+            }
             turret.target = mob;
+            // its damage is any number of a stretch on NTM 1.1.0, the least and the most never the same twice: the n-th hit has
+            // the n-th seed, then a run of the mod and one of plain NTM are dealt the same (the seeds far apart, near ones roll alike)
+            if (id.equals("tauon")) level.getRandom().setSeed((tries + 1) * 0x9E3779B97F4A7C15L);
             turret.tickServer();
         }
     }
