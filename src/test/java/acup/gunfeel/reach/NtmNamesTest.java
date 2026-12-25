@@ -31,7 +31,7 @@ import org.objectweb.asm.ClassReader;
 class NtmNamesTest {
     private static final Pattern NAME = Pattern.compile("(?<![a-z0-9_./])com[./]hbm((?:[./$][A-Za-z_0-9]+)+)");
     private static final Set<String> TEXT = Set.of("json", "txt", "toml", "properties", "cfg");
-    private static final Path RENAMES = Path.of("versions/1.21.1-de/renames.txt");
+    private static final Path RENAMES = Path.of(System.getProperty("ntmgunfeel.root", "")).resolve("versions/1.21.1-de/renames.txt");
 
     @Test
     void everyNameIsInTheNtmBuiltAgainst() throws Exception {
