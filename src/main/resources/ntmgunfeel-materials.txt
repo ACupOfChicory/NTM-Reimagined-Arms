@@ -281,6 +281,7 @@ material minecraft:netherite_block steel
 material minecraft:vault steel
 
 # machine: a hollow steel casing
+material hbm:capacitor_copper machine
 material hbm:cm_circuit_aluminium machine
 material hbm:cm_circuit_copper machine
 material hbm:cm_circuit_gold machine
@@ -309,6 +310,7 @@ material hbm:det_cord machine
 material hbm:det_miner machine
 material hbm:det_nuke machine
 material hbm:emp_bomb machine
+material hbm:field_disturber machine
 material hbm:flame_war machine
 material hbm:float_bomb machine
 material hbm:fusion_component machine
@@ -324,6 +326,7 @@ material hbm:icf_port machine
 material hbm:icf_turbocharger machine
 material hbm:lamp_demon machine
 material hbm:machine_armor_table machine
+material hbm:machine_boiler_off machine
 material hbm:machine_transformer machine
 material hbm:machine_weapon_table machine
 material hbm:meteor_battery machine
