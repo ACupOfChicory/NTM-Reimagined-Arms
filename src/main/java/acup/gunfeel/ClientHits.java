@@ -183,8 +183,8 @@ public final class ClientHits {
     }
 
     /** the mobs the client hit by this tick and not taken yet, added to NTM's list (a mob a ping on from where it was seen) */
-    public static List<Entity> candidates(EntityBulletBaseMK4 b, List<Entity> list) {
-        return ClientHitsBase.candidates(GAME, b, list);
+    public static List<Entity> candidates(EntityBulletBaseMK4 b, List<Entity> list, Vec3 from, Vec3 to) {
+        return ClientHitsBase.candidates(GAME, b, list, Vecs.of(from), Vecs.of(to));
     }
 
     /** where the client saw this tick's path meet {@code target}: its reported point; none: no hit */
@@ -324,6 +324,11 @@ public final class ClientHits {
         @Override
         public boolean penetrates(EntityBulletBaseMK4 b) {
             return b.config.doesPenetrate;
+        }
+
+        @Override
+        public boolean throughBlocks(EntityBulletBaseMK4 b) {
+            return b.isSpectral();
         }
 
         @Override

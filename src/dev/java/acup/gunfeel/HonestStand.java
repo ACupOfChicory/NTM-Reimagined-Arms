@@ -13,6 +13,7 @@ import java.util.TreeMap;
 import com.hbm.entity.projectile.EntityBulletBaseMK4;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
+import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 
 import acup.gunfeel.ai.AiPose;
@@ -82,7 +83,7 @@ final class HonestStand {
 
     private enum Scene {
         STAND("стоит"), ACROSS("бежит поперёк"), TOWARD("бежит на стрелка"), JUMP("прыгает"), LEAN("выглядывает"), CRAWL("ползёт"),
-        LIFT("лифт"), CAR("машина"), TELEPORT("телепорт"), WATER("в воде"), RICOCHET("рикошет"), BUCKSHOT("дробь"), PIERCE("пробитие"),
+        LIFT("лифт"), CAR("машина"), TELEPORT("телепорт"), WATER("в воде"), RICOCHET("рикошет"), BUCKSHOT("дробь"), PIERCE("пробитие"), THROUGH("сквозь блоки"),
         BEASTS("мобы стоят"), HERD("мобы бегут поперёк");
 
         final String name;
@@ -357,7 +358,7 @@ final class HonestStand {
         int phase = t + i * 2;
         return switch (s) {
             // to and fro over 20 ticks each way: a sprint (0.28 a tick), a crawl (0.05)
-            case ACROSS, WATER, RICOCHET, BUCKSHOT, PIERCE, HERD -> new Vec3(0.28 * saw(phase), 0, 0);
+            case ACROSS, WATER, RICOCHET, BUCKSHOT, PIERCE, THROUGH, HERD -> new Vec3(0.28 * saw(phase), 0, 0);
             case TOWARD -> new Vec3(0, 0, -0.28 * saw(phase));
             case CRAWL -> new Vec3(0.05 * saw(phase), 0, 0);
             case JUMP -> new Vec3(0, BlastStand.JUMP.get(Math.floorMod(phase, BlastStand.JUMP.size()))[0], 0);
@@ -401,10 +402,11 @@ final class HonestStand {
     private static void fire(ServerLevel level, Scene s) {
         var p = level.getServer().getPlayerList().getPlayers().getFirst();
         Vec3 eye = p.getEyePosition();
-        var round = s == Scene.BUCKSHOT ? round(XFactory12ga.g12) : s == Scene.PIERCE ? round(XFactory556mm.r556_ap) : BotStandHits.carbine();
+        var round = s == Scene.BUCKSHOT ? round(XFactory12ga.g12) : s == Scene.PIERCE ? round(XFactory556mm.r556_ap)
+                : s == Scene.THROUGH ? round(XFactory50.bmg50_black) : BotStandHits.carbine();
         // fifteen bullets a tick, or two shells: more than any gun fires, and in flight at once no more than a report's 64.
         // Five that pierce: each hits three or four of the crowd, and thirty had the client at one frame a second
-        for (int k = 0; k < (s == Scene.BUCKSHOT || s == Scene.PIERCE ? 1 : 3); k++) {
+        for (int k = 0; k < (s == Scene.BUCKSHOT || s == Scene.PIERCE || s == Scene.THROUGH ? 1 : 3); k++) {
             int i = sixth++ % CROWD;
             Mob m = crowd.get(i);
             var boxes = ModelHits.worldBoxes(m);

@@ -46,6 +46,8 @@ class GuardHitsTest {
         final double fall;
         final boolean floor, wall, pierces;
         boolean gone;
+        // goes through every block: NTM looks for none on its way
+        boolean spectral;
         final List<Integer> hit = new ArrayList<>();
 
         Flight(Vec3d eye, Vec3d at, Vec3d v, double fall, boolean pierces, boolean floor, boolean wall) {
@@ -85,9 +87,9 @@ class GuardHitsTest {
             boolean bounce = floor && from.y() > 1e-9 && to.y() <= 0 && from.y() / (from.y() - to.y()) < f;
             if (bounce) f = from.y() / (from.y() - to.y());
             Vec3d end = f > 1 ? to : from.add((to.x() - from.x()) * f, (to.y() - from.y()) * f, (to.z() - from.z()) * f);
-            ClientHitsBase.flew(g, b, from, end, f <= 1);
+            if (!spectral) ClientHitsBase.flew(g, b, from, end, f <= 1);
             boolean stopped = false;
-            if (b.state.decides) for (Ent e : ClientHitsBase.candidates(g, b, List.of())) {
+            if (b.state.decides) for (Ent e : ClientHitsBase.candidates(g, b, List.of(), from, end)) {
                 if (ClientHitsBase.claim(b.state, e.id, b.ticksInAir) == null) continue;
                 ClientHitsBase.impact(g, b, e);
                 hit.add(e.id);
@@ -138,6 +140,7 @@ class GuardHitsTest {
         return (ClientHitsBase.Game<Bullet, Ent, Player>) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[] { ClientHitsBase.Game.class }, (p, m, a) -> switch (m.getName()) {
                     case "penetrates" -> f.pierces;
+                    case "throughBlocks" -> f.spectral;
                     case "gone" -> f.gone;
                     default -> m.invoke(game, a);
                 });
@@ -219,6 +222,26 @@ class GuardHitsTest {
         assertEquals(TRIES, taken(Mode.OFF, this::beside), "as it was: a shot at the sky hits whom the client says");
         assertEquals(0, taken(Mode.ON, this::beside));
         assertEquals(Map.of("path", TRIES), ClientHitsBase.WHY);
+    }
+
+    @Test
+    void aBulletThroughBlocksIsCheckedToo() {
+        Shot honest = r -> {
+            Vec3d at = new Vec3d(0, 100, 0), v = dir(r, 6);
+            Flight f = new Flight(at, at, v, 0, true, false, false);
+            f.spectral = true;
+            float age = 1 + r.nextFloat() * 10;
+            Vec3d p = at.add(v.x() * age, v.y() * age, v.z() * age);
+            put(mob, p);
+            report(f, new HitReport.Claim(mob.id, age, p, ClientHitRules.BODY));
+            return f;
+        };
+        for (Mode m : Mode.values()) assertEquals(TRIES, taken(m, honest), "an honest hit, the guard " + m);
+        assertEquals(0, taken(Mode.ON, r -> {
+            Flight f = beside(r);
+            f.spectral = true;
+            return f;
+        }), "a hit beside its way");
     }
 
     @Test

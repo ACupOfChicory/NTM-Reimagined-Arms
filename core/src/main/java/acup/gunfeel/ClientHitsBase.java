@@ -128,6 +128,11 @@ public final class ClientHitsBase {
         /** it goes on through what it hits */
         boolean penetrates(B b);
 
+        /** it goes through every block: none is looked for on its way */
+        default boolean throughBlocks(B b) {
+            return false;
+        }
+
         /** it is no more in the world */
         boolean gone(B b);
 
@@ -358,6 +363,12 @@ public final class ClientHitsBase {
     // a hit the bullet's tick may take: found on its way, or nothing is checked
     private static boolean open(State s, HitReport.Claim c) {
         return s.onPath.contains(c) || !GuardSettings.get().checks();
+    }
+
+    /** as below, this tick's way being {@code from} to {@code to}: a bullet no block stops has not been told it (flew) */
+    public static <B, E, P> List<E> candidates(Game<B, E, P> g, B b, List<E> list, Vec3d from, Vec3d to) {
+        if (g.throughBlocks(b)) flew(g, b, from, to, false);
+        return candidates(g, b, list);
     }
 
     /** the mobs the client hit by this tick and not taken yet, added to the game's list (a mob a ping on from where it was seen) */

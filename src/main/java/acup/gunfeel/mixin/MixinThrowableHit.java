@@ -98,7 +98,11 @@ public abstract class MixinThrowableHit {
         }
         var list = level.getEntities(except, area);
         // a player's bullet: the mobs its client hit too, wherever they are here (ClientHits)
-        if (acup.gunfeel.ClientHits.decides(this)) list = acup.gunfeel.ClientHits.candidates((EntityBulletBaseMK4) (Object) this, list);
+        if (acup.gunfeel.ClientHits.decides(this)) {
+            EntityBulletBaseMK4 bullet = (EntityBulletBaseMK4) (Object) this;
+            Vec3 at = bullet.position();
+            list = acup.gunfeel.ClientHits.candidates(bullet, list, gunfeel$start(at), at.add(bullet.getDeltaMovement().scale(motionMult())));
+        }
         LivingEntity shooter = gunfeel$inShooter();
         if (shooter == null) return acup.gunfeel.ModelHits.candidates(level, except, list, area, e -> true);
         list = new java.util.ArrayList<>(list);
