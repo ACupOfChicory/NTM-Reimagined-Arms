@@ -356,9 +356,9 @@ final class GasSoilStand {
     }
 
     private static BulletConfig rifle() {
-        for (BulletConfig c : BulletConfig.configs) if (c != null && c.velocity >= 5F && c.onImpact == null && c.spread <= 0.01F) return c;
-        for (BulletConfig c : BulletConfig.configs) if (c != null && c.velocity >= 5F && c.onImpact == null) return c;
-        return null;
+        BulletConfig c = BulletCheck.pick();
+        if (c == null) throw new IllegalStateException(BulletCheck.ROUND + " is no ordinary bullet");
+        return c;
     }
 
     private static void stirStep() {
@@ -390,7 +390,7 @@ final class GasSoilStand {
                 if (sTick < 20) return;
                 float[] t = totals();
                 float r = t[0] / Math.max(1e-6F, t[1]) / base;
-                line(String.format(Locale.ROOT, "stir: after 10 shots (%s) the shot cloud keeps %.3f of what the other does", rifle() == null ? "none" : rifle().id, r));
+                line(String.format(Locale.ROOT, "stir: after 10 shots (%s) the shot cloud keeps %.3f of what the other does", StandRound.name(rifle()), r));
                 ClientSmoke.check(r < 0.97F && r > 0.5F, "почва: очередь сквозь газ взяла немного " + r);
                 base = t[0] / Math.max(1e-6F, t[1]);
                 server().submit(() -> {

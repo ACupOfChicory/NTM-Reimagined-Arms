@@ -108,7 +108,7 @@ public final class ExplosiveCheck {
             String ammo = e.getKey();
             BulletConfig c = e.getValue();
             WaterClass wc = WaterClasses.of(c);
-            lines.add("#\t" + ammo + "\t" + wc + "\tfuze " + WaterClasses.fuze(c) + " velocity " + c.velocity + " gravity " + c.gravity
+            lines.add("#\t" + ammo + "\t" + wc + "\t" + StandRound.name(c) + "\tfuze " + WaterClasses.fuze(c) + " velocity " + c.velocity + " gravity " + c.gravity
                     + " stop " + fmt(stop(wc)));
             entry(ammo, c, wc, 30);
             entry(ammo, c, wc, 5);
@@ -137,10 +137,13 @@ public final class ExplosiveCheck {
         for (BulletConfig c : BulletConfig.configs) {
             if (c == null || !WaterClasses.fuze(c).any()) continue;
             String field = WaterClasses.fuzeField(c);
-            String ammo = field != null ? field : ammoName(c);
+            // a grenade's bomblets have neither: by NTM's own name of them
+            String ammo = field != null ? field : c.ammoItem != null ? ammoName(c) : StandRound.name(c);
             if (ammo.contains("nuke") || ammo.equals("ammo_shell_w9") || ammo.equals("ufo_rocket") || ammo.equals("debris")
                     || out.containsKey(ammo)) continue;
-            out.put(ammo, c);
+            // the ammo's own round, not one of another gun's sharing it (the Shredder's)
+            BulletConfig own = field == null ? StandRound.ammo(ammo) : null;
+            out.put(ammo, own != null ? own : c);
         }
         return out;
     }
@@ -183,9 +186,7 @@ public final class ExplosiveCheck {
 
     private static BulletConfig byAmmo(Map<String, BulletConfig> all, String name) {
         BulletConfig c = all.get(name);
-        if (c != null) return c;
-        for (BulletConfig k : BulletConfig.configs) if (k != null && ammoName(k).equals(name)) return k;
-        return null;
+        return c != null ? c : StandRound.ammo(name);
     }
 
     // as NTM fires it: the heading at 1, the speed is motionMult's
@@ -476,13 +477,7 @@ public final class ExplosiveCheck {
         }
         // the Daybreaker's flame: NTM's blast, then its fire (XFactoryFlamer.spawnFire) only out of the water
         for (String name : new String[] {"flame_daybreaker_diesel", "flame_daybreaker_napalm", "flame_daybreaker_balefire"}) {
-            BulletConfig c = null;
-            for (BulletConfig k : BulletConfig.configs) if (c == null && k != null && name.equals(WaterClasses.fuzeField(k))) c = k;
-            if (c == null) {
-                ok = false;
-                lines.add("FAIL\tno config " + name);
-                continue;
-            }
+            BulletConfig c = StandRound.of("XFactoryFlamer." + name);
             int[] fires = new int[2], blasts = new int[2];
             for (int wet = 0; wet < 2; wet++) {
                 basin();
@@ -502,16 +497,8 @@ public final class ExplosiveCheck {
     // a phosphorus pellet on a golem in water sets it not alight; in the air NTM's 300 ticks. In water it hits as a
     // plain pellet: the damage × f² where the golem is, as a buckshot pellet's (g12) the same way
     private static void phosphorus() {
-        BulletConfig c = null, plain = null;
         // the shotgun's own (the Shredder's shares the ammo)
-        for (BulletConfig k : BulletConfig.configs) {
-            if (c == null && k != null && ammoName(k).equals("ammo_standard_g12_phosphorus")) c = k;
-            if (plain == null && k != null && ammoName(k).equals("ammo_standard_g12")) plain = k;
-        }
-        if (c == null || plain == null) {
-            lines.add("#\tno config ammo_standard_g12_phosphorus or ammo_standard_g12");
-            return;
-        }
+        BulletConfig c = StandRound.of("XFactory12ga.g12_phosphorus"), plain = StandRound.of("XFactory12ga.g12");
         int[] got = new int[2];
         double[] took = new double[3];
         for (int run = 0; run < 3; run++) {
@@ -545,12 +532,10 @@ public final class ExplosiveCheck {
     // the 5.56 mm incendiary rounds: clones of the plain ones with the plain ammo and NTM's INCENDIARY lambda (300
     // ticks of phosphorus); in water not alight
     private static void r556Incendiary() {
-        BulletConfig c = null;
-        for (BulletConfig k : BulletConfig.configs)
-            if (c == null && k != null && k.onImpact != null && ammoName(k).equals("ammo_standard_r556_fmj") && WaterClasses.incendiary(k)) c = k;
-        if (c == null) {
+        BulletConfig c = StandRound.of("XFactory556mm.r556_inc_fmj");
+        if (c.onImpact == null || !WaterClasses.incendiary(c)) {
             ok = false;
-            lines.add("FAIL\tno incendiary config of ammo_standard_r556_fmj");
+            lines.add("FAIL\tXFactory556mm.r556_inc_fmj sets nothing alight");
             return;
         }
         int[] got = new int[2];
@@ -578,10 +563,10 @@ public final class ExplosiveCheck {
     // a sinking r762_he set off by a plain bullet that runs into it
     private static void touch(Map<String, BulletConfig> all) {
         BulletConfig he = byAmmo(all, "ammo_standard_r762_he");
-        BulletConfig plain = null;
-        for (BulletConfig k : BulletConfig.configs) if (k != null && ammoName(k).equals("ammo_standard_p9_fmj")) plain = k;
-        if (he == null || plain == null) {
-            lines.add("#\tno config for the touch");
+        BulletConfig plain = StandRound.of("XFactory9mm.p9_fmj");
+        if (he == null) {
+            ok = false;
+            lines.add("FAIL\tno config ammo_standard_r762_he");
             return;
         }
         basin();

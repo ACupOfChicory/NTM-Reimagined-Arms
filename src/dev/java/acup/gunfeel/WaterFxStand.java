@@ -119,7 +119,7 @@ final class WaterFxStand {
                         return;
                     }
                     if (elapsed() < 6) return;
-                    line(name + " " + ammo + ", per shot: " + perShot(5) + "; rings " + (WaterRings.made - ringsMade0) / 5.0 + "; events " + events() + "; tracers " + (WaterFx.SPLASH.tracedCount - traced0) + " (round: speed " + config(ammo).velocity + ", pellets "
+                    line(name + " " + ammo + ", per shot: " + perShot(5) + "; rings " + (WaterRings.made - ringsMade0) / 5.0 + "; events " + events() + "; tracers " + (WaterFx.SPLASH.tracedCount - traced0) + " (round: " + StandRound.name(config(ammo)) + ", speed " + config(ammo).velocity + ", pellets "
                             + config(ammo).projectilesMax + ")");
                     shots = 0;
                     next();
@@ -317,7 +317,7 @@ final class WaterFxStand {
                     }
                     if (elapsed() < 3) return;
                     int gas = WaterFx.SPAWNED[WaterBit.Kind.GAS.ordinal()] - before[WaterBit.Kind.GAS.ordinal()];
-                    line("from under water " + ammo + " (speed " + config(ammo).velocity + ", traced " + Tracers.traced(config(ammo)) + "): gas bubbles " + gas
+                    line("from under water " + ammo + " (" + StandRound.name(config(ammo)) + ", speed " + config(ammo).velocity + ", traced " + Tracers.traced(config(ammo)) + "): gas bubbles " + gas
                             + ", per shot: " + perShot(1));
                     check(gas == 1, "одна газовая каверна у " + ammo + " из-под воды");
                     shots = 0;
@@ -738,16 +738,9 @@ final class WaterFxStand {
     }
 
     private static BulletConfig config(String ammo) {
-        for (BulletConfig c : BulletConfig.configs) {
-            String a = c == null ? null : WaterFx.ammo(c);
-            if (ammo.equals(a)) return c;
-        }
-        // shot: the first 12 gauge round with pellets
-        for (BulletConfig c : BulletConfig.configs) {
-            String a = c == null ? null : WaterFx.ammo(c);
-            if (a != null && a.startsWith(ammo + "_") && c.projectilesMax > 1) return c;
-        }
-        throw new IllegalStateException("no round " + ammo);
+        BulletConfig c = StandRound.ammo(ammo);
+        if (c == null) throw new IllegalStateException("no round " + ammo);
+        return c;
     }
 
     // a shot at a pool: its target point on the surface, from 5 blocks up and 3 back (60° down); the waterfall from
