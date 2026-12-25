@@ -95,18 +95,23 @@ class GuardHeadTest {
 
     // the part counted of a hit at the point, said to be on this one; null: no hit
     ModelHeads.Hit hit(Vec3d p, byte said) {
+        return hit(p, p, said);
+    }
+
+    // the same, the bullet's way going through another point than the one reported
+    ModelHeads.Hit hit(Vec3d way, Vec3d p, byte said) {
         Bullet b = new Bullet(3, level);
         b.owner = shooter;
         b.expires = 60;
         b.near = true;
         b.state.client = true;
         b.state.shooter = shooter;
-        b.state.start = p.add(0, 0, -20);
+        b.state.start = way.add(0, 0, -20);
         b.state.reach = 1e6;
         level.entities.put(b.id, b);
         ClientHitsBase.receive(game, shooter, List.of(new HitReport.Entry(b.id, Float.POSITIVE_INFINITY, List.of(new HitReport.Claim(mob.id, 0, p, said)))));
         ClientHitsBase.hold(game, b);
-        ClientHitsBase.flew(game, b, p.add(0, 0, -1), p.add(0, 0, 1), false);
+        ClientHitsBase.flew(game, b, way.add(0, 0, -1), way.add(0, 0, 1), false);
         if (!ClientHitsBase.candidates(game, b, List.<Ent>of()).contains(mob)) return null;
         ClientHitsBase.impact(game, b, mob);
         return ClientHitsBase.part(b.state, mob.id);
@@ -146,6 +151,17 @@ class GuardHeadTest {
         assertEquals(TRIES, n[0]);
         assertEquals(0, n[1]);
         assertEquals(0, n[2]);
+    }
+
+    /** the chest a hand below the neck, the point said to be a hand higher than the bullet went: no farther off its way than may be */
+    @Test
+    void thePointLiftedToTheHead() {
+        mode(Mode.ON);
+        for (double lift = 0; lift < GuardSettings.DEFAULTS.pathMargin(); lift += 0.01) {
+            Vec3d way = new Vec3d(0, 101, -0.25);
+            var hit = hit(way, way.add(0, lift, 0), ClientHitRules.HEAD);
+            assertTrue(hit != null && !hit.head(), "lifted by " + lift);
+        }
     }
 
     @Test

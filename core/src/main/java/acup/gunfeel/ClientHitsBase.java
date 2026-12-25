@@ -213,7 +213,6 @@ public final class ClientHitsBase {
                 boolean more = !g.penetrates(b) && !(s.claims.isEmpty() && s.used.isEmpty());
                 if (check(g, player, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) {
                     s.claims.add(c);
-                    if (c.zone() == ClientHitRules.HEAD && GuardSettings.get().checks()) head(g, player, b, s, c);
                 } else {
                     // a hit it cannot take: the rest of this bullet's way by the server's poses, not through the mob
                     refused++;
@@ -227,18 +226,22 @@ public final class ClientHitsBase {
     }
 
     // a hit said to be on the head: on the server's head too, at one of the places its shooter may have seen the mob at.
-    // If not, the hit stays and its part is the server's
-    private static <B, E, P> void head(Game<B, E, P> g, P player, B b, State s, HitReport.Claim c) {
+    // By the point the server's bullet went through: the one reported may lie off its way by the path's margin, enough
+    // to be lifted from the chest to the head. If not on it, the hit stays and its part is the server's
+    @SuppressWarnings("unchecked")
+    private static <B, E, P> void head(Game<B, E, P> g, B b, State s, HitReport.Claim c, Vec3d at) {
         E e = g.entity(b, c.entity());
+        if (e == null) return;
+        P player = (P) s.shooter;
         HeadShape shape = g.head(e);
         GuardSettings guard = GuardSettings.get();
         int id = g.playerId(player), ping = g.ping(player);
-        double off = shape == null ? Double.NaN : SIGHT.offHead(id, ping, g.id(e), g.world(e), g.body(e), shape, c.point(), g.now(), guard);
+        double off = shape == null ? Double.NaN : SIGHT.offHead(id, ping, g.id(e), g.world(e), g.body(e), shape, at, g.now(), guard);
         HEADS.add(g.kind(e), off);
         if (!(off > guard.headMargin())) return;
         why("head");
         if (!guard.refuses()) return;
-        boolean limb = SIGHT.onLimb(id, ping, g.id(e), g.world(e), g.body(e), shape, c.point(), g.now(), guard);
+        boolean limb = SIGHT.onLimb(id, ping, g.id(e), g.world(e), g.body(e), shape, at, g.now(), guard);
         s.notHead.put(c, limb ? ClientHitRules.LIMB : ClientHitRules.BODY);
     }
 
@@ -336,6 +339,7 @@ public final class ClientHitsBase {
                 }
             }
             s.onPath.add(c);
+            if (c.zone() == ClientHitRules.HEAD) head(g, b, s, c, s.path.nearest(c.point(), c.age()));
         }
     }
 

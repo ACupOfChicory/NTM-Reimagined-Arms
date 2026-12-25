@@ -66,12 +66,35 @@ public final class BulletPath {
         return last < k || last == k && cut ? At.AHEAD : At.OFF;
     }
 
+    /** the point of the pieces looked at by {@link #at} nearest to {@code p}: where the bullet was, not where it is said to have been */
+    public Vec3d nearest(Vec3d p, float age) {
+        int k = Math.max(1, (int) Math.ceil(age - 1e-3));
+        Vec3d best = p;
+        double least = Double.POSITIVE_INFINITY;
+        for (int n = count - 1; n >= 0 && n >= count - ticks.length; n--) {
+            int tick = ticks[n % ticks.length];
+            if (tick < k - 1) break;
+            if (tick > k) continue;
+            Vec3d q = on(p, n % ticks.length * 6);
+            double d = q.subtract(p).lengthSqr();
+            if (d < least) {
+                least = d;
+                best = q;
+            }
+        }
+        return best;
+    }
+
     private boolean near(Vec3d p, int o, double margin) {
+        return on(p, o).subtract(p).lengthSqr() <= margin * margin;
+    }
+
+    // the point of the piece nearest to p
+    private Vec3d on(Vec3d p, int o) {
         double ax = pieces[o], ay = pieces[o + 1], az = pieces[o + 2];
         double dx = pieces[o + 3] - ax, dy = pieces[o + 4] - ay, dz = pieces[o + 5] - az;
         double px = p.x() - ax, py = p.y() - ay, pz = p.z() - az, len = dx * dx + dy * dy + dz * dz;
         double k = len > 0 ? Math.clamp((px * dx + py * dy + pz * dz) / len, 0.0, 1.0) : 0;
-        double x = px - dx * k, y = py - dy * k, z = pz - dz * k;
-        return x * x + y * y + z * z <= margin * margin;
+        return new Vec3d(ax + dx * k, ay + dy * k, az + dz * k);
     }
 }
