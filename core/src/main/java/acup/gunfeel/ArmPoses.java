@@ -245,7 +245,7 @@ final class ArmPoses {
                 Vector3f hc = home.transformPosition(grip[i + 2][0], grip[i + 2][1], grip[i + 2][2], new Vector3f());
                 Quaternionf hown = new Quaternionf().slerp(twist, right ? followRight : followLeft).normalize();
                 if (!Float.isFinite(hown.x + hown.y + hown.z + hown.w)) hown.identity();
-                Matrix4f usual = ArmMath.pose(right, slim, g, haveFollow[i] ? null : profiles.of(i), shape.fraction(grip[i][2]), bodyInCamera,
+                Matrix4f usual = ArmMath.pose(right, slim, g, slideAlong(i), shape.fraction(grip[i][2]), bodyInCamera,
                         down, hc, !right && !inspect, hown, inspect && !right ? Config.armInspectDrop : 0F, r);
                 float e = w * w * (3F - 2F * w);
                 m = ArmMath.blendAtHand(usual, ArmMath.lastCrop, m, crop, e, right, slim);
@@ -320,7 +320,7 @@ final class ArmPoses {
                 Vector3f hc = hold.transformPosition(grip[i + 2][0], grip[i + 2][1], grip[i + 2][2], new Vector3f());
                 Quaternionf hown = new Quaternionf().slerp(twist, right ? followRight : followLeft).normalize();
                 if (!Float.isFinite(hown.x + hown.y + hown.z + hown.w)) hown.identity();
-                Matrix4f usual = ArmMath.pose(right, slim, hg, haveFollow[i] ? null : profiles.of(i), shape.fraction(grip[i][2]), bodyInCamera,
+                Matrix4f usual = ArmMath.pose(right, slim, hg, slideAlong(i), shape.fraction(grip[i][2]), bodyInCamera,
                         down, hc, !right && !inspect, hown, 0F, r);
                 float k = 2F / 16F * r.s;
                 Vector3f from = new Vector3f(down).mul(k).add(hg);
@@ -345,7 +345,7 @@ final class ArmPoses {
         Matrix4f holder = haveFollow[i] ? new Matrix4f(cameraInv).mul(follow[i]) : bodyInCamera;
         Vector3f g0 = holder.transformPosition(grip[i][0], grip[i][1], grip[i][2], new Vector3f());
         // a hand on a moving part (a pump) stays on it: no sliding along the body, the arm reaches instead
-        float[][] path = haveFollow[i] ? null : profiles.of(i);
+        float[][] path = slideAlong(i);
         Vector3f center = holder.transformPosition(grip[i + 2][0], grip[i + 2][1], grip[i + 2][2], new Vector3f());
         // while firing/cycling the gun turns inside the loosely holding support hand
         boolean spin = !right && !inspect;
@@ -389,6 +389,16 @@ final class ArmPoses {
         branch = "hold g=" + fmt(g0) + " spin=" + spin;
         return arm(right, g0, path, gripF, bodyInCamera, down, center, spin, own,
                 drop, r);
+    }
+
+    // The surface a hand slides along when its arm does not reach the grip; none for a hand on a moving part
+    private static float[][] slideAlong(int i) {
+        return haveFollow[i] || !slides(i == 0, ArmTimeline.ANIM.type()) ? null : profiles.of(i);
+    }
+
+    /** May a hand slide along the gun as this animation plays: not the trigger's hand in a shot, it goes with the kick. */
+    static boolean slides(boolean right, Object animation) {
+        return !right || !SHOTS.contains(String.valueOf(animation));
     }
 
     // An arm during an animation, in camera space. The arm cube runs from the shoulder end (y = 0) to the
