@@ -17,7 +17,7 @@ import com.hbm.items.weapon.sedna.mags.Magazine;
 // The GL-54's numbers as they stand in design.md: they are read back out of the real GunConfig the item is made with.
 class Gl54GunTest {
     static GunConfig config() {
-        return Gl54Gun.config().build();
+        return Gl54Gun.config().build(0);
     }
 
     @Test
