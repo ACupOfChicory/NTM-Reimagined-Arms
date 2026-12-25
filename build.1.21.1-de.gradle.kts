@@ -239,6 +239,8 @@ val data1211 = tasks.register("data1211") {
             val name = Regex("(?:hbm/recipe|ntmgunfeel/recipe/ntm)/([^/]+\\.json)").matchEntire(rel)?.groupValues?.get(1) ?: return recipe
             val entry = deJar.getEntry("data/hbm/recipe/$name") ?: return recipe
             val theirs = deJar.getInputStream(entry).use { groovy.json.JsonSlurper().parse(it) } as Map<*, *>
+            // NTM's own recipe under our condition: DE's here, which may differ from 26.2's (the T-51 of a worn titanium part)
+            if (rel.startsWith("ntmgunfeel/")) return linkedMapOf("neoforge:conditions" to (recipe as Map<*, *>)["neoforge:conditions"]) + theirs
             val state = theirs["input_state"] as Map<*, *>? ?: return recipe
             recipe as Map<*, *>
             for (k in state.keys) check((recipe["key"] as Map<*, *>)[k] == (theirs["key"] as Map<*, *>)[k]) { "$rel: $k is not what DE's recipe has there, its input_state does not fit" }
