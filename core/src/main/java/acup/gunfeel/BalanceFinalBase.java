@@ -538,7 +538,7 @@ public class BalanceFinalBase {
     private static final Map<Object, TurretHit> TURRET_HITS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     // what any turret has fired (of a round of the table or not: the nuclear shell too) and the sources of any turret's hits
     private static final java.util.Set<Object> OF_TURRET = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
-    // an artillery turret's shell or rocket is going off: no bullet of NTM's guns, so no bulletNow
+    // an artillery turret's shell or rocket is going off (no bullet of NTM's guns, so no bulletNow), or a turret's fire burns
     private static final ThreadLocal<Boolean> SHELL_NOW = ThreadLocal.withInitial(() -> false);
     // what blocks and water left of a turret's beam, by its hit's source (1 when not here)
     private static final Map<Object, Float> BEAM_LEFT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
@@ -572,7 +572,7 @@ public class BalanceFinalBase {
         if (source != null) OF_TURRET.add(source);
     }
 
-    /** an artillery turret's shell or rocket goes off in {@code impact}: what it hurts, a turret hurts */
+    /** an artillery turret's shell or rocket goes off, or the fire a turret lit burns, in {@code impact}: a turret hurts */
     static void turretShell(Runnable impact) {
         boolean was = SHELL_NOW.get();
         SHELL_NOW.set(true);
@@ -590,8 +590,8 @@ public class BalanceFinalBase {
 
     /**
      * A turret's hit on anything but a player is NTM's from end to end: its threshold and resistance, then vanilla's
-     * armour. Known by who fired it, not by the damage's type: a bullet's or a beam's hit by its source, a blast by the
-     * round whose impact is under way (its source names nobody).
+     * armour, no pool of a set's. Known by who fired it, not by the damage's type: a bullet's or a beam's hit by its source,
+     * a blast by the round whose impact is under way and a burning by who lit it (their sources name nobody).
      */
     static boolean turretOnMob(Body target, Object source) {
         return target != null && (SHELL_NOW.get() || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow())) && !target.player();

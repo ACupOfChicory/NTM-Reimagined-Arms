@@ -245,8 +245,9 @@ public final class SchemeCheck {
 
     private static void mobs() {
         LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits");
-        // a set's name with a dash: its plate and boots alone
-        for (String set : new String[] {"none", "t51-", "t51", "hev", "security"}) {
+        // a set's name with a dash: its plate and boots alone; the sets with a pool of ours are on a soldier of our AI's, whom
+        // alone of the mobs the pools save
+        for (String set : new String[] {"none", "t51-", "t51", "hev", "security", "dns", "fau", "euphemium"}) {
             CASES.add(new MobHit("sentry", "9 mm SP", XFactory9mm.p9_sp, set, 4));
             CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, set, 4));
             CASES.add(new MobHit("sentry_damaged", "9 mm SP", XFactory9mm.p9_sp, set, 4));
@@ -402,6 +403,21 @@ public final class SchemeCheck {
             return id.equals("arty") || id.equals("himars");
         }
 
+        private boolean pooled() {
+            return set.equals("dns") || set.equals("fau") || set.equals("euphemium");
+        }
+
+        /** the mod's soldier of a mob, where the mod's AI is on (NTM's own numbers are of the same mob, plain) */
+        private static void soldier(Mob mob) {
+            try {
+                Class<?> feature = Class.forName("acup.gunfeel.compat.Feature"), profile = Class.forName("acup.gunfeel.ai.AiProfile");
+                if (!(boolean) feature.getMethod("on").invoke(feature.getField("MOB_AI").get(null))) return;
+                Class.forName("acup.gunfeel.ai.AiBots").getMethod("attach", Mob.class, profile).invoke(null, mob, profile.getField("SOLDIER").get(null));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
         @Override
         boolean tick() throws Exception {
             if (t++ == 0) {
@@ -420,6 +436,7 @@ public final class SchemeCheck {
                     dress(mob, set.replace("-", ""));
                     if (set.endsWith("-")) for (EquipmentSlot off : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.LEGS}) mob.setItemSlot(off, ItemStack.EMPTY);
                 }
+                if (pooled()) soldier(mob);
                 mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
             }
             float lost = t < 20 ? 0 : mob.getMaxHealth() - mob.getHealth();
@@ -434,11 +451,13 @@ public final class SchemeCheck {
             if (lost > 1e-4F) hits.add(lost);
             burnt += lost;
             boolean fire = id.equals("fritz");
-            if (fire ? t < 320 : hits.size() < 9 && t < 4000) {
+            // (a set may stop a round whole, or the pool did)
+            if (fire ? t < 320 : hits.size() < 9 && t < (pooled() && hits.isEmpty() ? 1500 : 4000)) {
                 fire();
                 return false;
             }
-            if (hits.size() < 3) throw new IllegalStateException(what + ": " + hits.size() + " hits");
+            if (hits.size() < 3 && !pooled()) throw new IllegalStateException(what + ": " + hits.size() + " hits");
+            if (hits.isEmpty()) hits.add(0F);
             List<Float> sorted = new ArrayList<>(hits);
             sorted.sort(null);
             LINES.add("MOB\t" + what + "\t" + f(fire ? burnt : sorted.get(sorted.size() / 2)) + "\t" + f(sorted.get(0)) + "\t" + f(sorted.get(sorted.size() - 1)) + "\t" + hits.size());

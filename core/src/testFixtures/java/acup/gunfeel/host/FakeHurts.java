@@ -10,6 +10,16 @@ import java.util.List;
 public final class FakeHurts implements Hurts {
     /** a hurt: {@code yes} the bits (1 << question) {@link Hurts#is} answers true */
     public record Hurt(int yes, int directKind, String category, String typeName) {
+        // each source is its own, as the game's
+        @Override
+        public boolean equals(Object o) {
+            return this == o;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(this);
+        }
     }
 
     public final List<String> calls = new ArrayList<>();

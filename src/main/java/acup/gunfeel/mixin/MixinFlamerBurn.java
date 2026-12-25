@@ -22,25 +22,25 @@ public abstract class MixinFlamerBurn {
     @WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private static boolean gunfeel$fire(LivingEntity e, net.minecraft.server.level.ServerLevel level, DamageSource source, float hp, Operation<Boolean> hurt) {
-        return !FlamerHits.ours(e) && hurt.call(e, level, source, hp);
+        return FlamerHits.ntmBurn(e, () -> hurt.call(e, level, source, hp));
     }
 
     @WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 2,
             target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private static boolean gunfeel$balefire(LivingEntity e, net.minecraft.server.level.ServerLevel level, DamageSource source, float hp, Operation<Boolean> hurt) {
-        return !FlamerHits.ours(e) && hurt.call(e, level, source, hp);
+        return FlamerHits.ntmBurn(e, () -> hurt.call(e, level, source, hp));
     }
     //?} else {
     /*@WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private static boolean gunfeel$fire(LivingEntity e, DamageSource source, float hp, Operation<Boolean> hurt) {
-        return !FlamerHits.ours(e) && hurt.call(e, source, hp);
+        return FlamerHits.ntmBurn(e, () -> hurt.call(e, source, hp));
     }
 
     @WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 2,
             target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private static boolean gunfeel$balefire(LivingEntity e, DamageSource source, float hp, Operation<Boolean> hurt) {
-        return !FlamerHits.ours(e) && hurt.call(e, source, hp);
+        return FlamerHits.ntmBurn(e, () -> hurt.call(e, source, hp));
     }
     *///?}
 
