@@ -114,6 +114,34 @@ class HandCheckTest(unittest.TestCase):
                               '--no-rest'])
         self.assertEqual(0, run.returncode)
 
+    def test_a_hand_that_slips_on_the_gun_in_a_shot(self):
+        # the gun kicks; in one frame the hand is 0.045 off its grip
+        kick = lambda t: (0, 0.3 * np.sin(np.pi * t / 990), 0)
+
+        def shot(off, anim='CYCLE', branch='hold'):
+            rows = []
+            text = trace(lambda t: np.add(kick(t), (2, -0.1 + (off if t == 400 else 0), 0)))
+            for row in text.replace('anim=RELOAD', 'anim=' + anim).replace('branch=path', 'branch=' + branch).splitlines():
+                cols = row.split('\t')
+                if len(cols) > 6 and cols[6] == 'part=Bar':
+                    m = np.eye(4) * [2, 2, 2, 1]
+                    m[:3, 3] = kick(int(cols[0]) * 50 + float(cols[1]) * 50)
+                    rows.append('\t'.join(cols[:5] + ['gun_frame', 'body=' + ','.join(map(str, m.T.ravel()))]))
+                rows.append(row)
+            return self.check('\n'.join(rows) + '\n')
+
+        bad, r, _ = shot(0)
+        self.assertNotIn('slip', bad)
+        self.assertLess(r['slip'][0], 1e-6)
+        bad, r, _ = shot(0.045)
+        self.assertIn('slip', bad)
+        self.assertAlmostEqual(0.045, r['slip'][0], 6)
+        self.assertEqual([400, 410], r['slip'][1])
+        self.assertFalse({'step', 'jerk', 'shake'} & bad, 'the other measures let it by')
+        # a hand that works the gun, or one in a reload, goes where it has to
+        self.assertNotIn('slip', shot(0.045, branch='path')[0])
+        self.assertNotIn('slip', shot(0.045, anim='RELOAD')[0])
+
     def test_a_hand_over_the_sights(self):
         ahead = trace(lambda t: (0, 0.3, 2))
         self.assertLessEqual({'sight'}, self.check(aimed(ahead))[0])
