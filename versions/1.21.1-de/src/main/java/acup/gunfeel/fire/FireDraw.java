@@ -23,6 +23,7 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
 import acup.gunfeel.CoverDepths;
 import acup.gunfeel.FrameCover;
 import acup.gunfeel.GunFeel;
+import acup.gunfeel.NtmClouds;
 import acup.gunfeel.smoke.client.SmokeRender;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -57,11 +58,10 @@ public final class FireDraw {
     private static FireCubeSim.Batch waiting;
     private static final Matrix4f VIEW = new Matrix4f(), PROJECTION = new Matrix4f();
     private static boolean broken;
-    // the alpha was cleared for the fire alone (FrameCover), no smoke reads it later
-    private static boolean own;
-    // the frame before the fire, its alpha the cover of all that is see-through so far; the same after NTM's clouds
-    private static final Copy FRAME = new Copy(), CLOUDS = new Copy();
-    private static boolean cloudsCopied;
+    // this frame's cubes did not wait
+    private static boolean atOnce;
+    // the frame before the fire, its alpha the cover of all that is see-through so far
+    private static final FrameCover.Copy FRAME = new FrameCover.Copy();
     // the instances' vertex array (the index buffer its own) and its index buffer
     private static int vao, indices;
 
@@ -95,7 +95,7 @@ public final class FireDraw {
     /** the level begins to be drawn */
     public static void begin() {
         waiting = null;
-        cloudsCopied = false;
+        atOnce = false;
     }
 
     /**
@@ -105,10 +105,9 @@ public final class FireDraw {
     static boolean defer(FireCubeSim.Batch b, Matrix4f view) {
         if (b.total() == 0 || colour == null || depth == null || over == null || broken || standNoDepth || !CoverDepths.on() || SmokeRender.slicesWanted())
             return false;
-        own = false;
         try {
             CoverDepths.before();
-            own = FrameCover.begin();
+            FrameCover.share(false);
         } catch (RuntimeException | LinkageError x) {
             fail(x);
             return false;
@@ -123,17 +122,9 @@ public final class FireDraw {
         return waiting != null;
     }
 
-    /** After NTM's clouds: their cover, and what was in the alpha before (the smoke's), kept apart from the water's. */
-    public static void clouds() {
-        if (waiting == null || own && !CoverDepths.clouded()) return;
-        try {
-            CLOUDS.take();
-            cloudsCopied = true;
-        } catch (RuntimeException | LinkageError x) {
-            FireCubeSim.Batch b = waiting;
-            fail(x);
-            draw(b, VIEW);
-        }
+    /** whether this frame's cubes are in the frame already, with their depth, before water and glass */
+    public static boolean atOnce() {
+        return atOnce;
     }
 
     /** After water and glass, before the particles. */
@@ -145,48 +136,14 @@ public final class FireDraw {
             FRAME.take();
             over.setSampler("Now", main().getDepthTextureId());
             over.setSampler("Cloud", CoverDepths.cloudTexture(main().getDepthTextureId()));
-            over.setSampler("Cover", FRAME.texture);
-            over.setSampler("CloudCover", cloudsCopied ? CLOUDS.texture : FRAME.texture);
-            over.safeGetUniform("Clouds").set(CoverDepths.clouded() ? 1F : 0F, cloudsCopied ? 1F : 0F);
+            over.setSampler("Cover", FRAME.texture());
+            over.setSampler("Glass", NtmClouds.laid() ? NtmClouds.glass() : FRAME.texture());
+            over.setSampler("First", FrameCover.first(FRAME.texture()));
+            over.safeGetUniform("Clouds").set(NtmClouds.laid() ? 1F : 0F, FrameCover.hasFirst() ? 1F : 0F);
             draw(b, VIEW, PROJECTION, over);
-            if (own) FrameCover.end();
-            else SmokeRender.fireDrawn(FRAME.texture);
+            if (!FrameCover.own()) SmokeRender.fireDrawn(FRAME.texture());
         } catch (RuntimeException | LinkageError x) {
             fail(x);
-        }
-    }
-
-    // the main frame's colour and alpha copied: they cannot be read while it is drawn into
-    private static final class Copy {
-        int texture, buffer, w, h;
-
-        void take() {
-            RenderTarget main = main();
-            if (texture == 0 || w != main.width || h != main.height) {
-                close();
-                w = main.width;
-                h = main.height;
-                texture = GlStateManager._genTexture();
-                GlStateManager._bindTexture(texture);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-                GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-                GlStateManager._texImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, null);
-                GlStateManager._bindTexture(0);
-                buffer = GlStateManager.glGenFramebuffers();
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, buffer);
-                GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture, 0);
-            }
-            GlStateManager._disableScissorTest();
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, buffer);
-            GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-            main.bindWrite(false);
-        }
-
-        void close() {
-            if (buffer != 0) GlStateManager._glDeleteFramebuffers(buffer);
-            if (texture != 0) GlStateManager._deleteTexture(texture);
-            texture = buffer = w = h = 0;
         }
     }
 
@@ -198,14 +155,12 @@ public final class FireDraw {
         broken = true;
         waiting = null;
         GunFeel.LOGGER.error("[fire] could not be drawn after the water, from now on it is drawn before it", x);
-        if (own) FrameCover.end();
         main().bindWrite(false);
     }
 
     /** the level is left */
     public static void leave() {
         FRAME.close();
-        CLOUDS.close();
     }
 
     /** As 26.2's: a cube's 36 corners as indices into its first eight, the same 12 triangles in the same order. */
@@ -241,6 +196,7 @@ public final class FireDraw {
 
     static void draw(FireCubeSim.Batch b, Matrix4f view) {
         if (b.total() == 0 || colour == null || depth == null) return;
+        atOnce = true;
         draw(b, view, RenderSystem.getProjectionMatrix(), colour);
     }
 

@@ -1,0 +1,16 @@
+{
+    "vertex": "ntmgunfeel:clouds_over",
+    "fragment": "ntmgunfeel:clouds_over",
+    "samplers": [
+        { "name": "Picture" },
+        { "name": "Front" },
+        { "name": "Now" },
+        { "name": "Before" },
+        { "name": "Glass" },
+        { "name": "First" }
+    ],
+    "uniforms": [
+        { "name": "Part", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Firsts", "type": "float", "count": 1, "values": [ 0.0 ] }
+    ]
+}

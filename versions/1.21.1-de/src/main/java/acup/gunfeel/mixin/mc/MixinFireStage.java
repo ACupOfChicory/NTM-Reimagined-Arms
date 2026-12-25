@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.LightTexture;
  * 1.21.1 still draws banners, shields, glints, Flywheel's instances and the solid particles, and
  * the smoke copies the opaque depth. That is where the fire is moved on; its cubes themselves wait for all that is
  * translucent in the world and come right before the particles (FireDraw.defer), except where they cannot. No stage event lies between those and the translucent terrain. The render
- * port's queue (the tracers, which write no depth) comes right before the fire, NTM's clouds right after it (NtmClouds).
+ * port's queue (the tracers, which write no depth) comes right before the fire. NTM's clouds wait as the cubes do and come right before these (NtmClouds).
  */
 @Mixin(LevelRenderer.class)
 public abstract class MixinFireStage {
@@ -44,8 +44,7 @@ public abstract class MixinFireStage {
             Matrix4f projection, CallbackInfo ci) {
         RenderPort1211.beforeFire();
         VoxelFire.afterFeatures(camera.getPosition(), view);
-        NtmClouds.draw();
-        FireDraw.clouds();
+        NtmClouds.beforeWater();
     }
 
     // again both ways; under the transparency chain nothing waits. Not later: many of NTM's particles write no depth, and
@@ -53,6 +52,9 @@ public abstract class MixinFireStage {
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING",
             target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=particles"))
     private void gunfeel$fireLate(CallbackInfo ci) {
+        NtmClouds.afterWater();
         VoxelFire.late();
+        NtmClouds.afterFire();
+        FrameCover.finish();
     }
 }

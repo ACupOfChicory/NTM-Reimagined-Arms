@@ -19,9 +19,11 @@ import net.minecraft.client.Minecraft;
 public final class CoverDepths {
     private static final int FRAMEBUFFER = GL30.GL_FRAMEBUFFER, TEXTURE = GL11.GL_TEXTURE_2D;
 
-    private static final Depth BEFORE = new Depth(), CLOUD = new Depth();
+    private static final Depth BEFORE = new Depth(), CLOUD = new Depth(), AFTER = new Depth();
     // this frame: the depth is copied; NTM's clouds have left their near edge
     private static boolean copied, clouds;
+    // the main target's depth and no colour
+    private static int depthAlone;
 
     private CoverDepths() {
     }
@@ -72,15 +74,27 @@ public final class CoverDepths {
     /** before the fire, NTM's clouds and the translucent terrain: the frame's depth as it is, copied once a frame */
     public static void before() {
         if (copied) return;
+        copy(BEFORE);
+        copied = true;
+    }
+
+    /**
+     * After NTM's clouds and the fire: the depth as it is then, by which is told what is drawn over the clouds later. Once
+     * more before the smoke, when that is done with: the ribbons read it while they write the frame's.
+     */
+    static void after() {
+        copy(AFTER);
+    }
+
+    private static void copy(Depth to) {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        BEFORE.ensure(main, main.isStencilEnabled());
-        GlStateManager._glBindFramebuffer(FRAMEBUFFER, BEFORE.buffer);
+        to.ensure(main, main.isStencilEnabled());
+        GlStateManager._glBindFramebuffer(FRAMEBUFFER, to.buffer);
         GL11.glDrawBuffer(GL11.GL_NONE);
         GL11.glReadBuffer(GL11.GL_NONE);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
         GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         main.bindWrite(false);
-        copied = true;
     }
 
     /**
@@ -90,11 +104,7 @@ public final class CoverDepths {
     public static boolean cloudFront() {
         if (!copied) return false;
         try {
-            RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-            CLOUD.ensure(main, false);
-            GlStateManager._glBindFramebuffer(FRAMEBUFFER, CLOUD.buffer);
-            colourOf(main);
-            RenderSystem.depthMask(true);
+            bindCloud(Minecraft.getInstance().getMainRenderTarget().getColorTextureId());
             if (!clouds) {
                 RenderSystem.clearDepth(1.0);
                 RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, false);
@@ -109,6 +119,23 @@ public final class CoverDepths {
         }
     }
 
+    /** the same with the colour into {@code picture}, a texture as large as the frame, both cleared */
+    static void cloudPicture(int picture) {
+        bindCloud(picture);
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.clearColor(0F, 0F, 0F, 0F);
+        RenderSystem.clearDepth(1.0);
+        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, false);
+        clouds = true;
+    }
+
+    private static void bindCloud(int colour) {
+        CLOUD.ensure(Minecraft.getInstance().getMainRenderTarget(), false);
+        GlStateManager._glBindFramebuffer(FRAMEBUFFER, CLOUD.buffer);
+        colourOf(colour);
+        RenderSystem.depthMask(true);
+    }
+
     /** whether NTM's clouds have left their near edge this frame */
     public static boolean clouded() {
         return clouds;
@@ -116,6 +143,10 @@ public final class CoverDepths {
 
     public static int beforeTexture() {
         return BEFORE.texture;
+    }
+
+    static int afterTexture() {
+        return AFTER.texture;
     }
 
     /** the clouds' near edge; without a cloud the depth {@code none}, by which CoverOrder takes it for none */
@@ -127,7 +158,7 @@ public final class CoverDepths {
     public static void bindBefore() {
         GlStateManager._glBindFramebuffer(FRAMEBUFFER, BEFORE.buffer);
         GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
-        colourOf(Minecraft.getInstance().getMainRenderTarget());
+        colourOf(Minecraft.getInstance().getMainRenderTarget().getColorTextureId());
     }
 
     /** the main frame bound again */
@@ -138,10 +169,26 @@ public final class CoverDepths {
     }
 
     // each time: the main target's texture is another after a resize, and may have the old one's number
-    static void colourOf(RenderTarget main) {
-        GlStateManager._glFramebufferTexture2D(FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, TEXTURE, main.getColorTextureId(), 0);
+    static void colourOf(int colour) {
+        GlStateManager._glFramebufferTexture2D(FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, TEXTURE, colour, 0);
+        complete();
+    }
+
+    private static void complete() {
         int status = GlStateManager.glCheckFramebufferStatus(FRAMEBUFFER);
         if (status != GL30.GL_FRAMEBUFFER_COMPLETE) throw new IllegalStateException("framebuffer incomplete: " + status);
+    }
+
+    /** the main frame's depth to be written, its colour free to be read; the main frame is to be bound after it */
+    static void bindDepthAlone() {
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        if (depthAlone == 0) depthAlone = GlStateManager.glGenFramebuffers();
+        GlStateManager._glBindFramebuffer(FRAMEBUFFER, depthAlone);
+        GlStateManager._glFramebufferTexture2D(FRAMEBUFFER, main.isStencilEnabled() ? GL30.GL_DEPTH_STENCIL_ATTACHMENT : GL30.GL_DEPTH_ATTACHMENT,
+                TEXTURE, main.getDepthTextureId(), 0);
+        GL11.glDrawBuffer(GL11.GL_NONE);
+        GL11.glReadBuffer(GL11.GL_NONE);
+        complete();
     }
 
     /** the level is left */
@@ -149,5 +196,8 @@ public final class CoverDepths {
         begin();
         BEFORE.close();
         CLOUD.close();
+        AFTER.close();
+        if (depthAlone != 0) GlStateManager._glDeleteFramebuffers(depthAlone);
+        depthAlone = 0;
     }
 }

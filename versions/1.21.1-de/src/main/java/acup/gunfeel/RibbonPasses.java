@@ -27,7 +27,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
  * The ribbons of the tracers, the GL-54's laser, its fragments and the rounds in water on 1.21.1, among the fire, NTM's
  * clouds, water, glass and the sky's clouds (CoverOrder): drawn before all of them, and after them once more where they
  * are nearer. The second pass goes by three depths: the frame's before the first pass, the frame's now, and the near
- * edge of NTM's clouds (CoverDepths).
+ * edge of NTM's clouds (CoverDepths). Last, their depth alone for the smoke ({@link #beforeSmoke}).
  *
  * One pass, with depth, as the game's debugQuads: under Fabulous and a shader pack (a target of its own for each layer,
  * another frame altogether), and when the program did not load or a pass failed.
@@ -35,7 +35,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 public final class RibbonPasses {
     private static final int FRAMEBUFFER = GL30.GL_FRAMEBUFFER;
 
-    private static ShaderInstance shader;
+    private static ShaderInstance shader, depth;
     private static boolean broken;
     // this frame: the first pass is drawn
     private static boolean drawn;
@@ -53,9 +53,11 @@ public final class RibbonPasses {
             try {
                 e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("ntmgunfeel", "ribbons_over"),
                         DefaultVertexFormat.POSITION_COLOR), s -> shader = s);
+                e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("ntmgunfeel", "ribbons_depth"),
+                        DefaultVertexFormat.POSITION_COLOR), s -> depth = s);
             } catch (Exception x) {
-                shader = null;
-                GunFeel.LOGGER.warn("[tracers] ribbons_over did not load, the tracers are drawn once: {}", x.toString());
+                shader = depth = null;
+                GunFeel.LOGGER.warn("[tracers] the ribbons' programs did not load, the tracers are drawn once: {}", x.toString());
             }
         });
     }
@@ -64,10 +66,14 @@ public final class RibbonPasses {
         return shader;
     }
 
+    static ShaderInstance depthShader() {
+        return depth;
+    }
+
     /** whether this frame's ribbons are drawn in two passes; asked before the first */
     static boolean on() {
         drawn = false;
-        return shader != null && !broken && CoverDepths.on();
+        return shader != null && depth != null && !broken && CoverDepths.on();
     }
 
     /** the first pass: the ribbons as they are written, all in one mesh kept for the second */
@@ -100,12 +106,30 @@ public final class RibbonPasses {
     /** after the water, the glass, the clouds and the rain, before the smoke is laid: the second pass */
     static void over() {
         if (!drawn) return;
-        drawn = false;
         try {
             shader.setSampler("Before", CoverDepths.beforeTexture());
             shader.setSampler("Now", main().getDepthTextureId());
             shader.setSampler("Cloud", CoverDepths.cloudTexture(CoverDepths.beforeTexture()));
             pass(HoleRender.ribbonsOver(), () -> shader);
+        } catch (RuntimeException | LinkageError e) {
+            fail(e);
+        }
+    }
+
+    /**
+     * All that is see-through is drawn, the smoke is next: it goes by the frame's depth, and where the ribbons have none
+     * in it lies over them all, the nearer ones too. A faint one before water keeps out of it (CoverOrder.leads).
+     */
+    static void beforeSmoke() {
+        if (!drawn) return;
+        drawn = false;
+        if (!FrameCover.on()) return;
+        try {
+            CoverDepths.after();
+            depth.setSampler("Before", CoverDepths.beforeTexture());
+            depth.setSampler("Now", CoverDepths.afterTexture());
+            depth.setSampler("Frame", main().getColorTextureId());
+            pass(HoleRender.ribbonsDepth(), () -> depth);
         } catch (RuntimeException | LinkageError e) {
             fail(e);
         }
@@ -126,7 +150,7 @@ public final class RibbonPasses {
     static void bindColour() {
         if (colour == 0) colour = GlStateManager.glGenFramebuffers();
         GlStateManager._glBindFramebuffer(FRAMEBUFFER, colour);
-        CoverDepths.colourOf(main());
+        CoverDepths.colourOf(main().getColorTextureId());
     }
 
     static void bindMain() {

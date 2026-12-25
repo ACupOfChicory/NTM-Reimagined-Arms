@@ -72,7 +72,7 @@ class FireStageTest {
         List<String> order = steps.stream().filter(s -> List.of("translucent", "string", "particles", "clouds", "weather").contains(s)).toList();
         assertEquals(List.of("translucent", "string", "particles", "translucent", "string", "particles", "clouds", "weather", "weather"), order);
         List<String> mixin = new ArrayList<>(ClientClasses.calls("acup/gunfeel/mixin/mc/MixinFireStage"));
-        for (String call : List.of("VoxelFire.late(", "FireDraw.clouds(")) assertTrue(mixin.stream().anyMatch(c -> c.startsWith(call)), call);
+        for (String call : List.of("VoxelFire.late(", "NtmClouds.afterWater(")) assertTrue(mixin.stream().anyMatch(c -> c.startsWith(call)), call);
     }
 
     // a cube behind the ice in the part the ice lets through, one before it whole

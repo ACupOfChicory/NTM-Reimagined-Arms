@@ -23,7 +23,7 @@ public final class HoleRender {
     private static ShaderInstance shader;
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     private static final java.util.Set<RenderType> LATE_TYPES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    private static RenderType waterRing, ribbons, ribbonsOver;
+    private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth;
 
     private HoleRender() {
     }
@@ -85,6 +85,12 @@ public final class HoleRender {
         return ribbonsOver;
     }
 
+    // their depth alone, for the smoke (RibbonPasses.beforeSmoke)
+    static RenderType ribbonsDepth() {
+        if (ribbonsDepth == null) ribbonsDepth = Shards.ribbonDepth();
+        return ribbonsDepth;
+    }
+
     public static boolean isLate(RenderType type) {
         return !LATE_TYPES.isEmpty() && LATE_TYPES.contains(type);
     }
@@ -113,6 +119,16 @@ public final class HoleRender {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false);
             return RenderType.create("ntmgunfeel_ribbons", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true, state);
+        }
+
+        static RenderType ribbonDepth() {
+            CompositeState state = CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(RibbonPasses::depthShader))
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(DEPTH_WRITE)
+                    .setOutputState(new OutputStateShard("ntmgunfeel_depth_only", CoverDepths::bindDepthAlone, RibbonPasses::bindMain))
+                    .createCompositeState(false);
+            return RenderType.create("ntmgunfeel_ribbons_depth", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, state);
         }
 
         static RenderType ribbonOver() {

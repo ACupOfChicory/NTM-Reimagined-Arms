@@ -31,7 +31,7 @@ class NtmCloudsTest {
     @Test
     void outsideALevelNothingWaits() {
         assertFalse(NtmClouds.waits(layer("a")));
-        NtmClouds.draw();
+        NtmClouds.beforeWater();
         assertEquals(List.of(), drawn);
     }
 
@@ -44,11 +44,80 @@ class NtmCloudsTest {
         assertTrue(NtmClouds.waits(a));
         assertFalse(NtmClouds.waits(layer("b")), "one layer waits, another is drawn in its place");
         assertEquals(List.of(), drawn);
-        NtmClouds.draw();
-        NtmClouds.draw();
+        NtmClouds.beforeWater();
+        NtmClouds.beforeWater();
         assertEquals(List.of("a without depth"), drawn);
         assertFalse(NtmClouds.drawing());
         assertFalse(NtmClouds.waits(a), "nobody would draw it after that");
+    }
+
+    // without its program (none in a test) they are drawn before the water, and nothing is left for later
+    @Test
+    void withoutTheProgramTheyAreNotLaidLate() {
+        NtmClouds.open(true);
+        NtmClouds.waits(() -> drawn.add("late: " + NtmClouds.late() + ", depth " + NtmClouds.depth(7)));
+        NtmClouds.beforeWater();
+        NtmClouds.afterWater();
+        assertEquals(List.of("late: false, depth 7"), drawn);
+        assertFalse(NtmClouds.laid());
+    }
+
+    // the glass behind a cloud under it, the glass before it over it; once more only over what came from behind since
+    @Test
+    void theirProgramGoesByCoresRule() throws IOException {
+        String text, json;
+        try (InputStream in = NtmCloudsTest.class.getResourceAsStream("/assets/ntmgunfeel/shaders/core/clouds_over.fsh")) {
+            text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        try (InputStream in = NtmCloudsTest.class.getResourceAsStream("/assets/ntmgunfeel/shaders/core/clouds_over.json")) {
+            json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        assertTrue(text.contains(CoverOrder.GLSL), "CoverOrder.GLSL word for word");
+        assertTrue(text.contains(CoverOrder.LEADS_GLSL), "CoverOrder.LEADS_GLSL word for word");
+        assertTrue(text.contains(CoverOrder.SHARE_GLSL), "CoverOrder.SHARE_GLSL word for word");
+        List<String> set = new ArrayList<>();
+        ClassNode n = new ClassNode();
+        try (InputStream in = NtmCloudsTest.class.getResourceAsStream("CloudsOver.class")) {
+            new ClassReader(in).accept(n, 0);
+        }
+        for (var m : n.methods) if (m.name.equals("pass")) for (var i : m.instructions)
+            if (i instanceof org.objectweb.asm.tree.LdcInsnNode c && c.cst instanceof String s) set.add(s);
+        var samplers = java.util.regex.Pattern.compile("uniform (?:sampler2D|float) (\\w+);").matcher(text).results().map(r -> r.group(1)).toList();
+        assertEquals(8, samplers.size());
+        for (String s : samplers) {
+            assertTrue(json.contains("\"" + s + "\""), s + " in clouds_over.json");
+            assertTrue(set.contains(s), s + " given by CloudsOver");
+        }
+    }
+
+    // a cloud behind a pane as if it had been drawn before it: it hides the world, not the pane's own colour
+    @Test
+    void behindAPaneItIsAsDrawnBeforeIt() throws IOException {
+        for (float pane : new float[] {0F, 0.5F, 0.9F}) for (float tint : new float[] {0F, 1F}) for (float world : new float[] {0.1F, 0.8F})
+            for (float cloud : new float[] {0.3F, 1F}) {
+                float light = 0.6F * cloud, frame = world * (1F - pane) + tint * pane;
+                float first = (world * (1F - cloud) + light) * (1F - pane) + tint * pane;
+                float seen = CoverOrder.share(0.6F, 0.5F, 2F, pane, 0F);
+                assertEquals(first, frame + seen * (light - cloud * world), 1e-5F, pane + " " + tint + " " + world + " " + cloud);
+            }
+        try (InputStream in = NtmCloudsTest.class.getResourceAsStream("/assets/ntmgunfeel/shaders/core/clouds_over.fsh")) {
+            String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(text.contains("frame.rgb + seen * (cloud.rgb - cloud.a * hidden), 1.0 - (1.0 - frame.a) * (1.0 - cloud.a)"));
+            assertTrue(text.contains("mine < now ? frame.rgb : world.rgb"));
+        }
+        // the world without the pane is the frame before the translucent terrain, with smoke in the frame or without
+        assertEquals(1, ClientClasses.calls("acup/gunfeel/NtmClouds").stream().filter(c -> c.contains("FrameCover.share(")).count());
+    }
+
+    // the cover of the clouds and of the glass, told apart again by the fire that is drawn after both
+    @Test
+    void theFireTellsTheirCoverFromTheGlasss() {
+        for (float first : new float[] {0F, 0.3F}) for (float glass : new float[] {0F, 0.5F}) for (float cloud : new float[] {0F, 0.4F, 0.9F}) {
+            float withGlass = 1F - (1F - first) * (1F - glass), all = 1F - (1F - withGlass) * (1F - cloud);
+            assertEquals(1F - glass, CoverOrder.share(0.6F, 0.5F, 2F, withGlass, first), 1e-5F);
+            assertEquals(1F, CoverOrder.share(0.4F, 0.5F, 2F, withGlass, first), 1e-5F);
+            assertEquals(1F - cloud, CoverOrder.share(1F, 0F, 2F, all, withGlass), 1e-5F);
+        }
     }
 
     @Test
@@ -56,7 +125,7 @@ class NtmCloudsTest {
         NtmClouds.open(true);
         NtmClouds.waits(layer("a"));
         NtmClouds.open(true);
-        NtmClouds.draw();
+        NtmClouds.beforeWater();
         assertEquals(List.of(), drawn);
     }
 
@@ -69,6 +138,10 @@ class NtmCloudsTest {
         List<String> calls = new ArrayList<>();
         for (var m : n.methods) for (var i : m.instructions) if (i instanceof MethodInsnNode c && c.owner.startsWith("acup/")) calls.add(c.name);
         assertTrue(calls.contains("begin"), calls.toString());
-        assertTrue(calls.indexOf("afterFeatures") >= 0 && calls.indexOf("afterFeatures") < calls.indexOf("draw"), calls.toString());
+        assertTrue(calls.indexOf("afterFeatures") >= 0 && calls.indexOf("afterFeatures") < calls.indexOf("beforeWater"), calls.toString());
+        // those that wait for the water are laid before the fire that waits for it; what comes over them is told from the
+        // fire by the depth after it, and the alpha they both read is given back last
+        List<String> late = List.of("afterWater", "late", "afterFire", "finish");
+        assertEquals(late, calls.stream().filter(late::contains).toList(), calls.toString());
     }
 }

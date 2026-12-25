@@ -51,7 +51,7 @@ class RibbonsTest {
         for (var m : node("acup/gunfeel/RenderPort1211").methods)
             assertEquals(m.name.equals("drawQueued"), uses("acup/gunfeel/RenderPort1211", m.name).contains("debugQuads"), m.name);
         List<String> on = uses("acup/gunfeel/RibbonPasses", "on");
-        assertTrue(on.containsAll(List.of("shader", "broken", "on")), on.toString());
+        assertTrue(on.containsAll(List.of("shader", "depth", "broken", "on")), on.toString());
         List<String> depths = uses("acup/gunfeel/CoverDepths", "on");
         assertTrue(depths.containsAll(List.of("chain", "irisPack")), depths.toString());
     }
@@ -69,6 +69,23 @@ class RibbonsTest {
         assertEquals(3, over.stream().filter("setSampler"::equals).count());
     }
 
+    // without a depth of theirs in the frame the smoke lies over them wherever they are
+    @Test
+    void theSmokeGetsTheirDepth() throws IOException {
+        List<String> state = uses("acup/gunfeel/HoleRender$Shards", "ribbonDepth");
+        assertTrue(state.contains("DEPTH_WRITE") && !state.contains("COLOR_WRITE") && !state.contains("NO_DEPTH_TEST"), state.toString());
+        List<String> last = uses("acup/gunfeel/RibbonPasses", "beforeSmoke");
+        assertTrue(last.indexOf("on") >= 0 && last.indexOf("on") < last.indexOf("ribbonsDepth"), "only for a smoke: " + last);
+        assertEquals(3, last.stream().filter("setSampler"::equals).count());
+        // the frame's cover is read there, so its colour is not bound; nor is the depth read that is written
+        assertTrue(!uses("acup/gunfeel/CoverDepths", "bindDepthAlone").contains("getColorTextureId") && last.contains("afterTexture"), last.toString());
+        try (InputStream in = RibbonsTest.class.getClassLoader().getResourceAsStream("assets/ntmgunfeel/shaders/core/ribbons_depth.fsh")) {
+            assertTrue(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains(CoverOrder.LEADS_GLSL), "CoverOrder.LEADS_GLSL word for word");
+        }
+        List<String> clouds = uses("acup/gunfeel/NtmClouds", "beforeSmoke");
+        assertTrue(clouds.indexOf("on") >= 0 && clouds.indexOf("on") < clouds.indexOf("depth"), clouds.toString());
+    }
+
     // after the holes on glass; the smoke, laid at the same stage, has its listener later (GunFeelMod)
     @Test
     void theSecondPassComesBeforeTheSmoke() throws IOException {
@@ -78,6 +95,9 @@ class RibbonsTest {
             if (of.contains("over")) listeners.addAll(of);
         }
         assertTrue(listeners.contains("AFTER_WEATHER") && listeners.indexOf("afterWeather") < listeners.indexOf("over"), listeners.toString());
+        // NTM's clouds leave their depth for the smoke, not for the ribbons, whose tail is seen through a thin cloud
+        assertTrue(listeners.indexOf("over") < listeners.indexOf("beforeSmoke"), listeners.toString());
+        assertEquals(2, listeners.stream().filter("beforeSmoke"::equals).count(), "the clouds' and the ribbons'");
         List<String> mod = new ArrayList<>();
         for (var m : node("acup/gunfeel/GunFeelMod").methods) for (var i : m.instructions)
             if (i instanceof MethodInsnNode c && c.name.equals("init")) mod.add(c.owner.substring(c.owner.lastIndexOf('/') + 1));
@@ -98,7 +118,7 @@ class RibbonsTest {
     @Test
     void theyAreDrawnBeforeTheFire() throws IOException {
         List<String> stage = uses("acup/gunfeel/mixin/mc/MixinFireStage", "gunfeel$fire");
-        int queue = stage.indexOf("beforeFire"), fire = stage.indexOf("afterFeatures"), clouds = stage.indexOf("draw");
+        int queue = stage.indexOf("beforeFire"), fire = stage.indexOf("afterFeatures"), clouds = stage.indexOf("beforeWater");
         assertTrue(queue >= 0 && queue < fire && fire < clouds, stage.toString());
         assertEquals(1, node("acup/gunfeel/RenderPort1211").methods.stream().filter(m -> m.name.equals("beforeFire")).count());
         assertTrue(!uses("acup/gunfeel/RenderPort1211$Stages", "stage").contains("AFTER_BLOCK_ENTITIES"), "drawn there no more");

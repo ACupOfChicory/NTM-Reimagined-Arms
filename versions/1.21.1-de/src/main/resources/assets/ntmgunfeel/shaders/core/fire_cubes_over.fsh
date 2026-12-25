@@ -7,10 +7,12 @@ in vec4 vertexColor;
 uniform sampler2D Now;
 uniform sampler2D Cloud;
 uniform sampler2D Cover;
-uniform sampler2D CloudCover;
+uniform sampler2D Glass;
+uniform sampler2D First;
 // 1: the colour is already times its alpha (glowing cubes), 0: not yet (black fire's)
 uniform float Times;
-// whether there are clouds, whether CloudCover holds anything
+// The alphas are covers: Cover all that is see-through so far, Glass the same without NTM's clouds, First what was drawn
+// before water and glass. Whether there are clouds, whether First holds anything
 uniform vec2 Clouds;
 
 out vec4 fragColor;
@@ -24,7 +26,9 @@ float share(float mine, float now, float cloud, float cover, float cloudCover) {
 
 void main() {
     ivec2 at = ivec2(gl_FragCoord.xy);
-    float cloud = Clouds.x > 0.5 ? texelFetch(Cloud, at, 0).r : 2.0;
-    float seen = share(gl_FragCoord.z, texelFetch(Now, at, 0).r, cloud, texelFetch(Cover, at, 0).a, texelFetch(CloudCover, at, 0).a * Clouds.y);
+    float glass = texelFetch(Glass, at, 0).a;
+    float seen = share(gl_FragCoord.z, texelFetch(Now, at, 0).r, 2.0, glass, texelFetch(First, at, 0).a * Clouds.y);
+    // behind the clouds: the part they let through, their cover told from the glass's
+    if (Clouds.x > 0.5 && gl_FragCoord.z >= texelFetch(Cloud, at, 0).r) seen *= share(1.0, 0.0, 2.0, texelFetch(Cover, at, 0).a, glass);
     fragColor = vertexColor * vec4(vec3(mix(1.0, seen, Times)), seen);
 }

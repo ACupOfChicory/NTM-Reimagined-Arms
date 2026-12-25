@@ -70,8 +70,20 @@ class CoverOrderTest {
         assertEquals(1F, CoverOrder.share(0.4F, 0.7F, 0.5F, 0.9F, 0.8F), "before both");
     }
 
+    // smoke between a streak and water, laid by one depth: under both covers, or over the streak
+    @Test
+    void theDepthForTheSmokeIsTheLesserFault() {
+        for (float mine = 0.02F; mine < 1F; mine += 0.02F) for (float water = 0F; water < 1F; water += 0.05F) {
+            float cover = 1F - (1F - mine) * (1F - water);
+            float lost = cover - mine, over = mine;
+            if (Math.abs(lost - over) > 0.01F) assertEquals(lost < over, CoverOrder.leads(mine, cover), mine + " " + water);
+        }
+        assertTrue(CoverOrder.leads(0F, 1F / 255F), "nothing behind it: an alpha's last bit decides nothing");
+    }
+
     @Test
     void theShadersTextSaysTheSame() {
+        assertTrue(CoverOrder.LEADS_GLSL.contains("return mine * 2.0 + 0.004 >= cover;"));
         assertTrue(CoverOrder.SHARE_GLSL.contains("return (mine < cloud ? 1.0 : through) * (mine < now ? 1.0 : rest);"));
         assertTrue(CoverOrder.GLSL.contains("float front = min(now, cloud);"));
         assertTrue(CoverOrder.GLSL.contains("return front < before && mine < front;"));

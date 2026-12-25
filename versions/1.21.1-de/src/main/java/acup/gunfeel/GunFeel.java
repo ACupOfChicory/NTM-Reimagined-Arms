@@ -96,12 +96,16 @@ public final class GunFeel {
             if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.generate();
             if (acup.gunfeel.compat.Feature.ARMS.on()) GunAtWall.reset();
         });
-        // bravo's: holes on glass without the transparency chain, after the clouds and rain; then the ribbons nearer than
-        // those (RibbonPasses). Before the smoke is laid: SmokeClientSetup's listener comes after this one
+        // NTM's clouds over what of the sky's clouds and rain is behind them (NtmClouds); bravo's: holes on glass without
+        // the transparency chain; then the ribbons nearer than all of those (RibbonPasses); the clouds' and the ribbons'
+        // depth for the smoke, which is laid after this: SmokeClientSetup's listener comes later
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
             if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
+            NtmClouds.afterWeather();
             if (acup.gunfeel.compat.Feature.TRACERS.on()) acup.gunfeel.Tracers.afterWeather(e);
             RibbonPasses.over();
+            NtmClouds.beforeSmoke();
+            RibbonPasses.beforeSmoke();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             ArmLayers.leave();
@@ -114,6 +118,8 @@ public final class GunFeel {
             CasingInstances.leave();
             RibbonPasses.leave();
             CoverDepths.leave();
+            NtmClouds.leave();
+            FrameCover.leave();
             acup.gunfeel.fire.FireDraw.leave();
             ArmorInstances.leave();
             acup.gunfeel.compat.CompatClient.leave();
