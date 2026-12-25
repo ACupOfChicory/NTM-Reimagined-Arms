@@ -5,7 +5,9 @@
 - A hand loads the Quad Rocket Launcher, the Lasrifle and the Missile Launcher, whose
   rockets and battery used to go in by themselves: the right hand brings the four rockets
   down to the tubes, the left hand opens the Lasrifle's lever, changes the battery and
-  closes the lever, and the left hand holds the missile until its tail is at the tube.
+  closes the lever, and the left hand holds the missile by its body and lets go before
+  it slides into the tube. Looking the Missile Launcher over, the hand no longer has
+  the edge of the opened front sticking out through it.
 - The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
   after every shot and after a dry one: it swings down with the lever, back up, and is
   at the grip before the next shot. It works the lever when a round jams too, as it
