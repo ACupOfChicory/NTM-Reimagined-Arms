@@ -141,14 +141,7 @@ class ModelTurnsSameTest {
 
     @Test
     void allocatesNoMore() throws Exception {
-        String jvm = java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process p = new ProcessBuilder(jvm, "-Xint", "-cp", System.getProperty("java.class.path"), Alloc.class.getName()).redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes());
-        assertEquals(0, p.waitFor(), out);
-        String[] line = out.trim().split("\\n");
-        String[] n = line[line.length - 1].split(" ");
-        System.out.println("ModelTurnsSameTest: bytes interpreted (angles, world), old new: " + line[line.length - 1]);
-        for (int i = 0; i < 4; i += 2) assertTrue(Long.parseLong(n[i + 1]) <= Long.parseLong(n[i]), out);
+        LeastBytes.noMore(Alloc.class, "angles, world");
     }
 
     static final class Alloc {
@@ -158,15 +151,13 @@ class ModelTurnsSameTest {
             return BEAN.getThreadAllocatedBytes(Thread.currentThread().getId());
         }
 
-        public static void main(String[] args) {
-            run();
-            long[] n = run();
-            System.out.println(n[0] + " " + n[1] + " " + n[2] + " " + n[3]);
+        public static void main(String[] args) throws Exception {
+            LeastBytes.count(Alloc::run);
         }
 
-        static long[] run() {
+        static long[][] run() {
             Random r = new Random(33);
-            long[] n = new long[4];
+            long[][] n = new long[2][2];
             for (int k = 0; k < 20000; k++) {
                 int t = r.nextInt(6);
                 float a = yaw(r), b = yaw(r), c = yaw(r);
@@ -175,16 +166,16 @@ class ModelTurnsSameTest {
                 double cos = Math.cos(a), sin = Math.sin(a);
                 long s = at();
                 Old.turnAngle(Old.Turn.values()[t], true, a, b, k, c, a, b, 3);
-                n[0] += at() - s;
+                n[0][0] += at() - s;
                 s = at();
                 ModelTurns.turnAngle(ModelTurns.Turn.values()[t], true, a, b, k, c, a, b, 3);
-                n[1] += at() - s;
+                n[1][0] += at() - s;
                 s = at();
                 Old.world(x, cos, sin, p);
-                n[2] += at() - s;
+                n[0][1] += at() - s;
                 s = at();
                 ModelTurns.world(x, cos, sin, p.x, p.y, p.z);
-                n[3] += at() - s;
+                n[1][1] += at() - s;
             }
             return n;
         }
