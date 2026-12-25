@@ -952,6 +952,7 @@ final class FrameStand {
         });
         sleep(120 * PER_TICK);
         lookNow();
+        if (FAULTS.contains(SWAP)) for (int k = 0; k < 40; k++) swap(k);
         if (FAULTS.contains(DISTANCE)) for (int k = 0; k < 20; k++) {
             int round = k + 1;
             TODO.add(() -> {
@@ -976,6 +977,57 @@ final class FrameStand {
                 return true;
             });
         }
+    }
+
+    // the row laid and taken away in the dark room, the picture against the client's own block; a row still seen after five
+    // seconds more, with the block gone, is a section the game (or a mod) never built anew
+    private static void swap(int k) {
+        boolean laid = k % 2 == 0;
+        Scene next = scenes().stream().filter(s -> s.name.equals(laid ? "ov-noneD" : "ov-none0D")).findFirst().orElseThrow();
+        TODO.add(() -> {
+            onServer(server -> reset(server, next));
+            return true;
+        });
+        sleep(120 * PER_TICK);
+        for (int look = 0; look < 2; look++) {
+            boolean last = look == 1;
+            long[] until = {0};
+            boolean[] asked = {false}, done = {false};
+            TODO.add(() -> {
+                if (until[0] == 0) until[0] = System.nanoTime() + (last ? 5_000_000_000L : 500_000_000L);
+                if (last && !swapWrong) return true;
+                if (System.nanoTime() < until[0]) return false;
+                if (!asked[0]) {
+                    asked[0] = true;
+                    //? if >=26 {
+                    net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), image -> done[0] = swapped(image, k, laid, last));
+                    //?} else {
+                    /*done[0] = swapped(net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget()), k, laid, last);
+                    *///?}
+                }
+                return done[0];
+            });
+        }
+    }
+
+    private static boolean swapWrong;
+
+    private static boolean swapped(NativeImage image, int k, boolean laid, boolean last) {
+        try (image) {
+            int[] ice = at(image, 565, 330);
+            boolean seen = ice[2] > ice[0] + 20;
+            swapWrong = seen != laid;
+            String block = Minecraft.getInstance().level.getBlockState(new BlockPos(0, Y + 1, ROW)).getBlock().toString();
+            ClientSmoke.check(!swapWrong, "смена " + k + (last ? " ещё через 5 с" : "") + ": ряд " + (laid ? "стоит" : "убран") + ", в кадре "
+                    + (seen ? "есть" : "нет") + ", блок у клиента " + block);
+            if (swapWrong) {
+                image.writeToFile(Path.of(DIR, "swap-" + k + (last ? "-late" : "") + ".png"));
+                Files.writeString(Path.of(DIR, "swap-" + k + (last ? "-late" : "") + ".txt"), worldState());
+            }
+        } catch (java.io.IOException e) {
+            ClientSmoke.check(false, "смена " + k + ": " + e);
+        }
+        return true;
     }
 
     private static void lookNow() {
@@ -1142,13 +1194,14 @@ final class FrameStand {
     // -PframeFault=again=true: every run with the first one's seeds, to tell whether a scene repeats
     private static final String SAME = "again=true";
     // plain=true: the overlays with the game's own textures; blind=true: the first look goes past the row, up, which must fail
-    // the run (see lookedAt); distance=20: the view distance from 3 to 8 again and again, a look after each
-    private static final String PLAIN = "plain=true", BLIND = "blind=true", DISTANCE = "distance=20";
+    // the run (see lookedAt); distance=20: the view distance from 3 to 8 again and again, a look after each; swap=40: the row laid
+    // and taken away again and again (see swap)
+    private static final String PLAIN = "plain=true", BLIND = "blind=true", DISTANCE = "distance=20", SWAP = "swap=40";
     // the fire's cubes without their depth: slime, ice and water, drawn later, then lie over a fire before them
     private static final String NO_DEPTH = "firedepth=off";
     // under a shader pack the colours are the pack's: the known points are written down, and the picture is for the eyes
     private static final String SHADED = "shaded=true";
-    private static final List<String> OWN = List.of(FABULOUS, SAME, PLAIN, BLIND, DISTANCE, NO_DEPTH, SHADED);
+    private static final List<String> OWN = List.of(FABULOUS, SAME, PLAIN, BLIND, DISTANCE, SWAP, NO_DEPTH, SHADED);
     private static final List<String> FAULTS = List.of(System.getProperty("ntmgunfeel.frameFault", "").split(","));
     private static final boolean AGAIN = FAULTS.contains(SAME);
 
