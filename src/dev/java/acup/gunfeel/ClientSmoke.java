@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.hbm.client.weapon.GunClientState;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import net.minecraft.client.Minecraft;
@@ -106,7 +105,7 @@ public final class ClientSmoke {
             float pitch=phase==36?0:10,yaw=phase==36?0:phase==32||phase==34?-220:phase==33||phase==35?220:20;
             mc.player.setXRot(pitch);mc.player.xRotO=pitch;mc.player.xBobO=mc.player.xBob=0;
             mc.player.setYRot(yaw);mc.player.yRotO=yaw;mc.player.yBobO=mc.player.yBob=0;
-            float aim=phase==31||phase==34||phase==35?1:0;GunClientState.setAim(aim,aim);
+            float aim=phase==31||phase==34||phase==35?1:0;NtmClient.setAim(aim,aim);
         }
         try {
             // warnings only (Sodium and Iris on a stand: their deprecated logoFile) are passed on every stand

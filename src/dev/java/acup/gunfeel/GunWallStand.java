@@ -445,8 +445,8 @@ final class GunWallStand {
         maxPitch = Math.max(maxPitch, pt);
         maxShare = Math.max(maxShare, s);
         if (s > (1F - WalkSprint.ease(w)) * Config.sprintPose + 0.01F && overShare++ == 0) overText = "бег " + f(s) + " при стене " + f(w);
-        if (StandNtm.played() != null) {
-            var type = com.hbm.client.weapon.GunClientState.getLastAnimation(0);
+        if (NtmClient.playing()) {
+            var type = NtmClient.lastAnimation(0);
             ANIMS.add(String.valueOf(type));
             if (GunAtWall.givesWay(type)) {
                 animFrames++;

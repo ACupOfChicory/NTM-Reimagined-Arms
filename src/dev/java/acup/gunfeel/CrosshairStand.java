@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.hbm.client.weapon.GunClientState;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.crosshair.CrosshairStyle;
@@ -182,12 +181,12 @@ final class CrosshairStand {
                     until = now() + 5;
                     drawn0 = d0;
                     SEEN.add(hides ? "hide" : "keep");
-                    log("G3 прицеливание: прогресс {}, NTM прячет прицел {}", f(GunClientState.getAim()), hides);
+                    log("G3 прицеливание: прогресс {}, NTM прячет прицел {}", f(NtmClient.aim()), hides);
                 }
                 case 24 -> {
                     boolean hides = SEEN.getLast().equals("hide");
                     int d = DynamicCrosshair.drawn - drawn0;
-                    check(GunClientState.getAim() >= 1F && (hides ? d == 0 : d > 0),
+                    check(NtmClient.aim() >= 1F && (hides ? d == 0 : d > 0),
                             "прицеливание: прицел " + (hides ? "скрыт" : "остаётся, как у NTM") + " (кадров с линиями " + d + ")");
                     onServer(p -> {
                         GunBaseNTItem.setIsAiming(p.getMainHandItem(), false);

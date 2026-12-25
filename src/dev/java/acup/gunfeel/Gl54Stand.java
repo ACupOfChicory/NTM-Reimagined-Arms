@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-import com.hbm.client.weapon.GunClientState;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
@@ -229,7 +228,7 @@ final class Gl54Stand {
         run(() -> acup.gunfeel.gl54.ItemRenderGl54.aimY = AIM_Y);
         sleep(20);
         run(() -> {
-            line("aiming progress", GunClientState.getAim(), "stack aims", GunBaseNTItem.getIsAiming(mc.player.getMainHandItem()));
+            line("aiming progress", NtmClient.aim(), "stack aims", GunBaseNTItem.getIsAiming(mc.player.getMainHandItem()));
             probe("aim");
             Config.arms = true;
             shot("aimed-full.png");
@@ -262,10 +261,9 @@ final class Gl54Stand {
             fireReal(mc);
             blast = null;
         });
-        TODO.add(() -> StandNtm.played() != null);
+        TODO.add(NtmClient::playing);
         run(() -> {
-            var a = StandNtm.played();
-            line("animation", "started", "key", a.item(), "ms", GameTime.now() - a.start());
+            line("animation", "started", "key", StandNtm.playedItem(), "ms", GameTime.now() - NtmClient.startMillis());
             StandNtm.playedFor(110);
         });
         TODO.add(() -> {

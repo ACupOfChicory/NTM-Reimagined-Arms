@@ -457,7 +457,7 @@ final class SpectatorStand {
 
     private static long lastShot(Minecraft mc) {
         if (!(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem gun)) return 0;
-        return StandNtm.lastShot(gun);
+        return NtmClient.newestShot(gun);
     }
 
     private static void measure(Minecraft mc, Case c) {

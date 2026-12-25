@@ -13,7 +13,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/** What the stands take of NTM that is not the same in its versions; the mod's own such calls are in NtmApi. */
+/** What the stands take of NTM that is not the same in its versions; the mod's own such calls are in NtmApi and NtmClient. */
 final class StandNtm {
     private StandNtm() {
     }
@@ -95,21 +95,14 @@ final class StandNtm {
         }
     }
 
-    /** The newest shot of any barrel, as the client has it; 0 without one. */
-    static long lastShot(GunBaseNTItem gun) {
-        long newest = 0;
-        for (int i = 0; i < gun.getConfigCount(); i++) newest = Math.max(newest, com.hbm.client.weapon.GunClientState.getLastShotTime(gun, i));
-        return newest;
-    }
-
-    /** What the held gun plays now, or null. */
-    static com.hbm.render.anim.AnimationPlayback played() {
-        return com.hbm.client.HeldItemAnimations.getActiveAnimation();
+    /** What the held gun's animation was begun for; only while one plays (NtmClient.playing). */
+    static Object playedItem() {
+        return com.hbm.client.HeldItemAnimations.getActiveAnimation().item();
     }
 
     /** The same animation, begun this long ago. */
     static void playedFor(long millis) {
-        var is = played();
+        var is = com.hbm.client.HeldItemAnimations.getActiveAnimation();
         com.hbm.client.HeldItemAnimations.put(net.minecraft.client.Minecraft.getInstance().player.getInventory().getSelectedSlot(), 0,
                 new com.hbm.render.anim.AnimationPlayback(is.item(), com.hbm.util.GameTime.now() - millis, is.clip(), is.hold(), is.timeScale(), is.channels()));
     }

@@ -233,7 +233,7 @@ final class GameScenario {
         /*mc.player.getInventory().selected = slot;
         *///?}
         held = mc.player.getMainHandItem().getItem();
-        var anim = StandNtm.played();
+        var anim = NtmClient.playback();
         plays = anim != null;
         String is = now;
         if (is != null && !is.equals(written)) {
@@ -244,7 +244,7 @@ final class GameScenario {
             seen++;
         }
         if (is == null) Trace.recording = false;
-        else if (anim != lastAnim) TestLog.c(-1, "played", "anim", anim == null ? "none" : com.hbm.client.weapon.GunClientState.getLastAnimation(0));
+        else if (anim != lastAnim) TestLog.c(-1, "played", "anim", anim == null ? "none" : NtmClient.lastAnimation(0));
         written = is;
         lastAnim = anim;
         if (!over) return;
