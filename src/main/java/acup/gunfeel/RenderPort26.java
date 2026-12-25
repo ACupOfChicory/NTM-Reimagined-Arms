@@ -564,8 +564,9 @@ public final class RenderPort26 implements RenderPort, RenderSink, CameraFrame {
                 new Vector4f(1F, 1F, 1F, 1F), new Vector3f((float) (ox - camX), (float) (oy - camY), (float) (oz - camZ)), new Matrix4f());
         var indices = RenderSystem.getSequentialBuffer(type.primitiveTopology());
         int indexCount = type.primitiveTopology().indexCount(count), firstIndex = type.primitiveTopology().indexCount(first);
-        new PreparedRenderType(pr.pipeline(), pr.outputTarget(), transforms, pr.scissorState(), pr.textures())
-                .drawFromBuffer(vb, indices.getBuffer(firstIndex + indexCount), indices.type(), 0, firstIndex, indexCount);
+        PreparedRenderType placed = new PreparedRenderType(pr.pipeline(), pr.outputTarget(), transforms, pr.scissorState(), pr.textures());
+        placed.drawFromBuffer(vb, indices.getBuffer(firstIndex + indexCount), indices.type(), 0, firstIndex, indexCount);
+        if (place == AFTER_WEATHER) SmokeFront.hole(placed, type.primitiveTopology(), vb, firstIndex, indexCount);
     }
 
     @Override
@@ -607,7 +608,9 @@ public final class RenderPort26 implements RenderPort, RenderSink, CameraFrame {
                 device.createCommandEncoder().writeToBuffer(vb.slice(), data);
                 var indices = RenderSystem.getSequentialBuffer(mesh.drawState().primitiveTopology());
                 int count = mesh.drawState().indexCount();
-                type.prepare().drawFromBuffer(vb, indices.getBuffer(count), indices.type(), 0, 0, count);
+                PreparedRenderType prepared = type.prepare();
+                prepared.drawFromBuffer(vb, indices.getBuffer(count), indices.type(), 0, 0, count);
+                SmokeFront.hole(prepared, mesh.drawState().primitiveTopology(), vb, 0, count);
             }
         }
     }
