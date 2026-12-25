@@ -60,6 +60,9 @@
 - The left hand holds the .22 Submachine Gun's drum by its edge, from below, for the whole
   reload and the whole inspection. The forearm no longer swings out ahead of the hand, the
   drum no longer passes through the hand, and the hand no longer slides along it.
+- The left hand changes the Grease Gun's magazine: it pulls the old one down out of sight,
+  brings the new one up into the gun and goes back to its grip before the right hand cocks
+  the gun. It used to stay at the grip while the magazine moved by itself.
 - The left arm no longer jerks at the bottom of the screen as a reload of the Henry rifles
   begins: it was drawn upside down for a tenth of a second on its way to the first round.
 - The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
