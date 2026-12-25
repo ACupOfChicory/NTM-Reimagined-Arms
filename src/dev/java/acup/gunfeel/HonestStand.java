@@ -192,6 +192,7 @@ final class HonestStand {
     private static void write() {
         try {
             Files.write(Path.of(FILE), LINES);
+            Files.write(Path.of(FILE + ".heads"), OFFS);
         } catch (java.io.IOException e) {
             ClientSmoke.check(false, "честный клиент: " + e);
         }
@@ -468,6 +469,7 @@ final class HonestStand {
         tickHitches.clear();
         PoseCheck.WHY.clear();
         ClientHitsBase.HEADS.clear();
+        ClientHitsBase.STAND_OFF.clear();
         ClientHitsBase.standLog = true;
         taken = ClientHitsBase.taken;
         refused = ClientHitsBase.refused;
@@ -499,6 +501,7 @@ final class HonestStand {
         int posesWrong = PoseCheck.WHY.values().stream().mapToInt(Integer::intValue).sum();
         long pause = longestFrame / 1_000_000L, tickPause = longestTick / 1_000_000L;
         boolean kept = pause <= PAUSE && tickPause <= f.net.tick + PAUSE;
+        offs(f, kept);
         // how long after its shot the server had word of a bullet, and how long the bullet waits for it
         int[] ms = WIRE.answered.values().stream().mapToInt(Integer::intValue).sorted().toArray();
         String answers = ms.length + "\t" + (ms.length == 0 ? "-\t-\t-" : ms[ms.length / 2] + "\t" + ms[ms.length * 9 / 10] + "\t" + ms[ms.length - 1])
@@ -610,6 +613,21 @@ final class HonestStand {
             }
         }
         return n;
+    }
+
+    /** each hit said to be on the head: the case, its kind, was it on the head for the client, how far from it on the server */
+    private static final List<String> OFFS = new ArrayList<>(List.of("связь\tдвижение\tобман\tгодна\tкто\tголова у клиента\tмимо головы на сервере"));
+
+    private static void offs(Phase f, boolean kept) {
+        Map<List<Integer>, Integer> saw = new java.util.HashMap<>();
+        for (int[] h : HitReportsBase.STAND_LOG) saw.put(List.of(h[0], h[1]), h[2]);
+        synchronized (ClientHitsBase.STAND_OFF) {
+            for (var h : ClientHitsBase.STAND_OFF) {
+                Integer zone = FIRED.contains(h.bullet()) ? saw.get(List.of(h.bullet(), h.target())) : null;
+                if (zone != null) OFFS.add(String.format(Locale.ROOT, "%s\t%s\t%s\t%s\t%s\t%d\t%.5f", f.net.name, f.scene.name, f.lie == null ? "" : f.lie.name, kept ? "да" : "нет",
+                        h.kind(), zone == ClientHitRules.HEAD ? 1 : 0, h.off()));
+            }
+        }
     }
 
     private static String heads() {

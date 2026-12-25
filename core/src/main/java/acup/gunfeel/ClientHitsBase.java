@@ -161,6 +161,10 @@ public final class ClientHitsBase {
     /** the stand's: ticks each bullet has waited over its whole life, by its id */
     public static final Map<Integer, Integer> STAND_WAITED = Collections.synchronizedMap(new HashMap<>());
     /** the stand: the hits such a bullet had after, found by the server alone, {bullet, mob} */
+    /** the stand's: how far a hit said to be on the head was from it on the server, blocks */
+    public record HeadOff(int bullet, int target, String kind, double off) {}
+
+    public static final List<HeadOff> STAND_OFF = Collections.synchronizedList(new ArrayList<>());
     public static final List<int[]> STAND_SELF = Collections.synchronizedList(new ArrayList<>());
     private static String lastWhy = "";
 
@@ -238,6 +242,7 @@ public final class ClientHitsBase {
         int id = g.playerId(player), ping = g.ping(player);
         double off = shape == null ? Double.NaN : SIGHT.offHead(id, ping, g.id(e), g.world(e), g.body(e), shape, at, g.now(), guard);
         HEADS.add(g.kind(e), off);
+        if (standLog) STAND_OFF.add(new HeadOff(g.bulletId(b), g.id(e), g.kind(e), off));
         if (!(off > guard.headMargin())) return;
         why("head");
         if (!guard.refuses()) return;
