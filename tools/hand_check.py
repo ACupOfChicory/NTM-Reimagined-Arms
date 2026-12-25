@@ -20,6 +20,10 @@ with, if any; without it a gun gets the measures of movement only. Per gun, part
   twist     the same for the degrees the arm turns                                               limit --twist  30
   swell     the same for its thickness, as a share of it                                         limit --swell  0.08
   shake     times the hand turns back on itself within ten frames, by more than --shake-size     limit --shake  2
+  slip      how far the right hand goes in one frame of a shot on the gun, or on a part of it that moves by itself,
+            while it is at its grip: the kick takes the hand along, and a small jump of the hand alone is seen (0.045 is
+            1% of the screen's height). A gun whose hand takes its time to go over into an animation has a limit of its
+            own (SLIPS). Not measured without the gun's own rows (gun_frame)                       limit --slip   0.01
   touch     from the arm to the point of the part it goes for, while it is on a part only        limit --touch  0.05
   off       frames of those in which that part is farther than --touch from the arm              limit 0
   through   frames with a part of the gun, other than those the hand goes between, deeper than
@@ -72,7 +76,7 @@ import zipfile
 
 import numpy as np
 
-LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.13, 'twist': 30.0, 'swell': 0.08, 'shake': 2, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
+LIMITS = {'step': 0.72, 'jerk': 0.37, 'turn': 33.0, 'hook': 60.0, 'jump': 0.13, 'twist': 30.0, 'swell': 0.08, 'shake': 2, 'slip': 0.01, 'touch': 0.05, 'stretch': 1.01, 'screen': 0.86,
           'grow': 1.15, 'shrink': 0.86, 'view': 0.25, 'sight': 0, 'off': 0, 'through': 0, 'cut': 0}
 
 # the parts of a scenario in which the gun is only held, aimed or fired: nobody may see where the arm ends there
@@ -118,6 +122,9 @@ OWN_LIMITS = {('hbm:gun_stg77', 'inspect', 'left'): {'screen': 0.65}}
 # printed as 'left', any other frame of it fails as ever
 LEFT = {('hbm:gun_laser_pistol', 'aimshot', 'left', 'cut'):
             (0, 50, 'on its grip as the gun comes up to the eye, only at the edge of a 21:9 screen')}
+
+# armSwitchMs = 80: the hand goes over into the shot's animation, behind the kick, for that long
+SLIPS = {'hbm:gun_liberator': 0.25, 'hbm:gun_autoshotgun_sexy': 0.21, 'hbm:gun_autoshotgun_heretic': 0.21}
 
 
 # ---------------------------------------------------------------- the models
@@ -553,6 +560,22 @@ def jumps(frames):
     return out
 
 
+def slips(frames, parts):
+    """[(how far the right hand went on what it holds since the frame before, t)] over the shots, the hand at its grip.
+    It holds the gun or a part of it that moves by itself: the one it goes with best."""
+    out = []
+    for a, b in zip(frames, frames[1:]):
+        if not all(f['right'] and f['anim'] in SHOTS and f['branch'] == 'hold' and f['body'] is not None for f in (a, b)):
+            continue
+        (was, before), (now, after) = (([*(m + axes[1] * half[1]), 1], [f['body'], *(p for _, _, p in parts.get(f['frame'], []))])
+                                       for f in (a, b) for m, axes, half in (arm_box(f),))
+        if len(before) != len(after):
+            before, after = before[:1], after[:1]
+        out.append((min(float(np.linalg.norm((q @ np.linalg.solve(p, was) - now)[:3])) for p, q in zip(before, after)
+                        if min(abs(np.linalg.det(p)), abs(np.linalg.det(q))) > 1e-12), b['t']))
+    return out
+
+
 def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=70, aspect=16 / 9,
                rest=REST, size=None, cut_aspect=None, spot=0.06, beside=None):
     """{measure: (value, [ms of the frames past the limit])} of one hand in one part of the scenario."""
@@ -614,7 +637,7 @@ def check_hand(frames, parts, meshes, limits, deep=0.05, shake_size=0.004, fov=7
     out['into_shot'] = max((j[:4] for j in moved if j[4]), default=None)
     out['frozen'] = max((j[:4] for j in moved if j[5] and not j[4]), default=None)
     for name, values in (('step', step), ('jerk', jerk), ('turn', turn), ('hook', hooks(frames, fov, aspect)),
-                         ('shake', shake), ('touch', touch),
+                         ('shake', shake), ('slip', slips(frames, parts)), ('touch', touch),
                          ('stretch', long),
                          *((n, [(j[i], j[3]) for j in moved if not j[4] and not j[5]]) for i, n in enumerate(JUMPS))):
         out[name] = (worst(values), sorted({t for v, t in values if v > limits[name]}))
@@ -685,10 +708,10 @@ def main():
     p.add_argument('--sight-spot', type=float, default=0.06)
     p.add_argument('--aspect', type=float, default=16 / 9)
     p.add_argument('--cut-aspect', type=float, default=21 / 9)
-    for name in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink', 'view'):
+    for name in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'slip', 'touch', 'stretch', 'screen', 'grow', 'shrink', 'view'):
         p.add_argument('--' + name, type=float, default=LIMITS[name])
     a = p.parse_args()
-    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'touch', 'stretch', 'screen', 'grow', 'shrink', 'view')}}
+    limits = {**LIMITS, **{k: getattr(a, k) for k in ('step', 'jerk', 'turn', 'hook', 'jump', 'twist', 'swell', 'shake', 'slip', 'touch', 'stretch', 'screen', 'grow', 'shrink', 'view')}}
     try:
         meshes = {}
         for entry in a.mesh:
@@ -732,6 +755,7 @@ def main():
                 print(f'hand_check: {s["gun"]} {s["part"]}: no gun_part rows (-PtraceParts)', file=sys.stderr)
                 return 2
             own_limits = {**limits, **OWN_LIMITS.get((s['gun'], s['part'], hand), {})}
+            own_limits['slip'] = max(own_limits['slip'], SLIPS.get(s['gun'], 0))
             held = s['part'] in HELD | FIRED and not s['real']
             if s['real']:
                 own_limits.update(dict.fromkeys(BY_FRAME, float('inf')))
