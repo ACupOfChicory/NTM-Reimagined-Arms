@@ -107,6 +107,22 @@ public final class NtmApi {
         *///?}
     }
 
+    //? if >=26 {
+    /** the blast door's, counted as phase counts it. Its state says open as soon as it starts to move */
+    public static int phase(com.hbm.blockentity.door.BlastDoorBlockEntity door) {
+        return blastPhase(door.phase, door.retracting);
+    }
+
+    // the numbers apart from the block entity: a test cannot load it outside the game
+    static int blastPhase(int phase, boolean retracting) {
+        return switch (phase) {
+            case com.hbm.blockentity.door.BlastDoorBlockEntity.SEALED -> 0;
+            case com.hbm.blockentity.door.BlastDoorBlockEntity.RETRACTED -> 1;
+            default -> retracting ? 3 : 2;
+        };
+    }
+    //?}
+
     /** the blocks the cargo elevator's platform stands above its base */
     public static double extension(CargoElevatorBlockEntity elevator) {
         //? if >=26 {

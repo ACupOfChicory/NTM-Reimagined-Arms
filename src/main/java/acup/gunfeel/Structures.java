@@ -41,11 +41,11 @@ public final class Structures {
         public Identifier identifier(String id) { return Identifier.tryParse(id); }
         public Block resolve(Identifier id) { return BuiltInRegistries.BLOCK.getOptional(id).orElse(null); }
         public void listedFailed(Exception failure) { DebugLog.LOGGER.warn("Could not read the bullet structure list", failure); }
-        public boolean door(BlockState state) { return state.getBlock() instanceof GenericDoorBlock; }
+        public boolean door(BlockState state) { return Structures.door(state); }
         public boolean elevator(BlockState state) { return state.getBlock() instanceof CargoElevatorBlock; }
         public net.minecraft.world.level.block.entity.BlockEntity entity(Level level, BlockPos pos) { return level.getBlockEntity(pos); }
-        public boolean doorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof DoorBlockEntity; }
-        public int doorState(net.minecraft.world.level.block.entity.BlockEntity entity) { return NtmApi.phase((DoorBlockEntity) entity); }
+        public boolean doorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return Structures.phase(entity) >= 0; }
+        public int doorState(net.minecraft.world.level.block.entity.BlockEntity entity) { return Structures.phase(entity); }
         public boolean elevatorEntity(net.minecraft.world.level.block.entity.BlockEntity entity) { return entity instanceof CargoElevatorBlockEntity; }
         public double extension(net.minecraft.world.level.block.entity.BlockEntity entity) { return NtmApi.extension((CargoElevatorBlockEntity) entity); }
         public BlockPos core(Level level, BlockPos pos, BlockState state) { return Structures.core(level,pos,state); }
@@ -110,6 +110,23 @@ public final class Structures {
         if (core == null) return null;
         BlockState coreState = level.getBlockState(core);
         return taken(coreState) ? core : null;
+    }
+
+    // On 26.2 the blast door has an open state of its own, set while its leaf still stands in the way: a door on the
+    // move like the others. 1.21.1's has one state for both.
+    private static boolean door(BlockState state) {
+        //? if >=26 {
+        if (state.getBlock() instanceof com.hbm.blocks.machine.BlastDoorBlock) return true;
+        //?}
+        return state.getBlock() instanceof GenericDoorBlock;
+    }
+
+    // NtmApi.phase of the door this block entity is, or -1
+    static int phase(net.minecraft.world.level.block.entity.@Nullable BlockEntity entity) {
+        //? if >=26 {
+        if (entity instanceof com.hbm.blockentity.door.BlastDoorBlockEntity blast) return NtmApi.phase(blast);
+        //?}
+        return entity instanceof DoorBlockEntity door ? NtmApi.phase(door) : -1;
     }
 
     // its model stands still: a door shut or open, not on its way (its cells are then NTM's)

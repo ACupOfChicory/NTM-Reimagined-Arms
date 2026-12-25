@@ -179,6 +179,7 @@ BALANCE method com/hbm/items/weapon/sedna/Receiver getReloadCycleDuration (Lnet/
 BALANCE method com/hbm/items/weapon/sedna/Receiver getReloadEndDuration (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/items/weapon/sedna/Receiver getSplitProjectiles (Lnet/minecraft/world/item/ItemStack;)F
 BALANCE method com/hbm/items/weapon/sedna/mags/Magazine getCapacity (Lnet/minecraft/world/item/ItemStack;)I
+BULLETS class com/hbm/blockentity/door/BlastDoorBlockEntity
 BULLETS class com/hbm/blockentity/door/DoorBlockEntity
 BULLETS class com/hbm/blockentity/machine/CargoElevatorBlockEntity
 BULLETS class com/hbm/blockentity/machine/TeslaCoilBlockEntity
@@ -186,6 +187,7 @@ BULLETS class com/hbm/blockentity/turret/TurretBaseNTBlockEntity
 BULLETS class com/hbm/blockentity/turret/TurretMaxwellBlockEntity
 BULLETS class com/hbm/blockentity/turret/TurretTauonBlockEntity
 BULLETS class com/hbm/blocks/generic/GenericDoorBlock
+BULLETS class com/hbm/blocks/machine/BlastDoorBlock
 BULLETS class com/hbm/blocks/machine/CargoElevatorBlock
 BULLETS class com/hbm/blocks/multiblock/MultiblockCellBlock
 BULLETS class com/hbm/blocks/multiblock/MultiblockCoreBlock
@@ -290,6 +292,7 @@ CLICK_AIM class com/hbm/handler/KeybindType
 CLICK_AIM field com/hbm/handler/KeybindType GUN_PRIMARY Lcom/hbm/handler/KeybindType;
 CLICK_AIM field com/hbm/handler/KeybindType GUN_SECONDARY Lcom/hbm/handler/KeybindType;
 CLICK_AIM method com/hbm/client/Keybinds isGunHeld ()Z
+CORE class com/hbm/blockentity/door/BlastDoorBlockEntity
 CORE class com/hbm/blockentity/door/DoorBlockEntity
 CORE class com/hbm/blockentity/machine/CargoElevatorBlockEntity
 CORE class com/hbm/blockentity/turret/TurretBaseNTBlockEntity
@@ -350,6 +353,8 @@ CORE class com/hbm/render/anim/AnimationEnums$GunAnimation
 CORE class com/hbm/render/anim/AnimationSequence
 CORE class com/hbm/render/anim/BusAnimation
 CORE class com/hbm/render/item/weapon/sedna/WeaponItemRenderer
+CORE field com/hbm/blockentity/door/BlastDoorBlockEntity phase I
+CORE field com/hbm/blockentity/door/BlastDoorBlockEntity retracting Z
 CORE field com/hbm/blockentity/door/DoorBlockEntity phase B
 CORE field com/hbm/blocks/generic/WoodStructureBlock kind Lcom/hbm/blocks/generic/WoodStructureBlock$Kind;
 CORE field com/hbm/blocks/generic/WoodStructureBlock$Kind ROOF Lcom/hbm/blocks/generic/WoodStructureBlock$Kind;

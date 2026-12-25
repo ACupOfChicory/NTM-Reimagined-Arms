@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
+import com.hbm.blockentity.door.BlastDoorBlockEntity;
+import com.hbm.blockentity.door.DoorBlockEntity;
 import com.hbm.blocks.multiblock.MultiblockCoreBlock;
 import com.hbm.blocks.multiblock.MultiblockSurface;
 
@@ -29,6 +31,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -38,6 +41,8 @@ import net.minecraft.world.phys.Vec3;
 // taken it (MeshShapes, the jar's table turned off) the shapes of its blocks are kept, the machine is taken away and
 // the next one set. The table is written to <file> (it goes to src/main/resources/ntmgunfeel-machine-shapes.pack),
 // with a report beside it: per machine its blocks and the longest frame its taking cost.
+// A machine whose model depends on its state is set once more in each of OTHER's states ("hbm:vault_door#open" in the
+// report): a door is opened as a player opens it and taken when it has stopped, the rest by the state itself.
 final class ShapesStand {
     private static final String OUT = System.getProperty("ntmgunfeel.shapesStand", "");
     static final boolean ENABLED = !OUT.isBlank();
@@ -58,7 +63,22 @@ final class ShapesStand {
     });
     private static Map<String, long[]> lastMade = Map.of();
 
-    private static final List<Block> BLOCKS = new ArrayList<>();
+    // the states, other than the one it is set in, that change a machine's model. Not here: a door's skins (one model),
+    // the elevator's parts (Structures.key takes its core's state)
+    private static final List<String> OTHER = List.of("open", "broken", "exploded", "damaged", "window");
+
+    // a machine to take; state: the one of OTHER turned on, "" = as it is set
+    private record Shot(Block block, String state) {
+        String id() {
+            return BuiltInRegistries.BLOCK.getKey(block) + (state.isEmpty() ? "" : "#" + state);
+        }
+
+        @org.jspecify.annotations.Nullable BooleanProperty property() {
+            return !state.isEmpty() && block.getStateDefinition().getProperty(state) instanceof BooleanProperty p ? p : null;
+        }
+    }
+
+    private static final List<Shot> SHOTS = new ArrayList<>();
     private static final Map<String, long[]> SHAPES = new TreeMap<>();
     private static final List<String> REPORT = new ArrayList<>();
     private static final List<String> MISSED = new ArrayList<>();
@@ -66,7 +86,7 @@ final class ShapesStand {
     private static volatile BlockPos core;
     private static volatile String problem;
     private static volatile boolean placing;
-    private static boolean asked;
+    private static volatile boolean asked, settled;
     private static AABB last;
     private static long placedAt;
     private static int capturesBefore, madeBlocks;
@@ -96,10 +116,12 @@ final class ShapesStand {
             if (!BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("hbm")) continue;
             String name = BuiltInRegistries.BLOCK.getKey(b).getPath();
             if (!ONLY.isEmpty() && ONLY.stream().noneMatch(name::contains)) continue;
-            if (Structures.taken(b.defaultBlockState())) BLOCKS.add(b);
+            if (!Structures.taken(b.defaultBlockState())) continue;
+            SHOTS.add(new Shot(b, ""));
+            for (String state : OTHER) if (new Shot(b, state).property() != null) SHOTS.add(new Shot(b, state));
         }
-        BLOCKS.sort(java.util.Comparator.comparing(b -> BuiltInRegistries.BLOCK.getKey(b).toString()));
-        GunFeel.LOGGER.info("[shapesstand] {} machines", BLOCKS.size());
+        SHOTS.sort(java.util.Comparator.comparing(Shot::id));
+        GunFeel.LOGGER.info("[shapesstand] {} machines", SHOTS.size());
         var server = mc.getSingleplayerServer();
         placing = true;
         server.execute(() -> {
@@ -141,29 +163,43 @@ final class ShapesStand {
         if (core == null) {
             if (next > 0 || problem != null) {
                 // the last one was not set
-                if (problem != null) MISSED.add(BuiltInRegistries.BLOCK.getKey(BLOCKS.get(next - 1)) + " не поставлена: " + problem);
+                if (problem != null) MISSED.add(SHOTS.get(next - 1).id() + " не поставлена: " + problem);
                 problem = null;
             }
-            while (next < BLOCKS.size() && DONE.contains(BuiltInRegistries.BLOCK.getKey(BLOCKS.get(next)).toString())) next++;
-            if (next >= BLOCKS.size()) {
+            while (next < SHOTS.size() && DONE.contains(SHOTS.get(next).id())) next++;
+            if (next >= SHOTS.size()) {
                 finish();
                 return;
             }
-            GunFeel.LOGGER.info("[shapesstand] setting {}", BuiltInRegistries.BLOCK.getKey(BLOCKS.get(next)));
-            place(mc, BLOCKS.get(next++));
+            GunFeel.LOGGER.info("[shapesstand] setting {}", SHOTS.get(next).id());
+            place(mc, SHOTS.get(next++));
             return;
         }
         var level = mc.level;
         double waited = (System.nanoTime() - placedAt) / 1e9;
-        boolean taken = MeshShapes.capturesCompleted > capturesBefore;
+        Shot shot = SHOTS.get(next - 1);
+        BooleanProperty property = shot.property();
+        BlockState now = level.getBlockState(core);
+        if (!settled) {
+            // on its way to the state asked for: what is taken meanwhile is not it
+            boolean there = now.getBlock() == shot.block() && (property == null || now.getValue(property)) && Structures.atRest(level, core, now);
+            if (there) {
+                settled = true;
+                capturesBefore = MeshShapes.capturesCompleted;
+                MeshShapes.captureFramePeak = 0;
+                placedAt = System.nanoTime();
+                return;
+            }
+            if (waited < WAIT) return;
+        }
+        boolean taken = settled && MeshShapes.capturesCompleted > capturesBefore;
         // not found by MeshShapes.tick (no block entity at its core): asked for
-        if (!taken && !asked && waited > 4 && level.getBlockState(core).getBlock() == BLOCKS.get(next - 1)) {
+        if (!taken && !asked && waited > 4 && now.getBlock() == shot.block()) {
             asked = true;
-            MeshShapes.take(core, level.getBlockState(core));
+            MeshShapes.take(core, now);
         }
         if (!taken && waited < WAIT) return;
-        Block block = BLOCKS.get(next - 1);
-        String id = BuiltInRegistries.BLOCK.getKey(block).toString();
+        String id = shot.id();
         int blocks = 0;
         if (taken) {
             AABB box = new AABB(core);
@@ -183,13 +219,14 @@ final class ShapesStand {
             MISSED.add(id + " не снята за " + (int) WAIT + " с");
             last = new AABB(core).inflate(CLEAR - 2, 0, CLEAR - 2).expandTowards(0, HEIGHT - 2, 0);
         }
-        GunFeel.LOGGER.info("[shapesstand] {}/{} {}: {}", next, BLOCKS.size(), id, taken ? blocks + " blocks" : "not taken");
+        GunFeel.LOGGER.info("[shapesstand] {}/{} {}: {}", next, SHOTS.size(), id, taken ? blocks + " blocks" : "not taken");
         core = null;
     }
 
     // the machine set by its item on the floor (the core alone when it has none or the item would not go), the last one
     // taken away first
-    private static void place(Minecraft mc, Block block) {
+    private static void place(Minecraft mc, Shot shot) {
+        Block block = shot.block();
         var server = mc.getSingleplayerServer();
         AABB away = last;
         last = null;
@@ -235,6 +272,8 @@ final class ShapesStand {
                     RenderedMesh.lastCost = null;
                     placedAt = System.nanoTime();
                     asked = false;
+                    settled = false;
+                    turn(level, got, shot);
                     core = got.immutable();
                 }
             } catch (Throwable t) {
@@ -243,6 +282,19 @@ final class ShapesStand {
             }
             placing = false;
         });
+    }
+
+    private static void turn(ServerLevel level, BlockPos at, Shot shot) {
+        BlockEntity be = level.getBlockEntity(at);
+        //? if >=26 {
+        // one section up: they are all alike (Structures.layer), and set alone it has none
+        if (be instanceof com.hbm.blockentity.machine.CargoElevatorBlockEntity elevator) elevator.addSection();
+        //?}
+        BooleanProperty property = shot.property();
+        if (property == null) return;
+        if (be instanceof DoorBlockEntity door) door.logicOpen();
+        else if (be instanceof BlastDoorBlockEntity door) door.beginOpening();
+        else MultiblockCoreBlock.withoutTeardown(() -> level.setBlock(at, level.getBlockState(at).setValue(property, true), 3));
     }
 
     private static String quads(MeshShapes.QuadsCost q) {
@@ -259,7 +311,7 @@ final class ShapesStand {
     }
 
     private static String partName(String id) {
-        return id.replace(':', '_');
+        return id.replace(':', '_').replace('#', '_');
     }
 
     private static void resume() {
@@ -317,13 +369,13 @@ final class ShapesStand {
             byte[] pack = ShapePack.write(SHAPES, acup.gunfeel.compat.Compat.hbmVersion(), ShapePack.XZ);
             Files.write(out, pack);
             List<String> lines = new ArrayList<>();
-            lines.add("# NTM " + acup.gunfeel.compat.Compat.hbmVersion() + ": " + REPORT.size() + " of " + BLOCKS.size() + " machines, " + SHAPES.size()
+            lines.add("# NTM " + acup.gunfeel.compat.Compat.hbmVersion() + ": " + REPORT.size() + " of " + SHOTS.size() + " machines, " + SHAPES.size()
                     + " blocks, " + pack.length + " bytes; longest frame " + String.format(java.util.Locale.ROOT, "%.2f", longest) + " ms (" + longestOf + ")");
             lines.add("# machine\tblocks\tlongest frame, ms\tlongest piece of each stage, ms");
             lines.addAll(REPORT);
             for (String m : MISSED) lines.add("# " + m);
             Files.write(Path.of(OUT + ".tsv"), lines, StandardCharsets.UTF_8);
-            ClientSmoke.check(!SHAPES.isEmpty(), "стенд форм: " + REPORT.size() + " машин из " + BLOCKS.size() + ", " + SHAPES.size() + " блоков, "
+            ClientSmoke.check(!SHAPES.isEmpty(), "стенд форм: " + REPORT.size() + " машин из " + SHOTS.size() + ", " + SHAPES.size() + " блоков, "
                     + pack.length + " байт, самый длинный кадр " + String.format(java.util.Locale.ROOT, "%.2f", longest) + " мс (" + longestOf + ")");
             for (String m : MISSED) GunFeel.LOGGER.warn("[shapesstand] {}", m);
         } catch (Throwable t) {
