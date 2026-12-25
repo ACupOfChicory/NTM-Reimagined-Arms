@@ -57,6 +57,8 @@
 - The left hand holds the .22 Submachine Gun's drum by its edge, from below, for the whole
   reload and the whole inspection. The forearm no longer swings out ahead of the hand, the
   drum no longer passes through the hand, and the hand no longer slides along it.
+- The left hand of the Anti-Materiel Rifle, Subtlety and Penance goes below the folded bipod,
+  not through it, in the reload and as the gun is looked over.
 - The left hand takes hold of what it carries in a reload, and no longer jumps on
   its way there and back: the magazine of the Target Pistol, the drum of the
   Break-Action Revolver, the Pepperbox's speedloader, the flare of the Flare Gun
