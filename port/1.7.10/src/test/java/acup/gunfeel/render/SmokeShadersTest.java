@@ -28,7 +28,8 @@ class SmokeShadersTest {
     @Test
     void theJarTakesThem() throws IOException {
         List<String> shared = Files.readAllLines(Path.of("port/1.7.10/shared-resources.txt"));
-        for (String f : List.of("core/smoke_march.vsh", "core/smoke_march.fsh", "core/smoke_composite.fsh", "include/smoke_info.glsl", "include/smoke_ray.glsl"))
+        for (String f : List.of("core/smoke_march.vsh", "core/smoke_march.fsh", "core/smoke_composite.fsh", "include/smoke_info.glsl", "include/smoke_ray.glsl",
+                "include/smoke_density.glsl", "include/smoke_laid.glsl"))
             assertTrue(shared.contains("assets/ntmgunfeel/shaders/" + f), f);
     }
 }
