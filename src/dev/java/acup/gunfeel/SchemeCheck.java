@@ -779,7 +779,7 @@ public final class SchemeCheck {
 
     private static TurretBaseNTBlockEntity block(String id) throws ReflectiveOperationException {
         Block block = Game.block("turret_" + id);
-        String name = "com.hbm.blockentity.turret.BlockEntityTurret" + Character.toUpperCase(id.charAt(0)) + id.substring(1);
+        String name = "com.hbm.blockentity.turret.Turret" + Character.toUpperCase(id.charAt(0)) + id.substring(1) + "BlockEntity";
         var turret = (TurretBaseNTBlockEntity) Class.forName(name).getConstructor(BlockPos.class, BlockState.class).newInstance(O, block.defaultBlockState());
         turret.setLevel(level);
         return turret;
