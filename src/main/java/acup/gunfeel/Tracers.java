@@ -411,7 +411,7 @@ public final class Tracers {
     private static float fov(boolean world) {
         Minecraft mc = Minecraft.getInstance();
         var gr = (acup.gunfeel.mixin.mc.GameRendererAccess) mc.gameRenderer;
-        return (float) gr.gunfeel$fov(mc.gameRenderer.getMainCamera(), com.hbm.render.item.weapon.sedna.WeaponItemRenderer.interp, world);
+        return (float) gr.gunfeel$fov(mc.gameRenderer.getMainCamera(), NtmClient.partial(), world);
     }
     *///?}
 

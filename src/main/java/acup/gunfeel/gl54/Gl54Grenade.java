@@ -77,7 +77,11 @@ public final class Gl54Grenade {
 
     // one case for every kind of grenade (registered once under its name)
     private static synchronized Casing casing() {
-        if (casing == null) casing = new Casing(CasingShape.STRAIGHT).setColor(Casing.COLOR_CASE_BRASS).setScale(1F, 1F, 1F).register(CASING);
+        //? if >=26 {
+        if (casing == null) casing = Casing.template(CasingShape.STRAIGHT).tints(Casing.BRASS).register(CASING);
+        //?} else {
+        /*if (casing == null) casing = new Casing(CasingShape.STRAIGHT).setColor(Casing.COLOR_CASE_BRASS).setScale(1F, 1F, 1F).register(CASING);
+        *///?}
         return casing;
     }
 

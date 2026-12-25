@@ -4,8 +4,6 @@
 // Изменения: Java/NeoForge 26.2 и интеграция NTM.
 package acup.gunfeel;
 
-import com.hbm.items.weapon.sedna.GunBaseNTItem;
-import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.player.LocalPlayer;
@@ -16,10 +14,10 @@ public final class WeaponSway {
     private WeaponSway() {}
     // left: пушка левши, поза уже зеркальная
     public static void apply(PoseStack pose,LocalPlayer player,boolean left) {
-        float partial=WeaponItemRenderer.interp;
+        float partial=NtmClient.partial();
         float armPitch=Mth.lerp(partial,player.xBobO,player.xBob);
         float armYaw=Mth.lerp(partial,player.yBobO,player.yBob);
-        float aiming=Mth.lerp(partial,GunBaseNTItem.prevAimingProgress,GunBaseNTItem.aimingProgress);
+        float aiming=NtmClient.aim(partial);
         var turn=WeaponSwayMath.fromAngles(player.getViewXRot(partial),player.getViewYRot(partial),armPitch,armYaw,aiming);
         if(TestLog.frames()) TestLog.c(-1,"sway","view",new org.joml.Vector3f(player.getViewXRot(partial),player.getViewYRot(partial),0F),
                 "arm",new org.joml.Vector3f(armPitch,armYaw,0F),"aiming",aiming,"pitch",turn.pitch(),"yaw",turn.yaw(),"roll",turn.roll(),"x",turn.x());

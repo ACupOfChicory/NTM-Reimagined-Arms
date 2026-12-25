@@ -1,7 +1,6 @@
 package acup.gunfeel;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
-import com.hbm.render.anim.HbmAnimations;
 import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -113,9 +112,9 @@ public final class WalkSprint {
     public static void apply(PoseStack pose, LocalPlayer player, ItemStack stack) {
         Item item = stack.getItem();
         float dt = FRAMES.next(WALL);
-        float partial = WeaponItemRenderer.interp;
-        float aiming = Mth.lerp(partial, GunBaseNTItem.prevAimingProgress, GunBaseNTItem.aimingProgress);
-        boolean busy = HbmAnimations.getRelevantAnim(0) != null;
+        float partial = NtmClient.partial();
+        float aiming = NtmClient.aim(partial);
+        boolean busy = NtmClient.playing();
         boolean ground = player.onGround();
         boolean moving = state == MoveState.WALK;
         boolean running = state == MoveState.RUN;
@@ -134,7 +133,7 @@ public final class WalkSprint {
         WALKER.weights(dt, aiming, busy, ground, moving, running, firing, player.getAbilities().flying || player.isFallFlying());
         // the gun at a wall comes in by how far into it the gun would go, its muzzle lowered while firing or aiming; an
         // NTM animation other than a shot's takes it out while it plays (the animation shows whole, nothing held back)
-        boolean givesWay = busy && GunAtWall.givesWay(HbmAnimations.getGunAnimation(0));
+        boolean givesWay = busy && GunAtWall.givesWay(NtmClient.lastAnimation(0));
         float wallTo = givesWay ? 0F : GunAtWall.into(player, item);
         WALL.step(wallTo, dt, firing, aiming, GunAtWall.IN, GunAtWall.OUT, GunAtWall.LOWER);
         // a gun not yet measured would turn around the last gun's middle: it stays at rest until gunPlaced measures it,

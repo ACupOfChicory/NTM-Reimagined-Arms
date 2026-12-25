@@ -36,8 +36,7 @@ public abstract class MixinShotPace {
         if (pace == 1F) return;
         cir.setReturnValue((held, type) -> {
             BusAnimation animation = ntm.apply(held, type);
-            if (type == GunAnimation.CYCLE && (Object) animation instanceof PacedAnimation paced) paced.gunfeel$pace(pace);
-            return animation;
+            return type == GunAnimation.CYCLE && animation != null ? PacedAnimation.at(animation, pace) : animation;
         });
     }
 

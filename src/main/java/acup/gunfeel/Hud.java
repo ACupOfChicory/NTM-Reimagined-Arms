@@ -98,7 +98,7 @@ public final class Hud {
         private static void block(net.minecraft.world.entity.player.Player player, Inventory inv, ItemStack stack, Magazine<?> mag, int n, int[] ints,
                 Object[] objects, String[] texts) {
             int k = n * H_INTS, o = n * H_OBJECTS;
-            ItemStack icon = mag.getIconForHUD(stack, player);
+            ItemStack icon = NtmApi.hudIcon(mag, stack, player);
             objects[o + H_GL54] = null;
             texts[n] = null;
             if (mag instanceof acup.gunfeel.gl54.GrenadeMagazine grenades) {
@@ -121,7 +121,7 @@ public final class Hud {
                 ints[k + H_KIND] = acup.gunfeel.host.NtmGunHud.HUD_BELT_INFINITE;
             } else {
                 ints[k + H_KIND] = acup.gunfeel.host.NtmGunHud.HUD_OTHER;
-                texts[n] = mag.reportAmmoStateForHUD(stack, player);
+                texts[n] = NtmApi.hudState(mag, stack, player);
             }
             objects[o + H_ICON] = icon;
             ints[k + H_LOCKED] = AmmoLock.locked(stack) ? 1 : 0;
@@ -131,8 +131,8 @@ public final class Hud {
         private static acup.gunfeel.gl54.Gl54Hud.Model glModel(acup.gunfeel.gl54.GrenadeMagazine mag, ItemStack stack, net.minecraft.world.entity.player.Player player, Inventory inv) {
             var gun = acup.gunfeel.gl54.GrenadeMagazine.gun(stack);
             int reserve = acup.gunfeel.gl54.MagLogic.reserve(acup.gunfeel.gl54.GrenadeType.magazines(inv), acup.gunfeel.gl54.GrenadeType.counts(inv), mag.wanted(stack, inv));
-            float frac = acup.gunfeel.gl54.Gl54Gun.reloadFrac(com.hbm.render.anim.HbmAnimations.getGunAnimation(0),
-                    com.hbm.render.anim.HbmAnimations.getGunAnimationTimer(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
+            float frac = acup.gunfeel.gl54.Gl54Gun.reloadFrac(NtmClient.lastAnimation(0),
+                    NtmClient.animationAge(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
             return acup.gunfeel.gl54.Gl54Hud.model(gun, reserve, frac);
         }
 
