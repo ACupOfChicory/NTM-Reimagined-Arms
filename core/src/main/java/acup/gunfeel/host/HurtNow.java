@@ -27,6 +27,11 @@ public interface HurtNow {
     /** NTM's piercing of this hit, DT or DR; one version read */
     float ntmPierce(Body target, int which);
 
+    /** the same where NTM keeps it by the hurt and not by its target (NTM 1.0.5's ModifiedDamageSource) */
+    default float ntmPierce(Body target, Object hurt, int which) {
+        return ntmPierce(target, which);
+    }
+
     /** The current head multiplier. */
     float headMultiplier();
 

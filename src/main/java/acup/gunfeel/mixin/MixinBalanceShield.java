@@ -22,7 +22,11 @@ public abstract class MixinBalanceShield {
     @Shadow
     public float maxShield;
 
-    @Inject(method = "getEffectiveMaxShield", at = @At("RETURN"), cancellable = true, require = 1)
+    //? if >=26 {
+    @Inject(method = "shieldCapacity", at = @At("RETURN"), cancellable = true)
+    //?} else {
+    /*@Inject(method = "getEffectiveMaxShield", at = @At("RETURN"), cancellable = true)
+    *///?}
     private void gunfeel$max(Player player, CallbackInfoReturnable<Float> cir) {
         if (!BalanceKit.shieldOn()) return;
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);

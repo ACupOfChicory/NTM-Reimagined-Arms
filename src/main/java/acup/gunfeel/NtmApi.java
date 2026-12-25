@@ -6,6 +6,7 @@ import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
 
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +48,16 @@ public final class NtmApi {
         return LivingHazards.getOrCreate(entity);
         //?} else {
         /*return LivingHazards.getData(entity);
+        *///?}
+    }
+
+    /** the category NTM's armour takes a hurt by (EXPL, FIRE, PHYS, EN), or null for none */
+    public static String damageCategory(DamageSource source) {
+        //? if >=26 {
+        var category = com.hbm.handler.resistance.DamageCategory.of(source);
+        return category == null ? null : category.name();
+        //?} else {
+        /*return com.hbm.util.DamageResistanceHandler.typeToCategory(source);
         *///?}
     }
 }
