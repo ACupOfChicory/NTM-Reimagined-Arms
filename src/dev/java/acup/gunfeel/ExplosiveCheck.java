@@ -91,6 +91,9 @@ public final class ExplosiveCheck {
     private static List<String> lines;
     private static boolean ok;
     private static double surface;
+    // whether NTM's bullet falls before it moves in its tick (since 1.0.5) or after (1.0.3): seen in its flight here, so
+    // the stand is one and the same on both and does not take the mod's word for it
+    private static boolean fallsFirst;
     private static final List<double[]> BLASTS = new ArrayList<>();
 
     private static boolean run(List<String> out, MinecraftServer server) {
@@ -107,6 +110,8 @@ public final class ExplosiveCheck {
         }
         lines.add("#\tsurface\t" + fmt(surface) + "\tfuze skip " + WaterSettings.fuzeSkipAngle() + "\tblast radius " + WaterSettings.blastRadius());
         WaterBlast.watch = e -> BLASTS.add(new double[] {NtmBlast.x(e), NtmBlast.y(e), NtmBlast.z(e), NtmBlast.size(e)});
+        fallsFirst = fallsFirst();
+        lines.add("#\tNTM's bullet\t" + (fallsFirst ? "falls, then moves" : "moves, then falls"));
         Map<String, BulletConfig> all = projectiles();
         for (var e : all.entrySet()) {
             String ammo = e.getKey();
@@ -130,6 +135,7 @@ public final class ExplosiveCheck {
         r556Incendiary();
         touch(all);
         deadPath(all);
+        past(all);
         samePellets(all);
         life(all);
         downward(all);
@@ -205,11 +211,28 @@ public final class ExplosiveCheck {
     private static BulletBaseMK4Entity bullet(BulletConfig c, Vec3 at, Vec3 dir) {
         BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, c, 1F, 0F, 0F, 0F);
         b.setPos(at.x, at.y, at.z);
+        b.setOldPosAndRot();
         b.setThrowableHeading(dir.x, dir.y, dir.z, 1F, 0F);
         b.damage = DAMAGE;
         // NTM counts the ticks in the world; here it is ticked by hand: past the bomblets' 2 ticks of arming
         b.tickCount = 10;
         return b;
+    }
+
+    // as the world ticks it: its old position first, which the GL-54's grenade takes the start of its flight from
+    private static void tick(BulletBaseMK4Entity b) {
+        b.setOldPosAndRot();
+        b.tick();
+    }
+
+    // a 40 mm grenade fired level in the air: lower after its first tick or not
+    private static boolean fallsFirst() {
+        Vec3 at = new Vec3(CX, surface + 20, CZ);
+        BulletBaseMK4Entity b = bullet(StandRound.of("XFactory40mm.g40_he"), at, new Vec3(1, 0, 0));
+        tick(b);
+        boolean fell = b.getY() < at.y - 1e-6;
+        b.discard();
+        return fell;
     }
 
     // the stop distance in still water (density 1)
@@ -220,7 +243,7 @@ public final class ExplosiveCheck {
     // ticks it till it is gone; the first blast, or null
     private static double[] fly(BulletBaseMK4Entity b, int ticks) {
         BLASTS.clear();
-        for (int i = 0; i < ticks && !b.isRemoved(); i++) b.tick();
+        for (int i = 0; i < ticks && !b.isRemoved(); i++) tick(b);
         return BLASTS.isEmpty() ? null : BLASTS.get(0);
     }
 
@@ -228,7 +251,7 @@ public final class ExplosiveCheck {
     // skips and goes off at its next touch. The angle is the one it meets the water at (a grenade's falls steeper).
     private static void entry(String ammo, BulletConfig c, WaterClass wc, int deg) {
         basin();
-        double r = Math.toRadians(deg), run = deg >= 20 ? 4 : 10;
+        double r = Math.toRadians(deg), run = deg < 20 ? 10 : c instanceof GrenadeType ? 8 : 4; // the GL-54's: what it hits in its first step (4.7) is a dud's
         Vec3 dir = new Vec3(Math.cos(r), -Math.sin(r), 0);
         Vec3 aim = new Vec3(MIN + 14, surface, CZ);
         // after a skip its next touch: a wall further on
@@ -240,12 +263,12 @@ public final class ExplosiveCheck {
         int skips = 0;
         for (int i = 0; i < TICKS && !b.isRemoved(); i++) {
             Vec3 v = b.getDeltaMovement();
-            // the way it flies this tick: NTM since 1.0.5 lets it fall before it moves
-            if (BulletMotion.ntm() == BulletMotion.SPEED) v = v.subtract(0, b.getGravityVelocity(), 0);
+            // the way it flies this tick, where it falls before it moves
+            if (fallsFirst) v = v.subtract(0, b.getGravityVelocity(), 0);
             double a = Math.toDegrees(Math.atan2(-v.y, Math.hypot(v.x, v.z)));
             int before = ((WaterBullet) b).gunfeel$waterSkips();
             Vec3 at = b.position();
-            b.tick();
+            tick(b);
             int now = ((WaterBullet) b).gunfeel$waterSkips();
             if (now > before && skips == 0) {
                 firstTouchX = b.getX();
@@ -309,7 +332,7 @@ public final class ExplosiveCheck {
         double stopX = Double.NaN;
         for (int i = 0; i < TICKS && !b.isRemoved(); i++) {
             boolean was = WaterBullet.stopped(b);
-            b.tick();
+            tick(b);
             if (!was && WaterBullet.stopped(b)) stopX = b.getX();
         }
         double[] blast = BLASTS.isEmpty() ? null : BLASTS.get(0);
@@ -340,7 +363,7 @@ public final class ExplosiveCheck {
         for (int i = 0; i < 400 && !b.isRemoved() && BLASTS.isEmpty(); i++) {
             Vec3 was = b.position();
             boolean wasStopped = WaterBullet.stopped(b);
-            b.tick();
+            tick(b);
             // the path till water stopped it (bent by NTM's gravity: longer than how far along x)
             if (!wasStopped) path += was.distanceTo(b.position());
             if (wasStopped && BLASTS.isEmpty() && !b.isRemoved()) {
@@ -586,14 +609,14 @@ public final class ExplosiveCheck {
         basin();
         double x0 = MIN + 3.5;
         BulletBaseMK4Entity h = bullet(he, new Vec3(x0, surface - 4, CZ), new Vec3(1, 0, 0));
-        for (int i = 0; i < 40 && !WaterBullet.stopped(h) && !h.isRemoved(); i++) h.tick();
-        h.tick();
+        for (int i = 0; i < 40 && !WaterBullet.stopped(h) && !h.isRemoved(); i++) tick(h);
+        tick(h);
         boolean sinking = WaterBullet.stopped(h) && !h.isRemoved();
         level.addFreshEntity(h);
         Vec3 at = h.position();
         BulletBaseMK4Entity p = bullet(plain, new Vec3(at.x - 1.0, at.y, at.z), new Vec3(1, 0, 0));
         BLASTS.clear();
-        for (int i = 0; i < 6 && !p.isRemoved() && BLASTS.isEmpty(); i++) p.tick();
+        for (int i = 0; i < 6 && !p.isRemoved() && BLASTS.isEmpty(); i++) tick(p);
         double[] blast = BLASTS.isEmpty() ? null : BLASTS.get(0);
         rowFlag("h: a sinking r762_he hit by a 9 mm: goes off", "ammo_standard_r762_he", WaterClasses.of(he), "blast at " + str3(at),
                 str(blast), sinking && blast != null && new Vec3(blast[0], blast[1], blast[2]).distanceTo(at) < 1.0,
@@ -612,8 +635,8 @@ public final class ExplosiveCheck {
         }
         basin();
         BulletBaseMK4Entity h = bullet(he, new Vec3(MIN + 3.5, surface - 1.5, CZ), new Vec3(1, 0, 0));
-        for (int i = 0; i < 40 && !WaterBullet.stopped(h) && !h.isRemoved(); i++) h.tick();
-        h.tick();
+        for (int i = 0; i < 40 && !WaterBullet.stopped(h) && !h.isRemoved(); i++) tick(h);
+        tick(h);
         boolean sinking = WaterBullet.stopped(h) && !h.isRemoved();
         level.addFreshEntity(h);
         Vec3 s = h.position();
@@ -625,16 +648,60 @@ public final class ExplosiveCheck {
         // another shot: the stand makes both in one game tick, with no shooter, which WaterImpact.sameShot leaves alone
         ((WaterBullet) p).gunfeel$shot(((WaterBullet) p).gunfeel$shot() + 1);
         BLASTS.clear();
-        p.tick();
+        tick(p);
         Vec3 after = p.position();
         int blasts = BLASTS.size();
         rowFlag("h: one going off on the surface over a sinking one: that one stays", "ammo_standard_r762_he", WaterClasses.of(he),
                 "1 blast on the surface, the sinking one there", blasts + " blasts, sinking one " + (h.isRemoved() ? "gone" : "there"),
                 sinking && blasts == 1 && !BLASTS.isEmpty() && Math.abs(BLASTS.get(0)[1] - surface) < 0.35 && !h.isRemoved() && p.isRemoved()
-                        && (BulletMotion.ntm() == BulletMotion.SPEED ? Math.abs(after.y - surface) < 0.05 : after.y < s.y - 0.5),
+                        && (fallsFirst ? Math.abs(after.y - surface) < 0.05 : after.y < s.y - 0.5),
                 "sinking at " + str3(s) + ", the other moved on to " + str3(after) + ", blasts at y " + heights());
         h.discard();
         p.discard();
+    }
+
+    // What a golem under the water takes from a round going off on the surface at 60°: one on the line the round came
+    // down along, past where it went off, and one as far off to the other side, where nothing but the blast can reach it.
+    // Both must take the same: more past it would be the round itself, flying on after its blast (NTM 1.0.3 moves one
+    // gone there to the tick's end). The numbers are for a comparison of two NTMs.
+    private static void past(Map<String, BulletConfig> all) {
+        for (String ammo : new String[] {"ammo_standard_r762_he", "ammo_standard_bmg50_he", "ammo_standard_g12_explosive", "ammo_standard_g40_he",
+                "ammo_standard_rocket_he"}) {
+            BulletConfig c = byAmmo(all, ammo);
+            if (c == null) {
+                ok = false;
+                lines.add("FAIL\tno config " + ammo);
+                continue;
+            }
+            double[] took = new double[2];
+            String[] blast = new String[2], end = new String[2];
+            int[] blasts = new int[2];
+            for (int side = 0; side < 2; side++) {
+                basin();
+                double r = Math.toRadians(60);
+                Vec3 dir = new Vec3(Math.cos(r), -Math.sin(r), 0), aim = new Vec3(CX, surface, CZ);
+                IronGolem g = EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.COMMAND);
+                Vec3 feet = new Vec3(CX + (side == 0 ? 1.2 : -1.2), surface - 0.6 - g.getBbHeight(), CZ);
+                g.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                g.setHealth(1000);
+                g.setPos(feet.x, feet.y, feet.z);
+                g.setNoAi(true);
+                g.setNoGravity(true);
+                level.addFreshEntity(g);
+                g.tick();
+                g.setPos(feet.x, feet.y, feet.z);
+                float before = g.getHealth();
+                BulletBaseMK4Entity b = bullet(c, aim.subtract(dir.scale(1.0)), dir);
+                blast[side] = str(fly(b, TICKS));
+                blasts[side] = BLASTS.size();
+                took[side] = before - g.getHealth();
+                end[side] = str3(b.position());
+                g.discard();
+            }
+            rowFlag("k: going off on the surface, a golem under water past it", ammo, WaterClasses.of(c), "as one to the other side, " + fmt(took[1]),
+                    fmt(took[0]), blasts[0] == 1 && blasts[1] == 1 && took[1] > 0 && Math.abs(took[0] - took[1]) < 0.01 * took[1],
+                    "blast " + blast[0] + ", the round left at " + end[0] + "; the other side's: blast " + blast[1] + ", left at " + end[1]);
+        }
     }
 
     // HE pellets as a gun fires them: one loop of NTM's bullets from the shooter's eyes, the same tick, a spread; ticked
@@ -726,7 +793,7 @@ public final class ExplosiveCheck {
                     b.tickCount++;
                     boolean was = WaterBullet.stopped(b);
                     lastY = b.getY();
-                    b.tick();
+                    tick(b);
                     if (!was && WaterBullet.stopped(b)) {
                         stopY = b.getY();
                         stopTick = b.tickCount;
@@ -780,7 +847,7 @@ public final class ExplosiveCheck {
                     int blasts = BLASTS.size();
                     boolean was = WaterBullet.stopped(b);
                     b.tickCount++;
-                    b.tick();
+                    tick(b);
                     if (!was && WaterBullet.stopped(b) && box.contains(b.position())) inBox++;
                     if (b.isRemoved() && !seen[i]) {
                         seen[i] = true;
@@ -844,7 +911,7 @@ public final class ExplosiveCheck {
                 if (b.isRemoved()) continue;
                 any = true;
                 b.tickCount++;
-                b.tick();
+                tick(b);
                 if (!WaterBullet.stopped(b) && !b.isRemoved()) moving = true;
             }
             if (!any || stopped && !moving) return i + 1;
