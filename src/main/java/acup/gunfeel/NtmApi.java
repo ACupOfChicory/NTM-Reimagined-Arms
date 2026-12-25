@@ -1,10 +1,14 @@
 package acup.gunfeel;
 
+import java.util.function.BiConsumer;
+
 import com.hbm.extprop.LivingHazards;
 import com.hbm.extprop.PlayerState;
 import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
+import com.hbm.items.weapon.sedna.factory.GunAnimationActions;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -47,6 +51,24 @@ public final class NtmApi {
         return LivingHazards.getOrCreate(entity);
         //?} else {
         /*return LivingHazards.getData(entity);
+        *///?}
+    }
+
+    /** What the G3 does along its animations: its sounds, cases and the like. */
+    public static BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> g3Sounds() {
+        //? if >=26 {
+        return GunAnimationActions.G3;
+        //?} else {
+        /*return GunAnimationActions.ORCHESTRA_G3;
+        *///?}
+    }
+
+    /** As g3Sounds, of the Sexy, the Heretic and the Shredder. */
+    public static BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> sexySounds() {
+        //? if >=26 {
+        return GunAnimationActions.SHREDDER_SEXY;
+        //?} else {
+        /*return GunAnimationActions.ORCHESTRA_SHREDDER_SEXY;
         *///?}
     }
 }

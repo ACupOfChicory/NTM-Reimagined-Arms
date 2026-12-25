@@ -11,13 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
-import com.hbm.items.weapon.sedna.factory.GunAnimationActions;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
-import com.hbm.render.anim.BusAnimationKeyframe.IType;
-import com.hbm.render.anim.AnimationSequence;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.anim.BusAnimation;
 
+import acup.gunfeel.GunClips;
+import acup.gunfeel.NtmApi;
 import net.minecraft.world.item.ItemStack;
 
 // A sawn-off Maresleg spins around to cock; while aiming that whips the gun through the middle of the
@@ -29,44 +28,22 @@ public abstract class MixinGunConfigAnims {
                     ? XFactory12ga.LAMBDA_MARESLEG_ANIMS.apply(stack, type)
                     : XFactory12ga.LAMBDA_MARESLEG_SHORT_ANIMS.apply(stack, type);
 
-    // Sexy / Heretic inspect: the bottle waits below the screen while the left hand lets go of the gun and
-    // drops, then comes up as NTM has it; the gulps and the effects come as much later
-    // NTM's bottle starts and ends at y -8, a little of it still on screen: 3 lower here; at the end the
-    // animation waits while the hand goes back to the gun after the bottle is gone
-    private static final int SEXY_BOTTLE_WAIT_MS = 250, SEXY_BOTTLE_WAIT_TICKS = SEXY_BOTTLE_WAIT_MS / 50, SEXY_HAND_BACK_MS = 250;
-
-    private static final BiFunction<ItemStack, GunAnimation, BusAnimation> SEXY = (stack, type) -> {
-        if (type != GunAnimation.INSPECT) return XFactory12ga.LAMBDA_SEXY_ANIMS.apply(stack, type);
-        int w = SEXY_BOTTLE_WAIT_MS;
-        return new BusAnimation()
-                .addBus("BOTTLE", new AnimationSequence()
-                        .setPos(8.0, -11.0, -2.0)
-                        .hold(w)
-                        .addPos(6.0, -4.0, -2.0, 500, IType.SIN_DOWN)
-                        .addPos(3.0, -3.0, -5.0, 500, IType.SIN_FULL)
-                        .addPos(3.0, -2.0, -5.0, 1000)
-                        .addPos(4.0, -6.0, -2.0, 750, IType.SIN_FULL)
-                        .addPos(6.0, -11.0, -2.0, 500, IType.SIN_UP)
-                        .hold(SEXY_HAND_BACK_MS))
-                .addBus("SIP", new AnimationSequence()
-                        .setPos(25.0, 0.0, 0.0)
-                        .hold(500 + w)
-                        .addPos(-90.0, 0.0, 0.0, 500, IType.SIN_FULL)
-                        .addPos(-110.0, 0.0, 0.0, 1000)
-                        .addPos(25.0, 0.0, 0.0, 750, IType.SIN_FULL));
-    };
+    // Sexy / Heretic inspect: GunClips.bottleInspect, the gulps and the effects as much later as the bottle
+    private static final int SEXY_BOTTLE_WAIT_TICKS = GunClips.SEXY_BOTTLE_WAIT_MS / 50;
+    private static final BiFunction<ItemStack, GunAnimation, BusAnimation> SEXY = (stack, type) ->
+            type == GunAnimation.INSPECT ? GunClips.bottleInspect() : XFactory12ga.LAMBDA_SEXY_ANIMS.apply(stack, type);
 
     private static final BiConsumer<ItemStack, GunBaseNTItem.LambdaContext> SEXY_ORCHESTRA = (stack, ctx) -> {
         int i = ctx.configIndex();
         if (GunBaseNTItem.getLastAnim(stack, i) != GunAnimation.INSPECT) {
-            GunAnimationActions.ORCHESTRA_SHREDDER_SEXY.accept(stack, ctx);
+            NtmApi.sexySounds().accept(stack, ctx);
             return;
         }
         int timer = GunBaseNTItem.getAnimTimer(stack, i);
         if (timer < SEXY_BOTTLE_WAIT_TICKS) return;
         GunBaseNTItem.setAnimTimer(stack, i, timer - SEXY_BOTTLE_WAIT_TICKS);
         try {
-            GunAnimationActions.ORCHESTRA_SHREDDER_SEXY.accept(stack, ctx);
+            NtmApi.sexySounds().accept(stack, ctx);
         } finally {
             GunBaseNTItem.setAnimTimer(stack, i, timer);
         }
@@ -74,7 +51,7 @@ public abstract class MixinGunConfigAnims {
 
     @Inject(method = "getOrchestra", at = @At("RETURN"), cancellable = true)
     private void gunfeel$sexyOrchestra(ItemStack stack, CallbackInfoReturnable<BiConsumer<ItemStack, GunBaseNTItem.LambdaContext>> cir) {
-        if (cir.getReturnValue() == GunAnimationActions.ORCHESTRA_SHREDDER_SEXY) cir.setReturnValue(SEXY_ORCHESTRA);
+        if (cir.getReturnValue() == NtmApi.sexySounds()) cir.setReturnValue(SEXY_ORCHESTRA);
     }
 
     @Inject(method = "getAnims", at = @At("RETURN"), cancellable = true)
