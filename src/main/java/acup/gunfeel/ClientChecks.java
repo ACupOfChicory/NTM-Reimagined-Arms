@@ -179,7 +179,10 @@ public interface ClientChecks {
 
     // (NTM's types are Object here, cast where NTM's animations are answered: the port names none of NTM, so NTM's API
     // it would name is not the mod's core's)
-    /** The preview's animation, NTM's HbmAnimations.Animation (asked only while {@link #armPreview()}). */
+    /**
+     * The preview's animation, NTM's AnimationPlayback with its channels (1.21.1: HbmAnimations.Animation); asked only
+     * while {@link #armPreview()}.
+     */
     default @Nullable Object armPreviewAnimation() {
         return null;
     }

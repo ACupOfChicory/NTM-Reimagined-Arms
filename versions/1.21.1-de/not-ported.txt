@@ -20,3 +20,6 @@ mixin/mc/MixinPunchyMovesEngine.java	echo	no Punchy Moves for 1.21.1 in libs; br
 ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures of NTM 26.2's effects; DE has its own, check the paths
 compat/StandIns.java	echo	stands in for the items of systems that are off; on 1.21.1 no system goes off (NodeVersions)
 mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
+mixin/MixinGunClientState.java	echo	NTM NEXT 1.0.5's GunClientState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
+mixin/MixinGunRenderState.java	echo	NTM NEXT 1.0.5's GunRenderState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
+mixin/GunChannelAccess.java	echo	NTM NEXT 1.0.5's animation channels; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
