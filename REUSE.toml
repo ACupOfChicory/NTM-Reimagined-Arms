@@ -96,6 +96,7 @@ path = [
     "src/main/resources/data/ntmgunfeel/recipe/mechanisms/gun_tesla_cannon.json",
     "src/main/resources/data/ntmgunfeel/recipe/balance/gun_tesla_cannon.json",
     "src/main/resources/ntmgunfeel-machine-shapes.pack",
+    "versions/1.21.1-de/src/main/resources/ntmgunfeel-machine-shapes.pack",
     "src/main/resources/assets/ntmgunfeel/water/ammo.tsv",
     "src/test/gundata/*.tsv",
     "src/test/blockfacts/*.tsv",

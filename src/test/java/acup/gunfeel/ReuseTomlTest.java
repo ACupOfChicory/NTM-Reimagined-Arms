@@ -195,7 +195,7 @@ class ReuseTomlTest {
         for (String f : files()) {
             boolean ntm = f.startsWith("src/main/resources/assets/hbm/") || f.startsWith("src/main/resources/data/hbm/recipe/")
                     || f.startsWith("src/main/resources/data/ntmgunfeel/recipe/ntm/") || f.startsWith("src/test/gundata/")
-                    || f.startsWith("src/test/blockfacts/") || f.equals("src/main/resources/ntmgunfeel-machine-shapes.pack")
+                    || f.startsWith("src/test/blockfacts/") || f.endsWith("src/main/resources/ntmgunfeel-machine-shapes.pack")
                     || f.equals("src/main/resources/assets/ntmgunfeel/water/ammo.tsv");
             if (!ntm) continue;
             n++;

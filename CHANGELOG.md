@@ -273,6 +273,9 @@
 - Fixed: 1.21.1: a grenade or a rocket shot under water shows its bubble of gas.
 - Fixed: 1.21.1: armour on a slim arm sits on the arm, not half a pixel below it.
 - Fixed: 1.21.1: F3+B shows the hitboxes of glyphids and the other mobs Flywheel draws.
+- Fixed: 1.21.1: on a dedicated server bullets meet NTM's big machines as they look, as
+  in single player and on 26.2: they fly through the gaps of a chemical plant or an
+  assembly machine instead of stopping in the air at the edge of a block.
 - Fixed: 1.21.1: firing or aiming under water no longer stops the fast swim. As on
   26.2, a gun does not fire during it.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all

@@ -18,7 +18,7 @@ NTM Reimagined Arms — аддон к NTM: он вызывает код NTM в �
   data/ntmgunfeel/recipe/mechanisms и balance — рецепт Tesla Cannon NTM с
   заменённым механизмом и с изменениями баланса;
 - ntmgunfeel-machine-shapes.pack — формы машин NTM для пуль, снятые с их
-  моделей в игре;
+  моделей в игре (для 1.21.1 — с моделей NTM DE 1.0.0-beta.16);
 - assets/ntmgunfeel/water/ammo.tsv — патроны NTM: что чем стреляет и цвет
   носика пули с текстуры патрона;
 - выгрузки для тестов (src/test/gundata, src/test/blockfacts) и закреплённые
