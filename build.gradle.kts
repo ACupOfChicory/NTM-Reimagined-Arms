@@ -70,8 +70,9 @@ val tools: SourceSet = sourceSets.create("tools") {
 // client's stands), never in the jar. The dev runs have them as part of the mod (same module, so the same packages),
 // through their own @Mod (CheckMod) and the client's port of checks (ClientChecks, Wiring); the jar has neither, so its
 // port is the empty one
+// core/src/editor: the arm editor's model, for its screen here and the tests
 val dev: SourceSet = sourceSets.create("dev") {
-    java.setSrcDirs(listOf(root.resolve("src/dev/java")))
+    java.setSrcDirs(listOf(root.resolve("src/dev/java"), root.resolve("core/src/editor/java")))
     resources.setSrcDirs(listOf(root.resolve("src/dev/resources")))
 }
 

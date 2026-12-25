@@ -182,7 +182,11 @@ fun Test.port(java: Int) {
     systemProperty("ntmgunfeel.config", layout.buildDirectory.dir("test-config").get().asFile.path)
 }
 // core's contracts (its testFixtures) are compiled into the port's tests, as 26.2's do: WiringTest extends PortsContract
-sourceSets.test { java.srcDir(repo.resolve("core/src/testFixtures/java")) }
+// (core/src/editor: the arm editor's model, which the fixture ArmClips is written for)
+sourceSets.test {
+    java.srcDir(repo.resolve("core/src/testFixtures/java"))
+    java.srcDir(repo.resolve("core/src/editor/java"))
+}
 tasks.test { port(8) }
 val test25 = tasks.register<Test>("test25") {
     description = "The tests on Java 25"
