@@ -730,7 +730,7 @@ final class NewAmmoStand {
     }
 
     private static double rad(Mob m) {
-        return com.hbm.extprop.LivingHazards.getRadiation(m);
+        return StandHurts.radiation(m);
     }
 
     private static int wall() {

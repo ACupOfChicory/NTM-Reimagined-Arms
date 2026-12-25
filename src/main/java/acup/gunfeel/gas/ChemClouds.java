@@ -18,6 +18,9 @@ import acup.gunfeel.host.ChemShots;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
 import acup.gunfeel.mixin.MistAccess;
+//? if >=26 {
+import acup.gunfeel.mixin.MistCloudAccess;
+//?}
 import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeKind;
 import net.minecraft.core.BlockPos;
@@ -131,7 +134,12 @@ public final class ChemClouds extends ChemCloudsBase {
         @Override public float radPerMB(Object props) {
             NTMFluidProperty prop = (NTMFluidProperty) props;
             if (!prop.hasTrait(RadiationReleaseTrait.class)) return Float.NaN;
-            return ((RadiationReleaseTrait) prop.getTrait(RadiationReleaseTrait.class)).getRadPerMB();
+            RadiationReleaseTrait vent = prop.getTrait(RadiationReleaseTrait.class);
+            //? if >=26 {
+            return vent.perMb();
+            //?} else {
+            /*return vent.getRadPerMB();
+            *///?}
         }
 
         @Override public void contaminate(Object level, int x, int y, int z, float amount) {
@@ -142,7 +150,11 @@ public final class ChemClouds extends ChemCloudsBase {
             LivingEntity e = (LivingEntity) EntityBody.entity(b);
             MistEntity mist = MISTS.get(level)[gas.ordinal()];
             mist.setPos(e.getX(), e.getY(), e.getZ());
-            ((MistAccess) mist).gunfeel$affect((ServerLevel) level, e, (NTMFluidProperty) props, intensity);
+            //? if >=26 {
+            ((MistCloudAccess) ((MistAccess) mist).gunfeel$memo().get(mist.getFluid())).gunfeel$contact().touch(mist, (ServerLevel) level, e, intensity);
+            //?} else {
+            /*((MistAccess) mist).gunfeel$affect((ServerLevel) level, e, (NTMFluidProperty) props, intensity);
+            *///?}
         }
 
         @Override public void forget(Object level) {

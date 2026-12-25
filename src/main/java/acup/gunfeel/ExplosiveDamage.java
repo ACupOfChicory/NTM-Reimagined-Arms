@@ -5,7 +5,6 @@ import java.util.function.Consumer;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.explosion.vanillant.ComposableExplosion;
 import com.hbm.items.weapon.sedna.BulletConfig;
-import com.hbm.util.EntityDamageUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -62,8 +61,8 @@ public final class ExplosiveDamage extends ExplosiveDamageBase {
         @Override public boolean living(Object target){return target instanceof LivingEntity;}
         @Override public boolean alive(Object target){return ((LivingEntity)target).isAlive();}
         @Override public boolean attack(Object target,Object source,float damage,boolean first,boolean second,double knockback,float threshold,float piercing){
-            return EntityDamageUtil.attackEntityFromNT((LivingEntity)target,(net.minecraft.world.damagesource.DamageSource)source,
-                    damage,first,second,knockback,threshold,piercing);
+            // (first, past the cooldown after a hit: every blast of NTM's)
+            return NtmHurt.attack((LivingEntity)target,(net.minecraft.world.damagesource.DamageSource)source,damage,second,knockback,threshold,piercing);
         }
         @Override public void contact(Object raw,Object target,float damage){
             var bullet=(BulletBaseMK4Entity)raw;

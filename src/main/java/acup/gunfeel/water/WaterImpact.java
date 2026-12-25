@@ -4,8 +4,8 @@ import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.explosion.vanillant.ComposableExplosion;
 import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import com.hbm.explosion.vanillant.standard.ExplosionEffectTiny;
-import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
 
+import acup.gunfeel.NtmBlast;
 import acup.gunfeel.TestLog;
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
@@ -62,10 +62,15 @@ public final class WaterImpact extends WaterImpactBase {
     static void weakBlast(BulletBaseMK4Entity bullet, HitResult hit) {
         Vec3 at = hit.getLocation();
         ComposableExplosion vnt = new ComposableExplosion(bullet.level(), at.x, at.y, at.z, WEAK_RANGE, bullet.getThrower());
-        vnt.setEntityProcessor(new WeaponExplosionEntityProcessor(1.0, bullet.damage * WEAK_DAMAGE)
-                .setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).setKnockback(WEAK_PUSH));
-        vnt.setPlayerProcessor(new PlayerProcessorStandard());
+        var hurt = new WeaponExplosionEntityProcessor(1.0, bullet.damage * WEAK_DAMAGE);
+        //? if >=26 {
+        hurt.piercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).knockback(WEAK_PUSH);
+        vnt.effects(new ExplosionEffectTiny());
+        //?} else {
+        /*hurt.setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).setKnockback(WEAK_PUSH);
         vnt.setSFX(new ExplosionEffectTiny());
+        *///?}
+        NtmBlast.hurt(vnt, hurt);
         vnt.explode();
     }
 
