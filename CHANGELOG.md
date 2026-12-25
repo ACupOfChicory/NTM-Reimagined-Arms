@@ -242,6 +242,10 @@
   behind rain and behind particles over glass, and so is the HUD in shock.
 - Fixed: 1.21.1: the foot of a wall by a fire no longer goes black in daylight.
 - Fixed: 1.21.1: the hands on a gun are as bright as on 26.2, not a third darker.
+- Fixed: 1.21.1: the mobs it draws otherwise than 26.2 have their heads and limbs where
+  they are seen: shots in the head and in the legs count as on 26.2.
+- Fixed: 1.21.1: a grenade or a rocket shot under water shows its bubble of gas.
+- Fixed: 1.21.1: armour on a slim arm sits on the arm, not half a pixel below it.
 - Fixed: when a lagging server corrects the time, fires on the ground no longer all
   flare up at once, the fire on burning mobs no longer blinks and the Daybreaker's
   fireball no longer jumps.
