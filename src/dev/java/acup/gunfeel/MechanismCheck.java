@@ -89,14 +89,14 @@ public final class MechanismCheck {
         Item mold = BuiltInRegistries.ITEM.getValue(id("hbm", "mold_mechanism"));
         int i = 0;
         for (com.hbm.inventory.material.Material mat : GunMechanisms.materials()) {
-            Identifier name = id("hbm", "part_mechanism_" + mat.tagPath);
+            Identifier name = id("hbm", "part_mechanism_" + mat.frame().segment());
             Item item = BuiltInRegistries.ITEM.getValue(name);
             check(item != Items.AIR && item instanceof MaterialShapeItem && Autogen.find(MaterialShape.MECHANISM, mat) == item, name + ": предмет NTM (MaterialShapeItem, Autogen)");
             ItemStack stack = new ItemStack(item);
             check(stack.is(mat.tag(MaterialShape.MECHANISM)), name + ": в теге " + mat.tag(MaterialShape.MECHANISM).location());
             long cast = casts.stream().filter(c -> c.result().is(item) && c.mold().is(mold)).count();
             check(cast == 1, name + ": отливка в форме механизма, рецептов " + cast);
-            var melt = com.hbm.inventory.material.Materials.getMaterialsFromItem(stack);
+            var melt = com.hbm.inventory.material.MaterialResolver.contents(stack);
             check(melt.size() == 1 && melt.get(0).material == mat && melt.get(0).amount == 288, name + ": переплавка " + describe(melt));
             int at = parts.indexOf(name);
             check(anchor >= 0 && at == anchor + 1 + i, name + ": во вкладке частей на месте " + at + " (механизм сатурнита " + anchor + ")");
@@ -106,9 +106,9 @@ public final class MechanismCheck {
             check(BuiltInRegistries.ITEM.getValue(id("hbm", "part_mechanism_" + n)) != Items.AIR, "hbm:part_mechanism_" + n + " NTM на месте");
     }
 
-    private static String describe(List<com.hbm.inventory.material.Materials.MaterialStack> melt) {
+    private static String describe(List<com.hbm.inventory.material.MaterialStack> melt) {
         StringBuilder s = new StringBuilder();
-        for (var m : melt) s.append(m.material.tagPath).append(' ').append(m.amount).append(' ');
+        for (var m : melt) s.append(m.material.frame().segment()).append(' ').append(m.amount).append(' ');
         return s.toString().trim();
     }
 

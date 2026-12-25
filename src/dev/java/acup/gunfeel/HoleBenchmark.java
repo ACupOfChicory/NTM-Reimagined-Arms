@@ -139,7 +139,7 @@ final class HoleBenchmark {
             double age=(System.nanoTime()-lastShot)/1e9;
             if(!opened && age>.5 && probeSettled(at) || opened && !closed && age>8) {
                 var level=Minecraft.getInstance().getSingleplayerServer().overworld();
-                if(level.getBlockEntity(at(0,100,12)) instanceof com.hbm.blockentity.door.DoorBlockEntity door) door.tryToggle(null);
+                if(level.getBlockEntity(at(0,100,12)) instanceof com.hbm.blockentity.door.DoorBlockEntity door) door.requestToggle(null);
                 if(!opened) opened=true; else closed=true;
             }
         }
