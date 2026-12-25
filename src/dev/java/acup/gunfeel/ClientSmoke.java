@@ -8,9 +8,12 @@ import java.util.List;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -118,6 +121,8 @@ public final class ClientSmoke {
                 GunFeel.LOGGER.info("[clientcheck] продолжаем после предупреждений NeoForge без ошибок загрузки");
                 ((Runnable)next.get(screen)).run(); return;
             }
+            if(phase==0 && mc.gui.screen() instanceof ConfirmScreen warning
+                    && warning.getClass().getName().equals("acup.gunfeel.compat.CompatClient$Warning")) { passWarning(warning); return; }
             if(HoleBenchMetrics.ENABLED && phase<2 && System.currentTimeMillis()>screenLogAt) {
                 screenLogAt=System.currentTimeMillis()+5000;
                 GunFeel.LOGGER.info("[holebench] запуск phase={} screen={} world={}",phase,
@@ -310,6 +315,21 @@ public final class ClientSmoke {
             GunFeel.LOGGER.error("[clientcheck]", t);
             finish();
         }
+    }
+
+    // the mod's own warning that this NTM is not a tested version stands before the title screen: passed as a player does,
+    // by its button "continue" (the other one would hide it in the run's config, and no later run would meet it)
+    private static void passWarning(ConfirmScreen warning) {
+        for (var child : warning.children()) {
+            if (child instanceof Button b && b.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("ntmgunfeel.compat.continue")) {
+                GunFeel.LOGGER.info("[clientcheck] предупреждение «NTM {} не из списка проверенных» закрыто кнопкой «{}»; выключено систем: {}",
+                        acup.gunfeel.compat.Compat.hbmVersion(), b.getMessage().getString(), acup.gunfeel.compat.Compat.off().size());
+                b.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+                return;
+            }
+        }
+        check(false, "у предупреждения о версии NTM нет кнопки «продолжить»");
+        finish();
     }
 
     private static double elapsed() { return (System.nanoTime() - since) / 1e9; }
