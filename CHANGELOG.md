@@ -13,8 +13,8 @@
   screen as the Flare Gun is loaded, and the hand no longer goes through the gun.
 - The right hand holds the Target Pistol around the grip, up under the hammer; it held it
   by the grip's lower end.
-- The hands on the N I 4 N I and on the Laser Pistol no longer go through one another: they
-  meet at the grip.
+- The hands on the N I 4 N I, on the Laser Pistol and on the aimed Protège no longer go
+  through one another: they meet at the grip.
 - The right arm no longer rises beside the grip as a new cylinder goes into the Light
   Revolver and the Atlas: the hand is seen on the grip and the arm goes down from it.
 - The right hand works the lever of the Henry rifles and of the Lever Action Shotgun
