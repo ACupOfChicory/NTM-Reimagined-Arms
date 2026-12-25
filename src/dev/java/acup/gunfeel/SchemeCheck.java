@@ -662,7 +662,7 @@ public final class SchemeCheck {
         }
 
         private float size() {
-            return set.equals("fau") ? acup.gunfeel.EuphImmunityBase.pool(acup.gunfeel.EuphImmunityBase.Kit.FAU).size() : 0;
+            return set.equals("fau") ? 40 : 0;
         }
 
         /** what is left of the set's pool: the shots that empty it are the table's too */
@@ -672,20 +672,28 @@ public final class SchemeCheck {
             return !Float.isNaN(left) ? left : opened ? 0 : size();
         }
 
-        // (not the mod's own class where this runs as a mod by itself)
+        // (by names: this also runs as a mod by itself, beside the mod)
         private static float left(LivingEntity on) {
             try {
-                var kit = acup.gunfeel.EuphImmunityBase.Kit.class;
-                var pool = acup.gunfeel.EuphImmunity.class.getDeclaredMethod("poolOf", kit, LivingEntity.class);
+                Class<?> pools = Class.forName("acup.gunfeel.EuphImmunity"), kits = Class.forName("acup.gunfeel.EuphImmunityBase$Kit");
+                var pool = pools.getDeclaredMethod("poolOf", kits, LivingEntity.class);
                 pool.setAccessible(true);
-                return (float) pool.invoke(null, acup.gunfeel.EuphImmunityBase.Kit.FAU, on);
+                return (float) pool.invoke(null, kits.getField("FAU").get(null), on);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        private static void forget(LivingEntity on) {
+            try {
+                Class.forName("acup.gunfeel.EuphImmunity").getMethod("forget", LivingEntity.class).invoke(null, on);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
         }
 
         private void whole(LivingEntity on) {
-            acup.gunfeel.EuphImmunity.forget(on);
+            if (size() > 0) forget(on);
             opened = false;
             on.setHealth(on.getMaxHealth());
             had = on.getMaxHealth() + size();
