@@ -21,4 +21,6 @@ public enum NtmFeature {
     FLYWHEEL_MODELS,
     /** Machines as multiblocks with a core block: the bullets' shapes and the hitboxes take the whole machine. */
     MULTIBLOCK_CORES,
+    /** A bullet's motion is its speed in blocks a tick, and it falls before it moves (NEXT 1.0.5): {@code BulletMotion}. */
+    BULLET_SPEED,
 }
