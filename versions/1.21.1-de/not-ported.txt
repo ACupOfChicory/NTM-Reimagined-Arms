@@ -21,3 +21,5 @@ ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures
 compat/StandIns.java	echo	stands in for the items of systems that are off; on 1.21.1 no system goes off (NodeVersions)
 mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
 mixin/MixinGlyphidInstance.java	bravo	NTM NEXT 1.0.5 bends a glyphid in its shader; DE gives every part its own matrix
+mixin/MixinReceiver.java	bravo	NTM NEXT 1.0.5's receivers cannot be written to; DE's can (ReceiverAccess)
+ReceiverAccess.java	bravo	MixinReceiver's; 1.21.1 has mixin/ReceiverAccess
