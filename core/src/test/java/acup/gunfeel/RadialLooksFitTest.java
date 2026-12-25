@@ -69,7 +69,7 @@ class RadialLooksFitTest {
     @Test
     void theCaptionStaysUnderTheCrosshair() {
         for (int height : new int[] {240, 270, 300, 360}) for (int bar = 0; bar <= 80; bar++)
-            assertTrue(RadialLooks.centreY(height, bar) + RadialDial.R_OUT + 10 > height / 2F + 21, height + " high, bars " + bar);
+            assertTrue(RadialLooks.centreY(height, bar) + RadialDial.R_OUT + 10 >= height / 2F + 24, height + " high, bars " + bar);
     }
 
     @Test

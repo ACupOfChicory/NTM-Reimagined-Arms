@@ -82,8 +82,8 @@ final class RadialLooks {
 
     // how far from the centre the looks reach: a hovered sector above it, the last line of the lowest caption under it
     private static final float ABOVE = R_OUT + 10, BELOW = R_OUT + 14 + 44 + 10;
-    // the most the menu goes up from the middle: its caption begins under the crosshair, which ends 21 under the middle
-    private static final float LIFT = R_OUT + 10 - 22;
+    // the most the menu goes up from the middle: its caption begins where the GL-54's crosshair ends, 24 under the middle
+    private static final float LIFT = R_OUT + 10 - 24;
 
     /**
      * Where the menu's centre is on a screen this high (GUI pixels): the middle, or higher by as much as the caption under
