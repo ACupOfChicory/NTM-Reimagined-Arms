@@ -330,4 +330,22 @@ class TurretTableTest {
         assertTrue(BalanceFinalBase.drain(PLAYER, source, reads, BalanceFinalBase::on, NOW) > 0);
         assertEquals(0F, BalanceFinalBase.drain(PLAYER, source, reads, BalanceFinalBase::on, NOW), 0F);
     }
+
+    /** vanilla's armour (CombatRules) on what NTM's threshold and resistance left */
+    private static double vanilla(double damage, double armor) {
+        return damage * (1 - Math.max(armor / 5, Math.min(20, armor - damage / 2)) / 25);
+    }
+
+    /** NTM's own numbers of a run without the mod: a husk (2 points) in T-51's plate and boots (11), rounds of 0.1 and 0.15 */
+    @Test
+    void theRoundsPiercingIsOfTheSetsPointsToo() {
+        int met = BalanceFinalBase.armorWhole(2, 11);
+        assertEquals(13, met);
+        assertEquals(10.1, vanilla(12.5, met * (1 - 0.15)), 1e-4);
+        assertEquals(4.26875, vanilla(6.25, met * (1 - 0.15)), 1e-4);
+        assertEquals(2.448, vanilla(4, met * (1 - 0.1)), 1e-4);
+        assertEquals(6.8, vanilla(10, met), 1e-4);
+        assertEquals(30, BalanceFinalBase.armorWhole(20, 26));
+        assertEquals(4, BalanceFinalBase.armorWhole(2.5, 1.9));
+    }
 }
