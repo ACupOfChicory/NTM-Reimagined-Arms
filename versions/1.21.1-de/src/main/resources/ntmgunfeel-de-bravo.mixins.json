@@ -11,6 +11,7 @@
     "MixinBalanceGunBeam",
     "MixinBalanceTurretBeam",
     "MixinBalanceTurretFritz",
+    "MixinBalanceTurretShell",
     "MixinBalanceTurretShot",
     "MixinBalanceTurretSource",
     "MixinBalanceTurretTauon",

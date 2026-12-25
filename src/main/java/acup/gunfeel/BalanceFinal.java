@@ -108,11 +108,11 @@ public final class BalanceFinal extends BalanceFinalBase {
     }
 
     /**
-     * a shot or a beam the scheme leaves to NTM's numbers: a mob's of no pair of the table (owner
-     * 2026-11-12: NTM's damage as it is): NTM's threshold and resistance, then vanilla's armour, no formula C
+     * a shot or a beam left to NTM's numbers (NTM's threshold and resistance, then vanilla's armour, no formula C): a
+     * turret's on anything but a player, a mob's of no pair of the table
      */
     static boolean ntmShot(LivingEntity target, DamageSource source) {
-        return BalanceFinalBase.ntmShot(null, source, ShotsPort.READS, BalanceFinalBase::on);
+        return turretOnMob(EntityBody.of(target), source) || BalanceFinalBase.ntmShot(null, source, ShotsPort.READS, BalanceFinalBase::on);
     }
 
     // ---------------------------------------------------------------- blasts (balance.final.blast; Fable 11.2, 12.3)
@@ -141,8 +141,8 @@ public final class BalanceFinal extends BalanceFinalBase {
     }
 
     /** a fire of the pair {@code id} (a puddle, a lump) on {@code target}: HP a tick, 0 when it is not the scheme's */
-    public static double flamerStanding(LivingEntity target, String id) {
-        return BalanceFinalBase.flamerStanding(EntityBody.of(target), id, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
+    public static double flamerStanding(LivingEntity target, String id, int shooter) {
+        return BalanceFinalBase.flamerStanding(EntityBody.of(target), id, shooter, ShotsPort.READS, BalanceFinalBase::on, EuphImmunityBase.NowPort.NOW);
     }
 
     /** the pair whose burning a flamer's bullet leaves on what it hits: a hand flamer's, the Fritz's */
@@ -169,18 +169,28 @@ public final class BalanceFinal extends BalanceFinalBase {
         turretSource(projectile, source);
     }
 
+    /** an artillery turret's shell or rocket goes off in {@code impact} */
+    public static void shell(Runnable impact) {
+        turretShell(impact);
+    }
+
     /** NTM's hurt of {@code target} by {@code source}: a turret's shot is the scheme's on players alone */
     public static void hitOn(LivingEntity target, DamageSource source) {
         if (!(target instanceof Player)) turretNotPlayer(source);
     }
 
     /**
-     * a turret with no projectile (Howard, Tauon, Maxwell) is to hurt {@code target}: on a player its beam is the
-     * scheme's, each of its shots counted (NTM's cooldown after a hit would take a like one for a repeat: the shots of
+     * a turret with no projectile (Howard, Tauon, Maxwell) is to hurt {@code target}: NTM's hit, but on a player its beam
+     * is the scheme's, each of its shots counted (NTM's cooldown after a hit would take a like one for a repeat: the shots of
      * the scheme are all alike)
      */
     public static void turretBeam(com.hbm.blockentity.turret.BlockEntityTurretBaseNT turret, Entity target, DamageSource source) {
-        if (!(target instanceof Player) || target.level().isClientSide() || !on()) return;
+        if (target.level().isClientSide()) return;
+        if (!(target instanceof Player)) {
+            turretBeamOnMob(source);
+            return;
+        }
+        if (!on()) return;
         String name = turretName(turret);
         turretBeam(turret instanceof acup.gunfeel.mixin.TurretMaxwellAccess maxwell ? TurretRule.maxwell(maxwell.gunfeel$red(), maxwell.gunfeel$black())
                 : TurretRule.of(name, name.equals(TurretRule.TAUON) ? "tau_uranium" : name.equals(TurretRule.HOWARD) ? "dgk" : "none"), source);

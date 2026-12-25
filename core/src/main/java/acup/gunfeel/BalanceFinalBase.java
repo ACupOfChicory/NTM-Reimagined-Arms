@@ -536,12 +536,17 @@ public class BalanceFinalBase {
     // a hit is known by its source itself, from where NTM makes it to where it lands
     private static final Map<Object, TurretRule.Round> TURRET_SHOTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final Map<Object, TurretHit> TURRET_HITS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    // what any turret has fired (of a round of the table or not: the nuclear shell too) and the sources of any turret's hits
+    private static final java.util.Set<Object> OF_TURRET = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+    // an artillery turret's shell or rocket is going off: no bullet of NTM's guns, so no bulletNow
+    private static final ThreadLocal<Boolean> SHELL_NOW = ThreadLocal.withInitial(() -> false);
     // what blocks and water left of a turret's beam, by its hit's source (1 when not here)
     private static final Map<Object, Float> BEAM_LEFT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** {@code turret} (TurretRule's name) has fired {@code projectile} with {@code ammo}; of no round of the table: NTM's */
     static void turretFired(Object projectile, String turret, String ammo, FinalShots reads) {
         // whatever the balance now: it is asked where the shot lands
+        if (projectile != null) OF_TURRET.add(projectile);
         var round = projectile == null || turret == null ? null : TurretRule.of(turret, ammo);
         if (round == null) return;
         TURRET_SHOTS.put(projectile, round);
@@ -551,7 +556,8 @@ public class BalanceFinalBase {
 
     /** NTM has made {@code source} for a hit of {@code projectile} */
     static void turretSource(Object projectile, Object source) {
-        if (projectile == null || source == null || TURRET_SHOTS.isEmpty()) return;
+        if (projectile == null || source == null || !ofTurret(projectile)) return;
+        OF_TURRET.add(source);
         var round = TURRET_SHOTS.get(projectile);
         if (round != null) TURRET_HITS.put(source, new TurretHit(round, projectile));
     }
@@ -561,7 +567,37 @@ public class BalanceFinalBase {
         if (round != null && source != null) TURRET_HITS.put(source, new TurretHit(round, null));
     }
 
-    /** {@code source}'s hurt is not a player's: a mob takes a turret's shot as before */
+    /** a turret's beam is to hurt anything but a player by {@code source} */
+    static void turretBeamOnMob(Object source) {
+        if (source != null) OF_TURRET.add(source);
+    }
+
+    /** an artillery turret's shell or rocket goes off in {@code impact}: what it hurts, a turret hurts */
+    static void turretShell(Runnable impact) {
+        boolean was = SHELL_NOW.get();
+        SHELL_NOW.set(true);
+        try {
+            impact.run();
+        } finally {
+            SHELL_NOW.set(was);
+        }
+    }
+
+    /** a turret fired {@code projectile} */
+    static boolean ofTurret(Object projectile) {
+        return projectile != null && !OF_TURRET.isEmpty() && OF_TURRET.contains(projectile);
+    }
+
+    /**
+     * A turret's hit on anything but a player is NTM's from end to end: its threshold and resistance, then vanilla's
+     * armour. Known by who fired it, not by the damage's type: a bullet's or a beam's hit by its source, a blast by the
+     * round whose impact is under way (its source names nobody).
+     */
+    static boolean turretOnMob(Body target, Object source) {
+        return target != null && (SHELL_NOW.get() || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow())) && !target.player();
+    }
+
+    /** {@code source}'s hurt is not a player's: a mob takes a turret's shot by NTM's numbers */
     static void turretNotPlayer(Object source) {
         if (!TURRET_HITS.isEmpty()) TURRET_HITS.remove(source);
     }
@@ -965,10 +1001,11 @@ public class BalanceFinalBase {
 
     /**
      * a fire of the pair {@code id} (a puddle, a lump) on {@code target}: HP a tick of its health, 0 when it is not the
-     * scheme's (no pair, a mob in no set of the table, NTM's balance): NTM's burning then
+     * scheme's (no pair, a mob in no set of the table, a turret's fire on a mob, NTM's balance): NTM's burning then.
+     * {@code shooter}: who lit it (an id, -1 for none: a turret)
      */
-    static double flamerStanding(Body target, String id, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
-        if (id == null || reads.client(target) || !enabled.getAsBoolean()) return 0;
+    static double flamerStanding(Body target, String id, int shooter, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
+        if (id == null || shooter < 0 && !target.player() || reads.client(target) || !enabled.getAsBoolean()) return 0;
         State s = state();
         var pr = s.pairs().get(id);
         if (pr == null || !FlamerRule.flamer(pr.gun())) return 0;
