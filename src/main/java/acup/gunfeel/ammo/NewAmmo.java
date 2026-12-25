@@ -57,8 +57,8 @@ public final class NewAmmo extends NewAmmoBase {
         int n = 0;
         for (Item item : BuiltInRegistries.ITEM) {
             if (!(item instanceof GunBaseNTItem g) || !gun.test(g)) continue;
-            // no stack: the gun's own configs (stacks cannot be made yet at the common setup)
-            ItemStack stack = null;
+            // the gun's own configs (stacks cannot be made yet at the common setup)
+            ItemStack stack = NtmApi.unfitted();
             for (int c = 0; c < g.getConfigCount(); c++) {
                 for (Receiver rec : NtmApi.receivers(g.getConfig(stack, c), stack)) {
                     Magazine<?> mag = rec.getMagazine(stack);

@@ -91,9 +91,9 @@ public final class ShockAmmo {
     // into each magazine of the gun that takes NTM's 12 gauge buckshot; how many it went into
     private static int add(GunBaseNTItem gun) {
         int n = 0;
-        // no stack: the gun's own configs (stacks cannot be made yet at the common setup; a weapon mod's magazine
-        // is NTM's own, made from these)
-        ItemStack stack = null;
+        // the gun's own configs (stacks cannot be made yet at the common setup; a weapon mod's magazine is NTM's own,
+        // made from these)
+        ItemStack stack = NtmApi.unfitted();
         for (int c = 0; c < gun.getConfigCount(); c++) {
             for (Receiver rec : NtmApi.receivers(gun.getConfig(stack, c), stack)) {
                 Magazine<?> mag = rec.getMagazine(stack);

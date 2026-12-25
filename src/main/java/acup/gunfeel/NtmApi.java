@@ -43,6 +43,18 @@ public final class NtmApi {
     private NtmApi() {
     }
 
+    /**
+     * What to ask a gun for its own numbers with, nothing fitted to it, while its stacks cannot be made yet (the common
+     * setup): NTM 1.0.5 looks up what is fitted in any stack it is given, Decentralized Edition takes none
+     */
+    public static ItemStack unfitted() {
+        //? if >=26 {
+        return ItemStack.EMPTY;
+        //?} else {
+        /*return null;
+        *///?}
+    }
+
     public static Receiver[] receivers(GunConfig config, ItemStack stack) {
         //? if >=26 {
         return config.getReceivers(stack).toArray(new Receiver[0]);
