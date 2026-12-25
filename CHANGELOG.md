@@ -5,6 +5,7 @@
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the
   mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
   blasts, fire and artillery alike; players are hurt by the balance's tables as before.
+  A soldier in DNS, FAU or Euphemium is not saved from a turret by its set's pool either.
 - The second trigger of the double barrels, the SPAS-12 and the Fliegerfaust now waits
   out the short delay after a sprint like the first one, and the Fliegerfaust's volley
   can no longer be fired while crawling. Minecraft 26.2 and 1.21.1.

@@ -174,7 +174,7 @@ public final class BalanceFinal extends BalanceFinalBase {
         turretCarry(from, to);
     }
 
-    /** an artillery turret's shell or rocket goes off in {@code impact} */
+    /** an artillery turret's shell or rocket goes off, or the fire a turret lit burns, in {@code impact} */
     public static void shell(Runnable impact) {
         turretShell(impact);
     }

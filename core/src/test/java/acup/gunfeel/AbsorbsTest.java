@@ -285,6 +285,54 @@ class AbsorbsTest {
     }
 
     @Test
+    void aTurretsHitOnASoldierTakesNothingOfAPool() throws Exception {
+        try {
+            for (Kit kit : Kit.values())
+                for (boolean player : BOOL)
+                    for (boolean balance : BOOL)
+                        for (String cat : new String[] {"PHYS", "EN", "EXPL", "FIRE", null})
+                            for (boolean gun : BOOL) {
+                                clearAll();
+                                Input in = new Input(kit, player, false, false, false, balance, cat, cat != null && !cat.equals("FIRE"), 0, -1, -1);
+                                Reads turrets = new Reads(in), other = new Reads(in);
+                                // (no State yet: a hit let through does not even open one)
+                                boolean[] off = new boolean[2];
+                                if (gun) {
+                                    // a bullet's or a beam's: known by its source, in the early check and the accepted damage both
+                                    BalanceFinalBase.turretBeamOnMob(turrets.source);
+                                    off[0] = earlyOf(kit, turrets.body, turrets.source, 5F, turrets, turrets, turrets.worlds, turrets.control, turrets.balance);
+                                    off[1] = acceptedOf(kit, turrets.body, turrets.source, 5F, turrets, turrets, turrets.worlds, turrets.control, turrets.balance);
+                                } else {
+                                    // a blast's or a burning's source names nobody
+                                    BalanceFinalBase.turretShell(() -> off[0] = off[1] =
+                                            absorbsOf(kit, turrets.body, turrets.source, 5F, turrets, turrets, turrets.worlds, turrets.control, turrets.balance));
+                                }
+                                boolean others = absorbsOf(kit, other.body, other.source, 5F, other, other, other.worlds, other.control, other.balance);
+                                String at = in + (gun ? " by its source" : " under way");
+                                assertEquals(player && others, off[0], at);
+                                assertEquals(player && others, off[1], at);
+                                if (player) assertEquals(state(other), state(turrets), at);
+                                else assertEquals(List.of(), state(turrets), at);
+                                if (kit == Kit.EUPHEMIUM || cat != null && !cat.equals("FIRE")) assertTrue(others, "another's hit is called off: " + at);
+                            }
+        } finally {
+            clearAll();
+        }
+    }
+
+    @Test
+    void aTurretsFireIsItsOwnAsLongAsItBurns() {
+        Object mob = new Object(), other = new Object();
+        FlamerScheme.turretLit(mob, 100, 1000);
+        // a puddle's shorter hold does not cut the stream's
+        FlamerScheme.turretLit(mob, 60, 1010);
+        assertTrue(FlamerScheme.turretBurns(mob, 1100));
+        assertFalse(FlamerScheme.turretBurns(other, 1100));
+        assertFalse(FlamerScheme.turretBurns(mob, 1101));
+        assertFalse(FlamerScheme.turretBurns(mob, 1000), "over: forgotten");
+    }
+
+    @Test
     void earlyAndAcceptedRecognizeTheGameSourceOnlyInItsTick() throws Exception {
         try {
             clearAll();
