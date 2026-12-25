@@ -62,7 +62,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * not count. Each scene runs -PframeRuns times with other seeds: how much the runs differ is the scene's noise.
  *
  * [dir]/[scene]-r[run]-[view]-bg.png and -f[frame].png, [dir]/frames.tsv last (no file: the run did not finish).
- * -PframeScenes=[name,...]: these scenes only. -PframeFault=[key]=[value],...: settings of the mod changed for the run,
+ * -PframeScenes=[name,...]: these scenes only; "all-*": those whose names begin so, "all-*#2/5": every fifth of them from the
+ * second, for a run is over in eight minutes. -PframeFault=[key]=[value],...: settings of the mod changed for the run,
  * a fault made on purpose to see that the comparison finds it.
  */
 final class FrameStand {
@@ -70,16 +71,16 @@ final class FrameStand {
     static final boolean ENABLED = !DIR.isBlank();
     static final long TIMEOUT = 3_000_000_000_000L;
     private static final int RUNS = Integer.getInteger("ntmgunfeel.frameRuns", 3);
-    private static final int Y = 100, WALL_Z = 16, PER_TICK = (int) (50L / FixedStep.STEP_MS);
+    static final int Y = 100, WALL_Z = 16, PER_TICK = (int) (50L / FixedStep.STEP_MS);
     private static final long SEED = 71294L;
     // nothing moves the camera or the gun but the scene: what is left in the picture is the effect
     private static final String[] STILL = {"cameraScale=0", "cameraShake=0", "modelKick=0", "ntmRecoilAnim=0"};
 
-    private record View(String name, double x, double y, double z, float yaw, float pitch) {
+    record View(String name, double x, double y, double z, float yaw, float pitch) {
     }
 
     /** Something the server does on that frame of a scene (a tick's first), or, with here, the client. */
-    private record Act(int frame, Consumer<ServerLevel> what, Runnable here) {
+    record Act(int frame, Consumer<ServerLevel> what, Runnable here) {
         Act(int frame, Consumer<ServerLevel> what) {
             this(frame, what, null);
         }
@@ -94,7 +95,7 @@ final class FrameStand {
      * "bg" frames; acts: what happens after them; frames: those taken of the gun's view, which is from, then wallFrames of
      * the wall's. sky: noon, midnight, rain, clouds (noon with them). hud: drawn.
      */
-    private record Scene(String name, String gun, BulletConfig ammo, Consumer<ServerLevel> before, List<Act> acts,
+    record Scene(String name, String gun, BulletConfig ammo, Consumer<ServerLevel> before, List<Act> acts,
             int[] frames, int[] wallFrames, String sky, boolean hud, View from) {
         Scene(String name, String gun, BulletConfig ammo, Consumer<ServerLevel> before, List<Act> acts, int[] frames,
                 int[] wallFrames, String sky, boolean hud) {
@@ -201,6 +202,9 @@ final class FrameStand {
         all.add(new Scene("hit", "hbm:gun_g3", XFactory762mm.r762_fmj, l -> zombie(l, 0.5, 9.5), pull(0, 5), new int[] {4, 6, 8, 12, 20, 40}, none,
                 "noon", true));
         overlays(all);
+        //? if >=26 {
+        NextFrames.scenes(all, FAULTS);
+        //?}
         return all;
     }
 
@@ -442,7 +446,7 @@ final class FrameStand {
             Tracers.standHole(mc.level, hit, XFactory762mm.r762_fmj, way, 910_000 + k * 2 + r);
         }
     }
-    private static void window(ServerLevel level, int y, int z) {
+    static void window(ServerLevel level, int y, int z) {
         BlockState[] of = {Blocks.GLASS.defaultBlockState(), stainedGlass(), pane(), Blocks.ICE.defaultBlockState()};
         for (int k = 0; k < of.length; k++) for (int x = -9; x <= 9; x++) level.setBlock(new BlockPos(x, y + 1 + k, z), of[k], 18);
     }
@@ -608,7 +612,7 @@ final class FrameStand {
     }
 
     // two blocks wide and four high each, from the left: stone, glass, stained glass, a pane, ice, slime, leaves, water, a portal
-    private static void row(ServerLevel level) {
+    static void row(ServerLevel level) {
         row(level, ROW, 2, 4);
     }
 
@@ -625,7 +629,7 @@ final class FrameStand {
         }
     }
 
-    private static void dark(ServerLevel level) {
+    static void dark(ServerLevel level) {
         walls(level, Blocks.COAL_BLOCK.defaultBlockState());
     }
 
@@ -645,7 +649,7 @@ final class FrameStand {
         for (int x = -1; x <= 2; x++) level.setBlock(new BlockPos(x, Y + 7, 5), Blocks.SMOOTH_STONE.defaultBlockState(), 18);
     }
 
-    private static void puff(ServerLevel level, SmokeKind kind, double y, double z) {
+    static void puff(ServerLevel level, SmokeKind kind, double y, double z) {
         puff(level, kind, y, z, 1F);
     }
 
@@ -901,6 +905,9 @@ final class FrameStand {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+        //? if >=26 {
+        NextFrames.start(FAULTS);
+        //?}
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, e -> before());
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> after());
         // the HUD is not these scenes' subject; hiding it with F1 would take the hand and the gun with it
@@ -1174,14 +1181,33 @@ final class FrameStand {
 
     // ov-*: every scene whose name begins so
     private static boolean asked(List<String> names, String name) {
-        return names.stream().anyMatch(n -> n.endsWith("*") ? name.startsWith(n.substring(0, n.length() - 1)) : name.equals(n));
+        return names.stream().anyMatch(n -> {
+            int cut = n.indexOf('#');
+            if (cut < 0) return n.endsWith("*") ? name.startsWith(n.substring(0, n.length() - 1)) : name.equals(n);
+            List<String> whole = List.of(n.substring(0, cut));
+            if (!asked(whole, name)) return false;
+            if (known == null) known = scenes().stream().map(Scene::name).toList();
+            int slash = n.indexOf('/', cut), of = Integer.parseInt(n.substring(slash + 1));
+            return known.stream().filter(k -> asked(whole, k)).toList().indexOf(name) % of == Integer.parseInt(n.substring(cut + 1, slash)) - 1;
+        });
     }
+
+    // every scene's name, in order
+    private static List<String> known;
 
     // Only the run's own keys: what the file has not is the mod's default. A file the mod makes itself would hold the
     // values of the gun in the player's hand, left there by the run before, and give them to every other gun.
+    // a fault made here, not a setting of the mod's
+    private static boolean own(String fault) {
+        //? if >=26 {
+        if (NextFrames.FAULTS.contains(fault)) return true;
+        //?}
+        return OWN.contains(fault);
+    }
+
     private static void settings() throws java.io.IOException {
         List<String> all = new ArrayList<>(List.of(STILL));
-        for (String s : System.getProperty("ntmgunfeel.frameFault", "").split(",")) if (!s.isBlank() && !OWN.contains(s)) all.add(s);
+        for (String s : System.getProperty("ntmgunfeel.frameFault", "").split(",")) if (!s.isBlank() && !own(s)) all.add(s);
         for (String s : all) {
             String key = s.substring(0, s.indexOf('=')).trim();
             ClientSmoke.check(Config.isKey(key), "кадры: есть настройка " + key);
@@ -1372,9 +1398,10 @@ final class FrameStand {
     private static ItemStack gun(Scene s) {
         ItemStack stack = new ItemStack(item(s.gun));
         IMagazine mag = AmmoLock.primary(stack);
-        if (mag == null) throw new IllegalStateException("нет пушки с магазином " + s.gun);
+        // among all the guns there are some without
+        if (mag == null && !s.name.startsWith("all-")) throw new IllegalStateException("нет пушки с магазином " + s.gun);
         if (s.ammo != null) mag.setType(stack, s.ammo);
-        mag.setAmount(stack, mag.getCapacity(stack));
+        if (mag != null) mag.setAmount(stack, mag.getCapacity(stack));
         ItemGunBaseNT.setIsDrawn(stack, true);
         ItemGunBaseNT.setIsEquipped(stack, true);
         ItemGunBaseNT.setState(stack, 0, ItemGunBaseNT.GunState.IDLE);
@@ -1395,6 +1422,14 @@ final class FrameStand {
 
     // ---- the client's side ----
 
+    private static boolean minimal(String scene) {
+        //? if >=26 {
+        return NextFrames.minimalParticles(scene);
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
     private static void play(Scene s, int run) {
         long seed = SEED + (AGAIN ? 0 : run * 1000L);
         TODO.add(() -> {
@@ -1404,7 +1439,7 @@ final class FrameStand {
             clearClient();
             hud = s.hud;
             // a portal and leaves shed particles of their own by a random no seed reaches
-            Minecraft.getInstance().options.particles().set(java.util.regex.Pattern.compile("^" + FLAT).matcher(s.name).find()
+            Minecraft.getInstance().options.particles().set(java.util.regex.Pattern.compile("^" + FLAT).matcher(s.name).find() || minimal(s.name)
                     ? net.minecraft.server.level.ParticleStatus.MINIMAL : net.minecraft.server.level.ParticleStatus.ALL);
             Minecraft.getInstance().options.cloudStatus().set(s.sky.equals("clouds") ? net.minecraft.client.CloudStatus.FANCY : net.minecraft.client.CloudStatus.OFF);
             onServer(server -> reset(server, s));
@@ -1430,6 +1465,9 @@ final class FrameStand {
             if (f == 0) {
                 Rng.seed(seed);
                 seedFire();
+                //? if >=26 {
+                if (NextFrames.ours(s.name)) NextFrames.seed(seed);
+                //?}
                 stopClouds();
                 seed(Minecraft.getInstance().level.getRandom(), Minecraft.getInstance().player.getRandom(), seed);
                 onServer(server -> {
