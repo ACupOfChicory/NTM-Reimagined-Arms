@@ -15,11 +15,13 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
+import com.hbm.interfaces.injected.GunWielder;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.mojang.authlib.GameProfile;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -77,12 +79,12 @@ public final class AiCheckRecoil {
                 + sampled.size() + " guns kick, " + none + " do not, " + failed.size() + " failed");
     }
 
-    // GunBaseNTItem's: the kick up, aside, the share that lingers, the share of the view back
-    private static final List<Field> FIELDS = Stream.of("recoilVertical", "recoilHorizontal", "recoilDecay", "recoilRebound").map(AiCheckRecoil::field).toList();
+    // NTM's: the kick up, aside, the share that lingers, the share of the view back
+    private static final List<Field> FIELDS = Stream.of("vertical", "horizontal", "decay", "rebound").map(AiCheckRecoil::field).toList();
 
     private static Field field(String name) {
         try {
-            Field f = GunBaseNTItem.class.getDeclaredField(name);
+            Field f = GunBaseNTItem.Recoil.class.getDeclaredField(name);
             f.setAccessible(true);
             return f;
         } catch (NoSuchFieldException e) {
@@ -90,14 +92,19 @@ public final class AiCheckRecoil {
         }
     }
 
+    // whoever shoots, NTM gives the kick to the client's own player
+    private static GunBaseNTItem.Recoil recoil() {
+        return ((GunWielder) Minecraft.getInstance().player).hbm$gunRecoil();
+    }
+
     private static float[] kick() throws IllegalAccessException {
         float[] now = new float[FIELDS.size()];
-        for (int i = 0; i < now.length; i++) now[i] = FIELDS.get(i).getFloat(null);
+        for (int i = 0; i < now.length; i++) now[i] = FIELDS.get(i).getFloat(recoil());
         return now;
     }
 
     private static void kick(float... to) throws IllegalAccessException {
-        for (int i = 0; i < to.length; i++) FIELDS.get(i).setFloat(null, to[i]);
+        for (int i = 0; i < to.length; i++) FIELDS.get(i).setFloat(recoil(), to[i]);
     }
 
     /** every gun's kicks into out; the guns that give none */

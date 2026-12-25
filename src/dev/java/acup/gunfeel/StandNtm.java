@@ -79,15 +79,10 @@ final class StandNtm {
     /** The kick of the view set to this many degrees up, none aside. */
     static void recoil(float up) {
         //? if >=26 {
-        try {
-            for (String name : List.of("recoilVertical", "recoilHorizontal")) {
-                var f = GunBaseNTItem.class.getDeclaredField(name);
-                f.setAccessible(true);
-                f.setFloat(null, name.equals("recoilVertical") ? up : 0F);
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        var recoil = (acup.gunfeel.mixin.GunRecoilAccess) (Object) ((com.hbm.interfaces.injected.GunWielder)
+                net.minecraft.client.Minecraft.getInstance().player).hbm$gunRecoil();
+        recoil.gunfeel$setVertical(up);
+        recoil.gunfeel$setHorizontal(0F);
         //?} else {
         /*GunBaseNTItem.recoilVertical = up;
         GunBaseNTItem.recoilHorizontal = 0F;

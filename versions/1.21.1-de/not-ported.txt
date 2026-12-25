@@ -22,6 +22,7 @@ compat/StandIns.java	echo	stands in for the items of systems that are off; on 1.
 mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
 mixin/MixinGunClientState.java	echo	NTM NEXT 1.0.5's GunClientState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
 mixin/MixinGunRenderState.java	echo	NTM NEXT 1.0.5's GunRenderState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
+mixin/GunRecoilAccess.java	delta	NTM NEXT 1.1.0 keeps the camera's recoil on the player; Decentralized Edition's is static (MixinItemGunBaseNT)
 mixin/GunChannelAccess.java	echo	NTM NEXT 1.0.5's animation channels; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
 mixin/MixinGunAim.java	delta	NTM NEXT 1.0.5's guns are placed by a step of their description; Decentralized Edition's by standardAimingTransform (MixinItemRenderWeaponBase)
 mixin/MixinGunAimBy.java	delta	the same step for the guns that move their aim

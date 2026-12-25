@@ -18,7 +18,7 @@ public enum Feature {
     SPREAD("spread", List.of("MixinLegoSpread"), List.of("Spread")),
     AMMO_CHOICE("ammo_choice", List.of("MixinAmmoLock", "MixinAmmoLockBelt", "MixinGunKeysRadial"),
             List.of("AmmoLock", "AmmoLockKey", "RadialMenu", "RadialMenuEntries", "AmmoStats", "AmmoSelectPayload", "AmmoLockPayload")),
-    RECOIL("recoil", List.of("MixinItemGunBaseNT", "MixinHbmAnimations", "MixinGunRenderState", "GunChannelAccess"), List.of("CameraRecoil", "ModelRecoil")),
+    RECOIL("recoil", List.of("MixinItemGunBaseNT", "GunRecoilAccess", "MixinHbmAnimations", "MixinGunRenderState", "GunChannelAccess"), List.of("CameraRecoil", "ModelRecoil")),
     ARMS("arms", List.of("MixinItemRenderWeaponBase", "MixinGunAim", "MixinGunAimBy", "MixinWholeModelGuns", "MixinHbmAnimations", "MixinGunClientState", "MixinG3Inspect"),
             List.of("Arms", "GunClips", "GunMotion", "Grips", "GunGeometry", "GripCommand", "ArmAnimationPreview", "NtmAnimState", "ArmEditorScreen", "WeaponSway", "WalkSprint", "GunAtWall", "GunWallStand", "PistolHold", "HipPlace", "GunScope", "PunchyCompat", "PunchyMovesCompat")),
     HUD("hud", List.of("MixinClientRegistry"), List.of("Hud", "Silhouette", "GunGeometry")),
