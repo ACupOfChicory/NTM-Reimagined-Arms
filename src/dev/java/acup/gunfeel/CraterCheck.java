@@ -176,8 +176,9 @@ public final class CraterCheck {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = s.x - PLATEAU; x <= s.x + PLATEAU; x++) for (int z = s.z - PLATEAU; z <= s.z + PLATEAU; z++) for (int y = ground; y < s.top; y++)
             level.setBlock(p.set(x, y, z), Blocks.STONE.defaultBlockState(), 2);
-        // what lies outside lies as high
-        for (int x = s.x + FAR - 4; x <= s.x + FAR + 4; x++) for (int z = s.z - 8; z <= s.z + 8; z++) level.setBlock(p.set(x, s.top - 1, z), Blocks.STONE.defaultBlockState(), 2);
+        // what lies outside lies as high, on solid ground: the fallout drops blocks with air under them, far past the crater
+        for (int x = s.x + FAR - 4; x <= s.x + FAR + 4; x++) for (int z = s.z - 8; z <= s.z + 8; z++) for (int y = ground; y < s.top; y++)
+            level.setBlock(p.set(x, y, z), Blocks.STONE.defaultBlockState(), 2);
     }
 
     private static void want(ServerLevel level, Site s) {
