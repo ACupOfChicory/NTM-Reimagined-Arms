@@ -32,6 +32,9 @@
 - The right hand holds the Lever Action Shotgun as it used to: it no longer sits to the
   side of the stock. It still brings each shell in a reload. The left arm's
   shoulder end is no longer seen as the gun is fired again and again in the sights.
+- The right hand no longer twitches on the grip as the Break-Action Revolver, the Atlas, the
+  Flare Gun and the Comically Long Pistol are fired: it stays where it holds the gun and goes
+  with the kick. Nor does it jump off the grip as they are reloaded or looked over.
 - The hands no longer jump as a reload ends. On the StG 77, the Fat Man, the
   Panzerschreck, the .22 Submachine Gun and other guns the game was done with the reload a little
   before the gun was: the rest of the movement was played without the hands' own,
