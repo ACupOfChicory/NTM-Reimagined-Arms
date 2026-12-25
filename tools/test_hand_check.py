@@ -509,6 +509,26 @@ class HandCheckTest(unittest.TestCase):
             run = subprocess.run([sys.executable, '-I', h.__file__, self.write(cut(way, real=True)), '--no-models', '--no-rest'], stdout=subprocess.PIPE, text=True)
             self.assertEqual((code, False), (run.returncode, 'jerk' in run.stdout), run.stdout)
 
+    def test_a_steady_way_in_a_slow_game_is_no_jump(self):
+        # frames of 90 and of 130 ms by turns, the animation changes in a short one; the hand goes on, or is put 0.4 off
+        def run(off):
+            steps, at = [], 0
+            while at < 990:
+                steps.append(at)
+                at += 90 if len(steps) % 2 else 130
+            change = steps[5]
+            text = trace(lambda t: (1 + 0.002 * t + (off if t >= change else 0), -0.3, 0), part='Mag>-')
+            keep = {round(s / 10) * 10 for s in steps}
+            rows = []
+            for row in text.splitlines():
+                c = row.split('\t')
+                t = round((float(c[0]) + float(c[1])) * 50) if len(c) > 5 and c[5] != 'segment' else None
+                if t is None or t in keep:
+                    rows.append(row.replace('anim=RELOAD', 'anim=none') if t is not None and t >= change else row)
+            return 'jump' in self.check('\n'.join(rows) + '\n')[0]
+        self.assertFalse(run(0))
+        self.assertTrue(run(0.4))
+
     def test_a_dart_aside_off_the_grip(self):
         def off_at(way, start):
             # on the grip till start, then on its path

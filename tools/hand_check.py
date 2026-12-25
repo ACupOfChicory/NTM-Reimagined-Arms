@@ -542,8 +542,9 @@ def jumps(frames):
         if p['anim'] == a['anim'] != 'none' and a['t'] >= p['t']:
             late = max(0.0, a['time'] - p['time'] - (a['t'] - p['t']))
         here = between(k - 1, k)
+        # a slow game's frames, over 100 ms each, still tell how fast the hand goes
         beside = [between(i - 1, i) for i in (k - 1, k + 1)
-                  if 0 < i < len(frames) and 0 < frames[i]['time'] - frames[i - 1]['time'] <= 100]
+                  if 0 < i < len(frames) and 0 < frames[i]['time'] - frames[i - 1]['time'] <= 200]
         most = [min(max(0.0, v - max((o[m][s] / o[0] * here[0] for o in beside if len(o[m]) > s), default=0.0))
                     for s, v in enumerate(here[m])) for m in (1, 2, 3)]
         out.append((*most, b['time'], b['right'] and b['anim'] in SHOTS, b['time'] - a['time'] + late > 100))
