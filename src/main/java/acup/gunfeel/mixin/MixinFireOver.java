@@ -26,6 +26,6 @@ public abstract class MixinFireOver {
     private static List<?> gunfeel$over(Level level, Class<?> type, AABB box, Operation<List<?>> original, BulletBaseMK4Entity bullet, HitResult hit,
             float width, float height, int duration, int fire) {
         List<?> found = original.call(level, type, box);
-        return FireOver.blocking((List<FireLingeringEntity>) found, FireOver.shell(bullet), hit.getLocation(), duration, fire, width);
+        return FireOver.blocking((List<FireLingeringEntity>) found, box, FireOver.shell(bullet), hit.getLocation(), duration, fire, width);
     }
 }

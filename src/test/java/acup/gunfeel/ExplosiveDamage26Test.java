@@ -80,8 +80,8 @@ class ExplosiveDamage26Test {
         assertEquals(List.of(
                 "com/hbm/entity/projectile/BulletBaseMK4Entity.getThrower()Lnet/minecraft/world/entity/LivingEntity;",
                 "com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
-                "com/hbm/items/weapon/sedna/BulletConfig.dmgClass:Lcom/hbm/util/DamageClass;",
-                "com/hbm/items/weapon/sedna/BulletConfig.getDamage(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/util/DamageClass;)Lnet/minecraft/world/damagesource/DamageSource;",
+                "com/hbm/items/weapon/sedna/BulletConfig.dmgClass:Lnet/minecraft/resources/ResourceKey;",
+                "com/hbm/items/weapon/sedna/BulletConfig.getDamage(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/damagesource/DamageSource;",
                 "com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
                 "com/hbm/items/weapon/sedna/BulletConfig.armorThresholdNegation:F",
                 "com/hbm/entity/projectile/BulletBaseMK4Entity.config:Lcom/hbm/items/weapon/sedna/BulletConfig;",
