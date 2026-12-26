@@ -330,8 +330,11 @@ public final class HurtTableCheck {
         var burns = LivingHazards.getOrCreate(target);
         burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
         target.setHealth(100F);
+        target.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(kit.yellow());
         target.setAbsorptionAmount(kit.yellow());
         target.invulnerableTime = 0;
+        // nobody moves it down: a set that flies would be in the air
+        target.setOnGround(true);
         NtmApi.player(target).shield = kit.shield();
         for (EquipmentSlot slot : WORN) full(target.getItemBySlot(slot));
         health = target.getHealth();

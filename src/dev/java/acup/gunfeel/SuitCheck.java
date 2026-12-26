@@ -128,7 +128,7 @@ final class SuitCheck {
             before.run();
             for (int i = 0; i < 4; i++) {
                 target().invulnerableTime = 0;
-                HurtTableCheck.mobHit(2000F);
+                HurtTableCheck.mobHit(20000F);
             }
             near(name, want, lost());
         });
