@@ -252,7 +252,7 @@ public final class HurtTableCheck {
     }
 
     private static void plan() {
-        LINES.add("switch\tworn\thit\tdamage\tpart\thealth\tyellow\tshield\twear\tcharge\thurt");
+        LINES.add("switch\tworn\thit\tdamage\tpart\thealth\tyellow\tshield\twear\tcharge\thurt\tpool");
         Map<String, Map<String, String>> modes = new LinkedHashMap<>();
         modes.put("arms", Map.of("balance", "arms"));
         modes.put("ntm", Map.of("balance", "ntm"));
@@ -348,7 +348,7 @@ public final class HurtTableCheck {
 
     private static void end(String mode, Kit kit, String name) {
         LINES.add(String.join("\t", mode, kit.name(), name, "0.0", "1.0", n(health - target.getHealth()), n(yellow - target.getAbsorptionAmount()),
-                n(shield - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), health > target.getHealth() ? "yes" : "no"));
+                n(shield - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), health > target.getHealth() ? "yes" : "no", pool(kit)));
     }
 
     private static List<FireLingeringEntity> puddles() {
@@ -500,7 +500,12 @@ public final class HurtTableCheck {
         long charge = charge();
         boolean was = hurt.getAsBoolean();
         LINES.add(String.join("\t", mode, kit.name(), name, n(damage), n(part), n(health - target.getHealth()), n(yellow - target.getAbsorptionAmount()),
-                n(kit.shield() - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), was ? "yes" : "no"));
+                n(kit.shield() - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), was ? "yes" : "no", pool(kit)));
+    }
+
+    /** what is left of euphemium's pool: a hit it has let through is read by it */
+    private static String pool(Kit kit) {
+        return kit.name().equals("euphemium") ? EuphImmunity.describe(target) : "-";
     }
 
     private static int wear() {
