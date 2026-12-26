@@ -146,17 +146,12 @@ final class HealRule {
 
     /** how much of {@code hp} given back little by little {@code who} gets now: all of it out of the fight */
     float restored(UUID who, long now, float hp) {
-        return restored(who, now, hp, 1F);
-    }
-
-    /** the same of a source held to {@code share} of the allowance: what it gives counts for more of it */
-    float restored(UUID who, long now, float hp, float share) {
         if (!(hp > 0F)) return 0F;
         One one = fight(who, now);
         if (one == null) return hp;
         count(one, now);
-        float got = (float) Math.min(hp, one.left * share);
-        one.left -= got / share;
+        float got = (float) Math.min(hp, one.left);
+        one.left -= got;
         return got;
     }
 
@@ -174,10 +169,9 @@ final class HealRule {
         return one.left >= KEPT;
     }
 
-    /** the share of the allowance the regeneration of the set {@code name} may take */
-    float share(String name) {
-        double regen = numbers.set(name, null).regen();
-        return regen > 0 ? (float) Math.min(1, regen / 20 / aTick) : 1F;
+    /** what the set {@code name} gives its wearer back in a second, HP */
+    float regen(String name) {
+        return (float) numbers.set(name, null).regen();
     }
 
     // ---------------------------------------------------------------- medicines

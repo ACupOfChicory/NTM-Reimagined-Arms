@@ -381,7 +381,8 @@ public final class HealCheck {
         struck(1);
         step(() -> {
             target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
-            target.setHealth(1F);
+            // a fist takes a quarter of an HP
+            target.setHealth(0.1F);
             hurt(blow(), 30F);
             near("a killing blow, 10: up again", 10, target.getHealth(), 0.01);
         });
@@ -426,7 +427,13 @@ public final class HealCheck {
             target.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.BISMUTH_BOOTS.get()));
         });
         rest(260);
-        gained("Bismuth in a fight: 0.2 HP a second", 2.6, 0.7);
+        gained("Bismuth in a fight: 0.2 HP a second", 2.6, 0.25);
+        step(() -> {
+            SuitStates.shock(target.getUUID(), HurtNumbers.get(), level.getGameTime());
+            before = target.getHealth();
+        });
+        rest(50);
+        gained("Bismuth shocked: nothing", 0, 0.01);
 
         struck(1);
         step(() -> near("a vampire's blade: nothing at first", 0, BalanceKit.drink(target, 5F), 0.1));
@@ -453,7 +460,7 @@ public final class HealCheck {
         // the fight over, so is the pause
         struck(1);
         step(() -> use(item("hbm:med_bag")));
-        rest(295);
+        rest(305);
         step(() -> {
             check("the fight over: no pause shown", !target.getCooldowns().isOnCooldown(item("hbm:med_bag")), "");
             use(item("hbm:med_bag"));

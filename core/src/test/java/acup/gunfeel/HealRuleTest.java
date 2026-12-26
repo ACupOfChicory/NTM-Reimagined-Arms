@@ -159,12 +159,12 @@ class HealRuleTest {
         assertTrue(own.feeds(A, 300));
     }
 
-    @Test void aSetsRegenerationIsHalfOfTheAllowance() {
-        assertEquals(0.5F, own.share("bismuth"), 1e-6F);
+    @Test void aSetsRegenerationIsWithinTheAllowance() {
+        assertEquals(0.2F, own.regen("bismuth"), 1e-6F);
         own.struck(A, 0);
         float got = 0F;
-        for (int t = 0; t < 290; t++) got += own.restored(A, t, 1F, own.share("bismuth"));
-        assertEquals(0.2F * 14.45F, got, 0.05F);
+        for (int t = 20; t < 300; t += 20) got += own.restored(A, t, own.regen("bismuth"));
+        assertEquals(0.2F * 14, got, 1e-3F);
     }
 
     @Test void oneRevivalInFiveMinutesOfFighting() {

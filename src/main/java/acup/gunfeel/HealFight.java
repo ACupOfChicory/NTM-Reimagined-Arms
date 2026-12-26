@@ -181,15 +181,15 @@ public final class HealFight {
         float hp = e.getAmount(), left = 0F;
         if (source == HealRule.Source.POTION) rule().take(p.getUUID(), now(p), rule().potion(hp));
         else if (source != HealRule.Source.FOOD && hp >= HealRule.DOSE) rule().take(p.getUUID(), now(p), rule().unknown(hp));
-        else left = rule().restored(p.getUUID(), now(p), hp, source == null && bySet(p) ? rule().share("bismuth") : 1F);
+        else left = rule().restored(p.getUUID(), now(p), hp);
         if (left > 0F) e.setAmount(left);
         else e.setCanceled(true);
     }
 
-    // Bismuth's own regeneration, given anew each tick; one of a potion or a beacon lasts longer
-    private static boolean bySet(ServerPlayer p) {
-        MobEffectInstance has = p.getEffect(MobEffects.REGENERATION);
-        return has != null && has.isAmbient() && has.getDuration() <= 21 && ArmorSuitEffects.hasFullSet(p, ModArmorItem.Suit.BISMUTH);
+    // Bismuth's regeneration by the table: NTM gives the effect anew every tick, so the tick it would heal on never comes
+    private static void bySet(ServerPlayer p) {
+        if (p.tickCount % 20 != 0 || !p.isHurt() || !ArmorSuitEffects.hasFullSet(p, ModArmorItem.Suit.BISMUTH) || SuitShock.on(p)) return;
+        BalanceKit.heal(p, rule().restored(p.getUUID(), now(p), rule().regen("bismuth")));
     }
 
     /** the hunger bar heals {@code p} now, if it is hurt at all */
@@ -305,7 +305,10 @@ public final class HealFight {
     static void tick(Player player) {
         hold(player);
         if (!(player instanceof ServerPlayer p)) return;
-        if (HurtDoorBase.on() && !p.isDeadOrDying()) BalanceKit.heal(p, rule().step(p.getUUID()));
+        if (HurtDoorBase.on() && !p.isDeadOrDying()) {
+            BalanceKit.heal(p, rule().step(p.getUUID()));
+            bySet(p);
+        }
         show(p);
     }
 
