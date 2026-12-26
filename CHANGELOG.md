@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer
+  fly off as they are shot. One mob hit was enough for all of its kind to lose the head till
+  the game was restarted, and the part of the body a bullet hit was judged by that model.
 - The view of a player hit by an NTM gun tilts again, as with any other hit and by the
   Damage Tilt slider; bullets still do not throw the player back. A shot's pellets tilt it
   once, a burst no more often than Minecraft's own hits would, and a flamethrower's
