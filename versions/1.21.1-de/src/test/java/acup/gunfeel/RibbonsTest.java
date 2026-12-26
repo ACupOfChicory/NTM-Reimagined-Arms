@@ -17,7 +17,8 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import acup.gunfeel.host.render.Part;
-import acup.gunfeel.host.render.RecordingRenderPort;
+import acup.gunfeel.host.render.RenderPort;
+import acup.gunfeel.host.render.RenderSink;
 
 // The tracers', the laser's and the fragments' ribbons on 1.21.1: no depth of theirs in the frame, drawn before the fire.
 class RibbonsTest {
@@ -146,12 +147,16 @@ class RibbonsTest {
     void aTracerIsWrittenOnceForTheLevelAndTheSmoke() {
         var port = RenderPort1211.INSTANCE;
         int[] last = {-1};
-        var parts = new RecordingRenderPort() {
-            @Override public int part(Part part) { return last[0] = port.part(part); }
-        };
-        parts.defer = true;
+        // the port's own parts, and a queue that draws nothing: the test writes the part itself
+        Object parts = java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {RenderPort.class, RenderSink.class},
+                (self, m, args) -> switch (m.getName()) {
+                    case "part" -> last[0] = port.part((Part) args[0]);
+                    case "material" -> 0;
+                    case "queue" -> null;
+                    default -> throw new UnsupportedOperationException(m.getName());
+                });
         List<String> wrong = new ArrayList<>();
-        var ribbons = new TracerRibbons(parts, new TracerRibbons.Host() {
+        var ribbons = new TracerRibbons((RenderPort) parts, new TracerRibbons.Host() {
             @Override public float width() { return 0.03F; }
             @Override public long start() { return 0; }
             @Override public void drawn(int count, long started) { }
@@ -164,7 +169,7 @@ class RibbonsTest {
             Written level = new Written(), over = smoke ? new Written() : null;
             var tracer = ribbons.begin();
             tracer.add(1, 2, 3, 3, 1, 4, 0, 0, 0, 0xFFFFFF, 0xC08020, .001F);
-            tracer.draw(parts);
+            tracer.draw((RenderSink) parts);
             port.writeRibbons(first, level, pack, over);
             assertEquals(List.of(), wrong, "pack " + pack + ", smoke " + smoke);
             if (smoke) assertEquals(8, over.places.size(), "over the smoke");
