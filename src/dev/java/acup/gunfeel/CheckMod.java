@@ -18,6 +18,7 @@ public final class CheckMod {
         DamageCapCheck.registerIfAsked();
         HurtTableCheck.registerIfAsked();
         HealCheck.registerIfAsked();
+        MeleeCheck.registerIfAsked();
         BalanceCheck.registerIfAsked();
         SchemeCheck.registerIfAsked();
         MechanismCheck.registerIfAsked();
