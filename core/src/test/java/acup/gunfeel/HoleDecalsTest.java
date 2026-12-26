@@ -23,7 +23,7 @@ class HoleDecalsTest {
     private RecordingRenderPort port;
     private final Set<HoleDecal> under = new HashSet<>();
     private int drawn;
-    private boolean cache, holes;
+    private boolean cache, holes, batches = true;
     private float life;
 
     @BeforeEach
@@ -40,6 +40,11 @@ class HoleDecalsTest {
             @Override
             public boolean under(HoleDecal h) {
                 return h.late && under.contains(h);
+            }
+
+            @Override
+            public boolean batches() {
+                return batches;
             }
 
             @Override
@@ -138,6 +143,22 @@ class HoleDecalsTest {
         assertEquals(List.of("free 2", "free 3", fading, "fill 1 64 -> 4", "drawAt " + early + " 1 0 4 0.5 0.5 0.0 1.0",
                 "queue " + late + " " + latePart(1 + K) + " 1024 -> 4"), frame(CameraFrame.PLAIN));
         assertEquals(1, HoleDecals.BATCHES.size());
+    }
+
+    // a shader pack turned on and off in the game: nothing from the card in between, and every hole still drawn
+    @Test
+    void withoutBatchesAllAreSentEachFrame() {
+        hole(0, false, true, NOW - 10 * SECOND);
+        hole(1, true, true, NOW - 10 * SECOND);
+        int early = material(0, false, true), late = material(1, true, true);
+        frame(CameraFrame.PLAIN);
+        batches = false;
+        List<String> sent = List.of("queue " + early + " " + queuedPart(2 * K) + " 0 -> 4", "queue " + late + " " + latePart(1 + K) + " 1024 -> 4");
+        assertEquals(sent, frame(CameraFrame.PLAIN).stream().filter(l -> !l.startsWith("free")).toList());
+        assertEquals(sent, frame(CameraFrame.PLAIN));
+        assertEquals(0, HoleDecals.BATCHES.size());
+        batches = true;
+        assertEquals(2, frame(CameraFrame.PLAIN).stream().filter(l -> l.startsWith("drawAt")).count());
     }
 
     @Test
