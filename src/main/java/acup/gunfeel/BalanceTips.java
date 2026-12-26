@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.hbm.items.armor.FueledModArmorItem;
 import com.hbm.items.armor.ModArmorItem;
+import com.hbm.items.tool.SwordAbilityItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.GunConfig;
@@ -26,6 +27,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +38,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
- * What guns, armour and medicines tell of themselves while the one door is open (HurtDoor): health, not NTM's damage, its
+ * What guns, blades, armour and medicines tell of themselves while the one door is open (HurtDoor): health, not NTM's damage, its
  * thresholds and the game's armour points, which mean nothing to a player's hurt then. The numbers are HurtTips'. NTM's own
  * block of thresholds is left out in MixinHurtDoorTooltip. With the door shut every tooltip is as it was.
  */
@@ -66,6 +68,8 @@ public final class BalanceTips {
             dropArmorPoints(lines);
             lines.addAll(armor);
         }
+        HurtTips.Blow blow = blow(stack, reader);
+        if (blow != null) blade(lines, blow, bare(reader));
         Component medicine = medicine(stack);
         if (medicine != null) lines.add(medicine);
     }
@@ -138,6 +142,49 @@ public final class BalanceTips {
         return out;
     }
 
+    // ---------------------------------------------------------------- blades
+
+    /** a whole blow with what strikes harder than the bare hand; null: it does not, or it is a gun */
+    static HurtTips.@Nullable Blow blow(ItemStack stack, Player reader) {
+        if (stack.isEmpty() || stack.getItem() instanceof GunBaseNTItem) return null;
+        double hand = reader.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
+        double[] damage = {hand}, speed = {reader.getAttributeBaseValue(Attributes.ATTACK_SPEED)};
+        stack.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (modifier.operation() != AttributeModifier.Operation.ADD_VALUE) return;
+            if (attribute.is(Attributes.ATTACK_DAMAGE)) damage[0] += modifier.amount();
+            else if (attribute.is(Attributes.ATTACK_SPEED)) speed[0] += modifier.amount();
+        });
+        if (!(damage[0] > hand)) return null;
+        double whole = Attributes.ATTACK_DAMAGE.value().sanitizeValue(damage[0]);
+        // the game's own Sharpness
+        for (var e : stack.getEnchantments().entrySet()) if (e.getKey().is(Enchantments.SHARPNESS)) whole += 0.5 + 0.5 * e.getIntValue();
+        boolean runs = !(stack.getItem() instanceof SwordAbilityItem sword) || sword.canOperate(stack);
+        return HurtTips.blow(HurtNumbers.get(), BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), whole, 20 / Math.max(0.1, speed[0]), runs, EntityBody.of(reader), READS);
+    }
+
+    // in the place of the game's line of the damage; its line of the speed goes where the arm is slower than it says
+    private static void blade(List<Component> lines, HurtTips.Blow blow, boolean bare) {
+        List<Component> ours = new ArrayList<>();
+        ours.add(line("blow", HurtTips.shown(blow.bare())));
+        if (!bare) ours.add(line("me", HurtTips.shown(blow.me())));
+        if (blow.rest() > 0) ours.add(line("slow", HurtTips.shown(blow.rest())));
+        if (blow.stun() > 0 && blow.drink() > 0) ours.add(line("stun_drink", HurtTips.shown(blow.stun()), HurtTips.number(blow.drink())));
+        else if (blow.stun() > 0) ours.add(line("stun", HurtTips.shown(blow.stun())));
+        else if (blow.drink() > 0) ours.add(line("drink", HurtTips.number(blow.drink())));
+        int at = -1;
+        for (int i = 0; i < lines.size(); i++) if (tells(lines.get(i), DAMAGE)) {
+            lines.remove(i);
+            if (at < 0) at = i;
+            i--;
+        }
+        if (blow.rest() > 0) lines.removeIf(l -> tells(l, SPEED));
+        if (at < 0) lines.addAll(ours);
+        // under the game's heading, a step in as its own lines are
+        else for (Component l : ours) lines.add(at++, Component.literal(" ").append(l));
+    }
+
+    private static final Set<String> DAMAGE = Set.of(Attributes.ATTACK_DAMAGE.value().getDescriptionId()), SPEED = Set.of(Attributes.ATTACK_SPEED.value().getDescriptionId());
+
     // ---------------------------------------------------------------- armour
 
     static List<Component> armor(ItemStack stack) {
@@ -157,6 +204,7 @@ public final class BalanceTips {
         var apex = set.apex();
         if (apex != null) {
             out.add(line("apex", HurtTips.shown(apex.hit()), HurtTips.shown(apex.capHp()), HurtTips.shown(apex.capTicks() / 20.0)));
+            if (apex.blade() != 1) out.add(line("apex_blade", HurtTips.shown(apex.blade())));
             out.add(line("apex_shock", HurtTips.shown(n.shockTicks() / 20.0), Math.round((1 - apex.shockHold()) * 100)));
         }
         lasts(out, n, set, stack, worn.damageOnHurt());

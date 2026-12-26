@@ -548,7 +548,9 @@ neoForge {
             gameDirectory = root.resolve("run-hurts")
             programArgument("--nogui")
             jvmArgument("-Xmx1200M")
-            systemProperty("ntmgunfeel.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.path)
+            // -Pmelee: the blows between players in its place (MeleeCheck)
+            if (providers.gradleProperty("melee").isPresent) systemProperty("ntmgunfeel.checkMelee", layout.buildDirectory.file("hurtscheck/melee.tsv").get().asFile.path)
+            else systemProperty("ntmgunfeel.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.path)
             // the stand sets the balance's keys in its file (BalanceKeys.dev): for players they are fixed in the mod
             systemProperty("ntmgunfeel.balanceKeys", "true")
             // -PstandSprint=false: the ticks in real time (by default /tick sprint: the same ticks, the clock not waited for)

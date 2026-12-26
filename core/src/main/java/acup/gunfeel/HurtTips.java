@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.HurtDoorBase.Strike;
 import acup.gunfeel.HurtNumbers.ArmorSet;
+import acup.gunfeel.HurtNumbers.Blade;
 import acup.gunfeel.HurtNumbers.Force;
 import acup.gunfeel.HurtNumbers.Guard;
 import acup.gunfeel.HurtNumbers.Part;
@@ -36,23 +37,105 @@ final class HurtTips {
         double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong;
         double bare = Math.min(n.capHp(), (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit)) + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast)));
         if (reader == null) return new Press(s, bare, bare);
-        HurtDoorRule rule = new HurtDoorRule(new Asked(reads), n);
+        HurtDoorRule rule = new HurtDoorRule(new Asked(reads, null), n);
         double me = 0;
         if (hit > 0) me += rule.health(reader, s, (float) hit, Part.BODY, strike(s, false));
         if (blast > 0) me += rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
+        return new Press(s, bare, capped(n, rule, reader, me));
+    }
+
+    private static double capped(HurtNumbers n, HurtDoorRule rule, Body reader, double hp) {
         HurtCapRule.Cap own = rule.own(reader);
-        return new Press(s, bare, Math.min(own == null ? n.capHp() : Math.min(own.hp(), n.capHp()), me));
+        return Math.min(own == null ? n.capHp() : Math.min(own.hp(), n.capHp()), hp);
     }
 
     private static Strike strike(Shot s, boolean blast) {
         return new Strike(new HurtWhat(HurtWhat.Of.SHOT, s.gun(), s.ammo(), blast, false), true);
     }
 
+    /**
+     * One whole blow with a thing in the hand: HP off a bare body and off the reader; {@code rest}: the seconds between two
+     * such where a player's arm is slower than the item shows, {@code stun}: how long it stuns, {@code drink}: the most health
+     * it gives back, 0 each for none.
+     */
+    record Blow(double bare, double me, double rest, double stun, double drink) {
+    }
+
+    /** its table's row is of its blast, not of what the item says of itself */
+    private static final String CABER = "ullapool_caber";
+
+    /**
+     * {@code damage}: the game's damage of the item's whole blow, {@code own}: its own delay in ticks, {@code runs}: it has
+     * the charge it needs. An item the table has no line for strikes as the nearest, like in the door.
+     */
+    static Blow blow(HurtNumbers n, String item, double damage, double own, boolean runs, @Nullable Body reader, HurtDoorRule.Reads reads) {
+        Blade line = n.bladeLine(item);
+        double arrived = CABER.equals(item) && line != null ? line.force().ntm() : damage;
+        Blade blade = n.blade(item, new HurtNumbers.Facts(null, arrived, 0));
+        double bare = Math.min(n.capHp(), blade.force().hp() * HurtDoorRule.blow(n, blade, BLOW, (float) arrived, 1)), me = bare;
+        if (reader != null) {
+            HurtDoorRule rule = new HurtDoorRule(new Asked(reads, new Swing(item, (float) arrived)), n);
+            me = capped(n, rule, reader, rule.health(reader, item, (float) arrived, Part.BODY, null));
+        }
+        MeleeRule melee = new MeleeRule(n);
+        return new Blow(bare, me, melee.rest(item, own) / 20, runs && melee.stuns(item) ? melee.stunTicks() / 20.0 : 0, runs ? melee.drinks(item, Float.MAX_VALUE) : 0);
+    }
+
+    private static final String BLOW = "minecraft:player_attack";
+
+    /** what the door is told of a player's blow with {@code weapon} */
+    private record Swing(String weapon, float arrived) implements HurtWhat.Clues {
+        @Override
+        public String type() {
+            return BLOW;
+        }
+
+        @Override
+        public boolean blast() {
+            return false;
+        }
+
+        @Override
+        public @Nullable String turretRound() {
+            return null;
+        }
+
+        @Override
+        public boolean turret() {
+            return false;
+        }
+
+        @Override
+        public @Nullable String shot() {
+            return null;
+        }
+
+        @Override
+        public @Nullable String grenade() {
+            return null;
+        }
+
+        @Override
+        public Boolean byPlayer() {
+            return true;
+        }
+
+        @Override
+        public String striker() {
+            return "player";
+        }
+
+        @Override
+        public String direct() {
+            return "player";
+        }
+    }
+
     /** A hit nobody has dealt: from close by, by one without armour. Only the reader's own side is read. */
-    private record Asked(HurtDoorRule.Reads real) implements HurtDoorRule.Reads {
+    private record Asked(HurtDoorRule.Reads real, HurtWhat.@Nullable Clues told) implements HurtDoorRule.Reads {
         @Override
         public HurtWhat.@Nullable Clues clues(Object hurt, float arrived) {
-            return null;
+            return told;
         }
 
         @Override
@@ -136,6 +219,11 @@ final class HurtTips {
     }
 
     // ---------------------------------------------------------------- how a number is written
+
+    /** two digits after the point at most: of a share of a heart */
+    static String number(double v) {
+        return java.math.BigDecimal.valueOf(Math.round(v * 100), 2).stripTrailingZeros().toPlainString();
+    }
 
     /** one digit after the point, none where it says nothing; a hit too small to show is not shown as none */
     static String shown(double v) {

@@ -97,6 +97,51 @@ class HurtTipsTest {
         assertEquals(off(s.hit(), 0.5, "t51", true, false, 1), press("greasegun", "p9_fmj", 0.5, worn("t51", true, 0)).me(), 1e-4);
     }
 
+    private HurtTips.Blow blow(String item, double damage, double own, Worn worn) {
+        return HurtTips.blow(N, item, damage, own, true, READER, reads(worn));
+    }
+
+    @Test
+    void aBlowTakesWhatTheRuleSays() {
+        for (String item : List.of("iron_sword", "desh_sword", "smashing_hammer", "schrabidium_hammer", "ullapool_caber")) {
+            HurtNumbers.Blade blade = N.blade(item, null);
+            // the caber says 7 of itself, its row is of its blast
+            double damage = item.equals("ullapool_caber") ? 7 : blade.force().ntm();
+            assertEquals(Math.min(17, blade.force().hp()), blow(item, damage, 12, Worn.NOTHING).bare(), 1e-4, item);
+            assertEquals(Math.min(17, blade.force().hp()), blow(item, damage, 12, Worn.NOTHING).me(), 1e-4, item);
+            for (String set : List.of("steel", "t51", "rpa", "dns"))
+                assertEquals(Math.min(set.equals("dns") ? 8 : 17, off(blade.force(), 1, set, true, false, 1)), blow(item, damage, 12, worn(set, true, 0)).me(), 1e-4, item + " on " + set);
+        }
+        assertEquals(List.of(), N.missing());
+        // Sharpness gives a fifth at most
+        assertEquals(1.2 * N.blade("iron_sword", null).force().hp(), blow("iron_sword", 60, 12, Worn.NOTHING).bare(), 1e-4);
+    }
+
+    @Test
+    void aBlowTellsWhatElseItIs() {
+        HurtTips.Blow hammer = blow("schrabidium_hammer", 2048, 12.5, Worn.NOTHING), sword = blow("desh_sword", 13.5, 12.5, Worn.NOTHING);
+        assertEquals(2, hammer.rest(), 1e-9);
+        assertEquals(1, hammer.stun(), 1e-9);
+        assertEquals(0, sword.rest(), 1e-9);
+        assertEquals(0, sword.drink(), 1e-9);
+        // a slow axe of the game's shows its own rest
+        assertEquals(0, blow("iron_axe", 9, 22, Worn.NOTHING).rest(), 1e-9);
+        assertEquals(0.25, blow("cmb_sword", 36, 12.5, Worn.NOTHING).drink(), 1e-6);
+        // with no charge neither
+        HurtTips.Blow empty = HurtTips.blow(N, "cmb_sword", 36, 12.5, false, READER, reads(Worn.NOTHING));
+        assertEquals(0, empty.stun() + empty.drink(), 0);
+    }
+
+    @Test
+    void aThingWithoutALineStrikesAsTheNearest() {
+        HurtNumbers own = table();
+        HurtTips.Blow b = HurtTips.blow(own, "iron_pickaxe", 4, 16.7, true, null, reads(Worn.NOTHING));
+        HurtNumbers.Blade near = own.blade("iron_pickaxe", new HurtNumbers.Facts(null, 4, 0));
+        assertTrue(b.bare() > 0);
+        assertEquals(near.force().hp(), b.bare(), 1e-6);
+        assertEquals(0, b.stun() + b.drink() + b.rest(), 0);
+    }
+
     @Test
     void aSetTellsItsKinds() {
         ArmorSet t51 = HurtTips.setOf(N, "t51_plate", NONE);
@@ -139,5 +184,7 @@ class HurtTipsTest {
         assertEquals("10", HurtTips.shown(9.96));
         assertEquals("<0.1", HurtTips.shown(0.01));
         assertEquals("0", HurtTips.shown(0));
+        assertEquals("0.25", HurtTips.number(0.25F));
+        assertEquals("1", HurtTips.number(1));
     }
 }

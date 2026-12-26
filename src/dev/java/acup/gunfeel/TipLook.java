@@ -22,7 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 
 // runCheckClient -PgasStand=<dir> -PtipLook: the tooltips as the client makes them, NTM's lines and the other listeners' in
-// them, of guns, armour and medicines, to a player in a T-51; with the one door open and at balance = ntm. <dir>/tips.txt has
+// them, of guns, blades, armour and medicines, to a player in a T-51; with the one door open and at balance = ntm. <dir>/tips.txt has
 // them whole. Checked: open, none of NTM's damage, thresholds and the game's armour points is left and every line has its
 // text; at ntm there is nothing of ours, and NTM's lines are back.
 final class TipLook {
@@ -30,7 +30,7 @@ final class TipLook {
     private static final List<String> OUT = new ArrayList<>();
     private static final String OURS = "ntmgunfeel.tip.";
     private static final List<String> THEIRS = List.of("gui.weapon.baseDamage", "gui.weapon.damageWithAmmo", "damage.inset", "damage.item", "attribute.name.armor",
-            "attribute.name.armor_toughness");
+            "attribute.name.armor_toughness", "attribute.name.attack_damage");
     private static int phase;
     private static long at;
 
@@ -51,6 +51,12 @@ final class TipLook {
         ItemStack charged = new ItemStack(ModItems.DNS_PLATE.get());
         HurtTableCheck.full(charged);
         out.add(charged);
+        return out;
+    }
+
+    private static List<ItemStack> blades() {
+        List<ItemStack> out = new ArrayList<>(List.of(new ItemStack(Items.IRON_SWORD), new ItemStack(Items.IRON_PICKAXE)));
+        for (String s : List.of("desh_sword", "cmb_sword", "bismuth_axe", "smashing_hammer", "schrabidium_hammer", "ullapool_caber")) out.add(item("hbm", s));
         return out;
     }
 
@@ -111,6 +117,7 @@ final class TipLook {
         int guns = 0, sets = 0;
         for (ItemStack s : guns()) if (shows(mc, s, open, true)) guns++;
         for (ItemStack s : armor()) if (shows(mc, s, open, !s.is(Items.ELYTRA))) sets++;
+        for (ItemStack s : blades()) shows(mc, s, open, true);
         for (ItemStack s : medicines()) shows(mc, s, open, !s.is(Items.BREAD));
         ClientSmoke.check(guns > 0 && sets > 0, "подсказки: показаны " + guns + " и " + sets);
     }

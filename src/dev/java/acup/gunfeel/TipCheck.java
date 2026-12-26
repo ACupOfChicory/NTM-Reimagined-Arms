@@ -11,10 +11,16 @@ import java.util.function.Consumer;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 // What a gun's tooltip promises (BalanceTips) against what the same gun then takes, after HurtTableCheck's table on the same
-// server: NTM's own shots at a bare player and at one in four sets, a new gun and a worn out one. PASS or FAIL a line, in
+// server: NTM's own shots at a bare player and at one in four sets, a new gun and a worn out one, and whole blows with blades. PASS or FAIL a line, in
 // tips.tsv beside the table.
 final class TipCheck {
     private TipCheck() {
@@ -45,6 +51,7 @@ final class TipCheck {
             shot(steps, HurtTableCheck.kit(kit), "greasegun.p9_fmj", ", worn out", stack ->
                     GunBaseNTItem.setWear(stack, 0, ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getDurability(stack)));
         }
+        for (String kit : List.of("bare", "t51", "dns")) for (ItemStack blade : blades()) blow(steps, HurtTableCheck.kit(kit), blade);
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "ntm")));
         steps.add(() -> check("at ntm no tooltip is changed", !BalanceTips.instead(), "changed " + BalanceTips.instead()));
     }
@@ -87,6 +94,38 @@ final class TipCheck {
             });
             rest(steps, 20);
         }
+    }
+
+    // a sword of the game's, one with Sharpness, a tool with no line in the table, NTM's, a hammer, the one that bursts
+    private static List<ItemStack> blades() {
+        ItemStack sharp = new ItemStack(Items.DIAMOND_SWORD);
+        sharp.enchant(HurtTableCheck.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 1);
+        List<ItemStack> out = new ArrayList<>(List.of(new ItemStack(Items.IRON_SWORD), sharp, new ItemStack(Items.IRON_PICKAXE)));
+        for (String s : List.of("desh_sword", "cmb_sword", "schrabidium_hammer", "ullapool_caber"))
+            out.add(new ItemStack(BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("hbm", s)).orElseThrow()));
+        return out;
+    }
+
+    private static void blow(List<Runnable> steps, HurtTableCheck.Kit kit, ItemStack blade) {
+        steps.add(() -> {
+            SuitCheck.wear(HurtTableCheck.target, kit, true);
+            HurtTableCheck.gunner.setItemSlot(EquipmentSlot.MAINHAND, blade.copy());
+        });
+        rest(steps, 20);
+        steps.add(() -> {
+            // nobody's connection ticks it: its hand's rest
+            for (int i = 0; i < 50; i++) HurtTableCheck.gunner.doTick();
+            SuitCheck.fresh(kit);
+            var tip = BalanceTips.blow(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target);
+            HurtTableCheck.gunner.attack(HurtTableCheck.target);
+            float lost = 100F - HurtTableCheck.target.getHealth();
+            // the caber's swing and its blast are two hurts, the half second lets the greater in: up to 8 % less
+            double less = blade.getItem() == BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "ullapool_caber")) ? 0.08 : 0.02;
+            check(BuiltInRegistries.ITEM.getKey(blade.getItem()).getPath() + (blade.isEnchanted() ? ", sharp" : "") + " on " + kit.name(),
+                    tip != null && tip.me() > 0 && lost <= 1.02 * tip.me() + 0.001 && lost >= (1 - less) * tip.me() - 0.001,
+                    tip == null ? "nothing told" : String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f; rest %.2f, stun %.2f, drink %.2f", tip.me(), tip.bare(), lost, tip.rest(), tip.stun(), tip.drink()));
+        });
+        rest(steps, 20);
     }
 
     private static void rest(List<Runnable> steps, int ticks) {
