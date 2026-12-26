@@ -292,12 +292,13 @@ final class SpectatorStand {
                 case 6 -> { // the switch: the client's HUD and shots counted from two ticks after the mode changed,
                     // once the client knows it, and the husk's health too, once the bullets fired before have landed
                     if (now() < until) return;
+                    // (those past the husk are of no account: far off, in chunks that do not tick, they stay for good)
                     int[] flying = new int[1];
                     server.submit(() -> {
-                        flying[0] = server.overworld().getEntitiesOfClass(BulletBaseMK4Entity.class, new net.minecraft.world.phys.AABB(O).inflate(64)).size();
+                        flying[0] = server.overworld().getEntitiesOfClass(BulletBaseMK4Entity.class, new net.minecraft.world.phys.AABB(EX - 4, EY - 2, EZ - 1, EX + 4, EY + 5, EZ + 8)).size();
                         healthBefore = zombie.getHealth();
                     }).join();
-                    if (flying[0] > 0 && now() < until + 100) {
+                    if (flying[0] > 0 && now() < switched + 60) {
                         landing = true;
                         return;
                     }

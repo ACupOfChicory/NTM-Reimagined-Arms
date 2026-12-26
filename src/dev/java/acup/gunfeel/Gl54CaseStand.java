@@ -72,6 +72,9 @@ final class Gl54CaseStand {
     private static Vec3 at;
     // the port drawn in the last frame and when the case came, in the world's view space; how far ahead it was from the hip, aimed
     private static Vector3f drawn, port;
+    // the case in the view it came in (the shot's kick turns the view after), and that view
+    private static Vector3f seen;
+    private static float pitchThen;
     private static final double[] AHEAD = {Double.NaN, Double.NaN};
     // the flash set against the counted gun: frames, the farthest off (blocks), the most turned (degrees)
     private static int flashes;
@@ -167,9 +170,10 @@ final class Gl54CaseStand {
             check(false, "%s: место окна не снято", c.name);
             return;
         }
-        Vector3f v = toView(at);
+        Vector3f v = seen;
         double apart = v.distance(port), angle = Math.toDegrees(v.angle(port));
-        say("%s: окно %.3f %.3f %.3f, гильза %.3f %.3f %.3f", c.name, port.x, port.y, port.z, v.x, v.y, v.z);
+        say("%s: окно %.3f %.3f %.3f, гильза %.3f %.3f %.3f, взгляд потом ушёл на %.2f°", c.name, port.x, port.y, port.z, v.x, v.y, v.z,
+                Minecraft.getInstance().player.getXRot() - pitchThen);
         // lying, the port shows over the floor and is under it: the case is this side of the floor on the same line of sight
         boolean near = c.body == Body.LIES ? angle < 1.5 && v.length() <= port.length() + 0.01 : apart < 0.01;
         check(near, "%s: от окна ствола на экране %.4f бл., %.3f°", c.name, apart, angle);
@@ -227,6 +231,8 @@ final class Gl54CaseStand {
         if (!armed || at != null) return;
         at = where;
         Minecraft mc = Minecraft.getInstance();
+        seen = toView(where);
+        pitchThen = mc.player.getXRot();
         if (CASES.get(index).side) {
             Vec3 held = Gl54CaseClient.held(mc.player, partial(mc));
             port = held == null ? null : where.subtract(held).toVector3f();
@@ -301,7 +307,8 @@ final class Gl54CaseStand {
     private static void walk(Object o, int depth, List<Object> out, Map<Object, Boolean> seen) {
         if (o == null || depth > 6 || seen.put(o, true) != null) return;
         String n = o.getClass().getName();
-        if (n.endsWith("CasingParticle")) {
+        // NTM NEXT's name, and that of NTM: Decentralized Edition
+        if (n.endsWith("CasingParticle") || n.endsWith("ParticleSpentCasing")) {
             out.add(o);
         } else if (o instanceof Collection<?> c) {
             for (Object e : c) walk(e, depth + 1, out, seen);
