@@ -6,8 +6,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-// config/ntm-gunfeel.properties, re-read whenever the file changes so values can be tuned in game.
+import acup.gunfeel.settings.GameSettings;
+import acup.gunfeel.settings.Setting;
+
+// The player's side of the mod in numbers. A player changes what is in the settings' table (settings/SettingsTable, its
+// file read again whenever it changes); everything else here is the mod's own: these defaults, and a gun's on top (Grips).
+// config/ntm-gunfeel.properties, with every key, is a developer's, and of a version without the new settings
+// (GameSettings).
 public final class Config {
+    public static final String FILE = "ntm-gunfeel.properties";
     public static boolean enabled = true;
     public static boolean tracers = true, bulletHoles = true;
     public static float tracerLength = 8F, tracerWidth = 0.02F, holeLife = 30F, holeSize = 0.28F, scorchSize = 0.9F;
@@ -194,6 +201,8 @@ public final class Config {
     public static String smokeQuality = "high";
     public static int smokeMaxClouds = 8;
     public static float smokeDistance = 128F;
+    // NTM's fire drawn as this mod's cubes (acup.gunfeel.fire.VoxelFire), the player's switch: off = NTM's own flames
+    public static boolean voxelFire = true;
 
     private static final String HEADER = """
             NTM Gun Feel. Saved values are re-read while the game runs.
@@ -381,6 +390,7 @@ public final class Config {
               and its pane, block and item, see-through as the glass they are, and see-through glass no longer hidden
               behind NTM's explosion smoke; off = as NTM draws them). The laminate takes effect when the resources are
               loaded again (F3+T), the smoke at once
+            voxelFire: NTM's fire drawn as glowing cubes (false = NTM's own flames)
             Every value except enabled can be overridden per gun in config/ntm-gunfeel-guns.properties
             (hbm\\:gun_maresleg.armRollLeft = -55).
             Hand positions per gun: <gun>.right / <gun>.left there""";
@@ -389,6 +399,10 @@ public final class Config {
     static final java.util.Map<String, java.util.Map<String, String>> PRESETS = QualityTable.presets();
 
     private static final Properties GLOBAL = new Properties();
+    // with the new settings: what the older file has (a developer's), and what a command set till the game ends
+    private static final Properties OLDER = new Properties();
+    private static final java.util.Map<String, String> SESSION = new java.util.concurrent.ConcurrentHashMap<>();
+    private static int settingsRead = -1;
     private static final Properties BUILTIN = snapshot();
     private static String selected;
 
@@ -422,8 +436,12 @@ public final class Config {
         if (now < nextCheck) return;
         nextCheck = now + 1000;
         Grips.poll();
+        if (GameSettings.on()) {
+            pollSettings();
+            return;
+        }
         try {
-            if (file == null) file = GameDirs.get().config().resolve("ntm-gunfeel.properties");
+            if (file == null) file = GameSettings.config().resolve(FILE);
             if (!Files.exists(file)) {
                 save();
             }
@@ -442,6 +460,42 @@ public final class Config {
             ModLog.LOGGER.info("Loaded {}", file);
         } catch (IOException | RuntimeException e) {
             ModLog.LOGGER.warn("Could not read {}", file, e);
+        }
+    }
+
+    // the settings' file, and in a developer's game the older one on top: a key there at the mod's own value (the file
+    // was once written with every key) says nothing
+    private static void pollSettings() {
+        boolean older = GameSettings.oldFiles() && pollOlder();
+        GameSettings.PLAYER.poll();
+        int read = GameSettings.PLAYER.version();
+        if (!older && read == settingsRead) return;
+        settingsRead = read;
+        Found.REREAD.reread();
+        GLOBAL.clear();
+        GLOBAL.putAll(GameSettings.PLAYER.keys());
+        for (String k : OLDER.stringPropertyNames()) if (!same(OLDER.getProperty(k), BUILTIN.getProperty(k))) GLOBAL.setProperty(k, OLDER.getProperty(k));
+        GLOBAL.putAll(SESSION);
+        selected = null;
+        selectedVersion = -1;
+    }
+
+    // the older file read again when it changed; true: it did
+    private static boolean pollOlder() {
+        try {
+            Path f = GameSettings.config().resolve(FILE);
+            long modified = Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() : 0L;
+            if (modified == stamp) return false;
+            stamp = modified;
+            OLDER.clear();
+            if (modified != 0L) try (Reader r = Files.newBufferedReader(f)) {
+                OLDER.load(r);
+            }
+            ModLog.LOGGER.info("Loaded {}", f);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            ModLog.LOGGER.warn("Could not read {}", FILE, e);
+            return false;
         }
     }
 
@@ -677,6 +731,7 @@ public final class Config {
         smokeQuality = Quality.readSmoke(p.getProperty("smokeQuality", smokeQuality));
         smokeMaxClouds = Math.clamp(Math.round(num(p, "smokeMaxClouds", smokeMaxClouds)), 1, 16);
         smokeDistance = Math.clamp(num(p, "smokeDistance", smokeDistance), 8F, 512F);
+        voxelFire = bool(p, "voxelFire", voxelFire);
     }
 
     private static Properties snapshot() {
@@ -829,12 +884,46 @@ public final class Config {
         p.setProperty("smokeQuality", smokeQuality);
         p.setProperty("smokeMaxClouds", Integer.toString(smokeMaxClouds));
         p.setProperty("smokeDistance", Float.toString(smokeDistance));
+        p.setProperty("voxelFire", Boolean.toString(voxelFire));
         return p;
+    }
+
+    // one key changed (for commands), read back on the next poll: the setting it is of; one that is no setting of the
+    // player's any more counts till the game ends, in a developer's game it goes into the older file
+    private static void setSetting(String key, String value) throws IOException {
+        nextCheck = 0;
+        settingsRead = -1;
+        Path older = GameSettings.config().resolve(FILE);
+        if (!GameSettings.oldFiles() || !OLDER.containsKey(key)) {
+            for (Setting s : GameSettings.PLAYER.table()) {
+                if (!s.ready || !key.equals(s.key())) continue;
+                String v = s.was(value);
+                if (v == null && GameSettings.oldFiles()) break;
+                if (v == null) throw new IOException(s.id + " = " + value + ": expected " + s.expected());
+                GameSettings.PLAYER.set(s, v);
+                return;
+            }
+            if (!GameSettings.oldFiles()) {
+                SESSION.put(key, value);
+                return;
+            }
+        }
+        Properties p = new Properties();
+        if (Files.exists(older)) try (Reader r = Files.newBufferedReader(older)) {
+            p.load(r);
+        }
+        p.setProperty(key, value);
+        SettingsFile.write(older, w -> p.store(w, null));
+        stamp = Long.MIN_VALUE;
     }
 
     // one key of config/ntm-gunfeel.properties changed in the file (for commands); the file is read back on the next poll
     public static void setInFile(String key, String value) throws IOException {
-        if (file == null) file = GameDirs.get().config().resolve("ntm-gunfeel.properties");
+        if (GameSettings.on()) {
+            setSetting(key, value);
+            return;
+        }
+        if (file == null) file = GameSettings.config().resolve(FILE);
         if (!Files.exists(file)) save();
         Properties p = new Properties();
         try (Reader r = Files.newBufferedReader(file)) {
