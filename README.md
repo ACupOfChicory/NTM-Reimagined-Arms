@@ -593,7 +593,8 @@ Often used server keys (`ntm-gunfeel-server.properties`):
 | `gunshotRange` | `1` | How far shots are heard, players and AI bots alike: silenced 16 blocks, energy weapons 24, pistols 48, shotguns and launchers 64, rifles 80, machine guns 96, anti-materiel rifles 128; the part over 16 scaled (`0`: 16 for all, as in NTM) |
 | `gunOverheat` | `1` | The M2's and the AM-180's barrels heat up: times the heat each shot adds (`0`: they never heat) |
 | `miniNukeCloud` | `true` | NTM's small nuclear blasts drawn as the mushroom cloud of NTM's bombs, sized to the blast (`false`: NTM's own flash and wave) |
-| `gunHitKnockback`, `gunHitTilt` | `false` | `true`: a player hit by an NTM gun's bullet or beam is thrown back as in vanilla; their view tilts with the hit |
+| `gunHitKnockback` | `false` | `true`: a player hit by an NTM gun's bullet or beam is thrown back as in vanilla |
+| `gunHitTilt` | `true` | The view of a player hit by an NTM gun's bullet or beam tilts as with any other hit, by their Damage Tilt slider (`false`: it does not) |
 | `bulletBreakConcrete` | `false` | Bullets wear and break concrete |
 | `bulletPierceMachines` | `false` | Bullets pierce machines |
 | `bulletMachineGlass` | `true` | Machine windows are glass |

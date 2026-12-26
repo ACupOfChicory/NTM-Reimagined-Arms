@@ -189,7 +189,7 @@ neoForge {
             systemProperty("ntmgunfeel.newAmmoStandMode",providers.gradleProperty("newAmmoStand").getOrElse(""))
             // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
             providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand",it) }
-            // -PgunHitStand: a player hit by an NTM gun, no knockback nor tilt by default (GunHitStand)
+            // -PgunHitStand: a player hit by an NTM gun, the tilt but no knockback by default (GunHitStand)
             systemProperty("ntmgunfeel.gunHitStand",providers.gradleProperty("gunHitStand").isPresent.toString())
             // -PmassStand: NTM 1.1.0's sealed brick, MASS and the hunter chopper's bullet as the player sees them (MassStand)
             systemProperty("ntmgunfeel.massStand",providers.gradleProperty("massStand").isPresent.toString())

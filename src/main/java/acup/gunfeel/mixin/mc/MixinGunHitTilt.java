@@ -9,7 +9,7 @@ import acup.gunfeel.GunHitClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 
-// Client: no tilt of the view for a hit the server said was an NTM gun's (GunHitClient)
+// Client: the view's tilt for a hit the server said was an NTM gun's (GunHitClient)
 @Mixin(Camera.class)
 public abstract class MixinGunHitTilt {
     @Inject(method = "extractRenderState", at = @At("TAIL"))

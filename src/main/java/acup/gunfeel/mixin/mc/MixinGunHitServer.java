@@ -6,6 +6,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import acup.gunfeel.GunHit;
@@ -26,6 +28,12 @@ public abstract class MixinGunHitServer {
             target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDDLnet/minecraft/world/damagesource/DamageSource;F)V"))
     private boolean gunfeel$knockback(LivingEntity self, double power, double xd, double zd, DamageSource source, float damage) {
         return !GunHit.still(self, source);
+    }
+
+    // where the hit came from, for the view's tilt: a turret's shot names nobody and a burning comes from nowhere
+    @WrapOperation(method = "dealDefaultKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;indicateDamage(DD)V"))
+    private void gunfeel$from(LivingEntity self, double xd, double zd, Operation<Void> tell, @Local(argsOnly = true) DamageSource source) {
+        GunHit.indicate(self, source, xd, zd, (x, z) -> tell.call(self, x, z));
     }
 
     @Inject(method = "hurtServer", at = @At("RETURN"))
