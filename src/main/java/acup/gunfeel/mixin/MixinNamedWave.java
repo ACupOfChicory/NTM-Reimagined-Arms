@@ -1,0 +1,20 @@
+package acup.gunfeel.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+
+import com.hbm.entity.logic.NukeExplosionMK3Entity;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
+import acup.gunfeel.HurtDoor;
+import net.minecraft.world.entity.Entity;
+
+// Server: the Schrabidium grenade's wave hurts every tick it eats the ground; it is the grenade's, and a person is hurt
+// by it once (HurtDoor). A bomb's stays nobody's
+@Mixin(NukeExplosionMK3Entity.class)
+public abstract class MixinNamedWave {
+    @WrapMethod(method = "tick", require = 1)
+    private void gunfeel$named(Operation<Void> original) {
+        HurtDoor.ofLetOut((Entity) (Object) this, original::call);
+    }
+}

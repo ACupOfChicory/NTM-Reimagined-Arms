@@ -66,7 +66,7 @@ final class SuitCheck {
         });
     }
 
-    private static void wear(ServerPlayer p, HurtTableCheck.Kit kit, boolean charged) {
+    static void wear(ServerPlayer p, HurtTableCheck.Kit kit, boolean charged) {
         for (EquipmentSlot slot : HurtTableCheck.WORN) {
             ItemStack stack = kit.of(slot);
             HurtTableCheck.full(stack);
@@ -75,7 +75,7 @@ final class SuitCheck {
         }
     }
 
-    private static void fresh(HurtTableCheck.Kit kit) {
+    static void fresh(HurtTableCheck.Kit kit) {
         SuitStates.clear();
         acup.gunfeel.shock.ShockServer.clear();
         HurtDoorBase.forgetLedgers();

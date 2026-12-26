@@ -54,6 +54,11 @@ class FlamerBurnByMobTest {
         case "maxHealth" -> 20F;
         default -> throw new AssertionError(m.getName());
     });
+    private static final Body MOB = fake(Body.class, (p, m, a) -> switch (m.getName()) {
+        case "player" -> false;
+        case "maxHealth" -> 20F;
+        default -> throw new AssertionError(m.getName());
+    });
     private static final Hurts HURTS = fake(Hurts.class, (p, m, a) -> switch (m.getName()) {
         case "is" -> false;
         case "directKind" -> 0;
@@ -127,5 +132,29 @@ class FlamerBurnByMobTest {
         assertEquals(left, health("steel", bullet, 5F, ntm), 1e-6F);
         // fire of a mob's that no flamethrower of the table lit is not the balance's either
         assertEquals(left, health("steel", burning(true), 5F, ntm), 1e-6F);
+    }
+
+    @Test
+    void behindTheDoorAMobInASetIsNtms() {
+        String pair = FlamerRule.GUNS.keySet().iterator().next() + "." + FlamerRule.AMMO[0];
+        try {
+            for (boolean door : new boolean[] {false, true}) for (String balance : new String[] {"arms", "ntm"}) {
+                ServerSettings.useRemote(new ServerSettings.Snapshot("", Map.of("balance", balance), Map.of(), ""));
+                HurtDoorBase.open(door ? () -> balance.equals("arms") : null);
+                boolean ntms = door && balance.equals("arms");
+                String at = "door " + door + ", balance " + balance;
+                assertEquals(ntms, HurtDoorBase.on(), at);
+                var s = BalanceFinalBase.state();
+                assertEquals(ntms, BalanceFinalBase.armorOfWorn(MOB, s, () -> true, (b, slot) -> "t51") == null, at);
+                assertNotNull(BalanceFinalBase.armorOfWorn(PLAYER, s, () -> true, (b, slot) -> "t51"), at);
+                // no burning of the table's on it, neither a stream's nor a puddle's: NTM's own is not left out
+                assertEquals(ntms, BalanceFinalBase.flamerBurnOf(MOB, pair, shots("t51"), () -> true, NOW) == null, at);
+                FlamerScheme.stand(MOB, pair, 7, BalanceFinalBase.flamerStanding(MOB, pair, 7, shots("t51"), () -> true, NOW), 60, 0);
+                assertEquals(!ntms, FlamerScheme.ours(MOB, () -> true), at);
+                FlamerScheme.forget(MOB);
+            }
+        } finally {
+            HurtDoorBase.open(null);
+        }
     }
 }
