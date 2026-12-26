@@ -5,6 +5,9 @@
 - Minecraft 1.21.1: the radial menu's text no longer flashes as the menu opens and closes.
 - Minecraft 1.21.1: the crumbs a bullet knocks out of a block take the picture of the block at
   that very place, as on 26.2: a block that wears another one's look used to give its own.
+- NTM's turrets no longer hurt a mob more or less for the part of its body they hit: their
+  bullets, beams, flames, shells and rockets, and the blasts of these, take off a mob just
+  what they take without the mod. Players, and players' own guns, are as before.
 - Minecraft 1.21.1: NTM's MASS, which vanishes at the first hit, now gives its shooter the
   hit marker of a kill.
 - Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer

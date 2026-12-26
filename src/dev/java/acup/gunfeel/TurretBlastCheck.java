@@ -34,8 +34,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -69,6 +71,18 @@ public final class TurretBlastCheck {
     private static final Vec3 AT = new Vec3(4.5, Y, 4.5);
     /** a shot has this long to come and hurt, and its last hurt this long to be over */
     private static final int WAIT = 200, REST = 25, BURN = 200;
+
+    /** an agent that burns: NTM's own is proof against fire, and the Fritz's flame would do nothing to it */
+    private static final class Agent extends FBIEntity {
+        Agent(ServerLevel level) {
+            super(ModEntities.FBI.get(), level);
+        }
+
+        @Override
+        public boolean fireImmune() {
+            return false;
+        }
+    }
 
     /** {@code turret}: whose blast it is, a turret's or a player's */
     private record Shot(String what, boolean turret, Supplier<Entity> make) {
@@ -278,7 +292,7 @@ public final class TurretBlastCheck {
         if (tick < 100) return false;
         if (tick == 100) {
             ground();
-            agent = new FBIEntity(ModEntities.FBI.get(), level);
+            agent = new Agent(level);
             agent.setNoAi(true);
             move(agent, AT, 0, 0);
             agent.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10000);
@@ -294,19 +308,26 @@ public final class TurretBlastCheck {
         agent.clearFire();
         move(agent, AT, side ? 90 : 0, 0);
         agent.setYBodyRot(side ? 90 : 0);
+        // (the body turns after the head)
+        agent.setYHeadRot(side ? 90 : 0);
+        // bare: no armour takes a part of a hit
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) agent.setItemSlot(slot, ItemStack.EMPTY);
         // no client draws it
-        ModelHits.put(level, agent, agent.yBodyRot, AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
+        var pose = new ArrayList<>(AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
+        // the skin's outer layer over the head is in no zone: a bullet stopped by it is a hit on the body
+        pose.removeIf(b -> b.part().endsWith("/hat"));
+        ModelHits.put(level, agent, agent.yBodyRot, pose);
         if (tick < 130) return false;
+        if (step == 2 * SHOTS.size()) return hits();
         if (fired >= 0) {
             if (hurtAt == 0 ? tick - fired < WAIT : tick - hurtAt < REST) return false;
             done();
             if (step == 2 * SHOTS.size()) {
                 BlastParts.stand = null;
-                fired = -1;
                 hit = -1;
+                return hits();
             }
         }
-        if (step == 2 * SHOTS.size()) return hits();
         ground();
         BlastParts.stand = step % 2 == 0 ? null : Boolean.FALSE;
         lost = before = after = 0;
