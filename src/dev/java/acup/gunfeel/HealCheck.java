@@ -7,22 +7,17 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import com.hbm.extprop.PlayerState;
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.items.ModItems;
 import com.mojang.authlib.GameProfile;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -129,16 +124,11 @@ public final class HealCheck {
     private static String mode = "";
 
     private static FakePlayer player(String name) {
-        FakePlayer p = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name)) {
-            @Override
-            public boolean canHarmPlayer(Player by) {
-                return true;
-            }
-
+        FakePlayer p = new HurtStandGame.Target(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name)) {
             // a FakePlayer's death does nothing at all: here in the order of ServerPlayer.die, the event, then the drops
             @Override
             public void die(DamageSource source) {
-                if (!net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, source)) dropAllDeathLoot(level(), source);
+                if (!net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, source)) dropAllDeathLoot((ServerLevel) level(), source);
             }
         };
         p.setGameMode(GameType.SURVIVAL);
@@ -147,16 +137,16 @@ public final class HealCheck {
 
     private static void setup() {
         level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
-        level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, level.getServer());
+        HurtStandGame.noMobs(level);
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 8; z++) level.setBlockAndUpdate(O.offset(x, -1, z), Blocks.STONE.defaultBlockState());
         target = player("healTarget");
         level.addNewPlayer(target);
-        target.connection.markClientLoaded();
+        HurtStandGame.loaded(target);
         target.setInvulnerable(false);
         other = player("healOther");
-        other.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
-        mob = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
-        mob.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+        HurtStandGame.move(other, O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+        mob = HurtStandGame.husk(level);
+        HurtStandGame.move(mob, O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
         // NTM's sets, shield and armour mods are ticked for those of the player list
         try {
             var players = net.minecraft.server.players.PlayerList.class.getDeclaredField("players");
@@ -194,20 +184,20 @@ public final class HealCheck {
         target.setAbsorptionAmount(0F);
         target.getFoodData().setFoodLevel(10);
         target.getFoodData().setSaturation(0F);
-        target.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 3.5, 180F, 0F);
+        HurtStandGame.move(target, O.getX() + 0.5, O.getY(), O.getZ() + 3.5, 180F, 0F);
         target.setDeltaMovement(Vec3.ZERO);
         target.setOnGround(true);
         target.clearFire();
         target.invulnerableTime = 0;
-        PlayerState.getOrCreate(target).shield = 0F;
-        PlayerState.getOrCreate(target).maxShield = 0F;
+        NtmApi.player(target).shield = 0F;
+        NtmApi.player(target).maxShield = 0F;
         // NTM's own pause between medicines, if its settings have one
         target.setHealth(health);
     }
 
     private static void hurt(DamageSource source, float damage) {
         target.invulnerableTime = 0;
-        target.hurtServer(level, source, damage);
+        HurtStandGame.hurt(target, level, source, damage);
         // the blows of one check would push it off the stone, down to the slimes of the flat world
         target.setDeltaMovement(Vec3.ZERO);
     }
@@ -233,7 +223,7 @@ public final class HealCheck {
     }
 
     private static ItemStack item(String id) {
-        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), 3);
+        return new ItemStack(HurtStandGame.item(id), 3);
     }
 
     /** the target uses what it is given as a player does, the server deciding */
@@ -263,8 +253,8 @@ public final class HealCheck {
         rest(ticks / 2 + 5);
         gained(name + " in a fight: its HP", hp, 0.05);
         step(() -> {
-            check(name + ": no Slowness", !target.hasEffect(MobEffects.SLOWNESS), target.getActiveEffects());
-            check(name + ": all medicines show the pause", target.getCooldowns().isOnCooldown(item(id)) && target.getCooldowns().isOnCooldown(new ItemStack(Items.GOLDEN_APPLE)), "");
+            check(name + ": no Slowness", !target.hasEffect(HurtStandGame.SLOWNESS), target.getActiveEffects());
+            check(name + ": all medicines show the pause", HurtStandGame.rests(target, item(id)) && HurtStandGame.rests(target, new ItemStack(Items.GOLDEN_APPLE)), "");
             use(item(id));
             check(name + " in the pause: refused and not spent", held(target.getMainHandItem().getItem()) == 3 && target.getMainHandItem().getItem() == item(id).getItem(), target.getMainHandItem());
         });
@@ -279,7 +269,7 @@ public final class HealCheck {
             rest(99);
         }
         step(() -> {
-            check(name + ": the pause is over", !target.getCooldowns().isOnCooldown(item(id)), "");
+            check(name + ": the pause is over", !HurtStandGame.rests(target, item(id)), "");
             before = target.getHealth();
             use(item(id));
         });
@@ -294,7 +284,7 @@ public final class HealCheck {
         struck(by);
         step(() -> {
             use(item("hbm:syringe_metal_super"));
-            check(where + "a super stimpak slows", target.hasEffect(MobEffects.SLOWNESS), target.getActiveEffects());
+            check(where + "a super stimpak slows", target.hasEffect(HurtStandGame.SLOWNESS), target.getActiveEffects());
         });
         // the older balance (door shut, switch at arms) is not this stand's
         gained(where + "a super stimpak at once", 25, 0.01);
@@ -307,7 +297,7 @@ public final class HealCheck {
         step(() -> use(item("hbm:iv_blood")));
         gained(where + "a blood bag at once", 5, 0.01);
         struck(by);
-        step(() -> target.addEffect(new MobEffectInstance(MobEffects.INSTANT_HEALTH, 1, 1)));
+        step(() -> target.addEffect(new MobEffectInstance(HurtStandGame.HEALING, 1, 1)));
         rest(2);
         gained(where + "Healing II at once", 8, 0.01);
         struck(by);
@@ -472,7 +462,7 @@ public final class HealCheck {
         step(() -> use(item("hbm:med_bag")));
         rest(305);
         step(() -> {
-            check("the fight over: no pause shown", !target.getCooldowns().isOnCooldown(item("hbm:med_bag")), "");
+            check("the fight over: no pause shown", !HurtStandGame.rests(target, item("hbm:med_bag")), "");
             use(item("hbm:med_bag"));
             near("the fight over: a bag heals whole", 100, target.getHealth(), 0.01);
         });
@@ -481,10 +471,10 @@ public final class HealCheck {
         apple("minecraft:enchanted_golden_apple", 10, 200, true);
 
         struck(1);
-        step(() -> target.addEffect(new MobEffectInstance(MobEffects.INSTANT_HEALTH, 1, 1)));
+        step(() -> target.addEffect(new MobEffectInstance(HurtStandGame.HEALING, 1, 1)));
         rest(45);
         gained("Healing II in a fight", 6, 0.05);
-        step(() -> target.addEffect(new MobEffectInstance(MobEffects.INSTANT_HEALTH, 1, 1)));
+        step(() -> target.addEffect(new MobEffectInstance(HurtStandGame.HEALING, 1, 1)));
         rest(45);
         gained("Healing II in the pause: nothing", 6, 0.05);
         step(() -> {
@@ -499,7 +489,7 @@ public final class HealCheck {
             check("another potion is", target.isUsingItem(), "");
         });
         struck(1);
-        step(() -> target.addEffect(new MobEffectInstance(MobEffects.INSTANT_HEALTH, 1, 0)));
+        step(() -> target.addEffect(new MobEffectInstance(HurtStandGame.HEALING, 1, 0)));
         rest(45);
         gained("Healing I in a fight", 3, 0.05);
 
@@ -512,9 +502,9 @@ public final class HealCheck {
         struck(1);
         step(() -> {
             use(item("hbm:syringe_awesome"));
-            MobEffectInstance has = target.getEffect(MobEffects.RESISTANCE);
+            MobEffectInstance has = target.getEffect(HurtStandGame.RESISTANCE);
             check("AWESOME: Resistance III for 20 s", has != null && has.getAmplifier() == 2 && has.getDuration() > 395 && has.getDuration() <= 400, has);
-            check("AWESOME: the rest is NTM's", target.hasEffect(MobEffects.SPEED) && target.getEffect(MobEffects.SPEED).getDuration() > 990, target.getActiveEffects());
+            check("AWESOME: the rest is NTM's", target.hasEffect(HurtStandGame.SPEED) && target.getEffect(HurtStandGame.SPEED).getDuration() > 990, target.getActiveEffects());
         });
     }
 
@@ -525,7 +515,7 @@ public final class HealCheck {
         step(() -> {
             check(id + " in a fight: no regeneration, no yellow hearts", !target.hasEffect(MobEffects.REGENERATION) && !target.hasEffect(MobEffects.ABSORPTION), target.getActiveEffects());
             check(id + " is eaten", target.getMainHandItem().getCount() == 2, target.getMainHandItem());
-            if (enchanted) check(id + ": the other effects stay", target.hasEffect(MobEffects.RESISTANCE) && target.hasEffect(MobEffects.FIRE_RESISTANCE), target.getActiveEffects());
+            if (enchanted) check(id + ": the other effects stay", target.hasEffect(HurtStandGame.RESISTANCE) && target.hasEffect(MobEffects.FIRE_RESISTANCE), target.getActiveEffects());
         });
         rest(ticks + 5);
         gained(id + " in a fight: its HP", hp, 0.05);
@@ -560,10 +550,10 @@ public final class HealCheck {
         step(() -> near("yellow hearts alone", yellowAlone, target.getAbsorptionAmount(), 0.01));
         wears.accept(plate("hbm:australium_iii"));
         rest(3);
-        step(() -> near("NTM's shield alone", shieldAlone, PlayerState.getOrCreate(target).shieldCapacity(target), 0.01));
+        step(() -> near("NTM's shield alone", shieldAlone, HurtStandGame.maxShield(target), 0.01));
         wears.accept(plate("hbm:australium_iii", "hbm:heart_fab"));
         rest(3);
-        step(() -> near("NTM's shield with hearts", shieldWith, PlayerState.getOrCreate(target).shieldCapacity(target), 0.01));
+        step(() -> near("NTM's shield with hearts", shieldWith, HurtStandGame.maxShield(target), 0.01));
     }
 
     private static void inserts() {
@@ -590,9 +580,9 @@ public final class HealCheck {
     private static void killed() {
         step(() -> {
             FakePlayer p = player("healKilled");
-            p.snapTo(O.getX() + 2.5, O.getY(), O.getZ() + 3.5, 180F, 0F);
+            HurtStandGame.move(p, O.getX() + 2.5, O.getY(), O.getZ() + 3.5, 180F, 0F);
             level.addNewPlayer(p);
-            p.connection.markClientLoaded();
+            HurtStandGame.loaded(p);
             p.setInvulnerable(false);
             ItemStack chest = plate("hbm:insert_steel");
             p.setItemSlot(EquipmentSlot.CHEST, chest);
@@ -603,7 +593,7 @@ public final class HealCheck {
                 for (var drop : e.getDrops()) if (drop.getItem().is(Items.IRON_CHESTPLATE)) worn[0] = ArmorModHandler.pryMod(drop.getItem(), ArmorModHandler.KEVLAR).getDamageValue();
             };
             NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, drops);
-            p.hurtServer(level, blow(), 30F);
+            HurtStandGame.hurt(p, level, blow(), 30F);
             NeoForge.EVENT_BUS.unregister(drops);
             check("a killing blow kills", p.isDeadOrDying(), p.getHealth());
             near("the insert that dropped is worn by one", 1, worn[0], 0);
@@ -667,7 +657,7 @@ public final class HealCheck {
         struck(1);
         step(() -> {
             use(item("hbm:syringe_awesome"));
-            MobEffectInstance has = target.getEffect(MobEffects.RESISTANCE);
+            MobEffectInstance has = target.getEffect(HurtStandGame.RESISTANCE);
             check("AWESOME is NTM's", has != null && has.getAmplifier() == 9 && has.getDuration() > 990, has);
         });
     }

@@ -140,7 +140,11 @@ public final class MeleeHits {
         if (pace < 1) e.setAmount(Rule.RULE.paced(item, e.getAmount(), swing, pace));
         // the hand is ready sooner than the hammer: the item shows it
         double rest = Rule.RULE.rest(item, own);
+        //? if >=26 {
         if (rest > 0) by.getCooldowns().addCooldown(held, (int) Math.round(rest));
+        //?} else {
+        /*if (rest > 0) by.getCooldowns().addCooldown(held.getItem(), (int) Math.round(rest));
+        *///?}
     }
 
     /** the ticks between two whole blows by the item alone, no effect counted */

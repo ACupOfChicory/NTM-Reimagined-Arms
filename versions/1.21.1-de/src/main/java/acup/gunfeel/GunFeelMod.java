@@ -150,8 +150,14 @@ public final class GunFeelMod {
         HeadDamage.register();
         acup.gunfeel.hitmarker.HitMarkers.register();
         DamageCap.register();
+        HurtDoor.register(new HurtDoorReads());
+        SuitShock.register();
+        SuitWear.register();
+        MeleeHits.register();
+        HurtNamesCheck.register();
         BalanceLog.register();
         BalanceKit.register();
+        HealFight.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
                 e -> {
                     acup.gunfeel.settings.SettingsServer.started();
@@ -240,6 +246,7 @@ public final class GunFeelMod {
                 });
                 toClient(r, done, acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.hitmarker.client.HitMarkerClient.receive(p)));
+                toClient(r, done, SuitHitPayload.TYPE, SuitHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> SuitShock.told(ctx.player(), p)));
                 toClient(r, done, GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> GunHitClient.receive(p.burn())));
                 toClient(r, done, acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.stuck(p)));
@@ -279,6 +286,7 @@ public final class GunFeelMod {
             if (done.add(SuppressionBlastPayload.TYPE)) r.playToClient(SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.shock.ShockPayloads.Shock.TYPE)) r.playToClient(acup.gunfeel.shock.ShockPayloads.Shock.TYPE, acup.gunfeel.shock.ShockPayloads.Shock.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE)) r.playToClient(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC, (p, ctx) -> { });
+            if (done.add(SuitHitPayload.TYPE)) r.playToClient(SuitHitPayload.TYPE, SuitHitPayload.CODEC, (p, ctx) -> { });
             if (done.add(GunHitPayload.TYPE)) r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.fire.StickyFuelPayload.TYPE)) r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.fire.FireLumpsPayload.TYPE)) r.playToClient(acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC, (p, ctx) -> { });

@@ -23,13 +23,34 @@ public abstract class MixinFlamerBurn {
     @WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private static boolean gunfeel$fire(LivingEntity e, DamageSource source, float hp, Operation<Boolean> hurt) {
-        return FlamerHits.ntmBurn(e, () -> hurt.call(e, source, hp));
+        return gunfeel$told("FIRE", 40, e, () -> FlamerHits.ntmBurn(e, () -> hurt.call(e, source, hp)));
+    }
+
+    @WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 1,
+            target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private static boolean gunfeel$phosphorus(LivingEntity e, DamageSource source, float hp, Operation<Boolean> hurt) {
+        return gunfeel$told("PHOSPHORUS", 40, e, () -> hurt.call(e, source, hp));
     }
 
     @WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 2,
             target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private static boolean gunfeel$balefire(LivingEntity e, DamageSource source, float hp, Operation<Boolean> hurt) {
-        return FlamerHits.ntmBurn(e, () -> hurt.call(e, source, hp));
+        return gunfeel$told("BALEFIRE", 20, e, () -> FlamerHits.ntmBurn(e, () -> hurt.call(e, source, hp)));
+    }
+
+    @WrapOperation(method = "handleTemperature", at = @At(value = "INVOKE", ordinal = 3,
+            target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private static boolean gunfeel$blackFire(LivingEntity e, DamageSource source, float hp, Operation<Boolean> hurt) {
+        return gunfeel$told("BLACK_FIRE", 10, e, () -> hurt.call(e, source, hp));
+    }
+
+    // the source is the game's fire for all four kinds: the door is told which, and in how many ticks NTM hurts by it
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean gunfeel$told(String kind, int period, LivingEntity e, java.util.function.BooleanSupplier hurt) {
+        if (!(e instanceof net.minecraft.world.entity.player.Player)) return hurt.getAsBoolean();
+        boolean[] done = {false};
+        acup.gunfeel.HurtDoor.burning(e, kind, period, () -> done[0] = hurt.getAsBoolean());
+        return done[0];
     }
     *///?}
 

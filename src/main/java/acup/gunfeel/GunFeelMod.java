@@ -148,6 +148,7 @@ public final class GunFeelMod {
         MobHurts.register();
         SuitWear.register();
         MeleeHits.register();
+        HurtNamesCheck.register();
         BalanceLog.register();
         BalanceKit.register();
         HealFight.register();
