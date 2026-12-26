@@ -28,6 +28,7 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.renderer.RenderPipelines;
 
@@ -98,6 +99,28 @@ class SmokeLightsTest {
 
     private static Boolean flag(AbstractInsnNode i, Boolean param) {
         return i.getOpcode() == Opcodes.ILOAD ? param : i.getOpcode() == Opcodes.ICONST_1 ? Boolean.TRUE : i.getOpcode() == Opcodes.ICONST_0 ? Boolean.FALSE : null;
+    }
+
+    // Iris with a shader pack: the game's vertices with more after each
+    @Test
+    void longerVerticesAreCutToOurs() {
+        VertexFormat ours = DefaultVertexFormat.ENTITY;
+        var b = VertexFormat.builder(0);
+        for (var e : ours.getElements()) b.addAttribute(e.name(), e.format());
+        VertexFormat longer = b.addAttribute("at_tangent", ours.getElement("Normal").format()).addAttribute("mc_midTexCoord", ours.getElement("UV0").format()).build();
+        int from = longer.getVertexSize(), to = ours.getVertexSize(), n = 8;
+        assertTrue(from > to);
+        for (int start : new int[] {0, 16}) {
+            var data = java.nio.ByteBuffer.allocateDirect(start + n * from);
+            for (int i = 0; i < n; i++) for (int k = 0; k < from; k++) data.put(start + i * from + k, (byte) (k < to ? i * 31 + k : -1));
+            data.position(start);
+            var cut = SmokeLights.rows(data, longer, ours);
+            assertEquals(n * to, cut.remaining());
+            for (int i = 0; i < n; i++) for (int k = 0; k < to; k++) assertEquals((byte) (i * 31 + k), cut.get(cut.position() + i * to + k), "vertex " + i + ", byte " + k);
+        }
+        var same = java.nio.ByteBuffer.allocateDirect(2 * to);
+        assertEquals(2 * to, SmokeLights.rows(same, ours, ours).remaining());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> SmokeLights.rows(same, DefaultVertexFormat.BLOCK, ours), "another order of things is not ours to read");
     }
 
     // each thing a pipeline is made with is a bit of its own: two on one bit, and a light is drawn as another kind of it

@@ -26,6 +26,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import acup.gunfeel.GunFeel;
@@ -268,10 +269,26 @@ public final class SmokeLights {
         }
     }
 
+    /**
+     * The vertices as our pipeline reads them. With a shader pack on, Iris makes every BufferBuilder of the game's formats
+     * write its own things after each vertex: read at our length, the quads are thrown about the screen.
+     */
+    static java.nio.ByteBuffer rows(java.nio.ByteBuffer data, VertexFormat written, VertexFormat read) {
+        int from = written.getVertexSize(), to = read.getVertexSize();
+        if (from == to) return data;
+        for (var e : read.getElements()) {
+            var is = written.contains(e.name()) ? written.getElement(e.name()) : null;
+            if (is == null || is.offset() != e.offset() || is.format() != e.format()) throw new IllegalStateException(e.name() + " is not at its place in " + written);
+        }
+        int start = data.position(), n = data.remaining() / from;
+        for (int i = 1; i < n; i++) data.put(start + i * to, data, start + i * from, to);
+        return data.limit(start + n * to);
+    }
+
     private static void draw(Kept k, RenderPipeline by, MeshData mesh, GpuBufferSlice transforms) {
         var device = RenderSystem.getDevice();
         var encoder = device.createCommandEncoder();
-        java.nio.ByteBuffer data = mesh.vertexBuffer();
+        java.nio.ByteBuffer data = rows(mesh.vertexBuffer(), mesh.drawState().format(), by.getVertexFormatBinding(0));
         int size = data.remaining(), count = mesh.drawState().indexCount();
         if (k.vertices == null || k.vertices.size() < size) {
             if (k.vertices != null) k.vertices.close();
