@@ -20,7 +20,7 @@ import acup.gunfeel.ai.AiSkill;
  * What one AI mob is given and how it fights, as an author writes it: a tier's fields, any of which a group's member may
  * write over. null: the file does not say, so what is under it counts (the member's tier, then the server's settings).
  *
- * @param weapons    one of these by weight; empty: none (its own gun is taken away)
+ * @param weapons    one of these by weight; null: the gun the mob has
  * @param armor      by slot head to feet: an item's id, "" for an empty slot, null for one left as it is
  * @param magazines  the rounds besides the gun's, in magazines; {@link AiAmmo#INFINITE}: endless
  * @param health     times its own health
@@ -64,7 +64,7 @@ public record BotKit(@Nullable AiSkill skill, @Nullable List<Weapon> weapons, @N
 
     /** one of its weapons by weight; null: the kit names none */
     public @Nullable Weapon weapon(GameRandom rng) {
-        if (weapons == null || weapons.isEmpty()) return null;
+        if (weapons == null) return null;
         double all = 0;
         for (Weapon w : weapons) all += w.weight;
         double at = rng.nextDouble() * all;
@@ -91,6 +91,7 @@ public record BotKit(@Nullable AiSkill skill, @Nullable List<Weapon> weapons, @N
     static BotKit read(PackReader r, PackKnown known) {
         AiSkill skill = r.word("skill", SKILLS, BotKit::skill);
         List<Weapon> weapons = r.list("weapons", (at, e) -> weapon(r, at, e, known));
+        if (weapons != null && weapons.isEmpty() && !r.sink.failed) r.error("weapons", "is empty: name at least one gun, or leave the field out and the mob keeps its own");
         Integer mags = null;
         JsonElement m = r.get("magazines");
         if (m != null && m.isJsonPrimitive() && m.getAsJsonPrimitive().isString() && m.getAsString().equals("infinite")) mags = AiAmmo.INFINITE;

@@ -195,6 +195,15 @@ public final class AiBots {
         }
     };
 
+    /** the AI has it no more: it holds no cover, is in nobody's way and thinks nothing */
+    static void let(AiBot bot) {
+        PerLevel l = of((ServerLevel) bot.mob.level());
+        bot.active = false;
+        if (l == null || l.bots.get(bot.mob.getId()) != bot) return;
+        claimGone(l, bot.mob.getId());
+        l.bots.remove(bot.mob.getId());
+    }
+
     private static void claimGone(PerLevel l, int id) {
         AiBotsBase.claimGone(l, id);
     }

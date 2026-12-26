@@ -52,4 +52,9 @@ public record AiSkill(String name, int lag, int period, float share, float floor
         }
         return last;
     }
+
+    /** of a mob with a skill of its own (its tier's, BotTier), null: the server's */
+    static AiSkill current(@org.jspecify.annotations.Nullable AiSkill own) {
+        return own == null || override != null ? current() : own;
+    }
 }

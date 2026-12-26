@@ -77,6 +77,11 @@ public abstract class AiBotBase {
         gestureTicks = (short) ticks;
     }
 
+    /** whose it is (a faction's id or its group's, BotPack), null: only of its team, as mobs with no group are */
+    public @Nullable String side;
+    /** what it was made by, as kept on the mob; null: with no group (a tag, /armsai spawn fbi) */
+    public acup.gunfeel.ai.pack.@Nullable BotMark mark;
+
     /** a player within aiRadius: it thinks; else it stands still */
     boolean active = true;
 
@@ -165,12 +170,26 @@ public abstract class AiBotBase {
 
     /** its profile as its eyes notice with it: the skill (aiSkill) moves the time to notice from a regular's */
     AiProfile eyes() {
-        AiSkill skill = AiSkill.current();
+        AiSkill skill = skill();
         if (skill != eyesFor) {
             eyesFor = skill;
             eyes = profile.withReaction(Math.max(1, profile.reaction() + skill.notice() - AiSkill.REGULAR.notice()));
         }
         return eyes;
+    }
+
+    /** how well it shoots: its own skill (its tier's, BotTier), else the server's (aiSkill) */
+    public AiSkill skill() {
+        return AiSkill.current(ownSkill);
+    }
+
+    private @Nullable AiSkill ownSkill;
+
+    /** a skill of its own from now on; null: the server's */
+    public void skill(@Nullable AiSkill own) {
+        ownSkill = own;
+        AiGunnerBase gun = gunner();
+        if (gun != null) gun.ownSkill = own;
     }
 
     /** the cleared set belongs to one loss of one target: a new loss starts it over */

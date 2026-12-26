@@ -18,7 +18,7 @@ class AiBotBaseTest {
         throw new AssertionError("the body not asked: " + m.getName());
     });
 
-    private static final class Bot extends AiBotBase {
+    private static class Bot extends AiBotBase {
         Bot() {
             this(BODY);
         }
@@ -227,6 +227,28 @@ class AiBotBaseTest {
         assertEquals(SensesTest.P.reaction() + AiSkill.RECRUIT.notice() - AiSkill.REGULAR.notice(), b.eyes().reaction());
         assertSame(b.eyes(), b.eyes(), "made once for the skill");
         AiSkill.override = AiSkill.VETERAN;
+        assertSame(AiSkill.VETERAN, b.skill());
         assertEquals(SensesTest.P.reaction() + AiSkill.VETERAN.notice() - AiSkill.REGULAR.notice(), b.eyes().reaction());
+    }
+
+    @Test
+    void aBotOfATierShootsAsItsOwnSkill() {
+        // two bots side by side: one of a veteran's tier, one of none
+        Bot own = new Bot() {
+            @Override
+            public AiGunnerBase gunner() {
+                return null;
+            }
+        }, none = new Bot();
+        own.skill(AiSkill.VETERAN);
+        assertSame(AiSkill.VETERAN, own.skill());
+        assertSame(AiSkill.current(), none.skill(), "the server's");
+        assertEquals(SensesTest.P.reaction() + AiSkill.VETERAN.notice() - AiSkill.current().notice(), own.eyes().reaction() - none.eyes().reaction() + SensesTest.P.reaction());
+        // the stands' word goes over both
+        AiSkill.override = AiSkill.RECRUIT;
+        assertSame(AiSkill.RECRUIT, own.skill());
+        AiSkill.override = null;
+        own.skill(null);
+        assertSame(AiSkill.current(), own.skill());
     }
 }

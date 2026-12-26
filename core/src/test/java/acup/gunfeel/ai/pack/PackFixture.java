@@ -1,8 +1,8 @@
 package acup.gunfeel.ai.pack;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,8 +34,8 @@ final class PackFixture {
     }
 
     static String text(String folder, String name) {
-        try (InputStream in = PackFixture.class.getResourceAsStream("/data/example/ntmgunfeel/" + folder + "/" + name + ".json")) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        try {
+            return Files.readString(Path.of("src/main/resources/data/example/ntmgunfeel", folder, name + ".json"));
         } catch (IOException e) {
             throw new AssertionError(e);
         }
