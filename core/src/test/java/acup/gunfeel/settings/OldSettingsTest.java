@@ -171,6 +171,20 @@ class OldSettingsTest {
         assertNotEquals(before.get(gun).get("recoil kickPitch"), SettingsGame.player(gun).get("recoil kickPitch"));
     }
 
+    // the fire's sliders: a form of its own, copied as it is and named; the player's stays where it was
+    @Test
+    void theFiresSlidersAreNamed() throws Exception {
+        String fire = "Дизель: width=0.5 many=1\nLOD костёр: on=0\n";
+        Files.writeString(config.resolve(GameSettings.FIRE_TUNE), fire);
+        SettingsGame.start(config, false);
+        assertEquals(Map.of(), set(GameSettings.PLAYER));
+        assertEquals(List.of("not-carried-ntm-gunfeel.txt", GameSettings.FIRE_TUNE), names());
+        assertEquals(fire, Files.readString(kept().get(1)));
+        assertEquals(fire, Files.readString(config.resolve(GameSettings.FIRE_TUNE)));
+        assertTrue(Files.readString(kept().get(0)).contains(GameSettings.FIRE_TUNE));
+        assertEquals("1", GameSettings.PLAYER.problems().get(0).found());
+    }
+
     // files that say what the mod says itself: nothing to tell the player
     @Test
     void theModsOwnValuesAreNoNews() throws Exception {

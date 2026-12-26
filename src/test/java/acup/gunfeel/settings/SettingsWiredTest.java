@@ -31,6 +31,14 @@ class SettingsWiredTest {
         }
     }
 
+    // FireTuneFile is the fire's own; it asks before it reads
+    @Test
+    void theFiresSlidersAreADevelopers() throws IOException {
+        String s = Files.readString(Path.of("src/main/java/acup/gunfeel/fire/FireTuneFile.java"));
+        int load = s.indexOf("static void load() {"), asks = s.indexOf("if (!GameSettings.oldFiles()) return;", load), reads = s.indexOf("Files.readAllLines(", load);
+        assertTrue(load > 0 && asks > load && asks < reads);
+    }
+
     // the older files are read where GameSettings says whether they count, and nowhere past it
     @Test
     void nothingElseReadsTheOlderFiles() throws IOException {

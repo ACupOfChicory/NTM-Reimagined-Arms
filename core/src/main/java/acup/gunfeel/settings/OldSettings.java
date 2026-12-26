@@ -35,19 +35,21 @@ final class OldSettings {
     private final Path config, ours;
     private final String main;
     private final Map<String, Function<String, @Nullable String>> others;
+    private final List<String> whole;
     // the mod's own value of an old key, null: there was no such key
     private final Function<String, @Nullable String> code;
 
     /**
      * {@code main}'s keys are looked through; {@code others}, by the file with the mod's own values of its keys, are of
-     * guns: only copied, and what differs named
+     * guns: only copied, and what differs named; {@code whole} are of a form of their own: copied and named as they are
      */
-    OldSettings(Path config, Path ours, Function<String, @Nullable String> code, String main, Map<String, Function<String, @Nullable String>> others) {
+    OldSettings(Path config, Path ours, Function<String, @Nullable String> code, String main, Map<String, Function<String, @Nullable String>> others, String... whole) {
         this.config = config;
         this.ours = ours;
         this.code = code;
         this.main = main;
         this.others = others;
+        this.whole = Arrays.asList(whole);
     }
 
     /** what the old files had, for a file that is not there yet; null: there is none, or it is carried over already */
@@ -95,6 +97,11 @@ final class OldSettings {
             list.add(name + ": the guns' own settings are fixed in the mod now");
             for (Map.Entry<String, String> e : gun.entrySet()) list.add("  " + e.getKey() + " = " + e.getValue());
         }
+        for (String name : whole) {
+            if (!found.containsKey(name)) continue;
+            n++;
+            list.add(name + ": all of it is fixed in the mod now");
+        }
         String where = keep(found, list);
         ModLog.LOGGER.info("Settings of {} carried over: {}", file, values.isEmpty() ? "all at the default" : values);
         List<SettingsProblem> problems = n == 0 ? Collections.emptyList()
@@ -106,6 +113,7 @@ final class OldSettings {
         List<String> out = new ArrayList<>();
         out.add(main);
         out.addAll(others.keySet());
+        out.addAll(whole);
         return out;
     }
 

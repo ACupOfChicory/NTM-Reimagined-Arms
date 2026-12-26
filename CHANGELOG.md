@@ -499,11 +499,12 @@
   hits (the sounds stay). The server's: one multiplier for the spread, sticky napalm, gas
   clouds and smoke clouds, each by itself, and NTM's water for shots.
 - ⚠ Breaks compatibility: `ntm-gunfeel.properties`, `ntm-gunfeel-guns.properties`,
-  `ntm-gunfeel-recoil.properties` and `ntm-gunfeel-server.properties` are not read any more. The
-  values of the settings that are left are carried over at the first start, and a copy of the
-  old files is kept in `config/ntmgunfeel/old/` with a list of the values that do not count any
-  more. The hands, the hold, the recoil, the keys of single guns, the limits of holes, casings,
-  smoke and water effects and the numbers behind the server's switches are fixed in the mod.
+  `ntm-gunfeel-recoil.properties`, `ntm-gunfeel-server.properties` and
+  `ntmgunfeel-fire-tune.txt` are not read any more. The values of the settings that are left
+  are carried over at the first start, and a copy of the old files is kept in
+  `config/ntmgunfeel/old/` with a list of the values that do not count any more. The hands,
+  the hold, the recoil, the keys of single guns, the limits of holes, casings, smoke and
+  water effects and the numbers behind the server's switches are fixed in the mod.
 - ⚠ Breaks compatibility: `/gunfeel botrungait` and `/gunfeel botstrafe` count until the game
   ends, and `smokeQuality` is gone: smoke goes by the one quality setting.
 

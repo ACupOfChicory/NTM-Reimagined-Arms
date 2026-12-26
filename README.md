@@ -516,10 +516,10 @@ A line is `name = value`. `on`, `true`, `yes` and `1` mean the same, and so do
 in the chat (the server's file: to its operators), and the default counts.
 
 The older files (`ntm-gunfeel.properties`, `ntm-gunfeel-server.properties`,
-`ntm-gunfeel-guns.properties`, `ntm-gunfeel-recoil.properties`) are not read any
-more. At the first start the values of the settings below are carried over from
-them, and a copy of each is kept in `config/ntmgunfeel/old/`, with a list of what
-is fixed in the mod now.
+`ntm-gunfeel-guns.properties`, `ntm-gunfeel-recoil.properties`,
+`ntmgunfeel-fire-tune.txt`) are not read any more. At the first start the
+values of the settings below are carried over from them, and a copy of each is
+kept in `config/ntmgunfeel/old/`, with a list of what is fixed in the mod now.
 
 ### The player's
 

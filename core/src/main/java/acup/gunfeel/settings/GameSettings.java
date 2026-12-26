@@ -24,6 +24,8 @@ import acup.gunfeel.RecoilPresets;
 public final class GameSettings {
     /** the folder in config/ */
     public static final String DIR = "ntmgunfeel";
+    /** the fire's sliders (F10), one of the older files: a developer's game reads and writes it, the players' has their numbers in the code */
+    public static final String FIRE_TUNE = "ntmgunfeel-fire-tune.txt";
 
     private enum Mode {
         /** the older files only */
@@ -63,7 +65,7 @@ public final class GameSettings {
                 Map<String, Function<String, @Nullable String>> guns = new LinkedHashMap<>();
                 guns.put(Grips.FILE, Grips::codeValue);
                 guns.put(RecoilPresets.FILE, RecoilPresets::codeValue);
-                PLAYER.open(ours, dev ? null : new OldSettings(folder, ours, Config::codeValue, Config.FILE, guns));
+                PLAYER.open(ours, dev ? null : new OldSettings(folder, ours, Config::codeValue, Config.FILE, guns, FIRE_TUNE));
             }
             SERVER.open(ours, dev ? null : new OldSettings(folder, ours, ReaimTimes::codeValue, ReaimTimes.FILE, Collections.emptyMap()));
         } catch (RuntimeException e) {

@@ -9,17 +9,19 @@ import acup.gunfeel.DebugLog;
 import acup.gunfeel.fire.FireTune.Row;
 import acup.gunfeel.fire.FireTune.Sheet;
 import acup.gunfeel.fire.FireTune.Toggle;
+import acup.gunfeel.settings.GameSettings;
 
 /**
  * The fire stream's settings by fuel and the fire's LOD by kind, as the owner's sliders (FireTuneScreen, F10, in the dev
  * runs only) set them: the rows and switches, the values they start from, and config/ntmgunfeel-fire-tune.txt, read at
- * the client's start when it is there (without it the stream is as the code has it).
+ * the client's start when it is there, in a developer's game only (GameSettings.oldFiles): a player's fire is as the
+ * code and the quality have it.
  */
 final class FireTuneFile {
     private FireTuneFile() {
     }
 
-    static final String FILE = "ntmgunfeel-fire-tune.txt";
+    static final String FILE = GameSettings.FIRE_TUNE;
     static final int[] FUELS = {FireStreamDrops.DIESEL, FireStreamDrops.GAS, FireStreamDrops.NAPALM, FireStreamDrops.BALEFIRE};
     static final String[] NAMES = {"Дизель", "Газ", "Напалм", "Balefire"};
 
@@ -126,6 +128,7 @@ final class FireTuneFile {
 
     /** The owner's values, if he set any (at the client's start). */
     static void load() {
+        if (!GameSettings.oldFiles()) return;
         try {
             Path f = file();
             if (!Files.exists(f)) return;
