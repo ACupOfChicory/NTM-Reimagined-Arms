@@ -33,8 +33,8 @@
   Star's empty clip until the clip is thrown off. The end of the arm is lower on the
   screen as the Flare Gun is loaded, and the hand no longer goes through the gun.
 - The left hand draws the Target Pistol's slide, which used to move by itself: after the
-  new magazine in a reload, and to look into the chamber in the inspection.
-  Minecraft 26.2 and 1.21.1.
+  new magazine in a reload, and to look into the chamber in the inspection. Inspecting
+  the Fat Man, the left hand works the handle. Minecraft 26.2 and 1.21.1.
 - The right hand holds the Target Pistol around the grip, up under the hammer; it held it
   by the grip's lower end.
 - The hands on the N I 4 N I, on the Laser Pistol and on the aimed Protège no longer go
