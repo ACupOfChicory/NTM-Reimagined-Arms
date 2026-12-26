@@ -1,5 +1,6 @@
 package acup.gunfeel;
 
+import acup.gunfeel.ai.MobBots;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -477,6 +478,17 @@ public final class MobCheck {
             var zombie = mob("minecraft:zombie", 0.5, 7.5, true);
             m.hurtServer(level, source(DamageTypes.MOB_ATTACK, zombie, zombie), 10F);
         });
+        // fighters of the authors' files
+        for (String id : List.of("minecraft:zombie", "minecraft:skeleton")) for (boolean in : new boolean[] {false, true}) {
+            Consumer<LivingEntity> taken = m -> {
+                MobBots.take(m);
+                if (in) wear(m, HurtTableCheck.kit("t51"));
+            };
+            String who = in ? ", a fighter in T-51b" : ", a fighter";
+            hurt(mode, "a pistol" + who, id, taken, 5, true, m -> HurtTableCheck.shoot(PISTOL));
+            hurt(mode, "a player's 2" + who, id, taken, 1, true, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, gunner, gunner), 2F));
+            hurt(mode, "a 40 mm shell" + who, id, taken, 6, true, m -> HurtTableCheck.shoot(SHELL));
+        }
         // a set of the balance's table on a mob is NTM's too
         var t51 = HurtTableCheck.kit("t51");
         for (String id : List.of("hbm:entity_fbi", "minecraft:zombie")) {
@@ -716,8 +728,66 @@ public final class MobCheck {
         rest(3);
     }
 
+    private record Shot(String what, float came, float lost) {
+    }
+
+    private static final List<Shot> SHOTS = new ArrayList<>();
+    private static LivingEntity fighter;
+    private static String shotWith = "";
+    private static float shotBefore;
+
+    static {
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, e -> {
+            if (e.getEntity() != target || fighter == null || e.getSource().getEntity() != fighter) return;
+            shotWith = HurtWhat.of(new HurtDoor.Source(e.getSource(), e.getAmount()), HurtDoorBase.strikeNow()).toString();
+            shotBefore = e.getAmount();
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, e -> {
+            if (e.getEntity() == target && fighter != null && e.getSource().getEntity() == fighter) SHOTS.add(new Shot(shotWith, shotBefore, e.getInflictedDamage()));
+        });
+    }
+
+    /** NTM's agent and a mob taken by the authors' files, each with its G3 against a player in {@code kit}: what their rounds are to the door and take */
+    private static void fight(String kit) {
+        Map<String, List<Shot>> all = new java.util.LinkedHashMap<>();
+        for (String id : List.of("hbm:entity_fbi", "minecraft:zombie", "minecraft:skeleton")) {
+            STEPS.add(() -> {
+                clear();
+                StandSprint.stop(level.getServer());
+                wear(target, HurtTableCheck.kit(kit));
+                HurtTableCheck.begin(HurtTableCheck.kit(kit));
+                target.snapTo(8.5, -60, 8.5, 0F, 0F);
+                SHOTS.clear();
+                fighter = mob(id, 8, 18, false);
+                fighter.snapTo(8.5, -60, 18.5, 180F, 0F);
+                MobBots.take(fighter);
+            });
+            for (int t = 0; t < 400; t++) STEPS.add(() -> {
+                if (SHOTS.size() < 12) target.setHealth(100F);
+                else fighter.discard();
+            });
+            STEPS.add(() -> {
+                all.put(id, List.copyOf(SHOTS));
+                for (Shot s : SHOTS) OUT.add("shot\t" + id + "\t" + kit + "\t" + s);
+                fighter = null;
+                StandSprint.start(level.getServer());
+            });
+        }
+        STEPS.add(() -> {
+            var kinds = all.values().stream().map(l -> l.stream().map(Shot::what).distinct().toList()).toList();
+            check("the fighters' rounds are the agent's to the door, on " + kit, kinds.stream().allMatch(k -> k.size() == 1) && kinds.stream().distinct().count() == 1, kinds.toString());
+            // by parts of the body: the same few shares of what came
+            var shares = all.values().stream().map(l -> l.stream().map(s -> Math.round(100 * s.lost() / s.came())).sorted().distinct().toList()).toList();
+            OUT.add("shares\t" + kit + "\t" + shares);
+            aside(target);
+        });
+        rest(20);
+    }
     private static void plan() {
         keys("arms");
+        fight("bare");
+        fight("iron");
+        fight("t51");
         for (String id : List.of("minecraft:zombie", "hbm:entity_glyphid_behemoth", "hbm:entity_glyphid_brenda")) for (String kit : List.of("bare", "iron", "t51")) blow(id, kit);
         for (String kit : List.of("bare", "iron", "t51")) creeper(kit);
         for (String kit : List.of("bare", "iron", "t51")) beasts("arms", kit, false);
