@@ -46,6 +46,7 @@ public final class HurtDoor extends HurtDoorBase {
         open(BalanceOn.ON);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, HurtDoor::incoming);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Pre.class, HurtDoor::damage);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Post.class, HurtDoor::over);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             if (e.getServer().getTickCount() % 200 == 0) sweepLedgers(e.getServer().overworld().getGameTime());
         });
@@ -94,9 +95,13 @@ public final class HurtDoor extends HurtDoorBase {
     }
 
     private static @Nullable Mark markNow(LivingEntity target) {
-        if (MARKS.isEmpty()) return null;
+        DamageContainer hurt = MARKS.isEmpty() ? null : hurtNow(target);
+        return hurt == null ? null : mark(hurt);
+    }
+
+    private static @Nullable DamageContainer hurtNow(LivingEntity target) {
         var hurts = ((acup.gunfeel.mixin.mc.LivingEntityAccess) target).gunfeel$hurts();
-        return hurts == null || hurts.isEmpty() ? null : mark(hurts.peek());
+        return hurts == null || hurts.isEmpty() ? null : hurts.peek();
     }
 
     /** NTM's shield has left {@code after} of {@code before} of {@code target}'s marked hurt under way */
@@ -130,6 +135,14 @@ public final class HurtDoor extends HurtDoorBase {
         if (cut.shield() > 0F) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.gunfeel.host.CapNow.ShieldBack<>(null, true, cut.shield()));
         // after the cap: the hurt that shocks still meets the whole set
         if (damage > 0F) rule.struck(EntityBody.of(target), mark.shocks, mark.capped);
+    }
+
+    private static void over(LivingDamageEvent.Post e) {
+        if (!(e.getEntity() instanceof Player target)) return;
+        // the event's own names for the numbers differ by version; the hurt is still on top here
+        DamageContainer hurt = hurtNow(target);
+        Mark mark = hurt == null ? null : mark(hurt);
+        if (mark != null) lost(mark, new Source(e.getSource(), 0F), EntityBody.of(target), hurt.getNewDamage(), hurt.getReduction(DamageContainer.Reduction.ABSORPTION));
     }
 
     /**

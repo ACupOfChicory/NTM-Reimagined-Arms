@@ -7,12 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.HurtDoorBase.By;
 import acup.gunfeel.HurtDoorBase.Strike;
 import acup.gunfeel.HurtDoorBase.Way;
 import acup.gunfeel.host.Body;
@@ -167,5 +170,64 @@ class HurtDoorTest {
         } finally {
             HurtDoorBase.open(null);
         }
+    }
+
+    private static Body living(boolean person) {
+        return (Body) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Body.class}, (p, m, a) -> switch (m.getName()) {
+            case "equals" -> p == a[0];
+            case "hashCode" -> System.identityHashCode(p);
+            case "toString" -> person ? "player" : "mob";
+            case "player" -> person;
+            default -> throw new AssertionError(m.getName());
+        });
+    }
+
+    private static HurtDoorBase.Mark mark(boolean capped, @Nullable HurtWhat what) {
+        return new HurtDoorBase.Mark(capped, what, false);
+    }
+
+    @Test
+    void whoIsBehindALoss() {
+        Body person = living(true), mob = living(false);
+        HurtWhat mine = HurtWhat.once("mine_ap");
+        assertEquals(By.PLAYER, HurtDoorBase.by(mark(true, null), new Hurt("hbm:physical", false, false, false, rocket, person), player));
+        assertEquals(By.MOB, HurtDoorBase.by(mark(true, null), new Hurt("minecraft:mob_attack", false, false, false, mob, mob), player));
+        assertEquals(By.SELF, HurtDoorBase.by(mark(true, null), new Hurt("hbm:explosive", false, false, true, rocket, player), player));
+        assertEquals(By.TURRET, HurtDoorBase.by(mark(true, null), new Hurt("hbm:physical", false, true, false, null, null), player));
+        assertEquals(By.MOB, HurtDoorBase.by(mark(true, HurtWhat.mob("entity_radiation_blaze")), nobody("hbm:radiation"), player), "names nobody");
+        assertEquals(By.THING, HurtDoorBase.by(mark(true, mine), nobody("minecraft:explosion"), player));
+        assertEquals(By.WORLD, HurtDoorBase.by(mark(false, null), nobody("minecraft:fall"), player));
+    }
+
+    @Test
+    void aLossIsWhatTheCapsHaveLeft() {
+        List<HurtDoorBase.Loss> told = new ArrayList<>();
+        HurtDoorBase.onLoss(loss -> {
+            if (loss.target() == player) told.add(loss);
+        });
+        UUID target = new UUID(0, 9);
+        Hurt shot = new Hurt("hbm:physical", false, false, false, rocket, living(true));
+        HurtWhat what = HurtWhat.once("mine_ap");
+
+        var first = mark(true, what);
+        var cut = HurtDoorBase.leave(first, target, null, 100, 15F);
+        HurtDoorBase.lost(first, shot, player, cut.damage() - 4F, 4F);
+        assertEquals(List.of(new HurtDoorBase.Loss(player, By.PLAYER, shot.strikerBody(), what, true, 11F, 4F, 0F)), told);
+
+        // two are left of the cap: the shield has taken ten, eight of them are given back
+        told.clear();
+        var second = mark(true, what);
+        second.shielded(16F, 6F);
+        cut = HurtDoorBase.leave(second, target, null, 100, 6F);
+        HurtDoorBase.lost(second, shot, player, cut.damage(), 0F);
+        assertEquals(1, told.size());
+        assertEquals(2F, told.get(0).shield() + told.get(0).health(), 1e-4F);
+
+        // nothing is left at all: nothing was lost
+        told.clear();
+        var third = mark(true, what);
+        cut = HurtDoorBase.leave(third, target, null, 100, 9F);
+        HurtDoorBase.lost(third, shot, player, cut.damage(), 0F);
+        assertEquals(List.of(), told);
     }
 }

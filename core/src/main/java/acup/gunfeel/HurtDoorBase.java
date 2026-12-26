@@ -146,9 +146,9 @@ class HurtDoorBase {
         /** {@code arrived}: NTM's damage, before any armour; {@code part}: the part of the body a shot has hit */
         float health(Body target, Object hurt, float arrived, HurtNumbers.Part part, @Nullable Strike strike);
 
-        /** the hurt takes the abilities of a set away for a while */
-        default boolean shocks(Object hurt, @Nullable Strike strike) {
-            return false;
+        /** what has dealt the hurt by the balance's names, or null: the rule does not ask */
+        default @Nullable HurtWhat what(Object hurt, @Nullable Strike strike) {
+            return null;
         }
 
         /** the target has lost something to a marked hurt; {@code attack}: the common cap holds it */
@@ -166,12 +166,18 @@ class HurtDoorBase {
 
     /** One hurt that went through the door, kept with it by the version. */
     static final class Mark {
+        /** {@code shocks}: it takes the abilities of a set away for a while */
         final boolean capped, shocks;
+        final @Nullable HurtWhat what;
         /** what NTM's shield took of it */
         private float shield;
 
-        Mark(boolean capped, boolean shocks) {
+        /** what the shield was given back of it: over the cap */
+        private float spared;
+
+        Mark(boolean capped, @Nullable HurtWhat what, boolean shocks) {
             this.capped = capped;
+            this.what = what;
             this.shocks = shocks;
         }
 
@@ -192,8 +198,9 @@ class HurtDoorBase {
     static @Nullable Entered enter(Way way, Rule rule, Body target, Object hurt, float arrived, HurtNumbers.Part part, @Nullable Strike strike) {
         if (way == Way.PAST) return null;
         float health = rule.health(target, hurt, arrived, part, strike);
+        HurtWhat what = rule.what(hurt, strike);
         // the game takes no negative damage and makes one without a number the greatest there is
-        return new Entered(new Mark(way == Way.CAPPED, health > 0F && rule.shocks(hurt, strike)), health > 0F ? health : 0F);
+        return new Entered(new Mark(way == Way.CAPPED, what, health > 0F && what != null && what.shocks()), health > 0F ? health : 0F);
     }
 
     // ---------------------------------------------------------------- the common cap
@@ -216,7 +223,11 @@ class HurtDoorBase {
      */
     static HurtCapRule.Cut leave(Mark mark, UUID target, HurtCapRule.@Nullable Cap own, long now, float damage) {
         var ledger = LEDGERS.computeIfAbsent(target, k -> new HurtCapRule.Ledger(KEEP));
-        if (mark.capped) return HurtCapRule.take(ledger, Caps.ALL, own, now, mark.shield(), damage);
+        if (mark.capped) {
+            var cut = HurtCapRule.take(ledger, Caps.ALL, own, now, mark.shield(), damage);
+            mark.spared = cut.shield();
+            return cut;
+        }
         HurtCapRule.pass(ledger, now, mark.shield(), damage);
         return new HurtCapRule.Cut(damage, 0F);
     }
@@ -234,5 +245,47 @@ class HurtDoorBase {
 
     static void forgetLedgers() {
         LEDGERS.clear();
+    }
+
+    // ---------------------------------------------------------------- what was lost, for the rest of the balance
+
+    /**
+     * Who is behind a hurt. {@code SELF}: the target, their own rocket too; {@code THING}: something that strikes and names
+     * nobody (a mine, a coil, a burning); {@code WORLD}: a fall, a machine, acid.
+     */
+    enum By {
+        PLAYER, TURRET, MOB, SELF, THING, WORLD
+    }
+
+    /**
+     * What {@code target}, a player, has lost to one hurt through the door, after the caps and all else: of their health, of
+     * the yellow hearts, of NTM's shield. {@code striker}: whoever is behind it, or null; {@code what}: by the balance's
+     * names, or null; {@code capped}: somebody or something strikes, the common cap holds it. The target may be dead of it.
+     */
+    record Loss(Body target, By by, @Nullable Body striker, @Nullable HurtWhat what, boolean capped, float health, float yellow, float shield) {
+    }
+
+    private static final java.util.List<java.util.function.Consumer<Loss>> LOSSES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** {@code told} hears of every loss, on the server's thread; nothing comes with the door shut */
+    static void onLoss(java.util.function.Consumer<Loss> told) {
+        LOSSES.add(told);
+    }
+
+    /** The marked hurt is over: {@code health} and {@code yellow} gone to it. */
+    static void lost(Mark mark, Asked hurt, Body target, float health, float yellow) {
+        float shield = Math.max(0F, mark.shield - mark.spared);
+        if (LOSSES.isEmpty() || !(health > 0F || yellow > 0F || shield > 0F)) return;
+        Loss loss = new Loss(target, by(mark, hurt, target), hurt.strikerBody(), mark.what, mark.capped, health, yellow, shield);
+        for (var told : LOSSES) told.accept(loss);
+    }
+
+    static By by(Mark mark, Asked hurt, Body target) {
+        HurtWhat.Of of = mark.what == null ? null : mark.what.of();
+        if (hurt.turret() || of == HurtWhat.Of.TURRET) return By.TURRET;
+        Body striker = hurt.strikerBody();
+        if (striker != null) return striker == target ? By.SELF : striker.player() ? By.PLAYER : By.MOB;
+        if (of == HurtWhat.Of.MOB) return By.MOB;
+        return mark.capped ? By.THING : By.WORLD;
     }
 }

@@ -196,6 +196,10 @@ class HurtDoorRuleTest {
         assertEquals(0, hp(shot("congolake.g40_he", false), 35), "its hit is in its blast");
     }
 
+    private boolean shocks(Object hurt, Strike strike) {
+        return rule.what(hurt, strike).shocks();
+    }
+
     @Test
     void aTurretKnowsNoPartsAndNoDistance() {
         Told sentry = new Told("hbm:physical", 0, false, "turret_sentry.p9_ap", true, null, null, null, null, null, null);
@@ -295,14 +299,14 @@ class HurtDoorRuleTest {
 
     @Test
     void whatShocks() {
-        assertTrue(rule.shocks(shot("tesla_cannon.capacitor", true), null));
-        assertTrue(rule.shocks(shot("n_i_4_n_i.ni4ni_arc", false), null));
-        assertTrue(rule.shocks(blow("minecraft:player_attack", "elec_sword"), null), "its blow is a blow, not a current");
-        assertTrue(rule.shocks(world("hbm:electric"), new Strike(HurtWhat.once("grenade_emp"), true)));
-        assertFalse(rule.shocks(world("hbm:electric"), new Strike(HurtWhat.once("back_tesla"), true)), "a coil on the back strikes all the time");
-        assertFalse(rule.shocks(world("hbm:electric"), null), "a fence");
-        assertFalse(rule.shocks(shot("g3.r556_ap", false), null));
-        assertFalse(rule.shocks(blow("minecraft:player_attack", "desh_sword"), null));
+        assertTrue(shocks(shot("tesla_cannon.capacitor", true), null));
+        assertTrue(shocks(shot("n_i_4_n_i.ni4ni_arc", false), null));
+        assertTrue(shocks(blow("minecraft:player_attack", "elec_sword"), null), "its blow is a blow, not a current");
+        assertTrue(shocks(world("hbm:electric"), new Strike(HurtWhat.once("grenade_emp"), true)));
+        assertFalse(shocks(world("hbm:electric"), new Strike(HurtWhat.once("back_tesla"), true)), "a coil on the back strikes all the time");
+        assertFalse(shocks(world("hbm:electric"), null), "a fence");
+        assertFalse(shocks(shot("g3.r556_ap", false), null));
+        assertFalse(shocks(blow("minecraft:player_attack", "desh_sword"), null));
     }
 
     @Test

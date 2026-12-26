@@ -119,8 +119,8 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     }
 
     @Override
-    public boolean shocks(Object hurt, @Nullable Strike strike) {
-        return HurtWhat.of(reads.clues(hurt, 0F), strike).shocks();
+    public HurtWhat what(Object hurt, @Nullable Strike strike) {
+        return HurtWhat.of(reads.clues(hurt, 0F), strike);
     }
 
     @Override

@@ -144,13 +144,67 @@ final class SuitCheck {
         return speed.getValue() <= speed.getBaseValue() * most + 1e-6;
     }
 
+    /** the player list's own list: the one it gives is read-only */
+    @SuppressWarnings("unchecked")
+    private static List<ServerPlayer> online() {
+        try {
+            var players = net.minecraft.server.players.PlayerList.class.getDeclaredField("players");
+            players.setAccessible(true);
+            return (List<ServerPlayer>) players.get(HurtTableCheck.level.getServer().getPlayerList());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // ---------------------------------------------------------------- what the rest of the balance hears of a loss
+
+    private static final List<HurtDoorBase.Loss> LOSSES = new ArrayList<>();
+
+    /** {@code act} on a target in {@code kit}: told as {@code by}'s ({@code null}: nothing told), in all what is gone of it */
+    private static void loss(HurtTableCheck.Kit kit, String name, HurtDoorBase.@org.jspecify.annotations.Nullable By by, Runnable act) {
+        steps.add(() -> {
+            fresh(kit);
+            LOSSES.clear();
+            act.run();
+        });
+        rest(6);
+        steps.add(() -> {
+            float health = 0, yellow = 0, shield = 0;
+            boolean whose = !LOSSES.isEmpty();
+            for (var loss : LOSSES) {
+                health += loss.health();
+                yellow += loss.yellow();
+                shield += loss.shield();
+                whose &= loss.by() == by;
+            }
+            check(name + ": " + (by == null ? "nothing told" : "told as " + by), by == null ? LOSSES.isEmpty() && lost() > 0 : whose, "" + LOSSES);
+            if (by == null) return;
+            near(name + ": health", lost(), health);
+            near(name + ": yellow hearts", kit.yellow() - target().getAbsorptionAmount(), yellow);
+            near(name + ": NTM's shield", kit.shield() - NtmApi.player(target()).shield, shield);
+        });
+        rest(20);
+    }
+
+    private static void losses(String mode, boolean told) {
+        var bare = HurtTableCheck.kit("bare");
+        var soft = new HurtTableCheck.Kit("soft", bare.head(), bare.chest(), bare.legs(), bare.feet(), 3F, 2F, false);
+        steps.add(() -> wear(target(), bare, true));
+        loss(bare, mode + "a bullet", told ? HurtDoorBase.By.PLAYER : null, () -> HurtTableCheck.shoot(PISTOL));
+        if (!told) return;
+        loss(bare, "over the cap", HurtDoorBase.By.PLAYER, () -> HurtTableCheck.shoot(FOLLY));
+        loss(soft, "a shield and yellow hearts", HurtDoorBase.By.PLAYER, () -> HurtTableCheck.shoot(PISTOL));
+        loss(bare, "a mob", HurtDoorBase.By.MOB, () -> HurtTableCheck.mobHit(6F));
+        loss(bare, "a fall", HurtDoorBase.By.WORLD, () -> target().hurtServer(HurtTableCheck.level, HurtTableCheck.level.damageSources().fall(), 5F));
+    }
+
     static void plan(List<Runnable> to) {
         steps = to;
         var dns = HurtTableCheck.kit("dns");
         var bare = HurtTableCheck.kit("bare");
         var lunar = new HurtTableCheck.Kit("bj", ModItems.BJ_HELMET::get, ModItems.BJ_PLATE::get, ModItems.BJ_LEGS::get, ModItems.BJ_BOOTS::get, 0F, 0F, false);
         // NTM's suits and the mod's are ticked for those of the player list; the target is only in the level
-        steps.add(() -> HurtTableCheck.level.getServer().getPlayerList().getPlayers().add(target()));
+        steps.add(() -> online().add(target()));
 
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "arms")));
         shocks(dns, "Tesla Cannon", () -> HurtTableCheck.shoot(TESLA), 6, true);
@@ -177,6 +231,11 @@ final class SuitCheck {
             for (int i = 0; i < 40; i++) HurtTableCheck.gunner.doTick();
             HurtTableCheck.gunner.attack(target());
         }, 2, true);
+
+        steps.add(() -> HurtDoorBase.onLoss(loss -> {
+            if (loss.target() == EntityBody.of(target())) LOSSES.add(loss);
+        }));
+        losses("", true);
 
         // the table's words for the DNS suit against Folly: on the ground, shocked, dry, in the air
         steps.add(() -> wear(target(), dns, true));
@@ -279,6 +338,7 @@ final class SuitCheck {
         // nothing of it with the switch at ntm
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "ntm")));
         shocks(dns, "ntm: Tesla Cannon", () -> HurtTableCheck.shoot(TESLA), 6, false);
+        losses("ntm: ", false);
         long[] ntm = {0};
         steps.add(() -> {
             fresh(dns);
@@ -293,7 +353,7 @@ final class SuitCheck {
             check("ntm: DNS sprints as NTM has it", !pace(3), "" + target().getAttribute(Attributes.MOVEMENT_SPEED).getValue());
             PlayerState.getOrCreate(target()).enableBackpack = false;
             target().setSprinting(false);
-            HurtTableCheck.level.getServer().getPlayerList().getPlayers().remove(target());
+            online().remove(target());
         });
     }
 
