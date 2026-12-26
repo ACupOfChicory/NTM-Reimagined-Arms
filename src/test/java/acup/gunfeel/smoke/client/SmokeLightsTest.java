@@ -100,6 +100,21 @@ class SmokeLightsTest {
         return i.getOpcode() == Opcodes.ILOAD ? param : i.getOpcode() == Opcodes.ICONST_1 ? Boolean.TRUE : i.getOpcode() == Opcodes.ICONST_0 ? Boolean.FALSE : null;
     }
 
+    // each thing a pipeline is made with is a bit of its own: two on one bit, and a light is drawn as another kind of it
+    @Test
+    void noTwoShareABit() throws IllegalAccessException {
+        int all = 0, n = 0;
+        for (var f : SmokeLights.class.getDeclaredFields()) {
+            if (f.getType() != int.class || !java.lang.reflect.Modifier.isFinal(f.getModifiers()) || !java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            int bit = f.getInt(null);
+            assertEquals(1, Integer.bitCount(bit), f.getName() + " is " + bit);
+            assertEquals(0, all & bit, f.getName() + " has the bit of another: " + bit);
+            all |= bit;
+            n++;
+        }
+        assertTrue(n >= 9, "found only " + n);
+    }
+
     @Test
     void eachIsNtmsOwnLightInAnotherShader() throws IOException {
         var theirs = ntm();
