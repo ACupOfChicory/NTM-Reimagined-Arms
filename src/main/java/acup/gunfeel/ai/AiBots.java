@@ -174,7 +174,8 @@ public final class AiBots {
             claimGone(l, b.mob.getId());
             // (not one whose chunk was unloaded: it comes back)
             Entity.RemovalReason how = b.mob.getRemovalReason();
-            if (how != null && how.shouldDestroy()) AiRaids.gone(b, how == Entity.RemovalReason.KILLED);
+            // (NTM takes away at once what it blew to pieces or turned to ash)
+            if (how != null && how.shouldDestroy()) AiRaids.gone(b, how == Entity.RemovalReason.KILLED || b.mob.isDeadOrDying());
             // its pool of DNS, FAU or euphemium
             acup.gunfeel.EuphImmunity.forget(b.mob);
         }

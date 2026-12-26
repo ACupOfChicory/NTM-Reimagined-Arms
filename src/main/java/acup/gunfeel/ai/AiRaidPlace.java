@@ -24,7 +24,7 @@ final class AiRaidPlace {
     /** the ground this far above or below the player is another storey: a floor nearer the player's height is looked for */
     private static final int STOREY = 24, FLOORS = 16;
     /** how far a player is taken to make out a mob, blocks; how far round the place none of it may be in sight */
-    private static final double SEEN = 160, ROUND = 4;
+    private static final double SEEN = 160, ROUND = 7;
     /** a player's view with a little to spare: a mob this many degrees off the look is not on the screen */
     private static final double VIEW = 75;
 

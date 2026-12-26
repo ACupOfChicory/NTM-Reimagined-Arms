@@ -155,6 +155,12 @@ class RaidRulesTest {
         int tries = 0;
         for (RaidBook.Due n = d; n != null; n = n.again(n.at())) tries++;
         assertEquals(1 + RaidBook.Due.TRIES / RaidBook.Due.AGAIN, tries);
+        // many things at once send for it once; the next of a chain waits for its player, an event's does not
+        for (int i = 0; i < 9; i++) c.send(new RaidBook.Due(id, ANN, 100 + i, 0, true));
+        c.send(new RaidBook.Due(id, ANN, 100, 0, false));
+        assertEquals(2, c.due(5000).size());
+        assertNull(d.away(100));
+        assertEquals(new RaidBook.Due(id, ANN, 100 + RaidBook.Due.AGAIN, 0, false), new RaidBook.Due(id, ANN, 100, 0, false).away(100));
         assertEquals(0, RaidBook.read("{ broken").active().size());
     }
 

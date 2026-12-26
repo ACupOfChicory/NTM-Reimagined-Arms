@@ -67,6 +67,11 @@ public final class RaidBook {
             long last = till == 0 ? tick + TRIES : till;
             return tick + AGAIN > last ? null : new Due(raid, player, tick + AGAIN, last, check);
         }
+
+        /** the same when its player is back: the next of a chain is not got out of by leaving the game; null: one that asks its conditions, whose moment is over */
+        public @Nullable Due away(long tick) {
+            return check ? null : new Due(raid, player, tick + AGAIN, 0, false);
+        }
     }
 
     /** how a raid ended */
@@ -218,8 +223,9 @@ public final class RaidBook {
 
     // ---- those sent for
 
+    /** (one that asks its conditions and waits already will do for whatever else happens: a stack of things made, a pile of mobs killed) */
     public void send(Due d) {
-        if (due.contains(d)) return;
+        for (Due o : due) if (o.equals(d) || o.check && d.check && o.raid.equals(d.raid) && o.player.equals(d.player)) return;
         due.add(d);
         changed = true;
     }

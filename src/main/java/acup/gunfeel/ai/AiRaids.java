@@ -157,7 +157,12 @@ public final class AiRaids {
     private static void due(MinecraftServer s, BotPack pack, RaidBook book, RaidBook.Due d, long now) {
         BotRaid r = pack.raids.get(d.raid());
         ServerPlayer p = s.getPlayerList().getPlayer(UUID.fromString(d.player()));
-        if (r == null || p == null) return;
+        if (r == null) return;
+        if (p == null) {
+            RaidBook.Due later = d.away(now);
+            if (later != null) book.send(later);
+            return;
+        }
         boolean again = !p.isAlive();
         if (!again && d.check() && !RaidRules.may(pack, r, book, asked(p, book), GameRandoms.of(p.getRandom()), d.till() == 0 ? RaidRules.Throw.NOW : RaidRules.Throw.DONE)) return;
         if (!again) again = bring(p, r, null).again;
