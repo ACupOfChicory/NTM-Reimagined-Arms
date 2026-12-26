@@ -5,6 +5,7 @@ ExitWatch.java
 FrameStand.java
 QualityFrames.java
 RubberCheck.java
+RubberStand.java
 Gl54CaseStand.java
 SectionRows.java
 SkinLayerCheck.java

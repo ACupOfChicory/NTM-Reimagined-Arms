@@ -500,6 +500,8 @@ neoForge {
             providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand", it) }
             // -PskinStand=<file>: what a shot at the outer layer of a skin counts as (SkinLayerStand)
             providers.gradleProperty("skinStand").orNull?.let { systemProperty("ntmgunfeel.skinStand", it) }
+            // -PrubberStand=<folder>: the rubber slug on a real client, with pictures (RubberStand)
+            providers.gradleProperty("rubberStand").orNull?.let { systemProperty("ntmgunfeel.rubberStand", it) }
             // -PsettingsStand=<dir>: the settings clicked in their screen, as a player's game has them (SettingsStand);
             // -PsettingsAgain: another start of the same folder, everything as it was left
             providers.gradleProperty("settingsStand").orNull?.let {

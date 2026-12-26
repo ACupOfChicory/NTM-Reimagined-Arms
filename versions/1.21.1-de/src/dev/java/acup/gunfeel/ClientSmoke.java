@@ -52,6 +52,7 @@ public final class ClientSmoke {
                 new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, () -> FrameStand.TIMEOUT),
                 new Stand(Gl54CaseStand.ENABLED, Gl54CaseStand::start, Gl54CaseStand::frame, () -> Gl54CaseStand.TIMEOUT),
                 new Stand(HonestStand.ON, HonestStand::start, HonestStand::frame, () -> HonestStand.TIMEOUT),
+                new Stand(RubberStand.ON, RubberStand::start, RubberStand::frame, () -> RubberStand.TIMEOUT),
                 new Stand(SkinLayerStand.ON, SkinLayerStand::start, SkinLayerStand::frame, () -> SkinLayerStand.TIMEOUT),
                 new Stand(UniversalBagStand.ENABLED, UniversalBagStand::start, UniversalBagStand::frame, () -> UniversalBagStand.TIMEOUT),
                 new Stand(HeldKeysStand.ENABLED, HeldKeysStand::start, HeldKeysStand::frame, () -> 900_000_000_000L),

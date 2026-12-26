@@ -38,7 +38,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  */
 final class RubberCheck {
     /** a player whom the level ticks as its own: its pose, and the mod's own tick of it */
-    private static final class Dummy extends FakePlayer {
+    static class Dummy extends FakePlayer {
         Dummy(ServerLevel level, String name) {
             super(level, new GameProfile(UUID.randomUUID(), name));
         }

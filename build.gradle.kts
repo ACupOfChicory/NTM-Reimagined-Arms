@@ -457,6 +457,8 @@ neoForge {
             providers.gradleProperty("bodyStand").orNull?.let { systemProperty("ntmgunfeel.bodyStand",it) }
             // -PskinStand=<file>: instead, what a shot at the outer layer of a skin counts as (SkinLayerStand)
             providers.gradleProperty("skinStand").orNull?.let { systemProperty("ntmgunfeel.skinStand",it) }
+            // -PrubberStand=<folder>: instead, the rubber slug on a real client, with pictures (RubberStand)
+            providers.gradleProperty("rubberStand").orNull?.let { systemProperty("ntmgunfeel.rubberStand",it) }
             // -PhonestOnly=<file> with a regex: only the phases whose "guard|wire|scene|lie" it finds
             providers.gradleProperty("honestOnly").orNull?.let { systemProperty("ntmgunfeel.honestOnly",it) }
             // -PhonestHead=<margin>[,<margin>...]: the phases with the guard once with each headMargin
