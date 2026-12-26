@@ -68,10 +68,15 @@ public final class HurtRule {
         return damage / life(n, new Force(damage, damage, 0, 1, kind), set, on, false, shocked, extra);
     }
 
-    /** How many times stronger the owner's apex set makes the gun or the blade in their hands; 1 for any other set. */
+    /**
+     * How many times stronger the owner's apex set makes the gun or the blade in their hands; 1 for any other set. Less than 1
+     * is no gift but a price: a dead battery or a shock takes the gift away, never the price.
+     */
     public static double boost(ArmorSet owner, boolean on, boolean shocked, boolean blade) {
-        Apex a = owner == null || !on || shocked ? null : owner.apex();
-        return a == null ? 1 : blade ? a.blade() : a.hit();
+        Apex a = owner == null ? null : owner.apex();
+        if (a == null) return 1;
+        double times = blade ? a.blade() : a.hit();
+        return on && !shocked ? times : Math.min(1, times);
     }
 
     /**
