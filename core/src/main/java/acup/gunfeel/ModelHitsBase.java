@@ -152,6 +152,18 @@ abstract class ModelHitsBase<L,E,P extends E> {
         return bodyOnly(target) || suitsOn() && WornGear.humanoid(boxes);
     }
 
+    /**
+     * A person drawn with an outer layer of the skin (a player, a mannequin, the bots): it stands off the part it
+     * covers, out of the zones made of the parts themselves, and a shot that meets it is a shot on that part
+     * (skinLayer). Another mob's hat (a witch's, a trader's) is what its own labels say.
+     */
+    private boolean skinned(E target,String type,List<ModelBox> boxes) {
+        int colon=type.indexOf(':');
+        if(!bodyOnly(target) && (colon<0 || !HitFilters.avatar(type.substring(0,colon),type.substring(colon+1)))) return false;
+        for(var b:boxes) if(skinLayer(b.part())!=null) return true;
+        return false;
+    }
+
     final void receive(P observer, int packetEntity, UUID packetUuid, double px, double py, double pz, float yaw, List<ModelBox> boxes) {
         packetReceived();
         if (!enabled()) {
@@ -374,7 +386,8 @@ abstract class ModelHitsBase<L,E,P extends E> {
         var local=unturn(point.subtract(impactOrigin(root,point)),angle);
         var piece=layered(root,pose.boxes())?armourZone(pose.boxes(),local.x(),local.y(),local.z()):null;
         if(piece!=null) return new ModelHeads.Hit(true,piece==Zone.HEAD,resolved.source(),"броня: часть под ней",resolved.confidence());
-        if((helmetsOn() || suitsOn()) && !resolved.zones().isEmpty()) {
+        boolean skin=skinned(root,type,pose.boxes());
+        if((helmetsOn() || suitsOn() || skin) && !resolved.zones().isEmpty()) {
             var on=partAt(pose.boxes(),local.x(),local.y(),local.z());
             if(on!=null) {
                 var worn=ntmWorn(root);
@@ -382,6 +395,8 @@ abstract class ModelHitsBase<L,E,P extends E> {
                 // a suit's piece not on the head: not the head, whatever zone it reaches into
                 var suit=suitsOn()?suitPiece(worn,on.part()):null;
                 if(suit!=null && suit!=Zone.HEAD) return new ModelHeads.Hit(true,false,resolved.source(),"костюм: часть под ним",resolved.confidence());
+                var under=skin?skinLayer(on.part()):null;
+                if(under!=null) return new ModelHeads.Hit(true,under==Zone.HEAD,resolved.source(),"слой скина: часть под ним",resolved.confidence());
             }
         }
         boolean head=HeadZone.contains(wornZones(root,pose,resolved.zones()),local.x(),local.y(),local.z());
@@ -428,7 +443,13 @@ abstract class ModelHitsBase<L,E,P extends E> {
         var local=unturn(point.subtract(impactOrigin(root,point)),angle);
         var piece=layered(root,pose.boxes())?armourZone(pose.boxes(),local.x(),local.y(),local.z()):null;
         if(piece!=null) return piece==Zone.LIMB;
-        var limbs=ModelHeads.limbs(key(root),pose.boxes(),pose.yaw()).zones();
+        String type=key(root);
+        if(skinned(root,type,pose.boxes())) {
+            var on=partAt(pose.boxes(),local.x(),local.y(),local.z());
+            var under=on==null?null:skinLayer(on.part());
+            if(under!=null) return under==Zone.LIMB;
+        }
+        var limbs=ModelHeads.limbs(type,pose.boxes(),pose.yaw()).zones();
         // a suit's piece: the part it covers (a mob with limbs only)
         var worn=suitsOn() && !limbs.isEmpty()?ntmWorn(root):NONE_WORN;
         if(worn!=NONE_WORN) {

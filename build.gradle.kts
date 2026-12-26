@@ -442,6 +442,8 @@ neoForge {
             providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand",it) }
             // -PbodyStand=<file>: instead, a player's body as the server builds it against the one the game draws (BodyStand)
             providers.gradleProperty("bodyStand").orNull?.let { systemProperty("ntmgunfeel.bodyStand",it) }
+            // -PskinStand=<file>: instead, what a shot at the outer layer of a skin counts as (SkinLayerStand)
+            providers.gradleProperty("skinStand").orNull?.let { systemProperty("ntmgunfeel.skinStand",it) }
             // -PhonestOnly=<file> with a regex: only the phases whose "guard|wire|scene|lie" it finds
             providers.gradleProperty("honestOnly").orNull?.let { systemProperty("ntmgunfeel.honestOnly",it) }
             // -PhonestHead=<margin>[,<margin>...]: the phases with the guard once with each headMargin
