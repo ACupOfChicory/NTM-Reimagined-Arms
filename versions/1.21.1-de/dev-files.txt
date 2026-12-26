@@ -4,6 +4,7 @@ ExitWatch.java
 FrameStand.java
 Gl54CaseStand.java
 SectionRows.java
+SlowWire.java
 StandNtm.java
 TraceScenario.java
 UniversalBagStand.java

@@ -494,6 +494,8 @@ neoForge {
             if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmgunfeel.gl54CaseStand", "true")
             // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
             providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand", it) }
+            // -PhonestStand=<file>: an honest client's hits over a slow connection, refused or not (HonestStand)
+            providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand", it) }
         }
         register("server") {
             server()
