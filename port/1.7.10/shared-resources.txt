@@ -3,6 +3,7 @@
 ntmgunfeel-ai-recoil.tsv
 ntmgunfeel-balance-final-pairs.tsv
 ntmgunfeel-balance-guns.tsv
+ntmgunfeel-one-balance.tsv
 ntmgunfeel-bullets.txt
 ntmgunfeel-materials.txt
 ntmgunfeel-gun-weight.txt
