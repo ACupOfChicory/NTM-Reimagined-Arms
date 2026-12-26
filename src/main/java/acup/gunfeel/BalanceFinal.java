@@ -315,8 +315,14 @@ public final class BalanceFinal extends BalanceFinalBase {
         if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return null;
         try {
             for (int c = 0; c < gun.getConfigCount(); c++)
-                for (var rec : NtmApi.receivers(gun.getConfig(stack, c), stack))
+                for (var rec : NtmApi.receivers(gun.getConfig(stack, c), stack)) {
+                    // a belt asked without an inventory says the first round it takes, whatever it has just fed
+                    if (HurtDoorBase.on() && rec.getMagazine(stack) instanceof com.hbm.items.weapon.sedna.mags.MagazineBelt belt) {
+                        var fed = com.hbm.items.weapon.sedna.BulletConfig.configs.get(com.hbm.items.weapon.sedna.mags.MagazineBelt.getMagType(stack));
+                        if (belt.acceptedBullets.contains(fed)) return BalanceGuns.ammoName(fed);
+                    }
                     if (rec.getMagazine(stack).getType(stack, null) instanceof com.hbm.items.weapon.sedna.BulletConfig b) return BalanceGuns.ammoName(b);
+                }
         } catch (RuntimeException e) {
             return null;
         }
