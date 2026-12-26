@@ -32,9 +32,10 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * <ul>
  * <li>NTM's lingering fires (napalm, phosphorus, the flamethrower's): they make no flame particles on the client
  * (MixinFireLinger); each lays fuel on the ground under its square ({@link FireFuel}) and the fuel burns as cubes.
- * <li>NTM's burning on living things (fire, phosphorus, balefire, black fire) and vanilla's fire on entities: the
- * server's flame particles inside a mob are not drawn (MixinFireFlame), nor vanilla's fire (MixinEntityFireLook); the
- * body burns with cubes off its model's parts (FireBody), its hitbox's sides and top when its pose is not known.
+ * <li>NTM's burning on living things (fire, phosphorus, balefire, black fire): the server's flame particles inside a
+ * mob are not drawn (MixinFireFlame); the body burns with cubes off its model's parts (FireBody), its hitbox's sides
+ * and top when its pose is not known. The game's own fire on an entity (the sun, lava, a burning arrow) is no fire of
+ * NTM's and is left as the game draws it, with ours on the same body when both burn there.
  * <li>Napalm and balefire stuck on a body (StickyFuel) burn where they hit, on that part of its model.
  * <li>The flamethrowers' stream on NTM's flame bullets ({@link FireStream}): its core where the bullets fly, tongues
  * off it, drops, fuel stuck on walls; NTM's flame particles off them not drawn.
@@ -265,14 +266,12 @@ public final class VoxelFire {
 
     // ---------------------------------------------------------------- NTM's flames burning on mobs
 
-    // a mob NTM's fire (or vanilla's) burns, its fire's cubes due (FireBurning.Fire)
+    // a mob NTM's fire burns, its fire's cubes due (FireBurning.Fire)
     private static final class Burn extends FireBurning.Fire {
         // the tick (ticks) each ramp was last seen in it (NTM's burning)
         final long[] seen = {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2};
-        // vanilla's fire on it last seen (it burns as NTM's fire does)
-        long vanilla = Long.MIN_VALUE / 2;
         // it died burning: its fire left where it lies; the entry kept (and not drawn) till the body goes, so that its
-        // death's frames (vanilla's fire still on it) leave no more
+        // death's frames (NTM's flames still in it) leave no more
         boolean died;
     }
 
@@ -327,20 +326,6 @@ public final class VoxelFire {
         Burn b = BURNING.get(best.getId());
         if (b == null) BURNING.put(best.getId(), b = new Burn());
         b.seen[ramp(ntmType)] = ticks;
-        return true;
-    }
-
-    /**
-     * Vanilla's fire on an entity about to be drawn (MixinEntityFireLook): it burns with cubes instead; true when
-     * vanilla's is then not to be drawn.
-     */
-    public static boolean vanillaBurning(Entity e) {
-        if (!replacing() || !(e.level() instanceof ClientLevel level)) return false;
-        // the stand's frame with no fire: none
-        if (!drawing()) return hideAll();
-        Burn b = BURNING.get(e.getId());
-        if (b == null) BURNING.put(e.getId(), b = new Burn());
-        b.vanilla = ticks;
         return true;
     }
 
@@ -505,10 +490,8 @@ public final class VoxelFire {
             var en = it.next();
             Burn b = en.getValue();
             Entity e = level.getEntity(en.getIntKey());
-            // vanilla's fire burns as NTM's fire
             int active = 0;
             for (int t = 0; t < 3; t++) on[t] = now - b.seen[t] <= MOB_TICKS;
-            on[FireCubes.FIRE] |= now - b.vanilla <= MOB_TICKS;
             for (boolean o : on) if (o) active++;
             if (e == null || !e.isAlive() || active == 0) {
                 // a body that died burning: its fire burns down where it lies a second or two (the owner 11-19)
@@ -535,7 +518,6 @@ public final class VoxelFire {
             float w = e.getBbWidth(), h = e.getBbHeight();
             if (firstPerson && e == mc.getCameraEntity()) continue;
             float day = sky(level, p.x, p.y + h * 0.9, p.z) * daylight;
-            // vanilla's fire on an entity lights through ours too (the owner's LambDynamicLights does not light it: stand 11-19)
             FireLight.candidate(p.x, p.y + h * 0.6, p.z, 1.5, on[FireCubes.FIRE] || !on[FireCubes.BALEFIRE] ? FireCubes.FIRE : FireCubes.BALEFIRE);
             // out of the view and its margin no cubes; back in it, those a second's fire would have now (aged)
             if (!inView(p.x, p.y + h * 0.5, p.z, Math.max(w, h))) {

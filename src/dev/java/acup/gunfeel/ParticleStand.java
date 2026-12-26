@@ -192,7 +192,7 @@ public final class ParticleStand {
             // them, by day and night; the burning mobs at night
             new Scene("fire-pv", What.FIRE, 0, 10, 0), new Scene("fire-pvn", What.FIRE, 0, 11, 0), new Scene("fire-pt", What.FIRE, 0, 12, 0),
             new Scene("fire-ptn", What.FIRE, 0, 13, 0), new Scene("fire-mobn", What.FIRE, 0, 14, 0),
-            // vanilla's fire on six husks (MixinEntityFireLook), by day and night
+            // vanilla's fire on six husks (the game's own to draw), by day and night
             new Scene("fire-van", What.FIRE, 0, 15, 0), new Scene("fire-vann", What.FIRE, 0, 16, 0),
             // a flamethrower's napalm sprayed for 2 s at a husk, which it sticks to (StickyFuel), by day and night
             new Scene("fire-stick", What.FIRE, 1, 17, 0), new Scene("fire-stickn", What.FIRE, 1, 18, 0),

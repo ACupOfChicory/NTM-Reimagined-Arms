@@ -13,6 +13,9 @@
   versions. With another NTM the mod warns, and what does not fit is turned off.
 - Laser and tau beams, Tesla arcs, the flare gun's glow and the muzzle flashes of others in
   front of smoke are no longer dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
+- The glowing cubes now take the place of NTM's own fire only. A mob, an arrow or an item
+  that burns from the sun, lava or any other ordinary fire has Minecraft's own flames
+  again; one that burns from both shows both. Minecraft 26.2 and 1.21.1.
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.
