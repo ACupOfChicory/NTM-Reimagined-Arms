@@ -94,7 +94,9 @@ public final class BalanceTips {
     }
 
     private static HurtTips.@Nullable Press press(ItemStack stack, ItemStack plain, GunConfig config, int index, Receiver own, Receiver made, Player reader) {
-        if (!(own.getMagazine(stack).getType(stack, reader.getInventory()) instanceof BulletConfig round)) return null;
+        Object loaded = own.getMagazine(stack).getType(stack, reader.getInventory());
+        if (loaded == null) return HurtTips.Press.EMPTY;
+        if (!(loaded instanceof BulletConfig round)) return null;
         String gun = BalanceFinal.Reads.gunName0(stack.getItem());
         float base = made.getBaseDamage(plain), split = made.getSplitProjectiles(plain);
         if (gun == null || !(base > 0) || !(split > 0)) return null;
@@ -136,6 +138,7 @@ public final class BalanceTips {
     }
 
     private static List<Component> shot(HurtTips.Press p, boolean bare) {
+        if (p == HurtTips.Press.EMPTY) return List.of();
         if (p.shot() == null) return List.of(line("harmless"));
         List<Component> out = new ArrayList<>();
         var pieces = p.pieces();
@@ -259,7 +262,7 @@ public final class BalanceTips {
 
     // The game's lines of armour and toughness, and the heading ("When on Body:") left with nothing under it. What else the
     // piece gives (speed, no knockback) stays
-    private static void dropArmorPoints(List<Component> lines) {
+    static void dropArmorPoints(List<Component> lines) {
         Set<String> points = Set.of(Attributes.ARMOR.value().getDescriptionId(), Attributes.ARMOR_TOUGHNESS.value().getDescriptionId());
         if (!lines.removeIf(l -> tells(l, points))) return;
         for (int i = lines.size() - 1; i >= 0; i--) {
@@ -267,7 +270,7 @@ public final class BalanceTips {
             if (key == null || !key.startsWith("item.modifiers.")) continue;
             if (i + 1 < lines.size() && !blank(lines.get(i + 1)) && modifier(lines.get(i + 1))) continue;
             lines.remove(i);
-            if (i > 0 && blank(lines.get(i - 1))) lines.remove(i - 1);
+            if (i > 0 && blank(lines.get(i - 1))) lines.remove(--i);
         }
     }
 

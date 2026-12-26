@@ -29,6 +29,8 @@ final class HurtTips {
     record Press(Shot shot, double bare, double me, @Nullable Pieces pieces) {
         /** a round that hurts nobody by itself: smoke, gas, NTM's rounds that only call something down */
         static final Press NONE = new Press(null, 0, 0, null);
+        /** no round is in it (an empty GL-54): there is no number to tell, and NTM's would be a wrong one */
+        static final Press EMPTY = new Press(null, -1, -1, null);
     }
 
     /**

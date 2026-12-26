@@ -49,7 +49,10 @@ final class TipLook {
             magazine.setType(henry, com.hbm.items.weapon.sedna.factory.XFactory44.m44_equestrian_pip);
         }
         out.add(henry);
-        out.add(item("ntmgunfeel", "gun_gl54"));
+        ItemStack gl54 = item("ntmgunfeel", "gun_gl54");
+        if (gl54.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)
+            for (var receiver : NtmApi.receivers(gun.getConfig(gl54, 0), gl54)) receiver.getMagazine(gl54).setAmount(gl54, 8);
+        out.add(gl54);
         return out;
     }
 
@@ -124,6 +127,8 @@ final class TipLook {
         OUT.add("######## " + (open ? "arms, the door open" : "ntm"));
         int guns = 0, sets = 0;
         for (ItemStack s : guns()) if (shows(mc, s, open, true)) guns++;
+        // nothing in it, nothing to tell: NTM's number goes all the same
+        shows(mc, item("ntmgunfeel", "gun_gl54"), open, false);
         for (ItemStack s : armor()) if (shows(mc, s, open, !s.is(Items.ELYTRA))) sets++;
         for (ItemStack s : blades()) shows(mc, s, open, true);
         for (ItemStack s : medicines()) shows(mc, s, open, !s.is(Items.BREAD));
@@ -146,7 +151,7 @@ final class TipLook {
         String name = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         ClientSmoke.check(ours == (open && wanted), "подсказки: " + name + (open ? " со своими строками " : " при ntm без своих строк ") + ours);
         ClientSmoke.check(!bare, "подсказки: у всех строк есть текст, " + name);
-        if (open && wanted) ClientSmoke.check(!theirs, "подсказки: у " + name + " нет урона NTM и очков брони");
+        if (open) ClientSmoke.check(!theirs, "подсказки: у " + name + " нет урона NTM и очков брони");
         return true;
     }
 
