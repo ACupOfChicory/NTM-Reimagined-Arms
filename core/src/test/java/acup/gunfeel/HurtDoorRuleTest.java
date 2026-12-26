@@ -183,8 +183,8 @@ class HurtDoorRuleTest {
         near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5));
         near(11.2362, hp(shot("panzerschreck.rocket_heat", true), 12.5));
         near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5, Part.BODY, null));
-        near(12.253, hp(shot("gl54.airburst", true), 65));
-        near(12.253 / 2, hp(shot("gl54.airburst", false), 32.5));
+        near(12.253, hp(shot("gl54.airburst", true), 23));
+        near(12.253 / 2, hp(shot("gl54.airburst", false), 11.5));
         // the Tesla Cannon's bolt: a blast by its shape, weaker with the distance to its owner
         Told tesla = shot("tesla_cannon.capacitor", true);
         near(22.99, hp(tesla, 35));
@@ -210,12 +210,12 @@ class HurtDoorRuleTest {
         near(12.253 * 2, sum[0]);
         // few of them: only what they bring
         HurtBurst.of(() -> {
-            for (int i = 0; i < 26; i++) sum[1] += hp(fragment, 1.25);
+            for (int i = 0; i < 10; i++) sum[1] += hp(fragment, 1.25);
         });
-        near(12.253 / 2, sum[1]);
+        near(12.253 * 12.5 / 23, sum[1]);
         // in armour the whole line in that armour, and no other gun's is held
         worn.put(target, ntm("t51", true));
-        double whole = hp(fragment, 65);
+        double whole = hp(fragment, 23);
         sum[0] = 0;
         HurtBurst.of(burst);
         near(whole, sum[0]);
@@ -298,9 +298,9 @@ class HurtDoorRuleTest {
         assertTrue(hp(zombie, 3) < 3 && hp(zombie, 3) >= 0.6);
         // the RAD Beast strikes from afar, with NTM's radiation: as a bullet, no blow of a hand
         Strike beast = new Strike(HurtWhat.mob("entity_radiation_blaze"), true);
-        near(7.41, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
+        near(5.93, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
         worn.put(target, ntm("t51", true));
-        near(3.37, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
+        near(2.7, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
         // a mob that goes off is a blast to the armour, whatever type NTM gives it
         double blast = hp(world("hbm:nuclear_blast"), 40, Part.BODY, new Strike(HurtWhat.mobBlast("entity_mob_nuclear_creeper"), true));
         near(hp(new Told("minecraft:explosion", 0, true, null, false, null, null, false, "entity_mob_nuclear_creeper", null, null), 40), blast);

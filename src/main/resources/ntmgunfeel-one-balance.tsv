@@ -77,17 +77,22 @@ set	fau	819.114	0.867495	20.8276	20.8276	23.9517	inf	20.8276	18.7448	23.0918	1	1
 set	dns	819.114	0.710874	17.7918	16.9446	16.9446	inf	15.2501	18.639	18.9227	1	1	1.25	0	0	0.001	fly,strong,speed,bigjump,thermal,sealed,rad,nofire	1.5	0.8	8	60	0.7	0.85
 set	dnt	2.8022	1	0.967067	0.967067	0.967067	0.773654	0.967067	1.06377	0.960884	1	1	1	1	0	0.968	-	-	-	-	-	-	1
 
-# shot	name	ammo	role	kind of the hit	kind of the blast	labor	pen	hit hp	hit ntm	blast hp	blast ntm	blast reach, blocks	its share of NTM's	full to	falls till	left there	shell	ticks a press	least pause
+# shot	name	ammo	role	kind of the hit	kind of the blast	labor	pen	hit hp	hit ntm	blast hp	blast ntm	blast reach, blocks	its share of NTM's	full to	falls till	left there	shell	ticks a press	least pause	blasts a press: none is one
 shot	double_barrel	g10	shotgun	BULLET	-	47.1082	0.495	123.175	60	0	0	0	1	7	28	0.25	0	80	40
 shot	double_barrel	g10_shrapnel	shotgun	BULLET	-	46.7147	0.66	116.444	60	0	0	0	1	7	28	0.25	0	80	40
 shot	double_barrel	g10_du	shotgun	BULLET	-	48.6985	0.99	113.032	150	0	0	0	1	7	28	0.25	0	80	40
 shot	double_barrel	g10_slug	shotgun	BULLET	-	46.6949	0.88	110.288	60	0	0	0	1	7	28	0.25	0	80	40
-shot	double_barrel	g10_explosive	shotgun	BULLET	BULLET	49.4387	0.495	0	0	82.3577	150	1.05	0.35	7	28	0.25	1	80	40
+shot	double_barrel	g10_explosive	shotgun	BULLET	BULLET	49.4387	0.495	0	0	82.3577	150	1.05	0.35	7	28	0.25	1	80	40	20
 shot	double_barrel_sacred_dragon	g10	shotgun	BULLET	-	183.151	0.99	309.758	90	0	0	0	1	7	28	0.25	0	80	40
 shot	double_barrel_sacred_dragon	g10_shrapnel	shotgun	BULLET	-	181.621	1.32	292.829	90	0	0	0	1	7	28	0.25	0	80	40
 shot	double_barrel_sacred_dragon	g10_du	shotgun	BULLET	-	189.334	1.98	284.25	225	0	0	0	1	7	28	0.25	0	80	40
 shot	double_barrel_sacred_dragon	g10_slug	shotgun	BULLET	-	181.544	1.76	277.349	90	0	0	0	1	7	28	0.25	0	80	40
-shot	double_barrel_sacred_dragon	g10_explosive	shotgun	BULLET	BULLET	192.211	0.99	0	0	207.111	225	1.05	0.35	7	28	0.25	1	80	40
+shot	double_barrel_sacred_dragon	g10_explosive	shotgun	BULLET	BULLET	192.211	0.99	0	0	207.111	225	1.05	0.35	7	28	0.25	1	80	40	20
+shot	autoshotgun_heretic	g10	shotgun	BULLET	-	112.32	0.72	13.4839	100	0	0	0	1	7	28	0.25	0	2.94479	3
+shot	autoshotgun_heretic	g10_shrapnel	shotgun	BULLET	-	111.381	0.96	12.747	100	0	0	0	1	7	28	0.25	0	2.94479	3
+shot	autoshotgun_heretic	g10_du	shotgun	BULLET	-	116.111	1.44	12.3736	250	0	0	0	1	7	28	0.25	0	2.94479	3
+shot	autoshotgun_heretic	g10_slug	shotgun	BULLET	-	111.334	1.28	12.0732	100	0	0	0	1	7	28	0.25	0	2.94479	3
+shot	autoshotgun_heretic	g10_explosive	shotgun	BULLET	BULLET	117.876	0.72	0	0	9.01567	250	1.05	0.35	7	28	0.25	1	2.94479	3	10
 shot	maresleg	g12_bp	shotgun	BULLET	-	6.39732	0.4	20.1056	12	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg	g12_bp_magnum	shotgun	BULLET	-	6.5163	0.35	22.3559	12	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg	g12_bp_slug	shotgun	BULLET	-	6.61593	0.65	18.4543	12	0	0	0	1	7	28	0.25	0	26.6667	20
@@ -104,7 +109,7 @@ shot	maresleg_akimbo	g12	shotgun	BULLET	-	31.0125	0.45	48.0929	32	0	0	0	1	7	28	0
 shot	maresleg_akimbo	g12_slug	shotgun	BULLET	-	31.0212	0.8	43.2907	32	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg_akimbo	g12_flechette	shotgun	BULLET	-	31.5058	0.7	43.6851	32	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg_akimbo	g12_magnum	shotgun	BULLET	-	38.6284	0.45	62.8884	64	0	0	0	1	7	28	0.25	0	26.6667	20
-shot	maresleg_akimbo	g12_explosive	shotgun	BULLET	BULLET	38.6097	0.45	0	0	35.5355	80	1.4	0.35	7	28	0.25	1	26.6667	20
+shot	maresleg_akimbo	g12_explosive	shotgun	BULLET	BULLET	38.6097	0.45	0	0	35.5355	80	1.4	0.35	7	28	0.25	1	26.6667	20	2
 shot	maresleg_akimbo	g12_phosphorus	shotgun	BULLET	-	38.9595	0.4	41.2194	32	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg_broken	g12_bp	shotgun	BULLET	-	22.2806	0.48	45.8922	36	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg_broken	g12_bp_magnum	shotgun	BULLET	-	22.695	0.42	51.0285	36	0	0	0	1	7	28	0.25	0	26.6667	20
@@ -122,7 +127,7 @@ shot	liberator	g12	shotgun	BULLET	-	11.8104	0.45	57.3246	64	0	0	0	1	7	28	0.25	0	
 shot	liberator	g12_slug	shotgun	BULLET	-	11.8136	0.8	51.6005	64	0	0	0	1	7	28	0.25	0	80	40
 shot	liberator	g12_flechette	shotgun	BULLET	-	11.9982	0.7	52.0706	64	0	0	0	1	7	28	0.25	0	80	40
 shot	liberator	g12_magnum	shotgun	BULLET	-	14.7107	0.45	74.96	128	0	0	0	1	7	28	0.25	0	80	40
-shot	liberator	g12_explosive	shotgun	BULLET	BULLET	14.7036	0.45	0	0	42.3567	160	1.4	0.35	7	28	0.25	1	80	40
+shot	liberator	g12_explosive	shotgun	BULLET	BULLET	14.7036	0.45	0	0	42.3567	160	1.4	0.35	7	28	0.25	1	80	40	4
 shot	liberator	g12_phosphorus	shotgun	BULLET	-	14.8367	0.4	49.1316	64	0	0	0	1	7	28	0.25	0	80	40
 shot	spas12	g12_bp	shotgun	BULLET	-	18.2921	0.4	28.7944	24	0	0	0	1	7	28	0.25	0	20	20
 shot	spas12	g12_bp_magnum	shotgun	BULLET	-	18.6323	0.35	32.0171	24	0	0	0	1	7	28	0.25	0	20	20
@@ -280,6 +285,9 @@ shot	stg77	r556_sp	rifle	BULLET	-	30.3369	1.188	4.69874	10	0	0	0	1	48	128	0.65	0
 shot	stg77	r556_fmj	rifle	BULLET	-	29.959	1.452	4.43119	8	0	0	0	1	48	128	0.65	0	2.75862	2
 shot	stg77	r556_jhp	rifle	BULLET	-	51.1499	0.462	8.29175	15	0	0	0	1	48	128	0.65	0	2.75862	2
 shot	stg77	r556_ap	rifle	BULLET	-	62.9047	2.112	6.11896	12.5	0	0	0	1	48	128	0.65	0	2.75862	2
+shot	bolter	b75	mg	BULLET	BULLET	52.5977	1.32	0	0	3.44694	15	1.4	0.35	48	128	0.65	1	2.66667	2
+shot	bolter	b75_inc	mg	BULLET	-	52.5977	1.056	5.01373	12	0	0	0	1	48	128	0.65	0	2.66667	2
+shot	bolter	b75_exp	mg	BULLET	BULLET	52.5977	1.188	0	0	4.07366	22.5	3.5	0.35	48	128	0.65	1	2.66667	2
 shot	carbine	r762_sp	rifle	BULLET	-	17.8693	1.08	7.57419	15	0	0	0	1	48	128	0.65	0	6.66667	5
 shot	carbine	r762_fmj	rifle	BULLET	-	17.6354	1.32	7.14021	12	0	0	0	1	48	128	0.65	0	6.66667	5
 shot	carbine	r762_jhp	rifle	BULLET	-	30.19	0.42	13.3818	22.5	0	0	0	1	48	128	0.65	0	6.66667	5
@@ -295,6 +303,12 @@ shot	minigun	r762_he	mg	BULLET	BULLET	66.84	0.99	0	0	1.56148	10.5	1.05	0.35	48	1
 shot	minigun_lacunae	capacitor	laser	BEAM	-	95.201	1.5	3.46997	12	0	0	0	1	250	260	1	0	0.993789	1
 shot	minigun_lacunae	capacitor_overcharge	laser	BEAM	-	95.2886	1.95	3.47184	12	0	0	0	1	250	260	1	0	0.993789	1
 shot	minigun_lacunae	capacitor_ir	laser	FIRE	-	90.9358	0.9	3.71598	12	0	0	0	1	250	260	1	0	0.993789	1
+shot	minigun_dual	r762_sp	mg	BULLET	-	40.7587	0.891	2.28767	12	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r762_fmj	mg	BULLET	-	40.2249	1.089	2.1566	9.6	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r762_jhp	mg	BULLET	-	68.8612	0.3465	4.04179	18	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r762_ap	mg	BULLET	-	84.6773	1.584	2.98248	15	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r762_du	mg	BULLET	-	87.4737	1.782	3.21852	18	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r762_he	mg	BULLET	BULLET	88.7893	0.99	0	0	1.98412	21	1.05	0.35	48	128	0.65	1	1	1	2
 shot	mas36	r762_sp	sniper	BULLET	-	33.4672	1.782	39.3602	30	0	0	0	1	250	260	1	0	22.8571	25
 shot	mas36	r762_fmj	sniper	BULLET	-	33.029	2.178	37.105	24	0	0	0	1	250	260	1	0	22.8571	25
 shot	mas36	r762_jhp	sniper	BULLET	-	56.5424	0.693	69.5404	45	0	0	0	1	250	260	1	0	22.8571	25
@@ -318,6 +332,8 @@ shot	uzi_akimbo	p9_fmj	smg	BULLET	-	23.7195	0.77	4.73143	4.8	0	0	0	1	14	48	0.4	0
 shot	uzi_akimbo	p9_jhp	smg	BULLET	-	40.827	0.245	8.89569	9	0	0	0	1	14	48	0.4	0	2.99065	2
 shot	uzi_akimbo	p9_ap	smg	BULLET	-	49.7741	1.12	6.53128	7.5	0	0	0	1	14	48	0.4	0	2.99065	2
 shot	tau	tau_uranium	tau	BEAM	-	105.596	1.98	13.4568	25	0	0	0	1	250	260	1	0	4	4
+shot	coilgun	coil_tungsten	tau	BULLET	-	26.956	1.98	52.6331	35	0	0	0	1	250	260	1	0	53.3333	40
+shot	coilgun	coil_ferrouranium	tau	BULLET	-	79.043	1.98	98.7589	35	0	0	0	1	250	260	1	0	53.3333	40
 shot	n_i_4_n_i	ni4ni_arc	arc	BULLET	-	86.317	1.56	28.2615	35	0	0	0	1	32	64	0.3	0	10	10
 shot	pepperbox	stone	pistol	BULLET	-	2.62733	0.8	10.5603	5	0	0	0	1	24	64	0.5	0	26.6667	27
 shot	pepperbox	stone_ap	pistol	BULLET	-	2.74965	0.9	12.1211	7.5	0	0	0	1	24	64	0.5	0	26.6667	27
@@ -325,9 +341,9 @@ shot	pepperbox	stone_iron	pistol	BULLET	-	2.82444	1.1	12.3129	7.5	0	0	0	1	24	64	
 shot	pepperbox	stone_shot	pistol	BULLET	-	2.70313	0.6	13.8956	5	0	0	0	1	24	64	0.5	0	26.6667	27
 shot	fatman	nuke_standard	nuke	BLAST	BLAST	64.7812	1.76	0	0	43.0655	100	21	0.7	250	260	1	0	80	40
 shot	fatman	nuke_demo	nuke	BLAST	BLAST	77.2615	1.6	0	0	55.2789	100	31.5	0.7	250	260	1	0	80	40
-shot	fatman	nuke_high	nuke	BLAST	BLAST	77.2811	1.6	0	0	55.2871	100	49	0.7	250	260	1	0	80	40
-shot	fatman	nuke_tots	nuke	BLAST	BLAST	75.9123	1.44	0	0	44.7645	280	10.5	0.7	250	260	1	0	80	40
-shot	fatman	nuke_hive	nuke	BLAST	BLAST	63.6407	1.44	0	0	35.8908	300	10.5	0.7	250	260	1	0	80	40
+shot	fatman	nuke_high	nuke	BLAST	BLAST	77.2811	1.6	0	0	55.2871	250	49	0.7	250	260	1	0	80	40
+shot	fatman	nuke_tots	nuke	BLAST	BLAST	75.9123	1.44	0	0	44.7645	280	10.5	0.7	250	260	1	0	80	40	8
+shot	fatman	nuke_hive	nuke	BLAST	BLAST	63.6407	1.44	0	0	35.8908	300	10.5	0.7	250	260	1	0	80	40	12
 shot	fatman	nuke_balefire	nuke	BLAST	BLAST	155.453	1.6	0	0	83.212	250	21	0.7	250	260	1	0	80	40
 shot	tesla_cannon	capacitor	arc	SHOCK	SHOCK	71.383	1.3	0	0	22.99	35	2.8	0.7	32	64	0.3	0	20	20
 shot	tesla_cannon	capacitor_overcharge	arc	SHOCK	SHOCK	71.4487	1.69	0	0	23.0024	52.5	2.8	0.7	32	64	0.3	0	20	20
@@ -357,7 +373,7 @@ shot	flamer_daybreaker	flame_gas	launcher	BLAST	BLAST	51.7498	0.96	0	0	8.76404	2
 shot	flamer_daybreaker	flame_napalm	launcher	BLAST	BLAST	86.1865	1.08	0	0	9.12696	25	10.5	0.7	250	260	1	0	9.41176	10
 shot	flamer_daybreaker	flame_balefire	launcher	BLAST	BLAST	140.678	1.56	0	0	12.8715	25	7	0.7	250	260	1	0	9.41176	10
 shot	folly	secret_folly_sm	nuke	BEAM	-	325.775	9.152	470.03	1000	0	0	0	1	250	260	1	0	160	40
-shot	folly	secret_folly_nuke	nuke	BLAST	BLAST	325.775	9.152	0	0	470.03	1000	140	0.7	250	260	1	0	160	40
+shot	folly	secret_folly_nuke	nuke	BLAST	BLAST	325.775	9.152	0	0	470.03	250	140	0.7	250	260	1	0	160	40
 shot	panzerschreck	rocket_he	rocket	BLAST	BLAST	14.2948	1.3	0	0	28.4262	25	7	0.7	250	260	1	0	80	40
 shot	panzerschreck	rocket_heat	rocket	BLAST	BLAST	28.3694	2.21	33.7087	37.5	11.2362	12.5	4.9	0.7	250	260	1	0	80	40
 shot	panzerschreck	rocket_demo	rocket	BLAST	BLAST	28.3574	1.3	0	0	32.4522	18.75	7	0.7	250	260	1	0	80	40
@@ -386,18 +402,17 @@ shot	henry_counter	bolt_steel	apex	BULLET	-	193.318	3	85.4044	50	0	0	0	1	64	160	
 shot	minigun_hell	nugget_lead	apex	SHOCK	-	193.318	2.7	14.6408	25	0	0	0	1	64	160	0.7	0	2	2
 shot	missile_launcher_laser	redstone	apex	BEAM	BEAM	193.318	2.7	0	0	81.3376	75	1.4	0.7	64	160	0.7	0	17.7778	20
 shot	gl54	gl54_grenade_he	launcher	BLAST	BLAST	30.1592	1	0	0	10.9632	45	3	1	250	260	1	0	16.7164	14
-shot	gl54	gl54_grenade_airburst	launcher	BLAST	BLAST	30.1592	1.2	0	0	12.253	65	3	1	250	260	1	0	16.7164	14
-shot	gl54	gl54_grenade_ap	launcher	BLAST	BLAST	55.6014	1.6	0	0	15.6802	65	3	1	250	260	1	0	16.7164	14
-shot	gl54	gl54_grenade_inc	launcher	BLAST	BLAST	52.8704	0.8	0	0	14.3294	55	3	1	250	260	1	0	16.7164	14
+shot	gl54	gl54_grenade_airburst	launcher	BLAST	BLAST	30.1592	1.2	0	0	12.253	23	3	1	250	260	1	0	16.7164	14
+shot	gl54	gl54_grenade_ap	launcher	BLAST	BLAST	55.6014	1.6	0	0	15.6802	100	3	1	250	260	1	0	16.7164	14
+shot	gl54	gl54_grenade_inc	launcher	BLAST	BLAST	52.8704	0.8	0	0	14.3294	7	3	1	250	260	1	0	16.7164	14
 shot	amat	bmg50_nuclear	sniper	BLAST	BLAST	76	1.6	0	0	93.2744	80	8	0.333333	250	260	1	0	53.3333	40
 shot	tau	tau_uranium_charge	tau	BEAM	-	105.596	1.98	184.264	65	0	0	0	1	250	260	1	0	120	120
 shot	jet_lmg	r556_ap	mg	BULLET	-	62.7934	1.76	8.8633	12.5	0	0	0	1	48	128	0.65	0	10	10
 shot	jet_hmg	bmg50_ap	mg	BULLET	-	62.8312	1.936	4.98736	18.75	0	0	0	1	48	128	0.65	0	5	5
 shot	jet_laser	capacitor	laser	BEAM	-	53.2735	1.5	2.71221	50	0	0	0	1	250	260	1	0	3	3
 shot	jet_rocket	rocket_he	rocket	BLAST	BLAST	61.6273	1.3	0	0	6.32885	30	7	0.7	250	260	1	0	9.41176	10
-shot	jet_bomb	nuke_standard	nuke	BLAST	BLAST	71.5117	1.76	0	0	54.755	250	14	0.7	250	260	1	0	80	20
+shot	jet_bomb	nuke_standard	nuke	BLAST	BLAST	71.5117	1.76	0	0	54.755	250	21	0.7	250	260	1	0	80	20
 shot	g3	r556_duplex	rifle	BULLET	-	44.8148	0.72	7.53087	7	0	0	0	1	48	128	0.65	0	5.16129	2
-shot	g3_zebra	r556_duplex	rifle	BULLET	-	60.3791	0.72	9.41394	10.5	0	0	0	1	48	128	0.65	0	5.16129	2
 shot	stg77	r556_duplex	rifle	BULLET	-	61.2563	0.792	8.80914	14	0	0	0	1	48	128	0.65	0	4.57143	2
 shot	carbine	r762_duplex	rifle	BULLET	-	36.4733	0.72	13.7971	21	0	0	0	1	48	128	0.65	0	10.6667	5
 shot	minigun	r762_duplex	mg	BULLET	-	62.6271	0.594	2.04971	8.4	0	0	0	1	48	128	0.65	0	1	1
@@ -422,8 +437,121 @@ shot	autoshotgun	g12_shock	shotgun	SHOCK	-	50.6799	0.5	4.91908	6	0	0	0	1	7	28	0.
 shot	autoshotgun	g12_rubber_slug	shotgun	BULLET	-	47.8957	0.5	3	6	0	0	0	1	7	28	0.25	0	9.41176	10
 shot	autoshotgun_sexy	g12_shock	shotgun	SHOCK	-	113.413	0.8	3.59411	8	0	0	0	1	7	28	0.25	0	3.90244	4
 shot	autoshotgun_sexy	g12_rubber_slug	shotgun	BULLET	-	107.183	0.5	3	6	0	0	0	1	7	28	0.25	0	3.90244	4
+shot	liberator	g12_shock	shotgun	SHOCK	-	14.8677	0.5	13.1178	8	0	0	0	1	7	28	0.25	0	80	40
+shot	liberator	g12_rubber_slug	shotgun	BULLET	-	14.0509	0.5	12	24	0	0	0	1	7	28	0.25	0	80	40
+shot	minigun_dual	r762_duplex	mg	BULLET	-	83.1929	0.594	2.60451	16.8	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	p22_sp	rifle	BULLET	-	8.04349	1.08	12.029	10	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	uzi	p22_sp	smg	BULLET	-	18.2056	0.63	3.95028	3	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	uzi_akimbo	p22_sp	smg	BULLET	-	24.1152	0.63	5.02889	6	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	henry	p22_fmj	rifle	BULLET	-	8.03854	1.32	11.4235	8	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	uzi	p22_fmj	smg	BULLET	-	18.1944	0.77	3.75142	2.4	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	uzi_akimbo	p22_fmj	smg	BULLET	-	24.1003	0.77	4.77572	4.8	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	henry	p22_jhp	rifle	BULLET	-	13.4537	0.42	21.1282	15	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	uzi	p22_jhp	smg	BULLET	-	30.4512	0.245	6.93841	4.5	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	uzi_akimbo	p22_jhp	smg	BULLET	-	40.3357	0.245	8.8329	9	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	henry	p22_ap	rifle	BULLET	-	16.6455	1.92	15.6467	12.5	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	uzi	p22_ap	smg	BULLET	-	37.6755	1.12	5.13832	3.75	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	uzi_akimbo	p22_ap	smg	BULLET	-	49.905	1.12	6.54131	7.5	0	0	0	1	14	48	0.4	0	2.99065	2
+shot	henry	p9_sp	rifle	BULLET	-	7.81513	1.08	11.828	10	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	star_f	p9_sp	pistol	BULLET	-	21.7527	1.08	8.07275	15	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	star_f_akimbo	p9_sp	pistol	BULLET	-	28.9083	0.99	10.5376	30	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	henry	p9_fmj	rifle	BULLET	-	7.93823	1.32	11.3398	8	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	star_f	p9_fmj	pistol	BULLET	-	22.0953	1.32	7.73955	12	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	star_f_akimbo	p9_fmj	pistol	BULLET	-	29.3636	1.21	10.1026	24	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	henry	p9_jhp	rifle	BULLET	-	13.6636	0.42	21.3204	15	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	star_f	p9_jhp	pistol	BULLET	-	38.0314	0.42	14.5513	22.5	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	star_f_akimbo	p9_jhp	pistol	BULLET	-	50.5419	0.385	18.9942	45	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	henry	p9_ap	rifle	BULLET	-	16.658	1.92	15.6535	12.5	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	star_f	p9_ap	pistol	BULLET	-	46.3659	1.92	10.6837	18.75	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	star_f_akimbo	p9_ap	pistol	BULLET	-	61.618	1.76	13.9457	37.5	0	0	0	1	24	64	0.5	0	6.66667	5
+shot	henry	p45_sp	rifle	BULLET	-	8.19465	1.08	12.1608	10	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	greasegun	p45_sp	smg	BULLET	-	7.16343	0.63	4.71014	3	0	0	0	1	14	48	0.4	0	6.15385	4
+shot	uzi	p45_sp	smg	BULLET	-	18.5442	0.63	4.45065	3	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	uzi_akimbo	p45_sp	smg	BULLET	-	24.5631	0.63	5.66579	6	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	lag	p45_sp	pistol	BULLET	-	28.9669	1.17	9.55886	25	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	p45_fmj	rifle	BULLET	-	7.92239	1.32	11.3266	8	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	greasegun	p45_fmj	smg	BULLET	-	6.92543	0.77	4.38706	2.4	0	0	0	1	14	48	0.4	0	6.15385	4
+shot	uzi	p45_fmj	smg	BULLET	-	17.9281	0.77	4.14536	2.4	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	uzi_akimbo	p45_fmj	smg	BULLET	-	23.747	0.77	5.27715	4.8	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	lag	p45_fmj	pistol	BULLET	-	28.0045	1.43	8.90319	20	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	p45_jhp	rifle	BULLET	-	13.6732	0.42	21.3291	15	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	greasegun	p45_jhp	smg	BULLET	-	11.9526	0.245	8.26127	4.5	0	0	0	1	14	48	0.4	0	6.15385	4
+shot	uzi	p45_jhp	smg	BULLET	-	30.9421	0.245	7.80613	4.5	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	uzi_akimbo	p45_jhp	smg	BULLET	-	40.985	0.245	9.93741	9	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	lag	p45_jhp	pistol	BULLET	-	48.3329	0.455	16.7656	37.5	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	p45_ap	rifle	BULLET	-	16.8095	1.92	15.7367	12.5	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	greasegun	p45_ap	smg	BULLET	-	14.6942	1.12	6.09519	3.75	0	0	0	1	14	48	0.4	0	6.15385	4
+shot	uzi	p45_ap	smg	BULLET	-	38.0394	1.12	5.75939	3.75	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	uzi_akimbo	p45_ap	smg	BULLET	-	50.3858	1.12	7.33185	7.5	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	lag	p45_ap	pistol	BULLET	-	59.4191	2.08	12.3697	31.25	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	p45_du	rifle	BULLET	-	17.3654	2.16	16.9826	25	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	greasegun	p45_du	smg	BULLET	-	15.1801	1.26	6.57775	7.5	0	0	0	1	14	48	0.4	0	6.15385	4
+shot	uzi	p45_du	smg	BULLET	-	39.2974	1.26	6.21535	7.5	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	uzi_akimbo	p45_du	smg	BULLET	-	52.0521	1.26	7.91231	15	0	0	0	1	14	48	0.4	0	3.33333	2
+shot	lag	p45_du	pistol	BULLET	-	61.3841	2.34	13.349	62.5	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	m357_sp	rifle	BULLET	-	7.96068	1.08	11.9564	10	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	lag	m357_sp	pistol	BULLET	-	28.2032	1.17	9.41063	25	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	m357_fmj	rifle	BULLET	-	7.76861	1.32	11.1975	8	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	lag	m357_fmj	pistol	BULLET	-	27.5227	1.43	8.81327	20	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	m357_jhp	rifle	BULLET	-	13.4423	0.42	21.1177	15	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	lag	m357_jhp	pistol	BULLET	-	47.6237	0.455	16.6213	37.5	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	m357_ap	rifle	BULLET	-	16.7665	1.92	15.7131	12.5	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	lag	m357_ap	pistol	BULLET	-	59.4006	2.08	12.3675	31.25	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	henry	m357_express	rifle	BULLET	-	7.93847	1.32	12.5337	15	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	lag	m357_express	pistol	BULLET	-	28.1245	1.43	9.86502	37.5	0	0	0	1	24	64	0.5	0	5.76577	4
+shot	lag	m44_sp	pistol	BULLET	-	28.8563	1.17	10.1794	25	0	0	0	1	24	64	0.5	0	6.15385	4
+shot	lag	m44_fmj	pistol	BULLET	-	28.176	1.43	9.53645	20	0	0	0	1	24	64	0.5	0	6.15385	4
+shot	lag	m44_jhp	pistol	BULLET	-	48.4906	0.455	17.9282	37.5	0	0	0	1	24	64	0.5	0	6.15385	4
+shot	lag	m44_ap	pistol	BULLET	-	59.6004	2.08	13.2258	31.25	0	0	0	1	24	64	0.5	0	6.15385	4
+shot	lag	m44_express	pistol	BULLET	-	28.4994	1.43	10.6109	37.5	0	0	0	1	24	64	0.5	0	6.15385	4
+shot	henry	r556_sp	rifle	BULLET	-	22.3624	1.08	21.8783	10	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	carbine	r556_sp	rifle	BULLET	-	22.3782	1.08	8.63974	15	0	0	0	1	48	128	0.65	0	6.66667	5
+shot	minigun	r556_sp	mg	BULLET	-	30.7937	0.891	1.80416	6	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r556_sp	mg	BULLET	-	40.873	0.891	2.29143	12	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	r556_fmj	rifle	BULLET	-	22.0838	1.32	20.6325	8	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	carbine	r556_fmj	rifle	BULLET	-	22.0994	1.32	8.14778	12	0	0	0	1	48	128	0.65	0	6.66667	5
+shot	minigun	r556_fmj	mg	BULLET	-	30.4101	1.089	1.70143	4.8	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r556_fmj	mg	BULLET	-	40.3639	1.089	2.16095	9.6	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	r556_jhp	rifle	BULLET	-	37.7044	0.42	38.6081	15	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	carbine	r556_jhp	rifle	BULLET	-	37.7311	0.42	15.2463	22.5	0	0	0	1	48	128	0.65	0	6.66667	5
+shot	minigun	r556_jhp	mg	BULLET	-	51.9201	0.3465	3.18376	9	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r556_jhp	mg	BULLET	-	68.9145	0.3465	4.04362	18	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	r556_ap	rifle	BULLET	-	46.3693	1.92	28.4911	12.5	0	0	0	1	48	128	0.65	0	17.7778	20
+shot	carbine	r556_ap	rifle	BULLET	-	46.4021	1.92	11.2511	18.75	0	0	0	1	48	128	0.65	0	6.66667	5
+shot	minigun	r556_ap	mg	BULLET	-	63.8519	1.584	2.34948	7.5	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	r556_ap	mg	BULLET	-	84.7518	1.584	2.98402	15	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	r762_sp	rifle	BULLET	-	18.0629	1.08	21.7229	10	0	0	0	1	48	128	0.65	0	20	20
+shot	g3	r762_sp	rifle	BULLET	-	22.3453	1.08	4.31615	5	0	0	0	1	48	128	0.65	0	3.33333	2
+shot	henry	r762_fmj	rifle	BULLET	-	17.8264	1.32	20.4783	8	0	0	0	1	48	128	0.65	0	20	20
+shot	g3	r762_fmj	rifle	BULLET	-	22.0527	1.32	4.06884	4	0	0	0	1	48	128	0.65	0	3.33333	2
+shot	henry	r762_jhp	rifle	BULLET	-	30.517	0.42	38.3794	15	0	0	0	1	48	128	0.65	0	20	20
+shot	g3	r762_jhp	rifle	BULLET	-	37.752	0.42	7.62563	7.5	0	0	0	1	48	128	0.65	0	3.33333	2
+shot	henry	r762_ap	rifle	BULLET	-	37.5262	1.92	28.3206	12.5	0	0	0	1	48	128	0.65	0	20	20
+shot	g3	r762_ap	rifle	BULLET	-	46.4229	1.92	5.62704	6.25	0	0	0	1	48	128	0.65	0	3.33333	2
+shot	henry	r762_du	rifle	BULLET	-	38.7655	2.16	30.5619	15	0	0	0	1	48	128	0.65	0	20	20
+shot	g3	r762_du	rifle	BULLET	-	47.956	2.16	6.07237	7.5	0	0	0	1	48	128	0.65	0	3.33333	2
+shot	henry	r762_he	rifle	BULLET	BULLET	39.3485	1.2	0	0	18.8405	17.5	1.05	0.35	48	128	0.65	1	20	20
+shot	g3	r762_he	rifle	BULLET	BULLET	48.6772	1.2	0	0	3.74344	8.75	1.05	0.35	48	128	0.65	1	3.33333	2
+shot	henry	bmg50_sp	rifle	BULLET	-	24.0769	1.08	36.3453	10	0	0	0	1	48	128	0.65	0	32	20
+shot	minigun	bmg50_sp	mg	BULLET	-	30.7954	0.891	1.80422	6	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	bmg50_sp	mg	BULLET	-	40.8744	0.891	2.29147	12	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	bmg50_fmj	rifle	BULLET	-	24.3949	1.32	34.7941	8	0	0	0	1	48	128	0.65	0	32	20
+shot	minigun	bmg50_fmj	mg	BULLET	-	31.2021	1.089	1.72722	4.8	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	bmg50_fmj	mg	BULLET	-	41.4143	1.089	2.19367	9.6	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	bmg50_jhp	rifle	BULLET	-	40.6315	0.42	64.1713	15	0	0	0	1	48	128	0.65	0	32	20
+shot	minigun	bmg50_jhp	mg	BULLET	-	51.9695	0.3465	3.18553	9	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	bmg50_jhp	mg	BULLET	-	68.9786	0.3465	4.04582	18	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	bmg50_ap	rifle	BULLET	-	49.9544	1.92	47.3475	12.5	0	0	0	1	48	128	0.65	0	32	20
+shot	minigun	bmg50_ap	mg	BULLET	-	63.8939	1.584	2.35038	7.5	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	bmg50_ap	mg	BULLET	-	84.8058	1.584	2.98513	15	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	bmg50_du	rifle	BULLET	-	51.6108	2.16	51.0985	15	0	0	0	1	48	128	0.65	0	32	20
+shot	minigun	bmg50_du	mg	BULLET	-	66.0125	1.782	2.53659	9	0	0	0	1	48	128	0.65	0	1	1
+shot	minigun_dual	bmg50_du	mg	BULLET	-	87.6177	1.782	3.22162	18	0	0	0	1	48	128	0.65	0	1	1
+shot	henry	bmg50_he	rifle	BULLET	BULLET	51.9898	1.2	0	0	31.3608	17.5	1.4	0.35	48	128	0.65	1	32	20
+shot	minigun	bmg50_he	mg	BULLET	BULLET	66.4972	0.99	0	0	1.55679	10.5	1.4	0.35	48	128	0.65	1	1	1
+shot	minigun_dual	bmg50_he	mg	BULLET	BULLET	88.2612	0.99	0	0	1.97721	21	1.4	0.35	48	128	0.65	1	1	1	2
 
-# turret	name	ammo	role	kind of the hit	kind of the blast	labor	pen	hit hp	hit ntm	blast hp	blast ntm	blast reach, blocks	its share of NTM's	full to	falls till	left there	shell	ticks a press	least pause
+# turret	name	ammo	role	kind of the hit	kind of the blast	labor	pen	hit hp	hit ntm	blast hp	blast ntm	blast reach, blocks	its share of NTM's	full to	falls till	left there	shell	ticks a press	least pause	blasts a press: none is one
 turret	sentry	p9_sp	turret	BULLET	-	15.1788	0.9	4.54382	5	0	0	0	1	250	260	1	0	10	10
 turret	sentry	p9_fmj	turret	BULLET	-	15.4783	1.1	4.36624	4	0	0	0	1	250	260	1	0	10	10
 turret	sentry	p9_jhp	turret	BULLET	-	30.5158	0.35	8.88765	7.5	0	0	0	1	250	260	1	0	10	10
@@ -459,6 +587,7 @@ turret	arty	arty_chlorine	turret	BLAST	BLAST	45.6141	1	0	0	64.8681	71	10	1	250	2
 turret	arty	arty_phosgene	turret	BLAST	BLAST	49.5955	1	0	0	68.1227	71	10	1	250	260	1	0	40	40
 turret	arty	arty_mustard_gas	turret	BLAST	BLAST	63.9639	0.8	0	0	86.9606	71	10	1	250	260	1	0	40	40
 turret	arty	arty_mini_nuke	turret	BLAST	BLAST	68.9237	1	0	0	82.5855	250	30	0.545455	250	260	1	0	40	40
+turret	arty	arty_nuke	turret	BLAST	BLAST	70.1373	1	0	0	83.4331	250	40	0.2	250	260	1	0	40	40
 turret	himars	himars_standard	turret	BLAST	BLAST	59.3226	1	0	0	75.647	841	40	0.443916	250	260	1	0	40	40
 turret	himars	himars_standard_he	turret	BLAST	BLAST	60.6534	1	0	0	65.1399	841	40	0.443916	250	260	1	0	40	40
 turret	himars	himars_standard_wp	turret	BLAST	BLAST	61.9841	1	0	0	77.6144	841	40	0.443916	250	260	1	0	40	40
@@ -573,6 +702,8 @@ once	mine_fat	BLAST	116.593	100	76	1.6	10	0.333333
 once	charge_dynamite	BLAST	15.2257	57	3.3	1	5	0.742188
 once	charge_c4	BLAST	82.4134	211	42	1.2	8	0.364444
 once	ncrpa_rocket	BLAST	35.104	25	90	1.4	4	0.4
+once	b92	BLAST	56.1725	250	170.8	1.6	14	0.7
+once	b92_overload	BLAST	165.113	250	170.8	1.6	40	0.4
 once	grenade_nuclear_demo	BLAST	93.1731	50	73	1.6	9	0.3
 once	grenade_cluster_heavy	BLAST	47.3285	75	40	0.8	7	0.466667
 once	back_tesla	SHOCK	3.69378	5	28	1	5	0
@@ -609,19 +740,20 @@ mob	ender_dragon	60	1	2
 mob	entity_glyphid	4	1	1
 mob	entity_glyphid_scout	5	1	1
 mob	entity_glyphid_bombardier	8	1	1
-mob	entity_glyphid_brawler	20	1	1
-mob	entity_glyphid_blaster	40	1	1
-mob	entity_glyphid_digger	40	1	1.5
-mob	entity_glyphid_behemoth	120	1.2	4
-mob	entity_glyphid_brenda	300	1.1	3
-mob	entity_glyphid_nuclear	300	1.5	2
+mob	entity_glyphid_brawler	4	0.6	1
+mob	entity_glyphid_blaster	6	0.5	1
+mob	entity_glyphid_digger	6	0.6	1
+mob	entity_glyphid_behemoth	10	0.5	1.6
+mob	entity_glyphid_brenda	41	0.3	1.5
+mob	entity_glyphid_nuclear	50	0.4	3
 mob	entity_mob_volatile_creeper	20	0.6	1
-mob	entity_radiation_blaze	100	1	4
-mob	entity_mob_mask_man	200	1.1	2
-mob	entity_mob_hunter_chopper	200	1.5	1
-mob	entity_balls_o_tron	400	1	0.133333
-mob	entity_balls_o_tron_seg	400	1	1
-mob	entity_ufo	400	0.5	0.075
+mob	entity_mob_nuclear_creeper	40	0.3	1
+mob	entity_radiation_blaze	40	0.8	0.85
+mob	entity_mob_mask_man	33	0.9	0.55
+mob	entity_mob_hunter_chopper	121	1.5	1
+mob	entity_balls_o_tron	105	1	0.133333
+mob	entity_balls_o_tron_seg	105	1	1
+mob	entity_ufo	177	0.5	0.075
 mob	entity_fbi	60	1	1
 
 # module	item	bullets	blasts	everything	speed

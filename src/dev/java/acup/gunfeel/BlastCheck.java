@@ -245,6 +245,8 @@ final class BlastCheck {
     // every pellet of it goes off
     private static final HurtTableCheck.Gun TENS = new HurtTableCheck.Gun("double_barrel.g10_explosive", ModItems.GUN_DOUBLE_BARREL::get, () -> com.hbm.items.weapon.sedna.factory.XFactory10ga.g10_explosive);
 
+    private static final HurtTableCheck.Gun FOUR_BARRELS = new HurtTableCheck.Gun("liberator.g12_explosive", ModItems.GUN_LIBERATOR::get, () -> com.hbm.items.weapon.sedna.factory.XFactory12ga.g12_explosive);
+
     /**
      * a grenade of the GL-54 bursts in the target's chest, as one that has struck them does: all its fragments meet them
      * and take the round's line, no more
@@ -292,7 +294,7 @@ final class BlastCheck {
         target.snapTo(target.getX(), target.getY(), target.getZ() + 5, 180F, 0F);
         ItemStack stack = HurtTableCheck.loaded(g);
         var gunner = HurtTableCheck.gunner;
-        gunner.setXRot((float) Math.toDegrees(g == LASER || g == TENS ? Math.atan2(gunner.getEyeHeight() - 1.1, 7) : Math.atan2(gunner.getEyeHeight(), 6)));
+        gunner.setXRot((float) Math.toDegrees(g == LASER || g == TENS || g == FOUR_BARRELS ? Math.atan2(gunner.getEyeHeight() - 1.1, 7) : Math.atan2(gunner.getEyeHeight(), 6)));
         if (g == FOLLY) {
             // it fires for a player who has aimed it for five seconds
             GunBaseNTItem.setIsAiming(stack, true);
@@ -309,11 +311,16 @@ final class BlastCheck {
 
     /** a round whose blast NTM leaves to a wave or a beam: told by the gun and the round, of the player's, under the cap */
     private static void rounds() {
-        for (var g : List.of(LASER, TENS, TOTS, HIVE, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
+        for (var g : List.of(LASER, TENS, FOUR_BARRELS, TOTS, HIVE, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
             String gun = g.name().substring(0, g.name().indexOf('.')), round = g.name().substring(gun.length() + 1);
             goes(HurtTableCheck.kit(worn), g.name() + " at " + worn, gun, By.PLAYER, Double.NaN, 15, () -> afar(g));
             steps.add(() -> check(g.name() + " at " + worn + ": its round", !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && round.equals(l.what().ammo())),
                     LOSSES.isEmpty() ? "" : String.valueOf(LOSSES.getFirst().what())));
+            if (worn.equals("bare")) steps.add(() -> {
+                var line = HurtNumbers.get().shot(gun, round, null);
+                double one = line.blast().hp() / line.blasts();
+                check(g.name() + ": one of its " + line.blasts() + " blasts takes no more than its part, " + one, LOSSES.stream().filter(l -> l.what() != null && l.what().blast()).allMatch(l -> l.health() <= one + 0.01), told());
+            });
         }
     }
 
