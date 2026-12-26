@@ -39,8 +39,16 @@ final class TipLook {
 
     private static List<ItemStack> guns() {
         List<ItemStack> out = new ArrayList<>();
-        for (String s : List.of("gun_greasegun", "gun_g3", "gun_spas12", "gun_congolake", "gun_tesla_cannon", "gun_amat_subtlety", "gun_flamer", "gun_star_f_akimbo"))
+        for (String s : List.of("gun_greasegun", "gun_g3", "gun_spas12", "gun_congolake", "gun_tesla_cannon", "gun_amat_subtlety", "gun_flamer", "gun_star_f_akimbo", "gun_autoshotgun_shredder"))
             out.add(item("hbm", s));
+        // a round that hurts nobody by itself
+        ItemStack henry = item("hbm", "gun_henry");
+        if (henry.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun) for (var receiver : NtmApi.receivers(gun.getConfig(henry, 0), henry)) {
+            @SuppressWarnings("unchecked")
+            var magazine = (com.hbm.items.weapon.sedna.mags.Magazine<com.hbm.items.weapon.sedna.BulletConfig>) receiver.getMagazine(henry);
+            magazine.setType(henry, com.hbm.items.weapon.sedna.factory.XFactory44.m44_equestrian_pip);
+        }
+        out.add(henry);
         out.add(item("ntmgunfeel", "gun_gl54"));
         return out;
     }

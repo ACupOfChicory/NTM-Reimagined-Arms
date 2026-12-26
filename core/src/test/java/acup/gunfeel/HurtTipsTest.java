@@ -97,6 +97,21 @@ class HurtTipsTest {
         assertEquals(off(s.hit(), 0.5, "t51", true, false, 1), press("greasegun", "p9_fmj", 0.5, worn("t51", true, 0)).me(), 1e-4);
     }
 
+    @Test
+    void aShotThatBurstsIsToldByItsPieces() {
+        Shot s = N.shot("autoshotgun_shredder", "g12", null);
+        for (Worn worn : List.of(Worn.NOTHING, worn("t51", true, 0), worn("dns", true, 0))) {
+            HurtTips.Press p = HurtTips.press(N, s, 1, 8, 0.125, READER, reads(worn)), whole = press("autoshotgun_shredder", "g12", 1, worn), one = press("autoshotgun_shredder", "g12", 0.125, worn);
+            assertEquals(new HurtTips.Pieces(8, one.bare(), one.me()), p.pieces());
+            assertEquals(whole.me(), p.me(), 1e-9);
+            assertTrue(p.pieces().me() < p.me());
+        }
+        assertEquals(s.hp() / 8, HurtTips.press(N, s, 1, 8, 0.125, READER, reads(Worn.NOTHING)).pieces().bare(), 1e-9);
+        // an explosive drop is stronger than the beam it is of: under the cap all the same
+        assertEquals(17, HurtTips.press(N, N.shot("autoshotgun_shredder", "g12_explosive", null), 1, 1, 2.5, READER, reads(Worn.NOTHING)).pieces().bare(), 1e-9);
+        assertNull(press("g3", "r556_ap", 1, Worn.NOTHING).pieces());
+    }
+
     private HurtTips.Blow blow(String item, double damage, double own, Worn worn) {
         return HurtTips.blow(N, item, damage, own, true, READER, reads(worn));
     }

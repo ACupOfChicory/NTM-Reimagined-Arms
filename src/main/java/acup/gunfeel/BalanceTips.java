@@ -80,7 +80,7 @@ public final class BalanceTips {
 
     // ---------------------------------------------------------------- guns
 
-    /** a gun's receivers in the order its tooltip names them, each with what is loaded; null: it hurts nobody */
+    /** a gun's receivers in the order its tooltip names them, each with what is loaded; null: nothing is known of it, NTM's lines stay */
     static List<HurtTips.@Nullable Press> presses(ItemStack stack, Player reader) {
         List<HurtTips.@Nullable Press> out = new ArrayList<>();
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
@@ -97,15 +97,17 @@ public final class BalanceTips {
         if (!(own.getMagazine(stack).getType(stack, reader.getInventory()) instanceof BulletConfig round)) return null;
         String gun = BalanceFinal.Reads.gunName0(stack.getItem());
         float base = made.getBaseDamage(plain), split = made.getSplitProjectiles(plain);
-        if (gun == null || !(base * round.damageMult > 0) || !(split > 0)) return null;
+        if (gun == null || !(base > 0) || !(split > 0)) return null;
         // smoke and gas have no blast
-        if (round instanceof acup.gunfeel.gl54.GrenadeType g && (g.grenade() == null || g.grenade().damage == null)) return null;
+        if (!(round.damageMult > 0) || round instanceof acup.gunfeel.gl54.GrenadeType g && (g.grenade() == null || g.grenade().damage == null)) return HurtTips.Press.NONE;
         // the table's line is of the gun as it is made: its mods and its wear are what is left to count
         double strong = own.getBaseDamage(stack) / base * (own.getSplitProjectiles(stack) / split);
         if (config.getDurability(stack) > 0) strong *= Lego.getStandardWearDamage(stack, config, index);
         HurtNumbers n = HurtNumbers.get();
         HurtWhat what = HurtWhat.shot(gun + "." + BalanceFinal.ammoName(round), false, false);
-        return HurtTips.press(n, n.shot(what.name(), what.ammo(), new HurtNumbers.Facts(null, base * round.damageMult, 0)), strong, EntityBody.of(reader), READS);
+        BulletConfig drops = NtmApi.drops(round);
+        return HurtTips.press(n, n.shot(what.name(), what.ammo(), new HurtNumbers.Facts(null, base * round.damageMult, 0)), strong,
+                drops == null ? 0 : drops.projectilesMax, drops == null ? 0 : drops.damageMult, EntityBody.of(reader), READS);
     }
 
     private static boolean bare(Player reader) {
@@ -133,9 +135,17 @@ public final class BalanceTips {
     }
 
     private static List<Component> shot(HurtTips.Press p, boolean bare) {
+        if (p.shot() == null) return List.of(line("harmless"));
         List<Component> out = new ArrayList<>();
-        out.add(line("bare", HurtTips.shown(p.bare())));
-        if (!bare) out.add(line("me", HurtTips.shown(p.me())));
+        var pieces = p.pieces();
+        if (pieces == null) {
+            out.add(line("bare", HurtTips.shown(p.bare())));
+            if (!bare) out.add(line("me", HurtTips.shown(p.me())));
+        } else {
+            out.add(line("drops", pieces.count(), HurtTips.shown(pieces.bare())));
+            if (!bare) out.add(line("drops_me", HurtTips.shown(pieces.me())));
+            out.add(bare ? line("flash", HurtTips.shown(p.bare())) : line("flash_me", HurtTips.shown(p.bare()), HurtTips.shown(p.me())));
+        }
         // a role with no name in the language file is shown as the table has it
         Component role = Component.translatableWithFallback(KEY + "role." + p.shot().role(), p.shot().role());
         out.add(p.shot().left() < 1 ? line("reach", role, HurtTips.shown(p.shot().full())) : line("reach_any", role));

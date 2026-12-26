@@ -26,22 +26,39 @@ final class HurtTips {
     }
 
     /** One shot with all of it in the body: HP off a bare one and off the reader as they are, both under the caps. */
-    record Press(Shot shot, double bare, double me) {
+    record Press(Shot shot, double bare, double me, @Nullable Pieces pieces) {
+        /** a round that hurts nobody by itself: smoke, gas, NTM's rounds that only call something down */
+        static final Press NONE = new Press(null, 0, 0, null);
+    }
+
+    /**
+     * What a shot bursts into where it is these and not the shot itself that hurt the body it strikes (the Shredder's
+     * drops of plasma; its press is then what the beam's flash does beside a block): how many, and HP off each.
+     */
+    record Pieces(int count, double bare, double me) {
     }
 
     /**
      * {@code strong}: how many times its table's damage the gun deals as it is, with its mods and its wear; {@code reads}:
-     * of {@code reader}'s armour; null reader: nobody to ask.
+     * of {@code reader}'s armour; null reader: nobody to ask. {@code count}: how many pieces it bursts into, 0 for none, each
+     * of {@code piece} of the shot's own damage.
      */
+    static Press press(HurtNumbers n, Shot s, double strong, int count, double piece, @Nullable Body reader, HurtDoorRule.Reads reads) {
+        Press whole = press(n, s, strong, reader, reads);
+        if (count < 1) return whole;
+        Press one = press(n, s, strong * piece, reader, reads);
+        return new Press(s, whole.bare(), whole.me(), new Pieces(count, one.bare(), one.me()));
+    }
+
     static Press press(HurtNumbers n, Shot s, double strong, @Nullable Body reader, HurtDoorRule.Reads reads) {
         double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong;
         double bare = Math.min(n.capHp(), (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit)) + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast)));
-        if (reader == null) return new Press(s, bare, bare);
+        if (reader == null) return new Press(s, bare, bare, null);
         HurtDoorRule rule = new HurtDoorRule(new Asked(reads, null), n);
         double me = 0;
         if (hit > 0) me += rule.health(reader, s, (float) hit, Part.BODY, strike(s, false));
         if (blast > 0) me += rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
-        return new Press(s, bare, capped(n, rule, reader, me));
+        return new Press(s, bare, capped(n, rule, reader, me), null);
     }
 
     private static double capped(HurtNumbers n, HurtDoorRule rule, Body reader, double hp) {

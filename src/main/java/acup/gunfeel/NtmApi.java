@@ -15,6 +15,7 @@ import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.GunAnimationActions;
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.particle.casing.Casing;
 import com.hbm.particle.casing.CasingShape;
@@ -166,6 +167,21 @@ public final class NtmApi {
         //?} else {
         /*material.autogen.add(shape);
         *///?}
+    }
+
+    /**
+     * The drops of plasma a round of the Shredder bursts into, null for another round. Its beam hurts nobody it strikes: the
+     * drops fly out of the place at random. Beside a block its flash hurts by itself.
+     */
+    public static @Nullable BulletConfig drops(BulletConfig round) {
+        if (round == XFactory12ga.g12_shredder) return XFactory12ga.g12_sub;
+        if (round == XFactory12ga.g12_shredder_slug) return XFactory12ga.g12_sub_slug;
+        if (round == XFactory12ga.g12_shredder_flechette) return XFactory12ga.g12_sub_flechette;
+        if (round == XFactory12ga.g12_shredder_magnum) return XFactory12ga.g12_sub_magnum;
+        if (round == XFactory12ga.g12_shredder_explosive) return XFactory12ga.g12_sub_explosive;
+        if (round == XFactory12ga.g12_shredder_phosphorus) return XFactory12ga.g12_sub_phosphorus;
+        if (round == XFactory12ga.g12_shredder_anthrax) return XFactory12ga.g12_sub_anthrax;
+        return null;
     }
 
     /** What the G3 does along its animations: its sounds, cases and the like. */

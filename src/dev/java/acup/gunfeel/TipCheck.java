@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -51,6 +52,17 @@ final class TipCheck {
             shot(steps, HurtTableCheck.kit(kit), "greasegun.p9_fmj", ", worn out", stack ->
                     GunBaseNTItem.setWear(stack, 0, ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0).getDurability(stack)));
         }
+        for (String kit : List.of("bare", "t51", "dns")) for (var round : List.<java.util.function.Supplier<com.hbm.items.weapon.sedna.BulletConfig>>of(() -> XFactory12ga.g12_shredder,
+                () -> XFactory12ga.g12_shredder_slug, () -> XFactory12ga.g12_shredder_magnum, () -> XFactory12ga.g12_shredder_explosive, () -> XFactory12ga.g12_shredder_anthrax)) {
+            burst(steps, HurtTableCheck.kit(kit), round, false);
+            burst(steps, HurtTableCheck.kit(kit), round, true);
+        }
+        steps.add(() -> {
+            HurtTableCheck.shoot(new HurtTableCheck.Gun("henry", com.hbm.items.ModItems.GUN_HENRY::get, () -> com.hbm.items.weapon.sedna.factory.XFactory44.m44_equestrian_pip), stack -> {
+            });
+            var press = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target).getFirst();
+            check("a round that only calls something down", press == HurtTips.Press.NONE, "told " + press);
+        });
         for (String kit : List.of("bare", "t51", "dns")) for (ItemStack blade : blades()) blow(steps, HurtTableCheck.kit(kit), blade);
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "ntm")));
         steps.add(() -> check("at ntm no tooltip is changed", !BalanceTips.instead(), "changed " + BalanceTips.instead()));
@@ -91,6 +103,51 @@ final class TipCheck {
                 }
                 check(name + state + " on " + kit.name(), told != null && told.me() > 0 && Math.abs(told.me() - lost) <= 0.02 * told.me() + 0.001,
                         told == null ? "nothing told" : String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f, went by before it: %d", told.me(), told.bare(), lost, missed));
+            });
+            rest(steps, 20);
+        }
+    }
+
+    /** of the drops that fly at random: so many shots till one has struck */
+    private static final int BURSTS = 12;
+
+    // The Shredder's shot in the body, which its drops alone hurt, some of them or none: what was lost is so many drops of
+    // the number told. In the floor at the feet the flash hurts by itself, and a drop may come on top
+    private static void burst(List<Runnable> steps, HurtTableCheck.Kit kit, java.util.function.Supplier<com.hbm.items.weapon.sedna.BulletConfig> round, boolean floor) {
+        steps.add(() -> {
+            missed = 0;
+            hit = false;
+            SuitCheck.wear(HurtTableCheck.target, kit, true);
+        });
+        rest(steps, 3);
+        for (int i = 1; i <= BURSTS; i++) {
+            boolean last = i == BURSTS;
+            steps.add(() -> {
+                if (hit) return;
+                SuitCheck.fresh(kit);
+                var by = HurtTableCheck.gunner;
+                // half a block before the target's feet
+                if (floor) by.setXRot((float) Math.toDegrees(Math.atan2(by.getEyeHeight(), by.distanceTo(HurtTableCheck.target) - 0.5)));
+                HurtTableCheck.shoot(new HurtTableCheck.Gun("shredder", com.hbm.items.ModItems.GUN_AUTOSHOTGUN_SHREDDER::get, round), stack -> {
+                });
+                told = BalanceTips.presses(by.getMainHandItem(), HurtTableCheck.target).getFirst();
+            });
+            rest(steps, 15);
+            steps.add(() -> {
+                if (hit) return;
+                float lost = 100F - HurtTableCheck.target.getHealth();
+                hit = lost > 0;
+                if (!hit && !last && !floor) {
+                    missed++;
+                    return;
+                }
+                hit = true;
+                var one = told.pieces();
+                double left = floor ? lost - told.me() : lost, cap = kit.name().equals("dns") ? 8 : 17, drops = left / one.me();
+                boolean whole = Math.abs(drops - Math.round(drops)) <= 0.03 * Math.max(1, drops) && Math.round(drops) >= (floor ? 0 : 1);
+                check("shredder " + BalanceFinal.ammoName(round.get()) + (floor ? " at the feet" : " in the body") + " on " + kit.name(), lost > 0 && (whole || Math.abs(lost - cap) <= 0.02 * cap),
+                        String.format(Locale.ROOT, "told %d drops of %.4f (bare %.3f), the flash %.4f (bare %.3f); took %.4f: %.3f drops%s, went by before it: %d", one.count(), one.me(), one.bare(), told.me(), told.bare(),
+                                lost, drops, floor ? " above the flash" : "", missed));
             });
             rest(steps, 20);
         }
