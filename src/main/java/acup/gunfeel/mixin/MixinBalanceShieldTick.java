@@ -26,10 +26,8 @@ public abstract class MixinBalanceShieldTick {
         return BalanceKit.shieldOn() ? BalanceKit.shield().rate() : ntm;
     }
 
-    //? if >=26 {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(FF)F"), require = 1)
     private static float gunfeel$pace(float room, float grown, Operation<Float> original) {
         return original.call(room, BalanceKit.shieldGrows(grown));
     }
-    //?}
 }

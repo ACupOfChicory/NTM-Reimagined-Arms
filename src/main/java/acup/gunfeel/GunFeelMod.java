@@ -62,6 +62,7 @@ public final class GunFeelMod {
         GunWeight.register();
         acup.gunfeel.ai.AiPose.register(modBus);
         BalanceRecipes.register(modBus);
+        TurretWear.register(modBus);
         //? if >=26 {
         if (Feature.BALANCE.on()) BalanceGuns.followData(modBus);
         //?}
@@ -80,6 +81,7 @@ public final class GunFeelMod {
             //? if >=26 {
             BalanceTips.register();
             //?}
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, TurretHits::tooltip);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class, GunWeight::fov);
             ServerSettingsClient.init();
             // the balance's gun lines on this side's receivers too, by the server's setting while connected to one
@@ -151,6 +153,10 @@ public final class GunFeelMod {
         MobHurts.register();
         SuitWear.register();
         MeleeHits.register();
+        TurretHits.register();
+        TurretMending.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, TurretBlasts::game);
+        HurtNamesCheck.register();
         BalanceLog.register();
         BalanceKit.register();
         HealFight.register();

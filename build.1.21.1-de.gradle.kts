@@ -558,6 +558,32 @@ neoForge {
             providers.gradleProperty("packSides").orNull?.let { systemProperty("ntmgunfeel.checkAiPackSides", it) }
             providers.gradleProperty("packJumps").orNull?.let { systemProperty("ntmgunfeel.checkAiPackJumps", it) }
         }
+        // what every kind of hurt takes off a player, the sets under a shock, mines and grenades, the armour's wear
+        // (HurtTableCheck, SuitCheck, BlastCheck, WearCheck), as 26.2's:
+        // ./gradlew :1.21.1-de:runCheckHurts
+        register("checkHurts") {
+            server()
+            gameDirectory = root.resolve("run-hurts-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            // -Pmelee: the blows between players in its place (MeleeCheck)
+            if (providers.gradleProperty("melee").isPresent) systemProperty("ntmgunfeel.checkMelee", layout.buildDirectory.file("hurtscheck/melee.tsv").get().asFile.absolutePath)
+            // -Pturrets: NTM's turrets, what they do and what they stand (TurretCheck)
+            else if (providers.gradleProperty("turrets").isPresent) systemProperty("ntmgunfeel.checkTurrets", layout.buildDirectory.file("hurtscheck/turrets.tsv").get().asFile.absolutePath)
+            else systemProperty("ntmgunfeel.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.absolutePath)
+            systemProperty("ntmgunfeel.balanceKeys", "true")
+            providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmgunfeel.standSprint", it) }
+        }
+        // healing in a fight and out of it (HealCheck), as 26.2's: ./gradlew :1.21.1-de:runCheckHeals
+        register("checkHeals") {
+            server()
+            gameDirectory = root.resolve("run-heals-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.checkHeals", layout.buildDirectory.file("healscheck/result.tsv").get().asFile.absolutePath)
+            systemProperty("ntmgunfeel.balanceKeys", "true")
+            providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmgunfeel.standSprint", it) }
+        }
     }
 }
 
@@ -572,6 +598,18 @@ tasks.matching { it.name == "runCheckPack" }.configureEach {
         dir.resolve("server.properties").writeText("level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=8\nsimulation-distance=8\n" +
             "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=2\nenable-command-block=true\n" +
             "server-port=$port\nmax-tick-time=-1\n")
+    }
+}
+
+tasks.matching { it.name == "runCheckHurts" || it.name == "runCheckHeals" }.configureEach {
+    val dir = root.resolve(if (name == "runCheckHeals") "run-heals-1.21.1-de" else "run-hurts-1.21.1-de")
+    val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: if (name == "runCheckHeals") "25672" else "25653"
+    doFirst {
+        dir.resolve("world").deleteRecursively()
+        dir.mkdirs()
+        dir.resolve("eula.txt").writeText("eula=true\n")
+        dir.resolve("server.properties").writeText("level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n" +
+            "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=1\nserver-port=$port\nmax-tick-time=-1\n")
     }
 }
 

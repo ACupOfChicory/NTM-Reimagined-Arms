@@ -15,7 +15,6 @@ import com.hbm.entity.grenade.GrenadeBouncyGenericEntity;
 import com.hbm.entity.grenade.GrenadeUniversalEntity;
 import com.hbm.entity.logic.NukeExplosionMK3Entity;
 import com.hbm.extprop.LivingHazards;
-import com.hbm.interfaces.TriggerHandler;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ArmorNCRPARanged;
 import com.hbm.items.weapon.grenade.GrenadeExtraItem.EnumGrenadeExtra;
@@ -106,33 +105,41 @@ final class BlastCheck {
         rest(25);
     }
 
+    // The share of the nuclear .50's blast at a body whose pose the server does not know: 26.2's round goes off on the body,
+    // 1.21.1's on NTM's margin 0.3 of a block before it, and of its 24 blocks the balance's blast has a third
+    //? if >=26 {
+    private static final double SHORT = 1;
+    //?} else {
+    /*private static final double SHORT = 1 - 0.3 / 24 * 3;
+    *///?}
+
     private static void tidy() {
         for (Entity e : HurtTableCheck.level.getEntitiesOfClass(Entity.class, new AABB(HurtTableCheck.target.blockPosition()).inflate(40),
                 e -> e instanceof FireLingeringEntity || e instanceof NukeExplosionMK3Entity
                         || e instanceof com.hbm.entity.logic.NukeExplosionMK5Entity || e instanceof com.hbm.entity.effect.FalloutRainEntity || e instanceof net.minecraft.world.entity.projectile.Projectile)) e.discard();
-        LivingHazards burns = LivingHazards.getOrCreate(HurtTableCheck.target);
+        LivingHazards burns = NtmApi.hazards(HurtTableCheck.target);
         burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
     }
 
     private static void griefing(boolean on) {
-        HurtTableCheck.level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING, on, HurtTableCheck.level.getServer());
+        HurtStandGame.griefing(HurtTableCheck.level, on);
     }
 
     /** a mob of NTM's {@code away} blocks from the target, looking at it; it is in no level, only its own code is run */
     private static <T extends net.minecraft.world.entity.Mob> T mob(java.util.function.Supplier<net.minecraft.world.entity.EntityType<T>> type, double away) {
-        T mob = type.get().create(HurtTableCheck.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        mob.snapTo(HurtTableCheck.target.getX(), HurtTableCheck.target.getY(), HurtTableCheck.target.getZ() - away, 0F, 0F);
+        T mob = HurtStandGame.make(type.get(), HurtTableCheck.level);
+        HurtStandGame.move(mob, HurtTableCheck.target.getX(), HurtTableCheck.target.getY(), HurtTableCheck.target.getZ() - away, 0F, 0F);
         return mob;
     }
 
     /** a Nuclear Creeper three blocks away; charged: as lightning leaves it */
     private static void creeper(boolean charged, boolean grief) {
         var creeper = mob(com.hbm.entity.ModEntities.CREEPER_NUCLEAR::get, 3);
-        if (charged) creeper.thunderHit(HurtTableCheck.level, net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(HurtTableCheck.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND));
+        if (charged) creeper.thunderHit(HurtTableCheck.level, HurtStandGame.make(net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT, HurtTableCheck.level));
         if (creeper.isPowered() != charged) throw new IllegalStateException("the creeper's charge");
         griefing(grief);
         try {
-            creeper.detonate(HurtTableCheck.level);
+            own(com.hbm.entity.mob.CreeperNuclearEntity.class, creeper, "detonate", new Class<?>[]{net.minecraft.server.level.ServerLevel.class}, HurtTableCheck.level);
         } finally {
             griefing(true);
         }
@@ -183,7 +190,7 @@ final class BlastCheck {
     private static void block(Block block) {
         BlockPos at = HurtTableCheck.target.blockPosition();
         HurtTableCheck.level.setBlockAndUpdate(at, block.defaultBlockState());
-        ((TriggerHandler) block).trigger(HurtTableCheck.level, at, null);
+        HurtStandGame.trigger(block, HurtTableCheck.level, at);
         if (HurtTableCheck.level.getBlockState(at).is(block)) HurtTableCheck.level.removeBlock(at, false);
     }
 
@@ -198,7 +205,7 @@ final class BlastCheck {
     }
 
     private static EnumGrenadeShell shell(EnumGrenadeFilling filling) {
-        for (EnumGrenadeShell shell : EnumGrenadeShell.values()) if (filling.compatible(shell)) return shell;
+        for (EnumGrenadeShell shell : EnumGrenadeShell.values()) if (HurtStandGame.fits(filling, shell)) return shell;
         throw new IllegalStateException("no shell for " + filling);
     }
 
@@ -535,9 +542,9 @@ final class BlastCheck {
 
         // the nuclear .50 is four fifths of a Fat Mine
         goes(t51, "a Fat Mine at T-51b", "mine_fat", By.THING, 17, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
-        goes(t51, "a nuclear .50 at T-51b", "amat", By.PLAYER, 15.4, 6, () -> HurtTableCheck.shoot(NUCLEAR));
+        goes(t51, "a nuclear .50 at T-51b", "amat", By.PLAYER, 15.4 * SHORT, 6, () -> HurtTableCheck.shoot(NUCLEAR));
         goes(dns, "a Fat Mine at DNS", "mine_fat", By.THING, 1.3 / 0.8, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
-        goes(dns, "a nuclear .50 at DNS", "amat", By.PLAYER, 1.3, 6, () -> HurtTableCheck.shoot(NUCLEAR));
+        goes(dns, "a nuclear .50 at DNS", "amat", By.PLAYER, 1.3 * SHORT, 6, () -> HurtTableCheck.shoot(NUCLEAR));
 
         // thirteen units of uranium in a full charge, four in one of thirty ticks
         goes(dns, "a Tau's full charge at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium_charge", 1), 6, () -> charged(130));
@@ -559,7 +566,7 @@ final class BlastCheck {
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, null, gunner));
         burns(bare, "one's own phosphorus", "fire", By.SELF, true, 25,
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, null, HurtTableCheck.target));
-        burns(bare, "nobody's fire", "fire", By.WORLD, false, 1, () -> LivingHazards.getOrCreate(HurtTableCheck.target).fire = 40);
+        burns(bare, "nobody's fire", "fire", By.WORLD, false, 1, () -> NtmApi.hazards(HurtTableCheck.target).fire = 40);
 
         // the last with the balance: they eat the ground
         for (String worn : List.of("bare", "t51", "hev")) {

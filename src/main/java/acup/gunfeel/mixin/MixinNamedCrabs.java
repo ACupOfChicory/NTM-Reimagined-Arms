@@ -18,10 +18,15 @@ import net.minecraft.world.phys.Vec3;
 // Server: the Tesla and the Taint Crab's discharge is a Tesla coil's, which names nobody; it is the crab's (HurtDoor)
 @Mixin({TeslaCrabEntity.class, TaintCrabEntity.class})
 public abstract class MixinNamedCrabs {
+    //? if >=26 {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lcom/hbm/blockentity/machine/TeslaDischarge;discharge(Lnet/minecraft/server/level/ServerLevel;DDDDLnet/minecraft/world/entity/LivingEntity;)Ljava/util/List;"), require = 1)
     private List<Vec3> gunfeel$named(ServerLevel level, double x, double y, double z, double radius, LivingEntity crab, Operation<List<Vec3>> original) {
+    //?} else {
+    /*@WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lcom/hbm/blockentity/machine/BlockEntityTesla;zap(Lnet/minecraft/server/level/ServerLevel;DDDDLnet/minecraft/world/entity/Entity;)Ljava/util/List;"), require = 1)
+    private List<Vec3> gunfeel$named(ServerLevel level, double x, double y, double z, double radius, net.minecraft.world.entity.Entity crab, Operation<List<Vec3>> original) {
+    *///?}
         var zapped = new java.util.concurrent.atomic.AtomicReference<List<Vec3>>();
-        HurtDoor.ofMobsHit(crab, () -> zapped.set(original.call(level, x, y, z, radius, crab)));
+        HurtDoor.ofMobsHit((LivingEntity) (Object) this, () -> zapped.set(original.call(level, x, y, z, radius, crab)));
         return zapped.get();
     }
 }

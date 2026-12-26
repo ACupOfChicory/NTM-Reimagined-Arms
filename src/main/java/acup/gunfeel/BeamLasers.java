@@ -54,8 +54,10 @@ public final class BeamLasers {
                 if (!BeamLasers.glass(level, h)) passed.accept(h);
             };
         }
-        public BlockHitResult clip(Level level, Vec3 from, Vec3 to, Consumer<BlockHitResult> passed) { return PassableClip.clip(level,from,to,passed); }
-        public BlockHitResult clip(Level level, Vec3 from, Vec3 to) { return PassableClip.clip(level,from,to); }
+        public BlockHitResult clip(Level level, Vec3 from, Vec3 to, Consumer<BlockHitResult> passed) {
+            return TurretHulls.clip(level, from, to, (a, b) -> PassableClip.clip(level, a, b, passed));
+        }
+        public BlockHitResult clip(Level level, Vec3 from, Vec3 to) { return TurretHulls.clip(level, from, to, (a, b) -> PassableClip.clip(level, a, b)); }
         public boolean block(BlockHitResult hit) { return hit.getType() == HitResult.Type.BLOCK; }
         public boolean glass(Level level, BlockHitResult hit) { return BeamLasers.glass(level,hit); }
         public Vec3 subtractNormalize(Vec3 to, Vec3 from) { return to.subtract(from).normalize(); }
@@ -95,7 +97,7 @@ public final class BeamLasers {
     // the same with no blocks to tell of (a client's bullet): a plain shot takes PassableClip's short way
     public static BlockHitResult clip(Level level, @Nullable BulletConfig round, Vec3 from, Vec3 to) {
         return throughGlass(round) ? clip(level, round, from, to, h -> {
-        }) : PassableClip.clip(level, from, to);
+        }) : TurretHulls.clip(level, from, to, (a, b) -> PassableClip.clip(level, a, b));
     }
 
     // the most glass a shot goes through in one look (BeamServer.STEPS)

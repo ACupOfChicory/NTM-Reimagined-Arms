@@ -18,7 +18,6 @@ import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.mojang.authlib.GameProfile;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ClientInformation;
@@ -26,14 +25,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.common.util.FakePlayer;
 
 // What a loss costs the armour (SuitWear), after HurtTableCheck's table on the same server: charge, fuel and durability by
 // the health lost, a deadly hit's too, a burst that hardly comes through, and NTM's own wear with the switch at ntm.
@@ -152,10 +148,10 @@ final class WearCheck {
             ServerPlayer p = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("wearDying".getBytes()), "wearDying"),
                     ClientInformation.createDefault());
             // one of its own: from a death on it waits for a respawn, and nobody of that connection is hurt
-            p.connection = new FakePlayer(level, p.getGameProfile()).connection;
-            p.connection.markClientLoaded();
+            p.connection = HurtStandGame.target(level, p.getGameProfile()).connection;
+            HurtStandGame.loaded(p);
             p.setGameMode(GameType.SURVIVAL);
-            p.snapTo(target().getX(), target().getY(), target().getZ(), 0F, 0F);
+            HurtStandGame.move(p, target().getX(), target().getY(), target().getZ(), 0F, 0F);
             level.addNewPlayer(p);
             wear(p, kit);
             p.setHealth(1F);
@@ -163,8 +159,8 @@ final class WearCheck {
             LOSSES.clear();
             long full = whole(p.getItemBySlot(EquipmentSlot.CHEST));
             Item plate = p.getItemBySlot(EquipmentSlot.CHEST).getItem();
-            var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-            p.hurtServer(level, level.damageSources().mobAttack(zombie), 60F);
+            var zombie = HurtStandGame.zombie(level);
+            HurtStandGame.hurt(p, level, level.damageSources().mobAttack(zombie), 60F);
             double hp = LOSSES.stream().filter(l -> l.target() == EntityBody.of(p)).mapToDouble(l -> (double) l.health() + l.yellow() + l.shield()).sum();
             var dropped = level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6), e -> e.getItem().is(plate));
             long spent = dropped.isEmpty() ? -1 : full - left(dropped.get(0).getItem());
@@ -204,7 +200,7 @@ final class WearCheck {
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack stack = new ItemStack(item);
             String name = BuiltInRegistries.ITEM.getKey(item).getPath();
-            if (HurtDoorRule.setName(name) != null && stack.has(DataComponents.EQUIPPABLE) && whole(stack) <= 0) none.add(name);
+            if (HurtDoorRule.setName(name) != null && HurtStandGame.worn(stack) && whole(stack) <= 0) none.add(name);
         }
         OUT.add("NOTE\tpieces without durability, charge or fuel\t" + none);
     }
@@ -224,7 +220,7 @@ final class WearCheck {
         set(kit("dieselsuit", ModItems.DIESELSUIT_HELMET::get, ModItems.DIESELSUIT_PLATE::get, ModItems.DIESELSUIT_LEGS::get, ModItems.DIESELSUIT_BOOTS::get), 1);
         steps.add(() -> {
             fresh(iron);
-            hurt("iron: an anvil wears the helmet no more than the rest", 1, () -> target().hurtServer(HurtTableCheck.level, anvil(), 20F));
+            hurt("iron: an anvil wears the helmet no more than the rest", 1, () -> HurtStandGame.hurt(target(), HurtTableCheck.level, anvil(), 20F));
         });
         rest(25);
         deadly(t51);

@@ -21,6 +21,7 @@ net.minecraft.server.level.ParticleStatus -> net.minecraft.client.ParticleStatus
 net.minecraft.client.renderer.SubmitNodeCollector -> com.hbm.backport.client.core.SubmitNodeCollector
 net.minecraft.client.renderer.OrderedSubmitNodeCollector -> com.hbm.backport.client.core.OrderedSubmitNodeCollector
 net.minecraft.client.renderer.SubmitNodeCollection -> com.hbm.backport.client.core.SubmitNodeCollection
+net.minecraft.core.component.DataComponentGetter -> com.hbm.backport.DataComponentGetter
 net.minecraft.client.gui.GuiGraphicsExtractor -> com.hbm.backport.client.gui.GuiGraphicsExtractor
 net.minecraft.client.renderer.entity.state.EntityRenderState -> com.hbm.backport.client.core.EntityRenderState
 net.minecraft.client.renderer.entity.state.LivingEntityRenderState -> com.hbm.backport.client.core.LivingEntityRenderState
@@ -81,6 +82,18 @@ com.hbm.blockentity.door.DoorBlockEntity -> com.hbm.blockentity.BlockEntityDoorG
 com.hbm.blockentity.machine.CargoElevatorBlockEntity -> com.hbm.blockentity.machine.BlockEntityCargoElevator
 com.hbm.blockentity.machine.TeslaCoilBlockEntity -> com.hbm.blockentity.machine.BlockEntityTesla
 com.hbm.blockentity.processing.AmmoPressBlockEntity -> com.hbm.blockentity.machine.BlockEntityMachineAmmoPress
+net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge -> net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge
+net.minecraft.util.TriState -> net.neoforged.neoforge.common.util.TriState
+com.hbm.inventory.material.MaterialTagRegistry -> com.hbm.inventory.OreDictManager
+com.hbm.blockentity.MachineBlockEntity -> com.hbm.blockentity.BlockEntityMachineBase
+com.hbm.client.gui.TurretBaseScreen -> com.hbm.client.gui.ScreenTurretBase
+com.hbm.inventory.container.TurretBaseMenu -> com.hbm.inventory.container.MenuTurretBase
+com.hbm.interfaces.LookOverlay -> com.hbm.interfaces.ILookOverlay$LookInfo
+com.hbm.interfaces.LookOverlayProvider -> com.hbm.interfaces.ILookOverlay
+com.hbm.interfaces.RepairHandler -> com.hbm.interfaces.IRepairable
+com.hbm.interfaces.ToolInteractionHandler -> com.hbm.interfaces.IToolable
+com.hbm.interfaces.ToolType -> com.hbm.interfaces.IToolable$ToolType
+com.hbm.items.tool.BlowtorchItem -> com.hbm.items.tool.ItemBlowtorch
 com.hbm.blockentity.turret.TurretBaseNTBlockEntity -> com.hbm.blockentity.turret.BlockEntityTurretBaseNT
 com.hbm.blockentity.turret.TurretChekhovBlockEntity -> com.hbm.blockentity.turret.BlockEntityTurretChekhov
 com.hbm.blockentity.turret.TurretFriendlyBlockEntity -> com.hbm.blockentity.turret.BlockEntityTurretFriendly
@@ -106,6 +119,7 @@ com.hbm.client.particle.FlamethrowerParticle -> com.hbm.client.particle.Particle
 com.hbm.client.render.BulletMK4Renderer -> com.hbm.client.render.RenderBulletMK4
 = com.hbm.client.render.HumanoidMobRenderer -> com.hbm.client.render.RenderHumanoidMob
 com.hbm.entity.effect.FireLingeringEntity -> com.hbm.entity.effect.EntityFireLingering
+com.hbm.entity.effect.FalloutRainEntity -> com.hbm.entity.effect.EntityFalloutRain
 com.hbm.entity.effect.MistEntity -> com.hbm.entity.effect.EntityMist
 com.hbm.entity.effect.NukeTorexEntity -> com.hbm.entity.effect.EntityNukeTorex
 com.hbm.entity.grenade.GrenadeBouncyGenericEntity -> com.hbm.entity.grenade.EntityGrenadeBouncyGeneric
@@ -126,12 +140,14 @@ com.hbm.entity.mob.MassEntity -> com.hbm.entity.mob.EntityMass
 com.hbm.entity.mob.PigeonEntity -> com.hbm.entity.mob.EntityPigeon
 com.hbm.entity.mob.PlasticBagEntity -> com.hbm.entity.mob.EntityPlasticBag
 com.hbm.entity.mob.QuackosEntity -> com.hbm.entity.mob.EntityQuackos
+com.hbm.entity.mob.MassEntity -> com.hbm.entity.mob.EntityMass
 com.hbm.entity.mob.TaintCrabEntity -> com.hbm.entity.mob.EntityTaintCrab
 com.hbm.entity.mob.TeslaCrabEntity -> com.hbm.entity.mob.EntityTeslaCrab
 com.hbm.entity.mob.UFOEntity -> com.hbm.entity.mob.EntityUFO
 com.hbm.entity.mob.botprime.BOTPrimeBodyEntity -> com.hbm.entity.mob.botprime.EntityBOTPrimeBody
 com.hbm.entity.mob.botprime.BOTPrimeHeadEntity -> com.hbm.entity.mob.botprime.EntityBOTPrimeHead
 com.hbm.entity.mob.botprime.WormBaseNTEntity -> com.hbm.entity.mob.botprime.EntityWormBaseNT
+com.hbm.entity.mob.glyphid.GlyphidDiggerEntity -> com.hbm.entity.mob.glyphid.EntityGlyphidDigger
 com.hbm.entity.mob.glyphid.GlyphidEntity -> com.hbm.entity.mob.glyphid.EntityGlyphid
 com.hbm.entity.mob.glyphid.GlyphidNuclearEntity -> com.hbm.entity.mob.glyphid.EntityGlyphidNuclear
 com.hbm.entity.projectile.ArtilleryRocketEntity -> com.hbm.entity.projectile.EntityArtilleryRocket
@@ -154,6 +170,7 @@ com.hbm.explosion.vanillant.standard.SinglePointExplosionEntityProcessor -> com.
 com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor -> com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth
 com.hbm.extprop.LivingHazards -> com.hbm.extprop.HbmLivingProps
 com.hbm.extprop.PlayerState -> com.hbm.extprop.HbmPlayerProps
+com.hbm.items.armor.ModPadsItem -> com.hbm.items.armor.ItemModPads
 com.hbm.handler.KeybindType -> com.hbm.handler.HbmKeybinds$EnumKeybind
 com.hbm.handler.resistance.DamageResistanceHandler -> com.hbm.util.DamageResistanceHandler
 com.hbm.hazard.Exposure -> com.hbm.hazard.HazardClass
@@ -196,3 +213,18 @@ com.hbm.render.item.weapon.sedna.CoilgunItemRenderer -> com.hbm.render.item.weap
 com.hbm.render.item.weapon.sedna.M2ItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderM2
 com.hbm.render.item.weapon.sedna.StingerItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderStinger
 com.hbm.render.item.weapon.sedna.WeaponItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase
+com.hbm.items.tool.BoltgunItem -> com.hbm.items.tool.ItemBoltgun
+com.hbm.items.tool.MemespoonItem -> com.hbm.items.tool.ItemMemespoon
+com.hbm.items.tool.WeaponSpecialItem -> com.hbm.items.tool.ItemWeaponSpecial
+com.hbm.items.tool.SwordAbilityItem -> com.hbm.items.tool.ItemSwordAbility
+com.hbm.items.armor.ModTwoKickItem -> com.hbm.items.armor.ItemModTwoKick
+com.hbm.items.armor.ModTeslaItem -> com.hbm.items.armor.ItemModTesla
+com.hbm.items.armor.FueledModArmorItem -> com.hbm.items.armor.ModArmorItemFueled
+com.hbm.blocks.bomb.ChargeC4Block -> com.hbm.blocks.bomb.BlockChargeC4
+com.hbm.blocks.bomb.ChargeDynamiteBlock -> com.hbm.blocks.bomb.BlockChargeDynamite
+com.hbm.blocks.bomb.LandmineBlock -> com.hbm.blocks.bomb.BlockLandmine
+com.hbm.items.weapon.grenade.GrenadeExtraItem -> com.hbm.items.weapon.grenade.ItemGrenadeExtra
+com.hbm.entity.projectile.RubbleEntity -> com.hbm.entity.projectile.EntityRubble
+com.hbm.entity.projectile.ShrapnelEntity -> com.hbm.entity.projectile.EntityShrapnel
+com.hbm.entity.logic.NukeExplosionMK3Entity -> com.hbm.entity.logic.EntityNukeExplosionMK3
+com.hbm.items.tool.SwordAbilityPowerItem -> com.hbm.items.tool.ItemSwordAbilityPower

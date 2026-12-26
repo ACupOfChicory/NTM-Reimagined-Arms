@@ -11,7 +11,6 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import com.hbm.entity.effect.FireLingeringEntity;
-import com.hbm.extprop.LivingHazards;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
@@ -35,14 +34,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -70,8 +65,9 @@ public final class HurtTableCheck {
 
     private static final List<Runnable> STEPS = new ArrayList<>();
     private static final List<String> LINES = new ArrayList<>();
+    private static int leaks;
     static ServerLevel level;
-    private static Mannequin shooter;
+    private static LivingEntity shooter;
     static FakePlayer target, gunner;
 
     public static void registerIfAsked() {
@@ -87,10 +83,15 @@ public final class HurtTableCheck {
                 setup();
                 plan();
                 SuitCheck.plan(STEPS);
+                //? if >=26 {
                 TipCheck.plan(STEPS);
+                //?}
                 WearCheck.plan(STEPS, file);
                 BlastCheck.plan(STEPS);
+                HurtPartsCheck.plan(STEPS);
+                //? if >=26 {
                 NameCheck.plan(STEPS);
+                //?}
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -102,7 +103,10 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
-                    int fails = SuitCheck.write(file) + TipCheck.write(file) + BlastCheck.write(file) + NameCheck.write(file);
+                    int fails = leaks + SuitCheck.write(file) + BlastCheck.write(file) + HurtPartsCheck.write(file);
+                    //? if >=26 {
+                    fails += TipCheck.write(file) + NameCheck.write(file);
+                    //?}
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
@@ -116,9 +120,14 @@ public final class HurtTableCheck {
         try {
             // what the sets' part has told before it
             SuitCheck.write(file);
+            //? if >=26 {
             TipCheck.write(file);
+            //?}
             BlastCheck.write(file);
+            HurtPartsCheck.write(file);
+            //? if >=26 {
             NameCheck.write(file);
+            //?}
         } catch (java.io.IOException e) {
             LINES.add("    the sets' lines are lost: " + e);
         }
@@ -130,25 +139,19 @@ public final class HurtTableCheck {
         // on Easy a living one's hit is halved before anything else
         level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         floor();
-        shooter = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
+        shooter = HurtStandGame.shooter(level);
         shooter.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         shooter.setHealth(1000);
-        shooter.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+        HurtStandGame.move(shooter, O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
         level.addFreshEntity(shooter);
         gunner = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new GameProfile(UUID.nameUUIDFromBytes("hurtGunner".getBytes()), "hurtGunner"));
         gunner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
-        target = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes("hurtTarget".getBytes()), "hurtTarget")) {
-            @Override
-            public boolean canHarmPlayer(net.minecraft.world.entity.player.Player other) {
-                return true;
-            }
-        };
+        target = HurtStandGame.target(level, new GameProfile(UUID.nameUUIDFromBytes("hurtTarget".getBytes()), "hurtTarget"));
         target.setGameMode(GameType.SURVIVAL);
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
         place();
         level.addNewPlayer(target);
-        // a player whose client has not loaded takes no damage (ServerPlayer.isInvulnerableTo)
-        target.connection.markClientLoaded();
+        HurtStandGame.loaded(target);
         target.setInvulnerable(false);
     }
 
@@ -159,7 +162,7 @@ public final class HurtTableCheck {
     }
 
     private static void place() {
-        target.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 180F, 0F);
+        HurtStandGame.move(target, O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 180F, 0F);
         target.setDeltaMovement(Vec3.ZERO);
     }
 
@@ -194,7 +197,7 @@ public final class HurtTableCheck {
 
     /** a blow of the shooter's */
     static void mobHit(float damage) {
-        target.hurtServer(level, source(new Hit("", DamageTypes.MOB_ATTACK, 1, damage, 1F)), damage);
+        HurtStandGame.hurt(target, level, source(new Hit("", DamageTypes.MOB_ATTACK, 1, damage, 1F)), damage);
     }
 
     static void full(ItemStack stack) {
@@ -265,7 +268,7 @@ public final class HurtTableCheck {
     }
 
     private static void plan() {
-        LINES.add("switch\tworn\thit\tdamage\tpart\thealth\tyellow\tshield\twear\tcharge\thurt");
+        LINES.add("switch\tworn\thit\tdamage\tpart\thealth\tyellow\tshield\twear\tcharge\thurt\tpool");
         Map<String, Map<String, String>> modes = new LinkedHashMap<>();
         modes.put("arms", Map.of("balance", "arms"));
         modes.put("ntm", Map.of("balance", "ntm"));
@@ -285,8 +288,8 @@ public final class HurtTableCheck {
                 for (Hit h : HITS) {
                     STEPS.add(() -> hit(mode, kit, h.name(), h.damage(), h.part(), () -> {
                         DamageSource s = source(h);
-                        return h.part() == 1F ? target.hurtServer(level, s, h.damage())
-                                : HeadDamage.attack(target, h.damage(), h.part(), d -> target.hurtServer(level, s, d));
+                        return h.part() == 1F ? HurtStandGame.hurt(target, level, s, h.damage())
+                                : HeadDamage.attack(target, h.damage(), h.part(), d -> HurtStandGame.hurt(target, level, s, d));
                     }));
                     rest(25);
                 }
@@ -300,7 +303,7 @@ public final class HurtTableCheck {
                     boolean any = false;
                     for (int i = 0; i < 4; i++) {
                         target.invulnerableTime = 0;
-                        any |= target.hurtServer(level, source(new Hit("", DamageTypes.MOB_ATTACK, 1, 15F, 1F)), 15F);
+                        any |= HurtStandGame.hurt(target, level, source(new Hit("", DamageTypes.MOB_ATTACK, 1, 15F, 1F)), 15F);
                     }
                     return any;
                 }));
@@ -334,9 +337,9 @@ public final class HurtTableCheck {
         floor();
         place();
         target.removeAllEffects();
-        if (kit.resistance()) target.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 1));
+        if (kit.resistance()) target.addEffect(new MobEffectInstance(HurtStandGame.RESISTANCE, 100, 1));
         target.clearFire();
-        var burns = LivingHazards.getOrCreate(target);
+        var burns = NtmApi.hazards(target);
         burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
         // whoever has it is hurt half as much again by everything at ntm
         burns.anthrax = 0;
@@ -355,15 +358,21 @@ public final class HurtTableCheck {
         gunner.setGameMode(GameType.SURVIVAL);
         gunner.setHealth(1000F);
         // two blocks from the target, looking at the middle of its body
-        gunner.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 2.5, 0F, (float) Math.toDegrees(Math.atan2(gunner.getEyeHeight() - 1.1, 2)));
+        HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() + 2.5, 0F, (float) Math.toDegrees(Math.atan2(gunner.getEyeHeight() - 1.1, 2)));
         gunner.setYHeadRot(0F);
         gunner.setYBodyRot(0F);
         gunner.setOnGround(true);
     }
 
     private static void end(String mode, Kit kit, String name) {
+        String left = pool(kit);
+        // the set calls every hit off while its pool holds, a blast and a beam too
+        if (left.startsWith("POOL") && health - target.getHealth() > 0.001F) {
+            leaks++;
+            LINES.add("FAIL\t" + name + " goes through euphemium with its pool full, " + mode);
+        }
         LINES.add(String.join("\t", mode, kit.name(), name, "0.0", "1.0", n(health - target.getHealth()), n(yellow - target.getAbsorptionAmount()),
-                n(shield - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), health > target.getHealth() ? "yes" : "no"));
+                n(shield - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), health > target.getHealth() ? "yes" : "no", pool(kit)));
     }
 
     private static List<FireLingeringEntity> puddles() {
@@ -375,7 +384,7 @@ public final class HurtTableCheck {
         rest(20);
         STEPS.add(() -> {
             begin(kit);
-            target.snapTo(target.getX() + 3.5, target.getY(), target.getZ() - 2);
+            HurtStandGame.move(target, target.getX() + 3.5, target.getY(), target.getZ() - 2, target.getYRot(), target.getXRot());
             gunner.setXRot((float) Math.toDegrees(Math.atan2(gunner.getEyeHeight(), 2)));
             shoot(g);
         });
@@ -446,16 +455,16 @@ public final class HurtTableCheck {
         rest(25);
         STEPS.add(() -> {
             begin(kit);
-            var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-            zombie.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 3.5, 0F, 0F);
-            zombie.doHurtTarget(level, target);
+            var zombie = HurtStandGame.zombie(level);
+            HurtStandGame.move(zombie, O.getX() + 0.5, O.getY(), O.getZ() + 3.5, 0F, 0F);
+            HurtStandGame.strike(zombie, level, target);
             end(mode, kit, "mob zombie");
         });
         rest(25);
         // NTM's fire: a hurt in 40 ticks
         STEPS.add(() -> {
             begin(kit);
-            LivingHazards.getOrCreate(target).fire = 40;
+            NtmApi.hazards(target).fire = 40;
             burnOnce();
             end(mode, kit, "burn fire");
         });
@@ -513,7 +522,7 @@ public final class HurtTableCheck {
     private static void hit(String mode, Kit kit, String name, float damage, float part, java.util.function.BooleanSupplier hurt) {
         place();
         target.removeAllEffects();
-        if (kit.resistance()) target.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 1));
+        if (kit.resistance()) target.addEffect(new MobEffectInstance(HurtStandGame.RESISTANCE, 100, 1));
         target.clearFire();
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
         target.setHealth(100F);
@@ -526,7 +535,12 @@ public final class HurtTableCheck {
         long charge = charge();
         boolean was = hurt.getAsBoolean();
         LINES.add(String.join("\t", mode, kit.name(), name, n(damage), n(part), n(health - target.getHealth()), n(yellow - target.getAbsorptionAmount()),
-                n(kit.shield() - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), was ? "yes" : "no"));
+                n(kit.shield() - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), was ? "yes" : "no", pool(kit)));
+    }
+
+    /** what is left of euphemium's pool: a hit it has let through is read by it */
+    private static String pool(Kit kit) {
+        return kit.name().equals("euphemium") ? EuphImmunity.describe(target) : "-";
     }
 
     private static int wear() {

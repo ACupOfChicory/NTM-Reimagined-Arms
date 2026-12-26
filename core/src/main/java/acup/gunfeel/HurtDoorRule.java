@@ -164,7 +164,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
             case TURRET -> {
                 // a turret aims at the body and shoots as far as it sees
                 Shot shot = n.turret(what.name(), what.ammo(), facts);
-                return Brought.of(force(shot, what), shotShare(shot, what, arrived, 0, 1));
+                return Brought.of(force(shot, what), shotShare(shot, what, TurretNames.counted(n, what.name(), arrived), 0, 1));
             }
             case BLADE -> {
                 if (SECOND.contains(String.valueOf(clues.type()))) return Brought.NOTHING;

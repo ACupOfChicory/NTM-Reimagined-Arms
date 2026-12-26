@@ -19,6 +19,7 @@ public final class CheckMod {
         DamageCapCheck.registerIfAsked();
         HurtTableCheck.registerIfAsked();
         MobCheck.registerIfAsked();
+        TurretCheck.registerIfAsked();
         HealCheck.registerIfAsked();
         MeleeCheck.registerIfAsked();
         BalanceCheck.registerIfAsked();

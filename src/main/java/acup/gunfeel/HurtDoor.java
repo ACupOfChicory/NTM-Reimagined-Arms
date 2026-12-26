@@ -309,11 +309,7 @@ public final class HurtDoor extends HurtDoorBase {
         Object beam = BEAM.get();
         if (beam != null && thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity) HurtBurst.sheds(beam, thing);
         if (thing instanceof com.hbm.entity.effect.FireLingeringEntity) HurtFires.puddle(thing, behindNow());
-        //? if >=26 {
         boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity || thing instanceof com.hbm.entity.logic.NukeExplosionMK5Entity;
-        //?} else {
-        /*boolean wave = false;
-        *///?}
         if (strikeNow() == null) {
             // the shell of a Fat Man or a Folly has no hurt of its own, only the wave it leaves
             Strike round = wave ? roundNow() : null;

@@ -30,10 +30,12 @@ public abstract class MixinSuitShock {
         if (SuitShock.on(player)) cir.setReturnValue(null);
     }
 
+    //? if >=26 {
     @Inject(method = "modularJetpackFlies", at = @At("HEAD"), cancellable = true, require = 1)
     private static void gunfeel$modularGrounded(Player player, PlayerState props, CallbackInfoReturnable<Boolean> cir) {
         if (SuitShock.on(player)) cir.setReturnValue(false);
     }
+    //?}
 
     @Inject(method = "bjBrownout", at = @At("HEAD"), cancellable = true, require = 1)
     private static void gunfeel$brownout(ServerPlayer player, CallbackInfo ci) {
