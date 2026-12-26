@@ -297,16 +297,16 @@ public final class TurretBlastCheck {
         // no client draws it
         ModelHits.put(level, agent, agent.yBodyRot, AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
         if (tick < 130) return false;
+        if (step == 2 * SHOTS.size()) return hits();
         if (fired >= 0) {
             if (hurtAt == 0 ? tick - fired < WAIT : tick - hurtAt < REST) return false;
             done();
             if (step == 2 * SHOTS.size()) {
                 BlastParts.stand = null;
-                fired = -1;
                 hit = -1;
+                return hits();
             }
         }
-        if (step == 2 * SHOTS.size()) return hits();
         ground();
         BlastParts.stand = step % 2 == 0 ? null : Boolean.FALSE;
         lost = before = after = 0;
