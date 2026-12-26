@@ -1457,7 +1457,12 @@ public final class Tracers {
             public boolean batches() {
                 return !HoleRender.packed();
             }
-            //?}
+            //?} else {
+            /*@Override
+            public boolean batches() {
+                return !RenderPort1211.irisPack();
+            }
+            *///?}
 
             @Override
             public void batchDrawn() {

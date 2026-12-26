@@ -47,6 +47,9 @@
 - Fixed: Minecraft 26.2: with an Iris shader pack the tracers, the laser beam and the GL-54's
   fragments, and the streak of a bullet in water, were not drawn at all, nor were the
   bullet holes and the dot of the GL-54's sight.
+- Fixed: 1.21.1: with an Iris shader pack bullet holes were not drawn, and tracers, the laser
+  beam and the GL-54's fragments could be bright at the wrong end (BSL).
+- A tracer that cannot be drawn is left out and named once in the log, the game goes on.
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.
