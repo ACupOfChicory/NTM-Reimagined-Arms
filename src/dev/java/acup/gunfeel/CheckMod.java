@@ -25,6 +25,7 @@ public final class CheckMod {
         DoorSmokeCheck.registerIfAsked();
         CraterCheck.registerIfAsked();
         SlopeCheck.registerIfAsked();
+        TurretBlastCheck.registerIfAsked();
         acup.gunfeel.ai.AiCheck.registerIfAsked();
         acup.gunfeel.ai.AiPackCheck.registerIfAsked();
         acup.gunfeel.ai.bench.AiBench.registerIfAsked();

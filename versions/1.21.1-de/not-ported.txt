@@ -37,7 +37,6 @@ ReceiverAccess.java	bravo	MixinReceiver's; 1.21.1 has mixin/ReceiverAccess
 mixin/MistCloudAccess.java	alpha	NTM NEXT 1.0.5 keeps what a mist does in a record of its own; DE's mist has a method for it (the node's own MistAccess)
 mixin/MixinArmorSets.java	alpha	NTM NEXT 1.0.5 no longer tells which armour is of a set; DE's getSetResistanceContaining does
 gas/ArmorSets.java	alpha	as MixinArmorSets
-mixin/MixinMassHit.java	bravo	MASS is a mob of NTM NEXT 1.1.0; DE has none
 mixin/MixinHeldGunKeys.java	delta	NTM NEXT 1.1.0 wants a new press of a held gun key; DE still takes the held one
 HeldGunKeys.java	delta	as MixinHeldGunKeys
 mixin/MixinAimKeyPacket.java	delta	DE hears of its keys by another packet: the node's own MixinAimKeyPacket
