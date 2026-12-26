@@ -18,7 +18,9 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.block.Blocks;
 
 // One blast at a player as they stand and lie, with their pose known to the server and without, from the side and from
-// behind: the one door takes the same HP. A wall in between still takes its share off, and off one lying more.
+// behind: the one door takes the same HP. A wall that hides a part of the body takes a share off, and one that hides all
+// of it everything. NTM looks from a block above the blast too and is told by an eighth of the body: a wall a block high
+// hides nobody from it.
 final class BlastPoseCheck {
     private BlastPoseCheck() {
     }
@@ -27,12 +29,15 @@ final class BlastPoseCheck {
     private static final double AWAY = 2.7;
 
     private enum Wall {
-        NONE(0), LOW(1), WHOLE(3);
+        NONE(0, .1), OVER(0, 1.6), LOW(2, 1.6), WHOLE(3, .1);
 
         final int high;
+        /** the blast, blocks over the floor */
+        final double blast;
 
-        Wall(int high) {
+        Wall(int high, double blast) {
             this.high = high;
+            this.blast = blast;
         }
     }
 
@@ -72,7 +77,7 @@ final class BlastPoseCheck {
         wall(s.wall().high, true);
         var g = new GrenadeUniversalEntity(HurtTableCheck.level, HurtTableCheck.gunner,
                 GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeFuze.S3, null));
-        g.setPos(target.getX() + (s.behind() ? 0 : AWAY), target.getY() + .1, target.getZ() + (s.behind() ? AWAY : 0));
+        g.setPos(target.getX() + (s.behind() ? 0 : AWAY), target.getY() + s.wall().blast, target.getZ() + (s.behind() ? AWAY : 0));
         g.explode();
     }
 
@@ -105,10 +110,12 @@ final class BlastPoseCheck {
             double open = LOST.get(new Scene(false, false, false, Wall.NONE));
             BlastCheck.check("a blast in the open", open > 1 && open < 17, String.format(Locale.ROOT, "%.3f", open));
             LOST.keySet().stream().filter(s -> s.wall() == Wall.NONE).forEach(s -> same(s, open));
+            double over = LOST.get(new Scene(false, false, false, Wall.OVER));
+            same(new Scene(false, true, false, Wall.OVER), over);
             double low = LOST.get(new Scene(false, false, false, Wall.LOW)), lying = LOST.get(new Scene(true, false, false, Wall.LOW));
             same(new Scene(false, true, false, Wall.LOW), low);
             same(new Scene(true, true, false, Wall.LOW), lying);
-            BlastCheck.check("a low wall takes its share off", low > 0 && low < .9 * open && lying < low, String.format(Locale.ROOT, "open %.3f, standing %.3f, lying %.3f", open, low, lying));
+            BlastCheck.check("a low wall takes its share off", low > 0 && low < .9 * over && lying < low, String.format(Locale.ROOT, "open %.3f, standing %.3f, lying %.3f", over, low, lying));
             LOST.keySet().stream().filter(s -> s.wall() == Wall.WHOLE).forEach(s -> same(s, 0));
         });
     }
