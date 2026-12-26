@@ -105,8 +105,9 @@ class SmokeMarchBitTest {
 
             SmokeRender.frame(frame, view, cam, width, w, height, h, q, lowInside, partial, seconds, zeroToOne, standOld, pv);
             ByteBuffer out = ByteBuffer.allocateDirect(SmokeRender.UBO_SIZE).order(ByteOrder.nativeOrder());
+            // below high the picture is put on the screen by depth from outside a cloud too, which it was not before
             int oldGroups = OldMarch.info(out, view, oldSlots, cam, width, w, height, h, q, partial, seconds,
-                    zeroToOne, lowInside, standOld, pv);
+                    zeroToOne, lowInside || q < 3, standOld, pv);
             int groups = SmokeMarch.write(port, params, frame, slots);
             assertEquals(oldGroups, groups, "groups, frame " + seed);
             if (groups > 1) multiGroups++;

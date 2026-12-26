@@ -128,6 +128,10 @@ class SmokeLightsTest {
         assertEquals("TEXTURED LIGHTMAP FOG SIDED", SmokeLights.defines(SmokeLights.AGAIN.get("minecraft:pipeline/ntm_weapon_flash_lit")));
         assertEquals("FOG", SmokeLights.defines(SmokeLights.FOG | SmokeLights.CULL));
         assertEquals(null, SmokeLights.defines(0));
+        // over a shader pack's picture
+        assertEquals("FOG PACK HELD", SmokeLights.defines(SmokeLights.FOG | SmokeLights.CULL | SmokeLights.PACK | SmokeLights.HELD));
+        assertEquals("PACK SOLID", SmokeLights.defines(SmokeLights.PACK | SmokeLights.SOLID));
+        assertTrue(calls("acup/gunfeel/RenderPort1211", "drawQueued").contains("SmokeLights.ribbons"));
     }
 
     @Test
@@ -135,7 +139,9 @@ class SmokeLightsTest {
         var lay = calls("acup/gunfeel/smoke/client/SmokeRender", "marchAndLay");
         int lights = lay.indexOf("SmokeLights.lay");
         assertTrue(lights >= 0 && lights < lay.indexOf("RenderPort1211.rotate"), "before the frame's smoke info is let go");
-        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "afterWeather").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "lay").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        for (String at : new String[] {"afterWeather", "afterLevel"})
+            assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", at).contains("SmokeRender.lay"), at);
         var submit = calls("acup/gunfeel/mixin/MixinBackportGeometryHits", "gunfeel$geometry");
         assertTrue(submit.indexOf("NtmMeshHits.wrap") >= 0 && submit.indexOf("NtmMeshHits.wrap") < submit.indexOf("SmokeLights.wrap"));
         assertTrue(calls("acup/gunfeel/GunFeelMod", "<init>").contains("SmokeLights.register"));

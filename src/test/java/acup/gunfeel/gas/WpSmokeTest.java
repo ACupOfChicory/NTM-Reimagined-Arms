@@ -142,4 +142,21 @@ class WpSmokeTest {
         run(g, 200);
         assertEquals(0, WpSparks.burning(g));
     }
+
+    // the quality's step taken at once, by a cloud already burning; never none: they tell where it burns
+    @Test
+    void sparksByTheQuality() throws Exception {
+        var now = acup.gunfeel.Quality.class.getDeclaredField("now");
+        now.setAccessible(true);
+        SmokeGrid g = field();
+        int[] want = {1, 1, 2, 3, 3};
+        try {
+            for (var q : acup.gunfeel.Quality.values()) {
+                now.set(null, q);
+                assertEquals(want[q.ordinal()], WpSparks.sparks(g), q.id);
+            }
+        } finally {
+            now.set(null, acup.gunfeel.Quality.HIGH);
+        }
+    }
 }

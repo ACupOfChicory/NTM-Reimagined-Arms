@@ -294,12 +294,12 @@ public final class Config {
               not for a gun with a scope, nor for long guns
             armScaleRight, armScaleLeft: thickness of each arm holding the gun on top of armScale (not while carrying shells), 1 = unchanged
             armAimScaleRight, armAimScaleLeft: thickness of each arm holding the gun when aimed, in place of armScaleRight/Left; it goes over from one to the other as the gun comes up to the sights; 0 = the same as armScaleRight/Left
-            smokeQuality: how smoke clouds (the GL-54's smoke and gas grenades, the operator command /gunsmoke) are drawn: off (not drawn; inside one the screen still
-              goes grey), low, medium, high (the default) or ultra: the volume at a quarter, a third, half or the whole
-              of the screen's resolution, with more steps along each ray the higher it is; slices: stacks of
-              translucent layers (taken by itself with an Iris shader pack)
-            smokeMaxClouds: the nearest clouds drawn at once, 1..16
-            smokeDistance: clouds farther than this many blocks are not drawn
+            smokeQuality: how smoke clouds (the GL-54's smoke and gas grenades, the operator command /gunsmoke) are drawn; goes by quality
+              unless set by hand: minimal, low, medium or high, the volume at a fifth, a quarter, a third or half of the
+              screen's resolution, with more steps along each ray the higher it is; slices: stacks of translucent layers
+              (with an Iris shader pack drawn as low instead). Each hides what is behind the smoke as well as the others
+            smokeMaxClouds: the nearest clouds drawn as a volume, 1..16; the others are drawn as slices
+            smokeDistance: clouds farther than this many blocks are drawn as slices
             armRollRight, armRollLeft: turn of each arm around its own axis, degrees
             armDirRight, armDirLeft: direction from the hand to the shoulder: x (+ left), y (+ up), z (+ forward)
             armReachRight, armReachLeft: the arm goes back until this distance in front of the eye (- = behind); only for automatic thickness (armBase 0) or armLength 0
@@ -392,11 +392,7 @@ public final class Config {
             Hand positions per gun: <gun>.right / <gun>.left there""";
 
     // quality presets: keys -> value; high is the built-in defaults
-    static final java.util.Map<String, java.util.Map<String, String>> PRESETS = java.util.Map.of(
-            "low", java.util.Map.of("holeMax", "100", "holeMaxMachines", "30", "holeLife", "10", "particleScale", "0.25"),
-            "medium", java.util.Map.of("holeMax", "250", "holeMaxMachines", "75", "holeLife", "20", "particleScale", "0.5"),
-            "high", java.util.Map.of("holeMax", "500", "holeMaxMachines", "150", "holeLife", "30", "particleScale", "1"),
-            "realism", java.util.Map.of("holeMax", "2500", "holeMaxMachines", "750", "holeLife", "150", "particleScale", "1"));
+    static final java.util.Map<String, java.util.Map<String, String>> PRESETS = QualityTable.presets();
 
     private static final Properties GLOBAL = new Properties();
     private static final Properties BUILTIN = snapshot();
@@ -551,7 +547,7 @@ public final class Config {
         scorchSize = num(p, "scorchSize", scorchSize);
         holeMax = Math.round(num(p, "holeMax", holeMax));
         holeMaxMachines = Math.round(num(p, "holeMaxMachines", holeMaxMachines));
-        quality = p.getProperty("quality", quality).trim();
+        quality = Quality.read(p.getProperty("quality", quality));
         particleScale = num(p, "particleScale", particleScale);
         modelTilt = p.getProperty("modelTilt", modelTilt).trim();
         hipY = num(p, "hipY", hipY);
@@ -686,7 +682,7 @@ public final class Config {
         armScaleLeft = num(p, "armScaleLeft", armScaleLeft);
         armAimScaleRight = num(p, "armAimScaleRight", armAimScaleRight);
         armAimScaleLeft = num(p, "armAimScaleLeft", armAimScaleLeft);
-        smokeQuality = p.getProperty("smokeQuality", smokeQuality).trim().toLowerCase(java.util.Locale.ROOT);
+        smokeQuality = Quality.readSmoke(p.getProperty("smokeQuality", smokeQuality));
         smokeMaxClouds = Math.clamp(Math.round(num(p, "smokeMaxClouds", smokeMaxClouds)), 1, 16);
         smokeDistance = Math.clamp(num(p, "smokeDistance", smokeDistance), 8F, 512F);
     }
@@ -856,6 +852,9 @@ public final class Config {
         }
         p.setProperty(key, value);
         SettingsFile.write(file, w -> p.store(w, HEADER));
+        // the next poll reads it: not one in a second, nor none (two writes may bear the same time)
+        nextCheck = 0;
+        stamp = Long.MIN_VALUE;
     }
 
     // a new file: the mod's own values. Not those in effect: they are the gun's in hand, and would become every gun's

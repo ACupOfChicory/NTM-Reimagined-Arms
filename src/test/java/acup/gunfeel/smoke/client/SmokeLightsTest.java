@@ -192,12 +192,56 @@ class SmokeLightsTest {
         }
     }
 
+    // over a shader pack's picture: the same light with a define more, the hand's by its own projection, the ribbons blended
+    @Test
+    void overAShaderPack() throws IOException {
+        for (RenderPipeline p : SmokeLights.AGAIN.values()) for (boolean held : new boolean[] {false, true}) {
+            RenderPipeline over = (held ? SmokeLights.IN_HAND : SmokeLights.OVER_PACK).get(p);
+            assertNotNull(over, p.getLocation().toString());
+            var flags = new java.util.HashSet<>(p.getShaderDefines().flags());
+            flags.add("PACK");
+            if (held) flags.add("HELD");
+            assertEquals(flags, new java.util.HashSet<>(over.getShaderDefines().flags()));
+            assertEquals(p.getColorTargetState(), over.getColorTargetState());
+            assertEquals(p.getVertexFormatBinding(0), over.getVertexFormatBinding(0));
+            assertEquals(p.isCull(), over.isCull());
+        }
+        assertEquals(java.util.Set.of("PACK", "SOLID"), new java.util.HashSet<>(SmokeLights.RIBBONS.getShaderDefines().flags()));
+        assertEquals(BlendFunction.TRANSLUCENT, SmokeLights.RIBBONS.getColorTargetState().blendFunction().orElseThrow());
+        assertEquals(DefaultVertexFormat.POSITION_COLOR, SmokeLights.RIBBONS.getVertexFormatBinding(0));
+        // where the hand is no smoke is laid, and no light is given back: one bound in both
+        String hand = "const float HAND = 0.43;";
+        assertTrue(text("core/light_over_smoke.fsh").contains(hand) && text("core/smoke_composite.fsh").contains(hand));
+        assertTrue(calls("acup/gunfeel/RibbonPasses26", null).contains("SmokeLights.ribbons"));
+    }
+
+    // a ribbon is in the frame under all the smoke; blended again it is as if laid between the smoke before it and behind it
+    @Test
+    void aRibbonLiesOverTheSmokeBehindIt() throws IOException {
+        assertTrue(text("core/light_over_smoke.fsh").contains("light.a * laid * share / ((1.0 - laid) * (1.0 - light.a) + laid)"));
+        double ribbon = 0.9, world = 0.2, cloud = 0.5;
+        for (double cover : new double[] {0.1, 0.5, 1}) for (double front : new double[] {0, 0.4}) for (double back : new double[] {0.1, 0.3, 0.7, 1}) {
+            double laid = 1 - (1 - front) * (1 - back), share = (1 - front) * back / laid;
+            double frame = (ribbon * cover + world * (1 - cover)) * (1 - laid) + cloud * laid;
+            double over = cover * laid * share / ((1 - laid) * (1 - cover) + laid);
+            double got = frame * (1 - over) + ribbon * over;
+            double behind = world * (1 - back) + cloud * back;
+            double right = (ribbon * cover + behind * (1 - cover)) * (1 - front) + cloud * front;
+            String at = cover + " " + front + " " + back;
+            // exact for an opaque ribbon and before a dense cloud
+            assertEquals(right, got, cover == 1 || front == 0 && back == 1 ? 1e-12 : 0.05, at);
+            assertTrue(Math.abs(right - got) <= Math.abs(right - frame) + 1e-12, "nearer than without it: " + at);
+        }
+    }
+
     @Test
     void theyComeRightAfterTheSmoke() throws IOException {
         var lay = calls("acup/gunfeel/smoke/client/SmokeRender", "marchAndLay");
         int lights = lay.indexOf("SmokeLights.lay");
         assertTrue(lights >= 0 && lights < lay.indexOf("RenderPort26.rotate"), "before the frame's smoke info is let go");
-        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "afterWeather").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "lay").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        for (String at : new String[] {"afterWeather", "afterLevel"})
+            assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", at).contains("SmokeRender.lay"), at);
         var submit = calls("acup/gunfeel/mixin/mc/MixinSubmitNodeCollection", "gunfeel$mesh");
         assertTrue(submit.indexOf("NtmMeshHits.wrap") < submit.indexOf("SmokeLights.wrap"));
         assertTrue(calls("acup/gunfeel/GunFeelMod", null).contains("SmokeLights.register"));

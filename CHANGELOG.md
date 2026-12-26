@@ -13,6 +13,19 @@
   once, a burst no more often than Minecraft's own hits would, and a flamethrower's
   burning no more often than ordinary fire. The tilt now goes from the turret when a
   turret shoots. `gunHitTilt = false` in the server's file takes the tilt away.
+- One quality setting for weak PCs, `quality`, now has five steps: `minimal`, `low`,
+  `medium`, `high` (the default, looks as before) and `realism`. Lower steps draw fewer
+  and shorter-lived holes, hit particles, casings, water splashes, phosphorus sparks and
+  fragment holes. No step gives an advantage: smoke hides the same at every step, so
+  `smokeQuality = off` is gone and is read as the `minimal` step. It changes in game, at
+  once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
+- Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
+  some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
+  the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
+  under the smoke there. Minecraft 26.2 and 1.21.1.
+- The simplest smoke (`smokeQuality = slices`, far clouds) has the lighter and darker spots and
+  the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
+  Minecraft 26.2 and 1.21.1.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
@@ -31,6 +44,9 @@
 - The glowing cubes now take the place of NTM's own fire only. A mob, an arrow or an item
   that burns from the sun, lava or any other ordinary fire has Minecraft's own flames
   again; one that burns from both shows both. Minecraft 26.2 and 1.21.1.
+- Fixed: Minecraft 26.2: with an Iris shader pack the tracers, the laser beam and the GL-54's
+  fragments, and the streak of a bullet in water, were not drawn at all, nor were the
+  bullet holes and the dot of the GL-54's sight.
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.
@@ -563,6 +579,12 @@
 - Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
   fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
   is smoke behind the window. What is inside the smoke or behind it is hidden as before.
+- Smoke and gas clouds beyond `smokeDistance` or past `smokeMaxClouds` are drawn in a
+  simpler way instead of not at all.
+- Fixed: Minecraft 26.2: with an Iris shader pack smoke and gas clouds were not drawn at all, and
+  one could see right through a smoke grenade.
+- The lower steps of `quality` draw voxel fire far away with fewer, bigger cubes and fewer
+  sparks. The fire covers as much of the screen as before, and `high` looks as it did.
 - New item for creative mode, next to NTM's ammo bags: the Universal Ammo Bag. While it
   lies in the inventory, every gun has all the ammo it takes without end, the mod's own
   rounds, the secret ones and full GL-54 magazines too: the ammo wheel shows them all, a
