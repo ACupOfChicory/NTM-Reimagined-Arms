@@ -132,7 +132,7 @@ public final class BalanceCheck {
         /** the super stimpak's heal goes on by the stand's tick (the fake player is not ticked by the level) */
         boolean healing;
         int targetTicks = Integer.MIN_VALUE;
-        float poolBefore;
+        float poolBefore, cameBefore, lostBefore;
         /** the modifiers wearAttributes put on the lane's player, taken off before the next */
         final List<Runnable> worn = new ArrayList<>();
         /** the lines of the case running now, written out in the plan's order at the next barrier */
@@ -3841,7 +3841,8 @@ public final class BalanceCheck {
         for (int i = 0; i < 60; i++) {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
-                fire(L.shooter, p.gun().get(), p.ammo().get(), KeybindType.GUN_PRIMARY);
+                // through its sights: the stimpak heals on while a click misses, and the pinned clicks are of a fight without one
+                fireAimed(L.shooter, p.gun().get(), p.ammo().get());
                 L.clicks++;
             });
             // a click every {@code every} ticks: the click's step, the empty ones, the check
@@ -4400,9 +4401,8 @@ public final class BalanceCheck {
             new PoolGun("double_barrel · g10", ModItems.GUN_DOUBLE_BARREL::get, () -> XFactory10ga.g10),
             new PoolGun("missile_launcher · rocket_ml", ModItems.GUN_MISSILE_LAUNCHER::get, () -> XFactoryRocket.rocket_ml[0]));
 
-    /** what one click took in HP (formula) and from the pool (pool), by kit and gun */
-    private static final java.util.Map<String, Float> POOL_HP = new java.util.HashMap<>(), POOL_DRAIN = new java.util.HashMap<>();
-    private static final java.util.Map<String, Integer> POOL_HITS = new java.util.HashMap<>();
+    /** what one click that landed took in HP (formula), by kit and gun */
+    private static final java.util.Map<String, Float> POOL_HP = new java.util.HashMap<>();
 
     private static float poolNow(EuphImmunity.Kit kit) {
         return EuphImmunity.poolOf(kit, L.target);
@@ -4430,6 +4430,7 @@ public final class BalanceCheck {
                 List<Runnable> cases = new ArrayList<>();
                 for (PoolGun g : POOL_GUNS) cases.add(() -> {
                     String id = set + " " + g.name();
+                    StandClicks clicks = new StandClicks();
                     STEPS.add(() -> {
                         begin(L.target);
                         dress(L.target, set, false);
@@ -4443,30 +4444,34 @@ public final class BalanceCheck {
                             homePool();
                             float p = poolNow(kit);
                             L.poolBefore = Float.isNaN(p) ? full : p;
-                            fire(L.shooter, g.gun().get(), g.ammo().get(), KeybindType.GUN_PRIMARY);
+                            L.cameBefore = L.incoming;
+                            L.lostBefore = L.lost;
+                            // one bullet a click: through its sights, for two of the three to land
+                            if (g.name().startsWith("amat")) fireAimed(L.shooter, g.gun().get(), g.ammo().get());
+                            else fire(L.shooter, g.gun().get(), g.ammo().get(), KeybindType.GUN_PRIMARY);
                             L.clicks++;
                         });
                         wait(SPACING + 10);
                         STEPS.add(() -> {
                             float p = poolNow(kit);
-                            if (mode.equals("pool")) POOL_DRAIN.merge(id, L.poolBefore - (Float.isNaN(p) ? full : p), Float::sum);
+                            clicks.add(L.incoming - L.cameBefore, mode.equals("pool") ? L.poolBefore - (Float.isNaN(p) ? full : p) : L.lost - L.lostBefore);
                         });
                     }
                     STEPS.add(() -> {
                         if (mode.equals("formula")) {
-                            POOL_HP.put(id, L.lost / 3F);
-                            POOL_HITS.put(id, L.seen.hits);
-                            line("#\tпул: " + id + ": формула (X858): по " + f(L.lost / 3F) + " HP за клик, ударов " + L.seen.hits + " за 3 клика");
+                            POOL_HP.put(id, clicks.took());
+                            line("#\tпул: " + id + ": формула (X858): по " + f(clicks.took()) + " HP за клик, попавших кликов " + clicks.landed() + " из "
+                                    + clicks.all() + ", ударов " + L.seen.hits);
                             check(L.lost > 0F, "пул: " + id + ": по рейтингу набора проходит (снято " + f(L.lost) + " за 3 клика)");
                             return;
                         }
-                        float drain = POOL_DRAIN.getOrDefault(id, 0F) / 3F, hp = POOL_HP.getOrDefault(id, 0F);
-                        line("#\tпул: " + id + ": пул " + f(full) + ": снято " + f(L.lost) + " HP за 3 клика, из пула по " + f(drain) + " за клик (по рейтингу "
+                        float drain = clicks.took(), hp = POOL_HP.getOrDefault(id, 0F);
+                        line("#\tпул: " + id + ": пул " + f(full) + ": снято " + f(L.lost) + " HP, попавших кликов " + clicks.landed() + " из " + clicks.all() + ", из пула по " + f(drain) + " за клик (по рейтингу "
                                 + f(hp) + " HP), " + EuphImmunity.describe(kit, L.target));
                         // a click of several hits (pellets; Tesla's chained beams, 3 or 4 a click): the damage cap takes the
                         // click whole, the pool each hit on its own; a pellet's head multiplier (after the armour) not at all
                         float tol = g.name().startsWith("double_barrel") || g.name().startsWith("tesla") ? 0.3F : 0.15F;
-                        check(L.lost == 0F && drain > 0F && Math.abs(drain - hp) <= Math.max(tol * hp, 0.3F), "пул: " + id + ": набор неуязвим (снято " + f(L.lost)
+                        check(L.lost == 0F && clicks.landed() >= 2 && drain > 0F && Math.abs(drain - hp) <= Math.max(tol * hp, 0.3F), "пул: " + id + ": набор неуязвим (снято " + f(L.lost)
                                 + "), пул берёт за клик " + f(drain) + " ≈ урону по рейтингу " + f(hp));
                     });
                 });
@@ -4857,8 +4862,8 @@ public final class BalanceCheck {
             row(mode, "FBI в security", "игрок: heavy_revolver · m44_express");
             // balance.vanilla0 takes Security's 10 off, balance.fbiArmor gives the agent 10 of its own: 30 as before
             check(vanilla == 30F, mode + ", FBI: ваниль " + f(vanilla) + " (ждали 30: своя 20 + Security 10 или balance.fbiArmor 10)");
-            if (mode.equals("1а+1б")) check(L.deathClick >= 12 && L.deathClick <= 16,
-                    mode + ", игрок → FBI в Security, heavy_revolver m44_express ×2,04: кликов " + (L.deathClick > 0 ? L.deathClick : "> " + L.clicks) + " (ждали 12–16, прогоны 13 и 15: Security S 56, было 10–11 при S 22)");
+            if (mode.equals("1а+1б")) check(L.deathClick > 0 && L.hits >= 12 && L.hits <= 16,
+                    mode + ", игрок → FBI в Security, heavy_revolver m44_express ×2,04: попаданий " + L.hits + ", кликов " + (L.deathClick > 0 ? L.deathClick : "> " + L.clicks) + " (ждали попаданий 12–16, прогоны 13 и 15: Security S 56, было 10–11 при S 22)");
             if (!mode.equals("NTM")) check(L.seen.hits > 0 && L.seen.out < L.seen.in,
                     mode + ", FBI: формула действует на моба (" + f(L.seen.out) + " из " + f(L.seen.in) + ")");
             L.fbi.discard();
