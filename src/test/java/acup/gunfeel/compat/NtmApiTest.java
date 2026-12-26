@@ -137,10 +137,21 @@ class NtmApiTest {
         if (r.length < 4 || r[2].equals("<init>")) return false;
         boolean declared = false;
         for (ClassNode c = ntm.get(r[1]); c != null; c = c.superName == null ? null : ntm.get(c.superName)) {
-            if (!c.name.startsWith(HBM)) return declared && ServerCompatTest.server(ntm).get(c.name) == null;
-            for (MethodNode m : c.methods) declared |= r[0].equals("method") && m.name.equals(r[2]) && m.desc.equals(r[3]);
-            for (FieldNode f : c.fields) declared |= r[0].equals("field") && f.name.equals(r[2]) && f.desc.equals(r[3]);
+            if (!c.name.startsWith(HBM)) return declared && ServerCompatTest.server(ntm).get(c.name) == null && !inherited(r, c, ntm);
+            declared |= has(r, c);
         }
+        return false;
+    }
+
+    // NTM's class only overrides it: without the override the client still has Minecraft's
+    private static boolean inherited(String[] r, ClassNode c, MixinProbe.Classes ntm) {
+        for (; c != null; c = c.superName == null ? null : ntm.get(c.superName)) if (has(r, c)) return true;
+        return false;
+    }
+
+    private static boolean has(String[] r, ClassNode c) {
+        for (MethodNode m : c.methods) if (r[0].equals("method") && m.name.equals(r[2]) && m.desc.equals(r[3])) return true;
+        for (FieldNode f : c.fields) if (r[0].equals("field") && f.name.equals(r[2]) && f.desc.equals(r[3])) return true;
         return false;
     }
 

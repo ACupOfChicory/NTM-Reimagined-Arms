@@ -16,8 +16,8 @@ import org.objectweb.asm.tree.MethodNode;
 //   <FEATURE> class <owner>
 //   <FEATURE> method <owner> <name> <descriptor>
 //   <FEATURE> field <owner> <name> <descriptor>
-// with " own" after it when NTM's own class declares the member and extends a client class of Minecraft's, which a
-// dedicated server does not have: there the member could not be told from an inherited one.
+// with " own" after it when NTM's own class declares the member and extends a client class of Minecraft's that has no
+// such member: a dedicated server does not have that class, and there it could not be told from an inherited one.
 // made from the compiled classes by NtmApiTest (it fails when the file is out of date). missing() says which of them
 // an NTM no longer has; a member may be declared in a superclass, and one with a superclass that cannot be read
 // (Minecraft's, say) counts as there.
