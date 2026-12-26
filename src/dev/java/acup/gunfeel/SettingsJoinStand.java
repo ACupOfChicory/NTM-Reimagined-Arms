@@ -74,15 +74,15 @@ final class SettingsJoinStand {
 
         // ---- anybody's packets made by hand
         SettingsStand.run(() -> {
-            for (String[] p : new String[][] {{"gas", "off"}, {"bulletSpeed", "0.5"}, {"modelHitboxes", "off"}, {"damageCap", "off"}, {"prone", "on"}}) SettingsStand.send(new SettingChangePayload(p[0], p[1]));
+            for (String[] p : new String[][] {{"gas", "off"}, {"bulletSpeed", "0.5"}, {"modelHitboxes", "off"}, {"damageCap", "off"}, {"prone", "on"}, {"anticheat", "off"}}) SettingsStand.send(new SettingChangePayload(p[0], p[1]));
         });
         seconds(3);
         ask("state");
         SettingsStand.run(() -> {
-            check(is("gas", "on") && is("bulletSpeed", "2.2") && is("modelHitboxes", "on") && is("damageCap", "on") && is("prone", "off"), "пять поддельных пакетов не-оператора отвергнуты: " + server);
+            check(is("gas", "on") && is("bulletSpeed", "2.2") && is("modelHitboxes", "on") && is("damageCap", "on") && is("prone", "off") && is("anticheat", "on"), "шесть поддельных пакетов не-оператора отвергнуты: " + server);
             check(server.get("file").equals(file), "файл сервера от них не изменился");
             check("true".equals(server.get("does.gasCloud")) && "false".equals(server.get("does.prone")), "и на деле ничего не изменилось");
-            check(said(REFUSED) == 5, "отказ сказан ему самому, раз " + said(REFUSED));
+            check(said(REFUSED) == 6, "отказ сказан ему самому, раз " + said(REFUSED));
             check(Minecraft.getInstance().getConnection() != null, "связь не порвалась");
             slow = Double.parseDouble(server.get("does.bulletStep"));
         });
@@ -110,11 +110,12 @@ final class SettingsJoinStand {
             check("false".equals(server.get("does.gasCloud")) && "true".equals(server.get("does.prone")), "газ больше не выходит, лечь можно");
             mine(1F, "новое, без перезахода");
             check(ReaimTimes.flag("prone", false), "у клиента лечь снова можно");
-            for (String[] p : new String[][] {{"anticheat", "off"}, {"nothing", "on"}, {"bulletSpeed", "99"}, {"suppression", "maybe"}, {"", ""}}) SettingsStand.send(new SettingChangePayload(p[0], p[1]));
+            // aiRaidBots is for the file alone: no screen offers it
+            for (String[] p : new String[][] {{"aiRaidBots", "0"}, {"nothing", "on"}, {"bulletSpeed", "99"}, {"suppression", "maybe"}, {"", ""}}) SettingsStand.send(new SettingChangePayload(p[0], p[1]));
         });
         seconds(3);
         ask("state");
-        SettingsStand.run(() -> check(server.get("file").equals(file) && is("bulletSpeed", "1") && is("suppression", "on") && Minecraft.getInstance().getConnection() != null, "негодные значения и имена не взяты и от оператора"));
+        SettingsStand.run(() -> check(server.get("file").equals(file) && is("bulletSpeed", "1") && is("suppression", "on") && is("aiRaidBots", "48") && Minecraft.getInstance().getConnection() != null, "негодные значения и имена не взяты и от оператора"));
 
         // ---- a slip while the server runs: told to him, and again as he joins
         SettingsStand.run(CHAT::clear);
