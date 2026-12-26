@@ -119,6 +119,17 @@ ARMS method com/hbm/render/loader/GroupObject quads (Z)[F
 ARMS method com/hbm/render/loader/HFRWavefrontObject smoothing ()Z
 ARMS method com/hbm/util/GameTime now ()J
 BALANCE class com/hbm/blockentity/turret/TurretBaseNTBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretChekhovBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretFriendlyBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretFritzBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretHowardBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretHowardDamagedBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretJeremyBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretMaxwellBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretRichardBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretSentryBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretSentryDamagedBlockEntity
+BALANCE class com/hbm/blockentity/turret/TurretTauonBlockEntity
 BALANCE class com/hbm/blocks/bomb/LandmineBlock
 BALANCE class com/hbm/data/DataGroups$Param
 BALANCE class com/hbm/entity/effect/FireLingeringEntity
@@ -127,6 +138,7 @@ BALANCE class com/hbm/entity/grenade/GrenadeUniversalEntity
 BALANCE class com/hbm/entity/logic/NukeExplosionMK3Entity
 BALANCE class com/hbm/entity/logic/NukeExplosionMK5Entity
 BALANCE class com/hbm/entity/mob/RADBeastEntity
+BALANCE class com/hbm/entity/projectile/B92BeamEntity
 BALANCE class com/hbm/entity/projectile/BulletBaseMK4Entity
 BALANCE class com/hbm/entity/projectile/BulletBeamBaseEntity
 BALANCE class com/hbm/explosion/vanillant/ComposableExplosion
@@ -149,10 +161,12 @@ BALANCE class com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext
 BALANCE class com/hbm/items/weapon/sedna/GunConfig
 BALANCE class com/hbm/items/weapon/sedna/Receiver
 BALANCE class com/hbm/items/weapon/sedna/mags/Magazine
+BALANCE class com/hbm/items/weapon/sedna/mags/MagazineBelt
 BALANCE class com/hbm/items/weapon/sedna/mags/MagazineSingleReload
 BALANCE class com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase
 BALANCE class com/hbm/items/weapon/sedna/mods/InstalledWeaponMods
 BALANCE class com/hbm/lib/ModifiedDamageSource
+BALANCE field com/hbm/entity/projectile/BulletBaseMK4Entity config Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/entity/projectile/BulletBaseMK4Entity damage F
 BALANCE field com/hbm/entity/projectile/BulletBeamBaseEntity damage F
 BALANCE field com/hbm/extprop/LivingHazards balefire I
@@ -173,18 +187,23 @@ BALANCE field com/hbm/items/food/MedicalSyringeItem$Type STIMPAK Lcom/hbm/items/
 BALANCE field com/hbm/items/food/MedicalSyringeItem$Type SUPER_STIMPAK Lcom/hbm/items/food/MedicalSyringeItem$Type;
 BALANCE field com/hbm/items/weapon/grenade/GrenadeExtraItem$EnumGrenadeExtra FRAG_SLEEVE Lcom/hbm/items/weapon/grenade/GrenadeExtraItem$EnumGrenadeExtra;
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/Supplier;
+BALANCE field com/hbm/items/weapon/sedna/BulletConfig configs Ljava/util/List;
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig damageMult F
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig id I
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig onImpact Ljava/util/function/BiConsumer;
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig projectilesMax I
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig projectilesMin I
+BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator ni4ni_arc Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator tau_uranium_charge Lcom/hbm/items/weapon/sedna/BulletConfig;
+BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryEnergy energy_tesla_ir_sub Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryNPC ufo_rocket Lcom/hbm/items/weapon/sedna/BulletConfig;
+BALANCE field com/hbm/items/weapon/sedna/mags/MagazineBelt acceptedBullets Ljava/util/List;
 BALANCE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 BALANCE field com/hbm/lib/ModDamageTypes ELECTRIC Lnet/minecraft/resources/ResourceKey;
 BALANCE field com/hbm/lib/ModDamageTypes FIRE Lnet/minecraft/resources/ResourceKey;
 BALANCE field com/hbm/lib/ModifiedDamageSource pierceDR F
 BALANCE field com/hbm/lib/ModifiedDamageSource pierceDT F
+BALANCE method com/hbm/blockentity/turret/TurretBaseNTBlockEntity getBlockPos ()Lnet/minecraft/core/BlockPos;
 BALANCE method com/hbm/data/DataGroups addon (Ljava/util/function/Consumer;)V
 BALANCE method com/hbm/data/DataGroups$Param defaultValue ()Ljava/lang/Object;
 BALANCE method com/hbm/data/DataGroups$Param get ()Ljava/lang/Object;
@@ -192,6 +211,8 @@ BALANCE method com/hbm/entity/grenade/GrenadeBouncyGenericEntity getGrenade ()Lc
 BALANCE method com/hbm/entity/grenade/GrenadeUniversalEntity getExtra ()Lcom/hbm/items/weapon/grenade/GrenadeExtraItem$EnumGrenadeExtra;
 BALANCE method com/hbm/entity/grenade/GrenadeUniversalEntity getOwner ()Lnet/minecraft/world/entity/Entity;
 BALANCE method com/hbm/entity/mob/RADBeastEntity getTarget ()Lnet/minecraft/world/entity/LivingEntity;
+BALANCE method com/hbm/entity/projectile/B92BeamEntity getThrower ()Lnet/minecraft/world/entity/LivingEntity;
+BALANCE method com/hbm/entity/projectile/BulletBaseMK4Entity getOwner ()Lnet/minecraft/world/entity/Entity;
 BALANCE method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
 BALANCE method com/hbm/extprop/PlayerState getOrCreate (Lnet/minecraft/world/entity/player/Player;)Lcom/hbm/extprop/PlayerState;
 BALANCE method com/hbm/extprop/PlayerState jetpackActive ()Z
@@ -200,6 +221,7 @@ BALANCE method com/hbm/handler/ArmorModHandler equipmentChanged (Lnet/minecraft/
 BALANCE method com/hbm/handler/ArmorModHandler hasMods (Lnet/minecraft/world/item/ItemInstance;)Z
 BALANCE method com/hbm/handler/ArmorModHandler modItem (Lnet/minecraft/world/item/ItemStack;I)Lnet/minecraft/world/item/Item;
 BALANCE method com/hbm/handler/ArmorModHandler mods (Lnet/minecraft/world/item/ItemInstance;)Lcom/hbm/items/armor/ArmorMods;
+BALANCE method com/hbm/handler/HazmatRegistry getResistance (Lnet/minecraft/world/entity/LivingEntity;)F
 BALANCE method com/hbm/handler/PlayerShield absorb (Lnet/minecraft/world/entity/player/Player;F)F
 BALANCE method com/hbm/handler/radiation/RadiationSystemNT incrementRad (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;DD)V
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus effects ()Ljava/util/List;
@@ -235,6 +257,7 @@ BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
 BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext entity ()Lnet/minecraft/world/entity/LivingEntity;
 BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext getPlayer ()Lnet/minecraft/world/entity/player/Player;
 BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext inventory ()Lnet/minecraft/world/Container;
+BALANCE method com/hbm/items/weapon/sedna/GunConfig getDurability (Lnet/minecraft/world/item/ItemStack;)F
 BALANCE method com/hbm/items/weapon/sedna/Receiver getBaseDamage (Lnet/minecraft/world/item/ItemStack;)F
 BALANCE method com/hbm/items/weapon/sedna/Receiver getDelayAfterFire (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/Magazine;
@@ -245,8 +268,10 @@ BALANCE method com/hbm/items/weapon/sedna/Receiver getReloadCockOnEmptyPre (Lnet
 BALANCE method com/hbm/items/weapon/sedna/Receiver getReloadCycleDuration (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/items/weapon/sedna/Receiver getReloadEndDuration (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/items/weapon/sedna/Receiver getSplitProjectiles (Lnet/minecraft/world/item/ItemStack;)F
+BALANCE method com/hbm/items/weapon/sedna/factory/Lego getStandardWearDamage (Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/GunConfig;I)F
 BALANCE method com/hbm/items/weapon/sedna/mags/Magazine getCapacity (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/items/weapon/sedna/mags/Magazine getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Ljava/lang/Object;
+BALANCE method com/hbm/items/weapon/sedna/mags/MagazineBelt getMagType (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/lib/ModifiedDamageSource of (Lnet/minecraft/world/damagesource/DamageSource;ZDFF)Lcom/hbm/lib/ModifiedDamageSource;
 BULLETS class com/hbm/blockentity/door/BlastDoorBlockEntity
 BULLETS class com/hbm/blockentity/door/DoorBlockEntity
@@ -364,18 +389,6 @@ CLICK_AIM method com/hbm/client/Keybinds isGunHeld ()Z
 CORE class com/hbm/blockentity/door/BlastDoorBlockEntity
 CORE class com/hbm/blockentity/door/DoorBlockEntity
 CORE class com/hbm/blockentity/machine/CargoElevatorBlockEntity
-CORE class com/hbm/blockentity/turret/TurretBaseNTBlockEntity
-CORE class com/hbm/blockentity/turret/TurretChekhovBlockEntity
-CORE class com/hbm/blockentity/turret/TurretFriendlyBlockEntity
-CORE class com/hbm/blockentity/turret/TurretFritzBlockEntity
-CORE class com/hbm/blockentity/turret/TurretHowardBlockEntity
-CORE class com/hbm/blockentity/turret/TurretHowardDamagedBlockEntity
-CORE class com/hbm/blockentity/turret/TurretJeremyBlockEntity
-CORE class com/hbm/blockentity/turret/TurretMaxwellBlockEntity
-CORE class com/hbm/blockentity/turret/TurretRichardBlockEntity
-CORE class com/hbm/blockentity/turret/TurretSentryBlockEntity
-CORE class com/hbm/blockentity/turret/TurretSentryDamagedBlockEntity
-CORE class com/hbm/blockentity/turret/TurretTauonBlockEntity
 CORE class com/hbm/blocks/generic/GenericDoorBlock
 CORE class com/hbm/blocks/generic/WoodBarrierBlock
 CORE class com/hbm/blocks/generic/WoodStructureBlock
@@ -436,7 +449,6 @@ CORE field com/hbm/entity/projectile/BulletBaseMK4Entity damage F
 CORE field com/hbm/entity/projectile/BulletBaseMK4Entity tickCount I
 CORE field com/hbm/entity/projectile/BulletBaseMK4Entity ticksInAir I
 CORE field com/hbm/entity/projectile/BulletBeamBaseEntity config Lcom/hbm/items/weapon/sedna/BulletConfig;
-CORE field com/hbm/entity/projectile/BulletBeamBaseEntity damage F
 CORE field com/hbm/extprop/LivingHazards balefire I
 CORE field com/hbm/extprop/LivingHazards blackFire I
 CORE field com/hbm/extprop/LivingHazards fire I
@@ -482,7 +494,20 @@ CORE field com/hbm/items/weapon/sedna/BulletConfig velocity F
 CORE field com/hbm/items/weapon/sedna/BulletConfig$ProjectileType BEAM Lcom/hbm/items/weapon/sedna/BulletConfig$ProjectileType;
 CORE field com/hbm/items/weapon/sedna/factory/GunAnimationActions G3 Lcom/hbm/items/weapon/sedna/cue/GunAnimationTimeline;
 CORE field com/hbm/items/weapon/sedna/factory/GunAnimationActions SHREDDER_SEXY Lcom/hbm/items/weapon/sedna/cue/GunAnimationTimeline;
-CORE field com/hbm/items/weapon/sedna/factory/XFactoryEnergy energy_tesla_ir_sub Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_shredder Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_shredder_anthrax Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_shredder_explosive Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_shredder_flechette Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_shredder_magnum Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_shredder_phosphorus Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_shredder_slug Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_sub Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_sub_anthrax Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_sub_explosive Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_sub_flechette Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_sub_magnum Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_sub_phosphorus Lcom/hbm/items/weapon/sedna/BulletConfig;
+CORE field com/hbm/items/weapon/sedna/factory/XFactory12ga g12_sub_slug Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_diesel Lcom/hbm/items/weapon/sedna/BulletConfig;
@@ -505,7 +530,6 @@ CORE field com/hbm/lib/ModDamageTypes RADIATION Lnet/minecraft/resources/Resourc
 CORE field com/hbm/lib/ModifiedDamageSource knockbackMultiplier D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity extension ()D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity height ()I
-CORE method com/hbm/blockentity/turret/TurretBaseNTBlockEntity getBlockPos ()Lnet/minecraft/core/BlockPos;
 CORE method com/hbm/blocks/generic/GenericDoorBlock withSkin (Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;
 CORE method com/hbm/blocks/generic/RedBrickBlock isShaftSeal (Lnet/minecraft/world/level/block/state/BlockState;)Z
 CORE method com/hbm/blocks/generic/WoodBarrierBlock panel (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z
@@ -598,7 +622,6 @@ CORE method com/hbm/handler/ArmorUtil checkForHazmat (Lnet/minecraft/world/entit
 CORE method com/hbm/handler/ArmorUtil damageGasMaskFilter (Lnet/minecraft/world/entity/LivingEntity;I)V
 CORE method com/hbm/handler/ArmorUtil getGasMaskFilter (Lnet/minecraft/world/item/ItemInstance;)Lnet/minecraft/world/item/ItemStack;
 CORE method com/hbm/handler/EquipmentProtections isMask (Lnet/minecraft/world/item/ItemInstance;)Z
-CORE method com/hbm/handler/HazmatRegistry getResistance (Lnet/minecraft/world/entity/LivingEntity;)F
 CORE method com/hbm/handler/pollution/PollutionHandler read (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lcom/hbm/handler/pollution/PollutionType;)F
 CORE method com/hbm/handler/radiation/RadiationSystemNT getRadForCoord (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)D
 CORE method com/hbm/handler/resistance/DamageCategory name ()Ljava/lang/String;

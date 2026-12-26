@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -135,18 +136,22 @@ class NtmApiTest {
     // would take it for one of theirs
     private static boolean own(String[] r, MixinProbe.Classes ntm) {
         if (r.length < 4 || r[2].equals("<init>")) return false;
-        boolean declared = false;
-        for (ClassNode c = ntm.get(r[1]); c != null; c = c.superName == null ? null : ntm.get(c.superName)) {
-            if (!c.name.startsWith(HBM)) return declared && ServerCompatTest.server(ntm).get(c.name) == null && !inherited(r, c, ntm);
-            declared |= has(r, c);
+        MixinProbe.Classes server = ServerCompatTest.server(ntm);
+        boolean declared = false, unread = false;
+        Set<String> seen = new HashSet<>();
+        List<String> todo = new ArrayList<>(List.of(r[1]));
+        while (!todo.isEmpty()) {
+            String n = todo.remove(0);
+            ClassNode c = n == null || !seen.add(n) ? null : ntm.get(n);
+            if (c == null) continue;
+            if (c.name.startsWith(HBM)) declared |= has(r, c);
+            // NTM's class only overrides it: without the override the client still has Minecraft's
+            else if (has(r, c)) return false;
+            else unread |= server.get(n) == null;
+            todo.add(c.superName);
+            todo.addAll(c.interfaces);
         }
-        return false;
-    }
-
-    // NTM's class only overrides it: without the override the client still has Minecraft's
-    private static boolean inherited(String[] r, ClassNode c, MixinProbe.Classes ntm) {
-        for (; c != null; c = c.superName == null ? null : ntm.get(c.superName)) if (has(r, c)) return true;
-        return false;
+        return declared && unread;
     }
 
     private static boolean has(String[] r, ClassNode c) {
