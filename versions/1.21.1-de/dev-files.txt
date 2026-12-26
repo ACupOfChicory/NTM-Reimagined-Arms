@@ -3,4 +3,5 @@
 ExitWatch.java
 FrameStand.java
 SectionRows.java
+SettingsStand.java
 StandNtm.java

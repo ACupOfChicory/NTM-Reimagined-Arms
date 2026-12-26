@@ -47,7 +47,8 @@ public final class ClientSmoke {
 
     // the stands of this node, the first that was asked for runs
     private static Stand pick() {
-        for (Stand s : List.of(new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, FrameStand.TIMEOUT)))
+        for (Stand s : List.of(new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, FrameStand.TIMEOUT),
+                new Stand(SettingsStand.ENABLED, SettingsStand::start, SettingsStand::frame, SettingsStand.TIMEOUT)))
             if (s.asked) return s;
         return null;
     }

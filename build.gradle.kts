@@ -258,6 +258,13 @@ neoForge {
             // -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<key>=<value>,... (a setting changed on purpose)
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -PsettingsStand=<dir>: the settings clicked in their screen, as a player's game has them (SettingsStand);
+            // -PsettingsAgain: another start of the same folder, everything as it was left
+            providers.gradleProperty("settingsStand").orNull?.let {
+                systemProperty("ntmgunfeel.settingsStand", it)
+                systemProperty("ntmgunfeel.playerSettings", "true")
+                systemProperty("ntmgunfeel.settingsAgain", providers.gradleProperty("settingsAgain").isPresent.toString())
+            }
             // -PscopeJitter (with -PscopeSmoke): the frame rate jumping frame to frame and a thousand particles about
             systemProperty("ntmgunfeel.scopeJitter",providers.gradleProperty("scopeJitter").isPresent.toString())
             // -PscopeBots (with -PscopeSmoke): AI bots shooting at the player instead of smoke

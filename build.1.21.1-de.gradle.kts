@@ -489,6 +489,13 @@ neoForge {
             // -Pframes=<folder>: FrameStand's pictures; -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<name>
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -PsettingsStand=<dir>: the settings clicked in their screen, as a player's game has them (SettingsStand);
+            // -PsettingsAgain: another start of the same folder, everything as it was left
+            providers.gradleProperty("settingsStand").orNull?.let {
+                systemProperty("ntmgunfeel.settingsStand", it)
+                systemProperty("ntmgunfeel.playerSettings", "true")
+                systemProperty("ntmgunfeel.settingsAgain", providers.gradleProperty("settingsAgain").isPresent.toString())
+            }
         }
         register("server") {
             server()
