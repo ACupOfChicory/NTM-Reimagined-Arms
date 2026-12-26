@@ -39,8 +39,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 // lost, the glass, shots that reached the client (the gun's lastShot: recoil and the arms' animation follow it), the
 // mod's corner HUD drawn, NTM's crosshair in place of the game's, the first-person hand drawn. Cases: creative (the
 // control), spectator with the rule (the client's key; NTM's key packet sent straight, as a client without the mod
-// would), spectator with the rule off (NTM's own behaviour), and the key held while the mode changes (counted from
-// that tick). Then what goes on after the mode changes, each with the rule off for the control: a reload begun in
+// would), spectator with the rule off (NTM alone: since 1.0.5 it takes no gun key of a spectator and puts the gun away,
+// so nothing is fired; its crosshair and the mod's HUD stay), and the key held while the mode changes (counted from
+// that tick). Then what goes on after the mode changes, each with the rule off too: a reload begun in
 // creative (the magazine and the rounds in the inventory; with the rule, back in creative the gun fires again), the
 // second hit of a power armor's swing (NCRPA's fist at a husk two blocks off), and the mod's ammo choice and lock
 // packets sent by a spectator.
@@ -67,13 +68,13 @@ final class SpectatorStand {
             new Case("наблюдатель, клавиша, стекло", GameType.SPECTATOR, true, How.KEY, false, false),
             new Case("наблюдатель, пакет NTM, моб", GameType.SPECTATOR, true, How.PACKET, true, false),
             new Case("наблюдатель, пакет NTM, стекло", GameType.SPECTATOR, true, How.PACKET, false, false),
-            new Case("наблюдатель без правила (как NTM), моб", GameType.SPECTATOR, false, How.KEY, true, true),
-            new Case("наблюдатель без правила (как NTM), стекло", GameType.SPECTATOR, false, How.KEY, false, true),
+            new Case("наблюдатель без правила (только NTM), моб", GameType.SPECTATOR, false, How.KEY, true, false),
+            new Case("наблюдатель без правила (только NTM), стекло", GameType.SPECTATOR, false, How.KEY, false, false),
             new Case("зажата в креативе, стал наблюдателем", GameType.CREATIVE, true, How.SWITCH, true, false),
             new Case("перезарядка начата в креативе, стал наблюдателем", GameType.CREATIVE, true, How.RELOAD, true, false),
-            new Case("перезарядка начата в креативе, без правила (как NTM)", GameType.CREATIVE, false, How.RELOAD, true, true),
+            new Case("перезарядка начата в креативе, без правила (только NTM)", GameType.CREATIVE, false, How.RELOAD, true, false),
             new Case("удар силовой брони начат в креативе, стал наблюдателем", GameType.CREATIVE, true, How.MELEE, true, false),
-            new Case("удар силовой брони начат в креативе, без правила (как NTM)", GameType.CREATIVE, false, How.MELEE, true, true),
+            new Case("удар силовой брони начат в креативе, без правила (только NTM)", GameType.CREATIVE, false, How.MELEE, true, false),
             new Case("выбор и замок патронов", GameType.SPECTATOR, true, How.AMMO, true, false),
             new Case("выбор и замок патронов, без правила", GameType.SPECTATOR, false, How.AMMO, true, true));
 
@@ -222,15 +223,22 @@ final class SpectatorStand {
                 }
                 case 1 -> { // the client has the mode, the turn and the gun, and the file is read
                     if (now() < until) return;
+                    // a case that cannot begin fails alone: the ones after it are still to be seen
+                    if (now() > until + 300) {
+                        ClientSmoke.check(false, "наблюдатель, " + c.name + ": случай не начался за 15 с");
+                        index++;
+                        step = 0;
+                        return;
+                    }
                     boolean mode = mc.player.isSpectator() == (c.mode == GameType.SPECTATOR);
                     if (!mode || !(mc.player.getMainHandItem().getItem() instanceof GunBaseNTItem)) return;
                     if (ReaimTimes.flag(SpectatorGuns.KEY, true) != c.rule) return;
-                    // the server has the rule too, and the gun is in the hand and drawn (but for a spectator under the
-                    // rule, whose gun is put away): a gun put away while the rule was on is drawn again once it is off
+                    // the server has the rule too, and the gun is in the hand and drawn (but for a spectator, whose gun is
+                    // put away, by NTM itself with the rule off): put away in the case before, it is drawn again
                     boolean[] ready = new boolean[1];
                     server.submit(() -> {
                         ItemStack stack = server.getPlayerList().getPlayers().getFirst().getMainHandItem();
-                        boolean away = c.mode == GameType.SPECTATOR && c.rule;
+                        boolean away = c.mode == GameType.SPECTATOR;
                         ready[0] = ReaimTimes.flag(SpectatorGuns.KEY, true) == c.rule && (away || GunBaseNTItem.getIsEquipped(stack)
                                 && GunBaseNTItem.getState(stack, 0) == GunBaseNTItem.GunState.IDLE);
                     }).join();

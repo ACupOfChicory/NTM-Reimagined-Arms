@@ -164,6 +164,7 @@ public final class ClientSmoke {
                 if(Gl54ReflexStand.ENABLED) { phase=63; mc.gui.setScreen(null); Gl54ReflexStand.start(); return; }
                 if(FragStand.ENABLED) { phase=66; mc.gui.setScreen(null); FragStand.start(); return; }
                 if(SpectatorStand.ENABLED) { phase=19; mc.gui.setScreen(null); SpectatorStand.start(); return; }
+                if(StingerStand.ENABLED) { phase=95; mc.gui.setScreen(null); StingerStand.start(); return; }
                 if(LevelLeakStand.ENABLED) { phase=20; mc.gui.setScreen(null); LevelLeakStand.start(); return; }
                 if(ProneStand.ENABLED) { phase=61; mc.gui.setScreen(null); ProneStand.start(); return; }
                 if(GasStand.ENABLED) { phase=65; mc.gui.setScreen(null); GasStand.start(); return; }
@@ -283,6 +284,7 @@ public final class ClientSmoke {
             if (phase == 41) WaterFxStand.frame();
             if (phase == 50) GlassBackCheck.frame();
             if (phase == 19) SpectatorStand.frame();
+            if (phase == 95) StingerStand.frame();
             if (phase == 20) LevelLeakStand.frame();
             if (phase == 61) ProneStand.frame();
             if (phase == 62) ProneFireStand.frame();

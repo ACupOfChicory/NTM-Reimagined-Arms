@@ -138,6 +138,8 @@ neoForge {
             systemProperty("ntmgunfeel.glassBack",providers.gradleProperty("glassBack").map { it.ifBlank { "fancy" } }.orElse("").get())
             // -PspectatorStand: may a spectator use an NTM gun (SpectatorStand)
             systemProperty("ntmgunfeel.spectatorStand",providers.gradleProperty("spectatorStand").isPresent.toString())
+            // -PstingerStand: the Stinger locks on a target in the air, fires, steers to it and hits it (StingerStand)
+            systemProperty("ntmgunfeel.stingerStand",providers.gradleProperty("stingerStand").isPresent.toString())
             // -PlevelLeakStand: two teams of AI mobs fight, the player leaves to the title screen, the world's levels must go
             // from memory (LevelLeakStand)
             systemProperty("ntmgunfeel.levelLeakStand",providers.gradleProperty("levelLeakStand").isPresent.toString())
