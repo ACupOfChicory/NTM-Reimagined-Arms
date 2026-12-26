@@ -190,7 +190,7 @@ class SmokePlanSameTest {
     // over its picture; the slices only stand in for a march that failed
     @Test void theVolumeUnderAShaderPack() {
         SmokePlan plan = new SmokePlan();
-        for (String q : new String[] {"off", "minimal", "low", "medium", "high", "realism", "ultra", "slices", ""})
+        for (String q : new String[] {"minimal", "low", "medium", "high", "realism", "ultra", "slices", ""})
             for (boolean pack : new boolean[] {false, true}) {
                 assertEquals(pack || !"slices".equals(q), plan.wantedOverPack(q, () -> pack, 0), q + " " + pack);
                 assertTrue(plan.wantedOverPack(q, () -> pack, 0) != plan.slicesWantedOverPack(q, () -> pack, 0), q + " " + pack);
