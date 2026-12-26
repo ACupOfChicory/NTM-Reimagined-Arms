@@ -41,7 +41,7 @@ public final class BotAnimation {
         return BotLooks.animated(mob);
     }
 
-    /** After HumanoidMobRenderer.extractRenderState. */
+    /** After the render state of a humanoid is filled (MixinBotExtract). */
     public static void extract(Mob mob, HumanoidRenderState state, float partial) {
         BotRenderData data = (BotRenderData) state;
         if (standOff || !animated(mob)) {
