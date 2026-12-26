@@ -29,8 +29,9 @@ class BotPackTest {
     void theExamplesOfTheJarStandAndTheirRaidsAreOff() {
         BotPack p = PackFixture.pack(PackFixture.examples());
         assertEquals(List.of(), p.problems);
-        assertEquals("2 tiers, 1 faction, 2 groups, 2 raids (2 off)", p.counts());
+        assertEquals("2 tiers, 2 factions, 3 groups, 2 raids (2 off), 1 takeover (1 off)", p.counts());
         for (BotRaid r : p.raids.values()) assertFalse(r.enabled(), r.id());
+        assertFalse(p.live || p.takes, "nothing is looked at");
         BotTier v = p.tiers.get("example:veteran");
         assertEquals(3, v.danger());
         assertEquals(AiSkill.VETERAN, v.kit().skill());
@@ -164,7 +165,7 @@ class BotPackTest {
             return !json.toString().contains("never");
         });
         BotPack p = PackFixture.pack(f);
-        assertEquals("3 tiers, 1 faction, 2 groups, 1 raid (1 off)", p.counts());
+        assertEquals("3 tiers, 2 factions, 3 groups, 1 raid (1 off), 1 takeover (1 off)", p.counts());
         assertEquals("error: bot_tier/b.json, neoforge:conditions: no list", only(p));
     }
 
@@ -188,7 +189,7 @@ class BotPackTest {
         assertEquals(at + "bot_raid: not read: it belongs in data/mypack/ntmgunfeel/bot_raid", told.get(0));
         assertEquals(at + "ntmgunfeel/bot_tier/Big.json: not read: folders and names take small letters, digits, _ - and . only", told.get(1));
         assertEquals(at + "ntmgunfeel/bot_tier/b.json.txt: not read: its name must end in .json", told.get(2));
-        assertEquals(at + "ntmgunfeel/bot_tiers: not read: the folders here are bot_tier, bot_faction, bot_group, bot_raid (did you mean \"bot_tier\"?)", told.get(3));
+        assertEquals(at + "ntmgunfeel/bot_tiers: not read: the folders here are bot_tier, bot_faction, bot_group, bot_raid, bot_takeover (did you mean \"bot_tier\"?)", told.get(3));
     }
 
     private static void write(Path f, String text) throws IOException {

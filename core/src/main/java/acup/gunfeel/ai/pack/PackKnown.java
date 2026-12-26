@@ -26,6 +26,11 @@ public interface PackKnown {
         return null;
     }
 
+    /** why this version cannot tell that a mob appeared in this way (BotTakeover.WAYS), null: it can */
+    default @Nullable String spawned(String way) {
+        return null;
+    }
+
     /** everything is there (core's own tests) */
     PackKnown ALL = new PackKnown() {
         @Override public boolean item(String id) { return true; }

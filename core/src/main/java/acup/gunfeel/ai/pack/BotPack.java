@@ -18,7 +18,7 @@ import acup.gunfeel.ai.pack.BotFaction.Relation;
  * mobs already in the world keep what they were given; whom a faction fights is asked of the pack there is now.
  */
 public final class BotPack {
-    public static final BotPack EMPTY = new BotPack(Map.of(), Map.of(), Map.of(), Map.of(), List.of());
+    public static final BotPack EMPTY = new BotPack(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of());
 
     private static volatile BotPack current = EMPTY;
 
@@ -26,18 +26,23 @@ public final class BotPack {
     public final Map<String, BotFaction> factions;
     public final Map<String, BotGroup> groups;
     public final Map<String, BotRaid> raids;
+    public final Map<String, BotTakeover> takeovers;
     public final List<PackProblem> problems;
     /** whether any raid is enabled: without one nothing is looked at */
     public final boolean live;
+    /** whether any takeover is: without one no mob that appears is looked at */
+    public final boolean takes;
 
     private BotPack(Map<String, BotTier> tiers, Map<String, BotFaction> factions, Map<String, BotGroup> groups, Map<String, BotRaid> raids,
-            List<PackProblem> problems) {
+            Map<String, BotTakeover> takeovers, List<PackProblem> problems) {
         this.tiers = tiers;
         this.factions = factions;
         this.groups = groups;
         this.raids = raids;
+        this.takeovers = takeovers;
         this.problems = problems;
         this.live = raids.values().stream().anyMatch(BotRaid::enabled);
+        this.takes = takeovers.values().stream().anyMatch(BotTakeover::enabled);
     }
 
     /** the one in force; none read yet: {@link #EMPTY} */
@@ -76,6 +81,11 @@ public final class BotPack {
             for (int i = 0; i < raid.groups().size(); i++) there(r.sink, "groups[" + i + "]", raid.groups().get(i).group(), groups, "group");
             return raid;
         });
+        Map<String, BotTakeover> takeovers = records(files, PackFiles.Kind.TAKEOVER, problems, (id, r) -> {
+            BotTakeover t = BotTakeover.read(id, r, known);
+            if (!t.group().isEmpty()) there(r.sink, "group", t.group(), groups, "group");
+            return t;
+        });
         for (BotFaction f : factions.values()) for (String who : f.relations().keySet())
             if (!who.equals(BotFaction.PLAYERS) && !who.startsWith(BotFaction.TEAM) && !factions.containsKey(who) && !groups.containsKey(who))
                 warn(files, PackFiles.Kind.FACTION, f.id(), problems, "relations", "there is no faction " + who + PackReader.maybe(who, factions.keySet()));
@@ -87,7 +97,7 @@ public final class BotPack {
             String by = claimed.putIfAbsent(m, t.id());
             if (by != null) warn(files, PackFiles.Kind.TIER, t.id(), problems, "mobs", m + " is of the tier " + by + " already: that one counts");
         }
-        return new BotPack(tiers, factions, groups, raids, List.copyOf(problems));
+        return new BotPack(tiers, factions, groups, raids, takeovers, List.copyOf(problems));
     }
 
     private static void warn(PackFiles files, PackFiles.Kind kind, String id, List<PackProblem> problems, String at, String message) {
@@ -172,11 +182,12 @@ public final class BotPack {
         return f == null ? Relation.NEUTRAL : f.others();
     }
 
-    /** "2 tiers, 1 faction, 2 groups, 2 raids (1 off)" */
+    /** "2 tiers, 1 faction, 2 groups, 2 raids (1 off), 1 takeover (1 off)" */
     public String counts() {
-        long off = raids.values().stream().filter(r -> !r.enabled()).count();
+        long off = raids.values().stream().filter(r -> !r.enabled()).count(), left = takeovers.values().stream().filter(t -> !t.enabled()).count();
         return count(tiers.values(), "tier") + ", " + count(factions.values(), "faction") + ", " + count(groups.values(), "group") + ", "
-                + count(raids.values(), "raid") + (off == 0 ? "" : " (" + off + " off)");
+                + count(raids.values(), "raid") + (off == 0 ? "" : " (" + off + " off)") + ", "
+                + count(takeovers.values(), "takeover") + (left == 0 ? "" : " (" + left + " off)");
     }
 
     private static String count(Collection<?> of, String what) {

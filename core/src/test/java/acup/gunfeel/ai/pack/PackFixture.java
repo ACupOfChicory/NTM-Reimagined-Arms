@@ -17,7 +17,8 @@ import acup.gunfeel.GameRandom;
 /** The example files of the mod's own jar (data/example) and an author's few, for the tests of the pack. */
 final class PackFixture {
     static final String[][] EXAMPLES = {{"bot_tier", "conscript"}, {"bot_tier", "veteran"}, {"bot_faction", "undead"}, {"bot_group", "night_patrol"},
-            {"bot_group", "zombie_guard"}, {"bot_raid", "steel_hunters"}, {"bot_raid", "fallout_siege"}};
+            {"bot_group", "zombie_guard"}, {"bot_raid", "steel_hunters"}, {"bot_raid", "fallout_siege"},
+            {"bot_faction", "fbi"}, {"bot_group", "fbi_agents"}, {"bot_takeover", "ntm_fbi_raid"}};
 
     private PackFixture() {
     }
