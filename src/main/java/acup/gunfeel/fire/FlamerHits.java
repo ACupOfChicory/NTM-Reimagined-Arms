@@ -128,8 +128,8 @@ public final class FlamerHits {
         var t = w == null || w.from == null ? null : touch(b, w, living.getBoundingBox());
         if (t != null) FlamerScheme.rho(b, t.rho());
         // as long as NTM's own impact sets it alight (XFactoryFlamer)
-        // the one door: NTM's own burning, by the table's numbers
-        if (acup.gunfeel.HurtDoor.burns(living)) return;
+        // the one door: everybody's burning is NTM's own, by the table's numbers on a player, against NTM's armour on a mob
+        if (acup.gunfeel.HurtDoor.ntmBurns()) return;
         if (fritz(b)) turretLit(living, b.config == XFactoryFlamer.flame_nograv_bf ? 200 : 100, level);
         String pair = BalanceFinal.flamerPairOf(b);
         if (pair == null) return;
@@ -172,7 +172,7 @@ public final class FlamerHits {
      * NTM's burning on it {@code hold} ticks more (a puddle, a lump on the ground: FireLumps; on the body: StickyFuel).
      */
     public static void stand(LivingEntity living, String pair, int shooter, int hold) {
-        if (pair == null || !(living.level() instanceof ServerLevel level) || acup.gunfeel.HurtDoor.burns(living)) return;
+        if (pair == null || !(living.level() instanceof ServerLevel level) || acup.gunfeel.HurtDoor.ntmBurns()) return;
         if (shooter < 0) turretLit(living, hold, level);
         FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair, shooter), hold, level.getGameTime());
     }
@@ -181,7 +181,7 @@ public final class FlamerHits {
 
     /** Whether NTM's own hurt of fire or balefire on {@code living} is left out (a pair's burning is on it). */
     public static boolean ours(LivingEntity living) {
-        return !acup.gunfeel.HurtDoor.burns(living) && FlamerScheme.ours(living, BalanceFinal::on);
+        return !acup.gunfeel.HurtDoor.ntmBurns() && FlamerScheme.ours(living, BalanceFinal::on);
     }
 
     private static void turretLit(LivingEntity living, int hold, ServerLevel level) {

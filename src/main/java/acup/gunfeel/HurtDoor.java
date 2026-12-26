@@ -59,7 +59,12 @@ public final class HurtDoor extends HurtDoorBase {
         return target instanceof Player && !target.level().isClientSide() && on() && wayOf(target, source) != Way.PAST;
     }
 
-    /** {@code target}'s burning is NTM's own, each hurt of it through the door: no pair's burning in its place */
+    /** everybody's burning is NTM's own, a mob's too: no flamer pair's burning in its place */
+    public static boolean ntmBurns() {
+        return on();
+    }
+
+    /** each hurt of {@code target}'s burning goes through the door and has its longest time: a player's, not a mob's */
     public static boolean burns(LivingEntity target) {
         return target instanceof Player && on();
     }
