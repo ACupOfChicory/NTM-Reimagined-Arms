@@ -230,7 +230,8 @@ public final class AiRecruit {
             if (was.contains("named")) mob.setCustomName(null);
         }
         health(mob, null);
-        for (String key : List.of(WAS_KEY, AiAdapter.MARK_KEY, AiAdapter.AMMO_KEY, AiGrenades.STOCK_KEY, AiSmoke.STOCK_KEY, AiRole.ROLE_KEY, AiSupplyBase.STOCK_KEY))
+        if (McApi.booleanOr(data, AiAdapter.LEFT_KEY, false)) mob.setLeftHanded(true);
+        for (String key : List.of(WAS_KEY, AiAdapter.LEFT_KEY, AiAdapter.MARK_KEY, AiAdapter.AMMO_KEY, AiGrenades.STOCK_KEY, AiSmoke.STOCK_KEY, AiRole.ROLE_KEY, AiSupplyBase.STOCK_KEY))
             data.remove(key);
         return true;
     }

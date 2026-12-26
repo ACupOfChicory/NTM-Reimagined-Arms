@@ -30,6 +30,8 @@ public final class AiAdapter {
     static final String AMMO_KEY = "armsaiAmmo";
     /** what it was made by (BotMark), on the mob */
     static final String MARK_KEY = "armsaiPack";
+    /** on a mob that was left-handed before the AI took it */
+    static final String LEFT_KEY = "armsaiLeft";
 
     private AiAdapter() {
     }
@@ -81,6 +83,11 @@ public final class AiAdapter {
             ((MobGoalsAccess) mob).gunfeel$setJumpControl(new AiJumpControl(mob));
         }
         AiPose.put(mob);
+        // some of the game's mobs are born left-handed; the pose layer holds the gun in the right hand (put back by AiRecruit.release)
+        if (mob.isLeftHanded()) {
+            mob.getPersistentData().putBoolean(LEFT_KEY, true);
+            mob.setLeftHanded(false);
+        }
         mob.setTarget(null);
         if (bot.brain == null) bot.brain = new AiSoldier();
         // the keys down as it was saved (its world closed, its chunk unloaded in a fight) are in the gun's item still
