@@ -79,9 +79,8 @@ public final class BulletServer {
     // flies on
     public static int blockHit(BulletBaseMK4Entity bullet, BlockHitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level)) return 0;
-        // a round that goes off there brings its blast alone (TurretBlasts)
-        int turret = TurretHits.shot(level, bullet.getId(), bullet.getOwner(), bullet.config != null && bullet.config.onImpact != null ? 0
-                : bullet.damage * acup.gunfeel.water.WaterTick.k(bullet, hit.getLocation()), hit);
+        int turret = TurretHits.shot(level, bullet.getId(), bullet.getOwner(),
+                TurretHits.direct(bullet) * acup.gunfeel.water.WaterTick.k(bullet, hit.getLocation()), hit);
         if (turret >= 0) return turret;
         if (PassableClip.moving(hit)) return 0;
         BlockPos pos = hit.getBlockPos().immutable();

@@ -273,7 +273,8 @@ public final class TurretCheck {
 
     /** each by its own name, no hit over its line in the table */
     private static void shoots(String name, Block block) {
-        int away = name.equals("jeremy") ? 20 : 12;
+        // out of its own shell's blast, that takes of a Jeremy as of any other turret
+        int away = name.equals("jeremy") ? 24 : 12;
         TurretBaseNTBlockEntity[] t = {null};
         step(() -> {
             clear();
@@ -285,7 +286,9 @@ public final class TurretCheck {
             var hit = HurtNumbers.get().turret(plain, LOSSES.isEmpty() || LOSSES.getFirst().what() == null ? "-" : LOSSES.getFirst().what().ammo(), null);
             check(name + " hurts by its own name", !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && l.what().name().equals(plain) && l.by() == By.TURRET && l.capped()), told());
             double most = LOSSES.stream().mapToDouble(HurtDoorBase.Loss::health).max().orElse(0);
-            double line = Math.min(17, (hit.hit() == null ? 0 : hit.hit().hp()) + (hit.blast() == null ? 0 : hit.blast().hp()));
+            // NTM rolls these by themselves: 2 or 3 of a Howard's 2.5, a Tauon's up to a third more, 7/6 of it the line's
+            double roll = plain.equals("howard") ? 3 / 2.5 : plain.equals("tauon") ? 8 / 7.0 : 1;
+            double line = Math.min(17, roll * (hit.hit() == null ? 0 : hit.hit().hp()) + roll * (hit.blast() == null ? 0 : hit.blast().hp()));
             check(name + ": no hit over its line", most > 0 && most <= line * 1.01 + 0.01, String.format(Locale.ROOT, "%.3f of %.3f", most, line));
             check(name + " does not hurt itself", wear(t[0]) == 0, wear(t[0]));
         });
@@ -432,8 +435,10 @@ public final class TurretCheck {
                 if (wall) BlockPos.betweenClosed(BlockPos.containing(at.x + 1.5, O.getY(), at.z - 6), BlockPos.containing(at.x + 1.5, O.getY() + 4, at.z + 6))
                         .forEach(p -> level.setBlockAndUpdate(p, Blocks.OBSIDIAN.defaultBlockState()));
                 level.explode(null, at.x, at.y, at.z, 3F, Level.ExplosionInteraction.NONE);
+                // its plate is nearer than its gun: a block to each side of its middle, and lower
+                double want = TurretBody.plainBlast(Math.hypot(3, at.y - TurretHulls.body(level, t[0]).y0()), 6);
                 check(wall ? "a wall shields from a blast" : "the game's blast beside it", wall ? wear(t[0]) == 0
-                        : Math.abs(wear(t[0]) - TurretBody.plainBlast(4 - 0.66, 6)) < 0.6, wear(t[0]) + " of " + TurretBody.plainBlast(4 - 0.66, 6));
+                        : Math.abs(wear(t[0]) - want) < 0.05, wear(t[0]) + " of " + want);
             });
         }
     }
@@ -595,9 +600,11 @@ public final class TurretCheck {
                 check(name + " is not the turret's", !named, told());
                 return;
             }
+            // the acid of the chlorine's cloud is nobody's, as every gas; its shell's blast is the turret's
+            if (name.endsWith("chlorine")) LOSSES.removeIf(l -> l.what() != null && l.what().name().equals("hbm:acid"));
             check(name + " is " + turret + "." + ammo, !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && l.what().name().equals(turret)
                     && l.what().ammo().equals(ammo) && l.by() == By.TURRET && l.capped()), told());
-            near(name + ": HP", Math.min(17, HurtNumbers.get().turret(turret, ammo, null).blast().hp()), lost(), 0.35);
+            near(name + ": HP", Math.min(17, HurtNumbers.get().turret(turret, ammo, null).blast().hp()), LOSSES.stream().mapToDouble(HurtDoorBase.Loss::health).sum(), 0.35);
         });
         rest(10);
     }
@@ -632,6 +639,8 @@ public final class TurretCheck {
         taken("an Uzi's SP", new HurtTableCheck.Gun("", ModItems.GUN_UZI::get, () -> XFactory9mm.p9_sp), 0.8);
         taken("a Tau Cannon", new HurtTableCheck.Gun("", ModItems.GUN_TAU::get, () -> XFactoryAccelerator.tau_uranium), 18.4);
         taken("a Congo Lake's HE", new HurtTableCheck.Gun("", ModItems.GUN_CONGOLAKE::get, () -> XFactory40mm.g40_he), 20);
+        // 10 of the blast and the jet's 30
+        taken("a Congo Lake's HEAT", new HurtTableCheck.Gun("", ModItems.GUN_CONGOLAKE::get, () -> XFactory40mm.g40_heat), 32.4);
         taken("a Panzerschreck's HEAT", new HurtTableCheck.Gun("", ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[1]), 40.9);
         blasts();
         kept(false);

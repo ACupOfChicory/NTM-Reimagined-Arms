@@ -7,6 +7,9 @@ import org.jspecify.annotations.Nullable;
 
 import com.hbm.entity.projectile.ArtilleryRocketEntity;
 import com.hbm.entity.projectile.ArtilleryShellEntity;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.items.weapon.sedna.factory.XFactory40mm;
+import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -87,6 +90,13 @@ public final class TurretHits {
         Through before = THROUGH.get(turret);
         if (before != null && before.shot == id && before.tick == level.getGameTime()) return 0;
         return take(level, turret, owner, TurretHealth.How.SHOT, damage, id) ? 1 : 0;
+    }
+
+    /** what the round itself brings where it stops: one that goes off its blast alone (TurretBlasts), a HEAT its jet as well */
+    static double direct(BulletBaseMK4Entity bullet) {
+        var impact = bullet.config == null ? null : bullet.config.onImpact;
+        if (impact == null) return bullet.damage;
+        return impact == XFactoryRocket.LAMBDA_STANDARD_EXPLODE_HEAT || impact == XFactory40mm.LAMBDA_STANDARD_EXPLODE_HEAT ? bullet.damage * TurretHealth.JET : 0;
     }
 
     /** a shot went through a cell of a turret's plate; false: no turret with health there */

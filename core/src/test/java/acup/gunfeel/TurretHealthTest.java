@@ -47,6 +47,8 @@ class TurretHealthTest {
         assertEquals(0.8, TurretHealth.taken(How.SHOT, 3), 1e-9);
         assertEquals(4.4, TurretHealth.taken(How.SHOT, 7.5), 1e-9);
         assertEquals(28.4, TurretHealth.taken(How.SHOT, 37.5), 1e-9);
+        // a Panzerschreck's HEAT straight in: 12.5 thrice, its blast apart
+        assertEquals(28.4, TurretHealth.taken(How.SHOT, 12.5 * TurretHealth.JET), 1e-9);
         // under the threshold a fifth still comes through
         assertEquals(0.2, TurretHealth.taken(How.SHOT, 1), 1e-9);
         assertEquals(0, TurretHealth.taken(How.SHOT, 0));

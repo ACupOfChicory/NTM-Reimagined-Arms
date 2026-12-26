@@ -17,7 +17,7 @@ public record TurretHealth(double whole, double lost, long hitAt) {
 
     /** What strikes it. */
     public enum How {
-        /** a bullet, a pellet, a beam; a round that blows up brings its blast alone */
+        /** a bullet, a pellet, a beam, a HEAT round's jet; any other round that blows up brings its blast alone */
         SHOT,
         /** a blow of the hand or of what it holds */
         BLOW,
@@ -36,6 +36,9 @@ public record TurretHealth(double whole, double lost, long hitAt) {
     private static final double LEAST = 0.2;
     /** a sword is made for flesh */
     private static final double BLOW = 0.3;
+
+    /** a HEAT round's jet, in the round's damages: as NTM has it on a creature it hits; NTM's own never strikes a block */
+    public static final double JET = 3;
 
     /** the share of the whole one mending gives back */
     private static final double MENDED = 0.25;
