@@ -3,6 +3,8 @@ package acup.gunfeel.ai.client;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import net.minecraft.client.model.geom.ModelPart;
@@ -75,5 +77,23 @@ class BotMobRestTest {
         game(plain);
         assertArrayEquals(numbers(plain), numbers(bot));
         assertEquals(1F, bot.leftArm().yScale);
+    }
+
+    /** calm, the gun lowered: down from the level and aside, degrees */
+    private static float[] gun(BotPoser.Parts p) {
+        draw(p, BotPoseCache.Model.of(p), new BotAnimator.Frame(0F, 0F, new float[] {1F, 0F, 0F, 0F, 0F}, null, BotAnimator.NO_ACTS,
+                BotAnimator.NO_HITS, 0F, 11, 0F, 0F, -1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, null, 0F, null, BotAnimator.NO_MOVES));
+        ModelPart arm = p.rightArm(), low = p.rightForearm();
+        Quaternionf q = new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot);
+        if (low != null) q.mul(new Quaternionf().rotationZYX(low.zRot, low.yRot, low.xRot));
+        Vector3f way = q.transform(new Vector3f(0F, 1F, 0F));
+        return new float[] {(float) Math.toDegrees(Math.asin(way.y)), (float) Math.toDegrees(Math.atan2(way.x, -way.z))};
+    }
+
+    @Test
+    void itsGunPointsAsTheAgentsDoes() {
+        float[] agent = gun(BotPoserTest.parts()), mob = gun(whole());
+        assertArrayEquals(new float[] {27F, 40F}, agent, 0.5F);
+        assertArrayEquals(agent, mob, 0.5F);
     }
 }

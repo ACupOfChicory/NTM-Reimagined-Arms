@@ -481,7 +481,7 @@ public class BotPoserCore extends BotPoserBase {
             float x = thigh.x, z = thigh.z;
             thigh.x = c * x + s * z;
             thigh.z = -s * x + c * z;
-            Vector3f e = new Quaternionf().rotationZYX(thigh.zRot, thigh.yRot, thigh.xRot).premul(by).getEulerAnglesZYX(new Vector3f());
+            Vector3f e = angles(new Quaternionf().rotationZYX(thigh.zRot, thigh.yRot, thigh.xRot).premul(by), new Vector3f());
             thigh.xRot = e.x;
             thigh.yRot = e.y;
             thigh.zRot = e.z;
@@ -526,7 +526,7 @@ public class BotPoserCore extends BotPoserBase {
         Quaternionf q = new Quaternionf().rotationTo(from, there);
         q.premul(new Quaternionf().rotationAxis(twist, there.normalize()));
         Quaternionf t = new Quaternionf().rotationZYX(thigh.zRot, thigh.yRot, thigh.xRot).premul(q);
-        Vector3f e = t.getEulerAnglesZYX(new Vector3f());
+        Vector3f e = angles(t, new Vector3f());
         thigh.xRot = e.x;
         thigh.yRot = e.y;
         thigh.zRot = e.z;
@@ -901,9 +901,21 @@ public class BotPoserCore extends BotPoserBase {
         setNear(part, q[0], lx, ly, lz);
     }
 
+    /**
+     * q as angles (x, y, z) about Z, then Y, then X: Quaternionf.getEulerAnglesZYX as JOML 1.10.8 has it. 1.21.1 comes with
+     * 1.10.5, whose x is wrong whenever the turn has a y of its own (a sign in it): every pose half way to another, and
+     * the arm of a mob with straight limbs, was up to 20 degrees off there.
+     */
+    static Vector3f angles(Quaternionf q, Vector3f to) {
+        to.x = org.joml.Math.atan2(q.y * q.z + q.w * q.x, 0.5F - q.x * q.x - q.y * q.y);
+        to.y = org.joml.Math.safeAsin(-2F * (q.x * q.z - q.w * q.y));
+        to.z = org.joml.Math.atan2(q.x * q.y + q.w * q.z, 0.5F - q.y * q.y - q.z * q.z);
+        return to;
+    }
+
     /** Sets the part to the turn q, in the angles nearest (lx, ly, lz): (x, y, z) or the same turn (x + pi, pi - y, z + pi). */
     static void setNear(BotBones part, Quaternionf q, float lx, float ly, float lz) {
-        Vector3f e = q.getEulerAnglesZYX(E.get());
+        Vector3f e = angles(q, E.get());
         float x1 = near(e.x, lx), y1 = near(e.y, ly), z1 = near(e.z, lz);
         float x2 = near(e.x + PI, lx), y2 = near(PI - e.y, ly), z2 = near(e.z + PI, lz);
         if (Math.abs(x1 - lx) + Math.abs(y1 - ly) + Math.abs(z1 - lz) <= Math.abs(x2 - lx) + Math.abs(y2 - ly) + Math.abs(z2 - lz))

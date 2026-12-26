@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Locale;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,6 +104,16 @@ class BotStraightTest {
         float[] was = BotPoseCacheBase.read(p);
         BotStraight.straighten(p, frame(0F, 0F, arms(AiPoseBase.NO_GUN), AiPoseBase.NONE, 0F, 0F, 0F), 0F, null);
         assertArrayEquals(was, BotPoseCacheBase.read(p), 1e-4F);
+    }
+
+    /** the angles a turn is put on a part by are that turn, whichever JOML the game comes with */
+    @Test
+    void aTurnsAnglesAreThatTurn() {
+        for (float x = -3F; x <= 3F; x += 0.5F) for (float y = -1.5F; y <= 1.5F; y += 0.25F) for (float z = -3F; z <= 3F; z += 0.5F) {
+            Quaternionf q = new Quaternionf().rotationZYX(z, y, x);
+            Vector3f e = BotPoserCore.angles(q, new Vector3f());
+            assertTrue(Math.abs(q.dot(new Quaternionf().rotationZYX(e.z, e.y, e.x))) > 0.99999F, x + " " + y + " " + z + " came out " + e);
+        }
     }
 
     @Test
