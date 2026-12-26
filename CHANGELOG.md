@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The view of a player hit by an NTM gun tilts again, as with any other hit and by the
+  Damage Tilt slider; bullets still do not throw the player back. A shot's pellets tilt it
+  once, a burst no more often than Minecraft's own hits would, and a flamethrower's
+  burning no more often than ordinary fire. The tilt now goes from the turret when a
+  turret shoots. `gunHitTilt = false` in the server's file takes the tilt away.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the

@@ -216,7 +216,7 @@ public final class GunFeelMod {
                 });
                 r.playToClient(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.hitmarker.client.HitMarkerClient.receive(p)));
-                r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(GunHitClient::receive));
+                r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> GunHitClient.receive(p.burn())));
                 r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.stuck(p)));
                 r.playToClient(acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC,
