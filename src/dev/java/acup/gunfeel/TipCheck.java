@@ -57,6 +57,10 @@ final class TipCheck {
             burst(steps, HurtTableCheck.kit(kit), round, false);
             burst(steps, HurtTableCheck.kit(kit), round, true);
         }
+        for (String kit : List.of("bare", "t51")) {
+            two(steps, HurtTableCheck.kit(kit), "carbine", com.hbm.items.ModItems.GUN_CARBINE::get);
+            two(steps, HurtTableCheck.kit(kit), "minigun", com.hbm.items.ModItems.GUN_MINIGUN::get);
+        }
         steps.add(() -> {
             HurtTableCheck.shoot(new HurtTableCheck.Gun("henry", com.hbm.items.ModItems.GUN_HENRY::get, () -> com.hbm.items.weapon.sedna.factory.XFactory44.m44_equestrian_pip), stack -> {
             });
@@ -153,6 +157,26 @@ final class TipCheck {
             });
             rest(steps, 20);
         }
+    }
+
+    // The Duplex, two bullets a shot: the number told is of both, and one may go by
+    private static void two(List<Runnable> steps, HurtTableCheck.Kit kit, String name, java.util.function.Supplier<net.minecraft.world.item.Item> gun) {
+        steps.add(() -> SuitCheck.wear(HurtTableCheck.target, kit, true));
+        rest(steps, 3);
+        steps.add(() -> {
+            SuitCheck.fresh(kit);
+            HurtTableCheck.shoot(new HurtTableCheck.Gun(name, gun, acup.gunfeel.ammo.Duplex::r762), stack -> {
+                    });
+            told = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target).getFirst();
+        });
+        rest(steps, 6);
+        steps.add(() -> {
+            float lost = 100F - HurtTableCheck.target.getHealth();
+            double both = lost / told.me();
+            check(name + ", duplex on " + kit.name(), Math.abs(both - 1) <= 0.02 || Math.abs(both - 0.5) <= 0.01,
+                    String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f: %.3f of it", told.me(), told.bare(), lost, both));
+        });
+        rest(steps, 20);
     }
 
     // a sword of the game's, one with Sharpness, a tool with no line in the table, NTM's, a hammer, the one that bursts
