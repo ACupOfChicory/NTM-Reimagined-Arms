@@ -183,8 +183,8 @@ class HurtDoorRuleTest {
         near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5));
         near(11.2362, hp(shot("panzerschreck.rocket_heat", true), 12.5));
         near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5, Part.BODY, null));
-        near(12.253, hp(shot("gl54.airburst", true), 18));
-        near(12.253 / 2, hp(shot("gl54.airburst", false), 9));
+        near(12.253, hp(shot("gl54.airburst", true), 65));
+        near(12.253 / 2, hp(shot("gl54.airburst", false), 32.5));
         // the Tesla Cannon's bolt: a blast by its shape, weaker with the distance to its owner
         Told tesla = shot("tesla_cannon.capacitor", true);
         near(22.99, hp(tesla, 35));
