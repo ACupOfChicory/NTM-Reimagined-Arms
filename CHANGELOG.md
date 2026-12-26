@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Minecraft 1.21.1: the radial menu's text no longer flashes as the menu opens and closes.
+- Minecraft 1.21.1: the crumbs a bullet knocks out of a block take the picture of the block at
+  that very place, as on 26.2: a block that wears another one's look used to give its own.
 - Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer
   fly off as they are shot. One mob hit was enough for all of its kind to lose the head till
   the game was restarted, and the part of the body a bullet hit was judged by that model.

@@ -9,15 +9,15 @@ mixin/mc/MixinModelHitState.java	delta	26.2's EntityRenderState; 1.21.1 takes th
 mixin/mc/MixinEntityModelHitState.java	delta	EntityRenderer.extractRenderState is 26.2's; 1.21.1 takes the pose as the mob is drawn (NtmMeshHits)
 mixin/mc/MixinPreparedModelHit.java	delta	ModelFeatureRenderer.prepareModel is 26.2's; 1.21.1 takes the pose as the mob is drawn (NtmMeshHits)
 mixin/mc/MixinEquipmentLayerModel.java	delta	EquipmentLayerRenderer is 26.2's; on 1.21.1 MixinLivingModelHits names the armor's parts by HumanoidArmorLayer
-mixin/mc/MixinSkinLayerVisualizer.java	delta	keeps Vanillin's visual off players with 3D Skin Layers; there is no Vanillin on 1.21.1
-mixin/mc/MixinVanillateModelHit.java	delta	Vanillin's (CrankShaft's) entity visuals; there is no Vanillin on 1.21.1
+mixin/mc/MixinSkinLayerVisualizer.java	delta	keeps Vanillin's visual off players with 3D Skin Layers; Vanillin for 1.21.1 draws no players (1.1.3: chests, items, minecarts and the like)
+mixin/mc/MixinVanillateModelHit.java	delta	the mob visuals of CrankShaft's Vanillin; Vanillin for 1.21.1 draws no mobs (1.1.3)
 mixin/mc/MixinShockGuiComposite.java	alpha	26.2 draws the GUI from a render state by a GuiRenderer; 1.21.1 draws it as it goes, the shock's ShockHud lays its texture over the frame itself
 mixin/mc/MixinShockGuiTarget.java	alpha	the shock's second GuiRenderer is 26.2's; on 1.21.1 ShockHud binds its own texture for the HUD's layers
 mixin/mc/MixinAlexPostEffects.java	alpha	binds the default uniforms Citadel's 26.2 port forgets in a RenderPass; 1.21.1's Citadel draws by its own GL calls
 mixin/mc/MixinAlexRenderSetup.java	alpha	the overlay Alex's Caves' 26.2 port leaves out of RenderSetup; 1.21.1 has no RenderSetup, its RenderTypes are Alex's own
 mixin/mc/MixinSubmitNodeCollection.java	echo	vanilla SubmitNodeCollection is 26.2's; on 1.21.1 late holes go through RenderPort1211's queues, NtmMeshHits.wrap through MixinBackportGeometryHits, poses as the mob is drawn
-mixin/mc/MixinPunchyMovesEngine.java	echo	no Punchy Moves for 1.21.1 in libs; bring it back if one appears
-ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures of NTM 26.2's effects; DE has its own, check the paths
+mixin/mc/MixinPunchyMovesEngine.java	echo	not ported: Punchy! Moves is out for 1.21.1 (1.0.9b, 1.1), but its PlayerAnimationEngine.apply takes other arguments there
+ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures of NTM 26.2's effects; DE has its own; not ported, the measurements on 1.21.1 were not conclusive
 compat/StandIns.java	echo	stands in for the items of systems that are off; on 1.21.1 no system goes off (NodeVersions)
 mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
 mixin/MixinGunClientState.java	echo	NTM NEXT 1.0.5's GunClientState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
@@ -41,3 +41,8 @@ mixin/MixinMassHit.java	bravo	MASS is a mob of NTM NEXT 1.1.0; DE has none
 mixin/MixinHeldGunKeys.java	delta	NTM NEXT 1.1.0 wants a new press of a held gun key; DE still takes the held one
 HeldGunKeys.java	delta	as MixinHeldGunKeys
 mixin/MixinAimKeyPacket.java	delta	DE hears of its keys by another packet: the node's own MixinAimKeyPacket
+mixin/mc/MixinParticleStandEngine.java	delta	the particle stand's timing of 26.2's ParticleEngine.extract; the stand is not built on 1.21.1
+mixin/mc/MixinParticleStandGroup.java	delta	the particle stand's timing of a ParticleGroup's tick; that class is 26.2's, 1.21.1's of the name is a limit of a count
+mixin/mc/MixinParticleStandQuads.java	delta	the particle stand's timing of 26.2's QuadParticleFeatureRenderer; the stand is not built on 1.21.1
+mixin/mc/MixinParticleStandSubmit.java	delta	the particle stand's timing of 26.2's ParticlesRenderState; the stand is not built on 1.21.1
+mixin/mc/MixinParticlesSubmit.java	delta	measures only: how long 26.2's ParticlesRenderState hands the particles over; 1.21.1 has no such step
