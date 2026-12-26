@@ -192,16 +192,22 @@ class SmokeLightsTest {
         assertTrue(calls("acup/gunfeel/RibbonPasses26", null).contains("SmokeLights.ribbons"));
     }
 
-    // a ribbon blended over the frame, then again by what the smoke behind it took: the ribbon over that smoke
+    // a ribbon is in the frame under all the smoke; blended again it is as if laid between the smoke before it and behind it
     @Test
-    void aRibbonBeforeAllTheSmokeLiesOverIt() {
-        for (double cover : new double[] {0.1, 0.5, 1}) for (double smoke : new double[] {0, 0.3, 1}) {
-            double ribbon = 0.9, world = 0.2, cloud = 0.5;
-            double laid = (ribbon * cover + world * (1 - cover)) * (1 - smoke) + cloud * smoke;
-            double again = laid * (1 - cover * smoke) + ribbon * cover * smoke;
-            double right = ribbon * cover + (world * (1 - smoke) + cloud * smoke) * (1 - cover);
-            // exact without smoke and with a dense cloud, and near it between
-            assertEquals(right, again, smoke == 0 || smoke == 1 ? 1e-12 : 0.06);
+    void aRibbonLiesOverTheSmokeBehindIt() throws IOException {
+        assertTrue(text("core/light_over_smoke.fsh").contains("light.a * laid * share / ((1.0 - laid) * (1.0 - light.a) + laid)"));
+        double ribbon = 0.9, world = 0.2, cloud = 0.5;
+        for (double cover : new double[] {0.1, 0.5, 1}) for (double front : new double[] {0, 0.4}) for (double back : new double[] {0.1, 0.3, 0.7, 1}) {
+            double laid = 1 - (1 - front) * (1 - back), share = (1 - front) * back / laid;
+            double frame = (ribbon * cover + world * (1 - cover)) * (1 - laid) + cloud * laid;
+            double over = cover * laid * share / ((1 - laid) * (1 - cover) + laid);
+            double got = frame * (1 - over) + ribbon * over;
+            double behind = world * (1 - back) + cloud * back;
+            double right = (ribbon * cover + behind * (1 - cover)) * (1 - front) + cloud * front;
+            String at = cover + " " + front + " " + back;
+            // exact for an opaque ribbon and before a dense cloud
+            assertEquals(right, got, cover == 1 || front == 0 && back == 1 ? 1e-12 : 0.05, at);
+            assertTrue(Math.abs(right - got) <= Math.abs(right - frame) + 1e-12, "nearer than without it: " + at);
         }
     }
 

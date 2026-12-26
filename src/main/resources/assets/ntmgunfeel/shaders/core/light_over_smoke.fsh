@@ -177,6 +177,15 @@ void main() {
 #else
     float at = length(vPos);
     vec3 dir = vPos / at;
-    fragColor = vec4(light.rgb, light.a * laid * behind(at, dir, surfaceAt(dir, end)));
+    float share = behind(at, dir, surfaceAt(dir, end));
+#ifdef SOLID
+    // The ribbon is in the frame under the smoke already. Blended over it by this much, an opaque one is left with the
+    // smoke before it alone, and a faint one is not laid twice (exact where the smoke is as bright as what is behind).
+    // In the thinnest smoke not at all: the pack's own colours of the ribbon stay, without a seam at the smoke's edge.
+    float over = light.a * laid * share / ((1.0 - laid) * (1.0 - light.a) + laid);
+    fragColor = vec4(light.rgb, over * smoothstep(0.0, 0.1, laid));
+#else
+    fragColor = vec4(light.rgb, light.a * laid * share);
+#endif
 #endif
 }
