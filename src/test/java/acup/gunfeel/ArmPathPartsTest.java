@@ -102,6 +102,27 @@ class ArmPathPartsTest {
         assertTrue(paths >= 10, "paths in the jar: " + paths);
     }
 
+    // what a man unfolds as he draws the gun does not unfold by itself: the left hand is on it from before it moves until
+    // it has stopped (ms of NTM's EQUIP), and back at its grip by the end. A bipod's legs, once down, spread by themselves
+    // (the Uzi's and the Grease Gun's stocks do unfold by themselves: they do it before the eye, a hand there hides them)
+    @Test
+    void theLeftHandUnfoldsWhatTheDrawUnfolds() throws Exception {
+        var p = jar();
+        for (var c : List.of(new Draw("amat", "BipodLeft", 510, 860, 1000), new Draw("amat_penance", "BipodLeft", 510, 860, 1000),
+                new Draw("amat_subtlety", "BipodLeft", 510, 860, 1000), new Draw("mas36", "Stock", 510, 1000, 1200))) {
+            var keys = ArmRig.pathKeys(p.getProperty("hbm:gun_" + c.gun + ".armLeftPath"), "").get("EQUIP");
+            assertNotNull(keys, c.gun);
+            var on = keys.stream().filter(k -> c.part.equals(k.part())).toList();
+            assertEquals(2, on.size(), c.gun);
+            assertTrue(on.get(0).ms() <= c.from && on.get(1).ms() >= c.to, c.gun + ": " + on);
+            var last = keys.get(keys.size() - 1);
+            assertTrue(last.part() == null && last.ms() <= c.end, c.gun + ": " + last);
+        }
+    }
+
+    private record Draw(String gun, String part, float from, float to, float end) {
+    }
+
     @Test
     void heldPartsOfPathGunsAreOnTheirModels() throws Exception {
         var p = jar();
