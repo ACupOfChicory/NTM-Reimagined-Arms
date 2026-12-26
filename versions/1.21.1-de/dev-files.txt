@@ -7,6 +7,7 @@ SectionRows.java
 SlopeCheck.java
 StandNtm.java
 TraceScenario.java
+TurretBlastCheck.java
 UniversalBagStand.java
 ai/AiPackCheck.java
 SlowWire.java

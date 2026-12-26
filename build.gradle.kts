@@ -668,6 +668,14 @@ neoForge {
             jvmArgument("-Xmx1600M")
             systemProperty("ntmgunfeel.checkSlope", layout.buildDirectory.file("slopecheck/result.txt").get().asFile.path)
         }
+        // the turrets' blasts on a mob (TurretBlastCheck): ./gradlew runCheckTurretBlast -PnoAssets
+        register("checkTurretBlast") {
+            server()
+            gameDirectory = root.resolve("run-turretblast")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.checkTurretBlast", layout.buildDirectory.file("turretblast/result.txt").get().asFile.path)
+        }
         // the mob AI on real blocks (AiCheck: the tactical map, the senses): ./gradlew runCheckAi -PnoAssets
         register("checkAi") {
             server()
@@ -852,11 +860,11 @@ val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
 tasks.check { dependsOn(mixinCheck) }
 
 // the dump server needs the EULA accepted in its own folder
-val checkRuns = mapOf("runDumpBlocks" to "run-dump", "runCheckSettings" to "run-check", "runCheckBullets" to "run-bullets", "runCheckWater" to "run-water", "runCheckBoom" to "run-boom", "runCheckDoors" to "run-doors", "runCheckCrater" to "run-crater", "runCheckSlope" to "run-slope", "runCheckSpread" to "run-spread", "runCheckAi" to "run-aicheck", "runCheckCap" to "run-cap", "runCheckBalance" to "run-balance", "runCheckScheme" to "run-scheme", "runCheckGuard" to "run-guard")
+val checkRuns = mapOf("runDumpBlocks" to "run-dump", "runCheckSettings" to "run-check", "runCheckBullets" to "run-bullets", "runCheckWater" to "run-water", "runCheckBoom" to "run-boom", "runCheckDoors" to "run-doors", "runCheckCrater" to "run-crater", "runCheckSlope" to "run-slope", "runCheckTurretBlast" to "run-turretblast", "runCheckSpread" to "run-spread", "runCheckAi" to "run-aicheck", "runCheckCap" to "run-cap", "runCheckBalance" to "run-balance", "runCheckScheme" to "run-scheme", "runCheckGuard" to "run-guard")
 // Every stand server opens its port before it stops or makes its world, each on one of its own: 25565 is where the real
 // servers are (one running there would leave the stand without a port, the stand would not start). -PserverPort=<n>
 // sets another, 25565 included.
-val checkPorts = mapOf("runCheckBullets" to 25640, "runCheckWater" to 25641, "runCheckBoom" to 25642, "runCheckDoors" to 25648, "runCheckCrater" to 25650, "runCheckSlope" to 25651, "runCheckSettings" to 25643, "runDumpBlocks" to 25644, "runCheckSpread" to 25645, "runCheckAi" to 25662, "runCheckCap" to 25646, "runCheckBalance" to 25647, "runCheckScheme" to 25649, "runCheckGuard" to 25654)
+val checkPorts = mapOf("runCheckBullets" to 25640, "runCheckWater" to 25641, "runCheckBoom" to 25642, "runCheckDoors" to 25648, "runCheckCrater" to 25650, "runCheckSlope" to 25651, "runCheckTurretBlast" to 25677, "runCheckSettings" to 25643, "runDumpBlocks" to 25644, "runCheckSpread" to 25645, "runCheckAi" to 25662, "runCheckCap" to 25646, "runCheckBalance" to 25647, "runCheckScheme" to 25649, "runCheckGuard" to 25654)
 tasks.matching { it.name in checkRuns }.configureEach {
     val dir = root.resolve(checkRuns.getValue(name))
     val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: checkPorts.getValue(name).toString()
@@ -869,7 +877,7 @@ tasks.matching { it.name in checkRuns }.configureEach {
         dir.resolve("eula.txt").writeText("eula=true\n")
         val properties = dir.resolve("server.properties")
         // the smallest world that still has one: flat, two chunks around, nothing generated on it
-        if (name == "runCheckBullets" || name == "runCheckWater" || name == "runCheckBoom" || name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSlope" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckGuard") properties.writeText(
+        if (name == "runCheckBullets" || name == "runCheckWater" || name == "runCheckBoom" || name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSlope" || name == "runCheckTurretBlast" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckGuard") properties.writeText(
             "level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n" +
             "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=1\n" +
             "server-port=$port\n" +
@@ -877,7 +885,7 @@ tasks.matching { it.name in checkRuns }.configureEach {
             // about a minute), and on a loaded machine the watchdog's minute cut it off (delta-201, delta-203)
             "max-tick-time=-1\n" +
             // these checks run on with nobody on the server: it must not pause
-            (if (name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSlope" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckGuard") "pause-when-empty-seconds=0\n" else ""))
+            (if (name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSlope" || name == "runCheckTurretBlast" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckGuard") "pause-when-empty-seconds=0\n" else ""))
         // the dump and the settings check make no world: only the port is set, the rest of the file left as the server wrote it
         else properties.writeText((if (properties.exists()) properties.readLines().filter { !it.startsWith("server-port=") && !it.startsWith("max-tick-time=") } else emptyList())
             .joinToString("") { it + "\n" } + "server-port=$port\nmax-tick-time=-1\n")

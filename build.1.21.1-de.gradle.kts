@@ -516,6 +516,14 @@ neoForge {
             jvmArgument("-Xmx2G")
             systemProperty("ntmgunfeel.checkMobHits", layout.buildDirectory.file("mobhits/result.txt").get().asFile.absolutePath)
         }
+        // the turrets' blasts on a mob (TurretBlastCheck), as 26.2's runCheckTurretBlast; its folder's files as checkSlope's
+        register("checkTurretBlast") {
+            server()
+            gameDirectory = root.resolve("run-turretblast-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx2G")
+            systemProperty("ntmgunfeel.checkTurretBlast", layout.buildDirectory.file("turretblast/result.txt").get().asFile.absolutePath)
+        }
         register("server") {
             server()
             gameDirectory = root.resolve("run-1.21.1-de-server")
