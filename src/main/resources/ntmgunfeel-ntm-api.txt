@@ -858,6 +858,7 @@ GPU_FLASHES class com/hbm/client/render/GunItemRenderer$Shot
 GPU_FLASHES class com/hbm/client/render/flywheel/GunItemVisual
 GPU_FLASHES class com/hbm/render/item/weapon/sedna/MuzzleFlash
 GPU_FLASHES class com/hbm/render/loader/UnitQuad
+GPU_FLASHES class com/hbm/render/loader/UnitQuad$Visitor
 GPU_FLASHES field com/hbm/render/item/weapon/sedna/WeaponItemRenderer FLASH_LIGHT I
 GPU_FLASHES method com/hbm/client/render/GunItemRenderer$BakedMuzzle kind ()Lcom/hbm/render/item/weapon/sedna/MuzzleFlash;
 GPU_FLASHES method com/hbm/render/item/weapon/sedna/MuzzleFlash depth ()Z
