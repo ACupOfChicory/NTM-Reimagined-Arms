@@ -136,7 +136,12 @@ final class SkinLayerCheck {
 
     private static void part(List<ModelBox> out, String part, String over, double x, double y, double w, double h, double d, double grown) {
         out.add(box(part, x, y, w, h, d));
-        out.add(box(part + "/" + over, x, y, w + 2 * grown, h + 2 * grown, d + 2 * grown));
+        //? if >=26 {
+        String layer = part + "/" + over;
+        //?} else {
+        /*String layer = "root/" + over;
+        *///?}
+        out.add(box(layer, x, y, w + 2 * grown, h + 2 * grown, d + 2 * grown));
     }
 
     private static ModelBox box(String part, double x, double y, double w, double h, double d) {

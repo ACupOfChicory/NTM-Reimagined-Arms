@@ -71,6 +71,17 @@ class SkinLayerTest {
         if (layer != null) out.add(box(part + "/" + over + layer, x, y, 0, w, h, d, grown));
     }
 
+    /** the same as 1.21.1 names them: a layer hangs on the model's root, beside its part ("root/hat"), not in it */
+    static List<ModelBox> beside(List<ModelBox> boxes) {
+        var out = new ArrayList<ModelBox>();
+        for (ModelBox b : boxes) {
+            String[] names = b.part().split("/");
+            out.add(names.length < 3 ? b : new ModelBox(b.part().replace("/" + names[1] + "/", "/"), b.x(), b.y(), b.z(), b.ux(), b.uy(), b.uz(),
+                    b.vx(), b.vy(), b.vz(), b.wx(), b.wy(), b.wz()));
+        }
+        return out;
+    }
+
     /** where a shot from before the model at this place of it, model pixels, stops */
     Vec3d shot(double x, double y) {
         Vec3d at = game.clip(target, new Vec3d(x * S, y * S, 3), new Vec3d(x * S, y * S, -3));
@@ -90,9 +101,9 @@ class SkinLayerTest {
 
     @Test
     void aShotOnALayerIsOnThePartUnderIt() {
-        for (Key type : PEOPLE) for (String layer : new String[] { null, "", "/skin3d" }) {
-            stands(type, person(layer));
-            String who = type + ", layer " + layer;
+        for (Key type : PEOPLE) for (boolean beside : new boolean[] { false, true }) for (String layer : new String[] { null, "", "/skin3d" }) {
+            stands(type, beside ? beside(person(layer)) : person(layer));
+            String who = type + ", layer " + layer + (beside ? " beside its part" : "");
             assertEquals("head", zone(shot(0, 28.3)), who + ": the forehead");
             assertEquals("head", zone(shot(3.7, 30)), who + ": the head's side");
             assertEquals("body", zone(shot(0, 18)), who + ": the chest");
@@ -178,8 +189,8 @@ class SkinLayerTest {
     // the server checks a head hit its client reports by headShape: one on the layer, its edges too, is near enough
     @Test
     void theGuardLetsAnHonestHeadHitOnTheHat() {
-        for (Key type : PEOPLE) {
-            stands(type, person(""));
+        for (Key type : PEOPLE) for (boolean beside : new boolean[] { false, true }) {
+            stands(type, beside ? beside(person("")) : person(""));
             var shape = game.headShape(target);
             assertNotNull(shape);
             for (double x : new double[] { -4.4, 0, 4.4 }) for (double y : new double[] { 24.5, 28, 32.4 }) {
@@ -196,6 +207,7 @@ class SkinLayerTest {
     @Test
     void onlyALayerOfTheSkinIsOne() {
         assertEquals(ModelHitZones.Zone.HEAD, ModelHitZones.skinLayer("root/head/hat"));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHitZones.skinLayer("root/hat"));
         assertEquals(ModelHitZones.Zone.BODY, ModelHitZones.skinLayer("root/body/jacket/skin3d"));
         for (String part : new String[] { "root/head", "root/body", "root/right_arm", "root/right_leg", "root/head/hat_rim", "" })
             assertNull(ModelHitZones.skinLayer(part), part);
