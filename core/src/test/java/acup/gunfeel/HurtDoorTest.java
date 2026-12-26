@@ -1,6 +1,7 @@
 package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -109,19 +110,19 @@ class HurtDoorTest {
         HurtDoorBase.Rule never = (t, h, arrived, part, strike) -> {
             throw new AssertionError("asked");
         };
-        assertNull(HurtDoorBase.enter(Way.PAST, never, player, this, 5F, 1F, null));
+        assertNull(HurtDoorBase.enter(Way.PAST, never, player, this, 5F, HurtNumbers.Part.BODY, null));
     }
 
     @Test
-    void withoutATableWhatComesIsTakenByThePart() {
-        assertEquals(9F, HurtDoorBase.enter(Way.CAPPED, HurtDoorBase.ARRIVED, player, this, 6F, 1.5F, null).health());
+    void aNumberThatIsNoneTakesNothing() {
         HurtDoorBase.Rule bad = (t, h, arrived, part, strike) -> arrived;
-        assertEquals(0F, HurtDoorBase.enter(Way.FREE, bad, player, this, Float.NaN, 1F, null).health());
-        assertEquals(0F, HurtDoorBase.enter(Way.FREE, bad, player, this, -3F, 1F, null).health());
+        assertEquals(6F, HurtDoorBase.enter(Way.CAPPED, bad, player, this, 6F, HurtNumbers.Part.HEAD, null).health());
+        assertEquals(0F, HurtDoorBase.enter(Way.FREE, bad, player, this, Float.NaN, HurtNumbers.Part.BODY, null).health());
+        assertEquals(0F, HurtDoorBase.enter(Way.FREE, bad, player, this, -3F, HurtNumbers.Part.BODY, null).health());
     }
 
     private static HurtCapRule.Cut leave(Way way, UUID target, long now, float shield, float damage) {
-        var in = HurtDoorBase.enter(way, HurtDoorBase.ARRIVED, body(), "hurt", shield + damage, 1F, null);
+        var in = HurtDoorBase.enter(way, HurtDoorBase.ARRIVED, body(), "hurt", shield + damage, HurtNumbers.Part.BODY, null);
         assertNotNull(in);
         in.mark().shielded(shield + damage, damage);
         return HurtDoorBase.leave(in.mark(), target, null, now, damage);
@@ -157,7 +158,14 @@ class HurtDoorTest {
 
     @Test
     void theSwitch() {
-        assertEquals("false", BalanceKeys.value(HurtDoorBase.KEY, true));
-        assertNotNull(BalanceKeys.ARMS.get(HurtDoorBase.KEY));
+        assertEquals("true", BalanceKeys.ARMS.get(HurtDoorBase.KEY));
+        assertEquals("false", BalanceKeys.NTM.get(HurtDoorBase.KEY));
+        try {
+            assertFalse(HurtDoorBase.on(), "a version that has not its hooks");
+            HurtDoorBase.open(() -> false);
+            assertFalse(HurtDoorBase.on(), "NTM's balance");
+        } finally {
+            HurtDoorBase.open(null);
+        }
     }
 }

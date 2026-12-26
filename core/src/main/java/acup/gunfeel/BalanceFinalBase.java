@@ -34,6 +34,11 @@ public class BalanceFinalBase {
         return ReaimTimes.flag("balance.final", true) && BalanceArmorBase.on();
     }
 
+    /** What a shot, a grenade or a turret's round is of is written down: the scheme or the one door asks for it. */
+    public static boolean marks() {
+        return on() || HurtDoorBase.on();
+    }
+
     // ---------------------------------------------------------------- the keys
 
     /** what the keys say now, worked out again when the settings change */
@@ -411,7 +416,7 @@ public class BalanceFinalBase {
         try {
             String gun = reads.gunName(gunItem);
             String id = gun + "." + reads.ammoName(as);
-            if (enabled.getAsBoolean() && gun != null && state().pairs().containsKey(id)) {
+            if (enabled.getAsBoolean() && gun != null && (HurtDoorBase.on() || state().pairs().containsKey(id))) {
                 PAIR.put(projectile, id);
                 SHARE.put(projectile, share);
             }
@@ -431,7 +436,7 @@ public class BalanceFinalBase {
         try {
             String gun = reads.gunName(gunItem);
             String id = gun + "." + reads.ammoName(as);
-            if (enabled.getAsBoolean() && gun != null && state().pairs().containsKey(id)) {
+            if (enabled.getAsBoolean() && gun != null && (HurtDoorBase.on() || state().pairs().containsKey(id))) {
                 PAIR.put(projectile, id);
                 SHARE.put(projectile, share);
             }

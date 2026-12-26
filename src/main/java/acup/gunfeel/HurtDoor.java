@@ -38,13 +38,12 @@ public final class HurtDoor extends HurtDoorBase {
     // DamageContainer compares by identity; a hurt called off after the event leaves its mark to the collector
     private static final Map<DamageContainer, Mark> MARKS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    // a version that has not all of the door's hooks does not open it: a hurt would be lessened twice
-    private static boolean open;
+    private static volatile Rule rule = ARRIVED;
 
-    static volatile Rule rule = ARRIVED;
-
-    public static void register() {
-        open = true;
+    /** {@code reads}: the version's; the version that calls it has all of the door's hooks */
+    static void register(HurtDoorRule.Reads reads) {
+        rule = new HurtDoorRule(reads, HurtNumbers.get());
+        open(BalanceOn.ON);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, HurtDoor::incoming);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Pre.class, HurtDoor::damage);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
@@ -54,13 +53,20 @@ public final class HurtDoor extends HurtDoorBase {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class, e -> forgetLedgers());
     }
 
-    static boolean on() {
-        return open && BalanceOn.ON.getAsBoolean() && ReaimTimes.flag(KEY, false);
-    }
-
     /** the hurt goes through the door: asked before it is marked (NTM's early refusal) */
     public static boolean takes(LivingEntity target, DamageSource source) {
         return target instanceof Player && !target.level().isClientSide() && on() && wayOf(target, source) != Way.PAST;
+    }
+
+    /** {@code target}'s burning is NTM's own, each hurt of it through the door: no pair's burning in its place */
+    public static boolean burns(LivingEntity target) {
+        return target instanceof Player && on();
+    }
+
+    /** the longest NTM's burning lasts on a player, ticks */
+    public static int burnTicks() {
+        double[] v = HurtNumbers.get().row("rule", "BURN_TICKS");
+        return v == null ? 120 : (int) v[0];
     }
 
     /** NTM's euphemium lets nothing in, with the door too */
@@ -104,9 +110,9 @@ public final class HurtDoor extends HurtDoorBase {
         if (in == null) return;
         MARKS.put(e.getContainer(), in.mark());
         e.setAmount(in.health());
-        // the rule has counted all three
+        // the rule has counted all three; of a fall it knows the set alone, Feather Falling is the game's still
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (hurt, taken) -> 0F);
-        e.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (hurt, taken) -> 0F);
+        if (!source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)) e.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (hurt, taken) -> 0F);
         e.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS, (hurt, taken) -> 0F);
     }
 
@@ -114,18 +120,18 @@ public final class HurtDoor extends HurtDoorBase {
         Mark mark = mark(e.getContainer());
         if (mark == null || !(e.getEntity() instanceof Player target) || !(target.level() instanceof ServerLevel level)) return;
         float damage = e.getNewDamage();
-        var cut = leave(mark, target.getUUID(), null, level.getGameTime(), damage);
+        var cut = leave(mark, target.getUUID(), mark.capped ? rule.own(EntityBody.of(target)) : null, level.getGameTime(), damage);
         if (cut.damage() < damage) e.setNewDamage(cut.damage());
         if (cut.shield() > 0F) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.gunfeel.host.CapNow.ShieldBack<>(null, true, cut.shield()));
     }
 
     /**
-     * NTM's burning of one kind (its Burn: FIRE, PHOSPHORUS, BALEFIRE, BLACK_FIRE) hurts within {@code hurt}: its source is
-     * the game's own fire, all four the same. What lit it is a weapon's.
+     * NTM's burning of one kind (its Burn: FIRE, PHOSPHORUS, BALEFIRE, BLACK_FIRE) hurts within {@code hurt}, once in
+     * {@code period} ticks: its source is the game's own fire, all four the same. What lit it is a weapon's.
      */
-    public static void burning(String kind, Runnable hurt) {
+    public static void burning(String kind, int period, Runnable hurt) {
         String fire = kind.toLowerCase(java.util.Locale.ROOT);
-        during(new Strike(HurtWhat.burn(fire.equals("black_fire") ? "black" : fire), true), hurt);
+        during(new Strike(HurtWhat.burn(fire.equals("black_fire") ? "black" : fire), true, period / 20.0), hurt);
     }
 
     /** a DamageSource as the way and the finder ask it */
@@ -143,7 +149,8 @@ public final class HurtDoor extends HurtDoorBase {
         }
 
         @Override public boolean blast() {
-            return BalanceArmorBase.HurtPort.HURTS.is(source, Hurts.EXPLOSION);
+            // a Tesla Cannon's is a blast by its shape, its type is the electric one
+            return BalanceArmorBase.HurtPort.HURTS.is(source, Hurts.EXPLOSION) || BalanceFinalBase.ShotsPort.READS.vnt();
         }
 
         @Override public @Nullable String turretRound() {

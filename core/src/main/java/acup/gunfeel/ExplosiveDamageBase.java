@@ -90,11 +90,15 @@ public class ExplosiveDamageBase {
     /** a blast with no bound bullet: none being dealt (a hand grenade), or the bullet now is a launcher's round */
     public static boolean launchedNow(){return launchedNow(ShotsPort.SHOTS,ShotsPort.BULLETS);}
     static boolean launchedNow(ExplosiveShots shots,NtmBullets bullets){var c=CURRENT.get();return c==null || shots.heavy(bullets.config(c.bullet));}
-    /** the blast is a turret's round's and {@code target} no player: NTM's damage whole, nothing split off for the contact */
+    /**
+     * the blast is a turret's round's and {@code target} no player, or a player's behind the one door (its rule has the
+     * round's hit and blast): NTM's damage whole, nothing split off for the contact
+     */
     public static boolean ntms(Blast blast,Object target){return ntms(blast,target,PLAYER);}
     private static final Predicate<Object> PLAYER=target->BalanceFinalBase.ShotsPort.READS.playerEntity(target);
     static boolean ntms(Blast blast,Object target,Predicate<Object> player){
-        return blast!=null && BalanceFinalBase.ofTurret(blast.context.bullet) && !player.test(target);
+        if(blast==null)return false;
+        return player.test(target)?HurtDoorBase.on():BalanceFinalBase.ofTurret(blast.context.bullet);
     }
     /** the blast's share of an explosive bullet's damage, out of NTM's {@code original} */
     public static float area(float original){return ExplosiveRule.area(original);}

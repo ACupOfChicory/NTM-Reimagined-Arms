@@ -128,6 +128,8 @@ public final class FlamerHits {
         var t = w == null || w.from == null ? null : touch(b, w, living.getBoundingBox());
         if (t != null) FlamerScheme.rho(b, t.rho());
         // as long as NTM's own impact sets it alight (XFactoryFlamer)
+        // the one door: NTM's own burning, by the table's numbers
+        if (acup.gunfeel.HurtDoor.burns(living)) return;
         if (fritz(b)) turretLit(living, b.config == XFactoryFlamer.flame_nograv_bf ? 200 : 100, level);
         String pair = BalanceFinal.flamerPairOf(b);
         if (pair == null) return;
@@ -170,7 +172,7 @@ public final class FlamerHits {
      * NTM's burning on it {@code hold} ticks more (a puddle, a lump on the ground: FireLumps; on the body: StickyFuel).
      */
     public static void stand(LivingEntity living, String pair, int shooter, int hold) {
-        if (pair == null || !(living.level() instanceof ServerLevel level)) return;
+        if (pair == null || !(living.level() instanceof ServerLevel level) || acup.gunfeel.HurtDoor.burns(living)) return;
         if (shooter < 0) turretLit(living, hold, level);
         FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair, shooter), hold, level.getGameTime());
     }
@@ -179,7 +181,7 @@ public final class FlamerHits {
 
     /** Whether NTM's own hurt of fire or balefire on {@code living} is left out (a pair's burning is on it). */
     public static boolean ours(LivingEntity living) {
-        return FlamerScheme.ours(living, BalanceFinal::on);
+        return !acup.gunfeel.HurtDoor.burns(living) && FlamerScheme.ours(living, BalanceFinal::on);
     }
 
     private static void turretLit(LivingEntity living, int hold, ServerLevel level) {
@@ -204,6 +206,15 @@ public final class FlamerHits {
 
     /** NTM's burning's tick of {@code living} is over: a pair's burning on it dealt by the scheme. */
     public static void burn(LivingEntity living, LivingHazards props) {
+        if (acup.gunfeel.HurtDoor.burns(living)) {
+            // nobody burns longer than the table's fights have it
+            int most = acup.gunfeel.HurtDoor.burnTicks();
+            if (props.fire > most) props.fire = most;
+            if (props.phosphorus > most) props.phosphorus = most;
+            if (props.balefire > most) props.balefire = most;
+            if (props.blackFire > most) props.blackFire = most;
+            return;
+        }
         if (!ours(living) || !(living.level() instanceof ServerLevel level)) return;
         long now = level.getGameTime();
         // what puts NTM's fires out: water and rain all but balefire

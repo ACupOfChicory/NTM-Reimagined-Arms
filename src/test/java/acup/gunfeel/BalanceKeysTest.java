@@ -54,8 +54,8 @@ class BalanceKeysTest {
         // Two values are not X977's any more: balance.immune.dns.pool 45 (was 40) and balance.immune.fau.pool 40 (was 45), as balance.final.pools
         StringBuilder s = new StringBuilder();
         var x977 = new java.util.TreeMap<>(BalanceKeys.ARMS);
-        // the one door is not X977's: off until its rule has a table
-        assertEquals("false", x977.remove("balance.door"));
+        // the one door is not X977's
+        assertEquals("true", x977.remove("balance.door"));
         x977.forEach((k, v) -> s.append(k).append('=').append(v).append('\n'));
         assertEquals("4814e3c439e84e261304138f6982a30912e7fd362cfcee92888981d42d9359c1",
                 PinnedTest.sha256(s.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));

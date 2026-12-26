@@ -103,9 +103,11 @@ record HurtWhat(Of of, String name, @Nullable String ammo, boolean blast, boolea
     /** what dealt the hurt; {@code strike}: what its place in the code tells, or null */
     static HurtWhat of(Clues c, @Nullable Strike strike) {
         if (strike != null && strike.what() != null) return strike.what();
+        String type = c.type() == null ? "" : c.type();
+        // one's own folly is no weapon's: no line of the table is as strong
+        if (HurtDoorBase.SELF.contains(type)) return new HurtWhat(Of.WORLD, type, null, false, false);
         String round = c.turretRound();
         if (round != null) return turret(round, c.blast());
-        String type = c.type() == null ? "" : c.type();
         if (c.turret()) return new HurtWhat(Of.UNKNOWN, type, null, c.blast(), false);
         Boolean player = c.byPlayer();
         boolean mob = player != null && !player;

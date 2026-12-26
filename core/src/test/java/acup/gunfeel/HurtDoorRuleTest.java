@@ -1,0 +1,299 @@
+package acup.gunfeel;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import acup.gunfeel.HurtDoorBase.Strike;
+import acup.gunfeel.HurtDoorRule.Piece;
+import acup.gunfeel.HurtDoorRule.Worn;
+import acup.gunfeel.HurtNumbers.Guard;
+import acup.gunfeel.HurtNumbers.Part;
+import acup.gunfeel.host.Body;
+import acup.gunfeel.host.Hurts;
+
+/** The door's rule on the jar's own table: whatever a player is hurt with takes the health of its line. */
+class HurtDoorRuleTest {
+    // read anew: what a test asks for in vain stays its own
+    private static final HurtNumbers N;
+
+    static {
+        try {
+            N = HurtNumbers.parse(java.nio.file.Files.readAllLines(java.nio.file.Path.of("src/main/resources/ntmgunfeel-one-balance.tsv")), "the test");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private record Told(@Nullable String type, float arrived, boolean blast, @Nullable String turretRound, boolean turret, @Nullable String shot,
+            @Nullable String grenade, @Nullable Boolean byPlayer, @Nullable String striker, @Nullable String direct, @Nullable String weapon) implements HurtWhat.Clues {
+        Told by(float damage) {
+            return new Told(type, damage, blast, turretRound, turret, shot, grenade, byPlayer, striker, direct, weapon);
+        }
+    }
+
+    private static Body body(int resistance) {
+        return (Body) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Body.class}, (p, m, a) -> switch (m.getName()) {
+            case "effectAmplifier" -> resistance - 1;
+            case "equals" -> p == a[0];
+            case "hashCode" -> System.identityHashCode(p);
+            case "toString" -> "body";
+            default -> throw new AssertionError(m.getName());
+        });
+    }
+
+    private final Body target = body(0), owner = body(0);
+    private final Map<Body, Worn> worn = new HashMap<>();
+    private double blocks, swing = 1;
+    private float pads = 1;
+    private boolean owned;
+
+    private final HurtDoorRule rule = new HurtDoorRule(new HurtDoorRule.Reads() {
+        @Override
+        public HurtWhat.Clues clues(Object hurt, float arrived) {
+            return ((Told) hurt).by(arrived);
+        }
+
+        @Override
+        public boolean is(Object hurt, int what) {
+            Told t = (Told) hurt;
+            return switch (what) {
+                case Hurts.FALL -> "minecraft:fall".equals(t.type());
+                case Hurts.EXPLOSION -> t.blast();
+                case Hurts.FIRE -> "minecraft:lava".equals(t.type());
+                default -> throw new AssertionError(what);
+            };
+        }
+
+        @Override
+        public double blocks(Body target, Object hurt) {
+            return blocks;
+        }
+
+        @Override
+        public double swing(Object hurt) {
+            return swing;
+        }
+
+        @Override
+        public @Nullable Body owner(Object hurt) {
+            return owned ? owner : null;
+        }
+
+        @Override
+        public Worn worn(Body player) {
+            return worn.getOrDefault(player, Worn.NOTHING);
+        }
+
+        @Override
+        public float pads(Body target, Object hurt) {
+            return pads;
+        }
+    }, N);
+
+    private static Told shot(String pair, boolean blast) {
+        return new Told("hbm:physical", 0, blast, null, false, pair, null, true, "player", "bullet", null);
+    }
+
+    private static Told blow(String type, String item) {
+        return new Told(type, 0, false, null, false, null, null, true, "player", "player", item);
+    }
+
+    private static Told world(String type) {
+        return new Told(type, 0, false, null, false, null, null, null, null, null, null);
+    }
+
+    private static final Guard NONE = new Guard(0, 0, 0, 0);
+
+    private static Worn suit(String set, String plate, String legs, boolean on, boolean flying) {
+        return new Worn(new Piece(set + "_helmet", NONE), new Piece(set + plate, NONE), new Piece(set + legs, NONE), new Piece(set + "_boots", NONE), true, on, flying,
+                0, 0, 0, 0, List.of());
+    }
+
+    private static Worn ntm(String set, boolean on) {
+        return suit(set, "_plate", "_legs", on, false);
+    }
+
+    private double hp(Told hurt, double arrived) {
+        return hp(hurt, arrived, Part.BODY, null);
+    }
+
+    private double hp(Told hurt, double arrived, Part part, @Nullable Strike strike) {
+        return rule.health(target, hurt, (float) arrived, part, strike);
+    }
+
+    private static void near(double want, double got) {
+        assertEquals(want, got, Math.max(1e-3, Math.abs(want) * 2e-3));
+    }
+
+    @AfterEach
+    void forget() {
+        HurtMisses.forget();
+    }
+
+    @Test
+    void aBulletByItsLine() {
+        Told ap = shot("g3.r556_ap", false);
+        near(4.79869, hp(ap, 6.25));
+        near(4.79869 / 2, hp(ap, 3.125));
+        near(4.79869 * 1.5, hp(ap, 6.25, Part.HEAD, null));
+        near(4.79869 * 0.85, hp(ap, 6.25, Part.ARMS, null));
+        near(4.79869 * 0.7, hp(ap, 6.25, Part.LEGS, null));
+        blocks = 500;
+        near(4.79869 * 0.65, hp(ap, 6.25));
+        blocks = 0;
+        worn.put(target, ntm("t51", true));
+        near(1.01, Math.round(hp(ap, 6.25) * 100) / 100.0);
+        assertEquals(0, hp(ap, 0));
+        assertEquals(0, hp(ap, Double.NaN));
+    }
+
+    @Test
+    void aMobsGunIsWeaker() {
+        Told ap = new Told("hbm:physical", 0, false, null, false, "g3.r556_ap", null, false, "entity_fbi", "bullet", null);
+        near(4.79869 * 0.45, hp(ap, 6.25));
+    }
+
+    /** a rocket's body and its blast are two hurts of one line; a grenade launcher's round has the blast alone */
+    @Test
+    void aRocketAndItsBlast() {
+        near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5));
+        near(11.2362, hp(shot("panzerschreck.rocket_heat", true), 12.5));
+        near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5, Part.BODY, null));
+        near(12.253, hp(shot("gl54.airburst", true), 18));
+        near(12.253 / 2, hp(shot("gl54.airburst", false), 9));
+        // the Tesla Cannon's bolt: a blast by its shape, weaker with the distance to its owner
+        Told tesla = shot("tesla_cannon.capacitor", true);
+        near(22.99, hp(tesla, 35));
+        blocks = 500;
+        near(22.99 * 0.3, hp(tesla, 35));
+        blocks = 0;
+        // the infrared one's bolt to the next target
+        near(24.6199, hp(shot("tesla_cannon.capacitor_ir", false), 28));
+        assertEquals(0, hp(shot("congolake.g40_he", false), 35), "its hit is in its blast");
+    }
+
+    @Test
+    void aTurretKnowsNoPartsAndNoDistance() {
+        Told sentry = new Told("hbm:physical", 0, false, "turret_sentry.p9_ap", true, null, null, null, null, null, null);
+        blocks = 500;
+        near(6.71724, hp(sentry, 6.25, Part.HEAD, null));
+    }
+
+    @Test
+    void aBlow() {
+        Told desh = blow("minecraft:player_attack", "desh_sword");
+        near(15.5884, hp(desh, 13.5));
+        // Sharpness, Strength and a critical together
+        near(15.5884 * 1.2, hp(desh, 40));
+        near(15.5884 * 1.1, hp(desh, 13.5 * 1.1));
+        swing = 0;
+        near(15.5884 * 0.2, hp(desh, 13.5 * 0.2));
+        swing = 0.5;
+        near(15.5884 * 0.4, hp(desh, 13.5 * 0.4));
+        near(15.5884 * 0.4 * 1.2, hp(desh, 40));
+        swing = 1;
+        near(0.999166, hp(blow("minecraft:player_attack", "air"), 1));
+        // a mace's fall is in the table: two blows at the most
+        near(30.9606, hp(blow("minecraft:mace_smash", "mace"), 6));
+        near(30.9606 * 2, hp(blow("minecraft:mace_smash", "mace"), 90));
+        assertEquals(0, hp(blow("hbm:health_drain", "vampire"), 10), "NTM's second hurt of the same blow");
+    }
+
+    @Test
+    void aGrenadeAndAMine() {
+        Told he = new Told("hbm:explosive", 0, true, null, false, null, "he", true, "player", "grenade", null);
+        near(N.once("grenade_he", null).force().hp(), hp(he, 25));
+        assertTrue(hp(he, 15) < hp(he, 20));
+        Strike mine = new Strike(HurtWhat.once("mine_ap"), true);
+        var ap = N.once("mine_ap", null);
+        near(ap.force().hp(), hp(world("minecraft:explosion"), ap.force().ntm(), Part.BODY, mine));
+    }
+
+    @Test
+    void aSyringeAndABurning() {
+        near(12.4834, hp(blow("hbm:euthanized", "syringe_poison"), 30));
+        // two seconds between the hurts of NTM's fire, half a second of the black one's
+        near(2.4, hp(world("minecraft:on_fire"), 2, Part.BODY, new Strike(HurtWhat.burn("fire"), true, 2)));
+        near(2, hp(world("minecraft:on_fire"), 10, Part.BODY, new Strike(HurtWhat.burn("black"), true, 0.5)));
+    }
+
+    @Test
+    void aMob() {
+        Told zombie = new Told("minecraft:mob_attack", 0, false, null, false, null, null, false, "zombie", "zombie", null);
+        near(3, hp(zombie, 3));
+        worn.put(target, suit("iron", "_chestplate", "_leggings", true, false));
+        assertTrue(hp(zombie, 3) < 3 && hp(zombie, 3) >= 0.6);
+    }
+
+    @Test
+    void theWorldAndOnesOwnFolly() {
+        near(30, hp(world("minecraft:fall"), 30));
+        pads = 0.5F;
+        near(15, hp(world("minecraft:fall"), 30));
+        near(4, hp(world("minecraft:lava"), 4));
+        worn.put(target, ntm("t51", true));
+        assertEquals(0, hp(world("minecraft:fall"), 30));
+        double left = 1000 / (1 + N.set("t51", null).add(HurtKind.ALL));
+        near(left, hp(world("hbm:tau_blast"), 1000));
+        assertEquals(HurtWhat.Of.WORLD, HurtWhat.of(world("hbm:tau_blast").by(1000), null).of());
+    }
+
+    @Test
+    void theApexSets() {
+        Told folly = shot("amat_subtlety.bmg50_sm", false);
+        var f = N.shot("amat_subtlety", "bmg50_sm", null).hit();
+        worn.put(target, suit("dns", "_plate", "_legs", true, false));
+        double ground = hp(folly, f.ntm());
+        near(2.39, Math.round(ground * 100) / 100.0);
+        worn.put(target, suit("dns", "_plate", "_legs", true, true));
+        near(3.49, Math.round(hp(folly, f.ntm()) * 100) / 100.0);
+        assertEquals(new HurtCapRule.Cap(8, 60), rule.own(target));
+        worn.put(target, suit("dns", "_plate", "_legs", false, false));
+        near(7.26, Math.round(hp(folly, f.ntm()) * 100) / 100.0);
+        assertNull(rule.own(target), "without its charge");
+        worn.remove(target);
+        double bare = hp(folly, f.ntm());
+        owned = true;
+        near(bare, hp(folly, f.ntm()));
+        worn.put(owner, suit("dns", "_plate", "_legs", true, false));
+        near(bare * 1.5, hp(folly, f.ntm()));
+        worn.put(owner, suit("dns", "_plate", "_legs", false, false));
+        near(bare, hp(folly, f.ntm()));
+    }
+
+    @Test
+    void whatNoLineKnowsIsTheNearestAndIsWrittenDown() {
+        Told odd = new Told("othermod:ray", 0, false, null, false, null, null, true, "player", "ray", "othermod_gun");
+        double got = hp(odd, 12);
+        assertTrue(got > 0 && got < 60, "" + got);
+        Told gun = shot("no_such_gun.no_such_round", false);
+        assertTrue(hp(gun, 12) > 0);
+    }
+
+    @Test
+    void theSetByItsPieces() {
+        assertEquals("t51", HurtDoorRule.setName("t51_plate"));
+        assertEquals("iron", HurtDoorRule.setName("iron_chestplate"));
+        assertEquals("iron", HurtDoorRule.setName("iron_leggings"));
+        assertEquals("hazmat_red", HurtDoorRule.setName("hazmat_plate_red"));
+        assertEquals("hazmat_paa", HurtDoorRule.setName("hazmat_paa_legs"));
+        assertEquals("bj", HurtDoorRule.setName("bj_plate_jetpack"));
+        assertNull(HurtDoorRule.setName("gas_mask_m65"));
+        Piece iron = new Piece("iron_helmet", new Guard(15, 0, 0, 0));
+        assertEquals("BARE", HurtDoorRule.set(N, Worn.NOTHING) == HurtNumbers.BARE ? "BARE" : HurtDoorRule.set(N, Worn.NOTHING).toString());
+        var one = HurtDoorRule.set(N, new Worn(iron, null, null, null, false, true, false, 0, 0, 0, 0, List.of()));
+        assertNotNull(one);
+        assertTrue(one.add(HurtKind.BULLET) > 0 && one.add(HurtKind.BULLET) < N.set("iron", null).add(HurtKind.BULLET));
+    }
+}

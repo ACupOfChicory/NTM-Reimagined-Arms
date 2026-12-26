@@ -403,8 +403,8 @@ public final class BalanceKeys {
         a.put("balance.immune.refillPause", "5");
 
         // Every hurt of a player by one rule, once, and one cap of their losses from everyone together (HurtDoorBase): in
-        // place of the armour, the pools and the cap a shooter below and above. Off until the rule has its table.
-        a.put("balance.door", "false");
+        // place of the armour, the pools and the cap a shooter below and above. A version that has not the door's hooks does not open it.
+        a.put("balance.door", "true");
 
         // One pool a player for DNS, FAU and euphemium: putting another kit on keeps where the pool is (its share of the full pool, the
         // window, the recovery), instead of a fresh pool of the other kit's (DNS emptied, then FAU on, was a full pool of 45

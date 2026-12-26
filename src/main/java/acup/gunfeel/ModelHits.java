@@ -212,6 +212,10 @@ public final class ModelHits {
         return BASE.head(target,point==null?null:Vecs.of(point));
     }
 
+    /** a point on a limb is on a leg, not an arm */
+    static synchronized boolean leg(Entity target,Vec3 point) {
+        return BASE.leg(target,point==null?null:Vecs.of(point));
+    }
     static synchronized boolean limb(Entity target,Vec3 point) {
         return BASE.limb(target,point==null?null:Vecs.of(point));
     }

@@ -1,6 +1,8 @@
 package acup.gunfeel.mixin;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -18,6 +20,8 @@ import net.minecraft.world.entity.player.Player;
 // (MixinFlamerBurn), of phosphorus and black fire NTM's
 @Mixin(targets = "com.hbm.handler.EntityEffectHandler$Burn", remap = false)
 public abstract class MixinFlamerBurnTick {
+    @Shadow @Final int damagePeriod;
+
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private boolean gunfeel$hurt(LivingEntity e, ServerLevel level, DamageSource source, float hp, Operation<Boolean> hurt) {
@@ -25,7 +29,7 @@ public abstract class MixinFlamerBurnTick {
         if (!(e instanceof Player)) return gunfeel$dealt(kind, e, level, source, hp, hurt);
         // the source is the game's fire for all four kinds: the door is told which
         boolean[] done = {false};
-        HurtDoor.burning(kind, () -> done[0] = gunfeel$dealt(kind, e, level, source, hp, hurt));
+        HurtDoor.burning(kind, damagePeriod, () -> done[0] = gunfeel$dealt(kind, e, level, source, hp, hurt));
         return done[0];
     }
 

@@ -30,24 +30,24 @@ public final class BalanceFinal extends BalanceFinalBase {
 
     public static float hitAs(Entity projectile, LivingEntity shooter, com.hbm.items.weapon.sedna.BulletConfig from, com.hbm.items.weapon.sedna.BulletConfig as,
             float share) {
-        return BalanceFinalBase.hitAs(projectile, shooter == null ? null : EntityBody.of(shooter), from, as, share, ShotsPort.READS, BalanceFinalBase::on);
+        return BalanceFinalBase.hitAs(projectile, shooter == null ? null : EntityBody.of(shooter), from, as, share, ShotsPort.READS, BalanceFinalBase::marks);
     }
 
     public static float shareOf(Entity projectile, LivingEntity shooter, com.hbm.items.weapon.sedna.BulletConfig from,
             com.hbm.items.weapon.sedna.BulletConfig as, float share) {
-        return BalanceFinalBase.shareOf(projectile, shooter == null ? null : EntityBody.of(shooter), from, as, share, ShotsPort.READS, BalanceFinalBase::on);
+        return BalanceFinalBase.shareOf(projectile, shooter == null ? null : EntityBody.of(shooter), from, as, share, ShotsPort.READS, BalanceFinalBase::marks);
     }
 
     static void fired(Entity projectile, LivingEntity shooter, net.minecraft.world.item.Item gunItem, com.hbm.items.weapon.sedna.BulletConfig ammo) {
-        BalanceFinalBase.fired(projectile, shooter == null ? null : EntityBody.of(shooter), gunItem, ammo, ShotsPort.READS, BalanceFinalBase::on);
+        BalanceFinalBase.fired(projectile, shooter == null ? null : EntityBody.of(shooter), gunItem, ammo, ShotsPort.READS, BalanceFinalBase::marks);
     }
 
     public static void submunition(Entity projectile, LivingEntity thrower) {
-        BalanceFinalBase.submunition(projectile, thrower == null ? null : EntityBody.of(thrower), ShotsPort.READS, BalanceFinalBase::on);
+        BalanceFinalBase.submunition(projectile, thrower == null ? null : EntityBody.of(thrower), ShotsPort.READS, BalanceFinalBase::marks);
     }
 
     public static void beamSub(Entity beam, LivingEntity thrower, com.hbm.items.weapon.sedna.BulletConfig config) {
-        BalanceFinalBase.beamSub(beam, thrower == null ? null : EntityBody.of(thrower), config, ShotsPort.READS, BalanceFinalBase::on);
+        BalanceFinalBase.beamSub(beam, thrower == null ? null : EntityBody.of(thrower), config, ShotsPort.READS, BalanceFinalBase::marks);
     }
 
     static String pairOf(Entity projectile) {
@@ -118,7 +118,7 @@ public final class BalanceFinal extends BalanceFinalBase {
     // ---------------------------------------------------------------- blasts (balance.final.blast; Fable 11.2, 12.3)
 
     public static void grenade(com.hbm.entity.grenade.GrenadeUniversalEntity grenade, Runnable explode) {
-        BalanceFinalBase.grenade(grenade, explode, ShotsPort.READS, BalanceFinalBase::on);
+        BalanceFinalBase.grenade(grenade, explode, ShotsPort.READS, BalanceFinalBase::marks);
     }
 
     public static boolean blastAt(com.hbm.explosion.vanillant.ComposableExplosion explosion, ExplosiveDamage.Blast blast, LivingEntity target, boolean struck,
@@ -195,7 +195,7 @@ public final class BalanceFinal extends BalanceFinalBase {
             turretBeamOnMob(source);
             return;
         }
-        if (!on()) return;
+        if (!BalanceFinalBase.marks()) return;
         String name = turretName(turret);
         turretBeam(turret instanceof acup.gunfeel.mixin.TurretMaxwellAccess maxwell ? TurretRule.maxwell(maxwell.gunfeel$red(), maxwell.gunfeel$black())
                 : TurretRule.of(name, name.equals(TurretRule.TAUON) ? "tau_uranium" : name.equals(TurretRule.HOWARD) ? "dgk" : "none"), source);
@@ -233,7 +233,7 @@ public final class BalanceFinal extends BalanceFinalBase {
         private static LivingEntity living(acup.gunfeel.host.Body b) { return (LivingEntity) EntityBody.entity(b); }
         @Override public Object raw(acup.gunfeel.host.Body b) { return EntityBody.entity(b); }
         @Override public boolean client(acup.gunfeel.host.Body b) { return living(b).level().isClientSide(); }
-        @Override public boolean gunsOn() { return BalanceGuns.on(); }
+        @Override public boolean gunsOn() { return BalanceGunsBase.pairsKept(); }
         @Override public Object gunOf(acup.gunfeel.host.Body b) { return BalanceGuns.gunOf(living(b)); }
         @Override public String gunName(Object gun) { return gunName0((net.minecraft.world.item.Item) gun); }
         @Override public String ammoName(Object ammo) { return ammoName0((com.hbm.items.weapon.sedna.BulletConfig) ammo); }

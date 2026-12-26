@@ -4,11 +4,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.host.Body;
-import acup.gunfeel.host.Hurts;
 
 /**
  * The one door of the balance: every hurt of a player goes through one rule, whoever deals it, and only once.
@@ -27,6 +27,20 @@ class HurtDoorBase {
 
     /** the switch: the door is of our balance, never of NTM's (BalanceKeys) */
     static final String KEY = "balance.door";
+
+    // whether the balance is ours, by the version that has all of the door's hooks; null: no door here, a hurt would be
+    // lessened twice
+    private static volatile @Nullable BooleanSupplier balance;
+
+    static void open(@Nullable BooleanSupplier balanceOn) {
+        balance = balanceOn;
+    }
+
+    /** Hurts of players go through the door: what the older balance does to them is left out. */
+    static boolean on() {
+        BooleanSupplier ours = balance;
+        return ours != null && ours.getAsBoolean() && ReaimTimes.flag(KEY, false);
+    }
 
     /** where a hurt of a player goes */
     enum Way {
@@ -90,9 +104,13 @@ class HurtDoorBase {
 
     /**
      * What deals the hurts of a piece of NTM's code: {@code what} by the balance's names, or null when only
-     * {@code attack} is known; {@code attack}: a person, a turret, a mine or a mob strikes, so the cap holds it.
+     * {@code attack} is known; {@code attack}: a person, a turret, a mine or a mob strikes, so the cap holds it;
+     * {@code share}: of a burning, the seconds each of its hurts stands for.
      */
-    record Strike(@Nullable HurtWhat what, boolean attack) {
+    record Strike(@Nullable HurtWhat what, boolean attack, double share) {
+        Strike(@Nullable HurtWhat what, boolean attack) {
+            this(what, attack, 1);
+        }
     }
 
     private static final ThreadLocal<Strike> STRIKE = new ThreadLocal<>();
@@ -125,12 +143,17 @@ class HurtDoorBase {
 
     /** The health a hurt takes, everything of the target's counted. */
     interface Rule {
-        /** {@code arrived}: NTM's damage, before any armour; {@code part}: the multiplier of the part of the body hit */
-        float health(Body target, Object hurt, float arrived, float part, @Nullable Strike strike);
+        /** {@code arrived}: NTM's damage, before any armour; {@code part}: the part of the body a shot has hit */
+        float health(Body target, Object hurt, float arrived, HurtNumbers.Part part, @Nullable Strike strike);
+
+        /** the stricter cap on losses the target's set has of its own, or null */
+        default HurtCapRule.@Nullable Cap own(Body target) {
+            return null;
+        }
     }
 
-    /** no table yet: what has come, by the part of the body */
-    static final Rule ARRIVED = (target, hurt, arrived, part, strike) -> arrived * part;
+    /** no rule: what has come */
+    static final Rule ARRIVED = (target, hurt, arrived, part, strike) -> arrived;
 
     /** One hurt that went through the door, kept with it by the version. */
     static final class Mark {
@@ -156,7 +179,7 @@ class HurtDoorBase {
     }
 
     /** The hurt at the door: null, not a thing changed, when it goes past. */
-    static @Nullable Entered enter(Way way, Rule rule, Body target, Object hurt, float arrived, float part, @Nullable Strike strike) {
+    static @Nullable Entered enter(Way way, Rule rule, Body target, Object hurt, float arrived, HurtNumbers.Part part, @Nullable Strike strike) {
         if (way == Way.PAST) return null;
         float health = rule.health(target, hurt, arrived, part, strike);
         // the game takes no negative damage and makes one without a number the greatest there is
@@ -165,8 +188,12 @@ class HurtDoorBase {
 
     // ---------------------------------------------------------------- the common cap
 
-    /** from everyone together */
-    static final HurtCapRule.Cap ALL = new HurtCapRule.Cap(17, 20);
+    // a class of its own: a version without the door asks on() and may not have the numbers' file
+    private static final class Caps {
+        /** from everyone together */
+        static final HurtCapRule.Cap ALL = new HurtCapRule.Cap(HurtNumbers.get().capHp(), HurtNumbers.get().capTicks());
+    }
+
     /** the longest window asked of a ledger */
     static final int KEEP = 60;
 
@@ -179,7 +206,7 @@ class HurtDoorBase {
      */
     static HurtCapRule.Cut leave(Mark mark, UUID target, HurtCapRule.@Nullable Cap own, long now, float damage) {
         var ledger = LEDGERS.computeIfAbsent(target, k -> new HurtCapRule.Ledger(KEEP));
-        if (mark.capped) return HurtCapRule.take(ledger, ALL, own, now, mark.shield(), damage);
+        if (mark.capped) return HurtCapRule.take(ledger, Caps.ALL, own, now, mark.shield(), damage);
         HurtCapRule.pass(ledger, now, mark.shield(), damage);
         return new HurtCapRule.Cut(damage, 0F);
     }
