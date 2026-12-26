@@ -19,17 +19,21 @@ class HealRuleTest {
         return HealRule.fights(new HurtDoorBase.Loss(null, by, null, what, true, 1F, 0F, 0F));
     }
 
-    @Test void peopleTurretsAndMinesStartIt() {
+    @Test void peopleTurretsAndThingsStartIt() {
         assertTrue(fights(HurtDoorBase.By.PLAYER, HurtWhat.shot("henry.m44_sp", false, false)));
         assertTrue(fights(HurtDoorBase.By.PLAYER, null));
         assertTrue(fights(HurtDoorBase.By.TURRET, null));
+        assertTrue(fights(HurtDoorBase.By.PLAYER, HurtWhat.burn("fire")));
         assertTrue(fights(HurtDoorBase.By.THING, HurtWhat.once("mine_ap")));
+        assertTrue(fights(HurtDoorBase.By.THING, HurtWhat.burn("fire")));
+        assertTrue(fights(HurtDoorBase.By.THING, null));
     }
 
     @Test void mobsTheWorldFireAndOneselfDoNot() {
-        for (var by : List.of(HurtDoorBase.By.MOB, HurtDoorBase.By.SELF, HurtDoorBase.By.WORLD)) assertFalse(fights(by, HurtWhat.once("mine_ap")), by.name());
-        assertFalse(fights(HurtDoorBase.By.THING, HurtWhat.burn("fire")));
-        assertFalse(fights(HurtDoorBase.By.THING, null));
+        for (var by : List.of(HurtDoorBase.By.MOB, HurtDoorBase.By.SELF, HurtDoorBase.By.WORLD)) {
+            assertFalse(fights(by, HurtWhat.once("mine_ap")), by.name());
+            assertFalse(fights(by, HurtWhat.burn("fire")), by.name());
+        }
     }
 
     @Test void aFriendsSyringeDoesNot() {

@@ -10,14 +10,14 @@ import org.jspecify.annotations.Nullable;
  * Healing with the balance's door open (HurtDoorBase); its numbers are the lines {@code heal} and {@code med} of
  * {@link HurtNumbers}.
  *
- * <p>A player hurt by another player, a turret or a mine is in the fight for a while. Until it is over:
+ * <p>A player hurt by another player, a turret, a mine or a blast is in the fight for a while. Until it is over:
  * <ul>
  * <li>a medicine, a healing apple or potion gives its HP over some seconds and starts one pause for them all;
  * <li>whatever gives health back little by little (regeneration, food, a set, a vampire's blade) gives no more than a
- * share a second, all of it together, and food only to one not hurt for a while;
+ * share a second, all of it together, and food only to one not hurt for a while.
  * </ul>
- * Against mobs and out of the fight none of it holds. Totems and NTM's revivals work as they are everywhere. The hearts, NTM's shield and the yellow hearts together have one
- * most at all times ({@link #bonus}).
+ * Against mobs and out of the fight none of it holds. Totems and NTM's revivals work as they are everywhere. The hearts,
+ * NTM's shield and the yellow hearts together have one most at all times ({@link #bonus}).
  *
  * <p>Times are the game's ticks. The server's thread alone.
  */
@@ -95,13 +95,15 @@ final class HealRule {
 
     // ---------------------------------------------------------------- the fight
 
-    /** the loss puts its target into the fight; one's own folly, mobs, the world and burning do not, nor does a syringe that heals */
+    /**
+     * The loss puts its target into the fight, whatever strikes for a player or for nobody known: a mine, a blast, a coil,
+     * a lit fire. One's own folly, mobs, the world and a fire nobody lit do not, nor does a syringe that heals.
+     */
     static boolean fights(HurtDoorBase.Loss loss) {
         HurtWhat what = loss.what();
         return switch (loss.by()) {
             case PLAYER -> what == null || what.of() != HurtWhat.Of.BLADE || !what.name().startsWith("syringe_");
-            case TURRET -> true;
-            case THING -> what != null && what.of() == HurtWhat.Of.ONCE;
+            case TURRET, THING -> true;
             default -> false;
         };
     }
