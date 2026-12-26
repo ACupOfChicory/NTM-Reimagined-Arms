@@ -338,7 +338,7 @@ public final class SmokeRender {
         return SmokePlan.maxSteps(q);
     }
 
-    /** Whether the volume is marched: smokeQuality not off or slices, no shader pack in use, the pass did not fail. */
+    /** Whether the volume is marched: smokeQuality not slices, no shader pack in use, the pass did not fail. */
     public static boolean wanted() {
         return PLAN.wanted(Config.smokeQuality, IRIS, System.nanoTime());
     }

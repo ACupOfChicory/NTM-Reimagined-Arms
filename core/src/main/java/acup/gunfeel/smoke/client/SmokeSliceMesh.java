@@ -55,6 +55,29 @@ public final class SmokeSliceMesh {
 
     /** The quads of a grid sliced across {@code axis}, in its kind's opacity and this colour (0xRRGGBB, lit). */
     public static Mesh build(SmokeGrid g, int axis, int colour) {
+        return build(g, axis, colour, false, 0, 0, 0);
+    }
+
+    /**
+     * The same for an eye at a point (from the cloud's cell (0, 0, 0)), hiding what is behind the cloud no worse than the
+     * march does (SmokeCoverTest). A ray across the slices at an angle goes farther between two of them than their step,
+     * and the smoke next to a wall or a floor fades towards the closed cell's middle: both let more light through than
+     * the volume. Only made denser, and only there; seen straight on, in the open, it is {@link #build(SmokeGrid, int, int)}'s.
+     */
+    public static Mesh build(SmokeGrid g, int axis, int colour, double eyeX, double eyeY, double eyeZ) {
+        return build(g, axis, colour, true, eyeX, eyeY, eyeZ);
+    }
+
+    // what the march's noise takes off a density (smoke_march.fsh), and the most a slanted ray counts for
+    private static final float THIN = 0.04F, SLANT_MAX = 3F;
+
+    // how much farther than straight across a ray from the eye goes between two slices at a corner
+    private static float slant(double across, double du, double dv) {
+        double a = Math.abs(across), d = Math.sqrt(across * across + du * du + dv * dv);
+        return d >= a * SLANT_MAX ? SLANT_MAX : (float) (d / a);
+    }
+
+    private static Mesh build(SmokeGrid g, int axis, int colour, boolean cover, double eyeX, double eyeY, double eyeZ) {
         int[] b = g.box();
         // u, v: the two other axes; corners at the cell centres, one cell out around the box so the edge fades
         int ua = axis == 0 ? 1 : 0, va = axis == 2 ? 1 : 2;
@@ -65,6 +88,9 @@ public final class SmokeSliceMesh {
         float to = b[axis + 3] + 1;
         int slices = Math.max(1, Math.round((to - from) / STEP));
         float[] alpha = new float[nu * nv];
+        // the corners in a closed cell (only with cover)
+        boolean[] shut = new boolean[nu * nv];
+        double[] eye = {eyeX, eyeY, eyeZ};
         float[] out = new float[256 * 12];
         int[] col = new int[256 * 4];
         int count = 0;
@@ -86,11 +112,27 @@ public final class SmokeSliceMesh {
                     boolean c1 = g.closed(at[0], at[1], at[2]);
                     float d1 = g.density(at[0], at[1], at[2]);
                     float d = c0 && c1 ? 0F : c0 ? d1 : c1 ? d0 : d0 + (d1 - d0) * f;
+                    if (cover) {
+                        shut[iu * nv + iv] = c0 && c1;
+                        d = Math.max(d, (d - THIN) * slant(w - eye[axis], lo[ua] + iu + 0.5 - eye[ua], lo[va] + iv + 0.5 - eye[va]));
+                    }
                     alpha[iu * nv + iv] = 1F - (float) Math.exp(-ext * d * STEP);
                 }
             for (int iu = 0; iu + 1 < nu; iu++)
                 for (int iv = 0; iv + 1 < nv; iv++) {
-                    float a00 = alpha[iu * nv + iv], a10 = alpha[(iu + 1) * nv + iv], a11 = alpha[(iu + 1) * nv + iv + 1], a01 = alpha[iu * nv + iv + 1];
+                    int i00 = iu * nv + iv, i10 = i00 + nv;
+                    float a00 = alpha[i00], a10 = alpha[i10], a11 = alpha[i10 + 1], a01 = alpha[i00 + 1];
+                    if (cover) {
+                        // a closed corner as the quad's open ones: up to the wall the smoke is as dense as next to it
+                        int open = (shut[i00] ? 0 : 1) + (shut[i10] ? 0 : 1) + (shut[i10 + 1] ? 0 : 1) + (shut[i00 + 1] ? 0 : 1);
+                        if (open > 0 && open < 4) {
+                            float mean = (a00 + a10 + a11 + a01) / open;
+                            if (shut[i00]) a00 = mean;
+                            if (shut[i10]) a10 = mean;
+                            if (shut[i10 + 1]) a11 = mean;
+                            if (shut[i00 + 1]) a01 = mean;
+                        }
+                    }
                     if (a00 < EMPTY && a10 < EMPTY && a11 < EMPTY && a01 < EMPTY) continue;
                     if ((count + 1) * 4 > col.length) {
                         out = java.util.Arrays.copyOf(out, out.length * 2);

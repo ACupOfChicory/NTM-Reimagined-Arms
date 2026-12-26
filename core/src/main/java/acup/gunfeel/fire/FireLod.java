@@ -36,7 +36,9 @@ final class FireLod {
     static float size(int kind, double d2) {
         if (standOld) return kind != BODY ? 1F : d2 >= 32 * 32 ? 3F : d2 >= 16 * 16 ? 2F : 1F;
         if (ON[kind] < 0.5 || MAX[kind] <= 1) return 1F;
-        double start = START[kind], step = Math.max(1, STEP[kind]), band = Math.max(0.5, BAND[kind]), max = MAX[kind];
+        // (a lower quality step: the same change, all of it nearer the eye)
+        double nearer = acup.gunfeel.QualityTable.FIRE_FAR.now();
+        double start = START[kind] * nearer, step = Math.max(1, STEP[kind] * nearer), band = Math.max(0.5, BAND[kind] * nearer), max = MAX[kind];
         double near = start - band * 0.5;
         if (d2 <= near * near) return 1F;
         double d = Math.sqrt(d2), s = 1;

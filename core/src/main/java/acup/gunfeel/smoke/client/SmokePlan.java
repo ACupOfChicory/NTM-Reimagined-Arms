@@ -7,22 +7,36 @@ package acup.gunfeel.smoke.client;
  * ({@link #lay}), each one the version's to do. One per client, the render thread's.
  */
 public final class SmokePlan {
-    // ---- the quality (Config.smokeQuality): 0 off, 1 low, 2 medium, 3 high, 4 ultra; "slices" counts as low
+    // ---- the quality (Config.smokeQuality): 0 minimal, 1 low, 2 medium, 3 high and realism, 4 ultra (the stands');
+    // "slices" counts as low. No step lets more light through a cloud than high (SmokeCoverTest), so none shows what
+    // another hides: the steps differ in the picture's resolution and the length of a ray's step, never in the smoke
+
+    /**
+     * The developers' build: "off" draws no cloud (a stand's frame without smoke) and "ultra" marches the whole screen.
+     * For a player the old "off" is minimal, as a cloud left out shows who is behind it, and the old "ultra" is realism.
+     */
+    public static boolean standLooks;
 
     public static int quality(String smokeQuality) {
         return switch (smokeQuality) {
-            case "off" -> 0;
+            case "off", "minimal" -> 0;
             case "slices" -> 1;
             case "low" -> 1;
             case "medium" -> 2;
-            case "ultra" -> 4;
+            case "ultra" -> standLooks ? 4 : 3;
             default -> 3;
         };
+    }
+
+    // a stand's frame without smoke
+    private static boolean none(String smokeQuality) {
+        return standLooks && "off".equals(smokeQuality);
     }
 
     /** the share of the screen's width and height the volume is drawn at */
     public static int divisor(int q) {
         return switch (q) {
+            case 0 -> 5;
             case 1 -> 4;
             case 2 -> 3;
             case 4 -> 1;
@@ -32,7 +46,7 @@ public final class SmokePlan {
 
     public static float stepLength(int q) {
         return switch (q) {
-            case 1 -> 0.6F;
+            case 0, 1 -> 0.6F;
             case 2 -> 0.45F;
             case 4 -> 0.22F;
             default -> 0.3F;
@@ -41,7 +55,8 @@ public final class SmokePlan {
 
     public static int maxSteps(int q) {
         return switch (q) {
-            case 1 -> 16;
+            // (no fewer for minimal: at 12 a ray in a hundred lets clearly more light through)
+            case 0, 1 -> 16;
             case 2 -> 28;
             case 4 -> 72;
             default -> 48;
@@ -54,6 +69,14 @@ public final class SmokePlan {
      */
     public static boolean lowInside(int divisor, boolean cameraInBox) {
         return divisor <= 2 && cameraInBox;
+    }
+
+    /**
+     * Whether the smoke is laid over the frame upscaled by depth: marched coarser than half the screen, a texel of it is
+     * wide enough to thin the smoke behind the edge of a near thing, or to bleed over it
+     */
+    public static boolean byDepth(int divisor, boolean lowInside) {
+        return lowInside || divisor > 2;
     }
 
     // ---- the stands' old way (SmokeRender.standOld): the whole screen, the depth with glass copied, the front marched,
@@ -82,7 +105,7 @@ public final class SmokePlan {
         f.zeroToOne = zeroToOne;
         f.maxSteps = maxSteps(q);
         f.stepLength = stepLength(q);
-        f.lowInside = lowInside;
+        f.lowInside = byDepth(divisor(q), lowInside);
         f.front = !((standOld & OLD_FRONT) != 0 || projView == null);
         f.through = (standOld & OLD_THROUGH) != 0 ? 0.01F : THROUGH_MIN;
         f.allBricks = (standOld & NO_BRICKS) != 0;
@@ -127,16 +150,16 @@ public final class SmokePlan {
     }
 
     /**
-     * whether the volume is marched: the quality not off or slices, not resting after a failure, no shader pack ({@code
+     * whether the volume is marched: the quality not slices, not resting after a failure, no shader pack ({@code
      * shaderPack} asked only when the rest let it, in this order)
      */
     public boolean wanted(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
-        return quality(smokeQuality) > 0 && !failedNow(now) && !shaderPack.getAsBoolean() && !"slices".equals(smokeQuality);
+        return !none(smokeQuality) && !failedNow(now) && !shaderPack.getAsBoolean() && !"slices".equals(smokeQuality);
     }
 
     /** whether the clouds are drawn as slices instead: asked for, or the march cannot be used (resting, a shader pack) */
     public boolean slicesWanted(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
-        return quality(smokeQuality) > 0 && ("slices".equals(smokeQuality) || failedNow(now) || shaderPack.getAsBoolean());
+        return !none(smokeQuality) && ("slices".equals(smokeQuality) || failedNow(now) || shaderPack.getAsBoolean());
     }
 
     // ---- glass and water in the frame

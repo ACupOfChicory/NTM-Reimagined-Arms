@@ -27,6 +27,7 @@ class SmokePlanSameTest {
 
     static int oldDivisor(int q) {
         return switch (q) {
+            case 0 -> 5;
             case 1 -> 4;
             case 2 -> 3;
             case 4 -> 1;
@@ -36,7 +37,7 @@ class SmokePlanSameTest {
 
     static float oldStepLength(int q) {
         return switch (q) {
-            case 1 -> 0.6F;
+            case 0, 1 -> 0.6F;
             case 2 -> 0.45F;
             case 4 -> 0.22F;
             default -> 0.3F;
@@ -45,7 +46,7 @@ class SmokePlanSameTest {
 
     static int oldMaxSteps(int q) {
         return switch (q) {
-            case 1 -> 16;
+            case 0, 1 -> 16;
             case 2 -> 28;
             case 4 -> 72;
             default -> 48;
@@ -163,6 +164,27 @@ class SmokePlanSameTest {
     }
 
     // ---- the tests
+
+    // the old "off" and "ultra" are the stands' only
+    @org.junit.jupiter.api.BeforeEach void standLooks() {
+        SmokePlan.standLooks = true;
+    }
+
+    @org.junit.jupiter.api.AfterEach void playersLooks() {
+        SmokePlan.standLooks = false;
+    }
+
+    // a player's old "off" would show who is behind a cloud: it is the cheapest step now, drawn; "ultra" is realism
+    @Test void aPlayerCannotTurnTheSmokeOff() {
+        SmokePlan.standLooks = false;
+        SmokePlan plan = new SmokePlan();
+        for (String q : new String[] {"off", "minimal", "low", "medium", "high", "realism", "ultra", "slices", ""})
+            for (boolean pack : new boolean[] {false, true})
+                assertTrue(plan.wanted(q, () -> pack, 0) != plan.slicesWanted(q, () -> pack, 0), q + " " + pack);
+        assertEquals(SmokePlan.quality("minimal"), SmokePlan.quality("off"));
+        assertEquals(SmokePlan.quality("high"), SmokePlan.quality("realism"));
+        assertEquals(SmokePlan.quality("high"), SmokePlan.quality("ultra"));
+    }
 
     @Test void theQualityAsBefore() {
         for (String q : new String[] {"off", "slices", "low", "medium", "high", "ultra", "", "HIGH", "x"}) {

@@ -19,6 +19,7 @@ public final class CheckModClient {
     public CheckModClient(IEventBus modBus) {
         Wiring.checks(new ClientCheckHooks());
         ClientSmoke.init();
+        acup.gunfeel.smoke.client.SmokePlan.standLooks = true;
         if (Feature.ARMS.on()) {
             GunEditor.register(modBus);
             NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, e -> GripSetCommand.register(e.getDispatcher()));

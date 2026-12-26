@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 /**
  * Client: inside a cloud the player does not see out. The world's fog closes in to a block and a half and takes the
  * smoke's colour (every vanilla shader draws the fog, so this holds whatever draws the smoke itself); and where the
- * volume is not drawn (smokeQuality off, a shader pack, the raymarch failed) a grey layer over the screen, as a carved
+ * volume is not drawn (smokeQuality slices, a shader pack, the raymarch failed) a grey layer over the screen, as a carved
  * pumpkin's, which no shader pack touches. The density, its easing, how far the fog closes and the colours are core's
  * SmokeFogBase; here the camera, the light there and the game's fog.
  */

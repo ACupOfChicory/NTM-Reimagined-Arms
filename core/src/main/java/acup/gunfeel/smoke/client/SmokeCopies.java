@@ -176,7 +176,22 @@ public final class SmokeCopies<C extends SmokeCloud> {
         SmokeStats.tick(System.nanoTime() - t0);
     }
 
-    // ---- which clouds are drawn (the volume and the slices pick them the same way)
+    // ---- which clouds are drawn: all of them, the nearest as a volume and the rest as slices
+
+    /** The clouds to draw, nearest first: those marched as a volume, and those past its reach or number, drawn as slices. */
+    public record Drawn<C>(List<C> volume, List<C> slices) {
+    }
+
+    /**
+     * Every cloud with some smoke in it that is caught up: the {@code most} nearest within {@code far} blocks of the
+     * camera at x, y, z as a volume, the rest as slices. None is left out: a cloud not drawn shows who is behind it.
+     */
+    public static <C extends SmokeCloud> Drawn<C> drawn(SmokeCloudSet<C> all, double x, double y, double z, long time, double far, int most) {
+        List<C> near = nearest(all, x, y, z, time, Double.MAX_VALUE, Integer.MAX_VALUE);
+        int n = 0;
+        while (n < near.size() && n < most && distance(near.get(n), x, y, z) <= far) n++;
+        return new Drawn<>(near.subList(0, n), near.subList(n, near.size()));
+    }
 
     private record Near<C>(C cloud, double distance) {
     }
