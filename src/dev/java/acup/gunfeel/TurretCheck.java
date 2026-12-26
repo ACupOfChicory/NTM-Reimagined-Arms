@@ -32,8 +32,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -126,12 +124,7 @@ public final class TurretCheck {
     }
 
     private static FakePlayer player(String name) {
-        FakePlayer p = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name)) {
-            @Override
-            public boolean canHarmPlayer(Player other) {
-                return true;
-            }
-        };
+        FakePlayer p = HurtStandGame.target(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
         p.setGameMode(GameType.SURVIVAL);
         p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         return p;
@@ -148,7 +141,7 @@ public final class TurretCheck {
         floor();
         stand();
         level.addNewPlayer(target);
-        target.connection.markClientLoaded();
+        HurtStandGame.loaded(target);
         target.setInvulnerable(false);
         HurtDoorBase.onLoss(LOSSES::add);
     }
@@ -162,7 +155,7 @@ public final class TurretCheck {
     }
 
     private static void stand() {
-        target.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+        HurtStandGame.move(target, O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
         target.setDeltaMovement(Vec3.ZERO);
         target.setOnGround(true);
     }
@@ -206,7 +199,7 @@ public final class TurretCheck {
         for (EquipmentSlot slot : HurtTableCheck.WORN) target.setItemSlot(slot, ItemStack.EMPTY);
         whole();
         by.getInventory().clearContent();
-        by.snapTo(O.getX() + 6.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+        HurtStandGame.move(by, O.getX() + 6.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
         by.setHealth(1000F);
     }
 
@@ -235,7 +228,7 @@ public final class TurretCheck {
 
     /** put down by hand from {@code stack}, {@code z} blocks from the target */
     private static TurretBaseNTBlockEntity place(ItemStack stack, int x, int z) {
-        by.snapTo(O.getX() + x + 0.5, O.getY(), O.getZ() + z - 3.5, 0F, 0F);
+        HurtStandGame.move(by, O.getX() + x + 0.5, O.getY(), O.getZ() + z - 3.5, 0F, 0F);
         by.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPos under = O.offset(x, -1, z);
         stack.useOn(new UseOnContext(level, by, InteractionHand.MAIN_HAND, stack, new BlockHitResult(Vec3.atCenterOf(under).add(0, 0.5, 0), Direction.UP, under, false)));
@@ -328,12 +321,12 @@ public final class TurretCheck {
             step(() -> {
                 clear();
                 HurtTableCheck.keys(m == 0 ? NTM : DOOR);
-                mob = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+                mob = HurtStandGame.husk(level);
                 mob.setNoAi(true);
                 mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
                 mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
                 mob.setHealth(1000F);
-                mob.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 2.5, 0F, 0F);
+                HurtStandGame.move(mob, O.getX() + 0.5, O.getY(), O.getZ() + 2.5, 0F, 0F);
                 level.addFreshEntity(mob);
                 fires(place(block, 0, 14), mob);
             });
@@ -353,7 +346,7 @@ public final class TurretCheck {
     private static float bullet(Vec3 to, BulletConfig round, float damage) {
         Vec3 from = to.add(-5, 0, 0);
         var shot = new BulletBaseMK4Entity(level, round, damage, 0F, (float) -Math.atan2(to.x - from.x, to.z - from.z), 0F);
-        shot.snapTo(from.x, from.y, from.z, shot.getYRot(), shot.getXRot());
+        HurtStandGame.move(shot, from.x, from.y, from.z, shot.getYRot(), shot.getXRot());
         level.addFreshEntity(shot);
         return shot.damage;
     }
@@ -413,7 +406,7 @@ public final class TurretCheck {
         rest(3);
         step(() -> {
             Vec3 at = gun(t[0]);
-            by.snapTo(at.x, O.getY(), at.z - 6, 0F, (float) Math.toDegrees(Math.atan2(O.getY() + by.getEyeHeight() - at.y, 6)));
+            HurtStandGame.move(by, at.x, O.getY(), at.z - 6, 0F, (float) Math.toDegrees(Math.atan2(O.getY() + by.getEyeHeight() - at.y, 6)));
             by.setYHeadRot(0F);
             by.setYBodyRot(0F);
             HurtTableCheck.shoot(gun);
@@ -489,7 +482,7 @@ public final class TurretCheck {
 
     private static void torch(BlockEntity turret) {
         BlockPos at = turret.getBlockPos();
-        by.snapTo(at.getX() + 0.5, at.getY(), at.getZ() - 2, 0F, 0F);
+        HurtStandGame.move(by, at.getX() + 0.5, at.getY(), at.getZ() - 2, 0F, 0F);
         by.gameMode.useItemOn(by, level, by.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false));
     }
 
@@ -572,7 +565,7 @@ public final class TurretCheck {
 
     private static void shell(ArtilleryShellType type, boolean opens) {
         var shell = new ArtilleryShellEntity(ModEntities.ARTILLERY_SHELL.get(), level).setType(type.ordinal());
-        shell.snapTo(target.getX(), target.getY() + 6, target.getZ(), 0F, 0F);
+        HurtStandGame.move(shell, target.getX(), target.getY() + 6, target.getZ(), 0F, 0F);
         shell.setDeltaMovement(0, -2, 0);
         shell.setTarget(target.getX(), target.getY(), target.getZ());
         shell.setWhistle(opens);
@@ -581,7 +574,7 @@ public final class TurretCheck {
 
     private static void rocket(HIMARSRocketType type) {
         var rocket = new ArtilleryRocketEntity(ModEntities.HIMARS.get(), level).setType(type.ordinal());
-        rocket.snapTo(target.getX(), target.getY() + 5, target.getZ(), 0F, 0F);
+        HurtStandGame.move(rocket, target.getX(), target.getY() + 5, target.getZ(), 0F, 0F);
         rocket.setDeltaMovement(0, -4, 0);
         rocket.setTarget(target.getX(), target.getY(), target.getZ());
         level.addFreshEntity(rocket);
@@ -650,13 +643,13 @@ public final class TurretCheck {
         mends("a damaged Howard", ModBlocks.TURRET_HOWARD_DAMAGED.get(), false);
         ntm();
 
-        for (ArtilleryShellType type : ArtilleryShellType.VALUES) {
+        for (ArtilleryShellType type : ArtilleryShellType.values()) {
             if (type == ArtilleryShellType.NUKE) continue;
             String ammo = type == ArtilleryShellType.CARGO ? null : type.name.substring("ammo_".length()).replace("_multi", "");
             lands(type.name, "arty", ammo, () -> shell(type, false));
             if (type.name.endsWith("_multi")) lands(type.name + " opened", "arty", ammo, () -> shell(type, true));
         }
-        for (HIMARSRocketType type : HIMARSRocketType.VALUES) lands("himars_" + type.name, "himars", "himars_" + type.name, () -> rocket(type));
+        for (HIMARSRocketType type : HIMARSRocketType.values()) lands("himars_" + type.name, "himars", "himars_" + type.name, () -> rocket(type));
         // the last: nothing of the stand is left after it. Its wave hurts for it, a person once
         lands("ammo_arty_nuke", "arty", "arty_nuke", () -> shell(ArtilleryShellType.NUKE, false));
     }

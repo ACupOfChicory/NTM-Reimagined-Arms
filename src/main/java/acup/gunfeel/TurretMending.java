@@ -59,7 +59,13 @@ public final class TurretMending {
     }
 
     public static boolean tool(Level level, @Nullable Player player, BlockPos pos, ToolType tool) {
-        return tool == ToolType.TORCH && player != null && RepairHandler.tryRepair(level, pos, player);
+        if (tool != ToolType.TORCH || player == null) return false;
+        //? if >=26 {
+        return RepairHandler.tryRepair(level, pos, player);
+        //?} else {
+        /*BlockPos core = Cells.core(level, pos, level.getBlockState(pos));
+        return core != null && RepairHandler.tryRepairMultiblock(level, core, player);
+        *///?}
     }
 
     static void register() {
@@ -77,17 +83,34 @@ public final class TurretMending {
     public static void card(BlockEntity turret, LookOverlay card) {
         TurretHealth health = TurretHits.health(turret);
         if (health == null || !health.hurt()) return;
-        card.title(turret.getBlockState().getBlock().getName());
-        card.row(TurretHits.line(health));
+        title(card, turret.getBlockState().getBlock().getName());
+        row(card, TurretHits.line(health), 0xFFFFFF);
         Level level = turret.getLevel();
         if (level == null || !TurretHealth.mends(TurretHits.name(turret))) return;
         for (CountIngredient plates : cost()) {
             ItemStack plate = plates.extractForCyclingDisplay(level.getGameTime(), 20);
-            if (!plate.isEmpty()) card.row(Component.translatable("ntmgunfeel.turret.mend",
+            if (!plate.isEmpty()) row(card, Component.translatable("ntmgunfeel.turret.mend",
                     com.hbm.items.ModItems.BLOWTORCH.get().getName(new ItemStack(com.hbm.items.ModItems.BLOWTORCH.get())), plate.getHoverName(), plate.getCount()), 0xFFAA00);
         }
         int quiet = health.quiet(level.getGameTime());
-        if (quiet > 0) card.row(Component.translatable("ntmgunfeel.turret.wait", (quiet + 19) / 20), 0xFF5555);
+        if (quiet > 0) row(card, Component.translatable("ntmgunfeel.turret.wait", (quiet + 19) / 20), 0xFF5555);
+    }
+
+    // NTM's yellow of a title and white of a line
+    private static void title(LookOverlay card, Component text) {
+        //? if >=26 {
+        card.title(text);
+        //?} else {
+        /*card.title(text, 0xFFFF00, 0x404000);
+        *///?}
+    }
+
+    private static void row(LookOverlay card, Component text, int rgb) {
+        //? if >=26 {
+        card.row(text, rgb);
+        //?} else {
+        /*card.line(text, rgb);
+        *///?}
     }
 
     /** the client, every tick of a turret: under half it smokes, under a quarter it sparks too */

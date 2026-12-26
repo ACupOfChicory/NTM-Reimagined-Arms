@@ -21,6 +21,7 @@ net.minecraft.server.level.ParticleStatus -> net.minecraft.client.ParticleStatus
 net.minecraft.client.renderer.SubmitNodeCollector -> com.hbm.backport.client.core.SubmitNodeCollector
 net.minecraft.client.renderer.OrderedSubmitNodeCollector -> com.hbm.backport.client.core.OrderedSubmitNodeCollector
 net.minecraft.client.renderer.SubmitNodeCollection -> com.hbm.backport.client.core.SubmitNodeCollection
+net.minecraft.core.component.DataComponentGetter -> com.hbm.backport.DataComponentGetter
 net.minecraft.client.gui.GuiGraphicsExtractor -> com.hbm.backport.client.gui.GuiGraphicsExtractor
 net.minecraft.client.renderer.entity.state.EntityRenderState -> com.hbm.backport.client.core.EntityRenderState
 net.minecraft.client.renderer.entity.state.LivingEntityRenderState -> com.hbm.backport.client.core.LivingEntityRenderState
@@ -81,6 +82,18 @@ com.hbm.blockentity.door.DoorBlockEntity -> com.hbm.blockentity.BlockEntityDoorG
 com.hbm.blockentity.machine.CargoElevatorBlockEntity -> com.hbm.blockentity.machine.BlockEntityCargoElevator
 com.hbm.blockentity.machine.TeslaCoilBlockEntity -> com.hbm.blockentity.machine.BlockEntityTesla
 com.hbm.blockentity.processing.AmmoPressBlockEntity -> com.hbm.blockentity.machine.BlockEntityMachineAmmoPress
+net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge -> net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge
+net.minecraft.util.TriState -> net.neoforged.neoforge.common.util.TriState
+com.hbm.inventory.material.MaterialTagRegistry -> com.hbm.inventory.OreDictManager
+com.hbm.blockentity.MachineBlockEntity -> com.hbm.blockentity.BlockEntityMachineBase
+com.hbm.client.gui.TurretBaseScreen -> com.hbm.client.gui.ScreenTurretBase
+com.hbm.inventory.container.TurretBaseMenu -> com.hbm.inventory.container.MenuTurretBase
+com.hbm.interfaces.LookOverlay -> com.hbm.interfaces.ILookOverlay$LookInfo
+com.hbm.interfaces.LookOverlayProvider -> com.hbm.interfaces.ILookOverlay
+com.hbm.interfaces.RepairHandler -> com.hbm.interfaces.IRepairable
+com.hbm.interfaces.ToolInteractionHandler -> com.hbm.interfaces.IToolable
+com.hbm.interfaces.ToolType -> com.hbm.interfaces.IToolable$ToolType
+com.hbm.items.tool.BlowtorchItem -> com.hbm.items.tool.ItemBlowtorch
 com.hbm.blockentity.turret.TurretBaseNTBlockEntity -> com.hbm.blockentity.turret.BlockEntityTurretBaseNT
 com.hbm.blockentity.turret.TurretChekhovBlockEntity -> com.hbm.blockentity.turret.BlockEntityTurretChekhov
 com.hbm.blockentity.turret.TurretFriendlyBlockEntity -> com.hbm.blockentity.turret.BlockEntityTurretFriendly

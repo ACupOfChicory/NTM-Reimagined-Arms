@@ -13,6 +13,7 @@ import acup.gunfeel.mixin.WeaponBlastAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -29,27 +30,39 @@ public final class TurretBlasts {
     private TurretBlasts() {
     }
 
+    // 1.21.1's NTM counts with the 8 of the older game's blasts
+    //? if >=26 {
+    private static final double NTM = TurretBody.GAME;
+    //?} else {
+    /*private static final double NTM = 8;
+    *///?}
+
     /** NTM's {@code blast} goes off */
     public static void ntm(ComposableExplosion blast) {
-        if (!(blast.level() instanceof ServerLevel level) || !HurtDoorBase.on() || TurretHulls.of(level).isEmpty()) return;
+        if (!(NtmBlast.level(blast) instanceof ServerLevel level) || !HurtDoorBase.on() || TurretHulls.of(level).isEmpty()) return;
         var sweep = ((BlastSweepAccess) blast).gunfeel$sweep();
         if (sweep == null || acup.gunfeel.nuke.WastePass.is(blast)) return;
+        //? if >=26 {
         double range = blast.radius() * 2 * ((BlastRangeAccess) (Object) sweep).gunfeel$range();
+        //?} else {
+        /*if (!(sweep instanceof BlastRangeAccess reach)) return;
+        double range = reach.gunfeel$range() == null ? blast.size * 2 : reach.gunfeel$range().mutateRange(blast, blast.size * 2);
+        *///?}
         Entity by = blast.getIndirectSourceEntity();
         if (by == null && NtmBlast.source(blast) instanceof ProjectileEntity shot) by = shot.getThrower();
-        hurt(level, NtmBlast.at(blast), range, sweep instanceof WeaponBlastAccess weapon ? weapon.gunfeel$damage() : -1, by);
+        hurt(level, NtmBlast.at(blast), range, sweep instanceof WeaponBlastAccess weapon ? weapon.gunfeel$damage() : -1, NTM, by);
     }
 
     /** the game's blast (ExplosionEvent.Detonate); NTM's own have been told of at their start */
     static void game(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) {
         var blast = e.getExplosion();
-        if (NtmBlast.own(blast) || !(blast.level() instanceof ServerLevel level) || !HurtDoorBase.on()
-                || blast.getDirectSourceEntity() instanceof net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge) return;
-        hurt(level, blast.center(), blast.radius() * 2, -1, blast.getIndirectSourceEntity());
+        if (NtmBlast.own(blast) || !(e.getLevel() instanceof ServerLevel level) || !HurtDoorBase.on()
+                || blast.getDirectSourceEntity() instanceof AbstractWindCharge) return;
+        hurt(level, blast.center(), blast.radius() * 2, -1, TurretBody.GAME, blast.getIndirectSourceEntity());
     }
 
-    // damage: a weapon's at its middle, -1: by the game's count
-    private static void hurt(ServerLevel level, Vec3 at, double range, double damage, @Nullable Entity by) {
+    // damage: a weapon's at its middle, -1: by the game's count with its factor
+    private static void hurt(ServerLevel level, Vec3 at, double range, double damage, double factor, @Nullable Entity by) {
         for (TurretHulls.Hull hull : List.copyOf(TurretHulls.of(level))) {
             BlockEntity turret = hull.turret();
             if (turret.isRemoved() || !(TurretHits.whole(turret) > 0)) continue;
@@ -57,7 +70,7 @@ public final class TurretBlasts {
             TurretBody body = hull.body(), plate = body.plate(pos.getY());
             double distance = Math.min(body.distance(at.x, at.y, at.z), plate.distance(at.x, at.y, at.z));
             if (distance > range || !seen(level, at, turret, body, plate)) continue;
-            double arrives = damage >= 0 ? TurretBody.weaponBlast(damage, distance, range) : TurretBody.plainBlast(distance, range);
+            double arrives = damage >= 0 ? TurretBody.weaponBlast(damage, distance, range) : TurretBody.plainBlast(distance, range, factor);
             TurretHits.take(level, turret, by, TurretHealth.How.BLAST, arrives, 0);
         }
     }

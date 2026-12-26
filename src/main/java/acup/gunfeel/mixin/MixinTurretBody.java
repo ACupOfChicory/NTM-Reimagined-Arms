@@ -68,10 +68,20 @@ public abstract class MixinTurretBody implements RepairHandler, ToolInteractionH
     }
 
     @Override
+    //? if >=26 {
     public boolean onToolUse(Level level, @Nullable Player player, BlockPos pos, @Nullable Direction face, Vec3 hit, ToolType tool) {
+    //?} else {
+    /*public boolean onScrew(Level level, @Nullable Player player, BlockPos pos, @Nullable Direction face, Vec3 hit, ToolType tool) {
+    *///?}
         return TurretMending.tool(level, player, pos, tool);
     }
 
+    //? if <26 {
+    /*@Override
+    public void tryExtinguish(Level level, BlockPos pos, RepairHandler.EnumExtinguishType type) {
+    }
+
+    *///?}
     @Override
     public void buildLookOverlay(Level level, BlockPos pos, LookOverlay card) {
         TurretMending.card((TurretBaseNTBlockEntity) (Object) this, card);

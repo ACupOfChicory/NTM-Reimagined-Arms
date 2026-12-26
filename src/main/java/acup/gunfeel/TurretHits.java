@@ -8,6 +8,8 @@ import org.jspecify.annotations.Nullable;
 import com.hbm.entity.projectile.ArtilleryRocketEntity;
 import com.hbm.entity.projectile.ArtilleryShellEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.items.weapon.AmmoArtyItem.ArtilleryShellType;
+import com.hbm.items.weapon.AmmoHIMARSItem.HIMARSRocketType;
 import com.hbm.items.weapon.sedna.factory.XFactory40mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 
@@ -137,6 +139,18 @@ public final class TurretHits {
                 : shell instanceof ArtilleryRocketEntity rocket ? TurretNames.siege("turret_himars", "himars_" + rocket.getRocket().name) : null;
         if (name == null) impact.run();
         else HurtDoorBase.during(new HurtDoorBase.Strike(HurtWhat.turret(name, true), true, 1, null, HurtFires.Behind.TURRET), impact);
+    }
+
+    /** the rounds of the two siege turrets by the names {@link #lands} gives their hits (HurtNamesCheck) */
+    static java.util.Set<String> siegeRounds() {
+        var out = new java.util.HashSet<String>();
+        for (ArtilleryShellType type : ArtilleryShellType.values()) round(out, TurretNames.siege("turret_arty", type.name));
+        for (HIMARSRocketType type : HIMARSRocketType.values()) round(out, TurretNames.siege("turret_himars", "himars_" + type.name));
+        return out;
+    }
+
+    private static void round(java.util.Set<String> out, @Nullable String shot) {
+        if (shot != null) out.add(shot.substring(shot.indexOf('.') + 1));
     }
 
     static void register() {

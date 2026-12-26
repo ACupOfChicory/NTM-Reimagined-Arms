@@ -533,6 +533,8 @@ neoForge {
             jvmArgument("-Xmx1600M")
             // -Pmelee: the blows between players in its place (MeleeCheck)
             if (providers.gradleProperty("melee").isPresent) systemProperty("ntmgunfeel.checkMelee", layout.buildDirectory.file("hurtscheck/melee.tsv").get().asFile.absolutePath)
+            // -Pturrets: NTM's turrets, what they do and what they stand (TurretCheck)
+            else if (providers.gradleProperty("turrets").isPresent) systemProperty("ntmgunfeel.checkTurrets", layout.buildDirectory.file("hurtscheck/turrets.tsv").get().asFile.absolutePath)
             else systemProperty("ntmgunfeel.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.absolutePath)
             systemProperty("ntmgunfeel.balanceKeys", "true")
             providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmgunfeel.standSprint", it) }

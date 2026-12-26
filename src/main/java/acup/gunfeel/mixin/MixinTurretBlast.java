@@ -13,7 +13,11 @@ import acup.gunfeel.TurretBlasts;
 @Mixin(value = ComposableExplosion.class, remap = false)
 public abstract class MixinTurretBlast {
     @Inject(method = "explode", at = @At("HEAD"), require = 1)
+    //? if >=26 {
     private void gunfeel$turrets(CallbackInfoReturnable<Integer> ci) {
+    //?} else {
+    /*private void gunfeel$turrets(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+    *///?}
         TurretBlasts.ntm((ComposableExplosion) (Object) this);
     }
 }

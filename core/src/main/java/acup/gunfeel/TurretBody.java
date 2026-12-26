@@ -92,10 +92,17 @@ public record TurretBody(double x0, double y0, double z0, double x1, double y1, 
         return distance > range || !(range > 0) ? 0 : damage * (1 - distance / range);
     }
 
-    /** the game's own blast, NTM's bombs and machines too, on what stands in the open; {@code range}: twice its power */
+    /** the factor of the game's own blasts */
+    public static final double GAME = 7;
+
     public static double plainBlast(double distance, double range) {
+        return plainBlast(distance, range, GAME);
+    }
+
+    /** the game's own blast, NTM's bombs and machines too, on what stands in the open; {@code range}: twice its power */
+    public static double plainBlast(double distance, double range, double factor) {
         if (distance > range || !(range > 0)) return 0;
         double impact = 1 - distance / range;
-        return (impact * impact + impact) / 2 * 7 * range + 1;
+        return (impact * impact + impact) / 2 * factor * range + 1;
     }
 }

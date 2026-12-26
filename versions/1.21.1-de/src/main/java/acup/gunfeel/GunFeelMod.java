@@ -49,6 +49,7 @@ public final class GunFeelMod {
         // the hit marker and the damage indicator round the crosshair
         if (dist.isClient()) acup.gunfeel.hitmarker.client.HitMarkerClient.init(modBus);
         if (dist.isClient()) NtmRenderFixes.register(modBus);
+        TurretWear.register(modBus);
         // the 12 gauge electroshock shell
         if (Feature.SHOCK.on()) {
             acup.gunfeel.shock.ShockAmmo.register(modBus);
@@ -82,6 +83,7 @@ public final class GunFeelMod {
                     e -> e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ResourceReload.loaded()));
             CompatClient.init();
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, GunWeight::tooltip);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, TurretHits::tooltip);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class, GunWeight::fov);
             ServerSettingsClient.init();
             // the balance's gun lines on this side's receivers too, by the server's setting while connected to one
@@ -148,6 +150,9 @@ public final class GunFeelMod {
         SuitShock.register();
         SuitWear.register();
         MeleeHits.register();
+        TurretHits.register();
+        TurretMending.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, TurretBlasts::game);
         HurtNamesCheck.register();
         BalanceLog.register();
         BalanceKit.register();

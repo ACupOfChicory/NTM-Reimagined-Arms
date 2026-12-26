@@ -19,3 +19,4 @@ BlastCheck.java
 WearCheck.java
 HealCheck.java
 MeleeCheck.java
+TurretCheck.java

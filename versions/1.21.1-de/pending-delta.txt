@@ -8,12 +8,3 @@ mixin/mc/MixinParticleStandGroup.java	27	rewrite
 mixin/mc/MixinParticleStandQuads.java	42	rewrite
 mixin/mc/MixinParticleStandSubmit.java	29	rewrite
 mixin/mc/MixinParticlesSubmit.java	27	rewrite
-TurretBlasts.java	NTM: the health of turrets goes with HurtDoor, shut there
-TurretMending.java	NTM: the health of turrets goes with HurtDoor, shut there
-mixin/BlastSweepAccess.java	NTM: the health of turrets goes with HurtDoor, shut there
-mixin/BlastRangeAccess.java	NTM: the health of turrets goes with HurtDoor, shut there
-mixin/WeaponBlastAccess.java	NTM: the health of turrets goes with HurtDoor, shut there
-mixin/MixinTurretBlast.java	NTM: the health of turrets goes with HurtDoor, shut there
-mixin/MixinTurretBody.java	NTM: the health of turrets goes with HurtDoor, shut there
-mixin/MixinTurretPlaced.java	NTM: the health of turrets goes with HurtDoor, shut there
-mixin/MixinTurretScreen.java	NTM: the health of turrets goes with HurtDoor, shut there
