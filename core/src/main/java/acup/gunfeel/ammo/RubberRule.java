@@ -26,6 +26,8 @@ public final class RubberRule {
     static final double LEG = 0.42;
     /** how far a frightened undead looks for a place away from the shooter, blocks */
     public static final int FEAR_RANGE = 16;
+    /** places it looks at each time, the farthest from the shooter taken */
+    public static final int FEAR_TRIES = 4;
     /** the push along the shot (LivingEntity.knockback's strength): about 5 blocks up to NEAR, about 2.5 from FAR on */
     public static final float KNOCK_NEAR = 0.97F, KNOCK_FAR = 0.49F;
     public static final double NEAR = 10, FAR = 25;

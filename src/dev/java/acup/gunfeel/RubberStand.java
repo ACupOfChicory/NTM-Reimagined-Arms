@@ -440,7 +440,8 @@ final class RubberStand {
                 shoot(p, XFactory50.bmg50_fmj, other, 1.4);
                 return null;
             });
-            if (t == 15) server(p -> {
+            // (its slide from the push is over)
+            if (t == 17) server(p -> {
                 had[1] = other.getHealth();
                 shoot(p, XFactory50.bmg50_fmj, other, 0.25);
                 return null;

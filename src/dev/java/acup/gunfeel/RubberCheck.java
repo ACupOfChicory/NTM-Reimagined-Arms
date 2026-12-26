@@ -197,7 +197,7 @@ final class RubberCheck {
         if (shot == null) return;
         path.append(String.format(Locale.ROOT, " (%.2f %.2f %.2f)", shot.getX(), shot.getY(), shot.getZ()));
         if (!shot.isRemoved() && shot.tickCount < 40) return;
-        GunFeel.LOGGER.info("[rubber] shot at {} standing at {}: it lost {}, part {}, the way{}", shotAt.getType(), shotAt.position(), had - shotAt.getHealth(),
+        DebugLog.LOGGER.info("[rubber] shot at {} standing at {}: it lost {}, part {}, the way{}", shotAt.getType(), shotAt.position(), had - shotAt.getHealth(),
                 HeadDamage.last(shot, shotAt, shot.position()), path);
         shot = null;
     }
@@ -274,6 +274,7 @@ final class RubberCheck {
         Mob[] it = new Mob[1];
         Dummy[] prey = new Dummy[1];
         int[] hit = {-1, -1};
+        String[] by = {""};
         float[] had = new float[1];
         then(() -> {
             it[0] = mob("minecraft:vindicator", 0.5, 40.5, 1000);
@@ -284,15 +285,22 @@ final class RubberCheck {
         }, 60, t -> {
             if (t == 60) check(prey[0].getHealth() < 1000, "a vindicator strikes a player it stands by");
         });
-        then(() -> shoot(it[0], 5, 1.0), 90, t -> {
+        then(() -> {
+            shoot(it[0], 5, 1.0);
+            // as the one it is after shot it, or it goes for the shooter
+            shot.setThrower(prey[0]);
+        }, 90, t -> {
             if (hit[0] < 0 && RubberServer.dazed(it[0])) {
                 hit[0] = t;
                 had[0] = prey[0].getHealth();
             }
-            if (hit[0] >= 0 && hit[1] < 0 && prey[0].getHealth() < had[0]) hit[1] = t;
+            if (hit[0] >= 0 && hit[1] < 0 && prey[0].getHealth() < had[0]) {
+                hit[1] = t;
+                by[0] = prey[0].getLastDamageSource() + " " + (had[0] - prey[0].getHealth());
+            }
         });
         then(() -> {
-            check(hit[0] >= 0 && hit[1] - hit[0] >= RubberRule.DAZE_TICKS - 1, "dazed it strikes no more for " + (hit[1] - hit[0]) + " ticks, then does");
+            check(hit[0] >= 0 && hit[1] - hit[0] >= RubberRule.DAZE_TICKS - 1, "dazed it strikes no more for " + (hit[1] - hit[0]) + " ticks, then does: " + by[0]);
             it[0].discard();
             prey[0].discard();
         }, 2, t -> { });

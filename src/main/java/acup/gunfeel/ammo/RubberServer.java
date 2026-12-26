@@ -196,15 +196,22 @@ public final class RubberServer extends RubberServerBase {
             //?} else {
             /*target.knockback(RubberRule.knock(d), -v.x, -v.z);
             *///?}
-            // a gun's hit sends a player no motion (GunHit): the push has to be sent, or its client never moves
-            if (!was.equals(target.getDeltaMovement())) target.hurtMarked = true;
+            // a gun's hit sends a player no motion (GunHit): the push has to be sent, or its client never moves; at once,
+            // for the mark on the player (hurtMarked) sends it a tick later, half gone
+            if (target instanceof ServerPlayer p && !was.equals(p.getDeltaMovement()))
+                p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
         }
 
         // a place away from the one it fears, and off it goes, a little faster than it walks
         @Override
         public void run(Object actor, Object from) {
             if (!(actor instanceof PathfinderMob m) || from == null) return;
-            Vec3 to = LandRandomPos.getPosAway(m, RubberRule.FEAR_RANGE, 7, (Vec3) from);
+            // the farthest off of a few: one alone may be a step to the side
+            Vec3 to = null;
+            for (int i = 0; i < RubberRule.FEAR_TRIES; i++) {
+                Vec3 at = LandRandomPos.getPosAway(m, RubberRule.FEAR_RANGE, 7, (Vec3) from);
+                if (at != null && (to == null || at.distanceToSqr((Vec3) from) > to.distanceToSqr((Vec3) from))) to = at;
+            }
             // a brain walks by its own memory of where to
             m.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             if (to != null) m.getNavigation().moveTo(to.x, to.y, to.z, 1.3);
