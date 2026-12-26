@@ -58,6 +58,11 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
  */
 public final class AiPackCheck {
     public static final String PROPERTY = "ntmgunfeel.checkAiPack";
+    /**
+     * -Dntmgunfeel.checkAiPackSides=4,5,6b: after the steps before it, the fight of the two sides alone, once for each: so
+     * many undead against the two guards, all of them turned away from their foes with b; then the stand is over
+     */
+    public static final String SIDES = "ntmgunfeel.checkAiPackSides";
     private static final String WHO = "packstand", RAID = "example:steel_hunters";
     /** ticks in which a raid that may come by itself has come: two looks and a little */
     private static final int LOOKS = 2 * AiRaids.LOOK + 20;
@@ -350,6 +355,12 @@ public final class AiPackCheck {
         leftAndCameBack();
         chunksUnloaded();
         takenAndLetGo();
+        String only = System.getProperty(SIDES, "");
+        if (!only.isBlank()) {
+            sidesFiles(only);
+            for (String fight : only.split(",")) sidesFight(fight);
+            return;
+        }
         sides();
         ntmsRaid();
         conditions();
@@ -887,7 +898,93 @@ public final class AiPackCheck {
             met = server.getTickCount();
             for (AiBot b : bots()) rounds.put(b.mob.getUUID(), rounds(b));
         });
-        until("the two sides fight: somebody falls", 2400, () -> bots().size() < before);
+        until("the two sides fight: somebody falls", 2400, () -> bots().size() < before || journal());
+        theEnd();
+    }
+
+    /** the files of the sides, with a group of so many undead for each of the fights */
+    private void sidesFiles(String only) {
+        then("the files of the sides", () -> {
+            write(pack("stand/ntmgunfeel/bot_faction/guards"), "{ \"name\": \"Guards\", \"relations\": { \"players\": \"ally\", \"example:undead\": \"hostile\" } }");
+            write(pack("stand/ntmgunfeel/bot_group/guards"), "{ \"faction\": \"stand:guards\", \"tier\": \"example:veteran\", \"members\": [ { \"entity\": \"minecraft:zombie\", \"count\": 2 } ] }");
+            for (String fight : only.split(",")) write(pack("stand/ntmgunfeel/bot_group/undead" + count(fight)), "{ \"faction\": \"example:undead\", \"tier\": \"example:veteran\", \"members\": [ { \"entity\": \"minecraft:zombie\", \"count\": "
+                    + count(fight) + " } ] }");
+            run("reload");
+        });
+        until("the sides' files are read", 5000, () -> AiPack.current().groups.containsKey("stand:guards"));
+    }
+
+    private static int count(String fight) {
+        return Integer.parseInt(fight.trim().replace("b", ""));
+    }
+
+    private void sidesFight(String fight) {
+        then("two sides", () -> {
+            clock(1, 14000);
+            run("gamemode survival " + WHO);
+            run("execute positioned 8 -60 30 run armsai spawn group stand:guards");
+            run("execute positioned 8 -60 60 run armsai spawn group stand:undead" + count(fight));
+            before = bots().size();
+            note("fight " + fight + ": " + before + " of them, the player at " + player.blockPosition().toShortString());
+            if (fight.contains("b")) for (AiBot b : bots()) {
+                // the guards stand north of the undead: each looks the other way
+                float away = "stand:guards".equals(b.side) ? 180F : 0F;
+                b.mob.setYRot(away);
+                b.mob.setYHeadRot(away);
+                b.mob.setYBodyRot(away);
+            }
+            hits.clear();
+            harm.clear();
+            met = server.getTickCount();
+            for (AiBot b : bots()) rounds.put(b.mob.getUUID(), rounds(b));
+        });
+        until("the two sides fight (" + fight + "): somebody falls", 1200, () -> bots().size() < before || journal());
+        theEnd();
+    }
+
+    private long ticksBefore;
+
+    /** a line each for the fighters now and then: whether it thinks, whom it sees and knows of, its squad and its order; false */
+    private boolean journal() {
+        int t = server.getTickCount() - met;
+        if (t % 100 != 0 && t != 1 && t != 20 && t != 50) return false;
+        ServerLevel level = level();
+        long now = level.getGameTime();
+        note(String.format(Locale.ROOT, "-- %d ticks, game time %d, %d AI ticks since; the player at %s %s, thinking within %.0f; %s", t, now, AiBotsBase.botTicks - ticksBefore, player.blockPosition().toShortString(),
+                player.gameMode.getGameModeForPlayer().getName(), AiBots.radius(), AiCommanderBase.info(AiCommander.STAFF)));
+        ticksBefore = AiBotsBase.botTicks;
+        List<AiSquads.Squad> squads = AiSquads.squads(level);
+        for (AiBot b : bots()) {
+            StringBuilder s = new StringBuilder();
+            AiBot near = bots().stream().filter(o -> AiTeams.enemy(b.mob, o.mob)).min(java.util.Comparator.comparingDouble(o -> o.mob.distanceTo(b.mob))).orElse(null);
+            double off = near == null ? Double.NaN : net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(near.mob.getZ() - b.mob.getZ(), near.mob.getX() - b.mob.getX())) - 90 - b.mob.getYHeadRot());
+            s.append(String.format(Locale.ROOT, "#%d %s %s head %.0f body %.0f, the nearest foe %.0f bl, %.0f deg off", b.mob.getId(), b.side, b.mob.position(), b.mob.getYHeadRot(), b.mob.yBodyRot,
+                    near == null ? -1 : near.mob.distanceTo(b.mob), off));
+            s.append(b.active ? "; thinks" : "; ASLEEP").append(level.isPositionEntityTicking(b.mob.blockPosition()) ? "" : ", its chunk does not tick").append(", ").append(b.mob.tickCount).append(" ticks old, the player ")
+                    .append(Math.round(b.mob.distanceTo(player))).append(" bl");
+            s.append("; sees");
+            for (AiBot o : bots()) if (AiTeams.enemy(b.mob, o.mob) && look(b, o.mob) >= 0) s.append(" #").append(o.mob.getId());
+            if (AiTeams.enemy(b.mob, player) && look(b, player) >= 0) s.append(" the player");
+            s.append("; knows of");
+            for (TargetMemory.Contact c : b.memory.contacts()) s.append(" #").append(c.id).append(' ').append(c.state).append(' ').append(c.sightTicks).append('/').append(c.notice);
+            AiSquads.Squad squad = AiSquads.of(b);
+            s.append("; squad ").append(squad == null ? "none" : squads.indexOf(squad) + " of " + squad.bots.size() + ", at #" + squad.target);
+            AiCommander.Order o = b.order;
+            if (o == null) s.append("; no order");
+            else s.append(String.format(Locale.ROOT, "; order %s at %.0f %.0f r %.0f, till %d, inside %d, fails %d, way %s, mode %s", o.job == null ? "-" : o.job.kind + (o.job.there ? " there" : ""), o.x, o.z, o.r, o.until - now, o.inside, o.fails,
+                    o.route == null ? o.noRoute ? "given up" : "none" : o.at + "/" + o.route.size(), o.job == null ? "-" : o.job.move.mode));
+            s.append(String.format(Locale.ROOT, "; legs %s%s%s", b.mover.goal() == Long.MIN_VALUE ? "still" : "to " + BlockPos.of(b.mover.goal()).toShortString(), b.mover.arrived() ? " there" : "", b.mover.failed() ? " failed" : ""));
+            if (b.brain instanceof AiSoldier d) s.append("; ").append(AiThoughts.describe(d, b).replace('\n', '|'));
+            note(s.toString());
+        }
+        return false;
+    }
+
+    private int look(AiBot b, net.minecraft.world.entity.LivingEntity at) {
+        return SensesBase.look(AiBots.voxels(level()), acup.gunfeel.smoke.SmokeClouds.get(level()), AiLean.STAFF, b.body, acup.gunfeel.EntityBody.of(at), b.eyes(), true, false);
+    }
+
+    private void theEnd() {
         then("the end of it", () -> {
             for (AiBot b : bots()) {
                 double foe = bots().stream().filter(o -> AiTeams.enemy(b.mob, o.mob)).mapToDouble(o -> o.mob.distanceTo(b.mob)).min().orElse(Double.NaN);

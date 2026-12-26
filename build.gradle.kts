@@ -686,6 +686,8 @@ neoForge {
             programArgument("--nogui")
             jvmArgument("-Xmx1600M")
             systemProperty("ntmgunfeel.checkAiPack", layout.buildDirectory.file("packcheck/result.txt").get().asFile.path)
+            // -PpackSides=4,5,6b: of its later steps the fight of the two sides alone, for each of these
+            providers.gradleProperty("packSides").orNull?.let { systemProperty("ntmgunfeel.checkAiPackSides", it) }
         }
         // the mob AI's server stand (acup.gunfeel.ai.bench.AiBench): MSPT of an arena with no player, empty and with
         // mobs, phase by phase. ./gradlew runBenchAi -PnoAssets [-PbenchAi=<tsv>] [-PbenchAiLithium] [-PbenchAiSim=<n>]
