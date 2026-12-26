@@ -2,10 +2,15 @@ package acup.gunfeel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 
 import acup.gunfeel.ai.AiPose;
+import acup.gunfeel.ai.client.BotAnimation;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -53,6 +58,8 @@ final class BotFrames {
         all.add(poses("bot-iron", B, 140F, IRON));
         all.add(poses("bot-old", OLD, 120F, null));
         all.add(poses("bot-old-t51", OLD, 120F, T51));
+        all.add(hits("bot-hits-a", A));
+        all.add(hits("bot-hits-b", B));
         all.add(boxes("bot-boxes-a", A));
         all.add(boxes("bot-boxes-b", B));
         all.add(moving("bot-run", A, RUN, AiPose.HOLD, true));
@@ -100,6 +107,63 @@ final class BotFrames {
         a.add(at(1800, l -> ROW.forEach(m -> m.removeData(AiPose.Sync.TYPE))));
         return scene(name, l -> row(l, kinds, yaw, worn, 0), a, 90, 190, 290, 390, 490, 590, 690, 840, 1010, 1090, 1180, 1275, 1300, 1330,
                 1540, 1552, 1556, 1606, 1616, 1740, 1900);
+    }
+
+    // one model draws every mob of a kind, over and over: what ten hits have pushed is back where it was once they are over
+    private static FrameStand.Scene hits(String name, String[] kinds) {
+        List<FrameStand.Act> a = new ArrayList<>();
+        a.add(FrameStand.Act.here(0, () -> BotAnimation.standStill = true));
+        a.add(at(0, l -> set(l, AiPose.STAND, 0, AiPose.AIM, AiPose.NONE, 0)));
+        a.add(FrameStand.Act.here(100, () -> watch(BEFORE)));
+        a.add(FrameStand.Act.here(105, () -> watch(null)));
+        for (int i = 0; i < 10; i++) a.add(at(120 + 110 * i, BotFrames::hurt));
+        a.add(FrameStand.Act.here(1500, () -> watch(AFTER)));
+        a.add(FrameStand.Act.here(1505, () -> {
+            watch(null);
+            BotAnimation.standStill = false;
+            judge(name, kinds.length);
+        }));
+        a.add(at(1550, l -> ROW.forEach(m -> m.removeData(AiPose.Sync.TYPE))));
+        return scene(name, l -> row(l, kinds, 140F, null, 0), a, 90, 1130, 1490, 1650);
+    }
+
+    // where the parts of each model a mob is drawn with are, px: by the mob and the model
+    private static final Map<String, float[]> BEFORE = new TreeMap<>(), AFTER = new TreeMap<>();
+
+    private static void watch(Map<String, float[]> into) {
+        if (into == null) {
+            BotAnimation.standFeel = null;
+            return;
+        }
+        into.clear();
+        BotAnimation.standFeel = (f, p, state) -> {
+            ModelPart[] parts = {p.head(), p.body(), p.rightArm(), p.leftArm(), p.rightLeg(), p.leftLeg()};
+            float[] at = new float[parts.length * 3];
+            for (int i = 0; i < parts.length; i++) {
+                at[i * 3] = parts[i].x;
+                at[i * 3 + 1] = parts[i].y;
+                at[i * 3 + 2] = parts[i].z;
+            }
+            into.put(f.entity() - FIRST + "/" + System.identityHashCode(p.head()), at);
+        };
+    }
+
+    private static void judge(String name, int mobs) {
+        double most = 0;
+        String whose = "";
+        for (var was : BEFORE.entrySet()) {
+            float[] now = AFTER.get(was.getKey());
+            for (int i = 0; i < was.getValue().length; i++) {
+                double off = now == null ? 1000 : Math.abs(now[i] - was.getValue()[i]);
+                if (off > most) {
+                    most = off;
+                    whose = " (моб " + was.getKey() + ", часть " + i / 3 + ")";
+                }
+            }
+        }
+        long seen = BEFORE.keySet().stream().map(k -> k.substring(0, k.indexOf('/'))).distinct().count();
+        ClientSmoke.check(seen == mobs && most < 0.05, name + ": после десяти попаданий части на месте: мобов " + seen + " из " + mobs
+                + ", моделей " + BEFORE.size() + ", сдвиг " + String.format(Locale.ROOT, "%.3f", most) + " точки" + whose);
     }
 
     // the exact hitboxes as F3+B draws them, over the same poses
