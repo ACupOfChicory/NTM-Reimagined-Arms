@@ -1,0 +1,251 @@
+package acup.gunfeel;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import acup.gunfeel.HurtNumbers.ArmorSet;
+import acup.gunfeel.HurtNumbers.Facts;
+import acup.gunfeel.HurtNumbers.Force;
+import acup.gunfeel.HurtNumbers.Guard;
+import acup.gunfeel.HurtNumbers.Part;
+import acup.gunfeel.HurtNumbers.Shot;
+
+/** The one balance's rule on the jar's numbers against what the balance's model says, and what it does with the unknown. */
+class HurtRuleTest {
+    private static final HurtNumbers N = HurtNumbers.get();
+
+    /** the jar's table read anew: what a test asks for in vain stays its own */
+    private static HurtNumbers fresh() throws IOException {
+        return HurtNumbers.parse(Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv")), "the test");
+    }
+
+    private static void near(double want, double got, String what) {
+        assertEquals(want, got, Math.max(1e-4, Math.abs(want) * 1e-3), what);
+    }
+
+    private static ArmorSet set(String name) {
+        return N.set(name, null);
+    }
+
+    private static double worn(Force f, String set) {
+        return HurtRule.hurt(N, f, 1, set(set), true, false, false, 1);
+    }
+
+    @Test
+    void theModelsNumbers() throws IOException {
+        int lines = 0;
+        for (String line : Files.readAllLines(Path.of("core/src/test/tables/one-balance.tsv"))) {
+            if (line.startsWith("#") || line.isBlank()) continue;
+            String[] c = line.split("\t");
+            Force f = switch (c[0]) {
+                case "shot" -> {
+                    Shot s = N.shot(c[1], c[2], null);
+                    Force one = s.hit() == null ? s.blast() : s.hit();
+                    yield new Force(s.hp(), 1, one.labor(), one.pen(), one.kind());
+                }
+                case "blade" -> N.blade(c[1], null).force();
+                default -> N.once(c[1], null).force();
+            };
+            assertEquals(HurtKind.valueOf(c[3]), f.kind(), line);
+            near(Double.parseDouble(c[4]), f.labor(), "the labor of " + line);
+            near(Double.parseDouble(c[5]), f.pen(), "the pen of " + line);
+            near(Double.parseDouble(c[6]), f.hp(), "the bare HP of " + line);
+            double extra = c[8].equals("extras") ? HurtRule.extra(N, set(c[7]), f.kind(), 20, 0, 3, List.of("insert_yharonite")) : 1;
+            near(Double.parseDouble(c[9]), HurtRule.hurt(N, f, 1, set(c[7]), !c[8].equals("off"), c[8].equals("flying"), c[8].equals("shocked"), extra), line);
+            lines++;
+        }
+        assertTrue(lines > 400, lines + " lines");
+        assertEquals(List.of(), N.missing(), "every name of the model's table is in the jar's");
+    }
+
+    @Test
+    void aBareBodyTakesItAll() {
+        Force f = N.shot("g3", "r556_ap", null).hit();
+        assertEquals(f.hp(), HurtRule.hurt(N, f, 1, N.set(null, null), true, false, false, 1), 1e-9);
+        assertEquals(0, HurtRule.hurt(N, f, 0, HurtNumbers.BARE, true, false, false, 1));
+        assertEquals(0, HurtRule.hurt(N, f, Double.NaN, HurtNumbers.BARE, true, false, false, 1));
+    }
+
+    /** a pellet, a rocket and its blast bring the parts of one press, together the whole */
+    @Test
+    void aPressComesInParts() {
+        Shot buck = N.shot("spas12", "g12", null);
+        double pellet = buck.hit().ntm() / 8, sum = 0;
+        for (int i = 0; i < 8; i++) sum += buck.hit().hp() * buck.hit().share(pellet);
+        near(buck.hp(), sum, "eight pellets");
+        Shot rocket = N.shot("quadro", "rocket_heat", null);
+        assertNotNull(rocket.hit());
+        near(rocket.hp(), rocket.hit().hp() * rocket.hit().share(rocket.hit().ntm()) + rocket.blast().hp() * rocket.blastShare(rocket.blast().ntm()), "a rocket");
+        assertEquals(0, rocket.blastShare(rocket.blast().ntm() * 0.2), 1e-9, "NTM's edge is past this blast's");
+        assertTrue(rocket.blastShare(rocket.blast().ntm() * 0.8) < 0.8);
+        assertEquals(0, buck.blastShare(5));
+    }
+
+    @Test
+    void aShotFallsWithTheDistance() {
+        Shot buck = N.shot("spas12", "g12", null), sniper = N.shot("amat", "bmg50_ap", null);
+        assertEquals(1, buck.reach(2));
+        assertTrue(buck.reach(15) < 1 && buck.reach(15) > buck.reach(20));
+        assertEquals(buck.left(), buck.reach(500));
+        assertEquals(1, sniper.reach(200));
+        assertEquals(1.5, N.part(Part.HEAD));
+        assertEquals(0.7, N.part(Part.LEGS));
+    }
+
+    @Test
+    void theApexSets() {
+        for (String name : List.of("fau", "dns")) {
+            ArmorSet s = set(name);
+            assertNotNull(s.apex(), name);
+            assertEquals(1.5, HurtRule.boost(s, true, false, false));
+            assertEquals(s.apex().blade(), HurtRule.boost(s, true, false, true));
+            assertEquals(1, HurtRule.boost(s, false, false, false), "without its charge");
+            assertEquals(1, HurtRule.boost(s, true, true, false), "under a shock");
+            assertEquals(8, s.apex().capHp());
+            assertEquals(60, s.apex().capTicks());
+            Force f = N.shot("amat_subtlety", "bmg50_sm", null).hit();
+            assertTrue(HurtRule.hurt(N, f, 1, s, true, false, true, 1) > worn(f, name), "a shock softens it");
+        }
+        assertNull(set("bj").apex());
+        assertEquals(1, HurtRule.boost(set("bj"), true, false, false));
+        assertEquals(1, HurtRule.boost(null, true, false, false));
+    }
+
+    @Test
+    void aShockAndAfterIt() {
+        ShockMark m = new ShockMark();
+        assertFalse(m.on(1000));
+        assertTrue(m.hit(N, 1000));
+        assertFalse(m.hit(N, 1000), "the second of two at once");
+        assertTrue(m.on(1059));
+        assertFalse(m.on(1060));
+        assertFalse(m.hit(N, 1219));
+        assertFalse(m.on(1219));
+        assertTrue(m.hit(N, 1220));
+        // another world's clock, far behind
+        assertFalse(m.on(5));
+        assertTrue(m.hit(N, 5));
+    }
+
+    /** the world's own hurt has no labor: a set takes off its share, however late the set */
+    @Test
+    void theWorldsOwnHurt() {
+        assertEquals(30, HurtRule.world(N, HurtKind.FALL, 30, HurtNumbers.BARE, true, false, 1));
+        assertEquals(0, HurtRule.world(N, HurtKind.FALL, 30, set("t51"), true, false, 1));
+        assertEquals(15, HurtRule.world(N, HurtKind.FALL, 30, set("t51"), false, false, 1), "without its charge half of what it did");
+        assertEquals(0, HurtRule.world(N, HurtKind.FIRE, 4, set("dns"), true, false, 1));
+        assertTrue(HurtRule.world(N, HurtKind.FIRE, 4, set("dns"), false, false, 1) > 0);
+        double saw = HurtRule.world(N, HurtKind.MELEE, 100, set("t51"), true, false, 1);
+        near(100 / (1 + set("t51").add(HurtKind.MELEE)), saw, "a saw");
+    }
+
+    @Test
+    void enchantmentsAndTheRestHaveOneCap() {
+        ArmorSet t = set("t51");
+        assertEquals(1, HurtRule.extra(N, t, HurtKind.BULLET, 0, 0, 0, null));
+        assertEquals(1.2, HurtRule.extra(N, t, HurtKind.BULLET, 100, 100, 100, List.of("card_qos", "insert_yharonite")));
+        near(1.2, HurtRule.extra(N, t, HurtKind.SHOCK, 0, 0, 0, List.of("card_qos")), "Queen alone is the whole cap");
+        assertEquals(HurtRule.extra(N, t, HurtKind.BLAST, 0, 4, 0, null), HurtRule.extra(N, t, HurtKind.BLAST, 8, 0, 0, null), 1e-12);
+        assertEquals(1, HurtRule.extra(N, t, HurtKind.MELEE, 0, 16, 0, List.of("no_such_insert")));
+        assertEquals(1.2, HurtRule.strong(N, 1.5 * 1.6));
+        assertEquals(1.1, HurtRule.strong(N, 1.1));
+        assertEquals(10, HurtRule.mob(N, 50, 0));
+        assertEquals(45, HurtRule.mob(N, 50, 45));
+    }
+
+    @Test
+    void partsOfASet() {
+        ArmorSet t = set("t51"), d = set("dns"), whole = N.mixed(t, t, t, t), chest = N.mixed(null, d, null, null);
+        near(0.8 * t.add(HurtKind.BULLET), whole.add(HurtKind.BULLET), "four parts, not a set");
+        near(0.8 * 0.4 * d.add(HurtKind.BULLET), chest.add(HurtKind.BULLET), "a chestplate");
+        assertTrue(chest.abilities().isEmpty() && chest.apex() == null);
+        assertTrue(Double.isFinite(chest.add(HurtKind.FIRE)), "the part does not keep fire out");
+        assertSame(HurtNumbers.BARE, N.mixed(null, null, null, null));
+        Force f = N.shot("g3", "r556_ap", null).hit();
+        double bare = f.hp(), some = HurtRule.hurt(N, f, 1, chest, true, false, false, 1);
+        assertTrue(some < bare && some > worn(f, "dns"));
+    }
+
+    /** an item the file does not know: a number all the same, the nearest by damage, and one line about it */
+    @Test
+    void theUnknown() throws IOException {
+        HurtNumbers n = fresh();
+        Shot known = n.shot("g3", "r556_ap", null);
+        // another round of a known gun: the nearest of that gun's
+        Shot round = n.shot("g3", "r556_mystery", new Facts(null, known.hit().ntm(), known.ticks()));
+        near(known.hit().ntm(), round.hit().ntm(), "its own damage");
+        assertTrue(round.hp() / round.ticks() > 0.5 * known.hp() / known.ticks(), "about as strong a second");
+        // another gun: its role's
+        Shot gun = n.shot("some_rifle", "some_round", new Facts("rifle", 12, 4));
+        assertEquals("rifle", gun.role());
+        assertEquals(12, gun.hit().ntm(), 1e-9);
+        // nothing known at all
+        assertTrue(n.shot("x", "y", null).hp() > 0);
+        assertTrue(n.turret("x", "y", null).hp() > 0);
+        assertEquals("cmb_sword", nearestBlade(n, 34));
+        assertTrue(n.blade("x", null).force().hp() > 0);
+        assertEquals(20, n.once("some_grenade", new Facts(null, 20, 0)).force().ntm());
+        assertTrue(n.magic("some_potion", null).hp() > 0);
+        assertTrue(n.burn("some_fire").hp() > 0);
+        assertTrue(n.mob("some_mob").force(5, HurtKind.MELEE).hp() > 0);
+        ArmorSet s = n.set("some_set", new Guard(20, 0, 2, 0.15));
+        assertTrue(s.add(HurtKind.BULLET) > 0 && s.apex() == null);
+        assertNotNull(n.set("another_set", null));
+        // once each, whatever was asked again
+        int asked = n.missing().size();
+        n.shot("x", "y", null);
+        n.set("some_set", null);
+        assertEquals(asked, n.missing().size());
+        assertEquals(asked, new HashSet<>(n.missing()).size());
+        assertTrue(n.missing().contains("gun some_rifle with some_round"), n.missing().toString());
+    }
+
+    private static String nearestBlade(HurtNumbers n, double damage) {
+        Force f = n.blade("some_blade", new Facts(null, damage, 0)).force();
+        assertEquals(damage, f.ntm());
+        return f.hp() == n.blade("cmb_sword", null).force().hp() ? "cmb_sword" : "another";
+    }
+
+    @Test
+    void aBrokenLineIsLeftOut() {
+        HurtNumbers n = HurtNumbers.parse(List.of("# a table", "", "blade\ta_sword\t5\t6\t3\t1\t12\t0\t0", "blade\tbroken\tfive", "shot\tx", "set\ty\t1",
+                "once\tz\tNO_KIND\t1\t1\t1\t1\t1"), "the test");
+        assertEquals(5, n.blade("broken", null).force().hp());
+        assertEquals(17, n.capHp());
+        assertEquals(20, n.capTicks());
+    }
+
+    /** the jar's table: whole numbers in every line, every set of the old balance in it */
+    @Test
+    void theTableIsWhole() throws IOException {
+        Set<String> roles = Set.of("pistol", "smg", "shotgun", "rifle", "mg", "sniper", "launcher", "rocket", "laser", "arc", "tau", "flame", "nuke", "apex", "turret");
+        for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
+            assertFalse(line.contains("\tnan") || line.contains("None"), line);
+            String[] c = line.split("\t");
+            if (c[0].equals("shot") || c[0].equals("turret")) {
+                Shot s = c[0].equals("shot") ? N.shot(c[1], c[2], null) : N.turret(c[1], c[2], null);
+                assertTrue(roles.contains(s.role()), line);
+                assertTrue(s.hp() > 0 && s.ticks() > 0 && s.ntm() > 0 && s.labor() > 0, line);
+            }
+        }
+        // euphemium's set stays NTM's own
+        for (String set : BalanceArmorBase.SETS.keySet()) if (!set.equals("euphemium")) assertEquals(set, set(set).name());
+        assertEquals(List.of(), N.missing());
+        assertNotNull(N.row("med", "syringe_metal_stimpak"));
+        assertNotNull(N.row("turrethp", "chekhov"));
+        assertNull(N.row("med", "no_such_thing"));
+    }
+
+    @Test
+    void theOldJavasJarHasTheTable() throws IOException {
+        assertTrue(Files.readAllLines(Path.of("port/1.7.10/shared-resources.txt")).contains("ntmgunfeel-one-balance.tsv"));
+    }
+}
