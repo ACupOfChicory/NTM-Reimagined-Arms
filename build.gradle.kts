@@ -603,6 +603,8 @@ neoForge {
             systemProperty("ntmgunfeel.checkScheme.tables", root.resolve("core/src/test/tables").path)
             // -PschemeMobs: the turrets on mobs alone, to compare with a run of NTM's own
             if (providers.gradleProperty("schemeMobs").isPresent) systemProperty("ntmgunfeel.checkScheme.mobs", "true")
+            // -PschemePose: the turrets on a mob whose body is known, to compare likewise
+            if (providers.gradleProperty("schemePose").isPresent) systemProperty("ntmgunfeel.checkScheme.pose", "true")
             // -PschemeLeft: the hits the balance leaves to NTM alone, to compare likewise
             if (providers.gradleProperty("schemeLeft").isPresent) systemProperty("ntmgunfeel.checkScheme.left", "true")
         }
