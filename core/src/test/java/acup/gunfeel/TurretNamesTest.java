@@ -65,4 +65,14 @@ class TurretNamesTest {
         assertEquals(hp, hp * TurretNames.counted(N, "turret_maxwell", best) / full, 1e-6);
         assertEquals(99F, TurretNames.counted(N, "turret_chekhov", 99F));
     }
+
+    @Test
+    void theFritzIsWholeWithAFuelOfTwoAndNoMore() {
+        double full = N.turret("fritz", "-", null).hit().ntm();
+        assertEquals(2, full, 1e-9);
+        // diesel, kerosene, Nitan: NTM's damage a tick by the fuel's heat
+        assertEquals(0.55, TurretNames.counted(N, "turret_fritz", 1.1F) / full, 1e-6);
+        assertEquals(1, TurretNames.counted(N, "turret_fritz", 5.12F) / full, 1e-6);
+        assertEquals(1, TurretNames.counted(N, "turret_fritz", 20F) / full, 1e-6);
+    }
 }

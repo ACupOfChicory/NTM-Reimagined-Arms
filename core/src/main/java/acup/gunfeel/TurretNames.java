@@ -42,13 +42,18 @@ public final class TurretNames {
         return ammo == null || ROUNDLESS.contains(plain(turret)) ? "-" : ammo;
     }
 
+    // the two whose damage is no round's: a Maxwell's hangs on its upgrades, a Fritz's on its fuel
+    private static final Set<String> CAPPED = Set.of("maxwell", "fritz");
+
     /**
      * What of {@code arrived} NTM damage counts on a player. NTM's Maxwell does eleven times as much with its first
-     * Overdrive and near three hundred with nine of the best: the table's strength is one Overdrive's and its most.
+     * Overdrive and near three hundred with nine of the best, its Fritz near twenty times as much with Nitan as with
+     * diesel. The table's strength (one Overdrive's, a fuel's of 2 damage) is their most; what is weaker brings its share.
      */
     static float counted(HurtNumbers numbers, String turret, float arrived) {
-        if (!plain(turret).equals("maxwell")) return arrived;
-        HurtNumbers.Force beam = numbers.turret("maxwell", "-", null).hit();
-        return beam == null ? arrived : Math.min(arrived, (float) beam.ntm());
+        String name = plain(turret);
+        if (!CAPPED.contains(name)) return arrived;
+        HurtNumbers.Force hit = numbers.turret(name, "-", null).hit();
+        return hit == null ? arrived : Math.min(arrived, (float) hit.ntm());
     }
 }
