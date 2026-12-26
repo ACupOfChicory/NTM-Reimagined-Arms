@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
+  together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
+  and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
+  versions. With another NTM the mod warns, and what does not fit is turned off.
 - Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
   dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the

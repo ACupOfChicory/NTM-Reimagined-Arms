@@ -475,9 +475,12 @@ same build.
 
 Requirements for the 26.2 build:
 
-- Minecraft 26.2 with NeoForge;
-- NTM-NEXT (`hbm`), tested with 1.0.3, and what it needs (CrankShaft 1.6.0
-  or newer on the client).
+- Minecraft 26.2 with NeoForge 26.2.0.90 or newer;
+- NTM-NEXT (`hbm`), tested with 1.1.0, and what it needs: CrankShaft 1.7.2
+  or newer on the client;
+- NTM-NEXT 1.1.0 does not start with older versions of these mods, if you have
+  them: Sodium 0.9.2-beta.1, Iris 1.11.4, Sophisticated Core 1.5.15,
+  Sophisticated Storage 1.5.123, Sophisticated Backpacks 3.26.14.
 
 With another NTM version the mod loads, but parts whose NTM interfaces changed
 are turned off with a warning. Their items stay in the world, doing nothing.

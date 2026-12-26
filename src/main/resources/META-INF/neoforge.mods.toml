@@ -20,7 +20,7 @@ config = "ntmgunfeel-hbm.mixins.json"
 # NTM versions this build is tested with (Maven range, as NeoForge's versionRange). A recommendation, not a lock:
 # any NTM loads, outside the range the player is warned and what does not fit is turned off (acup.gunfeel.compat).
 [modproperties.ntmgunfeel]
-ntmTested = "[1.0.3]"
+ntmTested = "[1.1.0]"
 
 [[dependencies.ntmgunfeel]]
 modId = "hbm"
