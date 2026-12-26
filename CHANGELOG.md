@@ -285,6 +285,8 @@
   trails under water out of the smoke. In front of water, glass, clouds and fire they
   are seen whole. Known: over water, ice, stained glass and slime a tracer's faint
   tail is a little brighter than in the open.
+- Fixed: 1.21.1: a bullet hole in a window no longer vanishes when there is smoke behind
+  the window. In front of the window or around it the smoke covers it as before.
 - Known: 1.21.1: fire in front of water, ice, slime or stained glass still cuts them
   out behind its half gone cubes.
 - Fixed: 1.21.1: spent casings are seen under water and behind glass
