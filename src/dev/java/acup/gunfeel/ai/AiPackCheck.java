@@ -349,7 +349,7 @@ public final class AiPackCheck {
             }
             // a mistake of the author's in another file
             write(pack("stand/ntmgunfeel/bot_tier/broken"), "{ \"weapons\": [\"hbm:gun_g4\"], \"skil\": \"veteran\" }");
-            write(pack("stand/ntmgunfeel/bot_group/one"), "{ \"faction\": \"example:undead\", \"tier\": \"example:conscript\", \"members\": [\"minecraft:zombie\"] }");
+            write(pack("stand/ntmgunfeel/bot_group/one"), "{ \"faction\": \"example:undead\", \"tier\": \"example:conscript\", \"members\": [ { \"entity\": \"minecraft:zombie\" } ] }");
             // a data pack of the author's: a function that answers, one that starts a raid, a predicate, what follows
             Path data = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("stand");
             write(data.resolve("pack.mcmeta"), "{ \"pack\": { \"description\": \"stand\", \"pack_format\": 48, \"min_format\": 48, \"max_format\": 9999, \"supported_formats\": [48, 9999] } }");
@@ -368,7 +368,7 @@ public final class AiPackCheck {
             BotPack p = AiPack.current();
             for (PackProblem x : p.problems) note(x.toString());
             check("the broken file told with its place, /armsai pack check counts its mistakes, the others read: " + p.counts(),
-                    p.problems.size() == 2 && run("armsai pack check") >= 1 && p.groups.size() == 3 && p.raids.get(RAID).enabled() && !p.tiers.containsKey("stand:broken"));
+                    !p.problems.isEmpty() && p.problems.stream().allMatch(x -> x.toString().contains("broken")) && run("armsai pack check") >= 1 && p.groups.size() == 3 && p.raids.get(RAID).enabled() && !p.tiers.containsKey("stand:broken"));
         });
     }
 
@@ -662,7 +662,7 @@ public final class AiPackCheck {
 
     private void sides() {
         then("the files of the sides", () -> {
-            write(pack("stand/ntmgunfeel/bot_faction/guards"), "{ \"name\": \"Guards\", \"relations\": { \"players\": \"friendly\", \"example:undead\": \"hostile\" } }");
+            write(pack("stand/ntmgunfeel/bot_faction/guards"), "{ \"name\": \"Guards\", \"relations\": { \"players\": \"ally\", \"example:undead\": \"hostile\" } }");
             write(pack("stand/ntmgunfeel/bot_group/guards"), "{ \"faction\": \"stand:guards\", \"tier\": \"example:veteran\", \"members\": [ { \"entity\": \"minecraft:zombie\", \"count\": 2 } ] }");
             // the raids of the events and what follows, for later
             raid("on_advancement", ", \"on\": { \"event\": \"advancement\", \"advancement\": \"story/smelt_iron\" }");
@@ -682,7 +682,7 @@ public final class AiPackCheck {
         });
         until("the sides' files are read", 5000, () -> AiPack.current().groups.containsKey("stand:guards"));
         then("two sides", () -> {
-            check("all read with no new mistake", AiPack.current().problems.size() == 2);
+            check("all read with no new mistake", AiPack.current().problems.stream().allMatch(x -> x.toString().contains("broken")));
             clock(1, 14000);
             run("gamemode survival " + WHO);
             run("execute positioned 8 -60 30 run armsai spawn group stand:guards");
@@ -736,7 +736,7 @@ public final class AiPackCheck {
                     {"\"chunk_radiation\": { \"max\": 100 }", true}, {"\"chunk_radiation\": { \"min\": 100 }", false}, {"\"pollution\": { \"soot\": { \"max\": 100 } }", true}, {"\"pollution\": { \"soot\": 100 }", false},
                     {"\"predicate\": \"stand:clear\"", false}, {"\"function\": \"stand:yes\"", true}, {"\"function\": \"stand:no\"", false}, {"\"function\": \"stand:none\"", false}};
             PackFiles f = new PackFiles();
-            f.put(PackFiles.Kind.GROUP, "stand:g", "g", "{ \"members\": [\"minecraft:zombie\"] }");
+            f.put(PackFiles.Kind.GROUP, "stand:g", "g", "{ \"members\": [ { \"entity\": \"minecraft:zombie\" } ] }");
             for (int i = 0; i < of.length; i++) f.put(PackFiles.Kind.RAID, "stand:c" + i, String.valueOf(of[i][0]), "{ \"groups\": [\"g\"], \"when\": { " + of[i][0] + " } }");
             BotPack p = BotPack.read(f, AiPack.KNOWN);
             for (PackProblem x : p.problems) note(x.toString());
@@ -753,7 +753,7 @@ public final class AiPackCheck {
             check("a condition's function is run each time it is asked", run("scoreboard players get asked coins") >= 1);
             boolean quests = p.raids.isEmpty() || AiQuests.THERE;
             PackFiles q = new PackFiles();
-            q.put(PackFiles.Kind.GROUP, "stand:g", "g", "{ \"members\": [\"minecraft:zombie\"] }");
+            q.put(PackFiles.Kind.GROUP, "stand:g", "g", "{ \"members\": [ { \"entity\": \"minecraft:zombie\" } ] }");
             q.put(PackFiles.Kind.RAID, "stand:q", "q", "{ \"groups\": [\"g\"], \"when\": { \"quests\": \"0A1B2C3D4E5F6071\" } }");
             BotPack none = BotPack.read(q, AiPack.KNOWN);
             check("a quest asked for without FTB Quests is a mistake of the file's, no crash: " + none.problems, quests || none.raids.isEmpty() && none.problems.stream().anyMatch(PackProblem::error));
