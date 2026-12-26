@@ -324,6 +324,51 @@ class HurtRuleTest {
         assertEquals(List.of(), n.missing());
     }
 
+    /** a blast is whole in its middle and gone where its line ends, by what NTM's own brings there; a press of several is all of them */
+    @Test
+    void aBlastIsWholeInItsMiddle() throws IOException {
+        int lines = 0;
+        Set<String> seen = new HashSet<>();
+        for (String line : Files.readAllLines(Path.of("core/src/test/tables/one-blasts.tsv"))) {
+            if (line.startsWith("#") || line.isBlank()) continue;
+            String[] c = line.split("\t");
+            double middle = Double.parseDouble(c[3]), edge = Double.parseDouble(c[4]);
+            int blasts = Integer.parseInt(c[5]);
+            Shot s = c[0].equals("once") ? null : c[0].equals("shot") ? N.shot(c[1], c[2], null) : N.turret(c[1], c[2], null);
+            java.util.function.DoubleUnaryOperator share = s == null ? N.once(c[1], null)::blastShare : s::blastShare;
+            assertEquals(1D / blasts, share.applyAsDouble(middle), 2e-3, "in the middle: " + line);
+            assertEquals(0, share.applyAsDouble(edge), 0.01, "at its edge: " + line);
+            double half = share.applyAsDouble((middle + edge) / 2);
+            assertTrue(half > 0.3 / blasts && half < 0.7 / blasts, "half way " + half + ": " + line);
+            if (s != null) {
+                assertEquals(blasts, s.blasts(), line);
+                assertEquals(s.blast().hp(), blasts * share.applyAsDouble(middle) * s.blast().hp(), s.blast().hp() * 2e-3 * blasts, line);
+            }
+            seen.add(c[0] + " " + c[1] + " " + c[2]);
+            lines++;
+        }
+        assertTrue(lines > 80, "" + lines);
+        // no line of a blast is left out, but those of the GL-54's fragments
+        for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
+            String[] c = line.split("\t");
+            if (c[0].equals("shot") && !c[5].equals("-") && !c[1].equals("gl54")) assertTrue(seen.contains("shot " + c[1] + " " + c[2]), line);
+        }
+    }
+
+    /** a table of before the count of blasts reads as one blast a press */
+    @Test
+    void aLineWithoutBlastsIsOne() throws IOException {
+        List<String> old = new java.util.ArrayList<>();
+        for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
+            String[] c = line.split("\t");
+            old.add(c[0].equals("shot") && c.length > 20 ? String.join("\t", java.util.Arrays.copyOf(c, 20)) : line);
+        }
+        HurtNumbers n = HurtNumbers.parse(old, "the test");
+        assertEquals(1, n.shot("fatman", "nuke_tots", null).blasts());
+        assertEquals(1, n.shot("fatman", "nuke_tots", null).blastShare(280), 1e-6);
+        assertEquals(8, N.shot("fatman", "nuke_tots", null).blasts());
+    }
+
     /** a gun with the kit of another caliber (NTM's XWeaponModManager) has a line for every round it then takes */
     @Test
     void aGunWithAnotherCalibersKit() throws IOException {
