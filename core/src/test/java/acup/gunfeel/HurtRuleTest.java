@@ -338,7 +338,7 @@ class HurtRuleTest {
         for (String s : List.of("fire", "phosphorus", "balefire", "black")) n.burn(s);
         for (String s : List.of("card_qos", "ink", "armor_polish", "morning_glory", "bandaid", "insert_yharonite")) assertNotNull(n.module(s), s);
         for (String s : List.of("bj", "fau", "dns", "rpa", "ncrpa", "cobalt", "starmetal", "liquidator", "taurun", "trenchmaster", "t51", "hazmat_red", "hazmat_grey")) n.set(s, null);
-        for (String s : List.of("zombie", "creeper", "wither", "warden", "entity_glyphid", "entity_glyphid_behemoth", "entity_glyphid_brenda", "entity_mob_mask_man", "entity_radiation_blaze",
+        for (String s : List.of("zombie", "creeper", "wither", "warden", "entity_glyphid", "entity_glyphid_behemoth", "entity_glyphid_brenda", "entity_mob_mask_man", "entity_radiation_blaze", "entity_mob_nuclear_creeper",
                 "entity_fbi")) assertNotSame(n.mob("no such mob"), n.mob(s), s);
         assertEquals(List.of(), n.missing());
         for (String s : List.of("chekhov", "sentry", "jeremy", "howard", "tauon", "maxwell")) assertNotNull(n.row("turrethp", s), s);
@@ -351,7 +351,7 @@ class HurtRuleTest {
             assertEquals(0, shell.blastShare(1), 0.01, s);
         }
         assertEquals(List.of(), n.missing());
-        assertEquals(new HurtNumbers.Mob(400, 1, 1), n.mob("entity_balls_o_tron_seg"));
+        assertEquals(new HurtNumbers.Mob(105, 1, 1), n.mob("entity_balls_o_tron_seg"));
         // the charge: a unit of it every half a second, each an equal share of the whole. NTM's unit is 5, the gun's 25 is not in it
         Shot charge = n.shot("tau", "tau_uranium_charge", null), quick = n.shot("tau", "tau_uranium", null);
         assertEquals(13 * 5, charge.hit().ntm());
