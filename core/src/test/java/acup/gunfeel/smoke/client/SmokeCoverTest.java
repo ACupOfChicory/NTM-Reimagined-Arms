@@ -88,7 +88,7 @@ class SmokeCoverTest {
 
     // ---- the slices: each quad the ray meets, its opacity between its corners
 
-    private static double slices(SmokeSliceMesh.Mesh m, int axis, double[] o, double[] d, double t1) {
+    static double slices(SmokeSliceMesh.Mesh m, int axis, double[] o, double[] d, double t1) {
         int ua = axis == 0 ? 1 : 0, va = axis == 2 ? 1 : 2;
         double through = 1;
         for (int i = 0; i < m.count(); i++) {
@@ -107,7 +107,7 @@ class SmokeCoverTest {
 
     // ---- the places looked at
 
-    private static SmokeGrid grown(SmokeKind kind, int ticks, boolean wall) {
+    static SmokeGrid grown(SmokeKind kind, int ticks, boolean wall) {
         SmokeGrid g = new SmokeGrid(kind, 71294L, 1F, 0.2F, 1F, 0F, 0F);
         g.scan((x, y, z) -> y < g.oy() || wall && x == SmokeGrid.OX + 4);
         g.place();

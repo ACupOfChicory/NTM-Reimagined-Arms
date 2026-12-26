@@ -26,6 +26,7 @@ public final class SmokeClientSetup {
         SmokeRender.register(modBus);
         //? if >=26 {
         SmokePackSlices.register(modBus);
+        SmokeCoverLayer.register(modBus);
         //?}
         modBus.addListener(RegisterGuiLayersEvent.class,
                 //? if >=26 {

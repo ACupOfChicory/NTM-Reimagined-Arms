@@ -25,6 +25,8 @@
   under the smoke there. Minecraft 26.2 and 1.21.1.
 - Minecraft 1.21.1 with "Fabulous!" graphics: smoke and gas clouds cover the dropped items, the
   particles, the rain and the sky's clouds behind them. They were drawn over the smoke.
+- With "Fabulous!" graphics the simplest smoke (`smokeQuality = slices`, far clouds) covers them
+  too on 26.2, and on 1.21.1 its thin edge no longer cuts them out.
 - The simplest smoke (`smokeQuality = slices`, far clouds) has the lighter and darker spots and
   the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
   Minecraft 26.2 and 1.21.1.
