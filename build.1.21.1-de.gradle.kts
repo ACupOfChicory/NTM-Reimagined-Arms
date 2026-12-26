@@ -492,6 +492,8 @@ neoForge {
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
             // -Pgl54CaseStand: the GL-54's spent case against the gun's ejection port (Gl54CaseStand)
             if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmgunfeel.gl54CaseStand", "true")
+            // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
+            providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand", it) }
         }
         register("server") {
             server()

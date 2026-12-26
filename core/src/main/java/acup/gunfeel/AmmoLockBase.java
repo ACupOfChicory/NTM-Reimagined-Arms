@@ -10,12 +10,13 @@ import acup.gunfeel.host.AmmoShelf;
 /**
  * The rules of ammo on a gun (what it is and why: 26.2's {@code AmmoLock}): which round an empty magazine loads, how
  * a reload takes rounds (the inventory, then ammo bags, then infinite bags), what a belt may feed on a locked gun and
- * where an unload puts them back.
+ * where an unload puts them back. With the universal ammo bag in the inventory every round is there without end, and a
+ * reload takes nothing from the player.
  * The guns, rounds and shelves are the version's, reached through {@link AmmoShelf}; the lock and the menu's choice are
  * the gun's own state there. All on the thread the game reloads on.
  */
 public final class AmmoLockBase {
-    /** {@link #count}: an infinite bag holds that ammo. */
+    /** {@link #count}: an infinite bag holds that ammo, or the universal bag is there. */
     public static final int INFINITE = -1;
 
     private static final class Ports {
@@ -121,7 +122,28 @@ public final class AmmoLockBase {
         p.reload(gun, player, stack, false);
     }
 
-    /** Rounds of that ammo (items) in the inventory and its ammo bags; {@link #INFINITE} when an infinite bag holds it. */
+    /** The universal ammo bag lies in that inventory (not in a bag in it). */
+    public static boolean universal(@Nullable Object inv) {
+        return inv != null && Ports.SHELF.universal(inv);
+    }
+
+    /**
+     * What a magazine with rounds in it goes on loading out of the universal bag: its own round, the first it takes
+     * where it names none; null = no such bag, the inventory decides.
+     */
+    public static @Nullable Object topUp(List<?> accepted, @Nullable Object current, @Nullable Object inv) {
+        return topUp(accepted, current, inv, Ports.SHELF);
+    }
+
+    static @Nullable Object topUp(List<?> accepted, @Nullable Object current, @Nullable Object inv, AmmoShelf p) {
+        Object type = current != null ? current : accepted.get(0);
+        return inv != null && p.universal(inv) && p.hasItem(type) ? type : null;
+    }
+
+    /**
+     * Rounds of that ammo (items) in the inventory and its ammo bags; {@link #INFINITE} when an infinite bag holds it or
+     * the universal bag is there.
+     */
     public static int count(@Nullable Object type, @Nullable Object inv) {
         return count(type, inv, Ports.SHELF);
     }
@@ -131,6 +153,8 @@ public final class AmmoLockBase {
         // the GL-54's grenades are counted, in the magazines of the inventory (not in ammo bags: those are not supported)
         int own = p.ownCount(type, inv);
         if (own != AmmoShelf.NOT_OWN) return own;
+        if (!p.hasItem(type)) return 0;
+        if (p.universal(inv)) return INFINITE;
         int n = 0;
         for (int i = 0; i < p.getContainerSize(inv); i++) {
             Object s = p.getItem(inv, i);
@@ -152,7 +176,8 @@ public final class AmmoLockBase {
     /**
      * The round an empty magazine loads: a locked gun its own (none while there is none: it waits), else the round
      * chosen in the menu while there is any, else the first found as NTM does. Found: in the inventory, then in ammo
-     * bags, then in infinite bags, slot by slot, in each the accepted ones in their order; null = none there.
+     * bags, then in infinite bags, slot by slot, in each the accepted ones in their order; with none of those the
+     * universal bag gives the first accepted one; null = none there.
      */
     public static @Nullable Object pick(List<?> accepted, @Nullable Object current, Object gun, Object inv) {
         return pick(accepted, current, gun, inv, Ports.SHELF);
@@ -178,6 +203,7 @@ public final class AmmoLockBase {
                 }
             }
         }
+        if (p.universal(inv)) for (Object c : accepted) if (p.hasItem(c)) return c;
         return null;
     }
 
@@ -194,8 +220,8 @@ public final class AmmoLockBase {
 
     /**
      * NTM's standardReload of a single-type magazine in this order (inventory, bags, infinite bags; an infinite bag
-     * gives all it is asked for and loses none); false = left to NTM (no inventory). The magazine notes whether any of
-     * its rounds came from a bag.
+     * gives all it is asked for and loses none); with the universal bag there all of it comes from that and nothing else
+     * is touched; false = left to NTM (no inventory). The magazine notes whether any of its rounds came from a bag.
      */
     public static boolean reload(Object mag, Object gun, @Nullable Object inv, int loadLimit) {
         return reload(mag, gun, inv, loadLimit, Ports.SHELF);
@@ -220,7 +246,7 @@ public final class AmmoLockBase {
         p.setType(mag, gun, type);
         int per = Math.max(1, p.ammoReloadCount(type));
         int want = Math.min((int) Math.ceil((double) (p.getCapacity(mag, gun) - loaded) / per), loadLimit);
-        int took = 0;
+        int took = p.universal(inv) && p.hasItem(type) ? want : 0;
         boolean fromBag = false;
         for (int pass = 0; pass < 3 && took < want; pass++) {
             for (int i = 0; i < p.getContainerSize(inv) && took < want; i++) {
@@ -254,7 +280,7 @@ public final class AmmoLockBase {
         return true;
     }
     /**
-     * A magazine's rounds back as items to the player: none while an infinite bag holds that ammo; taken from a bag:
+     * A magazine's rounds back as items to the player: none while its count is without end (an infinite bag); taken from a bag:
      * onto its stacks in the bags holding it, then into those bags' empty slots, then the inventory; what does not fit
      * drops. Rounds short of a whole item are not given back.
      */
