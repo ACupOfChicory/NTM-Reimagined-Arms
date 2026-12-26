@@ -100,7 +100,10 @@ public final class MobCheck {
             if (e.getEntity() == target) onPlayer = e.getAmount();
             else {
                 onMob = e.getAmount();
-                if (e.getEntity() == chopper) LET_IN.add(String.format(Locale.ROOT, "%s %.2f", e.getSource().getMsgId(), e.getAmount()));
+                if (e.getEntity() == chopper) {
+                    LET_IN.add(String.format(Locale.ROOT, "%s %.2f", e.getSource().getMsgId(), e.getAmount()));
+                    letIn += e.getAmount();
+                }
                 part = HeadDamage.part(e.getEntity()) == HurtNumbers.Part.HEAD ? ModelHeads.multiplier(true, false) : 1F;
             }
         });
@@ -672,6 +675,9 @@ public final class MobCheck {
     private static HunterChopperEntity chopper;
     /** the hurts the helicopter has let in of the last strike, before the armour */
     private static final List<String> LET_IN = new ArrayList<>();
+    private static float letIn;
+    /** its rounds hit by chance: ten of forty ticks once, five the next time */
+    private static final String HOWARD = "a Howard's 40 ticks";
     /** what each strike took off it at ntm */
     private static final Map<String, Float> CHOPPER_AT_NTM = new java.util.HashMap<>();
 
@@ -701,6 +707,7 @@ public final class MobCheck {
         rest(5);
         STEPS.add(() -> {
             LET_IN.clear();
+            letIn = 0;
             strike.run();
         });
         rest(wait);
@@ -708,9 +715,10 @@ public final class MobCheck {
             float lost = chopper.getMaxHealth() - chopper.getHealth();
             OUT.add("chopper\t" + mode + "\t" + name + "\t" + String.format(Locale.ROOT, "%.2f HP off", lost) + "\t" + LET_IN);
             if (nothing != null) check(mode + ": the Hunter Chopper takes " + (nothing ? "nothing" : "something") + " of " + name, nothing == (lost == 0), "" + lost);
-            if (mode.equals("ntm")) CHOPPER_AT_NTM.put(name, lost);
+            if (name.equals(HOWARD)) check(mode + ": what hits the Hunter Chopper of " + name + " comes off it whole", lost > 0 && Math.abs(letIn - lost) <= 0.01, letIn + " and " + lost);
+            else if (mode.equals("ntm")) CHOPPER_AT_NTM.put(name, lost);
             else {
-                // a turret's rounds and what flies by chance are not the same twice
+                // what flies by chance is not the same twice
                 float was = CHOPPER_AT_NTM.get(name);
                 check("arms: as at ntm, " + name, Math.abs(was - lost) <= 0.25 * was + 0.01, was + " and " + lost);
             }
@@ -780,7 +788,7 @@ public final class MobCheck {
             grenade.explode();
         });
         chopper(mode, "a Sentry's round p9_fmj", 10, null, () -> turret(new TurretSentryBlockEntity(at, ModBlocks.TURRET_SENTRY.get().defaultBlockState()), 10));
-        chopper(mode, "a Howard's 40 ticks", 3, null, () -> turret(new TurretHowardBlockEntity(at, ModBlocks.TURRET_HOWARD.get().defaultBlockState()), 40));
+        chopper(mode, HOWARD, 3, null, () -> turret(new TurretHowardBlockEntity(at, ModBlocks.TURRET_HOWARD.get().defaultBlockState()), 40));
 
         // the whole fight
         int[] shots = {0};
@@ -802,7 +810,8 @@ public final class MobCheck {
             chopper.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             chopper.setNoAi(false);
         });
-        rest(200);
+        // 180 blocks to the ground, and it falls by 0.9 a tick at most
+        rest(300);
         STEPS.add(() -> check(mode + ": it falls and is gone", chopper.isRemoved(), "at " + chopper.position()));
         STEPS.add(MobCheck::clear);
         rest(3);
