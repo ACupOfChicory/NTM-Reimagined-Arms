@@ -63,7 +63,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>After the blasts, the turrets' own hits: a Chekhov's bullet and Jeremy's APFSDS at the head and at the legs, the
  * Tauon and the Maxwell at the agent side-on (their beam meets an arm), and the Fritz's flame and burning. No part's
  * multiplier on them, and a bullet's hit is NTM's own number for it, the head's bonus of NTM's round and all. A player's
- * same bullet still goes by the parts. Exit 1 if something is not so.
+ * same bullet still goes by the parts. Last what a player's client says it hit, on a skin's outer layer too
+ * (SkinLayerCheck). Exit 1 if something is not so.
  */
 public final class TurretBlastCheck {
     public static final String PROPERTY = "ntmgunfeel.checkTurretBlast";
@@ -103,7 +104,7 @@ public final class TurretBlastCheck {
     private static boolean failed;
     private static int tick, step, hit, fired, hurtAt;
     private static float before, after, lost, real, multiplier, came, wanted;
-    private static boolean side;
+    private static boolean side, turretsDone;
 
     private TurretBlastCheck() {
     }
@@ -125,7 +126,12 @@ public final class TurretBlastCheck {
             for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.setChunkForced(x, z, true);
             NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
                 try {
-                    if (!step()) return;
+                    if (!turretsDone) {
+                        turretsDone = step();
+                        if (turretsDone) agent.discard();
+                        return;
+                    }
+                    if (!SkinLayerCheck.step(level, AT, TurretBlastCheck::judge)) return;
                 } catch (Throwable ex) {
                     failed = true;
                     OUT.add("FAIL\tcrashed: " + ex);
@@ -239,7 +245,7 @@ public final class TurretBlastCheck {
         return bullet(turret, round, at.add(0, 8, 0), 0F, 90F);
     }
 
-    private static BulletBaseMK4Entity bullet(TurretBaseNTBlockEntity turret, BulletConfig round, Vec3 from, float yaw, float pitch) {
+    static BulletBaseMK4Entity bullet(TurretBaseNTBlockEntity turret, BulletConfig round, Vec3 from, float yaw, float pitch) {
         // (NTM takes radians here, up as plus)
         var b = new BulletBaseMK4Entity(level, round, 30F, 0F, (float) Math.toRadians(yaw), (float) -Math.toRadians(pitch));
         move(b, from, b.getYRot(), b.getXRot());
@@ -266,7 +272,7 @@ public final class TurretBlastCheck {
         return rocket;
     }
 
-    private static void move(Entity e, Vec3 to, float yaw, float pitch) {
+    static void move(Entity e, Vec3 to, float yaw, float pitch) {
         //? if >=26 {
         e.snapTo(to.x, to.y, to.z, yaw, pitch);
         //?} else {
@@ -313,10 +319,7 @@ public final class TurretBlastCheck {
         // bare: no armour takes a part of a hit
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) agent.setItemSlot(slot, ItemStack.EMPTY);
         // no client draws it
-        var pose = new ArrayList<>(AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
-        // the skin's outer layer over the head is in no zone: a bullet stopped by it is a hit on the body
-        pose.removeIf(b -> b.part().endsWith("/hat"));
-        ModelHits.put(level, agent, agent.yBodyRot, pose);
+        ModelHits.put(level, agent, agent.yBodyRot, AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
         if (tick < 130) return false;
         if (step == 2 * SHOTS.size()) return hits();
         if (fired >= 0) {

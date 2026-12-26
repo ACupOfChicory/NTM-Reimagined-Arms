@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A shot at the outer layer of a skin counts as the part of the body under it: the hat and
+  hair are the head, a sleeve the arm, a trouser leg the leg. A player or an FBI agent with
+  a second skin layer used to take a shot in the forehead as one in the body.
 - Minecraft 1.21.1: the radial menu's text no longer flashes as the menu opens and closes.
 - Minecraft 1.21.1: the crumbs a bullet knocks out of a block take the picture of the block at
   that very place, as on 26.2: a block that wears another one's look used to give its own.

@@ -60,6 +60,22 @@ final class ModelHitZones {
     }
 
     /**
+     * The part of the body an outer layer of a person's skin covers, by the part's name: the hat is the head, a sleeve
+     * and a trouser leg the limb, the jacket the body; null for no such layer. 3D Skin Layers draws a layer by a mesh of
+     * its own, "<part>/skin3d".
+     */
+    static Zone skinLayer(String part) {
+        if(armourPiece(part)) return null;
+        if(part.endsWith("/skin3d")) part=part.substring(0,part.length()-"/skin3d".length());
+        return switch(WornGear.name(part)) {
+            case "hat" -> Zone.HEAD;
+            case "right_sleeve","left_sleeve","right_pants","left_pants" -> Zone.LIMB;
+            case "jacket" -> Zone.BODY;
+            default -> null;
+        };
+    }
+
+    /**
      * how far a point lies off a box's surface, blocks: out of it, or in from its nearest face. The game's Vec3 sums
      * (dot, cross, subtract, length) written out in the same order: the same bits
      */

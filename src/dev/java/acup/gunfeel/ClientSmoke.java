@@ -146,7 +146,7 @@ public final class ClientSmoke {
                 if(HoleBenchMetrics.ENABLED) { phase=12; mc.gui.setScreen(null); HoleBenchmark.start(); return; }
                 if(FireStand.ENABLED) { phase=75; mc.gui.setScreen(null); FireStand.start(); return; }
                 if(BotStand.ENABLED) { phase=70; mc.gui.setScreen(null); BotStand.start(); return; }
-                if(BlastStand.ENABLED) { phase=71; mc.gui.setScreen(null); if(BodyStand.ON) BodyStand.start(); else if(HonestStand.ON) HonestStand.start(); else BlastStand.start(); return; }
+                if(BlastStand.ENABLED) { phase=71; mc.gui.setScreen(null); if(BodyStand.ON) BodyStand.start(); else if(HonestStand.ON) HonestStand.start(); else if(SkinLayerStand.ON) SkinLayerStand.start(); else BlastStand.start(); return; }
                 if(MobBenchMetrics.ENABLED) { phase=11; mc.gui.setScreen(null); MobBenchmark.start(); return; }
                 if(TraceScenario.enabled()) { if(!TraceScenario.ready()) return; phase=13; mc.gui.setScreen(null); TraceScenario.start(); return; }
                 if(MachineGlassCheck.ENABLED) { phase=14; mc.gui.setScreen(null); MachineGlassCheck.start(); return; }
@@ -273,7 +273,7 @@ public final class ClientSmoke {
             if (phase == 11) MobBenchmark.frame();
             if (phase == 70) BotStand.frame();
             if (phase == 75) FireStand.frame();
-            if (phase == 71) { if (BodyStand.ON) BodyStand.frame(); else if (HonestStand.ON) HonestStand.frame(); else BlastStand.frame(); }
+            if (phase == 71) { if (BodyStand.ON) BodyStand.frame(); else if (HonestStand.ON) HonestStand.frame(); else if (SkinLayerStand.ON) SkinLayerStand.frame(); else BlastStand.frame(); }
             if (phase == 12) HoleBenchmark.frame();
             if (phase == 13) TraceScenario.event();
             if (phase == 40) ArmScreenCheck.frame();
