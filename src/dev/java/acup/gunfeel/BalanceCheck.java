@@ -3841,7 +3841,8 @@ public final class BalanceCheck {
         for (int i = 0; i < 60; i++) {
             STEPS.add(() -> {
                 if (L.deathClick > 0 || L.victim.getHealth() <= 0F) return;
-                fire(L.shooter, p.gun().get(), p.ammo().get(), KeybindType.GUN_PRIMARY);
+                // through its sights: the stimpak heals on while a click misses, and the pinned clicks are of a fight without one
+                fireAimed(L.shooter, p.gun().get(), p.ammo().get());
                 L.clicks++;
             });
             // a click every {@code every} ticks: the click's step, the empty ones, the check
@@ -4443,7 +4444,9 @@ public final class BalanceCheck {
                             homePool();
                             float p = poolNow(kit);
                             L.poolBefore = Float.isNaN(p) ? full : p;
-                            fire(L.shooter, g.gun().get(), g.ammo().get(), KeybindType.GUN_PRIMARY);
+                            // one bullet a click: a miss of the three would show as a third less from the pool
+                            if (g.name().startsWith("amat")) fireAimed(L.shooter, g.gun().get(), g.ammo().get());
+                            else fire(L.shooter, g.gun().get(), g.ammo().get(), KeybindType.GUN_PRIMARY);
                             L.clicks++;
                         });
                         wait(SPACING + 10);
@@ -4857,8 +4860,8 @@ public final class BalanceCheck {
             row(mode, "FBI в security", "игрок: heavy_revolver · m44_express");
             // balance.vanilla0 takes Security's 10 off, balance.fbiArmor gives the agent 10 of its own: 30 as before
             check(vanilla == 30F, mode + ", FBI: ваниль " + f(vanilla) + " (ждали 30: своя 20 + Security 10 или balance.fbiArmor 10)");
-            if (mode.equals("1а+1б")) check(L.deathClick >= 12 && L.deathClick <= 16,
-                    mode + ", игрок → FBI в Security, heavy_revolver m44_express ×2,04: кликов " + (L.deathClick > 0 ? L.deathClick : "> " + L.clicks) + " (ждали 12–16, прогоны 13 и 15: Security S 56, было 10–11 при S 22)");
+            if (mode.equals("1а+1б")) check(L.deathClick > 0 && L.hits >= 12 && L.hits <= 16,
+                    mode + ", игрок → FBI в Security, heavy_revolver m44_express ×2,04: попаданий " + L.hits + ", кликов " + (L.deathClick > 0 ? L.deathClick : "> " + L.clicks) + " (ждали попаданий 12–16, прогоны 13 и 15: Security S 56, было 10–11 при S 22)");
             if (!mode.equals("NTM")) check(L.seen.hits > 0 && L.seen.out < L.seen.in,
                     mode + ", FBI: формула действует на моба (" + f(L.seen.out) + " из " + f(L.seen.in) + ")");
             L.fbi.discard();
