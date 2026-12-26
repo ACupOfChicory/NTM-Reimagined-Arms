@@ -609,19 +609,20 @@ mob	ender_dragon	60	1	2
 mob	entity_glyphid	4	1	1
 mob	entity_glyphid_scout	5	1	1
 mob	entity_glyphid_bombardier	8	1	1
-mob	entity_glyphid_brawler	20	1	1
-mob	entity_glyphid_blaster	40	1	1
-mob	entity_glyphid_digger	40	1	1.5
-mob	entity_glyphid_behemoth	120	1.2	4
-mob	entity_glyphid_brenda	300	1.1	3
-mob	entity_glyphid_nuclear	300	1.5	2
+mob	entity_glyphid_brawler	4	0.6	1
+mob	entity_glyphid_blaster	6	0.5	1
+mob	entity_glyphid_digger	6	0.6	1
+mob	entity_glyphid_behemoth	10	0.5	1.6
+mob	entity_glyphid_brenda	41	0.3	1.5
+mob	entity_glyphid_nuclear	50	0.4	3
 mob	entity_mob_volatile_creeper	20	0.6	1
-mob	entity_radiation_blaze	100	1	4
-mob	entity_mob_mask_man	200	1.1	2
-mob	entity_mob_hunter_chopper	200	1.5	1
-mob	entity_balls_o_tron	400	1	0.133333
-mob	entity_balls_o_tron_seg	400	1	1
-mob	entity_ufo	400	0.5	0.075
+mob	entity_mob_nuclear_creeper	40	0.3	1
+mob	entity_radiation_blaze	40	0.8	0.85
+mob	entity_mob_mask_man	33	0.9	0.55
+mob	entity_mob_hunter_chopper	121	1.5	1
+mob	entity_balls_o_tron	105	1	0.133333
+mob	entity_balls_o_tron_seg	105	1	1
+mob	entity_ufo	177	0.5	0.075
 mob	entity_fbi	60	1	1
 
 # module	item	bullets	blasts	everything	speed

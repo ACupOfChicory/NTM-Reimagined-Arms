@@ -125,6 +125,8 @@ BALANCE class com/hbm/entity/effect/FireLingeringEntity
 BALANCE class com/hbm/entity/grenade/GrenadeBouncyGenericEntity
 BALANCE class com/hbm/entity/grenade/GrenadeUniversalEntity
 BALANCE class com/hbm/entity/logic/NukeExplosionMK3Entity
+BALANCE class com/hbm/entity/logic/NukeExplosionMK5Entity
+BALANCE class com/hbm/entity/mob/RADBeastEntity
 BALANCE class com/hbm/entity/projectile/BulletBaseMK4Entity
 BALANCE class com/hbm/entity/projectile/BulletBeamBaseEntity
 BALANCE class com/hbm/explosion/vanillant/ComposableExplosion
@@ -173,9 +175,11 @@ BALANCE field com/hbm/items/weapon/grenade/GrenadeExtraItem$EnumGrenadeExtra FRA
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/Supplier;
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig damageMult F
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig id I
+BALANCE field com/hbm/items/weapon/sedna/BulletConfig onImpact Ljava/util/function/BiConsumer;
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig projectilesMax I
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig projectilesMin I
 BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator tau_uranium_charge Lcom/hbm/items/weapon/sedna/BulletConfig;
+BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryNPC ufo_rocket Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 BALANCE field com/hbm/lib/ModDamageTypes ELECTRIC Lnet/minecraft/resources/ResourceKey;
 BALANCE field com/hbm/lib/ModDamageTypes FIRE Lnet/minecraft/resources/ResourceKey;
@@ -187,6 +191,7 @@ BALANCE method com/hbm/data/DataGroups$Param get ()Ljava/lang/Object;
 BALANCE method com/hbm/entity/grenade/GrenadeBouncyGenericEntity getGrenade ()Lcom/hbm/items/weapon/GenericGrenadeItem;
 BALANCE method com/hbm/entity/grenade/GrenadeUniversalEntity getExtra ()Lcom/hbm/items/weapon/grenade/GrenadeExtraItem$EnumGrenadeExtra;
 BALANCE method com/hbm/entity/grenade/GrenadeUniversalEntity getOwner ()Lnet/minecraft/world/entity/Entity;
+BALANCE method com/hbm/entity/mob/RADBeastEntity getTarget ()Lnet/minecraft/world/entity/LivingEntity;
 BALANCE method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
 BALANCE method com/hbm/extprop/PlayerState getOrCreate (Lnet/minecraft/world/entity/player/Player;)Lcom/hbm/extprop/PlayerState;
 BALANCE method com/hbm/extprop/PlayerState jetpackActive ()Z
@@ -196,6 +201,7 @@ BALANCE method com/hbm/handler/ArmorModHandler hasMods (Lnet/minecraft/world/ite
 BALANCE method com/hbm/handler/ArmorModHandler modItem (Lnet/minecraft/world/item/ItemStack;I)Lnet/minecraft/world/item/Item;
 BALANCE method com/hbm/handler/ArmorModHandler mods (Lnet/minecraft/world/item/ItemInstance;)Lcom/hbm/items/armor/ArmorMods;
 BALANCE method com/hbm/handler/PlayerShield absorb (Lnet/minecraft/world/entity/player/Player;F)F
+BALANCE method com/hbm/handler/radiation/RadiationSystemNT incrementRad (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;DD)V
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus effects ()Ljava/util/List;
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus get (Lcom/hbm/items/armor/ModArmorItem$Suit;)Lcom/hbm/items/armor/ArmorFullSetBonus;
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus noHelmet ()Z

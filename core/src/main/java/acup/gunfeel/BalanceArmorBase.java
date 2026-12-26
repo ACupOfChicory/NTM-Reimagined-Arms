@@ -382,13 +382,18 @@ public class BalanceArmorBase {
         return false;
     }
 
+    // the one balance (HurtDoorBase): a mob in a set of the table is hurt by NTM's numbers (MobHurtRule)
+    private static boolean mobByNtm(Body target) {
+        return HurtDoorBase.on() && !target.player();
+    }
+
     /**
      * The hit is the balance's: NTM's early check ({@code allowsAttack}: its threshold or resistance would leave nothing,
      * the hit is called off before it is dealt) must not stop it, or no hit would ever get the formula's least share.
      */
     static boolean coversOf(Body target, Object source, Hurts hurts, FinalShots shots, HurtNow now,
             java.util.function.BooleanSupplier schemeOn, java.util.function.BiFunction<Body, Integer, String> worn) {
-        if (!on() || BalanceFinalBase.turretOnMob(target, source) || categoryOf(hurts, source) == null) return false;
+        if (!on() || mobByNtm(target) || BalanceFinalBase.turretOnMob(target, source) || categoryOf(hurts, source) == null) return false;
         // the final scheme: its hits get through, a shot it leaves to NTM meets NTM's own check
         if (BalanceFinalBase.takes(target, source, shots, schemeOn, now)) return true;
         if (BalanceFinalBase.ntmShot(null, source, shots, schemeOn)) return false;
@@ -469,7 +474,7 @@ public class BalanceArmorBase {
             amountOf = cap.entity(target);
             BalanceArmorBase.amount = amount;
         }
-        if (!on() || !(amount > 0F) || BalanceFinalBase.turretOnMob(target, source)) return ntm;
+        if (!on() || !(amount > 0F) || mobByNtm(target) || BalanceFinalBase.turretOnMob(target, source)) return ntm;
         String cat = categoryOf(hurts, source);
         if (cat == null) return ntm;
         // a flamer pair's burning (FlamerScheme): its amount is the scheme's already, the set's armour in it

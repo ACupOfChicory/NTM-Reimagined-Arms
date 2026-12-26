@@ -84,6 +84,11 @@ record HurtWhat(Of of, String name, @Nullable String ammo, boolean blast, boolea
         return new HurtWhat(Of.MOB, type, null, false, false);
     }
 
+    /** a mob going off; what it lets out or throws is a {@link #piece} */
+    static HurtWhat mobBlast(String type) {
+        return new HurtWhat(Of.MOB, type, null, true, false);
+    }
+
     /** fire, phosphorus, balefire, black */
     static HurtWhat burn(String fire) {
         return new HurtWhat(Of.BURN, fire, null, false, false);
