@@ -21,11 +21,11 @@ class MobHurtRuleTest {
         double each = N.row("rule", "MOB_CROWD")[0];
         assertTrue(each > 0);
         for (String mob : List.of("warden", "wither", "ender_dragon", "ravager", "zombie", "entity_radiation_blaze", "entity_glyphid_behemoth", "entity_glyphid_brenda",
-                "entity_mob_mask_man", "entity_mob_hunter_chopper", "entity_balls_o_tron", "entity_ufo")) {
+                "entity_mob_mask_man", "entity_mob_hunter_chopper", "entity_balls_o_tron", "entity_ufo", "entity_glyphid_nuclear")) {
             double one = N.mob(mob).health();
             assertEquals(one, MobHurtRule.health(N, mob, 1), 1e-9, mob);
             assertEquals(one, MobHurtRule.health(N, mob, 0), 1e-9, mob + ", nobody near");
-            boolean crowd = !List.of("ravager", "zombie", "entity_radiation_blaze", "entity_ufo").contains(mob);
+            boolean crowd = !List.of("ravager", "zombie", "entity_radiation_blaze", "entity_ufo", "entity_glyphid_nuclear").contains(mob);
             assertEquals(crowd ? one * (1 + each) : one, MobHurtRule.health(N, mob, 2), 1e-9, mob + ", two");
             assertEquals(crowd ? one * (1 + 3 * each) : one, MobHurtRule.health(N, mob, 4), 1e-9, mob + ", four");
             assertEquals(crowd || one != 1, MobHurtRule.keeps(N, mob), mob);
