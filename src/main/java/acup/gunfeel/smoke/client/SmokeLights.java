@@ -141,7 +141,7 @@ public final class SmokeLights {
     }
 
     // the lights of one render type: this frame's vertices (null: none), and what holds them
-    private static final class Kept {
+    static final class Kept {
         final RenderType type;
         final RenderPipeline again;
         final ByteBufferBuilder bytes = new ByteBufferBuilder(1 << 13);
@@ -163,6 +163,9 @@ public final class SmokeLights {
 
         void drop() {
             written = null;
+            // discard() lets go only what was built: vertices of a frame never laid, or of a pack's shadow map, would
+            // stay and be drawn in the place of the next ones
+            bytes.build();
             bytes.discard();
         }
     }

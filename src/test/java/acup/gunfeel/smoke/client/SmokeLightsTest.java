@@ -284,4 +284,26 @@ class SmokeLightsTest {
         assertTrue(submit.indexOf("NtmMeshHits.wrap") < submit.indexOf("SmokeLights.wrap"));
         assertTrue(calls("acup/gunfeel/GunFeelMod", null).contains("SmokeLights.register"));
     }
+
+    // a pack's shadow map draws the lights too, by the sun's view, and a frame may end with no smoke laid
+    @Test
+    void whatWasNotLaidIsNotDrawnWithTheNextLights() {
+        var kept = new SmokeLights.Kept(null, SmokeLights.AGAIN.values().stream().filter(p -> p.getVertexFormatBinding(0) == DefaultVertexFormat.POSITION_COLOR).findFirst().orElseThrow());
+        try (var bytes = kept.bytes) {
+            for (int frame = 0; frame < 3; frame++) {
+                for (int i = 0; i < 4 * (3 - frame); i++) kept.written().addVertex(-7F, i, 0F).setColor(1, 2, 3, 4);
+                kept.drop();
+            }
+            // broken off within a vertex
+            kept.written().addVertex(-8F, 0F, 0F);
+            kept.drop();
+            for (int i = 0; i < 4; i++) kept.written().addVertex(5F, i, 0F).setColor(1, 2, 3, 4);
+            try (var mesh = Objects.requireNonNull(kept.written().build())) {
+                var data = mesh.vertexBuffer();
+                assertEquals(4, mesh.drawState().vertexCount());
+                assertEquals(4 * DefaultVertexFormat.POSITION_COLOR.getVertexSize(), data.remaining(), "of this frame alone");
+                assertEquals(5F, data.getFloat(data.position()));
+            }
+        }
+    }
 }
