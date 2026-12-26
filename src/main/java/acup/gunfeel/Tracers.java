@@ -459,13 +459,18 @@ public final class Tracers {
     public static @org.jspecify.annotations.Nullable Vec3 drawnMuzzle() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || GunClock.nanos() - muzzleTime >= 500_000_000L || !mc.options.getCameraType().isFirstPerson()) return null;
+        return inWorld(MUZZLE);
+    }
+
+    // a point of the world's view space (view) in the world
+    public static Vec3 inWorld(Vector3f view) {
         //? if >=26 {
-        Camera camera = mc.gameRenderer.mainCamera();
-        Vector3f w = camera.rotation().transform(new Vector3f(MUZZLE));
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        Vector3f w = camera.rotation().transform(new Vector3f(view));
         return camera.position().add(w.x, w.y, w.z);
         //?} else {
-        /*Camera camera = mc.gameRenderer.getMainCamera();
-        Vector3f w = camera.rotation().transform(new Vector3f(MUZZLE));
+        /*Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vector3f w = camera.rotation().transform(new Vector3f(view));
         return camera.getPosition().add(w.x, w.y, w.z);
         *///?}
     }

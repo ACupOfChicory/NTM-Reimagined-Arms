@@ -18,6 +18,8 @@
 - The second trigger of the double barrels, the SPAS-12 and the Fliegerfaust now waits
   out the short delay after a sprint like the first one, and the Fliegerfaust's volley
   can no longer be fired while crawling. Minecraft 26.2 and 1.21.1.
+- The GL-54's spent case comes out of the gun's ejection port again, from the hip, aimed and
+  seen from the side; it used to appear behind the gun. Minecraft 26.2 and 1.21.1.
 - What pierces armour does so to a whole combat set again, as in NTM, where the balance leaves
   a hit to it: the bullets of NTM's mobs and the blows of power armour and the drill.
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
